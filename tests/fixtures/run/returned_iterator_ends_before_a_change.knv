@@ -1,0 +1,12 @@
+(defn over (items) (iter items))
+
+(defn main ()
+  (local items (vec 1 2 3))
+  (do
+    (local walked (over items))
+    (println (count walked)))
+  (push! items 4)
+  (local rest (over items))
+  (println (len (collect rest)))
+  (push! items 5)
+  (println (len items)))

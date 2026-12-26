@@ -9,7 +9,7 @@ use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
 use crate::types::{
-    PassedCall, TemplateTies, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    HiddenValues, PassedCall, TemplateTies, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct CertainTies<'p> {
@@ -48,8 +48,8 @@ impl CallTies for CertainTies<'_> {
         KeptByResult::ResultsOf(self.closures_traced_through(callee))
     }
 
-    fn makes_an_opaque_closure(&self, callee: &TypedExpr) -> bool {
-        self.ties.makes_an_opaque_closure(callee)
+    fn hidden_in_the_result_of(&self, callee: &TypedExpr) -> Option<HiddenValues> {
+        self.ties.hidden_in_the_result_of(callee)
     }
 }
 

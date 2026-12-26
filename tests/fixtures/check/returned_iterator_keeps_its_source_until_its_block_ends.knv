@@ -1,0 +1,34 @@
+(defn over (items) (iter items))
+
+(type same
+  (fn ((fn () int)) (fn () int)))
+
+(defn same (f) f)
+
+(defn change-the-source ()
+  (local items (vec 1 2 3))
+  (local walked (over items))
+  (println 1)
+  (push! items 4)
+  (println (len items)))
+
+(defn move-the-source ()
+  (local items (vec 1 2 3))
+  (local walked (over items))
+  (println 1)
+  (local moved items)
+  (println (len moved)))
+
+(defn change-beside-a-closure ()
+  (local n 1)
+  (local items (vec 1 2 3))
+  (local held
+    (pair (same (fn () n)) (over items)))
+  (println 1)
+  (push! items 4)
+  (println (len items)))
+
+(defn main ()
+  (change-the-source)
+  (move-the-source)
+  (change-beside-a-closure))

@@ -23,7 +23,10 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             (self.walk.builder().closures().results()).lend_by_a_call(lent.all());
         }
         let made = Walked::holding(called.end, self.site.result_holdings(called.held, passed));
-        if (self.walk.rules().ties()).makes_an_opaque_closure(self.site.callee()) {
+        if (self.walk.rules().ties())
+            .hidden_in_the_result_of(self.site.callee())
+            .is_some()
+        {
             (self.walk.builder().closures().results()).hold(&made.held);
         }
         made

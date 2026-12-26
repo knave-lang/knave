@@ -8,15 +8,15 @@ pub mod parameters_by_copy;
 
 use self::kept_arguments::KeptArguments;
 use super::call_ties::CallTies;
-use super::closure_results::ClosureResults;
 use super::kept_by_result::KeptByResult;
 use super::signature_ties::SignatureTies;
+use super::signatures::HiddenResults;
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, LifetimeTies, ParameterRole, PassedCall, Regions, ResultRegions, TemplateTies,
-    Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedProgram,
+    DefinitionTable, HiddenValues, LifetimeTies, ParameterRole, PassedCall, Regions, ResultRegions,
+    TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -47,11 +47,9 @@ impl CallTies for ResultTies<'_> {
         KeptArguments::new(self.program, &self.definitions).of(callee)
     }
 
-    fn makes_an_opaque_closure(&self, callee: &TypedExpr) -> bool {
-        (self.definitions.called_definition(callee)).is_some_and(|definition| {
-            ClosureResults::new(self.program, &self.definitions)
-                .are_held_in_the_result_of(definition)
-        })
+    fn hidden_in_the_result_of(&self, callee: &TypedExpr) -> Option<HiddenValues> {
+        let definition = self.definitions.called_definition(callee)?;
+        HiddenResults::new(self.program, &self.definitions).hidden_by_knave_code(definition)
     }
 }
 

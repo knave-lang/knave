@@ -1,10 +1,10 @@
 use super::access::Drop;
+use super::dropped_value::DroppedValue;
 use super::expression_walk::ExpressionWalk;
 use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::walked::Walked;
-use crate::core::BindingId;
 use crate::types::{
     TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedMatch, TypedPatternKind,
 };
@@ -89,7 +89,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         closures.bind_copied(binder.binding, value);
         closures.bind_once(binder, value);
         if !bound.holds_nothing() {
-            closures.bind_opaque(binder.binding, value, rules);
+            closures.bind_hidden(binder.binding, value, rules);
         }
     }
 
@@ -99,16 +99,18 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         walked: Walked,
     ) -> Walked {
         let builder = self.walk.builder();
-        let dropped: Vec<BindingId> = owned
-            .map(|binder| binder.binding)
-            .filter(|binding| builder.closures().are_opaque_from(*binding))
+        let dropped: Vec<DroppedValue> = owned
+            .filter_map(|binder| {
+                let hidden = builder.closures().hidden_from(binder.binding)?;
+                Some(DroppedValue::new(binder.binding, hidden))
+            })
             .collect();
         if dropped.is_empty() {
             return walked;
         }
         let end = builder.join(&[walked.end]);
-        for binding in dropped {
-            builder.evaluation().drop_value(end, binding);
+        for value in dropped {
+            builder.evaluation().drop_value(end, value);
         }
         Walked::holding(end, walked.held)
     }

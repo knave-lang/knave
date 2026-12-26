@@ -2,6 +2,7 @@ use super::conflict_parts::{ConflictParts, NamedHolder};
 use super::conflict_wording::ConflictWording;
 use super::later_use::LaterUse;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+use crate::types::HiddenValues;
 
 pub struct LoanConflictProblems {
     parts: ConflictParts,
@@ -144,7 +145,7 @@ impl LoanConflictProblems {
     }
 
     fn is_dropped_later(&self) -> bool {
-        matches!(self.parts.later_use, Some(LaterUse::Dropped))
+        matches!(self.parts.later_use, Some(LaterUse::Dropped(_)))
     }
 
     fn labeled(&self, diagnostic: Diagnostic, conflicting: &str) -> Diagnostic {
@@ -158,12 +159,23 @@ impl LoanConflictProblems {
                 span,
                 format!("{} is used here, after {conflicting}", self.holder()),
             )),
-            Some(LaterUse::Dropped) => diagnostic.with_note(format!(
-                "{} holds a closure that a function returned, so it borrows `{}` until its block ends",
+            Some(LaterUse::Dropped(hidden)) => diagnostic.with_note(format!(
+                "{} holds {}, so it borrows `{}` until its block ends",
                 self.holder(),
+                Self::returned(hidden),
                 self.parts.lent_place
             )),
             None => diagnostic,
+        }
+    }
+
+    fn returned(hidden: HiddenValues) -> &'static str {
+        match hidden {
+            HiddenValues::Closures => "a closure that a function returned",
+            HiddenValues::Iterators => "an iterator that a function returned",
+            HiddenValues::ClosuresAndIterators => {
+                "a closure and an iterator that functions returned"
+            }
         }
     }
 }

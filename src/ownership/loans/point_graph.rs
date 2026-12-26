@@ -32,7 +32,7 @@ impl PointGraph {
 
     pub fn later_use(&self, start: PointId, binding: BindingId) -> Option<LaterUse> {
         (self.first_use_after(start, binding).map(LaterUse::Read))
-            .or_else(|| self.values().drops(binding).then_some(LaterUse::Dropped))
+            .or_else(|| (self.values().hidden_until_the_drop_of(binding)).map(LaterUse::Dropped))
     }
 
     fn first_use_after(&self, start: PointId, binding: BindingId) -> Option<Span> {

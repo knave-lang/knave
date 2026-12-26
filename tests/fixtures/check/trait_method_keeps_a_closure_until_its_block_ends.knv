@@ -1,0 +1,19 @@
+(defstruct shop
+  :n int)
+
+(deftrait maker
+  (steps-for
+    (fn (self (fn () int))
+      (pair int (fn (int) int)))))
+
+(impl maker shop
+  (steps-for (self f)
+    (pair (f) (fn (x) (+ x 1)))))
+
+(defn main ()
+  (local n 1)
+  (local step
+    (steps-for (->shop 1) (fn () n)))
+  (println (first step))
+  (set! n 2)
+  (println n))

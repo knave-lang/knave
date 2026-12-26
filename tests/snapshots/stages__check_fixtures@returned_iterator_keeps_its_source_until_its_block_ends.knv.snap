@@ -1,0 +1,43 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_iterator_keeps_its_source_until_its_block_ends.knv
+---
+error[L0518]: `items` changes while `walked` still borrows it
+  --> check/returned_iterator_keeps_its_source_until_its_block_ends.knv:12:10
+   |
+10 |   (local walked (over items))
+   |                       ----- `walked` borrows `items` here
+11 |   (println 1)
+12 |   (push! items 4)
+   |          ^^^^^ `items` changes here
+   |
+   = note: `walked` holds an iterator that a function returned, so it borrows `items` until its block ends
+   = help: bind `walked` in a block that ends before changing `items`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `items` moves while `walked` still borrows it
+  --> check/returned_iterator_keeps_its_source_until_its_block_ends.knv:19:16
+   |
+17 |   (local walked (over items))
+   |                       ----- `walked` borrows `items` here
+18 |   (println 1)
+19 |   (local moved items)
+   |                ^^^^^ `items` moves here
+   |
+   = note: `walked` holds an iterator that a function returned, so it borrows `items` until its block ends
+   = help: bind `walked` in a block that ends before moving `items`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0518]: `items` changes while `held` still borrows it
+  --> check/returned_iterator_keeps_its_source_until_its_block_ends.knv:28:10
+   |
+26 |     (pair (same (fn () n)) (over items)))
+   |                                  ----- `held` borrows `items` here
+27 |   (println 1)
+28 |   (push! items 4)
+   |          ^^^^^ `items` changes here
+   |
+   = note: `held` holds a closure and an iterator that functions returned, so it borrows `items` until its block ends
+   = help: bind `held` in a block that ends before changing `items`
+   = note: run `knave doc L0518` for an explanation

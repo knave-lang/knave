@@ -1,4 +1,5 @@
 use super::control_flow_graph::ControlFlowGraph;
+use super::dropped_value::DroppedValue;
 use super::holdings::Holdings;
 use super::loan_table::LoanTable;
 use super::point_id::PointId;
@@ -48,7 +49,7 @@ impl<'g> Evaluation<'g> {
         self.graph.values().using(point, value, span);
     }
 
-    pub fn drop_value(&mut self, point: PointId, value: BindingId) {
+    pub fn drop_value(&mut self, point: PointId, value: DroppedValue) {
         self.graph.values().drop_at(point, value);
     }
 

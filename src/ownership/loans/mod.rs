@@ -19,6 +19,7 @@ mod conflict_parts;
 mod conflict_wording;
 mod control_flow_graph;
 mod crossed_layers;
+mod dropped_value;
 mod escaping_loans;
 mod evaluation;
 mod expression_walk;

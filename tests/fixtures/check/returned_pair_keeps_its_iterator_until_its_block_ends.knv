@@ -1,0 +1,8 @@
+(defn id (x) x)
+
+(defn main ()
+  (local items (vec 1 2 3))
+  (local held (id (pair (iter items) 1)))
+  (println (second held))
+  (push! items 4)
+  (println (len items)))

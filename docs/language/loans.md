@@ -44,23 +44,29 @@ A closure that moves a capture moves it when the closure is made, so a loan of t
 
 A closure that uses another closure or a borrow keeps the loans that the used value holds.
 
-A `local` that holds a closure that a program function returned, alone or inside another value, keeps the closure's loans until its block ends, because Rust runs the closure's drop there.
+A `local` that holds a closure or an iterator that a program function returned, alone or inside another value, keeps the loans of that closure or iterator until its block ends, because the function's emitted result is an `impl Fn` or an `impl Iterator`, and Rust runs its drop there.
 
 So after `(local show (same (fn () a)))`, a `(set! a 5)` in the same block is `L0518` even after the last call of `show`, while `(let (show (same (fn () a))) (show))` frees `a` when the `let` ends.
+
+With `(defn over (items) (iter items))`, a `(push! v 4)` in the same block as `(local it (over v))` is `L0518` for the same reason.
+
+A function type inside the result's type, such as the one in `(option (fn (int) int))`, is an `impl Fn` only when no parameter lends the result a borrow and the result shares no lifetime with a parameter. Otherwise it is a `fn` pointer, which keeps no loan and needs no drop.
+
+So with `(defn inc (x) (+ x 1))` and `(defn chosen (name) (if (> (len name) 0) (some inc) none))`, `(local step (chosen name))` leaves `name` free to change, while `(defn counted (f) (pair f 1))` keeps the loans of `f` until the block ends.
 
 The loans end sooner when the whole `local` moves to a call, another `local`, a `match` arm whose pattern is one name or the block's result, and when a call of an `FnOnce` closure moves the `local` itself.
 
 A `match` arm that takes only a part of the `local`, such as `(some g)`, leaves the loans in place until the block ends, as rustc does.
 
-A local that holds a plain borrow or a closure written in place needs no drop, so its loans end at its last use, even in a pair beside a returned closure.
+A local that holds a plain borrow, a `fn` pointer or a closure written in place needs no drop, so its loans end at its last use, even in a pair beside a returned closure.
 
-The value of a block, an `if` or a `match` arm moves out of its place unless its type is Copy, and it moves before the locals of the block drop. So `name` as the last form of a block, while a `local` there holds a returned closure that borrows `name`, is `L0519`.
+The value of a block, an `if` or a `match` arm moves out of its place unless its type is Copy, and it moves before the locals of the block drop. So `name` as the last form of a block, while a `local` there holds a returned closure or iterator that borrows `name`, is `L0519`.
 
 A tail call or `recur` changes each parameter that it gives a new value, unless the parameter is a borrow.
 
 Such a call of a closure value also keeps the loans that the called closure holds on the places its returned closures capture, so `g` in `(local g (make 1))` keeps the loans of `make` on what the closure `make` returns captures, and not the loans `make` takes for the rest of its body.
 
-When the function's own result type can hold a closure, the call's result keeps the loans of every argument whose parameter can hold a closure or is a type parameter.
+When the function's emitted result holds an `impl Fn` or an iterator, the call's result keeps the loans of every argument whose parameter can hold a closure or is a type parameter.
 
 A type parameter that the emitted function replaces with the one type it is used at counts as that type. So a parameter that the body moves into a `local`, and that the returned closure does not capture, lends nothing.
 

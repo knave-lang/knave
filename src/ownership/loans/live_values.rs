@@ -120,8 +120,10 @@ mod tests {
     use super::LiveValues;
     use crate::core::BindingId;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
+    use crate::ownership::loans::dropped_value::DroppedValue;
     use crate::ownership::loans::point_id::PointId;
     use crate::source::{SourceId, Span};
+    use crate::types::HiddenValues;
 
     #[test]
     fn a_value_is_live_from_its_definition_to_its_last_use_and_around_a_loop() {
@@ -171,7 +173,9 @@ mod tests {
         let end = graph.join(&[after]);
         for value in [kept, moved] {
             graph.values().define(defined, value);
-            graph.values().drop_at(end, value);
+            graph
+                .values()
+                .drop_at(end, DroppedValue::new(value, HiddenValues::Closures));
         }
         graph.values().release(released, moved);
         let live = LiveValues::of(&graph.finished(), [kept, moved]);

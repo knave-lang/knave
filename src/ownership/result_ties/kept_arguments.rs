@@ -1,6 +1,7 @@
 use super::emitted_parameters::EmittedParameters;
 use super::parameters_by_copy::ParametersByCopy;
 use crate::ownership::kept_by_result::KeptByResult;
+use crate::ownership::signatures::HiddenResults;
 use crate::types::{
     DefinitionTable, Pipelines, ResultRegions, Type, TypedBinder, TypedDefinition, TypedExpr,
     TypedProgram,
@@ -43,10 +44,8 @@ impl<'a> KeptArguments<'a> {
         callee: &TypedExpr,
     ) -> Option<(&'a TypedDefinition, &'a [Type])> {
         let definition = self.definitions.called_definition(callee)?;
-        let Type::Function(_, parameters, result) = &definition.value.ty else {
-            return None;
-        };
-        (self.pipelines.may_hold_a_closure(result)).then_some((definition, parameters.as_slice()))
+        HiddenResults::new(self.program, self.definitions).hidden_by(definition)?;
+        Some((definition, definition.value.ty.parameters()?))
     }
 
     fn captured_values(&self, parameters: &[Type]) -> Vec<usize> {

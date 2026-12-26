@@ -1,24 +1,25 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::loan_rules::LoanRules;
 use super::opaque_results::OpaqueResults;
 use crate::core::BindingId;
 use crate::types::{
-    ClosureKind, PassedCall, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    ClosureKind, HiddenValues, PassedCall, Type, TypedBinder, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf,
 };
 
 #[derive(Default)]
 pub struct ClosureHolders {
-    opaque: FxHashSet<BindingId>,
+    hidden: FxHashMap<BindingId, HiddenValues>,
     copied: FxHashSet<BindingId>,
     once: FxHashSet<BindingId>,
     results: OpaqueResults,
 }
 
 impl ClosureHolders {
-    pub fn bind_opaque(&mut self, binding: BindingId, value: &TypedExpr, rules: &LoanRules<'_>) {
-        if self.are_opaque_in(value, rules) {
-            self.opaque.insert(binding);
+    pub fn bind_hidden(&mut self, binding: BindingId, value: &TypedExpr, rules: &LoanRules<'_>) {
+        if let Some(hidden) = self.hidden_in(value, rules) {
+            self.hidden.insert(binding, hidden);
         }
     }
 
@@ -50,8 +51,8 @@ impl ClosureHolders {
         matches!(ty, Type::Function(ClosureKind::FnOnce, _, _))
     }
 
-    pub fn are_opaque_from(&self, binding: BindingId) -> bool {
-        self.opaque.contains(&binding)
+    pub fn hidden_from(&self, binding: BindingId) -> Option<HiddenValues> {
+        self.hidden.get(&binding).copied()
     }
 
     pub fn are_copied_from(&self, binding: BindingId) -> bool {
@@ -72,27 +73,38 @@ impl ClosureHolders {
         }
     }
 
-    fn are_opaque_in(&self, value: &TypedExpr, rules: &LoanRules<'_>) -> bool {
+    fn hidden_in(&self, value: &TypedExpr, rules: &LoanRules<'_>) -> Option<HiddenValues> {
         if value.ty.is_reference() || !rules.borrow_holding_types().can_keep_a_closure(&value.ty) {
-            return false;
+            return None;
         }
         match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.are_opaque_from(*binding),
-            TypedExprKind::Leaf(_) => false,
-            TypedExprKind::Fn(closure) => self.are_moved_into(closure),
-            TypedExprKind::Control(control) => {
-                (control.results().into_iter()).any(|result| self.are_opaque_in(result, rules))
-            }
-            _ => self.are_opaque_parts_of(value, rules),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.hidden_from(*binding),
+            TypedExprKind::Leaf(_) => None,
+            TypedExprKind::Fn(closure) => self.moved_into(closure),
+            TypedExprKind::Control(control) => self.hidden_in_any(control.results(), rules),
+            _ => self.hidden_in_parts_of(value, rules),
         }
     }
 
-    fn are_moved_into(&self, closure: &TypedLambda) -> bool {
-        (closure.facts.moved_captures.iter()).any(|(capture, _)| self.are_opaque_from(*capture))
+    fn moved_into(&self, closure: &TypedLambda) -> Option<HiddenValues> {
+        (closure.facts.moved_captures.iter())
+            .filter_map(|(capture, _)| self.hidden_from(*capture))
+            .reduce(HiddenValues::joined)
     }
 
-    fn are_opaque_parts_of(&self, value: &TypedExpr, rules: &LoanRules<'_>) -> bool {
-        PassedCall::of(value).is_some_and(|call| rules.ties().makes_an_opaque_closure(call.callee))
-            || (value.children().into_iter()).any(|part| self.are_opaque_in(part, rules))
+    fn hidden_in_parts_of(&self, value: &TypedExpr, rules: &LoanRules<'_>) -> Option<HiddenValues> {
+        PassedCall::of(value)
+            .and_then(|call| rules.ties().hidden_in_the_result_of(call.callee))
+            .or_else(|| self.hidden_in_any(value.children(), rules))
+    }
+
+    fn hidden_in_any(
+        &self,
+        values: Vec<&TypedExpr>,
+        rules: &LoanRules<'_>,
+    ) -> Option<HiddenValues> {
+        (values.into_iter())
+            .filter_map(|value| self.hidden_in(value, rules))
+            .reduce(HiddenValues::joined)
     }
 }

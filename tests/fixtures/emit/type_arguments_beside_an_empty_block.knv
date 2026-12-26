@@ -1,0 +1,20 @@
+(type absent
+  (where (a) (fn () (option a))))
+
+(defn absent () none)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(type rank
+  (where (a) (fn ((option a)) int)))
+
+(defn rank (o)
+  (match o ((some _) 1) (none 2)))
+
+(defn main ()
+  (let (o (absent))
+    (println (rank (same o (some (do))))))
+  (println (rank (same (absent) (some (do)))))
+  (println (rank (the (option int) (absent)))))

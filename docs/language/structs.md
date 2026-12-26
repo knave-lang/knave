@@ -83,7 +83,7 @@ A reader in another module names the trait `crate::field_traits::HasName`, which
 
 When every such struct is Copy, the owner is also `Copy`.
 
-A function can also change the field, with `set!`, `push!` or another form that changes a place, and can pass the owner to a function that changes the field.
+A function can also change the field, with `set!`, `push!` or another form that changes a place, and can pass the owner to a function that changes the field. Passing the field to a function that changes its parameter changes the field too, whether or not that parameter has a written type.
 
 **A written `has` bound is an exception to a written signature being exact.** When the body changes the field, the compiler widens the bound from reading the field to changing it, and `(has :age int)` stays the only spelling of the bound.
 
@@ -97,7 +97,7 @@ The reading getter of such a field carries `#[allow(dead_code)]`, because a func
 
 An argument that reads the owner beside a changed field binds first, so `(push! (:items x) (:count x))` emits `let call_argument_1 = field_traits::HasCount::count(x);` before `field_traits::HasItemsMut::items_mut(x).push(call_argument_1)`.
 
-A call that passes a struct that stores the field as a borrow, such as `:name str`, to a function that changes the field is `L0467` at the argument, because that struct does not own the value.
+A call that passes a struct that stores the field as a borrow, such as `:name str`, to a function that changes the field is `L0467` at the argument, because that struct does not own the value. When the function's bound is written, as in `(has :name string)`, such a struct does not meet the bound, and the argument is `L0404`.
 
 `L0427` reports a function with a written bound in each of these cases:
 

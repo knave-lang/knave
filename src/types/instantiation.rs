@@ -83,7 +83,7 @@ mod tests {
     use super::Instantiation;
     use crate::core::BindingId;
     use crate::types::bounds::ImpliedBounds;
-    use crate::types::generic_registry::GenericRegistry;
+    use crate::types::generic_registry::{GenericMark, GenericRegistry};
     use crate::types::ty::{Bound, GenericParam, Scheme, Type, TypeVar};
     use crate::types::unifier::{LiteralKind, Unifier};
 
@@ -154,7 +154,7 @@ mod tests {
         let mut fixture = InstantiationFixture::new();
         fixture
             .registry
-            .mark_literal(fixture.param.id, LiteralKind::Integer);
+            .mark(fixture.param.id, GenericMark::Literal(LiteralKind::Integer));
         let var = fixture.instance();
         assert_eq!(
             fixture.unifier.literal_kind(var),

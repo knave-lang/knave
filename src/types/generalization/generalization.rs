@@ -1,7 +1,7 @@
 use super::generalization_rules::GeneralizationRules;
 use crate::source::Span;
 use crate::types::declarations::GenericDeclarations;
-use crate::types::generic_registry::GenericRegistry;
+use crate::types::generic_registry::{GenericMark, GenericRegistry};
 use crate::types::inferred_read::InferredRead;
 use crate::types::passing::ParameterNames;
 use crate::types::ty::{GenericParam, Type, TypeVar};
@@ -77,7 +77,7 @@ impl<'a> Generalization<'a> {
         let param =
             GenericDeclarations::new(self.generics, self.unifier).generalize(var, &name, bounds);
         if let Some(literal) = literal {
-            self.generics.mark_literal(param.id, literal);
+            self.generics.mark(param.id, GenericMark::Literal(literal));
         }
         Some(param)
     }

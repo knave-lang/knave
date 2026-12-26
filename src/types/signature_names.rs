@@ -34,7 +34,7 @@ impl<'c> SignatureNames<'c> {
     }
 
     pub(super) fn declare(&self, generic: GenericId) -> bool {
-        self.signature_of(generic).is_some()
+        !self.generics.is_inferred(generic)
     }
 
     fn signature_of(&self, generic: GenericId) -> Option<Vec<GenericId>> {

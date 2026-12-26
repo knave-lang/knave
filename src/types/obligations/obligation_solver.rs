@@ -115,13 +115,13 @@ impl<'a> ObligationSolver<'a> {
             site,
             ..
         } = obligation;
-        if let Some(argument) = argument
-            && (self.argument_adoption())
-                .adopt(&bound, &argument, site.span)
-                .is_err()
-        {
-            self.report_missing_trait(&bound, &implementor, site.span);
-            return;
+        if let Some(argument) = argument {
+            let adopted = (self.argument_adoption()).adopt(&bound, &argument, site.span);
+            if adopted.is_err() {
+                self.report_missing_trait(&bound, &implementor, site.span);
+                return;
+            }
+            self.unifier.obligations().retry_undecided();
         }
         self.events.push(SolverEvent::StructuralUse {
             bound: bound.clone(),
@@ -150,7 +150,7 @@ impl<'a> ObligationSolver<'a> {
 
     fn leave_unresolved(&mut self, obligation: Obligation) {
         match self.pass {
-            ObligationPass::Deferring => self.unifier.obligations().defer(obligation),
+            ObligationPass::Deferring => self.unifier.obligations().leave_undecided(obligation),
             ObligationPass::Final => {}
         }
     }

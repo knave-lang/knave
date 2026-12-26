@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::declarations::DeclaredGenerics;
 use super::ty::{Bound, GenericId, GenericParam};
@@ -11,6 +11,13 @@ pub(super) struct GenericRegistry {
     params: FxHashMap<GenericId, GenericParam>,
     associated_types: FxHashMap<GenericId, Rc<str>>,
     literals: FxHashMap<GenericId, LiteralKind>,
+    inferred: FxHashSet<GenericId>,
+}
+
+pub(super) enum GenericMark {
+    AssociatedType(Rc<str>),
+    Literal(LiteralKind),
+    Inferred,
 }
 
 impl GenericRegistry {
@@ -28,12 +35,22 @@ impl GenericRegistry {
         self.params.insert(param.id, param.clone());
     }
 
-    pub(super) fn mark_associated_type(&mut self, generic: GenericId, name: Rc<str>) {
-        self.associated_types.insert(generic, name);
+    pub(super) fn mark(&mut self, generic: GenericId, mark: GenericMark) {
+        match mark {
+            GenericMark::AssociatedType(name) => {
+                self.associated_types.insert(generic, name);
+            }
+            GenericMark::Literal(literal) => {
+                self.literals.insert(generic, literal);
+            }
+            GenericMark::Inferred => {
+                self.inferred.insert(generic);
+            }
+        }
     }
 
-    pub(super) fn mark_literal(&mut self, generic: GenericId, literal: LiteralKind) {
-        self.literals.insert(generic, literal);
+    pub(super) fn is_inferred(&self, generic: GenericId) -> bool {
+        self.inferred.contains(&generic)
     }
 
     pub(super) fn param(&self, generic: GenericId) -> Option<&GenericParam> {
@@ -61,7 +78,7 @@ impl From<GenericRegistry> for DeclaredGenerics {
 
 #[cfg(test)]
 mod tests {
-    use super::GenericRegistry;
+    use super::{GenericMark, GenericRegistry};
     use crate::core::BindingId;
     use crate::types::declarations::DeclaredGenerics;
     use crate::types::ty::{Bound, GenericId};
@@ -115,7 +132,9 @@ mod tests {
     fn a_generic_marked_as_a_literal_reads_back_its_literal() {
         let mut fixture = RegistryFixture::new();
         let generic = fixture.declared("a");
-        fixture.registry.mark_literal(generic, LiteralKind::Float);
+        fixture
+            .registry
+            .mark(generic, GenericMark::Literal(LiteralKind::Float));
         assert_eq!(fixture.registry.literal(generic), Some(LiteralKind::Float));
     }
 
@@ -127,13 +146,24 @@ mod tests {
     }
 
     #[test]
+    fn only_a_generic_marked_as_inferred_is_inferred() {
+        let mut fixture = RegistryFixture::new();
+        let (inferred, written) = (fixture.declared("a"), fixture.declared("b"));
+        fixture.registry.mark(inferred, GenericMark::Inferred);
+        assert!(fixture.registry.is_inferred(inferred));
+        assert!(!fixture.registry.is_inferred(written));
+    }
+
+    #[test]
     fn the_declared_generics_name_each_associated_type() {
         let mut fixture = RegistryFixture::new();
         let generic = fixture.declared("item");
         fixture
             .registry
-            .mark_associated_type(generic, "item".into());
-        fixture.registry.mark_literal(generic, LiteralKind::Integer);
+            .mark(generic, GenericMark::AssociatedType("item".into()));
+        fixture
+            .registry
+            .mark(generic, GenericMark::Literal(LiteralKind::Integer));
         let declared = DeclaredGenerics::from(fixture.registry);
         assert_eq!(
             declared.associated_types.get(&generic).map(|name| &**name),

@@ -73,7 +73,7 @@ where
             let explained = (self.context.open_item_explanation()).explain(&obligation, parameters);
             match explained {
                 Some(diagnostic) => self.context.report(diagnostic),
-                None => self.context.obligations().defer(obligation),
+                None => self.context.obligations().leave_undecided(obligation),
             }
         }
     }

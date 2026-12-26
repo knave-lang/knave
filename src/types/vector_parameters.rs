@@ -52,7 +52,7 @@ impl<'a> VectorParameters<'a> {
 #[cfg(test)]
 mod tests {
     use super::VectorParameters;
-    use crate::types::generic_registry::GenericRegistry;
+    use crate::types::generic_registry::{GenericMark, GenericRegistry};
     use crate::types::rust_types::RustTypeTable;
     use crate::types::ty::Type;
     use crate::types::unifier::{LiteralKind, Unifier};
@@ -161,7 +161,9 @@ mod tests {
     fn the_type_parameter_of_a_number_literal_is_no_vector() {
         let mut fixture = OpenTypesFixture::new(Unifier::default());
         let year = fixture.generics.declare("year", Vec::new()).id;
-        fixture.generics.mark_literal(year, LiteralKind::Integer);
+        fixture
+            .generics
+            .mark(year, GenericMark::Literal(LiteralKind::Integer));
         assert!(!fixture.may_be_a_vector(&Type::Generic(year)));
     }
 }

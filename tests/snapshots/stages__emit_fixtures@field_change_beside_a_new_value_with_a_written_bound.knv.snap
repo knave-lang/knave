@@ -41,9 +41,13 @@ fn raised(items: &[i64]) -> impl Iterator<Item = i64> {
     items.iter().map(move |item: &i64| *item + 10)
 }
 
+fn only(item: i64) -> Vec<i64> {
+    vec![item]
+}
+
 fn extend_with_a_new_vector<A: field_traits::HasAge + field_traits::HasItemsMut>(x: &mut A) {
     {
-        let owner = vec![field_traits::HasAge::age(x)];
+        let owner = only(field_traits::HasAge::age(x));
         let call_argument_1 = owner.iter().copied();
         field_traits::HasItemsMut::items_mut(x).extend(call_argument_1)
     }
@@ -60,7 +64,7 @@ fn extend_with_a_clone<A: field_traits::HasItemsMut>(x: &mut A) {
 
 fn extend_with_a_pipeline<A: field_traits::HasAge + field_traits::HasItemsMut>(x: &mut A) {
     {
-        let owner = vec![field_traits::HasAge::age(x)];
+        let owner = only(field_traits::HasAge::age(x));
         let call_argument_1 = owner.iter().map(|item: &i64| *item + 1);
         field_traits::HasItemsMut::items_mut(x).extend(call_argument_1)
     }
@@ -68,7 +72,7 @@ fn extend_with_a_pipeline<A: field_traits::HasAge + field_traits::HasItemsMut>(x
 
 fn extend_with_a_returned_iterator<A: field_traits::HasAge + field_traits::HasItemsMut>(x: &mut A) {
     {
-        let owner = vec![field_traits::HasAge::age(x)];
+        let owner = only(field_traits::HasAge::age(x));
         let call_argument_1 = raised(&owner);
         field_traits::HasItemsMut::items_mut(x).extend(call_argument_1)
     }
@@ -77,9 +81,9 @@ fn extend_with_a_returned_iterator<A: field_traits::HasAge + field_traits::HasIt
 fn extend_with_a_branch<A: field_traits::HasAge + field_traits::HasItemsMut>(x: &mut A) {
     {
         let owner = if field_traits::HasAge::age(x) > 1 {
-            vec![field_traits::HasAge::age(x)]
+            only(field_traits::HasAge::age(x))
         } else {
-            vec![1_i64]
+            only(1)
         };
         let call_argument_1 = owner.iter().copied();
         field_traits::HasItemsMut::items_mut(x).extend(call_argument_1)
@@ -111,7 +115,7 @@ fn push_a_trimmed_new_value<A: field_traits::HasAge + field_traits::HasNameMut>(
 
 fn pass_an_iterator<A: field_traits::HasAge + field_traits::HasItemsMut>(x: &mut A) {
     {
-        let owner = vec![field_traits::HasAge::age(x)];
+        let owner = only(field_traits::HasAge::age(x));
         let call_argument_1 = owner.iter().copied();
         add_from(field_traits::HasItemsMut::items_mut(x), call_argument_1)
     }
@@ -119,14 +123,14 @@ fn pass_an_iterator<A: field_traits::HasAge + field_traits::HasItemsMut>(x: &mut
 
 fn pass_a_slice<A: field_traits::HasAge + field_traits::HasItemsMut>(x: &mut A) {
     {
-        let call_argument_1 = &vec![field_traits::HasAge::age(x)];
+        let call_argument_1 = &only(field_traits::HasAge::age(x));
         add_all(field_traits::HasItemsMut::items_mut(x), call_argument_1)
     }
 }
 
 fn pass_a_written_borrow<A: field_traits::HasAge + field_traits::HasItemsMut>(x: &mut A) {
     {
-        let call_argument_1 = &vec![field_traits::HasAge::age(x)];
+        let call_argument_1 = &only(field_traits::HasAge::age(x));
         add_all(field_traits::HasItemsMut::items_mut(x), call_argument_1)
     }
 }
@@ -704,4 +708,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_new_value_with_a_written_bound.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-'$#.4#',''#.1#%&'##38#&&'##:>#'&'##(@#$$'$%$%#$$'&#$.#)/'$#-0#*+'$#/7#+-'$#.4#,,''#.1#*&'##38#+&'##:>#,&'##(@#)$'$%$%#)$'&#(,#30###(3#30'##J$O$#4:'##V$Z$#4@'##U$Z$#4@###J$[$#43'##=[$#4(###(\$#3&'$%$%#2$'&#(-#:J$'##59#:P$###(:#:A'$%$%#:$'&#(,#?G$'##6:#?L$###(;#?@'$%$%#?$'&#(-#E$+###(4#E$+'##L$P$#E$?'##K$P$#E$?'##S$U$#E$D$$##K$U$#E$<'##9U$#E$1###(V$#E$&'$%$%#D$$''#=Y$#M$?'##8Z$#M$:'$#BG$#M$:###BW$#M$:'$#,S$#M$/'##[$J%#M$:'$'()#M$&'$)$%#L$$'&#(O$#T$-'##U$V$#T$8###(W$#T$&'%#8X$#U$A###8`$#U$:'$#BG$#U$:###BW$#U$:'$#,S$#U$/'##[$J%#U$:'$'()#U$&'$*$%#S$$''#=Y$#^$9'##8Z$#^$4'$#BG$#^$4###BN$#^$4'##a$E%#_$?'##`$E%#_$?'##H%I%#_$D$$##`$I%#_$<'##S$I%#_$1###BJ%#^$/'$#,S$#]$/'##[$J%#^$/'$'()#]$&'$)$%#\$$''#=Y$#H%<'##8Z$#H%7'$#BH$#H%0'##J$O$#H%7'##I$O$#H%7'##BP$#H%/'$#,S$#G%/'##[$J%#H%/'$'()#G%&'$)$%#F%$''#;W$#Q%6'##Z$[$#Q%?###;[$#Q%3'$#5Q$#R%6'##0R$#R%1'%#5:#S%6'##0;#S%1'$'8-#Q%/'$#BG$#Q%/###BW$#Q%/'$#,S$#P%/'##[$J%#Q%/'$+()#P%&'$-$%#O%$''#BC$#[%A'##E$a$#[%C$###Ba$#[%:'$#,S$#[%/'##[$J%#[%:'$&()#[%&'$($%#Z%$''#G$E%#C&:'##8F%#C&5'$#BG$#C&5###BP$#C&-'$#,Q$#b%-'##[$J%#C&-'$'()#b%&'$)$%#a%$''#H$D%#K&D$'##8E%#K&;'$#BG$#K&;###BP$#K&3###BW$#K&-'$#,Q$#J&-'##[$J%#K&-'$'()#J&&'$)$%#I&$''#=Y$#S&A'##8Z$#S&<'$#BG$#S&<###BW$#S&<'$#,4#S&''##5\$#S&1'$'()#S&&'$)$%#R&$''#H$D%#[&@'##C$E%#[&;'##BE%#[&;'$#,3#[&''##4[$#[&0'$&()#[&&'$($%#Z&$''#H$D%#D':'##C$E%#D'5'##BE%#D'0'$#,3#C'''##4[$#C'0'$&()#C'&'$($%#b&$''#C$_$#L';###C$K%#L'6'##BK%#L'1'$#,4#K'''##5Z$#K'1'$&()#K'&'$($%#J'$'(#6>#P'('##?@#P'/'##G$L$#P'6'##BM$#P'1'##O$`$#P'9'##6a$#P'('$#6>#R'('##?@#R'/'##G$L$#R'6'##BM$#R'1'##O$`$#R'9'##6a$#R'('$#(@#S'''##F$I$#S'A'##AI$#S'A'##(J$#S'&'$#(@#T'''##F$I$#T'A'##AI$#T'A'##(J$#T'&'$#(;#U'''##AD$#U'<'##<D$#U'<'##(E$#U'&'$#(;#V'''##AD$#V'<'##<D$#V'<'##(E$#V'&'$#(>#W'''##D$G$#W'?'##?G$#W'?'##(H$#W'&'$#(>#X'''##D$G$#X'?'##?G$#X'?'##(H$#X'&'$#(G$#Y'''##M$P$#Y'H$'##H$P$#Y'H$'##(Q$#Y'&'$#(G$#Z'''##M$P$#Z'H$'##H$P$#Z'H$'##(Q$#Z'&'$#(<#['''##BE$#['='##=E$#['='##(F$#['&'$#(<#\'''##BE$#\'='##=E$#\'='##(F$#\'&'$#(;#]'''##AD$#]'<'##<D$#]'<'##(E$#]'&'$#(;#^'''##AD$#^'<'##<D$#^'<'##(E$#^'&'$#(D$#_'''##J$M$#_'E$'##E$M$#_'E$'##(N$#_'&'$#(D$#`'''##J$M$#`'E$'##E$M$#`'E$'##(N$#`'&'$#(@#a'''##F$I$#a'A'##AI$#a'A'##(J$#a'&'$#(@#b'''##F$I$#b'A'##AI$#b'A'##(J$#b'&'$#(8#C(''##>A#C(9'##9A#C(9'##(B#C(&'$#(8#D(''##>A#D(9'##9A#D(9'##(B#D(&'$#(4#E(''##:=#E(5'##5=#E(5'##(>#E(&'$#(4#F(''##:=#F(5'##5=#F(5'##(>#F(&'$#(=#G(''##C$F$#G(>'##>F$#G(>'##(G$#G(&'$#(=#H(''##C$F$#H(>'##>F$#H(>'##(G$#H(&'$#(E$#I(''##K$N$#I(F$'##F$N$#I(F$'##(O$#I(&'$#(E$#J(''##K$N$#J(F$'##F$N$#J(F$'##(O$#J(&'$#=D$#K(/'##F$N$#L(/'##P$W$#M(/'##Y$a$#N(/'##(b$#K(&'&#=G$#O(+'$#=G$#O(8'$'()#O(&'$F$$%#N'$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_new_value_with_a_written_bound.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-'$#.4#',''#.1#%&'##38#&&'##:>#'&'##(@#$$'$%$%#$$'&#$.#)/'$#-0#*+'$#/7#+-'$#.4#,,''#.1#*&'##38#+&'##:>#,&'##(@#)$'$%$%#)$'&#(,#30###(3#30'##J$O$#4:'##V$Z$#4@'##U$Z$#4@###J$[$#43'##=[$#4(###(\$#3&'$%$%#2$'&#(-#:J$'##59#:P$###(:#:A'$%$%#:$'&#(,#?G$'##6:#?L$###(;#?@'$%$%#?$'&#(-#E$+###(4#E$+'##L$P$#E$?'##K$P$#E$?'##S$U$#E$D$$##K$U$#E$<'##9U$#E$1###(V$#E$&'$%$%#D$$'&#-1#I$;'##(2#I$6'$%$%#I$$''#8<#Q$;'##=Y$#Q$@'##8Z$#Q$:'$#BG$#Q$:###BW$#Q$:'$#,S$#Q$/'##[$J%#Q$:'$'()#Q$&'$)$%#P$$'&#(O$#X$-'##U$V$#X$8###(W$#X$&'%#8X$#Y$A###8`$#Y$:'$#BG$#Y$:###BW$#Y$:'$#,S$#Y$/'##[$J%#Y$:'$'()#Y$&'$*$%#W$$''#8<#b$5'##=Y$#b$:'##8Z$#b$4'$#BG$#b$4###BN$#b$4'##a$E%#C%?'##`$E%#C%?'##H%I%#C%D$$##`$I%#C%<'##S$I%#C%1###BJ%#b$/'$#,S$#a$/'##[$J%#b$/'$'()#a$&'$)$%#`$$''#8<#L%8'##=Y$#L%='##8Z$#L%7'$#BH$#L%0'##J$O$#L%7'##I$O$#L%7'##BP$#L%/'$#,S$#K%/'##[$J%#L%/'$'()#K%&'$)$%#J%$''#;W$#U%6'##Z$[$#U%?###;[$#U%3'$#04#V%2'##5Q$#V%7'##0R$#V%1'%#04#W%2'##56#W%7'##07#W%1'$'8-#U%/'$#BG$#U%/###BW$#U%/'$#,S$#T%/'##[$J%#U%/'$+()#T%&'$-$%#S%$''#BC$#_%A'##E$a$#_%C$###Ba$#_%:'$#,S$#_%/'##[$J%#_%:'$&()#_%&'$($%#^%$''#G$E%#G&:'##8F%#G&5'$#BG$#G&5###BP$#G&-'$#,Q$#F&-'##[$J%#G&-'$'()#F&&'$)$%#E&$''#H$D%#O&D$'##8E%#O&;'$#BG$#O&;###BP$#O&3###BW$#O&-'$#,Q$#N&-'##[$J%#O&-'$'()#N&&'$)$%#M&$''#8<#W&='##=Y$#W&B'##8Z$#W&<'$#BG$#W&<###BW$#W&<'$#,4#W&''##5\$#W&1'$'()#W&&'$)$%#V&$''#C$G$#_&<'##H$D%#_&A'##C$E%#_&;'##BE%#_&;'$#,3#_&''##4[$#_&0'$&()#_&&'$($%#^&$''#C$G$#H'6'##H$D%#H';'##C$E%#H'5'##BE%#H'0'$#,3#G'''##4[$#G'0'$&()#G'&'$($%#F'$''#C$_$#P';###C$K%#P'6'##BK%#P'1'$#,4#O'''##5Z$#O'1'$&()#O'&'$($%#N'$'(#6>#T'('##?@#T'/'##G$L$#T'6'##BM$#T'1'##O$`$#T'9'##6a$#T'('$#6>#V'('##?@#V'/'##G$L$#V'6'##BM$#V'1'##O$`$#V'9'##6a$#V'('$#(@#W'''##F$I$#W'A'##AI$#W'A'##(J$#W'&'$#(@#X'''##F$I$#X'A'##AI$#X'A'##(J$#X'&'$#(;#Y'''##AD$#Y'<'##<D$#Y'<'##(E$#Y'&'$#(;#Z'''##AD$#Z'<'##<D$#Z'<'##(E$#Z'&'$#(>#['''##D$G$#['?'##?G$#['?'##(H$#['&'$#(>#\'''##D$G$#\'?'##?G$#\'?'##(H$#\'&'$#(G$#]'''##M$P$#]'H$'##H$P$#]'H$'##(Q$#]'&'$#(G$#^'''##M$P$#^'H$'##H$P$#^'H$'##(Q$#^'&'$#(<#_'''##BE$#_'='##=E$#_'='##(F$#_'&'$#(<#`'''##BE$#`'='##=E$#`'='##(F$#`'&'$#(;#a'''##AD$#a'<'##<D$#a'<'##(E$#a'&'$#(;#b'''##AD$#b'<'##<D$#b'<'##(E$#b'&'$#(D$#C(''##J$M$#C(E$'##E$M$#C(E$'##(N$#C(&'$#(D$#D(''##J$M$#D(E$'##E$M$#D(E$'##(N$#D(&'$#(@#E(''##F$I$#E(A'##AI$#E(A'##(J$#E(&'$#(@#F(''##F$I$#F(A'##AI$#F(A'##(J$#F(&'$#(8#G(''##>A#G(9'##9A#G(9'##(B#G(&'$#(8#H(''##>A#H(9'##9A#H(9'##(B#H(&'$#(4#I(''##:=#I(5'##5=#I(5'##(>#I(&'$#(4#J(''##:=#J(5'##5=#J(5'##(>#J(&'$#(=#K(''##C$F$#K(>'##>F$#K(>'##(G$#K(&'$#(=#L(''##C$F$#L(>'##>F$#L(>'##(G$#L(&'$#(E$#M(''##K$N$#M(F$'##F$N$#M(F$'##(O$#M(&'$#(E$#N(''##K$N$#N(F$'##F$N$#N(F$'##(O$#N(&'$#=D$#O(/'##F$N$#P(/'##P$W$#Q(/'##Y$a$#R(/'##(b$#O(&'&#=G$#S(+'$#=G$#S(8'$'()#S(&'$F$$%#R'$"; }

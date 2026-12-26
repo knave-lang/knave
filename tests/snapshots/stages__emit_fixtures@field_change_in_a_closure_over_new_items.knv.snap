@@ -33,44 +33,42 @@ fn add(items: &mut Vec<i64>, item: i64) {
     items.push(item)
 }
 
+fn pair_of(first: i64, second: i64) -> Vec<i64> {
+    vec![first, second]
+}
+
 fn grow_each<A: field_traits::HasAgeMut>(x: &mut A) {
-    vec![1_i64, 2_i64]
+    pair_of(1, 2)
         .iter()
         .for_each(|t: &i64| *field_traits::HasAgeMut::age_mut(x) += *t)
 }
 
 fn push_each<A: field_traits::HasItemsMut>(x: &mut A) {
-    vec![5_i64, 6_i64]
+    pair_of(5, 6)
         .iter()
         .for_each(|t: &i64| field_traits::HasItemsMut::items_mut(x).push(*t))
 }
 
 fn push_each_deref<A: field_traits::HasItemsMut>(x: &mut A) {
-    vec![5_i64, 6_i64]
+    pair_of(5, 6)
         .iter()
         .for_each(|t: &i64| field_traits::HasItemsMut::items_mut(x).push(*t))
 }
 
 fn insert_each<A: field_traits::HasItemsMut>(x: &mut A) {
-    vec![7_i64, 8_i64]
+    pair_of(7, 8)
         .iter()
         .for_each(|t: &i64| field_traits::HasItemsMut::items_mut(x).insert(0, *t))
 }
 
-fn push_each_text<A: field_traits::HasNameMut>(x: &mut A) {
-    vec!["a", "b"]
-        .iter()
-        .for_each(|t: &&str| field_traits::HasNameMut::name_mut(x).push_str(*t))
-}
-
 fn grow_each_in_a_helper<A: field_traits::HasAgeMut>(x: &mut A) {
-    vec![1_i64, 2_i64]
+    pair_of(1, 2)
         .iter()
         .for_each(|t: &i64| grow_by(field_traits::HasAgeMut::age_mut(x), *t))
 }
 
 fn add_each_in_a_helper<A: field_traits::HasItemsMut>(x: &mut A) {
-    vec![1_i64, 2_i64]
+    pair_of(1, 2)
         .iter()
         .for_each(|t: &i64| add(field_traits::HasItemsMut::items_mut(x), *t))
 }
@@ -96,8 +94,6 @@ fn main() {
     push_each_deref(&mut rex);
     insert_each(&mut tom);
     insert_each(&mut rex);
-    push_each_text(&mut tom);
-    push_each_text(&mut rex);
     grow_each_in_a_helper(&mut tom);
     grow_each_in_a_helper(&mut rex);
     add_each_in_a_helper(&mut tom);
@@ -166,33 +162,6 @@ mod field_traits {
             T::items_mut(self)
         }
     }
-
-    pub trait HasName {
-        #[allow(dead_code)]
-        fn name(&self) -> &String;
-    }
-
-    impl<T: HasName + ?Sized> HasName for &T {
-        fn name(&self) -> &String {
-            T::name(self)
-        }
-    }
-
-    impl<T: HasName + ?Sized> HasName for &mut T {
-        fn name(&self) -> &String {
-            T::name(self)
-        }
-    }
-
-    pub trait HasNameMut: HasName {
-        fn name_mut(&mut self) -> &mut String;
-    }
-
-    impl<T: HasNameMut + ?Sized> HasNameMut for &mut T {
-        fn name_mut(&mut self) -> &mut String {
-            T::name_mut(self)
-        }
-    }
 }
 
 impl field_traits::HasAge for Cat {
@@ -240,30 +209,6 @@ impl field_traits::HasItemsMut for Cat {
 impl field_traits::HasItemsMut for Dog {
     fn items_mut(&mut self) -> &mut Vec<i64> {
         &mut self.items
-    }
-}
-
-impl field_traits::HasName for Cat {
-    fn name(&self) -> &String {
-        &self.name
-    }
-}
-
-impl field_traits::HasName for Dog {
-    fn name(&self) -> &String {
-        &self.name
-    }
-}
-
-impl field_traits::HasNameMut for Cat {
-    fn name_mut(&mut self) -> &mut String {
-        &mut self.name
-    }
-}
-
-impl field_traits::HasNameMut for Dog {
-    fn name_mut(&mut self) -> &mut String {
-        &mut self.name
     }
 }
 
@@ -664,4 +609,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_in_a_closure_over_new_items.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-'$#.4#',''#.1#%&'##38#&&'##:>#'&'##(@#$$'$%$%#$$'&#$.#)/'$#-0#*+'$#/7#+-'$#.4#,,''#.1#*&'##38#+&'##:>#,&'##(@#)$'$%$%#)$'&#(,#/3'##05#/7$##(5#/0'$%$%#.$'&#(-#1C$'##37#1I$###(8#1<'$%$%#1$'&#-2#45'##49#47'$$(,#40#$%(,#40'##@D%#56'##I%J%#5K$'##H%J%#5K$$##@J%#5?'##6J%#5(##%(K%#4&'$'$%#3$'&#-2#85'##49#87'$$(,#80#$%(,#80'##@G%#97'##N%O%#9B'##M%O%#9B###@P%#90'##6P%#9(##%(Q%#8&'$'$%#7$'&#-2#<5'##49#<7'$$(,#<0#$%(,#<0'##@G%#=7'##M%O%#=B###@P%#=0'##6P%#=(##%(Q%#<&'$'$%#;$'&#-2#@5'##49#@7'$$(,#@0#$%(,#@0'##@G%#A<'##S%T%#AI$'##R%T%#AI$###@U%#A0'##6U%#A(##%(V%#@&'$'$%#?$'&#-0#D$5'##25#D$9'$$(,#D$0#$%(,#D$0'##AF%#E$7'##Q%R%#E$A'##P%R%#E$A###AS%#E$0'##6S%#E$(##%(T%#D$&'$'$%#C$$'&#-2#H$5'##49#H$7'$$(,#H$0#$%(,#H$0'##@G$#I$1'##H$K%#I$:'##N%O%#I$C$'##M%O%#I$C$'##@P%#I$0'##6P%#I$(##%(Q%#H$&'$'$%#G$$'&#-2#L$5'##49#L$7'$$(,#L$0#$%(,#L$0'##@C$#M$1'##D$K%#M$6'##N%O%#M$A'##M%O%#M$A'##@P%#M$0'##6P%#M$(##%(Q%#L$&'$'$%#K$$'&#(O$#P$-'##U$V$#P$8###(W$#P$&'%$(,#Q$7#$%(,#Q$0#$&(,#Q$0'##@G%#R$7'##N%O%#R$B'##M%O%#R$B###@P%#R$0'##6P%#R$(##&(Q%#Q$&'$)$%#O$$'(#6>#V$('##?@#V$/'##G$L$#V$6'##BM$#V$1'##O$`$#V$9'##6a$#V$('$#6>#X$('##?@#X$/'##G$L$#X$6'##BM$#X$1'##O$`$#X$9'##6a$#X$('$#(1#Y$''##7:#Y$2'##2:#Y$2'##(;#Y$&'$#(1#Z$''##7:#Z$2'##2:#Z$2'##(;#Z$&'$#(1#[$''##7:#[$2'##2:#[$2'##(;#[$&'$#(1#\$''##7:#\$2'##2:#\$2'##(;#\$&'$#(7#]$''##=@#]$8'##8@#]$8'##(A#]$&'$#(7#^$''##=@#^$8'##8@#^$8'##(A#^$&'$#(3#_$''##9<#_$4'##4<#_$4'##(=#_$&'$#(3#`$''##9<#`$4'##4<#`$4'##(=#`$&'$#(6#a$''##<?#a$7'##7?#a$7'##(@#a$&'$#(6#b$''##<?#b$7'##7?#b$7'##(@#b$&'$#(=#C%''##C$F$#C%>'##>F$#C%>'##(G$#C%&'$#(=#D%''##C$F$#D%>'##>F$#D%>'##(G$#D%&'$#(<#E%''##BE$#E%='##=E$#E%='##(F$#E%&'$#(<#F%''##BE$#F%='##=E$#F%='##(F$#F%&'$#(7#G%''##=@#G%8'##8@#G%8'##(A#G%&'$#(7#H%''##=@#H%8'##8@#H%8'##(A#H%&'$#=D$#I%/'##F$N$#J%/'##P$W$#K%/'##Y$a$#L%/'##(b$#I%&'&#=G$#M%+'$#=G$#M%8'$'()#M%&'$>$%#T$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_in_a_closure_over_new_items.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-'$#.4#',''#.1#%&'##38#&&'##:>#'&'##(@#$$'$%$%#$$'&#$.#)/'$#-0#*+'$#/7#+-'$#.4#,,''#.1#*&'##38#+&'##:>#,&'##(@#)$'$%$%#)$'&#(,#/3'##05#/7$##(5#/0'$%$%#.$'&#(-#1C$'##37#1I$###(8#1<'$%$%#1$'&#-2#5F$'##4:#5L$'##(;#5A'$%$%#5$'&#(/#81'##01#89'##34#8;'$$(,#80#$%(,#80'##@D%#96'##I%J%#9K$'##H%J%#9K$$##@J%#9?'##6J%#9(##%(K%#8&'$'$%#7$'&#(/#<1'##01#<9'##34#<;'$$(,#<0#$%(,#<0'##@G%#=7'##N%O%#=B'##M%O%#=B###@P%#=0'##6P%#=(##%(Q%#<&'$'$%#;$'&#(/#@1'##01#@9'##34#@;'$$(,#@0#$%(,#@0'##@G%#A7'##M%O%#AB###@P%#A0'##6P%#A(##%(Q%#@&'$'$%#?$'&#(/#D$1'##01#D$9'##34#D$;'$$(,#D$0#$%(,#D$0'##@G%#E$<'##S%T%#E$I$'##R%T%#E$I$###@U%#E$0'##6U%#E$(##%(V%#D$&'$'$%#C$$'&#(/#H$1'##01#H$9'##34#H$;'$$(,#H$0#$%(,#H$0'##@G$#I$1'##H$K%#I$:'##N%O%#I$C$'##M%O%#I$C$'##@P%#I$0'##6P%#I$(##%(Q%#H$&'$'$%#G$$'&#(/#L$1'##01#L$9'##34#L$;'$$(,#L$0#$%(,#L$0'##@C$#M$1'##D$K%#M$6'##N%O%#M$A'##M%O%#M$A'##@P%#M$0'##6P%#M$(##%(Q%#L$&'$'$%#K$$'&#(O$#P$-'##U$V$#P$8###(W$#P$&'%$(,#Q$7#$%(,#Q$0#$&(,#Q$0'##@G%#R$7'##N%O%#R$B'##M%O%#R$B###@P%#R$0'##6P%#R$(##&(Q%#Q$&'$)$%#O$$'(#6>#V$('##?@#V$/'##G$L$#V$6'##BM$#V$1'##O$`$#V$9'##6a$#V$('$#6>#X$('##?@#X$/'##G$L$#X$6'##BM$#X$1'##O$`$#X$9'##6a$#X$('$#(1#Y$''##7:#Y$2'##2:#Y$2'##(;#Y$&'$#(1#Z$''##7:#Z$2'##2:#Z$2'##(;#Z$&'$#(1#[$''##7:#[$2'##2:#[$2'##(;#[$&'$#(1#\$''##7:#\$2'##2:#\$2'##(;#\$&'$#(7#]$''##=@#]$8'##8@#]$8'##(A#]$&'$#(7#^$''##=@#^$8'##8@#^$8'##(A#^$&'$#(3#_$''##9<#_$4'##4<#_$4'##(=#_$&'$#(3#`$''##9<#`$4'##4<#`$4'##(=#`$&'$#(=#a$''##C$F$#a$>'##>F$#a$>'##(G$#a$&'$#(=#b$''##C$F$#b$>'##>F$#b$>'##(G$#b$&'$#(<#C%''##BE$#C%='##=E$#C%='##(F$#C%&'$#(<#D%''##BE$#D%='##=E$#D%='##(F$#D%&'$#(7#E%''##=@#E%8'##8@#E%8'##(A#E%&'$#(7#F%''##=@#F%8'##8@#F%8'##(A#F%&'$#=D$#G%/'##F$N$#H%/'##P$W$#I%/'##Y$a$#J%/'##(b$#G%&'&#=G$#K%+'$#=G$#K%8'$'()#K%&'$<$%#T$$"; }

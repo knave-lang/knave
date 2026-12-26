@@ -33,8 +33,12 @@
 (defn raised (items)
   (map items (fn (item) (+ item 10))))
 
+(type only (fn (int) (vec int)))
+
+(defn only (item) (vec item))
+
 (defn extend-with-a-new-vector! (x)
-  (extend! (:items x) (vec (:age x))))
+  (extend! (:items x) (only (:age x))))
 
 (defn extend-with-a-clone! (x)
   (push! (:items x) 5)
@@ -42,18 +46,18 @@
 
 (defn extend-with-a-pipeline! (x)
   (extend! (:items x)
-           (map (vec (:age x))
+           (map (only (:age x))
              (fn (item) (+ item 1)))))
 
 (defn extend-with-a-returned-iterator! (x)
   (extend! (:items x)
-           (raised (vec (:age x)))))
+           (raised (only (:age x)))))
 
 (defn extend-with-a-branch! (x)
   (extend! (:items x)
            (if (> (:age x) 1)
-             (vec (:age x))
-             (vec 1))))
+             (only (:age x))
+             (only 1))))
 
 (defn extend-with-a-range! (x)
   (extend! (:items x) (range 0 (:age x))))
@@ -67,14 +71,14 @@
          (trim (as-str (str " " (:age x) " ")))))
 
 (defn pass-an-iterator! (x)
-  (add-from! (:items x) (vec (:age x))))
+  (add-from! (:items x) (only (:age x))))
 
 (defn pass-a-slice! (x)
-  (add-all! (:items x) (vec (:age x))))
+  (add-all! (:items x) (only (:age x))))
 
 (defn pass-a-written-borrow! (x)
   (add-all! (:items x)
-            (ref (vec (:age x)))))
+            (ref (only (:age x)))))
 
 (defn pass-a-written-borrow-of-text! (x)
   (add-text! (:name x)

@@ -67,9 +67,9 @@ use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
     Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
-    LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, Type, TypeDisplay,
-    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
+    LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type,
+    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
@@ -1259,14 +1259,12 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
         let binder = &self.unnamed_closures.annotated(binder, value);
-        let value = value.let_block_value().unwrap_or(value);
-        let signatures = TiedSignatureBuilder::new(self.program, self.types, self.types());
-        if !binder.annotated
-            && let Some(signature) =
-                signatures.of(value, self.definition_locals.borrowed_functions())
-        {
-            return TiedLet::new(binder, value, signature).code(self);
+        if let Some(closure) = TiedClosure::of(self.program, binder, value) {
+            let signature = TiedSignatureBuilder::new(self.program, self.types, self.types())
+                .of(&closure, self.definition_locals.borrowed_functions());
+            return TiedLet::new(binder, closure, signature).code(self);
         }
+        let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
         Code::block(value.bind(&self.local_binding(binder)))
     }
@@ -1578,7 +1576,7 @@ impl<'a> ExpressionEmitter<'a> {
         types: TypeArguments<'_>,
         span: Span,
     ) -> Code {
-        if template.template.as_ref() == SyntheticTemplate::MAP_UPDATE.text() {
+        if SyntheticTemplate::MAP_UPDATE.is_written_as(&template.template) {
             return self.map_update_call(arguments);
         }
         if let Some(assignment) = self.compound_assignment(template, arguments, &types, span) {

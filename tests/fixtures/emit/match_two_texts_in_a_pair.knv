@@ -1,0 +1,12 @@
+(type route (fn (string string) int))
+
+(defn route (from to)
+  (match (pair from to)
+    ((pair "oslo" "rome") 1)
+    ((pair "oslo" _) 2)
+    (_ 3)))
+
+(defn main ()
+  (println (route (str "oslo") (str "rome")))
+  (println (route (str "oslo") (str "bern")))
+  (println (route (str "bern") (str "rome"))))

@@ -63,16 +63,20 @@
       "write `:docstring` to state that the form takes a docstring"
       (if (value-eq (symbol-name name) "docstring-only")
         "write `:docstring-only` to state that the form's last form is a docstring"
-        (if (value-eq (symbol-name name) "arms")
-          "write `:arms` to state that each list after the header is an arm"
-          (if (value-eq (symbol-name name) "bindings")
-            (string "write `:bindings` to state that the header's last form "
-                    "is a binding list")
-            (if (value-eq (symbol-name name) "methods")
-              (string "write `:methods` to state that each list after the "
-                      "header is a method")
-              (string "write `:one-per-line` to state that a call of the form "
-                      "does not fill runs of atoms"))))))))
+        (list-marker-help name)))))
+
+(def list-marker-help
+  (fn (name)
+    (if (value-eq (symbol-name name) "arms")
+      "write `:arms` to state that each list after the header is an arm"
+      (if (value-eq (symbol-name name) "bindings")
+        (string "write `:bindings` to state that the header's last form "
+                "is a binding list")
+        (if (value-eq (symbol-name name) "methods")
+          (string "write `:methods` to state that each list after the "
+                  "header is a method")
+          (string "write `:one-per-line` to state that a call of the form "
+                  "does not fill runs of atoms"))))))
 
 (def extra-header-shape-marker
   (fn (marker)

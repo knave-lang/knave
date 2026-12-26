@@ -1,0 +1,68 @@
+(defn picked (flag v)
+  (if flag
+    (fn (y) (+ v y))
+    (fn (y) (- v y))))
+
+(defn matched (year)
+  (match year
+    (2019 (fn () (+ year 1)))
+    (_ (fn () (- year 1)))))
+
+(defn from-nested-branches (year)
+  (if (> year 2000)
+    (fn () 1)
+    (if (> year 1990)
+      (fn () year)
+      (fn () 3))))
+
+(defn beside-a-plain-closure (year)
+  (if (> year 2000)
+    (fn () 1)
+    (fn () year)))
+
+(defn next-year ((year int)) (+ year 1))
+
+(defn beside-a-named-function (years)
+  (if (> years 1)
+    next-year
+    (fn (year) (+ year years))))
+
+(defn one-parameter (flag (left (fn () int))
+                          (right (fn () int)))
+  (let (chosen (if flag left right))
+    (chosen)))
+
+(defn three-arms (step)
+  (match step
+    (1 next-year)
+    (2 (fn (year) (+ year 2)))
+    (_ (fn (year) (+ year step)))))
+
+(defn unreachable-arm (step)
+  (match step
+    (_ (fn () step))
+    (2 (fn () 3))))
+
+(defn looped (limit)
+  (loop (round 0)
+    (if (< round limit)
+      (recur (+ round 1))
+      (if (> limit 3)
+        (fn () limit)
+        (fn () round)))))
+
+(defn main ()
+  (let (year 2019
+        show (fn (make) (println (make))))
+    (show (if (> year 2000)
+            (fn () (+ year 1))
+            (fn () (- year 1))))
+    (println ((picked true 3) 4)
+             ((matched year))
+             ((from-nested-branches year))
+             ((beside-a-plain-closure year))
+             ((beside-a-named-function 2) year)
+             (one-parameter true (fn () 1) (fn () 2))
+             ((three-arms 3) year)
+             ((unreachable-arm 3))
+             ((looped 2)))))

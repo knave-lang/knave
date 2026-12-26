@@ -1,0 +1,36 @@
+(use prelude/internal/table-entries entry-depth entry-form)
+
+(use code empty? first len number-lt prepend rest string
+          symbol-name value-eq warn)
+
+(export depths-around depths-inside warn-deep-decision)
+
+(def depths-around
+  (fn (entry open-depths)
+    (if (empty? open-depths)
+      open-depths
+      (if (number-lt (first open-depths) (entry-depth entry))
+        open-depths
+        (recur entry (rest open-depths))))))
+
+(def depths-inside
+  (fn (limit entry outer-depths)
+    (if (number-lt limit (len outer-depths))
+      outer-depths
+      (prepend (entry-depth entry) outer-depths))))
+
+(def warn-deep-decision
+  (fn (limit entry outer-depths)
+    (if (value-eq (len outer-depths) limit)
+      (warn-too-deep limit (first (entry-form entry)))
+      (do))))
+
+(def warn-too-deep
+  (fn (limit head)
+    (warn (string "`"
+                  (symbol-name head)
+                  "` sits inside " limit
+                  " other decision forms")
+      head
+      "move the inner forms into a function of their own, or write a chain of `if` forms as one `cond`"
+      (quote (:code nesting-depth :label "nested too deep")))))

@@ -1,0 +1,33 @@
+(defn next-count (flag)
+  (let (line (str "leaf")
+        walk (fn ((s (ref str))) (chars s)))
+    (println (count (walk (as-str line))))
+    (match flag
+      (true (fn () (count (walk "abc"))))
+      (_ (fn () 6)))))
+
+(defn main ()
+  (let (line (str "leaf")
+        flag (> (len line) 2)
+        walk (fn ((s (ref str))) (chars s))
+        stroll (let (step (fn ((s (ref str))) (chars s)))
+                 step)
+        next (fn () (count (walk "abc"))))
+    (println (count (walk (as-str line))))
+    (println (count (stroll (as-str line))))
+    (println ((if flag
+                (fn () (count (walk "abc")))
+                (fn () 6))))
+    (println ((next-count flag)))
+    (println ((if flag
+                (fn () (count (walk "abc")))
+                (fn () (+ 1 (count (walk "ab")))))))
+    (println ((if flag next (fn () 6))))
+    (println ((if flag
+                (fn ()
+                  (let (go (fn () (count (walk "abc"))))
+                    (go)))
+                (fn () 6))))
+    (println ((if flag
+                (fn () (count (stroll "abcd")))
+                (fn () 6))))))

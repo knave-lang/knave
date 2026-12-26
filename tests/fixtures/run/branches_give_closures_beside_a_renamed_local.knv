@@ -1,0 +1,32 @@
+(def rebound
+  (rust "{{ let year_2 = 5; let _ = {0}; year_2 }}"
+    (where (a) (fn (a) int))))
+
+(def shadowed
+  (rust "{{ let item = 7; {0} }}" (fn (int) int)))
+
+(def applied
+  (rust "{{ let item = 1_i64; {0}(item) }}"
+    (fn ((fn (int) int)) int)))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000))
+    (let (year (+ year 3))
+      (println ((if flag
+                  (fn () (rebound year))
+                  (fn () 6))))
+      (println ((match flag
+                  (true (fn () 6))
+                  (_ (fn () (rebound year)))))))
+    (match (some 3)
+      ((some year)
+       (println ((if flag
+                   (fn () (rebound year))
+                   (fn () 6)))))
+      (none (println 0)))
+    (println (applied (fn (k)
+                        ((if (> k 0)
+                           (fn () (shadowed k))
+                           (fn () 6))))))
+    (println year)))

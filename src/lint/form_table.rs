@@ -1,10 +1,11 @@
 use rustc_hash::FxHashMap;
 
+use super::entry_forms::EntryForms;
 use super::row_index::RowIndex;
-use super::spanned_forms::SpannedForms;
+use super::symbol_role::SymbolRole;
+use super::table_entry::TableEntry;
 use crate::core::{BinderOrigin, BindingId};
 use crate::reader::Form;
-use crate::source::Span;
 
 #[derive(Default)]
 pub struct FormTable {
@@ -20,16 +21,7 @@ struct TableRow {
     binding: Option<BindingId>,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum SymbolRole {
-    Binds,
-    Reads,
-    Neither,
-}
-
 impl FormTable {
-    const NO_PARENT: i128 = -1;
-
     pub fn open(&mut self) -> RowIndex {
         let row = self.push(None, SymbolRole::Neither, None);
         self.open_rows.push(row);
@@ -68,9 +60,10 @@ impl FormTable {
 
     pub fn into_entries(self) -> Vec<Form> {
         let reads = self.read_counts();
+        let mut forms = EntryForms::default();
         self.rows
-            .iter()
-            .map(|row| Self::entry(row, &reads))
+            .into_iter()
+            .map(|row| forms.form_of(Self::entry(row, &reads)))
             .collect()
     }
 
@@ -101,42 +94,19 @@ impl FormTable {
         reads
     }
 
-    fn entry(row: &TableRow, reads: &FxHashMap<BindingId, usize>) -> Form {
-        let form = row.form.clone().expect("every opened row is closed");
-        let span = form.span();
+    fn entry(row: TableRow, reads: &FxHashMap<BindingId, usize>) -> TableEntry {
         let read_count = match (row.role, row.binding) {
             (SymbolRole::Binds, Some(binding)) => reads.get(&binding).copied().unwrap_or(0),
             _ => 0,
         };
-        let parent = row
-            .parent
-            .map_or(Self::NO_PARENT, |parent| parent.position() as i128);
-        let parts = vec![
-            form,
-            SpannedForms::number(parent, span),
-            SpannedForms::number(row.depth as i128, span),
-            row.role.symbol(span),
-            SpannedForms::number(read_count as i128, span),
-        ];
-        SpannedForms::list(parts, span)
-    }
-}
-
-impl SymbolRole {
-    fn of_binder(origin: BinderOrigin) -> Self {
-        match origin {
-            BinderOrigin::Written => Self::Binds,
-            BinderOrigin::Introduced | BinderOrigin::NamedByCompiler => Self::Neither,
+        TableEntry {
+            form: row.form.expect("every opened row is closed"),
+            parent: row.parent,
+            depth: row.depth,
+            role: row.role,
+            read_count,
+            line_count: None,
         }
-    }
-
-    fn symbol(self, span: Span) -> Form {
-        let spelled = match self {
-            Self::Binds => "binds",
-            Self::Reads => "reads",
-            Self::Neither => "none",
-        };
-        SpannedForms::symbol(spelled, span)
     }
 }
 

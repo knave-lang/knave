@@ -115,7 +115,7 @@ fn doc_reads_the_lint_rules_of_the_compiler_s_own_prelude() {
             .starts_with("error[L0201]: cannot find `fake-rule` in this scope")
     );
     let page = doc_of("unused-binding").assert_exit_code(0).stdout();
-    assert_eq!(page.lines().next(), Some("(unused-binding table)"));
+    assert_eq!(page.lines().next(), Some("(unused-binding table binder)"));
 }
 
 #[test]

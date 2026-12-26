@@ -379,7 +379,7 @@ impl OwnershipChecker {
         program.ownership.stored_lenders = StoredLending::of(program);
         Self::record_regions(program);
         let moving_owners = MovingOwners::new(instantiations, program);
-        let mismatches = KindMismatch::explain_each(report.mismatches, program, &moving_owners);
+        let mismatches = KindMismatch::explain_standing(report.mismatches, program, &moving_owners);
         diagnostics.extend(mismatches);
         let mut postponed = ArmClosures::new(program, &diagnostics).check();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());

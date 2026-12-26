@@ -6,14 +6,14 @@ use crate::core::BindingId;
 use crate::types::owners::MovingOwners;
 use crate::types::{GenericId, TypedDefinition, TypedExpr, TypedProgram};
 
-pub(in crate::ownership) struct HeldOwners<'p> {
+pub(super) struct HeldOwners<'p> {
     program: &'p TypedProgram,
     moving: Vec<GenericId>,
     scope: Rc<CallScope<'p>>,
 }
 
 impl<'p> HeldOwners<'p> {
-    pub(in crate::ownership) fn in_function(
+    pub(super) fn in_function(
         program: &'p TypedProgram,
         function: &'p TypedDefinition,
         owners: &MovingOwners,
@@ -26,11 +26,11 @@ impl<'p> HeldOwners<'p> {
         }
     }
 
-    pub(in crate::ownership) fn are_in_binding(&self, binding: BindingId) -> bool {
+    pub(super) fn are_in_binding(&self, binding: BindingId) -> bool {
         self.search().reaches_local(binding, &self.scope)
     }
 
-    pub(in crate::ownership) fn are_in_closure(&self, closure: &'p TypedExpr) -> bool {
+    pub(super) fn are_in_closure(&self, closure: &'p TypedExpr) -> bool {
         (self.search()).reaches_value(&ScopedValue::whole(closure, &self.scope))
     }
 

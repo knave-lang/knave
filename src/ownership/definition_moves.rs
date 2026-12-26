@@ -4,7 +4,7 @@ use super::move_rules::MoveRules;
 use super::moves::MoveChecker;
 use super::owned_bindings::OwnedBindings;
 use super::owned_functions::OwnedFunctions;
-use super::owner_walk::HeldOwners;
+use super::owner_walk::StandingProblems;
 use crate::types::{ProgramDefinitions, TypedDefinition, TypedExprKind};
 
 pub(super) struct DefinitionMoves<'a> {
@@ -36,10 +36,10 @@ impl<'a> DefinitionMoves<'a> {
     fn check_replaced(&self, reader: &TypedDefinition) -> MoveReport {
         let mut report = self.check(reader);
         if !report.problems.is_empty() {
-            let owners =
-                HeldOwners::in_function(self.results.program(), reader, self.rules.moving_owners);
-            (report.problems)
-                .retain(|problem| problem.used.is_some_and(|used| owners.are_in_binding(used)));
+            let program = self.results.program();
+            let standing =
+                StandingProblems::in_definition(program, reader, self.rules.moving_owners);
+            (report.problems).retain(|problem| standing.include_use_of(problem.used));
         }
         report
     }

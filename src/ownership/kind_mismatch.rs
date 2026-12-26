@@ -1,9 +1,9 @@
 use super::moving_owner_problems::MovingOwnerProblems;
-use super::owner_walk::{HeldOwners, MovedBindings};
+use super::owner_walk::{MovedBindings, StandingProblems};
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::types::owners::MovingOwners;
-use crate::types::{ProgramDefinitions, TypedDefinition, TypedExpr, TypedModule, TypedProgram};
+use crate::types::owners::{MovingOwner, MovingOwners};
+use crate::types::{ProgramDefinitions, TypedExpr, TypedModule, TypedProgram};
 
 pub struct KindMismatch {
     definition: BindingId,
@@ -43,34 +43,27 @@ impl KindMismatches {
 }
 
 impl KindMismatch {
-    pub fn explain_each(
+    pub fn explain_standing(
         mismatches: Vec<Self>,
         program: &TypedProgram,
         owners: &MovingOwners,
     ) -> Diagnostics {
+        let definitions = ProgramDefinitions::new(program);
         (mismatches.into_iter())
-            .filter_map(|mismatch| mismatch.explained(program, owners))
+            .filter_map(|mismatch| Some((definitions.find(mismatch.definition)?, mismatch)))
+            .filter(|(definition, mismatch)| {
+                StandingProblems::in_definition(program, definition, owners)
+                    .include_pass_of(&mismatch.passed)
+            })
+            .map(|(definition, mismatch)| {
+                let bindings = MovedBindings::in_function(program, definition);
+                let moved = bindings.behind_value(&mismatch.passed);
+                mismatch.explained(owners.cause(definition, moved))
+            })
             .collect()
     }
 
-    fn explained(self, program: &TypedProgram, owners: &MovingOwners) -> Option<Diagnostic> {
-        let definition = ProgramDefinitions::new(program).find(self.definition)?;
-        let readers = program.ownership.field_copies.checked().readers();
-        let is_reported =
-            !readers.contains(&self.definition) || self.moves_an_owner(definition, program, owners);
-        is_reported.then(|| {
-            let moved = MovedBindings::in_function(program, definition).behind_value(&self.passed);
-            let cause = owners.cause(definition, moved);
-            MovingOwnerProblems::explained(self.diagnostic, cause.as_ref())
-        })
-    }
-
-    fn moves_an_owner(
-        &self,
-        definition: &TypedDefinition,
-        program: &TypedProgram,
-        owners: &MovingOwners,
-    ) -> bool {
-        HeldOwners::in_function(program, definition, owners).are_in_closure(&self.passed)
+    fn explained(self, cause: Option<MovingOwner>) -> Diagnostic {
+        MovingOwnerProblems::explained(self.diagnostic, cause.as_ref())
     }
 }

@@ -9,10 +9,11 @@ mod moved_bindings;
 mod owner_search;
 mod passed_parts;
 mod scoped_call;
+mod standing_problems;
 mod value_part;
 mod value_sources;
 mod visited_calls;
 mod yielded_closures;
 
-pub(super) use held_owners::HeldOwners;
 pub(super) use moved_bindings::MovedBindings;
+pub(super) use standing_problems::StandingProblems;

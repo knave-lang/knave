@@ -193,4 +193,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_with_a_rust_name_on_an_indexed_struct.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#03#%.''#=?#4<'##-A#4+'##(B#4&'$%$%#3$'(#5:#75'##5<#74'$#7=#89%##7@#85###7G$#8/'##(H$#8&'$#G$M$#99)##F$P$#95'##7Q$#9/'##(R$#9&'$)$%#6$',#,7#-0'$%()#-&'%#,-#/3'##0;#/5$##,;#/0'$%()#/&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_with_a_rust_name_on_an_indexed_struct.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#03#%.''#=?#4<'##-A#4+'##(B#4&'$%$%#3$'(#5:#75'##5<#74'$#7=#89%##7@#85###7G$#8/'##(H$#8&'$#G$M$#99%##G$P$#95'##F$P$#95'##7Q$#9/'##(R$#9&'$)$%#6$',#,7#-0'$%()#-&'%#,-#/3'##0;#/5$##,;#/0'$%()#/&"; }

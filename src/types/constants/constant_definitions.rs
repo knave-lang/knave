@@ -1,12 +1,12 @@
 use std::rc::Rc;
 
-use super::clause_choice::ClauseChoice;
-use super::constant_answers::ConstantAnswers;
-use super::definition_lookup::DefinitionLookup;
-use super::typed::{
+use super::ConstantAnswers;
+use crate::core::{BindingId, RustTemplate};
+use crate::types::clause_choice::ClauseChoice;
+use crate::types::definition_lookup::DefinitionLookup;
+use crate::types::typed::{
     TypedArgument, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
-use crate::core::{BindingId, RustTemplate};
 
 pub struct ConstantDefinitions<'p, 'd, D: DefinitionLookup<'p>> {
     program: &'p TypedProgram,

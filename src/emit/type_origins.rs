@@ -88,7 +88,7 @@ impl<'a> TypeOrigins<'a> {
 
     fn declares_its_type(callee: &TypedExpr) -> bool {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(_)) => true,
+            TypedExprKind::Leaf(TypedLeaf::Global(_, _)) => true,
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => template.has_written_type(),
             _ => false,
         }

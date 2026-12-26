@@ -77,7 +77,7 @@ impl<'a> InstantiationLedger<'a> {
 
     fn leaf(&mut self, value: &TypedExpr, need: Need) {
         match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 self.function(*function, value, need)
             }
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.local(*local, need),

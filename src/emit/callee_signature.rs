@@ -20,7 +20,7 @@ impl<'c> CalleeSignature<'c> {
             return read(Some(&links.positions()));
         }
         match &self.callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 read(self.callees.positions_of(*binding).as_deref())
             }
             _ => read(None),
@@ -48,7 +48,7 @@ impl<'c> CalleeSignature<'c> {
 
     fn definition(&self) -> Option<&TypedDefinition> {
         match self.callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.callees.plan().definition(binding)
             }
             _ => None,
@@ -57,7 +57,7 @@ impl<'c> CalleeSignature<'c> {
 
     pub(super) fn has_a_receiver(&self) -> bool {
         let methods = self.callees.program().declarations.traits().methods();
-        matches!(&self.callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(binding))
+        matches!(&self.callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(binding, _))
             if methods.get(binding).is_some_and(|method| method.receiver.is_some()))
     }
 }

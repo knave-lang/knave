@@ -6,6 +6,23 @@
           symbol-name symbol? value-eq warn)
 
 (use prelude/internal/links link-names)
+
+(use prelude/internal/nesting-rule depths-around
+                                   depths-inside
+                                   warn-deep-decision)
+
+(use prelude/internal/size-rules function?
+                                 warn-long-function
+                                 warn-long-module
+                                 warn-wide-function)
+
+(use prelude/internal/source-walk fold-code-forms
+                                  spaced-words word-among?)
+
+(use prelude/internal/table-entries entry-form entry-parent
+                                    entry-reads
+                                    from-next-binder)
+
 (use prelude/internal/test-definition note-function)
 
 (use prelude/internal/macros docstring-notes-of doctests-key
@@ -14,7 +31,8 @@
 (module
   "Holds the lint rules that `knave lint` runs.")
 
-(export check-module check-project check-rule
+(export check-definition check-module check-project
+        check-rule check-source definition-rule-names
         kept-definition? project-rule-names rule-names
         source-rule-names test-functions)
 
@@ -29,7 +47,7 @@
 
 (lint-default folder-modules allow 15)
 
-(document (unused-binding table)
+(document (unused-binding table binder)
   "Reports a local binding that nothing reads: a name of a `let` or a `local`, or a parameter of a `fn` applied where it is written, as `loop` writes one.
 
   The rule reports each name that a `local` binds and that no form of the
@@ -84,7 +102,7 @@
   (defn main () (println (area 2 3)))
   ```")
 
-(document (unused-parameter table)
+(document (unused-parameter table binder)
   "Reports a function parameter that nothing in its body reads.
 
   The rule reports each parameter of a `fn` that no form of its body reads,
@@ -348,6 +366,211 @@
 
   When only tests use the definition, remove it and its tests.")
 
+(document (nesting-depth open-depths word entry)
+  "Reports a decision form that sits inside three other decision forms.
+
+  The decision forms are `if`, `when`, `unless`, `cond`, `match`,
+  `let-match` and `let-try`. The rule reports the fourth of four nested
+  ones, at its name, and no form nested deeper in it. A form counts in
+  every place inside another one, the last branch of an `if` included, and
+  a `cond` or a `match` counts once, whatever its number of arms. A
+  closure, a `let` and a call add no depth, and a decision form inside one
+  still counts.
+
+  The rule reads the source as written, so a decision form that a macro's
+  expansion adds does not count, and it knows a form by its name alone. It
+  reads nothing inside a `quote` or a `comment`.
+
+  Only `knave lint` runs the rule, and it exits with status 1 when the rule
+  reports a form, unless the project's `lints` section gives the rule
+  another level. `knave check`, `knave build` and `knave run` do not run
+  it. A project allows the rule everywhere with
+  `(lints (nesting-depth allow))` in its project file.
+
+  ## Erroneous example
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn size (n)
+    (if (< n 10)
+      \"small\"
+      (if (< n 100)
+        \"medium\"
+        (if (< n 1000)
+          \"large\"
+          (if (< n 10000) \"huge\" \"vast\")))))
+
+  (defn main () (println (size 5)))
+  ```
+
+  ## Fixes
+
+  Write a chain of tests as one `cond`:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn size (n)
+    (cond
+      ((< n 10) \"small\")
+      ((< n 100) \"medium\")
+      ((< n 1000) \"large\")
+      ((< n 10000) \"huge\")
+      (else \"vast\")))
+
+  (defn main () (println (size 5)))
+  ```
+
+  Or move the inner forms into a function of their own:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn size (n)
+    (if (< n 10)
+      \"small\"
+      (if (< n 100) \"medium\" (large-size n))))
+
+  (defn large-size (n)
+    (if (< n 1000)
+      \"large\"
+      (if (< n 10000) \"huge\" \"vast\")))
+
+  (defn main () (println (size 5)))
+  ```")
+
+(document (module-lines line-count)
+  "Reports a module of more than 150 lines.
+
+  The rule counts every line of the module's file, docstrings, comments and
+  blank lines included. It reports the module at its first definition, at
+  its first `use` when it has no definition, or at the start of its file
+  when it has neither.
+
+  Only `knave lint` runs the rule, and it exits with status 1 when the rule
+  reports a module, unless the project's `lints` section gives the rule
+  another level. `knave check`, `knave build` and `knave run` do not run
+  it. A project allows the rule everywhere with
+  `(lints (module-lines allow))` in its project file.
+
+  ## Described example
+
+  A module past the limit is too long to show here. A file of 151 lines gets
+  the warning, and a file of 150 lines does not.
+
+  ## Fixes
+
+  Move the definitions that serve one purpose into a module of their own,
+  `export` the names that the first module still reads, and bring them in
+  with a `use`.")
+
+(document (function-lines entry)
+  "Reports a `defn` that spans more than 15 lines.
+
+  The rule counts the lines from the `(` of the `defn` to its `)`, its
+  docstring, comments and blank lines included, and reports the function at
+  its name. It reads the source as written, so the lines of a macro's
+  expansion do not count, and it knows a `defn` by its name alone. A
+  closure and a method count only as lines of the form that holds them. The
+  rule reads nothing inside a `quote` or a `comment`.
+
+  Only `knave lint` runs the rule, and it exits with status 1 when the rule
+  reports a function, unless the project's `lints` section gives the rule
+  another level. `knave check`, `knave build` and `knave run` do not run
+  it. A project allows the rule everywhere with
+  `(lints (function-lines allow))` in its project file.
+
+  ## Erroneous example
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn main ()
+    (println \"Monday\")
+    (println \"open from 9 to 5\")
+    (println \"Tuesday\")
+    (println \"open from 9 to 5\")
+    (println \"Wednesday\")
+    (println \"open from 9 to 5\")
+    (println \"Thursday\")
+    (println \"open from 9 to 5\")
+    (println \"Friday\")
+    (println \"open from 9 to 5\")
+    (println \"Saturday\")
+    (println \"open from 10 to 4\")
+    (println \"Sunday\")
+    (println \"closed\")
+    (println \"see you soon\"))
+  ```
+
+  ## Fixes
+
+  Move a part of the function into a function of its own:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn print-day (name hours)
+    (println name)
+    (println hours))
+
+  (defn main ()
+    (print-day \"Monday\" \"open from 9 to 5\")
+    (print-day \"Tuesday\" \"open from 9 to 5\")
+    (print-day \"Wednesday\" \"open from 9 to 5\")
+    (print-day \"Thursday\" \"open from 9 to 5\")
+    (print-day \"Friday\" \"open from 9 to 5\")
+    (print-day \"Saturday\" \"open from 10 to 4\")
+    (print-day \"Sunday\" \"closed\")
+    (println \"see you soon\"))
+  ```")
+
+(document (function-arguments entry)
+  "Reports a `defn` that takes more than three parameters.
+
+  The rule counts the names of a positional parameter list, or the keywords
+  of a list of keyword parameters, and reports the function at its
+  parameter list. It reads the source as written, and it knows a `defn` by
+  its name alone. A closure and a method are left out. The rule reads
+  nothing inside a `quote` or a `comment`.
+
+  Only `knave lint` runs the rule, and it exits with status 1 when the rule
+  reports a function, unless the project's `lints` section gives the rule
+  another level. `knave check`, `knave build` and `knave run` do not run
+  it. A project allows the rule everywhere with
+  `(lints (function-arguments allow))` in its project file.
+
+  ## Erroneous example
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn area (left top right bottom)
+    (* (- right left) (- bottom top)))
+
+  (defn main () (println (area 0 0 4 3)))
+  ```
+
+  ## Fixes
+
+  Group the parameters that belong together into a struct:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defstruct corner
+    :x int
+    :y int)
+
+  (defn area (start end)
+    (* (- (:x end) (:x start))
+       (- (:y end) (:y start))))
+
+  (defn main ()
+    (println (area (->corner :x 0 :y 0) (->corner :x 4 :y 3))))
+  ```")
+
 (document (folder-modules limit folders)
   "Reports a folder of a project that directly holds more `.knv` files than
   the rule's limit.
@@ -456,9 +679,17 @@
   listed name.")
 
 (def rule-names
-  (quote (unused-binding unused-parameter
-                         unreachable-definition
-                         unused-import exported-for-tests)))
+  (quote (unused-binding
+           unused-parameter unreachable-definition
+           unused-import exported-for-tests nesting-depth
+           function-arguments module-lines function-lines)))
+
+(document definition-rule-names
+  "Lists each rule of [rule-names] that [check-definition] runs, as a
+  symbol.")
+
+(def definition-rule-names
+  (quote (unused-binding unused-parameter)))
 
 (document project-rule-names
   "Lists the name of each lint rule that reads the folders of a project, as
@@ -471,66 +702,84 @@
 (def project-rule-names (quote (folder-modules)))
 
 (document source-rule-names
-  "Lists each rule of [rule-names] that reads the source of a module as
-  written, as a symbol.
+  "Lists each rule of [rule-names] that [check-source] runs, as a symbol.
 
-  `knave lint` hands [check-module] the forms of a module's source only
-  when this list names a rule, because no other rule reads them.")
+  `knave lint` reads a module's source for [check-source] only when this
+  list names a rule.")
 
-(def source-rule-names (quote ()))
+(def source-rule-names
+  (quote (nesting-depth function-arguments function-lines)))
+
+(document (check-definition table)
+  "Runs the rules that [definition-rule-names] lists over `table`, which
+  holds one definition read back as kernel forms.
+
+  The rules report what they find with `warn`. They share one walk over the
+  table, so `knave lint` calls it once for each definition. If the walk
+  passes the step limit of one rule, `knave lint` drops what it reported and
+  runs each of the rules alone with [check-rule].")
+
+(def check-definition
+  (fn (table)
+    (check-unread-binders table table
+      (fn (table binder)
+        (unused-binding table binder)
+        (unused-parameter table binder)))))
 
 (document (check-rule rule table)
-  "Runs the lint rule that `rule` names over `table`, which holds one
-  definition read back as kernel forms.
+  "Runs the lint rule that `rule` names alone over `table`, the table of
+  [check-definition] for a rule that [definition-rule-names] lists, or the
+  entries of [check-source] for a rule that [source-rule-names] lists.
 
-  The rule reports what it finds with `warn`. A name that [rule-names] does
-  not list runs nothing. `knave lint` calls it once for each rule and each
-  definition.")
+  The rule reports what it finds with `warn`. Any other name runs nothing.
+  `knave lint` calls it for each rule of a walk that passed the step limit.")
 
 (def check-rule
   (fn (rule table)
     (if (value-eq rule (quote unused-binding))
-      (unused-binding table)
+      (check-unread-binders table table unused-binding)
       (if (value-eq rule (quote unused-parameter))
-        (unused-parameter table)
-        (do)))))
+        (check-unread-binders table table unused-parameter)
+        (check-source-rule rule table)))))
+
+(def check-source-rule
+  (fn (rule entries)
+    (if (value-eq rule (quote nesting-depth))
+      (fold-code-forms entries (list) nesting-depth)
+      (if (value-eq rule (quote function-arguments))
+        (check-each-function entries function-arguments)
+        (if (value-eq rule (quote function-lines))
+          (check-each-function entries function-lines)
+          (do))))))
 
 (def ignored-prefix "_")
 
 (def unused-binding
-  (fn (table)
-    (warn-each table table unread-local? warn-unread-local)))
+  (fn (table binder)
+    (if (local-binder? table binder)
+      (warn-unread-local (entry-form binder))
+      (do))))
 
 (def unused-parameter
-  (fn (table)
-    (warn-each table table unread-parameter?
-               warn-unread-parameter)))
-
-(def entry-form
-  (fn (entry) (first entry)))
-
-(def entry-parent
-  (fn (entry) (nth entry 1)))
-
-(def entry-role
-  (fn (entry) (nth entry 3)))
-
-(def entry-reads
-  (fn (entry) (nth entry 4)))
+  (fn (table binder)
+    (if (function-parameter? table binder)
+      (warn-unread-parameter (entry-form binder))
+      (do))))
 
 (def parent-entry
   (fn (table entry)
     (nth table (entry-parent entry))))
 
-(def warn-each
-  (fn (table entries chosen? report)
-    (if (empty? entries)
+(def check-unread-binders
+  (fn (table entries check)
+    (local remaining (from-next-binder entries))
+    (if (empty? remaining)
       (do)
       (do
-        (if (reported? table (first entries) chosen?)
-          (report (entry-form (first entries)))
+        (if (unread? (first remaining))
+          (check table (first remaining))
           (do))
-        (recur table (rest entries) chosen? report)))))
+        (recur table (rest remaining) check)))))
 
 (def warn-unread-local
   (fn (binder)
@@ -555,22 +804,10 @@
       (quote (:code unused-parameter
               :label "this parameter is never read")))))
 
-(def reported?
-  (fn (table entry chosen?)
-    (if (chosen? table entry)
-      (bool-not (ignored? (entry-form entry)))
-      false)))
-
-(def unread-binder?
-  (fn (entry)
-    (if (value-eq (entry-role entry) (quote binds))
-      (value-eq (entry-reads entry) 0)
-      false)))
-
-(def unread-local?
-  (fn (table entry)
-    (if (unread-binder? entry)
-      (local-binder? table entry)
+(def unread?
+  (fn (binder)
+    (if (value-eq (entry-reads binder) 0)
+      (bool-not (ignored? (entry-form binder)))
       false)))
 
 (def local-binder?
@@ -580,12 +817,10 @@
       true
       (applied-parameter? table entry))))
 
-(def unread-parameter?
+(def function-parameter?
   (fn (table entry)
-    (if (unread-binder? entry)
-      (if (parameter-list? table (parent-entry table entry))
-        (bool-not (applied-fn? table (parent-entry table entry)))
-        false)
+    (if (parameter-list? table (parent-entry table entry))
+      (bool-not (applied-fn? table (parent-entry table entry)))
       false)))
 
 (def applied-parameter?
@@ -638,17 +873,11 @@
   nothing reachable reads, each with the unreachable definitions that read
   it, each `use` with its names that the module never refers to, the notes
   that its macros added, its exported definitions that only tests read
-  outside it, and the forms of its source as written.
+  outside it, and the number of lines of its file.
 
-  The forms of the source are a table with the entries of the table of
-  [check-rule], in the order of the source. They hold each macro call as
-  written, not its expansion. A symbol of theirs names no binding, so each
-  entry has the role `none` and no reads, and a rule matches a head by its
-  name. The table is empty unless [source-rule-names] names a rule.
-
-  The rule reports what it finds with `warn`. A name that [rule-names] does
-  not list, or a rule that reads one definition at a time, runs nothing.
-  `knave lint` calls it once for each rule and each module.")
+  The rule reports what it finds with `warn`. Any other name runs nothing.
+  `knave lint` calls it once for each module and each rule that neither
+  [definition-rule-names] nor [source-rule-names] lists.")
 
 (def check-module
   (fn (rule module)
@@ -658,7 +887,79 @@
         (unused-import (nth module 1) (nth module 2))
         (if (value-eq rule (quote exported-for-tests))
           (exported-for-tests (nth module 3))
-          (do))))))
+          (check-module-size rule (nth module 4)))))))
+
+(def check-module-size
+  (fn (rule line-count)
+    (if (value-eq rule (quote module-lines))
+      (module-lines line-count)
+      (do))))
+
+(def module-lines-limit 150)
+
+(def module-lines
+  (fn (line-count)
+    (warn-long-module module-lines-limit line-count)))
+
+(document (check-source entries)
+  "Runs the rules that [source-rule-names] lists over `entries`, which hold
+  the forms of a module's source as written.
+
+  The entries are those of the table of [check-definition], in the order of the
+  source, each followed by the number of lines that its form spans. They
+  hold each macro call as written, not its expansion. A symbol of theirs
+  names no binding, so each entry has the role `none` and no reads, and a
+  rule matches a head by its name.
+
+  The rules report what they find with `warn`. They share one walk over the
+  entries, so `knave lint` calls it once for each module. If the walk passes
+  the step limit of one rule, `knave lint` drops what it reported and runs
+  each of the rules alone with [check-rule].")
+
+(def check-source
+  (fn (entries)
+    (fold-code-forms entries (list) check-code-form)))
+
+(def check-code-form
+  (fn (open-depths word entry)
+    (if (function? word (entry-form entry))
+      (do (function-arguments entry) (function-lines entry))
+      (do))
+    (nesting-depth open-depths word entry)))
+
+(def check-each-function
+  (fn (entries check)
+    (fold-code-forms entries (list)
+      (fn (state word entry)
+        (if (function? word (entry-form entry))
+          (check entry)
+          (do))
+        state))))
+
+(def decision-words
+  (spaced-words if when unless cond match let-match let-try))
+
+(def nesting-depth-limit 3)
+
+(def nesting-depth
+  (fn (open-depths word entry)
+    (local outer-depths (depths-around entry open-depths))
+    (if (word-among? decision-words word)
+      (do
+        (warn-deep-decision nesting-depth-limit entry outer-depths)
+        (depths-inside nesting-depth-limit entry outer-depths))
+      outer-depths)))
+
+(def function-lines-limit 15)
+
+(def function-lines
+  (fn (entry) (warn-long-function function-lines-limit entry)))
+
+(def function-arguments-limit 3)
+
+(def function-arguments
+  (fn (entry)
+    (warn-wide-function function-arguments-limit entry)))
 
 (document (check-project rule settings folders)
   "Runs the lint rule that `rule` names over `folders`, which holds one

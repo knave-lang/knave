@@ -271,7 +271,7 @@ impl<'a> CompositeParts<'a> {
         let TypedExprKind::Call(callee, _) = &value.kind else {
             return false;
         };
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return false;
         };
         (self.callees.result_only().get(function))

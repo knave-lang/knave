@@ -4,6 +4,7 @@ use super::definition_records::DefinitionRecords;
 use super::enclosing_definition::EnclosingDefinition;
 use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
+use super::literal_defaults::NumberLiterals;
 use super::number_literals::{LiteralRange, WrittenNumber};
 use super::passing::PassedCallMut;
 use super::problems::TypeProblems;
@@ -14,8 +15,7 @@ use super::type_slots::TypeSlots;
 use super::type_text_writer::TypeTextWriter;
 use super::type_variables::TypeVariables;
 use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
-use super::unifier::LiteralKind;
-use crate::core::{BindingId, Literal, PrimitiveType};
+use crate::core::{BindingId, Literal};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
@@ -159,8 +159,9 @@ impl<'c> Finalizer<'c> {
         let site = Enclosure::site_of(enclosure, expr.span);
         self.report_index_problems(expr);
         if let Some(PassedCallMut { callee, arguments }) = PassedCallMut::of(&mut expr.kind) {
-            if self.holds_open_literal(&callee.ty) {
-                self.default_literals(&callee.ty, callee.span);
+            let mut literals = self.number_literals();
+            if literals.holds_open_literal(&callee.ty) {
+                literals.default_literals(&callee.ty, callee.span);
             }
             self.enclosure = Some(Enclosure::Form(expr.span));
             for argument in arguments.iter_mut() {
@@ -174,23 +175,10 @@ impl<'c> Finalizer<'c> {
         } else {
             self.children(expr);
             self.finalize_own_types(expr, site);
+            self.sources.impl_selector().record(expr);
         }
         self.enclosure = enclosure;
         self.check_literals(expr);
-    }
-
-    fn holds_open_literal(&self, value: &Type) -> bool {
-        match value {
-            Type::Var(_) => match self.state.unifier.shallow(value) {
-                Type::Var(last) => self.state.unifier.literal_kind(last).is_some(),
-                bound => self.holds_open_literal(&bound),
-            },
-            Type::Named(_, parts) | Type::Function(_, parts, _) => {
-                parts.iter().any(|part| self.holds_open_literal(part))
-            }
-            Type::Ref(_, inner) | Type::Mut(_, inner) => self.holds_open_literal(inner),
-            _ => false,
-        }
     }
 
     fn report_index_problems(&mut self, expr: &TypedExpr) {
@@ -218,14 +206,6 @@ impl<'c> Finalizer<'c> {
         self.recorded.note_closure(expr);
     }
 
-    fn default_literals(&mut self, ty: &Type, span: Span) {
-        for var in TypeVariables::new(self.state.unifier).free_in(ty) {
-            if let Some(kind) = self.state.unifier.literal_kind(var) {
-                self.default_literal(var, kind, span);
-            }
-        }
-    }
-
     fn finalize_type(&mut self, ty: &mut Type, site: OpenSite) {
         for var in TypeVariables::new(self.state.unifier).free_in(ty) {
             self.default_var(var, site, ty);
@@ -235,24 +215,13 @@ impl<'c> Finalizer<'c> {
 
     fn default_var(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
         match self.state.unifier.literal_kind(var) {
-            Some(kind) => self.default_literal(var, kind, site.span()),
+            Some(kind) => (self.number_literals()).default_literal(var, kind, site.span()),
             None => self.report_unresolved(var, site, ty),
         }
     }
 
-    fn default_literal(&mut self, var: TypeVar, kind: LiteralKind, span: Span) {
-        let default = match kind {
-            LiteralKind::Integer => PrimitiveType::I64,
-            LiteralKind::Float => PrimitiveType::F64,
-        };
-        let defaulted = self
-            .state
-            .unifier
-            .unify(&Type::Var(var), &Type::Primitive(default), span);
-        debug_assert!(
-            defaulted.is_ok(),
-            "a literal variable accepts its default type"
-        );
+    fn number_literals(&mut self) -> NumberLiterals<'_, 'c> {
+        NumberLiterals::new(&mut self.state)
     }
 
     fn report_unresolved(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {

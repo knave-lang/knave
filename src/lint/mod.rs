@@ -16,6 +16,7 @@ mod definition_key;
 mod definition_reach;
 mod derive_declaration;
 mod derived_traits;
+mod entry_forms;
 mod export_readers;
 mod export_use;
 mod file_role;
@@ -60,12 +61,21 @@ mod removal;
 mod removal_search;
 mod removal_trial;
 mod row_index;
+mod rule_budget;
 mod rule_call;
 mod rule_failure;
+mod rule_group;
 mod rule_host;
+mod rule_names;
 mod rule_program;
+mod rule_run;
 mod rule_target;
+mod shared_run;
 mod spanned_forms;
+mod symbol_role;
+mod table_entry;
+mod target_checker;
+mod target_tables;
 mod test_only_exports;
 mod trial_candidate;
 mod trial_face;
@@ -100,10 +110,14 @@ pub use trial_lint_levels::TrialLintLevels;
 pub use trial_lints::TrialLints;
 
 #[cfg(test)]
+mod built_prelude;
+#[cfg(test)]
 mod declaration_need;
 #[cfg(test)]
 mod expanded_source;
 #[cfg(test)]
 mod import_kind_table;
+#[cfg(test)]
+mod prelude_lints;
 #[cfg(test)]
 mod trial_lint_fixture;

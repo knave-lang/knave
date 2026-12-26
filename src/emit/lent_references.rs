@@ -39,7 +39,7 @@ impl<'a> LentReferences<'a> {
     }
 
     fn are_lent_by(&self, callee: &TypedExpr) -> bool {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return false;
         };
         (self.callees.plan().definition(function)).is_some_and(|definition| {

@@ -42,11 +42,11 @@ impl UnsizedParameters {
     }
 
     fn expr(plan: &EmitPlan<'_>, expr: &TypedExpr, instances: &mut Vec<(GenericId, Type)>) {
-        if let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &expr.kind {
+        if let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &expr.kind {
             Self::instance(plan, *binding, &expr.ty, instances);
         }
         if let TypedExprKind::Call(callee, arguments) = &expr.kind
-            && let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind
+            && let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &callee.kind
             && Self::passes_a_reference_as_is(&callee.ty, arguments)
         {
             let emitted = Self::emitted_callee_type(&callee.ty, arguments);

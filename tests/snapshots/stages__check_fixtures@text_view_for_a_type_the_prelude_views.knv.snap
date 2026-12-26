@@ -11,11 +11,11 @@ error[L0470]: a `text-view` already views this lent type
    3 | |            "{0}.as_ref()")
      | |__________________________^ second row for the same lent type
      |
-    ::: prelude/text.knv:1244:1
+    ::: prelude/text.knv:1247:1
      |
-1244 | / (text-view (ref (own str))
-1245 | |            (ref str)
-1246 | |            "{0}.as_str()")
+1247 | / (text-view (ref (own str))
+1248 | |            (ref str)
+1249 | |            "{0}.as_str()")
      | |__________________________- first row
      |
      = help: remove this row

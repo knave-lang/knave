@@ -129,7 +129,7 @@ impl<'a> FixityJudge<'a> {
             }
             TypedLeaf::Literal(Literal::Number(_)) => Fixity::FallbackLiteral,
             TypedLeaf::Local(local) => self.local(*local, ledger),
-            TypedLeaf::Global(binding) => GlobalFixity::new(self.callees).of(*binding, ty),
+            TypedLeaf::Global(binding, _) => GlobalFixity::new(self.callees).of(*binding, ty),
             TypedLeaf::Rust(template) if !GlobalFixity::shows_its_type(&template.template) => {
                 Fixity::Unfixed
             }

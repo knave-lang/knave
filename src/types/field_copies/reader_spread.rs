@@ -120,8 +120,8 @@ impl<'r> ReaderSpread<'r> {
 
     fn generic_callers(uses: Vec<SitedUse>) -> FxHashSet<OwnerKey> {
         (uses.iter())
-            .filter_map(|(enclosing, used)| match Unborrowed::of(used.as_ref()?) {
-                Type::Generic(caller) => Some((*enclosing, *caller)),
+            .filter_map(|used| match Unborrowed::of(used.passed.as_ref()?) {
+                Type::Generic(caller) => Some((used.enclosing, *caller)),
                 _ => None,
             })
             .collect()

@@ -1,11 +1,9 @@
+use super::sited_use::SitedUse;
 use super::use_kind::UseKind;
 use super::use_site::UseSite;
 use super::use_types::UseTypes;
-use crate::core::BindingId;
 use crate::types::instantiation_target::InstantiationTarget;
-use crate::types::ty::{GenericId, Type};
-
-pub type SitedUse = (BindingId, Option<Type>);
+use crate::types::ty::GenericId;
 
 pub(in crate::types) struct FunctionUses {
     target: InstantiationTarget,
@@ -51,14 +49,14 @@ impl FunctionUses {
     pub(in crate::types) fn sited_uses(&self, generic: GenericId) -> Vec<SitedUse> {
         self.sited(generic)
             .zip(&self.uses)
-            .map(|(site, used)| (site.enclosing, used.given_to(generic).cloned()))
+            .map(|(site, used)| site.passing(used.given_to(generic).cloned()))
             .collect()
     }
 
     pub(in crate::types) fn passed_types(&self, generic: GenericId) -> Vec<SitedUse> {
         let passed = |site: &UseSite| {
             let types = self.target.types_given(&site.actual);
-            (site.enclosing, types.given_to(generic).cloned())
+            site.passing(types.given_to(generic).cloned())
         };
         self.sited(generic).map(passed).collect()
     }

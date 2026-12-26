@@ -13,45 +13,55 @@
   ((value) (option/some value)))
 
 (def none
-  (rust "None" (where (a) (option a))))
+  (rust "None"
+    (where (a) (option a))
+    (native none)))
 
 (def some?
   (rust "{0}.is_some()"
-    (where (a) (fn ((ref (option a))) bool))))
+    (where (a) (fn ((ref (option a))) bool))
+    (native some?)))
 
 (def none?
   (rust "{0}.is_none()"
-    (where (a) (fn ((ref (option a))) bool))))
+    (where (a) (fn ((ref (option a))) bool))
+    (native none?)))
 
 (def unwrap-or
   (rust "{0}.unwrap_or({1})"
-    (where (a) (fn ((option a) a) a))))
+    (where (a) (fn ((option a) a) a))
+    (native unwrap-or)))
 
 (def unwrap-or-else
   (rust "{0}.unwrap_or_else({1})"
     (where (a)
-      (fn ((option a) (fn-once () a)) a))))
+      (fn ((option a) (fn-once () a)) a))
+    (native unwrap-or-else)))
 
 (def unwrap
   (rust "{0}.unwrap()"
-    (where (a) (fn ((option a)) a))))
+    (where (a) (fn ((option a)) a))
+    (native unwrap)))
 
 (def expect
   (rust "{0}.expect({1})"
     (where (a)
-      (fn ((option a) (ref str)) a))))
+      (fn ((option a) (ref str)) a))
+    (native expect)))
 
 (def map-some
   (rust "{0}.map({1})"
     (where (a b)
       (fn ((option a) (fn-once (a) b))
-        (option b)))))
+        (option b)))
+    (native map-some)))
 
 (def then-some
   (rust "{0}.and_then({1})"
     (where (a b)
       (fn ((option a) (fn-once (a) (option b)))
-        (option b)))))
+        (option b)))
+    (native then-some)))
 
 (document (some value)
   "Wraps a value in an [option].

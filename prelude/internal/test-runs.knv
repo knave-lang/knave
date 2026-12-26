@@ -114,11 +114,13 @@
 (def note-untested
   (rust "crate::rt::note_untested({0}, {1}, {2}, {3})"
     (fn ((ref str) (ref str) usize (ref str))
-      unit)))
+      unit)
+    (native note-untested)))
 
 (def start-run
   (rust "crate::rt::start_run({0}, {1})"
-    (fn ((ref str) (vec (ref str))) unit)))
+    (fn ((ref str) (vec (ref str))) unit)
+    (native start-run)))
 
 (def run-test
   (rust "crate::rt::run_test({0}, {1}, {2}, {3}, {4})"
@@ -127,8 +129,10 @@
          (ref str)
          (ref str)
          (fn () unit))
-      unit)))
+      unit)
+    (native run-test)))
 
 (def finish-run
   (rust "crate::rt::finish_run({0})"
-    (fn ((ref str)) unit)))
+    (fn ((ref str)) unit)
+    (native finish-run)))

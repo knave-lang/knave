@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_in_a_recursive_group.knv
+---
+error[L0501]: use of moved value `x`
+  --> check/field_owner_moved_in_a_recursive_group.knv:15:14
+   |
+14 |   (local c x)
+   |            - value moved here
+15 |   (age-after x n))
+   |              ^ value used here after it moved
+...
+19 |   (println (age-after (->pet 2 (vec 1)) 1)))
+   |            ------------------------------- this call passes a `pet`
+   |
+   = note: `x` is not Copy because `age-before` is called with `pet`
+   = note: `age-after` passes `x` to `age-before`
+help: clone the value if both places need it
+   |
+14 -   (local c x)
+14 +   (local c (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation

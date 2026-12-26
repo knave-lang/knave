@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::rust_clause::RustClause;
 use super::template_temporaries::TemplateTemporaries;
-use super::{TextOrigin, TypeExpr, TypeExprKind};
+use super::{Native, TextOrigin, TypeExpr, TypeExprKind};
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RustTemplate {
@@ -10,6 +10,7 @@ pub struct RustTemplate {
     pub template: Rc<str>,
     pub type_expr: TypeExpr,
     pub clauses: Vec<RustClause>,
+    pub native: Option<Native>,
     pub origin: TextOrigin,
 }
 
@@ -19,6 +20,7 @@ impl RustTemplate {
             template: text.into(),
             type_expr,
             clauses: Vec::new(),
+            native: None,
             origin,
         }
     }

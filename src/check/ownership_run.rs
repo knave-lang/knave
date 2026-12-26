@@ -65,7 +65,7 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         let assumed = CopyBoundGenerics::new(typed, &instantiations).under(copied);
         typed.ownership.single_instantiations =
             self.single_instantiations(&instantiations, assumed);
-        let ownership = Self::verdict(typed)?;
+        let ownership = Self::verdict(typed, &instantiations)?;
         Ok((ownership, instantiations))
     }
 
@@ -80,9 +80,12 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         SingleInstantiations::new(types, undecided)
     }
 
-    fn verdict(typed: &mut TypedProgram) -> Result<OwnershipVerdict, RefusedOwnership> {
+    fn verdict(
+        typed: &mut TypedProgram,
+        instantiations: &InstantiationReport,
+    ) -> Result<OwnershipVerdict, RefusedOwnership> {
         let unnameable = std::mem::take(&mut typed.unnameable_types);
-        let mut refused = match Gate::verdict(typed) {
+        let mut refused = match Gate::verdict(typed, instantiations) {
             Ok(verdict) if unnameable.is_empty() => return Ok(verdict),
             Ok(verdict) => Self::refused(verdict),
             Err(refused) => refused,

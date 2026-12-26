@@ -1,0 +1,49 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn keeper (s) (fn () (own s)))
+
+(defn mapper (s) (fn (n) (own s)))
+
+(defn same (x) x)
+
+(defn returned (b)
+  (println (:age b))
+  (local g (keeper b))
+  (println (g))
+  (g))
+
+(defn passed-through (b)
+  (println (:age b))
+  (local g (same (fn () (own b))))
+  (println (g))
+  (g))
+
+(defn made-here (b)
+  (println (:age b))
+  (local make (fn (s) (fn () (own s))))
+  (local g (make b))
+  (println (g))
+  (g))
+
+(defn returned-argument (b)
+  (println (:age b))
+  (len (collect (map (iter (vec 1 2)) (mapper b)))))
+
+(defn main ()
+  (println (returned (->boxed 5)))
+  (println (returned (->crate "t" 1)))
+  (println (passed-through (->boxed 5)))
+  (println (passed-through (->crate "t" 1)))
+  (println (made-here (->boxed 5)))
+  (println (made-here (->crate "t" 1)))
+  (println (returned-argument (->boxed 5)))
+  (println (returned-argument (->crate "t" 1))))

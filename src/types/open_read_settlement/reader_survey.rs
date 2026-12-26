@@ -114,9 +114,8 @@ impl<'s> ReaderSurvey<'s> {
             _ if let Some(open) = self.copies.definitions.disputed().open_read(reader) => {
                 ReaderRead::RefusedWhileOpen(Self::open_struct(reader, open))
             }
-            _ if reads.reads_function() => {
-                let function = WrittenRefusal::Read(ReadRefusal::Function);
-                ReaderRead::Refused(problems.unkept(function, None))
+            _ if let Some(function) = reads.function_refusal() => {
+                ReaderRead::Refused(problems.unkept(WrittenRefusal::Read(function), None))
             }
             _ => ReaderRead::Refused(problems.differing_reads(&reads.shown(self.typed))),
         }

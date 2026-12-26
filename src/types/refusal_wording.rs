@@ -61,6 +61,13 @@ impl RefusalWording {
                 format!("a `has` bound cannot read the function field `{field}`"),
                 format!("{remedy} to read or call its function field"),
             ),
+            ReadRefusal::FunctionBesideWrapper => {
+                let (cause, help) = self.read_wording(ReadRefusal::Function, bare);
+                let one_type = format!(
+                    "declaring `{field}` with one type in every struct, such as an option of the function, works too"
+                );
+                (cause, format!("{help}; {one_type}"))
+            }
             ReadRefusal::Open => (
                 format!("the read of `{field}` in this `has` bound names a type variable"),
                 "write the read with no type variable".to_string(),

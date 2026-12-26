@@ -1,0 +1,15 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct toy
+  :age str
+  :parts (vec int))
+
+(defn get (b)
+  (local c b)
+  (local d b)
+  (str (:age b)))
+
+(defn main ()
+  (println (get (->boxed 5)))
+  (println (get (->toy "t" (vec 1)))))

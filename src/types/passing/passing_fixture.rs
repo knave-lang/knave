@@ -338,6 +338,7 @@ impl PassingFixture {
             template: Rc::from(text),
             type_expr: TypeExpr::new(TypeExprKind::Hole, Self::span()),
             clauses: Vec::new(),
+            native: None,
             origin: TextOrigin::Written,
         };
         Self::expression(

@@ -1,7 +1,7 @@
 macro_rules! diagnostic_codes {
     ($($constant:ident = $code:literal,)*) => {
         impl DiagnosticCode {
-            $(pub const $constant: Self = Self(Cow::Borrowed($code));)*
+            $(pub const $constant: Self = Self(std::borrow::Cow::Borrowed($code));)*
             const NAMED: &[(&str, &str)] = &[$((stringify!($constant), $code)),*];
 
             pub(super) fn named() -> impl Iterator<Item = (&'static str, Self)> {
@@ -16,7 +16,7 @@ macro_rules! diagnostic_codes {
             fn named_entry(
                 (constant, code): &(&'static str, &'static str),
             ) -> (&'static str, Self) {
-                (*constant, Self(Cow::Borrowed(*code)))
+                (*constant, Self(std::borrow::Cow::Borrowed(*code)))
             }
         }
     };

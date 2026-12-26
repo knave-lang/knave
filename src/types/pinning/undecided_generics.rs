@@ -37,16 +37,18 @@ impl<'r> UndecidedGenerics<'r> {
         self.pinned_later.extend(literals);
         if functions().all(|function| self.is_uncalled(function)) {
             self.record_uncalled(&members);
-        } else if functions().any(|function| self.is_passed_pinned_later(function)) {
-            let parameters = functions().flat_map(|function| function.target().params());
-            self.pinned_later.extend(parameters);
+        } else {
+            let passed: Vec<GenericId> = functions()
+                .flat_map(|function| self.passed_pinned_later(function))
+                .collect();
+            self.pinned_later.extend(passed);
         }
     }
 
     fn is_uncalled(&self, function: &FunctionUses) -> bool {
         (function.target().params().iter())
             .flat_map(|param| function.sited_uses(*param))
-            .all(|(caller, _)| self.uncalled.contains(&caller))
+            .all(|used| self.uncalled.contains(&used.enclosing))
     }
 
     fn record_uncalled(&mut self, members: &[(BindingId, &FunctionUses)]) {
@@ -56,12 +58,14 @@ impl<'r> UndecidedGenerics<'r> {
         }
     }
 
-    fn is_passed_pinned_later(&self, function: &FunctionUses) -> bool {
-        (function.target().params().iter()).any(|param| {
-            (function.uses_of(*param))
-                .filter_map(|(_, used)| used.given_to(*param))
-                .any(|ty| self.mentions_pinned_later(ty))
-        })
+    fn passed_pinned_later(&self, function: &FunctionUses) -> Vec<GenericId> {
+        (function.target().params().iter().copied())
+            .filter(|param| {
+                (function.uses_of(*param))
+                    .filter_map(|(_, used)| used.given_to(*param))
+                    .any(|ty| self.mentions_pinned_later(ty))
+            })
+            .collect()
     }
 
     fn mentions_pinned_later(&self, passed: &Type) -> bool {

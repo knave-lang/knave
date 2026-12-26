@@ -72,7 +72,9 @@ impl TypedArgument {
 
 #[cfg(test)]
 mod tests {
-    use crate::core::{BindingId, FieldLabel, FieldSpelling, Literal, PrimitiveType};
+    use crate::core::{
+        BindingId, FieldLabel, FieldSpelling, Literal, PrimitiveType, WritingModule,
+    };
     use crate::source::{SourceId, Span};
     use crate::types::{
         Borrow, ParamMode, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
@@ -111,6 +113,7 @@ mod tests {
                 name: "label".into(),
                 span: Self::span(),
                 spelling: FieldSpelling::Keyword,
+                written_in: WritingModule::default(),
             };
             let read = TypedStructExpr::Field(Box::new(owner), label);
             Self::typed(

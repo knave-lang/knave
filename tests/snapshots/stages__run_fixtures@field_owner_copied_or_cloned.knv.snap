@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_owner_copied_or_cloned.knv
+---
+3
+6
+9
+12

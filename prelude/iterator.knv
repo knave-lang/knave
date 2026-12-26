@@ -31,30 +31,35 @@
 (def range
   (rust "{0}..{1}"
     (where ((n integer step))
-      (fn (n n) (iterator n)))))
+      (fn (n n) (iterator n)))
+    (native range)))
 
 (def map
   (rust "{0}.map({1})"
     (where (a b)
       (fn ((iterator a) (fn-mut (a) b))
-        (iterator b)))))
+        (iterator b)))
+    (native map)))
 
 (def filter
   (rust "{0}.filter({1})"
     (where (a)
       (fn ((iterator a) (fn-mut ((ref a)) bool))
-        (iterator a)))))
+        (iterator a)))
+    (native filter)))
 
 (def reduce-items
   (rust "{0}.reduce({1})"
     (where (a)
       (fn ((iterator a) (fn-mut (a a) a))
-        (option a)))))
+        (option a)))
+    (native reduce-items)))
 
 (def fold-items
   (rust "{0}.fold({1}, {2})"
     (where (a b)
-      (fn ((iterator a) b (fn-mut (b a) b)) b))))
+      (fn ((iterator a) b (fn-mut (b a) b)) b))
+    (native fold-items)))
 
 (defrule reduce
   ((items step) (reduce-items items step))
@@ -64,19 +69,22 @@
   (rust "{0}.for_each({1})"
     (where (a)
       (fn ((iterator a) (fn-mut (a) unit))
-        unit))))
+        unit))
+    (native for-each)))
 
 (def enumerate
   (rust "(0_i64..).zip({0})"
     (where (a)
       (fn ((iterator a))
-        (iterator (pair int a))))))
+        (iterator (pair int a))))
+    (native enumerate)))
 
 (def zip
   (rust "{0}.zip({1})"
     (where (a b)
       (fn ((iterator a) (iterator b))
-        (iterator (pair a b))))))
+        (iterator (pair a b))))
+    (native zip)))
 
 (type sum
   (where ((n number))
@@ -98,11 +106,13 @@
 
 (def count-items
   (rust "crate::rt::count({0})"
-    (where (a) (fn ((iterator a)) int))))
+    (where (a) (fn ((iterator a)) int))
+    (native count)))
 
 (def count-function
   (rust "crate::rt::count"
-    (where (a) (fn ((iterator a)) int))))
+    (where (a) (fn ((iterator a)) int))
+    (native count)))
 
 (def iter-form?
   (fn (form)
@@ -134,16 +144,19 @@
 (def largest-item
   (rust "{0}.max()"
     (where ((a ord))
-      (fn ((iterator a)) (option a)))))
+      (fn ((iterator a)) (option a)))
+    (native largest-item)))
 
 (def smallest-item
   (rust "{0}.min()"
     (where ((a ord))
-      (fn ((iterator a)) (option a)))))
+      (fn ((iterator a)) (option a)))
+    (native smallest-item)))
 
 (def larger
   (rust "crate::rt::max({0}, {1})"
     (where ((a partial-ord)) (fn (a a) a))
+    (native larger)
     (f32 "f32::max({0}, {1})")
     (f64 "f64::max({0}, {1})")
     (ord "std::cmp::max({0}, {1})")))
@@ -151,6 +164,7 @@
 (def smaller
   (rust "crate::rt::min({0}, {1})"
     (where ((a partial-ord)) (fn (a a) a))
+    (native smaller)
     (f32 "f32::min({0}, {1})")
     (f64 "f64::min({0}, {1})")
     (ord "std::cmp::min({0}, {1})")))
@@ -169,36 +183,42 @@
   (rust "{0}.max_by_key({1})"
     (where (a (k ord))
       (fn ((iterator a) (fn-mut ((ref a)) k))
-        (option a)))))
+        (option a)))
+    (native max-by-key)))
 
 (def any?
   (rust "{owned 0}.any({1})"
     (where (a)
       (fn ((iterator a) (fn-mut (a) bool))
-        bool))))
+        bool))
+    (native any?)))
 
 (def every?
   (rust "{owned 0}.all({1})"
     (where (a)
       (fn ((iterator a) (fn-mut (a) bool))
-        bool))))
+        bool))
+    (native every?)))
 
 (def find
   (rust "{owned 0}.find({1})"
     (where (a)
       (fn ((iterator a) (fn-mut ((ref a)) bool))
-        (option a)))))
+        (option a)))
+    (native find)))
 
 (def take
   (rust "{0}.take({index 1})"
     (where (a)
-      (fn ((iterator a) int) (iterator a)))))
+      (fn ((iterator a) int) (iterator a)))
+    (native take)))
 
 (def take-while
   (rust "{0}.take_while({1})"
     (where (a)
       (fn ((iterator a) (fn-mut ((ref a)) bool))
-        (iterator a)))))
+        (iterator a)))
+    (native take-while)))
 
 (document (range start end)
   "Returns an iterator over the integers from `start` up to but not `end`.

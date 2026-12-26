@@ -1,0 +1,132 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defstruct (duo f g)
+  :left f
+  :right g)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(def first-of
+  (rust "{{ let _ = {1}; {0} }}"
+    (where (a c) (fn (a c) a))))
+
+(def second-of
+  (rust "{{ let _ = {0}; {1} }}"
+    (where (a c) (fn (a c) c))))
+
+(def right-of
+  (rust "{0}.right"
+    (where (a c) (fn ((duo a c)) c))))
+
+(defn paired-before (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (match (pair (fn () (own b))
+           (fn () (local kept age) (str kept)))
+    ((pair h g) (println (h)) (println (g)) (g))))
+
+(defn paired-after (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (match (pair (fn () (local kept age) (str kept))
+           (fn () (own b)))
+    ((pair g h) (println (h)) (println (g)) (g))))
+
+(defn chosen-after (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local g
+    (second-of (fn () (own b))
+      (fn () (local kept age) (str kept))))
+  (println (g))
+  (g))
+
+(defn chosen-before (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local g
+    (first-of (fn () (local kept age) (str kept))
+      (fn () (own b))))
+  (println (g))
+  (g))
+
+(defn paired-before-of-another-type (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (match (pair (fn () (own b) 1)
+           (fn () (local kept age) (str kept)))
+    ((pair h g) (println (h)) (println (g)) (g))))
+
+(defn paired-after-of-another-type (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (match (pair (fn () (local kept age) (str kept))
+           (fn () (own b) 1))
+    ((pair g h) (println (h)) (println (g)) (g))))
+
+(defn chosen-after-of-another-type (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local g
+    (second-of (fn () (own b) 1)
+      (fn () (local kept age) (str kept))))
+  (println (g))
+  (g))
+
+(defn chosen-before-of-another-type (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local g
+    (first-of (fn () (local kept age) (str kept))
+      (fn () (own b) 1)))
+  (println (g))
+  (g))
+
+(defn chosen-inline (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local g
+    ((rust "{{ let _ = {0}; {1} }}"
+       (where (a c) (fn (a c) c)))
+     (fn () (own b))
+     (fn () (local kept age) (str kept))))
+  (println (g))
+  (g))
+
+(defn out-of-a-holder (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local g
+    (right-of (->duo (fn () (own b))
+                (fn () (local kept age) (str kept)))))
+  (println (g))
+  (g))
+
+(defn main ()
+  (println (paired-before (->boxed 5)))
+  (println (paired-before (->crate 6 1)))
+  (println (paired-after (->boxed 5)))
+  (println (paired-after (->crate 6 1)))
+  (println (chosen-after (->boxed 5)))
+  (println (chosen-after (->crate 6 1)))
+  (println (chosen-before (->boxed 5)))
+  (println (chosen-before (->crate 6 1)))
+  (println (paired-before-of-another-type (->boxed 5)))
+  (println (paired-before-of-another-type (->crate 6 1)))
+  (println (paired-after-of-another-type (->boxed 5)))
+  (println (paired-after-of-another-type (->crate 6 1)))
+  (println (chosen-after-of-another-type (->boxed 5)))
+  (println (chosen-after-of-another-type (->crate 6 1)))
+  (println (chosen-before-of-another-type (->boxed 5)))
+  (println (chosen-before-of-another-type (->crate 6 1)))
+  (println (chosen-inline (->boxed 5)))
+  (println (chosen-inline (->crate 6 1)))
+  (println (out-of-a-holder (->boxed 5)))
+  (println (out-of-a-holder (->crate 6 1))))

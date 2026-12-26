@@ -173,7 +173,7 @@ impl ModuleNotes for Expander<'_> {
 
     fn module_notes(&self, context: &Symbol, key: &str) -> Vec<Form> {
         self.modules
-            .with_body_scopes(context.scopes())
+            .find_by_scopes(|scopes| scopes.set() == *context.scopes())
             .map_or_else(Vec::new, |module| self.tables.module_notes.of(module, key))
     }
 }

@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_borrow_of_a_temporary_behind_a_generic_field.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_behind_a_generic_field.knv:13:37
+   |
+13 |                         (items (ref (vec (str "own"))))))))
+   |                                     ^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_behind_a_generic_field.knv:17:44
+   |
+17 | ...                   (items (ref (vec (str "own")))))))
+   |                                   ^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_a_temporary_behind_a_generic_field.knv:22:37
+   |
+22 |                         (items (ref (->label (str "own")))))))
+   |                                     ^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

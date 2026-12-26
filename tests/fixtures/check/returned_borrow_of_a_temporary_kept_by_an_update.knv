@@ -1,0 +1,9 @@
+(defstruct names
+  :first (ref str)
+  :last (ref str))
+
+(defn first-name ()
+  (:first (assoc (->names (as-str (str "own")) "a")
+                 :last "b")))
+
+(defn main () (println (first-name)))

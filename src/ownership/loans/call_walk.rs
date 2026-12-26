@@ -23,13 +23,15 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             (self.walk.builder().closures().results()).lend_by_a_call(lent.all());
         }
         let made = Walked::holding(called.end, self.site.result_holdings(called.held, passed));
-        if (self.walk.rules().ties())
-            .hidden_in_the_result_of(self.site.callee())
-            .is_some()
-        {
+        if !made.holds_nothing() && self.result_hides_a_value() {
             (self.walk.builder().closures().results()).hold(&made.held);
         }
         made
+    }
+
+    fn result_hides_a_value(&self) -> bool {
+        let ties = self.walk.rules().ties();
+        ties.hidden_in_the_result_of(self.site.callee()).is_some()
     }
 
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {

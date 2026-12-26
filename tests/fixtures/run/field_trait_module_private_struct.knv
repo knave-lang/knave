@@ -1,5 +1,7 @@
 (use field_trait_modules/lib hello robo)
 
+(export user)
+
 (defstruct user
   :name str)
 

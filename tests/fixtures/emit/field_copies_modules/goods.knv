@@ -6,4 +6,4 @@
 (defn show-product ()
   (show-name (->product 3)))
 
-(export show-product)
+(export product show-product)

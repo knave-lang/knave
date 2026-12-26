@@ -1,5 +1,7 @@
 (use field_trait_modules/lib hello)
 
+(export animal user)
+
 (defstruct user
   :name str)
 

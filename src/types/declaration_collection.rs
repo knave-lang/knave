@@ -17,7 +17,9 @@ use super::structural::StructuralTraitPass;
 use super::traits::UserTrait;
 use super::ty::Bound;
 use super::{LoweredRows, RustTrait};
-use crate::core::{BindingId, CoreModule, Item, ItemKind, RustTraitDeclaration};
+use crate::core::{
+    BindingId, CoreModule, FieldLabel, Item, ItemKind, RustTraitDeclaration, TypeExpr,
+};
 use crate::diagnostic::Diagnostic;
 
 pub(super) struct DeclarationCollection<'c, C> {
@@ -150,15 +152,9 @@ where
     fn collect_type_item(&mut self, module: &CoreModule, item: &Item) -> Result<(), Diagnostic> {
         let kind = &item.kind;
         if let ItemKind::Struct(binding, params, fields) = kind {
-            let collected = self
-                .context
-                .type_collector()
-                .collect_struct(params, fields)?;
+            let collected = (self.context.type_collector()).collect_struct(params, fields)?;
             self.context.enter_struct(*binding, collected);
-            if !module.exports().contains(*binding) {
-                let private_to = DefiningModule::new(module, fields);
-                self.context.enter_private_struct(*binding, private_to);
-            }
+            self.enter_privacy(module, *binding, fields);
             return Ok(());
         }
         if let ItemKind::Enum(binding, binders, variants, rust, definer) = kind {
@@ -200,6 +196,18 @@ where
             });
         }
         Ok(())
+    }
+
+    fn enter_privacy(
+        &mut self,
+        module: &CoreModule,
+        binding: BindingId,
+        fields: &[(FieldLabel, TypeExpr)],
+    ) {
+        if !module.exports().contains(binding) {
+            let private_to = DefiningModule::new(module, fields);
+            self.context.enter_private_struct(binding, private_to);
+        }
     }
 
     fn collect_user_trait(&mut self, declaration: UserTrait<'_>) -> Result<(), Diagnostic> {

@@ -137,7 +137,11 @@ mod tests {
         }
 
         fn local_borrow() -> Diagnostic {
-            Self::error(DiagnosticCode::LOCAL_BORROW, "borrowed", 0).with_help("own help")
+            Self::local_borrow_at(0)
+        }
+
+        fn local_borrow_at(start: usize) -> Diagnostic {
+            Self::error(DiagnosticCode::LOCAL_BORROW, "borrowed", start).with_help("own help")
         }
 
         fn error(code: DiagnosticCode, title: &str, start: usize) -> Diagnostic {
@@ -156,7 +160,11 @@ mod tests {
         }
 
         fn helps_of_the_local_borrow(reports: KeptValueReports) -> Vec<String> {
-            let joined = reports.joined_to(Self::local_borrow().into());
+            Self::helps_of(Self::local_borrow(), reports)
+        }
+
+        fn helps_of(local_borrow: Diagnostic, reports: KeptValueReports) -> Vec<String> {
+            let joined = reports.joined_to(local_borrow.into());
             (joined.into_iter())
                 .filter(|diagnostic| diagnostic.code() == Some(&DiagnosticCode::LOCAL_BORROW))
                 .flat_map(Diagnostic::helps)
@@ -227,6 +235,13 @@ mod tests {
     fn a_local_borrow_that_replaces_no_report_keeps_its_help() {
         let kept = ReportsFixture::kept_by(1, "kept").followed_by(ReportsFixture::borrow_of(0));
         let helps = ReportsFixture::helps_of_the_local_borrow(kept);
+        assert_eq!(helps, ["own help"]);
+    }
+
+    #[test]
+    fn a_local_borrow_at_another_place_keeps_its_help() {
+        let kept = ReportsFixture::kept_by(0, "kept").followed_by(ReportsFixture::borrow_of(0));
+        let helps = ReportsFixture::helps_of(ReportsFixture::local_borrow_at(5), kept);
         assert_eq!(helps, ["own help"]);
     }
 

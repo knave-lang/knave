@@ -52,3 +52,31 @@ impl KeptArgument {
         argument
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::KeptArgument;
+    use crate::source::{SourceId, Span};
+
+    struct SpanFixture;
+
+    impl SpanFixture {
+        fn of(range: std::ops::Range<usize>) -> Span {
+            Span::new(SourceId::new(0), range)
+        }
+    }
+
+    #[test]
+    fn a_written_argument_holds_each_place_inside_it() {
+        let argument = KeptArgument::of_call(0);
+        assert!(argument.holds(SpanFixture::of(3..4)));
+        assert!(!argument.holds(SpanFixture::of(0..9)));
+    }
+
+    #[test]
+    fn an_argument_a_macro_writes_holds_the_macro_call_alone() {
+        let argument = KeptArgument::of_macro_call(0);
+        assert!(argument.holds(SpanFixture::of(0..9)));
+        assert!(!argument.holds(SpanFixture::of(3..4)));
+    }
+}

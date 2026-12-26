@@ -1,0 +1,9 @@
+(defn copier (items)
+  (fn () (clone items)))
+
+(defn mk (n short)
+  (copier (if short
+            (ref (str n))
+            (ref (str "none")))))
+
+(defn main () (println ((mk 1 true))))

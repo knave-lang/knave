@@ -1,0 +1,12 @@
+(defn viewer (text)
+  (fn () (as-str text)))
+
+(defn sizer (items) (fn () (len items)))
+
+(defn mk ((name string))
+  (let (lent (ref name))
+    (pair (viewer lent) (sizer (ref name)))))
+
+(defn main ()
+  (let-match ((pair first second) (mk (str "Leaf")))
+    (println (first) (second))))

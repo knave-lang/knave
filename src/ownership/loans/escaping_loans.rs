@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::body_facts::BodyFacts;
 use super::labeled_spans::LabeledSpans;
+use super::recorded_loan::RecordedLoan;
 use crate::diagnostic::Diagnostic;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::problems::OwnershipProblems;
@@ -20,12 +21,14 @@ impl<'b> EscapingLoans<'b> {
         let mut dropped_spans = FxHashSet::default();
         self.facts
             .origins()
-            .returned_places()
+            .escapes()
             .into_iter()
-            .filter_map(|lent| Some((lent, self.owned.of(lent.root())?)))
-            .filter(|(lent, dropped)| !labeled.cover_any(&[lent.span(), dropped.span()]))
+            .filter_map(|(_, loan)| RecordedLoan::of_place(loan))
+            .map(|loan| loan.lending().lent())
+            .filter_map(|lent| Some((lent.span(), self.owned.of(lent.root())?)))
+            .filter(|(lent, dropped)| !labeled.cover_any(&[*lent, dropped.span()]))
             .filter(|(_, dropped)| dropped_spans.insert(dropped.span()))
-            .map(|(lent, dropped)| OwnershipProblems::local_borrow(lent.span(), &dropped))
+            .map(|(lent, dropped)| OwnershipProblems::local_borrow(lent, &dropped))
             .collect()
     }
 }

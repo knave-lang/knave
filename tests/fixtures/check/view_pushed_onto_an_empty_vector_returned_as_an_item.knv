@@ -1,0 +1,10 @@
+(defn tidy (x) (trim x))
+
+(defn item (s)
+  (local own (str s "q"))
+  (local items
+    (the (vec (ref str)) (vec)))
+  (push! items (as-str own))
+  (tidy (unwrap (get items 0))))
+
+(defn main () (println (item "ab")))

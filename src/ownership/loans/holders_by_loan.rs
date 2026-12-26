@@ -11,7 +11,7 @@ pub struct HoldersByLoan {
 }
 
 impl HoldersByLoan {
-    pub fn of(regions: &ValueRegions) -> Self {
+    pub fn of(regions: &ValueRegions<'_>) -> Self {
         let mut holders: FxHashMap<LoanId, BTreeSet<BindingId>> = FxHashMap::default();
         for (value, loan) in regions.held() {
             holders.entry(loan).or_default().insert(value);

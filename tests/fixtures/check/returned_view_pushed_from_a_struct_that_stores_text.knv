@@ -1,0 +1,28 @@
+(defstruct film
+  :tags (vec string)
+  :label (ref str))
+
+(defn tags-of (film)
+  (local kept (vec))
+  (for-each (iter (:tags film))
+    (fn (tag) (push! kept tag)))
+  kept)
+
+(defn labels-of (film)
+  (local kept (vec))
+  (push! kept (:label film))
+  kept)
+
+(defn returned-tags (label)
+  (local film
+    (->film (vec (str "a")) label))
+  (tags-of film))
+
+(defn returned-labels (label)
+  (local film
+    (->film (vec (str "a")) label))
+  (labels-of film))
+
+(defn main ()
+  (println (len (returned-tags "b"))
+           (len (returned-labels "b"))))

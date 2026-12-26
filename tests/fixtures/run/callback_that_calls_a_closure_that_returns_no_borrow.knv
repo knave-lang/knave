@@ -1,0 +1,22 @@
+(defn main ()
+  (let (words (vec "a" "four")
+        longer (fn (count) (+ count 1))
+        show (fn (word) (println word))
+        long? (fn ((word (ref (ref str))))
+                (> (len word) 1))
+        by-size (the (vec (ref str))
+                     (collect (map words
+                                (fn (word)
+                                  (if (> (longer (len word)) 3)
+                                    (trim word)
+                                    "short")))))
+        shown (the (vec (ref str))
+                   (collect (map words
+                              (fn (word)
+                                (show (deref word))
+                                (deref word)))))
+        by-choice (the (vec (ref str))
+                       (collect (map words
+                                  (fn (word)
+                                    (if (long? word) (trim word) "short"))))))
+    (prn by-size shown by-choice)))

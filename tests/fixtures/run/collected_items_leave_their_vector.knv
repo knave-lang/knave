@@ -1,0 +1,53 @@
+(defenum color
+  red
+  blue)
+
+(defn name-of (c)
+  (match c (color/red "red") (color/blue "blue")))
+
+(defn tidy (s) (trim s))
+
+(defn named ()
+  (collect (map (vec color/red color/blue) name-of)))
+
+(defn trimmed (s)
+  (collect (map (vec (trim s) "b ")
+             (fn (x) (trim x)))))
+
+(defn tidied (s)
+  (collect (map (vec (trim s) "c ") tidy)))
+
+(defn captured (s)
+  (collect (map (vec 1 2) (fn (x) (trim s)))))
+
+(defn unwrapped (s)
+  (collect (map (vec (some (trim s)))
+             (fn (x) (unwrap x)))))
+
+(defn read-by-a-chosen-closure (short)
+  (let (whole (fn ((c (ref color)))
+                (name-of (deref c)))
+        chosen (if short
+                 (fn ((c (ref color))) "c")
+                 whole))
+    (collect (map (vec color/blue) chosen))))
+
+(defn read-by-a-matched-closure (c)
+  (collect (map (vec color/blue)
+                (match c
+                  (color/red (fn (x) "red picked"))
+                  (color/blue (fn (x) (name-of (deref x))))))))
+
+(defn show-all ((names (vec (ref str))))
+  (for-each names
+    (fn (name) (println name))))
+
+(defn main ()
+  (show-all (named))
+  (show-all (trimmed " a"))
+  (show-all (tidied " a"))
+  (show-all (captured " d"))
+  (show-all (unwrapped " e"))
+  (show-all (read-by-a-chosen-closure true))
+  (show-all (read-by-a-chosen-closure false))
+  (show-all (read-by-a-matched-closure color/red)))

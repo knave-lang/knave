@@ -1,0 +1,9 @@
+(type items
+  (fn ((ref str)) (vec (ref str))))
+
+(defn items (s)
+  (the (vec (ref str))
+       (collect (map (vec s) (fn (x) (the (ref str) x))))))
+
+(defn main ()
+  (println (len (items "ab"))))

@@ -1,0 +1,33 @@
+(defstruct view
+  :text (ref str)
+  :n i64)
+
+(defn text-of-a-struct (s)
+  (let (h (fn ((o view)) (:text o)))
+    (collect (map (vec (->view :text s :n 1))
+               (fn (y) (h y))))))
+
+(defn text-of-a-pair (s)
+  (let (h (fn ((o (pair (ref str) i64)))
+            (first o)))
+    (collect (map (the (vec (pair (ref str) i64))
+                       (vec (pair s 1)))
+                  (fn (y) (h y))))))
+
+(defn text-of-an-option (s)
+  (let (h (fn ((o (option (ref str)))) (unwrap o)))
+    (collect (map (the (vec (option (ref str)))
+                       (vec (some s)))
+                  (fn (y) (h y))))))
+
+(defn main ()
+  (local text "ab")
+  (println (join (the (vec (ref str))
+                      (text-of-a-struct text))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (text-of-a-pair text))
+                 "|"))
+  (println (join (the (vec (ref str))
+                      (text-of-an-option text))
+                 "|")))

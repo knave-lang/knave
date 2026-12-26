@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/collected_items_leave_their_vector.knv
+---
+red
+blue
+a
+b
+a
+c
+d
+d
+e
+c
+blue
+red picked

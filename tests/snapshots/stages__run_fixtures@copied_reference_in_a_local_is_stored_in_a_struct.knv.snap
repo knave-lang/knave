@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/copied_reference_in_a_local_is_stored_in_a_struct.knv
+---
+ab

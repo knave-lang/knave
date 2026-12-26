@@ -1,0 +1,10 @@
+(defstruct view
+  :text (ref str)
+  :size int)
+
+(defn viewed ((s (ref str)))
+  (local found (at (vec s) 0))
+  (->view :text found :size 1))
+
+(defn main ()
+  (println (:text (viewed "ab"))))

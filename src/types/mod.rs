@@ -140,6 +140,7 @@ mod key_borrow;
 mod labeled_fields;
 mod lent_places;
 mod let_bindings;
+mod let_block;
 mod lifetime_ties;
 mod link_sources;
 mod literal_defaults;
@@ -239,7 +240,6 @@ mod reference_depth;
 mod refusal_wording;
 mod refused_read;
 mod regions;
-mod registered_template;
 mod reopened_position;
 mod reopened_positions;
 mod reports;
@@ -428,7 +428,7 @@ pub use mut_borrows::MutBorrows;
 pub use named_functions::{FunctionValueWrapper, NamedFunction, WrappedFunction};
 pub use obligations::Implementor;
 pub use owned_place::OwnedPlace;
-pub use ownership_facts::OwnershipFacts;
+pub use ownership_facts::{OwnershipFacts, ReturnedTemporaryBorrows};
 pub use parameter_borrows::ParameterBorrows;
 pub use passing::{
     ArgumentChange, ArgumentUsage, ParamMode, ParameterCopy, ParameterModes, ParameterRole,

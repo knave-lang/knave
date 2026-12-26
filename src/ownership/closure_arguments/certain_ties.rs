@@ -5,7 +5,6 @@ use super::template_call_ties::TemplateCallTies;
 use super::variable_ties::VariableTies;
 use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
-use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
 use crate::types::{
@@ -39,13 +38,23 @@ impl<'p> CertainTies<'p> {
 impl CallTies for CertainTies<'_> {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
         self.result_surely_holds_its_ties(call.callee)
-            .then(|| self.ties.of(call))
+            .then(|| self.ties.of(call.callee))
             .flatten()
             .map(|ties| self.whole_ties(call, ties))
     }
 
-    fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
-        KeptByResult::ResultsOf(self.closures_traced_through(callee))
+    fn closures_traced_through(&self, callee: &TypedExpr) -> Vec<BindingId> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(closure))
+                if self.may_return_a_borrow(*closure, &callee.ty) =>
+            {
+                vec![*closure]
+            }
+            TypedExprKind::Control(control) => (control.results().into_iter())
+                .flat_map(|tail| self.closures_traced_through(tail))
+                .collect(),
+            _ => Vec::new(),
+        }
     }
 }
 
@@ -85,20 +94,6 @@ impl CertainTies<'_> {
                 ties.keeping(|position, _| positions.contains(&position))
             }
             SignatureTies::Elided => ties | ElidedTies::of(self.program, declared),
-        }
-    }
-
-    fn closures_traced_through(&self, callee: &TypedExpr) -> Vec<BindingId> {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(closure))
-                if self.may_return_a_borrow(*closure, &callee.ty) =>
-            {
-                vec![*closure]
-            }
-            TypedExprKind::Control(control) => (control.results().into_iter())
-                .flat_map(|tail| self.closures_traced_through(tail))
-                .collect(),
-            _ => Vec::new(),
         }
     }
 

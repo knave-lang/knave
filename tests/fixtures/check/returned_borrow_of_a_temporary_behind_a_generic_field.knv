@@ -1,0 +1,28 @@
+(use kernel new struct)
+
+(struct (shelf t) (items t))
+
+(defstruct label
+  :name string)
+
+(defn first-text ((items (ref (vec string))))
+  (as-str (at items 0)))
+
+(defn passed-on ()
+  (first-text (:items (new shelf
+                        (items (ref (vec (str "own"))))))))
+
+(defn text-read ()
+  (as-str (at (deref (:items (new shelf
+                               (items (ref (vec (str "own")))))))
+              0)))
+
+(defn name-read ()
+  (let (label (:items (new shelf
+                        (items (ref (->label (str "own")))))))
+    (:name (deref label))))
+
+(defn main ()
+  (println (passed-on))
+  (println (text-read))
+  (println (name-read)))

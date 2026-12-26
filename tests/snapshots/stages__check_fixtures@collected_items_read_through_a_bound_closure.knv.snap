@@ -1,0 +1,110 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/collected_items_read_through_a_bound_closure.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/collected_items_read_through_a_bound_closure.knv:9:19
+  |
+6 |   (let (items (vec (trim text))
+  |         ----- this local is dropped when the function returns
+...
+9 |     (collect (map items (fn (item) (read item))))))
+  |                   ^^^^^ this borrows a local value
+  |
+  = help: return an owned value with `(clone ...)`, or borrow from a parameter
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/collected_items_read_through_a_bound_closure.knv:15:19
+   |
+12 |   (let (items (vec (trim text))
+   |         ----- this local is dropped when the function returns
+...
+15 |     (collect (map items read))))
+   |                   ^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/collected_items_read_through_a_bound_closure.knv:20:19
+   |
+18 |   (let (items (vec (trim text))
+   |         ----- this local is dropped when the function returns
+19 |         read (fn (item) (deref item)))
+20 |     (collect (map items (fn (item) (read item))))))
+   |                   ^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/collected_items_read_through_a_bound_closure.knv:24:19
+   |
+23 |   (let (items (vec (trim text)))
+   |         ----- this local is dropped when the function returns
+24 |     (collect (map items
+   |                   ^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/collected_items_read_through_a_bound_closure.knv:35:19
+   |
+30 |   (let (items (vec (trim text))
+   |         ----- this local is dropped when the function returns
+...
+35 |     (collect (map items (fn (item) (read item))))))
+   |                   ^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/collected_items_read_through_a_bound_closure.knv:40:19
+   |
+38 |   (let (items (vec (new view (text (trim text))))
+   |         ----- this local is dropped when the function returns
+39 |         read (fn ((item (ref view))) (:text item)))
+40 |     (collect (map items read))))
+   |                   ^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/collected_items_read_through_a_bound_closure.knv:46:19
+   |
+43 |   (let (items (vec (some (trim text)))
+   |         ----- this local is dropped when the function returns
+...
+46 |     (collect (map items read))))
+   |                   ^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/collected_items_read_through_a_bound_closure.knv:50:19
+   |
+49 |   (let (items (vec (trim text)))
+   |         ----- this local is dropped when the function returns
+50 |     (collect (map items
+   |                   ^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/collected_items_read_through_a_bound_closure.knv:59:19
+   |
+57 |   (let (items (vec (new view (text (trim text))))
+   |         ----- this local is dropped when the function returns
+58 |         read (fn (item) (trim (:text item))))
+59 |     (collect (map items (fn (item) (read item))))))
+   |                   ^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

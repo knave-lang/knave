@@ -1,0 +1,19 @@
+(defn tidy (x) (trim x))
+
+(defn add! (items x) (push! items x))
+
+(defn named ((s (ref str)))
+  (local own (str s "q"))
+  (local items (vec s))
+  (add! items (as-str own))
+  (tidy (at items 0)))
+
+(defn through-a-name ((s (ref str)))
+  (local own (str s "q"))
+  (local items (vec s))
+  (let (changed (mut items))
+    (push! changed (as-str own)))
+  (tidy (at items 0)))
+
+(defn main ()
+  (println (named "ab") (through-a-name "ab")))

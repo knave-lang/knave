@@ -1,0 +1,23 @@
+(use kernel new struct)
+
+(struct (labels 'a 'b)
+        (first (ref 'a str))
+        (second (ref 'b str)))
+
+(defn first-of-a-local ((text (ref str)))
+  (let (own (str text))
+    (match (new labels
+             (first (as-str own))
+             (second text))
+      ((labels first _) first))))
+
+(defn second-beside-a-local ((text (ref str)))
+  (let (own (str text))
+    (match (new labels
+             (first (as-str own))
+             (second text))
+      ((labels first second) (println first) second))))
+
+(defn main ()
+  (println (first-of-a-local "a"))
+  (println (second-beside-a-local "b")))

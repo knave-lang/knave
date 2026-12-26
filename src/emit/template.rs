@@ -2,6 +2,7 @@ use std::cell::OnceCell;
 use std::rc::Rc;
 
 use self::inlined_call::InlinedCall;
+use self::outer_form::OuterForm;
 use super::argument_role::ArgumentRole;
 use super::converted_argument::ConvertedArgument;
 use super::format_arguments::FormatArguments;
@@ -19,6 +20,7 @@ pub(super) mod call_layout;
 mod inlined_call;
 pub(super) mod judged_templates;
 pub(super) mod known_call_layouts;
+mod outer_form;
 pub(super) mod plan_templates;
 pub(super) mod type_names;
 
@@ -29,8 +31,6 @@ pub struct Template {
 
 impl Template {
     const TEMPORARY_PREFIX: &str = "template_argument_";
-    const UNARY_OPERATORS: [char; 4] = ['-', '!', '*', '&'];
-    const POSTFIX_OPERATORS: [char; 4] = ['.', '[', '(', '?'];
     const SEPARATORS_BEFORE: [char; 3] = ['(', ',', '['];
 
     pub fn new(text: &str) -> Self {
@@ -249,7 +249,8 @@ impl Template {
     }
 
     fn keeps_whole(&self, argument: &Code, position: usize) -> bool {
-        argument.is_atomic() || self.is_isolated(position) || self.holds_prefix(argument, position)
+        let precedence = argument.precedence;
+        precedence.stays_whole_before(self.text_after(position)) || self.is_isolated(position)
     }
 
     fn keeps_operator(&self, argument: &Code, position: usize) -> bool {
@@ -313,11 +314,8 @@ impl Template {
         }
     }
 
-    fn holds_prefix(&self, argument: &Code, position: usize) -> bool {
-        let followed_by_postfix = self
-            .literal_at(position + 1)
-            .is_some_and(|text| text.trim_start().starts_with(Self::POSTFIX_OPERATORS));
-        argument.precedence == Precedence::Prefix && !followed_by_postfix
+    fn text_after(&self, position: usize) -> &str {
+        self.literal_at(position + 1).unwrap_or_default()
     }
 
     fn is_isolated(&self, position: usize) -> bool {
@@ -344,18 +342,7 @@ impl Template {
     }
 
     fn precedence(&self) -> Precedence {
-        let text = self.parsed.text().trim();
-        if Self::has_top_level_operator(text) {
-            Precedence::Operator
-        } else if text.starts_with(Self::UNARY_OPERATORS) {
-            Precedence::Prefix
-        } else {
-            Precedence::Atom
-        }
-    }
-
-    fn has_top_level_operator(text: &str) -> bool {
-        RustText::new(text).has_top_level_operator()
+        OuterForm::of(self.parsed.text()).precedence()
     }
 
     pub fn binds_arguments(&self, places: &[bool]) -> bool {

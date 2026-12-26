@@ -1,0 +1,11 @@
+(def lefts
+  (rust "std::iter::once({0}).map(|both| both.0)"
+    (where (a)
+      (fn ((pair (ref str) a))
+        (iterator (ref str))))))
+
+(defn main ()
+  (let (own (vec "a")
+        labels (lefts (pair "x" (at own 0))))
+    (push! own "b")
+    (println (count labels) (len own))))

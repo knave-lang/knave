@@ -1,0 +1,67 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_borrows_of_built_temporaries.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_built_temporaries.knv:24:9
+   |
+24 |   (same (shape/circle (vec n 2))))
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_built_temporaries.knv:27:13
+   |
+27 |   (lines-of (assoc (clone o) :id 3)))
+   |             ^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_built_temporaries.knv:30:9
+   |
+30 |   (same (assoc (clone v) 0 3)))
+   |         ^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_built_temporaries.knv:33:19
+   |
+33 |   (some (lines-of (try (try-order n)))))
+   |                   ^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_built_temporaries.knv:36:11
+   |
+36 |   (:lines (make-order n)))
+   |           ^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_built_temporaries.knv:39:19
+   |
+39 |   (:lines (:order (->crate-of :order (make-order n) :size 1))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_built_temporaries.knv:42:24
+   |
+42 |   (let (r (ref (:lines (make-order n))))
+   |                        ^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

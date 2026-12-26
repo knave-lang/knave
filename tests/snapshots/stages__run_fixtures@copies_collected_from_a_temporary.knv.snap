@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/copies_collected_from_a_temporary.knv
+---
+a
+b
+c
+d-e

@@ -1,0 +1,12 @@
+(defstruct score
+  :name (ref str)
+  :points int)
+
+(defn best (scores)
+  (:name (unwrap (max-by-key scores
+                   (fn (score) (:points score))))))
+
+(defn winner (name)
+  (best (vec (->score name 1) (->score "z" 0))))
+
+(defn main () (println (winner "a")))

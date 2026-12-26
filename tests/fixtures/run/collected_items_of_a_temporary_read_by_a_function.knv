@@ -1,0 +1,28 @@
+(use kernel new struct)
+
+(struct view (text (ref str)))
+
+(type read-item
+  (where ('a 'b)
+    (fn ((ref 'b (ref 'a str)))
+      (ref 'a str))))
+
+(defn read-item (item) (deref item))
+
+(defn constant-text ((item (ref view)))
+  "constant")
+
+(defn read-texts (name)
+  (collect (map (vec (trim name))
+             (fn (item) (read-item item)))))
+
+(defn constant-texts ((name (ref str)))
+  (collect (map (vec (new view (text (trim name))))
+                constant-text)))
+
+(defn main ()
+  (let (read (the (vec (ref str))
+                  (read-texts " ada"))
+        constant (the (vec (ref str))
+                      (constant-texts " ada")))
+    (println (at read 0) (at constant 0))))

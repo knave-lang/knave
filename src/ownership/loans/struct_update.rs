@@ -1,5 +1,6 @@
 use super::loan_rules::LoanRules;
 use crate::core::FieldLabel;
+use crate::ownership::kept_borrows::KeptBorrows;
 use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct StructUpdate<'w> {
@@ -28,13 +29,17 @@ impl<'w> StructUpdate<'w> {
         self.fields.iter().map(|(_, value)| value)
     }
 
-    pub fn keeps_borrows_of_its_base(&self, rules: &LoanRules<'_>) -> bool {
+    pub fn keeps_borrows_of_its_base(
+        &self,
+        rules: &LoanRules<'_>,
+        kept_borrows: &dyn KeptBorrows,
+    ) -> bool {
         let unlisted = (rules.update_bases()).unlisted_fields(&self.update.ty, self.fields);
         let mut kept = (unlisted.iter())
             .map(|(_, field)| field)
             .filter(|field| rules.borrow_holding_types().include(field));
         if self.replaces_a_borrow(rules) {
-            kept.any(|field| (rules.kept_borrows()).part_keeps_every_borrow(field, &self.update.ty))
+            kept.any(|field| kept_borrows.part_keeps_every_borrow(field, &self.update.ty))
         } else {
             kept.next().is_some()
         }

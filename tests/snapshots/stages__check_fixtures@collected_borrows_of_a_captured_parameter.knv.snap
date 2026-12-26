@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/collected_borrows_of_a_captured_parameter.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/collected_borrows_of_a_captured_parameter.knv:2:17
+  |
+1 | (defn picked ((order (vec int)) (names (vec string)))
+  |               ----------------- this parameter owns its value, which is dropped when the function returns
+2 |   (collect (map order
+  |                 ^^^^^ this borrows a local value
+  |
+  = help: return an owned value with `(clone ...)`, or give this parameter a borrowed type
+  = note: run `knave doc L0510` for an explanation

@@ -1,34 +1,29 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
-use super::stored_references::StoredReferences;
+use super::loan_shapes::LoanShapes;
+use super::loan_ties::LoanTies;
+use super::reference_coercions::ReferenceCoercions;
 use super::type_memo::TypeMemo;
-use crate::ownership::call_ties::CallTies;
 use crate::ownership::instantiated_copies::InstantiatedCopies;
-use crate::ownership::kept_borrows::KeptBorrows;
-use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
 use crate::ownership::update_bases::UpdateBases;
 use crate::types::{Type, TypedProgram};
 
 pub struct LoanRules<'p> {
     program: &'p TypedProgram,
-    ties: Box<dyn CallTies + 'p>,
-    kept: Box<dyn KeptBorrows + 'p>,
-    one_lifetime: OneLifetimeStructs<'p>,
+    ties: LoanTies<'p>,
+    shapes: LoanShapes<'p>,
+    coercions: ReferenceCoercions<'p>,
     copy: InstantiatedCopies<'p>,
     moved: TypeMemo,
     borrow_holding: BorrowHoldingTypes<'p>,
 }
 
 impl<'p> LoanRules<'p> {
-    pub fn new(
-        program: &'p TypedProgram,
-        ties: impl CallTies + 'p,
-        kept: impl KeptBorrows + 'p,
-    ) -> Self {
+    pub fn of(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            ties: Box::new(ties),
-            kept: Box::new(kept),
-            one_lifetime: OneLifetimeStructs::new(program),
+            ties: LoanTies::new(program),
+            shapes: LoanShapes::new(program),
+            coercions: ReferenceCoercions::new(program),
             copy: InstantiatedCopies::new(program),
             moved: TypeMemo::default(),
             borrow_holding: BorrowHoldingTypes::new(program),
@@ -39,12 +34,16 @@ impl<'p> LoanRules<'p> {
         self.moved.answer(ty, |ty| !self.copy.is_copy(ty))
     }
 
-    pub fn ties(&self) -> &(dyn CallTies + 'p) {
-        self.ties.as_ref()
+    pub fn ties(&self) -> &LoanTies<'p> {
+        &self.ties
     }
 
-    pub fn kept_borrows(&self) -> &(dyn KeptBorrows + 'p) {
-        self.kept.as_ref()
+    pub fn shapes(&self) -> &LoanShapes<'p> {
+        &self.shapes
+    }
+
+    pub fn coercions(&self) -> &ReferenceCoercions<'p> {
+        &self.coercions
     }
 
     pub fn update_bases(&self) -> UpdateBases<'_> {
@@ -52,10 +51,6 @@ impl<'p> LoanRules<'p> {
             self.program.declarations.types().structs(),
             self.copy.rules(),
         )
-    }
-
-    pub fn stored_references(&self) -> StoredReferences<'_> {
-        StoredReferences::new(self.program, self.kept.as_ref(), &self.one_lifetime)
     }
 
     pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {

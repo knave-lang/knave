@@ -1,0 +1,19 @@
+(deftrait echo
+  (echoed
+    (fn ((ref self) (ref str)) (ref str))))
+
+(defstruct tool
+  :id i64)
+
+(impl echo tool (echoed (self text) text))
+
+(defn returned (tool)
+  (local own (str "own"))
+  (local other (str "other"))
+  (local both
+    (pair (as-str other)
+          (echoed tool (as-str own))))
+  (second both))
+
+(defn main ()
+  (println (returned (->tool 1))))

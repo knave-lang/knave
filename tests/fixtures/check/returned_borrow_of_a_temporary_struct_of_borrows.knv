@@ -1,0 +1,12 @@
+(defstruct names
+  :list (vec (ref str))
+  :count int)
+
+(defn pick (names) (at (:list names) 0))
+
+(defn first-name (s)
+  (pick (ref (->names :list (vec (as-str (str s "t")))
+                      :count 1))))
+
+(defn main ()
+  (println (len (first-name "a"))))

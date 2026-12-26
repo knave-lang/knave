@@ -1,0 +1,20 @@
+(defn tidy (text) (trim text))
+
+(defn trimmed (text)
+  (tidy (do (println "read") (at (vec text) 0))))
+
+(defn main ()
+  (let (text "a,b"
+        bound (do (println "bound") (at (vec text) 0)))
+    (println bound)
+    (println (trimmed text))
+    (println (tidy (do
+                     (println "collected")
+                     (at (the (vec (ref str))
+                              (collect (split text ",")))
+                         0))))
+    (println (tidy (if (> (len text) 1)
+                     (do
+                       (println "branch")
+                       (at (vec text) 0))
+                     (at (vec "z") 0))))))

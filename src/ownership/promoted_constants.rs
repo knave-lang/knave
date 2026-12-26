@@ -1,13 +1,12 @@
 use super::constant_values::ConstantValues;
 use super::dropped_value::DroppedValue;
-use super::local_borrows::LocalBorrows;
 use super::operand_types::OperandTypes;
 use super::promoted_definitions::PromotedDefinitions;
 use super::promoted_divisions::{Division, DivisionOperand, PromotedDivisions};
 use crate::core::{ParsedTemplate, PromotedCalls, TemplateExpression};
 use crate::types::{
     ClauseChoice, PassedCall, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram,
+    TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -33,14 +32,24 @@ impl<'p> PromotedConstants<'p> {
     pub fn dropped_temporary(&self, borrowed: &TypedExpr) -> Option<DroppedValue> {
         let built = if self.definitions.names_an_inlined_template(borrowed) {
             DroppedValue::InlinedTemplate(borrowed.span)
-        } else if PassedCall::of(borrowed).is_some()
-            || matches!(borrowed.kind, TypedExprKind::Control(_))
-        {
+        } else if Self::builds_a_value(borrowed) {
             DroppedValue::Temporary(borrowed.span)
         } else {
             return None;
         };
         (!self.is_promoted(borrowed)).then_some(built)
+    }
+
+    fn builds_a_value(value: &TypedExpr) -> bool {
+        PassedCall::of(value).is_some()
+            || matches!(
+                value.kind,
+                TypedExprKind::Control(_)
+                    | TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..))
+                    | TypedExprKind::Variant(..)
+                    | TypedExprKind::Assoc(..)
+                    | TypedExprKind::Try { .. }
+            )
     }
 
     pub fn is_promoted(&self, value: &TypedExpr) -> bool {
@@ -53,14 +62,18 @@ impl<'p> PromotedConstants<'p> {
                     .is_ok_and(|parsed| self.promotes_template(&parsed, &[], &value.ty))
             }
             TypedExprKind::Control(TypedControl::Block(block)) => {
-                LocalBorrows::tail_of(block).is_none_or(|tail| self.is_promoted(tail))
+                block.tail().is_none_or(|tail| self.is_promoted(tail))
             }
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.values.definition_value(*binding).is_some_and(|value| {
                     self.definitions.emits_without_a_static(value) && self.is_promoted(value)
                 })
             }
-            TypedExprKind::Leaf(TypedLeaf::Local(_)) | TypedExprKind::Control(_) => false,
+            TypedExprKind::Leaf(TypedLeaf::Local(_))
+            | TypedExprKind::Control(_)
+            | TypedExprKind::Struct(TypedStructExpr::Update(..))
+            | TypedExprKind::Assoc(..)
+            | TypedExprKind::Try { .. } => false,
             _ => value
                 .children()
                 .into_iter()

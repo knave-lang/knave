@@ -1,5 +1,5 @@
-use super::kept_captures::KeptCaptures;
-use super::layer_placement::LayerPlacement;
+use super::kept_loans::KeptLoans;
+use super::layer_steps::LayerSteps;
 use crate::core::BindingId;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -13,8 +13,8 @@ impl HeldRole {
         HeldValue {
             binding,
             role: self,
-            placement: LayerPlacement::UNMOVED,
-            kept_captures: KeptCaptures::All,
+            steps: LayerSteps::NONE,
+            kept: KeptLoans::ALL,
         }
     }
 }
@@ -23,8 +23,8 @@ impl HeldRole {
 pub struct HeldValue {
     binding: BindingId,
     role: HeldRole,
-    placement: LayerPlacement,
-    kept_captures: KeptCaptures,
+    steps: LayerSteps,
+    kept: KeptLoans,
 }
 
 impl HeldValue {
@@ -40,22 +40,19 @@ impl HeldValue {
         self.binding
     }
 
-    pub fn kept_captures(&self) -> KeptCaptures {
-        self.kept_captures
+    pub fn kept(&self) -> KeptLoans {
+        self.kept
     }
 
-    pub fn placement(&self) -> LayerPlacement {
-        self.placement
+    pub fn steps(&self) -> LayerSteps {
+        self.steps
     }
 
-    pub fn narrowed(self, kept: KeptCaptures) -> Self {
-        Self {
-            kept_captures: self.kept_captures.narrowed(kept),
-            ..self
-        }
+    pub fn stepping(self, steps: LayerSteps) -> Self {
+        Self { steps, ..self }
     }
 
-    pub fn moved_to(self, placement: LayerPlacement) -> Self {
-        Self { placement, ..self }
+    pub fn keeping(self, kept: KeptLoans) -> Self {
+        Self { kept, ..self }
     }
 }

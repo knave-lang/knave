@@ -1,0 +1,23 @@
+(defstruct film
+  :title string
+  :label (ref string))
+
+(defn kind-of (film)
+  (println (:title film))
+  "film")
+
+(defn kinds-of (film)
+  (local kept (vec))
+  (push! kept (kind-of film))
+  kept)
+
+(defn returned-kind (label)
+  (kind-of (->film (str "a") (ref label))))
+
+(defn returned-kinds (label)
+  (kinds-of (->film (str "b") (ref label))))
+
+(defn main ()
+  (let (label (str "c"))
+    (println (returned-kind label))
+    (println (at (returned-kinds label) 0))))

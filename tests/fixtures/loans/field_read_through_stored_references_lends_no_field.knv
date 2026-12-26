@@ -1,0 +1,31 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct spot
+  :parked (ref car)
+  :level int)
+
+(defstruct tag
+  :label (ref str))
+
+(defstruct holder
+  :tag tag
+  :count int)
+
+(defn main ()
+  (let (car (->car (str "Leaf") 2019)
+        shown (ref car)
+        spot (->spot shown 1)
+        holder (->holder (->tag "a") 1)
+        direct (:make shown)
+        nested (:make (:parked spot))
+        year (:year car)
+        tag (:tag holder)
+        shown-again (ref shown)
+        spot-again (ref spot))
+    (set! (:count holder) 2)
+    (println direct nested year
+             (:label tag)
+             (:make shown-again)
+             (:level spot-again))))

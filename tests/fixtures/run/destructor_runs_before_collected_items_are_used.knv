@@ -1,0 +1,27 @@
+(defstruct guard
+  :text (ref str)
+  :n int)
+
+(impl destructor guard
+  (drop (self)
+    (println "closed" (:text self))))
+
+(defn owner-set-after-the-items ()
+  (local own (str "x"))
+  (println (join (the (vec (ref str))
+                      (collect (map (vec (->guard :text (as-str own) :n 1))
+                                 (fn (m) "lit"))))
+                 "-"))
+  (set! own (str "y"))
+  (println own))
+
+(defn print-after-the-items ()
+  (println (join (the (vec (ref str))
+                      (collect (map (vec (->guard :text "x" :n 1))
+                                 (fn (m) "lit"))))
+                 "-"))
+  (println "after"))
+
+(defn main ()
+  (owner-set-after-the-items)
+  (print-after-the-items))

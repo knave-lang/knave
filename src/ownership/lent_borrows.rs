@@ -124,7 +124,7 @@ impl<'p> LentBorrows<'p> {
     }
 
     fn returns(closure: &TypedLambda, parameter: BindingId) -> bool {
-        LocalBorrows::tail_of(&closure.body).is_some_and(|tail| {
+        closure.body.tail().is_some_and(|tail| {
             LocalBorrows::lent_by(closure, parameter)
                 .returned(tail)
                 .is_some()

@@ -1,0 +1,123 @@
+(defstruct numbered
+  :text (ref str)
+  :n int)
+
+(defn parts (text)
+  (the (vec (ref str))
+       (collect (split text ","))))
+
+(defn field-of-a-block ((text (ref str)))
+  (->numbered :text (do (println "block") (at (vec text) 0))
+              :n 1))
+
+(defn field-of-a-let ((text (ref str)))
+  (->numbered :text (let (size (len text))
+                      (println size)
+                      (at (vec text) 0))
+              :n 1))
+
+(defn updated-field ((text (ref str)))
+  (assoc (->numbered :text text :n 1)
+         :text (do
+                 (println "update")
+                 (at (vec text) 0))))
+
+(defn field-of-a-collection ((text (ref str)))
+  (->numbered :text (do
+                      (println "collection")
+                      (at (the (vec (ref str))
+                               (collect (split text ",")))
+                          0))
+              :n 1))
+
+(defn field-of-a-call ((text (ref str)))
+  (->numbered :text (unwrap (get (parts text) 0))
+              :n 1))
+
+(type result-of-a-block
+  (fn ((ref str)) (ref str)))
+
+(defn result-of-a-block (text)
+  (do
+    (println "result")
+    (at (vec text) 0)))
+
+(type result-of-a-let
+  (fn ((ref str)) (ref str)))
+
+(defn result-of-a-let (text)
+  (let (size (len text))
+    (println size)
+    (at (vec text) 0)))
+
+(type result-of-a-match
+  (fn ((ref str)) (ref str)))
+
+(defn result-of-a-match (text)
+  (match (len text)
+    (0 text)
+    (_ (do (println "match") (at (vec text) 0)))))
+
+(type result-of-a-branch
+  (fn ((ref str)) (ref str)))
+
+(defn result-of-a-branch (text)
+  (if (> (len text) 1)
+    (at (parts text) 0)
+    (at (vec text) 0)))
+
+(type result-of-a-loop
+  (fn ((ref str)) (ref str)))
+
+(defn result-of-a-loop (text)
+  (loop (i 0)
+    (if (< i 1)
+      (recur (+ i 1))
+      (at (parts text) i))))
+
+(type result-of-a-call
+  (fn ((ref str)) (ref str)))
+
+(defn result-of-a-call (text)
+  (unwrap (get (parts text) 0)))
+
+(type payload
+  (fn ((ref str)) (option (ref str))))
+
+(defn payload (text)
+  (some (do
+          (println "payload")
+          (at (vec text) 0))))
+
+(type written
+  (fn ((ref str)) (ref str)))
+
+(defn written (text)
+  (the (ref str)
+       (do
+         (println "written")
+         (at (vec text) 0))))
+
+(type typed-local
+  (fn ((ref str)) (ref str)))
+
+(defn typed-local (text)
+  (let ((read (ref str)) (do (println "local") (at (vec text) 0)))
+    read))
+
+(defn main ()
+  (let (text "a,b")
+    (println (:text (field-of-a-block text)))
+    (println (:text (field-of-a-let text)))
+    (println (:text (updated-field text)))
+    (println (:text (field-of-a-collection text)))
+    (println (:text (field-of-a-call text)))
+    (println (result-of-a-block text))
+    (println (result-of-a-let text))
+    (println (result-of-a-match text))
+    (println (result-of-a-branch text))
+    (println (result-of-a-loop text))
+    (println (result-of-a-call text))
+    (println (unwrap (payload text)))
+    (println (written text))
+    (println (typed-local text))))

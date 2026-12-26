@@ -1,0 +1,37 @@
+(use kernel new struct)
+
+(struct view (text (ref str)))
+
+(struct (labels 'a 'b)
+        (own (ref 'a str))
+        (title (ref 'b str))
+        (kept (ref 'b view)))
+
+(struct (holder 'a t)
+        (title (ref 'a str))
+        (kept (ref 'a t)))
+
+(defn title-beside-a-kept-view ()
+  (let (own (vec (str "k"))
+        kept (new view (text (as-str (at own 0))))
+        built (new labels
+                (own "own")
+                (title "title")
+                (kept (ref kept)))
+        title (:title built))
+    (push! own (str "b"))
+    (println title (len own))))
+
+(defn title-beside-a-kept-type-parameter ()
+  (let (own (vec (str "k"))
+        kept (as-str (at own 0))
+        built (new holder
+                (title "title")
+                (kept (ref kept)))
+        title (:title built))
+    (push! own (str "b"))
+    (println title (len own))))
+
+(defn main ()
+  (title-beside-a-kept-view)
+  (title-beside-a-kept-type-parameter))

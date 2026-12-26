@@ -1,0 +1,35 @@
+(defn left-of-a-zip (s)
+  (collect (map (zip (split s ",") (vec (str s)))
+             (fn (p) (match p ((pair a b) a))))))
+
+(defn right-of-a-zip (s)
+  (collect (map (zip (vec (str s)) (split s ","))
+             (fn (p) (match p ((pair a b) b))))))
+
+(defn first-of-a-zip (s)
+  (collect (map (zip (split s ",") (vec (str s)))
+             (fn (p) (first p)))))
+
+(defn second-of-a-zip (s)
+  (collect (map (zip (vec (str s)) (split s ","))
+             (fn (p) (second p)))))
+
+(defn part-of-a-pair-in-a-vector (s)
+  (collect (map (vec (pair (trim s) (as-str (str s))))
+             (fn (p)
+               (match p ((pair a b) (deref a)))))))
+
+(defn part-of-a-captured-pair (s)
+  (let (texts (pair (trim s) (as-str (str s))))
+    (collect (map (vec 1 2) (fn (i) (first texts))))))
+
+(defn show (texts)
+  (println (join (the (vec (ref str)) texts) "|")))
+
+(defn main ()
+  (show (left-of-a-zip "a,b"))
+  (show (right-of-a-zip "c,d"))
+  (show (first-of-a-zip "e,f"))
+  (show (second-of-a-zip "g,h"))
+  (show (part-of-a-pair-in-a-vector " i"))
+  (show (part-of-a-captured-pair " j")))

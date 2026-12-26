@@ -1,0 +1,16 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defn x-of ((p (ref point)))
+  (ref (:x p)))
+
+(defn through-a-call ()
+  (x-of (assoc (->point :x 1 :y 3) :y 4)))
+
+(defn written ()
+  (ref (assoc (->point :x 1 :y 3) :y 4)))
+
+(defn main ()
+  (println (through-a-call))
+  (println (:y (written))))

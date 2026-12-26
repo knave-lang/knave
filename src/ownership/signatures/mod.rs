@@ -1,3 +1,4 @@
+mod lent_parameters;
 mod method_elisions;
 mod method_lifetimes;
 mod method_signature;
@@ -6,6 +7,7 @@ mod shared_lifetimes;
 mod shared_parameters;
 mod signature_borrows;
 
+pub use lent_parameters::LentParameters;
 pub use method_elisions::{MethodElisions, TraitMethodElisions};
 pub use method_lifetimes::MethodLifetimes;
 pub use method_signature::MethodSignature;

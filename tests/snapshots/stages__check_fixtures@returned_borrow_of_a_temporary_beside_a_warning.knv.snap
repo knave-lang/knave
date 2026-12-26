@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_borrow_of_a_temporary_beside_a_warning.knv
+---
+warning[L0259]: `i64` hides the kernel type `int`
+ --> check/returned_borrow_of_a_temporary_beside_a_warning.knv:1:10
+  |
+1 | (deftype i64 (rust "u8"))
+  |          ^^^ this binds `i64` in place of the kernel type
+  |
+  = note: in this scope, a type written `i64` names this binding, while a printed `int` is the kernel type
+  = help: rename this `i64`
+  = note: run `knave doc L0259` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_borrow_of_a_temporary_beside_a_warning.knv:6:17
+  |
+6 |   (tidy (as-str (str " a" n))))
+  |                 ^^^^^^^^^^^^ this temporary value is dropped when the function returns
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation

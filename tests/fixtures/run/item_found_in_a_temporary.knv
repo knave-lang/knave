@@ -1,0 +1,17 @@
+(defn short (s)
+  (match (find (copied (vec (trim s) "bb"))
+           (fn (word) (= (len word) 1)))
+    ((some word) word)
+    (none "none")))
+
+(defn last-word (s)
+  (unwrap (max (copied (vec (trim s) "b")))))
+
+(defn longest (s)
+  (unwrap (max-by-key (copied (vec (trim s) "b"))
+            (fn (word) (len word)))))
+
+(defn main ()
+  (println (short " a"))
+  (println (last-word " c"))
+  (println (longest " dd")))

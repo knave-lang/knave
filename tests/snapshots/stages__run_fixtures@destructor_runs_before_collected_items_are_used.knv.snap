@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_runs_before_collected_items_are_used.knv
+---
+closedx
+lit
+y
+closedx
+lit
+after

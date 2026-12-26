@@ -1,0 +1,11 @@
+(use kernel new struct)
+
+(struct view (text (ref str)))
+
+(defn first-text ((s (ref str)))
+  (match (first (collect (iter (vec (new view (text (trim s)))))))
+    ((some found) (:text found))
+    (none "none")))
+
+(defn main ()
+  (println (first-text " a")))

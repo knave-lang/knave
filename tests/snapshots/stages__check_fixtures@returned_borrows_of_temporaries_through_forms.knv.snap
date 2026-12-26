@@ -1,0 +1,67 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_borrows_of_temporaries_through_forms.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_borrows_of_temporaries_through_forms.knv:6:25
+  |
+6 |   (let (t (tidy (as-str (str " bound" n))))
+  |                         ^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_forms.knv:11:19
+   |
+11 |     (tidy (as-str (str " branch" n)))
+   |                   ^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_forms.knv:15:17
+   |
+15 |   (match (first (vec n 2))
+   |                 ^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_forms.knv:20:26
+   |
+20 |   (loop (s (tidy (as-str (str " loop" n)))
+   |                          ^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_forms.knv:27:19
+   |
+27 |     (tidy (as-str (str s "!")))))
+   |                   ^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_forms.knv:30:16
+   |
+30 |   (let (v (ref (vec n 2))) (first-of v)))
+   |                ^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_forms.knv:34:38
+   |
+34 |                        (tidy (as-str (str " closure" n)))))
+   |                                      ^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

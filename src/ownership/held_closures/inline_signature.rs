@@ -5,7 +5,7 @@ pub(in crate::ownership) struct InlineSignature;
 
 impl InlineSignature {
     pub(in crate::ownership) fn of(template: &RustTemplate, instantiated: &Type) -> Option<Type> {
-        if !SyntheticTemplate::stores_item(template) {
+        if SyntheticTemplate::that_wrote(template) != Some(&SyntheticTemplate::PUSH) {
             return None;
         }
         let item = instantiated.parameters()?.last()?;

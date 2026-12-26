@@ -1,0 +1,6 @@
+(defn copied-over (s)
+  (the (vec (ref str))
+       (collect (the (vec (ref str)) (vec (trim s))))))
+
+(defn main ()
+  (println (at (copied-over " a") 0)))

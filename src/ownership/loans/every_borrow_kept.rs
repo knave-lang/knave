@@ -1,4 +1,4 @@
-use super::kept_borrows::KeptBorrows;
+use crate::ownership::kept_borrows::KeptBorrows;
 use crate::types::{Type, TypedExpr};
 
 pub struct EveryBorrowKept;

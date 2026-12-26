@@ -1,0 +1,9 @@
+(defn main ()
+  (let (words (vec "a")
+        items (the (vec (ref str))
+                   (collect (map words
+                              (fn (word)
+                                (let (own (str word "!")) (as-str own))))))
+        count (len items))
+    (set! words (vec "b"))
+    (println count (len items))))

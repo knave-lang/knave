@@ -1,16 +1,19 @@
-use super::argument_passing::{PassedArgument, Passing};
+use super::adjusted_argument::AdjustedArgument;
+use super::argument_passing::PassedArgument;
+use super::argument_rules::ArgumentRules;
+use super::changed_holdings::ChangedHoldings;
+use super::copied_out_of::CopiedOutOf;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
+use super::layer_changes::LayerChanges;
 use super::lender::Lender;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
-use super::stored_references::StoredReferences;
-use crate::types::TypedArgument;
+use super::removed_references::RemovedReferences;
 
 pub struct ArgumentValues<'w> {
-    arguments: &'w [TypedArgument],
-    passings: Vec<&'static dyn Passing>,
-    stored: StoredReferences<'w>,
+    arguments: Vec<AdjustedArgument<'w>>,
+    rules: &'w dyn ArgumentRules,
 }
 
 pub struct EvaluatedArguments {
@@ -19,16 +22,8 @@ pub struct EvaluatedArguments {
 }
 
 impl<'w> ArgumentValues<'w> {
-    pub fn new(
-        arguments: &'w [TypedArgument],
-        passings: Vec<&'static dyn Passing>,
-        stored: StoredReferences<'w>,
-    ) -> Self {
-        Self {
-            arguments,
-            passings,
-            stored,
-        }
+    pub fn new(arguments: Vec<AdjustedArgument<'w>>, rules: &'w dyn ArgumentRules) -> Self {
+        Self { arguments, rules }
     }
 
     pub fn evaluate(&self, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> EvaluatedArguments {
@@ -36,12 +31,11 @@ impl<'w> ArgumentValues<'w> {
             end: at,
             held: Vec::new(),
         };
-        for (position, argument) in self.arguments.iter().enumerate() {
-            let walked = match self.passings.get(position) {
-                Some(passing) if passing.takes_the_place() => {
-                    walk.place_root(&argument.value, evaluated.end)
-                }
-                _ => walk.expr(&argument.value, evaluated.end),
+        for argument in &self.arguments {
+            let walked = if argument.passing.takes_the_place() {
+                walk.place_root(argument.passed.value, evaluated.end)
+            } else {
+                walk.expr(argument.passed.value, evaluated.end)
             };
             evaluated.end = walked.end;
             evaluated.held.push(walked.held);
@@ -49,15 +43,65 @@ impl<'w> ArgumentValues<'w> {
         evaluated
     }
 
-    pub fn pass(&self, held: Vec<Holdings>, lender: &mut Lender<'_>) -> Vec<PassedHoldings> {
+    pub fn held(&self, evaluated: Vec<Holdings>, changes: &mut LayerChanges<'_>) -> Vec<Holdings> {
         self.arguments
             .iter()
-            .zip(&self.passings)
+            .zip(evaluated)
+            .map(|(argument, held)| {
+                let evaluated = PassedArgument::new(argument.passed, held, self.rules);
+                let held = argument.passing.held(evaluated, changes);
+                self.copied(argument, held, changes)
+            })
+            .collect()
+    }
+
+    pub fn marked_when_copied(
+        &self,
+        evaluated: Vec<Holdings>,
+        changes: &mut LayerChanges<'_>,
+    ) -> Vec<Holdings> {
+        self.arguments
+            .iter()
+            .zip(evaluated)
+            .map(|(argument, held)| {
+                let left = Self::after_removal(argument.passed.removed_references, held, changes);
+                argument.passed.marked_when_copied(left)
+            })
+            .collect()
+    }
+
+    fn after_removal(
+        references: usize,
+        held: Holdings,
+        changes: &mut LayerChanges<'_>,
+    ) -> Holdings {
+        if references == 0 {
+            held
+        } else {
+            ChangedHoldings::new(held, changes).by(RemovedReferences { references })
+        }
+    }
+
+    fn copied(
+        &self,
+        argument: &AdjustedArgument<'w>,
+        held: Holdings,
+        changes: &mut LayerChanges<'_>,
+    ) -> Holdings {
+        match CopiedOutOf::possibly(argument.passed.copied_references) {
+            Some(copied) => self.rules.copied_out_of(copied, held, changes),
+            None => held,
+        }
+    }
+
+    pub fn pass(&self, held: Vec<Holdings>, lender: &mut Lender<'_, 'w>) -> Vec<PassedHoldings> {
+        self.arguments
+            .iter()
             .zip(held)
-            .map(|((argument, passing), held)| {
-                let passed =
-                    passing.pass(PassedArgument::new(argument, held, &self.stored), lender);
-                lender.receive(&passed.all(), argument.value.span);
+            .map(|(argument, held)| {
+                let held = PassedArgument::new(argument.passed, held, self.rules);
+                let passed = argument.passing.pass(held, lender);
+                lender.receive(&passed, argument.passed.value.span);
                 passed
             })
             .collect()

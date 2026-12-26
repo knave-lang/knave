@@ -1,0 +1,10 @@
+(type item
+  (fn ((ref str)) (option (ref str))))
+
+(defn item (s)
+  (match (some (at (vec s) 0))
+    ((some found) (some found))
+    (none (some s))))
+
+(defn main ()
+  (println (unwrap (item "ab"))))

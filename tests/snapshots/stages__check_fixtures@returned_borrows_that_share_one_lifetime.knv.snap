@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_borrows_that_share_one_lifetime.knv
+---
+error[L0510]: cannot return a borrow of a local value
+  --> check/returned_borrows_that_share_one_lifetime.knv:34:32
+   |
+33 |   (let (v (view-of-text s)
+   |         - this local is dropped when the function returns
+34 |         w (->window :view (ref v)))
+   |                                ^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

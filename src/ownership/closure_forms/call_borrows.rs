@@ -14,7 +14,6 @@ use super::signature_reach::SignatureReach;
 use super::stored_argument::StoredArgument;
 use super::written_signatures::WrittenSignatures;
 use crate::core::RustTemplate;
-use crate::ownership::call_ties::CallTies;
 use crate::ownership::regions::UserRust;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{
@@ -180,7 +179,7 @@ impl<'p> CallBorrows<'p> {
         let Type::Function(_, parameters, result) = &call.callee.ty else {
             return Vec::new();
         };
-        let ties = self.ties.of(call);
+        let ties = self.ties.of(call.callee);
         let reach = InstantiatedReach::new(call.callee, result, self.layers);
         (parameters.iter().enumerate())
             .filter_map(|(position, parameter)| {

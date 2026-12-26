@@ -16,15 +16,15 @@ fn lifted_longer() {
     let owner;
     let owner_2;
     let t = {
-        let template_argument_0 = {
+        let template_argument_0 = ({
             owner = announced("aa");
             &owner
-        }
+        })
         .as_str();
-        let template_argument_1 = {
+        let template_argument_1 = ({
             owner_2 = announced("b");
             &owner_2
-        }
+        })
         .as_str();
         if template_argument_1.len() > template_argument_0.len() {
             template_argument_1
@@ -56,15 +56,15 @@ fn lifted_nested_longer() {
     let owner_3;
     let t = {
         let template_argument_0 = {
-            let template_argument_0 = {
+            let template_argument_0 = ({
                 owner = announced("aaa");
                 &owner
-            }
+            })
             .as_str();
-            let template_argument_1 = {
+            let template_argument_1 = ({
                 owner_2 = announced("b");
                 &owner_2
-            }
+            })
             .as_str();
             if template_argument_1.len() > template_argument_0.len() {
                 template_argument_1
@@ -72,10 +72,10 @@ fn lifted_nested_longer() {
                 template_argument_0
             }
         };
-        let template_argument_1 = {
+        let template_argument_1 = ({
             owner_3 = announced("cc");
             &owner_3
-        }
+        })
         .as_str();
         if template_argument_1.len() > template_argument_0.len() {
             template_argument_1
@@ -114,10 +114,10 @@ fn explicit_nested_longer() {
 fn lifted_letter_of_longer() {
     let owner;
     let t = first_letter({
-        let template_argument_0 = {
+        let template_argument_0 = ({
             owner = announced("aa");
             &owner
-        }
+        })
         .as_str();
         let template_argument_1 = "b";
         if template_argument_1.len() > template_argument_0.len() {
@@ -350,4 +350,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_temporary_in_template_argument.knv"]; const ENCODED: &'static str = r"'$#7;#6/'##(<#6&'$#(,#7+###(8#7&'$&$%#5$'&#)-#<D$)##(3#<>'$%$%#<$'*#8A#@9'##BF$#@C$'##8G$#@8'&'F$,#@8##'F$5#@0'%#:C$#A9'##D$G$#AC$'##:H$#A8'&'F$,#A8##'F$5#A0')30)#@('$#78#B/'##(9#B&'$8$%#>$'&#4=#E$4'##>B#E$>'##4C$#E$3'$#5>#F$5'##?B#F$?'##5C$#F$4'%#F$K$#H$8###F$T$#H$0'$#F$L$#H$G$###F$U$#H$?')+0)#H$('$#78#I$/'##(9#I$&'$0$%#D$$',#<E$#M$A'##F$K$#M$K$'##<L$#M$@'&'J$0#M$@##'J$9#M$8'%#>G$#N$A'##H$K$#N$K$'##>L$#N$@'&'J$0#N$@##'J$9#N$8')3F$-#M$0'%#:C$#O$9'##D$H$#O$C$'##:I$#O$8'&'F$,#O$8##'F$5#O$0')?0)#M$('$#78#P$/'##(9#P$&'$E$$%#K$$'&#4=#S$4'##>C$#S$>'##4D$#S$3'$#5>#T$5'##?B#T$?'##5C$#T$4'%#F$K$#V$8###F$T$#V$0'$#F$L$#V$G$###F$U$#V$?')+4)#V$('$#4=#W$4'##>B#W$>'##4C$#W$3'%#F$K$#X$7'$#F$K$#X$E$###F$T$#X$=')+0)#X$/'$#78#Y$/'##(9#Y$&'$:$%#R$$''#0<#]$)'%#8A#]$G$'##BF$#]$Q$'##8G$#]$F$'&'F$,#]$F$##'F$5#]$>'$#F$I$#]$X$')/=)#]$6'#/0*#]$('$#78#^$/'##(9#^$&'$3$%#[$$'&#4=#a$4'##>B#a$>'##4C$#a$3'$#0<#C%)'$#F$K$#C%F$###F$T$#C%>'$#F$I$#C%M$')+=)#C%6'#+0*#C%('$#78#D%/'##(9#D%&'$/$%#`$$'&#.2#G%-'$#E$I$#H%:'##8J$#H%3'$#I$N$#I%>'##:O$#I%5'$&()#G%&'$($%#F%$'(#3\$#L%2'$#(.#M%''%#N$R$#M%F$'##<S$#M%A'$#J$O$#M%A###J$X$#M%9'*,-.#M%.'$-,(#M%.'#.()#M%&'$#(.#N%''%#R$V$#N%F$'##<W$#N%A'$#J$O$#N%A###J$X$#N%9'*,-.#N%.'$-,(#N%.'#.()#N%&'%#H$L$#O%L$'##8M$#O%G$'$#F$K$#O%G$###F$T$#O%?'%'7)#O%/'#'(*#O%&'$#(5#P%''##(7#P%&'$#(7#Q%''##(9#Q%&'$#(<#R%''##(>#R%&'$#(>#S%''##(@#S%&'$#(?#T%''##(A#T%&'$#(A#U%''##(C$#U%&'$J$$%#K%$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_temporary_in_template_argument.knv"]; const ENCODED: &'static str = r"'$#7;#6/'##(<#6&'$#(,#7+###(8#7&'$&$%#5$'&#)-#<D$)##(3#<>'$%$%#<$'*#8A#@9'##BF$#@C$'##8G$#@8'%&F$.#@8#$'F$5#@0'%#:C$#A9'##D$G$#AC$'##:H$#A8'%&F$.#A8#$'F$5#A0')30)#@('$#78#B/'##(9#B&'$8$%#>$'&#4=#E$4'##>B#E$>'##4C$#E$3'$#5>#F$5'##?B#F$?'##5C$#F$4'%#F$K$#H$8###F$T$#H$0'$#F$L$#H$G$###F$U$#H$?')+0)#H$('$#78#I$/'##(9#I$&'$0$%#D$$',#<E$#M$A'##F$K$#M$K$'##<L$#M$@'%&J$2#M$@#$'J$9#M$8'%#>G$#N$A'##H$K$#N$K$'##>L$#N$@'%&J$2#N$@#$'J$9#N$8')3F$-#M$0'%#:C$#O$9'##D$H$#O$C$'##:I$#O$8'%&F$.#O$8#$'F$5#O$0')?0)#M$('$#78#P$/'##(9#P$&'$E$$%#K$$'&#4=#S$4'##>C$#S$>'##4D$#S$3'$#5>#T$5'##?B#T$?'##5C$#T$4'%#F$K$#V$8###F$T$#V$0'$#F$L$#V$G$###F$U$#V$?')+4)#V$('$#4=#W$4'##>B#W$>'##4C$#W$3'%#F$K$#X$7'$#F$K$#X$E$###F$T$#X$=')+0)#X$/'$#78#Y$/'##(9#Y$&'$:$%#R$$''#0<#]$)'%#8A#]$G$'##BF$#]$Q$'##8G$#]$F$'%&F$.#]$F$#$'F$5#]$>'$#F$I$#]$X$')/=)#]$6'#/0*#]$('$#78#^$/'##(9#^$&'$3$%#[$$'&#4=#a$4'##>B#a$>'##4C$#a$3'$#0<#C%)'$#F$K$#C%F$###F$T$#C%>'$#F$I$#C%M$')+=)#C%6'#+0*#C%('$#78#D%/'##(9#D%&'$/$%#`$$'&#.2#G%-'$#E$I$#H%:'##8J$#H%3'$#I$N$#I%>'##:O$#I%5'$&()#G%&'$($%#F%$'(#3\$#L%2'$#(.#M%''%#N$R$#M%F$'##<S$#M%A'$#J$O$#M%A###J$X$#M%9'*,-.#M%.'$-,(#M%.'#.()#M%&'$#(.#N%''%#R$V$#N%F$'##<W$#N%A'$#J$O$#N%A###J$X$#N%9'*,-.#N%.'$-,(#N%.'#.()#N%&'%#H$L$#O%L$'##8M$#O%G$'$#F$K$#O%G$###F$T$#O%?'%'7)#O%/'#'(*#O%&'$#(5#P%''##(7#P%&'$#(7#Q%''##(9#Q%&'$#(<#R%''##(>#R%&'$#(>#S%''##(@#S%&'$#(?#T%''##(A#T%&'$#(A#U%''##(C$#U%&'$J$$%#K%$"; }

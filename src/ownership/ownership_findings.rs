@@ -1,12 +1,14 @@
+use super::loans::{EscapedTemporaries, LabeledSpans};
 use super::part_move_reports::PartMoveReports;
 use super::refused_ownership::RefusedOwnership;
 use super::verdict::OwnershipVerdict;
 use crate::diagnostic::Diagnostics;
-use crate::types::{InferredCopies, TypedProgram, UnreachedBodies};
+use crate::types::{InferredCopies, ReturnedTemporaryBorrows, TypedProgram, UnreachedBodies};
 
 pub(super) struct OwnershipFindings {
     inferred_copies: InferredCopies,
     refusals: Diagnostics,
+    returned_temporaries: ReturnedTemporaryBorrows,
     postponed: Diagnostics,
     part_moves: PartMoveReports,
     warnings: Diagnostics,
@@ -21,9 +23,18 @@ impl OwnershipFindings {
         Self {
             inferred_copies,
             refusals,
+            returned_temporaries: ReturnedTemporaryBorrows::default(),
             postponed: Diagnostics::default(),
             part_moves,
             warnings: Diagnostics::default(),
+        }
+    }
+
+    pub(super) fn with_escaped_temporaries(self, escaped: EscapedTemporaries) -> Self {
+        let labeled = LabeledSpans::of(&self.refusals);
+        Self {
+            returned_temporaries: escaped.unlabeled(&labeled),
+            ..self
         }
     }
 
@@ -48,6 +59,7 @@ impl OwnershipFindings {
             return Err(RefusedOwnership::new(self.refusals, self.inferred_copies));
         }
         program.warnings.extend(self.warnings);
+        program.ownership.returned_temporaries = self.returned_temporaries;
         Ok(OwnershipVerdict {
             inferred_copies: self.inferred_copies,
             postponed: self.postponed,

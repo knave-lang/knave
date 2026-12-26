@@ -15,9 +15,10 @@ use super::point_graph::PointGraph;
 use super::result_loans::ResultLoans;
 use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
+use crate::types::TypedExpr;
 
 struct LiveLoanFinder<'b> {
-    loans: &'b LoanTable,
+    loans: &'b LoanTable<'b>,
     values: LiveValues,
     result: ResultLoans,
     lent: LoansByRoot,
@@ -26,14 +27,14 @@ struct LiveLoanFinder<'b> {
 
 pub struct BodyFacts<'w> {
     graph: PointGraph,
-    loans: LoanTable,
-    regions: ValueRegions,
+    loans: LoanTable<'w>,
+    regions: ValueRegions<'w>,
     returned: Holdings,
     closures: Vec<Closure<'w>>,
 }
 
 impl<'w> BodyFacts<'w> {
-    pub fn new(graph: PointGraph, loans: LoanTable, regions: ValueRegions) -> Self {
+    pub fn new(graph: PointGraph, loans: LoanTable<'w>, regions: ValueRegions<'w>) -> Self {
         Self {
             graph,
             loans,
@@ -43,12 +44,16 @@ impl<'w> BodyFacts<'w> {
         }
     }
 
-    pub fn returning(self, returned: Holdings) -> Self {
-        Self { returned, ..self }
+    pub fn returning(self, returned: Holdings, closures: Vec<Closure<'w>>) -> Self {
+        Self {
+            returned,
+            closures,
+            ..self
+        }
     }
 
-    pub fn with_closures(self, closures: Vec<Closure<'w>>) -> Self {
-        Self { closures, ..self }
+    pub fn temporaries(&self) -> impl Iterator<Item = &TypedExpr> + '_ {
+        self.loans.temporaries()
     }
 
     pub fn closures(&self) -> &[Closure<'w>] {
@@ -77,7 +82,11 @@ impl<'w> BodyFacts<'w> {
     }
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
-        let returned = self.regions.of_holdings(&self.returned);
+        let returned = self
+            .regions
+            .layers_of_holdings(&self.returned)
+            .map(|(_, loan)| loan)
+            .collect();
         let holders = HoldersByLoan::of(&self.regions);
         LiveLoanFinder {
             loans: &self.loans,
@@ -115,7 +124,11 @@ impl<'w> BodyFacts<'w> {
             .lent_from(access.place().root())
             .iter()
             .copied()
-            .filter(|loan| self.loans.loan(*loan).lending().overlaps(access.place()));
+            .filter(|loan| {
+                self.loans
+                    .place_loan(*loan)
+                    .is_some_and(|lent| lent.lending().overlaps(access.place()))
+            });
         finder.listed(lent_from_the_place, facts, access)
     }
 
@@ -125,7 +138,7 @@ impl<'w> BodyFacts<'w> {
         access: &PlaceAccess,
         finder: &LiveLoanFinder<'s>,
     ) -> Vec<LiveLoan<'s>> {
-        finder.listed(self.loans.ids(), facts, access)
+        finder.listed(self.loans.place_loans(), facts, access)
     }
 }
 
@@ -140,7 +153,7 @@ impl<'b> LiveLoanFinder<'b> {
             .filter(|loan| !access.is_lent_as(*loan))
             .filter_map(|loan| {
                 Some(LiveLoan::new(
-                    self.loans.loan(loan),
+                    self.loans.place_loan(loan)?,
                     self.holder(loan, facts)?,
                 ))
             })

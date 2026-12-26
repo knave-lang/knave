@@ -4,7 +4,6 @@ use super::callback_input::CallbackInput;
 use super::sharing_positions::SharingPositions;
 use super::signature_lifetimes::SignatureLifetimes;
 use crate::core::BindingId;
-use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
 use crate::ownership::signatures::{MethodElisions, TraitMethodElisions};
@@ -61,7 +60,7 @@ impl<'p> SignatureLenders<'p> {
         {
             return self.sharing_in_function(definition, lambda);
         }
-        SharingPositions::whole(match ties.of(call) {
+        SharingPositions::whole(match ties.of(call.callee) {
             Some(ties) => (0..parameters)
                 .filter(|position| ties.tie_at(*position) == Some(PositionTie::Lent))
                 .collect(),

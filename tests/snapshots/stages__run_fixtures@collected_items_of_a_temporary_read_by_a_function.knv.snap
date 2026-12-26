@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/collected_items_of_a_temporary_read_by_a_function.knv
+---
+adaconstant

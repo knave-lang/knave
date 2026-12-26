@@ -53,10 +53,10 @@ mod destructor_move;
 mod destructor_move_problems;
 mod destructor_moves;
 mod destructor_rules;
+mod dropped_temporaries;
 mod dropped_value;
 mod dropped_value_problems;
 mod escaping_lambdas;
-mod every_borrow_kept;
 mod field_read_use;
 mod found_move;
 mod function_parameters;
@@ -76,7 +76,6 @@ mod inferred_modes;
 mod instantiated_copies;
 mod joined_map;
 mod kept_borrows;
-mod kept_by_result;
 mod kept_call;
 mod kept_passes;
 mod kept_temporaries;
@@ -368,8 +367,8 @@ impl OwnershipChecker {
         diagnostics.extend(StoredClosures::check(program).into_iter().collect());
         let destroyed = Destructors::new(program.declarations.traits()).types();
         ClosureMarking::new(&destroyed).after_sinking(program);
-        program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
-        program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
+        program.ownership.lambdas.escaping = EscapingLambdas::in_program(program);
+        program.ownership.lambdas.borrowing = BorrowingLambdas::in_program(program);
         let mut modules = std::mem::take(&mut program.modules);
         let kinds = ClosureKinds::new(KindSources::of(program, &modules));
         let report = kinds.run(&mut modules);
@@ -410,7 +409,7 @@ impl OwnershipChecker {
         }
         diagnostics.extend(moves.refusals);
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
-        diagnostics.extend(loans.into_iter().collect());
+        diagnostics.extend(loans.conflicts.into_iter().collect());
         let argument_problems = ClosureArguments::of(program, &definitions).check();
         postponed.extend(argument_problems.into_iter().collect());
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
@@ -428,6 +427,7 @@ impl OwnershipChecker {
             moves.inferred_copies,
             moves.part_moves,
         )
+        .with_escaped_temporaries(loans.escaped_temporaries)
         .with_postponed(postponed.distinct())
         .with_warnings(ChangingFunctionNames::check(program).distinct())
     }

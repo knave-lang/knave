@@ -1,0 +1,29 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/reference_copied_out_of_a_temporary_into_its_place.knv
+---
+block
+a,b
+3
+a,b
+update
+a,b
+collection
+a
+a
+result
+a,b
+3
+a,b
+match
+a,b
+a
+b
+a
+payload
+a,b
+written
+a,b
+local
+a,b

@@ -13,7 +13,7 @@ impl<'w> ReturnedBorrows<'w> {
 
     pub fn origins_within(&self, value: HeldValue) -> impl Iterator<Item = BorrowOrigin> + '_ {
         self.bodies.iter().flat_map(move |body| {
-            (body.origins()).of_binding(value.binding(), value.kept_captures())
+            (body.origins()).of_binding(value.binding(), value.kept().captures())
         })
     }
 

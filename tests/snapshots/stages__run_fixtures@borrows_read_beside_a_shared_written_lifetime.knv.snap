@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrows_read_beside_a_shared_written_lifetime.knv
+---
+6
+spaced
+5
+ada
+chosen
+ada
+ada
+8
+grace2

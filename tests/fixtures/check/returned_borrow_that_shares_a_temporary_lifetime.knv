@@ -1,0 +1,16 @@
+(defstruct view
+  :text (ref str)
+  :tags (vec int))
+
+(defstruct holder
+  :view view)
+
+(defn hold (s)
+  (->holder :view (->view :text (trim s) :tags (vec 1))))
+
+(defn view-of ((h (ref holder)))
+  (:view h))
+
+(defn f (s) (:text (view-of (hold s))))
+
+(defn main () (println (f " a")))

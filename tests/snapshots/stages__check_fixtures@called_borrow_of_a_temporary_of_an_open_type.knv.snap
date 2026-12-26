@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/called_borrow_of_a_temporary_of_an_open_type.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/called_borrow_of_a_temporary_of_an_open_type.knv:10:10
+   |
+10 |   (in-of (->box :in s :k 1)))
+   |          ^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/called_borrow_of_a_temporary_of_an_open_type.knv:12:29
+   |
+12 | (defn of-a-vector (s) (head (vec s)))
+   |                             ^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

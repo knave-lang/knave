@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/other_part_read_beside_a_borrow_of_a_temporary.knv
+---
+x
+y
+z
+w
+v
+u
+q

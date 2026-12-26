@@ -1,0 +1,73 @@
+(use kernel new struct)
+
+(struct (labels 'a 'b 'c)
+        (first (ref 'a (ref 'a str)))
+        (second (ref 'b (ref 'c str))))
+
+(struct (notes 'a 'b)
+        (kept (ref 'a (ref 'a str)))
+        (own (ref 'b str)))
+
+(struct (nested 'a 'b)
+        (text (ref 'a (ref 'b (ref 'b str)))))
+
+(defenum (choice 'a 'b 'c)
+  (both (ref 'a (ref 'a str))
+        (ref 'b (ref 'c str)))
+  neither)
+
+(defn second-of-two (text)
+  (let (trimmed (trim text)
+        built (new labels
+                (first (ref "shared"))
+                (second (ref trimmed))))
+    (println (len (deref (:first built))))
+    (deref (:second built))))
+
+(defn kept-beside-a-local (text)
+  (let (own (str "local")
+        built (new notes
+                (kept text)
+                (own (as-str own))))
+    (println (len (:own built)))
+    (deref (:kept built))))
+
+(defn beneath-a-local (text)
+  (let (trimmed (trim text)
+        built (choice/both (ref "shared") (ref trimmed)))
+    (match built
+      ((choice/both _ second) (deref second))
+      (choice/neither "none"))))
+
+(type same
+  (where ('a 'b)
+    (fn ((ref 'a (ref 'b (ref 'b str))))
+      (ref 'a (ref 'b (ref 'b str))))))
+
+(defn same (text) text)
+
+(defn returned-through-a-call ((text (ref (ref str))))
+  (let (local text)
+    (deref (deref (same (ref local))))))
+
+(defn stored-in-a-field ((text (ref (ref str))))
+  (let (local text
+        built (new nested (text (ref local))))
+    (deref (deref (:text built)))))
+
+(defn main ()
+  (let (name "ada"
+        names (vec "grace")
+        title "countess"
+        built (new labels
+                (first (ref title))
+                (second (at names 0)))
+        read (deref (:second built)))
+    (println (second-of-two " spaced"))
+    (println (kept-beside-a-local (ref name)))
+    (println (beneath-a-local " chosen"))
+    (println (returned-through-a-call (ref name)))
+    (println (stored-in-a-field (ref name)))
+    (println (len (deref (:first built))))
+    (push! names "joan")
+    (println read (len names))))

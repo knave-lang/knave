@@ -1,46 +1,26 @@
+mod compiler_signature;
+
+use std::borrow::Cow;
 use std::cell::RefCell;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
-use super::call_ties::CallTies;
-use super::kept_by_result::KeptByResult;
 use super::signature_ties::SignatureTies;
+use super::signatures::LentParameters;
 use super::tied_parts::TiedParts;
-use crate::core::BindingId;
+use crate::core::{BindingId, RustTemplate};
 use crate::types::{
-    DefinitionTable, LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions,
+    DefinitionTable, ParameterRole, Pipelines, RecordedClosures, Regions, SyntheticTemplate,
     TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
     TypedLeaf, TypedProgram,
 };
+use compiler_signature::CompilerSignature;
 
 pub struct ResultTies<'p> {
     program: &'p TypedProgram,
     definitions: DefinitionTable<'p>,
     pipelines: Pipelines<'p>,
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
-}
-
-impl CallTies for ResultTies<'_> {
-    fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
-        if let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = call.callee.kind {
-            return self.closure_ties(closure);
-        }
-        match self
-            .definitions
-            .called_definition(call.callee)
-            .and_then(TypedDefinition::with_lambda)
-        {
-            Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
-            None => self
-                .program
-                .template_borrows
-                .read_template(call.callee, None, |_, ties| ties.cloned()),
-        }
-    }
-
-    fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
-        KeptByResult::Arguments(self.opaque_result_captures(callee))
-    }
 }
 
 impl<'p> ResultTies<'p> {
@@ -53,6 +33,20 @@ impl<'p> ResultTies<'p> {
         }
     }
 
+    pub fn of(&self, callee: &TypedExpr) -> Option<TemplateTies> {
+        if let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = callee.kind {
+            return self.closure_ties(closure);
+        }
+        let called = self.definitions.called_definition(callee);
+        match called.and_then(TypedDefinition::with_lambda) {
+            Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
+            None => self
+                .program
+                .template_borrows
+                .read_template(callee, None, |_, ties| ties.cloned()),
+        }
+    }
+
     pub fn signature(&self, callee: &TypedExpr) -> Option<(SignatureTies, &'p Type)> {
         let (definition, lambda) = self
             .definitions
@@ -62,13 +56,21 @@ impl<'p> ResultTies<'p> {
         Some((ties, &definition.value.ty))
     }
 
+    pub fn only_guesses_the_ties_of(&self, callee: &TypedExpr) -> bool {
+        self.definitions
+            .called_definition(callee)
+            .and_then(TypedDefinition::with_lambda)
+            .and_then(|(_, lambda)| self.lent_to_the_tail(lambda))
+            .is_some_and(|lent| lent.are_guessed())
+    }
+
     fn closure_ties(&self, closure: BindingId) -> Option<TemplateTies> {
         let forms = self.regions().closure_forms();
         let lent = forms.lent_positions.get(&closure)?;
         Some(TemplateTies::new(lent, &[]))
     }
 
-    fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
+    pub fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
         let Some(parameters) = self.parameters_beside_an_opaque_result(callee) else {
             return Vec::new();
         };
@@ -95,6 +97,27 @@ impl<'p> ResultTies<'p> {
             .then_some(parameters.as_slice())
     }
 
+    pub fn declared_type(&self, callee: &TypedExpr) -> Option<Cow<'p, Type>> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
+                match SyntheticTemplate::that_wrote(template) {
+                    Some(written) => CompilerSignature::of(written, &callee.ty).map(Cow::Owned),
+                    None => self.written_type(template).map(Cow::Borrowed),
+                }
+            }
+            _ => {
+                let definition = self.definitions.called_definition(callee)?;
+                Some(Cow::Borrowed(&definition.value.ty))
+            }
+        }
+    }
+
+    fn written_type(&self, template: &RustTemplate) -> Option<&'p Type> {
+        let templates = self.program.template_borrows.inline();
+        let scheme = templates.tied_scheme(&template.template)?;
+        Some(&scheme.body)
+    }
+
     fn remembered_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {
         if let Some(known) = self.ties_by_function.borrow().get(&definition.binding) {
             return known.clone();
@@ -108,15 +131,26 @@ impl<'p> ResultTies<'p> {
 
     fn function_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {
         if let Some(written) = Self::written_result(definition) {
-            let lent = self.signature_lent(lambda, written);
+            let lent = self.lent_to(lambda, written).of_the_signature();
             return Self::without_partial_ties(lambda, written, lent);
         }
-        let Some(result) = lambda.body.tail().map(|tail| &tail.ty) else {
-            return TemplateTies::new(&[], &[]);
-        };
-        let mut lent = self.signature_lent(lambda, result);
-        lent.extend(self.sharing_positions(lambda, result));
-        Self::without_partial_ties(lambda, result, lent)
+        match self.lent_to_the_tail(lambda) {
+            Some(lent) => Self::without_partial_ties(lambda, lent.result, lent.positions()),
+            None => TemplateTies::new(&[], &[]),
+        }
+    }
+
+    fn lent_to_the_tail<'l>(&'l self, lambda: &'l TypedLambda) -> Option<LentParameters<'l>> {
+        let tail = lambda.body.tail()?;
+        Some(self.lent_to(lambda, &tail.ty))
+    }
+
+    fn lent_to<'l>(&'l self, lambda: &'l TypedLambda, result: &'l Type) -> LentParameters<'l> {
+        LentParameters {
+            program: self.program,
+            lambda,
+            result,
+        }
     }
 
     fn beneath_stored_lenders(
@@ -156,50 +190,16 @@ impl<'p> ResultTies<'p> {
         TemplateTies::new(&lent, &[])
     }
 
-    fn sharing_positions(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {
-        let flows = self.regions().of(ParameterRole::FlowsToResult, lambda);
-        let sharing = self.sharing_while_borrowing(lambda, result);
-        lambda
-            .params
-            .iter()
-            .enumerate()
-            .filter(|(_, parameter)| {
-                flows.contains(&parameter.binding)
-                    || (sharing.contains(&parameter.binding)
-                        && self.program.type_holds_borrow(&parameter.ty))
-            })
-            .map(|(position, _)| position)
-            .collect()
-    }
-
-    fn sharing_while_borrowing(&self, lambda: &TypedLambda, result: &Type) -> FxHashSet<BindingId> {
-        if self.program.type_holds_borrow(result) {
-            let regions = ResultRegions::of(self.regions(), lambda);
-            let store_only = regions.store_only_targets();
-            let mut sharing = regions.sharing();
-            sharing.retain(|binding| !store_only.contains(binding));
-            sharing
-        } else {
-            FxHashSet::default()
-        }
-    }
-
-    fn signature_lent(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {
-        let lending = self.lending_parameters(lambda);
-        let types: Vec<&Type> = lending.iter().map(|(_, ty)| *ty).collect();
-        LifetimeTies::lent_positions(&types, result)
-            .unwrap_or_default()
+    pub fn closure_parameters_reaching_the_result(
+        &self,
+        lambda: &TypedLambda,
+        closure_type: &Type,
+    ) -> impl Iterator<Item = BindingId> {
+        RecordedClosures::new(self.program)
+            .includes(closure_type)
+            .then(|| self.regions().of(ParameterRole::FlowsToResult, lambda))
             .into_iter()
-            .map(|index| lending[index].0)
-            .collect()
-    }
-
-    fn lending_parameters<'l>(&self, lambda: &'l TypedLambda) -> Vec<(usize, &'l Type)> {
-        ResultRegions::of(self.regions(), lambda)
-            .lending_positions()
-            .into_iter()
-            .map(|position| (position, &lambda.params[position].ty))
-            .collect()
+            .flatten()
     }
 
     fn regions(&self) -> &'p Regions {

@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_part_that_borrows_a_temporary.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_part_that_borrows_a_temporary.knv:2:24
+  |
+2 |   (first (pair (as-str (str s)) (trim s))))
+  |                        ^^^^^^^ this temporary value is dropped when the function returns
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_part_that_borrows_a_temporary.knv:5:34
+  |
+5 |   (second (pair (trim s) (as-str (str s)))))
+  |                                  ^^^^^^^ this temporary value is dropped when the function returns
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_part_that_borrows_a_temporary.knv:8:35
+  |
+8 |   (let (texts (hash-map s (as-str (str s))))
+  |                                   ^^^^^^^ this temporary value is dropped when the function returns
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_part_that_borrows_a_temporary.knv:12:44
+   |
+12 |   (let (numbered (enumerate (split (as-str (str s)) ",")))
+   |                                            ^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

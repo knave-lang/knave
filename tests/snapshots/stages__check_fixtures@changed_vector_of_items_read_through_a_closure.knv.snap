@@ -1,0 +1,115 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/changed_vector_of_items_read_through_a_closure.knv
+---
+error[L0518]: `v` changes while `kept` still borrows it
+  --> check/changed_vector_of_items_read_through_a_closure.knv:16:12
+   |
+13 |                   (collect (map v
+   |                                 - `kept` borrows `v` here
+...
+16 |     (push! v (str "c"))
+   |            ^ `v` changes here
+17 |     (show kept (len v))))
+   |           ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `v`, or copy what you need out of `v` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `v` changes while `kept` still borrows it
+  --> check/changed_vector_of_items_read_through_a_closure.knv:24:12
+   |
+23 |                   (collect (map v (fn (x) (read x))))))
+   |                                 - `kept` borrows `v` here
+24 |     (push! v (str "c"))
+   |            ^ `v` changes here
+25 |     (show kept (len v))))
+   |           ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `v`, or copy what you need out of `v` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `v` changes while `kept` still borrows it
+  --> check/changed_vector_of_items_read_through_a_closure.knv:32:12
+   |
+30 |                   (collect (map v
+   |                                 - `kept` borrows `v` here
+31 |                              (fn (x) (call-back (fn () (as-str x))))))))
+32 |     (push! v (str "c"))
+   |            ^ `v` changes here
+33 |     (show kept (len v))))
+   |           ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `v`, or copy what you need out of `v` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `v` changes while `kept` still borrows it
+  --> check/changed_vector_of_items_read_through_a_closure.knv:43:12
+   |
+38 |                   (collect (map v
+   |                                 - `kept` borrows `v` here
+...
+43 |     (push! v (str "c"))
+   |            ^ `v` changes here
+44 |     (show kept (len v))))
+   |           ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `v`, or copy what you need out of `v` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `v` changes while `kept` still borrows it
+  --> check/changed_vector_of_items_read_through_a_closure.knv:54:12
+   |
+49 |                   (collect (map v
+   |                                 - `kept` borrows `v` here
+...
+54 |     (push! v (str "c"))
+   |            ^ `v` changes here
+55 |     (show kept (len v))))
+   |           ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `v`, or copy what you need out of `v` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `v` changes while `kept` still borrows it
+  --> check/changed_vector_of_items_read_through_a_closure.knv:66:12
+   |
+60 |                   (collect (map v
+   |                                 - `kept` borrows `v` here
+...
+66 |     (push! v (str "c"))
+   |            ^ `v` changes here
+67 |     (show kept (len v))))
+   |           ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `v`, or copy what you need out of `v` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `v` changes while `kept` still borrows it
+  --> check/changed_vector_of_items_read_through_a_closure.knv:74:12
+   |
+72 |                   (collect (map v
+   |                                 - `kept` borrows `v` here
+73 |                              (fn (x) (let (read (reader x)) (read)))))))
+74 |     (push! v (str "c"))
+   |            ^ `v` changes here
+75 |     (show kept (len v))))
+   |           ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `v`, or copy what you need out of `v` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `v` changes while `kept` still borrows it
+  --> check/changed_vector_of_items_read_through_a_closure.knv:93:12
+   |
+81 |                     (map v
+   |                          - `kept` borrows `v` here
+...
+93 |     (push! v (str "c"))
+   |            ^ `v` changes here
+94 |     (show kept (len v))))
+   |           ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `v`, or copy what you need out of `v` first
+   = note: run `knave doc L0518` for an explanation

@@ -1,0 +1,10 @@
+(export of-a-struct)
+
+(defstruct (box a)
+  :in a
+  :k int)
+
+(defn in-of (b) (:in b))
+
+(defn of-a-struct (s)
+  (in-of (->box :in s :k 1)))

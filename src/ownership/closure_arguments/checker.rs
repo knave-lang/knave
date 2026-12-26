@@ -10,7 +10,7 @@ use super::problems::ClosureArgumentProblems;
 use super::surely_kept_borrows::SurelyKeptBorrows;
 use super::tying_functions::TyingFunctions;
 use crate::diagnostic::Diagnostic;
-use crate::ownership::loans::LoanRules;
+use crate::ownership::loans::{CertainHoldings, WalkRules};
 use crate::types::{
     DefinitionTable, PassedCall, Pipelines, ProgramDefinitions, TypedDefinition, TypedExpr,
     TypedExprKind, TypedProgram,
@@ -50,12 +50,12 @@ impl<'p> ClosureArguments<'p> {
             self.program.declarations.types().rust_types(),
         ));
         let ties = CertainTies::new(self.program, items, &lets);
-        let rules = LoanRules::new(
+        let kept = SurelyKeptBorrows::new(self.program, self.definitions);
+        let rules = WalkRules::holding(
             self.program,
-            ties,
-            SurelyKeptBorrows::new(self.program, self.definitions),
+            CertainHoldings::new(self.program, &ties, &kept),
         );
-        let results = ClosureResults::new(&rules, &lets);
+        let results = ClosureResults::new(&rules, &ties, &lets);
         let lasting = LastingParameters::new(self.program, self.definitions, &lets);
         ProgramDefinitions::new(self.program)
             .judged_of_user()

@@ -5,7 +5,7 @@ use super::body_entry::BodyEntry;
 use super::held_borrows::HeldBorrows;
 use crate::core::BindingId;
 use crate::ownership::dropped_value::DroppedValue;
-use crate::ownership::loans::{BodyFacts, BodyWalk, BorrowOrigin, HeldValue, LoanRules};
+use crate::ownership::loans::{BodyFacts, BodyWalk, BorrowOrigin, HeldValue, WalkRules};
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
 use crate::types::{DeclaredTypes, PassedCall, TypedBinder, TypedLambda, TypedProgram};
@@ -18,7 +18,7 @@ struct EnclosingBody<'w> {
 
 pub struct EnclosingBodies<'w> {
     declared: DeclaredTypes<'w>,
-    rules: &'w LoanRules<'w>,
+    rules: &'w WalkRules<'w>,
     borrows: HeldBorrows<'w>,
     bodies: Vec<EnclosingBody<'w>>,
 }
@@ -42,7 +42,7 @@ impl EnclosingBody<'_> {
 }
 
 impl<'w> EnclosingBodies<'w> {
-    pub fn new(program: &'w TypedProgram, rules: &'w LoanRules<'w>) -> Self {
+    pub fn new(program: &'w TypedProgram, rules: &'w WalkRules<'w>) -> Self {
         Self {
             declared: DeclaredTypes::new(program.declarations.types()),
             rules,
@@ -109,7 +109,7 @@ impl<'w> EnclosingBodies<'w> {
             .iter()
             .filter(|body| !body.shares_the_facts_around_it())
             .flat_map(|body| {
-                (self.facts(body).origins()).of_binding(value.binding(), value.kept_captures())
+                (self.facts(body).origins()).of_binding(value.binding(), value.kept().captures())
             })
             .collect()
     }

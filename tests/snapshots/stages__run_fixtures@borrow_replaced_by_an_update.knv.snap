@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_replaced_by_an_update.knv
+---
+a
+z

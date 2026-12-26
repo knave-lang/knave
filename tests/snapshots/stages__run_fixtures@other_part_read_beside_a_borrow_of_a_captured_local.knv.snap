@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/other_part_read_beside_a_borrow_of_a_captured_local.knv
+---
+xxxxxx
+xb
+b
+xx

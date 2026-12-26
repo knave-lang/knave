@@ -160,6 +160,7 @@ In `(native "template")` the second part is a string, so the clause is an ordina
 | Placeholders | `{0}`, `{1}` and so on take the call's arguments. |
 | Inlining | A `def` of a `rust` form emits nothing. Each use inlines the template. |
 | Parentheses | A non-atomic argument is parenthesized unless its placeholder is the whole template, sits between `(` or `,` and `,` or `)`, or Rust's precedence and associativity keep its grouping on the side it takes. A prefixed argument such as `*x` is parenthesized only before `.`, `[`, `(` or `?`. |
+| Block parentheses | An argument whose emitted Rust is one template block, `{ ... }`, is parenthesized unless the text after it is empty or starts with `,`, `)`, `]`, `}` or `;`. |
 | Deref place | A `*` written immediately before a placeholder is dropped when the call borrows a `mut` place, because the `*` and the borrow cancel. |
 | Evaluation order | A repeated or out-of-order placeholder binds its arguments to temporaries first. |
 | Values | A function template used as a value becomes a closure whose parameters carry the types its signature declares. |

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_block_before_an_operator.knv
+---
+falsetrue
+falsetrue

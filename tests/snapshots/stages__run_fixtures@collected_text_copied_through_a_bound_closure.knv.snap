@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/collected_text_copied_through_a_bound_closure.knv
+---
+a|bc
+a|bc
+a|bc
+a|bc
+a, bc|b
+a|bc
+a|bc
+no|bc
+bc
+bc
+a|bc
+a|bc
+|bc
+a|bc

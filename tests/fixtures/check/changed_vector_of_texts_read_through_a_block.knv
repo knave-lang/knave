@@ -1,0 +1,10 @@
+(defn items (texts)
+  (collect (map texts (fn (text) text))))
+
+(defn main ()
+  (let (texts (vec (str "a"))
+        read (let (size (len texts))
+               (println size)
+               (at (items texts) 0)))
+    (push! texts (str "b"))
+    (println read)))

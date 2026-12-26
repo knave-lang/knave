@@ -1,0 +1,8 @@
+(defn texts (n)
+  (collect (map (iter (the (vec (ref str)) (vec "a" "b")))
+                (if (> n 0)
+                  (fn (text) (deref text))
+                  (fn (text) (deref text))))))
+
+(defn main ()
+  (println (len (the (vec (ref str)) (texts 1)))))

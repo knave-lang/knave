@@ -20,7 +20,7 @@ impl<'p> LastingParameters<'p> {
         definitions: &'p DefinitionTable<'p>,
         lets: &LetValues<'p>,
     ) -> Self {
-        let borrowed = program.ownership.borrowing_lambdas.values().flatten();
+        let borrowed = program.ownership.lambdas.borrowing.values().flatten();
         let returned = lets
             .unannotated()
             .flat_map(|value| Self::returned_by_closure(program, value));

@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/loans/field_read_through_two_references_holds_the_layers_it_reads.knv
+---
+read-twice-shared
+  7:20 borrow `car`: no live loan
+  8:20 borrow `shown`: `car` lent at 7:20, held by `shown`
+  9:14 borrow `twice.make`: `car` lent at 7:20, held by `shown`
+  10:20 borrow `shown`: `car` lent at 7:20, held by `make`
+  11:19 borrow `again.year`: `car` lent at 7:20, held by `make`; `shown` lent at 10:20, held by `again`
+read-behind-a-mut
+  15:19 change `car`: no live loan
+  16:20 borrow `lent`: mut `car` lent at 15:19, held by `lent`
+  17:14 borrow `twice.make`: mut `car` lent at 15:19, held by `lent`
+  18:20 borrow `lent`: mut `car` lent at 15:19, held by `make`; `lent` lent at 16:20, held by `make`
+  19:19 borrow `again.year`: mut `car` lent at 15:19, held by `make`; `lent` lent at 16:20, held by `make`; `lent` lent at 18:20, held by `again`

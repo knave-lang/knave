@@ -1,0 +1,48 @@
+(defstruct view
+  :text (ref str)
+  :tags (vec int))
+
+(defstruct holder
+  :view view)
+
+(defstruct window
+  :view (ref view))
+
+(defenum pane
+  (shown (ref view))
+  hidden)
+
+(defn view-of-text (s)
+  (->view :text (trim s) :tags (vec 1)))
+
+(defn view-of ((h (ref holder)))
+  (:view h))
+
+(defn first-of ((v (ref (vec (ref str)))))
+  (at v 0))
+
+(defn of-a-local (s)
+  (let (h (->holder :view (view-of-text s)))
+    (:text (view-of h))))
+
+(defn copied-out (s)
+  (let (v (vec (trim s)))
+    (deref (first-of v))))
+
+(defn stored-in-a-struct (s)
+  (let (v (view-of-text s)
+        w (->window :view (ref v)))
+    (:text (:view w))))
+
+(defn stored-in-an-enum (s)
+  (let (v (view-of-text s)
+        p (pane/shown (ref v)))
+    (match p
+      ((pane/shown x) (:text x))
+      (pane/hidden "none"))))
+
+(defn main ()
+  (println (of-a-local " b"))
+  (println (copied-out " c"))
+  (println (stored-in-a-struct " d"))
+  (println (stored-in-an-enum " e")))

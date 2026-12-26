@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_returned_by_a_trait_method_beside_a_temporary.knv
+---
+kept
+beside
+saw

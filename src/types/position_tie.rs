@@ -4,4 +4,5 @@ pub enum PositionTie {
     LentOutermost,
     Held,
     HeldBeneath,
+    HeldThroughCallbacks,
 }

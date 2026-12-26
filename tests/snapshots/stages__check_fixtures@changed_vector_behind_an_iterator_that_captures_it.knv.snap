@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/changed_vector_behind_an_iterator_that_captures_it.knv
+---
+error[L0518]: `own` changes while `labels` still borrows it
+  --> check/changed_vector_behind_an_iterator_that_captures_it.knv:10:12
+   |
+ 9 |         labels (lefts (pair "x" (at own 0))))
+   |                                     --- `labels` borrows `own` here
+10 |     (push! own "b")
+   |            ^^^ `own` changes here
+11 |     (println (count labels) (len own))))
+   |                     ------ `labels` is used here, after the change
+   |
+   = help: finish using `labels` before changing `own`, or copy what you need out of `own` first
+   = note: run `knave doc L0518` for an explanation

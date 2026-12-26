@@ -1,4 +1,5 @@
 mod generic_id;
+mod lifetime;
 
 use std::rc::Rc;
 
@@ -8,6 +9,7 @@ use super::bounds::BoundOrigins;
 use crate::core::{BindingId, ClosureKind, PrimitiveType};
 
 pub use generic_id::GenericId;
+pub use lifetime::Lifetime;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TypeVar(u32);
@@ -19,18 +21,6 @@ impl TypeVar {
 
     pub fn index(self) -> usize {
         self.0 as usize
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Lifetime {
-    Elided,
-    Written(BindingId),
-}
-
-impl Lifetime {
-    pub fn written(binding: BindingId) -> Self {
-        Self::Written(binding)
     }
 }
 

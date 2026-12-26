@@ -1,0 +1,8 @@
+(defn main ()
+  (local texts (vec (str "a")))
+  (push! texts (str "b"))
+  (let (read (the (ref str)
+                  (let (element (at texts 0)) element))
+        inner (let ((typed (ref str)) (let (element (at texts 1)) element))
+                typed))
+    (println read inner (len texts))))

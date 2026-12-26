@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/uncalled_borrow_of_a_temporary_of_an_open_type.knv
+---
+1

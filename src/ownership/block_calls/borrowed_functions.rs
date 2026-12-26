@@ -25,7 +25,7 @@ impl<'a> BorrowedFunctions<'a> {
 
     pub(super) fn of(program: &'a TypedProgram, value: &TypedExpr) -> Self {
         let mut found = Self::none_in(program);
-        if !program.ownership.borrowing_lambdas.is_empty() {
+        if !program.ownership.lambdas.borrowing.is_empty() {
             found.find_closures(value);
         }
         found
@@ -95,7 +95,8 @@ impl<'a> BorrowedFunctions<'a> {
         if let Some(borrowed) = self
             .program
             .ownership
-            .borrowing_lambdas
+            .lambdas
+            .borrowing
             .get(&binder.binding)
         {
             self.register_closure(binder.binding, lambda, borrowed);

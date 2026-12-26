@@ -12,11 +12,12 @@ pub struct ResultLoans {
 }
 
 impl ResultLoans {
-    pub fn of(graph: &PointGraph, loans: &LoanTable, returned: &BTreeSet<LoanId>) -> Self {
+    pub fn of(graph: &PointGraph, loans: &LoanTable<'_>, returned: &BTreeSet<LoanId>) -> Self {
         Self {
             reached: returned
                 .iter()
-                .map(|loan| (*loan, graph.reachable_from(loans.loan(*loan).made_at())))
+                .filter_map(|loan| Some((*loan, loans.place_loan(*loan)?)))
+                .map(|(id, loan)| (id, graph.reachable_from(loan.made_at())))
                 .collect(),
         }
     }
@@ -36,11 +37,13 @@ mod tests {
     use crate::core::{BindingId, ReferenceKind};
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::lending::Lending;
+    use crate::ownership::loans::loan::Loan;
     use crate::ownership::loans::loan_id::LoanId;
     use crate::ownership::loans::loan_kind::LoanKind;
     use crate::ownership::loans::loan_place::LoanPlace;
     use crate::ownership::loans::loan_table::LoanTable;
     use crate::ownership::loans::point_id::PointId;
+    use crate::ownership::loans::recorded_loan::RecordedLoan;
     use crate::source::{SourceId, Span};
     use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -51,7 +54,7 @@ mod tests {
             Span::new(SourceId::new(0), 0..0)
         }
 
-        fn lent_local(loans: &mut LoanTable, point: PointId) -> LoanId {
+        fn lent_local(loans: &mut LoanTable<'_>, point: PointId) -> LoanId {
             let local = TypedExpr {
                 kind: TypedExprKind::Leaf(TypedLeaf::Local(BindingId::from_index(1))),
                 ty: Type::unit(),
@@ -59,7 +62,10 @@ mod tests {
             };
             let place = LoanPlace::of(&local).expect("a local is a place");
             let kind = <dyn LoanKind>::of(ReferenceKind::Shared);
-            loans.record(Lending::new(place, kind, Self::span()), point)
+            loans.record(RecordedLoan::Place(Loan::new(
+                Lending::new(place, kind, Self::span()),
+                point,
+            )))
         }
     }
 

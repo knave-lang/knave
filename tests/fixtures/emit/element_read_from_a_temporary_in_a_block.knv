@@ -1,0 +1,4 @@
+(defn main ()
+  (let (text "a,b"
+        bound (do (println "bound") (at (vec text) 0)))
+    (println bound)))

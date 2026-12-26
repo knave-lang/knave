@@ -18,6 +18,24 @@ impl LoanPlace {
         })
     }
 
+    pub fn is_a_field_read(value: &TypedExpr) -> bool {
+        matches!(
+            value.kind,
+            TypedExprKind::Struct(TypedStructExpr::Field(..))
+        )
+    }
+
+    pub fn field_nearest_the_root(field: &TypedExpr) -> &TypedExpr {
+        match &field.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _))
+                if Self::is_a_field_read(owner) =>
+            {
+                Self::field_nearest_the_root(owner)
+            }
+            _ => field,
+        }
+    }
+
     pub fn owner_at_the_root(owner: &TypedExpr) -> &TypedExpr {
         match &owner.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(inner, _)) => {

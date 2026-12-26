@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/callback_that_calls_a_closure_that_returns_no_borrow.knv
+---
+a
+four
+(vec "short" "four") (vec "a" "four") (vec "short" "four")

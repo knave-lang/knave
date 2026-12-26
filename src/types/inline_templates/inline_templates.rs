@@ -5,8 +5,8 @@ use rustc_hash::FxHashMap;
 
 use super::carried_schemes::CarriedSchemes;
 use super::inline_scheme::InlineScheme;
+use super::registered_template::RegisteredTemplate;
 use crate::core::RustTemplate;
-use crate::types::registered_template::RegisteredTemplate;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::template_ties::TemplateTies;
 use crate::types::ty::Scheme;
@@ -34,7 +34,7 @@ impl InlineTemplates {
         ties: Option<TemplateTies>,
     ) {
         self.widen_scheme(&template.template, scheme);
-        self.widen_ties(&template.template, ties);
+        self.register_tied(&template.template, scheme, ties);
     }
 
     pub fn record_carried(&mut self, template: &Rc<RustTemplate>, carried: Option<&Scheme>) {
@@ -51,11 +51,11 @@ impl InlineTemplates {
         }
     }
 
-    fn widen_ties(&mut self, text: &Rc<str>, ties: Option<TemplateTies>) {
+    fn register_tied(&mut self, text: &Rc<str>, scheme: &Scheme, ties: Option<TemplateTies>) {
         match self.written.get_mut(text) {
-            Some(known) => known.widen(ties),
+            Some(known) => known.widen(scheme, ties),
             None => {
-                let template = RegisteredTemplate::declared(text, ties);
+                let template = RegisteredTemplate::inline(text, scheme, ties);
                 self.written.insert(Rc::clone(text), template);
             }
         }
@@ -70,6 +70,10 @@ impl InlineTemplates {
             .as_ref()?
             .get(text)
             .and_then(InlineScheme::single)
+    }
+
+    pub fn tied_scheme(&self, text: &str) -> Option<&Scheme> {
+        self.written.get(text)?.tied_scheme()
     }
 
     pub fn read<T>(

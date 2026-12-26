@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/copied_reference_in_a_local_is_returned.knv
+---
+found
+abcde

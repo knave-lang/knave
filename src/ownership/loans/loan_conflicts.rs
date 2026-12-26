@@ -1,35 +1,49 @@
 use rustc_hash::FxHashSet;
 
-use super::body_walk::BodyWalk;
-use super::escaping_loans::EscapingLoans;
+use super::certain_holdings::CertainHoldings;
+use super::checked_body::CheckedBody;
+use super::every_borrow_kept::EveryBorrowKept;
+use super::every_tie::EveryTie;
+use super::function_check::FunctionCheck;
 use super::labeled_spans::LabeledSpans;
-use super::loan_rules::LoanRules;
-use crate::diagnostic::Diagnostic;
-use crate::ownership::every_borrow_kept::EveryBorrowKept;
-use crate::ownership::owned_values::OwnedValues;
-use crate::ownership::parameter_owner::ParameterOwner;
+use super::loan_report::LoanReport;
+use super::returned_temporaries::ReturnedTemporaries;
+use super::walk_rules::WalkRules;
+use crate::ownership::promoted_constants::PromotedConstants;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{ProgramDefinitions, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LoanConflicts<'p> {
     program: &'p TypedProgram,
-    rules: LoanRules<'p>,
 }
 
 impl<'p> LoanConflicts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
-        Self {
-            program,
-            rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
-        }
+        Self { program }
     }
 
-    pub fn check(&self, labeled: &LabeledSpans) -> Vec<Diagnostic> {
+    pub fn check(&self, labeled: &LabeledSpans) -> LoanReport {
+        let results = ResultTies::new(self.program);
+        let ties = EveryTie::new(&results);
+        let holdings = CertainHoldings::new(self.program, &ties, &EveryBorrowKept);
+        let check = FunctionCheck {
+            program: self.program,
+            places: WalkRules::holding(self.program, holdings),
+            temporaries: ReturnedTemporaries {
+                rules: WalkRules::of(self.program),
+                constants: PromotedConstants::new(self.program),
+            },
+            labeled,
+        };
+        let mut report = LoanReport::default();
+        for lambda in self.user_functions() {
+            check.check(&CheckedBody::function(lambda), &mut report);
+        }
         let mut reported_spans = FxHashSet::default();
-        self.user_functions()
-            .flat_map(|lambda| self.body_conflicts(lambda, ParameterOwner::Function, labeled))
-            .filter(|diagnostic| reported_spans.insert(diagnostic.primary().span()))
-            .collect()
+        report
+            .conflicts
+            .retain(|diagnostic| reported_spans.insert(diagnostic.primary().span()));
+        report
     }
 
     fn user_functions(&self) -> impl Iterator<Item = &'p TypedLambda> + '_ {
@@ -39,32 +53,5 @@ impl<'p> LoanConflicts<'p> {
                 TypedExprKind::Fn(lambda) => Some(lambda.as_ref()),
                 _ => None,
             })
-    }
-
-    fn body_conflicts(
-        &self,
-        lambda: &'p TypedLambda,
-        owner: ParameterOwner,
-        labeled: &LabeledSpans,
-    ) -> Vec<Diagnostic> {
-        let facts = BodyWalk::new(&self.rules).walk(lambda);
-        let mut pairs = FxHashSet::default();
-        let mut diagnostics: Vec<Diagnostic> = facts
-            .conflicts()
-            .iter()
-            .filter(|conflict| !conflict.is_reported_in(labeled))
-            .filter(|conflict| pairs.insert(conflict.spans()))
-            .map(|conflict| conflict.diagnostic(&self.program.bindings))
-            .collect();
-        let owned = OwnedValues::new(lambda, owner);
-        diagnostics.extend(EscapingLoans::new(&facts, owned).diagnostics(labeled));
-        for closure in facts.closures() {
-            diagnostics.extend(self.body_conflicts(
-                closure.lambda(),
-                ParameterOwner::Closure,
-                labeled,
-            ));
-        }
-        diagnostics
     }
 }

@@ -1,0 +1,38 @@
+(defn first-part (s)
+  (first (pair (trim s) (as-str (str s)))))
+
+(defn second-part (s)
+  (second (pair (as-str (str s)) (trim s))))
+
+(defn nested-part (s)
+  (second (first (pair (pair (as-str (str s)) (trim s))
+                       1))))
+
+(defn bound-part (s)
+  (let (p (pair (trim s) (as-str (str s))))
+    (first p)))
+
+(defn literal-part (n)
+  (first (pair "literal" (as-str (str n)))))
+
+(defn value-in-a-hash-map (s)
+  (let (texts (hash-map (as-str (str s)) "hashed"))
+    (deref (unwrap (get texts s)))))
+
+(defn value-in-a-sorted-map (s)
+  (let (texts (sorted-map (as-str (str s)) "sorted"))
+    (deref (unwrap (get texts s)))))
+
+(defn matched-value (s)
+  (let (texts (hash-map (as-str (str s)) "matched"))
+    (match (get texts s)
+      ((some text) (deref text))
+      (none "absent"))))
+
+(defn main ()
+  (println (first-part " first") (second-part " second"))
+  (println (nested-part " nested") (bound-part " bound"))
+  (println (literal-part 1))
+  (println (value-in-a-hash-map "a")
+           (value-in-a-sorted-map "b"))
+  (println (matched-value "c")))

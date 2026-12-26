@@ -5,9 +5,10 @@ use rustc_hash::FxHashSet;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::ownership::{CopyBoundGenerics, OwnershipGate, OwnershipVerdict, RefusedOwnership};
+use crate::types::constants::ConstantEvaluation;
 use crate::types::{
-    ConstantEvaluation, DefinitionGraph, FieldReadSettlement, GenericId, InferredCopies,
-    InstantiationReport, SingleInstantiations, TypedProgram, UndecidedGenerics,
+    DefinitionGraph, FieldReadSettlement, GenericId, InferredCopies, InstantiationReport,
+    SingleInstantiations, TypedProgram, UndecidedGenerics,
 };
 
 pub(super) struct OwnershipRun<'r, Gate: OwnershipGate> {

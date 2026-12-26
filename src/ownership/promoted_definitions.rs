@@ -1,8 +1,6 @@
 use super::constant_values::ConstantValues;
-use crate::types::{
-    ConstantAnswers, ConstantDefinitions, ProgramDefinitions, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
-};
+use crate::types::constants::{ConstantAnswers, ConstantDefinitions};
+use crate::types::{ProgramDefinitions, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub(super) struct PromotedDefinitions<'p> {

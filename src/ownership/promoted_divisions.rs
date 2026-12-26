@@ -3,7 +3,8 @@ use super::operand_types::OperandTypes;
 use crate::core::{
     NumberLiteral, PrimitiveType, TemplateExpression, TemplateLiteral, UnaryOperator,
 };
-use crate::types::{ConstantInteger, Type, TypedArgument, TypedExpr, TypedProgram};
+use crate::types::constants::ConstantInteger;
+use crate::types::{Type, TypedArgument, TypedExpr, TypedProgram};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum DivisionOperand {

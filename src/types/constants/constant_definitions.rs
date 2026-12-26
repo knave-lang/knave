@@ -128,10 +128,9 @@ impl<'p, 'd, D: DefinitionLookup<'p>> ConstantDefinitions<'p, 'd, D> {
 mod tests {
     use super::ConstantDefinitions;
     use crate::core::BindingId;
+    use crate::types::constants::ConstantAnswers;
     use crate::types::typed_program_fixture::TypedProgramFixture;
-    use crate::types::{
-        ConstantAnswers, DefinitionLookup, DefinitionTable, TypedDefinition, TypedExpr,
-    };
+    use crate::types::{DefinitionLookup, DefinitionTable, TypedDefinition, TypedExpr};
 
     struct NoDefinitions;
 

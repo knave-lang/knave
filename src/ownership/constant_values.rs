@@ -1,7 +1,8 @@
 use crate::core::{BindingId, OperatorShape};
+use crate::types::constants::{CalledOperation, ConstantInteger, IntegerType};
 use crate::types::{
-    CalledOperation, ConstantInteger, IntegerType, LiteralPrimitives, ProgramDefinitions, Type,
-    TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    LiteralPrimitives, ProgramDefinitions, Type, TypedArgument, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone, Copy)]

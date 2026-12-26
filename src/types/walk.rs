@@ -8,20 +8,7 @@ use super::typed::{
     LetValue, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
 };
-use crate::core::{BindingId, Literal};
-use crate::reader::NumberValue;
-
-impl TypedLeaf {
-    pub fn literal_integer(&self) -> Option<i128> {
-        match self {
-            TypedLeaf::Literal(Literal::Number(number)) => match number.value() {
-                NumberValue::Integer(value) => Some(*value),
-                NumberValue::Float(_) => None,
-            },
-            _ => None,
-        }
-    }
-}
+use crate::core::BindingId;
 
 impl TypedExpr {
     pub fn let_block_value(&self) -> Option<&TypedExpr> {

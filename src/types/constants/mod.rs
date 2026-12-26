@@ -8,6 +8,7 @@ mod constant_integer;
 mod constant_integers;
 mod constant_problems;
 mod integer_type;
+mod literal_integer;
 mod value_evaluation;
 
 use arithmetic_failure::ArithmeticFailure;

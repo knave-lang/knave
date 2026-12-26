@@ -96,7 +96,7 @@ impl<'p> ConstantEvaluation<'p> {
 #[cfg(test)]
 mod tests {
     use super::ConstantEvaluation;
-    use crate::types::ConstantInteger;
+    use crate::types::constants::ConstantInteger;
     use crate::types::typed_program_fixture::TypedProgramFixture;
 
     struct EvaluationFixture {

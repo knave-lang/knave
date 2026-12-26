@@ -49,7 +49,7 @@ mod collection_item;
 mod collection_kind;
 mod component;
 mod conditionally_checked;
-mod constants;
+pub mod constants;
 mod constructed_types;
 mod contained_types;
 mod copied_out;
@@ -391,10 +391,6 @@ pub use closures::{
 };
 pub use collection::Collection;
 pub use collection_kind::CollectionKind;
-pub use constants::{
-    CalledOperation, ConstantAnswers, ConstantDefinitions, ConstantEvaluation, ConstantInteger,
-    ConstantIntegers, IntegerType,
-};
 pub use copied_out::CopiedOut;
 pub use copy::{CopyRules, InferredCopies};
 pub use declarations::{Declarations, DeclaredTypes, TraitDeclarations, TypeDeclarations};

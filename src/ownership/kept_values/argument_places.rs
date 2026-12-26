@@ -64,6 +64,7 @@ impl ArgumentPlaces {
                     definition,
                     function,
                     position,
+                    call_span: expr.span,
                     span: argument.value.span,
                 };
                 self.number(slot, &argument.value);

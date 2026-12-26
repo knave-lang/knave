@@ -38,6 +38,7 @@ impl KeptValueReports {
     pub fn joined_to(self, found: Diagnostics) -> Diagnostics {
         let mut joined = found.map(|diagnostic| self.with_replaced_helps(diagnostic));
         let shown = self.shown();
+        joined.retain(|diagnostic| !shown.iter().any(|report| report.covers(diagnostic)));
         let kept_values: Diagnostics = (shown.into_iter())
             .filter_map(|report| report.diagnostic)
             .collect();
@@ -145,7 +146,11 @@ mod tests {
         }
 
         fn titles(reports: KeptValueReports) -> Vec<String> {
-            (reports.joined_to(Diagnostics::default()).into_iter())
+            Self::titles_beside(reports, Diagnostics::default())
+        }
+
+        fn titles_beside(reports: KeptValueReports, found: Diagnostics) -> Vec<String> {
+            (reports.joined_to(found).into_iter())
                 .map(|diagnostic| diagnostic.title().to_string())
                 .collect()
         }
@@ -223,5 +228,32 @@ mod tests {
         let kept = ReportsFixture::kept_by(1, "kept").followed_by(ReportsFixture::borrow_of(0));
         let helps = ReportsFixture::helps_of_the_local_borrow(kept);
         assert_eq!(helps, ["own help"]);
+    }
+
+    #[test]
+    fn only_a_type_error_inside_a_reported_argument_is_left_out() {
+        let mut found: Diagnostics =
+            ReportsFixture::error(DiagnosticCode::MISMATCHED_TYPES, "inside", 3).into();
+        found.push(ReportsFixture::error(
+            DiagnosticCode::MISMATCHED_TYPES,
+            "outside",
+            20,
+        ));
+        found.push(ReportsFixture::error(
+            DiagnosticCode::USE_AFTER_MOVE,
+            "of another stage",
+            3,
+        ));
+        let kept = ReportsFixture::kept_by(0, "kept");
+        let titles = ReportsFixture::titles_beside(kept, found);
+        assert_eq!(titles, ["outside", "of another stage", "kept"]);
+    }
+
+    #[test]
+    fn a_type_error_inside_a_macro_call_stays_beside_an_argument_the_macro_writes() {
+        let found = ReportsFixture::error(DiagnosticCode::MISMATCHED_TYPES, "inside", 3);
+        let kept = ReportsFixture::kept("kept", 0, KeptArgument::of_macro_call(0));
+        let titles = ReportsFixture::titles_beside(kept, found.into());
+        assert_eq!(titles, ["inside", "kept"]);
     }
 }

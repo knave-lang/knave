@@ -76,6 +76,8 @@ The same holds for each other argument that keeps the value, as `(as-str k)` in 
 
 An argument that holds two values, as `(vec (as-str k) (as-str (str n)))`, keeps the `L0520` of the value that no `L0510` reports.
 
+A type error inside an argument that an `L0520` reports shows once the `L0520` is fixed.
+
 A reference into a place, as `(as-str s)` or `(at names 0)`, borrows no temporary.
 
 A reference into a temporary, as `(as-str (str "ana"))` or `(at (vec 1 2) 0)`, is checked as the temporary it points into, through each call whose result borrows from an argument, and so is a borrow held inside an owned argument, as `(vec (as-str (str "a")))`.

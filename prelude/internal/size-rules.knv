@@ -1,0 +1,87 @@
+(use prelude/macros template)
+(use prelude/internal/definition-forms keyword-parameters?)
+(use prelude/internal/table-entries entry-form entry-lines)
+
+(use code empty? first keyword? len list? nth number-add
+          number-lt rest string value-eq warn)
+
+(export function? warn-long-function warn-long-module
+        warn-wide-function)
+
+(def warn-long-module
+  (fn (limit line-count)
+    (if (number-lt limit line-count)
+      (warn (string "this module holds " line-count " lines")
+        line-count
+        "move the definitions that serve one purpose into a module of their own"
+        (template
+          (:code module-lines
+           :label (unquote (string "a module holds at most " limit " lines")))))
+      (do))))
+
+(def function?
+  (fn (word form)
+    (if (value-eq word "defn")
+      (if (number-lt 2 (len form))
+        (list? (nth form 2))
+        false)
+      false)))
+
+(def warn-long-function
+  (fn (limit entry)
+    (if (number-lt limit (entry-lines entry))
+      (warn (string "`"
+                    (function-name entry)
+                    "` spans "
+                    (entry-lines entry)
+                    " lines")
+        (function-name entry)
+        "move a part of it into a function of its own"
+        (template (:code function-lines
+                   :label (unquote (string "a function spans at most "
+                                           limit
+                                           " lines")))))
+      (do))))
+
+(def warn-wide-function
+  (fn (limit entry)
+    (local count (parameter-count (function-parameters entry)))
+    (if (number-lt limit count)
+      (warn (string "`"
+                    (function-name entry)
+                    "` takes " count " parameters")
+        (function-parameters entry)
+        "group the parameters that belong together into a struct, or split the function"
+        (template (:code function-arguments
+                   :label (unquote (string "a function takes at most "
+                                           limit
+                                           " parameters")))))
+      (do))))
+
+(def function-name
+  (fn (entry) (nth (entry-form entry) 1)))
+
+(def function-parameters
+  (fn (entry) (nth (entry-form entry) 2)))
+
+(def parameter-count
+  (fn (parameters)
+    (if (keyword-parameters? parameters)
+      (count-where parameters
+                   (fn (part) (keyword? part))
+                   0)
+      (count-where parameters names-parameter? 0))))
+
+(def names-parameter?
+  (fn (part)
+    (if (value-eq part (quote ...)) false true)))
+
+(def count-where
+  (fn (parts counts? count)
+    (if (empty? parts)
+      count
+      (recur (rest parts)
+             counts?
+             (if (counts? (first parts))
+               (number-add count 1)
+               count)))))

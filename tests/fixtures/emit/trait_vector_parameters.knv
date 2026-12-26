@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (struct odometer (offset i64))
 
 (deftrait mileage

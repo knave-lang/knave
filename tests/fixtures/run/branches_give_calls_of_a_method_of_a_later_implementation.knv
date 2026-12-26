@@ -1,0 +1,22 @@
+(deftrait named
+  (name-of (fn ((ref self)) int)))
+
+(deftrait steps
+  (after
+    (fn ((ref self) int) (fn () int))))
+
+(defstruct walk
+  :start int)
+
+(impl named walk
+  (name-of (self) (:start self)))
+
+(impl steps walk
+  (after (self n)
+    (if (= n 0)
+      (fn () n)
+      (after self (- n 1)))))
+
+(defn main ()
+  (println (name-of (->walk 1)))
+  (println ((after (->walk 1) 3))))

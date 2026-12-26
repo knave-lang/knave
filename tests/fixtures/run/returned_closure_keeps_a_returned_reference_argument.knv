@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (struct user (name string))
 
 (defn name-of (u) (ref (field u name)))

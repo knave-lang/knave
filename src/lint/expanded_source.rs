@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use super::binder_origins::BinderOrigins;
 use super::bound_names::BoundNames;
 use super::linter::Linter;
 use super::read_back::ReadBack;
@@ -68,7 +69,9 @@ impl ExpandedSource {
     }
 
     pub fn read_back_named(&mut self, name: &str) -> (ReadBackDefinition, BoundNames) {
-        let mut read_back = ReadBack::new(&self.program.bindings, &mut self.program.scopes);
+        let arena = &self.program.bindings;
+        let origins = BinderOrigins::new(arena, self.program.call_origins.as_ref());
+        let mut read_back = ReadBack::new(arena, origins, &mut self.program.scopes);
         let definition = read_back
             .definitions(self.program.modules.iter())
             .into_iter()
@@ -79,15 +82,7 @@ impl ExpandedSource {
 
     pub fn table_rows(&mut self, name: &str) -> Vec<String> {
         let (definition, _) = self.read_back_named(name);
-        let span = definition.form.span();
-        let table = definition
-            .table
-            .into_value(span)
-            .expect("the table nests within the limit");
-        let rows = table
-            .as_form()
-            .and_then(Form::as_list)
-            .expect("the table is a list");
+        let rows = definition.table.into_entries();
         rows.iter().map(Self::row_text).collect()
     }
 

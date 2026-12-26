@@ -1,0 +1,15 @@
+(defstruct car
+  :year int
+  :name string)
+
+(defn doubled-year ()
+  (local c (->car 3 (str "Civic")))
+  (local g
+    (try (some (fn ()
+                 (match c ((car :year year) year))))))
+  (some (+ (g) (g))))
+
+(defn main ()
+  (match (doubled-year)
+    ((some years) (println years))
+    (none (println 0))))

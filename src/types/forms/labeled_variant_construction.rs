@@ -172,6 +172,14 @@ mod tests {
     }
 
     impl ExpectedChildTyping for LabeledVariantFixture {
+        fn type_child_guided_by(
+            &mut self,
+            _child: &Expr,
+            _expectation: &Expectation,
+        ) -> Result<TypedExpr, Diagnostic> {
+            unreachable!("a labeled variant fits each field")
+        }
+
         fn type_child_against(
             &mut self,
             _child: &Expr,

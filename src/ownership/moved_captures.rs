@@ -58,7 +58,7 @@ impl<'a> MovedCaptures<'a> {
 
     fn is_move(&self, closure: &TypedLambda) -> bool {
         match self.closures {
-            MovingClosures::Marked => closure.facts.is_move,
+            MovingClosures::Marked => closure.facts.is_move(),
             MovingClosures::Returned => true,
         }
     }

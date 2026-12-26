@@ -1,4 +1,4 @@
-use super::checker::TypeChecker;
+use super::checker::typing_session::TypingSession;
 use super::collection_call::CollectionCall;
 use super::collection_call_selection::CollectionCallSelection;
 use super::expectation::Expectation;
@@ -34,47 +34,51 @@ impl<'e> FormSelection<'e> {
         }
     }
 
-    pub(super) fn type_in(&self, checker: &mut TypeChecker) -> Result<TypedExpr, Diagnostic> {
+    pub(super) fn type_in(&self, session: &mut TypingSession<'_>) -> Result<TypedExpr, Diagnostic> {
         match self.expr.kind() {
-            ExprKind::Leaf(leaf) => self.type_leaf(checker, leaf),
-            ExprKind::Fn(lambda) => self.type_closure(checker, lambda),
-            ExprKind::Control(control) => self.type_control(checker, control),
-            ExprKind::Struct(form) => self.type_struct(checker, form),
+            ExprKind::Leaf(leaf) => self.type_leaf(session, leaf),
+            ExprKind::Fn(lambda) => self.type_closure(session, lambda),
+            ExprKind::Control(control) => self.type_control(session, control),
+            ExprKind::Struct(form) => self.type_struct(session, form),
             ExprKind::Call(..) | ExprKind::Variant(..) | ExprKind::LabeledVariant(..) => {
-                self.type_application(checker)
+                self.type_application(session)
             }
             ExprKind::Recur(_)
             | ExprKind::Try(_)
             | ExprKind::Infer(_)
             | ExprKind::Borrow(..)
-            | ExprKind::Deref(_) => self.type_operation(checker),
+            | ExprKind::Deref(_) => self.type_operation(session),
             ExprKind::Assoc(_) | ExprKind::MapAt(..) | ExprKind::PushAt(_) | ExprKind::SetAt(_) => {
                 CollectionCallSelection::new(self.collection_call(), self.expr.span())
-                    .type_in(checker)
+                    .type_in(session)
             }
         }
     }
 
-    fn type_leaf(&self, checker: &mut TypeChecker, leaf: &Leaf) -> Result<TypedExpr, Diagnostic> {
+    fn type_leaf(
+        &self,
+        session: &mut TypingSession<'_>,
+        leaf: &Leaf,
+    ) -> Result<TypedExpr, Diagnostic> {
         let span = self.expr.span();
         match leaf {
-            Leaf::Literal(literal) => LiteralValue::new(literal, span).type_against(checker, None),
+            Leaf::Literal(literal) => LiteralValue::new(literal, span).type_against(session, None),
             Leaf::Var(binding) => {
-                VariableReference::new(*binding, span).type_against(checker, None)
+                VariableReference::new(*binding, span).type_against(session, None)
             }
             Leaf::Quote(_) => Err(TypeProblems::quote_at_runtime(span)),
-            Leaf::Rust(template) => InlineRust::new(template, span).type_against(checker, None),
+            Leaf::Rust(template) => InlineRust::new(template, span).type_against(session, None),
         }
     }
 
     fn type_closure(
         &self,
-        checker: &mut TypeChecker,
+        session: &mut TypingSession<'_>,
         lambda: &Lambda,
     ) -> Result<TypedExpr, Diagnostic> {
-        let shape = (self.expectation).map(|expectation| checker.shallow(expectation.expected));
+        let shape = (self.expectation).map(|expectation| session.shallow(expectation.expected));
         let expected = (shape.as_ref()).and_then(|shape| self.expected_function(lambda, shape));
-        ClosureLiteral::new(lambda, self.expr.span(), expected).type_against(checker, None)
+        ClosureLiteral::new(lambda, self.expr.span(), expected).type_against(session, None)
     }
 
     fn expected_function<'s>(
@@ -98,58 +102,58 @@ impl<'e> FormSelection<'e> {
 
     fn type_control(
         &self,
-        checker: &mut TypeChecker,
+        session: &mut TypingSession<'_>,
         control: &Control,
     ) -> Result<TypedExpr, Diagnostic> {
         let span = self.expr.span();
         match control {
-            Control::Block(block) => Sequence::new(block, span).type_against(checker, None),
+            Control::Block(block) => Sequence::new(block, span).type_against(session, None),
             Control::If(test, then, otherwise) => {
                 let operands = IfOperands {
                     test,
                     then,
                     otherwise,
                 };
-                Conditional::new(operands, span).type_against(checker, None)
+                Conditional::new(operands, span).type_against(session, None)
             }
             Control::Match(value, arms) => {
-                PatternMatch::new(value, arms, span).type_against(checker, self.hint())
+                PatternMatch::new(value, arms, span).type_against(session, self.hint())
             }
         }
     }
 
     fn type_struct(
         &self,
-        checker: &mut TypeChecker,
+        session: &mut TypingSession<'_>,
         form: &StructExpr,
     ) -> Result<TypedExpr, Diagnostic> {
         let span = self.expr.span();
         match form {
             StructExpr::New(binding, fields) => {
-                StructConstruction::new(*binding, fields, span).type_against(checker, None)
+                StructConstruction::new(*binding, fields, span).type_against(session, None)
             }
             StructExpr::Update(base, fields) => {
-                StructUpdate::new(base, fields, span).type_against(checker, None)
+                StructUpdate::new(base, fields, span).type_against(session, None)
             }
             StructExpr::Field(value, label) => {
-                FieldAccess::new(value, label, span).type_against(checker, None)
+                FieldAccess::new(value, label, span).type_against(session, None)
             }
         }
     }
 
-    fn type_application(&self, checker: &mut TypeChecker) -> Result<TypedExpr, Diagnostic> {
+    fn type_application(&self, session: &mut TypingSession<'_>) -> Result<TypedExpr, Diagnostic> {
         let span = self.expr.span();
         match self.expr.kind() {
             ExprKind::Call(callee, arguments) => {
-                Application::new(callee, arguments, span).type_against(checker, self.hint())
+                Application::new(callee, arguments, span).type_against(session, self.hint())
             }
             ExprKind::Variant(binding, arguments) => {
                 VariantConstruction::new(*binding, arguments, span)
-                    .type_against(checker, self.hint())
+                    .type_against(session, self.hint())
             }
             ExprKind::LabeledVariant(binding, fields) => {
                 LabeledVariantConstruction::new(*binding, fields, span)
-                    .type_against(checker, self.hint())
+                    .type_against(session, self.hint())
             }
             _ => unreachable!("`type_in` passes only applications"),
         }
@@ -160,20 +164,20 @@ impl<'e> FormSelection<'e> {
             .map(|expectation| Expectation::plain(expectation.expected))
     }
 
-    fn type_operation(&self, checker: &mut TypeChecker) -> Result<TypedExpr, Diagnostic> {
+    fn type_operation(&self, session: &mut TypingSession<'_>) -> Result<TypedExpr, Diagnostic> {
         let span = self.expr.span();
         match self.expr.kind() {
             ExprKind::Recur(arguments) => {
-                Recurrence::new(arguments, span).type_against(checker, None)
+                Recurrence::new(arguments, span).type_against(session, None)
             }
-            ExprKind::Try(value) => Propagation::new(value, span).type_against(checker, None),
+            ExprKind::Try(value) => Propagation::new(value, span).type_against(session, None),
             ExprKind::Infer(operand) => {
-                TypeTextRequest::new(operand, span).type_against(checker, None)
+                TypeTextRequest::new(operand, span).type_against(session, None)
             }
             ExprKind::Borrow(kind, value) => {
-                Borrowing::new(*kind, value, span).type_against(checker, None)
+                Borrowing::new(*kind, value, span).type_against(session, None)
             }
-            ExprKind::Deref(value) => Dereference::new(value, span).type_against(checker, None),
+            ExprKind::Deref(value) => Dereference::new(value, span).type_against(session, None),
             _ => unreachable!("`type_in` passes only operations"),
         }
     }

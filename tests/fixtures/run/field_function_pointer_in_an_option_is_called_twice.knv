@@ -1,0 +1,10 @@
+(defstruct errand
+  :run (fn-once () int))
+
+(defn seven () 7)
+
+(defn main ()
+  (local held (->errand seven))
+  (match (some (:run held))
+    ((some f) (println (f)) (println (f)))
+    (none (println 0))))

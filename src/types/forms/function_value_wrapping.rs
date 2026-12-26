@@ -1,10 +1,11 @@
 use super::{
-    BoxedTypes, FunctionValueWrappers, LiteralDefaultNotes, LocalScope, ReferenceLayers,
-    ReportedErrors, TypeFitting, UnknownResolution,
+    BoxedTypes, FunctionValueWrappers, FunctionValues, LiteralDefaultNotes, LocalScope,
+    ReferenceLayers, ReportedErrors, TypeFitting, UnknownResolution,
 };
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::access::FormContext;
 use crate::types::expectation::Expectation;
 use crate::types::passing::ParameterSlot;
 use crate::types::ty::Type;
@@ -40,7 +41,7 @@ where
         parameter: &Type,
         value: TypedExpr,
     ) -> Result<TypedExpr, Diagnostic> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &value.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &value.kind else {
             return Ok(value);
         };
         let binding = *binding;
@@ -133,6 +134,20 @@ where
     }
 }
 
+impl<C: FormContext> FunctionValues for C {
+    fn contains_box_object(&mut self, ty: &Type) -> bool {
+        FunctionValueWrapping::new(self).contains_box_object(ty)
+    }
+
+    fn wrap_function_value(
+        &mut self,
+        parameter: &Type,
+        value: TypedExpr,
+    ) -> Result<TypedExpr, Diagnostic> {
+        FunctionValueWrapping::new(self).wrap_function_value(parameter, value)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::FunctionValueWrapping;
@@ -145,11 +160,11 @@ mod tests {
         BoxedTypes, FunctionValueWrappers, LiteralDefaultNotes, LocalScope, ReferenceLayers,
         ReportedErrors, TypeFitting, UnknownResolution,
     };
+    use crate::types::named_functions::{FunctionValueWrapper, PreparedFunctionValue};
     use crate::types::passing::ParameterSlot;
     use crate::types::problems::TypeProblems;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-    use crate::types::wrapper::{FunctionValueWrapper, PreparedFunctionValue};
 
     #[derive(Default)]
     struct WrappingFixture {
@@ -188,7 +203,7 @@ mod tests {
 
         fn global(ty: Type) -> TypedExpr {
             TypedExpr {
-                kind: TypedExprKind::Leaf(TypedLeaf::Global(Self::FUNCTION)),
+                kind: TypedExprKind::Leaf(TypedLeaf::Global(Self::FUNCTION, None)),
                 ty,
                 span: FormFixtures::span(),
             }

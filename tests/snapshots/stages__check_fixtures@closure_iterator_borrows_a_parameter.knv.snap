@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_iterator_borrows_a_parameter.knv
+---
+error[L0518]: `years` changes while `walk` still borrows it
+  --> check/closure_iterator_borrows_a_parameter.knv:16:10
+   |
+14 |   (local walk (walk-of years spare))
+   |                        ----- `walk` borrows `years` here
+15 |   (push! spare 1998)
+16 |   (push! years 2024)
+   |          ^^^^^ `years` changes here
+17 |   (println (count walk))
+   |                   ---- `walk` is used here, after the change
+   |
+   = help: finish using `walk` before changing `years`, or copy what you need out of `years` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `spare` changes while `longer` still borrows it
+  --> check/closure_iterator_borrows_a_parameter.knv:19:10
+   |
+18 |   (local longer (longer-than years spare))
+   |                                    ----- `longer` borrows `spare` here
+19 |   (push! spare 1997)
+   |          ^^^^^ `spare` changes here
+20 |   (println (count longer)))
+   |                   ------ `longer` is used here, after the change
+   |
+   = help: finish using `longer` before changing `spare`, or copy what you need out of `spare` first
+   = note: run `knave doc L0518` for an explanation

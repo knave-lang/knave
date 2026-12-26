@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_struct_behind_a_borrow.knv
+---
+error[L0407]: type annotations needed
+  --> check/field_copies_struct_behind_a_borrow.knv:10:9
+   |
+10 |   (str (:name (at xs 0))))
+   |         ^^^^^ this read of `:name` infers a `has` bound
+   |
+   = note: the structs that reach this function read `:name` as different types: `user` as `str`, `product` as `i32`
+   = help: write one function for each struct, or declare the field with one type in every struct
+   = note: run `knave doc L0407` for an explanation

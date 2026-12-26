@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/part_is_bound_after_its_moving_closure_is_called.knv
+---
+error[L0501]: use of moved value `(first held)`
+ --> check/part_is_bound_after_its_moving_closure_is_called.knv:7:24
+  |
+6 |     (println ((first held)))
+  |               ------------ value moved here
+7 |     (let (again (first held))
+  |                        ^^^^ value used here after it moved
+  |
+  = help: this closure owns a captured value, so it cannot be copied
+  = note: run `knave doc L0501` for an explanation

@@ -164,7 +164,7 @@ pub use module_survey::ModuleSurvey;
 use noted_term::NotedTerm;
 use noted_terms::NotedTerms;
 use notes_module::NotesModule;
-pub use prelude_state::{PreludeState, UnreadablePrelude};
+pub use prelude_state::{PreludeState, UninstalledPrelude, UnreadablePrelude};
 use problem_report::ProblemReport;
 pub use problems::ExpandProblems;
 pub use program_entry::ProgramEntry;
@@ -172,9 +172,9 @@ use recorded_inputs::RecordedInputs;
 pub use recorded_inputs::{BoundName, LoadedModule};
 use recovered_errors::RecoveredErrors;
 pub use result_printer::{GeneratedFunction, ResultPrinter};
-pub use saved_definitions::PendingDefinitions;
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
-pub use saved_prelude::{RuleEntries, RuleGlobal, SavedPrelude, SavedRules};
+pub use saved_definitions::{DefinitionValues, ExportedDefinitions, PendingDefinitions};
+pub use saved_prelude::{RuleEntries, RuleEntry, RuleGlobal, SavedPrelude, SavedRules};
 use saved_values::SavedValues;
 pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
@@ -272,7 +272,7 @@ pub struct Expander<'s> {
     form_budgets: BudgetArena,
     recovered: RecoveredErrors,
     type_note: TypeNote,
-    saved_prelude: Option<PreludeState>,
+    uninstalled_prelude: UninstalledPrelude,
     saved_definitions: SavedDefinitions,
     saved_macros: SavedValues<Closure>,
     saved_globals: SavedValues<Value>,
@@ -347,7 +347,7 @@ impl<'s> Expander<'s> {
             form_budgets: BudgetArena::default(),
             recovered: RecoveredErrors::default(),
             type_note: TypeNote::default(),
-            saved_prelude: None,
+            uninstalled_prelude: UninstalledPrelude::default(),
             saved_definitions: SavedDefinitions::default(),
             saved_macros: SavedValues::default(),
             saved_globals: SavedValues::default(),
@@ -387,7 +387,7 @@ impl<'s> Expander<'s> {
         prelude: PreludeState,
     ) -> Self {
         Self {
-            saved_prelude: Some(prelude),
+            uninstalled_prelude: UninstalledPrelude::new(prelude),
             ..Self::new(sources, module_sources)
         }
     }

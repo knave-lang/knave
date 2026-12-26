@@ -1,5 +1,5 @@
-(use code concat empty? len list number-add number-lt
-          prepend rest string symbol?)
+(use code concat empty? fail len list number-add number-lt
+          prepend rest string symbol? value-eq)
 
 (use prelude/macros defmacro defrule document module)
 (use prelude/definers deftrait)
@@ -121,8 +121,16 @@
   (macro (form)
     (if (symbol? form)
       (quote slice-get)
-      (concat (list (quote map-at) (quote get))
-              (rest form)))))
+      (if (value-eq (len form) 3)
+        (concat (list (quote map-at) (quote get))
+                (rest form))
+        (get-shape-error form)))))
+
+(def get-shape-error
+  (fn (form)
+    (fail "this use of `get` does not match its shape"
+      form "write it as `(get collection key)`"
+      (quote (:code unmatched-shape)))))
 
 (document (get collection key)
   "Reads a slice by index or a map by key.

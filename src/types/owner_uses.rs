@@ -55,3 +55,59 @@ impl<'r> OwnerUses<'r> {
         matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Local(local)) if local == owner)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::OwnerUses;
+    use crate::types::typed_program_fixture::TypedProgramFixture;
+
+    struct UseFixture {
+        typed: TypedProgramFixture,
+    }
+
+    impl UseFixture {
+        const SOURCE: &str = "
+            (defstruct label :text string)
+            (type keep (fn (label) label))
+            (defn keep (tag) tag)
+            (type other (fn (label label) label))
+            (defn other (tag spare) spare)
+            (type passed (fn (label) label))
+            (defn passed (tag) (keep tag))
+            (type field-of-kept (fn (label) i64))
+            (defn field-of-kept (tag) (len (:text (keep tag))))
+            (defn main ())";
+
+        fn new() -> Self {
+            Self {
+                typed: TypedProgramFixture::new(Self::SOURCE),
+            }
+        }
+
+        fn takes_first_parameter_by_value(&self, function: &str) -> bool {
+            let lambda = self.typed.lambda(function);
+            let returned = lambda.body.tail().expect("the function returns a value");
+            OwnerUses::uses_by_value(returned, lambda.params[0].binding)
+        }
+    }
+
+    #[test]
+    fn a_returned_owner_is_used_by_value() {
+        assert!(UseFixture::new().takes_first_parameter_by_value("keep"));
+    }
+
+    #[test]
+    fn another_returned_parameter_leaves_the_owner_unused() {
+        assert!(!UseFixture::new().takes_first_parameter_by_value("other"));
+    }
+
+    #[test]
+    fn an_owner_passed_by_value_is_used_by_value() {
+        assert!(UseFixture::new().takes_first_parameter_by_value("passed"));
+    }
+
+    #[test]
+    fn a_field_of_a_call_that_takes_the_owner_uses_it_by_value() {
+        assert!(UseFixture::new().takes_first_parameter_by_value("field-of-kept"));
+    }
+}

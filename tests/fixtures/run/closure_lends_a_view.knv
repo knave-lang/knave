@@ -1,0 +1,17 @@
+(defstruct leaf
+  :name str
+  :size i64)
+
+(defn main ()
+  (local own (str "Leaf"))
+  (local held (->leaf (as-str own) 1))
+  (local of-a-view (fn ((s (ref str))) s))
+  (local name (:name held))
+  (println (of-a-view name))
+  (local of-a-field-view
+    (fn ((s (ref str))) s))
+  (println (of-a-field-view (:name held)))
+  (local names (vec held))
+  (local of-an-element-view
+    (fn ((s (ref str))) s))
+  (println (of-an-element-view (:name (at names 0)))))

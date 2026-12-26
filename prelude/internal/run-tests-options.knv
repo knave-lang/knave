@@ -36,11 +36,15 @@
       true
       (if (value-eq (len form) 3)
         (if (marker-option? form) true (untested-option-at? form 1))
-        (if (value-eq (len form) 5)
-          (if (marker-option? form)
-            (untested-option-at? form 3)
-            false)
-          false)))))
+        (marked-untested-call? form)))))
+
+(def marked-untested-call?
+  (fn (form)
+    (if (value-eq (len form) 5)
+      (if (marker-option? form)
+        (untested-option-at? form 3)
+        false)
+      false)))
 
 (def marker-option?
   (fn (form)

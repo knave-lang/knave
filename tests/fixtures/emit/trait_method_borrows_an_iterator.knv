@@ -1,0 +1,13 @@
+(defstruct counter
+  :start int)
+
+(deftrait tally
+  (start-beside (fn ((ref self) (ref (iterator int)))
+                  int)
+    7))
+
+(impl tally counter)
+
+(defn main ()
+  (let (numbers (map (range 0 3) inc))
+    (println (start-beside (->counter 1) numbers))))

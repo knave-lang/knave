@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (def fallback-years (vec 2019 2021))
 
 (struct garage (years (vec i64)))

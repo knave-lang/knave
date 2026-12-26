@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::core::{BindingArena, BindingId, CoreModule, Expr, ExprKind, ItemKind, Lambda, Leaf};
-use crate::expand::Program;
+use crate::expand::{DefinitionValues, Program};
 use crate::source::Span;
 use crate::types::parameter_call::ParameterCall;
 
@@ -55,9 +55,8 @@ impl<'m> CalledParameters<'m> {
             .shadowed_names
             .shadowed_by(parameter)
             .and_then(|binding| {
-                program
-                    .pending_definitions
-                    .value_of(&program.modules, binding)
+                DefinitionValues::of(&program.pending_definitions, &program.modules)
+                    .value_of(binding)
             })
             .is_some_and(|value| matches!(value.kind(), ExprKind::Fn(_)))
     }

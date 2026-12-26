@@ -51,7 +51,7 @@ impl PreludeNativeAudit {
             return;
         }
         if Self::makes_a_template(items) && !items.iter().any(Self::names_a_native) {
-            let location = self.sources.location(form.span());
+            let location = self.sources.locations().named(form.span());
             self.templates_without_native.push(location);
         }
         for item in items {

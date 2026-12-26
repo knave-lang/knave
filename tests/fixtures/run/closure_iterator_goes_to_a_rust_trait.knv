@@ -1,0 +1,34 @@
+(deftrait duplicate
+  (rust "std::borrow::ToOwned")
+  (method to-owned (fn ((ref self)) self))
+  (where (a) (iterator a)))
+
+(deftrait stepping
+  (rust "std::iter::Iterator")
+  (method cycle (fn (self) self))
+  (method skip (fn (self usize) self))
+  (where (a) (iterator a)))
+
+(defn main ()
+  (local own (str "n"))
+  (local duplicated
+    (fn ((s (ref str))) (split s ",")))
+  (local bound-first
+    (fn ((s (ref str))) (split s ",")))
+  (local cycled
+    (fn ((s (ref str))) (split s ",")))
+  (local skipped
+    (fn ((s (ref str))) (split s ",")))
+  (match (pair "a,b" (as-str own))
+    ((pair a b)
+     (println b)
+     (println (count (the (iterator (ref str))
+                          (to-owned (ref (duplicated a))))))
+     (local parts (bound-first a))
+     (println (count (the (iterator (ref str))
+                          (to-owned (ref parts)))))
+     (println (count (take (the (iterator (ref str))
+                                (cycle (cycled a)))
+                           5)))))
+  (println (count (the (iterator (ref str))
+                       (skip (skipped (as-str own)) 0)))))

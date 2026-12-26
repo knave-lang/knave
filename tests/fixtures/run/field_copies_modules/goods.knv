@@ -1,0 +1,9 @@
+(use field_copies_modules/shapes show-name)
+
+(defstruct product
+  :name i32)
+
+(defn show-product ()
+  (show-name (->product 3)))
+
+(export show-product)

@@ -1,21 +1,19 @@
 use rustc_hash::FxHashMap;
 
-use super::ty::{GenericId, Type};
-use super::typed::TypedDefinition;
+use super::ty::{GenericId, Scheme, Type};
 
-pub struct SchemeBindings<'d> {
-    definition: &'d TypedDefinition,
+pub struct SchemeBindings<'s> {
+    scheme: &'s Scheme,
 }
 
-impl<'d> SchemeBindings<'d> {
-    pub fn new(definition: &'d TypedDefinition) -> Self {
-        Self { definition }
+impl<'s> SchemeBindings<'s> {
+    pub fn new(scheme: &'s Scheme) -> Self {
+        Self { scheme }
     }
 
     pub fn of(&self, instantiated: &Type) -> Vec<(String, Type)> {
         let mut bindings = self.by_generic(instantiated);
-        self.definition
-            .scheme
+        self.scheme
             .params
             .iter()
             .filter_map(|param| Some((param.name.to_string(), bindings.remove(&param.id)?)))
@@ -28,7 +26,7 @@ impl<'d> SchemeBindings<'d> {
 
     pub fn by_generic(&self, instantiated: &Type) -> FxHashMap<GenericId, Type> {
         let mut bindings = FxHashMap::default();
-        Self::collect(&self.definition.scheme.body, instantiated, &mut bindings);
+        Self::collect(&self.scheme.body, instantiated, &mut bindings);
         bindings
     }
 
@@ -56,5 +54,27 @@ impl<'d> SchemeBindings<'d> {
             }
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SchemeBindings;
+    use crate::types::typed_program_fixture::TypedProgramFixture;
+
+    #[test]
+    fn a_type_with_another_head_binds_no_parameter() {
+        let typed = TypedProgramFixture::new(
+            "(defenum (crate-of a) (full a) empty)
+            (defenum (sack-of a) (filled a) flat)
+            (type weigh (where (a) (fn ((crate-of a)) i64)))
+            (defn weigh (held) 1)
+            (type toss (fn ((sack-of i64)) i64))
+            (defn toss (held) 1)
+            (defn main ())",
+        );
+        let passed = &typed.definition("toss").scheme.body;
+        let bindings = SchemeBindings::new(&typed.definition("weigh").scheme).by_generic(passed);
+        assert!(bindings.is_empty());
     }
 }

@@ -1,3 +1,5 @@
+(use kernel set-at!)
+
 (defn clamp (x)
   (if (> x 10) (set-at! x 10) (do))
   (println x))

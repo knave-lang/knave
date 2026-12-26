@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (type written-longer
   (fn ((ref str) (ref str)) (ref str)))
 

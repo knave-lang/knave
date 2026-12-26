@@ -27,7 +27,7 @@ where
         _hint: Option<Expectation>,
     ) -> Result<TypedExpr, Diagnostic> {
         context.note_type_text();
-        let operand = context.type_operand(self.operand)?;
+        let operand = context.type_operand(self.operand, self.span)?;
         Ok(TypedExpr {
             kind: TypedExprKind::Infer(Box::new(operand)),
             ty: Type::str_ref(),
@@ -41,6 +41,7 @@ mod tests {
     use super::TypeTextRequest;
     use crate::core::{Expr, Literal};
     use crate::diagnostic::Diagnostic;
+    use crate::source::Span;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{ExpressionForm, OperandTyping, TypeTextRecords};
     use crate::types::ty::Type;
@@ -62,7 +63,7 @@ mod tests {
     }
 
     impl OperandTyping for TypeTextFixture {
-        fn type_operand(&mut self, _operand: &Expr) -> Result<TypedExpr, Diagnostic> {
+        fn type_operand(&mut self, _operand: &Expr, _form: Span) -> Result<TypedExpr, Diagnostic> {
             self.operands += 1;
             Ok(FormFixtures::typed_leaf(Literal::Bool(true), Type::bool()))
         }

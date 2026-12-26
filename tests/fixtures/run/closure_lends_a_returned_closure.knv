@@ -1,0 +1,5 @@
+(defn main ()
+  (local make
+    (fn ((s (ref str))) (fn () s)))
+  (local size (make "Leaf"))
+  (println (size)))

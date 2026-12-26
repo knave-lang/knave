@@ -1,83 +1,15 @@
-use rustc_hash::FxHashSet;
-
+use super::compound_operators::CompoundOperators;
 use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
 use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::type_context::TypeContext;
+use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{
-    TailCalls, Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedMatch,
 };
 
-pub struct TailLoop {
-    function: Option<BindingId>,
-    params: Vec<BindingId>,
-    borrowed_mutably: FxHashSet<BindingId>,
-    reassigned: FxHashSet<BindingId>,
-}
-
-impl TailLoop {
-    pub fn of(function: BindingId, lambda: &TypedLambda) -> Option<Self> {
-        Self::prepare(Some(function), lambda)
-    }
-
-    pub fn of_closure(lambda: &TypedLambda) -> Option<Self> {
-        Self::prepare(None, lambda)
-    }
-
-    fn prepare(function: Option<BindingId>, lambda: &TypedLambda) -> Option<Self> {
-        let params: Vec<BindingId> = lambda.params.iter().map(|param| param.binding).collect();
-        let calls = TailCalls::of(function, lambda);
-        if calls.arguments().is_empty() {
-            return None;
-        }
-        let borrowed_mutably = lambda
-            .params
-            .iter()
-            .filter(|param| matches!(param.ty, Type::Mut(..)))
-            .map(|param| param.binding)
-            .collect();
-        let mut tail_loop = Self {
-            function,
-            params,
-            borrowed_mutably,
-            reassigned: FxHashSet::default(),
-        };
-        tail_loop.reassigned = tail_loop.reassigned_params(calls.arguments());
-        Some(tail_loop)
-    }
-
-    fn reassigned_params(&self, calls: &[&[TypedArgument]]) -> FxHashSet<BindingId> {
-        calls
-            .iter()
-            .flat_map(|arguments| {
-                self.params
-                    .iter()
-                    .zip(arguments.iter())
-                    .filter(|(param, argument)| {
-                        !argument.passes_local(**param) && !self.writes_through(**param, argument)
-                    })
-                    .map(|(param, _)| *param)
-            })
-            .collect()
-    }
-
-    fn writes_through(&self, param: BindingId, argument: &TypedArgument) -> bool {
-        self.borrowed_mutably.contains(&param) && !argument.value.ty.is_reference()
-    }
-
-    pub fn reassigns(&self, param: BindingId) -> bool {
-        self.reassigned.contains(&param)
-    }
-
-    pub fn recurrence<'e>(&self, expr: &'e TypedExpr) -> Option<&'e [TypedArgument]> {
-        TailCalls::recurrence(self.function, expr)
-    }
-}
-
 impl ExpressionEmitter<'_> {
-    const COMPOUND_OPERATORS: [&'static str; 5] = ["+", "-", "*", "/", "%"];
-
     pub(super) fn loop_expression(&mut self, block: &TypedBlock, exit: LoopExit) -> Vec<Fragment> {
         if exit == LoopExit::Break
             && let Some(fragments) = self.while_let_loop(block)
@@ -96,7 +28,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn while_let_loop(&mut self, block: &TypedBlock) -> Option<Vec<Fragment>> {
-        if !self.tail_loop.as_ref()?.params.is_empty() {
+        if !self.tail_loop.as_ref()?.parameters().is_empty() {
             return None;
         }
         let matched = Self::body_match(block)?;
@@ -240,7 +172,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_match(&mut self, matched: &TypedMatch) -> Vec<Fragment> {
-        if let Some(arm) = self.sole_sure_arm(&matched.arms) {
+        if let Some(arm) = self.sole_sure_arm(matched) {
             return self.loop_sure_arm(&matched.value, arm);
         }
         let value = self.expr(&matched.value).into_head();
@@ -343,7 +275,7 @@ impl ExpressionEmitter<'_> {
         let params = self
             .tail_loop
             .as_ref()
-            .map(|tail_loop| tail_loop.params.clone())
+            .map(|tail_loop| tail_loop.parameters().to_vec())
             .unwrap_or_default();
         let changed: Vec<(BindingId, &TypedArgument)> = params
             .into_iter()
@@ -440,15 +372,14 @@ impl ExpressionEmitter<'_> {
     }
 
     pub(super) fn compound_operator(&self, callee: &TypedExpr, ty: &Type) -> Option<&'static str> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = callee.kind else {
             return None;
         };
-        if !self.types().is_number(ty) {
+        let types = self.types();
+        if !WrittenGenerics::new(self.program, self.types, &types).is_number(ty) {
             return None;
         }
         let template = self.called_templates().of_definition(binding, &callee.ty)?;
-        Self::COMPOUND_OPERATORS
-            .into_iter()
-            .find(|operator| *template.template == *format!("{{0}} {operator} {{1}}"))
+        CompoundOperators::written_by(&template.template)
     }
 }

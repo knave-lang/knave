@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_function_taken_out_of_a_pair_joins_another.knv
+---
+234
+56

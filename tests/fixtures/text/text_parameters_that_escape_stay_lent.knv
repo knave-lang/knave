@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (type echo
   (fn ((ref string)) (ref string)))
 

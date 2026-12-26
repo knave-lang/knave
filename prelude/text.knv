@@ -784,13 +784,16 @@
     (if (empty? parts)
       (display-write (list) out)
       (if (empty? (rest parts))
-        (let (part (first parts))
-          (if (display-match? part)
-            (display-match part out)
-            (if (display-if? part)
-              (display-if part out)
-              (display-write parts out))))
+        (display-part (first parts) out)
         (display-write parts out)))))
+
+(def display-part
+  (fn (part out)
+    (if (display-match? part)
+      (display-match part out)
+      (if (display-if? part)
+        (display-if part out)
+        (display-write (list part) out)))))
 
 (defmacro display (type param parts ...)
   "Implements the `display` trait for a struct or an enum of the program.

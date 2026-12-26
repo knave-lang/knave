@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_stores_a_capture_in_a_local.knv
+---
+1998
+1998

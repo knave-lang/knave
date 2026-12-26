@@ -1,3 +1,5 @@
+(use kernel struct)
+
 (struct () (x i64))
 
 (struct empty (where () (x i64)))

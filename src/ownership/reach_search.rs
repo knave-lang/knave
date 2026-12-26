@@ -197,7 +197,7 @@ impl<'p, 'd> ReachSearch<'p, 'd> {
 
     fn visit_expr(&mut self, expr: &TypedExpr, module: ModuleId) {
         self.visit_type(&expr.ty, module);
-        if let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &expr.kind {
+        if let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &expr.kind {
             self.reference(*binding, module);
         }
         for binder in expr.binders() {
@@ -316,6 +316,7 @@ mod tests {
             (defn main () (println 1))";
 
         const TRAIT_USE_OUTSIDE_MAIN: &str = "
+            (use kernel trait)
             (trait headed
               (head-of (fn ((ref self)) (ref i64)))
               (doubled-head (fn ((ref self)) i64) (* 2 (deref (head-of self)))))

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/called_closure_passed_to_an_ignoring_function_moves_its_capture.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+ --> check/called_closure_passed_to_an_ignoring_function_moves_its_capture.knv:9:25
+  |
+9 |   (println (both (fn () s))))
+  |                  -------^-
+  |                  |      |
+  |                  |      `s` moves here
+  |                  this closure is passed here
+  |
+  = help: clone `s`, or borrow it with `(ref s)`
+  = note: run `knave doc L0509` for an explanation

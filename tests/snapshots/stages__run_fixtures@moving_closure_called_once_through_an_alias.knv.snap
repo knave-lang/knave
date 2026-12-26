@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/moving_closure_called_once_through_an_alias.knv
+---
+s

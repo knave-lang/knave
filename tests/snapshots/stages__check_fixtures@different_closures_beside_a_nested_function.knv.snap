@@ -1,0 +1,84 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_beside_a_nested_function.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_beside_a_nested_function.knv:16:15
+   |
+16 |       (println ((if flag
+   |  _______________^
+17 | |                 (fn () (+ year (count (walk "abc"))))
+   | |                 ------------------------------------- this closure captures `year`
+18 | |                 (fn () 6))))
+   | |_________________---------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_beside_a_nested_function.knv:19:15
+   |
+19 |       (println ((if flag
+   |  _______________^
+20 | |                 (fn () (len (first-of "abc")))
+   | |                 ------------------------------ this closure captures `first-of`
+21 | |                 (fn () 6))))
+   | |_________________---------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_beside_a_nested_function.knv:22:15
+   |
+22 |       (println ((if flag
+   |  _______________^
+23 | |                 (fn () (count (letters "abc")))
+   | |                 ------------------------------- this closure captures `letters`
+24 | |                 (fn () 6))))
+   | |_________________---------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_beside_a_nested_function.knv:25:15
+   |
+25 |       (println ((if flag
+   |  _______________^
+26 | |                 (fn () (count (stroll "abc")))
+   | |                 ------------------------------ this closure captures `stroll`
+27 | |                 (fn () 6))))
+   | |_________________---------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_beside_a_nested_function.knv:28:15
+   |
+28 |       (println ((if flag
+   |  _______________^
+29 | |                 (fn () (count (written "abc")))
+   | |                 ------------------------------- this closure captures `written`
+30 | |                 (fn () 6))))))
+   | |_________________---------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

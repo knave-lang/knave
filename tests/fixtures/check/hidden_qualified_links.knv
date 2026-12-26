@@ -1,0 +1,14 @@
+(use prelude/documentation documentation-page)
+(use hidden_qualified_links/again)
+(use hidden_qualified_links/plan)
+(use hidden_qualified_links/shape)
+
+(def plan-page
+  (documentation-page hidden_qualified_links/plan
+                      (hidden_qualified_links/again
+                        hidden_qualified_links/plan
+                        hidden_qualified_links/shape)
+                      ()
+                      ()))
+
+(defn main () (println plan-page))

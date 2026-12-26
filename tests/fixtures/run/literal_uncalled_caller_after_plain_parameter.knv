@@ -1,0 +1,10 @@
+(defn total (label x)
+  (prn label)
+  (+ 1 2 3 x))
+
+(defn relay (label x)
+  (total label x)
+  (total (some label) x))
+
+(defn main ()
+  (println (total "plums" 55.5)))

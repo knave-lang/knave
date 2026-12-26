@@ -1,0 +1,26 @@
+(defstruct spot
+  :x int)
+
+(defstruct a1
+  :p (ref spot))
+
+(defstruct a2
+  :p spot)
+
+(defstruct a3
+  :p (ref (ref spot)))
+
+(type describe-spot
+  (fn ((ref spot)) string))
+
+(defn describe-spot (s)
+  (str "spot " (:x s)))
+
+(defn show-p (x) (describe-spot (:p x)))
+
+(defn main ()
+  (local s (->spot 1))
+  (local r (ref s))
+  (println (show-p (->a1 (ref s))))
+  (println (show-p (->a2 (->spot 2))))
+  (println (show-p (->a3 (ref r)))))

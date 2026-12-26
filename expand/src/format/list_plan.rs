@@ -3,7 +3,7 @@ use super::one_line_measure::OneLineMeasure;
 use super::shapes::Shape;
 use super::syntax_tree::{Entry, ListNode};
 use super::unit::Unit;
-use crate::core::{DefinitionForm, ExpressionForm, KernelForm, Keyword};
+use crate::core::{DefinitionForm, ExpressionForm, KernelForm};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LaterIndent {
@@ -45,7 +45,7 @@ impl Arrangement {
 
 impl ListPlan {
     pub fn new(list: &ListNode, shape: Option<Shape>, nested: NestedLists) -> Self {
-        let kind = ListKind::of(list.head_name(), shape);
+        let kind = ListKind::of(list.form_name(), shape);
         let header_length = shape.map_or(0, |shape| shape.header_length);
         let units = UnitGrouping::new(&list.entries, header_length).units();
         let docstring_entry = shape.and_then(|shape| shape.docstring_entry(list));
@@ -139,8 +139,8 @@ enum ListKind {
 }
 
 impl ListKind {
-    fn of(head: Option<&str>, shape: Option<Shape>) -> Self {
-        match (head, shape) {
+    fn of(form_name: Option<&str>, shape: Option<Shape>) -> Self {
+        match (form_name, shape) {
             (None, _) => Self::Data,
             (Some(name), Some(shape)) if Self::is_kernel(name, DefinitionForm::Use) => {
                 Self::Use(shape)
@@ -191,26 +191,26 @@ impl ListKind {
 
     fn is_fn_literal(entry: &Entry) -> bool {
         let fn_name = KernelForm::Expression(ExpressionForm::Fn).name();
-        entry.node.as_list().and_then(ListNode::head_name) == Some(fn_name)
+        entry.node.as_list().and_then(ListNode::form_name) == Some(fn_name)
     }
 }
 
 struct UnitGrouping<'e> {
     entries: &'e [Entry],
-    single_count: usize,
+    header_length: usize,
 }
 
 impl<'e> UnitGrouping<'e> {
     fn new(entries: &'e [Entry], header_length: usize) -> Self {
         Self {
             entries,
-            single_count: (header_length + 1).min(entries.len()),
+            header_length,
         }
     }
 
     fn units(&self) -> Vec<Unit> {
-        let mut units: Vec<Unit> = (0..self.single_count).map(Unit::Single).collect();
-        let mut index = self.single_count;
+        let mut units = Vec::new();
+        let mut index = 0;
         while index < self.entries.len() {
             let unit = self.unit_at(index);
             index += unit.entry_count();
@@ -220,24 +220,24 @@ impl<'e> UnitGrouping<'e> {
     }
 
     fn unit_at(&self, index: usize) -> Unit {
-        if self.starts_pair(index) {
+        if !self.is_in_header(index) && self.starts_pair(index) {
             Unit::Pair(index, index + 1)
         } else {
             Unit::Single(index)
         }
     }
 
+    fn is_in_header(&self, index: usize) -> bool {
+        (1..=self.header_length).contains(&index)
+    }
+
     fn starts_pair(&self, index: usize) -> bool {
         let entry = &self.entries[index];
-        let is_keyword = entry
-            .node
-            .symbol_name()
-            .is_some_and(|name| Keyword::field_name(name).is_some());
         let value_follows = self
             .entries
             .get(index + 1)
             .is_some_and(|value| !value.is_interrupted());
-        is_keyword && entry.trailing_comment.is_none() && value_follows
+        entry.node.is_keyword() && entry.trailing_comment.is_none() && value_follows
     }
 }
 

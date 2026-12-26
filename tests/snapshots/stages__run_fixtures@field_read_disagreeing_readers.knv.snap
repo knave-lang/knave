@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_read_disagreeing_readers.knv
+---
+3
+4
+u
+a

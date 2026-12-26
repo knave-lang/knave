@@ -176,4 +176,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_function_value_modes.knv"]; const ENCODED: &'static str = r"'$#$1#&,'$#.4#&9'$#-0#&F$'&#$2#(,'$#2D$#)6'$#-A#*1''#(-#,9'##13#,G$###(3#,5'$%$%#,$'&#(-#.7'$%$%#.$'(#I$Q$#34'##S$[$#34'##R$[$#34'##I$\$#34'##6\$#34'$#1H$#4/'$&6)#2('$#(,#5''##-=#5,'##(>#5&'$#(,#6''##-9#6,'##(:#6&'$+$%#0$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_function_value_modes.knv"]; const ENCODED: &'static str = r"'$#$1#(,'$#.4#(9'$#-0#(F$'&#$2#*,'$#2D$#+6'$#-A#,1''#(-#.9'##13#.G$###(3#.5'$%$%#.$'&#(-#07'$%$%#0$'(#I$Q$#54'##S$[$#54'##R$[$#54'##I$\$#54'##6\$#54'$#1H$#6/'$&6)#4('$#(,#7''##-=#7,'##(>#7&'$#(,#8''##-9#8,'##(:#8&'$+$%#2$"; }

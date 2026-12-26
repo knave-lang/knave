@@ -5,8 +5,7 @@ use super::implied_bounds::ImpliedBounds;
 use crate::core::BindingId;
 use crate::types::declarations::Declarations;
 use crate::types::declarations::GenericDeclarations;
-use crate::types::impl_absorption::ImplAbsorption;
-use crate::types::impl_position::ImplPosition;
+use crate::types::impls::{ImplAbsorption, ImplPosition};
 use crate::types::ty::{Bound, GenericId, Type};
 use crate::types::typed::TypedDefinition;
 
@@ -106,6 +105,7 @@ mod tests {
     use crate::types::ty::GenericParam;
 
     const SOURCE: &str = "
+        (use kernel trait)
         (trait same-ends (same-ends (fn ((ref self)) bool)))
         (impl same-ends (vec a) (same-ends (items) (= (at items 0) (at items 1))))
         (defn main () (do))";

@@ -1,0 +1,9 @@
+(defn bounce (x)
+  (if (< x 1) x (rebound (- x 1))))
+
+(defn rebound (x)
+  (if (< x 2) x (bounce (- x 2))))
+
+(defn main ()
+  (println (bounce (the u8 5)))
+  (println (bounce (the u16 7))))

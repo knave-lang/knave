@@ -1,0 +1,7 @@
+(defn take ((x string)) x)
+
+(defn main ()
+  (local s (str "a"))
+  (let (action (first (pair (fn () (take s)) 1)))
+    (println (action))
+    (println (action))))

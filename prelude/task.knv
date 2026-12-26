@@ -183,7 +183,7 @@
           (first written)
           "move it before the first keyword"
           (quote (:code positional-after-flag
-                        :label "a positional parameter after a flag")))))))
+                  :label "a positional parameter after a flag")))))))
 
 (def checked-flag-name
   (fn (keyword)
@@ -425,7 +425,7 @@
       (note-name note)
       "end the task with a value of a known type, or write the type with `the`, as in `(the (result unit string) (ok (do)))`"
       (quote (:code open-task-result
-                    :label "this task's result type is open")))))
+              :label "this task's result type is open")))))
 
 (def parsed-signature
   (fn (signature)
@@ -1062,8 +1062,8 @@
       (fail (missing-exported-task-title name)
         name "a task with a similar name exists"
         (template (:code missing-exported-task
-                         :label (unquote missing-exported-task-label)
-                         :suggest (unquote (first closest))))))))
+                   :label (unquote missing-exported-task-label)
+                   :suggest (unquote (first closest))))))))
 
 (def missing-lent-task
   (fn (name closest lender)
@@ -1083,15 +1083,15 @@
         (fail (missing-exported-task-title name)
           name "a task with a similar name exists"
           (template (:code missing-exported-task
-                           :label (unquote missing-exported-task-label)
-                           :note (unquote note)
-                           :suggest (unquote (first closest)))))))))
+                     :label (unquote missing-exported-task-label)
+                     :note (unquote note)
+                     :suggest (unquote (first closest)))))))))
 
 (def lent-task-description
   (fn (note)
     (template (:code missing-exported-task
-                     :label (unquote missing-exported-task-label)
-                     :note (unquote note)))))
+               :label (unquote missing-exported-task-label)
+               :note (unquote note)))))
 
 (def missing-exported-task-help
   "define the task with `deftask` in a file under `tasks/`, or remove the name")
@@ -1105,7 +1105,7 @@
 
 (def missing-exported-task-description
   (template (:code missing-exported-task
-                   :label (unquote missing-exported-task-label))))
+             :label (unquote missing-exported-task-label))))
 
 (def check-task-modules
   (fn (modules tree)
@@ -1204,6 +1204,6 @@
       (note-name note)
       "rename one of the tasks"
       (template (:code duplicate-task
-                       :label "defined again here"
-                       :earlier (unquote (note-name earlier))
-                       :earlier-label "first defined here")))))
+                 :label "defined again here"
+                 :earlier (unquote (note-name earlier))
+                 :earlier-label "first defined here")))))

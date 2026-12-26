@@ -13,7 +13,7 @@ pub(super) enum NeedTarget {
 impl NeedTarget {
     pub(super) fn named_by(expr: &TypedExpr) -> Option<Self> {
         match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(Self::Definition(*binding)),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => Some(Self::Definition(*binding)),
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
                 Some(Self::Template(Rc::clone(template)))
             }

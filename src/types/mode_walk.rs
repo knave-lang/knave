@@ -150,7 +150,7 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
 
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
         let modes = match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 self.demands.callee_modes(*function)
             }
             _ => {
@@ -408,7 +408,8 @@ mod tests {
     #[test]
     fn a_value_stored_in_a_new_struct_is_moved() {
         let mode = DemandsFixture::first_mode(
-            "(defstruct log :years (vec int))
+            "(use kernel new)
+             (defstruct log :years (vec int))
              (defn probe ((years (vec int))) (new log (:years years)))",
         );
         assert_eq!(mode, ParamMode::Own);

@@ -37,8 +37,7 @@
       (if (empty? closest)
         (template (:code (unquote code)))
         (template (:code (unquote code)
-                         :suggest (unquote (field-keyword (first
-                                                            closest)))))))))
+                   :suggest (unquote (field-keyword (first closest)))))))))
 
 (def joined-names
   (fn (names quote-mark)

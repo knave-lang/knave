@@ -90,7 +90,7 @@ impl<'a> BorrowedItemsHelp<'a> {
 
     fn called_function(callee: &TypedExpr) -> Option<BindingId> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => Some(*binding),
             _ => None,
         }
     }
@@ -155,5 +155,70 @@ impl<'a> BorrowedItemsHelp<'a> {
     fn iterator_of(&self, item: Type) -> Option<Type> {
         let iterator = self.rust_types.iterator_binding()?;
         Some(Type::Named(iterator, vec![item]))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BorrowedItemsHelp, BorrowedItemsSources};
+    use crate::types::declarations::DeclarationsFixture;
+    use crate::types::display::TypeDisplay;
+    use crate::types::ty::Type;
+    use crate::types::unifier::Unifier;
+    use crate::types::written_parameters::WrittenParameters;
+
+    struct ItemsFixture {
+        declared: DeclarationsFixture,
+        written_parameters: WrittenParameters,
+        unifier: Unifier,
+    }
+
+    impl ItemsFixture {
+        fn new() -> Self {
+            Self {
+                declared: DeclarationsFixture::new("(defn main ())"),
+                written_parameters: WrittenParameters::default(),
+                unifier: Unifier::default(),
+            }
+        }
+
+        fn help(&self) -> BorrowedItemsHelp<'_> {
+            let bindings = self.declared.program_bindings();
+            BorrowedItemsHelp::new(BorrowedItemsSources {
+                written_parameters: &self.written_parameters,
+                bindings,
+                unifier: &self.unifier,
+                rust_types: self.declared.types().rust_types(),
+                display: TypeDisplay::new(bindings, self.declared.generics()),
+            })
+        }
+
+        fn iterator_of(&self, item: Type) -> Type {
+            (self.help().iterator_of(item)).expect("the prelude declares an iterator")
+        }
+
+        fn option_of(&self, item: Type) -> Type {
+            Type::Named(self.declared.type_named("option"), vec![item])
+        }
+    }
+
+    #[test]
+    fn only_an_iterator_of_values_has_an_owned_item() {
+        let fixture = ItemsFixture::new();
+        let owned_item = |parameter: Type| fixture.help().owned_iterator_item(&parameter);
+        let values = fixture.iterator_of(Type::bool());
+        assert_eq!(owned_item(values), Some(Type::bool()));
+        let borrows = fixture.iterator_of(Type::shared(Type::bool()));
+        assert_eq!(owned_item(borrows), None);
+        assert_eq!(owned_item(fixture.option_of(Type::bool())), None);
+    }
+
+    #[test]
+    fn only_an_iterator_yields_borrowed_items() {
+        let fixture = ItemsFixture::new();
+        let yields = |found: Type| fixture.help().yields_borrowed(&found, &Type::bool());
+        let borrowed = Type::shared(Type::bool());
+        assert!(yields(fixture.iterator_of(borrowed.clone())));
+        assert!(!yields(fixture.option_of(borrowed)));
     }
 }

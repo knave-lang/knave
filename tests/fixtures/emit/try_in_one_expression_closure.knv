@@ -1,0 +1,14 @@
+(type next-number
+  (fn ((ref str))
+    (result i64 (parse-error i64))))
+
+(defn next-number (text)
+  (let (steps (vec 1 2)
+        read (the (fn (i64)
+                    (result i64 (parse-error i64)))
+                  (fn (step)
+                    (ok (+ step (try (parse text)))))))
+    (read (at steps 0))))
+
+(defn main ()
+  (println (unwrap-ok (next-number "41"))))

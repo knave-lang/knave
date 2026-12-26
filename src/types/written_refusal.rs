@@ -27,6 +27,7 @@ pub(super) enum PassedCause {
 pub(super) enum ReadRefusal {
     Differing,
     Function,
+    FunctionBesideWrapper,
     Open,
     OpenStruct,
     Otherwise,

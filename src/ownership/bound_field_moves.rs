@@ -2,6 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::move_problem::MoveProblem;
 use super::moved_place::MovedPlace;
+use super::moved_use::MovedUse;
 use super::moved_values::MoveSite;
 use super::moving_read::MovingRead;
 use super::pending_diagnostic::PendingDiagnostic;
@@ -40,10 +41,11 @@ impl BoundFieldMoves {
 
     pub fn offer(
         &self,
-        site: &MoveSite,
+        moved_use: &MovedUse,
         offered: Diagnostic,
         owned: impl FnOnce(&MoveSite) -> Diagnostic,
     ) -> PendingDiagnostic {
+        let (site, used) = (moved_use.site(), moved_use.place().root);
         match self.owned_site(site) {
             Some((bound, owned_site)) => {
                 let owned = owned(&owned_site);
@@ -52,11 +54,13 @@ impl BoundFieldMoves {
                     owned,
                     bound,
                     moved: site.read(),
+                    used,
                 }
             }
             None => PendingDiagnostic::Final(MoveProblem {
                 diagnostic: offered,
                 moved: Some(site.read()),
+                used: Some(used),
                 is_decided: site.is_decided(),
             }),
         }

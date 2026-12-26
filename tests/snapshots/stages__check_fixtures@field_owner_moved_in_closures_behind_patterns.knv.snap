@@ -1,0 +1,46 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_in_closures_behind_patterns.knv
+---
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_behind_patterns.knv:19:30
+   |
+19 |     ((some g) (println (g)) (g))
+   |                         -    ^ value used here after it moved
+   |                         |
+   |                         value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_behind_patterns.knv:29:30
+   |
+29 |     ((some g) (println (g)) (g))
+   |                         -    ^ value used here after it moved
+   |                         |
+   |                         value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_behind_patterns.knv:36:45
+   |
+36 |     ((duo g h) (println (h)) (println (g)) (g))))
+   |                                        -    ^ value used here after it moved
+   |                                        |
+   |                                        value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/field_owner_moved_in_closures_behind_patterns.knv:41:51
+   |
+41 |     ((some g) (len (collect (map (iter (vec 1 2)) g))))
+   |                                                   ^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation

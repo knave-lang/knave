@@ -66,7 +66,7 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         let (constants, problems) = ConstantEvaluation::of(typed);
         typed.ownership.constants = constants;
         typed.deferred_problems.extend(problems);
-        let ownership = Self::verdict(typed)?;
+        let ownership = Self::verdict(typed, &instantiations)?;
         Ok((ownership, instantiations))
     }
 
@@ -81,9 +81,12 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         SingleInstantiations::new(types, undecided)
     }
 
-    fn verdict(typed: &mut TypedProgram) -> Result<OwnershipVerdict, RefusedOwnership> {
+    fn verdict(
+        typed: &mut TypedProgram,
+        instantiations: &InstantiationReport,
+    ) -> Result<OwnershipVerdict, RefusedOwnership> {
         let mut diagnostics = std::mem::take(&mut typed.deferred_problems);
-        let refused = match Gate::verdict(typed) {
+        let refused = match Gate::verdict(typed, instantiations) {
             Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
             Ok(verdict) => RefusedOwnership::from(Self::decided_errors(verdict)),
             Err(refused) => refused,

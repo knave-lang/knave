@@ -6,4 +6,5 @@ input_file: tests/fixtures/agree/written_mut_beside_a_borrow_of_it_in_a_local.kn
 Checker: accepted
 CheckerWithoutOwnership: accepted
 CompiledDebug: ran: Code(0), stdout "22\n", stderr ""
+Interpreted: unsupported: L0607 in `main`
 NeedlessTypeProbe: unsupported: check refuses the program with every signature declared

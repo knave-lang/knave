@@ -6,4 +6,5 @@ input_file: tests/fixtures/agree/returned_borrow_across_push.knv
 Checker: rejected: L0518 in `pick!`
 CheckerWithoutOwnership: rejected: E0502 in `pick!`
 CompiledDebug: rejected: L0518 in `pick!`
+Interpreted: rejected: L0518 in `pick!`
 NeedlessTypeProbe: unsupported: check refuses the program with every signature declared

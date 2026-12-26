@@ -80,6 +80,16 @@ impl Verdict {
     }
 }
 
+impl RunOutcome {
+    pub fn timed_out() -> Self {
+        Self {
+            stdout: Vec::new(),
+            stderr: Vec::new(),
+            exit: ExitKind::TimedOut,
+        }
+    }
+}
+
 impl Rejection {
     const UNCODED: &'static str = "uncoded";
 

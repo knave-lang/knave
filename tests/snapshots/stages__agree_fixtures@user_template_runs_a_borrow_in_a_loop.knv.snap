@@ -6,4 +6,5 @@ input_file: tests/fixtures/agree/user_template_runs_a_borrow_in_a_loop.knv
 Checker: rejected: L0521 in `main`
 CheckerWithoutOwnership: rejected: E0384 in `main`
 CompiledDebug: rejected: L0521 in `main`
+Interpreted: rejected: L0521 in `main`
 NeedlessTypeProbe: unsupported: check refuses the program with every signature declared

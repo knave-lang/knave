@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_bound_refused_moves_owner_in_branch.knv
+---
+error[L0427]: this function moves a value that it reads `:title` from through a `has` bound
+  --> check/field_bound_refused_moves_owner_in_branch.knv:13:22
+   |
+12 |   (println (:title x))
+   |             ------ this read goes through the `has` bound
+13 |   (local y (if ready x x))
+   |                      ^ value moved here
+   |
+   = help: take the value as `(ref a)`, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation

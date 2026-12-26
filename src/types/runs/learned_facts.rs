@@ -1,16 +1,9 @@
-use std::rc::Rc;
-
-use rustc_hash::{FxHashMap, FxHashSet};
-
-use crate::diagnostic::Diagnostics;
-use crate::source::Span;
+use super::site_facts::SiteFacts;
 use crate::types::pinning::KnownUnreached;
-use crate::types::settled_read::SettledRead;
 
 #[derive(Clone, Default)]
 pub struct LearnedFacts {
-    vector_bases: FxHashSet<Span>,
-    settled_reads: Rc<FxHashMap<Span, SettledRead>>,
+    sites: SiteFacts,
     unreached: KnownUnreached,
 }
 
@@ -22,12 +15,19 @@ impl LearnedFacts {
         }
     }
 
-    pub fn or_from_nothing<Checked>(
+    pub fn knowing(&self, unreached: KnownUnreached) -> Self {
+        Self {
+            unreached,
+            ..self.clone()
+        }
+    }
+
+    pub fn or_from_nothing<Checked, Refused>(
         &self,
-        run: impl Fn(&Self) -> Result<Checked, Diagnostics>,
-    ) -> Result<Checked, Diagnostics> {
+        run: impl Fn(&Self) -> Result<Checked, Refused>,
+    ) -> Result<Checked, Refused> {
         run(self).or_else(|refused| {
-            if self.is_empty() {
+            if self.sites.is_empty() {
                 Err(refused)
             } else {
                 run(&self.of_the_program())
@@ -42,28 +42,20 @@ impl LearnedFacts {
         }
     }
 
-    fn is_empty(&self) -> bool {
-        self.vector_bases.is_empty() && self.settled_reads.is_empty()
+    pub(in crate::types) fn sites(&self) -> &SiteFacts {
+        &self.sites
     }
 
-    pub(in crate::types) fn vector_bases(&self) -> &FxHashSet<Span> {
-        &self.vector_bases
-    }
-
-    pub(in crate::types) fn settled_reads(&self) -> &Rc<FxHashMap<Span, SettledRead>> {
-        &self.settled_reads
+    pub(super) fn sites_mut(&mut self) -> &mut SiteFacts {
+        &mut self.sites
     }
 
     pub fn unreached(&self) -> &KnownUnreached {
         &self.unreached
     }
 
-    pub(in crate::types) fn add_vector_bases(&mut self, found: FxHashSet<Span>) {
-        self.vector_bases.extend(found);
-    }
-
-    pub(in crate::types) fn settle_reads(&mut self, reads: FxHashMap<Span, SettledRead>) {
-        self.settled_reads = Rc::new(reads);
+    pub(super) fn unreached_mut(&mut self) -> &mut KnownUnreached {
+        &mut self.unreached
     }
 }
 
@@ -104,7 +96,7 @@ mod tests {
     #[test]
     fn a_refused_run_from_a_vector_base_starts_again() {
         let mut learned = LearnedFacts::default();
-        learned.add_vector_bases([RefusedRuns::site()].into_iter().collect());
+        (learned.sites_mut()).add_vector_bases([RefusedRuns::site()].into_iter().collect());
         assert_eq!(RefusedRuns::started_from(&learned), 2);
     }
 
@@ -112,14 +104,14 @@ mod tests {
     fn a_refused_run_from_a_settled_read_starts_again() {
         let mut learned = LearnedFacts::default();
         let owner = SettledRead::Owner(PinnedStruct::by_value(BindingId::from_index(0)));
-        learned.settle_reads([(RefusedRuns::site(), owner)].into_iter().collect());
+        (learned.sites_mut()).settle_reads([(RefusedRuns::site(), owner)].into_iter().collect());
         assert_eq!(RefusedRuns::started_from(&learned), 2);
     }
 
     #[test]
     fn a_run_from_nothing_still_knows_the_unreached_functions() {
         let mut learned = LearnedFacts::with_every_function_reached();
-        learned.add_vector_bases([RefusedRuns::site()].into_iter().collect());
+        (learned.sites_mut()).add_vector_bases([RefusedRuns::site()].into_iter().collect());
         let started_with = RefCell::new(Vec::new());
         let refused = learned.or_from_nothing(|learned| {
             started_with

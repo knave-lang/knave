@@ -11,7 +11,7 @@ use super::TypedDefinition;
 use super::access::DeferralAccess;
 use super::body_scope::BodyScope;
 use super::bounds::ImplBounds;
-use super::check_round::{CheckRound, RoundGrowth};
+use super::check_round::{CheckRound, EndedRound, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
 use super::chooser_bounds::ChooserBounds;
 use super::clause_check::ClauseCheck;
@@ -44,6 +44,7 @@ use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
 use super::obligation_discharge::ObligationDischarge;
 use super::obligations::ObligationPass;
+use super::open_collections::UnsettledCollections;
 use super::passing::PassingTables;
 use super::program_end_checks::ProgramEndChecks;
 use super::program_end_sources::ProgramEndSources;
@@ -317,7 +318,7 @@ impl TypeChecker {
         program: &crate::expand::Program,
         graph: &DefinitionGraph,
         facts: &RoundFacts,
-    ) -> CheckRound {
+    ) -> EndedRound {
         self.schemes.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
         let prelude = &mut self.collected.checking_facts.prelude_definitions;
         prelude.record_prelude(&program.modules, &program.pending_definitions);
@@ -329,7 +330,8 @@ impl TypeChecker {
             .definitions(graph.order(), &mut definitions);
         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
         if let Some(grown) = round.into_rerun() {
-            return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);
+            let grown = CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);
+            return EndedRound::new(grown, UnsettledCollections::default());
         }
         ObligationDischarge::new(&mut self.session()).discharge_obligations(ObligationPass::Final);
         let mut copies = CopyCheck::new(&mut self).finish(graph);
@@ -346,11 +348,7 @@ impl TypeChecker {
             .map(|module| copies.place_in(module))
             .collect();
         let assembly = CheckedProgramAssembly::new(self.into(), copies.into_field_copies());
-        let round = assembly.assemble(typed_modules, program, open);
-        match round.recording(facts.learned().unreached(), graph) {
-            CheckRound::Checked(typed) => unsettled.round(Ok(*typed), program, graph),
-            failed => failed,
-        }
+        EndedRound::new(assembly.assemble(typed_modules, program, open), unsettled)
     }
 }
 

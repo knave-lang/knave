@@ -19,11 +19,11 @@ use run_memory::RunMemory;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
-use crate::ownership::{OwnershipGate, PostponedErrors, RefusedOwnership};
+use crate::ownership::{OwnershipGate, PostponedErrors};
 use crate::types::{
-    CheckRun, CheckedRun, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck,
-    FormResult, FormResults, InferredCopies, InheritedRules, InstantiationReport, LearnedFacts,
-    MainResult, ParameterBorrows, Pinning, RunRules, Type, TypedProgram,
+    CheckRun, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FormResult,
+    FormResults, InferredCopies, InheritedRules, InstantiationReport, LearnedFacts, MainResult,
+    ParameterBorrows, Pinning, RefusedRun, RunRules, Type, TypedProgram,
 };
 
 pub struct ProgramChecker;
@@ -49,7 +49,7 @@ impl ProgramChecker {
     ) -> Result<Vec<FormResult>, Diagnostics> {
         let checked = CheckRun::new(program, &DefinitionGraph::of(program), RunRules::default())
             .check::<DroppedInlineSchemes>(&LearnedFacts::default())
-            .map_err(Self::errors_only)?;
+            .map_err(|refused| Self::errors_only(refused.diagnostics))?;
         Ok(FormResults::of(&checked.program, printer))
     }
 
@@ -143,8 +143,9 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn unpinned_types(&self, inherited: InheritedRules) -> Result<TypedProgram, Diagnostics> {
         let run = self.run(self.pinning.literal_pins(), inherited);
         let start = &self.learned.without_pins;
-        let checked = start.or_from_nothing(|learned| run.check::<Gate::Schemes>(learned))?;
-        Ok(checked.program)
+        (start.or_from_nothing(|learned| run.check::<Gate::Schemes>(learned)))
+            .map(|checked| checked.program)
+            .map_err(|refused| refused.diagnostics)
     }
 
     fn finish(&mut self, first: CheckedProgram) -> Result<CheckedProgram, Diagnostics> {
@@ -228,7 +229,9 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                 self.latest_errors = checked.ownership.take_errors_of_the_latest_run();
                 Ok(checked)
             }
-            Err(mut diagnostics) => {
+            Err(refused) => {
+                self.learned.latest = self.learned.latest.knowing(refused.unreached);
+                let mut diagnostics = refused.diagnostics;
                 diagnostics.extend(self.program.warnings.clone());
                 Err(std::mem::take(&mut self.postponed).joined_to(diagnostics))
             }
@@ -238,7 +241,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn typed_with_known_copies_on_refusal(
         &self,
         inherited: InheritedRules,
-    ) -> Result<CheckedProgram, Diagnostics> {
+    ) -> Result<CheckedProgram, RefusedRun> {
         let copying = inherited.joined_by_copies_of(&self.learned.copies);
         (self.typed_and_owned(inherited)).or_else(|refused| match copying {
             Some(copying) => self.typed_and_owned(copying).map_err(|_| refused),
@@ -246,41 +249,25 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         })
     }
 
-    fn typed_and_owned(&self, inherited: InheritedRules) -> Result<CheckedProgram, Diagnostics> {
+    fn typed_and_owned(&self, inherited: InheritedRules) -> Result<CheckedProgram, RefusedRun> {
         let run = self.run(self.pinning.pins(), inherited.clone());
+        let ownership = OwnershipRun::<Gate>::new(self.program, &self.graph);
         (self.learned.latest).or_from_nothing(|learned| {
-            let owned = |copied: &InferredCopies| {
-                self.owned(run.check::<Gate::Schemes>(learned)?, &inherited, copied)
+            let owned = |learned: &LearnedFacts, copied: &InferredCopies| {
+                ownership.owned(run.check::<Gate::Schemes>(learned)?, &inherited, copied)
             };
-            owned(&InferredCopies::default())
-                .or_else(|refused| match self.unlearned_copies(&refused) {
-                    Some(copied) => owned(copied),
+            owned(learned, &InferredCopies::default()).or_else(|refused| {
+                match self.unlearned_copies(&refused) {
+                    Some(copied) => owned(&learned.knowing(refused.unreached.clone()), copied),
                     None => Err(refused),
-                })
-                .map_err(|refused| refused.diagnostics)
+                }
+            })
         })
     }
 
-    fn unlearned_copies<'r>(&self, refused: &'r RefusedOwnership) -> Option<&'r InferredCopies> {
+    fn unlearned_copies<'r>(&self, refused: &'r RefusedRun) -> Option<&'r InferredCopies> {
         let copied = &refused.inferred_copies;
         (self.inferred_copies.is_empty() && !copied.is_empty()).then_some(copied)
-    }
-
-    fn owned(
-        &self,
-        checked: CheckedRun,
-        inherited: &InheritedRules,
-        copied: &InferredCopies,
-    ) -> Result<CheckedProgram, RefusedOwnership> {
-        let ownership = OwnershipRun::<Gate>::new(self.program, &self.graph);
-        let owned = ownership.assuming(copied, checked.program)?;
-        Ok(CheckedProgram {
-            program: owned.program,
-            learned: checked.learned,
-            ownership: owned.ownership,
-            instantiations: owned.instantiations,
-            inherited: inherited.clone(),
-        })
     }
 
     fn run(&self, pins: &FxHashMap<BindingId, Type>, inherited: InheritedRules) -> CheckRun<'_> {
@@ -309,6 +296,13 @@ mod tests {
         const WRITTEN_TYPES: &str = "
             (defn greet ((name str)) (println \"hello \" name))
             (defn main () (greet \"Ana\"))";
+
+        const ERROR_IN_AN_UNUSED_CALLER: &str = "
+            (defstruct (duo a b) :size a :width b)
+            (defstruct shelf :size int :width int)
+            (defn total (x) (+ (:size x) (:width x)))
+            (defn unused (value) (total (->duo value value)))
+            (defn main () (println (total (->duo 1 2))))";
 
         const UNUSED_OPEN_LITERAL: &str = "
             (defn triple (n) (* n 3))
@@ -611,6 +605,15 @@ mod tests {
             "(type place (where ((a (has :at (ref point)))) (fn ((ref a)) (ref point))))";
         let signatures = RunsFixture::new(source).checked_signatures();
         assert!(signatures.contains(borrowed));
+    }
+
+    #[test]
+    fn a_refused_first_run_keeps_the_unreached_functions() {
+        let fixture = RunsFixture::new(RunsFixture::ERROR_IN_AN_UNUSED_CALLER);
+        let mut runs = fixture.runs();
+        let refused = runs.open_run().err().expect("the unused caller is refused");
+        let unreached = runs.learned.latest.unreached().bodies_in(&runs.graph);
+        assert!(unreached.hold_every_error(&refused));
     }
 
     #[test]

@@ -4,6 +4,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::learned_facts::LearnedFacts;
+use super::refused_run::RefusedRun;
 use super::round_facts::RoundFacts;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
@@ -52,21 +53,36 @@ impl<'r> CheckRun<'r> {
     pub fn check<Inline: InlineSchemes>(
         &self,
         learned: &LearnedFacts,
-    ) -> Result<CheckedRun, Diagnostics> {
+    ) -> Result<CheckedRun, RefusedRun> {
         let mut facts = RoundFacts::starting_from(learned.clone(), self.rules.inherited.copies());
         loop {
-            let round =
+            let ended =
                 (self.checker::<Inline>(&facts)).check_program(self.program, self.graph, &facts);
+            facts.find_unreached_once(&ended, self.graph);
+            let round =
+                (ended.recording(facts.learned().unreached())).settled(self.program, self.graph);
             let settled = OpenReadSettlement::new(self.program, self.graph, &facts).after(round);
             match settled.next() {
-                ControlFlow::Break(checked) => {
-                    return checked.map(|program| CheckedRun {
-                        program,
-                        learned: facts.into_learned(),
-                    });
-                }
+                ControlFlow::Break(checked) => return Self::ended(checked, facts.learned()),
                 ControlFlow::Continue((growth, checking)) => facts.grow(growth, checking),
             }
+        }
+    }
+
+    fn ended(
+        checked: Result<TypedProgram, Diagnostics>,
+        learned: &LearnedFacts,
+    ) -> Result<CheckedRun, RefusedRun> {
+        match checked {
+            Ok(program) => Ok(CheckedRun {
+                program,
+                learned: learned.clone(),
+            }),
+            Err(diagnostics) => Err(RefusedRun {
+                diagnostics,
+                inferred_copies: InferredCopies::default(),
+                unreached: learned.unreached().clone(),
+            }),
         }
     }
 
@@ -79,9 +95,9 @@ impl<'r> CheckRun<'r> {
             SchemeEnvironment::new(self.rules.pins.clone(), learned.unreached().functions());
         checker.collected.literals =
             (self.rules.inherited).literal_state(&self.rules.inferred_copies);
-        checker.deferred.vector_bases = learned.vector_bases().clone();
+        checker.deferred.vector_bases = learned.sites().vector_bases().clone();
         checker.deferred.open_annotations =
-            OpenAnnotations::new(Rc::clone(learned.settled_reads()));
+            OpenAnnotations::new(Rc::clone(learned.sites().settled_reads()));
         checker.collected.copies = CopyContext::new(Rc::clone(facts.copies()));
         checker.collected.call_origins = MacroOrigins::new(Rc::clone(&self.program.call_origins));
         checker

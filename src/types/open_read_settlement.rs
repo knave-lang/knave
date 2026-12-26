@@ -114,14 +114,19 @@ impl<'p> OpenReadSettlement<'p> {
         let survey = ReaderSurvey::new(&report, typed, copies);
         let mut tally = ReadTally::new(
             ReadGenerics::read_from_another_owner(&open),
-            self.facts.learned().settled_reads().as_ref().clone(),
+            self.facts
+                .learned()
+                .sites()
+                .settled_reads()
+                .as_ref()
+                .clone(),
         );
         for reader in open {
             let owner = pinned.get(&PinnedOwners::key(&reader)).copied();
             tally.add(&reader, survey.read(&reader, owner));
         }
         let display = TypeDisplay::new(&typed.bindings, &typed.generics);
-        match tally.outcome(self.facts.learned().settled_reads().len(), &display) {
+        match tally.outcome(self.facts.learned().sites().settled_reads().len(), &display) {
             OpenReadOutcome::Unsettled(verdicts) => self.copied(plan, verdicts),
             grown => grown,
         }
@@ -143,7 +148,7 @@ impl<'p> OpenReadSettlement<'p> {
     }
 
     fn unsettled(&self, mut reader: FieldReader) -> Option<FieldReader> {
-        (reader.inferred_at).retain_unsettled(self.facts.learned().settled_reads());
+        (reader.inferred_at).retain_unsettled(self.facts.learned().sites().settled_reads());
         reader.inferred_at.is_inferred().then_some(reader)
     }
 }

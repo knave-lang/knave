@@ -4,6 +4,9 @@ pub(super) struct PrefixedCode;
 
 impl PrefixedCode {
     pub(super) fn of(prefix: &str, value: Code) -> Code {
+        if prefix.is_empty() {
+            return value;
+        }
         let value = if matches!(value.precedence, Precedence::Operator | Precedence::Block) {
             value.parenthesized()
         } else {
@@ -23,5 +26,11 @@ mod tests {
         let sum = Code::with("a + b", Precedence::Operator);
         assert_eq!(PrefixedCode::of("&", Code::atom("rows")).text(), "&rows");
         assert_eq!(PrefixedCode::of("&", sum).text(), "&(a + b)");
+    }
+
+    #[test]
+    fn an_empty_prefix_leaves_an_operation_without_parentheses() {
+        let cast = Code::with("rows as &[_]", Precedence::Operator);
+        assert_eq!(PrefixedCode::of("", cast).text(), "rows as &[_]");
     }
 }

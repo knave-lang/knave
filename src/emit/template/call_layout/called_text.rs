@@ -24,9 +24,16 @@ impl CalledText {
     }
 
     pub fn always_evaluates(&self, position: usize, arguments: &[TypedArgument]) -> bool {
-        self.flow.always_evaluates(position)
-            || self.binds(arguments)
-            || SyntheticTemplate::MAP_UPDATE.is_written_as(&self.text)
+        self.flow.always_evaluates(position) || self.evaluates_all_in_order(arguments)
+    }
+
+    pub fn always_precedes_later(&self, position: usize, arguments: &[TypedArgument]) -> bool {
+        self.flow.always_precedes_later_arguments(position)
+            || self.evaluates_all_in_order(arguments)
+    }
+
+    fn evaluates_all_in_order(&self, arguments: &[TypedArgument]) -> bool {
+        self.binds(arguments) || SyntheticTemplate::MAP_UPDATE.is_written_as(&self.text)
     }
 
     fn binds(&self, arguments: &[TypedArgument]) -> bool {

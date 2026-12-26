@@ -5,12 +5,18 @@ use crate::emit::template::call_layout::CalledText;
 use crate::emit::template_call_layouts::TemplateCallLayouts;
 use crate::types::{PassedCall, TypedExpr};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ArgumentRun {
+#[derive(Clone, Copy)]
+pub enum ArgumentVisit {
     Once,
     Repeated,
     Deferred,
-    Skippable,
+}
+
+#[derive(Clone, Copy)]
+pub struct ArgumentRun {
+    pub visit: ArgumentVisit,
+    pub precedes_later_arguments: bool,
+    pub precedes_the_end: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -29,13 +35,19 @@ impl<'p> CallRuns<'p> {
         let text = self.called_text(call.callee);
         (0..call.arguments.len())
             .map(|position| {
-                let is_evaluated = (text.as_ref())
+                let precedes_the_end = (text.as_ref())
                     .is_none_or(|text| text.always_evaluates(position, call.arguments));
-                match (layout.defers_argument(position), is_evaluated) {
-                    (false, true) => ArgumentRun::Once,
-                    (true, true) => ArgumentRun::Repeated,
-                    (true, false) => ArgumentRun::Deferred,
-                    (false, false) => ArgumentRun::Skippable,
+                let precedes_later_arguments = (text.as_ref())
+                    .is_none_or(|text| text.always_precedes_later(position, call.arguments));
+                let visit = match (layout.defers_argument(position), precedes_the_end) {
+                    (false, _) => ArgumentVisit::Once,
+                    (true, true) => ArgumentVisit::Repeated,
+                    (true, false) => ArgumentVisit::Deferred,
+                };
+                ArgumentRun {
+                    visit,
+                    precedes_later_arguments,
+                    precedes_the_end,
                 }
             })
             .collect()

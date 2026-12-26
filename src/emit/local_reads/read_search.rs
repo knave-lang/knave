@@ -2,7 +2,8 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
-use super::call_runs::{ArgumentRun, CallRuns};
+use super::call_runs::{ArgumentVisit, CallRuns};
+use super::held_past_call::{HeldPastCall, PassedArgument};
 use crate::core::BindingId;
 use crate::emit::held_locals::HeldReads;
 use crate::types::owners::MentionedLocals;
@@ -226,27 +227,36 @@ impl<'e, 'p> ReadSearch<'e, 'p> {
 
     fn passed_arguments(&mut self, expr: &TypedExpr, call: PassedCall<'e>) {
         let runs = self.calls.of_arguments(expr, call);
+        let mut held = if self.is_held {
+            HeldPastCall::of_a_held_value()
+        } else {
+            HeldPastCall::default()
+        };
         for (argument, run) in call.arguments.iter().zip(runs) {
-            self.argument(&argument.value, run);
+            let has_started_before = std::mem::take(&mut self.progress.has_started);
+            self.argument(&argument.value, run.visit);
+            held.pass(PassedArgument {
+                run,
+                is_held: self.is_held,
+                starts_the_hold: self.progress.has_started,
+            });
+            self.progress.has_started |= has_started_before;
+            self.is_held = held.is_held_by_the_next_argument();
         }
+        self.is_held = held.is_held_at_the_end();
         if self.calls.always_leave(call) {
             self.leave();
         }
     }
 
-    fn argument(&mut self, value: &'e TypedExpr, run: ArgumentRun) {
-        match run {
-            ArgumentRun::Once => self.expr(value),
-            ArgumentRun::Repeated => {
+    fn argument(&mut self, value: &'e TypedExpr, visit: ArgumentVisit) {
+        match visit {
+            ArgumentVisit::Once => self.expr(value),
+            ArgumentVisit::Repeated => {
                 self.expr(value);
                 self.expr(value);
             }
-            ArgumentRun::Deferred => self.closure(value, |search| search.expr(value)),
-            ArgumentRun::Skippable => {
-                self.branches([Some(value), None], |search, taken| {
-                    taken.into_iter().for_each(|value| search.expr(value));
-                });
-            }
+            ArgumentVisit::Deferred => self.closure(value, |search| search.expr(value)),
         }
     }
 

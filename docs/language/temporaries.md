@@ -64,6 +64,8 @@ A `set!` inside an argument of a `rust` template replaces the name when the text
 
 The text may skip an argument in a closure, on the right side of `&&` or `||`, in the body of a `while` or a `for`, in one branch only, or after a `break`. It may also skip one in `debug_assert!` and in the message of `assert!`. Then the `set!` counts as one in one branch only.
 
+A later argument that the text may evaluate without the `set!` still reads the first value, even when that path never goes on. So `{{ if {0} {{ {1} }} else {{ std::process::exit({2}) }} }}` keeps the temporary for a read in `{2}`, and a read after the call reads the new value.
+
 The compiler knows the macros of the standard library and no other macro. So a `set!` inside an argument of `other::run!({0})` keeps the temporary, even when that macro always evaluates its argument, and a loop that takes the same lock again in its body waits forever. Write the `set!` before the call to release the lock.
 
 When a later value of the name is stored in a name that is already in use, as `(push! v h)` does after the `set!`, Rust gives both values one lifetime, so the temporary stays. The same holds for a parameter that a passed closure replaces and returns.

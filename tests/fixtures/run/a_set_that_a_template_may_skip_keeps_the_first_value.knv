@@ -72,6 +72,14 @@
 
 (def left-out (rust "7" (fn (i64) i64)))
 
+(def go-on-or-return
+  (rust "{{ if {0} {{ let _ = {1}; }} else {{ let _ = {2}; return; }} }}"
+    (fn (bool i64 int) unit)))
+
+(def return-either-way
+  (rust "if {0} {{ let _ = {1}; return; }} else {{ let _ = {2}; return; }}"
+    (fn (bool i64 int) unit)))
+
 (def never-polled
   (rust "{{ let _unused = async {{ {0} }}; 1 }}"
     (fn (i64) i64)))
@@ -250,6 +258,34 @@
      (println "an unknown macro, closure:" (free? c)))
    (vec (peek (lock-it c)))))
 
+(defn a-later-argument-of-a-path-that-returns-let (c yes)
+  (let (h (vec (peek (lock-it c))))
+    (println (free? c))
+    (go-on-or-return yes
+                     (do (set! h (vec)) 1)
+                     (len h))))
+
+(defn a-later-argument-of-a-path-that-returns-local (c yes)
+  (local h (vec (peek (lock-it c))))
+  (println (free? c))
+  (go-on-or-return yes
+                   (do (set! h (vec)) 1)
+                   (len h)))
+
+(defn a-later-argument-beside-a-return-let (c yes)
+  (let (h (vec (peek (lock-it c))))
+    (println (free? c))
+    (return-either-way yes
+                       (do (set! h (vec)) 1)
+                       (len h))))
+
+(defn a-later-argument-beside-a-return-local (c yes)
+  (local h (vec (peek (lock-it c))))
+  (println (free? c))
+  (return-either-way yes
+                     (do (set! h (vec)) 1)
+                     (len h)))
+
 (defn main ()
   (let (c (new-cell))
     (a-debug-assertion-match c true 2)
@@ -277,4 +313,12 @@
     (a-text-that-leaves-the-argument-out-match c true 2)
     (an-async-block-loop c true 2)
     (an-unknown-macro-closure c true 2)
+    (a-later-argument-of-a-path-that-returns-let c true)
+    (a-later-argument-of-a-path-that-returns-let c false)
+    (a-later-argument-of-a-path-that-returns-local c true)
+    (a-later-argument-of-a-path-that-returns-local c false)
+    (a-later-argument-beside-a-return-let c true)
+    (a-later-argument-beside-a-return-let c false)
+    (a-later-argument-beside-a-return-local c true)
+    (a-later-argument-beside-a-return-local c false)
     (println (held (peek (lock-it c))))))

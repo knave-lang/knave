@@ -1,0 +1,12 @@
+(deftrait blank
+  (blank-of (fn (int) self)))
+
+(impl blank int (blank-of (n) n))
+
+(impl blank string
+  (blank-of (n) (str n)))
+
+(defn main ()
+  (local number (the int (blank-of 1)))
+  (local text (the string (blank-of 2)))
+  (println number text))

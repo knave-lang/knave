@@ -197,7 +197,7 @@ impl<'p, 'd> ReachSearch<'p, 'd> {
 
     fn visit_expr(&mut self, expr: &TypedExpr, module: ModuleId) {
         self.visit_type(&expr.ty, module);
-        if let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &expr.kind {
+        if let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &expr.kind {
             self.reference(*binding, module);
         }
         for binder in expr.binders() {

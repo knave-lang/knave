@@ -7,10 +7,9 @@ use super::learned_facts::LearnedFacts;
 use super::refused_run::RefusedRun;
 use super::round_facts::RoundFacts;
 use crate::core::BindingId;
-use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
-use crate::types::InlineSchemes;
 use crate::types::checker::TypeChecker;
+use crate::types::checker::probe_round::ProbeRound;
 use crate::types::copy::InferredCopies;
 use crate::types::field_copies::CopyContext;
 use crate::types::graph::DefinitionGraph;
@@ -21,6 +20,7 @@ use crate::types::open_read_settlement::OpenReadSettlement;
 use crate::types::scheme_environment::SchemeEnvironment;
 use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;
+use crate::types::{DroppedInlineSchemes, InlineSchemes};
 
 #[derive(Default)]
 pub struct RunRules {
@@ -54,6 +54,25 @@ impl<'r> CheckRun<'r> {
         &self,
         learned: &LearnedFacts,
     ) -> Result<CheckedRun, RefusedRun> {
+        let (program, facts) = self.settle::<Inline>(learned)?;
+        Ok(CheckedRun {
+            program,
+            learned: facts.learned().clone(),
+        })
+    }
+
+    pub fn failing_alone(&self, candidates: &FxHashSet<BindingId>) -> Vec<BindingId> {
+        let Ok((_, facts)) = self.settle::<DroppedInlineSchemes>(&LearnedFacts::default()) else {
+            return Vec::new();
+        };
+        let checker = self.checker::<DroppedInlineSchemes>(&facts);
+        ProbeRound::new(self.program, self.graph, &facts).failing_alone(checker, candidates)
+    }
+
+    fn settle<Inline: InlineSchemes>(
+        &self,
+        learned: &LearnedFacts,
+    ) -> Result<(TypedProgram, RoundFacts), RefusedRun> {
         let mut facts = RoundFacts::starting_from(learned.clone(), self.rules.inherited.copies());
         loop {
             let ended =
@@ -63,26 +82,16 @@ impl<'r> CheckRun<'r> {
                 (ended.recording(facts.learned().unreached())).settled(self.program, self.graph);
             let settled = OpenReadSettlement::new(self.program, self.graph, &facts).after(round);
             match settled.next() {
-                ControlFlow::Break(checked) => return Self::ended(checked, facts.learned()),
+                ControlFlow::Break(Ok(program)) => return Ok((program, facts)),
+                ControlFlow::Break(Err(diagnostics)) => {
+                    return Err(RefusedRun {
+                        diagnostics,
+                        inferred_copies: InferredCopies::default(),
+                        unreached: facts.learned().unreached().clone(),
+                    });
+                }
                 ControlFlow::Continue((growth, checking)) => facts.grow(growth, checking),
             }
-        }
-    }
-
-    fn ended(
-        checked: Result<TypedProgram, Diagnostics>,
-        learned: &LearnedFacts,
-    ) -> Result<CheckedRun, RefusedRun> {
-        match checked {
-            Ok(program) => Ok(CheckedRun {
-                program,
-                learned: learned.clone(),
-            }),
-            Err(diagnostics) => Err(RefusedRun {
-                diagnostics,
-                inferred_copies: InferredCopies::default(),
-                unreached: learned.unreached().clone(),
-            }),
         }
     }
 

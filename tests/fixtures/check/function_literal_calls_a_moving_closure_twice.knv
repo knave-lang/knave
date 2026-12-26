@@ -1,0 +1,3 @@
+(defn main ()
+  (local cars (vec "Leaf"))
+  ((fn (take) (take) (take)) (fn () cars)))

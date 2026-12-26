@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/capture-mode/local_closure_borrows_its_captures.knv
+---
+4:5 closure: captures by use

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/owning_method_given_borrowed_items.knv
+---
+15:39 weight: impl weighed int
+16:18 weight: impl weighed bool

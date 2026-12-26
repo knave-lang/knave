@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/associated_type_before_self.knv
+---
+9:28 odd-of: impl of Rust

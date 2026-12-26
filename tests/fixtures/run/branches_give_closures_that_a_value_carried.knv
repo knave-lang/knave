@@ -1,0 +1,48 @@
+(defstruct (held a)
+  :item a
+  :count int)
+
+(defn next-year () 2020)
+
+(defn last-year () 2018)
+
+(defn tried (flag make)
+  (let (held (some make)
+        taken (try held))
+    (some (if flag taken taken))))
+
+(defn held-parameter (flag (held (pair (fn () int) int)))
+  ((if flag (first held) last-year)))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        make (fn () year)
+        pick (fn ((left (fn () int)) (right (fn () int)))
+               ((if flag left right)))
+        outer (fn ((left (fn () int)))
+                (let (inner (fn ((right (fn () int)))
+                              ((match year (2019 right) (_ left)))))
+                  (inner (fn () 5))))
+        counted (assoc (->held 7 1) :count 2)
+        makers (vec next-year last-year)
+        kept (vec make))
+    (println (pick make (fn () 1)))
+    (println (outer make))
+    (println (held-parameter flag (pair next-year 1)))
+    (match (tried flag last-year)
+      ((some taken) (println (taken)))
+      (none (println 0)))
+    (match counted
+      ((held item count) (println (+ item count))))
+    (match (pop! makers)
+      ((some taken) (println ((if flag taken next-year))))
+      (none (println 0)))
+    (match (pop! kept)
+      ((some taken) (println ((if flag taken taken))))
+      (none (println 0)))
+    (local assigned none)
+    (set! assigned (some next-year))
+    (match assigned
+      ((some taken) (println ((if flag taken last-year))))
+      (none (println 0)))))

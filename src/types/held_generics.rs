@@ -86,7 +86,7 @@ impl<'p> HeldGenerics<'p> {
     }
 
     fn collect_callees(expr: &TypedExpr, callees: &mut Vec<BindingId>) {
-        if let TypedExprKind::Leaf(TypedLeaf::Global(callee)) = expr.kind {
+        if let TypedExprKind::Leaf(TypedLeaf::Global(callee, _)) = expr.kind {
             callees.push(callee);
         }
         for child in expr.children() {

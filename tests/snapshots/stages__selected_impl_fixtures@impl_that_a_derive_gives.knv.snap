@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/impl_that_a_derive_gives.knv
+---
+11:6 write-form: impl of Rust

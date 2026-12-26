@@ -1,0 +1,27 @@
+(use qualified_links/geometry/area)
+
+(export exported-elsewhere kept-in-scope named-elsewhere
+        near-a-qualified-name with-no-close-name)
+
+(defn exported-elsewhere ()
+  "Suggests the module path for [size] and [documentation-page]."
+  1)
+
+(defn kept-in-scope ()
+  "Suggests a bare name for [lenn] and [kept-in-scop]."
+  1)
+
+(defn named-elsewhere ()
+  "Suggests the path of a close name for [siz] and [shape/sqare]."
+  1)
+
+(defn near-a-qualified-name ()
+  "Mends the name of [qualified_links/geometry/area/siz] and the path of
+  [qualified_links/geometri/area/size]."
+  1)
+
+(defn with-no-close-name ()
+  "Suggests nothing for [qualified_links/geometry/area/hidden], which its
+  module does not export, for the private name [hidden], for the unlisted
+  [prelude/text/trim], or for [qualified_links/geometry/area/]."
+  1)

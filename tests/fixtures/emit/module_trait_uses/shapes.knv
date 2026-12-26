@@ -1,0 +1,14 @@
+(defstruct square
+  :side int)
+
+(deftrait area
+  (measure (fn ((ref self)) int) 7))
+
+(deftrait border
+  (outline (fn ((ref self)) int) 8))
+
+(impl area square)
+
+(impl border square)
+
+(export ->square area border measure outline)

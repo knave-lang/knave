@@ -23,7 +23,7 @@ impl<'p> ConstantValues<'p> {
 
     pub fn integer(&self, operand: &TypedExpr) -> Option<i128> {
         match &operand.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.definition_integer(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => self.definition_integer(*binding),
             _ => self.written_integer(operand),
         }
     }
@@ -86,7 +86,7 @@ impl<'p> ConstantValues<'p> {
 
     fn evaluated(&self, value: &TypedExpr) -> Option<i128> {
         match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.definition_integer(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => self.definition_integer(*binding),
             TypedExprKind::Call(callee, arguments) => self.evaluated_call(value, callee, arguments),
             _ => Self::literal_integer(value),
         }

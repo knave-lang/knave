@@ -127,6 +127,8 @@ A `def` whose value is a function defines a function. `defn` is the short way to
 20
 ```
 
+The value of a `def` cannot read the `def` itself, directly or through other definitions. It is an error, `L0479`. A function runs later, so its body may read any `def`.
+
 See [def](/docs/prelude/#def) and [defn](/docs/prelude/syntax/#defn).
 
 ### What may sit below its use

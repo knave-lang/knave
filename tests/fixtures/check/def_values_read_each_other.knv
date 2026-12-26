@@ -1,0 +1,20 @@
+(def net-price (- gross-price 5))
+
+(def gross-price (+ net-price 5))
+
+(def shipping (+ net-price 1))
+
+(def first-stop (+ second-stop 1))
+
+(def second-stop (+ third-stop 1))
+
+(def third-stop (+ first-stop second-stop))
+
+(defn half-price ()
+  (ref (/ 7 net-price)))
+
+(defn main ()
+  (println gross-price)
+  (println shipping)
+  (println first-stop)
+  (println (half-price)))

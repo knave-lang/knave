@@ -1,0 +1,13 @@
+(def total (+ total 1))
+
+(def alias alias)
+
+(def nested (vec nested))
+
+(def chosen (if true 1 chosen))
+
+(defn main ()
+  (println total)
+  (println alias)
+  (println (len nested))
+  (println chosen))

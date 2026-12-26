@@ -36,7 +36,6 @@ use super::declarations::TypeDeclarationCollector;
 use super::deferred_decisions::DeferredDecisions;
 use super::definition_facts::DefinitionFacts;
 use super::definition_order::DefinitionOrder;
-use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
 use super::discharge_context::DischargeContext;
 use super::display::TypeDisplay;
@@ -113,6 +112,7 @@ use super::typing_records::TypingRecords;
 use super::unification::Unification;
 use super::unifier::{LiteralKind, Unifier};
 use super::unproven_bound_sources::UnprovenBoundSources;
+use super::value_cycles::CyclicValues;
 use super::variable_linking::VariableLinking;
 use super::variant_candidates::VariantCandidates;
 use super::variant_payloads::VariantPayloads;
@@ -844,7 +844,9 @@ impl TypeChecker {
         graph: &DefinitionGraph,
         facts: &RoundFacts,
     ) -> CheckRound {
-        self.schemes.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
+        let cyclic = CyclicValues::of(graph);
+        self.schemes.outcomes = cyclic.outcomes(graph);
+        (self.reports.diagnostics).extend(cyclic.problems(&self.bindings));
         let prelude = &mut self.collected.checking_facts.prelude_definitions;
         prelude.record_prelude(&program.modules, &program.pending_definitions);
         DeclarationCollection::new(&mut self).collect(&program.modules, graph, facts);
@@ -868,9 +870,7 @@ impl TypeChecker {
         FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);
         let unsettled = self.open_collections().unsettled();
-        let typed_modules = program
-            .modules
-            .iter()
+        let typed_modules = (program.modules.iter())
             .map(|module| TypedModuleBuilder::build(module, &mut definitions))
             .collect();
         let assembly = self.into_program_assembly();

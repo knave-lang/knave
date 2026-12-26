@@ -43,7 +43,6 @@ impl<'p, 'd, D: DefinitionLookup<'p>> ConstantDefinitions<'p, 'd, D> {
 
     fn settle(&self, binding: BindingId) {
         let mut settling = vec![binding];
-        self.answers.begin_settling(binding);
         while let Some(&current) = settling.last() {
             match self.evaluate_definition(current) {
                 Ok(true) => {
@@ -54,10 +53,7 @@ impl<'p, 'd, D: DefinitionLookup<'p>> ConstantDefinitions<'p, 'd, D> {
                     self.answers.settle_as_not_const(current);
                     settling.pop();
                 }
-                Err(Unsettled(dependency)) => {
-                    self.answers.begin_settling(dependency);
-                    settling.push(dependency);
-                }
+                Err(Unsettled(dependency)) => settling.push(dependency),
             }
         }
     }
@@ -149,12 +145,10 @@ mod tests {
 
     impl ConstantFixture {
         const CHAIN_LENGTH: usize = 20_000;
-        const DEPENDS_ON_A_CYCLE: &str = "(def first (+ second 1))\n(def second (+ third 1))\n(def third (+ fourth 1))\n(def fourth (+ third 1))\n(defn main () (println (the i64 first)))";
         const READS_A_LOCAL: &str =
             "(defn main ()\n  (local base 1)\n  (local next (+ base 1))\n  (println next))";
         const ADDS_TO_A_CONSTANT: &str =
             "(def base 1)\n(def next (+ base 1))\n(defn main () (println next))";
-        const MUTUALLY_DEPENDENT: &str = "(def first (+ second 1))\n(def second (+ first 1))\n(defn main () (println (the i64 first)))";
 
         fn new(source: &str) -> Self {
             Self {
@@ -210,18 +204,6 @@ mod tests {
     fn the_end_of_a_long_chain_of_constants_is_const() {
         let fixture = ConstantFixture::chain();
         assert!(fixture.is_const(&format!("value-{}", ConstantFixture::CHAIN_LENGTH)));
-    }
-
-    #[test]
-    fn definitions_that_depend_on_each_other_are_not_const() {
-        let fixture = ConstantFixture::new(ConstantFixture::MUTUALLY_DEPENDENT);
-        assert!(!fixture.is_const("first"));
-    }
-
-    #[test]
-    fn a_definition_that_depends_on_a_cycle_is_not_const() {
-        let fixture = ConstantFixture::new(ConstantFixture::DEPENDS_ON_A_CYCLE);
-        assert!(!fixture.is_const("first"));
     }
 
     #[test]

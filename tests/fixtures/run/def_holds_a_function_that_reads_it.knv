@@ -1,0 +1,15 @@
+(def steps (vec count-steps))
+
+(defn count-steps () (len steps))
+
+(defn descends? (n)
+  (if (= n 0) true (ascends? (- n 1))))
+
+(defn ascends? (n)
+  (if (= n 0) false (descends? (- n 1))))
+
+(def even-start? (descends? 4))
+
+(defn main ()
+  (println (count-steps))
+  (println even-start?))

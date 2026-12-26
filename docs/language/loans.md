@@ -96,6 +96,8 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A template that runs an argument inside a closure or a loop builds the argument's temporaries there, where no `owner` can keep them, so when the template's result holds a borrow and the template's signature ties that argument's parameter to the result, an argument that lends a temporary is an error, `L0521`, from the ownership stage.
 
+  A template that binds its arguments runs none of them inside its closures or loops, so `L0521` does not cover it.
+
   An argument whose parameter the result does not borrow, as `{1}` in `{0}.iter().find(|s| s.len() == {1}.len())` with a result that borrows only `{0}`, may lend a temporary, and the temporary lives until the closure returns.
 
   No `owner` is lifted out of an argument that a template runs inside a closure or a loop.

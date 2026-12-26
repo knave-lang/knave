@@ -3,6 +3,7 @@ use std::rc::Rc;
 use super::RustTemplate;
 use super::deferred_placeholders::DeferredPlaceholders;
 use super::piece::Piece;
+use super::placeholder_order::PlaceholderOrder;
 use super::template::ParsedTemplate;
 
 #[derive(Clone, Default)]
@@ -15,8 +16,17 @@ impl DeferredArguments {
         let parsed: Vec<ParsedTemplate> = template
             .texts()
             .filter_map(|text| ParsedTemplate::parse(text).ok())
+            .filter(|parsed| !Self::binds_arguments(parsed))
             .collect();
         Self::of_pieces(parsed.iter().map(ParsedTemplate::pieces))
+    }
+
+    fn binds_arguments(template: &ParsedTemplate) -> bool {
+        let writes_through_an_argument = template
+            .placeholders()
+            .any(|argument| template.dereferences(argument));
+        PlaceholderOrder::of(template).repeats_or_reorders_arguments()
+            && !writes_through_an_argument
     }
 
     pub fn of_pieces<'t>(texts: impl IntoIterator<Item = &'t [Piece]>) -> Self {
@@ -75,6 +85,18 @@ mod tests {
     #[test]
     fn an_argument_that_a_clause_runs_in_a_closure_is_deferred() {
         let template = DeferralFixture::template("{0} + {1}", &["{0}.map(|x| {1})"]);
+        assert!(DeferredArguments::of(&template).defers(1));
+    }
+
+    #[test]
+    fn an_argument_that_the_template_binds_first_is_not_deferred() {
+        let template = DeferralFixture::template("{0}.map(|x| pick({1}, {1}))", &[]);
+        assert!(!DeferredArguments::of(&template).defers(1));
+    }
+
+    #[test]
+    fn a_template_that_writes_through_an_argument_binds_none() {
+        let template = DeferralFixture::template("loop {{ *{0} = pick({1}, {1}); }}", &[]);
         assert!(DeferredArguments::of(&template).defers(1));
     }
 

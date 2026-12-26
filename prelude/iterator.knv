@@ -107,12 +107,12 @@
 (def count-items
   (rust "crate::rt::count({0})"
     (where (a) (fn ((iterator a)) int))
-    (native count-items)))
+    (native count)))
 
 (def count-function
   (rust "crate::rt::count"
     (where (a) (fn ((iterator a)) int))
-    (native count-function)))
+    (native count)))
 
 (def iter-form?
   (fn (form)

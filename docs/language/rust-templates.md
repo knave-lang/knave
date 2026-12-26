@@ -137,6 +137,8 @@ Every `rust` form of the prelude and every template that a prelude macro builds 
 
 Templates that do one operation share its name, as the empty and the filled `vec` do.
 
+A template that calls a function and a template that gives the function as a value share the name too, as the two templates of `count` do, because their arguments tell them apart.
+
 A `text-view` template has no native, because its kernel form has no place for one.
 
 Only a module that the compiler embeds in the prelude writes the clause: a clause that a program or its macro writes is `L0265`, in a program's own module under `prelude/` too.

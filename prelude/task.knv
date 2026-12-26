@@ -812,14 +812,14 @@
   (rust "{0}"
     (where ((outcome task-outcome))
       (fn (outcome) outcome))
-    (native task-outcome)))
+    (native identity)))
 
 (def unit-success
   (rust "{0}"
     (where ((error))
       (fn ((result unit error))
         (result unit error)))
-    (native unit-success)))
+    (native identity)))
 
 (def task-switch
   (rust "({0})[{1}].is_some()"

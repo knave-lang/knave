@@ -117,12 +117,12 @@ impl<'p> ScopedValue<'p> {
         Some(bound.with_part(bound.part.of_part(&self.part)))
     }
 
-    pub(super) fn with_part_of_its_type(&self) -> Self {
-        self.with_part(self.part.in_value_of(&self.ty()))
-    }
-
-    pub(super) fn within_a_holder(&self) -> Self {
-        self.with_part(ValuePart::of_any(self.ty()).of_part(&self.part))
+    pub(super) fn within_a_holder(&self, holder: &'p TypedExpr) -> Self {
+        let holder = Self::whole(holder, &self.scope);
+        let (holding, held) = (holder.ty(), self.ty());
+        let position = holding.parts().into_iter().position(|part| *part == held);
+        let within = position.map_or_else(ValuePart::default, ValuePart::of_type_argument);
+        holder.with_part(within.of_part(&self.part))
     }
 
     pub(super) fn may_hold_a_closure(&self) -> bool {

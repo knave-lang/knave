@@ -158,13 +158,18 @@ A caller that passes a type without `copy` gets `L0404` at its argument, with a 
 
 A parameter whose field the body reads through an inferred `has` bound gets no `copy` when a struct that reaches it is not Copy, and the second use is `L0501`. A generic struct is not Copy there, whatever its type arguments.
 
-A closure that takes such a parameter follows the same rule, whether the function writes the closure in place, picks it in a block or a branch, matches it out of a value or gets it from a call. A call of a Rust template or a trait method, such as `unwrap`, gives the closures that its arguments hold. The closure's second call is `L0501`, and passing it where it is called many times is `L0509`.
+A closure that takes such a parameter follows the same rule, whether the function writes the closure in place, picks it in a block or a branch, matches it out of a value or gets it from a call.
+
+A call of a Rust template or a trait method, such as `unwrap`, gives the closures of each argument whose declared type names the type variable of the part that is read. So the second part of `(pair f g)` is only `g`, and `(unwrap-or f g)` can be either, because both arguments share one type variable.
+
+The closure's second call is `L0501`, and passing it where it is called many times is `L0509`.
 
 The rule does not find a closure that comes from one of these places:
 
 - a parameter of the function, or a field of one
 - a `set!`, a `push!` or another change that stores the closure in a value later
 - a call of a function value that returns the closure
+- a chain of calls that is still not followed to its end after 1000 calls
 
 When the structs' field types differ, the function has one copy for each struct, and the second use of such a closure is checked in each copy alone.
 

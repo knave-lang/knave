@@ -5,7 +5,7 @@ use crate::types::typed::{TypedBinder, TypedPattern, TypedPatternKind};
 #[derive(Clone, PartialEq)]
 pub(super) enum PartStep {
     Held(BindingId, usize),
-    Inside(Type),
+    OfTypeArgument(usize),
 }
 
 #[derive(Clone, Default, PartialEq)]
@@ -33,15 +33,28 @@ impl ValuePart {
         }
     }
 
+    pub(super) fn each_declared_as(sought: &Type, within: &Type) -> Vec<Self> {
+        match within.referent().innermost_referent() {
+            found if found == sought => vec![Self::default()],
+            Type::Named(_, arguments) => (arguments.iter().enumerate())
+                .flat_map(|(position, argument)| {
+                    (Self::each_declared_as(sought, argument).into_iter())
+                        .map(move |inner| Self::of_type_argument(position).of_part(&inner))
+                })
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
     pub(super) fn held_by(holder: BindingId, position: usize) -> Self {
         Self {
             steps: vec![PartStep::Held(holder, position)],
         }
     }
 
-    pub(super) fn of_any(ty: Type) -> Self {
+    pub(super) fn of_type_argument(position: usize) -> Self {
         Self {
-            steps: vec![PartStep::Inside(ty)],
+            steps: vec![PartStep::OfTypeArgument(position)],
         }
     }
 
@@ -51,25 +64,14 @@ impl ValuePart {
         }
     }
 
-    pub(super) fn in_value_of(&self, ty: &Type) -> Self {
-        match self.split_outermost() {
-            Some((PartStep::Inside(sought), inner)) if sought == ty => inner,
-            _ => self.clone(),
-        }
-    }
-
-    pub(super) fn sought_inside(&self) -> Self {
-        match self.steps.first() {
-            Some(PartStep::Inside(_)) => self.clone(),
-            _ => Self::default(),
-        }
-    }
-
     pub(super) fn split_outermost(&self) -> Option<(&PartStep, Self)> {
-        let (outermost, inner) = self.steps.split_first()?;
-        let inner = Self {
-            steps: inner.to_vec(),
-        };
-        Some((outermost, inner))
+        let (outermost, _) = self.steps.split_first()?;
+        Some((outermost, self.below(1)))
+    }
+
+    pub(super) fn below(&self, depth: usize) -> Self {
+        Self {
+            steps: self.steps.iter().skip(depth).cloned().collect(),
+        }
     }
 }

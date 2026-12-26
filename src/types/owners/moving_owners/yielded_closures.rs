@@ -1,207 +1,148 @@
+use std::ops::ControlFlow;
 use std::rc::Rc;
 
 use super::call_scope::{CallScope, ScopedClosure, ScopedValue};
-use super::field_values::FieldValues;
-use super::followed_calls::FollowedCalls;
-use super::passed_part::PassedPart;
-use super::value_part::{PartStep, ValuePart};
+use super::closure_visit::ClosureVisit;
+use super::entered_calls::EnteredCalls;
+use super::part_types::PartTypes;
+use super::passed_parts::PassedParts;
+use super::scoped_call::ScopedCall;
+use super::value_part::ValuePart;
+use super::value_sources::ValueSources;
+use super::visited_calls::VisitedCalls;
 use crate::core::BindingId;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::returned_values::ReturnedValues;
-use crate::types::typed::{
-    TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
-};
+use crate::types::ty::Type;
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub(super) struct YieldedClosures<'p> {
     program: &'p TypedProgram,
-    fields: FieldValues<'p>,
-    followed: FollowedCalls<'p>,
+    sources: ValueSources<'p>,
+    calls: EnteredCalls<'p>,
 }
 
 impl<'p> YieldedClosures<'p> {
     pub(super) fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            fields: FieldValues::new(program),
-            followed: FollowedCalls::default(),
+            sources: ValueSources::new(program),
+            calls: EnteredCalls::default(),
         }
     }
 
-    pub(super) fn by(&self, yielding: &ScopedValue<'p>) -> Vec<ScopedClosure<'p>> {
-        let chosen = self.chosen_by(yielding);
-        let yielded =
-            (chosen.iter()).flat_map(|chosen| self.by_chosen(&chosen.with_part_of_its_type()));
-        Self::distinct(yielded)
+    pub(super) fn visit(
+        &self,
+        yielding: &ScopedValue<'p>,
+        visit: &mut ClosureVisit<'_, 'p>,
+    ) -> ControlFlow<()> {
+        (self.chosen_by(yielding).iter()).try_for_each(|chosen| self.visit_chosen(chosen, visit))
     }
 
     fn chosen_by(&self, value: &ScopedValue<'p>) -> Vec<ScopedValue<'p>> {
         let chosen = ReturnedValues::new(self.program).of_value(value.value);
         (chosen.into_iter())
-            .map(|chosen| ScopedValue {
-                value: chosen,
-                part: value.part.clone(),
-                scope: Rc::clone(&value.scope),
-            })
+            .map(|chosen| ScopedValue::whole(chosen, &value.scope).with_part(value.part.clone()))
             .collect()
     }
 
-    fn distinct(yielded: impl Iterator<Item = ScopedClosure<'p>>) -> Vec<ScopedClosure<'p>> {
-        yielded.fold(Vec::new(), |mut distinct, closure| {
-            if !distinct.iter().any(|found| closure.is_same(found)) {
-                distinct.push(closure);
-            }
-            distinct
-        })
-    }
-
-    fn by_chosen(&self, chosen: &ScopedValue<'p>) -> Vec<ScopedClosure<'p>> {
-        let ScopedValue { value, part, scope } = chosen;
-        match &value.kind {
-            TypedExprKind::Fn(_) => ScopedClosure::written_as(value, scope)
-                .into_iter()
-                .collect(),
-            TypedExprKind::Leaf(TypedLeaf::Local(_)) => {
-                (chosen.bound_value()).map_or_else(Vec::new, |bound| self.by(&bound))
-            }
-            TypedExprKind::Variant(variant, payloads, order) => {
-                let payloads = order.in_field_order(payloads).into_iter();
-                let payloads = payloads.map(|payload| ScopedValue::whole(payload, scope));
-                self.by_parts(*variant, payloads.collect(), part)
-            }
-            TypedExprKind::Struct(structure) => self.by_struct(structure, chosen),
-            TypedExprKind::Call(callee, arguments) => self.by_call(callee, arguments, chosen),
-            _ => self.by_operands(chosen),
-        }
-    }
-
-    fn by_operands(&self, chosen: &ScopedValue<'p>) -> Vec<ScopedClosure<'p>> {
-        match &chosen.value.kind {
-            TypedExprKind::Borrow(_, inner) => self.by_each([&**inner], chosen),
-            TypedExprKind::Try { value: tried, .. } => {
-                self.by_each([&**tried], &chosen.within_a_holder())
-            }
-            TypedExprKind::Assoc(base, _, item) => self.by_each([&**base, &**item], chosen),
-            _ => Vec::new(),
-        }
-    }
-
-    fn by_struct(
+    fn visit_chosen(
         &self,
-        structure: &'p TypedStructExpr,
         chosen: &ScopedValue<'p>,
-    ) -> Vec<ScopedClosure<'p>> {
-        let ScopedValue { part, scope, .. } = chosen;
-        match structure {
-            TypedStructExpr::New(structure, written) => {
-                let fields = self.fields.built(*structure, written, scope);
-                self.by_parts(*structure, fields, part)
-            }
-            TypedStructExpr::Update(structure, base, written) => {
-                let base = ScopedValue::whole(base, scope);
-                let fields = self.fields.updated(&base, *structure, written);
-                self.by_parts(*structure, fields, part)
-            }
-            TypedStructExpr::Field(owner, label) => (self.fields.part_read(&owner.ty, label))
-                .map_or_else(Vec::new, |field| {
-                    self.by(&ScopedValue::whole(owner, scope).with_part(field.of_part(part)))
-                }),
+        visit: &mut ClosureVisit<'_, 'p>,
+    ) -> ControlFlow<()> {
+        if let Some(call) = ScopedCall::written_as(chosen) {
+            return self.visit_call(&call, visit);
         }
-    }
-
-    fn by_parts(
-        &self,
-        holder: BindingId,
-        parts: Vec<ScopedValue<'p>>,
-        read: &ValuePart,
-    ) -> Vec<ScopedClosure<'p>> {
-        let read_values = match read.split_outermost() {
-            Some((PartStep::Held(owner, position), inner)) if *owner == holder => {
-                Self::parts_of(parts.get(*position), &inner)
-            }
-            Some((PartStep::Held(..), _)) => Vec::new(),
-            Some((PartStep::Inside(_), _)) | None => Self::parts_of(&parts, read),
-        };
-        (read_values.iter())
-            .flat_map(|value| self.by(value))
-            .collect()
-    }
-
-    fn parts_of<'v>(
-        values: impl IntoIterator<Item = &'v ScopedValue<'p>>,
-        part: &ValuePart,
-    ) -> Vec<ScopedValue<'p>>
-    where
-        'p: 'v,
-    {
-        (values.into_iter())
-            .map(|value| value.with_part(value.part.of_part(part)))
-            .collect()
-    }
-
-    fn by_each(
-        &self,
-        values: impl IntoIterator<Item = &'p TypedExpr>,
-        read: &ScopedValue<'p>,
-    ) -> Vec<ScopedClosure<'p>> {
-        (values.into_iter())
-            .map(|value| ScopedValue::whole(value, &read.scope).with_part(read.part.clone()))
-            .flat_map(|value| self.by(&value))
-            .collect()
-    }
-
-    fn by_call(
-        &self,
-        callee: &'p TypedExpr,
-        arguments: &'p [TypedArgument],
-        call: &ScopedValue<'p>,
-    ) -> Vec<ScopedClosure<'p>> {
-        if !call.may_hold_a_closure() {
-            return Vec::new();
+        if let Some(closure) = ScopedClosure::written_as(chosen.value, &chosen.scope) {
+            return (visit.on_closure)(closure);
         }
-        let entered = self.entered_by(callee, arguments, &call.scope);
+        self.visit_each(&self.sources.of(chosen), visit)
+    }
+
+    fn visit_each(
+        &self,
+        values: &[ScopedValue<'p>],
+        visit: &mut ClosureVisit<'_, 'p>,
+    ) -> ControlFlow<()> {
+        (values.iter()).try_for_each(|value| self.visit(value, visit))
+    }
+
+    fn visit_call(
+        &self,
+        call: &ScopedCall<'p>,
+        visit: &mut ClosureVisit<'_, 'p>,
+    ) -> ControlFlow<()> {
+        if !call.value.may_hold_a_closure() {
+            return ControlFlow::Continue(());
+        }
+        let entered = (self.calls).by_call(&call.value.with_part(ValuePart::default()), || {
+            self.entered_by(call)
+        });
         if entered.is_empty() {
-            let passed = call.with_part(self.part_passed_through(callee, call));
-            return self.by_each(arguments.iter().map(|argument| &argument.value), &passed);
+            return self.visit_passed(call, visit);
         }
-        (entered.into_iter())
-            .flat_map(|entered| self.by_result(entered, &call.part))
-            .collect()
+        (entered.iter()).try_for_each(|entered| self.visit_result(entered, call, visit))
     }
 
-    fn part_passed_through(&self, callee: &TypedExpr, call: &ScopedValue<'p>) -> ValuePart {
+    fn visit_result(
+        &self,
+        entered: &Rc<CallScope<'p>>,
+        call: &ScopedCall<'p>,
+        visit: &mut ClosureVisit<'_, 'p>,
+    ) -> ControlFlow<()> {
+        let part = &call.value.part;
+        if self.calls.are_exhausted() || visit.visited.include(entered, part) {
+            return ControlFlow::Continue(());
+        }
+        visit.visited.record(entered, part);
+        self.calls.count_followed();
+        (entered.result().into_iter())
+            .try_for_each(|result| self.visit(&result.with_part(part.clone()), visit))
+    }
+
+    fn visit_passed(
+        &self,
+        call: &ScopedCall<'p>,
+        visit: &mut ClosureVisit<'_, 'p>,
+    ) -> ControlFlow<()> {
+        let types = PartTypes::new(self.program);
+        let passed = (self.signature_of(call.callee.value))
+            .and_then(|signature| PassedParts::through(signature, &types, &call.value.part));
+        let parts = passed.map_or_else(Vec::new, |passed| passed.of_each_argument());
+        self.visit_each(&call.argument_parts(parts), visit)
+    }
+
+    fn signature_of(&self, callee: &'p TypedExpr) -> Option<&'p Type> {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
-                let instantiated = call.scope.in_reader_types(&callee.ty);
-                (ProgramDefinitions::new(self.program).find(*function))
-                    .and_then(|function| PassedPart::through(self.program, function, &instantiated))
-                    .map_or_else(ValuePart::default, |passed| passed.behind(&call.part))
+                let function = ProgramDefinitions::new(self.program).find(*function)?;
+                Some(&function.scheme.body)
             }
-            TypedExprKind::Leaf(TypedLeaf::Rust(template))
-                if PassedPart::keeps_each_argument_whole(template) =>
-            {
-                call.part.sought_inside()
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
+                let inline = self.program.template_borrows.inline();
+                Some(&inline.carried_scheme(template)?.body)
             }
-            _ => ValuePart::default(),
+            _ => None,
         }
     }
 
-    fn entered_by(
-        &self,
-        callee: &'p TypedExpr,
-        arguments: &'p [TypedArgument],
-        caller: &Rc<CallScope<'p>>,
-    ) -> Vec<Rc<CallScope<'p>>> {
-        let passed: Vec<ScopedValue<'p>> = (arguments.iter())
-            .map(|argument| self.source_of(ScopedValue::whole(&argument.value, caller)))
+    fn entered_by(&self, call: &ScopedCall<'p>) -> Vec<Rc<CallScope<'p>>> {
+        let called = self.called_by(&call.callee);
+        if called.is_empty() {
+            return Vec::new();
+        }
+        let passed: Vec<ScopedValue<'p>> = (call.arguments().into_iter())
+            .map(|argument| self.source_of(argument))
             .collect();
-        (self.called_by(callee, caller).iter())
-            .filter_map(|called| called.called_with(passed.clone(), caller))
+        (called.iter())
+            .filter_map(|called| called.called_with(passed.clone(), &call.value.scope))
             .collect()
     }
 
     fn source_of(&self, passed: ScopedValue<'p>) -> ScopedValue<'p> {
         if passed.is_a_function()
-            && let [only] = self.by(&passed).as_slice()
+            && let [only] = self.first_closures(&passed, 2).as_slice()
         {
             return only.as_value();
         }
@@ -217,37 +158,48 @@ impl<'p> YieldedClosures<'p> {
         }
     }
 
-    fn by_result(&self, entered: Rc<CallScope<'p>>, part: &ValuePart) -> Vec<ScopedClosure<'p>> {
-        if let Some(yielded) = self.followed.yielded_by(&entered, part) {
-            return yielded;
-        }
-        let yielded = (entered.result())
-            .map_or_else(Vec::new, |result| self.by(&result.with_part(part.clone())));
-        (self.followed).record(entered, part.clone(), yielded.clone());
-        yielded
-    }
-
-    fn called_by(
-        &self,
-        callee: &'p TypedExpr,
-        scope: &Rc<CallScope<'p>>,
-    ) -> Vec<ScopedClosure<'p>> {
-        match &callee.kind {
+    fn called_by(&self, callee: &ScopedValue<'p>) -> Vec<ScopedClosure<'p>> {
+        match &callee.value.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
-                (self.definition_called(*function, callee, scope).into_iter()).collect()
+                (self.definition_called(*function, callee).into_iter()).collect()
             }
-            _ => self.by(&ScopedValue::whole(callee, scope)),
+            _ => self.first_closures(callee, usize::MAX),
         }
     }
 
     fn definition_called(
         &self,
         function: BindingId,
-        callee: &TypedExpr,
-        scope: &Rc<CallScope<'p>>,
+        callee: &ScopedValue<'p>,
     ) -> Option<ScopedClosure<'p>> {
         let definition = ProgramDefinitions::new(self.program).find(function)?;
-        ScopedClosure::written_as(&definition.value, &scope.of_called(definition, &callee.ty))
+        let scope = callee.scope.of_called(definition, &callee.value.ty);
+        ScopedClosure::written_as(&definition.value, &scope)
+    }
+
+    #[cfg(test)]
+    pub(super) fn followed_calls(&self) -> usize {
+        self.calls.followed()
+    }
+
+    fn first_closures(&self, value: &ScopedValue<'p>, count: usize) -> Vec<ScopedClosure<'p>> {
+        let mut found: Vec<ScopedClosure<'p>> = Vec::new();
+        let mut collect = |closure: ScopedClosure<'p>| {
+            if !found.iter().any(|known| known.is_same(&closure)) {
+                found.push(closure);
+            }
+            if found.len() < count {
+                ControlFlow::Continue(())
+            } else {
+                ControlFlow::Break(())
+            }
+        };
+        let mut visit = ClosureVisit {
+            visited: &VisitedCalls::default(),
+            on_closure: &mut collect,
+        };
+        let _ = self.visit(value, &mut visit);
+        found
     }
 }
 
@@ -293,8 +245,8 @@ mod tests {
             let closures = YieldedClosures::new(self.program.program());
             let scope = CallScope::of(self.program.definition("chained"));
             let chained = ScopedValue::whole(self.program.last_let_value("chained"), &scope);
-            let yielded = closures.by(&chained).len();
-            (closures.followed.count(), yielded)
+            let yielded = closures.first_closures(&chained, usize::MAX).len();
+            (closures.followed_calls(), yielded)
         }
     }
 
@@ -328,7 +280,9 @@ mod tests {
         let closures = YieldedClosures::new(program.program());
         let yielded = [0, 1].map(|position| {
             let part = ValuePart::held_by(duo, position);
-            closures.by(&held.with_part(part)).len()
+            closures
+                .first_closures(&held.with_part(part), usize::MAX)
+                .len()
         });
         assert_eq!(yielded, [1, 0]);
     }

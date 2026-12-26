@@ -1,6 +1,7 @@
 mod call_scope;
+mod closure_visit;
+mod entered_calls;
 mod field_values;
-mod followed_calls;
 mod group_path;
 mod held_owners;
 mod local_bindings;
@@ -11,8 +12,13 @@ mod moving_owners;
 mod owner_parameters;
 mod owner_pass;
 mod owner_passes;
-mod passed_part;
+mod owner_search;
+mod part_types;
+mod passed_parts;
+mod scoped_call;
 mod value_part;
+mod value_sources;
+mod visited_calls;
 mod yielded_closures;
 
 pub use crate::types::function_uses::UseKind;

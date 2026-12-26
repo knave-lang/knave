@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_binds_its_operand_by_reference_beside_a_returned_closure.knv
+---
+2
+2
+3
+3
+4
+4
+2
+2
+22
+3
+3

@@ -174,6 +174,10 @@ mod tests {
                 "write!({0}, \"x\")",
                 "println!(\"{{name}}\", name = {0})",
                 "if {0} == {1} {{ 1 }} else {{ 2 }}",
+                "{{ let ref z = {0}; z.len() }}",
+                "{{ let ref z = {0}.name; z.len() }}",
+                "match {0} {{ ref z => z.len() }}",
+                "match {0} {{ 0 => 1, ref z => *z, _ => 2 }}",
             ],
         );
     }
@@ -230,6 +234,8 @@ mod tests {
                 "*{0}",
                 "{0}({1})",
                 "match {0} {{ _ => 1 }}",
+                "match {0} {{ ref z if z.len() > 1 => 1, z => z.len() }}",
+                "if let ref z = {0} {{ z.len() }} else {{ 1 }}",
                 "|x| x == {0}",
                 "dbg!({0})",
                 "println!(\"{{}}\", f({0}))",

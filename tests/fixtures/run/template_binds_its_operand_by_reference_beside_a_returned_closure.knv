@@ -1,0 +1,59 @@
+(def let-ref
+  (rust "{{ let ref z = {0}; z.len() as i64 }}"
+    (fn ((vec int)) int)))
+
+(def match-ref
+  (rust "match {0} {{ ref z => z.len() as i64 }}"
+    (fn ((vec int)) int)))
+
+(def if-let-ref
+  (rust "if let ref z = {0} {{ z.len() as i64 }} else {{ 0 }}"
+    (fn ((vec int)) int)))
+
+(defn same (f) f)
+
+(defn over (items) (iter items))
+
+(defn bound-by-let ()
+  (local v (vec 1 2))
+  (local size (same (fn () (len v))))
+  (println (size))
+  (println (let-ref v)))
+
+(defn bound-by-match ()
+  (local v (vec 1 2 3))
+  (local size (same (fn () (len v))))
+  (println (size))
+  (println (match-ref v)))
+
+(defn bound-by-if-let ()
+  (local v (vec 1 2 3 4))
+  (local size (same (fn () (len v))))
+  (println (size))
+  (println (if-let-ref v)))
+
+(defn beside-a-later-call ()
+  (local v (vec 1 2))
+  (local size (fn () (len v)))
+  (println (let-ref v))
+  (println (size)))
+
+(defn inside-a-closure ()
+  (local v (vec 1 2))
+  (local size (same (fn () (len v))))
+  (local again (fn () (let-ref v)))
+  (println (size) (again)))
+
+(defn beside-an-iterator ()
+  (local v (vec 1 2 3))
+  (local items (over v))
+  (println (let-ref v))
+  (println (count items)))
+
+(defn main ()
+  (bound-by-let)
+  (bound-by-match)
+  (bound-by-if-let)
+  (beside-a-later-call)
+  (inside-a-closure)
+  (beside-an-iterator))

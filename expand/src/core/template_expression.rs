@@ -219,6 +219,14 @@ mod tests {
             ),
             ("{{ let mut r = {0}; r }}", "Block([Let(Placeholder(0)), "),
             (
+                "{{ let ref r = {0}; r.len() }}",
+                "Block([Let(Reference { mutable: false, value: Placeholder(0) }), ",
+            ),
+            (
+                "match {0} {{ -1 => 1, 'c' => 2, \"t\" => 3, ref r => *r, _ => 5 }}",
+                "Match(Reference { mutable: false, value: Placeholder(0) }, ",
+            ),
+            (
                 "match &{0} {{ v => std::mem::size_of_val(v) }}",
                 "Match(Reference { mutable: false",
             ),

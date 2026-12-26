@@ -41,27 +41,21 @@ struct MatchArms<'t> {
     binding: Binding,
 }
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 enum Binding {
     #[default]
-    Plain,
+    Nothing,
+    Reference,
+    Value,
     MutableReference,
 }
 
 impl Binding {
-    fn or(self, other: Self) -> Self {
-        if self == Self::MutableReference {
-            self
-        } else {
-            other
-        }
-    }
-
     fn bound<'t>(self, value: TemplateExpression<'t>) -> TemplateExpression<'t> {
         match self {
-            Self::Plain => value,
-            Self::MutableReference => TemplateExpression::Reference {
-                mutable: true,
+            Self::Nothing | Self::Value => value,
+            Self::Reference | Self::MutableReference => TemplateExpression::Reference {
+                mutable: self == Self::MutableReference,
                 value: Box::new(value),
             },
         }
@@ -143,7 +137,7 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
     }
 
     fn arm(&mut self, arms: &mut MatchArms<'t>) -> Result<bool, Unsupported> {
-        arms.binding = arms.binding.or(self.pattern()?);
+        arms.binding = arms.binding.max(self.pattern()?);
         arms.expressions.extend(self.guard()?);
         let body = self.parser.statement_expression()?;
         let ends_itself = BranchStarts::ends_itself(&body);
@@ -167,25 +161,49 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
         Ok(guard)
     }
 
-    fn binding(&mut self) -> Binding {
+    fn pattern(&mut self) -> Result<Binding, Unsupported> {
         let tokens = self.parser.tokens();
-        if tokens.eat(Self::BINDING_REFERENCE) && tokens.eat(Self::MUTABLE) {
-            return Binding::MutableReference;
+        if tokens.eat(Self::BINDING_REFERENCE) {
+            let binding = if tokens.eat(Self::MUTABLE) {
+                Binding::MutableReference
+            } else {
+                Binding::Reference
+            };
+            return self.name().map(|_| binding);
         }
-        tokens.eat(Self::MUTABLE);
-        Binding::Plain
+        if tokens.eat(Self::MUTABLE) {
+            return self.name();
+        }
+        if tokens.eat(Self::NEGATION) {
+            return self.number();
+        }
+        match tokens.peek(0) {
+            Some(Lexeme::Word(_)) => self.name(),
+            Some(Lexeme::Text | Lexeme::Character) => {
+                tokens.advance(1);
+                Ok(Binding::Nothing)
+            }
+            _ => self.number(),
+        }
     }
 
-    fn pattern(&mut self) -> Result<Binding, Unsupported> {
-        let binding = self.binding();
+    fn name(&mut self) -> Result<Binding, Unsupported> {
         let tokens = self.parser.tokens();
-        let negated = tokens.eat(Self::NEGATION);
-        match tokens.peek(0) {
-            Some(Lexeme::Number(_)) => {}
-            Some(Lexeme::Word(_) | Lexeme::Text | Lexeme::Character) if !negated => {}
+        let binding = match tokens.peek(0) {
+            Some(Self::WILDCARD) => Binding::Nothing,
+            Some(Lexeme::Word(_)) => Binding::Value,
             _ => return Err(Unsupported),
-        }
+        };
         tokens.advance(1);
         Ok(binding)
+    }
+
+    fn number(&mut self) -> Result<Binding, Unsupported> {
+        let tokens = self.parser.tokens();
+        let Some(Lexeme::Number(_)) = tokens.peek(0) else {
+            return Err(Unsupported);
+        };
+        tokens.advance(1);
+        Ok(Binding::Nothing)
     }
 }

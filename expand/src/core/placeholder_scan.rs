@@ -143,15 +143,9 @@ impl<'t> PlaceholderScan<'t> {
     }
 
     fn open_generics(&mut self) {
-        let binds_lifetimes = self
-            .regions
-            .pop_if(|region| region == TemplateRegion::ForPattern)
-            .is_some();
-        if binds_lifetimes
-            || self.after_expression_start
-            || self.trail.names_a_cast_type()
-            || self.is_in_generics()
-        {
+        self.regions
+            .pop_if(|region| region == TemplateRegion::ForPattern);
+        if self.after_expression_start || self.trail.names_a_cast_type() || self.is_in_generics() {
             self.regions.push(TemplateRegion::Bracket {
                 closer: Self::GENERIC_CLOSER,
             });

@@ -75,10 +75,7 @@ impl<'p> CopyPlanner<'p> {
 
     fn follow_callers(&mut self) {
         let copies = self.program.ownership.field_copies.started();
-        let unreached = &self.program.ownership.reach.unreached;
-        let callers = (ProgramDefinitions::new(self.program).iter())
-            .filter(|definition| !unreached.include(definition.binding));
-        for definition in callers {
+        for definition in ProgramDefinitions::new(self.program).reached() {
             let copy = copies.key_of(definition.binding);
             if copy.is_none() && self.readers.contains_key(&definition.binding) {
                 continue;

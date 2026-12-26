@@ -27,10 +27,8 @@ impl<'p> CopyFit<'p> {
         if self.readers.is_empty() {
             return FxHashSet::default();
         }
-        let unreached = &self.program.ownership.reach.unreached;
-        (ProgramDefinitions::new(self.program).iter())
+        (ProgramDefinitions::new(self.program).reached())
             .filter(|caller| !self.readers.contains_key(&caller.binding))
-            .filter(|caller| !unreached.include(caller.binding))
             .flat_map(|caller| self.misfits_in(caller))
             .collect()
     }

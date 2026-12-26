@@ -3,7 +3,8 @@ use std::rc::Rc;
 use super::field_reader::FieldReader;
 use crate::types::declarations::Declarations;
 use crate::types::inferred_at::InferredAt;
-use crate::types::typed::TypedProgram;
+use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::typed::{TypedDefinition, TypedProgram};
 
 pub(in crate::types) struct FieldReaders;
 
@@ -14,18 +15,21 @@ impl FieldReaders {
     }
 
     pub(in crate::types) fn of_reached(program: &TypedProgram) -> Vec<FieldReader> {
-        let unreached = &program.ownership.reach.unreached;
-        let mut readers = Self::of(program);
-        readers.retain(|reader| !unreached.include(reader.binding));
-        readers
+        Self::among(ProgramDefinitions::new(program).reached(), program)
     }
 
     pub(in crate::types) fn of(program: &TypedProgram) -> Vec<FieldReader> {
+        Self::among(ProgramDefinitions::new(program).iter(), program)
+    }
+
+    fn among<'p>(
+        definitions: impl Iterator<Item = &'p TypedDefinition>,
+        program: &TypedProgram,
+    ) -> Vec<FieldReader> {
         if !Self::may_exist(&program.declarations) {
             return Vec::new();
         }
         let field_traits = program.declarations.traits().rust_paths().field_traits();
-        let definitions = (program.modules.iter()).flat_map(|module| &module.definitions);
         let params = definitions.flat_map(|definition| {
             (definition.scheme.params.iter()).map(move |param| (definition.binding, param))
         });

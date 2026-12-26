@@ -94,10 +94,7 @@ impl<'t> UseCollection<'t> {
     }
 
     fn collected(mut self) -> FxHashMap<BindingId, Vec<UseSite>> {
-        let unreached = &self.typed.ownership.reach.unreached;
-        let reached = (ProgramDefinitions::new(self.typed).iter())
-            .filter(|definition| !unreached.include(definition.binding));
-        for definition in reached {
+        for definition in ProgramDefinitions::new(self.typed).reached() {
             let operands = self.typed.type_texts.operands_of(definition.binding);
             for checked in std::iter::once(&definition.value)
                 .chain(operands.iter().map(|operand| &operand.value))

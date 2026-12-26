@@ -1,5 +1,6 @@
 mod aliased_changes;
 mod aliases;
+mod arm_closures;
 mod assigned_place;
 mod block_calls;
 mod body_lets;
@@ -230,6 +231,7 @@ use crate::types::{
     Pipelines, ProgramDefinitions, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
+use arm_closures::ArmClosures;
 use borrowing_lambdas::BorrowingLambdas;
 use callee_parameters::CalleeParameters;
 use checks::OwnershipNeeds;
@@ -269,6 +271,7 @@ use sunk_closures::SunkClosures;
 use uncoerced_parameters::UncoercedMethodParameters;
 use undivided_values::UndividedValues;
 use values::FunctionValueModes;
+use written_modes::WrittenModes;
 
 pub use block_calls::{
     BorrowedFunctions, CallForm, ConflictingArguments, DefinitionLocals, TailLoop,
@@ -293,7 +296,6 @@ pub use text::TextDecisions;
 use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
 pub use verdict::OwnershipVerdict;
-use written_modes::WrittenModes;
 
 pub struct OwnershipChecker;
 
@@ -338,8 +340,7 @@ impl OwnershipChecker {
         .run();
         let modes = inferred.modes();
         program.ownership.parameter_modes = ParameterModes::new(modes.clone());
-        let mut diagnostics = Diagnostics::default();
-        diagnostics.extend(WrittenModes::new(program, &functions, modes).check());
+        let mut diagnostics = WrittenModes::new(program, &functions, modes).check();
         let slices = ShrinkSelection::of(program, &functions, modes)
             .map(|selection| selection.run())
             .unwrap_or_default();
@@ -386,6 +387,7 @@ impl OwnershipChecker {
         mismatches
             .filter_map(|mismatch| mismatch.explained(program, &moving_owners))
             .for_each(|diagnostic| diagnostics.push(diagnostic));
+        let mut postponed = ArmClosures::new(program, &diagnostics).check();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let definitions = DefinitionTable::of(program);
         let results = ClosureResults::new(program, &definitions);
@@ -420,7 +422,8 @@ impl OwnershipChecker {
         diagnostics.extend(moves.refusals);
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
         diagnostics.extend(loans.into_iter().collect());
-        let postponed = ClosureArguments::of(program, &definitions).check();
+        let argument_problems = ClosureArguments::of(program, &definitions).check();
+        postponed.extend(argument_problems.into_iter().collect());
         let local_borrows = LabeledSpans::of_code(&diagnostics, &DiagnosticCode::LOCAL_BORROW);
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables {
@@ -431,7 +434,6 @@ impl OwnershipChecker {
         let kept = KeptTemporaries::new(tables, &local_borrows).check();
         let deferred = DeferredTemporaries::new(program).check();
         (kept.into_iter().chain(deferred)).for_each(|diagnostic| diagnostics.push(diagnostic));
-        let postponed = postponed.into_iter().collect::<Diagnostics>();
         OwnershipFindings::new(
             diagnostics.distinct(),
             moves.inferred_copies,

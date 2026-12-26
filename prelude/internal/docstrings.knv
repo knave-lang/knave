@@ -1,10 +1,13 @@
+(use prelude/internal/docstring-lines blank?)
+
 (use code add-module-note bool-not empty? first
           language-name list nth number-add number-lt rest
           string-drop string-strip-prefix string-trim-end
           string-trim-start value-eq)
 
-(export arrow-line? closes-fence? example-arrow
-        fence-holds-code? fence-run opening-fence)
+(export arrow-line? closes-fence? ends-paragraph?
+        example-arrow fence-holds-code? fence-run
+        opening-fence)
 
 (def example-arrow "=> ")
 
@@ -31,6 +34,12 @@
 
 (def opening-fence
   (fn (line) (fence-among fence-marks line)))
+
+(def ends-paragraph?
+  (fn (line)
+    (if (empty? (opening-fence line))
+      (blank? line)
+      true)))
 
 (def fence-among
   (fn (marks line)

@@ -1,0 +1,40 @@
+(defstruct counter
+  :next (fn (int) int))
+
+(defstruct plate
+  :year int
+  :label string)
+
+(defn same (item) item)
+
+(defn next-year ((year int)) (+ year 1))
+
+(defn given ((c counter)) (:next c))
+
+(defn held (item) (some item))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        make (fn () year)
+        named (->counter next-year)
+        plate (->plate :year year :label (str "a")))
+    (println ((if flag
+                (given named)
+                (fn (by) (+ by year)))
+              1))
+    (match (if flag
+             (held (fn () year))
+             (some (fn () year)))
+      ((some make) (println (make)))
+      (none (println 0)))
+    (println ((if flag
+                (unwrap-or (some make) make)
+                (fn () 1))))
+    (println (:year (assoc plate
+                           :year ((if flag (fn () year) (fn () 1))))))
+    (println (((fn (make) (if flag make (fn () 1)))
+               (fn () year))))
+    (println ((if flag
+                (same (if flag (fn () year) (fn () 1)))
+                (fn () 2))))))

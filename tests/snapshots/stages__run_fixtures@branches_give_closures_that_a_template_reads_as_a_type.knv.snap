@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branches_give_closures_that_a_template_reads_as_a_type.knv
+---
+8
+1

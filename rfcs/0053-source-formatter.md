@@ -301,8 +301,8 @@ Under 1B and 2B, the formatter lays out each list by these rules. Rules 3 to 6 p
 2. A list stays on one line when it is at most 40 columns long, from its `(` to its `)`, and fits within the 80-column width on the rest of its line. A `defn` stays on one line only when its body is also one form.
 3. A list that does not fit breaks. A list whose head has a shape of `n` header forms keeps the head and its header on the first line, and puts each later form on its own line, 2 columns past its `(`.
 4. A `use` that does not fit keeps its module path and its first name on the first line, and puts each later name on its own line, under the first name, as rule 5 does for the arguments of a call.
-5. Any other list whose head is a symbol keeps its first argument on the head's line and puts each later argument on its own line, under the first argument. When that layout takes more lines than putting every argument on the lines below the head, 2 columns past the `(`, or does not fit at all, the list takes the second layout, as `raco fmt` does.
-6. A list whose head is not a symbol, such as a parameter list or a `match` clause, puts each later form on its own line, under its head.
+5. Any other list whose head is a symbol other than a keyword keeps its first argument on the head's line and puts each later argument on its own line, under the first argument. When that layout takes more lines than putting every argument on the lines below the head, 2 columns past the `(`, or does not fit at all, the list takes the second layout, as `raco fmt` does.
+6. A list whose head is a keyword or is not a symbol, such as a parameter list or a `match` clause, puts each later form on its own line, under its head.
 7. In a list that breaks, a keyword and the form after it share one line, as a pair, wherever rules 3 to 6 put a form on its own line. A keyword is a symbol that starts with the marker that `Keyword::MARKER` states, which the compiler already owns, so the formatter restates no prelude fact.
 8. A trailing comment ends its line, so the form after it starts a new line.
 9. A string keeps its text, except a docstring. A line that starts inside a multi-line string is part of the string, and the formatter leaves it as written. A docstring's continuation lines move by as many columns as its opening line moves, so they keep their place under the body.
@@ -538,6 +538,17 @@ The project owner decided on 2026-11-05 that a `use` or `export` that does not f
 The project owner decided on 2026-11-05 that an atom too long to fit at any column, such as a long string, no longer decides its parent's layout. Layout rule 5 sends a list to its fallback layout, every argument below the head, when the aligned layout does not fit at all, so one long string in the last branch of an `if` put the test and every branch on its own line, at every enclosing level. The formatter now compares the two layouts as if each such atom fit, so the list keeps the aligned layout. An atom counts as too long when it and the closing parentheses after it pass the 80-column width even at the shallowest column its list gives a form, 2 columns past the list's `(`. The atom's own overflow past 80 columns stays, since no layout can avoid it.
 
 The project owner decided on 2026-11-05 that `rust`, `where`, `if`, `do` and `fail` take block layout. `prelude/prelude.rslisp` states `(header-shape (rust template))`, `(header-shape (where parameters))`, `(header-shape (if test))` and `(header-shape (do))` beside the other kernel shapes, each checked against its usage shape: `(rust "template" type ...)`, `(where (variable ...) type)`, `(if test then else)` and `(do form ...)`. So `(if test` keeps its test on the first line and indents each branch 2 columns, and a `do` that breaks indents every form 2 columns, as Clojure's clojure-mode and cljfmt indent them. This replaces the aligned `if` that the Measurements section found in the repository. `fail` takes its message as header, `(header-shape (fail message))`, so sibling `fail` calls keep their message on the first line and the rest 2 columns in, whatever the length of the message. `fail` is a function of the `code` module, which the prelude does not define, so its shape sits in `prelude/macros.rslisp`, below `header-shape`, in a module that imports `fail`.
+
+The project owner decided on 2026-12-25 that a list whose head is a keyword lines up its later forms under that keyword, as layout rule 6 does for a list whose head is not a symbol. Layout rule 5 laid such a list out as a call of the keyword, so the later pairs lined up under the first value:
+
+```lisp
+:input (:item item
+        :summary build/done
+        :attempts (all fix/done)
+        :feedback incoming)
+```
+
+A call of a keyword takes exactly one value, so a longer list that starts with a keyword is never a call. The rule has no exception for a list of one pair, and it reads no `header-shape`. A list that fits on one line under layout rule 2 stays on one line.
 
 ### Prototype
 

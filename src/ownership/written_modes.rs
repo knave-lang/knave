@@ -6,17 +6,17 @@ use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{PendingModeCheck, TypedProgram};
 
-pub struct WrittenModes<'p> {
-    program: &'p TypedProgram,
-    functions: &'p FunctionTable,
-    modes: &'p FxHashMap<BindingId, ParamMode>,
+pub struct WrittenModes<'a> {
+    program: &'a TypedProgram,
+    functions: &'a FunctionTable,
+    modes: &'a FxHashMap<BindingId, ParamMode>,
 }
 
-impl<'p> WrittenModes<'p> {
+impl<'a> WrittenModes<'a> {
     pub fn new(
-        program: &'p TypedProgram,
-        functions: &'p FunctionTable,
-        modes: &'p FxHashMap<BindingId, ParamMode>,
+        program: &'a TypedProgram,
+        functions: &'a FunctionTable,
+        modes: &'a FxHashMap<BindingId, ParamMode>,
     ) -> Self {
         Self {
             program,
@@ -32,11 +32,12 @@ impl<'p> WrittenModes<'p> {
     }
 
     fn mismatch(&self, check: &PendingModeCheck) -> Option<Diagnostic> {
-        let slot = (self.functions.get(check.callee)?.params).get(check.position)?;
-        let mode = (self.modes.get(&slot.binding).copied()).unwrap_or(ParamMode::Own);
+        let function = self.functions.get(check.callee)?;
+        let parameter = function.params.get(check.position)?.binding;
+        let mode = (self.modes.get(&parameter).copied()).unwrap_or(ParamMode::Own);
         (!mode.accepts(check.kind)).then(|| {
             OwnershipProblems::written_mode_mismatch(
-                self.program.bindings.get(slot.binding).name(),
+                self.program.bindings.get(parameter).name(),
                 check.kind,
                 mode,
                 check.span,

@@ -1,8 +1,26 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/lint/call_of_many_arguments.knv
 ---
+warning[L0815]: this module holds 379 lines
+ --> lint/call_of_many_arguments.knv:1:1
+  |
+1 | (defn main ()
+  | ^ a module holds at most 150 lines
+  |
+  = help: move the definitions that serve one purpose into a module of their own
+  = note: run `knave doc L0815` for an explanation
+
+warning[L0816]: `main` spans 379 lines
+ --> lint/call_of_many_arguments.knv:1:7
+  |
+1 | (defn main ()
+  |       ^^^^ a function spans at most 15 lines
+  |
+  = help: move a part of it into a function of its own
+  = note: run `knave doc L0816` for an explanation
+
 warning[L0801]: `unused` is never read
  --> lint/call_of_many_arguments.knv:2:9
   |

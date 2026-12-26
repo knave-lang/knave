@@ -6,7 +6,7 @@ use super::typed::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
 use super::unifier::Unifier;
 use crate::core::BindingId;
 
-#[derive(Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct BodyHeldTypes {
     functions: FxHashMap<BindingId, RecordedHeld>,
 }
@@ -63,6 +63,10 @@ impl BodyHeldTypes {
                     Type::Var(_) | Type::Generic(_)
                 )
         })
+    }
+
+    pub(super) fn forget(&mut self, function: BindingId) {
+        self.functions.remove(&function);
     }
 }
 

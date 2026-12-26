@@ -1,0 +1,4 @@
+(defn down (n)
+  (if (= n 0) (fn () n) (down (- n 1))))
+
+(defn main () (println ((down 3))))

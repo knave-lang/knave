@@ -15,6 +15,21 @@ error[L0520]: the result of `greeter` keeps a borrow of a local that a value mov
   = help: pass `untyped` to the call itself instead of a local that takes it, so the result borrows `untyped`
   = note: run `knave doc L0520` for an explanation
 
+error[L0523]: the arms give functions of different types
+  --> check/returned_closure_keeps_a_binder_a_parameter_moves_into.knv:8:3
+   |
+ 8 | /   (match (some untyped)
+ 9 | |     ((some name) (greeter name))
+   | |                  -------------- `greeter` returns this closure with a type of its own
+10 | |     (none (greeter "nobody"))))
+   | |___________------------------_^ one value cannot have the types of both functions
+   |             |
+   |             `greeter` returns this closure with a type of its own
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
 error[L0520]: the result of `greeter` keeps a borrow of a local that a value moves into
  --> check/returned_closure_keeps_a_binder_a_parameter_moves_into.knv:9:27
   |

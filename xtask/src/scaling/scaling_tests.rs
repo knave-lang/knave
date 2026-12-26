@@ -1,14 +1,12 @@
 use std::path::PathBuf;
 
-use super::failure::ScalingFailure;
-use super::known_slowdown::KnownSlowdown;
 use super::program_growth::ProgramGrowth;
 use super::program_meter::ProgramMeter;
 use super::scaled_program::ScaledProgram;
+use super::scaling_results::ScalingResults;
 use super::subject_growth::SubjectGrowth;
 use super::values_by_size::ValuesBySize;
-use super::verdict::ScalingVerdict;
-use crate::bench::{CountedRun, MarkdownTable, MeasuredCommand, MeasuredRun};
+use crate::bench::{CountedRun, MeasuredCommand, MeasuredRun};
 use crate::failure::TaskFailure;
 
 pub struct ScalingTests<Meter> {
@@ -27,16 +25,18 @@ impl<Meter: ProgramMeter> ScalingTests<Meter> {
     }
 
     pub fn run(&self) -> Result<ScalingResults, TaskFailure> {
-        Ok(ScalingResults {
-            quadratic_by_design: self.growths(&[ScaledProgram::QUADRATIC])?,
-            growths: self.growths(&ScaledProgram::ALL)?,
-        })
+        let quadratic_by_design = self.measure_growths(&[ScaledProgram::QUADRATIC])?;
+        let growths = self.measure_growths(&ScaledProgram::ALL)?;
+        Ok(ScalingResults::new(growths, quadratic_by_design))
     }
 
-    fn growths(&self, programs: &[ScaledProgram]) -> Result<Vec<SubjectGrowth>, TaskFailure> {
+    fn measure_growths(
+        &self,
+        programs: &[ScaledProgram],
+    ) -> Result<Vec<SubjectGrowth>, TaskFailure> {
         let runs = programs
             .iter()
-            .flat_map(|program| program.sizes().map(|size| self.written_run(program, size)))
+            .flat_map(|program| program.sizes().map(|size| self.write_run(program, size)))
             .collect::<Result<Vec<_>, _>>()?;
         let counted = self.meter.measure(&runs)?;
         let (runs_of_programs, _): (&[ValuesBySize<CountedRun>], _) = counted.as_chunks();
@@ -48,47 +48,10 @@ impl<Meter: ProgramMeter> ScalingTests<Meter> {
         Ok(growths.into_iter().flatten().collect())
     }
 
-    fn written_run(
-        &self,
-        program: &ScaledProgram,
-        size: usize,
-    ) -> Result<MeasuredRun, TaskFailure> {
+    fn write_run(&self, program: &ScaledProgram, size: usize) -> Result<MeasuredRun, TaskFailure> {
         let entry = program.entry_path(&self.programs, size, &self.extension);
         program.files(size).write_as(&entry)?;
         Ok(MeasuredRun::new(MeasuredCommand::Emit, entry))
-    }
-}
-
-pub struct ScalingResults {
-    quadratic_by_design: Vec<SubjectGrowth>,
-    growths: Vec<SubjectGrowth>,
-}
-
-impl ScalingResults {
-    const TABLE_HEADER: [&'static str; 6] = ["Program", "Count", "N", "2N", "4N", "Exponent"];
-
-    pub fn table(&self) -> String {
-        let mut table = MarkdownTable::new(&Self::TABLE_HEADER);
-        self.growths
-            .iter()
-            .chain(&self.quadratic_by_design)
-            .for_each(|subject| table.push(subject.cells()));
-        table.to_string()
-    }
-
-    pub fn check(&self, known: &[KnownSlowdown]) -> Result<String, TaskFailure> {
-        self.require_quadratic_growth_seen()?;
-        ScalingVerdict::new(&self.growths, known).check()
-    }
-
-    fn require_quadratic_growth_seen(&self) -> Result<(), TaskFailure> {
-        match ScalingVerdict::new(&self.quadratic_by_design, &[]).check() {
-            Ok(_) => Err(ScalingFailure::QuadraticGrowthMissed {
-                program: ScaledProgram::QUADRATIC.name(),
-            }
-            .into()),
-            Err(_) => Ok(()),
-        }
     }
 }
 
@@ -99,6 +62,7 @@ mod tests {
 
     use super::*;
     use crate::bench::{Counters, GatedCounters, Measurement, ProfiledRun, RunOutcome};
+    use crate::scaling::verdict::ScalingVerdict;
 
     struct SourceWordMeter {
         rejected_program: &'static str,
@@ -165,7 +129,7 @@ mod tests {
         }
 
         fn check(&self, programs: &[ScaledProgram]) -> Result<String, String> {
-            let growths = self.tests.growths(programs).unwrap();
+            let growths = self.tests.measure_growths(programs).unwrap();
             ScalingVerdict::new(&growths, &[])
                 .check()
                 .map_err(|failure| failure.to_string())
@@ -233,16 +197,5 @@ mod tests {
             "`unbound_names` of size 250 must be rejected and compiles, so its counts say \
              nothing about growth"
         );
-    }
-
-    #[test]
-    fn fails_when_the_quadratic_program_looks_linear() {
-        let fixture = ScalingFixture::new("blind");
-        let results = ScalingResults {
-            quadratic_by_design: fixture.tests.growths(&[ScaledProgram::CALL_CHAIN]).unwrap(),
-            growths: Vec::new(),
-        };
-        let failure = results.check(&[]).unwrap_err().to_string();
-        assert!(failure.contains("cannot see a slowdown"), "{failure}");
     }
 }

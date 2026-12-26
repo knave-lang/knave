@@ -1430,10 +1430,24 @@ mod tests {
                 (local again announce)
                 (again)))
               (repeat))";
+        const HELD_CLOSURES: &str = "
+            (defn main ()
+              (local hold (fn ()
+                (local held (some (fn () 1)))
+                (match held ((some _) 1) (none 0))))
+              (local open (fn ()
+                (match (some (fn () 1))
+                  ((some run) (run))
+                  (none 0))))
+              (+ (hold) (open)))";
 
         fn new() -> Self {
+            Self::of(Self::NESTED_CLOSURES)
+        }
+
+        fn of(text: &str) -> Self {
             Self {
-                source: LambdaSource::new(Self::NESTED_CLOSURES),
+                source: LambdaSource::new(text),
             }
         }
 
@@ -1486,6 +1500,22 @@ mod tests {
         let mut kinds = fixture.kinds();
         fixture.analyze(&mut kinds, "repeat");
         assert!(!fixture.has_reusable_report(&kinds, "repeat"));
+    }
+
+    #[test]
+    fn a_lambda_that_binds_a_holder_of_a_function_has_no_reusable_report() {
+        let fixture = KindsFixture::of(KindsFixture::HELD_CLOSURES);
+        let mut kinds = fixture.kinds();
+        fixture.analyze(&mut kinds, "hold");
+        assert!(!fixture.has_reusable_report(&kinds, "hold"));
+    }
+
+    #[test]
+    fn a_lambda_whose_pattern_binds_a_function_has_no_reusable_report() {
+        let fixture = KindsFixture::of(KindsFixture::HELD_CLOSURES);
+        let mut kinds = fixture.kinds();
+        fixture.analyze(&mut kinds, "open");
+        assert!(!fixture.has_reusable_report(&kinds, "open"));
     }
 
     #[test]

@@ -6,21 +6,21 @@ use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
 use super::callee_definitions::CalleeDefinitions;
 use super::emitted_value::EmittedValue;
-use super::kept_block::KeptBlock;
 use super::lent_locals::LentLocals;
 use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
-use super::operand_block::OperandBlock;
 use super::plan::EmitPlan;
 use super::short_form::ShortForm;
 use super::template::call_layout::TemplateCallLayout;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use super::written_type_call::WrittenTypeCall;
+use crate::core::BindingId;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
-    PassedCall, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
+    PassedCall, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedProgram,
 };
 
 pub struct LentTemporaries<'p, 'n> {
@@ -48,15 +48,12 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         let (mut temporaries, kept_value) = self.kept_block(value);
         let expression = kept_value.as_ref().unwrap_or(value.expression());
         let search = TemporarySearch::new(self.program, self.plan);
-        let FoundLifts {
-            lifts,
-            operand_blocks,
-        } = if value.outlives_its_statement() {
+        let lifts = if value.outlives_its_statement() {
             search.bound_lifts(expression)
         } else {
             search.statement_lifts(expression)
         };
-        if lifts.is_empty() && operand_blocks.is_empty() && kept_value.is_none() {
+        if lifts.is_empty() && kept_value.is_none() {
             return LiftedValue::new(Vec::new(), Cow::Borrowed(value));
         }
         let mut rewritten = kept_value.unwrap_or_else(|| value.expression().clone());
@@ -65,9 +62,6 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
                 .iter()
                 .map(|lift| lift.take(&mut rewritten, (self.names)(Self::OWNER))),
         );
-        for block in operand_blocks {
-            temporaries.extend(block.keep_owners(&mut rewritten, |block| self.lift_nested(block)));
-        }
         LiftedValue::new(temporaries, Cow::Owned(value.with_expression(rewritten)))
     }
 
@@ -119,18 +113,62 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         let TypedBodyItem::Let(_, value) = item else {
             return None;
         };
-        Some(self.lift_nested(value))
-    }
-
-    fn lift_nested<'b>(&mut self, value: &'b TypedExpr) -> LiftedValue<'b, TypedExpr> {
-        LentTemporaries::new(self.program, self.plan, &mut *self.names).lift(value)
+        Some(LentTemporaries::new(self.program, self.plan, &mut *self.names).lift(value))
     }
 }
 
-#[derive(Default)]
-struct FoundLifts {
-    lifts: Vec<Box<dyn LiftPlacement>>,
-    operand_blocks: Vec<OperandBlock>,
+struct KeptBlock {
+    lent: FxHashSet<BindingId>,
+    declarations: Vec<LiftedTemporary>,
+    items: Vec<TypedBodyItem>,
+}
+
+impl KeptBlock {
+    fn new(lent: FxHashSet<BindingId>) -> Self {
+        Self {
+            lent,
+            declarations: Vec::new(),
+            items: Vec::new(),
+        }
+    }
+
+    fn keep(&mut self, item: &TypedBodyItem, local: Option<LiftedValue<'_, TypedExpr>>) {
+        match (item, local) {
+            (TypedBodyItem::Let(binder, _), Some(local)) => self.keep_local(binder, local),
+            _ => self.items.push(item.clone()),
+        }
+    }
+
+    fn keep_local(&mut self, binder: &TypedBinder, local: LiftedValue<'_, TypedExpr>) {
+        let (temporaries, value) = local.into_parts();
+        for temporary in temporaries {
+            let (declaration, assignment) = temporary.declared_apart();
+            self.declarations.push(declaration);
+            self.items.extend(assignment.map(TypedBodyItem::Expr));
+        }
+        if self.lent.contains(&binder.binding) {
+            self.declare(binder, value);
+        } else {
+            self.items.push(TypedBodyItem::Let(binder.clone(), value));
+        }
+    }
+
+    fn declare(&mut self, binder: &TypedBinder, value: TypedExpr) {
+        let written = binder.with_written_type(&value);
+        let (declaration, assignment) = LiftedTemporary::declared_local(written, value);
+        self.declarations.push(declaration);
+        self.items.push(TypedBodyItem::Expr(assignment));
+    }
+
+    fn into_parts(self, block: &TypedExpr) -> (Vec<LiftedTemporary>, TypedExpr) {
+        let items = self.items;
+        let kept = TypedExpr {
+            kind: TypedExprKind::Control(TypedControl::Block(TypedBlock { items })),
+            ty: block.ty.clone(),
+            span: block.span,
+        };
+        (self.declarations, kept)
+    }
 }
 
 struct TemporarySearch<'p, 'e> {
@@ -141,7 +179,7 @@ struct TemporarySearch<'p, 'e> {
     path: Vec<&'e TypedExpr>,
     root: Option<usize>,
     lifted: FxHashSet<*const TypedExpr>,
-    found: FoundLifts,
+    lifts: Vec<Box<dyn LiftPlacement>>,
 }
 
 impl<'p, 'e> TemporarySearch<'p, 'e> {
@@ -154,31 +192,28 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             path: Vec::new(),
             root: Some(0),
             lifted: FxHashSet::default(),
-            found: FoundLifts::default(),
+            lifts: Vec::new(),
         }
     }
 
-    fn bound_lifts(mut self, value: &'e TypedExpr) -> FoundLifts {
+    fn bound_lifts(mut self, value: &'e TypedExpr) -> Vec<Box<dyn LiftPlacement>> {
         self.path.push(value);
         if LendingExpression::new(value).may_lend() {
             self.visit(value, TemporaryScope::Binding);
         }
         self.binding_blocks(value);
-        self.found
+        self.lifts
     }
 
-    fn statement_lifts(mut self, value: &'e TypedExpr) -> FoundLifts {
+    fn statement_lifts(mut self, value: &'e TypedExpr) -> Vec<Box<dyn LiftPlacement>> {
         self.path.push(value);
         self.binding_blocks(value);
-        self.found
+        self.lifts
     }
 
     fn binding_blocks(&mut self, expr: &'e TypedExpr) {
-        if self.is_lifted(expr) {
+        if self.is_lifted(expr) || self.emits_its_own_statements(expr) {
             return;
-        }
-        if self.emits_its_own_statements(expr) {
-            return self.keep_operand_block(expr);
         }
         let layout = self.template_call_layouts.layout_of(expr);
         if layout.binds_arguments() {
@@ -190,15 +225,6 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
                 self.child_binding_blocks(std::iter::once(callee).chain(values), &layout);
             }
             None => self.child_binding_blocks(expr.children(), &layout),
-        }
-    }
-
-    fn keep_operand_block(&mut self, expr: &TypedExpr) {
-        let is_block = matches!(expr.kind, TypedExprKind::Control(TypedControl::Block(_)));
-        if is_block && self.program.type_holds_borrow(&expr.ty) {
-            self.found
-                .operand_blocks
-                .extend(OperandBlock::along(&self.path));
         }
     }
 
@@ -264,7 +290,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         }
         let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
         self.operand(inner, TemporaryScope::Statement);
-        self.found.lifts.push(Box::new(in_place));
+        self.lifts.push(Box::new(in_place));
     }
 
     fn borrowed(&mut self, temporary: &'e TypedExpr) {
@@ -298,7 +324,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         let outer_root = std::mem::replace(&mut self.root, inner_root);
         self.visit(temporary, inner_scope);
         self.root = outer_root;
-        self.found.lifts.push(placement);
+        self.lifts.push(placement);
     }
 
     fn placement(&self, in_place: AssignedInPlace) -> Box<dyn LiftPlacement> {

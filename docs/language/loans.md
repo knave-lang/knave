@@ -88,8 +88,6 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   Only the first form of a block binds before the `let`, because a later form can read the block's earlier locals, so the value of a named call that reorders its arguments, such as `(cut :size 2 :text (as-str (:title (make-page "ab"))))`, binds before the `let` that holds the call, and a value after another local of the block is assigned in place.
 
-  A block whose value holds a borrow and that a larger expression uses, as an operand, keeps its owners before the statement that holds the expression, so `(println (len (the (vec (ref str)) (vec (as-str (announced "a"))))))` declares `owner` before the `println!` and assigns it inside the block.
-
   A template that binds its arguments and whose result holds a borrow keeps each such argument value the same way, in an `owner` declared before the statement that holds the call, whether or not that statement binds a name, so `(println (longer (as-str (announced "aa")) (as-str (announced "b"))))` declares `owner` and `owner_2` before the `println!`.
 
   A template inside a closure, a block or a `match` arm keeps its values in that body's statement.

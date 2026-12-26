@@ -3,52 +3,6 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/emit/element_read_from_a_temporary_in_a_block.knv
 ---
-fn next_of(count: &i64) -> i64 {
-    *count + 1
-}
-
-fn listed(text: &str) -> Vec<&str> {
-    let owner;
-    vec![
-        *({
-            println!("read");
-            &({
-                owner = vec![text];
-                &owner
-            })[0]
-        }),
-    ]
-}
-
-fn paired(text: &str) -> (&str, i64) {
-    let owner;
-    (
-        *({
-            println!("read");
-            &({
-                owner = vec![text];
-                &owner
-            })[0]
-        }),
-        1,
-    )
-}
-
-fn pushed(text: &str) -> Vec<&str> {
-    let mut texts: Vec<&str> = vec!["first"];
-    let owner;
-    texts.push(
-        *({
-            println!("read");
-            &({
-                owner = vec![text];
-                &owner
-            })[0]
-        }),
-    );
-    texts
-}
-
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
@@ -61,70 +15,7 @@ fn main() {
             &owner
         })[0]
     };
-    println!("{}", bound);
-    let owner_2;
-    println!(
-        "{}",
-        next_of({
-            println!("read");
-            &({
-                owner_2 = vec![crate::rt::length(text.len())];
-                &owner_2
-            })[0]
-        })
-    );
-    let owner_3;
-    println!(
-        "{}",
-        next_of({
-            println!("collected");
-            &({
-                owner_3 = ({
-                    let result: Vec<i64> = text
-                        .split(",")
-                        .map(|part: &str| crate::rt::length(part.len()))
-                        .collect::<Vec<_>>();
-                    result
-                });
-                &owner_3
-            })[0]
-        })
-    );
-    let owner_4;
-    let owner_5;
-    println!(
-        "{}",
-        next_of(if crate::rt::length(text.len()) > 1 {
-            println!("branch");
-            &({
-                owner_4 = vec![crate::rt::length(text.len())];
-                &owner_4
-            })[0]
-        } else {
-            println!("other");
-            &({
-                owner_5 = vec![7_i64];
-                &owner_5
-            })[0]
-        })
-    );
-    let owner_6;
-    println!(
-        "{}",
-        crate::rt::length(
-            (*({
-                println!("length");
-                &({
-                    owner_6 = vec![text];
-                    &owner_6
-                })[0]
-            }))
-            .len()
-        ) + 1
-    );
-    println!("{}", listed(text)[0]);
-    println!("{}", paired(text).0);
-    println!("{}", pushed(text)[1])
+    println!("{}", bound)
 }
 
 mod rt {
@@ -144,22 +35,6 @@ mod rt {
     pub fn restore_default_sigpipe() {}
 
     pub struct PanicReport;
-
-    #[inline]
-    #[track_caller]
-    pub fn length(value: usize) -> i64 {
-        match i64::try_from(value) {
-            Ok(length) => length,
-            Err(_) => too_long(value),
-        }
-    }
-
-    #[cold]
-    #[inline(never)]
-    #[track_caller]
-    fn too_long(value: usize) -> ! {
-        panic!("length does not fit in int: {value}")
-    }
 
     mod panic_hook {
         pub struct PanicSpanEncoding;
@@ -302,4 +177,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/element_read_from_a_temporary_in_a_block.knv"]; const ENCODED: &'static str = r"'$#(.#')'##12#'7$##(2#'&'$%$%#&$')#0@#-/'%#AE$#-I$'##<F$#-D$'%&12#-D$)#&05#-@'$)-.#-+'$*,(#-+'#+()#-&'$.$%#,$')#0@#30'%#AE$#3J$'##<F$#3E$'%&12#3E$)#&05#3A'$)-.#3,'#),.#3,'%$,(#4,'#,()#3&'$/$%#2$'&#H$O$#:I$'##C$P$#:D$'%#(-#;/'%#0@#<3'%#AE$#<M$'##<F$#<H$'%&12#<H$)#&05#<D$'$)-.#</'$*,(#</##+()#;('$#(-#=('$0$%#9$'(#38#@1'&#,=#A6'%#=A#AQ$'##8B#AL$'%&-.#AL$)#&,1#AH$'$)4)#A2'$#7<#B1'##(=#B(''#,3#C$2'$#0@#D$<'%#U$Y$#E$J$'##C$`$#E$E$'##>a$#E$@'%&12#E$@)#&05#E$<'$)4-#C$:'$*,(#C$1'#,()#C$(''#,3#F$2'$#0E$#G$<''$O$<#I$Z$'##C$F$#I$_$#$%O$<#I$S$'##`$D%#J$`$'##N$K%#J$[$'##AK%#J$P$#$&O$<#I$N$##&O$P$#I$E$'$#8>#H$@'$)>6#H$@'%,12#H$@)#,05#H$<'$/4-#F$:'$0,(#F$1'#2()#F$('(#,3#L$2'##I$M$#L$F$'##7T$#L$A'##W$X$#L$L$###7X$#L$>'$#0B#N$>'%#U$Y$#O$L$'##C$`$#O$G$'##>a$#O$B'%&12#O$B)#&05#O$>'%#0A#P$@'%#C$H$#P$[$'##>I$#P$V$'%&12#P$V$)#&05#P$R$'$/4-#L$:'$0,(#L$1'#2()#L$(')#4F$#R$;'%#G$K$#S$D$'##BL$#S$?'%&56#S$?)#&49#S$;'$)22#Q$9'#)03#Q$9'%,,-#Q$4'$$0(#T$4$#-,(#Q$1'#/()#Q$('$#7=#U$6'##>B#U$='##7C$#U$5%##7F$#U$1'##(G$#U$('$#7=#V$9'##>B#V$@'##7C$#V$8###7E$#V$1'##(F$#V$('$#7=#W$6'##>B#W$='##7C$#W$5%##7F$#W$1'##(G$#W$('$O%$%#?$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/element_read_from_a_temporary_in_a_block.knv"]; const ENCODED: &'static str = r"'&#38#%1'&#,=#&6'%#=A#&Q$'##8B#&L$'%&-.#&L$)#&,1#&H$'$)4)#&2'$#7<#'1'##(=#'('$0$%#$$"; }

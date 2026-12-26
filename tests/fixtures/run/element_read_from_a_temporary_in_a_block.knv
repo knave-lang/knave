@@ -3,33 +3,6 @@
 (defn trimmed (text)
   (tidy (do (println "read") (at (vec text) 0))))
 
-(type listed
-  (fn ((ref str)) (vec (ref str))))
-
-(defn listed (text)
-  (vec (do (println "read") (at (vec text) 0))))
-
-(type paired
-  (fn ((ref str)) (pair (ref str) int)))
-
-(defn paired (text)
-  (pair (do (println "read") (at (vec text) 0))
-        1))
-
-(type pushed
-  (fn ((ref str)) (vec (ref str))))
-
-(defn pushed (text)
-  (let ((texts (vec (ref str))) (vec "first"))
-    (push! texts
-           (do (println "read") (at (vec text) 0)))
-    texts))
-
-(type copied (fn ((ref str)) (ref str)))
-
-(defn copied (text)
-  (deref (do (println "read") (at (vec text) 0))))
-
 (defn main ()
   (let (text "a,b"
         bound (do (println "bound") (at (vec text) 0)))
@@ -44,12 +17,4 @@
                      (do
                        (println "branch")
                        (at (vec text) 0))
-                     (at (vec "z") 0))))
-    (println (+ (len (do
-                       (println "length")
-                       (at (vec text) 0)))
-                1))
-    (println (at (listed text) 0))
-    (println (first (paired text)))
-    (println (at (pushed text) 1))
-    (println (copied text))))
+                     (at (vec "z") 0))))))

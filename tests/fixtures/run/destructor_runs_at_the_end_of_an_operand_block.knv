@@ -1,0 +1,59 @@
+(defstruct guard
+  :text (ref str)
+  :n int)
+
+(impl destructor guard
+  (drop (self)
+    (println "closed" (:text self))))
+
+(defn consumed ((text string))
+  (println text))
+
+(defn owner-set-after-the-block ()
+  (local own (str "x"))
+  (println (len (do
+                  (println 1)
+                  (:text (at (vec (->guard :text (as-str own) :n 1))
+                             0)))))
+  (set! own (str "y"))
+  (println own))
+
+(defn owner-set-after-a-bound-length ()
+  (local own (str "x"))
+  (local size
+    (len (do
+           (println 2)
+           (:text (at (vec (->guard :text (as-str own) :n 1))
+                      0)))))
+  (set! own (str "y"))
+  (println own size))
+
+(defn owner-changed-after-a-let ()
+  (local own (str "x"))
+  (println (len (let (q 3)
+                  (println q)
+                  (:text (at (vec (->guard :text (as-str own) :n 1))
+                             0)))))
+  (push! own "z")
+  (println own))
+
+(defn owner-moved-after-the-block ()
+  (local own (str "x"))
+  (println (len (do
+                  (println 4)
+                  (:text (at (vec (->guard :text (as-str own) :n 1))
+                             0)))))
+  (consumed own))
+
+(defn print-after-the-block ()
+  (println (len (do
+                  (println 5)
+                  (:text (at (vec (->guard :text "x" :n 1)) 0)))))
+  (println "after"))
+
+(defn main ()
+  (owner-set-after-the-block)
+  (owner-set-after-a-bound-length)
+  (owner-changed-after-a-let)
+  (owner-moved-after-the-block)
+  (print-after-the-block))

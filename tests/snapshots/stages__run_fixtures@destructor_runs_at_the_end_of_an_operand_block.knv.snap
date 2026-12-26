@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/destructor_runs_at_the_end_of_an_operand_block.knv
+---
+1
+closedx
+1
+y
+2
+closedx
+y1
+3
+closedx
+1
+xz
+4
+closedx
+1
+x
+5
+closedx
+1
+after

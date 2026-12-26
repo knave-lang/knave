@@ -61,7 +61,7 @@ impl<'p> ReaderShape<'p> {
         if may_move {
             None
         } else {
-            OwnerUses::new(&self.program.template_borrows)
+            OwnerUses::new(&self.program.template_borrows, &self.copy)
                 .first_move(reader, self.definition(reader)?)
         }
     }

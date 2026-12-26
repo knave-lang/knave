@@ -2,10 +2,9 @@
 
 (defn main ()
   (local n 4)
+  (local read (fn () n))
   (local show
-    (if (> n 3)
-      (same (fn () n))
-      (same (fn () n))))
+    (if (> n 3) (same read) (same read)))
   (println (show))
   (set! n 5)
   (println n))

@@ -1,0 +1,435 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def add-both
+  (rust "{{ let first = {0}; first + {1} }}"
+    (fn (i64 i64) i64)))
+
+(def either-bit
+  (rust "({0} | {1})" (fn (i64 i64) i64)))
+
+(def print-both
+  (rust "println!(\"{{}} && {{}}\", {0}, {1})"
+    (fn (i64 i64) unit)))
+
+(def checked
+  (rust "{{ assert!({0}); assert_eq!({1}, 1); }}"
+    (fn (bool i64) unit)))
+
+(def left-first
+  (rust "({0} && {1})" (fn (bool bool) bool)))
+
+(def choose
+  (rust "if {0} {{ 1 }} else {{ 2 }}" (fn (bool) i64)))
+
+(def in-each-branch
+  (rust "if {0} {{ {1} }} else {{ {1} }}" (fn (bool i64) i64)))
+
+(def change-in-each-branch!
+  (rust "if {0} {{ *{1} += {2} }} else {{ *{1} -= {2} }}"
+    (fn (bool (mut i64) i64) unit)))
+
+(def one-arm
+  (rust "match {0} {{ first => first + {1} }}"
+    (fn (i64 i64) i64)))
+
+(def in-each-arm!
+  (rust "match {0} {{ 1 => *{1} = {2}, _ => {{ *{1} = {2} }} }}"
+    (fn (i64 (mut i64) i64) unit)))
+
+(def wait-while
+  (rust "{{ while {0} {{ }} }}" (fn (bool) unit)))
+
+(def sum-up-to
+  (rust "{{ let mut total = 0; for item in 0..{0} {{ total += item; }} total }}"
+    (fn (i64) i64)))
+
+(def first-round
+  (rust "loop {{ let first = {0}; if first > 0 {{ break first; }} }}"
+    (fn (i64) i64)))
+
+(def after-a-loop
+  (rust "{{ loop {{ break; }} {0} }}" (fn (i64) i64)))
+
+(def after-a-return
+  (rust "{{ if {0} > 5 {{ return; }} println!(\"{{}}\", {1}); }}"
+    (fn (i64 i64) unit)))
+
+(def beside-a-return
+  (rust "{{ if {0} > 5 {{ return; }} else {{ println!(\"{{}}\", {1}); }} }}"
+    (fn (i64 i64) unit)))
+
+(def after-a-let-else
+  (rust "{{ let Some(first) = Some({0}) else {{ return; }}; println!(\"{{}}\", first + {1}); }}"
+    (fn (i64 i64) unit)))
+
+(def after-a-closure
+  (rust "Some({0}).map(|item| item + 1).unwrap() + {1}"
+    (fn (i64 i64) i64)))
+
+(def one-place-of-two
+  (rust "{{ if {0} {{ println!(\"{{}}\", {1}); }} {1} }}"
+    (fn (bool i64) i64)))
+
+(def plus-or-leave
+  (rust "{{ let first = {0}?; Some(first + {1}) }}"
+    (fn ((option i64) i64) (option i64))))
+
+(def is-some?
+  (rust "{0}.is_some()"
+    (where (a) (fn ((option a)) bool))))
+
+(defn a-block-first-argument-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (println (add-both (do (set! h (vec)) 1) 2))
+    (println (len h))
+    (println "a block, first argument, match:" (free? c))))
+
+(defn a-block-second-argument-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (println (add-both 1 (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "a block, second argument, match:" (free? c))))
+
+(defn a-bitwise-or-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (println (either-bit (do (set! h (vec)) 1) 2))
+    (println (len h))
+    (println "a bitwise or, match:" (free? c))))
+
+(defn a-format-string-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (print-both (do (set! h (vec)) 1) 2)
+    (println (len h))
+    (println "a format string, match:" (free? c))))
+
+(defn a-block-first-argument-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (println (add-both (do (set! h (vec)) 1) 2))
+    (println (len h))
+    (println "a block, first argument, loop:" (free? c))))
+
+(defn a-block-second-argument-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (println (add-both 1 (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "a block, second argument, loop:" (free? c))))
+
+(defn a-bitwise-or-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (println (either-bit (do (set! h (vec)) 1) 2))
+    (println (len h))
+    (println "a bitwise or, loop:" (free? c))))
+
+(defn a-format-string-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (print-both (do (set! h (vec)) 1) 2)
+    (println (len h))
+    (println "a format string, loop:" (free? c))))
+
+(defn a-block-first-argument-closure (c yes n)
+  ((fn (h)
+     (println (add-both (do (set! h (vec)) 1) 2))
+     (println (len h))
+     (println "a block, first argument, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-block-second-argument-closure (c yes n)
+  ((fn (h)
+     (println (add-both 1 (do (set! h (vec)) 1)))
+     (println (len h))
+     (println "a block, second argument, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-bitwise-or-closure (c yes n)
+  ((fn (h)
+     (println (either-bit (do (set! h (vec)) 1) 2))
+     (println (len h))
+     (println "a bitwise or, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-format-string-closure (c yes n)
+  ((fn (h)
+     (print-both (do (set! h (vec)) 1) 2)
+     (println (len h))
+     (println "a format string, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-block-first-argument-let (c yes n)
+  (let (h (vec (peek (lock-it c))))
+    (println (add-both (do (set! h (vec)) 1) 2))
+    (println (len h))
+    (println "a block, first argument, let:" (free? c))))
+
+(defn a-block-second-argument-let (c yes n)
+  (let (h (vec (peek (lock-it c))))
+    (println (add-both 1 (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "a block, second argument, let:" (free? c))))
+
+(defn a-bitwise-or-let (c yes n)
+  (let (h (vec (peek (lock-it c))))
+    (println (either-bit (do (set! h (vec)) 1) 2))
+    (println (len h))
+    (println "a bitwise or, let:" (free? c))))
+
+(defn a-format-string-let (c yes n)
+  (let (h (vec (peek (lock-it c))))
+    (print-both (do (set! h (vec)) 1) 2)
+    (println (len h))
+    (println "a format string, let:" (free? c))))
+
+(defn a-block-first-argument-local (c yes n)
+  (do
+    (local h (vec (peek (lock-it c))))
+    (println (add-both (do (set! h (vec)) 1) 2))
+    (println (len h))
+    (println "a block, first argument, local:" (free? c))))
+
+(defn a-block-second-argument-local (c yes n)
+  (do
+    (local h (vec (peek (lock-it c))))
+    (println (add-both 1 (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "a block, second argument, local:" (free? c))))
+
+(defn a-bitwise-or-local (c yes n)
+  (do
+    (local h (vec (peek (lock-it c))))
+    (println (either-bit (do (set! h (vec)) 1) 2))
+    (println (len h))
+    (println "a bitwise or, local:" (free? c))))
+
+(defn a-format-string-local (c yes n)
+  (do
+    (local h (vec (peek (lock-it c))))
+    (print-both (do (set! h (vec)) 1) 2)
+    (println (len h))
+    (println "a format string, local:" (free? c))))
+
+(defn an-assertion-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (checked (do (set! h (vec)) true) 1)
+    (println (len h))
+    (println "an assertion, match:" (free? c))))
+
+(defn an-assertion-of-two-values-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (checked true (do (set! h (vec)) 1))
+    (println (len h))
+    (println "an assertion of two values, loop:" (free? c))))
+
+(defn the-left-side-of-an-and-closure (c yes n)
+  ((fn (h)
+     (println (left-first (do (set! h (vec)) true)
+                          true))
+     (println (len h))
+     (println "the left side of an and, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn the-head-of-an-if-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (println (choose (do (set! h (vec)) true)))
+    (println (len h))
+    (println "the head of an if, match:" (free? c))))
+
+(defn each-branch-of-an-if-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (println (in-each-branch yes
+                             (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "each branch of an if, loop:" (free? c))))
+
+(defn each-branch-beside-a-changed-place-closure (c yes n)
+  ((fn (h)
+     (local v 1)
+     (change-in-each-branch! yes v
+                             (do (set! h (vec)) 1))
+     (println v)
+     (println (len h))
+     (println "each branch beside a changed place, closure:"
+              (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-match-of-one-arm-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (println (one-arm 1 (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "a match of one arm, match:" (free? c))))
+
+(defn each-arm-of-a-match-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (local v 5)
+    (in-each-arm! n v (do (set! h (vec)) 1))
+    (println v)
+    (println (len h))
+    (println "each arm of a match, loop:" (free? c))))
+
+(defn the-head-of-a-while-closure (c yes n)
+  ((fn (h)
+     (wait-while (do (set! h (vec)) false))
+     (println (len h))
+     (println "the head of a while, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn the-head-of-a-for-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (println (sum-up-to (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "the head of a for, match:" (free? c))))
+
+(defn the-first-round-of-a-loop-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (println (first-round (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "the first round of a loop, loop:" (free? c))))
+
+(defn after-a-loop-closure (c yes n)
+  ((fn (h)
+     (println (after-a-loop (do (set! h (vec)) 1)))
+     (println (len h))
+     (println "after a loop, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn after-a-return-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (after-a-return 1 (do (set! h (vec)) 1))
+    (println (len h))
+    (println "after a return, match:" (free? c))))
+
+(defn beside-a-return-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (beside-a-return 1
+                     (do (set! h (vec)) 1))
+    (println (len h))
+    (println "beside a return, loop:" (free? c))))
+
+(defn after-a-let-else-closure (c yes n)
+  ((fn (h)
+     (after-a-let-else 1
+                       (do (set! h (vec)) 1))
+     (println (len h))
+     (println "after a let else, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn after-a-closure-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (println (after-a-closure 1
+                              (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "after a closure, match:" (free? c))))
+
+(defn one-place-of-two-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (println (one-place-of-two false
+                               (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "one place of two, loop:" (free? c))))
+
+(defn two-locals-read-at-once-let (c yes n)
+  (let (h (vec (peek (lock-it c))))
+    (let (z (add-both (do (set! h (vec)) 1) 2))
+      (println z (len h)))
+    (println (len h))
+    (println "two locals read at once, let:" (free? c))))
+
+(defn after-a-question-mark-match (c yes)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (println (is-some? (plus-or-leave (some 1)
+                                      (do (set! h (vec)) 1))))
+    (println (len h))
+    (println "after a question mark, match:" (free? c))
+    (the (option i64) (some 1))))
+
+(defn after-a-question-mark-loop (c yes)
+  (loop (h (vec (peek (lock-it c))))
+    (println (is-some? (plus-or-leave (some 1)
+                                      (do (set! h (vec)) 1))))
+    (println (len h))
+    (println "after a question mark, loop:" (free? c))
+    (the (option i64) (some 1))))
+
+(defn after-a-question-mark-closure (c yes)
+  ((fn (h)
+     (println (is-some? (plus-or-leave (some 1)
+                                       (do (set! h (vec)) 1))))
+     (println (len h))
+     (println "after a question mark, closure:" (free? c))
+     (the (option i64) (some 1)))
+   (vec (peek (lock-it c)))))
+
+(defn main ()
+  (let (c (new-cell))
+    (a-block-first-argument-match c true 2)
+    (a-block-second-argument-match c true 2)
+    (a-bitwise-or-match c true 2)
+    (a-format-string-match c true 2)
+    (a-block-first-argument-loop c true 2)
+    (a-block-second-argument-loop c true 2)
+    (a-bitwise-or-loop c true 2)
+    (a-format-string-loop c true 2)
+    (a-block-first-argument-closure c true 2)
+    (a-block-second-argument-closure c true 2)
+    (a-bitwise-or-closure c true 2)
+    (a-format-string-closure c true 2)
+    (a-block-first-argument-let c true 2)
+    (a-block-second-argument-let c true 2)
+    (a-bitwise-or-let c true 2)
+    (a-format-string-let c true 2)
+    (a-block-first-argument-local c true 2)
+    (a-block-second-argument-local c true 2)
+    (a-bitwise-or-local c true 2)
+    (a-format-string-local c true 2)
+    (an-assertion-match c true 2)
+    (an-assertion-of-two-values-loop c true 2)
+    (the-left-side-of-an-and-closure c true 2)
+    (the-head-of-an-if-match c true 2)
+    (each-branch-of-an-if-loop c true 2)
+    (each-branch-beside-a-changed-place-closure c true 2)
+    (a-match-of-one-arm-match c true 2)
+    (each-arm-of-a-match-loop c true 2)
+    (the-head-of-a-while-closure c true 2)
+    (the-head-of-a-for-match c true 2)
+    (the-first-round-of-a-loop-loop c true 2)
+    (after-a-loop-closure c true 2)
+    (after-a-return-match c true 2)
+    (beside-a-return-loop c true 2)
+    (after-a-let-else-closure c true 2)
+    (after-a-closure-match c true 2)
+    (one-place-of-two-loop c true 2)
+    (two-locals-read-at-once-let c true 2)
+    (println (is-some? (after-a-question-mark-match c true)))
+    (println (is-some? (after-a-question-mark-loop c true)))
+    (println (is-some? (after-a-question-mark-closure c true)))
+    (println (held (peek (lock-it c))))))

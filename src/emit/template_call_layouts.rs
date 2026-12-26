@@ -1,6 +1,8 @@
+use std::rc::Rc;
+
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::plan::EmitPlan;
-use super::template::call_layout::TemplateCallLayout;
+use super::template::call_layout::{CalledText, TemplateCallLayout};
 use crate::core::{BindingId, RustTemplate};
 use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -28,6 +30,13 @@ impl<'p> TemplateCallLayouts<'p> {
             }
             _ => TemplateCallLayout::default(),
         }
+    }
+
+    pub fn called_text(&self, text: &Rc<str>) -> Rc<CalledText> {
+        let templates = self.plan.templates();
+        (templates.call_layouts()).called_text(text, || {
+            Rc::new(CalledText::new(text, templates.template(text)))
+        })
     }
 
     fn callee_layout(&self, binding: BindingId) -> TemplateCallLayout {

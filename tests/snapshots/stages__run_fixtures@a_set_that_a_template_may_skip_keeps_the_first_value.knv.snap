@@ -1,0 +1,80 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_set_that_a_template_may_skip_keeps_the_first_value.knv
+---
+1
+0
+a debug assertion, match:false
+1
+true
+0
+the right side of an and, match:false
+0
+a debug assertion, loop:false
+true
+0
+the right side of an and, loop:false
+0
+a debug assertion, closure:false
+true
+0
+the right side of an and, closure:false
+0
+a debug assertion, let:false
+true
+0
+the right side of an and, let:false
+0
+a debug assertion, local:false
+true
+0
+the right side of an and, local:false
+1
+0
+a debug assertion of two values, match:false
+true
+1
+the right side of an or, loop:false
+1
+0
+one branch of an if, closure:false
+1
+1
+1
+the head of an else if, match:false
+1
+1
+a guard, loop:false
+3
+1
+one arm of two, closure:false
+1
+1
+0
+the body of a for, match:false
+1
+1
+the body of a while, loop:false
+1
+0
+after a break, closure:false
+1
+1
+0
+after a labeled break, match:false
+2
+0
+a closure, loop:false
+1
+the message of an assertion, closure:false
+1
+7
+1
+a text that leaves the argument out, match:false
+1
+1
+an async block, loop:false
+1
+an unknown macro, closure:false
+7

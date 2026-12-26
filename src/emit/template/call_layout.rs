@@ -1,8 +1,10 @@
+pub use self::called_text::CalledText;
 use self::enclosed_arguments::EnclosedArguments;
 use super::Template;
 use super::judged_templates::JudgedTemplates;
 use crate::core::{DeferredArguments, RustTemplate};
 
+mod called_text;
 mod enclosed_arguments;
 mod text_ahead;
 

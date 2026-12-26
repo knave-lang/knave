@@ -1,0 +1,140 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_set_that_a_template_always_runs_releases_the_first_value.knv
+---
+1
+3
+0
+a block, first argument, match:true
+1
+2
+0
+a block, second argument, match:true
+1
+3
+0
+a bitwise or, match:true
+1
+1 && 2
+0
+a format string, match:true
+3
+0
+a block, first argument, loop:true
+2
+0
+a block, second argument, loop:true
+3
+0
+a bitwise or, loop:true
+1 && 2
+0
+a format string, loop:true
+3
+0
+a block, first argument, closure:true
+2
+0
+a block, second argument, closure:true
+3
+0
+a bitwise or, closure:true
+1 && 2
+0
+a format string, closure:true
+3
+0
+a block, first argument, let:true
+2
+0
+a block, second argument, let:true
+3
+0
+a bitwise or, let:true
+1 && 2
+0
+a format string, let:true
+3
+0
+a block, first argument, local:true
+2
+0
+a block, second argument, local:true
+3
+0
+a bitwise or, local:true
+1 && 2
+0
+a format string, local:true
+1
+0
+an assertion, match:true
+0
+an assertion of two values, loop:true
+true
+0
+the left side of an and, closure:true
+1
+1
+0
+the head of an if, match:true
+1
+0
+each branch of an if, loop:true
+2
+0
+each branch beside a changed place, closure:true
+1
+2
+0
+a match of one arm, match:true
+1
+0
+each arm of a match, loop:true
+0
+the head of a while, closure:true
+1
+0
+0
+the head of a for, match:true
+1
+0
+the first round of a loop, loop:true
+1
+0
+after a loop, closure:true
+1
+1
+0
+after a return, match:true
+1
+0
+beside a return, loop:true
+2
+0
+after a let else, closure:true
+1
+3
+0
+after a closure, match:true
+1
+0
+one place of two, loop:true
+30
+0
+two locals read at once, let:true
+1
+true
+0
+after a question mark, match:true
+true
+true
+0
+after a question mark, loop:true
+true
+true
+0
+after a question mark, closure:true
+true
+7

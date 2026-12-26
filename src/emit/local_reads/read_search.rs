@@ -2,10 +2,9 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
+use super::call_runs::{ArgumentRun, CallRuns};
 use crate::core::BindingId;
-use crate::emit::called_templates::CalledTemplates;
 use crate::emit::held_locals::HeldReads;
-use crate::emit::template_call_layouts::TemplateCallLayouts;
 use crate::types::owners::MentionedLocals;
 use crate::types::{
     PassedCall, TypedArgument, TypedBinder, TypedBlock, TypedControl, TypedExpr, TypedExprKind,
@@ -28,8 +27,7 @@ impl HeldFrom<'_> {
 }
 
 pub struct ReadSearch<'e, 'p> {
-    layouts: TemplateCallLayouts<'p>,
-    templates: CalledTemplates<'p>,
+    calls: CallRuns<'p>,
     local: BindingId,
     from: HeldFrom<'e>,
     parameters: &'e [TypedBinder],
@@ -44,19 +42,13 @@ pub struct ReadSearch<'e, 'p> {
 struct Progress {
     has_started: bool,
     recurs_while_held: bool,
+    leaves_while_held: bool,
 }
 
 impl<'e, 'p> ReadSearch<'e, 'p> {
-    const SKIPPING_TEXTS: [&'static str; 3] = ["{{", "&&", "|"];
-
-    pub fn new(
-        (layouts, templates): (TemplateCallLayouts<'p>, CalledTemplates<'p>),
-        local: BindingId,
-        from: HeldFrom<'e>,
-    ) -> Self {
+    pub fn new(calls: CallRuns<'p>, local: BindingId, from: HeldFrom<'e>) -> Self {
         Self {
-            layouts,
-            templates,
+            calls,
             local,
             from,
             parameters: &[],
@@ -113,9 +105,11 @@ impl<'e, 'p> ReadSearch<'e, 'p> {
 
     fn closure(&mut self, code: &'e TypedExpr, visit: impl FnOnce(&mut Self)) {
         let is_held_before = self.is_held;
+        let leaves_outside = std::mem::take(&mut self.progress.leaves_while_held);
         self.closure_depth += 1;
         visit(self);
         self.closure_depth -= 1;
+        self.is_held |= std::mem::replace(&mut self.progress.leaves_while_held, leaves_outside);
         let is_captured = self.bound_at_depth <= self.closure_depth;
         self.is_held = is_held_before || self.is_held && is_captured;
         if self.is_held {
@@ -231,25 +225,34 @@ impl<'e, 'p> ReadSearch<'e, 'p> {
     }
 
     fn passed_arguments(&mut self, expr: &TypedExpr, call: PassedCall<'e>) {
-        let layout = self.layouts.layout_of(expr);
-        for (position, argument) in call.arguments.iter().enumerate() {
-            let value = &argument.value;
-            let is_held_before = self.is_held;
-            if layout.defers_argument(position) {
-                self.closure(value, |search| search.expr(value));
-            } else {
-                self.expr(value);
-            }
-            let is_replaced = is_held_before && !self.is_held;
-            self.is_held |= is_replaced && self.may_skip_an_argument(call.callee);
+        let runs = self.calls.of_arguments(expr, call);
+        for (argument, run) in call.arguments.iter().zip(runs) {
+            self.argument(&argument.value, run);
+        }
+        if self.calls.always_leave(call) {
+            self.leave();
         }
     }
 
-    fn may_skip_an_argument(&self, callee: &TypedExpr) -> bool {
-        (self.templates.of(callee)).is_some_and(|template| {
-            (template.texts())
-                .any(|text| Self::SKIPPING_TEXTS.iter().any(|skip| text.contains(skip)))
-        })
+    fn argument(&mut self, value: &'e TypedExpr, run: ArgumentRun) {
+        match run {
+            ArgumentRun::Once => self.expr(value),
+            ArgumentRun::Repeated => {
+                self.expr(value);
+                self.expr(value);
+            }
+            ArgumentRun::Deferred => self.closure(value, |search| search.expr(value)),
+            ArgumentRun::Skippable => {
+                self.branches([Some(value), None], |search, taken| {
+                    taken.into_iter().for_each(|value| search.expr(value));
+                });
+            }
+        }
+    }
+
+    fn leave(&mut self) {
+        self.progress.leaves_while_held |= self.is_held;
+        self.is_held = false;
     }
 }
 
@@ -259,6 +262,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::emit::called_templates::CalledTemplates;
     use crate::emit::held_locals::HeldReads;
+    use crate::emit::local_reads::call_runs::CallRuns;
     use crate::emit::template_call_layouts::TemplateCallLayouts;
     use crate::emit::test_program::TestProgram;
     use crate::types::TypedExpr;
@@ -275,6 +279,13 @@ mod tests {
             (defn first-of (a b) (println b) a)
             (def counted (let (w (vec 1)) (println (len w)) (set! w (vec 2)) (len w)))
             (def both (rust \"{0} && {1}\" (fn (bool bool) bool)))
+            (def stop (rust \"panic!()\" (fn () unit)))
+            (def leave (rust \"return\" (fn () unit)))
+            (def summed (rust \"{{ let first = {0}; first | {1} }}\" (fn (int int) int)))
+            (def debugged (rust \"debug_assert!({0})\" (fn (bool) unit)))
+            (def repeated (rust \"loop {{ if {0} > 1 {{ break 1; }} }}\" (fn (int) int)))
+            (def added-in-each-branch
+              (rust \"if {0} {{ {1} }} else {{ {1} }}\" (fn (bool int) int)))
             (def twice (rust \"({0}, {1}, {1}).0\" (fn (int int) int)))";
 
         fn new(body: &str) -> Self {
@@ -313,7 +324,8 @@ mod tests {
             let plan = self.program.plan();
             let layouts = TemplateCallLayouts::new(&plan);
             let templates = CalledTemplates::new(self.program.program(), &plan);
-            match ReadSearch::new((layouts, templates), local, from).within(definition) {
+            match ReadSearch::new(CallRuns::new(layouts, templates), local, from).within(definition)
+            {
                 HeldReads::Everywhere => None,
                 HeldReads::At(mentions) => Some(mentions.len()),
             }
@@ -453,6 +465,47 @@ mod tests {
                 0,
             ),
         ]);
+    }
+
+    #[test]
+    fn an_argument_that_a_template_always_evaluates_replaces_the_name() {
+        SearchFixture::assert_bound(&[
+            (
+                "(println (summed 1 (do (set! w (vec 2)) 2))) (println (len w))",
+                0,
+            ),
+            (
+                "(println (added-in-each-branch yes (do (set! w (vec 2)) 2))) (println (len w))",
+                0,
+            ),
+            (
+                "(println (repeated (do (set! w (vec 2)) 2))) (println (len w))",
+                0,
+            ),
+            ("(debugged (do (set! w (vec 2)) true)) (println (len w))", 1),
+        ]);
+    }
+
+    #[test]
+    fn an_argument_that_a_template_repeats_reads_what_it_stored() {
+        let body = "(println (repeated (do (println (len w)) (push! w 9) 2)))";
+        assert_eq!(SearchFixture::stored(body), Some(2));
+    }
+
+    #[test]
+    fn a_branch_that_leaves_holds_nothing_after_it() {
+        for leaving in ["(stop)", "(leave)", "(do (println n) (stop))"] {
+            let replaced = format!("(if yes (set! w (vec 2)) {leaving}) (println (len w))");
+            assert_eq!(SearchFixture::bound(&replaced), Some(0), "{leaving}");
+        }
+    }
+
+    #[test]
+    fn a_closure_that_leaves_after_a_store_keeps_the_stored_value() {
+        for (rest, reads) in [("(leave)", 2), ("(set! w (vec 2))", 0)] {
+            let body = format!("(run-it (fn () (push! w 9) {rest})) (set! n 2) (println (len w))");
+            assert_eq!(SearchFixture::stored(&body), Some(reads), "{rest}");
+        }
     }
 
     #[test]

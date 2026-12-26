@@ -1,0 +1,280 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def check
+  (rust "debug_assert!({0})" (fn (bool) unit)))
+
+(def check-same
+  (rust "debug_assert_eq!({0}, {1})" (fn (i64 i64) unit)))
+
+(def both
+  (rust "({0} && {1})" (fn (bool bool) bool)))
+
+(def either
+  (rust "({0} || {1})" (fn (bool bool) bool)))
+
+(def when
+  (rust "if {0} {{ {1} }} else {{ 2 }}" (fn (bool i64) i64)))
+
+(def else-when
+  (rust "if {0} {{ 1 }} else if {1} {{ 2 }} else {{ 3 }}"
+    (fn (bool bool) i64)))
+
+(def guarded
+  (rust "match {0} {{ 1 => 1, 2 if {1} => 2, _ => 3 }}"
+    (fn (i64 bool) i64)))
+
+(def one-of-two-arms
+  (rust "match {0} {{ 1 => {1}, _ => 3 }}" (fn (i64 i64) i64)))
+
+(def sum-each
+  (rust "{{ let mut total = 0; for _ in 0..{0} {{ total += {1}; }} total }}"
+    (fn (i64 i64) i64)))
+
+(def while-body
+  (rust "{{ let mut left = {0}; while left > 1 {{ left -= {1}; }} left }}"
+    (fn (i64 i64) i64)))
+
+(def after-a-break
+  (rust "loop {{ if {0} > 1 {{ break 2; }} break {1}; }}"
+    (fn (i64 i64) i64)))
+
+(def in-a-labeled-block
+  (rust "'done: {{ if {0} > 1 {{ break 'done 1; }} {1} }}"
+    (fn (i64 i64) i64)))
+
+(def mapped
+  (rust "Some({0}).map(|item| item + {1}).unwrap()"
+    (fn (i64 i64) i64)))
+
+(def asserted
+  (rust "assert!({0}, \"{{}}\", {1})" (fn (bool i64) unit)))
+
+(def left-out (rust "7" (fn (i64) i64)))
+
+(def never-polled
+  (rust "{{ let _unused = async {{ {0} }}; 1 }}"
+    (fn (i64) i64)))
+
+(def unknown
+  (rust "{{ macro_rules! skip {{ ($value:expr) => {{ if false {{ let _ = $value; }} }} }} skip!({0}) }}"
+    (fn (i64) unit)))
+
+(defn a-debug-assertion-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (check (do (set! h (vec)) true))
+    (println (len h))
+    (println "a debug assertion, match:" (free? c))))
+
+(defn the-right-side-of-an-and-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (println (both true (do (set! h (vec)) true)))
+    (println (len h))
+    (println "the right side of an and, match:" (free? c))))
+
+(defn a-debug-assertion-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (check (do (set! h (vec)) true))
+    (println (len h))
+    (println "a debug assertion, loop:" (free? c))))
+
+(defn the-right-side-of-an-and-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (println (both true (do (set! h (vec)) true)))
+    (println (len h))
+    (println "the right side of an and, loop:" (free? c))))
+
+(defn a-debug-assertion-closure (c yes n)
+  ((fn (h)
+     (check (do (set! h (vec)) true))
+     (println (len h))
+     (println "a debug assertion, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn the-right-side-of-an-and-closure (c yes n)
+  ((fn (h)
+     (println (both true (do (set! h (vec)) true)))
+     (println (len h))
+     (println "the right side of an and, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-debug-assertion-let (c yes n)
+  (let (h (vec (peek (lock-it c))))
+    (check (do (set! h (vec)) true))
+    (println (len h))
+    (println "a debug assertion, let:" (free? c))))
+
+(defn the-right-side-of-an-and-let (c yes n)
+  (let (h (vec (peek (lock-it c))))
+    (println (both true (do (set! h (vec)) true)))
+    (println (len h))
+    (println "the right side of an and, let:" (free? c))))
+
+(defn a-debug-assertion-local (c yes n)
+  (do
+    (local h (vec (peek (lock-it c))))
+    (check (do (set! h (vec)) true))
+    (println (len h))
+    (println "a debug assertion, local:" (free? c))))
+
+(defn the-right-side-of-an-and-local (c yes n)
+  (do
+    (local h (vec (peek (lock-it c))))
+    (println (both true (do (set! h (vec)) true)))
+    (println (len h))
+    (println "the right side of an and, local:" (free? c))))
+
+(defn a-debug-assertion-of-two-values-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (check-same 1 (do (set! h (vec)) 1))
+    (println (len h))
+    (println "a debug assertion of two values, match:"
+             (free? c))))
+
+(defn the-right-side-of-an-or-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (println (either true (do (set! h (vec)) true)))
+    (println (len h))
+    (println "the right side of an or, loop:" (free? c))))
+
+(defn one-branch-of-an-if-closure (c yes n)
+  ((fn (h)
+     (println (when yes (do (set! h (vec)) 1)))
+     (println (len h))
+     (println "one branch of an if, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn the-head-of-an-else-if-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (println (else-when yes (do (set! h (vec)) true)))
+    (println (len h))
+    (println "the head of an else if, match:" (free? c))))
+
+(defn a-guard-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (println (guarded 1 (do (set! h (vec)) true)))
+    (println (len h))
+    (println "a guard, loop:" (free? c))))
+
+(defn one-arm-of-two-closure (c yes n)
+  ((fn (h)
+     (println (one-of-two-arms 2
+                               (do (set! h (vec)) 1)))
+     (println (len h))
+     (println "one arm of two, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn the-body-of-a-for-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (println (sum-each 1 (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "the body of a for, match:" (free? c))))
+
+(defn the-body-of-a-while-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (println (while-body 1 (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "the body of a while, loop:" (free? c))))
+
+(defn after-a-break-closure (c yes n)
+  ((fn (h)
+     (println (after-a-break 1 (do (set! h (vec)) 1)))
+     (println (len h))
+     (println "after a break, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn after-a-labeled-break-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (println (in-a-labeled-block 1
+                                 (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "after a labeled break, match:" (free? c))))
+
+(defn a-closure-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (println (mapped 1 (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "a closure, loop:" (free? c))))
+
+(defn the-message-of-an-assertion-closure (c yes n)
+  ((fn (h)
+     (asserted true (do (set! h (vec)) 1))
+     (println (len h))
+     (println "the message of an assertion, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn a-text-that-leaves-the-argument-out-match (c yes n)
+  (let-match ((pair h k) (pair (vec (peek (lock-it c))) 1))
+    (println k)
+    (println (left-out (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "a text that leaves the argument out, match:"
+             (free? c))))
+
+(defn an-async-block-loop (c yes n)
+  (loop (h (vec (peek (lock-it c))))
+    (println (never-polled (do (set! h (vec)) 1)))
+    (println (len h))
+    (println "an async block, loop:" (free? c))))
+
+(defn an-unknown-macro-closure (c yes n)
+  ((fn (h)
+     (unknown (do (set! h (vec)) 1))
+     (println (len h))
+     (println "an unknown macro, closure:" (free? c)))
+   (vec (peek (lock-it c)))))
+
+(defn main ()
+  (let (c (new-cell))
+    (a-debug-assertion-match c true 2)
+    (the-right-side-of-an-and-match c true 2)
+    (a-debug-assertion-loop c true 2)
+    (the-right-side-of-an-and-loop c true 2)
+    (a-debug-assertion-closure c true 2)
+    (the-right-side-of-an-and-closure c true 2)
+    (a-debug-assertion-let c true 2)
+    (the-right-side-of-an-and-let c true 2)
+    (a-debug-assertion-local c true 2)
+    (the-right-side-of-an-and-local c true 2)
+    (a-debug-assertion-of-two-values-match c true 2)
+    (the-right-side-of-an-or-loop c true 2)
+    (one-branch-of-an-if-closure c true 2)
+    (the-head-of-an-else-if-match c true 2)
+    (a-guard-loop c true 2)
+    (one-arm-of-two-closure c true 2)
+    (the-body-of-a-for-match c true 2)
+    (the-body-of-a-while-loop c true 2)
+    (after-a-break-closure c true 2)
+    (after-a-labeled-break-match c true 2)
+    (a-closure-loop c true 2)
+    (the-message-of-an-assertion-closure c true 2)
+    (a-text-that-leaves-the-argument-out-match c true 2)
+    (an-async-block-loop c true 2)
+    (an-unknown-macro-closure c true 2)
+    (println (held (peek (lock-it c))))))

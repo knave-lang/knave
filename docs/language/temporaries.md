@@ -54,6 +54,18 @@ A use that a replacement of the whole name precedes on every path reads another 
 
 These uses still count: a read after a `set!` in one branch only, a read that a loop can run before the `set!`, a read in the new value itself, and a closure that captures the name before the `set!`. A `set!` of one field replaces only that field, so it is a use of the name.
 
+A branch that never goes on reaches no later use, so it need not replace the name. With `(def die (rust "panic!(\"{{}}\", {0})" (fn ((ref str)) unit)))`, a read after `(if yes (set! h (vec)) (die "x"))` reads only the new value.
+
+A call of a `rust` template never goes on when each path through its text ends in one of these: a `return`, a `loop` that nothing breaks, a call of `panic!`, `unreachable!`, `todo!` or `unimplemented!`, or a call of `std::process::exit`, `std::process::abort` or another standard function that never returns.
+
+A `defn` that panics counts as one that goes on, because Rust gives it the type `()`.
+
+A `set!` inside an argument of a `rust` template replaces the name when the text evaluates the argument on every path that goes on. So `{{ let first = {0}; first + {1} }}`, `({0} | {1})` and `println!("{{}}", {0})` replace it, and so does a text that writes the argument in each branch of an `if`.
+
+The text may skip an argument in a closure, on the right side of `&&` or `||`, in the body of a `while` or a `for`, in one branch only, or after a `break`. It may also skip one in `debug_assert!` and in the message of `assert!`. Then the `set!` counts as one in one branch only.
+
+The compiler knows the macros of the standard library and no other macro. So a `set!` inside an argument of `other::run!({0})` keeps the temporary, even when that macro always evaluates its argument, and a loop that takes the same lock again in its body waits forever. Write the `set!` before the call to release the lock.
+
 When a later value of the name is stored in a name that is already in use, as `(push! v h)` does after the `set!`, Rust gives both values one lifetime, so the temporary stays. The same holds for a parameter that a passed closure replaces and returns.
 
 An argument that a call's signature certainly leaves out of its result lends nothing to the result, as the first argument of `(type pick (where ('a 'b) (fn ((ref 'a guard) (ref 'b str)) (ref 'b str))))`.

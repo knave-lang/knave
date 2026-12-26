@@ -1,9 +1,11 @@
+mod call_runs;
 mod read_search;
 
 use std::cell::{OnceCell, RefCell};
 
 use rustc_hash::FxHashMap;
 
+use self::call_runs::CallRuns;
 pub use self::read_search::HeldFrom;
 use self::read_search::ReadSearch;
 use super::called_templates::CalledTemplates;
@@ -56,7 +58,7 @@ impl<'p> LocalReads<'p> {
         let reads = known.entry((local, from.code())).or_insert_with(|| {
             let layouts = TemplateCallLayouts::new(self.plan);
             let templates = CalledTemplates::new(self.program, self.plan);
-            ReadSearch::new((layouts, templates), local, from).within(self.definition)
+            ReadSearch::new(CallRuns::new(layouts, templates), local, from).within(self.definition)
         });
         reads.clone()
     }

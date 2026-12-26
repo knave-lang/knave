@@ -252,7 +252,7 @@ mod tests {
 
     #[test]
     fn each_function_of_a_chain_with_two_equal_calls_is_followed_once() {
-        for argument in ["x", "(do x)", "(unwrap (some x))"] {
+        for argument in ["x", "(do x)", "(unwrap (some x))", "(if (> n 0) x x)"] {
             let followed = ChainFixture::passing(argument).calls_and_closures();
             assert_eq!(followed, (ChainFixture::LINKS + 1, 1), "{argument}");
         }

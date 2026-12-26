@@ -85,6 +85,18 @@
     ((some g) (println (g)) (g))
     (none (str "none"))))
 
+(defn set-in-a-vector-of-holders (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local made
+    (assoc (vec (pair (fn () 1)
+                  (fn () (local kept age) (str kept))))
+           0
+           (pair (fn () 1) (fn () (own b)))))
+  (match (pop! made)
+    ((some (pair _ g)) (println (g)) (g))
+    (none (str "none"))))
+
 (defn main ()
   (println (paired-before (->boxed 5)))
   (println (paired-before (->crate "t" 1)))
@@ -99,4 +111,6 @@
   (println (shared (->boxed 5)))
   (println (shared (->crate "t" 1)))
   (println (set-in-a-vector (->boxed 5)))
-  (println (set-in-a-vector (->crate "t" 1))))
+  (println (set-in-a-vector (->crate "t" 1)))
+  (println (set-in-a-vector-of-holders (->boxed 5)))
+  (println (set-in-a-vector-of-holders (->crate "t" 1))))

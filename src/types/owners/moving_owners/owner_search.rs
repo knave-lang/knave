@@ -93,6 +93,7 @@ mod tests {
     impl GrowingChain {
         const LINKS: usize = 20;
         const CALLS_OF_LOCALS: usize = 3 * (Self::LINKS - 1);
+        const CLOSURES_OF_BRANCHES: usize = 2 * Self::LINKS + 1;
         const TAKING: &str = "(fn () (own b))";
         const FREE: &str = "(fn () 1)";
 
@@ -120,6 +121,16 @@ mod tests {
                 "(defn wrap (x c) (if c (fn () (x)) x))",
                 &format!("(local g-0 {innermost}) {wrapped}"),
             )
+        }
+
+        fn of_branches(innermost: &str) -> Self {
+            let branches: String = (1..=Self::LINKS)
+                .map(|link| {
+                    let next = link - 1;
+                    format!("(local g-{link} (if c (fn () (g-{next})) (fn () (g-{next}))))")
+                })
+                .collect();
+            Self::chosen("", &format!("(local g-0 {innermost}) {branches}"))
         }
 
         fn chosen(functions: &str, locals: &str) -> Self {
@@ -158,12 +169,20 @@ mod tests {
         }
 
         fn finds_an_owner_after(&self) -> (bool, usize) {
+            self.searched(|search| search.closures.followed_calls())
+        }
+
+        fn finds_an_owner_after_closures(&self) -> (bool, usize) {
+            self.searched(|search| search.asked.borrow().len())
+        }
+
+        fn searched(&self, count: impl Fn(&OwnerSearch<'_, '_>) -> usize) -> (bool, usize) {
             let chained = self.program.definition("chained");
             let moving = [chained.scheme.params[0].id];
             let search = OwnerSearch::new(self.program.program(), &moving);
             let last = self.program.last_let_value("chained");
             let is_found = search.reaches_value(&ScopedValue::whole(last, &CallScope::of(chained)));
-            (is_found, search.closures.followed_calls())
+            (is_found, count(&search))
         }
     }
 
@@ -198,6 +217,27 @@ mod tests {
         assert_eq!(
             chain.finds_an_owner_after(),
             (false, GrowingChain::CALLS_OF_LOCALS)
+        );
+    }
+
+    #[test]
+    fn a_chain_of_branches_asks_about_each_closure_once() {
+        let chain = GrowingChain::of_branches(GrowingChain::FREE);
+        assert_eq!(
+            chain.finds_an_owner_after_closures(),
+            (false, GrowingChain::CLOSURES_OF_BRANCHES)
+        );
+    }
+
+    #[test]
+    fn a_whole_holder_from_a_call_reaches_the_owner_of_a_closure_it_holds() {
+        let holding = |held: &str| {
+            let holder = format!("(local held (pair (fn () 1) {held}))");
+            GrowingChain::chosen("", &holder).finds_an_owner_after().0
+        };
+        assert_eq!(
+            [GrowingChain::TAKING, GrowingChain::FREE].map(holding),
+            [true, false]
         );
     }
 }

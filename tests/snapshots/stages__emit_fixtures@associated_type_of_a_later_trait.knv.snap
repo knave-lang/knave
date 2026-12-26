@@ -203,4 +203,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/associated_type_of_a_later_trait.knv"]; const ENCODED: &'static str = r"'$#$0#,,'$#/4#,9''#$2#2,'$#/4#2;')#F$G$#9G$'##7I$#95###7P$#9/'##(Q$#9&'$#H$I$#:L$'##7K$#:8###7U$#:/'##(V$#:&'$($%#8$'2#,6#00'$%()#0&')#,6#63'$%()#6&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/associated_type_of_a_later_trait.knv"]; const ENCODED: &'static str = r"'$#$0#.,'$#/4#.9''#$2#4,'$#/4#4;')#F$G$#;G$'##7I$#;5###7P$#;/'##(Q$#;&'$#H$I$#<L$'##7K$#<8###7U$#</'##(V$#<&'$($%#:$'2#,6#20'$%()#2&')#,6#83'$%()#8&"; }

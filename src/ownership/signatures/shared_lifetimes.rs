@@ -1,4 +1,4 @@
-use super::method_elisions::MethodLifetimes;
+use super::method_lifetimes::MethodLifetimes;
 use super::method_signature::MethodSignature;
 use super::signature_borrows::SignatureBorrows;
 use crate::types::{

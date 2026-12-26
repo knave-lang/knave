@@ -1,0 +1,16 @@
+(deftrait definer
+  (define (fn ((ref self) (ref str) (ref str))
+            (fn ((fn ((ref str) (ref str)) (ref str)))
+              (ref str)))
+    (fn (read) (read argument-1 argument-2))))
+
+(defstruct plain
+  :size int)
+
+(impl definer plain)
+
+(defn noun-of (owner)
+  (owner (fn (_name noun) noun)))
+
+(defn main ()
+  (println (noun-of (define (->plain :size 1) "a" "b"))))

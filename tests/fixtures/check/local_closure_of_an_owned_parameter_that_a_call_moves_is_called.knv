@@ -1,0 +1,8 @@
+(defn same (x) x)
+
+(defn show (name)
+  (local current (fn () (println name)))
+  (println (same name))
+  (current))
+
+(defn main () (show (str "Leaf")))

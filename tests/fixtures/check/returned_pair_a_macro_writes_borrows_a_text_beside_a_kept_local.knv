@@ -1,0 +1,17 @@
+(defn copier (items)
+  (fn () (clone items)))
+
+(defn sizer (items) (fn () (len items)))
+
+(defmacro both (value)
+  (template (let (kept (unquote value)
+                  other (vec 3))
+              (pair (copier kept) (sizer other)))))
+
+(defn mk (name)
+  (let (show (fn (shown) (both shown)))
+    (show name)))
+
+(defn main ()
+  (let-match ((pair first second) (mk "Leaf"))
+    (println (first) (second))))

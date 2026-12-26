@@ -1,0 +1,8 @@
+(defn named ()
+  (local n (str "n"))
+  (let (f (try (some (fn () n))))
+    (println (f))
+    (println (f))
+    (some 1)))
+
+(defn main () (println (some? (named))))

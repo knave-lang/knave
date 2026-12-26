@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/matched_closure_of_a_parameter_of_two_types_is_passed_to_a_calling_function.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+ --> check/matched_closure_of_a_parameter_of_two_types_is_passed_to_a_calling_function.knv:5:27
+  |
+5 |     ((some g) (len (call2 g)))
+  |                           ^ this closure is stronger than the parameter accepts
+  |
+  = help: clone the closure's captures, or borrow them instead
+  = note: run `knave doc L0509` for an explanation

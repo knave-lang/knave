@@ -1,5 +1,6 @@
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
+use crate::types::problems::QuotedNames;
 use crate::types::signature_owner::SignatureOwner;
 use crate::types::text_place::TextPlace;
 use crate::types::unheld_binder::UnheldBinder;
@@ -31,7 +32,7 @@ impl BoundOnlyProblems {
                 format!(
                     "{} can fix {}",
                     Self::user(owner),
-                    Self::listed(&binders, "or")
+                    QuotedNames::new(&binders).joined_by("or")
                 ),
             ),
         );
@@ -52,7 +53,7 @@ impl BoundOnlyProblems {
     fn title(binders: &[&str]) -> String {
         format!(
             "no parameter and no result holds {}",
-            Self::listed(binders, "or")
+            QuotedNames::new(binders).joined_by("or")
         )
     }
 
@@ -84,17 +85,8 @@ impl BoundOnlyProblems {
             ),
             _ => format!(
                 "the signature must change: name {} in parameters or the result{removal}",
-                Self::listed(binders, "and")
+                QuotedNames::new(binders).joined_by("and")
             ),
-        }
-    }
-
-    fn listed(binders: &[&str], last_joiner: &str) -> String {
-        let quoted: Vec<String> = binders.iter().map(|binder| format!("`{binder}`")).collect();
-        match quoted.split_last() {
-            Some((last, [])) => last.clone(),
-            Some((last, rest)) => format!("{} {last_joiner} {last}", rest.join(", ")),
-            None => String::new(),
         }
     }
 }

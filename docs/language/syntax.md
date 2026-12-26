@@ -101,6 +101,14 @@ That bound is per top-level form: a value that a compile-time `def` keeps lives 
 4. In an expression position, a list whose head resolves to a kernel form or a macro is that form. Any other list is a call. In a type position, a list is a type application.
 5. A binder is `name` or `(name annotation)`, everywhere a name is bound. For a value the annotation is a type. For a type variable it is the traits the variable implements.
 
-The kernel's names are bindings exported by the built-in `kernel` module, and the prelude re-exports them. A user can shadow `if` with `(let (if 3) ...)`, and macros that expand to `if` still get the kernel form.
+The kernel's names are bindings exported by the built-in `kernel` module.
+
+The prelude re-exports each of them, except the forms that a prelude form replaces: `struct`, `new`, `field`, `assoc-at`, `set-at!`, `map-at`, `enum`, `trait`, `rust-type` and `rust-trait`.
+
+A module that writes one of these forms imports it, as in `(use kernel new struct)`. Without the import, the name is `L0201`.
+
+A call of a prelude macro that expands to one of these forms needs no import, because the macro's template resolves the name in the module that defines the macro.
+
+A user can shadow `if` with `(let (if 3) ...)`, and macros that expand to `if` still get the kernel form.
 
 `()` in an expression is an error. `(do)` is the unit value.

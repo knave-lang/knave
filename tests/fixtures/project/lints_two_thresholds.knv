@@ -1,0 +1,1 @@
+(defproject browser (lints (folder-modules warn 20 30)))

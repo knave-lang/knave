@@ -1,0 +1,63 @@
+(use kernel new)
+
+(defstruct (held a)
+  :item a
+  :count int)
+
+(defn this-year () 2019)
+
+(defn last-year () 2018)
+
+(defn out-of-two (flag left right)
+  (match left
+    ((some make)
+     (match right
+       ((some made) (println ((if flag make made))))
+       (none (println 0))))
+    (none (println 0))))
+
+(defn out-of-a-changed-one! (flag left right)
+  (match left
+    ((some make)
+     (match right
+       ((some made) (println ((if flag made make))))
+       (none (println 0))))
+    (none (println 0)))
+  (set! left none))
+
+(defn beside-a-closure-parameter (flag maybe)
+  (let (shown (fn ((other (fn () int)))
+                (match maybe
+                  ((some make)
+                   (println ((if flag make other))
+                            " "
+                            ((if flag other make))))
+                  (none (println 0)))))
+    (shown last-year)))
+
+(defn set-later (flag)
+  (local (kept (option (fn () int))) none)
+  (loop (round 0)
+    (match kept
+      ((some make) (println ((if flag make last-year))))
+      (none (println 0)))
+    (set! kept (some this-year))
+    (if (< round 1)
+      (recur (+ round 1))
+      (println "end"))))
+
+(defn set-one-field (flag)
+  (local kept
+    (new held (:item none) (:count 1)))
+  (set! (:item kept) (some this-year))
+  (match kept
+    ((held (some make) _) (println ((if flag make last-year))))
+    (_ (println 0))))
+
+(defn main ()
+  (let ((changed (option (fn () int))) (some this-year))
+    (out-of-two true (some this-year) (some last-year))
+    (out-of-a-changed-one! true changed (some last-year))
+    (beside-a-closure-parameter true (some this-year))
+    (set-later true)
+    (set-one-field true)))

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/datum_patterns.knv
+---
+(def main (fn () ((rust "println!(\"{format 0}\", {&0})" (where ((part-type-0 printable)) (fn ((ref part-type-0)) unit))) "zero") ((rust "println!(\"{format 0}\", {&0})" (where ((part-type-0_2 printable)) (fn ((ref part-type-0_2)) unit))) "the text one") ((rust "println!(\"{format 0}\", {&0})" (where ((part-type-0_3 printable)) (fn ((ref part-type-0_3)) unit))) "three")))

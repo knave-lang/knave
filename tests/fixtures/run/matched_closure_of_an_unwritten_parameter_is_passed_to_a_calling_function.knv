@@ -1,0 +1,8 @@
+(defn call2 (f) (vec (f) (f)))
+
+(defn passed (n)
+  (match (some (fn () n))
+    ((some g) (len (call2 g)))
+    (none 0)))
+
+(defn main () (println (passed 4)))

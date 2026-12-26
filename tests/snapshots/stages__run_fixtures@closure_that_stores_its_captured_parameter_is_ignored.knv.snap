@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_stores_its_captured_parameter_is_ignored.knv
+---
+1

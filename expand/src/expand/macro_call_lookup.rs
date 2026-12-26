@@ -8,9 +8,13 @@ pub trait MacroCallLookup {
     fn enclosing(&self, span: Span) -> Option<MacroOrigin>;
 }
 
-impl dyn MacroCallLookup {
+impl dyn MacroCallLookup + '_ {
     pub fn empty() -> Rc<dyn MacroCallLookup> {
         Rc::new(NoMacroCalls)
+    }
+
+    pub fn is_macro_call(&self, span: Span) -> bool {
+        self.introducing_macro(span).is_some()
     }
 }
 

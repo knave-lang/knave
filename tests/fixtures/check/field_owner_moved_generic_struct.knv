@@ -1,0 +1,26 @@
+(defstruct (boxed a)
+  :title a)
+
+(defstruct (duo a b)
+  :name a
+  :other b)
+
+(defstruct tag
+  :title str
+  :name str)
+
+(defn get (b)
+  (local c b)
+  (local d b)
+  (:title b))
+
+(defn name-of (b)
+  (local c b)
+  (local d b)
+  (str (:name b)))
+
+(defn main ()
+  (println (get (->boxed 5)))
+  (println (get (->tag "t" "n")))
+  (println (name-of (->duo 1 2)))
+  (println (name-of (->tag "t" "n"))))

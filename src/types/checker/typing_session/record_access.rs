@@ -1,6 +1,6 @@
 use super::TypingSession;
-use crate::types::RustTypeTable;
 use crate::types::access::RecordAccess;
+use crate::types::declarations::Declarations;
 use crate::types::definition_order::DefinitionOrder;
 use crate::types::structural_uses::StructuralUses;
 use crate::types::templates::TemplateBorrows;
@@ -15,9 +15,8 @@ impl RecordAccess for TypingSession<'_> {
         self.records
     }
 
-    fn templates_beside_rust_types(&mut self) -> (&mut TemplateBorrows, &RustTypeTable) {
-        let rust_types = &self.declarations.types().rust_types;
-        (&mut self.records.template_borrows, rust_types)
+    fn templates_beside_declarations(&mut self) -> (&mut TemplateBorrows, &Declarations) {
+        (&mut self.records.template_borrows, self.declarations)
     }
 
     fn structural_uses_beside_order(&mut self) -> (&mut StructuralUses, &DefinitionOrder) {

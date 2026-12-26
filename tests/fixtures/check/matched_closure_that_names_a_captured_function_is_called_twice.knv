@@ -1,0 +1,7 @@
+(defn twice (f)
+  (match (some (fn () (match f (named 1))))
+    ((some count) (+ (count) (count)))
+    (none 0)))
+
+(defn main ()
+  (println (twice (fn () 1))))

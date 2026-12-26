@@ -1,0 +1,6 @@
+(defn main ()
+  (local name (str "abc"))
+  (local take (fn () name))
+  (match (some (fn () (take)))
+    ((some give) (do (println (give)) (println (give))))
+    (none (println 0))))

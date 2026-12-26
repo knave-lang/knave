@@ -1,0 +1,10 @@
+(defstruct (holder t)
+  :held t
+  :n int)
+
+(defn main ()
+  (local name (str "abc"))
+  (local h (->holder (fn () name) 3))
+  (match (some (fn () (:n (assoc h :n 4))))
+    ((some count) (println (+ (count) (count))))
+    (none (println 0))))

@@ -1,0 +1,9 @@
+(defn call2 (f) (+ (f) (f)))
+
+(defn main ()
+  (local name (str "Civic"))
+  (local size (fn () 3))
+  (let (add (fn (action label)
+              (let (kept (the string label))
+                (+ (action) (len kept)))))
+    (println (call2 (fn () (add size name))))))

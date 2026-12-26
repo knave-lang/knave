@@ -1,1 +1,3 @@
+(use kernel rust-trait)
+
 (rust-trait shown "std::fmt::Debug" (help))

@@ -28,6 +28,10 @@ impl<'e> TailCalls<'e> {
         &self.calls
     }
 
+    pub fn include(&self, arguments: &[TypedArgument]) -> bool {
+        self.calls.iter().any(|call| std::ptr::eq(*call, arguments))
+    }
+
     pub fn recurrence(function: Option<BindingId>, expr: &TypedExpr) -> Option<&[TypedArgument]> {
         match &expr.kind {
             TypedExprKind::Recur(arguments) => Some(arguments),
@@ -42,7 +46,7 @@ impl<'e> TailCalls<'e> {
         let Some(function) = function else {
             return false;
         };
-        matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(binding)) if binding == function)
+        matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) if binding == function)
     }
 
     pub fn rebuilt_parameters(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {

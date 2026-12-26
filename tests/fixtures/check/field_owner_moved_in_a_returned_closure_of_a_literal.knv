@@ -1,0 +1,23 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defn own (x)
+  (local y x)
+  (println (:age y))
+  1)
+
+(defn keeper (s) (fn () (own s)))
+
+(defn returned (b)
+  (println (:age b))
+  (local g (keeper b))
+  (println (g))
+  (g))
+
+(defn main ()
+  (println (returned (->boxed 5)))
+  (println (returned (->crate "t" 1))))

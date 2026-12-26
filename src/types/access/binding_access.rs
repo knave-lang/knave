@@ -1,8 +1,8 @@
 use crate::core::{BindingArena, BindingId, BindingKind};
 use crate::types::forms::{Bindings, FunctionValueWrappers};
+use crate::types::named_functions::{FunctionValueWrapper, PreparedFunctionValue};
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
-use crate::types::wrapper::{FunctionValueWrapper, PreparedFunctionValue};
 
 pub(in crate::types) trait BindingAccess {
     fn bindings(&self) -> &BindingArena;

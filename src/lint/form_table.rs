@@ -1,10 +1,11 @@
 use rustc_hash::FxHashMap;
 
+use super::entry_forms::EntryForms;
 use super::row_index::RowIndex;
-use super::spanned_forms::SpannedForms;
-use crate::core::BindingId;
+use super::symbol_role::SymbolRole;
+use super::table_entry::TableEntry;
+use crate::core::{BinderOrigin, BindingId};
 use crate::reader::Form;
-use crate::source::Span;
 
 #[derive(Default)]
 pub struct FormTable {
@@ -20,16 +21,7 @@ struct TableRow {
     binding: Option<BindingId>,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum SymbolRole {
-    Binds,
-    Reads,
-    Neither,
-}
-
 impl FormTable {
-    const NO_PARENT: i128 = -1;
-
     pub fn open(&mut self) -> RowIndex {
         let row = self.push(None, SymbolRole::Neither, None);
         self.open_rows.push(row);
@@ -50,8 +42,9 @@ impl FormTable {
         self.push(Some(form.clone()), SymbolRole::Neither, None);
     }
 
-    pub fn binder(&mut self, form: &Form, binding: BindingId) {
-        self.push(Some(form.clone()), SymbolRole::Binds, Some(binding));
+    pub fn binder(&mut self, form: &Form, binding: BindingId, origin: BinderOrigin) {
+        let role = SymbolRole::of_binder(origin);
+        self.push(Some(form.clone()), role, Some(binding));
     }
 
     pub fn reference(&mut self, form: &Form, binding: BindingId) {
@@ -67,9 +60,10 @@ impl FormTable {
 
     pub fn into_entries(self) -> Vec<Form> {
         let reads = self.read_counts();
+        let mut forms = EntryForms::default();
         self.rows
-            .iter()
-            .map(|row| Self::entry(row, &reads))
+            .into_iter()
+            .map(|row| forms.form_of(Self::entry(row, &reads)))
             .collect()
     }
 
@@ -100,41 +94,26 @@ impl FormTable {
         reads
     }
 
-    fn entry(row: &TableRow, reads: &FxHashMap<BindingId, usize>) -> Form {
-        let form = row.form.clone().expect("every opened row is closed");
-        let span = form.span();
+    fn entry(row: TableRow, reads: &FxHashMap<BindingId, usize>) -> TableEntry {
         let read_count = match (row.role, row.binding) {
             (SymbolRole::Binds, Some(binding)) => reads.get(&binding).copied().unwrap_or(0),
             _ => 0,
         };
-        let parent = row
-            .parent
-            .map_or(Self::NO_PARENT, |parent| parent.position() as i128);
-        let parts = vec![
-            form,
-            SpannedForms::number(parent, span),
-            SpannedForms::number(row.depth as i128, span),
-            row.role.symbol(span),
-            SpannedForms::number(read_count as i128, span),
-        ];
-        SpannedForms::list(parts, span)
-    }
-}
-
-impl SymbolRole {
-    fn symbol(self, span: Span) -> Form {
-        let spelled = match self {
-            Self::Binds => "binds",
-            Self::Reads => "reads",
-            Self::Neither => "none",
-        };
-        SpannedForms::symbol(spelled, span)
+        TableEntry {
+            form: row.form.expect("every opened row is closed"),
+            parent: row.parent,
+            depth: row.depth,
+            role: row.role,
+            read_count,
+            line_count: None,
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::FormTable;
+    use crate::core::{BinderOrigin, BindingId};
     use crate::lint::expanded_source::ExpandedSource;
     use crate::reader::{Form, FormKind, Symbol};
     use crate::source::{SourceId, Span};
@@ -193,6 +172,40 @@ mod tests {
         let rows = TableFixture::rows("(defn area (width) (let (unused 1) width))");
         assert_eq!(TableFixture::row_of(&rows, "unused"), ["binds"]);
         assert_eq!(TableFixture::row_of(&rows, "width"), ["binds", "reads"]);
+    }
+
+    #[test]
+    fn a_binder_that_a_macro_introduced_is_neither() {
+        let rows = TableFixture::rows(
+            "(defrule with-scratch ((body) (let (scratch 0) (do scratch body))))\n\
+             (defn area (width) (with-scratch width))",
+        );
+        assert_eq!(TableFixture::row_of(&rows, "scratch"), ["none", "reads"]);
+    }
+
+    #[test]
+    fn a_binder_that_a_macro_built_is_neither() {
+        let rows = TableFixture::rows(
+            "(use code first list symbol)\n\
+             (defmacro with-it (value body)\n\
+               (list (quote let) (list (symbol (first body) \"it\") value) body))\n\
+             (defn area (width) (with-it 1 (+ width 1)))",
+        );
+        assert_eq!(TableFixture::row_of(&rows, "it"), ["none"]);
+    }
+
+    #[test]
+    fn a_binder_that_the_compiler_names_is_neither() {
+        let span = Span::new(SourceId::new(0), 0..0);
+        let form = Form::new(FormKind::Symbol(Symbol::new("argument-1")), span);
+        let mut table = FormTable::default();
+        table.binder(
+            &form,
+            BindingId::from_index(0),
+            BinderOrigin::NamedByCompiler,
+        );
+        let entries = table.into_entries();
+        assert_eq!(entries[0].to_string(), "(argument-1 -1 0 none 0)");
     }
 
     #[test]

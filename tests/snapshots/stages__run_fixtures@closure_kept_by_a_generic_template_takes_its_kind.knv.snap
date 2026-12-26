@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_kept_by_a_generic_template_takes_its_kind.knv
+---
+1
+1

@@ -3,7 +3,6 @@ mod module_level_problems;
 use std::borrow::Cow;
 
 use super::Expander;
-use super::binder_introductions::BinderIntroductions;
 use super::context::DefinitionContext;
 use super::def_parts::DefParts;
 use super::macro_call_lookup::MacroCallLookup;
@@ -15,7 +14,6 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::Form;
-use crate::scope::ScopeKind;
 use crate::source::Span;
 use module_level_problems::ModuleLevelProblems;
 
@@ -123,14 +121,9 @@ impl Expander<'_> {
     ) -> Result<BodyItem, Diagnostic> {
         let items = shape.exactly(3)?;
         let value = self.lower_recovered(&items[2])?;
-        let scope = self.tables.scopes.fresh(ScopeKind::Local);
+        let scope = self.tables.scopes.fresh_local();
         rest_of_body.add_scope(scope);
-        let binder = self.lower_binder(&Self::scoped(&items[1], scope), Some(context))?;
-        BinderIntroductions::new(
-            self.tables.scopes.introductions(),
-            &mut self.tables.bindings,
-        )
-        .note_function(&binder, &items[1], &value);
+        let binder = self.lower_binder(&Self::scoped(&items[1], scope.into()), Some(context))?;
         Ok(BodyItem::Let(binder, value))
     }
 
@@ -163,11 +156,11 @@ impl Expander<'_> {
             return Err(misplaced);
         };
         self.recovered.keep(misplaced, self.phase)?;
-        let scope = self.tables.scopes.fresh(ScopeKind::Local);
+        let scope = self.tables.scopes.fresh_local();
         rest_of_body.add_scope(scope);
-        let binder = self.lower_binder(&Self::scoped(binder, scope), Some(context))?;
+        let binder = self.lower_binder(&Self::scoped(binder, scope.into()), Some(context))?;
         let value = match value {
-            Some(value) => self.lower_misplaced_value(&Self::scoped(value, scope))?,
+            Some(value) => self.lower_misplaced_value(&Self::scoped(value, scope.into()))?,
             None => Self::placeholder(form.span()),
         };
         Ok(BodyItem::Let(binder, value))
@@ -202,12 +195,12 @@ impl Expander<'_> {
             return Err(misplaced);
         };
         self.recovered.keep(misplaced, self.phase)?;
-        let scope = self.tables.scopes.fresh(ScopeKind::Local);
+        let scope = self.tables.scopes.fresh_local();
         rest_of_body.add_scope(scope);
         let module = self
             .current_module
             .expect("a body expands while a module expands");
-        let scoped_name = Self::scoped(name, scope);
+        let scoped_name = Self::scoped(name, scope.into());
         self.define_local(
             &scoped_name,
             Namespace::Type,

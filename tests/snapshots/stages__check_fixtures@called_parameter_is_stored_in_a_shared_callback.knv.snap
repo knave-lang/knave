@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/called_parameter_is_stored_in_a_shared_callback.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `Fn`
+  --> check/called_parameter_is_stored_in_a_shared_callback.knv:10:32
+   |
+ 9 |        (add-twice (fn ()
+   |  _________________-
+10 | |                   (match (some p) ((some g) (g)) (none 0))))))
+   | |________________________________^__________________________- this closure is passed here
+   |                                  |
+   |                                  `p` moves here
+   |
+   = help: clone `p`, or borrow it with `(ref p)`
+   = note: run `knave doc L0509` for an explanation

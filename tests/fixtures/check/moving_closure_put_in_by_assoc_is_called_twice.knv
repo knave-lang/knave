@@ -1,0 +1,26 @@
+(defn twice (f) (+ (len (f)) (len (f))))
+
+(defn repeated (name)
+  (local slots
+    (assoc (vec none) 0 (some (fn () name))))
+  (match (pop! slots)
+    ((some (some take)) (println (take) (take)))
+    (_ (println "none"))))
+
+(def take-key!
+  (rust "{0}.remove(&{1})"
+    (where (k v)
+      (fn ((mut (hash-map k v)) k) (option v)))))
+
+(defn passed (name)
+  (local slots
+    (assoc (hash-map 1 none)
+           1
+           (some (fn () name))))
+  (match (take-key! slots 1)
+    ((some (some take)) (println (twice take)))
+    (_ (println 0))))
+
+(defn main ()
+  (repeated (str "roadster"))
+  (passed (str "coupe")))

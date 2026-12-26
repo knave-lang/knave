@@ -1,0 +1,239 @@
+(defstruct log
+  :last (ref str))
+
+(type length (fn ((ref str)) int))
+
+(defn length (text) (len text))
+
+(type blank? (fn ((ref str)) bool))
+
+(defn blank? (text) (empty? text))
+
+(type last-length (fn ((ref log)) int))
+
+(defn last-length (entry)
+  (len (:last entry)))
+
+(deftrait printer
+  (print-and-add
+    (fn ((mut self) (ref str)) unit)))
+
+(impl printer (vec (ref str))
+  (print-and-add (lines text) (println text)))
+
+(type put!
+  (fn ((mut (vec (ref str))) (ref str))
+    unit))
+
+(defn put! (out text) (push! out text))
+
+(type keep!
+  (where (b)
+    (fn ((fn ((ref str)) b)
+         (mut (vec (ref str)))
+         (ref str)
+         (ref str))
+      b)))
+
+(defn keep! (measure out text other)
+  (push! out text)
+  (measure text)
+  (measure other))
+
+(type keep-through!
+  (where (b)
+    (fn ((fn ((ref str)) b)
+         (mut (vec (ref str)))
+         (ref str)
+         (ref str))
+      b)))
+
+(defn keep-through! (measure out text other)
+  (put! out text)
+  (measure text)
+  (measure other))
+
+(type keep-in-closure!
+  (where (b)
+    (fn ((fn ((ref str)) b)
+         (mut (vec (ref str)))
+         (ref str)
+         (ref str))
+      b)))
+
+(defn keep-in-closure! (measure out text other)
+  (let (add (fn () (push! out text)))
+    (add))
+  (measure text)
+  (measure other))
+
+(type keep-by-method!
+  (where (b)
+    (fn ((fn ((ref str)) b)
+         (mut (vec (ref str)))
+         (ref str)
+         (ref str))
+      b)))
+
+(defn keep-by-method! (measure out text other)
+  (print-and-add out text)
+  (measure text)
+  (measure other))
+
+(type replace!
+  (where (b)
+    (fn ((fn ((ref str)) b)
+         (mut log)
+         (ref str)
+         (ref str))
+      b)))
+
+(defn replace! (measure out text other)
+  (set! out (->log text))
+  (measure text)
+  (measure other))
+
+(type replace-from!
+  (where (b)
+    (fn ((fn ((ref log)) b)
+         (mut log)
+         (ref log)
+         (ref log))
+      b)))
+
+(defn replace-from! (measure out entry other)
+  (set! out (->log (:last entry)))
+  (measure entry)
+  (measure other))
+
+(type keep-and-choose!
+  (where (b)
+    (fn ((fn ((ref str)) b)
+         (mut (vec (ref str)))
+         (ref str)
+         (ref str))
+      b)))
+
+(defn keep-and-choose! (measure out text other)
+  (push! out text)
+  (measure (if (empty? text) other text)))
+
+(type choose-local!
+  (fn ((mut (vec (ref str))) (ref str))
+    int))
+
+(defn choose-local! (out text)
+  (let (other (str "local"))
+    (keep-and-choose! length out text (as-str other))))
+
+(type measure-two
+  (where (b)
+    (fn ((fn ((ref str)) b) (ref str) (ref str))
+      b)))
+
+(defn measure-two (measure text other)
+  (measure text)
+  (measure other))
+
+(type keep-and-pass-on!
+  (where (b)
+    (fn ((fn ((ref str)) b)
+         (mut (vec (ref str)))
+         (ref str)
+         (ref str))
+      b)))
+
+(defn keep-and-pass-on! (measure out text other)
+  (push! out text)
+  (measure-two measure text other))
+
+(type keep-with-two!
+  (where (b c)
+    (fn ((fn ((ref str)) b)
+         (fn ((ref str)) c)
+         (mut (vec (ref str)))
+         (ref str)
+         (ref str))
+      (pair b c))))
+
+(defn keep-with-two! (measure check out text other)
+  (push! out text)
+  (pair (measure text) (check other)))
+
+(type keep-one!
+  (where (b)
+    (fn ((fn ((ref str)) b)
+         (mut (vec (ref str)))
+         (ref str))
+      b)))
+
+(defn keep-one! (measure out text)
+  (push! out text)
+  (measure text))
+
+(type keep-both!
+  (where (b)
+    (fn ((fn ((ref str)) b)
+         (mut (vec (ref str)))
+         (ref str)
+         (ref str))
+      b)))
+
+(defn keep-both! (measure out text other)
+  (push! out text)
+  (push! out other)
+  (measure text)
+  (measure other))
+
+(defn main ()
+  (let (long (str "long")
+        lines (vec "first")
+        newest (->log "first")
+        copied (->log "first")
+        entry (->log (as-str long)))
+    (let (short (str "s")
+          brief (->log (as-str short)))
+      (println (keep! length
+                      (mut lines)
+                      (as-str long)
+                      (as-str short)))
+      (println (keep-through! length
+                              (mut lines)
+                              (as-str long)
+                              (as-str short)))
+      (println (keep-in-closure! blank?
+                                 (mut lines)
+                                 (as-str long)
+                                 (as-str short)))
+      (println (keep-by-method! length
+                                (mut lines)
+                                (as-str long)
+                                (as-str short)))
+      (println (replace! length
+                         (mut newest)
+                         (as-str long)
+                         (as-str short)))
+      (println (replace-from! last-length
+                              (mut copied)
+                              (ref entry)
+                              (ref brief)))
+      (println (keep-and-pass-on! length
+                                  (mut lines)
+                                  (as-str long)
+                                  (as-str short)))
+      (println (second (keep-with-two! length blank?
+                                       (mut lines)
+                                       (as-str long)
+                                       (as-str short)))))
+    (println (choose-local! (mut lines) (as-str long)))
+    (println (:last (keep-one! ->log (mut lines) (as-str long))))
+    (println (keep-one! length (mut lines) (as-str long)))
+    (println (:last (keep-both! ->log (mut lines) (as-str long) "both")))
+    (println (keep-both! length (mut lines) (as-str long) "both"))
+    (println (:last (first (keep-with-two! ->log length
+                                           (mut lines)
+                                           (as-str long)
+                                           "two"))))
+    (println (len lines))
+    (println (:last newest))
+    (println (:last copied))))

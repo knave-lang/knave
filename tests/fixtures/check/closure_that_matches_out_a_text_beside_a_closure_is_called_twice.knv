@@ -1,0 +1,19 @@
+(defstruct (holder t)
+  :held t
+  :name string)
+
+(defn main ()
+  (local paired
+    (pair (fn () 3) (str "abc")))
+  (local take-paired
+    (fn ()
+      (match paired ((pair _ name) name))))
+  (println (take-paired))
+  (println (take-paired))
+  (local kept
+    (->holder (fn () 3) (str "abc")))
+  (local take-kept
+    (fn ()
+      (match kept ((holder :name name) name))))
+  (println (take-kept))
+  (println (take-kept)))

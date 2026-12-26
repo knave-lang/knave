@@ -1,0 +1,6 @@
+(defn main ()
+  (local name (some (str "Civic")))
+  (match (some (fn ()
+                 (match name ((some "Civic") 1) (_ 0))))
+    ((some known) (println (+ (known) (known))))
+    (none (println 0))))

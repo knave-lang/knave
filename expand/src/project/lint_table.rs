@@ -1,4 +1,4 @@
-use super::lint_level::LintLevel;
+use super::rule_setting::RuleSetting;
 use crate::diagnostic::DiagnosticCode;
 use crate::source::Span;
 
@@ -10,17 +10,23 @@ pub struct LintTable {
 #[derive(Debug)]
 struct LintEntry {
     code: DiagnosticCode,
-    level: LintLevel,
+    setting: RuleSetting,
     span: Span,
 }
 
 impl LintTable {
-    pub fn levels(&self) -> impl Iterator<Item = (&DiagnosticCode, LintLevel)> {
-        self.entries.iter().map(|entry| (&entry.code, entry.level))
+    pub fn settings(&self) -> impl Iterator<Item = (&DiagnosticCode, RuleSetting)> {
+        self.entries
+            .iter()
+            .map(|entry| (&entry.code, entry.setting))
     }
 
-    pub(super) fn add(&mut self, code: DiagnosticCode, level: LintLevel, span: Span) {
-        self.entries.push(LintEntry { code, level, span });
+    pub(super) fn add(&mut self, code: DiagnosticCode, setting: RuleSetting, span: Span) {
+        self.entries.push(LintEntry {
+            code,
+            setting,
+            span,
+        });
     }
 
     pub(super) fn span_of(&self, code: &DiagnosticCode) -> Option<Span> {

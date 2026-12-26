@@ -1,4 +1,5 @@
 use crate::core::{BindingId, ModuleId};
+use crate::types::PlacedCopies;
 
 #[derive(Default)]
 pub struct ModuleItems {
@@ -7,11 +8,13 @@ pub struct ModuleItems {
 }
 
 impl ModuleItems {
-    pub fn of(items: impl Iterator<Item = (BindingId, ModuleId)>) -> Self {
+    pub fn of(items: impl Iterator<Item = (BindingId, ModuleId)>, copies: &PlacedCopies) -> Self {
         let mut sorted: Vec<(usize, BindingId)> = items
             .map(|(binding, module)| (module.index(), binding))
             .collect();
-        sorted.sort_unstable();
+        sorted.sort_unstable_by_key(|(module, binding)| {
+            (*module, copies.reader_or_itself(*binding), *binding)
+        });
         let (modules, bindings) = sorted.into_iter().unzip();
         Self { modules, bindings }
     }

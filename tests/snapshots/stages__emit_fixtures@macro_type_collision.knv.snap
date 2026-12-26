@@ -186,4 +186,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/macro_type_collision.knv"]; const ENCODED: &'static str = r"'$#$1#+$'$#+.#+$''#45#+$'##(9#+$'$%$%#+$'&#$0#-/'$#+.#.)''#01#.&'##(3#-$'$%$%#-$'(#:?#10'##:A#1/'##C$M$#36'##N$O$#3?'##C$P$#36###C$R$#3/'##(S$#1&'$'$%#0$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/macro_type_collision.knv"]; const ENCODED: &'static str = r"'$#$1#-$'$#+.#-$''#45#-$'##(9#-$'$%$%#-$'&#$0#//'$#+.#0)''#01#0&'##(3#/$'$%$%#/$'(#:?#30'##:A#3/'##C$M$#56'##N$O$#5?'##C$P$#56###C$R$#5/'##(S$#3&'$'$%#2$"; }

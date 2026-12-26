@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/call_that_changes_its_receiver.knv
+---
+5:6 scale!: chosen by the type parameter self
+17:21 scale!: chosen by the type parameter a
+22:23 scale!: chosen by the shape object
+26:4 scale!: impl shape square

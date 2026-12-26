@@ -1,0 +1,19 @@
+(defn same (action) action)
+
+(type same-once
+  (fn ((fn-once () int)) (fn-once () int)))
+
+(defn same-once (action) (same action))
+
+(type same-changing
+  (fn ((fn-mut () int)) (fn-mut () int)))
+
+(defn same-changing (action) (same action))
+
+(defn main ()
+  (local once (same-once (fn () 1)))
+  (local changing
+    (same-changing (fn () 2)))
+  (println (once))
+  (println (changing))
+  (println (changing)))

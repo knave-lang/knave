@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::declarations::CollectedImpl;
 use super::declarations::DeclaredTraits;
-use super::impl_item::ImplItem;
+use super::impls::ImplItem;
 use super::lowered_impl::LoweredImpl;
 use super::ty::{Scheme, Type};
 use super::{Implementor, TypedImplMethod, TypedTraitImpl};
@@ -86,11 +86,12 @@ mod tests {
     use crate::core::{BindingId, ModuleId, PrimitiveType};
     use crate::types::Type;
     use crate::types::declarations::DeclarationsFixture;
-    use crate::types::impl_item::ImplItem;
+    use crate::types::impls::ImplItem;
     use crate::types::lowered_impl::LoweredImpl;
     use crate::types::written_type_fixture::WrittenTypeFixture;
 
-    const SOURCE: &str = "(trait container (type item) (size (fn ((ref self)) usize)))\n\
+    const SOURCE: &str = "(use kernel trait)\n\
+                          (trait container (type item) (size (fn ((ref self)) usize)))\n\
                           (trait producer (type output) (produce (fn ((ref self)) usize)))\n";
 
     struct CollectorFixture {

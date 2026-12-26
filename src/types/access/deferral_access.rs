@@ -37,13 +37,14 @@ impl<C: DeferralAccess> DeferredKeyBorrows for C {
     }
 }
 
-impl<C: DeferralAccess> DeferredCallChecks for C {
+impl<C: DeferralAccess + FactAccess> DeferredCallChecks for C {
     fn check_mode_later(&mut self, check: PendingModeCheck) {
         self.deferred_mut().mode_checks.push(check);
     }
 
     fn label_parameter_call_later(&mut self, request: ParameterCallRequest) {
-        self.deferred_mut().label_requests.push(request);
+        let callee = self.collected().copies.copied.reader_of(request.callee);
+        (self.deferred_mut().label_requests).push(ParameterCallRequest { callee, ..request });
     }
 }
 

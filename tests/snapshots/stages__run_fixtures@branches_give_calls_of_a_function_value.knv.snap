@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branches_give_calls_of_a_function_value.knv
+---
+3
+3
+3
+3
+4
+4

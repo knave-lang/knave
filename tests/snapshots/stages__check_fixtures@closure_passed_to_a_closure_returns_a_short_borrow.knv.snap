@@ -1,0 +1,45 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_passed_to_a_closure_returns_a_short_borrow.knv
+---
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `total`
+ --> check/closure_passed_to_a_closure_returns_a_short_borrow.knv:5:21
+  |
+2 |   (let (text (str "Leaf")
+  |         ---- this local is dropped when the function returns
+3 |         total (fn (make) (len (make)))
+  |                    ---- `total` needs a closure whose result outlives the function that calls it
+4 |         same (fn ((s (ref str))) s))
+5 |     (println (total (fn () (same (as-str text)))))))
+  |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+  |
+  = help: define `total` with `defn`, where the closure's result can borrow from a captured value
+  = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a parameter to `total`
+  --> check/closure_passed_to_a_closure_returns_a_short_borrow.knv:10:35
+   |
+ 8 |   (let (counted (fn ((s (ref str)))
+   |                      ------------- the borrow in this parameter may not live long enough
+ 9 |                   (local total (fn (make) (len (make))))
+   |                                     ---- `total` needs a closure whose result outlives the function that calls it
+10 |                   (println (total (fn () s)))
+   |                                   ^^^^^^^^^ this closure returns a borrow of a parameter
+   |
+   = help: define `total` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `kept`
+  --> check/closure_passed_to_a_closure_returns_a_short_borrow.knv:19:20
+   |
+15 |   (let (own (str "own")
+   |         --- this local is dropped when the function returns
+16 |         kept (fn (change (s (ref str)))
+   |                   ------ `kept` needs a closure whose result borrows only from its arguments
+...
+19 |     (println (kept (fn ((given (ref str))) (as-str own))
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: return a value from the closure that borrows nothing it captures
+   = note: run `knave doc L0512` for an explanation

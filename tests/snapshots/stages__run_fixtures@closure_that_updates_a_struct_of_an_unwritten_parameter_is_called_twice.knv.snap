@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_updates_a_struct_of_an_unwritten_parameter_is_called_twice.knv
+---
+2

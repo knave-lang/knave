@@ -4,11 +4,11 @@ expression: report
 input_file: tests/fixtures/check/missing_annotation_from_agreed_read_beside_refusal.knv
 ---
 error[L0407]: type annotations needed
-  --> check/missing_annotation_from_agreed_read_beside_refusal.knv:11:16
+  --> check/missing_annotation_from_agreed_read_beside_refusal.knv:12:11
    |
-11 | (defn age (x) (:age x))
-   |                ^^^^ this read of `:age` infers a `has` bound
+12 |   (first (:ages (at xs 0))))
+   |           ^^^^^ this read of `:ages` infers a `has` bound
    |
-   = note: the structs that reach this function read `:age` as different types: `book` as `int`, `sack` as `str`
+   = note: the structs that reach this function read `:ages` as different types: `book` as `(ref (vec int))`, `sack` as `(ref (vec str))`
    = help: write one function for each struct, or declare the field with one type in every struct
    = note: run `knave doc L0407` for an explanation

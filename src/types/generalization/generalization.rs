@@ -2,6 +2,7 @@ use super::generalization_rules::GeneralizationRules;
 use crate::source::Span;
 use crate::types::declarations::GenericDeclarations;
 use crate::types::generic_registry::GenericRegistry;
+use crate::types::inferred_read::InferredRead;
 use crate::types::passing::ParameterNames;
 use crate::types::ty::{GenericParam, Type, TypeVar};
 use crate::types::type_variables::TypeVariables;
@@ -72,11 +73,11 @@ impl<'a> Generalization<'a> {
         let mut bounds = rules.generic_bounds(self.variables().self_plain_bounds(var));
         bounds
             .iter_mut()
-            .for_each(|bound| bound.origins.generalize());
+            .for_each(|bound| bound.origins.replace_reads(InferredRead::generalized));
         let param =
             GenericDeclarations::new(self.generics, self.unifier).generalize(var, &name, bounds);
         if let Some(literal) = literal {
-            self.generics.mark_literal(param.id, literal);
+            self.generics.origins_mut().mark_literal(param.id, literal);
         }
         Some(param)
     }
@@ -138,7 +139,7 @@ mod tests {
     fn a_literal_kept_open_becomes_a_literal_generic() {
         let mut fixture = GeneralizationFixture::new();
         let literal = fixture.literal_var();
-        let rules = GeneralizationFixture::rules(&[literal], LiteralParameters::KeepOpen);
+        let rules = GeneralizationFixture::rules(&[literal], LiteralParameters::KeepPinnableOpen);
         fixture
             .generalization()
             .generalize(vec![literal], 0, &rules);

@@ -1,5 +1,6 @@
+use knave_expand::mangle::NameMangler;
+
 use super::fresh_lifetimes::FreshLifetimes;
-use super::types::RustTypes;
 use crate::core::BindingId;
 use crate::types::{Type, TypedProgram};
 
@@ -19,18 +20,23 @@ impl<'a> ItemLifetimes<'a> {
         if !self.program.has_lifetime_parameter(*binding) {
             return None;
         }
-        Some(self.written_lifetime(*binding).map_or_else(
-            || self.unused_name(&[]),
-            |lifetime| RustTypes::binding_lifetime(self.program, lifetime),
-        ))
+        Some(
+            self.written_lifetime(*binding)
+                .map_or_else(|| self.unused_name(&[]), |lifetime| self.name_of(lifetime)),
+        )
     }
 
     pub(super) fn unused_name(&self, lifetimes: &[BindingId]) -> String {
-        let used: Vec<String> = lifetimes
-            .iter()
-            .map(|binding| RustTypes::binding_lifetime(self.program, *binding))
-            .collect();
+        let used: Vec<String> = self.names_of(lifetimes).collect();
         FreshLifetimes::unused_name(&used)
+    }
+
+    pub(super) fn names_of(&self, lifetimes: &[BindingId]) -> impl Iterator<Item = String> {
+        lifetimes.iter().map(|binding| self.name_of(*binding))
+    }
+
+    pub(super) fn name_of(&self, lifetime: BindingId) -> String {
+        NameMangler::lifetime(self.program.bindings.get(lifetime).name())
     }
 
     fn written_lifetime(&self, binding: BindingId) -> Option<BindingId> {

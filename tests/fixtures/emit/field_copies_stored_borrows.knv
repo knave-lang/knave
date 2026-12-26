@@ -1,0 +1,20 @@
+(defstruct user
+  :name str)
+
+(defstruct animal
+  :name str)
+
+(defstruct poll
+  :name (slice int))
+
+(defn uppercase-name (x)
+  (upper-case (:name x)))
+
+(defn count-name (x) (len (:name x)))
+
+(defn main ()
+  (local votes (vec 1 2 3))
+  (println (uppercase-name (->user "ana")))
+  (println (uppercase-name (->animal "rex")))
+  (println (count-name (->user "ana")))
+  (println (count-name (->poll votes))))

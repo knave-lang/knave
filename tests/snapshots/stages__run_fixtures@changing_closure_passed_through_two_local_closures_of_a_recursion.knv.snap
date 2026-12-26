@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changing_closure_passed_through_two_local_closures_of_a_recursion.knv
+---
+2

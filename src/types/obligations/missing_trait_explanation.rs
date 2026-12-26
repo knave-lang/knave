@@ -180,6 +180,7 @@ mod tests {
     use crate::types::ty::Bound;
 
     const SOURCE: &str = "
+        (use kernel enum struct trait)
         (defstruct score :points i64)
         (trait shown (show (fn ((ref self)) usize)))
         (impl shown string (show (text) 1))

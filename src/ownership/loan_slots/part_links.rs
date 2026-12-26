@@ -32,7 +32,7 @@ impl<'p> PartLinks<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            cases: EnumCases::new(program),
+            cases: EnumCases::new(program.declarations.types(), &program.bindings),
             slots: TypeSlots::new(program),
             known: RefCell::default(),
         }

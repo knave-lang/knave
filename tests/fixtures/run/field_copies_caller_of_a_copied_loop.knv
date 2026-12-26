@@ -1,0 +1,21 @@
+(defstruct cat
+  :n int)
+
+(defstruct dog
+  :n u8)
+
+(defn a-first-caller (x y)
+  (println (:n x))
+  (last-of x y 1))
+
+(defn last-of (x y k)
+  (println (:n x))
+  (if (= k 0) y (last-of y y (- k 1))))
+
+(defn last-caller (x y)
+  (println (:n x))
+  (a-first-caller x y))
+
+(defn main ()
+  (println (:n (last-caller (->cat 1) (->cat 2))))
+  (println (:n (last-caller (->dog 3) (->dog 4)))))

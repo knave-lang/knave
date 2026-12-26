@@ -1,0 +1,36 @@
+(use code empty? first list? nth rest value-eq)
+
+(export entry-depth entry-form entry-lines entry-parent
+        entry-reads from-next-binder from-next-list)
+
+(def entry-form
+  (fn (entry) (first entry)))
+
+(def entry-parent
+  (fn (entry) (nth entry 1)))
+
+(def entry-depth
+  (fn (entry) (nth entry 2)))
+
+(def entry-reads
+  (fn (entry) (nth entry 4)))
+
+(def entry-lines
+  (fn (entry) (nth entry 5)))
+
+(def from-next-list
+  (fn (entries)
+    (if (empty? entries)
+      entries
+      (if (list? (first (first entries)))
+        entries
+        (recur (rest entries))))))
+
+(def from-next-binder
+  (fn (entries)
+    (if (empty? entries)
+      entries
+      (if (value-eq (nth (first entries) 3)
+                    (quote binds))
+        entries
+        (recur (rest entries))))))

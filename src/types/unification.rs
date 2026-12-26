@@ -250,11 +250,11 @@ mod tests {
 
     impl UnificationFixture {
         const SOURCE: &str = "
-            (struct reading (value i64))
+            (defstruct reading :value i64)
             (defn readings ((items (vec i64))) items)
             (defn window ((items (ref (slice i64)))) (len items))
             (defn octets ((items (ref (slice u8)))) (len items))
-            (defn measure ((sample (ref reading))) (field sample value))
+            (defn measure ((sample (ref reading))) (:value sample))
             (defn main () (println \"Leaf\"))";
 
         fn new() -> Self {

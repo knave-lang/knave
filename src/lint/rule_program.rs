@@ -1,11 +1,12 @@
 use std::cell::RefCell;
 #[cfg(test)]
 use std::path::PathBuf;
-#[cfg(test)]
-use std::sync::LazyLock;
 
 use rustc_hash::FxHashMap;
 
+use super::binder_origins::BinderOrigins;
+#[cfg(test)]
+use super::built_prelude::BuiltPrelude;
 use super::read_back::ReadBack;
 use super::rule_failure::RuleFailure;
 #[cfg(test)]
@@ -36,8 +37,12 @@ impl RuleProgram {
         self.saved.entries()
     }
 
-    pub fn read_back<'p>(&'p mut self, bindings: &'p BindingArena) -> ReadBack<'p> {
-        ReadBack::new(bindings, self.saved.scopes_mut())
+    pub fn read_back<'p>(
+        &'p mut self,
+        arena: &'p BindingArena,
+        origins: BinderOrigins<'p>,
+    ) -> ReadBack<'p> {
+        ReadBack::new(arena, origins, self.saved.scopes_mut())
     }
 
     pub fn failure(&self, problem: Diagnostic, program: &SourceMap) -> RuleFailure {
@@ -64,8 +69,7 @@ impl RuleProgram {
     const SOURCE_RULES: &str = "tests/fixtures/lint/source_rules";
 
     pub fn of_built_prelude() -> Self {
-        static SAVED: LazyLock<Vec<u8>> = LazyLock::new(SavedPrelude::build);
-        Self::new(SavedPrelude::rules(&SAVED).expect("the saved lint rules load"))
+        Self::new(BuiltPrelude::rules())
     }
 
     pub fn of_source_rules(name: &str) -> Self {
@@ -86,6 +90,7 @@ mod tests {
     use crate::core::{BindingArena, BindingId, Builtin, Expr};
     use crate::expand::{RuleEntry, RuleGlobal};
     use crate::interpret::{GlobalValues, Interpreter, StepBudget, Value};
+    use crate::lint::binder_origins::BinderOrigins;
     use crate::lint::bound_names::BoundNames;
     use crate::lint::expanded_source::ExpandedSource;
     use crate::lint::rule_host::{ProgramFacts, RuleHost};
@@ -174,7 +179,7 @@ mod tests {
             let program = self.source.program();
             let definitions = self
                 .rules
-                .read_back(&program.bindings)
+                .read_back(&program.bindings, BinderOrigins::of(program))
                 .definitions(program.modules.iter());
             let one = definitions
                 .iter()

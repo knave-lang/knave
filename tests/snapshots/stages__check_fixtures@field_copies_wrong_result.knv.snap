@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_wrong_result.knv
+---
+error[L0401]: mismatched types
+  --> check/field_copies_wrong_result.knv:14:17
+   |
+14 |   (println (+ 1 (name-of (->user "bob" 1)))))
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^ expected an integer, found `str`
+   |
+   = note: run `knave doc L0401` for an explanation

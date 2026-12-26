@@ -10,11 +10,15 @@ The trait object is `&dyn Fn` for an `Fn` parameter and `&mut dyn FnMut` otherwi
 
 Each call of the binding borrows that argument, so `apply` in `(let (apply (fn (action) (action year))) ...)` called as `(apply (fn (n) (record n)))` emits `let apply = |action: &mut dyn FnMut(i64)| action(year);` and `apply(&mut |n: i64| record(n))`, and the binding accepts a different closure at each call.
 
-When such a parameter's result holds a borrow and its parameters hold none, the result takes the enclosing function's shared lifetime, or `'static` when the function has none, because a Rust closure cannot declare a lifetime.
+A function-typed parameter of a closure whose own result borrows from its parameters follows [closure-results](closure-results.md).
 
-A `(let (show (fn (make) (make))) ...)` in `main` emits `|make: &mut dyn FnMut() -> Car<'static>|`, and the same closure in a function with the shared lifetime emits `Car<'a>`.
+A closure whose own result holds no borrow gets no helper.
 
-A call that passes a closure whose car borrows a local or an unshared parameter is `L0512`, at the closure.
+In such a closure, when the result of a function-typed parameter holds a borrow and its parameters hold none, that borrow takes the enclosing function's shared lifetime, or `'static` when the function has none.
+
+So `(let (year-of (fn (make) (:year (make)))) ...)` in `main` emits `|make: &mut dyn FnMut() -> Car<'static>|`, and the same closure in a function with the shared lifetime emits `Car<'a>`.
+
+A call that passes such a closure a function whose car borrows a local or an unshared parameter is `L0512`, at the closure.
 
 When such a parameter takes a borrow, as `make` does in `(make (as-str name))`, its result can borrow from that argument alone, so a closure whose result borrows any local or parameter it captures is `L0512`.
 
@@ -49,7 +53,7 @@ The check stays silent for each of these:
 - a borrow inside a value that a call copies out of a reference argument, as `(mk r)` copies one with `(defn mk (c) (:make c))` and `r` bound to `(ref c)`, and as `(unwrap (at v 0))` does with a vector of optional texts
 - a borrow of a parameter with no written type that is read through a collected iterator, as `(deref (at (collect (iter v)) 0))` reads one, when another call of the same closure passes one that returns plain text, such as `(fn () "q")`
 - a borrow in the result of a trait method when that result is or holds a struct or an enum, or when the receiver or another argument can hold a borrow too, as `(show (fn () (build o)))` returns one with a trait method `build` that returns a car
-- a borrow that a `local` closure returns from its own argument
+- a borrow that a `local` closure with a written type returns from its own argument
 - the result of a call of a closure that is not bound to a name, or that another call returned
 - an inner borrow copied out of a pair
 - a borrow copied out of one part of a value whose other part can hold a borrow too, as `(first p)` with `p` bound to `(pair "a" (as-str name))`
@@ -69,23 +73,7 @@ It also stays silent for a closure whose result holds an iterator, because the e
 
 Rustc judges those closures, those of a call outside a function, and those passed to a trait or `impl` method that calls its parameter with a borrow of its own local.
 
-A parameter of a closure bound by `local` without a written type whose borrow can reach the closure's result takes the same lifetime, because Rust gives an elided closure parameter a lifetime of its own that the result cannot borrow.
-
-`(let (first (fn ((s (ref str))) s)) ...)` in `main` emits `let first = |s: &'static str| s;`, and the same closure in a function with the shared lifetime emits `|s: &'a str|`.
-
-A call of such a closure that passes a borrow of a local value or of a temporary to a parameter whose borrow the closure returns is an error, `L0512`, because neither lifetime outlives the local: `first` in `(let (first (fn ((items (ref (vec int)))) (at items 0))) ...)` called as `(first years)` with a local `years`.
-
-Its help suggests `defn`, whose result can borrow from its argument.
-
-The closure returns a parameter's borrow when the parameter reaches its result through the forms that the `L0510` check follows, except that a call's result reaches the parameter when any argument that the result can borrow reaches it, as `maybe` reaches `(unwrap-or maybe "none")`, because the emitted closure gives the parameter that lifetime whenever it flows into the result.
-
-`L0510` reports a call only when every such argument borrows a local, because a generic callee's result can borrow from one of its arguments alone.
-
-A call through a `local` alias of the closure is a call of the closure: `(let (again first) (again years))` is `L0512`, its label and help name `first`, and a label on each alias says what it aliases, as ``` `again` is `first` ``` does.
-
-A call that passes a borrow of a parameter that does not take the shared lifetime gets rustc's lifetime error.
-
-Such a parameter is at most `FnMut`, so a `FnOnce` closure passed to it is an error, `L0509`.
+A function-typed parameter that emits a borrowed trait object is at most `FnMut`, so a `FnOnce` closure passed to it is an error, `L0509`.
 
 A function-typed parameter of any other closure emits the `fn` pointer type, which accepts only a closure that captures nothing.
 

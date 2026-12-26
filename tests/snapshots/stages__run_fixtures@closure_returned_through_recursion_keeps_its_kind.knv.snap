@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_returned_through_recursion_keeps_its_kind.knv
+---
+1990
+1990

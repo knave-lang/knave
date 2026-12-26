@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_of_a_rust_type_put_in_by_assoc_is_called_twice.knv
+---
+6

@@ -1,0 +1,9 @@
+(defn sum2 (a b) (+ (a) (b)))
+
+(defn one () 1)
+
+(defn work (f)
+  (+ (sum2 (fn () (f)) (fn () (f)))
+     (match (some f) ((some g) (g)) (none 0))))
+
+(defn main () (println (work one)))

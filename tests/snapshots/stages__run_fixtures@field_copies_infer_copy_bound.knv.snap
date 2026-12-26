@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_infer_copy_bound.knv
+---
+(where ((a (has :size c)) (b copy) (c display)) (fn ((ref a) b) (vec b)))
+1
+(vec 4 4)
+2
+(vec true true)

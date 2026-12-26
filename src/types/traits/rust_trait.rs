@@ -1,7 +1,9 @@
 use std::rc::Rc;
 
-use super::trait_rows_reach::{LoweredRows, TraitRowsReach};
+use super::lowered_rows::LoweredRows;
+use super::trait_rows_reach::TraitRowsReach;
 use crate::core::{OrderTrait, RustTraitDeclaration};
+use crate::types::fields::FieldRows;
 
 pub struct RustTrait {
     pub path: Rc<str>,
@@ -39,10 +41,13 @@ impl RustTrait {
         }
     }
 
-    pub fn field_read(path: Rc<str>, read: Rc<str>, rows: LoweredRows) -> Self {
+    pub(in crate::types) fn field_read(path: Rc<str>, read: Rc<str>, rows: FieldRows) -> Self {
         Self {
+            path,
+            help: None,
+            associated: Some(read),
             reads_field: true,
-            ..Self::written(path, Some(read), rows)
+            rows: TraitRowsReach::of_field(rows),
         }
     }
 

@@ -58,8 +58,7 @@ impl<'p> CalleeSignatures<'p> {
     }
 
     pub fn function(&self, callee: &TypedExpr) -> Option<(&'p TypedDefinition, &'p TypedLambda)> {
-        let definition = self.definition(callee)?;
-        Some((definition, definition.value.lambda_value()?))
+        (self.definition(callee)).and_then(TypedDefinition::with_lambda)
     }
 
     fn resolved<'s>(&self, signature: &Signature<'s>) -> SignatureLinks<'s, 'p> {

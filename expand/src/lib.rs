@@ -15,3 +15,4 @@ pub mod shared_text;
 pub mod source;
 mod spliced_list;
 pub mod stack;
+pub mod value_name;

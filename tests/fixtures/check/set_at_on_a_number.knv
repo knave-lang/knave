@@ -1,3 +1,5 @@
+(use kernel set-at!)
+
 (defn same (value) value)
 
 (defn write-local ()

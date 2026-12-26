@@ -13,6 +13,13 @@ impl<'h, 'a> BuiltinHost<'h, 'a> {
         Self { host, call }
     }
 
+    pub(super) fn reborrowed(&mut self) -> BuiltinHost<'_, 'a> {
+        BuiltinHost {
+            host: &mut *self.host,
+            call: self.call,
+        }
+    }
+
     pub(super) fn granted<Group: ?Sized>(
         self,
         accessor: impl FnOnce(&'h mut dyn Host) -> Option<&'h mut Group>,

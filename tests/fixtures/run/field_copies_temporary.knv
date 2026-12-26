@@ -1,0 +1,12 @@
+(defstruct user
+  :name str)
+
+(defstruct product
+  :name i32)
+
+(defn name-of (x) (:name x))
+
+(defn main ()
+  (local n (name-of (->user "rex")))
+  (println n)
+  (println (name-of (->product 7))))

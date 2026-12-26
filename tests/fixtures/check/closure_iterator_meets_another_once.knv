@@ -1,0 +1,41 @@
+(def twice-count
+  (rust "{{ let it = {0}; it.clone().count() + it.count() }} as i64"
+    (where (a) (fn ((iterator a)) i64))))
+
+(deftrait fused
+  (rust "std::iter::FusedIterator")
+  (where (a) (iterator a)))
+
+(type keep-it
+  (where ((a fused)) (fn (a) unit)))
+
+(defn keep-it (kept) (println "kept"))
+
+(defn main ()
+  (local line (str "a,b"))
+  (local for-a-match
+    (fn ((s (ref str))) (chars s)))
+  (println (count (match (len line)
+                    (0 (chars "none"))
+                    (_ (for-a-match (as-str line))))))
+  (local for-a-recur
+    (fn ((s (ref str))) (split s ",")))
+  (println (loop (parts (split "a b" " ")
+                  n 0)
+             (if (< n 1)
+               (recur (for-a-recur (as-str line))
+                      (+ n 1))
+               (count parts))))
+  (local for-a-loop
+    (fn ((s (ref str))) (split s ",")))
+  (println (loop (parts (for-a-loop (as-str line))
+                  n 0)
+             (if (< n 1)
+               (recur (split "a b" " ") (+ n 1))
+               (count parts))))
+  (local for-a-template
+    (fn ((s (ref str))) (chars s)))
+  (println (twice-count (for-a-template (as-str line))))
+  (local for-a-bound
+    (fn ((s (ref str))) (chars s)))
+  (keep-it (for-a-bound (as-str line))))

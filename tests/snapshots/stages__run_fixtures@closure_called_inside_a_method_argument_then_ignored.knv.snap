@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_called_inside_a_method_argument_then_ignored.knv
+---
+4
+1
+5
+1

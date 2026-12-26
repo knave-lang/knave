@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_lends_a_capture_through_a_callback.knv
+---
+own

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_in_a_pair_beside_an_integer_is_called.knv
+---
+4
+k2

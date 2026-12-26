@@ -1,0 +1,13 @@
+(defstruct car
+  :name string
+  :brand (ref str)
+  :year int)
+
+(defn main ()
+  (local c (->car (str "Civic") "Honda" 2020))
+  (match (some (fn ()
+                 (match c
+                   ((car :brand "Honda" :year 2020) 1)
+                   (_ 0))))
+    ((some matches) (println (+ (matches) (matches))))
+    (none (println 0))))

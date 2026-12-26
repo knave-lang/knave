@@ -1,5 +1,6 @@
 mod color;
 mod diagnostic_codes;
+mod hidden_kernel_form;
 mod module;
 mod output;
 mod search;

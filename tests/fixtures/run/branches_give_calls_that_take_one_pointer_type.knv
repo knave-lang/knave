@@ -1,0 +1,45 @@
+(defstruct counter
+  :next (fn (int) int))
+
+(defn wrapped ((change (fn (int) int)))
+  (fn (x) (change x)))
+
+(defn chosen (flag (maybe (option (fn (int) int)))
+                   (c counter))
+  (let (change (match maybe
+                 ((some f) f)
+                 (none (fn (x) x))))
+    ((if flag
+       (wrapped change)
+       (wrapped (:next c)))
+     1)))
+
+(defn maybe-next ((c counter))
+  (some (:next c)))
+
+(type maybe-lent
+  (fn ((ref counter))
+    (option (fn (int) int))))
+
+(defn maybe-lent (c) (some (:next c)))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        (same (fn (int) int)) (fn (x) x)
+        (twice (fn (int) int)) (fn (x) (* x 2)))
+    (println ((if flag (wrapped same) (wrapped twice))
+              year))
+    (println ((if (not flag)
+                (wrapped same)
+                (wrapped twice))
+              year))
+    (println (chosen flag none (->counter twice)))
+    (let (counter (->counter twice)
+          (pointer (option (fn (int) int))) (some twice))
+      (match (if flag (maybe-lent counter) pointer)
+        ((some f) (println (f 5)))
+        (none (println 0)))
+      (match (if flag (maybe-next counter) (maybe-next counter))
+        ((some f) (println (f 6)))
+        (none (println 0))))))

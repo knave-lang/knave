@@ -1,0 +1,9 @@
+(defn spin (count action)
+  (if (= count 0)
+    action
+    (spin (- count 1) action)))
+
+(defn main ()
+  (local year (spin 3 (fn () 1990)))
+  (println (year))
+  (println (year)))

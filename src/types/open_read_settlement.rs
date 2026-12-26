@@ -1,65 +1,67 @@
+mod reader_survey;
+
+use std::rc::Rc;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use self::reader_survey::{ReaderRead, ReaderSurvey, SurveyedCopies};
 use super::check_round::{CheckRound, RoundGrowth};
 use super::display::TypeDisplay;
-use super::failure_kind::FailureKind;
+use super::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingReaders, ReadGenerics};
 use super::fields::{FieldReader, FieldReaders};
 use super::graph::DefinitionGraph;
 use super::pinned_owners::PinnedOwners;
 use super::pinning::InstantiationReport;
-use super::problems::InferredBoundProblems;
-use super::reaching_reads::ReachingReads;
-use super::reader_shape::ReaderShape;
-use super::round_failure::RoundFailure;
-use super::settled_read::SettledRead;
-use super::settlement_failure::SettlementFailure;
-use super::settlement_verdicts::SettlementVerdicts;
+use super::runs::RoundFacts;
+use super::settled_read::{PinnedStruct, SettledRead};
+use super::settlement::RoundFailure;
+use super::settlement::SettlementFailure;
+use super::settlement::SettlementVerdicts;
 use super::ty::Type;
 use super::type_paster::TypePaster;
 use super::typed::TypedProgram;
-use super::written_refusal::{ReadRefusal, UseRefusal, WrittenRefusal};
 use crate::core::BindingId;
-use crate::diagnostic::Diagnostic;
 use crate::expand::Program;
 use crate::source::Span;
 
 pub(super) struct OpenReadSettlement<'p> {
     program: &'p Program,
     graph: &'p DefinitionGraph<'p>,
-    settled: &'p FxHashMap<Span, SettledRead>,
+    facts: &'p RoundFacts,
 }
 
 enum OpenReadOutcome {
-    Settled(FxHashMap<Span, SettledRead>),
+    Grown(RoundGrowth),
     Unsettled(SettlementVerdicts),
 }
 
-struct ReadTally {
-    settled: FxHashMap<Span, SettledRead>,
-    pinned: FxHashMap<Span, BindingId>,
-    waiting_reads: FxHashSet<Span>,
-    agreed: FxHashMap<Span, Type>,
-    verdicts: SettlementVerdicts,
+struct PinnedRead {
+    function: BindingId,
+    read: Span,
+    owner: PinnedStruct,
 }
 
-enum ReaderRead {
-    Agreed(Type),
-    Pinned(BindingId),
-    Unreached,
-    Waiting(Diagnostic),
-    Refused(Diagnostic),
+struct ReadTally {
+    read_owners: ReadGenerics,
+    settled: FxHashMap<Span, SettledRead>,
+    pinned: Vec<PinnedRead>,
+    waiting_reads: FxHashSet<Span>,
+    waiting_functions: FxHashSet<BindingId>,
+    agreed: FxHashMap<Span, Type>,
+    may_settle: bool,
+    verdicts: SettlementVerdicts,
 }
 
 impl<'p> OpenReadSettlement<'p> {
     pub(super) fn new(
         program: &'p Program,
         graph: &'p DefinitionGraph<'p>,
-        settled: &'p FxHashMap<Span, SettledRead>,
+        facts: &'p RoundFacts,
     ) -> Self {
         Self {
             program,
             graph,
-            settled,
+            facts,
         }
     }
 
@@ -73,7 +75,7 @@ impl<'p> OpenReadSettlement<'p> {
 
     fn round(&self, typed: Box<TypedProgram>) -> CheckRound {
         match self.settle(&typed) {
-            OpenReadOutcome::Settled(reads) => Self::grown(&typed, reads),
+            OpenReadOutcome::Grown(growth) => CheckRound::Grown(growth, typed.checking),
             OpenReadOutcome::Unsettled(verdicts) => match verdicts.into_failure() {
                 Some(SettlementFailure::Refused(failure) | SettlementFailure::Waiting(failure)) => {
                     CheckRound::Failed(failure)
@@ -85,82 +87,77 @@ impl<'p> OpenReadSettlement<'p> {
 
     fn after_failure(&self, typed: Box<TypedProgram>, failure: RoundFailure) -> CheckRound {
         match self.settle(&typed) {
-            OpenReadOutcome::Settled(reads) => Self::grown(&typed, reads),
+            OpenReadOutcome::Grown(growth) => CheckRound::Grown(growth, typed.checking),
             OpenReadOutcome::Unsettled(verdicts) => CheckRound::Failed(failure.ended(verdicts)),
         }
     }
 
-    fn grown(typed: &TypedProgram, reads: FxHashMap<Span, SettledRead>) -> CheckRound {
-        CheckRound::Grown(RoundGrowth::SettledReads(reads), typed.checking)
-    }
-
     fn settle(&self, typed: &TypedProgram) -> OpenReadOutcome {
-        let readers = self.open_readers(typed);
-        if readers.is_empty() {
+        let readers = FieldReaders::of_reached(typed);
+        let open: Vec<FieldReader> = (readers.iter())
+            .filter_map(|reader| self.unsettled(reader.clone()))
+            .collect();
+        if open.is_empty() && self.facts.copies().copies().is_empty() {
             return OpenReadOutcome::Unsettled(SettlementVerdicts::default());
         }
         let report = InstantiationReport::of(self.program, self.graph, typed);
-        let pinned = PinnedOwners::new(&report, typed, self.graph).of(&readers);
-        let mut tally = ReadTally::new(self.settled.clone());
-        for reader in readers {
-            let read = match pinned.get(&PinnedOwners::key(&reader)) {
-                Some(owner) => ReaderRead::Pinned(*owner),
-                None => Self::reader_read(&report, typed, &reader),
-            };
-            tally.add(&reader, read);
+        let pinned = PinnedOwners::new(&report, typed, self.graph).of(&open);
+        let definitions = CopyingReaders::new(&report, typed, self.graph).of(&readers, |reader| {
+            pinned.contains_key(&PinnedOwners::key(reader))
+        });
+        let plan = CopyPlanner::new(&report, typed, definitions.copying())
+            .plan()
+            .joined(self.facts.copies());
+        let copies = SurveyedCopies {
+            misfits: CopyFit::new(typed).misfits(),
+            definitions: &definitions,
+            plan: &plan,
+        };
+        let survey = ReaderSurvey::new(&report, typed, copies);
+        let mut tally = ReadTally::new(
+            ReadGenerics::read_from_another_owner(&open),
+            self.facts
+                .learned()
+                .sites()
+                .settled_reads()
+                .as_ref()
+                .clone(),
+        );
+        for reader in open {
+            let owner = pinned.get(&PinnedOwners::key(&reader)).copied();
+            tally.add(&reader, survey.read(&reader, owner));
         }
         let display = TypeDisplay::new(&typed.bindings, &typed.generics);
-        tally.outcome(self.settled.len(), &display)
+        match tally.outcome(self.facts.learned().sites().settled_reads().len(), &display) {
+            OpenReadOutcome::Unsettled(verdicts) => self.copied(plan, verdicts),
+            grown => grown,
+        }
     }
 
-    fn open_readers(&self, typed: &TypedProgram) -> Vec<FieldReader> {
-        let readers = FieldReaders::of(typed).into_iter();
-        readers
-            .filter_map(|reader| self.unsettled(reader))
-            .collect()
+    fn copied(&self, plan: CopyPlan, verdicts: SettlementVerdicts) -> OpenReadOutcome {
+        if plan.extends(self.facts.copies()) {
+            OpenReadOutcome::Grown(RoundGrowth::Copies(Rc::new(plan)))
+        } else {
+            OpenReadOutcome::Unsettled(verdicts)
+        }
     }
 
     fn unsettled(&self, mut reader: FieldReader) -> Option<FieldReader> {
-        (reader.inferred_at).retain_unsettled(self.settled);
+        (reader.inferred_at).retain_unsettled(self.facts.learned().sites().settled_reads());
         reader.inferred_at.is_inferred().then_some(reader)
-    }
-
-    fn reader_read(
-        report: &InstantiationReport,
-        typed: &TypedProgram,
-        reader: &FieldReader,
-    ) -> ReaderRead {
-        let Some(read) = reader.inferred_at.first() else {
-            return ReaderRead::Unreached;
-        };
-        let problems = InferredBoundProblems::new(&reader.field, read);
-        let Ok(reads) = ReachingReads::new(report, typed).of(reader) else {
-            let open_struct = WrittenRefusal::Read(ReadRefusal::OpenStruct);
-            return ReaderRead::Waiting(problems.unkept(open_struct, None));
-        };
-        match reads.distinct().as_slice() {
-            [] => ReaderRead::Unreached,
-            [_] if ReaderShape::new(typed).changes_a_field(reader) => {
-                let changes = WrittenRefusal::Use(UseRefusal::ChangesField);
-                ReaderRead::Refused(problems.unkept(changes, None))
-            }
-            [reached] => ReaderRead::Agreed(reached.read.read.clone()),
-            _ if reads.reads_function() => {
-                let function = WrittenRefusal::Read(ReadRefusal::Function);
-                ReaderRead::Refused(problems.unkept(function, None))
-            }
-            _ => ReaderRead::Refused(problems.differing_reads(&reads.shown(typed))),
-        }
     }
 }
 
 impl ReadTally {
-    fn new(settled: FxHashMap<Span, SettledRead>) -> Self {
+    fn new(read_owners: ReadGenerics, settled: FxHashMap<Span, SettledRead>) -> Self {
         Self {
+            read_owners,
             settled,
-            pinned: FxHashMap::default(),
+            pinned: Vec::new(),
             waiting_reads: FxHashSet::default(),
+            waiting_functions: FxHashSet::default(),
             agreed: FxHashMap::default(),
+            may_settle: true,
             verdicts: SettlementVerdicts::default(),
         }
     }
@@ -171,18 +168,31 @@ impl ReadTally {
             ReaderRead::Agreed(read) => {
                 (self.agreed).extend(spans.map(|span| (span, read.clone())));
             }
-            ReaderRead::Pinned(owner) => self.pinned.extend(spans.map(|span| (span, owner))),
-            ReaderRead::Unreached => {}
+            ReaderRead::Pinned(owner) => {
+                (self.pinned).extend(reader.inferred_at.reads().map(|read| PinnedRead {
+                    function: reader.binding,
+                    read: read.read(),
+                    owner: PinnedStruct::new(owner, read.references()),
+                }))
+            }
+            ReaderRead::Unreached | ReaderRead::Copied => {}
             ReaderRead::Waiting(refusal) => {
                 self.waiting_reads.extend(spans);
+                if !self.read_owners.contain(reader.owner) {
+                    self.waiting_functions.insert(reader.binding);
+                }
                 self.verdicts.wait(refusal)
             }
-            ReaderRead::Refused(refusal) => self.verdicts.refuse(spans, refusal),
+            ReaderRead::RefusedWhileOpen(refusal) => self.verdicts.refuse(spans, refusal),
+            ReaderRead::Refused(refusal) => {
+                self.may_settle = false;
+                self.verdicts.refuse(spans, refusal)
+            }
         }
     }
 
     fn outcome(mut self, known: usize, display: &TypeDisplay) -> OpenReadOutcome {
-        self.settle_pinned();
+        self.settle_owners();
         let agreed = std::mem::take(&mut self.agreed);
         for (span, read) in &agreed {
             self.verdicts.agree(*span, TypePaster::paste(display, read));
@@ -192,21 +202,24 @@ impl ReadTally {
                 .into_iter()
                 .map(|(span, read)| (span, SettledRead::Read(read))),
         );
-        let refused = self.verdicts.failure_kind() == Some(FailureKind::Refused);
-        if !refused && self.settled.len() > known {
-            OpenReadOutcome::Settled(self.settled)
+        if self.may_settle && self.settled.len() > known {
+            OpenReadOutcome::Grown(RoundGrowth::SettledReads(self.settled))
         } else {
             OpenReadOutcome::Unsettled(self.verdicts)
         }
     }
 
-    fn settle_pinned(&mut self) {
-        for (read, owner) in std::mem::take(&mut self.pinned) {
-            if !self.waiting_reads.contains(&read) {
+    fn settle_owners(&mut self) {
+        for pin in std::mem::take(&mut self.pinned) {
+            if !self.waits(&pin) {
                 (self.settled)
-                    .entry(read)
-                    .or_insert(SettledRead::Owner(owner));
+                    .entry(pin.read)
+                    .or_insert(SettledRead::Owner(pin.owner));
             }
         }
+    }
+
+    fn waits(&self, pin: &PinnedRead) -> bool {
+        self.waiting_functions.contains(&pin.function) || self.waiting_reads.contains(&pin.read)
     }
 }

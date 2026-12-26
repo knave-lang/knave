@@ -1,0 +1,8 @@
+(defrule log-it
+  ((value) (do (println value) value)))
+
+(defn main ()
+  (let (count 4)
+    (log-it count)
+    (log-it (+ count 1))
+    (println (log-it 7))))

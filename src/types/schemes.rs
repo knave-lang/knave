@@ -29,6 +29,10 @@ impl Schemes {
         (self.settled.iter()).map(|(binding, scheme)| (*binding, scheme))
     }
 
+    pub(super) fn pin(&mut self, binding: BindingId, body: Type) {
+        self.pinned.insert(binding, body);
+    }
+
     pub(super) fn pinned(&self, binding: BindingId) -> Option<&Type> {
         self.pinned.get(&binding)
     }

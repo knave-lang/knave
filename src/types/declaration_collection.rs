@@ -6,14 +6,12 @@ use super::collection_capabilities::{
     DeclarationPasses, DeclaredNames, ImplementationJudgments, ProjectionRecords,
     TraitRequirements,
 };
-use super::declarations::CollectedRustTrait;
 use super::enum_item::EnumItem;
 use super::graph::DefinitionGraph;
-use super::impl_item::ImplItem;
 use super::implementation_verdict::ImplementationVerdict;
+use super::impls::ImplItem;
 use super::problems::TypeProblems;
 use super::reached_traits::ReachedTraits;
-use super::runs::RoundFacts;
 use super::structural::StructuralTraitPass;
 use super::traits::UserTrait;
 use super::ty::Bound;
@@ -41,29 +39,21 @@ where
         Self { context }
     }
 
-    pub(super) fn collect(
-        &mut self,
-        modules: &[CoreModule],
-        graph: &DefinitionGraph,
-        facts: &RoundFacts,
-    ) {
+    pub(super) fn collect(&mut self, modules: &[CoreModule], graph: &DefinitionGraph) {
         self.context.record_type_arities(modules);
         self.context.record_program_rust_types(modules);
         AssociatedValueCheck::new(self.context).record_projections(modules);
         let reached = graph.reach().traits();
         self.context.record_trait_arguments(modules, reached);
         self.collect_items(modules, reached);
-        self.context.record_maps(graph.reach().maps());
+        self.context.record_maps(graph.reach().maps().clone());
         AssociatedValueCheck::new(self.context).share_projections();
         self.context.report_written_projections();
         self.context.plan_boxes();
         self.collect_trait_impls(modules);
         StructuralTraitPass::new(self.context).record_structural_traits(modules);
         self.context.register_derived_traits(modules);
-        self.context.enter_field_traits(
-            graph.reach().field_bounds(),
-            facts.learned().shared_fields(),
-        );
+        self.context.enter_field_traits();
         let claims = self.context.trait_claim_check().problems(modules, reached);
         self.context.report_all(claims);
         self.context.record_copy_trait();
@@ -101,7 +91,8 @@ where
         } else {
             RustTrait::unreached(declaration)
         };
-        let collected = CollectedRustTrait::new(declaration, rust_trait);
+        let collector = self.context.trait_collector();
+        let collected = collector.collect_rust_trait(declaration, rust_trait);
         self.context.enter_rust_trait(collected);
         Ok(())
     }

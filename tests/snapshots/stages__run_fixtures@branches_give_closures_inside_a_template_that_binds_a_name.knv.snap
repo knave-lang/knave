@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branches_give_closures_inside_a_template_that_binds_a_name.knv
+---
+5
+5
+5
+5
+5

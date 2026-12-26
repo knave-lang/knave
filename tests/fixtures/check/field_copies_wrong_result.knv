@@ -1,0 +1,14 @@
+(defstruct user
+  :name str
+  :age int)
+
+(defstruct product
+  :name i32
+  :age u8)
+
+(defn name-of (x) (:name x))
+
+(defn main ()
+  (println (name-of (->user "ana" 1)))
+  (println (+ 1 (name-of (->product 1 2))))
+  (println (+ 1 (name-of (->user "bob" 1)))))

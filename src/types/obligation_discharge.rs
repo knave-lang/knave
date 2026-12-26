@@ -63,7 +63,7 @@ where
                     generic,
                     bound,
                     span,
-                } => self.report_unproven_bound(generic, bound, span),
+                } => self.settle_unproven_bound(generic, bound, span),
             }
         }
     }
@@ -73,7 +73,7 @@ where
             let explained = (self.context.open_item_explanation()).explain(&obligation, parameters);
             match explained {
                 Some(diagnostic) => self.context.report(diagnostic),
-                None => self.context.obligations().defer(obligation),
+                None => self.context.obligations().leave_undecided(obligation),
             }
         }
     }
@@ -86,6 +86,15 @@ where
             span,
             shown_argument,
         });
+    }
+
+    fn settle_unproven_bound(&mut self, generic: GenericId, bound: Bound, span: Span) {
+        let sources = self.context.unproven_bound_sources();
+        if sources.signature_names.declare(generic) {
+            self.report_unproven_bound(generic, bound, span);
+        } else {
+            self.context.infer_bound(generic, bound);
+        }
     }
 
     fn report_unproven_bound(&mut self, generic: GenericId, bound: Bound, span: Span) {
@@ -190,6 +199,13 @@ where
         OpenItemExplanation::new(self.unifier(), self.explanation_sources())
     }
 
+    fn infer_bound(&mut self, generic: GenericId, bound: Bound) {
+        if let Some(mut param) = self.generics().param(generic).cloned() {
+            let bounds = param.bounds.iter().cloned().chain([bound]).collect();
+            self.generic_declarations().redeclare(&mut param, bounds);
+        }
+    }
+
     fn hold_open_read(
         &mut self,
         problems: FieldBoundProblems,
@@ -206,7 +222,7 @@ where
 
 impl<C: FormContext> DischargeRechecks for C {
     fn take_deferred_equalities(&mut self) -> Vec<DeferredEquality> {
-        self.unifier_mut().take_deferred()
+        std::mem::take(self.unifier_mut().deferred_equalities())
     }
 
     fn plain_mismatch(&mut self, expected: &Type, found: &Type, span: Span) -> Diagnostic {

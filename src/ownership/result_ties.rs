@@ -24,6 +24,9 @@ pub struct ResultTies<'p> {
 
 impl CallTies for ResultTies<'_> {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
+        if let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = call.callee.kind {
+            return self.closure_ties(closure);
+        }
         match self.callees.function(call.callee) {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
             None => self
@@ -35,7 +38,7 @@ impl CallTies for ResultTies<'_> {
 
     fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 self.function_links((*function, position), callee)
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.has_written_type() => {
@@ -90,6 +93,12 @@ impl<'p> ResultTies<'p> {
         links
     }
 
+    fn closure_ties(&self, closure: BindingId) -> Option<TemplateTies> {
+        let forms = self.regions().closure_forms();
+        let lent = forms.lent_positions.get(&closure)?;
+        Some(TemplateTies::new(lent, &[]))
+    }
+
     fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {
         let Some(parameters) = self.parameters_beside_an_opaque_result(callee) else {
             return Vec::new();
@@ -121,7 +130,7 @@ impl<'p> ResultTies<'p> {
         if let Some(known) = self.ties_by_function.borrow().get(&definition.binding) {
             return known.clone();
         }
-        let ties = self.function_ties(definition, lambda);
+        let ties = self.beneath_stored_lenders(definition, self.function_ties(definition, lambda));
         self.ties_by_function
             .borrow_mut()
             .insert(definition.binding, ties.clone());
@@ -137,6 +146,24 @@ impl<'p> ResultTies<'p> {
             lent.extend(self.sharing_positions(lambda, result));
         }
         TemplateTies::new(&lent, &[])
+    }
+
+    fn beneath_stored_lenders(
+        &self,
+        definition: &TypedDefinition,
+        ties: TemplateTies,
+    ) -> TemplateTies {
+        let Type::Function(_, parameters, _) = &definition.value.ty else {
+            return ties;
+        };
+        let lenders = &self.program.ownership.stored_lenders;
+        let (stored, lent): (Vec<usize>, Vec<usize>) = (0..parameters.len())
+            .filter(|position| ties.tie_at(*position).is_some())
+            .partition(|position| lenders.include(definition.binding, *position));
+        if stored.is_empty() {
+            return ties;
+        }
+        TemplateTies::new(&lent, &[]) | TemplateTies::holding(parameters, stored)
     }
 
     fn sharing_positions(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {

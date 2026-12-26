@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/matched_closure_of_a_parameter_passed_in_an_option_to_an_inferred_copy_beside_a_moved_text.knv
+---
+error[L0501]: use of moved value `name`
+  --> check/matched_closure_of_a_parameter_passed_in_an_option_to_an_inferred_copy_beside_a_moved_text.knv:14:12
+   |
+13 |   (local names (vec name))
+   |                     ---- value moved here
+14 |   (println name)
+   |            ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+13 -   (local names (vec name))
+13 +   (local names (vec (clone name)))
+   |
+   = note: run `knave doc L0501` for an explanation

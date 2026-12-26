@@ -1,0 +1,13 @@
+(defn same (value) value)
+
+(defn wrap (action) (some action))
+
+(defn main ()
+  (local name (str "pear"))
+  (local label (str "plum"))
+  (local first (same (fn () name)))
+  (println (same 3))
+  (println (first))
+  (match (wrap (fn () label))
+    ((some second) (println (second)))
+    (none (println "none"))))

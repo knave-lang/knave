@@ -4,19 +4,21 @@ expression: report
 input_file: tests/fixtures/check/field_bound_inherited_caller_moves_into_refused_callee.knv
 ---
 error[L0427]: this function moves a value that it reads `:title` from through a `has` bound
-  --> check/field_bound_inherited_caller_moves_into_refused_callee.knv:13:9
+  --> check/field_bound_inherited_caller_moves_into_refused_callee.knv:12:12
    |
+12 |   (local z x)
+   |            ^ value moved here
 13 |   (len (:title z)))
-   |         ^^^^^^ this read goes through the `has` bound
+   |         ------ this read goes through the `has` bound
    |
    = help: take the value as `(ref a)`, or name the struct in the signature, or write one function for each struct
    = note: run `knave doc L0427` for an explanation
 
 error[L0427]: this function moves a value that it reads `:title` from through a `has` bound
-  --> check/field_bound_inherited_caller_moves_into_refused_callee.knv:15:1
+  --> check/field_bound_inherited_caller_moves_into_refused_callee.knv:15:33
    |
 15 | (defn shelve (y) (+ (take-title y) 1))
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this read goes through the `has` bound
+   |                                 ^ value moved here
    |
    = help: take the value as `(ref a)`, or name the struct in the signature, or write one function for each struct
    = note: run `knave doc L0427` for an explanation

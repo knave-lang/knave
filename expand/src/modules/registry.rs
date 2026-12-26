@@ -8,7 +8,7 @@ use super::module_status::ModuleStatus;
 use super::prelude_index::PreludeIndex;
 use crate::core::{BindingId, ModuleId, ModulePath, Namespace};
 use crate::reader::Symbol;
-use crate::scope::{SavedModulePaths, ScopeSet};
+use crate::scope::SavedModulePaths;
 use crate::spliced_list::SplicedList;
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -98,10 +98,10 @@ impl ModuleRegistry {
             .collect()
     }
 
-    pub fn with_body_scopes(&self, scopes: &ScopeSet) -> Option<ModuleId> {
+    pub fn find_by_scopes(&self, matches: impl Fn(ModuleScopes) -> bool) -> Option<ModuleId> {
         self.records
             .iter()
-            .position(|record| record.scopes.set() == *scopes)
+            .position(|record| matches(record.scopes))
             .map(ModuleId::new)
     }
 

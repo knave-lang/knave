@@ -50,9 +50,13 @@
         false)
       (if (symbol? pattern)
         (list (list (quote one) pattern input))
-        (if (list? pattern)
-          (if (list? input) (match-list pattern input) false)
-          (if (value-eq pattern input) (list) false))))))
+        (match-datum pattern input)))))
+
+(def match-datum
+  (fn (pattern input)
+    (if (list? pattern)
+      (if (list? input) (match-list pattern input) false)
+      (if (value-eq pattern input) (list) false))))
 
 (def match-list
   (fn (patterns inputs)

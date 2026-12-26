@@ -3,6 +3,7 @@ use super::reaching_read::ReachingRead;
 use super::spelled_apart::SpelledApart;
 use super::ty::Type;
 use super::typed::TypedProgram;
+use super::written_refusal::ReadRefusal;
 
 pub(super) struct ReachingReadSet(Vec<ReachingRead>);
 
@@ -25,8 +26,34 @@ impl ReachingReadSet {
         self.distinct().len() > 1
     }
 
-    pub(super) fn reads_function(&self) -> bool {
-        (self.0.iter()).any(|reached| matches!(reached.read.read, Type::Function(..)))
+    pub(super) fn function_refusal(&self) -> Option<ReadRefusal> {
+        let functions: Vec<&Type> = (self.reads())
+            .filter(|read| Self::is_function(read))
+            .collect();
+        if functions.is_empty() {
+            return None;
+        }
+        let is_wrapped =
+            (self.reads()).any(|read| functions.iter().any(|function| Self::wraps(read, function)));
+        Some(if is_wrapped {
+            ReadRefusal::FunctionBesideWrapper
+        } else {
+            ReadRefusal::Function
+        })
+    }
+
+    fn reads(&self) -> impl Iterator<Item = &Type> {
+        self.0.iter().map(|reached| &reached.read.read)
+    }
+
+    fn is_function(read: &Type) -> bool {
+        matches!(read, Type::Function(..))
+    }
+
+    fn wraps(read: &Type, function: &Type) -> bool {
+        !Self::is_function(read)
+            && (read.parts().into_iter())
+                .any(|part| part == function || Self::wraps(part, function))
     }
 
     pub(super) fn shown(&self, program: &TypedProgram) -> Vec<(String, String)> {

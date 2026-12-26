@@ -1,17 +1,18 @@
+use super::reached_value::ReachedValue;
 use crate::ownership::kept_temporary_problems::KeptValue;
 use crate::types::TypedExpr;
 
 pub struct LentValue<'e> {
     pub labeled: &'e TypedExpr,
-    pub kept: &'e TypedExpr,
+    pub reached: ReachedValue<'e>,
     pub kind: KeptValue,
 }
 
 impl<'e> LentValue<'e> {
-    pub fn of(value: &'e TypedExpr, kind: KeptValue) -> Self {
+    pub(super) fn of(reached: ReachedValue<'e>, kind: KeptValue) -> Self {
         Self {
-            labeled: value,
-            kept: value,
+            labeled: reached.value(),
+            reached,
             kind,
         }
     }

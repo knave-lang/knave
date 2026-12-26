@@ -1,0 +1,8 @@
+(defn one () 1)
+
+(defn main ()
+  (local work
+    (fn (p)
+      (let (w (fn () (let (alias p) (alias))))
+        (+ (w) (w)))))
+  (println (work one)))

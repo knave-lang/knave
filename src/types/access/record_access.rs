@@ -4,9 +4,8 @@ use super::{DeclarationAccess, FactAccess, GenericAccess, ReportAccess, Substitu
 use crate::core::{FieldLabel, RustTemplate};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::RustTypeTable;
 use crate::types::callee_borrows::CalleeBorrows;
-use crate::types::declarations::TraitDeclarations;
+use crate::types::declarations::{Declarations, TraitDeclarations};
 use crate::types::definition_order::DefinitionOrder;
 use crate::types::expected_borrow::ExpectedBorrow;
 use crate::types::forms::{
@@ -24,7 +23,7 @@ use crate::types::typing_records::TypingRecords;
 pub(in crate::types) trait RecordAccess {
     fn records(&self) -> &TypingRecords;
     fn records_mut(&mut self) -> &mut TypingRecords;
-    fn templates_beside_rust_types(&mut self) -> (&mut TemplateBorrows, &RustTypeTable);
+    fn templates_beside_declarations(&mut self) -> (&mut TemplateBorrows, &Declarations);
     fn structural_uses_beside_order(&mut self) -> (&mut StructuralUses, &DefinitionOrder);
 }
 
@@ -37,7 +36,10 @@ impl<C: RecordAccess> TypeTextRecords for C {
 impl<C: RecordAccess + FactAccess> MacroFieldReads for C {
     fn record_macro_field_read(&mut self, label: &FieldLabel, span: Span) {
         if let (None, Some(name)) = (self.macro_name(label.span), self.macro_name(span)) {
-            (self.records_mut().reads).record_macro_field_read(span, name);
+            self.records_mut()
+                .forms
+                .macros
+                .record_field_reader(span, name);
         }
     }
 }
@@ -46,20 +48,32 @@ impl<C: RecordAccess + FactAccess + SubstitutionAccess> ExpectedBorrows for C {
     fn fit_borrow(&mut self, value: TypedExpr, expected: &Type) -> TypedExpr {
         let fitted =
             ExpectedBorrow::new(self.passing_tables(), self.unifier()).fit(value, expected);
-        (self.records_mut().reads).record_coerced_local(fitted.coerced_local());
+        (self.records_mut().forms).record_coerced_local(fitted.coerced_local());
         fitted.into_value()
     }
 }
 
-impl<C: RecordAccess + GenericAccess + ReportAccess> TemplateSchemes for C {
+impl<C: RecordAccess + FactAccess + GenericAccess + ReportAccess> TemplateSchemes for C {
     fn lower_template(&mut self, template: &RustTemplate) -> Result<Scheme, Diagnostic> {
         let lowered = self.written_schemes().lower_inline_template(template)?;
         Ok(lowered.reported_into(&mut self.reports_mut().diagnostics))
     }
 
-    fn register_inline(&mut self, text: &Rc<str>, scheme: &Scheme) {
-        let (templates, rust_types) = self.templates_beside_rust_types();
-        templates.register(TemplateName::Inline(text), scheme, rust_types);
+    fn register_inline(&mut self, template: &Rc<RustTemplate>, scheme: &Scheme) {
+        let (borrows, declarations) = self.templates_beside_declarations();
+        let name = TemplateName::inline(template, scheme, declarations);
+        borrows.register(name, scheme, declarations.types().rust_types());
+    }
+
+    fn record_inline_template(&mut self, span: Span) {
+        let origins = &self.collected().call_origins;
+        let is_of_the_prelude = origins.is_introduced_by_the_prelude(span);
+        if !is_of_the_prelude {
+            self.records_mut()
+                .forms
+                .macros
+                .record_program_template(span);
+        }
     }
 }
 

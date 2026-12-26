@@ -1,6 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::inferred_at::InferredAt;
+use super::inferred_read::{InferredRead, ReadStage};
 use super::link_sources::LinkSources;
 use super::ty::TypeVar;
 use super::type_variables::TypeVariables;
@@ -24,7 +25,10 @@ impl BoundLinks {
         let mut links = Self::default();
         for (implementor, bound) in unifier.variable_bounds() {
             if let Some(argument) = &bound.argument {
-                let reads: Vec<Span> = InferredAt::of(&bound.origins).unsettled_spans().collect();
+                let reads: Vec<Span> = (InferredAt::of(&bound.origins).reads())
+                    .filter(|read| read.stage() != ReadStage::Settled)
+                    .map(InferredRead::read)
+                    .collect();
                 links.link(&variables.free_in_each([&implementor, argument]), &reads);
             }
         }

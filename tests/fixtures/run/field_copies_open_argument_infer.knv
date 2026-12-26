@@ -1,0 +1,16 @@
+(defstruct (boxed a)
+  :title a)
+
+(defstruct film
+  :title string)
+
+(defn get (x) (:title x))
+
+(defn both (v)
+  (println (infer (get (->boxed v))))
+  (println (get (->boxed v))))
+
+(defn main ()
+  (both 1)
+  (both "x")
+  (println (get (->film (str "f")))))

@@ -1,0 +1,23 @@
+(defstruct badge
+  :name int)
+
+(defstruct medal
+  :name string)
+
+(defstruct cup
+  :name string)
+
+(type double (fn (u8) u8))
+
+(defn double (count) (* count 2))
+
+(defn show-both (x y)
+  (println (:name y))
+  (double (:name x)))
+
+(defn main ()
+  (println (show-both (->badge 1)
+                      (->medal (str "a"))))
+  (println (show-both (->badge 2) (->badge 3)))
+  (println (show-both (->medal (str "b"))
+                      (->cup (str "c")))))

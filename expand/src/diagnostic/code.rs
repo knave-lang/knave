@@ -1,17 +1,9 @@
-use std::borrow::Cow;
+mod text;
+
+use super::code_table::diagnostic_codes;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub struct DiagnosticCode(Cow<'static, str>);
-
-macro_rules! diagnostic_codes {
-    ($($constant:ident = $code:literal,)*) => {
-        impl DiagnosticCode {
-            $(pub const $constant: Self = Self(Cow::Borrowed($code));)*
-
-            pub(super) const NAMED: &[(&str, &str)] = &[$((stringify!($constant), $code)),*];
-        }
-    };
-}
+pub struct DiagnosticCode(std::borrow::Cow<'static, str>);
 
 diagnostic_codes! {
     UNCLOSED_LIST = "L0101",
@@ -87,6 +79,7 @@ diagnostic_codes! {
     LIBRARY_WITHOUT_ROOT_MODULE = "L0262",
     UNKNOWN_SHAPE_MODULE = "L0263",
     DROP_CLAUSE_OUTSIDE_PRELUDE = "L0264",
+    NATIVE_CLAUSE_OUTSIDE_PRELUDE = "L0265",
 
     MACRO_FAILED = "L0301",
     MACRO_RESULT_NOT_FORM = "L0302",
@@ -193,13 +186,13 @@ diagnostic_codes! {
     UNKEPT_FIELD_BOUND = "L0427",
     TRY_TARGET = "L0428",
     TRY_NOT_RESULT_OR_OPTION = "L0429",
-    TRY_NO_CONVERSION = "L0437",
     AMBIGUOUS_CASE = "L0430",
     UNKNOWN_CASE = "L0431",
     WRONG_PATTERN_COUNT = "L0432",
     NON_EXHAUSTIVE_MATCH = "L0433",
     DERIVE_ON_RUST_TYPE = "L0435",
     CASE_ARM_VALUE = "L0436",
+    TRY_NO_CONVERSION = "L0437",
     ENUM_RUST_TEMPLATE = "L0438",
     RECURSIVELY_USED_TYPE_PARAMETER = "L0439",
     MISSING_BOUND = "L0440",
@@ -259,6 +252,7 @@ diagnostic_codes! {
     KEPT_TEMPORARY_ARGUMENT = "L0520",
     DEFERRED_TEMPORARY_ARGUMENT = "L0521",
     MOVED_OUT_OF_DESTRUCTOR_TYPE = "L0522",
+    DIFFERENT_CLOSURES = "L0523",
 
     MISSING_MAIN = "L0601",
     NAME_COLLISION = "L0602",
@@ -298,11 +292,12 @@ diagnostic_codes! {
     UNKNOWN_LINT_LEVEL = "L0730",
     LINT_LISTED_TWICE = "L0731",
     LINT_WITHOUT_LEVEL = "L0732",
-    LINT_THRESHOLD = "L0733",
+    MALFORMED_LINT_THRESHOLD = "L0733",
     LINT_LEVEL_NOT_A_SYMBOL = "L0734",
     LINT_NAME_NOT_A_SYMBOL = "L0735",
     COMPILER_OLDER_THAN_PROJECT = "L0736",
     COMPILER_NEWER_THAN_PROJECT = "L0737",
+    UNREAD_LINT_THRESHOLD = "L0738",
 
     UNUSED_BINDING = "L0801",
     UNMATCHED_LINK = "L0802",
@@ -316,20 +311,11 @@ diagnostic_codes! {
     TEST_OUTSIDE_TESTS = "L0810",
     NEEDLESS_DERIVE = "L0811",
     EXPORTED_FOR_TESTS = "L0812",
-}
-
-impl DiagnosticCode {
-    pub fn from_text(code: String) -> Self {
-        Self(Cow::Owned(code))
-    }
-
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-
-    pub(super) fn named() -> impl Iterator<Item = (&'static str, Self)> {
-        Self::NAMED
-            .iter()
-            .map(|(constant, code)| (*constant, Self(Cow::Borrowed(code))))
-    }
+    NESTING_DEPTH = "L0813",
+    FUNCTION_ARGUMENTS = "L0814",
+    MODULE_LINES = "L0815",
+    FUNCTION_LINES = "L0816",
+    FOLDER_MODULES = "L0817",
+    UNUSED_VALUE = "L0818",
+    LOOP_WITHOUT_RECUR = "L0819",
 }

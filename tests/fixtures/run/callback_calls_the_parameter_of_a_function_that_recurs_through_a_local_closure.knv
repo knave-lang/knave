@@ -1,0 +1,11 @@
+(defn walk (steps move)
+  (let (go (fn (next)
+             (if (> steps 0)
+               (walk (- steps 1) next)
+               (next))))
+    (go (fn () (move)))))
+
+(defn main ()
+  (local trail (vec 1))
+  (println (walk 2
+             (fn () (push! trail 1) (len trail)))))

@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_differing_failures.knv
+---
+error[L0401]: mismatched types
+  --> check/field_copies_differing_failures.knv:14:23
+   |
+14 | (defn call (x) (shout (:name x)))
+   |                       ^^^^^^^^^ expected `str`, found `int`
+   |
+   = note: `call` is called with `dog`, whose `:name` reads as `int`, and with `bird`, whose `:name` reads as `bool`
+   = note: run `knave doc L0401` for an explanation

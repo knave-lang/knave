@@ -1,0 +1,104 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_taken_out_of_a_borrowed_parameter.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_taken_out_of_a_borrowed_parameter.knv:10:28
+   |
+10 |     ((some make) (println ((if flag make (fn () year)))))
+   |                            ^^^^^^^^^----^------------^
+   |                            |        |    |
+   |                            |        |    this closure captures `year`
+   |                            |        this function is borrowed from a parameter
+   |                            one value cannot have the types of both functions
+   |
+   = note: a borrow of a function has another type than the function
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/different_closures_taken_out_of_a_borrowed_parameter.knv:16:16
+   |
+16 |        (println ((match year
+   |  ________________^
+17 | |                  (2019 make)
+   | |                        ---- this function is borrowed from a parameter
+18 | |                  (_ (fn () year))))))
+   | |_____________________------------_^ one value cannot have the types of both functions
+   |                       |
+   |                       this closure captures `year`
+   |
+   = note: a borrow of a function has another type than the function
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_taken_out_of_a_borrowed_parameter.knv:23:30
+   |
+23 |     ((pair make _) (println ((if flag last-year make))))))
+   |                              ^^^^^^^^^---------^----^
+   |                              |        |         |
+   |                              |        |         this function is borrowed from a parameter
+   |                              |        this is a plain function
+   |                              one value cannot have the types of both functions
+   |
+   = note: a borrow of a function has another type than the function
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_taken_out_of_a_borrowed_parameter.knv:30:31
+   |
+30 |        ((some made) (println ((if flag make made))))
+   |                               ^^^^^^^^^----^----^
+   |                               |        |    |
+   |                               |        |    this is a plain function
+   |                               |        this function is borrowed from a parameter
+   |                               one value cannot have the types of both functions
+   |
+   = note: a borrow of a function has another type than the function
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_taken_out_of_a_borrowed_parameter.knv:36:28
+   |
+36 |     ((some make) (println ((if flag make this-year))))
+   |                            ^^^^^^^^^----^---------^
+   |                            |        |    |
+   |                            |        |    this is a plain function
+   |                            |        this function is borrowed from a parameter
+   |                            one value cannot have the types of both functions
+   |
+   = note: a borrow of a function has another type than the function
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_taken_out_of_a_borrowed_parameter.knv:41:28
+   |
+41 |     ((some make) (println ((if flag make this-year))))
+   |                            ^^^^^^^^^----^---------^
+   |                            |        |    |
+   |                            |        |    this is a plain function
+   |                            |        this function is borrowed from a parameter
+   |                            one value cannot have the types of both functions
+   |
+   = note: a borrow of a function has another type than the function
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_taken_out_of_a_borrowed_parameter.knv:46:31
+   |
+46 |     ((counter make) (println ((if flag make this-year)))))
+   |                               ^^^^^^^^^----^---------^
+   |                               |        |    |
+   |                               |        |    this is a plain function
+   |                               |        this function is borrowed from a parameter
+   |                               one value cannot have the types of both functions
+   |
+   = note: a borrow of a function has another type than the function
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

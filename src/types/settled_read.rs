@@ -1,8 +1,11 @@
+mod pinned_struct;
+
 use super::ty::Type;
-use crate::core::BindingId;
+
+pub(super) use pinned_struct::PinnedStruct;
 
 #[derive(Clone, Debug)]
 pub(super) enum SettledRead {
     Read(Type),
-    Owner(BindingId),
+    Owner(PinnedStruct),
 }

@@ -49,15 +49,15 @@ A function type's kind is `fn`, `fn-mut` or `fn-once`.
 
 A written `fn-mut` or `fn-once` is exact, a plain `fn` leaves the kind to inference, and an inferred function never needs a written kind.
 
-Type variables are bound by a `where`, by a `struct`'s head or by a `deftype`'s head.
+Type variables are bound by a `where`, by a `defstruct`'s head or by a `deftype`'s head.
 
-A type definition names its parameters on its name, as `(struct (pair a b) (first a) (second b))` and `(deftype (boxed item) (rust "Box<{0}>"))` do.
+A type definition names its parameters on its name, as `(defstruct (pair a b) :first a :second b)` and `(deftype (boxed item) (rust "Box<{0}>"))` do.
 
 A `where` binds them over what its form holds: a signature's type, an implementor of a Rust trait or a function type.
 
 An unknown type name is an unbound-name error that suggests the closest name.
 
-A lifetime is a symbol that starts with `'`. It is declared beside a type parameter: in a `where` for a function, or in a struct or enum head, as `(struct (snippet 'a) (text (ref 'a str)))` does. A reference names one as an optional first part: `(ref 'a t)` and `(mut 'a t)`. A written lifetime is exact. An elided reference leaves its lifetime to Rust's elision.
+A lifetime is a symbol that starts with `'`. It is declared beside a type parameter: in a `where` for a function, or in a struct or enum head, as `(defstruct (snippet 'a) :text (ref 'a str))` does. A reference names one as an optional first part: `(ref 'a t)` and `(mut 'a t)`. A written lifetime is exact. An elided reference leaves its lifetime to Rust's elision.
 
 A bound meets every trait its trait requires, transitively, and a `deftrait` with a `rust` clause states those traits in a `(requires trait ...)` clause, as Rust's `Ord: Eq + PartialOrd` does.
 
@@ -102,7 +102,7 @@ A function that needs a trait names it in its own `where`.
 A type takes exactly as many arguments as it has parameters.
 
 ```lisp
-(struct (pair a b) (first a) (second b))
+(defstruct (pair a b) :first a :second b)
 (type swap (where ((a clone) (b clone)) (fn ((ref (pair a b))) (pair b a))))
 ```
 

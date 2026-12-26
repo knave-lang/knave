@@ -1,0 +1,8 @@
+(defn ignore (f) 1)
+
+(defn main ()
+  (local name (str "abc"))
+  (local held (pair (fn () name) 3))
+  (match (some (fn () (ignore (first held))))
+    ((some count) (println (+ (count) (count))))
+    (none (println 0))))

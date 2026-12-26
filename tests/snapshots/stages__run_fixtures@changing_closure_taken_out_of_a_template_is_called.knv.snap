@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changing_closure_taken_out_of_a_template_is_called.knv
+---
+2
+3
+4
+5

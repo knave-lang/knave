@@ -6,8 +6,8 @@ use super::whole_value_changes::WholeValueChanges;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{
-    CopyRules, PassedCall, TailCalls, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
+    CopyRules, PassedCall, ProgramDefinitions, TailCalls, Type, TypedArgument, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct PlaceArguments<'a> {
@@ -34,12 +34,7 @@ impl<'a> PlaceArguments<'a> {
 
     pub fn check(&self) -> Diagnostics {
         let mut diagnostics = Diagnostics::default();
-        for definition in self
-            .program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-        {
+        for definition in ProgramDefinitions::new(self.program).judged() {
             let tail_calls = match &definition.value.kind {
                 TypedExprKind::Fn(lambda) => TailCalls::of(Some(definition.binding), lambda)
                     .arguments()
@@ -74,7 +69,7 @@ impl<'a> PlaceArguments<'a> {
     }
 
     fn call(&self, callee: &TypedExpr, arguments: &[TypedArgument], diagnostics: &mut Diagnostics) {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return;
         };
         let (Some(info), Some(params)) = (
@@ -114,7 +109,7 @@ impl<'a> PlaceArguments<'a> {
         if matches!(value.ty, Type::Ref(..)) {
             return OwnershipProblems::inferred_mut_of_shared_borrow(value.span, change);
         }
-        let TypedExprKind::Leaf(TypedLeaf::Global(definition)) = value.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(definition, _)) = value.kind else {
             return OwnershipProblems::inferred_mut_of_copy(value.span, change);
         };
         let name = self.program.bindings.get(definition).name();

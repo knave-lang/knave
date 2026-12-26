@@ -90,7 +90,7 @@ impl<'a> BorrowedItemsHelp<'a> {
 
     fn called_function(callee: &TypedExpr) -> Option<BindingId> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => Some(*binding),
             _ => None,
         }
     }

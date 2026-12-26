@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_every_form.knv
+---
+1 2 982 2 98
+point 1circle 4 2labeled 7 2
+end 2 1end 2 2
+5 17 2
+3 13 2
+oneone
+(option int) 3 1(option int) 3 2

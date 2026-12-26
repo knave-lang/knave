@@ -1,5 +1,5 @@
 ---
-source: tests/cli.rs
+source: tests/cli/doc/write_links.rs
 expression: doc.assert_exit_code(0).stderr()
 ---
 warning[L0802]: `zzqx` names no term that this page can link to
@@ -8,7 +8,7 @@ warning[L0802]: `zzqx` names no term that this page can link to
 3 | (module "Parses text, unlike [zzqx].")
   |                               ^^^^ no term to link to
   |
-  = help: write the name of a term in the module's scope, or put the brackets inside backticks
+  = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
   = note: run `knave doc L0802` for an explanation
 
 warning[L0802]: `a(b` names no term that this page can link to
@@ -21,7 +21,7 @@ warning[L0802]: `a(b` names no term that this page can link to
 10 | |   Also [42], [)x] and [helpr]."
    | |_______________________________^ no term to link to
    |
-   = help: write the name of a term in the module's scope, or put the brackets inside backticks
+   = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
    = note: run `knave doc L0802` for an explanation
 
 warning[L0802]: `42` names no term that this page can link to
@@ -34,7 +34,7 @@ warning[L0802]: `42` names no term that this page can link to
 10 | |   Also [42], [)x] and [helpr]."
    | |_______________________________^ no term to link to
    |
-   = help: write the name of a term in the module's scope, or put the brackets inside backticks
+   = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
    = note: run `knave doc L0802` for an explanation
 
 warning[L0802]: `)x` names no term that this page can link to
@@ -47,7 +47,7 @@ warning[L0802]: `)x` names no term that this page can link to
 10 | |   Also [42], [)x] and [helpr]."
    | |_______________________________^ no term to link to
    |
-   = help: write the name of a term in the module's scope, or put the brackets inside backticks
+   = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
    = note: run `knave doc L0802` for an explanation
 
 warning[L0802]: `optoin` names no term that this page can link to
@@ -69,10 +69,7 @@ warning[L0802]: `helpr` names no term that this page can link to
 10 |   Also [42], [)x] and [helpr]."
    |                        ^^^^^ no term to link to
    |
-help: a term with a similar name exists
-   |
-10 |   Also [42], [)x] and [helper]."
-   |                            +
+   = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
    = note: run `knave doc L0802` for an explanation
 
 warning[L0802]: `parze` names no term that this page can link to

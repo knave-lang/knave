@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_calling_a_parameter_ignored_beside_a_changing_closure.knv
+---
+dropped
+dropped

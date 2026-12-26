@@ -1,0 +1,188 @@
+(use code list)
+
+(deftrait shape
+  (area (fn ((ref self)) i64)))
+
+(defstruct tag
+  :name (ref str))
+
+(impl shape tag
+  (area (t) (len (:name t))))
+
+(defstruct holder
+  :shape (box shape))
+
+(defstruct handler
+  :on (fn ((ref str)) unit))
+
+(deftype type-name (rust "std::any::TypeId"))
+
+(deftrait keepable
+  (rust "std::any::Any")
+  (method type-id
+    (fn ((ref self)) type-name))
+  i64
+  (ref str))
+
+(type keep-it
+  (where ((a keepable)) (fn (a) unit)))
+
+(defn keep-it (kept) (println "kept"))
+
+(defmacro box-it (value)
+  (list (list (quote rust)
+              "{{ let kept: Box<dyn std::fmt::Debug> = Box::new({0}); println!(\"{{:?}}\", kept) }}"
+              (quote (where ((a debug)) (fn (a) unit))))
+        value))
+
+(defmacro say-it (value)
+  (list (quote println) value))
+
+(deftype (cell a) (rust "std::cell::Cell<{0}>"))
+
+(def cell-of
+  (rust "std::cell::Cell::new({0})"
+    (where (a) (fn (a) (cell a)))))
+
+(def put
+  (rust "{0}.set({1})"
+    (where (a) (fn ((ref (cell a)) a) unit))))
+
+(type keep-in
+  (where ('a)
+    (fn ((ref (cell (ref 'a str))) (ref 'a str))
+      unit)))
+
+(defn keep-in (kept text) (put kept text))
+
+(def say
+  (rust "println!(\"{{}}\", {0})"
+    (fn ((ref str)) unit)))
+
+(defstruct bag
+  :items (mut (vec (ref str))))
+
+(defn add ((kept bag) (text (ref str)))
+  (push! (:items kept) text))
+
+(defn show-it ((boxed (box shape)))
+  (println (area boxed)))
+
+(defn boxed-tag ((name (ref str)))
+  (the (box shape) (box (->tag name))))
+
+(defn show ((text (ref str)))
+  (println text))
+
+(defn show-length ((text (ref str)))
+  (println (len text)))
+
+(defn chosen ((fresh bool))
+  (if fresh show show))
+
+(type find-say
+  (fn (bool)
+    (option (fn ((ref str)) unit))))
+
+(defn find-say (loud)
+  (if loud (some say) none))
+
+(defn through-a-parameter ((change (fn ((ref str)) unit)))
+  (local own (str "z"))
+  (local captured-parameter
+    (fn ((s (ref str))) (change s) s))
+  (println (captured-parameter (as-str own))))
+
+(defn main ()
+  (local own (str "z"))
+  (local passed
+    (fn ((s (ref str)))
+      (show-it (box (->tag s)))
+      s))
+  (println (passed (as-str own)))
+  (local in-a-field
+    (fn ((s (ref str)))
+      (local held (->holder (box (->tag s))))
+      (println (area (:shape held)))
+      s))
+  (println (in-a-field (as-str own)))
+  (local parts
+    (fn ((s (ref str)))
+      (show-it (box (->tag s)))
+      (split s ",")))
+  (println (count (parts (as-str own))))
+  (local returned-object
+    (fn ((s (ref str)))
+      (show-it (boxed-tag s))
+      s))
+  (println (returned-object (as-str own)))
+  (local through-a-bound
+    (fn ((s (ref str))) (keep-it s) s))
+  (println (through-a-bound (as-str own)))
+  (local through-a-method
+    (fn ((s (ref str)))
+      (local _name
+        (the type-name (type-id (ref s))))
+      s))
+  (println (through-a-method (as-str own)))
+  (local through-a-macro
+    (fn ((s (ref str))) (box-it s) s))
+  (println (through-a-macro (as-str own)))
+  (local through-a-macro-over-the-prelude
+    (fn ((s (ref str))) (say-it s) s))
+  (println (through-a-macro-over-the-prelude (as-str own)))
+  (local names (vec "x"))
+  (local through-a-struct-of-a-borrow
+    (fn ((s (ref str)))
+      (add (->bag (mut names)) s)
+      s))
+  (println (through-a-struct-of-a-borrow (as-str own)))
+  (local last (cell-of "x"))
+  (local through-a-function-over-a-cell
+    (fn ((s (ref str))) (keep-in last s) s))
+  (println (through-a-function-over-a-cell (as-str own)))
+  (local through-a-template
+    (fn ((s (ref str))) (say s) s))
+  (println (through-a-template (as-str own)))
+  (local through-a-template-named-inside
+    (fn ((s (ref str)))
+      (local say-inside say)
+      (say-inside s)
+      s))
+  (println (through-a-template-named-inside (as-str own)))
+  (local through-a-tried-function
+    (fn ((s (ref str)))
+      (local say-found (try (find-say true)))
+      (say-found s)
+      (some s)))
+  (println (some? (through-a-tried-function (as-str own))))
+  (local through-a-matched-function
+    (fn ((s (ref str)))
+      (match (some show)
+        ((some change) (change s))
+        (none (println "none")))
+      s))
+  (println (through-a-matched-function (as-str own)))
+  (local tell
+    (fn ((t (ref str)))
+      (show-it (box (->tag t)))))
+  (local through-a-captured-closure
+    (fn ((s (ref str))) (tell s) s))
+  (println (through-a-captured-closure (as-str own)))
+  (local kept-handler (->handler show))
+  (local through-a-field
+    (fn ((s (ref str)))
+      ((:on kept-handler) s)
+      s))
+  (println (through-a-field (as-str own)))
+  (local through-a-call
+    (fn ((s (ref str)))
+      ((chosen (empty? s)) s)
+      s))
+  (println (through-a-call (as-str own)))
+  (local through-a-branch
+    (fn ((s (ref str)))
+      ((if (empty? s) show show-length) s)
+      s))
+  (println (through-a-branch (as-str own)))
+  (through-a-parameter show))

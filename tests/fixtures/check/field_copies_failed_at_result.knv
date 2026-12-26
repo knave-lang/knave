@@ -1,0 +1,14 @@
+(defstruct cat
+  :v (vec int))
+
+(defstruct user
+  :v int)
+
+(defn first-of (x) (at (:v x) 0))
+
+(defn show-first (x)
+  (println (first-of x)))
+
+(defn main ()
+  (show-first (->cat (vec 1)))
+  (show-first (->user 2)))

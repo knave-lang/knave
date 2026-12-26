@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/unused_value_of_a_closure_that_acts.knv
+---
+warning[L0818]: this value is never used
+ --> lint/unused_value_of_a_closure_that_acts.knv:2:3
+  |
+2 |   (fn () (println "never called"))
+  |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ computed here and dropped
+  |
+  = help: remove it, or use it in the form that needs it
+  = note: run `knave doc L0818` for an explanation

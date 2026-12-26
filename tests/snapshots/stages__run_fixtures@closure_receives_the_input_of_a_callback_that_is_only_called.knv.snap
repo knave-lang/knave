@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_receives_the_input_of_a_callback_that_is_only_called.knv
+---
+3
+own
+3
+3
+own
+3
+own

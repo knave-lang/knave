@@ -1,0 +1,27 @@
+(defn maker (k) (fn () k))
+
+(defstruct builder
+  :build (fn (int) (fn () int)))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        held (->builder (fn (_k) (fn () 7)))
+        ahead ((rust "({0}, {1})"
+                 (where (a b) (fn (a b) (pair a b))))
+               maker
+               (:build held))
+        behind ((rust "({0}, {1})"
+                  (where (a b) (fn (a b) (pair a b))))
+                (:build held)
+                maker))
+    (println ((if flag ((first ahead) 1) (maker 2))))
+    (println ((if flag ((second behind) 1) (maker 2))))
+    (println ((match year
+                (2019 ((first ahead) 3))
+                (_ (maker 2)))))
+    (println ((match year
+                (2019 ((second behind) 3))
+                (_ (maker 2)))))
+    (println ((if flag ((second ahead) 1) (fn () 5))))
+    (println ((if flag ((first behind) 1) (fn () 5))))))

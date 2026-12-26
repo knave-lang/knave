@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branches_give_functions_of_one_type.knv
+---
+1 2
+2020
+2020
+2018
+2019
+2
+a
+6
+2020
+7
+6
+2019
+3
+5
+2019
+2020

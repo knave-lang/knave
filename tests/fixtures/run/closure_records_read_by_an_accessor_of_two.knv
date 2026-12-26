@@ -1,0 +1,9 @@
+(defn definition (name noun)
+  (fn (read) (read name noun)))
+
+(defn same-noun? (first second)
+  (= (first (fn (_name noun) noun))
+     (second (fn (_name noun) noun))))
+
+(defn main ()
+  (println (same-noun? (definition "a" "b") (definition "c" "b"))))

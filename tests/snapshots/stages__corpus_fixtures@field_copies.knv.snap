@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/corpus/field_copies.knv
+---
+[t3: load 7, speed 60]
+[d3: load 1, speed 25]
+[s1: load 9000, speed 22]
+[b1: load 3, speed 18.5]
+[cart: load 1, speed 4]
+t4 light
+b2 light
+2
+2

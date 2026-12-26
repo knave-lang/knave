@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
+use super::RustTemplate;
 use super::deferred_placeholders::DeferredPlaceholders;
-use super::expr::RustTemplate;
 use super::piece::Piece;
 use super::template::ParsedTemplate;
 
@@ -59,6 +59,7 @@ mod tests {
                         passing: ClausePassing::default(),
                     })
                     .collect(),
+                native: None,
                 origin: TextOrigin::Written,
             }
         }

@@ -1,0 +1,19 @@
+(defstruct errand
+  :run (fn-once () int))
+
+(defstruct chore
+  :run (fn-mut () int))
+
+(type keep-errand
+  (fn ((fn-once () int)) errand))
+
+(defn keep-errand (run) (->errand run))
+
+(type keep-chore
+  (fn ((fn-mut () int)) chore))
+
+(defn keep-chore (run) (->chore run))
+
+(defn main ()
+  (println ((:run (keep-errand (fn () 1)))))
+  (println ((:run (keep-chore (fn () 2))))))

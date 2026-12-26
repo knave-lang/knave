@@ -63,7 +63,9 @@ mod tests {
 
     impl InferableFixture {
         fn new() -> Self {
-            let declarations = DeclarationsFixture::new("(struct point)\n(defn main () (do))");
+            let declarations = DeclarationsFixture::new(
+                "(use kernel struct)\n(struct point)\n(defn main () (do))",
+            );
             let inferable = InferableDerives::in_catalog(&declarations.derive_catalog());
             Self {
                 declarations,

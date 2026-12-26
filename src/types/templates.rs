@@ -2,6 +2,8 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::closure_carriage::ClosureCarriage;
+use super::declarations::Declarations;
 use super::inline_templates::InlineTemplates;
 use super::pipelines::Pipelines;
 use super::registered_template::RegisteredTemplate;
@@ -10,20 +12,29 @@ use super::template_author::TemplateAuthor;
 use super::template_ties::TemplateTies;
 use super::ty::Scheme;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, Conversion, ParsedTemplate, Piece};
+use crate::core::{BindingId, Conversion, ParsedTemplate, Piece, RustTemplate};
 
 pub type Conversions = Rc<[(usize, Conversion)]>;
 
 pub enum TemplateName<'a> {
     Declared(BindingId, &'a Rc<str>, TemplateAuthor),
-    Inline(&'a Rc<str>),
+    Inline(&'a Rc<RustTemplate>, Option<&'a Scheme>),
 }
 
-impl TemplateName<'_> {
+impl<'a> TemplateName<'a> {
+    pub fn inline(
+        template: &'a Rc<RustTemplate>,
+        scheme: &'a Scheme,
+        declarations: &Declarations,
+    ) -> Self {
+        let carriage = ClosureCarriage::new(declarations.traits().table());
+        Self::Inline(template, carriage.carried(scheme))
+    }
+
     fn author(&self) -> TemplateAuthor {
         match self {
             Self::Declared(_, _, author) => *author,
-            Self::Inline(_) => TemplateAuthor::User,
+            Self::Inline(..) => TemplateAuthor::User,
         }
     }
 }
@@ -62,13 +73,16 @@ impl TemplateBorrows {
                 }
                 self.declared.insert(binding, registered);
             }
-            TemplateName::Inline(text) => self.inline.register(text, scheme, ties),
+            TemplateName::Inline(template, carried) => {
+                self.inline.register(template, scheme, ties);
+                self.inline.record_carried(template, carried);
+            }
         }
     }
 
     pub fn conversions(&self, callee: &TypedExpr) -> Option<Conversions> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.conversions.get(binding).cloned()
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
@@ -118,10 +132,12 @@ impl TemplateBorrows {
         read: impl FnOnce(&ParsedTemplate, Option<&TemplateTies>) -> T,
     ) -> T {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => match self.declared.get(binding) {
-                Some(template) => template.read(absent, read),
-                None => absent,
-            },
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
+                match self.declared.get(binding) {
+                    Some(template) => template.read(absent, read),
+                    None => absent,
+                }
+            }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self
                 .inline
                 .read(template, |registered| registered.read(absent, read)),

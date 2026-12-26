@@ -1,0 +1,21 @@
+(defstruct cat
+  :tag str
+  :n int)
+
+(defstruct dog
+  :tag str
+  :n u8)
+
+(defn last-of (x y k)
+  (println (:n x))
+  (if (= k 0) y (last-of y y (- k 1))))
+
+(defn last-again (x y k)
+  (println (:n x))
+  (if (= k 0) y (recur y y (- k 1))))
+
+(defn main ()
+  (println (:tag (last-of (->cat "a" 1) (->cat "b" 2) 1)))
+  (println (:tag (last-of (->dog "c" 3) (->dog "d" 4) 1)))
+  (println (:tag (last-again (->cat "a" 1) (->cat "b" 2) 1)))
+  (println (:tag (last-again (->dog "c" 3) (->dog "d" 4) 1))))

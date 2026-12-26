@@ -1,0 +1,6 @@
+(defn show (year)
+  (match (some (fn () year))
+    ((some current) (println (> year 2000)) (println (current)))
+    (none (println "none"))))
+
+(defn main () (show 2024))

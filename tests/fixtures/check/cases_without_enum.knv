@@ -1,3 +1,5 @@
+(use kernel enum struct)
+
 (defstruct point
   :x int)
 

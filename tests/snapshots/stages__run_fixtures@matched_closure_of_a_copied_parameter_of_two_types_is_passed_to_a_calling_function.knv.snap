@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/matched_closure_of_a_copied_parameter_of_two_types_is_passed_to_a_calling_function.knv
+---
+1
+1
+2.5
+2.5

@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branches_give_options_that_a_template_empties.knv
+---
+2020
+false
+false
+false
+true
+false
+false
+false
+false

@@ -1,12 +1,13 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/get_vector_arity.knv
 ---
-error[L0402]: this function takes 1 argument but 0 were given
+error[L0376]: this use of `get` does not match its shape
  --> check/get_vector_arity.knv:3:3
   |
 3 |   (get years))
-  |   ^^^^^^^^^^^ expected 1 argument
+  |   ^^^^^^^^^^^ here
   |
-  = note: run `knave doc L0402` for an explanation
+  = help: write it as `(get collection key)`
+  = note: run `knave doc L0376` for an explanation

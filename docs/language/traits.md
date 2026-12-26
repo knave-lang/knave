@@ -86,7 +86,7 @@ Rust limits where a destructor may stand and what may leave a value that has one
 
 (impl shape circle
   (area (c)
-    (* 3.0 (field c radius) (field c radius)))
+    (* 3.0 (:radius c) (:radius c)))
 
   (scale! (c factor) (do)))
 ```
@@ -96,6 +96,8 @@ Rust limits where a destructor may stand and what may leave a value that has one
 A method is an ordinary function type whose first parameter states the receiver's ownership: `self`, `(ref self)` or `(mut self)`.
 
 Such a method emits a Rust receiver, `fn area(&self) -> f64`, and a call emits `c.area()`.
+
+On an indexed element, the call names its trait instead when Rust could pick another method of the same name, as [Call sites](arguments.md#call-sites) says.
 
 Every other method has no receiver and emits an associated function, `Shape::name(...)`.
 
@@ -113,7 +115,7 @@ A method with a body after its type has a default.
 
 An impl may leave that method out, and the body emits inside the Rust trait item; an impl that writes the method overrides the default.
 
-A trait head that is a list holds the trait's name and then its supertraits: `(trait (shape (display) (clone)) ...)` emits `trait Shape: std::fmt::Display + Clone`.
+A trait head that is a list holds the trait's name and then its supertraits: `(deftrait (shape (display) (clone)) ...)` emits `trait Shape: std::fmt::Display + Clone`.
 
 Every implementor must implement each supertrait, and the compiler reports a missing one at the impl.
 

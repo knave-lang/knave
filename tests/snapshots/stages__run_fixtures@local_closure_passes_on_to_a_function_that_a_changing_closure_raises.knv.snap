@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_closure_passes_on_to_a_function_that_a_changing_closure_raises.knv
+---
+3
+4

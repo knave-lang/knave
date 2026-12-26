@@ -6,7 +6,7 @@ use super::literal_parameters::LiteralParameters;
 use super::ty::Type;
 use super::typed::TypedExpr;
 use super::unifier::Unifier;
-use crate::core::{BindingId, Expr};
+use crate::core::BindingId;
 use crate::source::Span;
 
 #[derive(Default)]
@@ -43,8 +43,8 @@ impl LiteralState {
         self.assumed_collections.get(function, position)
     }
 
-    pub(super) fn record_parameters(&mut self, function: BindingId, value: &Expr) {
-        self.assumed_collections.record_parameters(function, value);
+    pub(super) fn assumed_collections_mut(&mut self) -> &mut AssumedCollections {
+        &mut self.assumed_collections
     }
 
     pub(super) fn assume_unknown_collection(
@@ -96,7 +96,9 @@ mod tests {
             let mut literals = LiteralState::default();
             let mut taking_items = None;
             for definition in graph.definitions() {
-                literals.record_parameters(definition.binding, definition.value);
+                literals
+                    .assumed_collections_mut()
+                    .record_parameters(definition.binding, definition.value);
                 if let ExprKind::Fn(lambda) = definition.value.kind()
                     && source.program().bindings.get(definition.binding).name() == "first-of"
                 {

@@ -47,7 +47,7 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
             &self.rules.copy,
         );
         let (names, types): (Vec<_>, Vec<_>) = bases
-            .unlisted_fields(update.expr, update.fields)
+            .unlisted_fields(&update.expr.ty, update.fields)
             .into_iter()
             .filter(|field| bases.moves(field))
             .unzip();
@@ -128,7 +128,9 @@ impl<'r, 'p> UpdateMoves<'r, 'p> {
             return None;
         };
         let program = self.rules.program;
-        (program.declarations.types().rust_types()).map_kind(*map)?;
+        (program.declarations.types().rust_types())
+            .maps()
+            .kind(*map)?;
         let place = base.field_place()?;
         let read = (self.written_place(update, base))
             .unwrap_or_else(|| WrittenRoot::named(MapField::BOUND_VALUE).with_fields(&place.path));

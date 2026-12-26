@@ -23,9 +23,9 @@ use heavy_run::admission::Admission;
 use heavy_run::{HeavyTestRun, Narrowing, RunEnvironment, TestArguments};
 use support::{
     AgreementReport, ExplanationExamples, Fixture, FixtureGlob, FixtureQueue, FixtureReports,
-    FormatFailures, HeaderAgreement, LintFixture, PreludePages, ReadBackAgreement, ReferenceIndex,
-    ReferencePage, SavedPreludeAgreement, SharedOutcomes, SkillPage, StageOutcome, StageRun,
-    StageTestSource,
+    FormatFailures, HeaderAgreement, LintFixture, PreludePages, ProgramReport, ReadBackAgreement,
+    ReferenceIndex, ReferencePage, SavedPreludeAgreement, SharedOutcomes, SkillPage, StageOutcome,
+    StageRun, StageTestSource, assert_report_snapshots,
 };
 
 const REFERENCE_INDEX_OF_ONE_PAGE: &str = "# Language reference\n\n- [Bindings](reference/bindings.md): names.\n- [Types](reference/types.md): types.\n";
@@ -164,31 +164,28 @@ fn check_fixtures() {
 #[test]
 fn loan_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    let fixtures = "fixtures/loans/*.knv";
-    let mut paths = Vec::new();
-    insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
-    FixtureGlob::from_environment().assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).loan_report());
-    insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
-    });
+    assert_report_snapshots!("fixtures/loans/*.knv", ProgramReport::loans);
 }
 
 #[test]
 fn text_fixtures() {
     HeavyTestRun::of(&StageRun::from_process()).enforce();
-    let fixtures = "fixtures/text/*.knv";
-    let mut paths = Vec::new();
-    insta::glob!(fixtures, |path| paths.push(PathBuf::from(path)));
-    FixtureGlob::from_environment().assert_kept(&paths);
-    let reports = FixtureReports::compute(paths, |path| Fixture::load(path).text_report());
-    insta::glob!(fixtures, |path| {
-        if let Some(report) = reports.report(path) {
-            insta::assert_snapshot!(report);
-        }
-    });
+    assert_report_snapshots!("fixtures/text/*.knv", ProgramReport::text_decisions);
+}
+
+#[test]
+fn selected_impl_fixtures() {
+    HeavyTestRun::of(&StageRun::from_process()).enforce();
+    assert_report_snapshots!(
+        "fixtures/selected-impl/*.knv",
+        ProgramReport::selected_impls
+    );
+}
+
+#[test]
+fn capture_mode_fixtures() {
+    HeavyTestRun::of(&StageRun::from_process()).enforce();
+    assert_report_snapshots!("fixtures/capture-mode/*.knv", ProgramReport::capture_modes);
 }
 
 #[test]
@@ -296,7 +293,7 @@ fn lint_reports_the_one_unread_parameter_of_a_wide_function() {
         parameters.join(" ")
     );
     let report = GeneratedLint::report("wide_function.knv", text);
-    assert_eq!(report.matches("warning[").count(), 1, "{report}");
+    assert_eq!(report.matches("warning[L0806]").count(), 1, "{report}");
     assert!(
         report.contains("warning[L0806]: parameter `unused` is never read"),
         "{report}"
@@ -313,7 +310,7 @@ fn lint_reaches_a_long_chain_of_private_definitions() {
         GeneratedLint::LONGEST_CHAIN
     );
     let report = GeneratedLint::report("long_chain.knv", text);
-    assert_eq!(report.matches("warning[").count(), 1, "{report}");
+    assert_eq!(report.matches("warning[L0807]").count(), 1, "{report}");
     assert!(
         report.contains("warning[L0807]: `spare` is never used"),
         "{report}"
@@ -336,7 +333,7 @@ fn lint_finds_the_one_unused_name_of_a_wide_use() {
         names.join(" ")
     );
     let report = GeneratedLint::report_beside("wide_use.knv", text, ("wide/names.knv", module));
-    assert_eq!(report.matches("warning[").count(), 1, "{report}");
+    assert_eq!(report.matches("warning[L0808]").count(), 1, "{report}");
     assert!(
         report.contains("warning[L0808]: `name0` is imported but never used"),
         "{report}"

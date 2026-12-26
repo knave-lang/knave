@@ -1,0 +1,24 @@
+(defstruct car
+  :make (ref str)
+  :year int)
+
+(defstruct bike
+  :make (ref str)
+  :year int)
+
+(type build-recorded!
+  (where (b)
+    (fn ((fn ((ref str) int) b)
+         (ref str)
+         (mut (vec (ref str))))
+      b)))
+
+(defn build-recorded! (constructor make names)
+  (push! names "recorded")
+  (constructor make 2028))
+
+(defn main ()
+  (let (names (vec "first"))
+    (println (:make (build-recorded! ->car "Pulsar" (mut names))))
+    (println (:make (build-recorded! ->bike "Orbea" (mut names))))
+    (println (len names))))

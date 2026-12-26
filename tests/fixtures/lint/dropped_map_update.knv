@@ -1,0 +1,8 @@
+(type changed (fn ((hash-map _ _)) _))
+
+(defn changed (counts)
+  (update counts 1 inc 0)
+  1)
+
+(defn main ()
+  (println (changed (hash-map 1 2))))

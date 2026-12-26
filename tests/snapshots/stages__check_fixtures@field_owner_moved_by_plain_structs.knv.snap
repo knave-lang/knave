@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_by_plain_structs.knv
+---
+error[L0501]: use of moved value `b`
+  --> check/field_owner_moved_by_plain_structs.knv:11:12
+   |
+10 |   (local c b)
+   |            - value moved here
+11 |   (local d b)
+   |            ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+10 -   (local c b)
+10 +   (local c (clone b))
+   |
+   = note: run `knave doc L0501` for an explanation

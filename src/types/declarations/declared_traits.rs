@@ -1,6 +1,6 @@
 use super::trait_declarations::TraitDeclarations;
 use crate::core::BindingId;
-use crate::types::impl_overlap::ImplementorOverlap;
+use crate::types::impls::ImplementorOverlap;
 use crate::types::ty::Type;
 use crate::types::typed_trait_impl::TypedTraitImpl;
 use crate::types::{ReceiverKind, TypedTrait};
@@ -57,6 +57,7 @@ mod tests {
     use crate::types::declarations::DeclarationsFixture;
 
     const SOURCE: &str = "
+        (use kernel rust-trait rust-type struct)
         (struct point)
         (struct depot)
         (rust-type fmt-result \"std::fmt::Result\")

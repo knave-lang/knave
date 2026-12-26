@@ -1,0 +1,12 @@
+(defn show (amount)
+  (match (some (fn () amount))
+    ((some current) (println (current)) (println (current)))
+    (none (println amount))))
+
+(defn main ()
+  (local name (str "Leaf"))
+  (local names (vec name))
+  (println name)
+  (println (len names))
+  (show 1)
+  (show (str "Oak")))

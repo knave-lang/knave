@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_bool_literal.knv
+---
+error[L0401]: mismatched types
+ --> check/field_copies_bool_literal.knv:7:32
+  |
+7 | (defn next-age (x) (+ (:age x) 1))
+  |                                ^ expected `bool`, found an integer
+  |
+  = note: `next-age` is called with `user`, whose `:age` reads as `bool`
+  = note: run `knave doc L0401` for an explanation

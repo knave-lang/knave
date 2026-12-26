@@ -1,0 +1,36 @@
+(defn sixteen-lines ()
+  "Prints."
+
+  ; A comment and a blank line count.
+  (println 0)
+  (println 1)
+  (println 2)
+  (println 3)
+  (println 4)
+  (println 5)
+  (println 6)
+  (println 7)
+  (println 8)
+  (println 9)
+  (println 10)
+  (println 11))
+
+(defn fifteen-lines ()
+  "Prints."
+
+  ; A comment and a blank line count.
+  (println 0)
+  (println 1)
+  (println 2)
+  (println 3)
+  (println 4)
+  (println 5)
+  (println 6)
+  (println 7)
+  (println 8)
+  (println 9)
+  (println 10))
+
+(defn main ()
+  (sixteen-lines)
+  (fifteen-lines))

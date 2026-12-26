@@ -31,7 +31,7 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
         let program = parts.program();
         Self {
             program,
-            cases: EnumCases::new(program),
+            cases: EnumCases::new(program.declarations.types(), &program.bindings),
             parts,
         }
     }

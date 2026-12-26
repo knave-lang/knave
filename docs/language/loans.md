@@ -28,6 +28,10 @@ A loan lives wherever a value that holds it is still used, and from the loan to 
 
 While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a `mut` loan also stops every other borrow of its place.
 
+A read by value never moves a parameter that is Copy by the rule for type parameters in `docs/language/closure-kinds.md`.
+
+So `(defn clamp (low high) (local floor (fn () low)) (if (> low high) high (floor)))` accepts `(clamp 1 5)`.
+
 A call's `mut` borrow begins after its other arguments are read, so `(push! v (len v))` is allowed.
 
 A closure that is not `move` and is kept in a value lends each place it uses and does not move, as `mut` when it changes the place, as Rust captures it: in `(local show (fn () base))`, `base` cannot change while `show` is still used, and a closure that reads `(:make c)` leaves `(:year c)` free to change.

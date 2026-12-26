@@ -1,0 +1,11 @@
+(defn main ()
+  (local n (vec 1))
+  (local r
+    (pair (some (fn () (push! n 1) (len n)))
+          2))
+  (local s
+    (let (k (str "k")) (pair (fn () k) 2)))
+  (match r
+    ((pair (some f) m) (println (+ (f) m)))
+    ((pair none m) (println m)))
+  (match s ((pair f m) (println (f) m))))

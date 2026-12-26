@@ -67,7 +67,7 @@ where
         value: &TypedExpr,
     ) -> Result<Borrow, Diagnostic> {
         let function = match site.callee.map(|callee| &callee.kind) {
-            Some(TypedExprKind::Leaf(TypedLeaf::Global(binding))) => *binding,
+            Some(TypedExprKind::Leaf(TypedLeaf::Global(binding, _))) => *binding,
             _ => return self.context.pass_to_parameter(parameter, value),
         };
         let slot = ParameterSlot {
@@ -79,8 +79,9 @@ where
             && !self.context.shallow(parameter).is_reference()
             && let Type::Ref(_, referent) | Type::Mut(_, referent) = &value.ty
         {
+            let lent = self.context.lent_to(slot.function, referent).clone();
             self.context
-                .fit(Expectation::plain(parameter), referent, value.span)
+                .fit(Expectation::plain(parameter), &lent, value.span)
                 .map_err(|diagnostic| {
                     self.explain_assumed_collection(slot, &value.ty, diagnostic)
                 })?;

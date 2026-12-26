@@ -3,12 +3,11 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/field_read_disagreeing_owner_read_twice.knv
 ---
-error[L0407]: type annotations needed
- --> check/field_read_disagreeing_owner_read_twice.knv:8:16
+error[L0401]: mismatched types
+ --> check/field_read_disagreeing_owner_read_twice.knv:8:15
   |
 8 |   (upper-case (:name x)))
-  |                ^^^^^ this read of `:name` infers a `has` bound
+  |               ^^^^^^^^^ expected `str`, found `i32`
   |
-  = note: the structs that reach this function read `:name` as different types: `user` as `str`, `product` as `i32`
-  = help: write one function for each struct, or declare the field with one type in every struct
-  = note: run `knave doc L0407` for an explanation
+  = note: `uppercase-name` is called with `product`, whose `:name` reads as `i32`
+  = note: run `knave doc L0401` for an explanation

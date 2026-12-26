@@ -1,0 +1,83 @@
+(type both-of
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (pair (ref 'a str) (ref 'b str)))))
+
+(defn both-of (both) both)
+
+(type picker
+  (where ('a)
+    (fn ()
+      (fn ((pair (ref 'a str) (ref 'a str)))
+        (ref 'a str)))))
+
+(defn picker ()
+  (fn (both) (first both)))
+
+(type push-and-give!
+  (fn ((mut (vec (ref str))) (ref str))
+    (ref str)))
+
+(defn push-and-give! (texts text)
+  (push! texts text)
+  text)
+
+(type beside
+  (where (a)
+    (fn ((ref str) a) (pair (ref str) a))))
+
+(defn beside (text other) (pair text other))
+
+(type made-after
+  (fn ((fn () (ref str)) (ref str))
+    (ref str)))
+
+(defn made-after (make text)
+  (println text)
+  (make))
+
+(defn a-part-of-two-lifetimes-may-be-long ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (first (both-of (pair "literal" (as-str own)))))))
+
+(defn a-made-function-lends-one-lifetime ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same ((picker) (pair (as-str own) "literal")))))
+
+(defn a-changed-vec-lends-in-part ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (local texts (vec "first"))
+  (println (same (push-and-give! (mut texts) "pushed"))
+           own))
+
+(defn a-generic-part-may-be-long ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (second (beside (as-str own) "literal")))))
+
+(defn a-function-lends-what-it-returns ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (made-after (fn () (as-str own))
+                             "literal"))))
+
+(defn a-tied-closure-lends-one-argument ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (local pick
+    (fn ((a (ref str)) (b (ref str)))
+      (println a)
+      b))
+  (println (pick "literal" (as-str own)))
+  (println (same (pick (as-str own) "literal"))))
+
+(defn main ()
+  (a-part-of-two-lifetimes-may-be-long)
+  (a-made-function-lends-one-lifetime)
+  (a-changed-vec-lends-in-part)
+  (a-generic-part-may-be-long)
+  (a-function-lends-what-it-returns)
+  (a-tied-closure-lends-one-argument))

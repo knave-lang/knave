@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::field_owner_problems::FieldOwnerProblems;
+use super::field_read_site::FieldReadSite;
 use super::field_reader::FieldReader;
 use super::field_readers::FieldReaders;
 use super::field_traits::FieldTraitPlan;
@@ -8,6 +9,7 @@ use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::types::declarations::Declarations;
+use crate::types::field_copies::CopyPlacement;
 use crate::types::inherited_refusals::InheritedRefusals;
 use crate::types::pinning::InstantiationReport;
 use crate::types::problems::InferredBoundProblems;
@@ -45,6 +47,7 @@ impl<'r> FieldReadSettlement<'r> {
     }
 
     pub fn settle(&self, program: &mut TypedProgram) -> Result<(), Diagnostics> {
+        CopyPlacement::new(program).place();
         let readers = Self::readers(program);
         if readers.is_empty() {
             return Ok(());
@@ -94,7 +97,10 @@ impl<'r> FieldReadSettlement<'r> {
         let readers = FieldReaders::of(program).into_iter();
         let reached_or_written =
             |reader: &FieldReader| !reader.inferred_at.is_inferred() || reader.read.is_concrete();
-        readers.filter(reached_or_written).collect()
+        readers
+            .filter(reached_or_written)
+            .filter(|reader| !program.ownership.field_copies.is_copied(reader.binding))
+            .collect()
     }
 
     fn plan(
@@ -136,17 +142,17 @@ impl<'r> FieldReadSettlement<'r> {
         let refused = definitions.filter(|definition| definition.binding == reader.binding);
         refused
             .map(|definition| {
-                let span = Self::first_read(&definition.value, reader)
-                    .map_or(definition.span, |label| label.span);
+                let read = Self::first_read(&definition.value, reader).map(|label| label.span);
+                let site = FieldReadSite::new(definition.span, read);
                 match (reader.inferred_at.first(), &note) {
                     (Some(read), _) => InferredBoundProblems::new(&reader.field, read).unkept(
                         refusal,
                         Some(&InferredBoundProblems::shown_bound(reader, program)),
                     ),
                     (None, Some(note)) => {
-                        FieldOwnerProblems::unkept(refusal, &reader.field, span).with_note(note)
+                        FieldOwnerProblems::unkept(refusal, &reader.field, &site).with_note(note)
                     }
-                    (None, None) => FieldOwnerProblems::unkept(refusal, &reader.field, span),
+                    (None, None) => FieldOwnerProblems::unkept(refusal, &reader.field, &site),
                 }
             })
             .collect()
@@ -154,7 +160,7 @@ impl<'r> FieldReadSettlement<'r> {
 
     fn open_refusal(reads: &Result<ReachingReadSet, WrittenRefusal>) -> ReadRefusal {
         match reads {
-            Ok(found) if found.reads_function() => ReadRefusal::Function,
+            Ok(found) if let Some(function) = found.function_refusal() => function,
             Ok(found) if found.differ() => ReadRefusal::Differing,
             _ => ReadRefusal::Open,
         }

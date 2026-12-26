@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_kind_follows_each_branch_of_a_result.knv
+---
+1
+a

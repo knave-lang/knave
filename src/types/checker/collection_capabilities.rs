@@ -1,7 +1,5 @@
 use std::rc::Rc;
 
-use rustc_hash::FxHashSet;
-
 use super::TypeChecker;
 use crate::core::{BindingId, CopyTrait, CoreModule, TypeExpr};
 use crate::diagnostic::{Diagnostic, Diagnostics};
@@ -134,14 +132,8 @@ impl DeclarationEntries for TypeChecker {
             .add_structural(structural);
     }
 
-    fn enter_field_traits(
-        &mut self,
-        field_bounds: &FxHashSet<Rc<str>>,
-        shared_fields: &FxHashSet<Rc<str>>,
-    ) {
-        let fields = self
-            .struct_field_traits()
-            .traits(field_bounds, shared_fields);
+    fn enter_field_traits(&mut self) {
+        let fields = self.struct_field_traits().of_shared_fields();
         (self.declarations.builder().traits()).enter_field_traits(fields, &mut self.bindings);
     }
 

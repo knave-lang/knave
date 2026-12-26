@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_pair_of_a_closure_is_passed_on.knv
+---
+3
+6
+3
+6

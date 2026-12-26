@@ -1,0 +1,10 @@
+(defn call2 (f) (+ (f) (f)))
+
+(defn one () 1)
+
+(defn main ()
+  (local work
+    (fn (p c)
+      (call2 (fn ()
+               (let (h (vec (if c p p))) (len h))))))
+  (println (work one true)))

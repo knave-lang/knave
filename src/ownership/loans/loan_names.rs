@@ -20,6 +20,6 @@ impl<'n> LoanNames<'n> {
     }
 
     pub fn position(&self, span: Span) -> TextPosition {
-        self.sources.start_position(span)
+        self.sources.locations().start_of(span)
     }
 }

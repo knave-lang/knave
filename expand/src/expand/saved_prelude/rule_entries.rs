@@ -2,13 +2,13 @@ use super::rule_entry::RuleEntry;
 use crate::core::{BindingArena, BindingId, CoreModule};
 
 #[derive(Clone, Copy, serde::Serialize, serde::Deserialize)]
-pub struct RuleEntries([BindingId; RuleEntry::ALL.len()]);
+pub struct RuleEntries([BindingId; RuleEntry::NAMED.len()]);
 
 impl RuleEntries {
     pub(super) fn exported_by(lint: &CoreModule, bindings: &BindingArena) -> Self {
-        Self(RuleEntry::ALL.map(|entry| {
+        Self(RuleEntry::NAMED.map(|(_, name)| {
             lint.exports()
-                .binding_named(entry.name(), bindings)
+                .binding_named(name, bindings)
                 .expect("the lint module exports its entries")
         }))
     }
@@ -32,7 +32,9 @@ mod tests {
         let rules =
             SavedPrelude::rules(SavedPrelude::build().leak()).expect("the saved lint rules load");
         let entries = rules.entries();
-        let named: Vec<_> = RuleEntry::ALL.map(|entry| entries.binding(entry)).to_vec();
+        let named: Vec<_> = RuleEntry::NAMED
+            .map(|(entry, _)| entries.binding(entry))
+            .to_vec();
         assert_eq!(named, entries.bindings().collect::<Vec<_>>());
     }
 }

@@ -5,7 +5,7 @@ use super::definition_entry::DefinitionEntry;
 use super::typed::{
     TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
-use crate::core::BindingId;
+use crate::core::{BindingId, RustTemplate};
 
 pub struct DefinitionTable<'p> {
     entries: FxHashMap<BindingId, DefinitionEntry<'p>>,
@@ -42,9 +42,11 @@ impl<'p> DefinitionTable<'p> {
         let TypedExprKind::Call(callee, arguments) = &call.kind else {
             return None;
         };
+        let (definition, lambda) =
+            (self.called_definition(callee)).and_then(TypedDefinition::with_lambda)?;
         Some(CalledFunction {
-            function: Self::called_global(callee)?,
-            lambda: self.called_lambda(callee)?,
+            function: definition.binding,
+            lambda,
             arguments,
         })
     }
@@ -53,14 +55,27 @@ impl<'p> DefinitionTable<'p> {
         self.definition(Self::called_global(callee)?)
     }
 
-    fn called_lambda(&self, callee: &TypedExpr) -> Option<&'p TypedLambda> {
-        self.called_definition(callee)?.value.lambda_value()
-    }
-
-    fn called_global(callee: &TypedExpr) -> Option<BindingId> {
-        match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => Some(function),
+    pub fn called_template<'e>(&self, callee: &'e TypedExpr) -> Option<&'e RustTemplate>
+    where
+        'p: 'e,
+    {
+        let value = (self.called_definition(callee)).map_or(callee, |definition| &definition.value);
+        match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => Some(template),
             _ => None,
         }
+    }
+
+    pub fn called_global(callee: &TypedExpr) -> Option<BindingId> {
+        match callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => Some(function),
+            _ => None,
+        }
+    }
+}
+
+impl TypedDefinition {
+    pub fn with_lambda(&self) -> Option<(&Self, &TypedLambda)> {
+        Some((self, self.value.lambda_value()?))
     }
 }

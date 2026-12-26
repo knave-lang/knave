@@ -6,13 +6,14 @@ use super::declarations::CollectedEnum;
 use super::declarations::CollectedRustTrait;
 use super::declarations::CollectedStruct;
 use super::declarations::DeclaredGenerics;
+use super::projection::ProjectionTable;
 use super::traits::TraitFixture;
 use super::ty::{Bound, GenericId, Type};
 use super::written_type_variables::WrittenTypeVariables;
 use crate::core::{
     BindingArena, BindingId, BindingInfo, BindingKind, ClosureKind, FieldLabel, FieldSpelling,
     ModuleId, PrimitiveType, ReferenceKind, RustTraitDeclaration, TypeBinder, TypeBound, TypeExpr,
-    TypeExprKind, VariantDeclaration, VariantPayload,
+    TypeExprKind, VariantDeclaration, VariantPayload, WritingModule,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::{SourceId, Span};
@@ -139,7 +140,8 @@ impl WrittenTypeFixture {
         let binding = self.named_trait("shown");
         let declaration = TraitFixture::declaration(binding, Vec::new());
         let rust_trait = rust_trait(&declaration);
-        let collected = CollectedRustTrait::new(&declaration, rust_trait);
+        let collected =
+            CollectedRustTrait::new(&declaration, rust_trait, &ProjectionTable::default());
         let traits = self.checker.declarations.open_builder().traits();
         traits.enter_rust_trait(collected, &mut self.checker.collected.synthetic_bindings);
         binding
@@ -150,6 +152,7 @@ impl WrittenTypeFixture {
             name: name.into(),
             span: Self::span(),
             spelling: FieldSpelling::Bare,
+            written_in: WritingModule::default(),
         }
     }
 

@@ -1,0 +1,9 @@
+(defenum tree
+  (leaf int)
+  (node tree int))
+
+(defn main ()
+  (local t (tree/node (tree/leaf 1) 2))
+  (match (some (fn () (match t ((node _ n) n) (_ 0))))
+    ((some known) (println (+ (known) (known))))
+    (none (println 0))))

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_closure_that_borrows_a_copied_parameter_of_two_types_is_called.knv
+---
+1
+1
+1
+2.5
+2.5
+2.5

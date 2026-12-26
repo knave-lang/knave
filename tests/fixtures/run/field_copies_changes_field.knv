@@ -1,0 +1,34 @@
+(defstruct cat
+  :age int
+  :items (vec int)
+  :act (fn (int) int))
+
+(defstruct drone
+  :age u8
+  :items (vec u8)
+  :act (fn (u8) u8))
+
+(defn grow! (x)
+  (set! (:age x) (+ (:age x) (:age x))))
+
+(defn fill! (b)
+  (push! (:items b) (:age b)))
+
+(defn act-on (x) ((:act x) (:age x)))
+
+(defn next (n) (+ n 1))
+
+(defn double (n) (* n 2))
+
+(defn main ()
+  (local c (->cat 2 (vec) next))
+  (local d (->drone 3 (vec) double))
+  (grow! c)
+  (grow! d)
+  (fill! c)
+  (fill! d)
+  (println (:age c))
+  (println (:age d))
+  (println (len (:items c)))
+  (println (act-on c))
+  (println (act-on d)))

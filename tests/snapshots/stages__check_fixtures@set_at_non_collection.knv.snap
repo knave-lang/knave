@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/set_at_non_collection.knv
 ---
 error[L0401]: mismatched types
- --> check/set_at_non_collection.knv:5:13
+ --> check/set_at_non_collection.knv:7:13
   |
-5 |   (set! (at (new cell (alive false)) 0)
+7 |   (set! (at (new cell (alive false)) 0)
   |             ^^^^^^^^^^^^^^^^^^^^^^^^ expected a collection, found cell
   |
   = note: run `knave doc L0401` for an explanation

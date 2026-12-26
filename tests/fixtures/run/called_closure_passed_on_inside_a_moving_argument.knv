@@ -1,0 +1,14 @@
+(defn drop-it (c) 1)
+
+(type run-once
+  (fn ((fn-once () int)) int))
+
+(defn run-once (action) (action))
+
+(defn both (q)
+  (run-once (fn () (println (q)) (drop-it q))))
+
+(defn main ()
+  (local v (vec 1))
+  (println (both (fn () 7)))
+  (println (both (fn () (push! v 2) (len v)))))

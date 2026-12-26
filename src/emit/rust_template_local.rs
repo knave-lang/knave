@@ -1,4 +1,5 @@
-use crate::types::{Type, TypeVar, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use super::unnamed_type::UnnamedType;
+use crate::types::{Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub(super) struct RustTemplateLocal<'a> {
     program: &'a TypedProgram,
@@ -48,13 +49,11 @@ impl<'a> RustTemplateLocal<'a> {
     fn written_borrow(item: &Type) -> Option<Type> {
         match item {
             Type::Ref(_, referent) if referent.is_held_as_view() => None,
-            Type::Ref(..) if item.holds_function() => Some(Self::borrow_of_unnamed_type()),
+            Type::Ref(..) if item.holds_function() => {
+                Some(Type::shared(UnnamedType::placeholder()))
+            }
             Type::Ref(..) => Some(item.clone()),
             _ => None,
         }
-    }
-
-    fn borrow_of_unnamed_type() -> Type {
-        Type::shared(Type::Var(TypeVar::new(0)))
     }
 }

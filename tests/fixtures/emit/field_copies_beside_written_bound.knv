@@ -1,0 +1,23 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age int)
+
+(defstruct user
+  :age str)
+
+(type next-age
+  (where ((a (has :age int)))
+    (fn ((ref a)) int)))
+
+(defn next-age (x) (+ (:age x) 1))
+
+(defn label-of (x)
+  (str "age " (:age x)))
+
+(defn main ()
+  (println (next-age (->cat 1)))
+  (println (next-age (->dog 2)))
+  (println (label-of (->cat 3)))
+  (println (label-of (->user "old"))))

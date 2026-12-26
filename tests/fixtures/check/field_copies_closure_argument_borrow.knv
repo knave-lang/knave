@@ -1,0 +1,25 @@
+(defstruct film
+  :size int)
+
+(defstruct book
+  :size u8)
+
+(defstruct car
+  :make str
+  :year int)
+
+(defn each (visit x)
+  (println (:size x))
+  (visit "Leaf")
+  (visit "Ariya"))
+
+(defn years (x)
+  (println (:size x))
+  (let (show (fn (make) (println (:year (make)))))
+    (each (fn (name)
+            (show (fn () (->car name 2019))))
+          x)))
+
+(defn main ()
+  (years (->film 1))
+  (years (->book 2)))

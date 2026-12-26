@@ -2,15 +2,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::call_graph::{CallGraph, RecordedCall};
 use super::collection_toggles::CollectionToggles;
+use super::entry_point_check::EntryPointCheck;
 use super::measured_command::MeasuredCommand;
 use super::measurement::Measurement;
 use crate::failure::TaskFailure;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EntryPointCheck {
-    Enforced,
-    Skipped,
-}
 
 pub struct ProfileReader<'a> {
     crate_names: &'a BTreeSet<String>,

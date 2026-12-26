@@ -13,7 +13,7 @@ impl<'t> MapType<'t> {
         let Type::Named(binding, arguments) = ty else {
             return None;
         };
-        let kind = rust_types.map_kind(*binding)?;
+        let kind = rust_types.maps().kind(*binding)?;
         let [key, value] = arguments.as_slice() else {
             return None;
         };

@@ -1,12 +1,21 @@
-use std::rc::Rc;
-
-use super::{BindingId, BoundField, PrimitiveType, ReferenceKind};
+use super::{BindingId, FieldLabel, PrimitiveType, ReferenceKind};
 use crate::source::Span;
 
 #[derive(
-    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    serde::Serialize,
+    serde::Deserialize,
 )]
 pub enum ClosureKind {
+    #[default]
     Fn,
     FnMut,
     FnOnce,
@@ -81,7 +90,7 @@ impl TypeBinder {
 pub struct TypeBound {
     pub binding: BindingId,
     pub argument: Option<TypeExpr>,
-    pub field: Option<BoundField>,
+    pub field: Option<FieldLabel>,
 }
 
 impl TypeBound {
@@ -91,10 +100,6 @@ impl TypeBound {
             argument,
             field: None,
         }
-    }
-
-    pub fn field_name(&self) -> Option<Rc<str>> {
-        (self.field.as_ref()).map(|field| Rc::clone(&field.name))
     }
 
     pub fn named_bindings(&self) -> Vec<BindingId> {

@@ -1,0 +1,7 @@
+(export scale scaled)
+
+(deftrait scaled
+  (scale (fn ((ref self)) float)))
+
+(impl scaled float
+  (scale (n) (* 2.0 (deref n))))

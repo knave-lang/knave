@@ -1,0 +1,128 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/hidden_qualified_links.knv
+---
+warning[L0802]: `circle` names no term that this page can link to
+  --> check/hidden_qualified_links/plan.knv:12:26
+   |
+12 |     "Suggests nothing for [circle], [hidden_qualified_links/shape/circle],
+   |                            ^^^^^^ no term to link to
+   |
+  ::: check/hidden_qualified_links.knv:7:3
+   |
+ 7 | /   (documentation-page hidden_qualified_links/plan
+ 8 | |                       (hidden_qualified_links/again
+ 9 | |                         hidden_qualified_links/plan
+10 | |                         hidden_qualified_links/shape)
+11 | |                       ()
+12 | |                       ()))
+   | |_________________________- in this macro call
+   |
+   = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `hidden_qualified_links/shape/circle` names no term that this page can link to
+  --> check/hidden_qualified_links/plan.knv:12:36
+   |
+12 |     "Suggests nothing for [circle], [hidden_qualified_links/shape/circle],
+   |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no term to link to
+   |
+  ::: check/hidden_qualified_links.knv:7:3
+   |
+ 7 | /   (documentation-page hidden_qualified_links/plan
+ 8 | |                       (hidden_qualified_links/again
+ 9 | |                         hidden_qualified_links/plan
+10 | |                         hidden_qualified_links/shape)
+11 | |                       ()
+12 | |                       ()))
+   | |_________________________- in this macro call
+   |
+   = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `circl` names no term that this page can link to
+  --> check/hidden_qualified_links/plan.knv:13:4
+   |
+13 |     [circl], or [hidden_qualified_links/shape/circl]."
+   |      ^^^^^ no term to link to
+   |
+  ::: check/hidden_qualified_links.knv:7:3
+   |
+ 7 | /   (documentation-page hidden_qualified_links/plan
+ 8 | |                       (hidden_qualified_links/again
+ 9 | |                         hidden_qualified_links/plan
+10 | |                         hidden_qualified_links/shape)
+11 | |                       ()
+12 | |                       ()))
+   | |_________________________- in this macro call
+   |
+   = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `hidden_qualified_links/shape/circl` names no term that this page can link to
+  --> check/hidden_qualified_links/plan.knv:13:16
+   |
+13 |     [circl], or [hidden_qualified_links/shape/circl]."
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no term to link to
+   |
+  ::: check/hidden_qualified_links.knv:7:3
+   |
+ 7 | /   (documentation-page hidden_qualified_links/plan
+ 8 | |                       (hidden_qualified_links/again
+ 9 | |                         hidden_qualified_links/plan
+10 | |                         hidden_qualified_links/shape)
+11 | |                       ()
+12 | |                       ()))
+   | |_________________________- in this macro call
+   |
+   = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `ovall` names no term that this page can link to
+  --> check/hidden_qualified_links/plan.knv:17:36
+   |
+17 |     "Suggests the imported name for [ovall]."
+   |                                      ^^^^^ no term to link to
+   |
+  ::: check/hidden_qualified_links.knv:7:3
+   |
+ 7 | /   (documentation-page hidden_qualified_links/plan
+ 8 | |                       (hidden_qualified_links/again
+ 9 | |                         hidden_qualified_links/plan
+10 | |                         hidden_qualified_links/shape)
+11 | |                       ()
+12 | |                       ()))
+   | |_________________________- in this macro call
+   |
+help: a term with a similar name exists
+   |
+17 -   "Suggests the imported name for [ovall]."
+17 +   "Suggests the imported name for [oval]."
+   |
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `square` names no term that this page can link to
+  --> check/hidden_qualified_links/plan.knv:21:63
+   |
+21 |     "Suggests the path of the module that exports it again for [square]."
+   |                                                                 ^^^^^^ no term to link to
+   |
+  ::: check/hidden_qualified_links.knv:7:3
+   |
+ 7 | /   (documentation-page hidden_qualified_links/plan
+ 8 | |                       (hidden_qualified_links/again
+ 9 | |                         hidden_qualified_links/plan
+10 | |                         hidden_qualified_links/shape)
+11 | |                       ()
+12 | |                       ()))
+   | |_________________________- in this macro call
+   |
+help: a link to a term of another module takes the module path
+   |
+21 |   "Suggests the path of the module that exports it again for [hidden_qualified_links/again/square]."
+   |                                                               +++++++++++++++++++++++++++++
+   = note: run `knave doc L0802` for an explanation
+
+(type plan-page str)
+(type main (fn () unit))

@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closures_of_one_type_keep_their_kinds_in_one_value.knv
+---
+q
+q
+p
+j
+q
+q
+q
+q
+k

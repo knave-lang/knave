@@ -184,6 +184,7 @@ mod tests {
 
     impl UsesFixture {
         const SOURCE: &str = r#"
+            (use kernel rust-trait rust-type)
             (rust-type out "std::fmt::Formatter<'_>")
             (rust-type written "std::fmt::Result")
             (rust-trait octal "std::fmt::Octal"
@@ -223,6 +224,7 @@ mod tests {
     fn only_a_trait_with_a_generic_program_impl_waits_for_its_bounds() {
         let source = TypedSource::expand(
             r#"
+            (use kernel trait)
             (trait describe (describe-it (fn ((ref self)) string)))
             (trait label (label-it (fn ((ref self)) string)))
             (impl describe (vec a) (describe-it (v) (pr-str v)))

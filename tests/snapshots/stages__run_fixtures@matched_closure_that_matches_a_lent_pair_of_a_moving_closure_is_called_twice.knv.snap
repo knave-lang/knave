@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/matched_closure_that_matches_a_lent_pair_of_a_moving_closure_is_called_twice.knv
+---
+6

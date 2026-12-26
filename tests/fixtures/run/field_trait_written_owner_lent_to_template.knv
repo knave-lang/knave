@@ -1,0 +1,23 @@
+(defstruct book
+  :title string)
+
+(defstruct film
+  :title string)
+
+(def same-size?
+  (rust "std::mem::size_of_val(&{&0}) == std::mem::size_of_val(&{&1})"
+    (where (a) (fn (a a) bool))))
+
+(type shelve
+  (where ((a (has :title string)))
+    (fn (a a) int)))
+
+(defn shelve (y w)
+  (println (same-size? y w))
+  (len (:title y)))
+
+(defn main ()
+  (println (shelve (->book (str "dune"))
+                   (->book (str "emma"))))
+  (println (shelve (->film (str "jaws"))
+                   (->film (str "jaws")))))

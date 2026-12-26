@@ -56,6 +56,10 @@ The compiler does not know whether Rust copies a type that a `deftype`, or a `de
 
 It does not count a capture of another such type as taken, so a program that uses the value again reaches rustc, which reports `E0382` when the type is not Copy.
 
+A closure that moves only captures of such types, alone or inside a `pair` or an `option`, is `FnOnce` when a name binds it or a call takes it.
+
+When the closure is instead put into a variant such as `some` or a struct that `new` builds, or is the item of an `assoc`, or is the value of a `do`, an `if` or a `match`, its kind is what its other captures decide, and rustc judges a second call.
+
 A use of a capture that a returned closure has taken is then `L0501`.
 
 Its help says to bind a clone before the closure, or, for a function or a value that the program changes, to use it in only one closure.
@@ -69,3 +73,7 @@ A closure that only borrows or copies its captures is Copy and can be passed mor
 A closure that passes a capture to a `{&N}` placeholder borrows it.
 
 A local `FnMut` closure emits as `let mut`, because Rust takes such a closure mutably.
+
+So does a local that holds an `FnMut` closure in a part of a `pair` that the program calls in place, and a pattern binder of such a value emits as `mut`: `((first held))` in `(let (held (pair (fn () (push! v 2) (len v)) 1)) ...)` emits `let mut held`.
+
+A call in place of an `FnOnce` closure in a `pair` moves that part, so a later use of the part or of the whole pair is `L0501`, and the other part stays usable.

@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_puts_a_borrow_in_a_trait_object.knv
+---
+z
+2
+ab
+z
+2
+cd
+1
+z
+3
+efg
+z
+hi
+1
+z
+jk
+1
+z
+3
+2

@@ -7,11 +7,16 @@
 (defn main ()
   (local name (str "Ariya"))
   (local years (vec 2019 2021 2024))
+  (local fallback-name (str "none"))
+  (local fallback-years (vec 1999))
   (local pick
-    (fn (maybe) (unwrap-or maybe "none")))
+    (fn (maybe)
+      (unwrap-or maybe (as-str fallback-name))))
   (local first
     (fn ((items (ref (vec i64))))
-      (at items 0)))
+      (if (empty? items)
+        (at fallback-years 0)
+        (at items 0))))
   (local again first)
   (println (pick (some (as-str name))))
   (println (first years))

@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_closure_argument_error.knv
+---
+error[L0512]: cannot pass a closure that returns a borrow of a local value to `year`
+  --> check/field_copies_closure_argument_error.knv:15:11
+   |
+13 |   (let (name (str "Leaf")
+   |         ---- this local is dropped when the function returns
+14 |         year (fn (make) (:year (make))))
+   |                   ---- `year` needs a closure whose result outlives the function that calls it
+15 |     (year (fn () (->car (ref name) 2019)))))
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
+   |
+   = help: define `year` with `defn`, where the closure's result can borrow from a captured value
+   = note: run `knave doc L0512` for an explanation

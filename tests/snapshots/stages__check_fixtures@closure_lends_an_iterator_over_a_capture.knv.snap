@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_lends_an_iterator_over_a_capture.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `later-than-limit`
+ --> check/closure_lends_an_iterator_over_a_capture.knv:8:37
+  |
+3 |   (local years (vec 2019 2021))
+  |          ----- this local is dropped when the function returns
+4 |   (local later-than-limit
+5 |     (fn ((items (ref (vec i64))))
+  |          ----------------------- `later-than-limit` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+8 |   (println (count (later-than-limit years))))
+  |                                     ^^^^^ this borrows a local value
+  |
+  = help: define `later-than-limit` with `defn`, where its result can borrow from its argument
+  = note: run `knave doc L0512` for an explanation

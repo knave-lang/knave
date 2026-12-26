@@ -61,22 +61,6 @@ impl BorrowedStorage {
     }
 }
 
-pub struct LentParameter<'n> {
-    pub span: Span,
-    pub closure: &'n str,
-}
-
-pub struct LentCall<'n> {
-    pub called: &'n str,
-    pub aliases: Vec<AliasLabel<'n>>,
-}
-
-pub struct AliasLabel<'n> {
-    pub span: Span,
-    pub alias: &'n str,
-    pub target: &'n str,
-}
-
 pub struct OwnershipProblems;
 
 impl OwnershipProblems {
@@ -360,62 +344,9 @@ impl OwnershipProblems {
         }
     }
 
-    pub fn lent_local_borrow(
-        borrowed: Span,
-        dropped: &DroppedValue,
-        lent: LentParameter,
-        call: &LentCall,
-    ) -> Diagnostic {
-        let LentParameter { span, closure } = lent;
-        let called = call.called;
-        let (primary, dropped_label) =
-            Self::borrow_labels(borrowed, dropped, DroppedValueProblems::lent_label(dropped));
-        let diagnostic = Diagnostic::error(
-            DiagnosticCode::LENT_LOCAL_BORROW,
-            format!(
-                "cannot pass a borrow of {} to `{called}`",
-                DroppedValueProblems::noun(dropped)
-            ),
-            primary,
-        )
-        .with_label(Label::new(
-            span,
-            format!("`{closure}` ties this parameter to its result, so it needs a borrow that outlives the function"),
-        ));
-        dropped_label
-            .into_iter()
-            .chain(call.aliases.iter().map(Self::alias_label))
-            .fold(diagnostic, Diagnostic::with_label)
-            .with_help(format!(
-                "define `{closure}` with `defn`, where its result can borrow from its argument"
-            ))
-    }
-
-    fn alias_label(alias: &AliasLabel) -> Label {
-        Label::new(
-            alias.span,
-            format!("`{}` is `{}`", alias.alias, alias.target),
-        )
-    }
-
-    fn borrow_labels(
-        borrowed: Span,
-        dropped: &DroppedValue,
-        dropped_label: Label,
-    ) -> (Label, Option<Label>) {
-        if dropped.span() == borrowed {
-            return (dropped_label, None);
-        }
-        let primary = Label::new(
-            borrowed,
-            format!("this borrows {}", DroppedValueProblems::noun(dropped)),
-        );
-        (primary, Some(dropped_label))
-    }
-
     fn returned_local_borrow(borrowed: Span, dropped: &DroppedValue) -> Diagnostic {
         let (primary, dropped_label) =
-            Self::borrow_labels(borrowed, dropped, DroppedValueProblems::label(dropped));
+            DroppedValueProblems::borrow(borrowed, dropped, DroppedValueProblems::label(dropped));
         let diagnostic = Diagnostic::error(
             DiagnosticCode::LOCAL_BORROW,
             format!(

@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_open_argument_beside_another_field.knv
+---
+error[L0407]: type annotations needed
+  --> check/field_copies_open_argument_beside_another_field.knv:15:14
+   |
+15 | (defn b (x) (:w x))
+   |              ^^ this read of `:w` infers a `has` bound
+   |
+   = note: a `has` bound inferred from this read cannot be kept: a struct with an open type argument reaches this `has` bound on `:w`
+   = help: pass the struct with its type arguments fixed, or write one function for each struct
+   = note: run `knave doc L0407` for an explanation

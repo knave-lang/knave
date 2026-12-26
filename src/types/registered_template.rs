@@ -1,7 +1,7 @@
 use std::cell::OnceCell;
 use std::rc::Rc;
 
-use super::inline_scheme::InlineScheme;
+use super::inline_templates::InlineScheme;
 use super::synthetic_template::SyntheticTemplate;
 use super::template_ties::TemplateTies;
 use super::ty::Scheme;
@@ -50,7 +50,7 @@ impl RegisteredTemplate {
         let is_known = self
             .signatures
             .iter()
-            .any(|known| InlineScheme::is_same_type(known, scheme));
+            .any(|known| InlineScheme::same_shape(known, scheme));
         if !is_known && Self::ties_an_argument(self.ties.as_ref()) {
             self.signatures.reserve_exact(1);
             self.signatures.push(scheme.clone());

@@ -1,0 +1,30 @@
+(defn main ()
+  (let (line (str "leaf")
+        year 2019
+        flag (> (len line) 2)
+        walk (fn ((s (ref str))) (chars s))
+        stroll walk
+        first-of (fn ((s (ref str))) s)
+        letters (fn ((s (ref str))) (chars s))
+        (written (fn ((ref str)) (iterator char))) (let (step (fn ((s (ref
+                                                                        str)))
+                                                                (chars s)))
+                                                     step))
+    (println (count (written (as-str line))))
+    (println (count (walk (as-str line))))
+    (println (first-of (as-str line)))
+    (println ((if flag
+                (fn () (+ year (count (walk "abc"))))
+                (fn () 6))))
+    (println ((if flag
+                (fn () (len (first-of "abc")))
+                (fn () 6))))
+    (println ((if flag
+                (fn () (count (letters "abc")))
+                (fn () 6))))
+    (println ((if flag
+                (fn () (count (stroll "abc")))
+                (fn () 6))))
+    (println ((if flag
+                (fn () (count (written "abc")))
+                (fn () 6))))))

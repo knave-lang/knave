@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/trait_method_missing_bang.knv
 ---
 warning[L0804]: `put` changes an argument, so its name should end with `!`
- --> check/trait_method_missing_bang.knv:2:4
+ --> check/trait_method_missing_bang.knv:4:4
   |
-2 |   (put (fn ((mut self) i64) unit)))
+4 |   (put (fn ((mut self) i64) unit)))
   |    ^^^ this function changes an argument
   |
   = help: rename it `put!`

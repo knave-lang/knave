@@ -1,0 +1,13 @@
+(type first-of
+  (where ('a)
+    (fn ((ref (pair (ref 'a str) (ref 'a str))))
+      (ref 'a str))))
+
+(defn first-of (both)
+  (first (deref both)))
+
+(defn main ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (local both (pair "a" (as-str own)))
+  (println (same (first-of (ref both)))))

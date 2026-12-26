@@ -1,0 +1,610 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_copies_chain.knv
+---
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S01 {
+    tag: i64,
+}
+
+fn make_s01(tag: i64) -> S01 {
+    S01 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S02 {
+    tag: u8,
+}
+
+fn make_s02(tag: u8) -> S02 {
+    S02 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S03 {
+    tag: i32,
+}
+
+fn make_s03(tag: i32) -> S03 {
+    S03 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S04 {
+    tag: u16,
+}
+
+fn make_s04(tag: u16) -> S04 {
+    S04 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S05 {
+    tag: i16,
+}
+
+fn make_s05(tag: i16) -> S05 {
+    S05 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S06 {
+    tag: u32,
+}
+
+fn make_s06(tag: u32) -> S06 {
+    S06 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S07 {
+    tag: i64,
+}
+
+fn make_s07(tag: i64) -> S07 {
+    S07 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S08 {
+    tag: u64,
+}
+
+fn make_s08(tag: u64) -> S08 {
+    S08 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S09<'a> {
+    tag: &'a str,
+}
+
+fn make_s09(tag: &str) -> S09<'_> {
+    S09 { tag }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct S10 {
+    tag: String,
+}
+
+fn make_s10(tag: String) -> S10 {
+    S10 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S11 {
+    tag: bool,
+}
+
+fn make_s11(tag: bool) -> S11 {
+    S11 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S12 {
+    tag: u16,
+}
+
+fn make_s12(tag: u16) -> S12 {
+    S12 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct S13 {
+    tag: f64,
+}
+
+fn make_s13(tag: f64) -> S13 {
+    S13 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct S14 {
+    tag: f32,
+}
+
+fn make_s14(tag: f32) -> S14 {
+    S14 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S15 {
+    tag: i8,
+}
+
+fn make_s15(tag: i8) -> S15 {
+    S15 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S16 {
+    tag: usize,
+}
+
+fn make_s16(tag: usize) -> S16 {
+    S16 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S17 {
+    tag: isize,
+}
+
+fn make_s17(tag: isize) -> S17 {
+    S17 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S18 {
+    tag: i128,
+}
+
+fn make_s18(tag: i128) -> S18 {
+    S18 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S19 {
+    tag: u128,
+}
+
+fn make_s19(tag: u128) -> S19 {
+    S19 { tag }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct S20<'a> {
+    tag: &'a str,
+}
+
+fn make_s20(tag: &str) -> S20<'_> {
+    S20 { tag }
+}
+
+fn inner_s01(x: &S01) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s02(x: &S02) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s03(x: &S03) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s04(x: &S04) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s05(x: &S05) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s06(x: &S06) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s07(x: &S07) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s08(x: &S08) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s09(x: &S09<'_>) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s10(x: &S10) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s11(x: &S11) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s12(x: &S12) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s13(x: &S13) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s14(x: &S14) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s15(x: &S15) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s16(x: &S16) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s17(x: &S17) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s18(x: &S18) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s19(x: &S19) -> String {
+    x.tag.to_string()
+}
+
+fn inner_s20(x: &S20<'_>) -> String {
+    x.tag.to_string()
+}
+
+fn middle_s01(x: &S01) -> String {
+    format!("[{}]", inner_s01(x))
+}
+
+fn middle_s02(x: &S02) -> String {
+    format!("[{}]", inner_s02(x))
+}
+
+fn middle_s03(x: &S03) -> String {
+    format!("[{}]", inner_s03(x))
+}
+
+fn middle_s04(x: &S04) -> String {
+    format!("[{}]", inner_s04(x))
+}
+
+fn middle_s05(x: &S05) -> String {
+    format!("[{}]", inner_s05(x))
+}
+
+fn middle_s06(x: &S06) -> String {
+    format!("[{}]", inner_s06(x))
+}
+
+fn middle_s07(x: &S07) -> String {
+    format!("[{}]", inner_s07(x))
+}
+
+fn middle_s08(x: &S08) -> String {
+    format!("[{}]", inner_s08(x))
+}
+
+fn middle_s09(x: &S09<'_>) -> String {
+    format!("[{}]", inner_s09(x))
+}
+
+fn middle_s10(x: &S10) -> String {
+    format!("[{}]", inner_s10(x))
+}
+
+fn middle_s11(x: &S11) -> String {
+    format!("[{}]", inner_s11(x))
+}
+
+fn middle_s12(x: &S12) -> String {
+    format!("[{}]", inner_s12(x))
+}
+
+fn middle_s13(x: &S13) -> String {
+    format!("[{}]", inner_s13(x))
+}
+
+fn middle_s14(x: &S14) -> String {
+    format!("[{}]", inner_s14(x))
+}
+
+fn middle_s15(x: &S15) -> String {
+    format!("[{}]", inner_s15(x))
+}
+
+fn middle_s16(x: &S16) -> String {
+    format!("[{}]", inner_s16(x))
+}
+
+fn middle_s17(x: &S17) -> String {
+    format!("[{}]", inner_s17(x))
+}
+
+fn middle_s18(x: &S18) -> String {
+    format!("[{}]", inner_s18(x))
+}
+
+fn middle_s19(x: &S19) -> String {
+    format!("[{}]", inner_s19(x))
+}
+
+fn middle_s20(x: &S20<'_>) -> String {
+    format!("[{}]", inner_s20(x))
+}
+
+fn outer_s01(x: &S01) -> String {
+    format!("<{}>", middle_s01(x))
+}
+
+fn outer_s02(x: &S02) -> String {
+    format!("<{}>", middle_s02(x))
+}
+
+fn outer_s03(x: &S03) -> String {
+    format!("<{}>", middle_s03(x))
+}
+
+fn outer_s04(x: &S04) -> String {
+    format!("<{}>", middle_s04(x))
+}
+
+fn outer_s05(x: &S05) -> String {
+    format!("<{}>", middle_s05(x))
+}
+
+fn outer_s06(x: &S06) -> String {
+    format!("<{}>", middle_s06(x))
+}
+
+fn outer_s07(x: &S07) -> String {
+    format!("<{}>", middle_s07(x))
+}
+
+fn outer_s08(x: &S08) -> String {
+    format!("<{}>", middle_s08(x))
+}
+
+fn outer_s09(x: &S09<'_>) -> String {
+    format!("<{}>", middle_s09(x))
+}
+
+fn outer_s10(x: &S10) -> String {
+    format!("<{}>", middle_s10(x))
+}
+
+fn outer_s11(x: &S11) -> String {
+    format!("<{}>", middle_s11(x))
+}
+
+fn outer_s12(x: &S12) -> String {
+    format!("<{}>", middle_s12(x))
+}
+
+fn outer_s13(x: &S13) -> String {
+    format!("<{}>", middle_s13(x))
+}
+
+fn outer_s14(x: &S14) -> String {
+    format!("<{}>", middle_s14(x))
+}
+
+fn outer_s15(x: &S15) -> String {
+    format!("<{}>", middle_s15(x))
+}
+
+fn outer_s16(x: &S16) -> String {
+    format!("<{}>", middle_s16(x))
+}
+
+fn outer_s17(x: &S17) -> String {
+    format!("<{}>", middle_s17(x))
+}
+
+fn outer_s18(x: &S18) -> String {
+    format!("<{}>", middle_s18(x))
+}
+
+fn outer_s19(x: &S19) -> String {
+    format!("<{}>", middle_s19(x))
+}
+
+fn outer_s20(x: &S20<'_>) -> String {
+    format!("<{}>", middle_s20(x))
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    println!("{}", outer_s01(&make_s01(1)));
+    println!("{}", outer_s02(&make_s02(2)));
+    println!("{}", outer_s03(&make_s03(3)));
+    println!("{}", outer_s04(&make_s04(4)));
+    println!("{}", outer_s05(&make_s05(5)));
+    println!("{}", outer_s06(&make_s06(6)));
+    println!("{}", outer_s07(&make_s07(7)));
+    println!("{}", outer_s08(&make_s08(8)));
+    println!("{}", outer_s09(&make_s09("nine")));
+    println!("{}", outer_s10(&make_s10("ten".to_string())));
+    println!("{}", outer_s11(&make_s11(true)));
+    println!("{}", outer_s12(&make_s12(12)));
+    println!("{}", outer_s13(&make_s13(13.0)));
+    println!("{}", outer_s14(&make_s14(14.0)));
+    println!("{}", outer_s15(&make_s15(15)));
+    println!("{}", outer_s16(&make_s16(16)));
+    println!("{}", outer_s17(&make_s17(17)));
+    println!("{}", outer_s18(&make_s18(18)));
+    println!("{}", outer_s19(&make_s19(19)));
+    println!("{}", outer_s20(&make_s20("twenty")))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_copies_chain.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+''#.1#%&'##(3#$$'$%$%#$$'&#$.#'/'$#-/#(+''#.1#(&'##(3#'$'$%$%#'$'&#$.#*/'$#-0#++''#.1#+&'##(3#*$'$%$%#*$'&#$.#-/'$#-0#.+''#.1#.&'##(3#-$'$%$%#-$'&#$.#0/'$#-0#1+''#.1#1&'##(3#0$'$%$%#0$'&#$.#3/'$#-0#4+''#.1#4&'##(3#3$'$%$%#3$'&#$.#6/'$#-0#7+''#.1#7&'##(3#6$'$%$%#6$'&#$.#9/'$#-0#:+''#.1#:&'##(3#9$'$%$%#9$'&#$2#</'$#-4#=+''#.1#=&'##(3#<$'$%$%#<$'&#$.#?/'$#-3#@+''#.1#@&'##(3#?$'$%$%#?$'&#$.#B/'$#-1#C$+''#.1#C$&'##(3#B$'$%$%#B$'&#$.#E$/'$#-0#F$+''#.1#F$&'##(3#E$$'$%$%#E$$'&#$.#H$/'$#-0#I$+''#.1#I$&'##(3#H$$'$%$%#H$$'&#$.#K$/'$#-0#L$+''#.1#L$&'##(3#K$$'$%$%#K$$'&#$.#N$/'$#-/#O$+''#.1#O$&'##(3#N$$'$%$%#N$$'&#$.#Q$/'$#-2#R$+''#.1#R$&'##(3#Q$$'$%$%#Q$$'&#$.#T$/'$#-2#U$+''#.1#U$&'##(3#T$$'$%$%#T$$'&#$.#W$/'$#-1#X$+''#.1#X$&'##(3#W$$'$%$%#W$$'&#$.#Z$/'$#-1#[$+''#.1#[$&'##(3#Z$$'$%$%#Z$$'&#$2#]$/'$#-4#^$+''#.1#^$&'##(3#]$$'$%$%#]$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#(-#`$9###(9#`$4'$%$%#`$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8A#C%0'##BC$#C%6'##8D$#C%/'##(E$#C%&'$%$%#b$$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'&#8B#F%0'##C$D$#F%7'##8E$#F%/'##(F$#F%&'$%$%#E%$'(#7@#I%0'##BJ$#I%6'##K$L$#I%='##BM$#I%6'##AM$#I%6'##7N$#I%/'##(O$#I%&'$#7@#J%0'##BJ$#J%6'##K$L$#J%='##BM$#J%6'##AM$#J%6'##7N$#J%/'##(O$#J%&'$#7@#K%0'##BJ$#K%6'##K$L$#K%='##BM$#K%6'##AM$#K%6'##7N$#K%/'##(O$#K%&'$#7@#L%0'##BJ$#L%6'##K$L$#L%='##BM$#L%6'##AM$#L%6'##7N$#L%/'##(O$#L%&'$#7@#M%0'##BJ$#M%6'##K$L$#M%='##BM$#M%6'##AM$#M%6'##7N$#M%/'##(O$#M%&'$#7@#N%0'##BJ$#N%6'##K$L$#N%='##BM$#N%6'##AM$#N%6'##7N$#N%/'##(O$#N%&'$#7@#O%0'##BJ$#O%6'##K$L$#O%='##BM$#O%6'##AM$#O%6'##7N$#O%/'##(O$#O%&'$#7@#P%0'##BJ$#P%6'##K$L$#P%='##BM$#P%6'##AM$#P%6'##7N$#P%/'##(O$#P%&'$#7@#Q%0'##BJ$#Q%6'##K$Q$#Q%='##BR$#Q%6'##AR$#Q%6'##7S$#Q%/'##(T$#Q%&'$#7@#R%0'##BJ$#R%6'##K$\$#R%='##B]$#R%6'##A]$#R%6'##7^$#R%/'##(_$#R%&'$#7@#S%0'##BJ$#S%6'##K$O$#S%='##BP$#S%6'##AP$#S%6'##7Q$#S%/'##(R$#S%&'$#7@#T%0'##BJ$#T%6'##K$M$#T%='##BN$#T%6'##AN$#T%6'##7O$#T%/'##(P$#T%&'$#7@#U%0'##BJ$#U%6'##K$O$#U%='##BP$#U%6'##AP$#U%6'##7Q$#U%/'##(R$#U%&'$#7@#V%0'##BJ$#V%6'##K$O$#V%='##BP$#V%6'##AP$#V%6'##7Q$#V%/'##(R$#V%&'$#7@#W%0'##BJ$#W%6'##K$M$#W%='##BN$#W%6'##AN$#W%6'##7O$#W%/'##(P$#W%&'$#7@#X%0'##BJ$#X%6'##K$M$#X%='##BN$#X%6'##AN$#X%6'##7O$#X%/'##(P$#X%&'$#7@#Y%0'##BJ$#Y%6'##K$M$#Y%='##BN$#Y%6'##AN$#Y%6'##7O$#Y%/'##(P$#Y%&'$#7@#Z%0'##BJ$#Z%6'##K$M$#Z%='##BN$#Z%6'##AN$#Z%6'##7O$#Z%/'##(P$#Z%&'$#7@#[%0'##BJ$#[%6'##K$M$#[%='##BN$#[%6'##AN$#[%6'##7O$#[%/'##(P$#[%&'$#7@#\%0'##BJ$#\%6'##K$S$#\%='##BT$#\%6'##AT$#\%6'##7U$#\%/'##(V$#\%&'$:$%#H%$"; }

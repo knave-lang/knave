@@ -1,3 +1,5 @@
+(use kernel assoc-at field new struct)
+
 (defn twice (x) (pair x x))
 
 (defn both (a b) (pair a b))

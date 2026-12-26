@@ -1,0 +1,8 @@
+(defn main ()
+  (local names
+    (vec (str "a,b") (str ",")))
+  (local parts
+    (fn ((s (ref str)) (separator (ref str)))
+      (split s separator)))
+  (println (count (parts (as-str (at names 0))
+                         (as-str (at names 1))))))

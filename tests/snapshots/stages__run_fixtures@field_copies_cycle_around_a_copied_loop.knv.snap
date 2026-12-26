@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_cycle_around_a_copied_loop.knv
+---
+1
+1
+1
+2
+2
+3
+3
+3
+4
+4

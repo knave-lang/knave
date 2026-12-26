@@ -1,0 +1,50 @@
+(defstruct (tools 'a)
+  :pick (fn ((pair (ref 'a str) (ref 'a str)))
+          (ref 'a str)))
+
+(type picker
+  (where ('a 'b)
+    (fn ()
+      (fn ((pair (ref 'a str) (ref 'b str)))
+        (ref 'a str)))))
+
+(defn picker ()
+  (fn (both) (first both)))
+
+(type left-of
+  (where ('a)
+    (fn ((pair (ref 'a str) (ref 'a str)))
+      (ref 'a str))))
+
+(defn left-of (both) (first both))
+
+(type held-left
+  (where ('a)
+    (fn ((pair (ref 'a str) (ref 'a str)))
+      (ref 'a str))))
+
+(def held-left left-of)
+
+(defn from-a-field ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (local tools
+    (->tools (fn (both) (first both))))
+  (println (same ((:pick tools)
+                  (pair (as-str own) (as-str own))))))
+
+(defn from-a-made-function ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same ((picker)
+                  (pair (as-str own) (as-str own))))))
+
+(defn from-a-value ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (held-left (pair (as-str own) (as-str own))))))
+
+(defn main ()
+  (from-a-field)
+  (from-a-made-function)
+  (from-a-value))

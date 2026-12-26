@@ -1,0 +1,49 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_pushed_beside_another.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `by-comma`
+ --> check/closure_pushed_beside_another.knv:6:26
+  |
+2 |   (local line (str "x,y"))
+  |          ---- this local is dropped when the function returns
+3 |   (local by-comma
+4 |     (fn ((s (ref str))) (split s ",")))
+  |          ------------- `by-comma` ties this parameter to its result, so it needs a borrow that outlives the function
+5 |   (local parts (vec (split "q" ",")))
+6 |   (push! parts (by-comma (as-str line)))
+  |                          ^^^^^^^^^^^^^ this borrows a local value
+  |
+  = help: define `by-comma` with `defn`, where its result can borrow from its argument
+  = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `plain`
+  --> check/closure_pushed_beside_another.knv:13:19
+   |
+ 2 |   (local line (str "x,y"))
+   |          ---- this local is dropped when the function returns
+...
+ 8 |   (local plain (fn ((s (ref str))) s))
+   |                     ------------- `plain` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+13 |   (println (plain (as-str line)))
+   |                   ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `plain` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `by-space`
+  --> check/closure_pushed_beside_another.knv:19:26
+   |
+ 2 |   (local line (str "x,y"))
+   |          ---- this local is dropped when the function returns
+...
+17 |     (fn ((s (ref str))) (split s " ")))
+   |          ------------- `by-space` ties this parameter to its result, so it needs a borrow that outlives the function
+18 |   (push! maybe
+19 |          (some (by-space (as-str line))))
+   |                          ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `by-space` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

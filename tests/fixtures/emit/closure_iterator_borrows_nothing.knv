@@ -1,0 +1,5 @@
+(defn main ()
+  (local name (str "Leaf"))
+  (local positions
+    (fn ((s (ref str))) (range 0 (len s))))
+  (println (count (positions (as-str name)))))

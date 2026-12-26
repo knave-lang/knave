@@ -90,8 +90,8 @@ impl Unifier {
         self.projections = projections;
     }
 
-    pub fn take_deferred(&mut self) -> Vec<DeferredEquality> {
-        std::mem::take(&mut self.deferred)
+    pub fn deferred_equalities(&mut self) -> &mut Vec<DeferredEquality> {
+        &mut self.deferred
     }
 
     pub fn fresh(&mut self) -> Type {
@@ -124,7 +124,7 @@ impl Unifier {
     pub fn add_bound(&mut self, var: TypeVar, bound: Bound) {
         let bounds = &mut self.vars[var.index()].bounds;
         match bounds.iter_mut().find(|known| **known == bound) {
-            Some(known) => known.origins.inherit(&bound.origins),
+            Some(known) => known.origins.inherit(bound.origins.as_slice()),
             None => bounds.push(bound),
         }
     }

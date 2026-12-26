@@ -1,0 +1,15 @@
+(defstruct cat
+  :age int)
+
+(defstruct (boxed a)
+  :age a)
+
+(type show-ref (fn ((ref int)) string))
+
+(defn show-ref (n) (str "age " n))
+
+(defn r (x) (show-ref (:age x)))
+
+(defn main ()
+  (println (r (->cat 4)))
+  (println (r (->boxed 8))))

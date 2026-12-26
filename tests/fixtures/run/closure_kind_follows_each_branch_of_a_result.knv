@@ -1,0 +1,13 @@
+(defn chosen (go f)
+  (if go (do (println 1) (some f)) none))
+
+(defn matched (count f)
+  (match count
+    (0 none)
+    (_ (chosen true f))))
+
+(defn main ()
+  (local n (str "a"))
+  (match (matched 1 (fn () n))
+    ((some g) (println (g)))
+    (none (println 0))))

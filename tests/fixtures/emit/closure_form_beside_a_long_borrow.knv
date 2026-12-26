@@ -1,0 +1,73 @@
+(defstruct (labeled a)
+  :label (ref str)
+  :item a)
+
+(type item-of
+  (where ((a copy)) (fn ((labeled a)) a)))
+
+(defn item-of (labeled) (:item labeled))
+
+(type right-of
+  (where ('a 'b)
+    (fn ((ref 'a str) (ref 'b str))
+      (ref 'b str))))
+
+(defn right-of (_left right) right)
+
+(type print-and-give-right
+  (where ('a 'b)
+    (fn ((ref 'a str) (ref 'b str))
+      (ref 'b str))))
+
+(defn print-and-give-right (_left right)
+  (println "right")
+  right)
+
+(type right-option
+  (where ('a 'b)
+    (fn ((option (ref 'a str))
+         (option (ref 'b str)))
+      (option (ref 'b str)))))
+
+(defn right-option (_left right) right)
+
+(type print-and-give-right-option
+  (where ('a 'b)
+    (fn ((option (ref 'a str))
+         (option (ref 'b str)))
+      (option (ref 'b str)))))
+
+(defn print-and-give-right-option (_left right)
+  (println "right")
+  right)
+
+(defn read-beside-a-short-label ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (:item (assoc (->labeled "a" "item") :label (as-str own))))))
+
+(defn given-beside-a-short-label ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (item-of (assoc (->labeled "a" "item") :label (as-str own))))))
+
+(defn given-by-a-chosen-function ((is-quiet bool))
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same ((if is-quiet right-of print-and-give-right)
+                  (as-str own)
+                  "literal"))))
+
+(defn held-by-a-chosen-function ((is-quiet bool))
+  (local own (str "own"))
+  (local same
+    (fn ((s (option (ref str)))) s))
+  (println (unwrap (same ((if is-quiet right-option print-and-give-right-option)
+                          (some (as-str own))
+                          (some "literal"))))))
+
+(defn main ()
+  (read-beside-a-short-label)
+  (given-beside-a-short-label)
+  (given-by-a-chosen-function true)
+  (held-by-a-chosen-function false))

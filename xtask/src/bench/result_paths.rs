@@ -1,0 +1,86 @@
+use std::path::PathBuf;
+
+use clap::Args;
+
+use super::comparison::Comparison;
+use super::report_length::ReportLength;
+use super::results::ResultSet;
+use crate::failure::TaskFailure;
+
+#[derive(Args)]
+pub struct ResultPaths {
+    baseline: PathBuf,
+    candidate: PathBuf,
+}
+
+impl ResultPaths {
+    pub fn compare_with_accepted(&self, length: ReportLength) -> Result<String, TaskFailure> {
+        let [accepted, candidate] = self.load()?;
+        Ok(length.render(&Comparison::with_accepted_baseline([&accepted, &candidate])))
+    }
+
+    pub fn load(&self) -> Result<[ResultSet; 2], TaskFailure> {
+        Ok([
+            ResultSet::load(&self.baseline)?,
+            ResultSet::load(&self.candidate)?,
+        ])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bench::bench_command_fixture::BenchCommandFixture;
+    use crate::bench::results::{Counters, ProgramResult};
+    use crate::temporary_repository::TemporaryRepository;
+
+    struct SavedResultsFixture {
+        directory: TemporaryRepository,
+    }
+
+    impl SavedResultsFixture {
+        const COUNTER: &'static str = "allocator.allocations";
+
+        fn new(name: &str) -> Self {
+            Self {
+                directory: TemporaryRepository::outside_git(name),
+            }
+        }
+
+        fn brief_report(&self, before: u64, after: u64) -> String {
+            let accepted = self.save("accepted.tsv", before);
+            let candidate = self.save("candidate.tsv", after);
+            let arguments = [
+                "compare-accepted",
+                "--length=brief",
+                accepted.to_str().unwrap(),
+                candidate.to_str().unwrap(),
+            ];
+            BenchCommandFixture::parse(&arguments)
+                .report(self.directory.root())
+                .unwrap()
+        }
+
+        fn save(&self, file: &str, allocations: u64) -> PathBuf {
+            let path = self.directory.root().join(file);
+            let inventory = ProgramResult {
+                program: "inventory".to_string(),
+                measurement: None,
+                counters: Counters::from([(Self::COUNTER.to_string(), allocations)]),
+            };
+            ResultSet::new(vec![inventory]).save(&path).unwrap();
+            path
+        }
+    }
+
+    #[test]
+    fn compares_the_saved_candidate_with_the_saved_accepted_baseline() {
+        let fixture = SavedResultsFixture::new("saved-results");
+        let report = fixture.brief_report(1_000, 1_100);
+        assert!(
+            report.contains("- `inventory` `allocator.allocations`: 1,000 to 1,100 (+10.00%)\n"),
+            "{report}"
+        );
+        assert!(!report.contains("Every stage of every program"), "{report}");
+    }
+}

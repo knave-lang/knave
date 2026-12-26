@@ -1,0 +1,18 @@
+(defstruct film
+  :title string)
+
+(defstruct book
+  :title int)
+
+(defn title-of (x) (clone (:title x)))
+
+(defmacro shown-each (reader first second)
+  (template (do
+              (println (infer ((unquote reader) (unquote first))))
+              (println ((unquote reader) (unquote first)))
+              (println ((unquote reader) (unquote second))))))
+
+(defn main ()
+  (shown-each title-of
+              (->film (str "a"))
+              (->book 1)))

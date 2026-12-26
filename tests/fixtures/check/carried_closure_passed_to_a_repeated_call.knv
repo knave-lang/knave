@@ -1,0 +1,9 @@
+(defn repeat-it (action)
+  (action)
+  (action))
+
+(defn pass-on (action) (repeat-it action))
+
+(defn main ()
+  (local name (str "pear"))
+  (pass-on (fn () (println name) name)))

@@ -1,0 +1,22 @@
+(def fallback (vec 1999))
+
+(defn main ()
+  (local spare (vec 1998))
+  (local through-called-function
+    (fn ((items (ref (vec i64))))
+      (local found (vec))
+      ((fn ((year (ref i64)))
+         (push! found year))
+       (at spare 0))
+      (unwrap-or (pop! found) (at items 0))))
+  (local through-loop
+    (fn ((items (ref (vec i64))))
+      (local found (vec))
+      (loop (year (at items 0)
+             turn 0)
+        (if (< turn 1)
+          (recur (at spare 0) (+ turn 1))
+          (push! found year)))
+      (unwrap-or (pop! found) (at items 0))))
+  (println (through-called-function fallback))
+  (println (through-loop fallback)))

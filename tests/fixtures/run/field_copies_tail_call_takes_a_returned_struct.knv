@@ -1,0 +1,37 @@
+(defstruct film
+  :title string
+  :size int)
+
+(defstruct book
+  :title string
+  :size u8)
+
+(defn last-title (x y k)
+  (println (:size x))
+  (if (= k 0)
+    (:title y)
+    (last-title y y (- k 1))))
+
+(defn last-title-again (x y k)
+  (println (:size x))
+  (if (= k 0)
+    (:title y)
+    (recur y y (- k 1))))
+
+(defn third-title (x y z k)
+  (println (:size x) (:size y))
+  (if (= k 0)
+    (:title z)
+    (third-title y z z (- k 1))))
+
+(defn main ()
+  (local short (->film (str "a") 1))
+  (local long (->film (str "b") 2))
+  (local thin (->book (str "c") 3))
+  (local thick (->book (str "d") 4))
+  (println (last-title short long 1))
+  (println (last-title thin thick 1))
+  (println (last-title-again short long 1))
+  (println (last-title-again thin thick 1))
+  (println (third-title short short long 2))
+  (println (third-title thin thin thick 2)))

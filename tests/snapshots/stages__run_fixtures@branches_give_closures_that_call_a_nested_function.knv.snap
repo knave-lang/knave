@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branches_give_closures_that_call_a_nested_function.knv
+---
+4
+4
+3
+4
+3
+3
+3
+3
+4

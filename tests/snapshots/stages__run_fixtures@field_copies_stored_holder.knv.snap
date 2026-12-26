@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_stored_holder.knv
+---
+ana
+bo
+cy
+3
+4

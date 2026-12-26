@@ -8,6 +8,7 @@ mod checker_without_ownership;
 mod citation;
 mod compiled_debug;
 mod debug_binary;
+mod declared_program;
 mod emitted_rust;
 mod expressions;
 mod false_ownership_error;
@@ -35,8 +36,11 @@ mod knave_invocation;
 mod knave_standard_error;
 mod known_classes;
 mod left_out_fixtures;
+mod linted_project;
 mod local_scopes;
 mod main_body;
+mod needless_type_probe;
+mod needless_type_warnings;
 mod oracle;
 #[cfg(test)]
 mod oracle_fixture;
@@ -67,6 +71,7 @@ mod tool_run;
 mod top_level_definitions;
 mod value_kind;
 mod verdict;
+mod withheld_needless_type;
 
 pub use agreement_run::AgreementRun;
 pub use backend::Backend;

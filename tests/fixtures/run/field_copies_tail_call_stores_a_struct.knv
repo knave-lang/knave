@@ -1,0 +1,33 @@
+(defstruct cat
+  :tag str
+  :n int)
+
+(defstruct dog
+  :tag str
+  :n u8)
+
+(defn last-of (x y k)
+  (println (:n x))
+  (if (= k 0) (ref y) (recur y x (- k 1))))
+
+(defn keep! (x y kept k)
+  (println (:n x))
+  (if (= k 0)
+    (push! kept (ref y))
+    (keep! y x kept (- k 1))))
+
+(defn main ()
+  (local a (->cat "a" 1))
+  (local b (->cat "b" 2))
+  (println (:tag (last-of a b 1)))
+  (local cats (vec))
+  (keep! a b cats 1)
+  (for-each (iter cats)
+    (fn (kept) (println (:tag kept))))
+  (local c (->dog "c" 3))
+  (local d (->dog "d" 4))
+  (println (:tag (last-of c d 1)))
+  (local dogs (vec))
+  (keep! c d dogs 1)
+  (for-each (iter dogs)
+    (fn (kept) (println (:tag kept)))))

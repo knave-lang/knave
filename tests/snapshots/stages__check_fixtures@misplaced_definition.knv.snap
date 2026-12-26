@@ -1,189 +1,189 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/misplaced_definition.knv
 ---
 error[L0208]: `defn` can only appear at module level
- --> check/misplaced_definition.knv:2:3
+ --> check/misplaced_definition.knv:4:3
   |
-2 |   (defn double (x) (* x 2))
+4 |   (defn double (x) (* x 2))
   |   ^^^^^^^^^^^^^^^^^^^^^^^^^ not allowed inside an expression
   |
   = help: use `let` to bind a name inside a body
   = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `defn` can only appear at module level
- --> check/misplaced_definition.knv:6:3
+ --> check/misplaced_definition.knv:8:3
   |
-6 |   (defn triple (x) (* x 3))
+8 |   (defn triple (x) (* x 3))
   |   ^^^^^^^^^^^^^^^^^^^^^^^^^ not allowed inside an expression
   |
   = help: use `let` to bind a name inside a body
   = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `def` can only appear at module level
-  --> check/misplaced_definition.knv:10:3
+  --> check/misplaced_definition.knv:12:3
    |
-10 |   (def limit 10)
+12 |   (def limit 10)
    |   ^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `defn` can only appear at module level
-  --> check/misplaced_definition.knv:14:3
+  --> check/misplaced_definition.knv:16:3
    |
-14 | /   (defn countdown (n)
-15 | |     (if (= n 0) 0 (countdown (- n 1))))
+16 | /   (defn countdown (n)
+17 | |     (if (= n 0) 0 (countdown (- n 1))))
    | |_______________________________________^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0201]: cannot find `halve` in this scope
-  --> check/misplaced_definition.knv:19:13
+  --> check/misplaced_definition.knv:21:13
    |
-19 |   (println (halve 4))
+21 |   (println (halve 4))
    |             ^^^^^ not found in this scope
    |
    = note: run `knave doc L0201` for an explanation
 
 error[L0208]: `defn` can only appear at module level
-  --> check/misplaced_definition.knv:20:3
+  --> check/misplaced_definition.knv:22:3
    |
-20 |   (defn halve (x) (/ x 2)))
+22 |   (defn halve (x) (/ x 2)))
    |   ^^^^^^^^^^^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0201]: cannot find `shift` in this scope
-  --> check/misplaced_definition.knv:23:12
+  --> check/misplaced_definition.knv:25:12
    |
-23 |   (println shift)
+25 |   (println shift)
    |            ^^^^^ not found in this scope
    |
    = note: run `knave doc L0201` for an explanation
 
 error[L0208]: `def` can only appear at module level
-  --> check/misplaced_definition.knv:45:3
+  --> check/misplaced_definition.knv:47:3
    |
-45 |   (def incomplete)
+47 |   (def incomplete)
    |   ^^^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `def` can only appear at module level
-  --> check/misplaced_definition.knv:49:3
+  --> check/misplaced_definition.knv:51:3
    |
-49 |   (def shout (macro (form) form))
+51 |   (def shout (macro (form) form))
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `defn` can only appear at module level
-  --> check/misplaced_definition.knv:53:3
+  --> check/misplaced_definition.knv:55:3
    |
-53 |   (defn wrong () (missing 1))
+55 |   (defn wrong () (missing 1))
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0201]: cannot find `missing` in this scope
-  --> check/misplaced_definition.knv:53:19
+  --> check/misplaced_definition.knv:55:19
    |
-53 |   (defn wrong () (missing 1))
+55 |   (defn wrong () (missing 1))
    |                   ^^^^^^^ not found in this scope
    |
    = note: run `knave doc L0201` for an explanation
 
 error[L0208]: `def` can only appear at module level
-  --> check/misplaced_definition.knv:57:17
+  --> check/misplaced_definition.knv:59:17
    |
-57 |   (macro (form) (def inner 1) inner))
+59 |   (macro (form) (def inner 1) inner))
    |                 ^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `defstruct` can only appear at module level
-  --> check/misplaced_definition.knv:60:3
+  --> check/misplaced_definition.knv:62:3
    |
-60 | /   (defstruct point
-61 | |     :x i64)
+62 | /   (defstruct point
+63 | |     :x i64)
    | |___________^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `struct` can only appear at module level
-  --> check/misplaced_definition.knv:65:27
+  --> check/misplaced_definition.knv:67:27
    |
-65 | (defn malformed-struct () (struct))
+67 | (defn malformed-struct () (struct))
    |                           ^^^^^^^^ not allowed inside an expression
    |
    = note: run `knave doc L0208` for an explanation
 
 error[L0201]: cannot find `hidden` in this scope
-  --> check/misplaced_definition.knv:69:3
+  --> check/misplaced_definition.knv:71:3
    |
-69 |   hidden)
+71 |   hidden)
    |   ^^^^^^ not found in this scope
    |
    = note: run `knave doc L0201` for an explanation
 
 error[L0208]: `struct` can only appear at module level
-  --> check/misplaced_definition.knv:73:5
+  --> check/misplaced_definition.knv:75:5
    |
-73 |     (struct inner-point (x i64))
+75 |     (struct inner-point (x i64))
    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `def` can only appear at module level
-  --> check/misplaced_definition.knv:77:3
+  --> check/misplaced_definition.knv:79:3
    |
-77 |   (def (typed i64) 1)
+79 |   (def (typed i64) 1)
    |   ^^^^^^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `def` can only appear at module level
-  --> check/misplaced_definition.knv:80:18
+  --> check/misplaced_definition.knv:82:18
    |
-80 | (defn unnamed () (def 7 1))
+82 | (defn unnamed () (def 7 1))
    |                  ^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `def` can only appear at module level
-  --> check/misplaced_definition.knv:83:3
+  --> check/misplaced_definition.knv:85:3
    |
-83 | /   (def extra
-84 | |     1 2)
+85 | /   (def extra
+86 | |     1 2)
    | |________^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `def` can only appear at module level
-  --> check/misplaced_definition.knv:88:3
+  --> check/misplaced_definition.knv:90:3
    |
-88 |   (def)
+90 |   (def)
    |   ^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `def` can only appear at module level
-  --> check/misplaced_definition.knv:89:3
+  --> check/misplaced_definition.knv:91:3
    |
-89 |   (def after 1)
+91 |   (def after 1)
    |   ^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body

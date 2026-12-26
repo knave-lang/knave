@@ -76,7 +76,7 @@ impl<'c> PassedFlows<'c> {
     }
 
     fn named_links(function: &TypedExpr, rules: &LoanRules<'_>) -> Option<FunctionLinks> {
-        let (TypedExprKind::Leaf(TypedLeaf::Global(_)), Type::Function(_, parameters, _)) =
+        let (TypedExprKind::Leaf(TypedLeaf::Global(..)), Type::Function(_, parameters, _)) =
             (&function.kind, &function.ty)
         else {
             return None;

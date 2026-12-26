@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/called_closure_passed_on_inside_a_local_closure.knv
+---
+7
+1
+2
+1

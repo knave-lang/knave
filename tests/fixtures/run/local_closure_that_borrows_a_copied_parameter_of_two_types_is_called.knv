@@ -1,0 +1,11 @@
+(defn same (x) x)
+
+(defn show (amount)
+  (local current (fn () (println amount)))
+  (println (same amount))
+  (current)
+  (println (same amount)))
+
+(defn main ()
+  (show 1)
+  (show 2.5))

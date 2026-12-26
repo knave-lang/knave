@@ -1,3 +1,4 @@
+use crate::support::programs::PRELUDE_MODULE_BEFORE_PRELUDE;
 use crate::support::projects::{PROJECT, PROJECT_WITH_UNKNOWN_KEY};
 use crate::support::sandbox::Sandbox;
 use crate::support::snapshots::assert_snapshot;
@@ -15,6 +16,16 @@ fn check_of_a_project_file_named_like_a_prelude_module_imports_the_prelude_modul
     let sandbox = Sandbox::admitted("project_prelude_named_entry")
         .with_project(PROJECT)
         .with_file("src/prelude/text.knv", PRELUDE_NAMED_ENTRY);
+    sandbox
+        .compiler(&["check", "src/prelude/text.knv"])
+        .assert_silent_success();
+}
+
+#[test]
+fn check_of_an_entry_named_like_a_prelude_module_may_import_that_module_first() {
+    let sandbox = Sandbox::admitted("prelude_named_entry_import_order")
+        .with_project(PROJECT)
+        .with_file("src/prelude/text.knv", PRELUDE_MODULE_BEFORE_PRELUDE);
     sandbox
         .compiler(&["check", "src/prelude/text.knv"])
         .assert_silent_success();

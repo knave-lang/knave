@@ -1,0 +1,14 @@
+(defstruct house
+  :line-1 str
+  :line1 int)
+
+(defstruct office
+  :line-1 str
+  :line1 int)
+
+(defn street-of (x)
+  (str "at " (:line-1 x)))
+
+(defn main ()
+  (println (street-of (->house "Elm" 1)))
+  (println (street-of (->office "Oak" 2))))

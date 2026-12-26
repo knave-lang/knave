@@ -1,0 +1,9 @@
+(defn eat (v) (let (w v) (len w)))
+
+(defn call2 (f) (+ (f) (f)))
+
+(defn main ()
+  (local items (vec 1 2))
+  (local take (fn () (eat items)))
+  (let (v (fn (q) (q)))
+    (println (call2 (fn () (v take))))))

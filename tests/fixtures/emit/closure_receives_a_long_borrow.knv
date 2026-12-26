@@ -1,0 +1,18 @@
+(defn literals () (pair "a" "b"))
+
+(defn main ()
+  (local own (str "n"))
+  (local from-a-call
+    (fn ((s (ref str))) s))
+  (println (from-a-call (first (literals))))
+  (local from-a-loop
+    (fn ((s (ref str))) s))
+  (println (loop ((text (ref str)) "a"
+                  turn 0)
+             (if (< turn 1)
+               (recur text (+ turn 1))
+               (from-a-loop text))))
+  (local from-one-local-twice
+    (fn ((s (ref str))) s))
+  (local text "a")
+  (println (from-one-local-twice (if (empty? own) text text))))

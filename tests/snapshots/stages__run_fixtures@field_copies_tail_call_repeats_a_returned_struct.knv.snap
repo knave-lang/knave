@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_tail_call_repeats_a_returned_struct.knv
+---
+1
+2
+b
+3
+4
+d
+1
+2
+b
+3
+4
+d

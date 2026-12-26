@@ -13,6 +13,9 @@ impl CodeStage {
     pub const LINTS: Self = Self {
         member: DiagnosticCode::UNMATCHED_LINK,
     };
+    pub const TYPES: Self = Self {
+        member: DiagnosticCode::MISMATCHED_TYPES,
+    };
     pub const OWNERSHIP: Self = Self {
         member: DiagnosticCode::USE_AFTER_MOVE,
     };

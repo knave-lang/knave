@@ -27,6 +27,7 @@ use super::declarations::TraitDeclarationCollector;
 use super::declarations::TypeDeclarationCollector;
 use super::deferred_decisions::DeferredDecisions;
 use super::definition_facts::DefinitionFacts;
+use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
 use super::display::TypeDisplay;
 use super::field_copies::CopyCheck;
@@ -58,7 +59,6 @@ use super::traits::{DerivePass, DerivePassSources};
 use super::typed_module_builder::TypedModuleBuilder;
 use super::typing_records::TypingRecords;
 use super::unifier::Unifier;
-use super::value_cycles::CyclicValues;
 use super::vector_parameters::VectorParameters;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
@@ -318,9 +318,7 @@ impl TypeChecker {
         graph: &DefinitionGraph,
         facts: &RoundFacts,
     ) -> ImplAbsorption {
-        let cyclic = CyclicValues::of(graph);
-        self.schemes.outcomes = cyclic.outcomes(graph);
-        (self.reports.diagnostics).extend(cyclic.problems(&self.bindings));
+        self.schemes.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
         let prelude = &mut self.collected.checking_facts.prelude_definitions;
         prelude.record_prelude(&program.modules, &program.pending_definitions);
         DeclarationCollection::new(self).collect(&program.modules, graph);

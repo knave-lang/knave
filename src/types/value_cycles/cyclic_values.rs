@@ -1,9 +1,9 @@
 use rustc_hash::FxHashMap;
 
 use super::{ValueCycle, ValueReads};
-use crate::core::{BindingArena, BindingId, ExprKind, Leaf};
+use crate::core::{BindingId, ExprKind, Leaf};
 use crate::diagnostic::Diagnostics;
-use crate::types::definition_outcomes::DefinitionOutcomes;
+use crate::types::collection_capabilities::DeclaredNames;
 use crate::types::graph::{Definition, DefinitionGraph};
 
 pub(in crate::types) struct CyclicValues {
@@ -28,16 +28,14 @@ impl CyclicValues {
         }
     }
 
-    pub(in crate::types) fn outcomes(&self, graph: &DefinitionGraph) -> DefinitionOutcomes {
-        let mut outcomes = DefinitionOutcomes::new(graph.reach().unreached());
-        outcomes.fail(self.cycles.iter().flat_map(ValueCycle::members));
-        outcomes
+    pub(in crate::types) fn members(&self) -> impl Iterator<Item = BindingId> + '_ {
+        self.cycles.iter().flat_map(ValueCycle::members)
     }
 
-    pub(in crate::types) fn problems(&self, bindings: &BindingArena) -> Diagnostics {
+    pub(in crate::types) fn problems(&self, names: &impl DeclaredNames) -> Diagnostics {
         self.cycles
             .iter()
-            .map(|cycle| cycle.problem(bindings))
+            .map(|cycle| cycle.problem(names))
             .collect()
     }
 

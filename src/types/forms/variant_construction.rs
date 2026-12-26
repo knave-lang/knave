@@ -129,6 +129,7 @@ mod tests {
     use crate::core::{
         Binder, BindingId, BindingKind, Block, BodyItem, ClosureKind, Expr, ExprKind, FieldLabel,
         FieldSpelling, Lambda, LambdaOrigin, Leaf, Literal, PrimitiveType, StructExpr, VariantInfo,
+        WritingModule,
     };
     use crate::diagnostic::{Diagnostic, DiagnosticCode};
     use crate::types::expectation::Expectation;
@@ -207,6 +208,7 @@ mod tests {
                 name: Self::FIELD.into(),
                 span: FormFixtures::span(),
                 spelling: FieldSpelling::Keyword,
+                written_in: WritingModule::default(),
             }
         }
 

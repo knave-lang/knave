@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/native_clause_in_a_program_prelude_module.knv
+---
+error[L0265]: only the prelude can name the native of a `rust` form
+ --> expand/prelude/program-natives.knv:6:5
+  |
+6 |     (native twice)))
+  |     ^^^^^^^^^^^^^^ this clause names a native
+  |
+  = help: remove `(native twice)`: the template alone states what the form does
+  = note: run `knave doc L0265` for an explanation

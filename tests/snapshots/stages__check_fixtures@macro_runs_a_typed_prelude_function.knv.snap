@@ -4,18 +4,18 @@ expression: report
 input_file: tests/fixtures/check/macro_runs_a_typed_prelude_function.knv
 ---
 error[L0306]: `reduce` belongs to the program, so macro code cannot run it
-  --> prelude/iterator.knv:97:3
-   |
-59 | (defrule reduce
-   |          ------ `reduce` expands to Rust code that runs in the program
+   --> prelude/iterator.knv:105:3
+    |
+ 64 | (defrule reduce
+    |          ------ `reduce` expands to Rust code that runs in the program
 ...
-97 |   (reduce values 0 +))
-   |   ^^^^^^^^^^^^^^^^^^^ macro code runs this
-   |
-  ::: check/macro_runs_a_typed_prelude_function.knv:2:22
-   |
- 2 |   (macro (form) (do (sum (vec 1 2)) 1)))
-   |                      --- macro code reaches it through this
-   |
-   = help: to compute this in the program, return it as code from the macro, for example with `quote`
-   = note: run `knave doc L0306` for an explanation
+105 |   (reduce values 0 +))
+    |   ^^^^^^^^^^^^^^^^^^^ macro code runs this
+    |
+   ::: check/macro_runs_a_typed_prelude_function.knv:2:22
+    |
+  2 |   (macro (form) (do (sum (vec 1 2)) 1)))
+    |                      --- macro code reaches it through this
+    |
+    = help: to compute this in the program, return it as code from the macro, for example with `quote`
+    = note: run `knave doc L0306` for an explanation

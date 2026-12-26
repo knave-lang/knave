@@ -5,7 +5,7 @@ use super::loan_names::LoanNames;
 use super::walk_rules::WalkRules;
 use crate::ownership::OwnershipChecker;
 use crate::source::SourceMap;
-use crate::types::{TypedLambda, TypedProgram, TypedSource};
+use crate::types::{InstantiationReport, TypedLambda, TypedProgram, TypedSource};
 
 pub struct LoanSource {
     program: TypedProgram,
@@ -17,7 +17,7 @@ impl LoanSource {
 
     pub fn new(text: &str) -> Self {
         let mut program = TypedSource::expand(text).typed();
-        OwnershipChecker::waived(&mut program);
+        OwnershipChecker::waived(&mut program, &InstantiationReport::default());
         let mut sources = SourceMap::default();
         sources.add(Self::FILE, text);
         Self { program, sources }

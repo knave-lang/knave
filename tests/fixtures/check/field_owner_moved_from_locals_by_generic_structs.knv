@@ -1,0 +1,36 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn aliased (b)
+  (local c b)
+  (println (own c))
+  (own c))
+
+(defn wrapped (b)
+  (println (:age b))
+  (local c (some b))
+  (local d c)
+  (local e c)
+  1)
+
+(defn matched (b)
+  (println (:age b))
+  (match (some b)
+    ((some c) (println (own c)) (own c))
+    (none (str "none"))))
+
+(defn main ()
+  (println (aliased (->boxed 5)))
+  (println (aliased (->crate "t" 1)))
+  (println (wrapped (->boxed 5)))
+  (println (wrapped (->crate "t" 1)))
+  (println (matched (->boxed 5)))
+  (println (matched (->crate "t" 1))))

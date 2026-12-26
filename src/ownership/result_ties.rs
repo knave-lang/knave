@@ -1,9 +1,10 @@
+mod compiler_signature;
+
 use std::borrow::Cow;
 use std::cell::RefCell;
 
 use rustc_hash::FxHashMap;
 
-use super::compiler_signature::CompilerSignature;
 use super::signature_ties::SignatureTies;
 use super::signatures::LentParameters;
 use super::tied_parts::TiedParts;
@@ -13,6 +14,7 @@ use crate::types::{
     TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
     TypedLeaf, TypedProgram,
 };
+use compiler_signature::CompilerSignature;
 
 pub struct ResultTies<'p> {
     program: &'p TypedProgram,

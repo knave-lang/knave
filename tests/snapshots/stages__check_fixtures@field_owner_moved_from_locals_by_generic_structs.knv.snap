@@ -1,0 +1,55 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_from_locals_by_generic_structs.knv
+---
+error[L0501]: use of moved value `c`
+  --> check/field_owner_moved_from_locals_by_generic_structs.knv:15:8
+   |
+ 9 |   (local y x)
+   |            - `own` owns `x` because of this use
+...
+14 |   (println (own c))
+   |                 - value moved here
+15 |   (own c))
+   |        ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+14 -   (println (own c))
+14 +   (println (own (clone c)))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `c`
+  --> check/field_owner_moved_from_locals_by_generic_structs.knv:21:12
+   |
+20 |   (local d c)
+   |            - value moved here
+21 |   (local e c)
+   |            ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+20 -   (local d c)
+20 +   (local d (clone c))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `c`
+  --> check/field_owner_moved_from_locals_by_generic_structs.knv:27:38
+   |
+ 9 |   (local y x)
+   |            - `own` owns `x` because of this use
+...
+27 |     ((some c) (println (own c)) (own c))
+   |                             -        ^ value used here after it moved
+   |                             |
+   |                             value moved here
+   |
+help: clone the value if both places need it
+   |
+27 -     ((some c) (println (own c)) (own c))
+27 +     ((some c) (println (own (clone c))) (own c))
+   |
+   = note: run `knave doc L0501` for an explanation

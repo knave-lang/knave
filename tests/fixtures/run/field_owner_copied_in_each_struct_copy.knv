@@ -1,0 +1,24 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age str)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn aliased (b)
+  (local c b)
+  (println (own c))
+  (own c))
+
+(defn passed (b)
+  (println (:age b))
+  (len (collect (map (iter (vec 1 2)) (fn (n) (own b))))))
+
+(defn main ()
+  (println (aliased (->cat 5)))
+  (println (aliased (->dog "t")))
+  (println (passed (->cat 5)))
+  (println (passed (->dog "t"))))

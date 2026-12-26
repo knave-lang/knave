@@ -1,0 +1,36 @@
+(use prelude/documentation documentation-page)
+(use qualified_links/again)
+(use qualified_links/geometry)
+(use qualified_links/geometry/area)
+(use qualified_links/geometry/shape)
+(use qualified_links/plan)
+
+(def plan-page
+  (documentation-page qualified_links/plan
+                      (qualified_links/again qualified_links/geometry
+                                             qualified_links/geometry/area
+                                             qualified_links/geometry/shape
+                                             qualified_links/plan)
+                      (prelude/number prelude/types)
+                      ()))
+
+(def plan-page-of-modules-in-reverse
+  (documentation-page qualified_links/plan
+                      (qualified_links/plan qualified_links/geometry/shape
+                                            qualified_links/geometry/area
+                                            qualified_links/geometry
+                                            qualified_links/again)
+                      (prelude/number prelude/types)
+                      ()))
+
+(def shape-page
+  (documentation-page qualified_links/geometry/shape
+                      (qualified_links/geometry/area
+                        qualified_links/geometry/shape)
+                      ()
+                      ()))
+
+(defn main ()
+  (println plan-page)
+  (println (= plan-page plan-page-of-modules-in-reverse))
+  (println shape-page))

@@ -101,8 +101,8 @@
         keyword
         (string "write `" (symbol-name trimmed) "`")
         (template (:code trailing-colon
-                         :label "ends with `:`"
-                         :suggest (unquote trimmed)))))))
+                   :label "ends with `:`"
+                   :suggest (unquote trimmed)))))))
 
 (document (call-signature name names defaults types)
   "Builds the signature of a keyword function from its parts.

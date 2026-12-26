@@ -7,7 +7,7 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, Symbol};
-use crate::scope::{Phase, Scope, ScopeKind};
+use crate::scope::{Phase, Scope};
 
 pub(super) struct DeclaredName {
     name: Form,
@@ -155,7 +155,7 @@ impl Expander<'_> {
         rest_of_body: &mut RestOfBody,
         context: &DefinitionContext,
     ) -> Vec<Binder> {
-        let scope = self.tables.scopes.fresh(ScopeKind::Local);
+        let scope = self.tables.scopes.fresh_local();
         rest_of_body.add_scope(scope);
         let binders: Vec<Binder> = names
             .into_iter()

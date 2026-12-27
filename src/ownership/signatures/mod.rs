@@ -1,3 +1,4 @@
+mod emitted_parameters;
 mod hidden_results;
 mod method_elisions;
 mod method_lifetimes;
@@ -9,6 +10,7 @@ mod shared_lifetimes;
 mod shared_parameters;
 mod signature_borrows;
 
+pub use emitted_parameters::EmittedParameters;
 pub use hidden_results::HiddenResults;
 pub use method_elisions::{MethodElisions, TraitMethodElisions};
 pub use method_lifetimes::MethodLifetimes;

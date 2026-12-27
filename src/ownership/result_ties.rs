@@ -2,7 +2,6 @@ use std::cell::RefCell;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-mod emitted_parameters;
 mod kept_arguments;
 pub mod parameters_by_copy;
 

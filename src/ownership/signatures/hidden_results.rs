@@ -1,5 +1,6 @@
 use super::{
-    MethodElisions, MethodSignature, ResultClosures, ResultPositions, TraitMethodElisions,
+    EmittedParameters, MethodElisions, MethodSignature, ResultClosures, ResultPositions,
+    TraitMethodElisions,
 };
 use crate::types::{
     DefinitionTable, HiddenValues, Pipelines, Type, TypePosition, TypedDefinition, TypedProgram,
@@ -57,20 +58,18 @@ impl<'a> HiddenResults<'a> {
         if !self.pipelines.may_hold_a_closure(result) {
             return None;
         }
-        let parameters = definition.value.ty.parameters()?;
+        let parameters = EmittedParameters::new(self.program).of(definition)?;
         self.pipelines
-            .hidden_in(result, self.position(definition, parameters))
+            .hidden_in(result, self.position(definition, &parameters))
     }
 
     fn position(&self, definition: &TypedDefinition, parameters: &[Type]) -> TypePosition {
-        let instantiations = &self.program.ownership.single_instantiations;
-        let emitted: Vec<Type> = (parameters.iter())
-            .map(|parameter| instantiations.pinned(parameter))
-            .collect();
         match definition.value.lambda_value() {
-            _ if self.is_trait_method(definition) => self.position_of_method(definition, &emitted),
+            _ if self.is_trait_method(definition) => {
+                self.position_of_method(definition, parameters)
+            }
             Some(lambda) => {
-                ResultPositions::new(self.program).of_function(definition, lambda, &emitted)
+                ResultPositions::new(self.program).of_function(definition, lambda, parameters)
             }
             None => TypePosition::StaticResult,
         }

@@ -1,7 +1,6 @@
-use super::emitted_parameters::EmittedParameters;
 use super::parameters_by_copy::ParametersByCopy;
 use crate::ownership::kept_by_result::KeptByResult;
-use crate::ownership::signatures::HiddenResults;
+use crate::ownership::signatures::{EmittedParameters, HiddenResults};
 use crate::types::{
     DefinitionTable, Pipelines, ResultRegions, Type, TypedBinder, TypedDefinition, TypedProgram,
 };
@@ -25,10 +24,10 @@ impl<'a> KeptArguments<'a> {
         let Some(parameters) = self.parameters_of_an_opaque_result(definition) else {
             return KeptByResult::default();
         };
-        let emitted = EmittedParameters::new(self.program).of(definition, parameters);
-        let mut values = self.captured_values(&emitted);
+        let capturable = self.capturable_parameters(definition, parameters);
+        let mut values = self.captured_values(&capturable);
         let borrows = self.lendable_borrows(definition, parameters);
-        if self.pipelines.has_an_impl_parameter(&emitted) {
+        if self.pipelines.has_an_impl_parameter(&capturable) {
             values.extend(borrows);
             return KeptByResult::of_values(values);
         }
@@ -44,6 +43,33 @@ impl<'a> KeptArguments<'a> {
     ) -> Option<&'d [Type]> {
         HiddenResults::new(self.program, self.definitions).hidden_by(definition)?;
         definition.value.ty.parameters()
+    }
+
+    fn capturable_parameters(
+        &self,
+        definition: &TypedDefinition,
+        parameters: &[Type],
+    ) -> Vec<Type> {
+        if self.captures_a_stored_borrow(definition) {
+            parameters.to_vec()
+        } else {
+            EmittedParameters::new(self.program)
+                .of(definition)
+                .unwrap_or_default()
+        }
+    }
+
+    fn captures_a_stored_borrow(&self, definition: &TypedDefinition) -> bool {
+        definition.value.lambda_value().is_some_and(|lambda| {
+            (lambda.params.iter())
+                .any(|parameter| self.changes(parameter) && self.refers_to_a_borrow(parameter))
+        })
+    }
+
+    fn refers_to_a_borrow(&self, parameter: &TypedBinder) -> bool {
+        let instantiations = &self.program.ownership.single_instantiations;
+        let emitted = instantiations.pinned(&parameter.ty);
+        self.program.type_holds_borrow(emitted.referent())
     }
 
     fn captured_values(&self, parameters: &[Type]) -> Vec<usize> {

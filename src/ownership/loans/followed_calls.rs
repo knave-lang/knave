@@ -1,5 +1,5 @@
+use super::called_closures::CalledClosures;
 use super::closures_by_name::ClosuresByName;
-use super::known_closure::KnownClosure;
 use crate::types::{Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Default)]
@@ -32,17 +32,23 @@ impl FollowedCalls {
         &mut self,
         callee: &'w TypedExpr,
         bound: &ClosuresByName<'w>,
-    ) -> Vec<KnownClosure<'w>> {
+    ) -> CalledClosures<'w> {
         if Self::names_a_function(callee) {
-            return Vec::new();
+            return CalledClosures::Function;
         }
         let closures = bound.closures_of(callee).unwrap_or_default();
         self.followed += closures.len();
-        if closures.is_empty() || self.followed > Self::MOST_FOLLOWED {
-            self.lost = true;
-            return Vec::new();
+        if closures.is_empty() {
+            CalledClosures::Unknown
+        } else if self.followed > Self::MOST_FOLLOWED {
+            CalledClosures::PastTheLimit
+        } else {
+            CalledClosures::Known(closures)
         }
-        closures
+    }
+
+    pub fn lose_the_item(&mut self) {
+        self.lost = true;
     }
 
     fn names_a_function(callee: &TypedExpr) -> bool {
@@ -54,6 +60,7 @@ impl FollowedCalls {
 mod tests {
     use super::FollowedCalls;
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::called_closures::CalledClosures;
     use crate::ownership::loans::closures_by_name::ClosuresByName;
     use crate::types::{TypedExpr, TypedExprKind};
 
@@ -76,10 +83,10 @@ mod tests {
             calls.may_lose_the_item()
         }
 
-        fn callee(&self) -> &TypedExpr {
-            match &self.source.bound("called").kind {
+        fn callee_of(&self, local: &str) -> &TypedExpr {
+            match &self.source.bound(local).kind {
                 TypedExprKind::Call(callee, _) => callee,
-                _ => unreachable!("`called` is bound to a call"),
+                _ => unreachable!("`{local}` is bound to a call"),
             }
         }
     }
@@ -105,17 +112,45 @@ mod tests {
     }
 
     #[test]
-    fn a_callback_that_calls_more_closures_than_the_limit_may_lose_its_item() {
+    fn a_call_names_a_function_or_a_closure_that_the_walk_may_not_know() {
+        let fixture = CallsFixture::new();
+        let bound = ClosuresByName::default();
+        let mut calls = FollowedCalls::default();
+        let mut follow = |callee| calls.follow(callee, &bound);
+        assert!(matches!(
+            follow(fixture.callee_of("passed")),
+            CalledClosures::Function
+        ));
+        assert!(matches!(
+            follow(fixture.callee_of("called")),
+            CalledClosures::Unknown
+        ));
+    }
+
+    #[test]
+    fn a_callback_loses_its_item_when_told() {
+        let mut calls = FollowedCalls::default();
+        assert!(!calls.may_lose_the_item());
+        calls.lose_the_item();
+        assert!(calls.may_lose_the_item());
+    }
+
+    #[test]
+    fn the_walk_follows_no_more_closures_than_the_limit() {
         let fixture = CallsFixture::new();
         let mut bound = ClosuresByName::default();
         let read = fixture.source.binder("read").binding;
         bound.bind(read, fixture.source.bound("read"));
         let mut calls = FollowedCalls::default();
         for _ in 0..FollowedCalls::MOST_FOLLOWED {
-            assert_eq!(calls.follow(fixture.callee(), &bound).len(), 1);
+            assert!(matches!(
+                calls.follow(fixture.callee_of("called"), &bound),
+                CalledClosures::Known(closures) if closures.len() == 1
+            ));
         }
-        assert!(!calls.may_lose_the_item());
-        assert!(calls.follow(fixture.callee(), &bound).is_empty());
-        assert!(calls.may_lose_the_item());
+        assert!(matches!(
+            calls.follow(fixture.callee_of("called"), &bound),
+            CalledClosures::PastTheLimit
+        ));
     }
 }

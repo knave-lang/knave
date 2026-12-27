@@ -7,6 +7,7 @@ use super::borrowed_copies::BorrowedCopies;
 use super::borrowed_value::BorrowedValue;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
+use super::called_closures::CalledClosures;
 use super::called_holdings::CalledHoldings;
 use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
@@ -152,19 +153,28 @@ impl<'w> BodyWalk<'w> {
         if let Some(lambda) = site.repeated_lambda() {
             return LoopWalk::new(self).repeated(lambda, site.arguments(), at);
         }
-        let followed = self
-            .followed_calls
-            .as_mut()
-            .map(|calls| calls.follow(site.callee(), &self.closures_by_name))
-            .unwrap_or_default();
-        if followed.is_empty() {
-            return CallWalk::new(self, site).walk(at);
+        match self.followed(site.callee()) {
+            Some(closures) => {
+                let results: Vec<Walked> = closures
+                    .into_iter()
+                    .map(|closure| LoopWalk::new(self).called(closure, site.arguments(), at))
+                    .collect();
+                self.joined(results)
+            }
+            None => CallWalk::new(self, site).walk(at),
         }
-        let results: Vec<Walked> = followed
-            .into_iter()
-            .map(|closure| LoopWalk::new(self).called(closure, site.arguments(), at))
-            .collect();
-        self.joined(results)
+    }
+
+    fn followed(&mut self, callee: &'w TypedExpr) -> Option<Vec<KnownClosure<'w>>> {
+        let calls = self.followed_calls.as_mut()?;
+        match calls.follow(callee, &self.closures_by_name) {
+            CalledClosures::Known(closures) => Some(closures),
+            CalledClosures::Function => None,
+            CalledClosures::Unknown | CalledClosures::PastTheLimit => {
+                calls.lose_the_item();
+                None
+            }
+        }
     }
 
     fn dereferenced(&mut self, reference: &'w TypedExpr, at: PointId) -> Walked {

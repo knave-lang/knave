@@ -17,6 +17,7 @@ mod call_result;
 mod call_site;
 mod call_walk;
 mod callback_items;
+mod called_closures;
 mod called_holdings;
 mod capture_sets;
 mod capture_uses;

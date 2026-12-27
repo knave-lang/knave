@@ -71,6 +71,7 @@ mod rust_drop;
 mod rust_template;
 mod saved_bindings;
 mod saved_value;
+mod standard_macro;
 mod structural;
 mod template;
 mod template_braces;

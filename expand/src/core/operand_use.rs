@@ -1,5 +1,6 @@
 use super::expression_operators::{BinaryOperator, UnaryOperator};
 use super::macro_operands::MacroOperands;
+use super::standard_macro::StandardMacro;
 use super::template::ParsedTemplate;
 use super::template_expression::TemplateExpression;
 
@@ -122,16 +123,16 @@ impl OperandSearch {
     }
 
     fn in_macro(&self, path: &[&str], operands: &MacroOperands) -> OperandUse {
-        let name = path.last().copied().unwrap_or_default();
-        if name == Self::QUOTING_MACRO {
+        let name = StandardMacro::named_by(path);
+        if name == Some(Self::QUOTING_MACRO) {
             OperandUse::Untouched
         } else if operands.hold_nested(self.argument) {
             OperandUse::PossiblyTaken
         } else if !operands.hold_whole(self.argument) {
             OperandUse::Untouched
-        } else if name == Self::TAKING_MACRO {
+        } else if name == Some(Self::TAKING_MACRO) {
             OperandUse::Taken
-        } else if Self::BORROWING_MACROS.contains(&name) {
+        } else if name.is_some_and(|name| Self::BORROWING_MACROS.contains(&name)) {
             OperandUse::Borrowed
         } else {
             OperandUse::PossiblyTaken
@@ -242,6 +243,20 @@ mod tests {
                 "println!(\"{{}}\", {0}.len())",
                 "vec![{0}; 2]",
                 "{0}?",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_macro_of_another_crate_may_take_its_operand() {
+        UseFixture::assert_first_argument(
+            OperandUse::PossiblyTaken,
+            &[
+                "other::vec![{0}]",
+                "other::vec![&{0}]",
+                "other::println!({0})",
+                "other::stringify!({0})",
+                "crate::std::vec![{0}]",
             ],
         );
     }

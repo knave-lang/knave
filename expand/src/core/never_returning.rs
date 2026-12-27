@@ -1,3 +1,4 @@
+use super::standard_macro::StandardMacro;
 use super::template::ParsedTemplate;
 use super::template_expression::TemplateExpression;
 
@@ -38,10 +39,7 @@ impl NeverReturning {
     }
 
     fn is_macro(path: &[&str]) -> bool {
-        match path {
-            [name] | ["std" | "core", name] => Self::MACROS.contains(name),
-            _ => false,
-        }
+        StandardMacro::named_by(path).is_some_and(|name| Self::MACROS.contains(&name))
     }
 }
 

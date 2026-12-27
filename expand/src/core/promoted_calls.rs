@@ -1,4 +1,5 @@
 use super::primitive::PrimitiveType;
+use super::standard_macro::StandardMacro;
 use super::template_expression::TemplateExpression;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,7 +37,6 @@ impl PromotedCalls {
         ("std::result::Result::Err", PromotedValue::Other),
     ];
     const BOUNDS: [&'static str; 2] = ["max_value", "min_value"];
-    const MACRO_CRATES: [&'static str; 2] = ["std", "core"];
     const LITERAL_MACROS: [(&'static str, PromotedValue); 9] = [
         ("cfg", PromotedValue::Builtin),
         ("column", PromotedValue::Builtin),
@@ -87,13 +87,7 @@ impl PromotedCalls {
     }
 
     fn literal_macro(path: &[&str]) -> Option<PromotedValue> {
-        match path {
-            [name] => Self::listed(&Self::LITERAL_MACROS, name),
-            [library, name] if Self::MACRO_CRATES.contains(library) => {
-                Self::listed(&Self::LITERAL_MACROS, name)
-            }
-            _ => None,
-        }
+        StandardMacro::named_by(path).and_then(|name| Self::listed(&Self::LITERAL_MACROS, name))
     }
 
     fn listed(list: &[(&str, PromotedValue)], name: &str) -> Option<PromotedValue> {

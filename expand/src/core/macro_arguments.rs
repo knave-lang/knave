@@ -1,12 +1,12 @@
 use super::expression_tree::TemplateExpression;
 use super::lexeme::Lexeme;
+use super::standard_macro::StandardMacro;
 use super::template_branches::BranchReader;
 use super::template_tokens::Unsupported;
 
 pub(super) struct MacroArguments;
 
 impl MacroArguments {
-    const CRATES: [&'static str; 3] = ["std", "core", "alloc"];
     const EVALUATING_EACH: [&'static str; 8] = [
         "eprint", "eprintln", "format", "print", "println", "vec", "write", "writeln",
     ];
@@ -29,13 +29,7 @@ impl MacroArguments {
     }
 
     pub(super) fn evaluates_each(path: &[&str]) -> bool {
-        match path {
-            [name] => Self::EVALUATING_EACH.contains(name),
-            [library, name] => {
-                Self::CRATES.contains(library) && Self::EVALUATING_EACH.contains(name)
-            }
-            _ => false,
-        }
+        StandardMacro::named_by(path).is_some_and(|name| Self::EVALUATING_EACH.contains(&name))
     }
 
     fn read<'l, 't: 'l>(

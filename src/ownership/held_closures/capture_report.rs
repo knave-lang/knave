@@ -3,9 +3,10 @@ use std::collections::BTreeMap;
 use rustc_hash::FxHashSet;
 
 use super::copying::Copying;
+use super::given_kinds::GivenKinds;
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::{ClosureFacts, ClosureKind};
+use crate::types::{ClosureKind, TypedLambda};
 
 #[derive(Clone, Copy)]
 struct CaptureMove {
@@ -62,7 +63,11 @@ impl CaptureReport {
             .collect()
     }
 
-    pub(in crate::ownership) fn kind(&self) -> ClosureKind {
+    pub(super) fn kinds(&self) -> GivenKinds {
+        GivenKinds::new(self.kind(), self.kind_when_taken())
+    }
+
+    fn kind(&self) -> ClosureKind {
         if self.moved.is_empty() {
             self.kind_without_moves()
         } else {
@@ -86,17 +91,21 @@ impl CaptureReport {
         }
     }
 
-    pub(in crate::ownership) fn write_facts(self, facts: &mut ClosureFacts) {
-        facts.kind_when_taken = self.kind_when_taken();
-        facts.changed_capture =
-            (self.changed.first_key_value()).map(|(binding, span)| (*binding, *span));
-        facts.moved_captures = (self.moved.into_iter())
-            .map(|(binding, found)| (binding, found.span))
-            .collect();
+    pub(super) fn capture(&self) -> Option<BindingId> {
+        match self.kind() {
+            ClosureKind::Fn => None,
+            ClosureKind::FnMut => self.changed.keys().next().copied(),
+            ClosureKind::FnOnce => self.moved.keys().next().copied(),
+        }
     }
 
-    #[cfg(test)]
-    pub(in crate::ownership) fn takes(&self, binding: BindingId) -> bool {
-        self.moved.contains_key(&binding)
+    pub(in crate::ownership) fn write_to(&self, lambda: &mut TypedLambda) {
+        lambda.kind = self.kind();
+        lambda.facts.kind_when_taken = self.kind_when_taken();
+        lambda.facts.changed_capture =
+            (self.changed.first_key_value()).map(|(binding, span)| (*binding, *span));
+        lambda.facts.moved_captures = (self.moved.iter())
+            .map(|(binding, found)| (*binding, found.span))
+            .collect();
     }
 }

@@ -47,7 +47,7 @@ impl<'k> ClosureValues<'k> {
 
     fn function_kinds(&self, value: &TypedExpr) -> GivenKinds {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => GivenKinds::new(lambda.kind, lambda.facts.kind_when_taken),
+            TypedExprKind::Fn(lambda) => self.found.nested.kinds(lambda),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.binding_kinds(*binding),
             TypedExprKind::Call(callee, arguments) => self.call_kinds(value, callee, arguments),
             TypedExprKind::Control(control) => self.control_kinds(control),
@@ -140,7 +140,7 @@ impl<'k> ClosureValues<'k> {
 
     pub(in crate::ownership) fn capture(&self, value: &TypedExpr) -> Option<BindingId> {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => lambda.facts.capture_behind(lambda.kind),
+            TypedExprKind::Fn(lambda) => self.found.nested.capture(lambda),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 self.found.bindings.capture_of(*binding)
             }
@@ -235,7 +235,7 @@ impl HeldValues<'_> {
     }
 
     fn raise_from_local(&self, held: &mut Type, binding: BindingId) {
-        if let Some(known) = self.closures.found.bindings.held_by(binding) {
+        if let Some(known) = self.closures.found.held.get(binding) {
             HeldClosureKinds::of(known).raise_in(held);
         }
     }

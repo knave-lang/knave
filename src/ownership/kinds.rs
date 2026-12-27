@@ -10,12 +10,11 @@ use super::function_parameters::FunctionParameters;
 use super::held_closures::{
     BindingClosures, CallSignatures, CaptureReport, ChangedHolders, ClosureValue, ClosureValues,
     Copying, FoundClosures, HeldClosureKinds, HeldTypes, HolderParts, KindMap, KindMaps,
-    KnownKinds, ParameterKinds,
+    KnownKinds, NestedReports, ParameterKinds,
 };
 use super::instantiated_copies::InstantiatedCopies;
 use super::kind_mismatch::{KindMismatch, KindMismatches};
 use super::kind_sources::KindSources;
-use super::lambda_address::LambdaAddress;
 use super::parameter_passes::ParameterPasses;
 use super::parameter_uses::ParameterUses;
 use super::problems::OwnershipProblems;
@@ -71,10 +70,10 @@ pub struct ClosureKinds<'a> {
     passes: ParameterPasses,
     signatures: CallSignatures<'a>,
     written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
+    settled_held: HeldTypes,
     results: HeldTypes,
     definitions: LocalDefinitions,
-    reusable_reports: FxHashMap<LambdaAddress, CaptureReport>,
-    registered_function_bindings: usize,
+    nested_reports: NestedReports,
 }
 
 impl<'a> ClosureKinds<'a> {
@@ -93,10 +92,10 @@ impl<'a> ClosureKinds<'a> {
             passes: sources.passes,
             signatures: sources.signatures,
             written_parameter_kinds: sources.written_parameter_kinds,
+            settled_held: HeldTypes::default(),
             results: HeldTypes::default(),
             definitions: LocalDefinitions::default(),
-            reusable_reports: FxHashMap::default(),
-            registered_function_bindings: 0,
+            nested_reports: NestedReports::default(),
         }
     }
 
@@ -132,6 +131,7 @@ impl<'a> ClosureKinds<'a> {
 
     fn recompute_lambdas(&mut self, modules: &mut [TypedModule]) {
         self.value_parameters.clear();
+        self.settled_held = self.binding_closures.held().clone();
         for definition in modules
             .iter_mut()
             .flat_map(|module| module.definitions.iter_mut())
@@ -143,36 +143,18 @@ impl<'a> ClosureKinds<'a> {
 
     fn forget_lambda_analyses(&mut self) {
         self.definitions.forget();
-        self.reusable_reports.clear();
+        self.nested_reports.forget();
     }
 
     fn patch_expression(&mut self, expr: &mut TypedExpr) {
-        if let TypedExprKind::Fn(lambda) = &mut expr.kind {
-            let lambda = Rc::make_mut(lambda);
-            for child in lambda.body.expressions_mut() {
-                self.patch_expression(child);
-            }
-            let report = self.analyze_lambda(lambda);
-            lambda.kind = report.kind();
-            report.write_facts(&mut lambda.facts);
-            if let Type::Function(kind, _, _) = &mut expr.ty {
-                *kind = lambda.kind;
-            }
+        if let TypedExprKind::Fn(lambda) = &expr.kind {
+            let report = self.scan_lambda_body(lambda);
+            self.nested_reports.patch(expr, &report);
             return;
         }
         for child in expr.children_mut() {
             self.patch_expression(child);
         }
-    }
-
-    fn analyze_lambda(&mut self, lambda: &TypedLambda) -> CaptureReport {
-        let registered_before = self.registered_function_bindings;
-        let report = self.scan_lambda_body(lambda);
-        if self.registered_function_bindings == registered_before {
-            self.reusable_reports
-                .insert(LambdaAddress::of(lambda), report.clone());
-        }
-        report
     }
 
     fn scan_lambda_body(&mut self, lambda: &TypedLambda) -> CaptureReport {
@@ -212,7 +194,6 @@ impl<'a> ClosureKinds<'a> {
             }
             return;
         };
-        self.registered_function_bindings += 1;
         self.binding_closures.record(binding, closure);
         if let Some(parameters) = self.value_parameters_of(value) {
             self.value_parameters.insert(binding, parameters);
@@ -221,7 +202,6 @@ impl<'a> ClosureKinds<'a> {
 
     fn register_held(&mut self, binding: BindingId, held: Type) {
         if held.holds_function() {
-            self.registered_function_bindings += 1;
             self.binding_closures.record_held(binding, held);
         }
     }
@@ -229,7 +209,6 @@ impl<'a> ClosureKinds<'a> {
     fn register_pattern(&mut self, pattern: &TypedPattern, matched: &Type) {
         for (binder, held) in self.parts().bound_by(pattern, matched) {
             if Self::is_function(&binder.ty) {
-                self.registered_function_bindings += 1;
                 let kind = HeldClosureKinds::outermost(&held);
                 (self.binding_closures).record(binder.binding, Rc::new(ClosureValue::of(kind)));
             } else {
@@ -243,10 +222,20 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn values(&self) -> ClosureValues<'_> {
+        self.values_with(self.binding_closures.held())
+    }
+
+    fn captured_values(&self) -> ClosureValues<'_> {
+        self.values_with(&self.settled_held)
+    }
+
+    fn values_with<'k>(&'k self, held: &'k HeldTypes) -> ClosureValues<'k> {
         let found = FoundClosures {
             parameters: self.parameters.kinds(),
             bindings: &self.binding_closures,
+            held,
             results: &self.results,
+            nested: &self.nested_reports,
         };
         ClosureValues::new(found, &self.signatures, self.parts())
     }
@@ -288,7 +277,7 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn copying_of_read(&self, read: &TypedExpr) -> Copying {
-        let held = self.values().held_type(read);
+        let held = self.captured_values().held_type(read);
         self.copy.of_type(held.as_ref().unwrap_or(&read.ty))
     }
 
@@ -310,10 +299,10 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn scan_lambda(&mut self, lambda: &TypedLambda, own: &FxHashSet<BindingId>) -> CaptureReport {
-        match self.reusable_reports.get(&LambdaAddress::of(lambda)) {
-            Some(report) => report.outside(own),
-            None => self.scan_lambda_body(lambda).outside(own),
-        }
+        let report = self.scan_lambda_body(lambda);
+        let outside = report.outside(own);
+        self.nested_reports.record(lambda, report);
+        outside
     }
 
     fn scan_nested(
@@ -421,7 +410,7 @@ impl<'a> ClosureKinds<'a> {
         let mut report = match base.field_place() {
             Some(place) if own.contains(&place.root) => CaptureReport::default(),
             Some(place) => {
-                let held = self.values().held_type(base);
+                let held = self.captured_values().held_type(base);
                 let updated = held.as_ref().map_or(&update.ty, Type::referent);
                 self.record_unlisted_moves(&place, base.span, updated, fields)
             }
@@ -489,7 +478,7 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn record_call(&self, report: &mut CaptureReport, root: BindingId, callee: &TypedExpr) {
-        let kinds = self.values().kinds(callee);
+        let kinds = self.captured_values().kinds(callee);
         if kinds.taken() == ClosureKind::FnMut {
             report.change(root, callee.span);
         }
@@ -603,8 +592,8 @@ impl<'a> ClosureKinds<'a> {
         own: &FxHashSet<BindingId>,
         usage: ReadUsage,
     ) -> CaptureReport {
+        let mut report = self.scan_matched_value(matched, own);
         let held = self.values().held_type(&matched.value);
-        let mut report = self.scan_matched_value(matched, held.as_ref(), own);
         for arm in &matched.arms {
             if let Some(held) = &held {
                 self.register_pattern(&arm.pattern, held);
@@ -617,29 +606,29 @@ impl<'a> ClosureKinds<'a> {
     fn scan_matched_value(
         &mut self,
         matched: &TypedMatch,
-        held: Option<&Type>,
         own: &FxHashSet<BindingId>,
     ) -> CaptureReport {
         match matched.value.field_place() {
             Some(place) if own.contains(&place.root) => CaptureReport::default(),
             Some(place) if !TestedParts::hold_the_whole_value(matched) => {
-                let copying = self.copying_of_matched_parts(matched, held);
+                let copying = self.copying_of_matched_parts(matched);
                 self.take_place(&place, matched.value.span, copying)
             }
             _ => self.scan_expression(&matched.value, own, ReadUsage::Move),
         }
     }
 
-    fn copying_of_matched_parts(&self, matched: &TypedMatch, held: Option<&Type>) -> Copying {
+    fn copying_of_matched_parts(&self, matched: &TypedMatch) -> Copying {
         if TestedParts::move_in(matched, self.copy.program()) {
             return Copying::Moves;
         }
-        (self.copy).of_parts(self.parts().types_bound_in(matched, held))
+        let held = self.captured_values().held_type(&matched.value);
+        (self.copy).of_parts(self.parts().types_bound_in(matched, held.as_ref()))
     }
 
     fn copying(&self, binding: BindingId, ty: &Type) -> Copying {
         if !Self::is_function(ty) {
-            let held = self.binding_closures.held_by(binding);
+            let held = self.settled_held.get(binding);
             return self.copy.of_type(held.unwrap_or(ty));
         }
         if self.is_kept_closure(binding) {
@@ -1409,11 +1398,11 @@ impl<'a> ClosureKinds<'a> {
 mod tests {
     use std::rc::Rc;
 
-    use super::{CaptureReport, ClosureKinds, Copying};
+    use super::ClosureKinds;
     use crate::core::BindingId;
     use crate::ownership::kind_sources::KindSources;
-    use crate::ownership::lambda_address::LambdaAddress;
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::types::ClosureKind;
 
     struct KindsFixture {
         source: LambdaSource,
@@ -1424,24 +1413,22 @@ mod tests {
             (defn keep (model) model)
             (defn main ()
               (local model (str \"Leaf\"))
-              (local make (str \"Nissan\"))
               (local announce (fn ()
-                (local shown (fn () (keep model)))
+                (local consume (fn () (keep model)))
+                (local shown (fn ()
+                  (local again consume)
+                  (again)))
                 (shown)))
-              (local repeat (fn ()
-                (local again announce)
-                (again)))
-              (repeat))";
-        const HELD_CLOSURES: &str = "
+              (announce))";
+        const MATCHED_CLOSURE: &str = "
+            (defn keep (model) model)
             (defn main ()
-              (local hold (fn ()
-                (local held (some (fn () 1)))
-                (match held ((some _) 1) (none 0))))
+              (local model (str \"Leaf\"))
               (local open (fn ()
-                (match (some (fn () 1))
-                  ((some run) (run))
-                  (none 0))))
-              (+ (hold) (open)))";
+                (match (some (fn () (keep model)))
+                  ((some run) (local shown run) (shown))
+                  (none model))))
+              (println (open)))";
         const ALIASED_CLOSURE: &str = "
             (defn main ()
               (local start (fn ()
@@ -1465,98 +1452,66 @@ mod tests {
             ClosureKinds::new(KindSources::of(program, &program.modules))
         }
 
-        fn analyze(&self, kinds: &mut ClosureKinds, name: &str) -> CaptureReport {
-            kinds.analyze_lambda(self.source.lambda(name))
+        fn scan(&self, kinds: &mut ClosureKinds, name: &str) {
+            kinds.scan_lambda_body(self.source.lambda(name));
         }
 
         fn parameters(&self, kinds: &ClosureKinds, name: &str) -> Option<Vec<BindingId>> {
             kinds.value_parameters_of(self.source.bound(name))
         }
 
-        fn has_reusable_report(&self, kinds: &ClosureKinds, name: &str) -> bool {
-            let address = LambdaAddress::of(self.source.lambda(name));
-            kinds.reusable_reports.contains_key(&address)
+        fn has_report(&self, kinds: &ClosureKinds, name: &str) -> bool {
+            kinds.nested_reports.get(self.source.lambda(name)).is_some()
         }
 
-        fn store_reusable_report_moving(&self, kinds: &mut ClosureKinds, name: &str, moved: &str) {
-            let moved = self.source.binder(moved);
-            let mut report = CaptureReport::default();
-            report.take(moved.binding, moved.span, Copying::Moves);
-            let address = LambdaAddress::of(self.source.lambda(name));
-            kinds.reusable_reports.insert(address, report);
-        }
-
-        fn binding(&self, name: &str) -> BindingId {
-            self.source.binder(name).binding
+        fn after_one_round(text: &str) -> LambdaSource {
+            let fixture = Self::of(text);
+            let mut patched = LambdaSource::new(text);
+            fixture.kinds().recompute_lambdas(patched.modules_mut());
+            patched
         }
     }
 
     #[test]
-    fn a_lambda_that_binds_no_function_has_a_reusable_report() {
+    fn scanning_a_lambda_records_the_report_of_each_lambda_inside_it() {
         let fixture = KindsFixture::new();
         let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "shown");
-        assert!(fixture.has_reusable_report(&kinds, "shown"));
+        fixture.scan(&mut kinds, "announce");
+        assert!(fixture.has_report(&kinds, "consume"));
+        assert!(fixture.has_report(&kinds, "shown"));
     }
 
     #[test]
-    fn a_lambda_that_binds_a_function_has_no_reusable_report() {
+    fn scanning_a_lambda_records_no_report_of_its_own() {
         let fixture = KindsFixture::new();
         let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "announce");
-        assert!(!fixture.has_reusable_report(&kinds, "announce"));
+        fixture.scan(&mut kinds, "announce");
+        assert!(!fixture.has_report(&kinds, "announce"));
     }
 
     #[test]
-    fn a_lambda_that_rebinds_an_outer_closure_has_no_reusable_report() {
-        let fixture = KindsFixture::new();
-        let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "repeat");
-        assert!(!fixture.has_reusable_report(&kinds, "repeat"));
+    fn a_nested_lambda_reads_the_closures_its_enclosing_lambda_bound_before_it() {
+        let patched = KindsFixture::after_one_round(KindsFixture::NESTED_CLOSURES);
+        assert_eq!(patched.lambda("shown").kind, ClosureKind::FnOnce);
     }
 
     #[test]
-    fn a_lambda_that_binds_a_holder_of_a_function_has_no_reusable_report() {
-        let fixture = KindsFixture::of(KindsFixture::HELD_CLOSURES);
+    fn a_pattern_reads_the_closure_that_the_matched_value_holds() {
+        let fixture = KindsFixture::of(KindsFixture::MATCHED_CLOSURE);
         let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "hold");
-        assert!(!fixture.has_reusable_report(&kinds, "hold"));
-    }
-
-    #[test]
-    fn a_lambda_whose_pattern_binds_a_function_has_no_reusable_report() {
-        let fixture = KindsFixture::of(KindsFixture::HELD_CLOSURES);
-        let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "open");
-        assert!(!fixture.has_reusable_report(&kinds, "open"));
+        fixture.scan(&mut kinds, "open");
+        let shown = fixture.source.binder("shown").binding;
+        assert_eq!(kinds.kind_of(shown), ClosureKind::FnOnce);
     }
 
     #[test]
     fn an_alias_of_a_closure_has_the_parameters_of_the_closure() {
         let fixture = KindsFixture::of(KindsFixture::ALIASED_CLOSURE);
         let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "start");
+        fixture.scan(&mut kinds, "start");
         let parameters = fixture.parameters(&kinds, "twice");
         assert!(parameters.is_some());
         assert_eq!(fixture.parameters(&kinds, "again"), parameters);
-    }
-
-    #[test]
-    fn an_enclosing_lambda_reuses_the_report_of_a_lambda_inside_it() {
-        let fixture = KindsFixture::new();
-        let mut kinds = fixture.kinds();
-        fixture.store_reusable_report_moving(&mut kinds, "shown", "make");
-        let report = fixture.analyze(&mut kinds, "announce");
-        assert!(report.takes(fixture.binding("make")));
-    }
-
-    #[test]
-    fn forgetting_lambda_analyses_drops_every_reusable_report() {
-        let fixture = KindsFixture::new();
-        let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "shown");
-        kinds.forget_lambda_analyses();
-        assert!(!fixture.has_reusable_report(&kinds, "shown"));
     }
 
     #[test]
@@ -1570,11 +1525,12 @@ mod tests {
     }
 
     #[test]
-    fn recomputing_lambdas_forgets_the_analyses_of_each_definition() {
-        let fixture = KindsFixture::new();
-        let mut kinds = fixture.kinds();
-        let mut patched = LambdaSource::new(KindsFixture::NESTED_CLOSURES);
-        kinds.recompute_lambdas(patched.modules_mut());
-        assert!(kinds.reusable_reports.is_empty());
+    fn recomputing_lambdas_leaves_no_report() {
+        let mut fixture = KindsFixture::new();
+        let program = LambdaSource::new(KindsFixture::NESTED_CLOSURES);
+        let sources = KindSources::of(program.program(), &program.program().modules);
+        let mut kinds = ClosureKinds::new(sources);
+        kinds.recompute_lambdas(fixture.source.modules_mut());
+        assert!(!fixture.has_report(&kinds, "consume"));
     }
 }

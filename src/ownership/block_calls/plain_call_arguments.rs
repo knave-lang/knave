@@ -22,8 +22,7 @@ impl<'a> PlainCallArguments<'a> {
 
     pub(super) fn bound_early(&self, held: &HeldLoans) -> Vec<usize> {
         let taken = self.taken_beside_a_loan();
-        let conflicting = self.conflicts.behind_a_loan();
-        let last = taken.last().max(conflicting.last()).copied();
+        let last = (taken.last().copied()).max(self.conflicts.last_behind_a_loan());
         let in_order = Self::up_to(last, self.conflicts.movable());
         if self.conflicts.break_a_held_loan(&in_order, held) {
             taken

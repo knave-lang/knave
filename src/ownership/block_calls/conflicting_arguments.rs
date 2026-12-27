@@ -42,16 +42,14 @@ impl<'a> ConflictingArguments<'a> {
             .max(self.last_changing_a_passed_on_root())
     }
 
-    pub fn behind_a_loan(&self) -> Vec<usize> {
+    pub fn last_behind_a_loan(&self) -> Option<usize> {
         if !self.lend_mutably {
-            return Vec::new();
+            return None;
         }
         let loans: Vec<_> = (0..self.arguments.len())
             .filter_map(|position| Some((position, self.loan_held_from(position)?)))
             .collect();
-        (0..self.arguments.len())
-            .filter(|position| self.breaks_an_earlier_loan(*position, &loans))
-            .collect()
+        (0..self.arguments.len()).rfind(|position| self.breaks_an_earlier_loan(*position, &loans))
     }
 
     pub fn movable(&self) -> impl Iterator<Item = usize> + '_ {

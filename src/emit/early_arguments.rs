@@ -23,7 +23,7 @@ impl EarlyArguments {
         receiver: ReceiverLoan,
     ) -> Self {
         let conflicts = ConflictingArguments::of_trait_method(call, receiver);
-        let Some(&last_conflict) = conflicts.behind_a_loan().last() else {
+        let Some(last_conflict) = conflicts.last_behind_a_loan() else {
             return Self::none();
         };
         let movable: Vec<usize> = (conflicts.movable())

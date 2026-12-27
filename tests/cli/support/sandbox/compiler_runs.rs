@@ -51,11 +51,12 @@ impl Sandbox {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("the compiler starts");
+            .unwrap_or_else(|error| panic!("cannot start {command:?}: {error}"));
         ChildInput::taken_from(&mut child).offer(input.as_ref());
-        Outcome {
-            output: child.wait_with_output().expect("the compiler finishes"),
-        }
+        let output = child
+            .wait_with_output()
+            .unwrap_or_else(|error| panic!("cannot read the output of {command:?}: {error}"));
+        Outcome { output }
     }
 
     pub fn compiler_in_fixture(directory: &str, arguments: &[&str]) -> Outcome {

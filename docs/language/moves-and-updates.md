@@ -98,7 +98,7 @@ A field vector is a place too, so `(set! (at (:items order) 0) 9)` emits `order.
 
 A map element assigns through `get_mut`, so `(set! (at m k) v)` borrows `k`, emits `*m.get_mut(&k).unwrap() = v` and panics on a missing key.
 
-A field of a vector element is a place, so `(set! (:make (at (:bays g) 0)) "Nissan")` emits `g.bays[0].make = "Nissan"`.
+A field of a vector element is a place for `set!`, so `(set! (:make (at (:bays g) 0)) "Nissan")` emits `g.bays[0].make = "Nissan"`.
 
 A target that is not a place is the same error as a `mut` argument.
 

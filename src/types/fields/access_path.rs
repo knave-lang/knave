@@ -69,6 +69,13 @@ impl<K> AccessStep<K> {
         }
     }
 
+    pub fn field_owner(&self) -> Option<BindingId> {
+        match self {
+            Self::Field(owner, _) => Some(*owner),
+            Self::Index(_) | Self::MapKey(_) => None,
+        }
+    }
+
     fn key(&self) -> Option<&K> {
         match self {
             Self::Field(..) => None,
@@ -116,6 +123,15 @@ mod tests {
     fn a_field_step_has_no_key() {
         let path = PathFixture::index_field_map_key();
         assert_eq!(path.keys().collect::<Vec<_>>(), [&1, &2]);
+    }
+
+    #[test]
+    fn only_a_field_step_has_an_owner() {
+        let path = PathFixture::index_field_map_key();
+        let owners: Vec<_> = (path.steps().iter())
+            .filter_map(AccessStep::field_owner)
+            .collect();
+        assert_eq!(owners, [BindingId::from_index(1)]);
     }
 
     #[test]

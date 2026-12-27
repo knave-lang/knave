@@ -32,9 +32,9 @@ The text of a program's template decides for its operands:
 - It borrows an operand that a `let` or a `match` binds with a `ref` pattern, such as `let ref z = {0}`.
 - It leaves in place an operand that it does not write, or that it writes only as `let _ = {0}`.
 - It moves an operand that it returns, binds by value, stores or passes to a function, a method or `vec!`.
-- If the whole text is a path, such as `std::mem::drop`, the types of the signature's parameters decide: a parameter by value moves its argument, and a `ref` or a `mut` parameter borrows it.
+- If the whole text is a path, the types of the signature's parameters decide: a parameter by value moves its argument, and a `ref` or a `mut` parameter borrows it.
 
-A call of a trait method follows the types of the method's signature in the same way.
+A trait method is such a path: with `(deftrait feeder (feed (fn ((ref self) string) int)))`, the call `(feed c s)` borrows `c` and moves `s`.
 
 In every other form, such as the receiver in `{0}.len()`, the text does not say whether Rust moves the operand. The check then reports the move only if a later use still needs the loan. It does not report the loan that a returned closure or iterator keeps until its block ends, so a method that takes its receiver by value, as in `{0}.into_bytes()`, is an error of rustc there.
 

@@ -125,6 +125,8 @@ mod tests {
         const CHANGES_THE_SAME_LOCAL: &'static str = "(def total! (rust \"{0}.push({1}() + {2})\" (fn ((mut (vec int)) (fn-mut () int) int) unit)))\n\n(defstruct cat :items (vec int))\n(defstruct dog :items (vec int))\n\n(defn fill! (x)\n  (local n 1)\n  (local r (total! (:items x) (fn () (set! n 2) n) (do (set! n 3) (len (:items x)))))\n  r)\n\n(defn main ()\n  (local c (->cat (vec)))\n  (local d (->dog (vec)))\n  (fill! c)\n  (fill! d))";
         const CHANGES_ANOTHER_LOCAL: &'static str = "(def total! (rust \"{0}() + {1}\" (fn ((fn-mut () int) int) int)))\n\n(defn fill! ()\n  (local n 1)\n  (local m 1)\n  (local r (total! (fn () (set! m 2) m) (do (set! n 3) n)))\n  (println r))\n\n(defn main () (fill!))";
         const READS_THE_LOCAL: &'static str = "(def total! (rust \"{0}() + {1}\" (fn ((fn-mut () int) int) int)))\n\n(defn fill! ()\n  (local n 1)\n  (local r (total! (fn () n) (do (set! n 3) n)))\n  (println r))\n\n(defn main () (fill!))";
+        const HOLDS_A_LITERAL: &'static str = "(def total! (rust \"{0} + {1}\" (fn (int int) int)))\n\n(defn fill! ()\n  (local n 1)\n  (local r (total! 7 (do (set! n 3) n)))\n  (println r))\n\n(defn main () (fill!))";
+        const HOLDS_AN_UNCHANGED_LOCAL: &'static str = "(def total! (rust \"{0} + {1}\" (fn (int int) int)))\n\n(defn fill! ()\n  (local m 7)\n  (local n 1)\n  (local r (total! m (do (set! n 3) n)))\n  (println r))\n\n(defn main () (fill!))";
 
         fn new(source: &'static str) -> Self {
             Self {
@@ -162,5 +164,17 @@ mod tests {
     fn a_closure_that_reads_what_a_later_argument_changes_holds_its_capture() {
         let read = ReadsFixture::first_read(ReadsFixture::READS_THE_LOCAL);
         assert_eq!(read.as_deref(), Some("call_read_0"));
+    }
+
+    #[test]
+    fn a_literal_stays_in_the_call() {
+        let read = ReadsFixture::first_read(ReadsFixture::HOLDS_A_LITERAL);
+        assert_eq!(read.as_deref(), Some("call_argument_1"));
+    }
+
+    #[test]
+    fn a_local_that_no_later_argument_changes_stays_in_the_call() {
+        let read = ReadsFixture::first_read(ReadsFixture::HOLDS_AN_UNCHANGED_LOCAL);
+        assert_eq!(read.as_deref(), Some("call_argument_1"));
     }
 }

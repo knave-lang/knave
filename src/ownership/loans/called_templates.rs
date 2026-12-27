@@ -1,3 +1,4 @@
+use crate::core::OperandUse;
 use crate::types::{
     PassedCall, RegisteredTemplate, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
@@ -20,9 +21,10 @@ impl<'p> CalledTemplates<'p> {
 
     pub fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
         (self.program.template_borrows).read_registered(callee, false, |template| {
-            template.read(false, |text, _| {
-                !text.placeholders().any(|written| written == position)
-            })
+            template.operand_use(position) == OperandUse::Untouched
+                && template.read(false, |text, _| {
+                    !text.placeholders().any(|written| written == position)
+                })
         })
     }
 

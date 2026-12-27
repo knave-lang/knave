@@ -61,7 +61,8 @@ impl<'r, 'e> StoreSites<'r, 'e> {
     }
 
     fn stores_of(&self, callee: &TypedExpr) -> Vec<Store> {
-        let mut stores = StoredArguments::of(&callee.ty).stores(self.rules.program());
+        let mut stores =
+            StoredArguments::of_callee(&callee.ty).in_borrowing_places(self.rules.program());
         if let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = callee.kind {
             stores.extend(self.rules.stores_of(binding).positions.iter().cloned());
         }

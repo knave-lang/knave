@@ -2,10 +2,9 @@ use rustc_hash::FxHashSet;
 
 use super::covered_functions::CoveredFunctions;
 use super::generic_returns::GenericReturns;
-use super::generic_stores::GenericStores;
 use super::parameter_ties::ParameterTies;
 use super::reference_walk::ReferenceWalk;
-use super::stored_arguments::Store;
+use super::stored_arguments::{Store, StoredArguments};
 use crate::core::BindingId;
 use crate::types::{Regions, ResultRegions, TypeLifetimes, TypedBinder, TypedLambda, TypedProgram};
 
@@ -141,7 +140,7 @@ impl ParameterTies for TiedParameters<'_> {
                 .collect()
         };
         let values = positions_in(&stored.values);
-        let generic = GenericStores::of(lambda).positions();
+        let generic = StoredArguments::of_lambda(lambda).of_generic_values();
         (positions_in(&stored.targets).into_iter())
             .flat_map(|target| {
                 values.iter().map(move |value| Store {

@@ -52,7 +52,9 @@ impl<'c> CalleeTies<'c> {
     pub(super) fn stores(&self) -> Vec<Store> {
         match self.known_function {
             Some(function) => self.ties.stores_of(function),
-            None => StoredArguments::of(&self.callee.ty).stores(self.ties.program()),
+            None => {
+                StoredArguments::of_callee(&self.callee.ty).in_borrowing_places(self.ties.program())
+            }
         }
     }
 }

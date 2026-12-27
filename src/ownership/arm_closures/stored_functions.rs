@@ -26,13 +26,14 @@ impl<'p, 'd> StoredFunctions<'p, 'd> {
     }
 
     pub fn kept(&self, shape: &ClosureShape<'p>, parameter: &Type) -> ClosureShape<'p> {
-        let kept = if self.returns_an_unnamed_type(parameter) {
-            self.kept_apart(shape)
-        } else {
-            self.kept_as_pointers(shape)
-        };
         let declared = ShapeBindings::new(self.returned.clone()).instantiate(parameter);
-        ShapePair::new(&kept, &declared).filled().unwrap_or(kept)
+        if self.returns_an_unnamed_type(parameter) {
+            return declared;
+        }
+        let pointers = Self::pointers_in(shape);
+        ShapePair::new(&pointers, &declared)
+            .filled()
+            .unwrap_or(pointers)
     }
 
     fn returns_an_unnamed_type(&self, held: &Type) -> bool {
@@ -44,27 +45,15 @@ impl<'p, 'd> StoredFunctions<'p, 'd> {
         }
     }
 
-    fn kept_apart(&self, shape: &ClosureShape<'p>) -> ClosureShape<'p> {
-        match shape {
-            ClosureShape::Unknown => ClosureShape::Unknown,
-            ClosureShape::Function(_) => self.returned.clone(),
-            ClosureShape::Holder(owner, parts) => {
-                let parts = parts.iter().map(|part| self.kept_apart(part));
-                ClosureShape::holder(*owner, parts.collect())
-            }
-        }
-    }
-
-    fn kept_as_pointers(&self, shape: &ClosureShape<'p>) -> ClosureShape<'p> {
+    fn pointers_in(shape: &ClosureShape<'p>) -> ClosureShape<'p> {
         match shape {
             ClosureShape::Function(function) if function.joins_a_stored_function() => {
                 ClosureShape::Function(ClosureIdentity::StoredFunction)
             }
             ClosureShape::Holder(owner, parts) => {
-                let parts = parts.iter().map(|part| self.kept_as_pointers(part));
-                ClosureShape::holder(*owner, parts.collect())
+                ClosureShape::holder(*owner, parts.iter().map(Self::pointers_in).collect())
             }
-            shape => self.kept_apart(shape),
+            _ => ClosureShape::Unknown,
         }
     }
 }

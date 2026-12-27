@@ -90,6 +90,10 @@ An argument that a call's signature certainly leaves out of its result lends not
 
 The compiler reads that from the signature that it emits for a function, and from the written type of a `rust` template, whether a `def` names the template, the call writes it, or a macro such as `vec` expands to it.
 
+A written type that ties the result to an argument keeps the argument, even when the text does not. So with `(def nm (rust "{{ let _ = {0}; \"a b\" }}" (fn ((ref guard)) (ref str))))`, a name of `(nm (lock-it c))` keeps the lock while the name is in use.
+
+A type that names two lifetimes, `(where ('a 'b) (fn ((ref 'a guard)) (ref 'b str)))`, releases it.
+
 Such an argument's temporary is released when the call's code ends, before the body of the form that binds the result. So the Rust text of a template can use the argument until the text ends.
 
 The same signature tells whether a call can store the argument in another argument, so a function that pushes only its text argument to a vector releases a lock that it also takes.

@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_direct_call_of_a_template_keeps_what_its_written_type_ties.knv
+---
+tied letfalsea b
+tied localfalsea b
+tied matchfalsea b
+2
+tied loopfalsea b
+tied closurefalsea b
+untied lettruea b
+untied localtruea b
+untied matchtruea b
+2
+untied looptruea b
+untied closuretruea b
+untied option lettruea b
+untied option localtruea b
+untied option matchtruea b
+2
+untied option looptruea b
+untied option closuretruea b
+untied chars lettrue3
+untied chars localtrue3
+untied chars matchtrue3
+2
+untied chars looptrue3
+untied chars closuretrue3
+true

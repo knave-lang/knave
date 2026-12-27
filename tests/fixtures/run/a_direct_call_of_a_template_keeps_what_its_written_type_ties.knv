@@ -1,0 +1,87 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def tied
+  (rust "{{ let _ = {0}; \"a b\" }}"
+    (fn ((ref guard)) (ref str))))
+
+(def untied
+  (rust "{{ let _ = {0}; \"a b\" }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard)) (ref 'b str)))))
+
+(defn main ()
+  (let (c (new-cell))
+    (let (t (tied (lock-it c)))
+      (println "tied let" (free? c) t))
+    (do
+      (local t (tied (lock-it c)))
+      (println "tied local" (free? c) t))
+    (let-match ((pair t k) (pair (tied (lock-it c)) 2))
+      (println "tied match" (free? c) t)
+      (println k))
+    (loop (t (tied (lock-it c)))
+      (println "tied loop" (free? c) t))
+    ((fn (t)
+       (println "tied closure" (free? c) t))
+     (tied (lock-it c)))
+    (let (t (untied (lock-it c)))
+      (println "untied let" (free? c) t))
+    (do
+      (local t (untied (lock-it c)))
+      (println "untied local" (free? c) t))
+    (let-match ((pair t k) (pair (untied (lock-it c)) 2))
+      (println "untied match" (free? c) t)
+      (println k))
+    (loop (t (untied (lock-it c)))
+      (println "untied loop" (free? c) t))
+    ((fn (t)
+       (println "untied closure" (free? c) t))
+     (untied (lock-it c)))
+    (let (t (some (untied (lock-it c))))
+      (println "untied option let" (free? c) (unwrap t)))
+    (do
+      (local t (some (untied (lock-it c))))
+      (println "untied option local" (free? c) (unwrap t)))
+    (let-match ((pair t k) (pair (some (untied (lock-it c))) 2))
+      (println "untied option match" (free? c) (unwrap t))
+      (println k))
+    (loop (t (some (untied (lock-it c))))
+      (println "untied option loop" (free? c) (unwrap t)))
+    ((fn (t)
+       (println "untied option closure" (free? c) (unwrap t)))
+     (some (untied (lock-it c))))
+    (let (t (chars (untied (lock-it c))))
+      (println "untied chars let" (free? c) (count t)))
+    (do
+      (local t (chars (untied (lock-it c))))
+      (println "untied chars local" (free? c) (count t)))
+    (let-match ((pair t k) (pair (chars (untied (lock-it c))) 2))
+      (println "untied chars match" (free? c) (count t))
+      (println k))
+    (loop (t (chars (untied (lock-it c))))
+      (println "untied chars loop" (free? c) (count t)))
+    ((fn (t)
+       (println "untied chars closure" (free? c) (count t)))
+     (chars (untied (lock-it c))))
+    (println (free? c))))

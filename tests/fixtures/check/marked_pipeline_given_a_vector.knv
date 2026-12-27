@@ -1,0 +1,10 @@
+(deftype (tagged tag (item yielded))
+  (rust "impl Tagged<{0}, Item = {1}>"))
+
+(def count-tagged
+  (rust "{0}.count()"
+    (where (tag a)
+      (fn ((tagged tag a)) int))))
+
+(defn main ()
+  (println (count-tagged (vec 34 12))))

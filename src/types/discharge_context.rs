@@ -1,8 +1,7 @@
 use super::bounds::BoundOrigins;
 use super::fields::FieldBoundProblems;
-use super::obligation_queue::ObligationQueue;
 use super::obligations::{
-    MissingTraitExplanation, ObligationPass, OpenItemExplanation, SolverEvent,
+    MissingTraitExplanation, ObligationPass, ObligationQueue, OpenItemExplanation, SolverEvent,
 };
 use super::row_settlement::RowSettlement;
 use super::ty::{Bound, GenericId, Type};

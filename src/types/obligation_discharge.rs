@@ -10,9 +10,9 @@ use super::fields::{FieldBoundProblems, FieldReadSelection};
 use super::forms::{KeyBorrowCheck, MissingTraitReports, TypeUnification, UnknownResolution};
 use super::generalized_parameters::GeneralizedParameters;
 use super::missing_read::MissingRead;
-use super::obligation_queue::ObligationQueue;
 use super::obligations::{
-    MissingTrait, MissingTraitExplanation, ObligationPass, OpenItemExplanation, SolverEvent,
+    MissingTrait, MissingTraitExplanation, ObligationPass, ObligationQueue, OpenItemExplanation,
+    SolverEvent,
 };
 use super::problems::TypeProblems;
 use super::row_settlement::RowSettlement;

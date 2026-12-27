@@ -9,7 +9,7 @@ use crate::types::argument_adoption::ArgumentAdoption;
 use crate::types::bounds::{BoundProof, GenericBoundCheck, GenericBoundTables, ImpliedBounds};
 use crate::types::boxed_object_bounds::BoxedObjectBounds;
 use crate::types::fields::FieldReadSelection;
-use crate::types::obligation_queue::Obligation;
+use crate::types::obligations::Obligation;
 use crate::types::row_settlement::RowSettlement;
 use crate::types::ty::{Bound, GenericId, Type};
 use crate::types::unifier::Unifier;

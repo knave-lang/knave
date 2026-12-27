@@ -1,16 +1,4 @@
-use super::ty::{Bound, Type};
-use crate::source::Span;
-
-#[derive(Clone, Copy)]
-pub struct ObligationSite {
-    pub span: Span,
-}
-
-pub struct Obligation {
-    pub bound: Bound,
-    pub implementor: Type,
-    pub site: ObligationSite,
-}
+use super::obligation::Obligation;
 
 #[derive(Default)]
 pub struct ObligationQueue {
@@ -48,9 +36,10 @@ impl ObligationQueue {
 
 #[cfg(test)]
 mod tests {
-    use super::{Obligation, ObligationQueue, ObligationSite};
+    use super::ObligationQueue;
     use crate::core::BindingId;
     use crate::types::macros::MacroCallSites;
+    use crate::types::obligations::{Obligation, ObligationSite};
     use crate::types::ty::{Bound, Type};
 
     struct QueueFixture {

@@ -16,7 +16,7 @@ impl<'e> InPlaceCall<'e> {
     }
 
     pub(super) fn next_values(&self) -> Vec<(BindingId, &'e TypedExpr)> {
-        (TailCalls::of(None, self.lambda).arguments().into_iter())
+        (TailCalls::of(None, self.lambda).arguments().iter())
             .flat_map(|values| self.received(values))
             .collect()
     }

@@ -28,7 +28,7 @@ impl<'p> ShownValues<'p> {
         (call.children().into_iter())
             .find_map(|part| self.first_held_by(part))
             .or_else(|| self.first_around(call, statement))
-            .filter(|_| self.program_may_show_a_drop())
+            .or_else(|| self.outlived_by_its_statement(call, statement))
     }
 
     fn program_may_show_a_drop(&self) -> bool {
@@ -71,6 +71,15 @@ impl<'p> ShownValues<'p> {
         })
     }
 
+    fn outlived_by_its_statement<'e>(
+        &self,
+        call: &'e TypedExpr,
+        statement: &TypedExpr,
+    ) -> Option<&'e TypedExpr> {
+        let is_an_operand = !std::ptr::eq(call, statement);
+        (is_an_operand && self.templates.make_an_unnamed_value(call)).then_some(call)
+    }
+
     pub(super) fn starts_a_statement(parent: &TypedExpr, child: &TypedExpr) -> bool {
         match &parent.kind {
             TypedExprKind::Fn(_) | TypedExprKind::Control(TypedControl::Block(_)) => true,
@@ -83,7 +92,7 @@ impl<'p> ShownValues<'p> {
     }
 
     fn makes_a_shown_value(&self, expr: &TypedExpr) -> bool {
-        !Self::names_a_value(expr) && self.drops_what_shows(expr)
+        self.program_may_show_a_drop() && !Self::names_a_value(expr) && self.drops_what_shows(expr)
             || self.templates.make_an_unnamed_value(expr)
     }
 
@@ -114,9 +123,9 @@ mod tests {
     struct ShownFixture;
 
     impl ShownFixture {
-        const CHANGES: [&'static str; 3] = ["add!", "call!", "take!"];
-        const FUNCTIONS: &'static str = "(def add! (rust \"{0}.splice(0..0, [{1}, {2}]).count() as i64\" (fn ((mut (vec int)) int int) int)))\n(def call! (rust \"{0}.push({1}() + {2})\" (fn ((mut (vec int)) (fn-mut () int) int) unit)))\n(defn one () 1)\n(type keeper (fn (int) _))\n(defn keeper (n) (fn () n))\n";
-        const DESTRUCTOR: &'static str = "(defstruct guard :id int)\n(impl destructor guard (drop (g) (println (:id g))))\n(defn made (n) (->guard n))\n(def id-of-a-clone (rust \"{0}.clone().id\" (fn ((ref guard)) int)))\n(def hidden-id (rust \"make_guard(8).id\" int))\n(def take! (rust \"{0}.remove({1} as usize)\" (fn ((mut (vec guard)) int) guard)))\n(type probe (fn ((ref guard)) unit))\n(defn probe (lent)\n  (local v (vec 1))\n  (local g (made 1))\n  (local gs (vec (made 1)))\n";
+        const CHANGES: [&'static str; 5] = ["add!", "call!", "take!", "remove!", "add-hidden!"];
+        const FUNCTIONS: &'static str = "(def add! (rust \"{0}.splice(0..0, [{1}, {2}]).count() as i64\" (fn ((mut (vec int)) int int) int)))\n(def call! (rust \"{0}.push({1}() + {2})\" (fn ((mut (vec int)) (fn-mut () int) int) unit)))\n(def remove! (rust \"{0}.remove({1} as usize)\" (fn ((mut (vec int)) int) int)))\n(def add-hidden! (rust \"{0}.len() as i64 + make_guard({1}).id\" (fn ((mut (vec int)) int) int)))\n(def hidden-id (rust \"make_guard(8).id\" int))\n(defn one () 1)\n(type keeper (fn (int) _))\n(defn keeper (n) (fn () n))\n";
+        const DESTRUCTOR: &'static str = "(defstruct guard :id int)\n(impl destructor guard (drop (g) (println (:id g))))\n(defn made (n) (->guard n))\n(def id-of-a-clone (rust \"{0}.clone().id\" (fn ((ref guard)) int)))\n(def take! (rust \"{0}.remove({1} as usize)\" (fn ((mut (vec guard)) int) guard)))\n(type probe (fn ((ref guard)) unit))\n(defn probe (lent)\n  (local v (vec 1))\n  (local g (made 1))\n  (local gs (vec (made 1)))\n";
         const NO_DESTRUCTOR: &'static str = "(defn probe ()\n  (local v (vec 1))\n";
         const RUST_TYPE: &'static str = "(deftype timer (rust \"std::time::Instant\"))\n(def now (rust \"std::time::Instant::now()\" (fn () timer)))\n(def age-of (rust \"age_of({0})\" (fn ((ref timer)) int)))\n";
 
@@ -209,7 +218,7 @@ mod tests {
             "(add! v (:id (deref lent)) 2)",
             "(add! v (:id (at gs 0)) 2)",
             "(call! v one 2)",
-            "((fn (n) n) (add! v 1 2))",
+            "((fn (n) n) (remove! v 0))",
         ] {
             let shown = ShownFixture::shown_beside_a_change_in(statement);
             assert_eq!(shown, None, "{statement}");
@@ -240,6 +249,16 @@ mod tests {
     }
 
     #[test]
+    fn a_change_that_makes_a_value_in_its_own_text_may_show_its_drop_as_an_operand() {
+        let shown = ShownFixture::shown_beside_a_change_in("(+ (add-hidden! v 1) 3)");
+        assert_eq!(shown.as_deref(), Some("(add-hidden! v 1)"));
+        assert_eq!(
+            ShownFixture::shown_beside_a_change_in("(add-hidden! v 1)"),
+            None
+        );
+    }
+
+    #[test]
     fn a_program_with_no_destructor_shows_no_drop() {
         for argument in [
             "((keeper 1))",
@@ -251,6 +270,12 @@ mod tests {
             );
             assert_eq!(shown, None, "{argument}");
         }
+    }
+
+    #[test]
+    fn a_template_may_hold_a_destructor_that_the_program_does_not_declare() {
+        let shown = ShownFixture::shown_in(ShownFixture::NO_DESTRUCTOR, "(add! v hidden-id 2)");
+        assert_eq!(shown.as_deref(), Some("hidden-id"));
     }
 
     #[test]

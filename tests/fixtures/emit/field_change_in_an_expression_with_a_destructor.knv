@@ -53,6 +53,10 @@
   (rust "{0}.clone().id"
     (fn ((ref guard)) int)))
 
+(def push-and-make!
+  (rust "{0}.splice(0..0, [{1}]).count() as i64 + make_guard(8).id"
+    (fn ((mut (vec int)) int) int)))
+
 (type keeper (fn (guard) _))
 
 (defn keeper (g)
@@ -81,6 +85,11 @@
               ((keeper (->guard 4)))
               (show (:age x))))
 
+(defn show-the-made-id! (x)
+  (println (+ (push-and-make! (:items x)
+                              (show (:age x)))
+              (show 77))))
+
 (defn main ()
   (local c (->cat 1 (vec 8 9)))
   (local d (->dog 2 (vec 8 9)))
@@ -92,5 +101,7 @@
   (push-matched-id! d)
   (push-kept-id! c)
   (push-kept-id! d)
+  (show-the-made-id! c)
+  (show-the-made-id! d)
   (prn (:age c) (:items c))
   (prn (:age d) (:items d)))

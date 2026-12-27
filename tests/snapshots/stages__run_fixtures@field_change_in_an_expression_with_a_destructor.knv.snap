@@ -23,5 +23,13 @@ drop4
 lent
 show2
 drop4
-1 (vec 1 1 8 9 2 1 3 1 4 1)
-2 (vec 1 2 8 9 2 2 3 2 4 2)
+show1
+show77
+85
+drop8
+show2
+show77
+85
+drop8
+1 (vec 1 1 1 8 9 2 1 3 1 4 1)
+2 (vec 2 1 2 8 9 2 2 3 2 4 2)

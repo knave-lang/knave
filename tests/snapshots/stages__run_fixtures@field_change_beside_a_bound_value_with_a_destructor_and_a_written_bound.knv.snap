@@ -4,12 +4,12 @@ expression: report
 input_file: tests/fixtures/run/field_change_beside_a_bound_value_with_a_destructor_and_a_written_bound.knv
 ---
 show9
-9
+17
 drop1
 show9
-9
+17
 drop1
 show9
-9
+17
 drop1
-(vec 1 1 8 9) (vec 1 1 8 9) (vec 1 1 8 9)
+(vec 9) (vec 9) (vec 9)

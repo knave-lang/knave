@@ -53,14 +53,18 @@
   (rust "{0}.clone().id"
     (fn ((ref guard)) int)))
 
+(def remove-one!
+  (rust "{0}.remove(({1} - {2}) as usize)"
+    (fn ((mut (vec int)) int int) int)))
+
 (type show-the-named-count!
   (fn ((mut cat)) unit))
 
 (defn show-the-named-count! (x)
   (do
-    (println (+ (push-counted! (:items x)
-                               (:id (->guard 1))
-                               (:age x))
+    (println (+ (remove-one! (:items x)
+                             (:id (->guard 1))
+                             (:age x))
                 (show 9)))))
 
 (type show-the-count!
@@ -70,9 +74,9 @@
 
 (defn show-the-count! (x)
   (let (g (->guard 1))
-    (println (+ (push-counted! (:items x)
-                               (:id g)
-                               (:age x))
+    (println (+ (remove-one! (:items x)
+                             (:id g)
+                             (:age x))
                 (show 9)))))
 
 (defn main ()

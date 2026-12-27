@@ -40,7 +40,7 @@ fn show(n: i64) -> i64 {
 fn show_the_named_count(x: &mut Cat) {
     println!(
         "{}",
-        (x.items.splice(0..0, [make_guard(1).id, x.age]).count() as i64) + show(9)
+        x.items.remove((make_guard(1).id - x.age) as usize) + show(9)
     )
 }
 
@@ -52,8 +52,7 @@ fn show_the_count<A: field_traits::HasAge + field_traits::HasItemsMut>(x: &mut A
             let call_argument_1 = g.id;
             let call_argument_2 = field_traits::HasAge::age(x);
             field_traits::HasItemsMut::items_mut(x)
-                .splice(0..0, [call_argument_1, call_argument_2])
-                .count() as i64
+                .remove((call_argument_1 - call_argument_2) as usize)
         }) + show(9)
     )
 }
@@ -570,4 +569,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_bound_value_with_a_destructor_and_a_written_bound.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-''#.1#%&'##38#&&'##(:#$$'$%$%#$$'&#$.#(/'$#-0#)+'$#/7#*-''#.1#)&'##38#*&'##(:#($'$%$%#($'&#$0#,/'$#,/#-*''#02#-&'##(4#,$'$%$%#,$'&#;<#66'##(=#6&'$#()#7&'$&$%#5$'(#-4#\$C$'##C$M$#]$H$'##N$O$#]$Q$'##C$P$#]$H$###C$S$#]$C$'##U$Z$#^$C$###,L%#\$4'##O%S%#_$5'##T%U%#_$:'$$O%(#_$4$#$,(#\$1'#&()#\$('$($%#Z$$'&#0:#G%.'##;<#G%7'##0=#G%.''#F$J$#I%C$'$#F$b$#J%C$'%$04#H%C$'##C$R$#I%C$'##T$C%#J%C$'%),.#H%4'##15#K%5'##67#K%:'$$1(#K%4$#*,(#H%1'#,()#H%('$/$%#F%$'(#8@#N%3'##AB#N%:'##I$N$#N%A'##P$U$#N%C$'##D$V$#N%<'##8W$#N%3'$#4<#O%/'##=>#O%6'##E$J$#O%='##L$Q$#O%?'##@R$#O%8'##4S$#O%/'$#4<#P%/'##=>#P%6'##E$J$#P%='##L$Q$#P%?'##@R$#P%8'##4S$#P%/'$#(<#Q%''##BG$#Q%='##=G$#Q%='##(H$#Q%&'$#(6#R%''##<=#R%7'##7=#R%7'##(>#R%&'$#(6#S%''##<=#S%7'##7=#S%7'##(>#S%&'&#=I$#T%+'$#=E$#U%+'$#=E$#V%+'$(()#T%&'$2$%#M%$'+#?F$#18'##,G$#1('$%()#0&'(#BG$#E$9'##I$O$#E$?'##,P$#E$('$#-1#F$.'##49#F$6'##<B#F$<$##4B#F$3'##,B#F$('$&()#D$&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_bound_value_with_a_destructor_and_a_written_bound.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-''#.1#%&'##38#&&'##(:#$$'$%$%#$$'&#$.#(/'$#-0#)+'$#/7#*-''#.1#)&'##38#*&'##(:#($'$%$%#($'&#$0#,/'$#,/#-*''#02#-&'##(4#,$'$%$%#,$'&#;<#66'##(=#6&'$#()#7&'$&$%#5$'(#,3#D%A'##<F$#E%F$'##G$H$#E%O$'##<I$#E%F$###<L$#E%A'##O$T$#F%A###,_$#D%4'##b$F%#G%5'##G%H%#G%:'$$b$(#G%4$#$,(#D%1'#&()#D%('$($%#b$$'&#0:#O%.'##;<#O%7'##0=#O%.''#F$J$#Q%A'$#F$b$#R%A'%$04#P%A'##=L$#Q%A'##O$^$#R%A'$(,.#P%4'##15#S%5'##67#S%:'$$1(#S%4$#),(#P%1'#+()#P%('$.$%#N%$'(#8@#V%3'##AB#V%:'##I$N$#V%A'##P$U$#V%C$'##D$V$#V%<'##8W$#V%3'$#4<#W%/'##=>#W%6'##E$J$#W%='##L$Q$#W%?'##@R$#W%8'##4S$#W%/'$#4<#X%/'##=>#X%6'##E$J$#X%='##L$Q$#X%?'##@R$#X%8'##4S$#X%/'$#(<#Y%''##BG$#Y%='##=G$#Y%='##(H$#Y%&'$#(6#Z%''##<=#Z%7'##7=#Z%7'##(>#Z%&'$#(6#[%''##<=#[%7'##7=#[%7'##(>#[%&'&#=I$#\%+'$#=E$#]%+'$#=E$#^%+'$(()#\%&'$2$%#U%$'+#?F$#18'##,G$#1('$%()#0&'(#BG$#E$9'##I$O$#E$?'##,P$#E$('$#-1#F$.'##49#F$6'##<B#F$<$##4B#F$3'##,B#F$('$&()#D$&"; }

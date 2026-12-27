@@ -75,9 +75,9 @@ impl<'p> LoanConflicts<'p> {
     }
 
     fn kept_arm_binders(&self, facts: &BodyFacts<'_>) -> FxHashSet<BindingId> {
-        let later_drops = LaterDrops::new(&self.plain_drop, &self.rules);
+        let later_drops = LaterDrops::new(&self.plain_drop, self.rules.borrow_holding_types());
         (facts.origins().outlived_arm_binders())
-            .filter(|outlived| later_drops.change_no_accepted_program(outlived))
+            .filter(|outlived| later_drops.run_no_destructor(outlived))
             .map(|outlived| outlived.binding())
             .collect()
     }

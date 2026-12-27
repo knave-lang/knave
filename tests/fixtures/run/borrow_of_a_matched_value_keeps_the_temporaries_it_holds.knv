@@ -12,9 +12,6 @@
 (defn named ((name (ref str)))
   (->noisy :name (str name)))
 
-(defn name-of ((n (ref noisy)))
-  (as-str (:name n)))
-
 (defn cut (s) (subs s 0 1))
 
 (defn field-of-a-struct ()
@@ -47,10 +44,7 @@
 (defn with-a-destructor ()
   (println (match (pair (ref (named "copied"))
                         (vec "lit"))
-             (w (cut (at (second w) 0)))))
-  (println (match (->labeled :one (ref (named "lent"))
-                             :two (str "own"))
-             (w (println (name-of (:one w))) (as-str (:two w))))))
+             (w (cut (at (second w) 0))))))
 
 (defn main ()
   (field-of-a-struct)

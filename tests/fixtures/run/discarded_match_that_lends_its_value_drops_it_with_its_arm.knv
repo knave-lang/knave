@@ -44,8 +44,10 @@
   (println "end"))
 
 (defn before-a-used-one ()
-  (println (match (named "used")
-             (n (match (named "discarded") (d (name-of d))) (name-of n)))))
+  (println (match (str "used")
+             (text (match (named "discarded")
+                     (n (name-of n)))
+                   (as-str text)))))
 
 (defn main ()
   (borrower-of-an-outer-local)

@@ -100,9 +100,7 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   When the pattern is one name, each temporary that the matched value lends gets an `owner` declared before the name, as the temporaries of a `local` do, so `(println (match (pair (ref (vec 1)) (vec "a")) (w (subs (at (second w) 0) 0 1))))` declares `owner` and then `w`.
 
-  A name whose value, or an `owner` that the name needs, may run a destructor is declared further out only when the arm certainly lends the value: through a `ref`, a field read or a call that ties its result to a parameter that holds no other borrow.
-
-  So the destructor of a value still runs at the end of its arm when the arm gives out a borrow that the value only held, such as an element of its `(vec str)`.
+  A name whose value, or an `owner` that the name needs, may run a destructor stays in its arm, so the destructor still runs at the end of the arm.
 
   A pattern on a reference binds references, so no name inside it is declared further out.
 

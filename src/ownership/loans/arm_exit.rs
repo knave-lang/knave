@@ -31,7 +31,7 @@ impl<'w> ArmExit<'w> {
             .collect();
         (self.stored_binders().into_iter())
             .filter(|binder| lent.iter().any(|place| place.needs(binder)))
-            .map(|binder| OutlivedBinder::new(binder, self.arm, self.matched))
+            .map(|binder| OutlivedBinder::new(binder, self.matched))
             .collect()
     }
 

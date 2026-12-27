@@ -14,7 +14,6 @@ mod call_site;
 mod call_walk;
 mod capture_sets;
 mod capture_uses;
-mod certain_borrow;
 mod closure;
 mod closure_captures;
 mod conflict_parts;

@@ -27,9 +27,7 @@ mod carried_closures;
 mod change_site;
 mod changed_copies;
 mod changed_locals;
-mod changed_match;
 mod changed_places;
-mod changed_tails;
 mod changes;
 mod checks;
 mod closure_arguments;
@@ -44,7 +42,6 @@ mod closure_use_search;
 mod closure_uses;
 mod constant_values;
 mod constructor_fields;
-mod copied_binders;
 mod copied_owners;
 mod copied_parameters;
 mod copied_reads;
@@ -175,6 +172,7 @@ mod received;
 mod reference_param_at_value;
 mod refusals;
 mod refused_ownership;
+mod region_recording;
 mod regions;
 mod repeats;
 mod required_kinds;
@@ -245,7 +243,6 @@ use callee_parameters::CalleeParameters;
 use changed_copies::ChangedCopies;
 use checks::OwnershipNeeds;
 use closure_arguments::ClosureArguments;
-use closure_forms::ClosureFormChoice;
 use closure_marking::ClosureMarking;
 use closure_results::ClosureResults;
 use copied_parameters::CopiedParameters;
@@ -253,7 +250,6 @@ use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
 use definition_moves::DefinitionMoves;
 use destructor_moves::DestructorMoves;
-use escaping_lambdas::EscapingLambdas;
 use functions::FunctionTable;
 use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
@@ -294,7 +290,7 @@ pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
 pub use refused_ownership::RefusedOwnership;
-use regions::RegionAnalysis;
+pub use region_recording::RegionRecording;
 pub use signatures::{
     MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
     TraitMethodElisions,
@@ -320,18 +316,6 @@ impl OwnershipChecker {
         instantiations: &InstantiationReport,
     ) -> OwnershipVerdict {
         Self::findings(program, instantiations).waived(program)
-    }
-
-    pub fn record_regions(program: &mut TypedProgram) {
-        let definitions = DefinitionTable::of(program);
-        let reaches = ReachSearch::of_main_and_user_definitions(program, &definitions);
-        let analysis = RegionAnalysis::new(program, &definitions, &reaches.from_user_definitions);
-        let regions = analysis.regions();
-        let lending = analysis.lending_closures();
-        program.ownership.reach = reaches.main;
-        program.ownership.regions = regions;
-        let forms = ClosureFormChoice::of(program, &lending);
-        program.ownership.regions.record_closure_forms(forms);
     }
 
     fn findings(
@@ -381,15 +365,14 @@ impl OwnershipChecker {
         diagnostics.extend(StoredClosures::check(program).into_iter().collect());
         let destroyed = Destructors::new(program.declarations.traits()).types();
         ClosureMarking::new(&destroyed).after_sinking(program);
-        let escaping = EscapingLambdas::in_program(program);
-        program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program, &escaping);
+        program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
         let mut modules = std::mem::take(&mut program.modules);
         let kinds = ClosureKinds::new(KindSources::of(program, &modules));
         let report = kinds.run(&mut modules);
         program.modules = modules;
         program.ownership.mutable_function_bindings = report.mutable_bindings;
         program.ownership.stored_lenders = StoredLending::of(program);
-        Self::record_regions(program);
+        RegionRecording::record(program);
         let moving_owners = MovingOwners::new(instantiations, program);
         let mismatches = KindMismatch::explain_standing(report.mismatches, program, &moving_owners);
         diagnostics.extend(mismatches);

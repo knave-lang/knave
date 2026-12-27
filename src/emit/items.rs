@@ -1382,7 +1382,7 @@ mod tests {
     use crate::emit::emitted_types::EmittedTypes;
     use crate::emit::plan::EmitPlan;
     use crate::emit::unsized_parameters::UnsizedParameters;
-    use crate::ownership::OwnershipChecker;
+    use crate::ownership::RegionRecording;
     use crate::types::{DefinitionTable, TypedProgram, TypedSource};
 
     struct ModuleFragmentsFixture {
@@ -1395,7 +1395,7 @@ mod tests {
 
         fn new() -> Self {
             let mut program = TypedSource::expand(Self::SUMS_THROUGH_A_PRELUDE_FUNCTION).typed();
-            OwnershipChecker::record_regions(&mut program);
+            RegionRecording::record(&mut program);
             Self { program }
         }
 

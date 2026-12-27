@@ -329,7 +329,7 @@ mod tests {
     use super::EmitPlan;
     use crate::core::{ModuleId, ModulePath};
     use crate::emit::RustEmitter;
-    use crate::ownership::OwnershipChecker;
+    use crate::ownership::RegionRecording;
     use crate::source::{SourceId, Span};
     use crate::types::{DefinitionTable, TypedProgram, TypedSource};
 
@@ -352,7 +352,7 @@ mod tests {
 
         fn of(source: &str) -> Self {
             let mut program = TypedSource::expand(source).typed();
-            OwnershipChecker::record_regions(&mut program);
+            RegionRecording::record(&mut program);
             Self { program }
         }
 
@@ -444,7 +444,7 @@ mod tests {
 
         fn emitted(&self) -> String {
             let mut program = self.source.typed();
-            OwnershipChecker::record_regions(&mut program);
+            RegionRecording::record(&mut program);
             RustEmitter::emit(&program, Span::new(SourceId::new(0), 0..0))
                 .unwrap_or_else(|_| panic!("the fixture emits"))
                 .code

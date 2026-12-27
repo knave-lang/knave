@@ -6,6 +6,7 @@ use super::argument_list::ArgumentList;
 use super::argument_role::ArgumentRole;
 use super::atomic_code::AtomicCode;
 use super::body_names::BodyNames;
+use super::borrow_prefix::BorrowPrefix;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::destructured_wrapper::DestructuredWrapper;
@@ -454,16 +455,7 @@ impl<'a> ExpressionEmitter<'a> {
             return self.expr_in(value, TypeContext::Known);
         }
         let place = self.borrowed_operand(value, TypeContext::Unknown);
-        let prefix = match kind {
-            ReferenceKind::Shared if Self::borrows_the_referent(value, borrowed) => "&*",
-            ReferenceKind::Shared => "&",
-            ReferenceKind::Mutable => "&mut ",
-        };
-        PrefixedCode::of(prefix, place)
-    }
-
-    fn borrows_the_referent(value: &TypedExpr, borrowed: &Type) -> bool {
-        matches!(value.ty, Type::Mut(..)) && !matches!(borrowed.referent(), Type::Mut(..))
+        PrefixedCode::of(BorrowPrefix::of(kind, value, borrowed), place)
     }
 
     fn deref(&mut self, value: &TypedExpr) -> Code {

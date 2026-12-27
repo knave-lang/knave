@@ -1,22 +1,20 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::escaping_lambdas::EscapingLambdas;
 use crate::core::BindingId;
 use crate::types::{Type, TypedBinder, TypedExpr, TypedLambda, TypedProgram};
 
 pub struct BorrowingLambdas<'p> {
     program: &'p TypedProgram,
-    escaping: &'p FxHashSet<BindingId>,
+    escaping: FxHashSet<BindingId>,
     borrowed_parameters: FxHashMap<BindingId, FxHashSet<BindingId>>,
 }
 
 impl<'p> BorrowingLambdas<'p> {
-    pub fn in_program(
-        program: &'p TypedProgram,
-        escaping: &'p FxHashSet<BindingId>,
-    ) -> FxHashMap<BindingId, FxHashSet<BindingId>> {
+    pub fn in_program(program: &'p TypedProgram) -> FxHashMap<BindingId, FxHashSet<BindingId>> {
         let mut found = Self {
             program,
-            escaping,
+            escaping: EscapingLambdas::in_program(program),
             borrowed_parameters: FxHashMap::default(),
         };
         program

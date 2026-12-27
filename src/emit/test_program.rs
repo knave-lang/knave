@@ -1,7 +1,7 @@
 use super::callee_definitions::CalleeDefinitions;
 use super::plan::EmitPlan;
 use super::short_form::ShortForm;
-use crate::ownership::OwnershipChecker;
+use crate::ownership::RegionRecording;
 use crate::types::{
     DefinitionTable, TypedArgument, TypedExpr, TypedExprKind, TypedProgram, TypedProgramFixture,
 };
@@ -14,7 +14,7 @@ pub struct TestProgram {
 impl TestProgram {
     pub fn new(source: &'static str) -> Self {
         let mut fixture = TypedProgramFixture::new(source);
-        OwnershipChecker::record_regions(fixture.program_mut());
+        RegionRecording::record(fixture.program_mut());
         Self { source, fixture }
     }
 

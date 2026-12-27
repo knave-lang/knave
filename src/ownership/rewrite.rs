@@ -1,10 +1,15 @@
+mod changed_match;
+mod changed_tails;
+mod copied_binders;
+
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::changed_match::ChangedMatch;
-use super::changed_tails::ChangedTails;
-use super::copied_binders::CopiedBinders;
+use changed_match::ChangedMatch;
+use changed_tails::ChangedTails;
+use copied_binders::CopiedBinders;
+
 use super::functions::{FunctionTable, ParamMode};
 use super::mutable_reference_passing::MutableReferencePassing;
 use super::reference_param_at_value::ReferenceParamAtValue;

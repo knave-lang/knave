@@ -6,6 +6,7 @@ mod assigned_in_place;
 mod associated_item;
 mod atomic_code;
 mod body_names;
+mod borrow_prefix;
 mod bound_before;
 mod bound_literal;
 mod bound_value;

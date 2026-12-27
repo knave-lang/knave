@@ -7,6 +7,7 @@ use crate::core::KernelForm;
 use crate::diagnostic::Diagnostic;
 use crate::expand::Expander;
 use crate::expand::names::WrittenUse;
+use crate::expand::recur_check::RecurCheck;
 use crate::expand::shape::Shape;
 use crate::reader::{Form, FormKind};
 use state_before_trial::StateBeforeTrial;
@@ -34,15 +35,26 @@ impl<'e, 'x> MacroCodeTrial<'e, 'x> {
 
     fn runs_without_argument_errors(&mut self, mut form: TrialForm) -> bool {
         while let Err(error) = self.checked(&form, &self.positioned(&form)) {
-            let argument = form
-                .argument_at(&error)
-                .filter(|argument| self.checked(&form, argument).is_err());
-            let Some(argument) = argument else {
+            let Some(argument) = self.argument_at_fault(&form, &error) else {
                 return false;
             };
             form = form.standing_in_for(&argument);
         }
         true
+    }
+
+    fn argument_at_fault(&mut self, trial: &TrialForm, error: &Diagnostic) -> Option<Form> {
+        if RecurCheck::reported(error) {
+            return None;
+        }
+        trial
+            .argument_at(error)
+            .filter(|argument| self.has_own_error(trial, argument))
+    }
+
+    fn has_own_error(&mut self, trial: &TrialForm, argument: &Form) -> bool {
+        self.checked(trial, argument)
+            .is_err_and(|error| !RecurCheck::reported(&error))
     }
 
     fn positioned(&self, trial: &TrialForm) -> Form {
@@ -58,6 +70,7 @@ impl<'e, 'x> MacroCodeTrial<'e, 'x> {
         let lambda = self
             .expander
             .lower_lambda(&shape, &parameters, std::slice::from_ref(body))?;
+        RecurCheck::outside().block(&lambda.body)?;
         self.expander.check_compile_time(&lambda)
     }
 }

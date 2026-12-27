@@ -58,7 +58,7 @@ The compiler puts the term in place of the unknown name, in the call that the pr
 
 The term counts if the form lowers and passes the check that reports `L0306`, `L0316` and `L0317`. So `(vector x x)` gets no help there, and `(lambda (y) y)` still gets `fn`.
 
-So a macro that expands to `local` gives a help directly in a body, and none in an argument, an `if` branch or a `let` value. A macro that expands to a `recur` of the code around it gives no help outside a body, not even in a branch where that `recur` could run.
+So a macro that expands to `local` gives a help directly in a body, and none in an argument, an `if` branch or a `let` value. A form that holds a `recur` of the code around it does not count, even where that `recur` could run.
 
 An argument with an error of its own, such as a second unknown name, does not decide: a local name stands in for it.
 

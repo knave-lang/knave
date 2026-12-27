@@ -74,11 +74,6 @@ error[L0201]: cannot find `redo` in this scope
 36 | (defmacro repeated-item (x) (redo x))
    |                              ^^^^ not found in this scope
    |
-help: to run the body again, knave uses `again`, which Python calls `redo`
-   |
-36 - (defmacro repeated-item (x) (redo x))
-36 + (defmacro repeated-item (x) (again x))
-   |
    = note: run `knave doc L0201` for an explanation
 
 error[L0201]: cannot find `assign` in this scope

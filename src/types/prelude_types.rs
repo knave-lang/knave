@@ -11,8 +11,14 @@ impl<'t> PreludeTypes<'t> {
         Self { rust_types }
     }
 
-    pub(super) fn is_pipeline(&self, ty: &Type) -> bool {
-        Pipelines::new(self.rust_types).is_pipeline(ty)
+    pub(super) fn iterator_item<'i>(&self, ty: &'i Type) -> Option<&'i Type> {
+        let names_the_iterator = matches!(
+            ty,
+            Type::Named(binding, _) if self.rust_types.iterator_binding() == Some(*binding)
+        );
+        names_the_iterator
+            .then(|| Pipelines::new(self.rust_types).yielded_item(ty))
+            .flatten()
     }
 
     pub(super) fn slice_of(&self, element: Type) -> Type {

@@ -1,0 +1,20 @@
+(deftype (tagged tag (item yielded))
+  (rust "impl Tagged<{0}, Item = {1}>"))
+
+(def tag-each
+  (rust "tag_each({0}, {1})"
+    (where (tag a)
+      (fn (tag (fn (int) a)) (tagged tag a)))))
+
+(def count-tagged
+  (rust "{0}.count()"
+    (where (tag a)
+      (fn ((tagged tag a)) int))))
+
+(defn main ()
+  (local ages (vec 34 12))
+  (local sums
+    (tag-each true
+      (fn (n) (+ n (len ages)))))
+  (push! ages 5)
+  (println (count-tagged sums)))

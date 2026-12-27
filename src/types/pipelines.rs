@@ -12,7 +12,14 @@ impl<'a> Pipelines<'a> {
     }
 
     pub fn is_pipeline(&self, ty: &Type) -> bool {
-        matches!(ty, Type::Named(binding, _) if self.rust_types.is_iterator(*binding))
+        self.yielded_item(ty).is_some()
+    }
+
+    pub fn yielded_item<'t>(&self, ty: &'t Type) -> Option<&'t Type> {
+        let Type::Named(binding, arguments) = ty else {
+            return None;
+        };
+        arguments.get(self.rust_types.yielded_position(*binding)?)
     }
 
     pub fn may_hold_a_closure(&self, ty: &Type) -> bool {
@@ -45,8 +52,8 @@ impl<'a> Pipelines<'a> {
 
     pub fn holds_an_iterator(&self, ty: &Type) -> bool {
         match ty {
-            Type::Named(binding, arguments) => {
-                self.rust_types.is_iterator(*binding)
+            Type::Named(_, arguments) => {
+                self.is_pipeline(ty)
                     || arguments
                         .iter()
                         .any(|argument| self.holds_an_iterator(argument))

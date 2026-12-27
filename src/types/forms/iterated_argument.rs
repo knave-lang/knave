@@ -28,13 +28,16 @@ impl<'a> IteratedArgument<'a> {
         value: TypedExpr,
     ) -> Result<TypedExpr, Diagnostic> {
         let expected = context.resolve(self.parameter);
-        if value.is_written_form() || !context.is_pipeline(&expected) {
+        if value.is_written_form() {
             return Ok(value);
         }
+        let Some(expected_item) = context.iterator_item(&expected) else {
+            return Ok(value);
+        };
         let Some(collection_item) = Self::collection_item(context, &value.ty) else {
             return Ok(value);
         };
-        let copied = CopiedItems::new(&expected, self.site);
+        let copied = CopiedItems::new(expected_item, self.site);
         let (template, item) = Self::iteration(context, &copied, collection_item.item);
         let result = context.iterator_of(item);
         let span = value.span;

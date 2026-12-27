@@ -148,18 +148,6 @@ error[L0523]: the branches give functions of different types
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
-error[L0510]: cannot return a borrow of a local value
-  --> check/different_closures_from_branches.knv:51:16
-   |
-46 | (defn looped (limit)
-   |               ----- this parameter owns its value, which is dropped when the function returns
-...
-51 |         (fn () limit)
-   |                ^^^^^ this borrows a local value
-   |
-   = help: return an owned value with `(clone ...)`, or give this parameter a borrowed type
-   = note: run `knave doc L0510` for an explanation
-
 error[L0523]: the branches give functions of different types
   --> check/different_closures_from_branches.knv:57:11
    |

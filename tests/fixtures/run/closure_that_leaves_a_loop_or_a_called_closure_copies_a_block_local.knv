@@ -1,0 +1,58 @@
+(defn call1 (f) (f))
+
+(defn from-a-loop-in-a-let ()
+  (local g
+    (let (m 3)
+      (loop (i 0)
+        (if (< i 2) (recur (+ i 1)) (fn () m)))))
+  (println (g)))
+
+(defn from-a-loop-in-a-do ()
+  (println (call1 (do
+                    (local m 4)
+                    (loop (i 0)
+                      (if (< i 2) (recur (+ i 1)) (fn () m)))))))
+
+(defn from-a-loop-in-an-arm ()
+  (println (call1 (match (pair 5 1)
+                    ((pair m _)
+                     (loop (i 0)
+                       (if (< i 2) (recur (+ i 1)) (fn () m))))))))
+
+(defn from-a-call-in-a-let ()
+  (println (call1 (let (m 6) ((fn () (fn () m)))))))
+
+(defn from-a-call-in-a-do ()
+  (println (call1 (do (local m 7) ((fn () (fn () m)))))))
+
+(defn from-a-call-in-an-arm ()
+  (println (call1 (match (pair 8 1)
+                    ((pair m _) ((fn () (fn () m))))))))
+
+(defn from-a-call-with-a-parameter ()
+  (println (call1 (let (m 9) ((fn (z) (fn () (+ z m))) 2)))))
+
+(defn from-a-named-closure ()
+  (println (call1 (let (m 10)
+                    (let (make (fn () (fn () m))) (make))))))
+
+(defn from-a-loop-in-a-called-local-closure ()
+  (local n 1)
+  (println ((let (make (fn ()
+                         (let (m 13)
+                           (loop (i 0)
+                             (if (< i 2)
+                               (recur (+ i 1))
+                               (fn () (+ n m)))))))
+              (make)))))
+
+(defn main ()
+  (from-a-loop-in-a-let)
+  (from-a-loop-in-a-do)
+  (from-a-loop-in-an-arm)
+  (from-a-call-in-a-let)
+  (from-a-call-in-a-do)
+  (from-a-call-in-an-arm)
+  (from-a-call-with-a-parameter)
+  (from-a-named-closure)
+  (from-a-loop-in-a-called-local-closure))

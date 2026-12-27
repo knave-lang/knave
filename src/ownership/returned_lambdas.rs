@@ -59,8 +59,11 @@ impl ReturnedLambdas {
         outer: &OuterCaptures<'_>,
     ) {
         for closure in closures.filter(|closure| outer.may_be_copied_by(closure)) {
+            let copied = outer.copied_by(closure);
             self.copied
-                .insert(LambdaAddress::of(closure), outer.copied_by(closure));
+                .entry(LambdaAddress::of(closure))
+                .and_modify(|known| known.retain(|binding| copied.contains(binding)))
+                .or_insert(copied);
         }
     }
 

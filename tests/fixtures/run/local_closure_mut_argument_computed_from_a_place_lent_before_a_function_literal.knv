@@ -1,0 +1,23 @@
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs x)
+  (push! xs x)
+  xs)
+
+(defn main ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local view!
+    (fn ((lent (mut (vec int)))
+         (shorten (fn ((ref str)) (ref str)))
+         (computed (mut (vec int))))
+      (push! lent (len (shorten " abc ")))
+      (push! computed 1)
+      (+ (len lent) (len computed))))
+  (println (view! (mut ys)
+                  (fn (text) (trim text))
+                  (grown! (mut xs) (len ys))))
+  (println (at xs 1))
+  (println (at ys 2)))

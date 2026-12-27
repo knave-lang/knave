@@ -216,6 +216,10 @@ It also runs before the call when it uses a place that an earlier argument lends
 
 It stays in the call when a later argument that runs before the call uses a place that its result borrows.
 
+A function literal stays in the call beside such an argument, because a `let` would take it away from the type that its parameter gives it: `(view! (mut ys) (fn (x) (trim x)) (grown! (mut xs) (len ys)))` emits `let call_argument_2 = ..;` before `view(&mut ys, |x: &str| x.trim(), call_argument_2)`.
+
+In a call of a function or a closure, a literal gets a `let` only when a later argument that is not `mut` uses the lent place, as in `(fill! (mut xs) (fn (x) (+ x 1)) (len xs))`.
+
 Two fields of one struct are two places, so `(f! (mut (:a s)) (grown! (mut (:b s)) 1))` emits `f(&mut s.a, grown(&mut s.b, 1))`, with no `let`.
 
 A call that passes a `mut` parameter on to a `mut` parameter evaluates first each later argument that passes the same parameter to a `mut` parameter, so `(f! s (bump! s))` emits `let call_argument_1 = bump(s);` before `f(s, call_argument_1)`.

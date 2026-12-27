@@ -4,7 +4,9 @@ use super::receiver_loan::ReceiverLoan;
 use super::used_place::UsedPlace;
 use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::ChangedLocals;
-use crate::types::{ChangedRoot, PassedCall, Type, TypedArgument, TypedExpr, WrittenBorrows};
+use crate::types::{
+    ChangedRoot, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, WrittenBorrows,
+};
 
 pub struct ConflictingArguments<'a> {
     parameters: &'a [Type],
@@ -52,8 +54,10 @@ impl<'a> ConflictingArguments<'a> {
         (0..self.arguments.len()).rfind(|position| self.breaks_an_earlier_loan(*position, &loans))
     }
 
-    pub fn movable(&self) -> impl Iterator<Item = usize> + '_ {
-        (0..self.arguments.len()).filter(|position| !self.stays_in_the_call(*position))
+    pub fn movable_beside(&self, already_bound: &[usize]) -> impl Iterator<Item = usize> {
+        (0..self.arguments.len()).filter(|position| {
+            already_bound.contains(position) || !self.stays_in_the_call(*position)
+        })
     }
 
     pub(super) fn break_a_held_loan(&self, early: &[usize], held: &HeldLoans) -> bool {
@@ -80,7 +84,13 @@ impl<'a> ConflictingArguments<'a> {
     }
 
     fn stays_in_the_call(&self, position: usize) -> bool {
-        self.changed_place(position).is_some() || self.is_place_lent_after_the_arguments(position)
+        self.is_function_literal(position)
+            || self.changed_place(position).is_some()
+            || self.is_place_lent_after_the_arguments(position)
+    }
+
+    fn is_function_literal(&self, position: usize) -> bool {
+        matches!(self.arguments[position].value.kind, TypedExprKind::Fn(_))
     }
 
     fn is_place_lent_after_the_arguments(&self, position: usize) -> bool {

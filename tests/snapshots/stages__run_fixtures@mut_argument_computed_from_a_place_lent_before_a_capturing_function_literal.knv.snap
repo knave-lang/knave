@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/mut_argument_computed_from_a_place_lent_before_a_capturing_function_literal.knv
+---
+6
+2
+3
+1

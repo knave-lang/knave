@@ -1,7 +1,7 @@
 use super::argument_scope::ArgumentScope;
 use super::lending_arguments::LendingArguments;
 use crate::ownership::{ConflictingArguments, ReceiverLoan};
-use crate::types::{PassedCall, TypedExprKind, TypedProgram};
+use crate::types::{PassedCall, TypedProgram};
 
 pub(super) struct EarlyArguments {
     positions: Vec<usize>,
@@ -26,9 +26,7 @@ impl EarlyArguments {
         let Some(last_conflict) = conflicts.last_behind_a_loan() else {
             return Self::none();
         };
-        let movable: Vec<usize> = (conflicts.movable())
-            .filter(|position| !Self::is_function_literal(call, *position))
-            .collect();
+        let movable: Vec<usize> = conflicts.movable_beside(&[]).collect();
         let conflicting = Self::up_to(last_conflict, movable.clone());
         if LendingArguments::new(program, call).need_a_match(&conflicting, &movable) {
             Self::new(movable, ArgumentScope::Match)
@@ -44,10 +42,6 @@ impl EarlyArguments {
     fn up_to(last_conflict: usize, mut positions: Vec<usize>) -> Vec<usize> {
         positions.retain(|position| *position <= last_conflict);
         positions
-    }
-
-    fn is_function_literal(call: PassedCall, position: usize) -> bool {
-        matches!(call.arguments[position].value.kind, TypedExprKind::Fn(_))
     }
 
     pub(super) fn include(&self, position: usize) -> bool {

@@ -46,10 +46,6 @@ impl ObligationQueue {
         self.of_checked_components.extend(waiting);
     }
 
-    pub fn replace(&mut self, queue: Self) -> Self {
-        std::mem::replace(self, queue)
-    }
-
     pub fn take(&mut self) -> Vec<Obligation> {
         self.another_pass_can_progress = false;
         std::mem::take(&mut self.obligations)

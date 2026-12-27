@@ -8,6 +8,8 @@
   (clone place))
 
 (defn main ()
-  (let (place (some "a"))
+  (let (place (some "a")
+        texts (vec "a"))
     (reset-one! place)
-    (prn (replace! place (some "c")))))
+    (prn place)
+    (prn (replace! texts (vec "c")))))

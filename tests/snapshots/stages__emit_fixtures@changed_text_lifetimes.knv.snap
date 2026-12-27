@@ -11,7 +11,7 @@ fn reset_one(place: &mut Option<&str>) {
     put(place, Some("b"))
 }
 
-fn replace<'a>(place: &mut Option<&'a str>, next: Option<&'a str>) -> Option<&'a str> {
+fn replace<'a>(place: &mut Vec<&'a str>, next: Vec<&'a str>) -> Vec<&'a str> {
     *place = next;
     place.clone()
 }
@@ -20,8 +20,10 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     let mut place = Some("a");
+    let mut texts = vec!["a"];
     reset_one(&mut place);
-    println!("{}", crate::rt::Shown(&replace(&mut place, Some("c"))))
+    println!("{}", crate::rt::Shown(&place));
+    println!("{}", crate::rt::Shown(&replace(&mut texts, vec!["c"])))
 }
 
 mod rt {
@@ -421,4 +423,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/changed_text_lifetimes.knv"]; const ENCODED: &'static str = r"'$#).#$B'##15#$H$'##(5#$<'$%$%#$$'&#(+#'''##,1#','##8;#'8'##3<#'2'##(=#'&'$%$%#&$'&#).#*,'##15#*2'##(5#*&'$#(-#+-###(5#+&'$&$%#)$'(#=@#.8'##8A#.2'$#(1#/)'##7<#/4'##2<#/4'##(=#/('$#I$P$#0.'##V$[$#07'##Q$[$#07'##b$E%#0C$'##]$F%#0='##I$G%#0-'##H$G%#0-'##(I%#0('$)$%#-$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/changed_text_lifetimes.knv"]; const ENCODED: &'static str = r"'$#).#$B'##15#$H$'##(5#$<'$%$%#$$'&#(+#'''##,1#','##8;#'8'##3<#'2'##(=#'&'$%$%#&$'&#).#*,'##15#*2'##(5#*&'$#(-#+-###(5#+&'$&$%#)$'(#=@#.8'##8A#.2'$#=@#/7'##8A#/2'$#(1#0)'##7<#04'##2<#04'##(=#0('$#I$N$#1-'##H$N$#1-'##(P$#1('$#I$P$#2.'##V$[$#27'##Q$[$#27'##b$E%#2B'##]$F%#2='##I$G%#2-'##H$G%#2-'##(I%#2('$+$%#-$"; }

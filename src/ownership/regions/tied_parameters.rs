@@ -505,7 +505,7 @@ mod tests {
     #[test]
     fn a_clone_of_a_value_that_holds_the_parameter_lends_it() {
         let ties = TiesFixture::of(
-            "(defn probe! (place next _)
+            "(defn probe! (place (next (option (ref str))) _)
                (set! place next)
                (let (lent (ref (some (ref place)))) (clone lent)))",
         );
@@ -522,5 +522,25 @@ mod tests {
              (defn probe! (place next _) (set! place next) (same place))",
         );
         assert!(ties.lending_content_alone("same").is_empty());
+    }
+
+    #[test]
+    fn a_closure_read_through_another_local_lends_the_parameter() {
+        let ties = TiesFixture::of(
+            "(defn probe! (place (next (option (ref str))) _)
+               (set! place next)
+               (let (lend (fn () (ref place)) other lend) (other)))",
+        );
+        assert!(ties.lending_content_alone("probe!").is_empty());
+    }
+
+    #[test]
+    fn a_clone_through_another_local_lends_what_the_borrow_holds() {
+        let ties = TiesFixture::of(
+            "(defn probe! (place (next (option (ref str))) _)
+               (set! place next)
+               (let (lent (ref (some (ref place))) other lent) (clone other)))",
+        );
+        assert!(ties.lending_content_alone("probe!").is_empty());
     }
 }

@@ -1,0 +1,12 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn work (p)
+  (match p
+    ((some f)
+     (println (f)
+              (len (vec (some seven) (some eight)))))
+    (none (println 0))))
+
+(defn main () (work (some seven)))

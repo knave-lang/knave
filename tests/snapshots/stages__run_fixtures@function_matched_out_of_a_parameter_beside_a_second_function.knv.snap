@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_matched_out_of_a_parameter_beside_a_second_function.knv
+---
+7
+6
+77
+7
+true
+62a
+77
+787
+1
+7
+7true
+73

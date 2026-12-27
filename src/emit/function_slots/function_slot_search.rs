@@ -191,7 +191,7 @@ impl<'a> FunctionSlotSearch<'a> {
     }
 
     fn returned(&mut self, closure: &Type, tail: &Type, reach: TypeReach) -> Type {
-        let Type::Function(_, _, declared) = closure else {
+        let Some((_, declared)) = SlotSignature::parts_of(closure) else {
             unreachable!("a closure has a function type");
         };
         let result = self.shapes().open(declared);

@@ -2,6 +2,7 @@ use super::function_slot::FunctionSlot;
 use super::part_reach::PartReach;
 use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotSource, TypeReach};
+use super::slot_signature::SlotSignature;
 use super::slot_view::SlotView;
 use crate::types::{Type, TypeVar};
 
@@ -144,10 +145,9 @@ impl<'s> SlotFlows<'s> {
         let Type::Var(slot) = function else {
             return false;
         };
-        match &self.slots.get(*slot).signature {
-            Some(Type::Function(_, _, result)) => self.holds_begun(result),
-            _ => false,
-        }
+        let signature = self.slots.get(*slot).signature.as_ref();
+        (signature.and_then(SlotSignature::parts_of))
+            .is_some_and(|(_, result)| self.holds_begun(result))
     }
 
     pub(super) fn shares_slot(&self, left: &Type, right: &Type) -> bool {

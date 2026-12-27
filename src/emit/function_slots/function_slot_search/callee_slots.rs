@@ -151,9 +151,7 @@ impl<'a> CalleeSlots<'a> {
     }
 
     fn pointer_signature(pointer: &Type, shapes: &mut SlotShapes<'_>) -> Option<SlotSignature> {
-        let Type::Function(_, parameters, result) = pointer else {
-            return None;
-        };
+        let (parameters, result) = SlotSignature::parts_of(pointer)?;
         Some(SlotSignature {
             parameters: (parameters.iter())
                 .map(|parameter| shapes.holding(parameter, SlotType::Pointer))

@@ -8,7 +8,7 @@ use super::slot_signature::SlotSignature;
 use super::slot_type::SlotType;
 use super::slot_view::SlotView;
 use super::written_value::WrittenValue;
-use crate::types::{GenericBinding, GenericId, Type, TypedExpr};
+use crate::types::{GenericBinding, GenericId, PassedCall, Type, TypedExpr};
 
 pub(super) struct SlotShapes<'s> {
     slots: &'s mut SlotArena,
@@ -58,16 +58,37 @@ impl<'s> SlotShapes<'s> {
         Type::Var(value)
     }
 
-    pub(super) fn signature_of(&mut self, callee: &Type, ty: &Type) -> Option<SlotSignature> {
-        if let Type::Var(slot) = callee
-            && let Some(Type::Function(_, parameters, result)) = &self.slots.get(*slot).signature
-        {
-            return Some(SlotSignature {
-                parameters: parameters.clone(),
-                result: result.as_ref().clone(),
-            });
+    pub(super) fn signature_of(
+        &mut self,
+        called: &Type,
+        call: &PassedCall,
+        result: &Type,
+    ) -> SlotSignature {
+        let declared = &call.callee.ty;
+        self.known_signature(called)
+            .or_else(|| self.signature(declared, declared, &HiddenParts::default()))
+            .unwrap_or_else(|| self.open_signature(call, result))
+    }
+
+    fn known_signature(&self, called: &Type) -> Option<SlotSignature> {
+        let Type::Var(slot) = called else {
+            return None;
+        };
+        let known = self.slots.get(*slot).signature.as_ref();
+        let (parameters, result) = SlotSignature::parts_of(known?)?;
+        Some(SlotSignature {
+            parameters: parameters.to_vec(),
+            result: result.clone(),
+        })
+    }
+
+    fn open_signature(&mut self, call: &PassedCall, result: &Type) -> SlotSignature {
+        SlotSignature {
+            parameters: (call.arguments.iter())
+                .map(|argument| self.open(&argument.value.ty))
+                .collect(),
+            result: self.open(result),
         }
-        self.signature(ty, ty, &HiddenParts::default())
     }
 
     pub(super) fn signature(
@@ -76,9 +97,7 @@ impl<'s> SlotShapes<'s> {
         used: &Type,
         hidden: &HiddenParts,
     ) -> Option<SlotSignature> {
-        let Type::Function(_, parameters, result) = declared else {
-            return None;
-        };
+        let (parameters, result) = SlotSignature::parts_of(declared)?;
         let bound = (GenericBinding::of(declared, used).into_bound().into_iter())
             .map(|(generic, ty)| {
                 let shape = if hidden.written_generics.contains(&generic) {
@@ -133,5 +152,71 @@ impl<'s> SlotShapes<'s> {
             Type::Function(..) => self.function(held, None),
             _ => ty.map_parts(|part| self.written(part, bound, held)),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SlotShapes;
+    use crate::emit::function_slots::slot_arena::SlotArena;
+    use crate::emit::function_slots::slot_signature::SlotSignature;
+    use crate::emit::test_program::TestProgram;
+    use crate::types::{PassedCall, Type, TypedExpr};
+
+    struct CallFixture {
+        program: TestProgram,
+        slots: SlotArena,
+    }
+
+    impl CallFixture {
+        const SOURCE: &str = "
+            (defn seven () 7)
+            (defn keep ((action (fn () int))) action)
+            (defn main () (local kept (keep seven)) (println (kept)))";
+
+        fn new() -> Self {
+            Self {
+                program: TestProgram::new(Self::SOURCE),
+                slots: SlotArena::default(),
+            }
+        }
+
+        fn signature_through(&mut self, callee_type: impl Fn(Type) -> Type) -> SlotSignature {
+            let call = self.program.last_let_value("main");
+            let named = TestProgram::callee(call);
+            let callee = TypedExpr {
+                ty: callee_type(named.ty.clone()),
+                ..named.clone()
+            };
+            let passed = PassedCall {
+                callee: &callee,
+                arguments: TestProgram::arguments(call),
+            };
+            SlotShapes::new(&mut self.slots).signature_of(&Type::unit(), &passed, &call.ty)
+        }
+
+        fn is_filled(&self, shape: &Type) -> bool {
+            match shape {
+                Type::Var(slot) => !self.slots.get(*slot).entries.is_empty(),
+                _ => panic!("the shape is a slot"),
+            }
+        }
+    }
+
+    #[test]
+    fn a_callee_behind_two_borrows_keeps_its_signature() {
+        let mut fixture = CallFixture::new();
+        let signature = fixture.signature_through(|ty| Type::shared(Type::mutable(ty)));
+        assert_eq!(signature.parameters.len(), 1);
+        assert!(fixture.is_filled(&signature.result));
+    }
+
+    #[test]
+    fn a_callee_of_an_unknown_signature_takes_open_slots() {
+        let mut fixture = CallFixture::new();
+        let signature = fixture.signature_through(|_| Type::unit());
+        assert_eq!(signature.parameters.len(), 1);
+        assert!(!fixture.is_filled(&signature.parameters[0]));
+        assert!(!fixture.is_filled(&signature.result));
     }
 }

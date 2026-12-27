@@ -1,0 +1,12 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn work (p)
+  (let (g seven)
+    (match p
+      ((shelf :item f :size _) (println (f) (g))))))
+
+(defn main () (work (->shelf seven 1)))

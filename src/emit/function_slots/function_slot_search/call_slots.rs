@@ -18,7 +18,7 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
     }
 
     pub(super) fn call(&mut self, call: &PassedCall, expr: &TypedExpr, reach: TypeReach) -> Type {
-        let signature = self.called_signature(call.callee);
+        let signature = self.called_signature(call, &expr.ty);
         match (
             &signature.parameters[..],
             self.lets_rustc_find_the_type(call),
@@ -38,13 +38,12 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
         matches!(element.kind, TypedExprKind::Leaf(_) | TypedExprKind::Fn(_))
     }
 
-    fn called_signature(&mut self, callee: &TypedExpr) -> SlotSignature {
-        let shape = self.search.expr(callee, TypeReach::Open);
+    fn called_signature(&mut self, call: &PassedCall, result: &Type) -> SlotSignature {
+        let shape = self.search.expr(call.callee, TypeReach::Open);
         if let Type::Var(called) = shape {
             self.search.calls().mark(called);
         }
-        (self.search.shapes().signature_of(&shape, &callee.ty))
-            .expect("a typed callee has a function type")
+        self.search.shapes().signature_of(&shape, call, result)
     }
 
     fn listed(&mut self, element: &Type, arguments: &[TypedArgument], reach: TypeReach) {

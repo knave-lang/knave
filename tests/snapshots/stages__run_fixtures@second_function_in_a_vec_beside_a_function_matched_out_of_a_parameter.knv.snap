@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_in_a_vec_beside_a_function_matched_out_of_a_parameter.knv
+---
+72

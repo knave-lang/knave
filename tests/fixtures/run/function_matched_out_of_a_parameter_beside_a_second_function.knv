@@ -1,0 +1,75 @@
+(defenum (row a)
+  (rtwo a a)
+  rone)
+
+(defstruct handler
+  :name string
+  :act (fn (int) int))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn increment (n) (+ n 1))
+
+(defn beside-a-capture (p n)
+  (let (add (fn (x) (+ x n)))
+    (match p
+      ((some change) (println (add (change 1))))
+      (none (println (add 1))))))
+
+(defn beside-a-name (p)
+  (let (g seven)
+    (match p
+      ((some f) (println (f) (g)))
+      (none (println 0)))))
+
+(defn beside-an-option (p)
+  (match p
+    ((some f) (println (f)) (println (some? (some seven))))
+    (none (println 0))))
+
+(defn out-of-a-struct (h)
+  (let (g increment)
+    (match h
+      ((handler :name n :act f) (println (f 5) (g 1) n)))))
+
+(defn out-of-a-pair (p)
+  (let (g seven)
+    (match p ((pair f _) (println (f) (g))))))
+
+(defn out-of-an-enum (p)
+  (let (g seven)
+    (match p
+      ((row/rtwo f h) (println (f) (h) (g)))
+      (row/rone (println 0)))))
+
+(defn after-a-vec (p)
+  (println (len (vec seven)))
+  (match p
+    ((some f) (println (f)))
+    (none (println 0))))
+
+(defn beside-a-let-of-an-option (p)
+  (let (g (some seven))
+    (match p
+      ((some f) (println (f) (some? g)))
+      (none (println 0)))))
+
+(defn beside-a-called-capture (p n)
+  (let (g (fn () n))
+    (match p
+      ((some f) (println (f) (g)))
+      (none (println 0)))))
+
+(defn main ()
+  (beside-a-capture (some increment) 5)
+  (beside-a-capture none 5)
+  (beside-a-name (some seven))
+  (beside-an-option (some seven))
+  (out-of-a-struct (->handler (str "a") increment))
+  (out-of-a-pair (pair seven 1))
+  (out-of-an-enum (row/rtwo seven eight))
+  (after-a-vec (some seven))
+  (beside-a-let-of-an-option (some seven))
+  (beside-a-called-capture (some seven) 3))

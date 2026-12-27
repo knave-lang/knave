@@ -1,0 +1,12 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn work (p)
+  (let (g seven)
+    (set! g eight)
+    (match p
+      ((some f) (println (f) (g)))
+      (none (println 0)))))
+
+(defn main () (work (some seven)))

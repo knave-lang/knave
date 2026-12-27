@@ -104,8 +104,9 @@ mod tests {
     #[test]
     fn a_parameter_whose_bound_names_the_result_is_returned() {
         let returns = ReturnsFixture::of(
-            "(defstruct (tin a) :item a)
-             (defn probe (owner count) (prn count) (:item owner))",
+            "(deftrait container (type item) (first-item (fn ((ref self)) item)))
+             (type probe (where ((owner (container item)) item) (fn ((ref owner) int) item)))
+             (defn probe (owner count) (prn count) (first-item owner))",
         );
         assert_eq!(returns.positions(), [0]);
     }

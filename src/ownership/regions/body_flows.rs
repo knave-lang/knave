@@ -266,3 +266,27 @@ impl<'r> BodyFlows<'r> {
             .collect()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::checked_program::CheckedProgram;
+    use crate::types::ParameterRole;
+
+    #[test]
+    fn a_loop_returns_the_value_that_a_later_round_receives() {
+        let checked = CheckedProgram::of(
+            "(type last-of (fn ((option (ref str)) (option (ref str)) (option (ref str))) (option (ref str))))
+             (defn last-of (first next other)
+               (prn other)
+               (loop (held first count 0) (if (< count 1) (recur next (+ count 1)) held)))
+             (defn main () (prn 1))",
+        );
+        let lambda = checked.lambda("last-of");
+        let returned = (checked.program().ownership.regions)
+            .of(ParameterRole::FlowsThroughSharedArguments, lambda);
+        assert_eq!(
+            checked.parameter_names(lambda, &returned),
+            ["first", "next"]
+        );
+    }
+}

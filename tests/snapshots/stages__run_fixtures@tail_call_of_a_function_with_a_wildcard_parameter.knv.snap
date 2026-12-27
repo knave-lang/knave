@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/tail_call_of_a_function_with_a_wildcard_parameter.knv
+---
+0

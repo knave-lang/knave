@@ -1,0 +1,4 @@
+(defn f (_ n)
+  (if (< n 1) 0 (f 1 (- n 1))))
+
+(defn main () (println (f 1 2)))

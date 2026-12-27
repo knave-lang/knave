@@ -16,9 +16,15 @@ impl<'p> ShownCalls<'p> {
     }
 
     pub(super) fn may_show(&self, function: &TypedExpr) -> bool {
-        let shows_nothing =
-            |template: &ParsedTemplate| ShownOperation::new(&template.operation()).shows_nothing();
+        let shows_nothing = |template: &ParsedTemplate| {
+            !Self::names_a_function(&function.ty, template)
+                && ShownOperation::new(&template.operation()).shows_nothing()
+        };
         !(Self::takes_only_primitives(&function.ty) && self.template_is(function, shows_nothing))
+    }
+
+    fn names_a_function(ty: &Type, template: &ParsedTemplate) -> bool {
+        matches!(ty, Type::Function(..)) && template.placeholders().next().is_none()
     }
 
     pub(super) fn assignment_may_show(&self, template: &TypedExpr) -> bool {

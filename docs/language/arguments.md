@@ -210,6 +210,8 @@ A program can show the order of two arguments in each of these cases:
 
 The compiler follows a function that has a body. A template shows nothing only when it is an operator on plain values that cannot stop the program, such as `=` or `<`, or a plain assignment. Any other template counts as one that prints, `len` included, and so does arithmetic, which can overflow.
 
+A trait method and a value whose destructor can run count as ones that print too. So do a function that calls itself and a `loop` that repeats, because either may never end.
+
 A closure beside such an argument stays in its call and runs first when each later read of the owner is a Copy field that no argument changes. The compiler then binds only those reads, as `call_read_2`. A trait method runs its closures after every argument, so only a shared change ties one of them.
 
 Otherwise, a function with an inferred bound is copied for each struct, and one with a written bound is `L0427`.

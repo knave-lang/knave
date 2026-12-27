@@ -1,4 +1,5 @@
 use super::expression_operators::UnaryOperator;
+use super::primitive::PrimitiveType;
 use super::promoted_calls::PromotedCalls;
 use super::template_expression::TemplateExpression;
 use super::template_operation::TemplateOperation;
@@ -8,12 +9,14 @@ pub struct ShownOperation<'o, 't> {
 }
 
 impl<'o, 't> ShownOperation<'o, 't> {
+    const SILENT_NAMES: [&'static str; 3] = ["true", "false", "None"];
+
     pub fn new(operation: &'o TemplateOperation<'t>) -> Self {
         Self { operation }
     }
 
     pub fn shows_nothing(&self) -> bool {
-        (self.operation.expression()).is_ok_and(|expression| !Self::may_show(expression))
+        (self.operation.expression()).is_ok_and(Self::is_silent)
     }
 
     pub fn only_assigns(&self) -> bool {
@@ -21,21 +24,51 @@ impl<'o, 't> ShownOperation<'o, 't> {
             matches!(
                 expression.unwrapped(),
                 TemplateExpression::Assignment(None, place, value)
-                    if !Self::may_show(place) && !Self::may_show(value)
+                    if Self::is_silent(place) && Self::is_silent(value)
             )
         })
     }
 
-    fn may_show(expression: &TemplateExpression) -> bool {
-        expression.any(&Self::acts_or_may_stop)
+    fn is_silent(expression: &TemplateExpression) -> bool {
+        match expression {
+            TemplateExpression::Placeholder(_) | TemplateExpression::Literal(_) => true,
+            TemplateExpression::Path(segments) => Self::is_a_silent_constant(segments),
+            TemplateExpression::Binary(operator, ..) => {
+                operator.never_stops() && Self::has_silent_parts(expression)
+            }
+            TemplateExpression::Unary(operator, value) => {
+                *operator != UnaryOperator::Negate && Self::is_silent(value)
+            }
+            TemplateExpression::Call(_, arguments) => {
+                PromotedCalls::value(expression).is_some() && arguments.iter().all(Self::is_silent)
+            }
+            TemplateExpression::Macro(..) => PromotedCalls::value(expression).is_some(),
+            TemplateExpression::Reference { .. }
+            | TemplateExpression::Cast(..)
+            | TemplateExpression::Field(_)
+            | TemplateExpression::Group(_)
+            | TemplateExpression::Tuple(_)
+            | TemplateExpression::Array(_)
+            | TemplateExpression::Block(_)
+            | TemplateExpression::If(..) => Self::has_silent_parts(expression),
+            TemplateExpression::MethodCall(..)
+            | TemplateExpression::Index(..)
+            | TemplateExpression::Closure(_)
+            | TemplateExpression::Assignment(..)
+            | TemplateExpression::Let(_)
+            | TemplateExpression::Match(..) => false,
+        }
     }
 
-    fn acts_or_may_stop(expression: &TemplateExpression) -> bool {
-        match expression {
-            TemplateExpression::Assignment(..) | TemplateExpression::Index(..) => true,
-            TemplateExpression::Unary(operator, _) => *operator == UnaryOperator::Negate,
-            TemplateExpression::Binary(operator, ..) => operator.may_stop(),
-            _ => PromotedCalls::is_a_call(expression),
+    fn has_silent_parts(expression: &TemplateExpression) -> bool {
+        expression.children().into_iter().all(Self::is_silent)
+    }
+
+    fn is_a_silent_constant(segments: &[&str]) -> bool {
+        match segments {
+            [name] => Self::SILENT_NAMES.contains(name),
+            [owner, _] => PrimitiveType::named_in_rust(owner).is_some(),
+            _ => false,
         }
     }
 }
@@ -73,6 +106,10 @@ mod tests {
             "{0} as f64",
             "{0}.0",
             "Some({0})",
+            "({0}, 1).0",
+            "if {0} {{ 1 }} else {{ 2 }}",
+            "true",
+            "None",
             "i64::MAX",
         ] {
             assert!(ShowingFixture::shows_nothing(text), "{text}");
@@ -96,6 +133,15 @@ mod tests {
             "-{0}",
             "&{0}[{1}]",
             "{0}?",
+            "COUNTS",
+            "*COUNTS",
+            "crate::COUNTS",
+            "(|| {0})()",
+            "|| {0}",
+            "Some({0} + 1)",
+            "({0} + 1, 1).0",
+            "match {0} {{ _ => 1 }}",
+            "{{ let a = {0}; a }}",
         ] {
             assert!(!ShowingFixture::shows_nothing(text), "{text}");
         }

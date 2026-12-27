@@ -8,6 +8,7 @@ mod loan_place;
 mod owner_reads;
 mod place_origins;
 mod shown_calls;
+mod shown_drops;
 
 pub use argument_changes::ArgumentChanges;
 pub use argument_order::ArgumentOrder;

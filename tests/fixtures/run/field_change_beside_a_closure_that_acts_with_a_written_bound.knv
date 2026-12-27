@@ -38,6 +38,42 @@
              (fn () (shown 5))
              (shown (:age x))))
 
+(type below-three
+  (fn (int) (option int)))
+
+(defn below-three (n)
+  (if (< n 3) (some n) none))
+
+(type push-checked!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) (option int))))
+
+(defn push-checked! (x)
+  (push-sum! (:items x)
+             (fn () (shown 5))
+             (try (below-three (:age x))))
+  (some 1))
+
+(deftrait announced
+  (announce (fn ((ref self)) int)))
+
+(impl announced int
+  (announce (self)
+    (println "announced" self)
+    1))
+
+(type push-announced!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn push-announced! (x)
+  (local n 5)
+  (push-sum! (:items x)
+             (fn () (announce n))
+             (shown (:age x))))
+
 (defn main ()
   (local c (->cat 1 (vec 7)))
   (local d (->dog 3 (vec 8 9)))
@@ -45,5 +81,9 @@
   (push-sizes! d)
   (push-shown! c)
   (push-shown! d)
+  (push-announced! c)
+  (push-announced! d)
+  (prn (push-checked! c))
+  (prn (push-checked! d))
   (prn (:age c) (:items c))
   (prn (:age d) (:items d)))

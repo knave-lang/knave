@@ -5,13 +5,15 @@ use super::effects::Effects;
 use super::loan_place::LoanPlace;
 use super::place_origins::PlaceOrigins;
 use super::shown_calls::ShownCalls;
+use super::shown_drops::ShownDrops;
 use crate::core::BindingId;
 use crate::types::changed_root::ChangedRoot;
 use crate::types::copy::CopyRules;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::ty::Type;
 use crate::types::typed::{
-    TypedArgument, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    Borrow, TypedArgument, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedProgram,
 };
 use crate::types::unborrowed::Unborrowed;
 
@@ -20,7 +22,9 @@ pub(super) struct EffectSearch<'p> {
     changed: ChangedArguments<'p>,
     copy: CopyRules<'p>,
     shown: ShownCalls<'p>,
+    drops: ShownDrops<'p>,
     followed: FxHashSet<BindingId>,
+    running: FxHashSet<BindingId>,
     given: FxHashSet<BindingId>,
     effects: Effects,
 }
@@ -32,24 +36,23 @@ impl<'p> EffectSearch<'p> {
             changed: ChangedArguments::new(&program.ownership.parameter_modes),
             copy: CopyRules::new(&program.declarations, &program.generics),
             shown: ShownCalls::new(program),
+            drops: ShownDrops::new(program),
             followed: FxHashSet::default(),
+            running: FxHashSet::default(),
             given: FxHashSet::default(),
             effects: Effects::default(),
         }
     }
 
-    fn through(mut self, expr: &TypedExpr) -> Effects {
-        self.follow(expr);
-        self.effects
-    }
-
     pub(super) fn through_argument(mut self, argument: &TypedArgument) -> Effects {
         let changed = ChangedRoot::place_changed_by(argument, None).into_iter();
         (self.effects.changed).extend(changed.flat_map(PlaceOrigins::of));
-        self.through(&argument.value)
+        self.follow_argument(argument);
+        self.effects
     }
 
     fn follow(&mut self, expr: &TypedExpr) {
+        self.show_drop_of(expr);
         if let Some(place) = LoanPlace::read_by(expr) {
             return self.read(expr, place);
         }
@@ -60,19 +63,64 @@ impl<'p> EffectSearch<'p> {
             TypedExprKind::Fn(lambda) => self.follow_body(lambda),
             TypedExprKind::Assign(assignment) => {
                 self.effects.shows |= self.shown.assignment_may_show(&assignment.template);
-                self.follow_all((assignment.arguments.iter()).map(|argument| &argument.value));
+                self.follow_arguments(&assignment.arguments);
             }
-            _ => {
-                self.effects.shows |= matches!(expr.kind, TypedExprKind::Assoc(..));
-                self.effects.leaves |= matches!(expr.kind, TypedExprKind::Try { .. });
+            TypedExprKind::Call(callee, arguments) => {
+                self.follow(callee);
+                self.follow_arguments(arguments);
+            }
+            TypedExprKind::Borrow(_, place) | TypedExprKind::Deref(place) => {
+                self.follow_borrowed(place);
+            }
+            TypedExprKind::Try { value, .. } => {
+                self.effects.leaves = true;
+                self.effects.shows = true;
+                self.follow(value);
+            }
+            TypedExprKind::Recur(_) | TypedExprKind::Assoc(..) => {
+                self.effects.shows = true;
                 self.follow_all(expr.children());
             }
+            TypedExprKind::Infer(_)
+            | TypedExprKind::Control(_)
+            | TypedExprKind::Struct(_)
+            | TypedExprKind::Variant(..)
+            | TypedExprKind::TraitObject(..) => self.follow_all(expr.children()),
         }
+    }
+
+    fn show_drop_of(&mut self, expr: &TypedExpr) {
+        self.effects.shows |= if self.running.is_empty() {
+            self.drops.may_show(&expr.ty)
+        } else {
+            self.drops.may_show_in_a_called_function(&expr.ty)
+        };
     }
 
     fn follow_all<'e>(&mut self, parts: impl IntoIterator<Item = &'e TypedExpr>) {
         for part in parts {
             self.follow(part);
+        }
+    }
+
+    fn follow_arguments(&mut self, arguments: &[TypedArgument]) {
+        for argument in arguments {
+            self.follow_argument(argument);
+        }
+    }
+
+    fn follow_argument(&mut self, argument: &TypedArgument) {
+        if argument.borrow == Borrow::None {
+            self.follow(&argument.value);
+        } else {
+            self.follow_borrowed(&argument.value);
+        }
+    }
+
+    fn follow_borrowed(&mut self, value: &TypedExpr) {
+        match LoanPlace::read_by(value) {
+            Some(place) => self.read(value, place),
+            None => self.follow(value),
         }
     }
 
@@ -142,12 +190,15 @@ impl<'p> EffectSearch<'p> {
     }
 
     fn follow_definition(&mut self, definition: &'p TypedDefinition) {
+        self.effects.shows |= self.running.contains(&definition.binding);
         if self.followed.insert(definition.binding) {
             if let Some(lambda) = definition.value.lambda_value() {
                 (self.given).extend(lambda.params.iter().map(|given| given.binding));
             }
             let outside = std::mem::take(&mut self.effects);
+            self.running.insert(definition.binding);
             self.follow(&definition.value);
+            self.running.remove(&definition.binding);
             let shows = self.effects.shows || outside.shows;
             self.effects = Effects { shows, ..outside };
         }

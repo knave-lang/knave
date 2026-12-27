@@ -1,0 +1,38 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(deftrait announced
+  (announce (fn ((ref self)) int)))
+
+(impl announced int
+  (announce (self)
+    (println "announced" self)
+    7))
+
+(def shown
+  (rust "{{ println!(\"shown {{}}\", {0}); {0} }}"
+    (fn (int) int)))
+
+(type store-announced!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn store-announced! (x)
+  (local n 5)
+  (dedup! (:items x))
+  (set! (at (:items x) (shown (:age x)))
+        (announce n)))
+
+(defn main ()
+  (local c (->cat 0 (vec 1)))
+  (local d (->dog 1 (vec 2 3)))
+  (store-announced! c)
+  (store-announced! d)
+  (prn (:age c) (:items c))
+  (prn (:age d) (:items d)))

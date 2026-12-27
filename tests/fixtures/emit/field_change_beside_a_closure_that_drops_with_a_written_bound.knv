@@ -1,0 +1,54 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(defstruct guard
+  :id int)
+
+(impl destructor guard
+  (drop (self)
+    (println "drop" (:id self))))
+
+(def push-sum!
+  (rust "{0}.push({1}() + {2})"
+    (fn ((mut (vec int)) (fn-mut () int) int)
+      unit)))
+
+(def shown
+  (rust "{{ println!(\"shown {{}}\", {0}); {0} }}"
+    (fn (int) int)))
+
+(type push-guarded!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn push-guarded! (x)
+  (push-sum! (:items x)
+             (fn () (local g (->guard 5)) (:id g))
+             (shown (:age x))))
+
+(type push-replaced!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn push-replaced! (x)
+  (local g (->guard 1))
+  (push-sum! (:items x)
+             (fn () (set! g (->guard 2)) 3)
+             (shown (:age x))))
+
+(defn main ()
+  (local c (->cat 0 (vec 1)))
+  (local d (->dog 1 (vec 2 3)))
+  (push-guarded! c)
+  (push-guarded! d)
+  (push-replaced! c)
+  (push-replaced! d)
+  (prn (:age c) (:items c))
+  (prn (:age d) (:items d)))

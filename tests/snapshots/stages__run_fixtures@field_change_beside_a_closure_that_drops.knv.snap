@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_beside_a_closure_that_drops.knv
+---
+drop5
+shown 0
+drop5
+shown 1
+drop1
+shown 0
+drop2
+drop1
+shown 1
+drop2
+0 (vec 1 5 3)
+1 (vec 2 3 6 4)

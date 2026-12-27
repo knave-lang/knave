@@ -50,6 +50,36 @@ fn push_shown<A: field_traits::HasItemsMut + field_traits::HasAge>(x: &mut A) {
     }
 }
 
+fn below_three(n: i64) -> Option<i64> {
+    if n < 3 { Some(n) } else { None }
+}
+
+fn push_checked<A: field_traits::HasItemsMut + field_traits::HasAge>(x: &mut A) -> Option<i64> {
+    {
+        let call_read_2 = field_traits::HasAge::age(x);
+        field_traits::HasItemsMut::items_mut(x).push(
+            (|| {
+                println!("shown {}", 5_i64);
+                5_i64
+            })() + below_three(call_read_2)?,
+        )
+    }
+    Some(1)
+}
+
+fn push_announced<A: field_traits::HasItemsMut + field_traits::HasAge>(x: &mut A) {
+    let n: i64 = 5;
+    {
+        let call_read_2 = field_traits::HasAge::age(x);
+        field_traits::HasItemsMut::items_mut(x).push(
+            (|| n.announce())() + {
+                println!("shown {}", call_read_2);
+                call_read_2
+            },
+        )
+    }
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
@@ -59,6 +89,10 @@ fn main() {
     push_sizes(&mut d);
     push_shown(&mut c);
     push_shown(&mut d);
+    push_announced(&mut c);
+    push_announced(&mut d);
+    println!("{}", crate::rt::Shown(&push_checked(&mut c)));
+    println!("{}", crate::rt::Shown(&push_checked(&mut d)));
     println!(
         "{} {}",
         crate::rt::Shown(&c.age),
@@ -69,6 +103,17 @@ fn main() {
         crate::rt::Shown(&d.age),
         crate::rt::Shown(&d.items)
     )
+}
+
+trait Announced {
+    fn announce(&self) -> i64;
+}
+
+impl Announced for i64 {
+    fn announce(&self) -> i64 {
+        println!("announced{}", self);
+        1
+    }
 }
 
 mod field_traits {
@@ -591,4 +636,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_closure_that_acts.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-''#.1#%&'##38#&&'##(:#$$'$%$%#$$'&#$.#(/'$#-0#)+'$#/7#*-''#.1#)&'##38#*&'##(:#($'$%$%#($'&#O$E%#6>'##:F%#63###:O%#6+'##(V%#6&'$%$%#5$''#>Z$#;@'%$,0#91'##:<#:;'##?H$#:?'##?J$#:>$##:J$#:8'##6K$#:1'##Q$Z$#;5'##Q$\$#;4'##_$J%#;@$##P$K%#;1'$'()#9&'$)$%#8$''#>Z$#@8'$#,S$#>1'%#I$N$#??'$#49#??'$&41#?8'#&02#?1'$#I$T$#@8'$#4?#@8'%'7,#@1'$.()#>&'$0$%#=$'(#4<#C$/'##=>#C$6'##E$J$#C$='##@K$#C$8'##4L$#C$/'$#4<#D$/'##=>#D$6'##E$J$#D$='##L$Q$#D$?'##@R$#D$8'##4S$#D$/'$#(2#E$''##89#E$3'##39#E$3'##(:#E$&'$#(2#F$''##89#F$3'##39#F$3'##(:#F$&'$#(2#G$''##89#G$3'##39#G$3'##(:#G$&'$#(2#H$''##89#H$3'##39#H$3'##(:#H$&'&#>C$#I$+'##=C$#I$+'$#=E$#I$4'$'()#I$&'&#>C$#J$+'##=C$#J$+'$#=E$#J$4'$'()#J$&'$6$%#B$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_closure_that_acts.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-''#.1#%&'##38#&&'##(:#$$'$%$%#$$'&#$.#(/'$#-0#)+'$#/7#*-''#.1#)&'##38#*&'##(:#($'$%$%#($'&#O$E%#6>'##:F%#63###:O%#6+'##(V%#6&'$%$%#5$''#>Z$#;@'%$,0#91'##:<#:;'##?H$#:?'##?J$#:>$##:J$#:8'##6K$#:1'##Q$Z$#;5'##Q$\$#;4'##_$J%#;@$##P$K%#;1'$'()#9&'$)$%#8$''#>Z$#@8'$#,S$#>1'%#I$N$#??'$#49#??'$&41#?8'#&02#?1'$#I$T$#@8'$#4?#@8'%'7,#@1'$.()#>&'$0$%#=$'&#+,#F$-'##/0#F$/###+0#F$*'##89#F$8'##3:#F$2'##D$H$#F$;'##(J$#F$&'$%$%#E$$''#>Z$#K$C$'$#,S$#I$1'%#I$N$#J$?'$#49#J$?'$&41#J$8'#&02#J$1'##7B#K$7'##C$N$#K$C$'##7O$#K$6#$$7,#K$1'$+()#I$&'$#-.#L$,'##(/#L$&'$.$%#H$$'&#56#W$/'%#>Z$#Z$8'$#,S$#X$1'$#45#Y$B###4@#Y$8'##0A#Y$1'$#I$T$#Z$8'$#4?#Z$8'%'F$,#Z$1'$+()#X$&'$.$%#V$$'(#4<#]$/'##=>#]$6'##E$J$#]$='##@K$#]$8'##4L$#]$/'$#4<#^$/'##=>#^$6'##E$J$#^$='##L$Q$#^$?'##@R$#^$8'##4S$#^$/'$#(2#_$''##89#_$3'##39#_$3'##(:#_$&'$#(2#`$''##89#`$3'##39#`$3'##(:#`$&'$#(2#a$''##89#a$3'##39#a$3'##(:#a$&'$#(2#b$''##89#b$3'##39#b$3'##(:#b$&'$#(6#C%''##<=#C%7'##7=#C%7'##(>#C%&'$#(6#D%''##<=#D%7'##7=#D%7'##(>#D%&'$#I$U$#E%,'##[$\$#E%:'##V$\$#E%:'##I$]$#E%+'##H$]$#E%+'##(_$#E%&'$#I$U$#F%,'##[$\$#F%:'##V$\$#F%:'##I$]$#F%+'##H$]$#F%+'##(_$#F%&'&#>C$#G%+'##=C$#G%+'$#=E$#G%4'$'()#G%&'&#>C$#H%+'##=C$#H%+'$#=E$#H%4'$'()#H%&'$:$%#\$$'+#D$H$#S$='##,I$#S$('$#,-#T$('$&()#R$&"; }

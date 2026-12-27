@@ -26,6 +26,10 @@ impl Effects {
         self.change_a_read_of(later) || later.change_a_borrow_of(self)
     }
 
+    pub(super) fn show_an_order(&self, other: &Self) -> bool {
+        self.shows && other.shows || self.is_cut_off_by(other) || other.is_cut_off_by(self)
+    }
+
     fn change_a_read_of(&self, other: &Self) -> bool {
         self.change_a_borrow_of(other) || other.copied.iter().any(|place| self.change(place))
     }
@@ -34,11 +38,7 @@ impl Effects {
         (other.borrowed.iter().chain(&other.changed)).any(|place| self.change(place))
     }
 
-    pub(super) fn show_an_order(&self, other: &Self) -> bool {
-        self.shows && other.shows || self.is_cut_off_by(other) || other.is_cut_off_by(self)
-    }
-
     fn is_cut_off_by(&self, other: &Self) -> bool {
-        other.leaves && (self.shows || self.leaves || !self.changed.is_empty())
+        other.leaves && !self.changed.is_empty()
     }
 }

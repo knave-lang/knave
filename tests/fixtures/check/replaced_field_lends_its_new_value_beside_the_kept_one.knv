@@ -1,3 +1,5 @@
+(use kernel new)
+
 (defstruct (both a b)
   :one a
   :other b)
@@ -67,9 +69,37 @@
   (set! z (str "d"))
   (println r x y z))
 
+(defn listed-field-of-a-new-value ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local z (str "c"))
+  (local old
+    (->both :one (vec (as-str z))
+            :other (vec (as-str x))))
+  (local made
+    (new _ old (other (vec (as-str y)))))
+  (local r (at (:other made) 0))
+  (set! y (str "d"))
+  (println r x y z))
+
+(defn unlisted-field-of-a-new-value ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local z (str "c"))
+  (local old
+    (->both :one (vec (as-str z))
+            :other (vec (as-str x))))
+  (local made
+    (new _ old (other (vec (as-str y)))))
+  (local r (at (:one made) 0))
+  (set! z (str "d"))
+  (println r x y z))
+
 (defn main ()
   (new-value-in-the-call)
   (new-value-in-a-local)
   (new-value-of-an-update)
   (unlisted-field)
-  (unlisted-field-of-an-update))
+  (unlisted-field-of-an-update)
+  (listed-field-of-a-new-value)
+  (unlisted-field-of-a-new-value))

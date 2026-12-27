@@ -3,12 +3,12 @@ use super::matched_temporaries::MatchedTemporaries;
 use super::outlived_binder::OutlivedBinder;
 use crate::types::owners::PlainDrop;
 
-pub struct LaterDrops<'r> {
+pub struct KeptNames<'r> {
     plain: &'r PlainDrop<'r>,
     borrow_holding: &'r BorrowHoldingTypes<'r>,
 }
 
-impl<'r> LaterDrops<'r> {
+impl<'r> KeptNames<'r> {
     pub fn new(plain: &'r PlainDrop<'r>, borrow_holding: &'r BorrowHoldingTypes<'r>) -> Self {
         Self {
             plain,
@@ -16,11 +16,9 @@ impl<'r> LaterDrops<'r> {
         }
     }
 
-    pub fn run_no_destructor(&self, outlived: &OutlivedBinder<'_>) -> bool {
+    pub fn admit(&self, outlived: &OutlivedBinder<'_>) -> bool {
         self.plain.is_plain(&outlived.binder().ty)
-            && MatchedTemporaries::lent_to_the_name_of(outlived.matched(), self.borrow_holding)
-                .into_iter()
-                .all(|temporary| self.plain.is_plain(&temporary.ty))
+            && !MatchedTemporaries::new(self.borrow_holding).lend_to_the_name_of(outlived.matched())
     }
 }
 

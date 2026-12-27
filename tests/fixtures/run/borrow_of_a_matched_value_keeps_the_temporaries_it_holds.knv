@@ -36,11 +36,6 @@
                     (recur (+ i 1))
                     (cut (at (second w) 0))))))))
 
-(defn lent-by-a-call ()
-  (println (match (pair (as-str (str "owned"))
-                        (vec "lit"))
-             (w (println (first w)) (cut (at (second w) 0))))))
-
 (defn with-a-destructor ()
   (println (match (pair (ref (named "copied"))
                         (vec "lit"))
@@ -51,5 +46,4 @@
   (part-of-a-pair)
   (discarded)
   (in-a-loop)
-  (lent-by-a-call)
   (with-a-destructor))

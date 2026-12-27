@@ -94,9 +94,9 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A statement that declares such a name and has forms after it goes into its own block, so the value drops at the end of the statement and not at the end of the function.
 
-  The block holds only such names and each `owner` that only they need.
+  The block holds only such names.
 
-  An `owner` that the rest of the statement needs is declared before the block, as `let owner; { let v; out.push(...); }`, so it still drops at the end of the enclosing body.
+  An `owner` that the statement needs is declared before the block, as `let owner; { let v; out.push(...); }`, so it still drops at the end of the enclosing body.
 
   When the value of such an `owner` binds before the statement, each name that the value assigns is declared before that `owner`, outside the block.
 
@@ -104,9 +104,11 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A `match` whose value nothing uses declares no name further out, and neither does a `match` or a block in one of its arms whose value goes only into that value.
 
-  When the pattern is one name, each temporary that the matched value lends gets an `owner` declared before the name, as the temporaries of a `local` do, so `(println (match (pair (ref (vec 1)) (vec "a")) (w (subs (at (second w) 0) 0 1))))` declares `owner` and then `w`.
+  When the pattern is one name and the matched value lends a temporary, as in `(match (pair (ref (vec 1)) (vec "a")) (w ...))`, the name stays in its arm, where its `let` keeps the temporary.
 
-  A name whose value, or an `owner` that the name needs, may run a destructor stays in its arm, so the destructor still runs at the end of the arm.
+  A field of a `def` and a constant expression such as `(ref (+ 1 2))` count as temporaries here, and a borrow of a literal does not.
+
+  A name whose value may run a destructor stays in its arm, so the destructor still runs at the end of the arm.
 
   A pattern on a reference binds references, so no name inside it is declared further out.
 

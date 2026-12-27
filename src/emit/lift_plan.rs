@@ -1,5 +1,4 @@
 use super::kept_binder::KeptBinder;
-use super::kept_lender::KeptLender;
 use super::lift_placement::LiftPlacement;
 use super::lifted_temporaries::LiftedTemporaries;
 use crate::types::TypedExpr;
@@ -14,29 +13,7 @@ impl LiftPlan {
 
     pub fn of(binders: Vec<KeptBinder>, lifts: Vec<Box<dyn LiftPlacement>>) -> Option<Self> {
         let lifts_something = !binders.is_empty() || !lifts.is_empty();
-        lifts_something.then(|| Self::new(binders, lifts))
-    }
-
-    fn new(mut binders: Vec<KeptBinder>, lifts: Vec<Box<dyn LiftPlacement>>) -> Self {
-        let lenders: Vec<_> = (binders.iter_mut())
-            .flat_map(KeptBinder::take_lenders)
-            .collect();
-        let mut plan = Self { binders, lifts };
-        for lender in lenders {
-            plan.lift(lender);
-        }
-        plan
-    }
-
-    fn lift(&mut self, lender: Box<dyn LiftPlacement>) {
-        let position = lender.position();
-        if self.lifts.iter().any(|lift| lift.position() == position) {
-            return;
-        }
-        let next = (self.lifts.iter())
-            .position(|lift| position.is_evaluated_before(lift.position()))
-            .unwrap_or(self.lifts.len());
-        self.lifts.insert(next, Box::new(KeptLender::new(lender)));
+        lifts_something.then_some(Self { binders, lifts })
     }
 
     pub fn take(

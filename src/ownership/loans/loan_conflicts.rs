@@ -4,8 +4,8 @@ use super::body_facts::BodyFacts;
 use super::body_findings::BodyFindings;
 use super::body_walk::BodyWalk;
 use super::escaping_loans::EscapingLoans;
+use super::kept_names::KeptNames;
 use super::labeled_spans::LabeledSpans;
-use super::later_drops::LaterDrops;
 use super::loan_findings::LoanFindings;
 use super::loan_problems::LoanProblem;
 use super::loan_rules::LoanRules;
@@ -75,9 +75,9 @@ impl<'p> LoanConflicts<'p> {
     }
 
     fn kept_arm_binders(&self, facts: &BodyFacts<'_>) -> FxHashSet<BindingId> {
-        let later_drops = LaterDrops::new(&self.plain_drop, self.rules.borrow_holding_types());
+        let kept_names = KeptNames::new(&self.plain_drop, self.rules.borrow_holding_types());
         (facts.origins().outlived_arm_binders())
-            .filter(|outlived| later_drops.run_no_destructor(outlived))
+            .filter(|outlived| kept_names.admit(outlived))
             .map(|outlived| outlived.binding())
             .collect()
     }

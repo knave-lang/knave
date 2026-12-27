@@ -53,16 +53,6 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
         self.lifts
     }
 
-    pub fn matched_lifts(mut self, path: &[&'e TypedExpr]) -> Vec<Box<dyn LiftPlacement>> {
-        let Some((matched, outer)) = path.split_last() else {
-            return self.lifts;
-        };
-        self.path.extend(outer);
-        self.root = None;
-        self.operand(matched, TemporaryScope::Statement);
-        self.lifts
-    }
-
     fn binding_blocks(&mut self, expr: &'e TypedExpr) {
         if self.is_lifted(expr) || self.emits_its_own_statements(expr) {
             return;

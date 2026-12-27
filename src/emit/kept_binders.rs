@@ -3,15 +3,13 @@ use rustc_hash::FxHashSet;
 use super::bound_value::BoundValue;
 use super::declared_locals::DeclaredLocals;
 use super::kept_binder::KeptBinder;
-use super::lift_placement::LiftPlacement;
 use super::plan::EmitPlan;
 use super::template_call_layouts::TemplateCallLayouts;
-use super::temporary_search::TemporarySearch;
 use super::tree_position::TreePosition;
 use crate::core::BindingId;
 use crate::types::{
     Type, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
-    TypedPattern, TypedProgram,
+    TypedProgram,
 };
 
 pub struct KeptBinders<'p> {
@@ -35,7 +33,6 @@ impl<'p> KeptBinders<'p> {
         }
         let mut search = BinderSearch {
             program: self.program,
-            plan: self.plan,
             bound_values: BoundValue::new(self.program, self.plan),
             template_call_layouts: TemplateCallLayouts::new(self.plan),
             outlived,
@@ -50,7 +47,6 @@ impl<'p> KeptBinders<'p> {
 
 struct BinderSearch<'p, 'e> {
     program: &'p TypedProgram,
-    plan: &'p EmitPlan<'p>,
     bound_values: BoundValue<'p>,
     template_call_layouts: TemplateCallLayouts<'p>,
     outlived: &'p FxHashSet<BindingId>,
@@ -81,22 +77,13 @@ impl<'e> BinderSearch<'_, 'e> {
         let bound_after = TreePosition::along(&self.path);
         for binder in matched.arms.iter().flat_map(|arm| arm.pattern.binders()) {
             if self.is_undeclared(binder.binding) {
-                let kept = KeptBinder::new(binder.clone(), bound_after.clone());
-                let lenders = self.lenders_of(matched);
-                self.found.push(kept.borrowing_from(lenders));
+                self.found
+                    .push(KeptBinder::new(binder.clone(), bound_after.clone()));
             }
         }
         self.path.pop();
         for arm in &matched.arms {
             self.block(&arm.body, ty);
-        }
-    }
-
-    fn lenders_of(&self, matched: &TypedMatch) -> Vec<Box<dyn LiftPlacement>> {
-        if TypedPattern::is_the_sole_name(matched) {
-            TemporarySearch::new(self.program, self.plan).matched_lifts(&self.path)
-        } else {
-            Vec::new()
         }
     }
 
@@ -158,34 +145,9 @@ mod tests {
                 .collect()
         }
 
-        fn lender_count(&self) -> usize {
-            let plan = self.program.plan();
-            KeptBinders::new(self.program.program(), &plan)
-                .of(
-                    self.program.last_let_value("main"),
-                    &DeclaredLocals::default(),
-                )
-                .iter_mut()
-                .map(|binder| binder.take_lenders().len())
-                .sum()
-        }
-
         fn kept(value: &'static str) -> Vec<String> {
             Self::new(value).kept_in(&DeclaredLocals::default())
         }
-    }
-
-    #[test]
-    fn a_name_of_the_whole_value_needs_each_temporary_in_the_value() {
-        let value =
-            "(match (vec (subs (as-str (str \"a\")) 0 1) (as-str (str \"b\"))) (y (ref (at y 0))))";
-        assert_eq!(KeptFixture::new(value).lender_count(), 2);
-    }
-
-    #[test]
-    fn a_name_inside_a_pattern_needs_no_temporary_in_the_value() {
-        let value = "(match (pair (ref (vec 1)) (str \"a\")) ((pair _ y) (as-str y)))";
-        assert_eq!(KeptFixture::new(value).lender_count(), 0);
     }
 
     #[test]

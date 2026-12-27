@@ -1,0 +1,35 @@
+(defstruct cat
+  :a (vec int)
+  :b (vec int))
+
+(defstruct dog
+  :a (vec int)
+  :b (vec int))
+
+(type move-first!
+  (fn ((mut (vec int)) (ref (vec int)))
+    unit))
+
+(defn move-first! (to from)
+  (push! to (at from 0)))
+
+(type add!
+  (fn ((mut (vec int)) int) unit))
+
+(defn add! (to n) (push! to n))
+
+(defn shift! (x)
+  (move-first! (:a x) (:b x)))
+
+(defn count! (x)
+  (add! (:a x) (len (:b x))))
+
+(defn main ()
+  (let (c (->cat (vec 1) (vec 2))
+        d (->dog (vec 3) (vec 4)))
+    (shift! c)
+    (shift! d)
+    (count! c)
+    (count! d)
+    (println (len (:a c)))
+    (println (at (:a d) 1))))

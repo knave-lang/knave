@@ -1,0 +1,20 @@
+(defstruct user
+  :name str)
+
+(defstruct pet
+  :name string)
+
+(defn rename! (x)
+  (set! (:name x) (str "bob")))
+
+(type apply!
+  (fn ((fn ((mut user)) unit) (mut user))
+    unit))
+
+(defn apply! (change x) (change x))
+
+(defn main ()
+  (local c (->user "a"))
+  (local d (->pet (str "b")))
+  (rename! d)
+  (apply! rename! c))

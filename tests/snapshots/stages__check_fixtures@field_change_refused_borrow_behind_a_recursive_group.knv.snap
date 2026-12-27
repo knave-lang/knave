@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_refused_borrow_behind_a_recursive_group.knv
+---
+error[L0427]: this function changes `:age` through a `has` bound while it holds a borrow of the same value
+  --> check/field_change_refused_borrow_behind_a_recursive_group.knv:15:24
+   |
+15 |     ((some nap) (set! (:age x) (+ (:age x) 1)) (println nap))
+   |                        ^^^^ this read goes through the `has` bound
+   |
+   = help: end the borrow before the change, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function moves a value that it reads `:naps` from through a `has` bound
+  --> check/field_change_refused_borrow_behind_a_recursive_group.knv:19:39
+   |
+19 |   (when (< (:age x) 6) (keep-growing! x)))
+   |                                       ^ value moved here
+   |
+   = help: take the value as `(ref a)`, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function moves a value that it reads `:naps` from through a `has` bound
+  --> check/field_change_refused_borrow_behind_a_recursive_group.knv:23:17
+   |
+23 |   (grow-to-six! x))
+   |                 ^ value moved here
+   |
+   = help: take the value as `(ref a)`, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function moves a value that it reads `:naps` from through a `has` bound
+  --> check/field_change_refused_borrow_behind_a_recursive_group.knv:25:31
+   |
+25 | (defn grow! (x) (grow-to-six! x))
+   |                               ^ value moved here
+   |
+   = help: take the value as `(ref a)`, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation

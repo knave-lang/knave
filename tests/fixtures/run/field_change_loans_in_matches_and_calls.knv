@@ -1,0 +1,84 @@
+(defstruct cat
+  :age int
+  :bonus int
+  :name string
+  :mood (option string)
+  :items (vec int)
+  :log (vec int))
+
+(defstruct dog
+  :age int
+  :bonus int
+  :name string
+  :mood (option string)
+  :items (vec int)
+  :log (vec int))
+
+(type run-then-show!
+  (fn ((fn () unit) int) unit))
+
+(defn run-then-show! (change n)
+  (change)
+  (println n))
+
+(defn pass-a-changing-closure! (x)
+  (run-then-show! (fn () (set! (:age x) 3))
+                  (:bonus x)))
+
+(defn match-a-field! (x)
+  (match (:mood x)
+    ((some mood) (set! (:age x) 3) (println mood))
+    (none (println "none"))))
+
+(defn hold-in-an-arm! (x)
+  (match (:bonus x)
+    (0 (println "none"))
+    (_ (local n (:name x)) (set! (:age x) 1) (println n))))
+
+(defn match-a-call! (x)
+  (match (get (:items x) 1)
+    ((some item) (set! (:age x) 4) (println item))
+    (none (println "none"))))
+
+(defn call-a-block! (x)
+  ((do
+     (let (n (:name x))
+       (set! (:age x) 5)
+       (println n))
+     (fn (k) (println k)))
+   4))
+
+(defn call-a-literal-function! (x)
+  ((fn (slot n) (println n))
+   (mut (:age x))
+   (:bonus x)))
+
+(defn main ()
+  (local c
+    (->cat 1 2
+           (str "tom")
+           (some (str "sly"))
+           (vec 3 4)
+           (vec)))
+  (local d
+    (->dog 1 2
+           (str "rex")
+           (some (str "sly"))
+           (vec 3 4)
+           (vec)))
+  (pass-a-changing-closure! c)
+  (pass-a-changing-closure! d)
+  (match-a-field! c)
+  (match-a-field! d)
+  (hold-in-an-arm! c)
+  (hold-in-an-arm! d)
+  (match-a-call! c)
+  (match-a-call! d)
+  (call-a-block! c)
+  (call-a-block! d)
+  (call-a-literal-function! c)
+  (call-a-literal-function! d)
+  (println (:age c) (:name c))
+  (prn (:items c))
+  (prn (:log c))
+  (println (:age d)))

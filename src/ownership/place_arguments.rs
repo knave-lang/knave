@@ -1,10 +1,10 @@
 use rustc_hash::FxHashMap;
 
-use super::functions::{FunctionInfo, FunctionTable};
 use super::problems::{ChangeSite, OwnershipProblems};
 use super::whole_value_changes::WholeValueChanges;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::types::modes::{FunctionInfo, FunctionTable};
 use crate::types::{
     CopyRules, PassedCall, ProgramDefinitions, TailCalls, Type, TypedArgument, TypedExpr,
     TypedExprKind, TypedLeaf, TypedProgram,

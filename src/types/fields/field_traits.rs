@@ -1,9 +1,10 @@
 use std::collections::BTreeMap;
 
+use super::field_change_plan::FieldChangePlan;
 use super::field_trait_bindings::FieldTraitBindings;
 use crate::core::BindingId;
 use crate::types::read_kind::ReadKind;
-use crate::types::ty::Type;
+use crate::types::ty::{GenericId, Type};
 
 #[derive(Default)]
 pub struct FieldTraits {
@@ -16,6 +17,7 @@ pub struct FieldTraitPlan {
     pub read: Type,
     pub kind: ReadKind,
     pub implementors: Vec<Type>,
+    pub changes: FieldChangePlan,
 }
 
 impl FieldTraits {
@@ -31,6 +33,10 @@ impl FieldTraits {
 
     pub(in crate::types) fn settle(&mut self, binding: BindingId, plan: FieldTraitPlan) {
         self.plans.insert(binding, plan);
+    }
+
+    pub fn changes(&self, owner: GenericId, binding: BindingId) -> bool {
+        (self.plans.get(&binding)).is_some_and(|plan| plan.changes.is_by(owner))
     }
 
     pub fn plans(&self) -> impl Iterator<Item = (BindingId, &FieldTraitPlan)> {

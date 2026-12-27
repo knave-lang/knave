@@ -1,0 +1,18 @@
+(defstruct cat
+  :type int
+  :self int)
+
+(defstruct dog
+  :type int
+  :self int)
+
+(defn older! (x)
+  (set! (:type x) (+ (:type x) 1))
+  (set! (:self x) 5))
+
+(defn main ()
+  (let (c (->cat 1 2)
+        d (->dog 2 3))
+    (older! c)
+    (older! d)
+    (println (:type c))))

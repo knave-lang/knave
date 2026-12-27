@@ -3,12 +3,12 @@ use super::holdings::Holdings;
 use super::lender::Lender;
 use super::lending::Lending;
 use super::loan_kind::{LoanKind, MutableLoan, SharedLoan};
-use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::stored_references::StoredReferences;
 use crate::core::ReferenceKind;
 use crate::source::Span;
+use crate::types::LoanPlace;
 use crate::types::{Borrow, ChangedRoot, Type, TypedArgument};
 
 pub trait Passing {

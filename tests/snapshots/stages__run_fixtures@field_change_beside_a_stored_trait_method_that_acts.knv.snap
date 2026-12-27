@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_beside_a_stored_trait_method_that_acts.knv
+---
+announced5
+shown 0
+announced5
+shown 1
+0 (vec 7)
+1 (vec 2 7)

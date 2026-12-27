@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_to_a_copied_element_in_one_function.knv
+---
+79

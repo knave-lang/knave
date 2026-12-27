@@ -1,0 +1,94 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(def push-sum!
+  (rust "{0}.push({1}() + {2})"
+    (fn ((mut (vec int)) (fn-mut () int) int)
+      unit)))
+
+(def shown
+  (rust "{{ println!(\"shown {{}}\", {0}); {0} }}"
+    (fn (int) int)))
+
+(defn line-size ()
+  (len (unwrap (unwrap-ok (read-line)))))
+
+(defn push-sizes! (x)
+  (push-sum! (:items x)
+             (fn () (* 10 (line-size)))
+             (+ (line-size) (:age x))))
+
+(defn push-shown! (x)
+  (push-sum! (:items x)
+             (fn () (shown 5))
+             (shown (:age x))))
+
+(type below-three
+  (fn (int) (option int)))
+
+(defn below-three (n)
+  (if (< n 3) (some n) none))
+
+(defn push-checked! (x)
+  (push-sum! (:items x)
+             (fn () (shown 5))
+             (try (below-three (:age x))))
+  (some 1))
+
+(deftrait announced
+  (announce (fn ((ref self)) int)))
+
+(impl announced int
+  (announce (self)
+    (println "announced" self)
+    1))
+
+(defn push-announced! (x)
+  (local n 5)
+  (push-sum! (:items x)
+             (fn () (announce n))
+             (shown (:age x))))
+
+(type raised!
+  (fn ((mut int)) (option int)))
+
+(defn raised! (n)
+  (set! n 2)
+  (some (deref n)))
+
+(defn push-raised! (x)
+  (local n 1)
+  (push-sum! (:items x)
+             (fn () n)
+             (if (= (:age x) 1) (try (raised! n)) 0))
+  (some n))
+
+(defn push-counted! (x)
+  (local n 1)
+  (push-sum! (:items x)
+             (fn () (set! n 2) 5)
+             (try (below-three (:age x))))
+  (some n))
+
+(defn main ()
+  (local c (->cat 1 (vec 7)))
+  (local d (->dog 3 (vec 8 9)))
+  (push-sizes! c)
+  (push-sizes! d)
+  (push-shown! c)
+  (push-shown! d)
+  (push-announced! c)
+  (push-announced! d)
+  (prn (push-checked! c))
+  (prn (push-checked! d))
+  (prn (push-raised! c))
+  (prn (push-raised! d))
+  (prn (push-counted! c))
+  (prn (push-counted! d))
+  (prn (:age c) (:items c))
+  (prn (:age d) (:items d)))

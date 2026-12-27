@@ -119,6 +119,25 @@ impl BinaryOperator {
         matches!(self, Self::Divide | Self::Remainder)
     }
 
+    pub fn never_stops(self) -> bool {
+        matches!(
+            self,
+            Self::BitAnd
+                | Self::BitXor
+                | Self::BitOr
+                | Self::Equal
+                | Self::NotEqual
+                | Self::Less
+                | Self::LessOrEqual
+                | Self::Greater
+                | Self::GreaterOrEqual
+                | Self::And
+                | Self::Or
+                | Self::Range
+                | Self::RangeInclusive
+        )
+    }
+
     pub fn short_circuits(self) -> bool {
         matches!(self, Self::And | Self::Or)
     }

@@ -36,13 +36,8 @@ impl InheritedRefusals {
 
     fn inherited(sources: &[RefusedRead], report: &InstantiationReport) -> FxHashSet<RefusedRead> {
         let passed_on = sources.iter().flat_map(|source| {
-            let callers =
-                ReachingStructs::new(report).passing_callers(source.function, source.owner);
-            callers.into_iter().map(|(function, owner)| RefusedRead {
-                function,
-                owner,
-                ..*source
-            })
+            let owners = ReachingStructs::new(report).passing_owners(source.owner);
+            (owners.into_iter()).map(|owner| RefusedRead { owner, ..*source })
         });
         passed_on.collect()
     }

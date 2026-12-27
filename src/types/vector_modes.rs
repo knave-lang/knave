@@ -1,7 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::mode_demands::ModeDemands;
-use super::mode_walk::ModeWalk;
+use super::modes::{ModeDemands, ModeWalk};
 use super::passing::ParamMode;
 use super::tail_calls::TailCalls;
 use super::tail_recurrence::TailRecurrence;

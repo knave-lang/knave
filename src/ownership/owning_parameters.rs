@@ -1,10 +1,9 @@
-use super::functions::FunctionTable;
-use super::inferred_modes::InferredModes;
 use super::named_callee::NamedCallee;
 use super::ownership_cause::OwnershipCause;
 use super::owning_parameter::OwningParameter;
 use super::written_functions::WrittenFunctions;
 use crate::core::BindingId;
+use crate::types::modes::{FunctionTable, InferredModes};
 use crate::types::{TailCalls, TypedExpr, TypedProgram};
 
 pub struct OwningParameters<'p> {

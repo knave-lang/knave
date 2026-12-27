@@ -9,7 +9,6 @@ use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
-use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::point_id::PointId;
@@ -17,6 +16,7 @@ use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::source::Span;
+use crate::types::LoanPlace;
 use crate::types::{
     PassedCall, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
     TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,

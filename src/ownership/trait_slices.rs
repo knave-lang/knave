@@ -1,8 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::functions::FunctionTable;
 use super::refusals::Refusals;
 use crate::core::BindingId;
+use crate::types::modes::FunctionTable;
 use crate::types::{Type, TypedProgram};
 
 pub struct TraitSlot {

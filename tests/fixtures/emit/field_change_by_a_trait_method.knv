@@ -1,0 +1,66 @@
+(defstruct cat
+  :age int
+  :bonus int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :bonus int
+  :items (vec int))
+
+(deftrait bumper
+  (bump-by!
+    (fn ((mut self) int) unit)))
+
+(impl bumper int
+  (bump-by! (self n)
+    (set! self (+ (deref self) n))))
+
+(deftrait visited
+  (visit!
+    (fn ((mut self) (fn () int) int) unit)))
+
+(impl visited int
+  (visit! (self run n)
+    (set! self (+ (deref self) (+ (run) n)))))
+
+(type show (fn (int) int))
+
+(defn show (n)
+  (println "show" n)
+  n)
+
+(defn bump-by-bonus! (x)
+  (bump-by! (:age x) (:bonus x)))
+
+(defn bump-by-age! (x)
+  (bump-by! (:age x) (+ 1 (:age x))))
+
+(defn bump-by-size! (x)
+  (bump-by! (:age x) (len (:items x))))
+
+(defn visit-shown! (x)
+  (visit! (:age x)
+          (fn () (show 5))
+          (show (:bonus x))))
+
+(defn visit-sized! (x)
+  (visit! (:age x)
+          (fn () (show 5))
+          (len (:items x))))
+
+(defn main ()
+  (local c (->cat 1 2 (vec 7)))
+  (local d (->dog 3 4 (vec 8 9)))
+  (bump-by-bonus! c)
+  (bump-by-bonus! d)
+  (bump-by-age! c)
+  (bump-by-age! d)
+  (bump-by-size! c)
+  (bump-by-size! d)
+  (visit-shown! c)
+  (visit-shown! d)
+  (visit-sized! c)
+  (visit-sized! d)
+  (prn (:age c) (:items c))
+  (prn (:age d) (:items d)))

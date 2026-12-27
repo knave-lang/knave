@@ -1,6 +1,6 @@
-use super::loan_place::LoanPlace;
 use crate::core::{BindingArena, BindingId};
 use crate::source::Span;
+use crate::types::LoanPlace;
 
 #[derive(Clone, Copy)]
 pub struct LentPlace<'l> {

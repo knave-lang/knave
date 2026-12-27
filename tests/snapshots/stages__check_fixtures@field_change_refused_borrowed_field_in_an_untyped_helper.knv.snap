@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_refused_borrowed_field_in_an_untyped_helper.knv
+---
+error[L0467]: `renamed!` changes `:name`, but `tag` stores its `:name` as a borrow
+  --> check/field_change_refused_borrowed_field_in_an_untyped_helper.knv:16:13
+   |
+10 | (defn renamed! (x) (rename! (:name x)))
+   |                             --------- the function changes `:name` here
+...
+16 |   (renamed! label)
+   |             ^^^^^ this `tag` stores its `:name` as `str`
+   |
+   = help: pass a struct that owns its `:name`
+   = note: run `knave doc L0467` for an explanation

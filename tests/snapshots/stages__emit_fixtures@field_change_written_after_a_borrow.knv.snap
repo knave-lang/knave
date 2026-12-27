@@ -1,0 +1,491 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/field_change_written_after_a_borrow.knv
+---
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Cat {
+    age: i64,
+    bonus: i64,
+    name: String,
+    mood: Option<String>,
+    items: Vec<i64>,
+    log: Vec<String>,
+}
+
+fn make_cat(
+    age: i64,
+    bonus: i64,
+    name: String,
+    mood: Option<String>,
+    items: Vec<i64>,
+    log: Vec<String>,
+) -> Cat {
+    Cat {
+        age,
+        bonus,
+        name,
+        mood,
+        items,
+        log,
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Dog {
+    age: i64,
+    bonus: i64,
+    name: String,
+    mood: Option<String>,
+    items: Vec<i64>,
+    log: Vec<String>,
+}
+
+fn make_dog(
+    age: i64,
+    bonus: i64,
+    name: String,
+    mood: Option<String>,
+    items: Vec<i64>,
+    log: Vec<String>,
+) -> Dog {
+    Dog {
+        age,
+        bonus,
+        name,
+        mood,
+        items,
+        log,
+    }
+}
+
+fn arm_beside<A: field_traits::HasAgeMut + field_traits::HasMood>(x: &mut A) {
+    match field_traits::HasMood::mood(x) {
+        Some(m) => println!("{}", m),
+        None => *field_traits::HasAgeMut::age_mut(x) = 9,
+    }
+}
+
+fn arm_after<A: field_traits::HasAgeMut + field_traits::HasMood>(x: &mut A) {
+    match field_traits::HasMood::mood(x) {
+        Some(m) => {
+            println!("{}", m);
+            *field_traits::HasAgeMut::age_mut(x) = crate::rt::length(m.len())
+        }
+        None => println!("none"),
+    }
+}
+
+fn compared<A: field_traits::HasAgeMut + field_traits::HasName>(x: &mut A) {
+    let n = field_traits::HasName::name(x);
+    if n == "tom" {
+        *field_traits::HasAgeMut::age_mut(x) += 1
+    }
+}
+
+fn measured<A: field_traits::HasAgeMut + field_traits::HasName>(x: &mut A) {
+    let n = field_traits::HasName::name(x).as_str();
+    *field_traits::HasAgeMut::age_mut(x) += crate::rt::length(n.len())
+}
+
+fn one_branch<A: field_traits::HasAgeMut + field_traits::HasName>(x: &mut A) {
+    let n = field_traits::HasName::name(x);
+    if field_traits::HasAge::age(x) > 100 {
+        println!("{}", n)
+    } else {
+        *field_traits::HasAgeMut::age_mut(x) = 1
+    }
+}
+
+fn changed_first<A: field_traits::HasAgeMut + field_traits::HasBonusMut>(x: &mut A) {
+    *field_traits::HasAgeMut::age_mut(x) = ({
+        *field_traits::HasBonusMut::bonus_mut(x) = 7;
+        field_traits::HasBonus::bonus(x) + 1
+    })
+}
+
+fn counted<A: field_traits::HasAge + field_traits::HasBonusMut>(x: &mut A) {
+    (0..field_traits::HasAge::age(x))
+        .for_each(|n: i64| *field_traits::HasBonusMut::bonus_mut(x) = n)
+}
+
+fn kept<A: field_traits::HasAgeMut + field_traits::HasName>(x: &mut A) {
+    let mut names = vec!["z"];
+    names.push(field_traits::HasName::name(x).as_str());
+    println!("{}", crate::rt::length(names.len()));
+    *field_traits::HasAgeMut::age_mut(x) = 5
+}
+
+fn looped<A: field_traits::HasAgeMut + field_traits::HasName>(x: &mut A) {
+    let mut n: i64 = 0;
+    let mut previous: &str = "";
+    loop {
+        println!("{}", previous);
+        *field_traits::HasAgeMut::age_mut(x) = n;
+        if n < 2 {
+            (n, previous) = (n + 1, field_traits::HasName::name(x).as_str());
+            continue;
+        } else {
+            break;
+        }
+    }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    let mut c = make_cat(
+        1,
+        2,
+        "tom".to_string(),
+        Some("sly".to_string()),
+        vec![3_i64, 4_i64],
+        Vec::new(),
+    );
+    let mut d = make_dog(
+        3,
+        4,
+        "rex".to_string(),
+        None,
+        vec![5_i64, 6_i64],
+        Vec::new(),
+    );
+    arm_beside(&mut c);
+    arm_beside(&mut d);
+    println!("{}", d.age);
+    arm_after(&mut c);
+    println!("{}", c.age);
+    compared(&mut c);
+    println!("{}", c.age);
+    measured(&mut c);
+    println!("{}", c.age);
+    one_branch(&mut c);
+    println!("{}", c.age);
+    changed_first(&mut c);
+    println!("{}{}", c.age, c.bonus);
+    counted(&mut c);
+    println!("{}", c.bonus);
+    kept(&mut c);
+    println!("{}", c.age);
+    looped(&mut c);
+    println!("{}", c.age)
+}
+
+mod field_traits {
+    pub trait HasAge {
+        #[allow(dead_code)]
+        fn age(&self) -> i64;
+    }
+
+    impl<T: HasAge + ?Sized> HasAge for &T {
+        fn age(&self) -> i64 {
+            T::age(self)
+        }
+    }
+
+    impl<T: HasAge + ?Sized> HasAge for &mut T {
+        fn age(&self) -> i64 {
+            T::age(self)
+        }
+    }
+
+    pub trait HasAgeMut: HasAge {
+        fn age_mut(&mut self) -> &mut i64;
+    }
+
+    impl<T: HasAgeMut + ?Sized> HasAgeMut for &mut T {
+        fn age_mut(&mut self) -> &mut i64 {
+            T::age_mut(self)
+        }
+    }
+
+    pub trait HasBonus {
+        #[allow(dead_code)]
+        fn bonus(&self) -> i64;
+    }
+
+    impl<T: HasBonus + ?Sized> HasBonus for &T {
+        fn bonus(&self) -> i64 {
+            T::bonus(self)
+        }
+    }
+
+    impl<T: HasBonus + ?Sized> HasBonus for &mut T {
+        fn bonus(&self) -> i64 {
+            T::bonus(self)
+        }
+    }
+
+    pub trait HasBonusMut: HasBonus {
+        fn bonus_mut(&mut self) -> &mut i64;
+    }
+
+    impl<T: HasBonusMut + ?Sized> HasBonusMut for &mut T {
+        fn bonus_mut(&mut self) -> &mut i64 {
+            T::bonus_mut(self)
+        }
+    }
+
+    pub trait HasMood {
+        fn mood(&self) -> &Option<String>;
+    }
+
+    impl<T: HasMood + ?Sized> HasMood for &T {
+        fn mood(&self) -> &Option<String> {
+            T::mood(self)
+        }
+    }
+
+    impl<T: HasMood + ?Sized> HasMood for &mut T {
+        fn mood(&self) -> &Option<String> {
+            T::mood(self)
+        }
+    }
+
+    pub trait HasName {
+        fn name(&self) -> &String;
+    }
+
+    impl<T: HasName + ?Sized> HasName for &T {
+        fn name(&self) -> &String {
+            T::name(self)
+        }
+    }
+
+    impl<T: HasName + ?Sized> HasName for &mut T {
+        fn name(&self) -> &String {
+            T::name(self)
+        }
+    }
+}
+
+impl field_traits::HasAge for Cat {
+    fn age(&self) -> i64 {
+        self.age
+    }
+}
+
+impl field_traits::HasAge for Dog {
+    fn age(&self) -> i64 {
+        self.age
+    }
+}
+
+impl field_traits::HasAgeMut for Cat {
+    fn age_mut(&mut self) -> &mut i64 {
+        &mut self.age
+    }
+}
+
+impl field_traits::HasAgeMut for Dog {
+    fn age_mut(&mut self) -> &mut i64 {
+        &mut self.age
+    }
+}
+
+impl field_traits::HasBonus for Cat {
+    fn bonus(&self) -> i64 {
+        self.bonus
+    }
+}
+
+impl field_traits::HasBonusMut for Cat {
+    fn bonus_mut(&mut self) -> &mut i64 {
+        &mut self.bonus
+    }
+}
+
+impl field_traits::HasMood for Cat {
+    fn mood(&self) -> &Option<String> {
+        &self.mood
+    }
+}
+
+impl field_traits::HasMood for Dog {
+    fn mood(&self) -> &Option<String> {
+        &self.mood
+    }
+}
+
+impl field_traits::HasName for Cat {
+    fn name(&self) -> &String {
+        &self.name
+    }
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_written_after_a_borrow.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/2#&-'$#.4#','$#.<#(,'$#/7#)-'$#-8#*+'/#,/#%&'$#,1#&&'$#,0#'&'$#,0#(&'$#,1#)&'$#,/#*&'$*()#$$'$3$%#$$'&#$.#,/'$#-0#-+'$#/2#.-'$#.4#/,'$#.<#0,'$#/7#1-'$#-8#2+'/#,/#-&'$#,1#.&'$#,0#/&'$#,0#0&'$#,1#1&'$#,/#2&'$*()#,$'$3$%#,$'&#.L$#:-'$#F$G$#;;'##7H$#;2'$#4X$#<4'##[$\$#<=###4\$#<.'$&()#:&'$($%#9$'&#.L$#D$-'%#?@#E$;'##0A#E$2'$#0T$#E$D$'##I%J%#E$R$'##W$Q%#E$M$###0Q%#E$>'%#4D$#F$.'$)()#D$&'$+$%#C$$'&#0N$#M$.'$#+,#N$1'##05#N$3###+5#N$.'$#,P$#O$0'##T$U$#O$E$$##,U$#O$9'$%()#N$('$($%#L$$'&#0N$#V$6###0W$#V$.'$#(L$#W$.'##b$C%#W$H$'##P$J%#W$C$$##(J%#W$7'$&$%#U$$'&#0N$#^$.'$#+G$#_$/'##J$M$#_$8###+M$#_$,'$#;<#`$3'##,=#`$*'%#,P$#a$0'##S$T$#a$9###,T$#a$*'$'()#_$('$*$%#]$$'&#(L$#H%,'$#,T$#J%4'##W$X$#J%?###,X$#J%.'$#,L$#K%1'##O$P$#K%<$##,P$#K%.'$&O$*#I%,##&(*#H%&'$($%#G%$'&#)*#R%7'##,H$#R%9###(I$#R%0'$#?G%#S%6'##J%K%#S%A###?K%#S%0'##6K%#S%(##$(L%#R%&'$&$%#Q%$'&#=@#Z%8'##8A#Z%3'$#(-#[%-'##3Q$#[%;###3Z$#[%3###([$#[%&'$#I$N$#\%4'##7U$#\%/'##(V$#\%&'$#(L$#]%,'##O$P$#]%5###(P$#]%&'$($%#Y%$'&#9:#D&/'$#AC$#E&6'%#;C$#F&1'##,D$#F&('$#,P$#G&.'##S$T$#G&7###,T$#G&('$#/0#H&/'##34#H&1###/4#H&,'$#AB#I&4'##E$F$#I&6$##AF$#I&1'##H$F%#I&A###H$O%#I&9')0$%#C&$'(#4<#N&('$#,-#N&/'$#,-#N&1'$#,=#O&/'$#1B#P&5'##,C$#P&/'$#16#Q&4'##8=#Q&6'##,>#Q&/'%$,(#R&/'#*4)#N&('$#4<#T&('$#,-#T&/'$#,-#T&1'$#,=#U&/'$#,0#V&/'$#16#W&4'##8=#W&6'##,>#W&/'%$,(#X&/'#*4)#T&('$#(2#Y&''##39#Y&3'##(:#Y&&'$#(2#Z&''##39#Z&3'##(:#Z&&'$#7<#[&/'##(=#[&&'$#(1#\&''##28#\&2'##(9#\&&'$#7<#]&/'##(=#]&&'$#(0#^&''##17#^&1'##(8#^&&'$#7<#_&/'##(=#_&&'$#(0#`&''##17#`&1'##(8#`&&'$#7<#a&/'##(=#a&&'$#(2#b&''##39#b&3'##(:#b&&'$#7<#C'/'##(=#C'&'$#(5#D'''##6<#D'6'##(=#D'&'$#9>#E'/'##@G$#E'8'##(H$#E'&'$#(/#F'''##06#F'0'##(7#F'&'$#7>#G'/'##(?#G'&'$#(,#H'''##-3#H'-'##(4#H'&'$#7<#I'/'##(=#I'&'$#(.#J'''##/5#J'/'##(6#J'&'$#7<#K'/'##(=#K'&'$I$$%#L&$"; }

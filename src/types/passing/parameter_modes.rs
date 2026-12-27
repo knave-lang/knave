@@ -1,4 +1,4 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::Type;
@@ -31,11 +31,22 @@ impl ParamMode {
 #[derive(Default)]
 pub struct ParameterModes {
     modes: FxHashMap<BindingId, ParamMode>,
+    changed_positions: FxHashSet<(BindingId, usize)>,
 }
 
 impl ParameterModes {
-    pub fn new(modes: FxHashMap<BindingId, ParamMode>) -> Self {
-        Self { modes }
+    pub fn new(
+        modes: FxHashMap<BindingId, ParamMode>,
+        changed_positions: FxHashSet<(BindingId, usize)>,
+    ) -> Self {
+        Self {
+            modes,
+            changed_positions,
+        }
+    }
+
+    pub fn change_at(&self, function: BindingId, position: usize) -> bool {
+        self.changed_positions.contains(&(function, position))
     }
 
     pub fn borrows(&self, param: BindingId) -> bool {

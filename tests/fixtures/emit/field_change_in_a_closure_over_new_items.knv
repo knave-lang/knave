@@ -1,0 +1,72 @@
+(defstruct cat
+  :age int
+  :items (vec int)
+  :name string)
+
+(defstruct dog
+  :age int
+  :items (vec int)
+  :name string)
+
+(defn grow-by! (age years)
+  (set! age (+ age years)))
+
+(defn add! (items item) (push! items item))
+
+(type pair-of (fn (int int) (vec int)))
+
+(defn pair-of (first second) (vec first second))
+
+(defn grow-each! (x)
+  (for-each (pair-of 1 2)
+    (fn (t) (set! (:age x) (+ (:age x) t)))))
+
+(defn push-each! (x)
+  (for-each (pair-of 5 6)
+    (fn (t) (push! (:items x) t))))
+
+(defn push-each-deref! (x)
+  (for-each (pair-of 5 6)
+    (fn (t) (push! (:items x) (deref t)))))
+
+(defn insert-each! (x)
+  (for-each (pair-of 7 8)
+    (fn (t) (insert-at! (:items x) 0 t))))
+
+(defn grow-each-in-a-helper! (x)
+  (for-each (pair-of 1 2)
+    (fn (t) (grow-by! (:age x) t))))
+
+(defn add-each-in-a-helper! (x)
+  (for-each (pair-of 1 2)
+    (fn (t) (add! (:items x) t))))
+
+(defn push-each-clone! (x)
+  (push! (:items x) 9)
+  (for-each (clone (:items x))
+    (fn (t) (push! (:items x) t))))
+
+(defn main ()
+  (local tom
+    (->cat 1 (vec 3) (str "tom")))
+  (local rex
+    (->dog 2 (vec 4) (str "rex")))
+  (grow-each! tom)
+  (grow-each! rex)
+  (push-each! tom)
+  (push-each! rex)
+  (push-each-deref! tom)
+  (push-each-deref! rex)
+  (insert-each! tom)
+  (insert-each! rex)
+  (grow-each-in-a-helper! tom)
+  (grow-each-in-a-helper! rex)
+  (add-each-in-a-helper! tom)
+  (add-each-in-a-helper! rex)
+  (push-each-clone! tom)
+  (push-each-clone! rex)
+  (println (:age tom)
+           (:name tom)
+           (:age rex)
+           (:name rex))
+  (prn (:items tom) (:items rex)))

@@ -1,0 +1,36 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(defn advance! (i)
+  (set! i (+ i 1))
+  i)
+
+(defn insert-counted! (x)
+  (local i 0)
+  (insert-at! (:items x)
+              i
+              (do (set! i 2) (:age x)))
+  (println i))
+
+(defn insert-advanced! (x)
+  (local i 0)
+  (insert-at! (:items x)
+              i
+              (+ (advance! i) (:age x))))
+
+(defn main ()
+  (local c (->cat 1 (vec 7 8 9)))
+  (local d (->dog 5 (vec 3 4 6)))
+  (insert-counted! c)
+  (insert-counted! d)
+  (prn (:items c))
+  (prn (:items d))
+  (insert-advanced! c)
+  (insert-advanced! d)
+  (prn (:items c))
+  (prn (:items d)))

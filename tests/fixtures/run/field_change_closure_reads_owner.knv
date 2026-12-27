@@ -1,0 +1,19 @@
+(defstruct bag
+  :items (vec int)
+  :pivot int)
+
+(defstruct sack
+  :items (vec int)
+  :pivot int)
+
+(defn order! (b)
+  (sort-by! (:items b)
+    (fn (n) (- (:pivot b) (deref n)))))
+
+(defn main ()
+  (local b (->bag (vec 1 9 4) 5))
+  (local s (->sack (vec 1 9 4) 0))
+  (order! b)
+  (order! s)
+  (prn (:items b))
+  (prn (:items s)))

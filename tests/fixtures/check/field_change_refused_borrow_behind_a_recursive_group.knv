@@ -1,0 +1,31 @@
+(defstruct cat
+  :age int
+  :naps (vec int))
+
+(defstruct dog
+  :age int
+  :naps (vec int))
+
+(type add-nap!
+  (where ((a (has :age int) (has :naps (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn add-nap! (x)
+  (match (first (:naps x))
+    ((some nap) (set! (:age x) (+ (:age x) 1)) (println nap))
+    (none (do))))
+
+(defn grow-to-six! (x)
+  (when (< (:age x) 6) (keep-growing! x)))
+
+(defn keep-growing! (x)
+  (add-nap! x)
+  (grow-to-six! x))
+
+(defn grow! (x) (grow-to-six! x))
+
+(defn main ()
+  (let (c (->cat 1 (vec 1))
+        d (->dog 4 (vec 2)))
+    (grow! c)
+    (grow! d)))

@@ -1,0 +1,23 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age int)
+
+(defn older! (x)
+  (set! (:age x) (+ (:age x) 1)))
+
+(defn bump-by! (x n)
+  (set! (:age x) (+ n (:age x)))
+  (set! (:age x) (- (:age x) n))
+  (set! (:age x) (- n (:age x))))
+
+(defn main ()
+  (let (c (->cat 1)
+        d (->dog 2))
+    (older! c)
+    (older! d)
+    (bump-by! c 3)
+    (bump-by! d 4)
+    (println (:age c))
+    (println (:age d))))

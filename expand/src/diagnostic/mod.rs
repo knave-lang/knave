@@ -2,6 +2,7 @@ mod code;
 mod code_stage;
 mod code_table;
 mod collection;
+mod constant_name;
 mod counted;
 mod definition_errors;
 mod distinct;

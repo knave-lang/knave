@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_refused_template_with_a_destructor_of_its_own.knv
+---
+error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
+  --> check/field_change_refused_template_with_a_destructor_of_its_own.knv:30:15
+   |
+29 |   (push-both! (:items x)
+   |                ------ this read goes through the `has` bound
+30 |               (noisy-id)
+   |               ^^^^^^^^^^ dropping this value may run a destructor
+   |
+   = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation

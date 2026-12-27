@@ -1,0 +1,15 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age int)
+
+(type o!
+  (where ((a (has :age int)))
+    (fn ((ref a)) unit)))
+
+(defn o! (x) (set! (:age x) 5))
+
+(defn main ()
+  (o! (->cat 1))
+  (o! (->dog 1)))

@@ -38,10 +38,10 @@ mod tests {
     use crate::ownership::loans::lending::Lending;
     use crate::ownership::loans::loan_id::LoanId;
     use crate::ownership::loans::loan_kind::LoanKind;
-    use crate::ownership::loans::loan_place::LoanPlace;
     use crate::ownership::loans::loan_table::LoanTable;
     use crate::ownership::loans::point_id::PointId;
     use crate::source::{SourceId, Span};
+    use crate::types::LoanPlace;
     use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
 
     struct ResultFixture;

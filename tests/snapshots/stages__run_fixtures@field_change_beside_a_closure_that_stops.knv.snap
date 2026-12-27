@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_beside_a_closure_that_stops.knv
+---
+stderr:
+thread 'main' panicked at run/field_change_beside_a_closure_that_stops.knv:23:21:
+attempt to divide by zero
+exit code: 101

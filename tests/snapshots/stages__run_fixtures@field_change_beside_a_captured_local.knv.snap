@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_beside_a_captured_local.knv
+---
+6
+6
+6
+6
+z
+z
+(vec 59 13 13 10)
+(vec 60 17 14 11)
+6

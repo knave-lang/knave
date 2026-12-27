@@ -9,10 +9,9 @@ use crate::types::pinning::InstantiationReport;
 use crate::types::problems::InferredBoundProblems;
 use crate::types::reaching_read_set::ReachingReadSet;
 use crate::types::reaching_reads::ReachingReads;
-use crate::types::reader_shape::ReaderShape;
 use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;
-use crate::types::written_refusal::{ReadRefusal, UseRefusal, WrittenRefusal};
+use crate::types::written_refusal::{ReadRefusal, WrittenRefusal};
 
 pub(super) struct ReaderSurvey<'s> {
     report: &'s InstantiationReport,
@@ -106,10 +105,6 @@ impl<'s> ReaderSurvey<'s> {
         };
         match reads.distinct().as_slice() {
             [] => ReaderRead::Unreached,
-            [_] if ReaderShape::new(self.typed).changes_a_field(reader) => {
-                let changes = WrittenRefusal::Use(UseRefusal::ChangesField);
-                ReaderRead::Refused(problems.unkept(changes, None))
-            }
             [reached] => ReaderRead::Agreed(reached.read.read.clone()),
             _ if let Some(open) = self.copies.definitions.disputed().open_read(reader) => {
                 ReaderRead::RefusedWhileOpen(Self::open_struct(reader, open))

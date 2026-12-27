@@ -1,0 +1,51 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(defn restart! (n)
+  (set! n 4)
+  n)
+
+(type show (fn (int) int))
+
+(defn show (n)
+  (println "show" n)
+  n)
+
+(def push-sum!
+  (rust "{0}.push({1}() + {2})"
+    (fn ((mut (vec int)) (fn-mut () int) int)
+      unit)))
+
+(defn push-counted! (x)
+  (local n 1)
+  (push-sum! (:items x)
+             (fn () (set! n (+ n 1)) n)
+             (+ n (:age x))))
+
+(defn push-shown! (x)
+  (push-sum! (:items x)
+             (fn () (show 5))
+             (show (:age x))))
+
+(defn push-restarted! (x)
+  (local n 1)
+  (push-sum! (:items x)
+             (fn () (restart! n))
+             (restart! (:age x))))
+
+(defn main ()
+  (local c (->cat 1 (vec 7 8 9)))
+  (local d (->dog 1 (vec 3 4 6)))
+  (push-counted! c)
+  (push-counted! d)
+  (push-shown! c)
+  (push-shown! d)
+  (push-restarted! c)
+  (push-restarted! d)
+  (prn (:age c) (:items c))
+  (prn (:age d) (:items d)))

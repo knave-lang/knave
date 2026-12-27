@@ -1,0 +1,120 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(defstruct guard
+  :id int)
+
+(impl destructor guard
+  (drop (self)
+    (println "drop" (:id self))))
+
+(type show (fn (int) int))
+
+(defn show (n)
+  (println "show" n)
+  n)
+
+(type guard-id (fn ((ref guard)) int))
+
+(defn guard-id (g)
+  (println "lent")
+  (:id g))
+
+(def push-both!
+  (rust "{0}.extend([{1}, {2}])"
+    (fn ((mut (vec int)) int int) unit)))
+
+(def push-counted!
+  (rust "{0}.splice(0..0, [{1}, {2}]).count() as i64"
+    (fn ((mut (vec int)) int int) int)))
+
+(def push-and-say!
+  (rust "{0}.extend({{ let pair = [{1}, {2}]; println!(\"pushed\"); pair }})"
+    (fn ((mut (vec int)) int int) unit)))
+
+(def boxed-id
+  (rust "Box::new({0}).id" (fn (guard) int)))
+
+(def cloned-id
+  (rust "{0}.clone().id"
+    (fn ((ref guard)) int)))
+
+(deftrait raised
+  (raise-by!
+    (fn ((mut self) int int) unit)))
+
+(impl raised int
+  (raise-by! (self first second)
+    (println "raise" first second)
+    (set! self (+ first second))))
+
+(defn push-read-id! (x)
+  (push-both! (:items x)
+              (:id (->guard 1))
+              (show (:age x))))
+
+(defn push-lent-id! (x)
+  (push-both! (:items x)
+              (guard-id (ref (->guard 2)))
+              (show (:age x))))
+
+(defn push-boxed-id! (x)
+  (push-both! (:items x)
+              (boxed-id (->guard 3))
+              (show (:age x))))
+
+(defn push-cloned-id! (x)
+  (let (g (->guard 8))
+    (push-both! (:items x)
+                (cloned-id g)
+                (show (:age x)))))
+
+(defn raise-by-read-id! (x)
+  (raise-by! (:age x)
+             (:id (->guard 4))
+             (show (len (:items x)))))
+
+(defn raise-by-lent-id! (x)
+  (raise-by! (:age x)
+             (guard-id (ref (->guard 5)))
+             (show (len (:items x)))))
+
+(defn store-read-id! (x)
+  (dedup! (:items x))
+  (set! (at (:items x) (rem (show (:age x)) 2))
+        (:id (->guard 6))))
+
+(defn store-at-lent-id! (x)
+  (dedup! (:items x))
+  (set! (at (:items x)
+            (rem (+ (guard-id (ref (->guard 7)))
+                    (show (:age x)))
+                 2))
+        7))
+
+(defn main ()
+  (local c (->cat 1 (vec 8 9)))
+  (local d (->dog 2 (vec 8 9)))
+  (push-read-id! c)
+  (push-read-id! d)
+  (push-lent-id! c)
+  (push-lent-id! d)
+  (push-boxed-id! c)
+  (push-boxed-id! d)
+  (push-cloned-id! c)
+  (push-cloned-id! d)
+  (raise-by-read-id! c)
+  (raise-by-read-id! d)
+  (raise-by-lent-id! c)
+  (raise-by-lent-id! d)
+  (store-read-id! c)
+  (store-read-id! d)
+  (store-at-lent-id! c)
+  (store-at-lent-id! d)
+  (prn (:age c) (:items c))
+  (prn (:age d) (:items d)))

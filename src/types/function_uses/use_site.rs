@@ -12,7 +12,7 @@ pub(in crate::types) struct UseSite {
 }
 
 impl UseSite {
-    pub(super) fn passing(&self, passed: Option<Type>) -> SitedUse {
+    pub(super) fn passing<Used>(&self, passed: Option<Used>) -> SitedUse<Used> {
         SitedUse {
             enclosing: self.enclosing,
             span: self.span,

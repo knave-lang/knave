@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_refused_borrow_beside_written_bound.knv
+---
+error[L0404]: `dog` reads `:tag` as `(ref str)`, but the `has` bound reads it as `(ref (own str))`
+  --> check/field_change_refused_borrow_beside_written_bound.knv:17:7
+   |
+17 |   (t! (mut b)))
+   |       ^^^^^^^ this `dog` reads `:tag` as `(ref str)`
+   |
+   = help: pass a struct whose `:tag` reads as `(ref (own str))`
+   = note: run `knave doc L0404` for an explanation

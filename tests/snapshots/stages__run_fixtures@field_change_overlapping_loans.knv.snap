@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_overlapping_loans.knv
+---
+2
+3
+3
+1
+tom
+rex
+7
+7
+0
+0
+(vec 7 4 4 4 7)
+(vec 7 4 4 4 7)

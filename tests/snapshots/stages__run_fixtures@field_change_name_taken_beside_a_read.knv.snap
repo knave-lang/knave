@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_name_taken_beside_a_read.knv
+---
+9
+2

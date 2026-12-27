@@ -2,13 +2,12 @@ use std::rc::Rc;
 
 use super::dropped_value::DroppedValue;
 use super::dropped_value_problems::DroppedValueProblems;
-use super::functions::ParamMode;
 use super::moved_place::MovedPlace;
 use super::moved_value_problems::MovedValueProblems;
 use crate::core::ReferenceKind;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
 use crate::source::Span;
-use crate::types::{ClosureKind, ParameterCopy, PastedType};
+use crate::types::{ClosureKind, ParamMode, ParameterCopy, PastedType};
 
 pub struct ChangingFunctionValue<'a> {
     pub function: &'a str,

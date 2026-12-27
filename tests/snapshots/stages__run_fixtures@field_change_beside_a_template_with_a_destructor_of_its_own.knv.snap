@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_beside_a_template_with_a_destructor_of_its_own.knv
+---
+show1
+drop
+show2
+drop
+1 (vec 8 9 8 1)
+2 (vec 8 9 8 2)

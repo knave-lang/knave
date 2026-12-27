@@ -1,0 +1,29 @@
+(defstruct pet
+  :age int
+  :tags (vec string))
+
+(defstruct cat
+  :pet pet)
+
+(defstruct dog
+  :pet pet)
+
+(defn older! (x)
+  (set! (:age (:pet x)) 9))
+
+(defn more! (x)
+  (set! (:age (:pet x))
+        (+ (:age (:pet x)) 1))
+  (push! (:tags (:pet x)) (str "z")))
+
+(defn both! (x)
+  (older! x)
+  (more! x))
+
+(defn main ()
+  (let (c (->cat (->pet 1 (vec)))
+        d (->dog (->pet 2 (vec))))
+    (both! c)
+    (both! d)
+    (println (:age (:pet c)))
+    (println (len (:tags (:pet d))))))

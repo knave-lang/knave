@@ -1,0 +1,114 @@
+(defstruct cat
+  :age int
+  :bonus int
+  :name string
+  :mood (option string)
+  :items (vec int)
+  :log (vec string))
+
+(defstruct dog
+  :age int
+  :bonus int
+  :name string
+  :mood (option string)
+  :items (vec int)
+  :log (vec string))
+
+(defn extended! (x)
+  (extend! (:log x)
+           (map (iter (:items x))
+             (fn (n) (str (deref n))))))
+
+(defn for-each-letter! (x)
+  (for-each (chars (:name x))
+    (fn (letter)
+      (set! (:age x) (+ (:age x) 1)))))
+
+(defn letters-held! (x)
+  (let (letters (chars (:name x)))
+    (set! (:age x) 5)
+    (println (count letters))))
+
+(defn stored! (x)
+  (local names (vec))
+  (push! names (:name x))
+  (set! (:age x) 6)
+  (println (len names)))
+
+(defn looped! (x)
+  (loop (n 0
+         previous "")
+    (set! (:age x) n)
+    (println previous)
+    (if (< n 2)
+      (recur (+ n 1) (as-str (:name x)))
+      (do))))
+
+(defn repeated! (x)
+  (let (name (:name x))
+    (loop (n 0)
+      (println name)
+      (set! (:age x) n)
+      (if (< n 1) (recur (+ n 1)) (do)))))
+
+(defn stored-in-a-closure! (x)
+  (local kept (vec))
+  (for-each (iter (:items x))
+    (fn (n) (push! kept n)))
+  (set! (:age x) 8)
+  (println (len kept)))
+
+(defn chosen! (x)
+  (let (name (if (> (:age x) 0)
+               (as-str (:name x))
+               "none"))
+    (set! (:age x) 4)
+    (println name)))
+
+(defn measured! (x)
+  (let (name (:name x))
+    (push! (:items x) (len name))))
+
+(defn shown! (x)
+  (let (show (fn () (println (:name x))))
+    (set! (:age x) 2)
+    (show)))
+
+(defn bumped! (x)
+  (let (bump (fn () (set! (:age x) (+ (:age x) 1))))
+    (bump)
+    (println (:name x))
+    (bump)))
+
+(defn all! (x)
+  (extended! x)
+  (for-each-letter! x)
+  (println (:age x))
+  (letters-held! x)
+  (stored! x)
+  (looped! x)
+  (repeated! x)
+  (stored-in-a-closure! x)
+  (chosen! x)
+  (measured! x)
+  (shown! x)
+  (bumped! x)
+  (println (:age x))
+  (prn (:items x))
+  (prn (:log x)))
+
+(defn main ()
+  (local c
+    (->cat 1 2
+           (str "tom")
+           none
+           (vec 3 4)
+           (vec)))
+  (local d
+    (->dog 3 4
+           (str "sable")
+           none
+           (vec 5 6)
+           (vec)))
+  (all! c)
+  (all! d))

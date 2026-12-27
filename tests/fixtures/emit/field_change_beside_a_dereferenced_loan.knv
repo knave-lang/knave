@@ -1,0 +1,29 @@
+(defstruct cat
+  :name string
+  :age int)
+
+(defstruct dog
+  :name string
+  :age int)
+
+(type copied
+  (fn ((option (ref string)))
+    (option (ref string))))
+
+(defn copied (name) name)
+
+(defn name-after-a-change! (x)
+  (local held (vec (some (:name x))))
+  (push! held none)
+  (let (name (copied (at held 0)))
+    (set! (:age x) 9)
+    (match name
+      ((some kept) (println kept))
+      (none (println "none")))))
+
+(defn main ()
+  (local tom (->cat (str "tom") 1))
+  (local rex (->dog (str "rex") 2))
+  (name-after-a-change! tom)
+  (name-after-a-change! rex)
+  (println (:age tom) (:age rex)))

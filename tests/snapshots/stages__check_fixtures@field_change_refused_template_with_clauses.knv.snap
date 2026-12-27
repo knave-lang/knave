@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_refused_template_with_clauses.knv
+---
+error[L0427]: this function changes `:items` through a `has` bound in a call whose closure must run before a later argument that reads the same value
+  --> check/field_change_refused_template_with_clauses.knv:20:3
+   |
+20 |     (keep-by! (:items x)
+   |     ^          ------ this read goes through the `has` bound
+   |  ___|
+   | |
+21 | |             (fn () (set! n 0) n)
+22 | |             (+ n (len (:items x)))))
+   | |___________________________________^ this call passes the closure
+   |
+   = help: bind that argument with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation

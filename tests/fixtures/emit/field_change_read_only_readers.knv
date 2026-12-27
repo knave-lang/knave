@@ -1,0 +1,20 @@
+(defstruct cat
+  :age int
+  :tag string)
+
+(defstruct dog
+  :age int
+  :tag string)
+
+(defn older (x) (+ (:age x) 1))
+
+(defn tag-length (x) (len (:tag x)))
+
+(defn main ()
+  (local c (->cat 1 (str "a")))
+  (local d (->dog 2 (str "bc")))
+  (set! (:age c) 5)
+  (println (older c))
+  (println (older d))
+  (println (tag-length c))
+  (println (tag-length d)))

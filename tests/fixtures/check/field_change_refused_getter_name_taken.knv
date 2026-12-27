@@ -1,0 +1,22 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age int)
+
+(deftrait older
+  (age-mut (fn ((mut self)) unit)))
+
+(impl older cat
+  (age-mut (self) (println "hi")))
+
+(defn older! (x)
+  (set! (:age x) (+ (:age x) 1)))
+
+(defn main ()
+  (let (c (->cat 1)
+        d (->dog 2))
+    (age-mut c)
+    (older! c)
+    (older! d)
+    (println (:age c))))

@@ -1,9 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::functions::FunctionTable;
 use super::rewrite::ModeRewrite;
 use super::view_passing::PassedToGeneric;
 use crate::core::BindingId;
+use crate::types::modes::FunctionTable;
 use crate::types::{
     HeldGenerics, HeldViewBorrow, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };

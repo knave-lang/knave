@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_by_a_template_with_clauses.knv
+---
+show4
+show0
+show3
+show0
+show4
+show0
+show3
+show0
+(vec 4 8 9) (vec 3 5)

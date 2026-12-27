@@ -1,4 +1,5 @@
 mod assumed_collection_problems;
+mod borrowed_field_problems;
 mod bounded_owner_problems;
 mod clause_problems;
 mod destructor_problems;
@@ -19,6 +20,7 @@ mod unsized_argument_problems;
 mod value_cycle_problems;
 
 pub(super) use assumed_collection_problems::AssumedCollectionProblems;
+pub(super) use borrowed_field_problems::{BorrowedFieldChange, BorrowedFieldProblems};
 pub(super) use bounded_owner_problems::BoundedOwnerProblems;
 pub(super) use clause_problems::ClauseProblems;
 pub(super) use destructor_problems::DestructorProblems;

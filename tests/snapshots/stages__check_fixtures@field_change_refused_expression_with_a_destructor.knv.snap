@@ -1,0 +1,61 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_refused_expression_with_a_destructor.knv
+---
+error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
+  --> check/field_change_refused_expression_with_a_destructor.knv:63:29
+   |
+62 |   (show (push-counted! (:items x)
+   |                         ------ this read goes through the `has` bound
+63 |                        (:id (->guard 1))
+   |                             ^^^^^^^^^^^ dropping this value may run a destructor
+   |
+   = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
+  --> check/field_change_refused_expression_with_a_destructor.knv:74:23
+   |
+73 |   (push-and-say! (:items x)
+   |                   ------ this read goes through the `has` bound
+74 |                  (:id (->guard 2))
+   |                       ^^^^^^^^^^^ dropping this value may run a destructor
+   |
+   = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
+  --> check/field_change_refused_expression_with_a_destructor.knv:84:22
+   |
+83 |   (push-both! (:items x)
+   |                ------ this read goes through the `has` bound
+84 |               (match (some (->guard 3))
+   |                      ^^^^^^^^^^^^^^^^^^ dropping this value may run a destructor
+   |
+   = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
+  --> check/field_change_refused_expression_with_a_destructor.knv:96:16
+   |
+95 |   (push-both! (:items x)
+   |                ------ this read goes through the `has` bound
+96 |               ((keeper (->guard 4)))
+   |                ^^^^^^^^^^^^^^^^^^^^ dropping this value may run a destructor
+   |
+   = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
+   --> check/field_change_refused_expression_with_a_destructor.knv:105:15
+    |
+105 |     (println (+ (push-and-make! (:items x)
+    |                 ^                ------ this read goes through the `has` bound
+    |  _______________|
+    | |
+106 | |                               (show (:age x)))
+    | |______________________________________________^ dropping this value may run a destructor
+    |
+    = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+    = note: run `knave doc L0427` for an explanation

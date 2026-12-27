@@ -90,6 +90,7 @@ mod tests {
                 read,
                 kind: ReadKind::StoredBorrow,
                 implementors: Vec::new(),
+                changes: Default::default(),
             };
             EscapingBorrow::new(self.typed.program()).escapes(&self.reader(), &plan)
         }

@@ -30,8 +30,24 @@ impl<'a> PlaceTypes<'a> {
         let part_owner = Self::field_owner(value)
             .filter(|(_, label)| matches!(label.spelling, FieldSpelling::Pair(_)))
             .map(|(owner, _)| owner);
-        let declared = self.declared_type(value);
+        let declared = match self.read_through_bound(value) {
+            Some(read) => Self::owned_field(read),
+            None => self.declared_type(value),
+        };
         self.borrowed_behind(declared, part_owner, |ty| peeling.has_shared_layer(ty))
+    }
+
+    fn read_through_bound(&self, value: &TypedExpr) -> Option<Type> {
+        let (owner, _) = Self::field_owner(value)?;
+        let (peeled, _) = ReferencePeeling::new(self.unifier).peel(&owner.ty);
+        matches!(peeled, Type::Generic(_) | Type::Var(_)).then(|| self.unifier.resolve(&value.ty))
+    }
+
+    fn owned_field(read: Type) -> Type {
+        match read {
+            Type::Ref(_, field) if !field.is_held_as_view() => *field,
+            stored => stored,
+        }
     }
 
     pub(super) fn moved(&self, value: &TypedExpr, copy: &CopyRules) -> Type {

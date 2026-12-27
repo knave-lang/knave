@@ -1,4 +1,5 @@
-use crate::types::{ChangedRoot, PassedCall, TypedExpr};
+use crate::core::BindingId;
+use crate::types::{ChangedRoot, PassedCall, PlaceOrigins, TypedExpr};
 
 pub struct ChangedPlaces;
 
@@ -8,6 +9,13 @@ impl ChangedPlaces {
             Some(call) => Self::passed_to(&call),
             None => ChangedRoot::written_loan(expr).into_iter().collect(),
         }
+    }
+
+    pub fn roots_of(expr: &TypedExpr) -> Vec<BindingId> {
+        (Self::of(expr).into_iter())
+            .flat_map(PlaceOrigins::of)
+            .map(|origin| origin.root())
+            .collect()
     }
 
     fn passed_to<'e>(PassedCall { callee, arguments }: &PassedCall<'e>) -> Vec<&'e TypedExpr> {

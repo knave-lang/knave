@@ -1,0 +1,34 @@
+(defstruct cat
+  :items (vec int)
+  :count int)
+
+(defstruct dog
+  :items (vec int)
+  :count int)
+
+(type at-count!
+  (where ((a (has :items (vec int))
+             (has :count int)))
+    (fn ((mut a)) unit)))
+
+(defn at-count! (x)
+  (set! (at (:items x) (:count x)) 7))
+
+(type bump-at!
+  (where ((a (has :items (vec int))
+             (has :count int)))
+    (fn ((mut a)) unit)))
+
+(defn bump-at! (x)
+  (set! (at (:items x) (:count x))
+        (* 2 (at (:items x) (:count x)))))
+
+(defn main ()
+  (let (c (->cat (vec 1 2) 1)
+        d (->dog (vec 3 4) 1))
+    (at-count! c)
+    (at-count! d)
+    (bump-at! c)
+    (bump-at! d)
+    (println (at (:items c) 1))
+    (println (at (:items d) 1))))

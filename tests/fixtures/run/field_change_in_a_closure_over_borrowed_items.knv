@@ -1,0 +1,52 @@
+(defstruct cat
+  :age int
+  :items (vec int)
+  :name string)
+
+(defstruct dog
+  :age int
+  :items (vec int)
+  :name string)
+
+(type act-on-each
+  (where ('a)
+    (fn ((fn ((ref 'a int)) unit)
+         (ref 'a (slice int)))
+      unit)))
+
+(defn act-on-each (act items) (for-each items act))
+
+(defn grow-by-its-items! (x)
+  (for-each (:items x)
+    (fn (t) (set! (:age x) (+ (:age x) t)))))
+
+(defn keep-its-items! (x)
+  (local kept (vec))
+  (for-each (:items x)
+    (fn (t) (push! kept t)))
+  (set! (:age x) 5)
+  (println (len kept)))
+
+(defn keep-its-items-given-last! (x)
+  (local kept (vec))
+  (act-on-each (fn (t) (push! kept t))
+               (:items x))
+  (set! (:age x) 6)
+  (println (len kept)))
+
+(defn main ()
+  (local tom
+    (->cat 1 (vec 3) (str "tom")))
+  (local rex
+    (->dog 2 (vec 4) (str "rex")))
+  (grow-by-its-items! tom)
+  (grow-by-its-items! rex)
+  (keep-its-items! tom)
+  (keep-its-items! rex)
+  (keep-its-items-given-last! tom)
+  (keep-its-items-given-last! rex)
+  (println (:age tom)
+           (:name tom)
+           (:age rex)
+           (:name rex))
+  (prn (:items tom) (:items rex)))

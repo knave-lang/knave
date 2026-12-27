@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_in_an_untyped_helper_beside_a_borrow.knv
+---
+tom
+rex
+2
+2
+99

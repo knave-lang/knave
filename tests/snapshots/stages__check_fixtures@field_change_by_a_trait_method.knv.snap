@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_by_a_trait_method.knv
+---
+(derive cat clone partial-eq eq hash show)
+(derive dog clone partial-eq eq hash show)
+(type ->cat (fn (int int (vec int)) cat))
+(type ->dog (fn (int int (vec int)) dog))
+(type show (fn (int) int))
+(type bump-by-bonus! (where ((a (has :age int) (has :bonus int))) (fn ((mut a)) unit)))
+(type bump-by-age! (where ((a (has :age int))) (fn ((mut a)) unit)))
+(type bump-by-size! (where ((a (has :age int) (has :items (ref (vec int))))) (fn ((mut a)) unit)))
+(type visit-shown! (where ((a (has :age int) (has :bonus int))) (fn ((mut a)) unit)))
+(type visit-sized! (where ((a (has :age int) (has :items (ref (vec int))))) (fn ((mut a)) unit)))
+(type main (fn () unit))

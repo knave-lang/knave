@@ -1,0 +1,16 @@
+(defstruct user
+  :name str)
+
+(defstruct pet
+  :name str)
+
+(defn rename! (x)
+  (set! (:name x) "bob"))
+
+(defn main ()
+  (let (c (->user "a")
+        d (->pet "b"))
+    (rename! c)
+    (rename! d)
+    (println (:name c))
+    (println (:name d))))

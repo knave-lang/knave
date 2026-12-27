@@ -4,21 +4,13 @@ expression: report
 input_file: tests/fixtures/check/field_copies_open_argument_in_recursive_group.knv
 ---
 error[L0407]: type annotations needed
-  --> check/field_copies_open_argument_in_recursive_group.knv:14:16
+  --> check/field_copies_open_argument_in_recursive_group.knv:23:24
    |
-14 |   (if (= n 0) (:v x) (odd x (- n 1))))
-   |                ^^ this read of `:v` infers a `has` bound
+23 |   (println (odd (->box none 3) 2)))
+   |                        ^^^^ cannot infer the type `(option _)` of this value
    |
-   = note: a `has` bound inferred from this read cannot be kept: a struct with an open type argument reaches this `has` bound on `:v`
-   = help: pass the struct with its type arguments fixed, or write one function for each struct
-   = note: run `knave doc L0407` for an explanation
-
-error[L0407]: type annotations needed
-  --> check/field_copies_open_argument_in_recursive_group.knv:17:13
+help: write the type with `the`, and replace each `_` with a type
    |
-17 |   (println (:w x))
-   |             ^^ this read of `:w` infers a `has` bound
-   |
-   = note: a `has` bound inferred from this read cannot be kept: a struct with an open type argument reaches this `has` bound on `:w`
-   = help: pass the struct with its type arguments fixed, or write one function for each struct
+23 |   (println (odd (->box (the (option _) none) 3) 2)))
+   |                        +++++++++++++++     +
    = note: run `knave doc L0407` for an explanation

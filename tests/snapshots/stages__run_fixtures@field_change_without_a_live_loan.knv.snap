@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_without_a_live_loan.knv
+---
+tom
+rex
+2
+2
+tom2
+rex2
+kit
+2tom
+(vec 2 3 4)
+(vec 4)
+1

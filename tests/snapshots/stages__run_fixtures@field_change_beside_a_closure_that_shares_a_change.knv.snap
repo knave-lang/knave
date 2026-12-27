@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_beside_a_closure_that_shares_a_change.knv
+---
+14
+14
+3
+3
+(vec 23 7)
+(vec 25 8)

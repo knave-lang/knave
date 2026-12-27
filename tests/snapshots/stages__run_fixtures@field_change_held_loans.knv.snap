@@ -1,0 +1,35 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_held_loans.knv
+---
+4
+3
+1
+
+tom
+tom
+tom
+tom
+2
+tom
+tom
+tom
+4
+(vec 3 4 3)
+(vec "3" "4")
+8
+5
+1
+
+sable
+sable
+sable
+sable
+2
+sable
+sable
+sable
+4
+(vec 5 6 5)
+(vec "5" "6")

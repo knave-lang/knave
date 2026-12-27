@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_bound_refused_changes_borrowing_field.knv
+---
+error[L0427]: this function changes `:owner` through a `has` bound, and the type of `:owner` holds a borrow
+  --> check/field_bound_refused_changes_borrowing_field.knv:16:16
+   |
+16 |   (set! (:age (:owner x)) 9))
+   |                ^^^^^^ this read goes through the `has` bound
+   |
+   = help: name the struct in the signature, or write one function for each struct to change its fields
+   = note: run `knave doc L0427` for an explanation

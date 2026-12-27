@@ -53,7 +53,7 @@ impl<'r> PinnedOwners<'r> {
     }
 
     fn sole_owner(&self, reader: &FieldReader) -> SoleOwner {
-        let structs = ReachingStructs::new(self.report).of(reader.binding, reader.owner);
+        let structs = ReachingStructs::new(self.report).of(reader.owner);
         let owners: FxHashSet<BindingId> = (structs.iter().flatten())
             .map(|(owner, _)| *owner)
             .collect();
@@ -98,8 +98,7 @@ impl<'r> PinnedOwners<'r> {
     }
 
     fn passes_inferred_owners(&self, reader: &FieldReader) -> bool {
-        let callers =
-            ReachingStructs::new(self.report).generic_callers(reader.binding, reader.owner);
+        let callers = ReachingStructs::new(self.report).generic_callers(reader.owner);
         callers.into_iter().all(|caller| {
             let param = self.typed.generics.get(&caller);
             let bounds = param

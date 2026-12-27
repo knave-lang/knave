@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_refused_borrowed_field_behind_a_caller.knv
+---
+error[L0467]: `greet!` changes `:name`, but `user` stores its `:name` as a borrow
+  --> check/field_change_refused_borrowed_field_behind_a_caller.knv:18:16
+   |
+ 8 |   (set! (:name x) (str "bob")))
+   |         --------- the function changes `:name` here
+...
+18 |   (greet! "hi" (mut c)))
+   |                ^^^^^^^ this `user` stores its `:name` as `str`
+   |
+   = help: pass a struct that owns its `:name`
+   = note: run `knave doc L0467` for an explanation

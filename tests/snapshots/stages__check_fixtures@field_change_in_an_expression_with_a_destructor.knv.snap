@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_in_an_expression_with_a_destructor.knv
+---
+(derive cat clone partial-eq eq hash show)
+(derive dog clone partial-eq eq hash show)
+(derive guard clone partial-eq eq hash show)
+(type ->cat (fn (int (vec int)) cat))
+(type ->dog (fn (int (vec int)) dog))
+(type ->guard (fn (int) guard))
+(type show (fn (int) int))
+(type guard-id (fn ((ref guard)) int))
+(type push-both! (fn ((mut (vec int)) int int) unit))
+(type push-counted! (fn ((mut (vec int)) int int) int))
+(type push-and-say! (fn ((mut (vec int)) int int) unit))
+(type boxed-id (fn (guard) int))
+(type cloned-id (fn ((ref guard)) int))
+(type push-and-make! (fn ((mut (vec int)) int) int))
+(type keeper (fn (guard) (fn () int)))
+(type show-the-count! (where ((a (has :items (ref (vec int))) (has :age int))) (fn ((mut a)) unit)))
+(type push-and-say-id! (where ((a (has :items (ref (vec int))) (has :age int))) (fn ((mut a)) unit)))
+(type push-matched-id! (where ((a (has :items (ref (vec int))) (has :age int))) (fn ((mut a)) unit)))
+(type push-kept-id! (where ((a (has :items (ref (vec int))) (has :age int))) (fn ((mut a)) unit)))
+(type show-the-made-id! (where ((a (has :items (ref (vec int))) (has :age int))) (fn ((mut a)) unit)))
+(type main (fn () unit))

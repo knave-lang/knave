@@ -22,7 +22,7 @@ impl<'r> ReachingReads<'r> {
     pub(super) fn of(&self, reader: &FieldReader) -> Result<ReachingReadSet, WrittenRefusal> {
         let open_struct = WrittenRefusal::Read(ReadRefusal::OpenStruct);
         let structs = ReachingStructs::new(self.report)
-            .of(reader.binding, reader.owner)
+            .of(reader.owner)
             .ok_or(open_struct)?;
         let mut arguments = structs.iter().flat_map(|(_, arguments)| arguments);
         if !arguments.all(Type::is_concrete) {
@@ -32,7 +32,7 @@ impl<'r> ReachingReads<'r> {
     }
 
     pub(super) fn when_passed(&self, reader: &FieldReader) -> ReachingReadSet {
-        let structs = ReachingStructs::new(self.report).passed_to(reader.binding, reader.owner);
+        let structs = ReachingStructs::new(self.report).passed_to(reader.owner);
         self.reads_in(structs, reader)
     }
 

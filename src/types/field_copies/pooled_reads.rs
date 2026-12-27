@@ -125,7 +125,7 @@ impl<'r> PooledReads<'r> {
     }
 
     fn open_reads(&self, reader: &FieldReader) -> SurveyedReads {
-        match ReachingStructs::new(self.report).of(reader.binding, reader.owner) {
+        match ReachingStructs::new(self.report).of(reader.owner) {
             Some(reached) if self.settle_arguments(&reached) => SurveyedReads::OpenArgument,
             Some(_) => SurveyedReads::OpenStruct,
             None => SurveyedReads::NoStruct,

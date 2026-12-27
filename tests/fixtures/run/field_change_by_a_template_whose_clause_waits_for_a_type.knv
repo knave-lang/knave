@@ -1,0 +1,42 @@
+(defstruct collar
+  :age int)
+
+(defstruct cat
+  :age int
+  :items (vec int)
+  :held collar)
+
+(defstruct dog
+  :age int
+  :items (vec int)
+  :held cat)
+
+(def store-at!
+  (rust "{0}[{1} as usize] = ({2})"
+    (where ((a copy))
+      (fn ((mut (vec a)) int a) unit))
+    (int "{0}[{1} as usize] = {2}")))
+
+(defn show (n)
+  (println "show" n)
+  n)
+
+(defn store-last! (x)
+  (store-at! (:items x)
+             (show (:age x))
+             (do (show 7) (deref (at (:items x) 2)))))
+
+(defn store-in-held! (y)
+  (store-last! (:held y))
+  (store-last! y))
+
+(defn main ()
+  (local c
+    (->cat 1 (vec 7 8 9) (->collar 1)))
+  (local d
+    (->dog 1
+           (vec 4 5 6)
+           (->cat 1 (vec 1 2 3) (->collar 2))))
+  (store-last! c)
+  (store-in-held! d)
+  (prn (:items c) (:items d)))

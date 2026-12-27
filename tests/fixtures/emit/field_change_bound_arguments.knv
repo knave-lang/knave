@@ -1,0 +1,24 @@
+(defstruct cat
+  :items (vec int)
+  :count int)
+
+(defstruct dog
+  :items (vec int)
+  :count int)
+
+(defn grow! (x)
+  (push! (:items x) (:count x)))
+
+(defn first! (x)
+  (set! (at (:items x) 0)
+        (+ (at (:items x) 0) 1)))
+
+(defn main ()
+  (let (c (->cat (vec 1 2) 1)
+        d (->dog (vec 3 4) 1))
+    (grow! c)
+    (grow! d)
+    (first! c)
+    (first! d)
+    (println (at (:items c) 0))
+    (println (at (:items d) 1))))

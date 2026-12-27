@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_by_a_template_with_clauses_and_a_written_bound.knv
+---
+(derive cat clone partial-eq eq hash show)
+(derive dog clone partial-eq eq hash show)
+(type ->cat (fn ((vec int)) cat))
+(type ->dog (fn ((vec int)) dog))
+(type store-by! (where ((a copy)) (fn ((mut (vec a)) (fn () int) a) unit)))
+(type show (fn (int) int))
+(type store-length! (where ((a (has :items (ref (vec int))))) (fn ((mut a)) unit)))
+(type main (fn () unit))

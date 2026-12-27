@@ -1,0 +1,82 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(defstruct guard
+  :id int)
+
+(impl destructor guard
+  (drop (self)
+    (println "drop" (:id self))))
+
+(type show (fn (int) int))
+
+(defn show (n)
+  (println "show" n)
+  n)
+
+(type guard-id (fn ((ref guard)) int))
+
+(defn guard-id (g)
+  (println "lent")
+  (:id g))
+
+(def push-both!
+  (rust "{0}.extend([{1}, {2}])"
+    (fn ((mut (vec int)) int int) unit)))
+
+(def push-counted!
+  (rust "{0}.splice(0..0, [{1}, {2}]).count() as i64"
+    (fn ((mut (vec int)) int int) int)))
+
+(def push-and-say!
+  (rust "{0}.extend({{ let pair = [{1}, {2}]; println!(\"pushed\"); pair }})"
+    (fn ((mut (vec int)) int int) unit)))
+
+(def boxed-id
+  (rust "Box::new({0}).id" (fn (guard) int)))
+
+(def cloned-id
+  (rust "{0}.clone().id"
+    (fn ((ref guard)) int)))
+
+(def remove-one!
+  (rust "{0}.remove(({1} - {2}) as usize)"
+    (fn ((mut (vec int)) int int) int)))
+
+(type show-the-named-count!
+  (fn ((mut cat)) unit))
+
+(defn show-the-named-count! (x)
+  (do
+    (println (+ (remove-one! (:items x)
+                             (:id (->guard 1))
+                             (:age x))
+                (show 9)))))
+
+(type show-the-count!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn show-the-count! (x)
+  (let (g (->guard 1))
+    (println (+ (remove-one! (:items x)
+                             (:id g)
+                             (:age x))
+                (show 9)))))
+
+(defn main ()
+  (local named (->cat 1 (vec 8 9)))
+  (local c (->cat 1 (vec 8 9)))
+  (local d (->dog 1 (vec 8 9)))
+  (show-the-named-count! named)
+  (show-the-count! c)
+  (show-the-count! d)
+  (prn (:items named)
+       (:items c)
+       (:items d)))

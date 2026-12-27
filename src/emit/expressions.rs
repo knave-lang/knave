@@ -4,10 +4,16 @@ use knave_expand::mangle::NameMangler;
 
 use super::argument_list::ArgumentList;
 use super::argument_role::ArgumentRole;
+use super::assoc_block::AssocBlock;
+use super::assoc_entry::AssocEntry;
 use super::atomic_code::AtomicCode;
 use super::body_names::BodyNames;
+use super::bound_reads::BoundReads;
 use super::called_templates::CalledTemplates;
+use super::changed_code::ChangedCode;
+use super::changed_place::ChangedPlace;
 use super::coerced_parameters::CoercedParameters;
+use super::converted_argument::ConvertedArgument;
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
@@ -15,6 +21,7 @@ use super::emitted_value::EmittedValue;
 use super::expected_types::ExpectedTypes;
 use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
+use super::field_trait_path::FieldTraitPath;
 use super::fragment::{Code, Fragment, Precedence};
 use super::function_borrow::FunctionBorrow;
 use super::global_paths::GlobalPaths;
@@ -452,6 +459,11 @@ impl<'a> ExpressionEmitter<'a> {
     fn borrow(&mut self, kind: ReferenceKind, value: &TypedExpr) -> Code {
         if self.places().passes_as_is(kind, value) {
             return self.expr_in(value, TypeContext::Known);
+        }
+        if kind == ReferenceKind::Mutable
+            && let Some(changed) = ChangedPlace::of(value)
+        {
+            return self.changed_code(&changed).reference();
         }
         let place = self.borrowed_operand(value, TypeContext::Unknown);
         let prefix = match kind {
@@ -1185,65 +1197,22 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn assoc_block(&mut self, value: &TypedExpr, keys: &[TypedExpr], item: &TypedExpr) -> Code {
         self.locals.enter();
-        let name = self.assoc_name(value);
-        let inner = self.assoc_assignment(&name, value, keys, item);
-        self.locals.leave();
-        Code::block(Fragment::braced(inner))
-    }
-
-    fn assoc_name(&mut self, value: &TypedExpr) -> String {
-        match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self
-                .locals
-                .get(*binding)
-                .map(str::to_string)
-                .unwrap_or_else(|| self.locals.temporary("value")),
-            _ => self.locals.temporary("value"),
-        }
-    }
-
-    fn assoc_assignment(
-        &mut self,
-        name: &str,
-        value: &TypedExpr,
-        keys: &[TypedExpr],
-        item: &TypedExpr,
-    ) -> Vec<Fragment> {
-        let value_code = self.expr(value);
-        let item_code = self.expr(item);
-        let mut inner = vec![
-            Fragment::Newline,
-            Fragment::Text(format!("let mut {name} = ")),
-        ];
-        inner.extend(value_code.fragments);
-        inner.push(Fragment::Text(";".to_string()));
-        inner.push(Fragment::Newline);
-        let Some(converted) = Collection::of(&value.ty, self.types.rust_types())
-            .and_then(|collection| collection.key_conversion())
-            .map(super::converted_argument::ConvertedArgument::new)
-        else {
-            let key_code = self.expr(&keys[0]);
-            inner.push(Fragment::Text(format!("{name}.insert(")));
-            inner.extend(key_code.fragments);
-            inner.push(Fragment::Text(", ".to_string()));
-            inner.extend(item_code.fragments);
-            inner.push(Fragment::Text(");".to_string()));
-            inner.push(Fragment::Newline);
-            inner.push(Fragment::Text(name.to_string()));
-            return inner;
+        let bound = match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.locals.get(*binding),
+            _ => None,
         };
-        inner.push(Fragment::Text(name.to_string()));
-        for key in keys {
-            inner.push(Fragment::Text("[".to_string()));
-            inner.extend(converted.code(&self.expr(key)).fragments);
-            inner.push(Fragment::Text("]".to_string()));
-        }
-        inner.push(Fragment::Text(" = ".to_string()));
-        inner.extend(item_code.fragments);
-        inner.push(Fragment::Text(";".to_string()));
-        inner.push(Fragment::Newline);
-        inner.push(Fragment::Text(name.to_string()));
-        inner
+        let bound = bound.map(str::to_string);
+        let name = bound.unwrap_or_else(|| self.locals.temporary("value"));
+        let value_code = self.expr(value);
+        let entry = AssocEntry {
+            item: self.expr(item),
+            keys: keys.iter().map(|key| self.expr(key)).collect(),
+        };
+        let block = AssocBlock::new(name, value_code, entry);
+        self.locals.leave();
+        let conversion = Collection::of(&value.ty, self.types.rust_types())
+            .and_then(|collection| collection.key_conversion());
+        block.changed_through(conversion.map(ConvertedArgument::new))
     }
 
     fn statement(&mut self, item: &TypedBodyItem, place: StatementPlace) -> Code {
@@ -1426,6 +1395,9 @@ impl<'a> ExpressionEmitter<'a> {
         let PassedCall { callee, arguments } = call;
         let templates = self.called_templates();
         let form = (self.definition_locals).call_form(call, |callee| templates.of(callee));
+        if let Some(reads) = BoundReads::beside_a_change(call, &form, self.program) {
+            return self.call_after_reads(reads, span);
+        }
         match form {
             CallForm::InlinedLiteral(lambda) => self.inline_call(lambda, arguments),
             CallForm::TraitMethod(method) => {
@@ -1445,6 +1417,20 @@ impl<'a> ExpressionEmitter<'a> {
             .map(|(position, argument)| self.call_argument(callee, position, argument))
             .collect();
         self.call_code(callee, arguments)
+    }
+
+    fn call_after_reads(&mut self, mut reads: BoundReads, span: Span) -> Code {
+        self.locals.enter();
+        while let Some(read) = reads.next_read() {
+            let temporary = self.locals.temporary(&read.name());
+            let value = self.preceded(read.read(), |emitter, read| {
+                emitter.argument(read, TypeContext::Known, ArgumentRole::Ordinary)
+            });
+            reads.bind(read, &temporary, value);
+        }
+        let call = self.call(reads.call(), span);
+        self.locals.leave();
+        reads.before(call)
     }
 
     fn rust_call(
@@ -1907,6 +1893,12 @@ impl<'a> ExpressionEmitter<'a> {
         context: TypeContext,
         role: ArgumentRole,
     ) -> Code {
+        if let Some(changed) = ChangedPlace::of_argument(argument) {
+            return self
+                .changed_code(&changed)
+                .in_role(role)
+                .spanned(argument.value.span);
+        }
         if let Some(value) = self.adjusted_argument(argument, context, role) {
             return value;
         }
@@ -2368,6 +2360,11 @@ impl<'a> ExpressionEmitter<'a> {
             vec![value, Code::atom(format!(".{}", label.rust_name()))],
             Precedence::Atom,
         )
+    }
+
+    fn changed_code(&mut self, changed: &ChangedPlace) -> ChangedCode {
+        let root = self.expr_in(changed.root(), TypeContext::Known);
+        changed.code(root, &FieldTraitPath::new(self.program), self.module)
     }
 
     fn field_owner(&mut self, owner: &TypedExpr) -> Code {

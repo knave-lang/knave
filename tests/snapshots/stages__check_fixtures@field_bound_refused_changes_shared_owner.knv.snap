@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_bound_refused_changes_shared_owner.knv
+---
+error[L0427]: this function changes `:age` through a `has` bound on a value that it takes by `ref`
+  --> check/field_bound_refused_changes_shared_owner.knv:11:21
+   |
+11 | (defn o! (x) (set! (:age x) 5))
+   |                     ^^^^ this read goes through the `has` bound
+   |
+   = help: take the value as `(mut a)`
+   = note: run `knave doc L0427` for an explanation

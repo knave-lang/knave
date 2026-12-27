@@ -1,10 +1,10 @@
 use rustc_hash::FxHashMap;
 
-use super::functions::{FunctionTable, ParamMode};
 use super::problems::OwnershipProblems;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
-use crate::types::{PendingModeCheck, TypedProgram};
+use crate::types::modes::FunctionTable;
+use crate::types::{ParamMode, PendingModeCheck, TypedProgram};
 
 pub struct WrittenModes<'a> {
     program: &'a TypedProgram,

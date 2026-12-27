@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_beside_a_borrow.knv
+---
+a
+b
+a
+b
+3
+4

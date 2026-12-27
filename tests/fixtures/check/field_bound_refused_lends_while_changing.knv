@@ -1,0 +1,24 @@
+(defstruct cat
+  :name string
+  :age int)
+
+(defstruct dog
+  :name string
+  :age int)
+
+(type older!
+  (where ((a (has :name string) (has :age int)))
+    (fn ((mut a)) unit)))
+
+(defn older! (x)
+  (let (n (:name x))
+    (set! (:age x) (+ (:age x) 1))
+    (println n)))
+
+(defn main ()
+  (let (c (->cat (str "a") 1)
+        d (->dog (str "b") 2))
+    (older! c)
+    (older! d)
+    (println (:age c))
+    (println (:age d))))

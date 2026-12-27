@@ -1,0 +1,84 @@
+(defstruct cat
+  :age int
+  :name string
+  :log (vec int)
+  :mood (option string))
+
+(defstruct dog
+  :age int
+  :name string
+  :log (vec int)
+  :mood (option string))
+
+(type add!
+  (fn ((mut (vec int)) (ref string)) unit))
+
+(defn add! (log name)
+  (push! log (len name)))
+
+(type swap-in!
+  (fn ((mut int) (mut (vec int))) unit))
+
+(defn swap-in! (age log)
+  (push! log (deref age))
+  (set! age 0))
+
+(defn matched! (x)
+  (match (:mood x)
+    ((some mood) (set! (:age x) (len mood)))
+    (none (set! (:age x) 1))))
+
+(defn unlent-match! (x)
+  (match (:age x)
+    (1 (set! (:age x) 2))
+    (_ (set! (:age x) 3))))
+
+(defn derived! (x)
+  (let (name (:name x)
+        short (trim name))
+    (set! (:age x) 7)
+    (println short)))
+
+(defn held! (x)
+  (let (log (mut (:log x)))
+    (push! log (:age x))
+    (push! log 4)))
+
+(defn held-apart! (x)
+  (let (log (mut (:log x))) (push! log 4))
+  (println (:age x)))
+
+(defn logged! (x)
+  (add! (:log x) (:name x)))
+
+(defn swapped! (x)
+  (swap-in! (:age x) (:log x)))
+
+(defn main ()
+  (let (c (->cat 1
+                 (str "tom ")
+                 (vec)
+                 (some (str "sly")))
+        d (->dog 2 (str "rex ") (vec) none))
+    (unlent-match! c)
+    (unlent-match! d)
+    (println (:age c))
+    (println (:age d))
+    (matched! c)
+    (matched! d)
+    (println (:age c))
+    (println (:age d))
+    (derived! c)
+    (derived! d)
+    (held! c)
+    (held! d)
+    (held-apart! c)
+    (held-apart! d)
+    (logged! c)
+    (logged! d)
+    (swapped! c)
+    (swapped! d)
+    (println (:age c))
+    (println (:age d))
+    (prn (:log c))
+    (prn (:log d))))

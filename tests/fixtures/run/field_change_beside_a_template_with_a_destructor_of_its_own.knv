@@ -1,0 +1,34 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(type show (fn (int) int))
+
+(defn show (n)
+  (println "show" n)
+  n)
+
+(def noisy-id
+  (rust "{{ struct Noisy(i64); impl Drop for Noisy {{ fn drop(&mut self) {{ println!(\"drop\") }} }} impl Noisy {{ fn id(&self) -> i64 {{ self.0 }} }} Noisy(8) }}.id()"
+    (fn () int)))
+
+(def push-both!
+  (rust "{0}.extend([{1}, {2}])"
+    (fn ((mut (vec int)) int int) unit)))
+
+(defn push-noisy-id! (x)
+  (push-both! (:items x)
+              (noisy-id)
+              (show (:age x))))
+
+(defn main ()
+  (local c (->cat 1 (vec 8 9)))
+  (local d (->dog 2 (vec 8 9)))
+  (push-noisy-id! c)
+  (push-noisy-id! d)
+  (prn (:age c) (:items c))
+  (prn (:age d) (:items d)))

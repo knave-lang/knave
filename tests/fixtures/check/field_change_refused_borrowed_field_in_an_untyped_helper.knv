@@ -1,0 +1,17 @@
+(defstruct cat
+  :name string)
+
+(defstruct tag
+  :name str)
+
+(defn rename! (name)
+  (set! name (str "z")))
+
+(defn renamed! (x) (rename! (:name x)))
+
+(defn main ()
+  (local tom (->cat (str "tom")))
+  (local label (->tag "rex"))
+  (renamed! tom)
+  (renamed! label)
+  (println (:name tom) (:name label)))

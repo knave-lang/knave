@@ -9,6 +9,8 @@ use knave::build::EmittedFormatting;
 use super::Sandbox;
 use crate::child_input::ChildInput;
 use crate::support::outcome::Outcome;
+#[cfg(target_os = "linux")]
+use crate::support::stack_limits::StackLimits;
 
 impl Sandbox {
     pub const INPUT_PATIENCE: Duration = Duration::from_secs(10);
@@ -43,17 +45,18 @@ impl Sandbox {
         Self::reading(&mut command, input)
     }
 
-    fn reading(command: &mut Command, input: impl AsRef<[u8]>) -> Outcome {
+    pub fn reading(command: &mut Command, input: impl AsRef<[u8]>) -> Outcome {
         let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("the compiler starts");
+            .unwrap_or_else(|error| panic!("cannot start {command:?}: {error}"));
         ChildInput::taken_from(&mut child).offer(input.as_ref());
-        Outcome {
-            output: child.wait_with_output().expect("the compiler finishes"),
-        }
+        let output = child
+            .wait_with_output()
+            .unwrap_or_else(|error| panic!("cannot read the output of {command:?}: {error}"));
+        Outcome { output }
     }
 
     pub fn compiler_in_fixture(directory: &str, arguments: &[&str]) -> Outcome {
@@ -179,21 +182,12 @@ impl Sandbox {
 
     #[cfg(target_os = "linux")]
     pub fn compiler_on_a_short_stack(&self, arguments: &[&str]) -> Outcome {
-        let mut command = self.command(Path::new(Self::COMPILER), arguments);
-        unsafe { command.pre_exec(Self::shorten_the_stack) };
-        Outcome::of(&mut command)
+        self.compiler_with_stack_limits(StackLimits::SHORT, arguments)
     }
 
     #[cfg(target_os = "linux")]
-    fn shorten_the_stack() -> std::io::Result<()> {
-        const SHORT_STACK_BYTES: libc::rlim_t = 1024 * 1024;
-        let short = libc::rlimit {
-            rlim_cur: SHORT_STACK_BYTES,
-            rlim_max: SHORT_STACK_BYTES,
-        };
-        match unsafe { libc::setrlimit(libc::RLIMIT_STACK, &short) } {
-            0 => Ok(()),
-            _ => Err(std::io::Error::last_os_error()),
-        }
+    pub fn compiler_with_stack_limits(&self, limits: StackLimits, arguments: &[&str]) -> Outcome {
+        let mut command = self.command(Path::new(Self::COMPILER), arguments);
+        Outcome::of(limits.imposed_on(&mut command))
     }
 }

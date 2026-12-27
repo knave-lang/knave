@@ -402,9 +402,8 @@ impl<'a> ItemEmitter<'a> {
             unreachable!("a default method has a function value")
         };
         let lambda = std::rc::Rc::clone(lambda);
-        let mut emitter = self
-            .expressions(module, &definition.value)
-            .with_names(BodyNames::of_item(inferred.clone(), &opaque_lifetimes));
+        let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
+        let mut emitter = (self.expressions(module, &definition.value)).with_names(names);
         emitter.prepare_tail_loop(method.declaration(), &lambda);
         if method.receiver.is_some() {
             emitter.locals.bind_receiver(lambda.params[0].binding);
@@ -577,13 +576,9 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn use_lines(&self, module: ModuleId) -> Vec<Fragment> {
-        let Some(uses) = self.plan.trait_uses(module) else {
-            return Vec::new();
-        };
-        let mut paths: Vec<String> = uses
-            .iter()
-            .filter(|binding| self.plan.trait_module(**binding) != Some(module))
-            .map(|binding| self.plan.trait_path(*binding, module))
+        let scope = self.plan.trait_scope(module);
+        let mut paths: Vec<String> = (scope.imported())
+            .map(|binding| self.plan.trait_path(binding, module))
             .collect();
         paths.sort();
         paths.dedup();
@@ -635,9 +630,8 @@ impl<'a> ItemEmitter<'a> {
         let mut reserved = declared.clone();
         reserved.extend(reserved_lifetime.map(str::to_string));
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(reserved));
-        let mut emitter = self
-            .expressions(module, &definition.value)
-            .with_names(BodyNames::of_item(inferred.clone(), &opaque_lifetimes));
+        let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
+        let mut emitter = (self.expressions(module, &definition.value)).with_names(names);
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
         let scope = self.lifetime_scope(&definition.scheme.lifetimes, inferred.as_deref());
@@ -864,9 +858,8 @@ impl<'a> ItemEmitter<'a> {
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
         ));
-        let mut emitter = self
-            .expressions(info.module, &definition.value)
-            .with_names(BodyNames::of_item(inferred.clone(), &opaque_lifetimes));
+        let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
+        let mut emitter = (self.expressions(info.module, &definition.value)).with_names(names);
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
         let scope =

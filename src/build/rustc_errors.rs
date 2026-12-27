@@ -84,11 +84,20 @@ impl<'a> RustcDiagnosticMapper<'a> {
             return (self.fallback, "in the generated program".to_string());
         };
         let label = primary["label"].as_str().unwrap_or("here").to_string();
-        let range = Self::byte_range(primary);
+        let range = Self::innermost_span_in_the_program(primary).and_then(Self::byte_range);
         let span = range
             .and_then(|range| self.emitted.span_map.source_of(range))
             .unwrap_or(self.fallback);
         (span, label)
+    }
+
+    fn innermost_span_in_the_program(primary: &Value) -> Option<&Value> {
+        let program_file = &Self::expansion_chain(primary).last()?["file_name"];
+        Self::expansion_chain(primary).find(|span| &span["file_name"] == program_file)
+    }
+
+    fn expansion_chain(primary: &Value) -> impl Iterator<Item = &Value> {
+        std::iter::successors(Some(primary), |span| span["expansion"].get("span"))
     }
 
     fn byte_range(span: &Value) -> Option<Range<usize>> {

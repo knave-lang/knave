@@ -4,11 +4,43 @@
 
 An argument is borrowed automatically when the parameter is a reference.
 
-A method-style template such as `"{0}.clone()"` borrows its receiver the way Rust's method calls do.
+A method-style template such as `"{&0}.clone()"` borrows its receiver the way Rust's method calls do.
 
 A receiver or a `{&0}` argument is written without `&`, even when it reads a field, because Rust borrows it.
 
 A receiver is the first argument when the template names it once, ahead of a method call or a field and with nothing before it but an optional `*` or an opening call such as `Some(`, as in `"*{0}.len()"` and `"Some({0}.clone())"`.
+
+A template marks a receiver that its method borrows with `{&0}`, as in `"{&0}.as_str()"`, and the marked argument is a receiver under the same rule.
+
+An indexed element is written as a place where the method borrows its receiver, so `(as-str (at (:tags p) 0))` emits `p.tags[0].as_str()`.
+
+A trait method needs no marker, because its `(ref self)` or `(mut self)` receiver states the borrow.
+
+A `(ref self)` trait method on an indexed element of the program's own struct or enum is a method call, so `(size (at crates 0))` emits `crates[0].size()`.
+
+If a trait that Rust's prelude brings into every file has a method of that name, such as `into`, `max` or `clone`, the call names its trait instead, because Rust could pick its own method: `(into (at crates 0))` emits `Doubled::into(&crates[0])` (decision rm-9e70).
+
+The call also names its trait when another trait in scope in the emitted Rust module has a method with a receiver and the same Rust name, because Rust could pick that trait's method: `(grade (at crates 0))` emits `Shaped::grade(&crates[0])` when a trait `graded` with a method `grade` is in scope too.
+
+A trait is in scope in a module that defines it, and in a module that calls one of its methods that have a receiver, because the emitter writes a Rust `use` of the trait there.
+
+The method's name alone decides both cases, so the call names its trait even when the struct or enum does not implement the other trait.
+
+On an indexed element whose type comes from Rust, such as a number, text or a vector, the call names its trait, because Rust may define a method of the same name: `(round (at xs 0))` emits `Shaped::round(&xs[0])`.
+
+An indexed `(box shaped)` whose boxed value has the method passes that value, as in `Shaped::label(&*boxes[0])`.
+
+A call that names its trait passes one borrow of the value that implements the trait, so it dereferences every `ref` and `mut` layer of the element, in any order and depth, and then the `box` of a boxed trait: `(size (at xs 0))` emits `Shaped::size(&**xs[0])` for a `(ref (mut string))` element and for a `(mut (box shaped))` one.
+
+The type beneath those layers decides whether the call names its trait, so a `(ref (mut crate))` element still emits `crates[0].size()`.
+
+On an indexed element whose type is a type parameter, the call names its trait too, because Rust may give the parameter a method of the same name, through a bound such as `ord` or through `Into`, which every type has: `(size (at items 0))` emits `Measured::size(&items[0])`.
+
+If a type parameter of the function has the Rust name of the trait, such as `item` beside a trait `item`, the call writes `self::` before the trait, because the parameter hides the trait there: `(size (at names 0))` emits `self::Item::size(&names[0])`.
+
+A template that writes `{0}` before a method may take its receiver by value, so its indexed element keeps the borrow: `"{0}.into_iter().count()"` on `(at rows 0)` emits `(&rows[0]).into_iter().count()`.
+
+The compiler does not check a marker against the method, so `"{&0}.into_iter().count()"` on `(at rows 0)` fails in rustc.
 
 When the receiver's type in the template's signature is `(ref a)` with `a` a type variable, a written `(ref r)` receiver whose `r` is already a shared reference therefore passes `r`, and `a` is `r`'s referent when the referent has every trait the signature gives `a`, as Rust's method call picks it, even when an expected result type has already fixed `a`.
 

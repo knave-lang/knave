@@ -1,0 +1,118 @@
+(deftrait shaped
+  (size (fn ((ref self)) int))
+
+  (last (fn ((ref self)) int)))
+
+(defstruct crate
+  :weight int)
+
+(impl shaped crate
+  (size (c) (:weight c))
+
+  (last (c) (* 2 (:weight c))))
+
+(impl shaped string
+  (size (text) (len text))
+
+  (last (text) (* 2 (len text))))
+
+(type mut-size
+  (fn ((ref (vec (mut string)))) int))
+
+(defn mut-size (names)
+  (size (at names 0)))
+
+(type lent-lent-size
+  (fn ((ref (vec (ref (ref string)))))
+    int))
+
+(defn lent-lent-size (names)
+  (size (at names 0)))
+
+(type mut-lent-size
+  (fn ((ref (vec (mut (ref string)))))
+    int))
+
+(defn mut-lent-size (names)
+  (size (at names 0)))
+
+(type lent-mut-size
+  (fn ((ref (vec (ref (mut string)))))
+    int))
+
+(defn lent-mut-size (names)
+  (size (at names 0)))
+
+(type mut-boxed-size
+  (fn ((ref (vec (mut (box shaped)))))
+    int))
+
+(defn mut-boxed-size (boxes)
+  (size (at boxes 0)))
+
+(type lent-mut-boxed-size
+  (fn ((ref (vec (ref (mut (box shaped))))))
+    int))
+
+(defn lent-mut-boxed-size (boxes)
+  (size (at boxes 0)))
+
+(type lent-mut-item-size
+  (where ((a shaped))
+    (fn ((ref (vec (ref (mut a))))) int)))
+
+(defn lent-mut-item-size (items)
+  (size (at items 0)))
+
+(type lent-mut-crate-size
+  (fn ((ref (vec (ref (mut crate))))) int))
+
+(defn lent-mut-crate-size (crates)
+  (size (at crates 0)))
+
+(type lent-mut-crate-last
+  (fn ((ref (vec (ref (mut crate))))) int))
+
+(defn lent-mut-crate-last (crates)
+  (last (at crates 0)))
+
+(type nested-mut-size
+  (fn ((ref (vec (vec (mut string)))))
+    int))
+
+(defn nested-mut-size (rows)
+  (size (at (at rows 0) 0)))
+
+(type boxed-crate
+  (fn (int) (box shaped)))
+
+(defn boxed-crate (weight)
+  (box (->crate :weight weight)))
+
+(type only (where (a) (fn (a) (vec a))))
+
+(defn only (item) (vec item))
+
+(defn main ()
+  (local boxed (boxed-crate 5))
+  (local lent-box (boxed-crate 6))
+  (local ada (str "ada"))
+  (local grace (str "grace"))
+  (local alan (str "alan"))
+  (local edsger (str "edsger"))
+  (local load (->crate :weight 7))
+  (local lent-ada (ref ada))
+  (local mut-lent-ada (ref ada))
+  (local box-place (mut lent-box))
+  (local grace-place (mut grace))
+  (local load-place (mut load))
+  (println (lent-lent-size (ref (only (ref lent-ada)))))
+  (println (mut-lent-size (ref (only (mut mut-lent-ada)))))
+  (println (mut-size (ref (only (mut alan)))))
+  (println (nested-mut-size (ref (only (only (mut edsger))))))
+  (println (lent-mut-size (ref (only (ref grace-place)))))
+  (println (mut-boxed-size (ref (only (mut boxed)))))
+  (println (lent-mut-boxed-size (ref (only (ref box-place)))))
+  (println (lent-mut-item-size (ref (only (ref load-place)))))
+  (println (lent-mut-crate-size (ref (only (ref load-place)))))
+  (println (lent-mut-crate-last (ref (only (ref load-place))))))

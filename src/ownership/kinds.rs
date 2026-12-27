@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -6,7 +5,6 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::callback::Callback;
 use super::captured_move::CapturedMove;
 use super::closure_passes::ClosurePasses;
-use super::closure_takers::ClosureTakers;
 use super::definitions::LocalDefinitions;
 use super::function_parameters::FunctionParameters;
 use super::held_closures::{
@@ -24,6 +22,7 @@ use super::problems::OwnershipProblems;
 use super::received::Received;
 use super::required_kinds::RequiredKinds;
 use super::subtree::Subtree;
+use super::takers::{ClosureTakers, ParameterScope, TakerWalk};
 use super::tested_parts::TestedParts;
 use super::update_bases::UpdateBases;
 use super::use_counts::UseCounts;
@@ -103,7 +102,7 @@ impl<'a> ClosureKinds<'a> {
 
     pub fn run(mut self, modules: &mut [TypedModule]) -> KindReport {
         let closure_takers = ClosureTakers::of(modules);
-        self.settle_kept_limits(&closure_takers.lambdas_in(modules));
+        self.settle_kept_limits(&closure_takers.walks_in(modules, self.passes.carried()));
         loop {
             let known = KnownKinds::of(self.kind_maps());
             self.recompute_lambdas(modules);
@@ -705,16 +704,16 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn recompute_parameter_kinds(&mut self, modules: &[TypedModule], takers: &ClosureTakers) {
-        let closure_takers = takers.lambdas_in(modules);
-        self.settle_widest_kinds(&closure_takers);
-        let required = self.settle_kept_limits(&closure_takers);
+        let walks = takers.walks_in(modules, self.passes.carried());
+        self.settle_widest_kinds(&walks, takers);
+        let required = self.settle_kept_limits(&walks);
         let kinds = required.raised_to(&self.passed_kinds(modules), self.passes.widest());
         self.parameters.replace_kinds(kinds);
     }
 
-    fn settle_kept_limits(&mut self, closure_takers: &[&TypedLambda]) -> RequiredKinds {
+    fn settle_kept_limits(&mut self, walks: &[TakerWalk<'_>]) -> RequiredKinds {
         loop {
-            let required = self.required_kinds(closure_takers);
+            let required = self.required_kinds(walks);
             let limits = required.limits();
             let settled = self.parameters.has_kept_limits(&limits);
             self.parameters.replace_kept_limits(limits);
@@ -724,18 +723,16 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn settle_widest_kinds(&mut self, closure_takers: &[&TypedLambda]) {
+    fn settle_widest_kinds(&mut self, walks: &[TakerWalk<'_>], takers: &ClosureTakers) {
         let nothing_known = ParameterKinds::default();
         self.passes.replace_widest(nothing_known.clone());
         let known = self.parameters.clone();
-        let taken =
-            (closure_takers.iter()).flat_map(|lambda| ClosureTakers::closures_taken_by(lambda));
-        let mut widest = self.written_kinds().widest(taken, &known);
+        let mut widest = self.written_kinds().widest(takers.taken(), &known);
         loop {
             let kinds = widest.raised_to(known.kinds(), &nothing_known);
             self.parameters.replace_kinds(kinds);
             self.parameters.replace_kept_limits(widest.limits());
-            let narrowed = self.required_kinds(closure_takers);
+            let narrowed = self.required_kinds(walks);
             if narrowed == widest {
                 break;
             }
@@ -744,10 +741,12 @@ impl<'a> ClosureKinds<'a> {
         (self.passes).replace_widest(std::mem::replace(&mut self.parameters, known));
     }
 
-    fn required_kinds(&self, closure_takers: &[&TypedLambda]) -> RequiredKinds {
+    fn required_kinds(&self, walks: &[TakerWalk<'_>]) -> RequiredKinds {
         let mut required = self.written_kinds();
-        for lambda in closure_takers {
-            self.lambda_requirements(lambda, &mut required);
+        for walk in walks {
+            let mut scope = ParameterScope::of(walk, &mut required);
+            let mut uses = ParameterUses::under(walk.kept_passes());
+            self.lambda_uses(walk.root(), &mut scope, &mut uses);
         }
         required.sharing_cycles(self.passes.graph())
     }
@@ -786,57 +785,59 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn lambda_requirements(&self, lambda: &TypedLambda, required: &mut RequiredKinds) {
-        let params: Vec<BindingId> = ClosureTakers::closures_taken_by(lambda).collect();
-        let mut uses = ParameterUses::under(self.passes.carried().kept_passes(&params));
-        self.require_block(&lambda.body, &params, &mut uses);
-        if lambda.body.repeats() {
-            uses.repeat(uses.counts().clone());
-        }
-        for param in &params {
-            if self.written_parameter_kinds.contains_key(param) {
-                continue;
+    fn lambda_uses(
+        &self,
+        lambda: &TypedLambda,
+        scope: &mut ParameterScope<'_>,
+        uses: &mut ParameterUses<'_>,
+    ) -> UseCounts {
+        let mut settled = scope.bind_settled_parameters(lambda);
+        settled.retain(|parameter| !self.written_parameter_kinds.contains_key(parameter));
+        uses.count_apart(|uses| {
+            let body = uses.count_apart(|uses| self.require_block(&lambda.body, scope, uses));
+            if lambda.body.repeats() {
+                uses.add_counts(body.clone());
             }
-            uses.require_in(required, *param, self.closure_passes.strongest_kind(*param));
-        }
+            uses.add_counts(body);
+            for parameter in settled {
+                let strongest = self.closure_passes.strongest_kind(parameter);
+                scope.settle(parameter, uses, strongest);
+            }
+        })
     }
 
     fn require_block(
         &self,
         block: &TypedBlock,
-        params: &[BindingId],
+        scope: &mut ParameterScope<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
-        let mut in_scope = Cow::Borrowed(params);
         let mut local_closures = Vec::new();
         for item in &block.items {
             let Some(binding) = LocalClosure::bound_by(item) else {
-                self.require_item(item, &in_scope, uses);
+                self.require_item(item, scope, uses);
                 continue;
             };
-            let before = uses.counts().clone();
-            self.require_item(item, &in_scope, uses);
-            local_closures.push(LocalClosure {
-                binding,
-                body_uses: uses.counts().since(&before),
-            });
-            in_scope.to_mut().push(binding);
+            let body_uses = uses.count_apart(|uses| self.require_item(item, scope, uses));
+            uses.add_counts(body_uses.clone());
+            local_closures.push(LocalClosure { binding, body_uses });
+            scope.bind(binding);
         }
         for closure in local_closures.into_iter().rev() {
-            uses.repeat_local_closure(closure.binding, closure.body_uses);
+            uses.leave_local_closure(closure.binding, closure.body_uses);
         }
     }
 
     fn require_item(
         &self,
         item: &TypedBodyItem,
-        params: &[BindingId],
+        scope: &mut ParameterScope<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         match item {
             TypedBodyItem::Let(_, value) if Self::is_local(value) => {}
             TypedBodyItem::Let(_, value) | TypedBodyItem::Expr(value) => {
-                self.require_expression(value, params, uses)
+                self.require_expression(value, scope, uses)
             }
         }
     }
@@ -844,16 +845,16 @@ impl<'a> ClosureKinds<'a> {
     fn require_expression(
         &self,
         expr: &TypedExpr,
-        params: &[BindingId],
+        scope: &mut ParameterScope<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         match &expr.kind {
-            TypedExprKind::Fn(lambda) => self.require_lambda(lambda, params, uses),
-            TypedExprKind::Control(control) => self.require_control(control, params, uses),
-            TypedExprKind::Leaf(leaf) => self.require_leaf(leaf, params, uses),
+            TypedExprKind::Fn(lambda) => self.require_lambda(lambda, scope, uses),
+            TypedExprKind::Control(control) => self.require_control(control, scope, uses),
+            TypedExprKind::Leaf(leaf) => self.require_leaf(leaf, scope, uses),
             other => match PassedCall::of(expr) {
-                Some(call) => self.require_call(call.callee, call.arguments, params, uses),
-                None => self.require_nested(other, params, uses),
+                Some(call) => self.require_call(call.callee, call.arguments, scope, uses),
+                None => self.require_nested(other, scope, uses),
             },
         }
     }
@@ -862,10 +863,15 @@ impl<'a> ClosureKinds<'a> {
         matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Local(_)))
     }
 
-    fn require_leaf(&self, leaf: &TypedLeaf, params: &[BindingId], uses: &mut ParameterUses<'_>) {
+    fn require_leaf(
+        &self,
+        leaf: &TypedLeaf,
+        scope: &mut ParameterScope<'_>,
+        uses: &mut ParameterUses<'_>,
+    ) {
         if let TypedLeaf::Local(binding) = leaf {
             let taken = self.passes.origin(*binding);
-            if params.contains(&taken) {
+            if scope.contains(taken) {
                 uses.record_kept_use(taken);
             }
         }
@@ -874,41 +880,38 @@ impl<'a> ClosureKinds<'a> {
     fn require_lambda(
         &self,
         lambda: &TypedLambda,
-        params: &[BindingId],
+        scope: &mut ParameterScope<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
-        let before = uses.counts().clone();
-        self.require_block(&lambda.body, params, uses);
-        if lambda.body.repeats() {
-            uses.repeat(uses.counts().since(&before));
-        }
+        let body = self.lambda_uses(lambda, scope, uses);
+        uses.add_counts(body);
     }
 
     fn require_call(
         &self,
         callee: &TypedExpr,
         arguments: &[TypedArgument],
-        params: &[BindingId],
+        scope: &mut ParameterScope<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
-        let calls_a_parameter = self.require_callee(callee, params, uses);
-        self.require_arguments(arguments, callee, params, uses);
+        let calls_a_parameter = self.require_callee(callee, scope, uses);
+        self.require_arguments(arguments, callee, scope, uses);
         if !calls_a_parameter {
-            self.require_expression(callee, params, uses);
+            self.require_expression(callee, scope, uses);
         }
     }
 
     fn require_callee(
         &self,
         callee: &TypedExpr,
-        params: &[BindingId],
+        scope: &mut ParameterScope<'_>,
         uses: &mut ParameterUses<'_>,
     ) -> bool {
         let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &callee.kind else {
             return false;
         };
         let called = self.passes.origin(*binding);
-        if !params.contains(&called) {
+        if !scope.contains(called) {
             return false;
         }
         uses.record_call(called);
@@ -919,16 +922,16 @@ impl<'a> ClosureKinds<'a> {
         &self,
         arguments: &[TypedArgument],
         callee: &TypedExpr,
-        params: &[BindingId],
+        scope: &mut ParameterScope<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         for (position, argument) in arguments.iter().enumerate() {
             let passed = self.local_origin(argument);
-            match passed.filter(|passed| params.contains(passed)) {
+            match passed.filter(|passed| scope.contains(*passed)) {
                 Some(passed) => uses.record_pass(passed, self.pass(callee, position, passed)),
                 None => match Callback::passed(argument, self.widest_received(callee, position)) {
-                    Some(callback) => self.require_callback(&callback, params, uses),
-                    None => self.require_expression(&argument.value, params, uses),
+                    Some(callback) => self.require_callback(&callback, scope, uses),
+                    None => self.require_expression(&argument.value, scope, uses),
                 },
             }
         }
@@ -944,12 +947,12 @@ impl<'a> ClosureKinds<'a> {
     fn require_callback(
         &self,
         callback: &Callback<'_>,
-        params: &[BindingId],
+        scope: &mut ParameterScope<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
-        let before = uses.counts().clone();
-        self.require_lambda(callback.lambda(), params, uses);
-        uses.record_callback(uses.counts().since(&before), callback.received());
+        let body = self.lambda_uses(callback.lambda(), scope, uses);
+        uses.add_counts(body.clone());
+        uses.record_callback(body, callback.received());
     }
 
     fn pass(&self, callee: &TypedExpr, position: usize, passed: BindingId) -> Received {
@@ -995,22 +998,22 @@ impl<'a> ClosureKinds<'a> {
     fn require_control(
         &self,
         control: &TypedControl,
-        params: &[BindingId],
+        scope: &mut ParameterScope<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         match control {
-            TypedControl::Block(block) => self.require_block(block, params, uses),
+            TypedControl::Block(block) => self.require_block(block, scope, uses),
             TypedControl::If(test, then, otherwise) => {
-                self.require_expression(test, params, uses);
-                uses.add_branches([then, otherwise].map(|branch| {
-                    |uses: &mut ParameterUses<'_>| self.require_expression(branch, params, uses)
-                }));
+                self.require_expression(test, scope, uses);
+                uses.add_branches([then, otherwise], |branch, uses| {
+                    self.require_expression(branch, scope, uses);
+                });
             }
             TypedControl::Match(matched) => {
-                self.require_expression(&matched.value, params, uses);
-                uses.add_branches(matched.arms.iter().map(|arm| {
-                    |uses: &mut ParameterUses<'_>| self.require_block(&arm.body, params, uses)
-                }));
+                self.require_expression(&matched.value, scope, uses);
+                uses.add_branches(&matched.arms, |arm, uses| {
+                    self.require_block(&arm.body, scope, uses);
+                });
             }
         }
     }
@@ -1018,18 +1021,18 @@ impl<'a> ClosureKinds<'a> {
     fn require_nested(
         &self,
         kind: &TypedExprKind,
-        params: &[BindingId],
+        scope: &mut ParameterScope<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         match kind {
-            TypedExprKind::Recur(arguments) => self.require_recur(arguments, params, uses),
+            TypedExprKind::Recur(arguments) => self.require_recur(arguments, scope, uses),
             TypedExprKind::Borrow(_, lent) if Self::is_local(lent) => {}
             TypedExprKind::Try { value, .. }
             | TypedExprKind::Borrow(_, value)
             | TypedExprKind::Deref(value)
-            | TypedExprKind::TraitObject(value, _) => self.require_expression(value, params, uses),
+            | TypedExprKind::TraitObject(value, _) => self.require_expression(value, scope, uses),
             TypedExprKind::Struct(_) | TypedExprKind::Variant(..) | TypedExprKind::Assoc(..) => {
-                self.require_value(kind, params, uses)
+                self.require_value(kind, scope, uses)
             }
             _ => unreachable!("the caller matches a nested expression"),
         }
@@ -1038,16 +1041,16 @@ impl<'a> ClosureKinds<'a> {
     fn require_recur(
         &self,
         arguments: &[TypedArgument],
-        params: &[BindingId],
+        scope: &mut ParameterScope<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         for argument in arguments {
             let passes_parameter = matches!(
                 &argument.value.kind,
-                TypedExprKind::Leaf(TypedLeaf::Local(binding)) if params.contains(binding)
+                TypedExprKind::Leaf(TypedLeaf::Local(binding)) if scope.contains(*binding)
             );
             if !passes_parameter {
-                self.require_expression(&argument.value, params, uses);
+                self.require_expression(&argument.value, scope, uses);
             }
         }
     }
@@ -1055,22 +1058,22 @@ impl<'a> ClosureKinds<'a> {
     fn require_value(
         &self,
         kind: &TypedExprKind,
-        params: &[BindingId],
+        scope: &mut ParameterScope<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         match kind {
-            TypedExprKind::Struct(structure) => self.require_structure(structure, params, uses),
+            TypedExprKind::Struct(structure) => self.require_structure(structure, scope, uses),
             TypedExprKind::Variant(_, arguments, _) => {
                 for argument in arguments {
-                    self.require_expression(argument, params, uses);
+                    self.require_expression(argument, scope, uses);
                 }
             }
             TypedExprKind::Assoc(value, keys, item) => {
-                self.require_expression(value, params, uses);
+                self.require_expression(value, scope, uses);
                 for key in keys {
-                    self.require_expression(key, params, uses);
+                    self.require_expression(key, scope, uses);
                 }
-                self.require_expression(item, params, uses);
+                self.require_expression(item, scope, uses);
             }
             _ => unreachable!("the caller matches a value form"),
         }
@@ -1079,11 +1082,11 @@ impl<'a> ClosureKinds<'a> {
     fn require_structure(
         &self,
         structure: &TypedStructExpr,
-        params: &[BindingId],
+        scope: &mut ParameterScope<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         for value in structure.children() {
-            self.require_expression(value, params, uses);
+            self.require_expression(value, scope, uses);
         }
     }
 

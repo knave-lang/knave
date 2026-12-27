@@ -1,3 +1,5 @@
+use std::mem;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::joined_map::JoinedMap;
@@ -44,22 +46,28 @@ impl<'p> ParameterUses<'p> {
         }
     }
 
-    pub(super) fn add_branches(&mut self, branches: impl IntoIterator<Item: FnOnce(&mut Self)>) {
+    pub(super) fn add_branches<Branch>(
+        &mut self,
+        branches: impl IntoIterator<Item = Branch>,
+        mut record: impl FnMut(Branch, &mut Self),
+    ) {
         let mut joined = Self::default();
-        for record_branch in branches {
-            let mut branch = Self::under(self.kept_passes);
-            record_branch(&mut branch);
-            joined.combine_with(branch, usize::max);
+        for branch in branches {
+            let mut uses = Self::under(self.kept_passes);
+            record(branch, &mut uses);
+            joined.combine_with(uses, usize::max);
         }
         self.combine_with(joined, usize::saturating_add);
     }
 
-    pub(super) fn counts(&self) -> &UseCounts {
-        &self.counts
+    pub(super) fn count_apart(&mut self, record: impl FnOnce(&mut Self)) -> UseCounts {
+        let before = mem::take(&mut self.counts);
+        record(self);
+        mem::replace(&mut self.counts, before)
     }
 
-    pub(super) fn repeat(&mut self, body: UseCounts) {
-        self.counts.combine_with(body, usize::saturating_add);
+    pub(super) fn add_counts(&mut self, counts: UseCounts) {
+        self.counts.combine_with(counts, usize::saturating_add);
     }
 
     pub(super) fn record_callback(&mut self, body: UseCounts, received: Received) {
@@ -78,26 +86,27 @@ impl<'p> ParameterUses<'p> {
                 self.limit(parameter, demanded);
             }
         }
-        self.repeat(body);
+        self.add_counts(body);
     }
 
     fn is_raised_by_repeating(&self, body: &UseCounts, parameter: BindingId) -> bool {
         body.calls(parameter) || self.pass_limits.contains_key(&parameter)
     }
 
-    pub(super) fn repeat_local_closure(&mut self, closure: BindingId, body: UseCounts) {
+    pub(super) fn leave_local_closure(&mut self, closure: BindingId, body: UseCounts) {
         if self.kept.contains(&closure) {
             self.kept.extend(body.used());
         }
         match self.weakest_allowed_kind(closure) {
             None | Some(ClosureKind::FnOnce) => {}
-            Some(ClosureKind::FnMut) => self.repeat(body),
+            Some(ClosureKind::FnMut) => self.add_counts(body),
             Some(ClosureKind::Fn) => self.repeat_as(body, ClosureKind::Fn),
         }
+        self.forget(closure);
     }
 
-    pub(super) fn require_in(
-        &self,
+    pub(super) fn settle_in(
+        &mut self,
         required: &mut RequiredKinds,
         parameter: BindingId,
         strongest: ClosureKind,
@@ -106,6 +115,13 @@ impl<'p> ParameterUses<'p> {
         if self.kept_passes.follow_callers() && self.kept.contains(&parameter) {
             required.keep(parameter);
         }
+        self.forget(parameter);
+    }
+
+    fn forget(&mut self, binding: BindingId) {
+        self.counts.forget(binding);
+        self.pass_limits.remove(&binding);
+        self.kept.remove(&binding);
     }
 
     fn kind(&self, parameter: BindingId) -> ClosureKind {
@@ -129,5 +145,62 @@ impl<'p> ParameterUses<'p> {
             .into_iter()
             .chain(self.counts.call_kind(parameter))
             .min()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ownership::carried_closures::CarriedClosures;
+
+    struct UsesFixture;
+
+    impl UsesFixture {
+        const CALLBACK: BindingId = BindingId::from_index(1);
+
+        fn passed_and_called() -> ParameterUses<'static> {
+            let mut uses = ParameterUses::default();
+            uses.record_call(Self::CALLBACK);
+            uses.record_pass(Self::CALLBACK, Received::Stored);
+            uses
+        }
+
+        fn remembers_nothing(uses: &ParameterUses<'_>) -> bool {
+            uses.counts.used().next().is_none()
+                && uses.counts.call_kind(Self::CALLBACK).is_none()
+                && uses.pass_limits.is_empty()
+                && uses.kept.is_empty()
+        }
+    }
+
+    #[test]
+    fn a_settled_parameter_leaves_no_use_behind() {
+        let mut uses = UsesFixture::passed_and_called();
+        let mut required =
+            RequiredKinds::starting_from(FxHashMap::default(), &CarriedClosures::default());
+        uses.settle_in(&mut required, UsesFixture::CALLBACK, ClosureKind::FnOnce);
+        assert!(UsesFixture::remembers_nothing(&uses));
+    }
+
+    #[test]
+    fn a_local_closure_leaves_no_use_behind() {
+        let mut uses = UsesFixture::passed_and_called();
+        uses.leave_local_closure(UsesFixture::CALLBACK, UseCounts::default());
+        assert!(UsesFixture::remembers_nothing(&uses));
+    }
+
+    #[test]
+    fn uses_counted_apart_stay_out_of_the_counts_around_them() {
+        let mut uses = UsesFixture::passed_and_called();
+        let apart = uses.count_apart(|uses| uses.record_call(UsesFixture::CALLBACK));
+        assert_eq!(
+            apart.call_kind(UsesFixture::CALLBACK),
+            Some(ClosureKind::FnOnce)
+        );
+        assert_eq!(uses.counts.used().count(), 1);
+        assert_eq!(
+            uses.counts.call_kind(UsesFixture::CALLBACK),
+            Some(ClosureKind::FnMut)
+        );
     }
 }

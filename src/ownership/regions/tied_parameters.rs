@@ -543,4 +543,14 @@ mod tests {
         );
         assert!(ties.lending_content_alone("probe!").is_empty());
     }
+
+    #[test]
+    fn a_closure_that_returns_a_borrow_lends_the_parameter() {
+        let ties = TiesFixture::of(
+            "(defn probe! (place (next (option (ref str))) _)
+               (set! place next)
+               (let (lend (fn () (ref place))) (lend)))",
+        );
+        assert!(ties.lending_content_alone("probe!").is_empty());
+    }
 }

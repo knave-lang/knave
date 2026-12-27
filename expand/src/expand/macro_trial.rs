@@ -1,7 +1,7 @@
 use super::Expander;
 use super::expansion::Expansion;
 use super::expansion_limit::ExpansionLimit;
-use super::state_before_trial::StateBeforeTrial;
+use super::state_before_trial::{ProblemsBeforeTrial, StateBeforeTrial};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::reader::Form;
@@ -18,9 +18,9 @@ impl<'e, 'x> MacroTrial<'e, 'x> {
 
     pub(super) fn value_expansion(self, form: Form) -> Result<Option<Form>, Diagnostic> {
         let call_site = form.span();
-        let before = StateBeforeTrial::keeping_lowered_definitions(self.expander);
+        let before = ProblemsBeforeTrial::of(self.expander);
         let expansion = self.expander.run_macro(self.binding, form, None);
-        before.restore_problems(self.expander);
+        before.restore(self.expander);
         match expansion {
             Ok(output) => {
                 let placed = self

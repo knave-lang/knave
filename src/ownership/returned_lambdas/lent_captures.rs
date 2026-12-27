@@ -13,13 +13,9 @@ impl<'a> LentCaptures<'a> {
     }
 
     pub fn leave_a_call_of(&self, closure: &TypedLambda) -> bool {
-        let returned = self.values.closures(closure);
-        if returned.is_empty() {
-            return false;
-        }
         let owned = LocalDefinitions::default().of(closure);
         let captures = OuterCaptures::new(&owned, self.copy);
-        (returned.iter())
+        (self.values.closures(closure).into_iter())
             .filter_map(|value| value.lambda_value())
             .any(|inner| !captures.are_all_copy_in(inner))
     }

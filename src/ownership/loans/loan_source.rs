@@ -52,18 +52,20 @@ impl LoanSource {
     }
 
     pub fn read_main<R>(&self, read: impl FnOnce(&BodyFacts<'_>, &LoanNames<'_>) -> R) -> R {
-        let names = LoanNames::new(&self.program.bindings, &self.sources);
-        self.walk_main(&WalkRules::of_places(&self.program), |facts| {
-            read(facts, &names)
-        })
+        self.walk_main(&WalkRules::of_places(&self.program), read)
     }
 
     pub fn program(&self) -> &TypedProgram {
         &self.program
     }
 
-    pub fn walk_main<R>(&self, rules: &WalkRules<'_>, read: impl FnOnce(&BodyFacts<'_>) -> R) -> R {
-        read(&BodyWalk::new(rules).walk(self.main()))
+    pub fn walk_main<R>(
+        &self,
+        rules: &WalkRules<'_>,
+        read: impl FnOnce(&BodyFacts<'_>, &LoanNames<'_>) -> R,
+    ) -> R {
+        let names = LoanNames::new(&self.program.bindings, &self.sources);
+        read(&BodyWalk::new(rules).walk(self.main()), &names)
     }
 
     fn main(&self) -> &TypedLambda {

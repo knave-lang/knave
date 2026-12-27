@@ -93,7 +93,7 @@ mod tests {
                                      (fn (p) (second p)))
                                 (fn (q) true))))))))"#,
         );
-        source.read_main(|facts| {
+        source.read_main(|facts, _| {
             let lent = facts.origins().escapes();
             assert!(lent.iter().all(|(_, loan)| loan.of_place().is_none()));
         });
@@ -108,7 +108,7 @@ mod tests {
                      (collect (map words (fn (word)
                        (let (own (str word "!")) (as-str own))))))))"#,
         );
-        source.read_main(|facts| {
+        source.read_main(|facts, _| {
             let lent = facts.origins().escapes();
             assert!(lent.iter().all(|(_, loan)| loan.of_place().is_none()));
         });
@@ -122,7 +122,7 @@ mod tests {
                 (collect (map (map (vec 0) (fn (i) (pair (as-str own) "x")))
                               (fn (p) (second p))))))"#,
         );
-        source.read_main(|facts| {
+        source.read_main(|facts, _| {
             let origins = facts.origins();
             let lends_a_place = |origin: &BorrowOrigin| matches!(origin, BorrowOrigin::Lent(..));
             assert!(

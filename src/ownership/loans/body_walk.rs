@@ -296,6 +296,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
 #[cfg(test)]
 mod tests {
     use crate::ownership::loans::loan_source::LoanSource;
+    use crate::ownership::loans::temporary_source::TemporarySource;
 
     struct WalkFixture;
 
@@ -585,7 +586,7 @@ mod tests {
 
     #[test]
     fn a_callback_that_stores_its_item_may_return_what_the_item_holds() {
-        let source = LoanSource::new(
+        let source = TemporarySource::new(
             "(defn main ()\n  (local n 1)\n  (local v (vec (pair (ref n) (ref n))))\n  (local r (unwrap (find (map (iter v) (fn (p) (local w (vec (ref n))) (push! w (first p)) (unwrap (pop! w)))) (fn (q) true))))\n  (push! v (pair (ref n) (ref n)))\n  (println r))",
         );
         let line = source.line_of("5:10 change");
@@ -594,7 +595,7 @@ mod tests {
 
     #[test]
     fn a_callback_may_call_a_closure_that_returns_no_borrow() {
-        let source = LoanSource::new(
+        let source = TemporarySource::new(
             "(defn main ()\n  (local n 1)\n  (local v (vec (pair (ref n) (ref n))))\n  (local r (unwrap (find (map (iter v) (fn (p) (local w (vec (second p))) (local keep! (fn (item) (push! w item))) (keep! (first p)) (unwrap (pop! w)))) (fn (q) true))))\n  (push! v (pair (ref n) (ref n)))\n  (println r))",
         );
         let line = source.line_of("5:10 change");

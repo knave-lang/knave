@@ -147,4 +147,22 @@ mod tests {
             ChangesFixture::record("(defn probe! (place) (let (lent (mut place)) (println lent)))");
         assert!(changes.changes_at("probe!", 0));
     }
+
+    #[test]
+    fn a_change_reaches_a_group_that_calls_only_itself() {
+        let mut changes = ChangesFixture::record(
+            "(defn probe! (place value) (put! place value))
+             (defn put! (place value) (set! place value) (probe! place value))",
+        );
+        assert!(changes.changes_at("probe!", 0));
+    }
+
+    #[test]
+    fn a_parameter_that_a_loop_changes_is_changed() {
+        let mut changes = ChangesFixture::record(
+            "(defn probe! (place value)
+               (loop (n 0) (set! place value) (if (> n 3) n (recur (+ n 1)))))",
+        );
+        assert!(changes.changes_at("probe!", 0));
+    }
 }

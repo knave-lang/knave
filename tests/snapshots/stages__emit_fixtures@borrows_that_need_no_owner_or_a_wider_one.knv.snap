@@ -23,27 +23,20 @@ fn name_of(x: &Loud) -> &str {
 }
 
 fn an_item_that_a_call_lends(s: &str) {
-    let owner = vec![{
+    let owner = Vec::from([{
         let z: i64 = 1;
         "item"
-    }];
+    }]);
     let owner_2 = &owner[0];
     let t: (&&&str, i64) = (same(&owner_2), 1);
     println!("used {}", t.0)
 }
 
 fn an_item_of_a_vector(s: &str) {
-    let owner;
-    let t = name_of(
-        vec![same({
-            owner = Loud {
-                name: "item of a vector".to_string(),
-            };
-            &owner
-        })]
-        .get(0)
-        .unwrap(),
-    );
+    let owner = Loud {
+        name: "item of a vector".to_string(),
+    };
+    let t = name_of(Vec::from([same(&owner)]).last().unwrap());
     println!("used {}", t)
 }
 
@@ -66,11 +59,11 @@ fn a_block_after_an_operator(s: &str) {
     println!(
         "{}",
         ({
-            let count = s.len() as i64;
-            count
+            print!("counted ");
+            s.len() as i64
         }) + {
-            let count = s.len() as i64;
-            count
+            print!("counted ");
+            s.len() as i64
         }
     )
 }
@@ -257,4 +250,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrows_that_need_no_owner_or_a_wider_one.knv"]; const ENCODED: &'static str = r"'$#$4#$0'$#+,#%)'$#+,#&)''#$/#(/'$#.4#),''#()#23'$%$%#2$'&#(.#7>###(7#76'$%$%#7$''#9:#?U$'$#,2#?M$'$&9)#?D$'#&4*#??'$#7<#??)##6?#?;'$#@D$#?1'##E$M$#?6'##@N$#?0'##P$Q$#@0###?R$#?*'$#<?#A9'##(@#A('$+$%#<$''#07#G$/'$#15#G$J$'%#:X$#G$]$'$%81#G$O$'%(6-#G$O$'#(1.#G$I$'$),,#G$D$#$*,,#G$?#$+,(#G$7'#,0)#G$.'$#<=#I$9'##(>#I$('$0$%#F$$'&#7<#M$;'##>?#M$=###6@#M$5###6B#M$-###6I$#M$''$#(:#L$/'$&$%#K$$'(#,3#T$7'##?@#T$I$'##E$F$#T$N$'##6H$#T$?###,H$#T$?'$#:B#U$?'$#,0#V$1'##1;#V$6'##,<#V$0'$'0)#S$.'$#<=#W$9'##(>#W$('$+$%#R$$')#<=#a$;'%&,.#a$2'$#<=#a$G$'&'1(#a$>$#*,(#a$/'#,()#a$&'$.$%#`$$'&#4G$#G%?'$#17#G%:'##9>#G%N$###0?#G%4'$#(:#H%('$'$%#F%$'(#(A#L%)'##BH$#L%C$'##(I$#L%('$#(;#M%)'##<B#M%='##(C$#M%('$#(8#N%)'##9?#N%:'##(@#N%('$#(B#O%)'##C$I$#O%D$'##(J$#O%('$#(7#P%)'##8>#P%9'##(?#P%('$#(A#Q%)'##BH$#Q%C$'##(I$#Q%('$,$%#J%$''#@I$#-9'##,J$#-('$%()#,&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrows_that_need_no_owner_or_a_wider_one.knv"]; const ENCODED: &'static str = r"'$#$4#$0'$#+,#%)'$#+,#&)''#$/#(/'$#.4#),''#()#23'$%$%#2$'&#(.#7>###(7#76'$%$%#7$''#9:#C$X$'$#,2#C$P$'$&?)#C$G$'#&4+#C$?'$#7<#C$?)##6?#C$;'$#@D$#C$1'##E$M$#C$6'##@N$#C$0'##P$Q$#D$0###?R$#C$*'$#<?#E$9'##(@#E$('$+$%#@$''#2P$#K$a$'$%4)#K$S$'$#07#K$/'##C$G$#K$N$'##I$N$#K$S$'##H$N$#K$S$'##C$O$#K$M$'##8Q$#K$E$###8X$#K$?###8a$#K$7'##0b$#K$.'$#<=#L$9'##(>#L$('$)$%#J$$'&#7<#P$;'##>?#P$=###6@#P$5###6B#P$-###6I$#P$''$#(:#O$/'$&$%#N$$'(#,3#W$7'##?@#W$I$'##E$F$#W$N$'##6H$#W$?###,H$#W$?'$#:B#X$?'$#,0#Y$1'##1;#Y$6'##,<#Y$0'$'0)#V$.'$#<=#Z$9'##(>#Z$('$+$%#U$$'*#01#D%;'$&,.#D%2'%#01#D%G$'%'1(#D%>$#*,(#D%/'#,()#D%&'$.$%#C%$'&#4G$#J%?'$#17#J%:'##9>#J%N$###0?#J%4'$#(:#K%('$'$%#I%$'(#(A#O%)'##BH$#O%C$'##(I$#O%('$#(;#P%)'##<B#P%='##(C$#P%('$#(8#Q%)'##9?#Q%:'##(@#Q%('$#(B#R%)'##C$I$#R%D$'##(J$#R%('$#(7#S%)'##8>#S%9'##(?#S%('$#(A#T%)'##BH$#T%C$'##(I$#T%('$,$%#M%$''#@I$#-9'##,J$#-('$%()#,&"; }

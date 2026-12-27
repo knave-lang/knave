@@ -19,13 +19,17 @@
 
 (defn name-of (x) (as-str (:name x)))
 
+(def listed
+  (rust "Vec::from([{0}])"
+    (where (a) (fn (a) (vec a)))))
+
 (type an-item-that-a-call-lends
   (fn ((ref str)) unit))
 
 (defn an-item-that-a-call-lends (s)
   (do
     (local t
-      (pair (same (ref (at (vec ((fn (z) "item") 1)) 0)))
+      (pair (same (ref (at (listed ((fn (z) "item") 1)) 0)))
             1))
     (println "used " (first t))))
 
@@ -33,8 +37,7 @@
   (fn ((ref str)) unit))
 
 (defn an-item-of-a-vector (s)
-  (let (t (name-of (unwrap (get (vec (same (->loud :name (str "item of a vector"))))
-                                0))))
+  (let (t (name-of (unwrap (last (listed (same (->loud :name (str "item of a vector"))))))))
     (println "used " t)))
 
 (defn a-view-of-a-pair (s)
@@ -52,7 +55,7 @@
     (println "used " t)))
 
 (def counted
-  (rust "{{ let count = {0}.len() as i64; count }}"
+  (rust "{{ print!(\"counted \"); {0}.len() as i64 }}"
     (fn ((ref str)) int)))
 
 (type a-block-after-an-operator

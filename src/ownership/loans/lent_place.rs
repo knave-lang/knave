@@ -21,6 +21,10 @@ impl<'l> LentPlace<'l> {
         self.span
     }
 
+    pub fn overlaps(&self, place: &LoanPlace) -> bool {
+        self.place.overlaps(place)
+    }
+
     pub fn root(&self) -> BindingId {
         self.place.root()
     }

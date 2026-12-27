@@ -1,0 +1,48 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/later_argument_changes_what_the_call_borrows.knv
+---
+error[L0518]: `s` changes while the call still borrows it
+  --> check/later_argument_changes_what_the_call_borrows.knv:10:25
+   |
+10 |   (set! s (str s (bump! s))))
+   |                -        ^ `s` changes here
+   |                |
+   |                the call borrows `s` here
+   |
+   = help: bind a `clone` of `s` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while the call still borrows it
+  --> check/later_argument_changes_what_the_call_borrows.knv:12:34
+   |
+12 | (defn pass-twice! (s) (append! s s))
+   |                                - ^ `s` changes here
+   |                                |
+   |                                the call borrows `s` here
+   |
+   = help: bind a `clone` of `s` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while the call still borrows it
+  --> check/later_argument_changes_what_the_call_borrows.knv:16:25
+   |
+16 |   (set! s (str s (bump! s)))
+   |                -        ^ `s` changes here
+   |                |
+   |                the call borrows `s` here
+   |
+   = help: bind a `clone` of `s` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while the call still borrows it
+  --> check/later_argument_changes_what_the_call_borrows.knv:21:23
+   |
+21 |   (println (append! s s)))
+   |                     - ^ `s` changes here
+   |                     |
+   |                     the call borrows `s` here
+   |
+   = help: bind a `clone` of `s` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

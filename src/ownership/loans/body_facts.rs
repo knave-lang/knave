@@ -115,7 +115,13 @@ impl<'w> BodyFacts<'w> {
             .lent_from(access.place().root())
             .iter()
             .copied()
-            .filter(|loan| self.loans.loan(*loan).lending().overlaps(access.place()));
+            .filter(|loan| {
+                self.loans
+                    .loan(*loan)
+                    .lending()
+                    .lent()
+                    .overlaps(access.place())
+            });
         finder.listed(lent_from_the_place, facts, access)
     }
 
@@ -155,7 +161,12 @@ impl<'b> LiveLoanFinder<'b> {
             .holders(loan)
             .find(|value| self.values.holds_before(point, *value))
             .map(LoanHolder::Value)
-            .or_else(|| facts.received().contains(&loan).then_some(LoanHolder::Call))
+            .or_else(|| {
+                self.loans
+                    .loan(loan)
+                    .is_passed_at(point)
+                    .then_some(LoanHolder::Call)
+            })
             .or_else(|| {
                 self.result
                     .holds_at(loan, point)

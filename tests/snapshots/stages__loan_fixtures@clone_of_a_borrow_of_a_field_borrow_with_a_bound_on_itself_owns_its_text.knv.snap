@@ -6,5 +6,5 @@ input_file: tests/fixtures/loans/clone_of_a_borrow_of_a_field_borrow_with_a_boun
 main
   11:27 borrow `t.label`: no live loan
   12:16 move `t`: no live loan
-  13:14 borrow `moved.label`: no live loan
-  13:12 borrow `c`: `moved.label` lent at 13:14, passed to the call
+  13:12 borrow `c`: no live loan
+  13:14 borrow `moved.label`: `c` lent at 13:12, passed to the call

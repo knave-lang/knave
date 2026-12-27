@@ -9,16 +9,23 @@ use super::passed_holdings::PassedHoldings;
 use super::stored_references::StoredReferences;
 use crate::core::ReferenceKind;
 use crate::source::Span;
-use crate::types::{Borrow, ChangedRoot, Type, TypedArgument};
+use crate::types::{Borrow, ChangedRoot, Type, TypedArgument, TypedExpr};
 
 pub trait Passing {
+    fn evaluated_value<'e>(&self, argument: &'e TypedArgument) -> &'e TypedExpr {
+        &argument.value
+    }
+
     fn takes_the_place(&self) -> bool;
+
+    fn waits_for_the_call(&self) -> bool;
 
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings;
 }
 
 pub struct PassedArgument<'a> {
     argument: &'a TypedArgument,
+    value: &'a TypedExpr,
     held: Holdings,
     stored: &'a StoredReferences<'a>,
 }
@@ -26,6 +33,8 @@ pub struct PassedArgument<'a> {
 pub struct Lends {
     kind: &'static dyn LoanKind,
 }
+
+pub struct LendsAsWritten;
 
 pub struct Moves;
 
@@ -49,6 +58,11 @@ impl dyn Passing {
         match argument.borrow {
             Borrow::Shared => &Lends::SHARED,
             Borrow::Mutable => &Lends::MUTABLE,
+            Borrow::None | Borrow::Passthrough | Borrow::Reborrow
+                if ChangedRoot::written_loan(&argument.value).is_some() =>
+            {
+                &LendsAsWritten
+            }
             Borrow::Reborrow => <dyn Passing>::reborrowed(parameter),
             Borrow::Deref(_) => &Copies,
             Borrow::Collapse(_) => <dyn Passing>::collapsed(argument),
@@ -109,28 +123,33 @@ impl<'a> PassedArgument<'a> {
     ) -> Self {
         Self {
             argument,
+            value: &argument.value,
             held,
             stored,
         }
     }
 
+    fn beneath_its_written_loan(self) -> Self {
+        Self {
+            value: ChangedRoot::written_loan(self.value).unwrap_or(self.value),
+            ..self
+        }
+    }
+
     fn place(&self) -> Option<LoanPlace> {
-        LoanPlace::of(&self.argument.value)
+        LoanPlace::of(self.value)
     }
 
     fn span(&self) -> Span {
-        self.argument.value.span
+        self.value.span
     }
 
     fn borrowed(self) -> PassedHoldings {
-        PassedHoldings::kept(
-            self.stored
-                .held_by_a_borrow_of(&self.argument.value, self.held),
-        )
+        PassedHoldings::kept(self.stored.held_by_a_borrow_of(self.value, self.held))
     }
 
     fn copied(self) -> Holdings {
-        self.stored.copied_from(&self.argument.value, self.held)
+        self.stored.copied_from(self.value, self.held)
     }
 
     fn collapsed(self) -> Holdings {
@@ -147,6 +166,10 @@ impl Passing for Lends {
         true
     }
 
+    fn waits_for_the_call(&self) -> bool {
+        self.kind.is_exclusive()
+    }
+
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
         let lent = argument
             .place()
@@ -156,8 +179,30 @@ impl Passing for Lends {
     }
 }
 
+impl Passing for LendsAsWritten {
+    fn evaluated_value<'e>(&self, argument: &'e TypedArgument) -> &'e TypedExpr {
+        ChangedRoot::written_loan(&argument.value).unwrap_or(&argument.value)
+    }
+
+    fn takes_the_place(&self) -> bool {
+        true
+    }
+
+    fn waits_for_the_call(&self) -> bool {
+        true
+    }
+
+    fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
+        Lends::MUTABLE.pass(argument.beneath_its_written_loan(), lender)
+    }
+}
+
 impl Passing for Moves {
     fn takes_the_place(&self) -> bool {
+        true
+    }
+
+    fn waits_for_the_call(&self) -> bool {
         true
     }
 
@@ -174,7 +219,14 @@ impl Passing for Copies {
         false
     }
 
-    fn pass(&self, _argument: PassedArgument<'_>, _lender: &mut Lender<'_>) -> PassedHoldings {
+    fn waits_for_the_call(&self) -> bool {
+        false
+    }
+
+    fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
+        if let Some(place) = argument.place() {
+            lender.copy(place, argument.span());
+        }
         PassedHoldings::kept(Holdings::default())
     }
 }
@@ -182,6 +234,10 @@ impl Passing for Copies {
 impl Passing for Collapses {
     fn takes_the_place(&self) -> bool {
         false
+    }
+
+    fn waits_for_the_call(&self) -> bool {
+        true
     }
 
     fn pass(&self, argument: PassedArgument<'_>, _lender: &mut Lender<'_>) -> PassedHoldings {
@@ -192,6 +248,10 @@ impl Passing for Collapses {
 impl Passing for Holds {
     fn takes_the_place(&self) -> bool {
         false
+    }
+
+    fn waits_for_the_call(&self) -> bool {
+        true
     }
 
     fn pass(&self, argument: PassedArgument<'_>, _lender: &mut Lender<'_>) -> PassedHoldings {
@@ -215,7 +275,9 @@ mod tests {
     use crate::ownership::loans::point_id::PointId;
     use crate::ownership::result_ties::ResultTies;
     use crate::source::SourceMap;
-    use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+    use crate::types::{
+        Borrow, ChangedRoot, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
+    };
 
     struct PassingFixture {
         source: LambdaSource,
@@ -224,6 +286,7 @@ mod tests {
 
     struct Outcome {
         takes_the_place: bool,
+        waits_for_the_call: bool,
         accesses: Vec<String>,
         passes_a_loan: bool,
         passes_its_own_holdings: bool,
@@ -231,13 +294,12 @@ mod tests {
 
     impl PassingFixture {
         fn binding_of(argument: &TypedArgument) -> BindingId {
-            match argument.value.kind {
-                TypedExprKind::Leaf(TypedLeaf::Local(binding)) => binding,
-                _ => unreachable!("the fixture passes locals"),
-            }
+            (argument.value.place_root())
+                .or_else(|| ChangedRoot::written_loan(&argument.value)?.place_root())
+                .expect("the fixture passes locals and their written loans")
         }
 
-        const SOURCE: &str = "(defn main ()\n  (local v (vec 1))\n  (local n 1)\n  (local r (ref v))\n  (println n (len v) (len r)))";
+        const SOURCE: &str = "(defn main ()\n  (local v (vec 1))\n  (local n 1)\n  (local r (ref v))\n  (local m (mut n))\n  (println (len v) (len r) (deref m)))";
 
         fn new() -> Self {
             let mut sources = SourceMap::default();
@@ -282,21 +344,28 @@ mod tests {
             passed.all().values().next().is_some()
         }
 
+        fn waits_for_the_call(&self, local: &str, borrow: Borrow) -> bool {
+            self.outcome(local, borrow, None).waits_for_the_call
+        }
+
         fn outcome(&self, local: &str, borrow: Borrow, parameter: Option<&Type>) -> Outcome {
-            let argument = self.argument(local, borrow);
+            self.outcome_of(&self.argument(local, borrow), parameter)
+        }
+
+        fn outcome_of(&self, argument: &TypedArgument, parameter: Option<&Type>) -> Outcome {
             let rules = LoanRules::new(
                 self.source.program(),
                 ResultTies::new(self.source.program()),
                 EveryBorrowKept,
             );
-            let passing = <dyn Passing>::of(&argument, parameter, &rules);
+            let passing = <dyn Passing>::of(argument, parameter, &rules);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
             let passed = {
                 let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
-                let held = Holdings::from(HeldValue::of(Self::binding_of(&argument)));
+                let held = Holdings::from(HeldValue::of(Self::binding_of(argument)));
                 passing.pass(
-                    PassedArgument::new(&argument, held, &rules.stored_references()),
+                    PassedArgument::new(argument, held, &rules.stored_references()),
                     &mut lender,
                 )
             };
@@ -320,6 +389,7 @@ mod tests {
                 .collect();
             Outcome {
                 takes_the_place: passing.takes_the_place(),
+                waits_for_the_call: passing.waits_for_the_call(),
                 accesses,
                 passes_a_loan: passed.all().loans().next().is_some(),
                 passes_its_own_holdings: passed.all().values().next().is_some(),
@@ -341,16 +411,45 @@ mod tests {
     }
 
     #[test]
+    fn a_shared_loan_and_a_copy_happen_where_the_argument_stands() {
+        let fixture = PassingFixture::new();
+        assert!(!fixture.waits_for_the_call("v", Borrow::Shared));
+        assert!(!fixture.waits_for_the_call("r", Borrow::Deref(1)));
+    }
+
+    #[test]
+    fn every_other_argument_passes_at_the_call() {
+        let fixture = PassingFixture::new();
+        assert!(fixture.waits_for_the_call("v", Borrow::Mutable));
+        assert!(fixture.waits_for_the_call("v", Borrow::None));
+        assert!(fixture.waits_for_the_call("n", Borrow::None));
+    }
+
+    #[test]
+    fn a_written_mut_lends_the_place_beneath_it_at_the_call() {
+        let fixture = PassingFixture::new();
+        for borrow in [Borrow::None, Borrow::Passthrough, Borrow::Reborrow] {
+            let argument = TypedArgument {
+                value: fixture.source.bound("m").clone(),
+                borrow,
+            };
+            let lent = fixture.outcome_of(&argument, None);
+            assert_eq!(lent.accesses, ["change `n`"], "{borrow:?}");
+            assert!(lent.waits_for_the_call && lent.passes_a_loan, "{borrow:?}");
+        }
+    }
+
+    #[test]
     fn a_lent_value_that_is_no_place_still_passes_what_it_holds() {
         let fixture = PassingFixture::new();
         assert!(fixture.passes_the_holdings_of_a_value_that_is_no_place(Borrow::Shared));
     }
 
     #[test]
-    fn a_dereference_copies_and_passes_nothing() {
+    fn a_dereference_copies_from_its_place_and_passes_nothing() {
         let copied = PassingFixture::new().outcome("r", Borrow::Deref(1), None);
         assert!(!copied.takes_the_place && !copied.passes_a_loan);
-        assert!(copied.accesses.is_empty());
+        assert_eq!(copied.accesses, ["copy `r`"]);
     }
 
     #[test]

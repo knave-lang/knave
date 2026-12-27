@@ -3,8 +3,7 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/agree/closure_changes_a_value_passed_beside_it.knv
 ---
-Checker: accepted
+Checker: rejected: L0518 in `main`
 CheckerWithoutOwnership: rejected: E0503 in `main`
-CompiledDebug: rejected: E0503 in `main`
+CompiledDebug: rejected: L0518 in `main`
 NeedlessTypeProbe: unsupported: check refuses the program with every signature declared
-finding CheckAcceptsRustcRejects: check accepts and rustc rejects: E0503 in `main`

@@ -1,0 +1,91 @@
+(defstruct crate
+  :weight int)
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (items item)
+  (push! items item)
+  items)
+
+(deftrait loaded
+  (weigh!
+    (fn ((ref self) (mut (vec int)) int)
+      int))
+
+  (fill!
+    (fn ((ref self)
+         (mut (vec int))
+         (mut (vec int))
+         int)
+      int))
+
+  (load! (fn ((mut self) int) int))
+
+  (same!
+    (fn ((mut self)) (mut self)))
+
+  (weight-of (fn ((ref self)) int)))
+
+(impl loaded crate
+  (weigh! (c items extra)
+    (push! items extra)
+    (+ extra (:weight c)))
+
+  (fill! (c left right item)
+    (push! left item)
+    (push! right item)
+    (:weight c))
+
+  (load! (c weight)
+    (set! (:weight c) weight)
+    weight)
+
+  (same! (c) c)
+
+  (weight-of (c) (:weight c)))
+
+(defn read-before-a-computed-loan ()
+  (local c (->crate 5))
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local item (len xs))
+  (println (fill! c
+                  (mut ys)
+                  (grown! (mut xs) 1)
+                  item)))
+
+(defn read-before-a-computed-loan-first ()
+  (local c (->crate 5))
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local item (len xs))
+  (println (fill! c
+                  (grown! (mut xs) 1)
+                  (mut ys)
+                  item)))
+
+(defn receiver-changed-before-the-call ()
+  (local c (->crate 5))
+  (local ys (vec 1))
+  (local extra (load! c 1))
+  (println (weigh! c (mut ys) extra)))
+
+(defn ref-changed-before-the-call ()
+  (local c (->crate 5))
+  (local ys (vec 1))
+  (local extra (load! (mut c) 1))
+  (println (weigh! (ref c) (mut ys) extra)))
+
+(defn read-before-a-passed-back-loan ()
+  (local c (->crate 5))
+  (local weight (weight-of c))
+  (println (load! (same! c) weight)))
+
+(defn main ()
+  (read-before-a-computed-loan)
+  (read-before-a-computed-loan-first)
+  (receiver-changed-before-the-call)
+  (ref-changed-before-the-call)
+  (read-before-a-passed-back-loan))

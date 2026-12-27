@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/loop_start_borrow_ends_before_a_later_start.knv
+---
+6

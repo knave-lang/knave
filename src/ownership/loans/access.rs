@@ -13,6 +13,8 @@ pub struct Move;
 
 pub struct Borrowing;
 
+pub struct Copying;
+
 impl Access for Change {
     fn verb(&self) -> &'static str {
         "change"
@@ -52,5 +54,19 @@ impl Access for Borrowing {
 
     fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic {
         wording.borrowed_while_lent_as_mut()
+    }
+}
+
+impl Access for Copying {
+    fn verb(&self) -> &'static str {
+        "copy"
+    }
+
+    fn excludes_shared_loans(&self) -> bool {
+        false
+    }
+
+    fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic {
+        wording.copied_while_lent_as_mut()
     }
 }

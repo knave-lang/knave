@@ -32,7 +32,7 @@ A read by value never moves a parameter that is Copy by the rule for type parame
 
 So `(defn clamp (low high) (local floor (fn () low)) (if (> low high) high (floor)))` accepts `(clamp 1 5)`.
 
-A call's `mut` borrow begins after its other arguments are read, so `(push! v (len v))` is allowed.
+A call's `mut` borrow of a local or a field begins after its other arguments are read, so `(push! v (len v))` is allowed. Every other borrow that an argument holds, and that its parameter's type takes, lasts from that argument to the call, as [Call order](arguments.md#call-order) says.
 
 A closure that is not `move` and is kept in a value lends each place it uses and does not move, as `mut` when it changes the place, as Rust captures it: in `(local show (fn () base))`, `base` cannot change while `show` is still used, and a closure that reads `(:make c)` leaves `(:year c)` free to change.
 

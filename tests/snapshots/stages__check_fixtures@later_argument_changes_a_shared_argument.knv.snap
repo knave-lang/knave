@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/later_argument_changes_a_shared_argument.knv
+---
+error[L0518]: `s` changes while the call still borrows it
+  --> check/later_argument_changes_a_shared_argument.knv:10:26
+   |
+10 |   (println (str s (bump! s))))
+   |                 -        ^ `s` changes here
+   |                 |
+   |                 the call borrows `s` here
+   |
+   = help: bind a `clone` of `s` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while the call still borrows it
+  --> check/later_argument_changes_a_shared_argument.knv:14:27
+   |
+14 |   (println (both s (bump! s)))
+   |                  -        ^ `s` changes here
+   |                  |
+   |                  the call borrows `s` here
+   |
+   = help: bind a `clone` of `s` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

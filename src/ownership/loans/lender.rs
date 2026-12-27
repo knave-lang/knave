@@ -1,4 +1,4 @@
-use super::access::{Borrowing, Move};
+use super::access::{Borrowing, Copying, Move};
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
@@ -34,6 +34,10 @@ impl<'l> Lender<'l> {
         self.access(PlaceAccess::new(place, &Borrowing, span));
     }
 
+    pub fn copy(&mut self, place: LoanPlace, span: Span) {
+        self.access(PlaceAccess::new(place, &Copying, span));
+    }
+
     pub fn move_out(&mut self, place: LoanPlace, span: Span) {
         self.access(PlaceAccess::new(place, &Move, span));
     }
@@ -42,12 +46,14 @@ impl<'l> Lender<'l> {
         self.graph.access(self.point, access);
     }
 
-    pub fn receive(&mut self, passed: &Holdings, span: Span) {
-        let point = self.point;
-        self.graph
-            .receive(point, passed.loans().map(|(_, loan)| loan));
+    pub fn receive(&mut self, passed: &Holdings, evaluated_at: PointId, span: Span) {
+        for (_, loan) in passed.loans() {
+            self.loans
+                .loan_mut(loan)
+                .pass_from(evaluated_at, self.point);
+        }
         for value in passed.values() {
-            self.graph.using(point, value.binding(), span);
+            self.graph.using(self.point, value.binding(), span);
         }
     }
 }

@@ -16,6 +16,10 @@ impl LoanTable {
         loan
     }
 
+    pub fn loan_mut(&mut self, loan: LoanId) -> &mut Loan {
+        &mut self.loans[loan.index()]
+    }
+
     pub fn loan(&self, loan: LoanId) -> &Loan {
         &self.loans[loan.index()]
     }

@@ -1,11 +1,11 @@
 ---
 source: tests/stages.rs
-assertion_line: 102
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/loans/returned_borrow_lives_to_every_exit.knv
 ---
 pick!
   2:16 borrow `v`: no live loan
+  3:10 copy `r`: `v` lent at 2:16, held by `r`
   3:28 change `v`: `v` lent at 2:16, returned
   3:37 borrow `v`: `v` lent at 2:16, returned
 main

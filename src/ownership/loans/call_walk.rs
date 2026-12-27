@@ -37,7 +37,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             ArgumentValues::new(self.site.arguments(), passings, rules.stored_references());
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
-        let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
+        let passed = values.pass(evaluated.arguments, &mut self.walk.builder().lender(point));
         (Walked::holding(point, called.held), passed)
     }
 }

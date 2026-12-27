@@ -3,6 +3,7 @@ use crate::source::Span;
 pub enum NamedHolder {
     Value(String),
     Call,
+    ChangingCall,
     Result,
 }
 

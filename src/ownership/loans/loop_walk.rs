@@ -20,7 +20,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         arguments: &'w [TypedArgument],
         at: PointId,
     ) -> Walked {
-        let started = self.bound(&lambda.params, arguments, at);
+        let started = self.bound_in_turn(&lambda.params, arguments, at);
         let head = self.walk.builder().join(&[started]);
         self.walk.builder().loops().enter(head, &lambda.params);
         let body = self.walk.block(&lambda.body, head);
@@ -32,12 +32,26 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let Some(parameters) = self.walk.builder().loops().innermost_parameters() else {
             return Walked::at(at);
         };
-        let again = self.bound(parameters, arguments, at);
+        let again = self.bound_together(parameters, arguments, at);
         self.walk.builder().loops().return_to_innermost(again);
         Walked::at(again)
     }
 
-    fn bound(
+    fn bound_in_turn(
+        &mut self,
+        parameters: &'w [TypedBinder],
+        arguments: &'w [TypedArgument],
+        at: PointId,
+    ) -> PointId {
+        parameters
+            .chunks(1)
+            .zip(arguments.chunks(1))
+            .fold(at, |at, (parameter, argument)| {
+                self.bound_together(parameter, argument, at)
+            })
+    }
+
+    fn bound_together(
         &mut self,
         parameters: &'w [TypedBinder],
         arguments: &'w [TypedArgument],
@@ -53,7 +67,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let evaluated = values.evaluate(self.walk, at);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
-        let passed = values.pass(evaluated.held, &mut builder.lender(point));
+        let passed = values.pass(evaluated.arguments, &mut builder.lender(point));
         for (parameter, passed) in parameters.iter().zip(passed) {
             builder.define(point, parameter, &passed.all());
         }

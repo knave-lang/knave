@@ -1,0 +1,29 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/loop_start_changes_an_earlier_borrow.knv
+---
+error[L0518]: `v` changes while `items` still borrows it
+  --> check/loop_start_changes_an_earlier_borrow.knv:8:23
+   |
+ 7 |   (loop (items (ref v)
+   |                     - `items` borrows `v` here
+ 8 |          count (grow! v))
+   |                       ^ `v` changes here
+ 9 |     (if (< count 6)
+10 |       (recur items (+ count 1))
+   |              ----- `items` is used here, after the change
+   |
+   = help: finish using `items` before changing `v`, or copy what you need out of `v` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `v` changes while the call still borrows it
+  --> check/loop_start_changes_an_earlier_borrow.knv:16:39
+   |
+16 |                (recur (at v 0) (grow! v))))))
+   |                           -           ^ `v` changes here
+   |                           |
+   |                           the call borrows `v` here
+   |
+   = help: bind a `clone` of `v` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

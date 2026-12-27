@@ -1,0 +1,132 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/later_argument_conflicts_in_a_function_call.knv
+---
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_conflicts_in_a_function_call.knv:44:36
+   |
+43 |                   (grown! (mut xs) 1)
+   |                                -- the call borrows `xs` here
+44 |                   (+ (len ys) (len xs)))))
+   |                                    ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/later_argument_conflicts_in_a_function_call.knv:51:36
+   |
+49 |   (println (fill! (grown! (mut xs) 1)
+   |                                -- the call borrows `xs` here
+50 |                   (mut ys)
+51 |                   (+ (len ys) (len xs)))))
+   |                                    ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` changes while the call still borrows it
+  --> check/later_argument_conflicts_in_a_function_call.knv:58:37
+   |
+56 |   (println (fill! (grown! (mut xs) 1)
+   |                                -- the call borrows `xs` here
+57 |                   (mut ys)
+58 |                   (len (grown! (mut xs) 2)))))
+   |                                     ^^ `xs` changes here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `c` changes while the call still borrows it
+  --> check/later_argument_conflicts_in_a_function_call.knv:62:39
+   |
+62 |   (println (weigh (ref c) (load! (mut c) 1))))
+   |                        -              ^ `c` changes here
+   |                        |
+   |                        the call borrows `c` here
+   |
+   = help: bind a `clone` of `c` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `c` is read while the call still borrows it as `mut`
+  --> check/later_argument_conflicts_in_a_function_call.knv:66:46
+   |
+66 |   (println (load! (same! (mut c)) (weight-of c))))
+   |                               -              ^ `c` is read here
+   |                               |
+   |                               the call borrows `c` here
+   |
+   = help: bind the argument that uses `c` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+warning[L0804]: `field-read-beside-a-passed-back-loan` changes an argument, so its name should end with `!`
+  --> check/later_argument_conflicts_in_a_function_call.knv:68:7
+   |
+68 | (defn field-read-beside-a-passed-back-loan (c)
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this function changes an argument
+   |
+   = help: rename it `field-read-beside-a-passed-back-loan!`
+   = note: run `knave doc L0804` for an explanation
+
+error[L0518]: `c.weight` is read while the call still borrows it as `mut`
+  --> check/later_argument_conflicts_in_a_function_call.knv:69:20
+   |
+69 |   (load! (same! c) (:weight c)))
+   |                 -  ^^^^^^^^^^^ `c.weight` is read here
+   |                 |
+   |                 the call borrows `c` here
+   |
+   = help: bind the argument that uses `c.weight` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `n` is read while the call still borrows it as `mut`
+  --> check/later_argument_conflicts_in_a_function_call.knv:83:37
+   |
+83 |   (println (add! (kept! (mut n)) (+ n 1))))
+   |                              -      ^ `n` is read here
+   |                              |
+   |                              the call borrows `n` here
+   |
+   = help: bind the argument that uses `n` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+warning[L0804]: `parameter-read-beside-its-loan` changes an argument, so its name should end with `!`
+  --> check/later_argument_conflicts_in_a_function_call.knv:88:7
+   |
+88 | (defn parameter-read-beside-its-loan (n)
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this function changes an argument
+   |
+   = help: rename it `parameter-read-beside-its-loan!`
+   = note: run `knave doc L0804` for an explanation
+
+error[L0518]: `n` is read while the call still borrows it as `mut`
+  --> check/later_argument_conflicts_in_a_function_call.knv:89:19
+   |
+89 |   (add! (kept! n) (deref n)))
+   |                -  ^^^^^^^^^ `n` is read here
+   |                |
+   |                the call borrows `n` here
+   |
+   = help: bind the argument that uses `n` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+warning[L0804]: `parameter-sum-beside-its-loan` changes an argument, so its name should end with `!`
+  --> check/later_argument_conflicts_in_a_function_call.knv:94:7
+   |
+94 | (defn parameter-sum-beside-its-loan (n)
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this function changes an argument
+   |
+   = help: rename it `parameter-sum-beside-its-loan!`
+   = note: run `knave doc L0804` for an explanation
+
+error[L0518]: `n` is read while the call still borrows it as `mut`
+  --> check/later_argument_conflicts_in_a_function_call.knv:95:22
+   |
+95 |   (add! (kept! n) (+ (deref n) 1)))
+   |                -     ^^^^^^^^^ `n` is read here
+   |                |
+   |                the call borrows `n` here
+   |
+   = help: bind the argument that uses `n` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

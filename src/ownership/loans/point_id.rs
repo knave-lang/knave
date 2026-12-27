@@ -8,6 +8,10 @@ impl PointId {
         Self(index)
     }
 
+    pub fn next(self) -> Self {
+        Self(self.0 + 1)
+    }
+
     pub fn index(self) -> usize {
         self.0
     }

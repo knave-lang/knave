@@ -1,5 +1,4 @@
 use super::indexed_points::IndexedPoints;
-use super::loan_id::LoanId;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use crate::core::BindingId;
@@ -26,10 +25,6 @@ impl<'p> PointFacts<'p> {
             .iter()
             .find(|used| used.binding == binding)
             .map(|used| used.span)
-    }
-
-    pub fn received(&self) -> &'p [LoanId] {
-        self.facts.received.at(self.point)
     }
 
     pub fn accesses(&self) -> &'p [PlaceAccess] {

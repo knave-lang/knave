@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/set_beside_a_match_of_a_control_form.knv
+---
+1
+"one"
+2
+"two"
+do
+3
+do
+"three"
+each
+4
+each
+"four"
+5
+60
+"sixty"
+"sixty"
+6
+"six"
+7
+(vec "one")
+15 "seven" none

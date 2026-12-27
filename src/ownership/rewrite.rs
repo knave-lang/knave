@@ -232,7 +232,7 @@ impl<'a> ModeRewrite<'a> {
         match &mut expr.kind {
             TypedExprKind::Call(callee, arguments) => {
                 self.borrow_arguments(callee, arguments);
-                ChangedTails::new(&self.param_types, &self.copy_binders).lend_in(arguments);
+                self.changed_tails().lend_in(arguments);
             }
             TypedExprKind::Recur(arguments) => self.borrow_recur(arguments, current),
             _ => {}
@@ -246,19 +246,24 @@ impl<'a> ModeRewrite<'a> {
         let original = matched.value.ty.clone();
         self.rewrite_local(&mut matched.value);
         let changed = ChangedMatch::of(matched, &self.param_types);
-        let changes = changed.is_some();
         if let Some(changed) = changed.filter(|changed| changed.reads_a_copy(&self.copy_binders)) {
             return changed.copy_out();
         }
-        let is_lent = changes || matched.value.ty.is_reference();
+        let is_lent = matched.value.ty.is_reference() || self.changed_tails().can_lend(matched);
         if original.is_reference() || !is_lent {
             return;
         }
         let copies = self.wrap_copy_binders(matched);
         copies.read_in(matched);
-        if let Some(changed) = ChangedMatch::of(matched, &self.param_types) {
-            changed.lend();
+        let takes_a_place_apart = ChangedMatch::of(matched, &self.param_types)
+            .is_some_and(|changed| changed.takes_the_place_apart());
+        if !takes_a_place_apart {
+            self.changed_tails().lend_to(matched);
         }
+    }
+
+    fn changed_tails(&self) -> ChangedTails<'_> {
+        ChangedTails::new(&self.param_types, &self.copy_binders)
     }
 
     fn wrap_copy_binders(&mut self, matched: &mut crate::types::TypedMatch) -> CopiedBinders {

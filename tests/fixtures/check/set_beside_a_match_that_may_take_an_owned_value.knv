@@ -1,0 +1,11 @@
+(defn look (value) (prn value))
+
+(defn go! (p q first)
+  (match (if first p q)
+    (whole (look whole)))
+  (set! p q))
+
+(defn main ()
+  (let (name (str "one"))
+    (go! name (str "two") true)
+    (prn name)))

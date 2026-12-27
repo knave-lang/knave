@@ -1,0 +1,66 @@
+(defn look (value) (prn value))
+
+(defn through-if! (p q first)
+  (match (if first p p)
+    (whole (look whole)))
+  (set! p q))
+
+(defn through-match! (p q first)
+  (match (match first (true p) (_ p))
+    (whole (look whole)))
+  (set! p q))
+
+(defn through-do! (p q)
+  (match (do (println "do") p)
+    (whole (look whole)))
+  (set! p q))
+
+(defn through-each! (p q first)
+  (match (do
+           (println "each")
+           (if first
+             (do p)
+             (match first (true p) (_ p))))
+    (whole (look whole)))
+  (set! p q))
+
+(defn beside-a-borrow! (p q first lent)
+  (match (if first p lent)
+    (whole (look whole)))
+  (set! p q)
+  (look lent))
+
+(defn by-parts! (p q first)
+  (match (if first p p)
+    ((some part) (look part))
+    (none (println "none")))
+  (set! p q))
+
+(defn inside-the-arm! (p q first)
+  (match (if first p p)
+    (whole (look whole) (set! p q))))
+
+(defn counted! (p q first)
+  (match (if first p p)
+    (whole (look whole)))
+  (set! p (+ p q)))
+
+(defn main ()
+  (let (year 1
+        name (str "one")
+        names (some (vec "one")))
+    (through-if! year 2 true)
+    (through-if! name (str "two") false)
+    (through-match! year 3 true)
+    (through-match! name (str "three") false)
+    (through-do! year 4)
+    (through-do! name (str "four"))
+    (through-each! year 5 true)
+    (through-each! name (str "five") false)
+    (beside-a-borrow! year 6 true 60)
+    (beside-a-borrow! name (str "six") false (str "sixty"))
+    (inside-the-arm! year 7 true)
+    (inside-the-arm! name (str "seven") false)
+    (counted! year 8 true)
+    (by-parts! names none true)
+    (prn year name names)))

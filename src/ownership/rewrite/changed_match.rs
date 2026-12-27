@@ -1,8 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::core::{BindingId, ReferenceKind};
+use crate::core::BindingId;
 use crate::types::{
-    Type, TypedArm, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedMatch, TypedPatternKind,
+    Type, TypedArm, TypedExpr, TypedExprKind, TypedLeaf, TypedMatch, TypedPatternKind,
 };
 
 pub(super) struct ChangedMatch<'m> {
@@ -16,7 +16,9 @@ impl<'m> ChangedMatch<'m> {
         matched: &'m mut TypedMatch,
         param_types: &FxHashMap<BindingId, Type>,
     ) -> Option<Self> {
-        let param = Self::local_read_by(&matched.value)?;
+        let TypedExprKind::Leaf(TypedLeaf::Local(param)) = matched.value.kind else {
+            return None;
+        };
         match param_types.get(&param) {
             Some(Type::Mut(_, referent)) => Some(Self {
                 matched,
@@ -27,26 +29,8 @@ impl<'m> ChangedMatch<'m> {
         }
     }
 
-    fn local_read_by(value: &TypedExpr) -> Option<BindingId> {
-        match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(*binding),
-            TypedExprKind::Control(TypedControl::Block(block)) => {
-                Self::local_read_by(block.tail()?)
-            }
-            _ => None,
-        }
-    }
-
     pub(super) fn reads_a_copy(&self, copy_binders: &FxHashSet<BindingId>) -> bool {
-        if self.matches_the_place() {
-            self.binds_only(copy_binders) && self.binds_whole_or_uses_the_place()
-        } else {
-            copy_binders.contains(&self.param)
-        }
-    }
-
-    fn matches_the_place(&self) -> bool {
-        self.matched.value.is_place()
+        self.binds_only(copy_binders) && self.binds_whole_or_uses_the_place()
     }
 
     fn binds_only(&self, copy_binders: &FxHashSet<BindingId>) -> bool {
@@ -70,32 +54,15 @@ impl<'m> ChangedMatch<'m> {
     }
 
     pub(super) fn copy_out(self) {
-        if self.matches_the_place() {
-            let value = &mut self.matched.value;
-            **value = TypedExpr {
-                kind: TypedExprKind::Deref(value.clone()),
-                ty: self.referent,
-                span: value.span,
-            };
-        }
+        let value = &mut self.matched.value;
+        **value = TypedExpr {
+            kind: TypedExprKind::Deref(value.clone()),
+            ty: self.referent,
+            span: value.span,
+        };
     }
 
-    pub(super) fn lend(self) {
-        let binds_whole = self.matched.arms.iter().any(Self::binds_whole);
-        if binds_whole || !self.matches_the_place() {
-            Self::lend_end_of(&mut self.matched.value, &Type::shared(self.referent));
-        }
-    }
-
-    fn lend_end_of(value: &mut TypedExpr, lent: &Type) {
-        if let TypedExprKind::Control(TypedControl::Block(block)) = &mut value.kind {
-            block
-                .tail_mut()
-                .into_iter()
-                .for_each(|tail| Self::lend_end_of(tail, lent));
-        } else {
-            value.kind = TypedExprKind::Borrow(ReferenceKind::Shared, Box::new(value.clone()));
-        }
-        value.ty = lent.clone();
+    pub(super) fn takes_the_place_apart(&self) -> bool {
+        !self.matched.arms.iter().any(Self::binds_whole)
     }
 }

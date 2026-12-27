@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/set_beside_a_match_that_may_take_an_owned_value.knv
+---
+error[L0501]: use of moved value `p`
+ --> check/set_beside_a_match_that_may_take_an_owned_value.knv:6:9
+  |
+4 |   (match (if first p q)
+  |                    - value moved here
+5 |     (whole (look whole)))
+6 |   (set! p q))
+  |         ^ value used here after it moved
+  |
+  = help: use the value before it moves, because a `mut` borrow cannot be cloned
+  = note: run `knave doc L0501` for an explanation

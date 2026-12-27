@@ -50,9 +50,13 @@ impl<'p> ReturnedClosures<'p> {
         functions
     }
 
-    pub fn without(mut self, is_sharing: impl Fn(&TypedLambda) -> bool) -> Self {
+    pub fn without(
+        mut self,
+        program: &TypedProgram,
+        is_sharing: impl Fn(&TypedLambda) -> bool,
+    ) -> Self {
         for returned in &mut self.each {
-            returned.drop_undecided(&is_sharing);
+            returned.pass_over_undecided(program, &is_sharing);
         }
         self.each.retain(|returned| !returned.closures.is_empty());
         self
@@ -60,13 +64,15 @@ impl<'p> ReturnedClosures<'p> {
 }
 
 impl ClosuresReturnedBy<'_> {
-    fn drop_undecided(&mut self, is_dropped: impl Fn(&TypedLambda) -> bool) {
-        let undecided = &self.undecided;
-        self.closures.retain(|closure| {
-            closure.lambda_value().is_none_or(|lambda| {
-                !undecided.contains(&LambdaAddress::of(lambda)) || !is_dropped(lambda)
-            })
-        });
+    fn pass_over_undecided(
+        &mut self,
+        program: &TypedProgram,
+        is_passed_over: impl Fn(&TypedLambda) -> bool,
+    ) {
+        self.closures = ReturnedValues::through_opaque_values(program, |closure| {
+            self.undecided.contains(&LambdaAddress::of(closure)) && is_passed_over(closure)
+        })
+        .closures(self.returning.lambda());
     }
 }
 
@@ -79,7 +85,7 @@ impl<'p> EscapingClosures<'p> {
     fn new(program: &'p TypedProgram) -> Self {
         Self {
             known: ReturnedValues::new(program),
-            possible: ReturnedValues::through_opaque_values(program),
+            possible: ReturnedValues::through_opaque_values(program, |_| false),
         }
     }
 

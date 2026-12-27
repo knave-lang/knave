@@ -1,0 +1,41 @@
+use rustc_hash::{FxHashMap, FxHashSet};
+
+use super::loans_beside_closures::LoansBesideClosures;
+use super::taking_closure::TakingClosure;
+use crate::core::BindingId;
+
+pub struct CapturedHolders<'c, 'w> {
+    closures: &'c [TakingClosure<'w>],
+    held: FxHashMap<BindingId, FxHashSet<usize>>,
+}
+
+impl<'c, 'w> CapturedHolders<'c, 'w> {
+    pub fn among(closures: &'c [TakingClosure<'w>], beside: &LoansBesideClosures<'_>) -> Self {
+        let made_at: FxHashMap<_, _> = (closures.iter().enumerate())
+            .map(|(index, taking)| (taking.closure.made_at(), index))
+            .collect();
+        let mut held: FxHashMap<BindingId, FxHashSet<usize>> = FxHashMap::default();
+        for loan in beside.loans.ids() {
+            let lender = made_at.get(&beside.loans.loan(loan).made_at()).copied();
+            for holder in beside.holders.holders(loan) {
+                held.entry(holder).or_default().extend(lender);
+            }
+        }
+        Self { closures, held }
+    }
+
+    pub fn closures_behind(&self, holder: BindingId) -> Vec<&'c TakingClosure<'w>> {
+        let mut behind = FxHashSet::default();
+        let mut pending = vec![holder];
+        while let Some(local) = pending.pop() {
+            for &index in self.held.get(&local).into_iter().flatten() {
+                if behind.insert(index) {
+                    pending.extend(&self.closures[index].taken.roots);
+                }
+            }
+        }
+        (behind.into_iter())
+            .map(|index| &self.closures[index])
+            .collect()
+    }
+}

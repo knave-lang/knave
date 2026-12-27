@@ -8,12 +8,12 @@ use super::loan_conflict::LoanConflict;
 use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
+use super::loans_beside_closures::LoansBesideClosures;
 use super::loans_by_root::LoansByRoot;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
 use super::result_loans::ResultLoans;
-use super::shared_captures::LoansBesideClosures;
 use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
 

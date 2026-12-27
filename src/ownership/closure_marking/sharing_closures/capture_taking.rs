@@ -1,13 +1,15 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::{BindingId, ReferenceKind};
+use crate::ownership::definitions::LocalDefinitions;
 use crate::ownership::loans::{CaptureUse, CaptureUses, LoanPlace, TakenCaptures};
 use crate::ownership::part_types::PartTypes;
-use crate::types::{CopyRules, FieldPlace, Type, TypedLambda, TypedProgram};
+use crate::types::{CopyRules, FieldPlace, OpaqueTypes, Type, TypedLambda, TypedProgram};
 
 pub struct CaptureTaking<'a> {
     copy: CopyRules<'a>,
     parts: PartTypes<'a>,
+    opaque: OpaqueTypes<'a>,
     destroyed: &'a FxHashSet<BindingId>,
 }
 
@@ -16,14 +18,22 @@ impl<'a> CaptureTaking<'a> {
         Self {
             copy: CopyRules::new(&program.declarations, &program.generics),
             parts: PartTypes::new(program.declarations.types()),
+            opaque: OpaqueTypes::new(program.declarations.types().rust_types()),
             destroyed,
         }
     }
 
     pub fn of(&self, closure: &TypedLambda) -> TakenCaptures {
         let mut taken = TakenCaptures::default();
+        let own = LocalDefinitions::default().of(closure);
         for captured in CaptureUses::in_body_of(closure) {
             let root = captured.place.root();
+            if own.contains(&root) {
+                continue;
+            }
+            if self.holds_an_opaque_value(&captured) {
+                taken.opaque.push(root);
+            }
             taken.roots.push(root);
             taken.places.extend(self.moved_by(&captured));
             if Self::is_changed(&captured) {
@@ -32,6 +42,10 @@ impl<'a> CaptureTaking<'a> {
             }
         }
         taken
+    }
+
+    fn holds_an_opaque_value(&self, captured: &CaptureUse<'_>) -> bool {
+        (captured.read.field_place()).is_some_and(|place| self.opaque.occur_in(place.root_type))
     }
 
     fn moved_by(&self, captured: &CaptureUse<'_>) -> Option<LoanPlace> {

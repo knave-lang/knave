@@ -10,8 +10,12 @@ A closure that reaches the result of a function or of a closure is a `move` clos
 - It reaches the result only through an opaque Rust type with no `yielded` mark, and something else still uses what it captures. That is so in each of these cases:
   - A borrow of a capture that is not Copy is used after the closure is made, or the closure captures that borrow too.
   - It captures a local that it changes or a parameter that the function changes for its caller, and a later use or another closure reads that local or parameter.
+  - It captures a value that holds a closure which changes a capture, directly or through other values, and a later use or another closure uses that value or what its closure captures.
+  - It captures an opaque value, directly or through other values, and a later use or another closure uses that opaque value or a capture that is not Copy of a closure in it.
 
 In these cases the closure borrows its captures, because a copy would leave the outer local unchanged or moved, or would hide the change from the later read, or because the capture cannot move while it is borrowed.
+
+A closure that only such a borrowing closure holds does not reach the result, so it borrows its captures too.
 
 A closure that a call takes reaches the call's result when the result's type is or holds one of these:
 

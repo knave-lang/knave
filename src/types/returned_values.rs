@@ -12,9 +12,12 @@ use crate::core::BindingId;
 
 type Lets<'e> = FxHashMap<BindingId, &'e TypedExpr>;
 
+type ClosureTest<'p> = Box<dyn Fn(&TypedLambda) -> bool + 'p>;
+
 pub struct ReturnedValues<'p> {
     program: &'p TypedProgram,
     holders: ClosureHolders,
+    passes_over: ClosureTest<'p>,
 }
 
 impl<'p> ReturnedValues<'p> {
@@ -22,13 +25,18 @@ impl<'p> ReturnedValues<'p> {
         Self {
             program,
             holders: ClosureHolders::KnownToHold,
+            passes_over: Box::new(|_| false),
         }
     }
 
-    pub fn through_opaque_values(program: &'p TypedProgram) -> Self {
+    pub fn through_opaque_values(
+        program: &'p TypedProgram,
+        passes_over: impl Fn(&TypedLambda) -> bool + 'p,
+    ) -> Self {
         Self {
             program,
             holders: ClosureHolders::AnyOpaque,
+            passes_over: Box::new(passes_over),
         }
     }
 
@@ -164,6 +172,7 @@ impl<'p> ReturnedValues<'p> {
         values: &mut Vec<&'e TypedExpr>,
     ) {
         match &value.kind {
+            TypedExprKind::Fn(closure) if (self.passes_over)(closure) => {}
             TypedExprKind::Fn(_) => {
                 values.push(value);
                 self.collect_captured(value, lets, values);

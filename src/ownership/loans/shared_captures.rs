@@ -1,52 +1,66 @@
-use std::collections::BTreeSet;
-
 use rustc_hash::FxHashSet;
 
+use super::captured_holders::CapturedHolders;
 use super::closure::Closure;
-use super::holders_by_loan::HoldersByLoan;
 use super::loan_id::LoanId;
 use super::loan_kind::SharedLoan;
 use super::loan_place::LoanPlace;
-use super::loan_table::LoanTable;
+use super::loans_beside_closures::LoansBesideClosures;
 use super::loans_by_root::LoansByRoot;
 use super::point_facts::PointFacts;
-use super::point_graph::PointGraph;
 use super::point_id::PointId;
-use super::taken_captures::TakenCaptures;
+use super::taking_closure::TakingClosure;
 use crate::core::BindingId;
 
-pub struct LoansBesideClosures<'b> {
-    pub graph: &'b PointGraph,
-    pub loans: &'b LoanTable,
-    pub holders: HoldersByLoan,
-    pub returned: BTreeSet<LoanId>,
-}
-
-pub struct SharedCaptures<'b> {
+pub struct SharedCaptures<'b, 'c, 'w> {
+    holders: CapturedHolders<'c, 'w>,
     beside: LoansBesideClosures<'b>,
     lent: LoansByRoot,
     dropped_late: FxHashSet<BindingId>,
 }
 
-impl<'b> SharedCaptures<'b> {
-    pub fn new(beside: LoansBesideClosures<'b>, dropped_late: FxHashSet<BindingId>) -> Self {
+impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
+    pub fn new(
+        closures: &'c [TakingClosure<'w>],
+        beside: LoansBesideClosures<'b>,
+        dropped_late: FxHashSet<BindingId>,
+    ) -> Self {
         Self {
+            holders: CapturedHolders::among(closures, &beside),
             lent: LoansByRoot::of(beside.loans),
             beside,
             dropped_late,
         }
     }
 
-    pub fn are_taken_by(&self, closure: &Closure<'_>, taken: &TakenCaptures) -> bool {
+    pub fn are_taken_by(&self, taking: &TakingClosure<'_>) -> bool {
+        let TakingClosure { closure, taken } = taking;
         self.are_used_after(closure, &taken.changed)
+            || self.are_held_by_a_used_value(taking)
             || (taken.places.iter())
                 .flat_map(|place| self.loans_of(place))
                 .any(|loan| self.outlives(loan, closure, &taken.roots))
     }
 
-    fn are_used_after(&self, closure: &Closure<'_>, changed: &[BindingId]) -> bool {
+    fn are_held_by_a_used_value(&self, taking: &TakingClosure<'_>) -> bool {
+        (taking.taken.roots.iter()).any(|holder| {
+            let behind = self.holders.closures_behind(*holder);
+            let must_stay_shared = taking.taken.opaque.contains(holder)
+                || (behind.iter()).any(|held| held.taken.changes_or_holds_an_opaque_value());
+            must_stay_shared
+                && (self.are_used_after(&taking.closure, &[*holder])
+                    || behind.iter().any(|held| self.are_used_after_taken(held)))
+        })
+    }
+
+    fn are_used_after_taken(&self, held: &TakingClosure<'_>) -> bool {
+        let taken: Vec<_> = held.taken.places.iter().map(LoanPlace::root).collect();
+        self.are_used_after(&held.closure, &taken)
+    }
+
+    fn are_used_after(&self, closure: &Closure<'_>, locals: &[BindingId]) -> bool {
         let after = self.points_after(closure, |_| false);
-        (after.iter()).any(|facts| changed.iter().any(|local| Self::uses(facts, *local)))
+        (after.iter()).any(|facts| locals.iter().any(|local| Self::uses(facts, *local)))
     }
 
     fn loans_of(&self, place: &LoanPlace) -> impl Iterator<Item = LoanId> {

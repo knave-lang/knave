@@ -1,13 +1,12 @@
+use super::lambda_address::LambdaAddress;
 use super::lambda_nesting::LambdaNesting;
-use super::later_change_reads::LaterChangeReads;
-use super::loans::CaptureUse;
 use super::returning::Returning;
-use crate::core::ReferenceKind;
 use crate::types::{ReturnedValues, TypedExpr, TypedLambda, TypedProgram};
 
 pub struct ClosuresReturnedBy<'p> {
     pub returning: Returning<'p>,
     pub closures: Vec<&'p TypedExpr>,
+    undecided: Vec<LambdaAddress>,
 }
 
 pub struct ReturnedClosures<'p> {
@@ -21,11 +20,7 @@ impl<'p> ReturnedClosures<'p> {
         let escaping = EscapingClosures::new(program);
         let each = nesting
             .lambdas()
-            .map(|returning| ClosuresReturnedBy {
-                closures: escaping.from(returning.lambda()),
-                returning,
-            })
-            .filter(|returned| !returned.closures.is_empty())
+            .filter_map(|returning| escaping.from(returning))
             .collect();
         Self { nesting, each }
     }
@@ -37,10 +32,45 @@ impl<'p> ReturnedClosures<'p> {
     pub fn iter(&self) -> impl Iterator<Item = &ClosuresReturnedBy<'p>> {
         self.each.iter()
     }
+
+    pub fn are_decided(&self) -> bool {
+        self.each
+            .iter()
+            .all(|returned| returned.undecided.is_empty())
+    }
+
+    pub fn functions_with_undecided_closures(&self) -> Vec<&'p TypedLambda> {
+        let mut functions: Vec<&TypedLambda> = Vec::new();
+        for returned in self.each.iter().filter(|each| !each.undecided.is_empty()) {
+            let function = self.nesting.outermost_around(returned.returning.lambda());
+            if !functions.iter().any(|found| std::ptr::eq(*found, function)) {
+                functions.push(function);
+            }
+        }
+        functions
+    }
+
+    pub fn without(mut self, is_sharing: impl Fn(&TypedLambda) -> bool) -> Self {
+        for returned in &mut self.each {
+            returned.drop_undecided(&is_sharing);
+        }
+        self.each.retain(|returned| !returned.closures.is_empty());
+        self
+    }
+}
+
+impl ClosuresReturnedBy<'_> {
+    fn drop_undecided(&mut self, is_dropped: impl Fn(&TypedLambda) -> bool) {
+        let undecided = &self.undecided;
+        self.closures.retain(|closure| {
+            closure.lambda_value().is_none_or(|lambda| {
+                !undecided.contains(&LambdaAddress::of(lambda)) || !is_dropped(lambda)
+            })
+        });
+    }
 }
 
 struct EscapingClosures<'p> {
-    program: &'p TypedProgram,
     known: ReturnedValues<'p>,
     possible: ReturnedValues<'p>,
 }
@@ -48,36 +78,25 @@ struct EscapingClosures<'p> {
 impl<'p> EscapingClosures<'p> {
     fn new(program: &'p TypedProgram) -> Self {
         Self {
-            program,
             known: ReturnedValues::new(program),
             possible: ReturnedValues::through_opaque_values(program),
         }
     }
 
-    fn from(&self, returning: &'p TypedLambda) -> Vec<&'p TypedExpr> {
-        let mut closures = self.possible.closures(returning);
-        if !closures.is_empty() {
-            let known = self.known.closures(returning);
-            closures.retain(|closure| {
-                Self::include(&known, closure) || !self.shares_a_change(returning, closure)
-            });
+    fn from(&self, returning: Returning<'p>) -> Option<ClosuresReturnedBy<'p>> {
+        let closures = self.possible.closures(returning.lambda());
+        if closures.is_empty() {
+            return None;
         }
-        closures
-    }
-
-    fn include(known: &[&TypedExpr], closure: &TypedExpr) -> bool {
-        known.iter().any(|value| std::ptr::eq(*value, closure))
-    }
-
-    fn shares_a_change(&self, returning: &TypedLambda, closure: &TypedExpr) -> bool {
-        closure.lambda_value().is_some_and(|lambda| {
-            LaterChangeReads::of(returning)
-                .reads_a_capture_of(lambda, closure.span, |captured| self.is_changed(captured))
+        let known = self.known.closures(returning.lambda());
+        let undecided = (closures.iter())
+            .filter(|closure| !known.iter().any(|value| std::ptr::eq(*value, **closure)))
+            .filter_map(|closure| closure.lambda_value().map(LambdaAddress::of))
+            .collect();
+        Some(ClosuresReturnedBy {
+            returning,
+            closures,
+            undecided,
         })
-    }
-
-    fn is_changed(&self, captured: &CaptureUse) -> bool {
-        let modes = &self.program.ownership.parameter_modes;
-        captured.kind == ReferenceKind::Mutable || modes.changes(captured.place.root())
     }
 }

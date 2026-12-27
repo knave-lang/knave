@@ -1,19 +1,19 @@
 use super::shared_layers::SharedLayers;
 use super::type_memo::TypeMemo;
-use crate::types::{BorrowingTypes, Pipelines, Type, TypedProgram};
+use crate::types::{BorrowingTypes, ClosureHolders, Type, TypedProgram};
 
 pub struct BorrowHoldingTypes<'p> {
     program: &'p TypedProgram,
-    pipelines: Pipelines<'p>,
+    closure_holders: ClosureHolders,
     layers: SharedLayers<'p>,
     keeping_a_borrow: TypeMemo,
 }
 
 impl<'p> BorrowHoldingTypes<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
+    pub fn new(program: &'p TypedProgram, closure_holders: ClosureHolders) -> Self {
         Self {
             program,
-            pipelines: Pipelines::new(program.declarations.types().rust_types()),
+            closure_holders,
             layers: SharedLayers::new(program),
             keeping_a_borrow: TypeMemo::default(),
         }
@@ -31,6 +31,7 @@ impl<'p> BorrowHoldingTypes<'p> {
     }
 
     pub fn can_keep_a_closure(&self, ty: &Type) -> bool {
-        self.pipelines.may_hold_a_closure(ty)
+        let rust_types = self.program.declarations.types().rust_types();
+        self.closure_holders.include(ty, rust_types)
     }
 }

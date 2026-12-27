@@ -44,22 +44,28 @@ impl PointGraph {
         self.facts.defined.at(point).contains(&binding)
     }
 
-    pub fn used_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
-        self.facts.used.at(point).iter().map(|used| used.binding)
+    pub fn reachable_from(&self, start: PointId) -> FxHashSet<PointId> {
+        let mut reached = self.reached_after(start, |_| false);
+        reached.insert(start);
+        reached
     }
 
-    pub fn reachable_from(&self, start: PointId) -> FxHashSet<PointId> {
+    pub fn reached_after(
+        &self,
+        start: PointId,
+        stops_at: impl Fn(PointId) -> bool,
+    ) -> FxHashSet<PointId> {
         let mut reached = FxHashSet::default();
-        let mut pending = vec![start];
+        let mut pending: Vec<PointId> = self.facts(start).successors().collect();
         while let Some(point) = pending.pop() {
-            if reached.insert(point) {
+            if !stops_at(point) && reached.insert(point) {
                 pending.extend(self.facts(point).successors());
             }
         }
         reached
     }
 
-    fn facts(&self, point: PointId) -> PointFacts<'_> {
+    pub fn facts(&self, point: PointId) -> PointFacts<'_> {
         PointFacts::new(&self.facts, point)
     }
 }

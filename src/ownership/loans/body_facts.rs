@@ -13,6 +13,7 @@ use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
 use super::result_loans::ResultLoans;
+use super::shared_captures::LoansBesideClosures;
 use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
 
@@ -126,6 +127,17 @@ impl<'w> BodyFacts<'w> {
         finder: &LiveLoanFinder<'s>,
     ) -> Vec<LiveLoan<'s>> {
         finder.listed(self.loans.ids(), facts, access)
+    }
+}
+
+impl<'b> From<&'b BodyFacts<'_>> for LoansBesideClosures<'b> {
+    fn from(facts: &'b BodyFacts<'_>) -> Self {
+        Self {
+            graph: &facts.graph,
+            loans: &facts.loans,
+            holders: HoldersByLoan::of(&facts.regions),
+            returned: facts.regions.of_holdings(&facts.returned),
+        }
     }
 }
 

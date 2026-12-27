@@ -1,28 +1,16 @@
+mod closure_holders;
+
 use rustc_hash::FxHashMap;
 
+pub use closure_holders::ClosureHolders;
+
 use super::{
-    OpaqueTypes, Pipelines, RustTypeTable, Type, TypedArgument, TypedBlock, TypedBodyItem,
-    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLambda, TypedLeaf, TypedProgram,
 };
 use crate::core::BindingId;
 
 type Lets<'e> = FxHashMap<BindingId, &'e TypedExpr>;
-
-#[derive(Clone, Copy)]
-enum ClosureHolders {
-    KnownToHold,
-    AnyOpaque,
-}
-
-impl ClosureHolders {
-    fn include(self, ty: &Type, rust_types: &RustTypeTable) -> bool {
-        let known = Pipelines::new(rust_types).may_hold_a_closure(ty);
-        match self {
-            Self::KnownToHold => known,
-            Self::AnyOpaque => known || OpaqueTypes::new(rust_types).occur_in(ty),
-        }
-    }
-}
 
 pub struct ReturnedValues<'p> {
     program: &'p TypedProgram,

@@ -6,7 +6,7 @@ use super::subtree::Subtree;
 use super::value_flows::ValueFlows;
 use crate::core::BindingId;
 use crate::types::{
-    ReturnedValues, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    ClosureHolders, ReturnedValues, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct ReachableChanges<'p, 'k> {
@@ -19,7 +19,7 @@ impl<'p, 'k> ReachableChanges<'p, 'k> {
     pub fn in_function(function: &'p TypedLambda, program: &'k TypedProgram) -> Self {
         Self {
             flows: ValueFlows::in_function(function),
-            holding: BorrowHoldingTypes::new(program),
+            holding: BorrowHoldingTypes::new(program, ClosureHolders::KnownToHold),
             returned: ReturnedValues::new(program),
         }
     }

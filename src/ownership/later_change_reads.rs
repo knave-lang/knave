@@ -1,5 +1,5 @@
 use super::lambda_address::LambdaAddress;
-use super::loans::{CaptureUse, CaptureUses};
+use super::loans::CaptureUses;
 use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
 use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
@@ -14,23 +14,12 @@ impl<'a> LaterChangeReads<'a> {
     }
 
     pub fn reads_a_change_of(&self, closure: &TypedLambda, made: Span) -> bool {
-        self.reads_a_capture_of(closure, made, |captured| {
-            captured.kind == ReferenceKind::Mutable
-        })
-    }
-
-    pub fn reads_a_capture_of(
-        &self,
-        closure: &TypedLambda,
-        made: Span,
-        is_sought: impl Fn(&CaptureUse) -> bool,
-    ) -> bool {
         CaptureUses::in_body_of(closure)
             .into_iter()
-            .filter(is_sought)
+            .filter(|captured| captured.kind == ReferenceKind::Mutable)
             .map(|captured| captured.place.root())
-            .any(|sought| {
-                self.uses_after(sought, made) || self.captured_by_another_closure(sought, closure)
+            .any(|changed| {
+                self.uses_after(changed, made) || self.captured_by_another_closure(changed, closure)
             })
     }
 

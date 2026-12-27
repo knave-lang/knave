@@ -41,7 +41,7 @@ impl<'g> LiveRanges<'g> {
             for successor in facts.successors() {
                 predecessors[successor.index()].push(point);
             }
-            for used in graph.used_values(point) {
+            for used in facts.used_values() {
                 uses.entry(used).or_default().push(point);
             }
         }

@@ -26,12 +26,12 @@ impl<'p> LoanRules<'p> {
     ) -> Self {
         Self {
             program,
+            borrow_holding: BorrowHoldingTypes::new(program, ties.closure_holders()),
             ties: Box::new(ties),
             kept: Box::new(kept),
             one_lifetime: OneLifetimeStructs::new(program),
             copy: InstantiatedCopies::new(program),
             moved: TypeMemo::default(),
-            borrow_holding: BorrowHoldingTypes::new(program),
         }
     }
 

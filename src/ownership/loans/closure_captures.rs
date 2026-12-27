@@ -36,14 +36,14 @@ impl<'w> ClosureCaptures<'w> {
             .fold(Holdings::default(), Holdings::merged)
     }
 
-    fn uses_split_by_result_captures(&self) -> (Vec<CaptureUse>, Vec<CaptureUse>) {
+    fn uses_split_by_result_captures(&self) -> (Vec<CaptureUse<'w>>, Vec<CaptureUse<'w>>) {
         let result_captures = self.lambda.facts.result_captures();
         self.captured_uses()
             .into_iter()
             .partition(|captured| result_captures.contains(&captured.place.root()))
     }
 
-    fn captured_uses(&self) -> Vec<CaptureUse> {
+    fn captured_uses(&self) -> Vec<CaptureUse<'w>> {
         if self.is_move_closure() {
             self.copied_uses()
         } else {
@@ -51,14 +51,14 @@ impl<'w> ClosureCaptures<'w> {
         }
     }
 
-    fn lendings(uses: &[CaptureUse]) -> Vec<Lending> {
+    fn lendings(uses: &[CaptureUse<'_>]) -> Vec<Lending> {
         let mut lent: Vec<&LoanPlace> = Vec::new();
         let mut lendings = Vec::new();
         for captured in uses {
             if !lent.contains(&&captured.place) {
                 lent.push(&captured.place);
                 let kind = Self::strongest_kind(uses, &captured.place);
-                lendings.push(Lending::new(captured.place.clone(), kind, captured.span));
+                lendings.push(Lending::new(captured.place.clone(), kind, captured.span()));
             }
         }
         lendings
@@ -68,7 +68,7 @@ impl<'w> ClosureCaptures<'w> {
         self.lambda.facts.is_move()
     }
 
-    fn copied_uses(&self) -> Vec<CaptureUse> {
+    fn copied_uses(&self) -> Vec<CaptureUse<'w>> {
         let copied = self.lambda.facts.copied_captures();
         CaptureUses::in_body_of(self.lambda)
             .into_iter()
@@ -76,7 +76,7 @@ impl<'w> ClosureCaptures<'w> {
             .collect()
     }
 
-    fn uses_by_reference(&self) -> Vec<CaptureUse> {
+    fn uses_by_reference(&self) -> Vec<CaptureUse<'w>> {
         let own = LocalDefinitions::default().of(self.lambda);
         CaptureUses::in_body_of(self.lambda)
             .into_iter()
@@ -92,7 +92,7 @@ impl<'w> ClosureCaptures<'w> {
         moved.iter().any(|(binding, _)| *binding == capture)
     }
 
-    fn strongest_kind(uses: &[CaptureUse], place: &LoanPlace) -> &'static dyn LoanKind {
+    fn strongest_kind(uses: &[CaptureUse<'_>], place: &LoanPlace) -> &'static dyn LoanKind {
         let changed = uses.iter().any(|captured| {
             captured.kind == ReferenceKind::Mutable && captured.place.overlaps(place)
         });

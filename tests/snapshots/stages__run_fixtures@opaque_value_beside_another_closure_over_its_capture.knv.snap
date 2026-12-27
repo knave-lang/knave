@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/opaque_value_beside_another_closure_over_its_capture.knv
+---
+3
+3
+4
+4
+abcde
+5

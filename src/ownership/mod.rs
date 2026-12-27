@@ -29,7 +29,6 @@ mod checks;
 mod closure_arguments;
 mod closure_forms;
 mod closure_marking;
-mod closure_marks;
 mod closure_passes;
 mod closure_results;
 mod closure_sinking;
@@ -368,7 +367,7 @@ impl OwnershipChecker {
         diagnostics.extend(changed_values.into_iter().collect());
         diagnostics.extend(StoredClosures::check(program).into_iter().collect());
         let destroyed = Destructors::new(program.declarations.traits()).types();
-        ClosureMarking::new(&destroyed).after_sinking(program);
+        let marks = ClosureMarking::sinking(program, &destroyed);
         program.ownership.lambdas.escaping = EscapingLambdas::in_program(program);
         program.ownership.lambdas.borrowing = BorrowingLambdas::in_program(program);
         let mut modules = std::mem::take(&mut program.modules);
@@ -378,6 +377,7 @@ impl OwnershipChecker {
         program.ownership.mutable_function_bindings = report.mutable_bindings;
         program.ownership.stored_lenders = StoredLending::of(program);
         Self::record_regions(program);
+        marks.decide(program);
         let moving_owners = MovingOwners::new(instantiations, program);
         let mismatches = KindMismatch::explain_standing(report.mismatches, program, &moving_owners);
         diagnostics.extend(mismatches);

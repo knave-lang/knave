@@ -447,7 +447,7 @@ pub use read_kind::ReadKind;
 pub use receiver_kind::ReceiverKind;
 pub use regions::Regions;
 pub use result_regions::ResultRegions;
-pub use returned_values::ReturnedValues;
+pub use returned_values::{ClosureHolders, ReturnedValues};
 pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, RunRules};
 pub use rust_leaf::RustLeaf;
 pub use rust_types::{OpaqueTypes, RustDefinedTypes, RustType, RustTypeTable};

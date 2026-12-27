@@ -119,8 +119,10 @@ impl<'w> BodyWalk<'w> {
                 Walked::holding(point, Holdings::from(HeldValue::of(*binding)))
             }
             TypedExprKind::Fn(lambda) => {
-                self.closures.push(Closure::new(lambda, expr.span));
-                ClosureCaptures::of(lambda).lend_at(&mut self.builder, at)
+                let captured = ClosureCaptures::of(lambda).lend_at(&mut self.builder, at);
+                self.closures
+                    .push(Closure::new(lambda, expr.span, captured.end));
+                captured
             }
             _ => Walked::at(at),
         }

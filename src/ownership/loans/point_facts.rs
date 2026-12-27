@@ -28,6 +28,14 @@ impl<'p> PointFacts<'p> {
             .map(|used| used.span)
     }
 
+    pub fn used_values(&self) -> impl Iterator<Item = BindingId> + 'p {
+        self.facts
+            .used
+            .at(self.point)
+            .iter()
+            .map(|used| used.binding)
+    }
+
     pub fn received(&self) -> &'p [LoanId] {
         self.facts.received.at(self.point)
     }

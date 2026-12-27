@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/macro_takes_its_whole_operand_beside_a_returned_closure.knv
+---
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/macro_takes_its_whole_operand_beside_a_returned_closure.knv:14:25
+   |
+12 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+13 |   (println (size))
+14 |   (println (in-a-vector s)))
+   |                         ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `s` moves while `size` still borrows it
+  --> check/macro_takes_its_whole_operand_beside_a_returned_closure.knv:19:20
+   |
+17 |   (local size (same (fn () (len s))))
+   |                                 - `size` borrows `s` here
+18 |   (println (size))
+19 |   (println (second s)))
+   |                    ^ `s` moves here
+   |
+   = note: `size` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `size` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation

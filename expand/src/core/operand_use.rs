@@ -1,5 +1,5 @@
 use super::expression_operators::{BinaryOperator, UnaryOperator};
-use super::macro_operands::MacroOperands;
+use super::macro_operands::{MacroOperands, OperandForm};
 use super::standard_macro::StandardMacro;
 use super::template::ParsedTemplate;
 use super::template_expression::TemplateExpression;
@@ -123,20 +123,20 @@ impl OperandSearch {
     }
 
     fn in_macro(&self, path: &[&str], operands: &MacroOperands) -> OperandUse {
-        let name = StandardMacro::named_by(path);
-        if name == Some(Self::QUOTING_MACRO) {
-            OperandUse::Untouched
-        } else if operands.hold_nested(self.argument) {
-            OperandUse::PossiblyTaken
-        } else if !operands.hold_whole(self.argument) {
-            OperandUse::Untouched
-        } else if name == Some(Self::TAKING_MACRO) {
-            OperandUse::Taken
-        } else if name.is_some_and(|name| Self::BORROWING_MACROS.contains(&name)) {
-            OperandUse::Borrowed
-        } else {
-            OperandUse::PossiblyTaken
+        match (
+            StandardMacro::named_by(path),
+            operands.form_of(self.argument),
+        ) {
+            (Some(Self::QUOTING_MACRO), _) | (_, None) => OperandUse::Untouched,
+            (_, Some(OperandForm::Nested)) => OperandUse::PossiblyTaken,
+            (Some(Self::TAKING_MACRO), Some(OperandForm::Whole)) => OperandUse::Taken,
+            (Some(name), _) if Self::evaluates_its_operands(name) => OperandUse::Borrowed,
+            _ => OperandUse::PossiblyTaken,
         }
+    }
+
+    fn evaluates_its_operands(name: &str) -> bool {
+        name == Self::TAKING_MACRO || Self::BORROWING_MACROS.contains(&name)
     }
 }
 
@@ -184,6 +184,47 @@ mod tests {
     }
 
     #[test]
+    fn a_macro_borrows_the_operand_that_it_reads_through_a_reference_or_compares() {
+        UseFixture::assert_first_argument(
+            OperandUse::Borrowed,
+            &[
+                "vec![&{0}]",
+                "vec![&{0}, &{1}]",
+                "vec![{1}, &{0}]",
+                "vec![&mut {0}]",
+                "vec![&&{0}]",
+                "vec![&&mut {0}]",
+                "vec![{1} == {0}]",
+                "vec![{1} != {0}]",
+                "vec![{1} <= {0}]",
+                "vec![{1} >= {0}]",
+                "vec![{1} == &{0}]",
+                "vec![{1} + &{0}]",
+                "vec![{1}, x += &{0}]",
+                "std::vec![&{0}]",
+                "alloc::vec![&{0}]",
+                "println!(\"{{}}\", &{0})",
+                "println!(\"{{name}}\", name = &{0})",
+                "assert!({1} == {0})",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_macro_of_another_crate_may_take_its_operand() {
+        UseFixture::assert_first_argument(
+            OperandUse::PossiblyTaken,
+            &[
+                "other::vec![{0}]",
+                "other::vec![&{0}]",
+                "other::println!({0})",
+                "other::stringify!({0})",
+                "crate::std::vec![{0}]",
+            ],
+        );
+    }
+
+    #[test]
     fn a_template_leaves_what_it_ignores_or_never_names() {
         UseFixture::assert_first_argument(
             OperandUse::Untouched,
@@ -210,6 +251,14 @@ mod tests {
                 "({0}, 1)",
                 "[{0}]",
                 "vec![{1}, {0}]",
+                "vec![&{0}, {0}]",
+                "vec![{1} & {0}]",
+                "vec![{1}? & {0}]",
+                "vec![f() & {0}]",
+                "vec![x = {0}]",
+                "vec![x += {0}]",
+                "vec![x <<= {0}]",
+                "vec![0..={0}]",
                 "{0} + {1}",
                 "!{0}",
                 "{1}[{0}]",
@@ -242,21 +291,20 @@ mod tests {
                 "println!(\"{{}}\", f({0}))",
                 "println!(\"{{}}\", {0}.len())",
                 "vec![{0}; 2]",
+                "vec![(&{0}, 1)]",
+                "vec![&{0}.name]",
+                "vec![*{0}]",
+                "vec![!{0}]",
+                "vec![-{0}]",
+                "vec![{1} + {0}]",
+                "vec![{1} | {0}]",
+                "vec![|| {0}]",
+                "vec![|| &{0}]",
+                "vec![{1} && {0}]",
+                "vec![{1} & &{0}]",
+                "vec![&raw const {0}]",
+                "vec![1; {0}]",
                 "{0}?",
-            ],
-        );
-    }
-
-    #[test]
-    fn a_macro_of_another_crate_may_take_its_operand() {
-        UseFixture::assert_first_argument(
-            OperandUse::PossiblyTaken,
-            &[
-                "other::vec![{0}]",
-                "other::vec![&{0}]",
-                "other::println!({0})",
-                "other::stringify!({0})",
-                "crate::std::vec![{0}]",
             ],
         );
     }

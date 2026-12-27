@@ -1,0 +1,88 @@
+;; A macro only borrows an operand that its text writes under `&` or compares.
+(def in-a-vector
+  (rust "vec![&{0}].len() as i64" (fn (string) i64)))
+
+(def in-an-array
+  (rust "[&{0}].len() as i64" (fn (string) i64)))
+
+(def in-a-tuple
+  (rust "vec![(&{0}, 1)].len() as i64" (fn (string) i64)))
+
+(def second
+  (rust "vec![&String::new(), &{0}].len() as i64"
+    (fn (string) i64)))
+
+(def twice-referenced
+  (rust "vec![&&{0}].len() as i64" (fn (string) i64)))
+
+(def added
+  (rust "vec![String::new() + &{0}].len() as i64"
+    (fn (string) i64)))
+
+(def compared
+  (rust "vec![\"abc\" == {0}].len() as i64" (fn (string) i64)))
+
+(def printed
+  (rust "{{ println!(\"{{}}\", &{0}); 1 }}" (fn (string) i64)))
+
+(def named
+  (rust "{{ println!(\"{{text}}\", text = &{0}); 1 }}"
+    (fn (string) i64)))
+
+(defn same (f) f)
+
+(defn with-in-a-vector ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (in-a-vector s)))
+
+(defn with-in-an-array ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (in-an-array s)))
+
+(defn with-in-a-tuple ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (in-a-tuple s)))
+
+(defn with-second ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (second s)))
+
+(defn with-twice-referenced ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (twice-referenced s)))
+
+(defn with-added ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (added s)))
+
+(defn with-compared ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (compared s)))
+
+(defn with-printed ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (printed s)))
+
+(defn with-named ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (named s)))
+
+(defn main ()
+  (with-in-a-vector (str "abc"))
+  (with-in-an-array (str "abc"))
+  (with-in-a-tuple (str "abc"))
+  (with-second (str "abc"))
+  (with-twice-referenced (str "abc"))
+  (with-added (str "abc"))
+  (with-compared (str "abc"))
+  (with-printed (str "abc"))
+  (with-named (str "abc")))

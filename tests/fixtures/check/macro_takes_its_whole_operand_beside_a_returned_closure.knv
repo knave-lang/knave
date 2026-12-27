@@ -1,0 +1,23 @@
+;; A `vec!` takes an operand that it holds without `&`.
+(def in-a-vector
+  (rust "vec![{0}].len() as i64" (fn (string) i64)))
+
+(def second
+  (rust "vec![String::new(), {0}].len() as i64"
+    (fn (string) i64)))
+
+(defn same (f) f)
+
+(defn with-in-a-vector ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (in-a-vector s)))
+
+(defn with-second ((s string))
+  (local size (same (fn () (len s))))
+  (println (size))
+  (println (second s)))
+
+(defn main ()
+  (with-in-a-vector (str "abc"))
+  (with-second (str "abc")))

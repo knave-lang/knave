@@ -4,7 +4,7 @@ use super::slot_search::SlotSearch;
 use crate::emit::function_slots::slot_entry::TypeReach;
 use crate::emit::function_slots::slot_place::SlotPlace;
 use crate::emit::function_slots::slot_signature::SlotSignature;
-use crate::types::{PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind};
+use crate::types::{PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, ViewCoercion};
 
 pub(super) struct CallSlots<'s, 'a, S> {
     search: &'s mut S,
@@ -54,11 +54,12 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
     }
 
     fn passed(&mut self, signature: &SlotSignature, call: &PassedCall, reach: TypeReach) {
-        let holders = self.callees.holders();
+        let rust_types = self.callees.program().declarations.types().rust_types();
         for (position, (parameter, argument)) in
             (signature.parameters().iter().zip(call.arguments)).enumerate()
         {
-            if holders.borrows_as_slice(parameter, &argument.value.ty) {
+            let coercion = ViewCoercion::new(parameter.referent(), &argument.value.ty);
+            if coercion.views_vector(rust_types) {
                 self.borrowed_as_slice(&argument.value, parameter);
             } else {
                 let is_returned = (self.search.flows()).shares_slot(parameter, signature.result());

@@ -85,7 +85,7 @@ impl<'a> ParameterAdjustments<'a> {
         };
         let owner = Self::without_references(owner, Self::reference_depth(owner));
         let coercion = ViewCoercion::new(view, &owner);
-        let views = coercion.views_string() || coercion.viewed_items(self.rust_types).is_some();
+        let views = coercion.views_string() || coercion.views_vector(self.rust_types);
         views.then_some(Adjustment::None)
     }
 

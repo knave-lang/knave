@@ -10,8 +10,7 @@ use crate::emit::result_position::ResultPosition;
 use crate::emit::stored_functions::StoredFunctions;
 use crate::ownership::Subtree;
 use crate::types::{
-    DeclaredHolders, GenericId, OpaqueTypes, Type, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
+    GenericId, OpaqueTypes, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -25,8 +24,8 @@ impl<'a> CalleeSlots<'a> {
         Self { program, plan }
     }
 
-    pub(super) fn holders(&self) -> DeclaredHolders<'a> {
-        DeclaredHolders::new(self.program.declarations.types(), &self.program.bindings)
+    pub(super) fn program(&self) -> &'a TypedProgram {
+        self.program
     }
 
     pub(super) fn held_by_name(&self, name: &TypedExpr, unnamed: usize) -> SlotType {

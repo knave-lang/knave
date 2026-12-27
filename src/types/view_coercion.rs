@@ -23,6 +23,10 @@ impl<'a> ViewCoercion<'a> {
         )
     }
 
+    pub fn views_vector(&self, rust_types: &RustTypeTable) -> bool {
+        self.viewed_items(rust_types).is_some()
+    }
+
     pub fn viewed_items(&self, rust_types: &RustTypeTable) -> Option<Vec<(Type, Type)>> {
         match (self.view, self.owned) {
             (Type::Named(slice, items), Type::Named(vector, elements))

@@ -13,7 +13,8 @@ pub(super) struct HolderSlots<'s, 'a, S> {
 
 impl<'s, 'a, S: SlotSearch<'a>> HolderSlots<'s, 'a, S> {
     pub(super) fn new(search: &'s mut S) -> Self {
-        let holders = search.callees().holders();
+        let program = search.callees().program();
+        let holders = DeclaredHolders::new(program.declarations.types(), &program.bindings);
         Self { search, holders }
     }
 

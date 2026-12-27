@@ -424,4 +424,15 @@ mod tests {
             [false, false]
         );
     }
+
+    #[test]
+    fn a_closure_that_the_function_returns_itself_moves_beside_a_later_borrow() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) other (str word) view (as-str name) plain (fn () (len name)) size (delay (fn () (len other)))) (println view) (pair plain size))"
+            ),
+            [true, true]
+        );
+    }
 }

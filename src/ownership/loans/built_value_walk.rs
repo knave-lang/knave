@@ -54,8 +54,10 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
 
     fn struct_updated(&mut self, update: &StructUpdate<'w>, at: PointId) -> Walked {
         let read = self.walk.expr(update.base(), at);
-        let base = if update.keeps_borrows_of_its_base(self.walk.rules()) {
-            read
+        let rules = self.walk.rules();
+        let base = if update.keeps_borrows_of_its_base(rules) {
+            let kept = update.links_of_the_kept_fields(rules);
+            Walked::holding(read.end, read.held.moved(&kept))
         } else {
             Walked::at(read.end)
         };

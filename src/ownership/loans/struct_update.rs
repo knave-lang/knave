@@ -1,6 +1,9 @@
+use std::rc::Rc;
+
 use super::loan_rules::LoanRules;
 use crate::core::{BindingId, FieldLabel};
-use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::ownership::loan_slots::SlotLinks;
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct StructUpdate<'w> {
     update: &'w TypedExpr,
@@ -35,15 +38,26 @@ impl<'w> StructUpdate<'w> {
     }
 
     pub fn keeps_borrows_of_its_base(&self, rules: &LoanRules<'_>) -> bool {
-        let unlisted = (rules.update_bases()).unlisted_fields(&self.update.ty, self.fields);
-        let mut kept = (unlisted.iter())
-            .map(|(_, field)| field)
-            .filter(|field| rules.borrow_holding_types().include(field));
+        let unlisted = self.unlisted_borrows(rules);
+        let mut kept = unlisted.iter().map(|(_, field)| field);
         if self.replaces_a_borrow(rules) {
             kept.any(|field| (rules.kept_reads()).part_keeps_every_borrow(field, &self.update.ty))
         } else {
             kept.next().is_some()
         }
+    }
+
+    pub fn links_of_the_kept_fields(&self, rules: &LoanRules<'_>) -> SlotLinks {
+        (self.unlisted_borrows(rules).iter())
+            .map(|(name, _)| rules.fields().parts().field_moves(self.structure, name))
+            .map(|moves| moves.read().then(moves.built()))
+            .fold(SlotLinks::default(), SlotLinks::merged)
+    }
+
+    fn unlisted_borrows(&self, rules: &LoanRules<'_>) -> Vec<(Rc<str>, Type)> {
+        let mut unlisted = (rules.update_bases()).unlisted_fields(&self.update.ty, self.fields);
+        unlisted.retain(|(_, field)| rules.borrow_holding_types().include(field));
+        unlisted
     }
 
     fn replaces_a_borrow(&self, rules: &LoanRules<'_>) -> bool {

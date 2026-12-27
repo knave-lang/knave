@@ -1,0 +1,73 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/replaced_field_lends_its_new_value_beside_the_kept_one.knv
+---
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/replaced_field_lends_its_new_value_beside_the_kept_one.knv:13:9
+   |
+12 |                               :other (as-str y)))))
+   |                                              - `r` borrows `y` here
+13 |   (set! y (str "d"))
+   |         ^ `y` changes here
+14 |   (println r x y z))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/replaced_field_lends_its_new_value_beside_the_kept_one.knv:26:9
+   |
+24 |     (assoc old :other (vec (as-str y))))
+   |                                    - `r` borrows `y` here
+25 |   (local r (at (:other new) 0))
+26 |   (set! y (str "d"))
+   |         ^ `y` changes here
+27 |   (println r x y z))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/replaced_field_lends_its_new_value_beside_the_kept_one.knv:40:9
+   |
+38 |             :other (fn (_) (vec (as-str y)))))
+   |                                         - `r` borrows `y` here
+39 |   (local r (at (:other new) 0))
+40 |   (set! y (str "d"))
+   |         ^ `y` changes here
+41 |   (println r x y z))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `z` changes while `r` still borrows it
+  --> check/replaced_field_lends_its_new_value_beside_the_kept_one.knv:53:9
+   |
+48 |     (->both :one (vec (as-str z))
+   |                               - `r` borrows `z` here
+...
+53 |   (set! z (str "d"))
+   |         ^ `z` changes here
+54 |   (println r x y z))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `z`, or copy what you need out of `z` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `z` changes while `r` still borrows it
+  --> check/replaced_field_lends_its_new_value_beside_the_kept_one.knv:67:9
+   |
+61 |     (->both :one (vec (as-str z))
+   |                               - `r` borrows `z` here
+...
+67 |   (set! z (str "d"))
+   |         ^ `z` changes here
+68 |   (println r x y z))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `z`, or copy what you need out of `z` first
+   = note: run `knave doc L0518` for an explanation

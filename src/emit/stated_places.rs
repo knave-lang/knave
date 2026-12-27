@@ -129,7 +129,6 @@ impl<'a> StatedPlaces<'a> {
     fn argument(&mut self, argument: &TypedArgument, place: Place) {
         let place = match argument.borrow {
             Borrow::Shared | Borrow::Mutable => self.behind_a_borrow(&argument.value, place),
-            Borrow::Deref(_) => Place::Open,
             _ => place,
         };
         self.expr(&argument.value, place);

@@ -59,11 +59,17 @@ impl<'a> FunctionValues<'a> {
         let changes = matches!(expr.kind, TypedExprKind::Assign(_))
             || matches!(place.borrow, Borrow::Mutable)
             || matches!(place.value.kind, TypedExprKind::Borrow(..));
-        let is_holder = matches!(
-            place.value.kind,
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) if local == holder
-        );
-        changes && is_holder && (stored.iter()).any(|each| Self::may_be_a_closure(&each.value))
+        changes
+            && Self::is_local(holder, &place.value)
+            && (stored.iter()).any(|each| Self::may_be_a_closure(&each.value))
+    }
+
+    fn is_local(local: BindingId, place: &TypedExpr) -> bool {
+        match &place.kind {
+            TypedExprKind::Borrow(_, borrowed) => Self::is_local(local, borrowed),
+            TypedExprKind::Leaf(TypedLeaf::Local(named)) => *named == local,
+            _ => false,
+        }
     }
 
     fn may_be_a_closure(value: &TypedExpr) -> bool {

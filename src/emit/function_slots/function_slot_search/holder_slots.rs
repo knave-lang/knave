@@ -1,8 +1,8 @@
 use super::part_slots::PartSlots;
 use super::slot_search::SlotSearch;
 use crate::core::FieldLabel;
-use crate::emit::slot_entry::TypeReach;
-use crate::emit::slot_view::SlotView;
+use crate::emit::function_slots::slot_entry::TypeReach;
+use crate::emit::function_slots::slot_view::SlotView;
 use crate::types::{DeclaredHolders, Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub(super) struct HolderSlots<'s, 'a, S> {

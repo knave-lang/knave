@@ -7,7 +7,6 @@ mod slot_search;
 
 use super::function_slot::FunctionSlot;
 use super::hidden_parts::HiddenParts;
-use super::plan::EmitPlan;
 use super::slot_arena::SlotArena;
 use super::slot_calls::SlotCalls;
 use super::slot_entry::{SlotSource, TypeReach};
@@ -17,6 +16,7 @@ use super::slot_signature::SlotSignature;
 use super::slot_type::SlotType;
 use super::slot_view::SlotView;
 use crate::core::BindingId;
+use crate::emit::plan::EmitPlan;
 use crate::types::{
     PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
@@ -27,7 +27,7 @@ use holder_slots::HolderSlots;
 use local_slots::LocalSlots;
 use slot_search::SlotSearch;
 
-pub(super) struct FunctionSlotSearch<'a> {
+pub(in crate::emit) struct FunctionSlotSearch<'a> {
     callees: CalleeSlots<'a>,
     slots: SlotArena,
     locals: LocalSlots<'a>,
@@ -36,7 +36,7 @@ pub(super) struct FunctionSlotSearch<'a> {
 }
 
 impl<'a> FunctionSlotSearch<'a> {
-    pub(super) fn of(
+    pub(in crate::emit) fn of(
         program: &'a TypedProgram,
         plan: &'a EmitPlan<'a>,
         definition: &TypedExpr,

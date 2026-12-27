@@ -1,6 +1,6 @@
+use super::function_slots::SharedFunctions;
 use super::generic_callees::GenericCallees;
 use super::open_literals::OpenLiterals;
-use super::shared_functions::SharedFunctions;
 use super::slice_coercions::SliceCoercions;
 use super::type_context::TypeContext;
 use crate::core::RustTemplate;

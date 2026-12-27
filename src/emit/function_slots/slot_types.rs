@@ -10,7 +10,7 @@ use super::written_sites::WrittenSites;
 use crate::core::BindingId;
 use called_locals::CalledLocals;
 
-pub(super) struct SlotTypes<'s> {
+pub(in crate::emit) struct SlotTypes<'s> {
     slots: &'s SlotArena,
     sites: WrittenSites,
 }
@@ -20,7 +20,7 @@ impl<'s> SlotTypes<'s> {
         Self::settled(slots).sites
     }
 
-    pub(super) fn shared_results(slots: &'s SlotArena) -> Vec<BindingId> {
+    pub(in crate::emit) fn shared_results(slots: &'s SlotArena) -> Vec<BindingId> {
         let types = Self::settled(slots);
         HeldTypes::of(slots, &types.sites).shared_results()
     }

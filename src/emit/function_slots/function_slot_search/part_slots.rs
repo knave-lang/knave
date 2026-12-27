@@ -1,5 +1,5 @@
 use super::slot_search::SlotSearch;
-use crate::emit::slot_entry::TypeReach;
+use crate::emit::function_slots::slot_entry::TypeReach;
 use crate::types::{Type, TypedExpr};
 
 pub(super) struct PartSlots<'s, S> {

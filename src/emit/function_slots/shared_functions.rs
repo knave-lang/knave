@@ -2,13 +2,13 @@ use std::cell::OnceCell;
 
 use rustc_hash::FxHashSet;
 
-use super::declared_callee::DeclaredCallee;
-use super::emitted_node::EmittedNode;
 use super::function_slot_search::FunctionSlotSearch;
-use super::plan::EmitPlan;
 use super::slot_types::SlotTypes;
 use super::written_sites::WrittenSites;
 use super::written_value::WrittenValue;
+use crate::emit::declared_callee::DeclaredCallee;
+use crate::emit::emitted_node::EmittedNode;
+use crate::emit::plan::EmitPlan;
 use crate::types::{PassedCall, Type, TypedBinder, TypedExpr, TypedProgram};
 
 struct SearchedDefinition<'a> {
@@ -42,14 +42,14 @@ impl SearchedDefinition<'_> {
 }
 
 #[derive(Default)]
-pub(super) struct SharedFunctions<'a> {
+pub(in crate::emit) struct SharedFunctions<'a> {
     definition: Option<SearchedDefinition<'a>>,
     written: OnceCell<WrittenSites>,
     only_called: FxHashSet<EmittedNode>,
 }
 
 impl<'a> SharedFunctions<'a> {
-    pub(super) fn of(
+    pub(in crate::emit) fn of(
         program: &'a TypedProgram,
         plan: &'a EmitPlan<'a>,
         value: &'a TypedExpr,
@@ -65,14 +65,14 @@ impl<'a> SharedFunctions<'a> {
         }
     }
 
-    pub(super) fn pass(&mut self, call: &PassedCall) {
+    pub(in crate::emit) fn pass(&mut self, call: &PassedCall) {
         if let Some(definition) = &self.definition {
             let values = definition.called_values(call);
             (self.only_called).extend(values.into_iter().map(EmittedNode::of));
         }
     }
 
-    pub(super) fn annotated(&self, binder: TypedBinder) -> TypedBinder {
+    pub(in crate::emit) fn annotated(&self, binder: TypedBinder) -> TypedBinder {
         let shares = binder.ty.holds_function() && self.written().has_let(binder.binding);
         TypedBinder {
             annotated: binder.annotated || shares,
@@ -80,7 +80,7 @@ impl<'a> SharedFunctions<'a> {
         }
     }
 
-    pub(super) fn needs_type(&self, value: &TypedExpr) -> bool {
+    pub(in crate::emit) fn needs_type(&self, value: &TypedExpr) -> bool {
         matches!(value.ty, Type::Function(..))
             && !self.only_called.contains(&EmittedNode::of(value))
             && self.written().has_value(&WrittenValue::of(value))

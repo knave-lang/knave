@@ -3,7 +3,7 @@ use super::slot_entry::{SlotEntry, SlotSource, TypeReach};
 use crate::types::TypeVar;
 
 #[derive(Default)]
-pub(super) struct SlotArena {
+pub(in crate::emit) struct SlotArena {
     slots: Vec<FunctionSlot>,
 }
 

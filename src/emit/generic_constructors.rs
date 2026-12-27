@@ -1,9 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::function_slot_search::FunctionSlotSearch;
+use super::function_slots::{FunctionSlotSearch, SlotTypes};
 use super::pinned_constructor::PinnedConstructor;
 use super::plan::EmitPlan;
-use super::slot_types::SlotTypes;
 use crate::core::BindingId;
 use crate::ownership::Subtree;
 use crate::types::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};

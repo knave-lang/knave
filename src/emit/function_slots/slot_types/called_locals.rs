@@ -1,10 +1,10 @@
-use crate::emit::function_slot::FunctionSlot;
-use crate::emit::function_sources::FunctionSources;
-use crate::emit::held_types::HeldTypes;
-use crate::emit::slot_arena::SlotArena;
-use crate::emit::slot_entry::{SlotEntry, SlotSource};
-use crate::emit::slot_type::SlotType;
-use crate::emit::written_sites::WrittenSites;
+use crate::emit::function_slots::function_slot::FunctionSlot;
+use crate::emit::function_slots::function_sources::FunctionSources;
+use crate::emit::function_slots::held_types::HeldTypes;
+use crate::emit::function_slots::slot_arena::SlotArena;
+use crate::emit::function_slots::slot_entry::{SlotEntry, SlotSource};
+use crate::emit::function_slots::slot_type::SlotType;
+use crate::emit::function_slots::written_sites::WrittenSites;
 use crate::types::{Type, TypeVar};
 
 pub(super) struct CalledLocals<'h, 's> {

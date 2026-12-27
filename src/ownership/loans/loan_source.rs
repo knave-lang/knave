@@ -7,6 +7,7 @@ use super::kept_reads::KeptReads;
 use super::loan_facts::LoanFacts;
 use super::loan_names::LoanNames;
 use super::loan_rules::LoanRules;
+use super::whole_values::WholeValues;
 use crate::ownership::OwnershipChecker;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::result_ties::ResultTies;
@@ -52,6 +53,15 @@ impl LoanSource {
         let ties = Rc::new(ResultTies::new(program));
         LoanRules::new(
             DividedValues::new(Rc::clone(&ties)),
+            ties,
+            KeptReads::new(program, EveryBorrowKept),
+        )
+    }
+
+    pub fn whole_rules(program: &TypedProgram) -> LoanRules<'_> {
+        let ties = Rc::new(ResultTies::new(program));
+        LoanRules::new(
+            WholeValues::new(Rc::clone(&ties)),
             ties,
             KeptReads::new(program, EveryBorrowKept),
         )

@@ -89,7 +89,9 @@ mod tests {
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loan_slots::{Slot, SlotStep};
     use crate::ownership::loans::body_walk::BodyWalk;
+    use crate::ownership::loans::loan_rules::LoanRules;
     use crate::ownership::loans::loan_source::LoanSource;
+    use crate::types::TypedProgram;
 
     struct FlowFixture;
 
@@ -99,11 +101,18 @@ mod tests {
         }
 
         fn slots_given(half: usize, body: &str) -> Option<Vec<Slot>> {
+            Self::slots_given_under(LoanSource::rules, (half, body))
+        }
+
+        fn slots_given_under(
+            rules: impl Fn(&TypedProgram) -> LoanRules<'_>,
+            (half, body): (usize, &str),
+        ) -> Option<Vec<Slot>> {
             let source = LambdaSource::new(&format!(
                 "(defn main ()\n  (local f (fn ((p (pair (ref str) (ref str)))) {body}))\n  (f (pair \"a\" \"b\")))"
             ));
             let program = source.program();
-            let rules = LoanSource::rules(program);
+            let rules = rules(program);
             let flow = ClosureFlow::of(source.lambda("f"), &BodyWalk::new(&rules))?;
             let links = flow.links().of_parameter(0);
             Some(links.carry(Self::half(half)).collect())
@@ -117,6 +126,12 @@ mod tests {
             FlowFixture::slots_given(0, swapped),
             Some(vec![FlowFixture::half(1)])
         );
+    }
+
+    #[test]
+    fn a_closure_does_not_show_its_halves_to_a_walk_that_keeps_values_whole() {
+        let halves = FlowFixture::slots_given_under(LoanSource::whole_rules, (0, "p"));
+        assert_eq!(halves, None);
     }
 
     #[test]

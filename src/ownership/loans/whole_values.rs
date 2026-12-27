@@ -64,3 +64,40 @@ impl ValueDetail for WholeValues<'_> {
         None
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loan_slots::AddedReference;
+    use crate::ownership::loans::loan_source::LoanSource;
+
+    struct FieldFixture;
+
+    impl FieldFixture {
+        const PROGRAM: &str = r#"
+(defstruct book :title string)
+(defn main ()
+  (local shelf (->book :title (str "a")))
+  (local title (:title (ref shelf)))
+  (local literal "b")
+  (println title literal))
+"#;
+    }
+
+    #[test]
+    fn a_read_that_borrows_an_owned_field_adds_a_reference_to_the_field() {
+        let source = LambdaSource::new(FieldFixture::PROGRAM);
+        let rules = LoanSource::whole_rules(source.program());
+        let added = rules.values().added_reference(source.bound("title"));
+        assert!(added == AddedReference::ToTheField);
+    }
+
+    #[test]
+    fn a_copy_of_a_borrow_is_not_followed() {
+        let source = LambdaSource::new(FieldFixture::PROGRAM);
+        let rules = LoanSource::whole_rules(source.program());
+        let (borrow, holding) = (&source.bound("literal").ty, rules.borrow_holding_types());
+        assert!(holding.include(borrow));
+        assert!(!rules.values().follows_a_copy(borrow, holding));
+    }
+}

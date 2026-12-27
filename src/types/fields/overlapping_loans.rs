@@ -48,6 +48,29 @@ impl<'p> OverlappingLoans<'p> {
     }
 }
 
+struct SplitArguments<'e> {
+    changed: Vec<usize>,
+    read_first: Vec<&'e TypedArgument>,
+}
+
+impl<'e> SplitArguments<'e> {
+    fn of(call: PassedCall<'e>, owner: &ChangedOwner) -> Self {
+        let changed = owner.arguments_lending_a_change(call);
+        let read_first = (call.arguments.iter().enumerate())
+            .filter(|(position, _)| !changed.contains(position))
+            .map(|(_, argument)| argument)
+            .collect();
+        Self {
+            changed,
+            read_first,
+        }
+    }
+
+    fn values_read_first(&self) -> Vec<&'e TypedExpr> {
+        self.read_first.iter().map(|read| &read.value).collect()
+    }
+}
+
 struct LiveLoans<'l> {
     program: &'l TypedProgram,
     held: HeldLoans,
@@ -128,21 +151,32 @@ impl LiveLoans<'_> {
     }
 
     fn overlap_in_call(&self, expr: &TypedExpr, call: PassedCall, used_later: &Holders) -> bool {
-        let changed = self.owner.arguments_lending_a_change(call);
-        let read_first: Vec<&TypedArgument> = (call.arguments.iter().enumerate())
-            .filter(|(position, _)| !changed.contains(position))
-            .map(|(_, argument)| argument)
-            .collect();
-        let parts: Vec<&TypedExpr> = read_first.iter().map(|read| &read.value).collect();
+        let arguments = SplitArguments::of(call, self.owner);
         let used = Self::joined(used_later, [self.held.holders_in(call.callee)]);
-        self.overlap_in_arguments(&read_first)
-            || self.overlap_in_parts(&parts, &used)
+        self.overlap_in_arguments(&arguments.read_first)
+            || self.overlap_in_parts(&arguments.values_read_first(), &used)
             || self.overlap_in_callee(call.callee, used_later)
             || self.owner.is_changed_through(call)
-                && (changed.len() > 1
-                    || !used_later.is_empty()
-                    || (read_first.iter()).any(|read| self.lent().lent_by_argument(read).is_some())
-                    || (changed.iter()).any(|changed| self.reads_after_the_loan(expr, *changed)))
+                && self.change_meets_a_loan(expr, &arguments, used_later)
+    }
+
+    fn change_meets_a_loan(
+        &self,
+        expr: &TypedExpr,
+        arguments: &SplitArguments,
+        used_later: &Holders,
+    ) -> bool {
+        let is_one_of_several = arguments.changed.len() > 1;
+        let is_beside_a_loan_used_later = !used_later.is_empty();
+        let is_beside_a_lent_argument = || {
+            (arguments.read_first.iter()).any(|read| self.lent().lent_by_argument(read).is_some())
+        };
+        let is_before_a_read =
+            || (arguments.changed.iter()).any(|changed| self.reads_after_the_loan(expr, *changed));
+        is_one_of_several
+            || is_beside_a_loan_used_later
+            || is_beside_a_lent_argument()
+            || is_before_a_read()
     }
 
     fn overlap_in_callee(&self, callee: &TypedExpr, used_later: &Holders) -> bool {

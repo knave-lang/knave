@@ -54,6 +54,8 @@ A temporary that one of those arguments lends gets its own `let` in the block, a
 
 A `match` binds the arguments in place of the block when the method's result may borrow from a computed argument, or when a computed argument is an iterator or a function, because a `match` keeps their temporaries until the statement ends.
 
+That `match` gives a value around a function its parameter's type with `std::convert::identity`.
+
 A local or a field passed as `mut`, such as `(mut xs)`, stays in the call.
 
 A template that writes `{0}` before a method may take its receiver by value, so its indexed element keeps the borrow: `"{0}.into_iter().count()"` on `(at rows 0)` emits `(&rows[0]).into_iter().count()`.
@@ -229,8 +231,6 @@ A trait method call always keeps such an argument in the call.
 A `do` that ends in such a function runs its other forms before the call: `(see! xs (do (println (len xs)) trim) (len xs))` prints first, and then binds the last argument.
 
 An argument that builds a value around a function gets a `let` with the type of its parameter: `(fill! (mut xs) (some (fn (x) (+ x 1))) (len xs))` emits `let call_argument_1: Option<fn(i64) -> i64> = Some(|x: i64| x + 1);`.
-
-Where a trait method call binds its arguments with a `match`, `std::convert::identity` gives that type, as in `std::convert::identity::<(fn(i64) -> i64, &Vec<i64>)>((inc, other))`.
 
 In a call of a function or a closure, that `let` has no type when Rust finds the type alone, as in `(fill-each! (mut xs) (vec inc (fn (x) (* x 2))) (len xs))`.
 

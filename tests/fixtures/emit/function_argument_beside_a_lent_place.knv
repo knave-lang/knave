@@ -141,13 +141,7 @@
     (fn ((mut self)
          (pair (fn (int) int) int)
          int)
-      int))
-
-  (longest!
-    (fn ((mut self)
-         (pair (fn (int) int) (ref (vec int)))
-         int)
-      (mut (vec int)))))
+      int)))
 
 (impl viewed (vec int)
   (see! (xs shorten n)
@@ -157,16 +151,11 @@
   (hold! (xs held n)
     (match held
       ((pair f x) (push! xs (f x))))
-    n)
+    n))
 
-  (longest! (xs held n)
-    (push! xs n)
-    xs))
+(type trait-calls! (fn () int))
 
-(type trait-calls!
-  (fn ((ref (vec int))) int))
-
-(defn trait-calls! (other)
+(defn trait-calls! ()
   (local xs (vec 1))
   (see! xs trim (len xs))
   (see! xs
@@ -174,8 +163,7 @@
         (len xs))
   (hold! xs
          (pair (fn (x) (+ x 1)) (len xs))
-         (len xs))
-  (len (longest! xs (pair inc other) (len xs))))
+         (len xs)))
 
 (defn main ()
   (println (name-stays-in-the-call!))
@@ -187,4 +175,4 @@
   (local xs (vec 2))
   (println (pass-on! (mut s) (mut xs)))
   (println (calls-a-changing-closure!))
-  (println (trait-calls! (ref xs))))
+  (println (trait-calls!)))

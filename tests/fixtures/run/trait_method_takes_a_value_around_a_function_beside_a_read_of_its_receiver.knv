@@ -34,7 +34,13 @@
       int))
 
   (rule-by!
-    (fn ((mut self) rule int) int)))
+    (fn ((mut self) rule int) int))
+
+  (grown-by!
+    (fn ((mut self)
+         (pair (fn (int) int) (ref (vec int)))
+         int)
+      (mut (vec int)))))
 
 (impl changed (vec int)
   (change-by! (xs change n)
@@ -66,7 +72,12 @@
   (rule-by! (xs change n)
     (push! xs
            ((:change change) (:size change)))
-    (+ n (len xs))))
+    (+ n (len xs)))
+
+  (grown-by! (xs change n)
+    (match change
+      ((pair f more) (push! xs (+ (f n) (len more)))))
+    xs))
 
 (type inc (fn (int) int))
 
@@ -90,6 +101,10 @@
                      (->rule :change (fn (x) (+ x 1))
                              :size (len xs))
                      (len xs)))
+  (println (len (grown-by! xs
+                           (pair inc (ref (vec 1 2)))
+                           (len xs))))
+  (println (at xs 9))
   (local named (the (fn (int) int) inc))
   (println (change-by! xs (some named) (len xs)))
   (println (at xs 2) (at xs 3) (at xs 4))

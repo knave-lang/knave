@@ -5,9 +5,17 @@ use crate::types::{
     TypedBlock, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
+#[derive(Clone)]
 pub(super) struct DroppedTemporaries<'e> {
     enclosing_functions: Vec<&'e TypedLambda>,
     constants: PromotedConstants<'e>,
+    taker: TemporaryTaker,
+}
+
+#[derive(Clone, Copy)]
+enum TemporaryTaker {
+    Function,
+    Closure,
 }
 
 impl<'e> DroppedTemporaries<'e> {
@@ -18,6 +26,14 @@ impl<'e> DroppedTemporaries<'e> {
         Self {
             enclosing_functions,
             constants,
+            taker: TemporaryTaker::Function,
+        }
+    }
+
+    pub(super) fn taken_by_a_closure(&self) -> Self {
+        Self {
+            taker: TemporaryTaker::Closure,
+            ..self.clone()
         }
     }
 
@@ -29,6 +45,13 @@ impl<'e> DroppedTemporaries<'e> {
     }
 
     pub(super) fn borrowed(&self, borrowed: &TypedExpr) -> Option<DroppedValue> {
+        match self.taker {
+            TemporaryTaker::Function => self.borrowed_by_a_function(borrowed),
+            TemporaryTaker::Closure => self.constants.dropped_computed_temporary(borrowed),
+        }
+    }
+
+    fn borrowed_by_a_function(&self, borrowed: &TypedExpr) -> Option<DroppedValue> {
         match &borrowed.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _))
                 if owner.ty.is_reference() || borrowed.ty.is_held_as_view() =>

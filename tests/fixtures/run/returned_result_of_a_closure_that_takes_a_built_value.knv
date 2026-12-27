@@ -1,0 +1,120 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defstruct frame
+  :corner point
+  :tag int)
+
+(defstruct person
+  :name string
+  :n int)
+
+(defstruct view
+  :text (ref str)
+  :n int)
+
+(defenum tok
+  (word string)
+  (num int))
+
+(deftrait named
+  (named (fn ((ref self)) (ref str))))
+
+(impl named view (named (o) (:text o)))
+
+(type tok-text
+  (fn ((ref tok)) (ref str)))
+
+(defn tok-text (t)
+  (match t
+    ((word w) (as-str w))
+    ((num _) "num")))
+
+(defn of-a-struct (n)
+  (let (size (fn ((p (ref point)))
+               (if (> (:x p) 1) "long" "short")))
+    (size (->point :x n :y 0))))
+
+(defn of-a-case-through-a-function (n)
+  (let (g (fn (z)
+            (if (> (len z) 1) "long" "short")))
+    (g (tok-text (tok/num n)))))
+
+(defn of-a-struct-through-a-trait-method (s n)
+  (let (g (fn (z) "k"))
+    (g (named (->view :text s :n n)))))
+
+(defn of-an-update (n)
+  (let (p (->person :name (str "Ada") :n 1)
+        size (fn ((p (ref person)))
+               (if (> (:n p) 1) "long" "short")))
+    (size (assoc p :n n))))
+
+(defn of-a-written-borrow (n)
+  (let (size (fn ((p (ref point)))
+               (if (> (:x p) 1) "long" "short")))
+    (size (ref (->point :x n :y 0)))))
+
+(defn of-a-part (n)
+  (let (size (fn ((p (ref point)))
+               (if (> (:x p) 1) "long" "short")))
+    (size (:corner (->frame :corner (->point :x n :y 0) :tag 1)))))
+
+(defn by-a-closure-called-where-it-is-written (n)
+  ((fn ((p (ref point)))
+     (if (> (:x p) 1) "long" "short"))
+   (ref (->point :x n :y 0))))
+
+(defn by-a-closure-that-returns-a-parameter ((s (ref str)) n)
+  (let (pick (fn ((p (ref point))) s))
+    (pick (->point :x n :y 0))))
+
+(defn by-a-closure-that-returns-an-option (n)
+  (let (find-one (fn ((p (ref point))) (some "k")))
+    (find-one (->point :x n :y 0))))
+
+(defn by-a-chosen-closure (n)
+  (let (g (if (> n 3)
+            (fn ((t (ref tok))) "many")
+            (fn ((t (ref tok))) "few")))
+    (g (tok/num n))))
+
+(defn in-a-branch (n)
+  (let (size (fn ((p (ref point)))
+               (if (> (:x p) 1) "long" "short")))
+    (if (> n 5)
+      (size (->point :x n :y 0))
+      "small")))
+
+(defn after-an-effect (n)
+  (let (size (fn ((p (ref point)))
+               (if (> (:x p) 1) "long" "short")))
+    (do
+      (println "sizing")
+      (size (->point :x n :y 0)))))
+
+(defn in-a-vector (n)
+  (let (size (fn ((p (ref point)))
+               (if (> (:x p) 1) "long" "short")))
+    (vec (size (->point :x n :y 0)))))
+
+(defn never-called (n)
+  (let (size (fn ((p (ref point)))
+               (if (> (:x p) 1) "long" "short")))
+    (size (->point :x n :y 0))))
+
+(defn main ()
+  (println (of-a-struct 1))
+  (println (of-a-case-through-a-function 1))
+  (println (of-a-struct-through-a-trait-method "a" 1))
+  (println (of-an-update 2))
+  (println (of-a-written-borrow 3))
+  (println (of-a-part 1))
+  (println (by-a-closure-called-where-it-is-written 4))
+  (println (by-a-closure-that-returns-a-parameter "given" 1))
+  (println (unwrap-or (by-a-closure-that-returns-an-option 1) "none"))
+  (println (by-a-chosen-closure 1))
+  (println (in-a-branch 6))
+  (println (after-an-effect 1))
+  (println (at (in-a-vector 2) 0)))

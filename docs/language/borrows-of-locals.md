@@ -58,6 +58,12 @@ A program function's result borrows each argument whose parameter its result bor
 
 Returning a borrow of a temporary that a call takes is the error too: with `(defn lines-of (o) (:lines o))`, `(lines-of (->order :id 7 :lines (vec 3 4)))` is the error as the result itself, bound by a `let` that the body returns, or inside a value the body builds, such as `(some (lines-of ...))`.
 
+A closure can return nothing of its argument, and the check does not read what it returns here, so a struct, an enum case, an `assoc` or a field of one that the arguments of a closure call build is not reported.
+
+So with `size` bound to `(fn ((o (ref order))) (if (> (:id o) 1) "late" "early"))`, returning `(size (->order :id n :lines (vec)))` runs, and rustc reports the same call of a closure that returns `o`.
+
+The result of a call, an `if`, a `match` or a block that a closure call takes, such as `(size (order-of n))`, is still the error, whatever the closure returns.
+
 A result that holds a borrow the temporary only stored, as `(text-of (->view :text name))` does for a `str` field, borrows nothing of the temporary and runs.
 
 A borrow of a temporary `(ref str)`, such as `(ref (first (pair s "b")))`, is not reported, because Rust can copy the `&str` out of the temporary where the type asks for one, and rustc reports it where it does not.

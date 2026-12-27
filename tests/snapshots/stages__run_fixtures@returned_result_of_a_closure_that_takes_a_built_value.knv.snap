@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_result_of_a_closure_that_takes_a_built_value.knv
+---
+short
+long
+k
+long
+long
+short
+long
+given
+k
+few
+long
+sizing
+short
+long

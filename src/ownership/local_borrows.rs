@@ -103,8 +103,32 @@ impl<'e> LocalBorrows<'e> {
             .zip(parameters)
             .filter(|(_, parameter)| result_lifetimes.reached_by(parameter))
             .map(|(argument, _)| argument);
-        self.reached_borrow(reached)
-            .map(|dropped| LocalBorrow::new(span, dropped))
+        let dropped = if Self::is_a_closure(callee) {
+            self.lent_to_a_closure().reached_borrow(reached)
+        } else {
+            self.reached_borrow(reached)
+        };
+        dropped.map(|dropped| LocalBorrow::new(span, dropped))
+    }
+
+    fn is_a_closure(callee: &TypedExpr) -> bool {
+        !matches!(
+            callee.kind,
+            TypedExprKind::Leaf(TypedLeaf::Global(..) | TypedLeaf::Rust(_))
+        )
+    }
+
+    pub(super) fn lent_to_a_closure(&self) -> Self {
+        let roots = match &self.roots {
+            BorrowRoots::Dropped(owned, temporaries) => {
+                BorrowRoots::Dropped(*owned, temporaries.taken_by_a_closure())
+            }
+            BorrowRoots::Lent(parameter) => BorrowRoots::Lent(*parameter),
+        };
+        Self {
+            lambda: self.lambda,
+            roots,
+        }
     }
 
     fn reached_borrow(

@@ -30,9 +30,21 @@ impl<'p> PromotedConstants<'p> {
     }
 
     pub fn dropped_temporary(&self, borrowed: &TypedExpr) -> Option<DroppedValue> {
+        self.dropped_when(borrowed, Self::builds_a_value)
+    }
+
+    pub fn dropped_computed_temporary(&self, borrowed: &TypedExpr) -> Option<DroppedValue> {
+        self.dropped_when(borrowed, Self::computes_a_value)
+    }
+
+    fn dropped_when(
+        &self,
+        borrowed: &TypedExpr,
+        is_temporary: fn(&TypedExpr) -> bool,
+    ) -> Option<DroppedValue> {
         let built = if self.definitions.names_an_inlined_template(borrowed) {
             DroppedValue::InlinedTemplate(borrowed.span)
-        } else if Self::builds_a_value(borrowed) {
+        } else if is_temporary(borrowed) {
             DroppedValue::Temporary(borrowed.span)
         } else {
             return None;
@@ -41,15 +53,18 @@ impl<'p> PromotedConstants<'p> {
     }
 
     fn builds_a_value(value: &TypedExpr) -> bool {
-        PassedCall::of(value).is_some()
+        Self::computes_a_value(value)
             || matches!(
                 value.kind,
-                TypedExprKind::Control(_)
-                    | TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..))
+                TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..))
                     | TypedExprKind::Variant(..)
                     | TypedExprKind::Assoc(..)
                     | TypedExprKind::Try { .. }
             )
+    }
+
+    fn computes_a_value(value: &TypedExpr) -> bool {
+        PassedCall::of(value).is_some() || matches!(value.kind, TypedExprKind::Control(_))
     }
 
     pub fn is_promoted(&self, value: &TypedExpr) -> bool {

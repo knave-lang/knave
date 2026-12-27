@@ -1,4 +1,5 @@
 use super::argument_role::ArgumentRole;
+use super::function_holder::FunctionHolder;
 use super::plan::EmitPlan;
 use crate::types::{Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -38,8 +39,19 @@ impl<'a> CoercedParameters<'a> {
         (self.declared_parameter(callee, position)).is_some_and(Type::is_concrete)
     }
 
-    pub(super) fn declares_a_function(&self, callee: &TypedExpr, position: usize) -> bool {
-        (self.declared_parameter(callee, position)).is_none_or(Type::holds_function)
+    pub(super) fn declares_a_function(&self, holder: &FunctionHolder) -> bool {
+        (self.declared_parameter(holder.callee(), holder.position()))
+            .is_none_or(Type::holds_function)
+    }
+
+    pub(super) fn type_with_its_borrow(&self, holder: &FunctionHolder) -> Type {
+        let parameter = holder.parameter();
+        match self.declared_parameter(holder.callee(), holder.position()) {
+            Some(declared) if declared.is_reference() && !parameter.is_reference() => {
+                declared.map_parts(|_| parameter.clone())
+            }
+            _ => parameter,
+        }
     }
 
     fn declared_parameter(&self, callee: &TypedExpr, position: usize) -> Option<&'a Type> {

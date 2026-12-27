@@ -1,0 +1,70 @@
+(type inc (fn (int) int))
+
+(defn inc (x) (+ x 1))
+
+(defn fill! (xs change n)
+  (push! xs
+         (match change ((some f) (f n)) (none n)))
+  (len xs))
+
+(defn shorten! (xs change n)
+  (push! xs
+         (match change
+           ((some f) (len (f " abc ")))
+           (none n)))
+  (len xs))
+
+(defn fill-each! (xs changes n)
+  (push! xs (+ n (len changes)))
+  (len xs))
+
+(defn fill-pair! (xs held n)
+  (match held
+    ((pair f x) (push! xs (+ n (f x)))))
+  (len xs))
+
+(defn keep! (xs changes n)
+  (push! xs n)
+  changes)
+
+(defstruct changer
+  :changes (vec (fn (int) int)))
+
+(defn add! (xs changes change n)
+  (match change
+    ((some f) (push! xs (f n)))
+    (none (push! xs n)))
+  (push! changes inc)
+  (len changes))
+
+(defn main ()
+  (local xs (vec 1 2))
+  (local triple (fn (x) (* x 3)))
+  (println (fill! (mut xs) (some inc) (len xs)))
+  (println (fill! (mut xs)
+                  (some (fn (x) (+ x 1)))
+                  (len xs)))
+  (println (fill! (mut xs) (some triple) (len xs)))
+  (println (fill! (mut xs)
+                  (ref (some inc))
+                  (len xs)))
+  (println (shorten! (mut xs) (some trim) (len xs)))
+  (println (fill-each! (mut xs) (vec inc) (len xs)))
+  (println (fill-pair! (mut xs)
+                       (pair inc (len xs))
+                       (len xs)))
+  (println (len (keep! (mut xs) (vec inc) (len xs))))
+  (local c (->changer :changes (vec inc)))
+  (println (add! (mut xs)
+                 (mut (:changes c))
+                 (some inc)
+                 (len xs)))
+  (println (at xs 2)
+           (at xs 3)
+           (at xs 4)
+           (at xs 5)
+           (at xs 6))
+  (println (at xs 7)
+           (at xs 8)
+           (at xs 9)
+           (at xs 10)))

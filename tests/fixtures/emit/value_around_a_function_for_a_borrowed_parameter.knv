@@ -1,0 +1,86 @@
+(type inc (fn (int) int))
+
+(defn inc (x) (+ x 1))
+
+(defn fill! (xs change n)
+  (push! xs
+         (match change ((some f) (f n)) (none n)))
+  (len xs))
+
+(defn fill-each! (xs changes n)
+  (push! xs (+ n (len changes)))
+  (len xs))
+
+(type inferred-borrow! (fn () int))
+
+(defn inferred-borrow! ()
+  (local xs (vec 1))
+  (fill! (mut xs) (some inc) (len xs)))
+
+(type borrowed-slice! (fn () int))
+
+(defn borrowed-slice! ()
+  (local xs (vec 1))
+  (fill-each! (mut xs) (vec inc) (len xs)))
+
+(type fill-written!
+  (fn ((mut (vec int))
+       (ref (option (fn (int) int)))
+       int)
+    int))
+
+(defn fill-written! (xs change n)
+  (push! xs
+         (match change ((some _) 5) (none n)))
+  (len xs))
+
+(type written-borrow! (fn () int))
+
+(defn written-borrow! ()
+  (local xs (vec 1))
+  (fill-written! (mut xs)
+                 (ref (some inc))
+                 (len xs)))
+
+(type borrow-in-a-closure! (fn () int))
+
+(defn borrow-in-a-closure! ()
+  (local xs (vec 1))
+  (local fill-local!
+    (fn ((ys (mut (vec int)))
+         (change (ref (option (fn (int) int))))
+         (n int))
+      (push! ys
+             (match change ((some _) 5) (none n)))
+      (len ys)))
+  (fill-local! (mut xs)
+               (ref (some inc))
+               (len xs)))
+
+(deftrait filled
+  (fill-with!
+    (fn ((mut self)
+         (ref (option (fn (int) int)))
+         int)
+      int)))
+
+(impl filled (vec int)
+  (fill-with! (xs change n)
+    (push! xs
+           (match change ((some _) 5) (none n)))
+    n))
+
+(type borrow-in-a-trait-call! (fn () int))
+
+(defn borrow-in-a-trait-call! ()
+  (local xs (vec 1))
+  (fill-with! xs
+              (ref (some inc))
+              (len xs)))
+
+(defn main ()
+  (println (inferred-borrow!))
+  (println (borrowed-slice!))
+  (println (written-borrow!))
+  (println (borrow-in-a-closure!))
+  (println (borrow-in-a-trait-call!)))

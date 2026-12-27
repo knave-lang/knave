@@ -43,10 +43,10 @@ impl CallArguments for TraitArguments<'_, '_> {
         }
     }
 
-    fn holder_type(&mut self, position: usize, holder: &FunctionHolder) -> Option<String> {
+    fn holder_type(&mut self, holder: &FunctionHolder) -> Option<String> {
         match self.form {
             TraitCallForm::Function => self.writer.holder_type(holder),
-            _ if position > 0 => self.writer.holder_type(holder),
+            _ if holder.position() > 0 => self.writer.holder_type(holder),
             _ => None,
         }
     }

@@ -29,7 +29,7 @@ impl<'e> BoundArgument<'e> {
             argument: &call.arguments[position],
             name: written.writer().temporary(&base),
             holder_type: FunctionHolder::of(call, position)
-                .and_then(|holder| written.holder_type(position, &holder)),
+                .and_then(|holder| written.holder_type(&holder)),
         }
     }
 

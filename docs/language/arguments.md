@@ -232,6 +232,8 @@ A `do` that ends in such a function runs its other forms before the call: `(see!
 
 An argument that builds a value around a function gets a `let` with the type of its parameter: `(fill! (mut xs) (some (fn (x) (+ x 1))) (len xs))` emits `let call_argument_1: Option<fn(i64) -> i64> = Some(|x: i64| x + 1);`.
 
+That type holds the borrow that the compiler infers for the parameter: `let call_argument_1: &Option<fn(i64) -> i64> = &Some(inc);` for a `fill!` with no written type, and `&Vec<fn(i64) -> i64>` for a parameter `&[fn(i64) -> i64]`, which Rust coerces at the call.
+
 In a call of a function or a closure, that `let` has no type when Rust finds the type alone, as in `(fill-each! (mut xs) (vec inc (fn (x) (* x 2))) (len xs))`.
 
 Two fields of one struct are two places, so `(f! (mut (:a s)) (grown! (mut (:b s)) 1))` emits `f(&mut s.a, grown(&mut s.b, 1))`, with no `let`.

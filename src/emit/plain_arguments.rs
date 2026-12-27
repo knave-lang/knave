@@ -12,12 +12,7 @@ pub(super) trait PlainCallWriter: ArgumentWriter {
         argument: &TypedArgument,
     ) -> Code;
 
-    fn loses_its_type_in_a_let(
-        &mut self,
-        callee: &TypedExpr,
-        position: usize,
-        holder: &FunctionHolder,
-    ) -> bool;
+    fn loses_its_type_in_a_let(&mut self, holder: &FunctionHolder) -> bool;
 }
 
 pub(super) struct PlainArguments<'w, 'c> {
@@ -44,9 +39,9 @@ impl CallArguments for PlainArguments<'_, '_> {
         self.in_the_call(position, argument)
     }
 
-    fn holder_type(&mut self, position: usize, holder: &FunctionHolder) -> Option<String> {
+    fn holder_type(&mut self, holder: &FunctionHolder) -> Option<String> {
         (self.writer)
-            .loses_its_type_in_a_let(self.callee, position, holder)
+            .loses_its_type_in_a_let(holder)
             .then(|| self.writer.holder_type(holder))?
     }
 }

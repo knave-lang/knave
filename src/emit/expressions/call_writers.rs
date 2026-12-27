@@ -34,7 +34,8 @@ impl ArgumentWriter for ExpressionEmitter<'_> {
     }
 
     fn holder_type(&mut self, holder: &FunctionHolder) -> Option<String> {
-        let ty = (self.unnamed_closures).left_out_of(&holder.parameter(), holder.value());
+        let parameter = CoercedParameters::new(self.plan).type_with_its_borrow(holder);
+        let ty = (self.unnamed_closures).left_out_of(&parameter, holder.value());
         (ty.holds_function()).then(|| self.types().show(&ty, TypePosition::Value))
     }
 }
@@ -49,13 +50,8 @@ impl PlainCallWriter for ExpressionEmitter<'_> {
         self.call_argument(callee, position, argument)
     }
 
-    fn loses_its_type_in_a_let(
-        &mut self,
-        callee: &TypedExpr,
-        position: usize,
-        holder: &FunctionHolder,
-    ) -> bool {
-        CoercedParameters::new(self.plan).declares_a_function(callee, position)
+    fn loses_its_type_in_a_let(&mut self, holder: &FunctionHolder) -> bool {
+        CoercedParameters::new(self.plan).declares_a_function(holder)
             && HiddenFunctions::new(self.program, &mut self.unnamed_closures).are_in(holder.value())
     }
 }

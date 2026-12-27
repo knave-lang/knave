@@ -10,5 +10,5 @@ pub(super) trait CallArguments {
 
     fn before_the_call(&mut self, position: usize, argument: &TypedArgument) -> Code;
 
-    fn holder_type(&mut self, position: usize, holder: &FunctionHolder) -> Option<String>;
+    fn holder_type(&mut self, holder: &FunctionHolder) -> Option<String>;
 }

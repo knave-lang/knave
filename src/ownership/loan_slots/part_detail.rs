@@ -19,6 +19,13 @@ impl PartDetail {
         }
     }
 
+    pub fn layers_coerced_away(self, coerced: usize) -> usize {
+        match self {
+            Self::Apart => coerced,
+            Self::Whole => 0,
+        }
+    }
+
     pub fn layers_taken_off(self, argument: &TypedArgument, parameter: Option<&Type>) -> usize {
         match self {
             Self::Apart => ExtraLayers::of(argument, parameter).count(),

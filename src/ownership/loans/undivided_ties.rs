@@ -31,18 +31,11 @@ impl CallTies for UndividedTies<'_> {
 
     fn links_through(
         &self,
-        callee: &TypedExpr,
-        source: FlowSource,
-        passed: &PassedFunctions,
+        _callee: &TypedExpr,
+        _source: FlowSource,
+        _passed: &PassedFunctions,
     ) -> SlotLinks {
-        match source {
-            FlowSource::Argument(position)
-                if self.ties.function_ties_only_part_of(callee, position) =>
-            {
-                self.ties.links_through(callee, source, passed)
-            }
-            _ => SlotMove::STAY.into(),
-        }
+        SlotMove::STAY.into()
     }
 
     fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {

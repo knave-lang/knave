@@ -45,7 +45,7 @@ impl<'w> UndividedBody<'w> {
 
     fn lost_in(&self, body: &FinishedBody<'_>) -> FxHashMap<BindingId, LostSlots> {
         let mut lost = body.losses.defined.clone();
-        for root in Self::roots_stored_into(body).chain(Self::roots_stored_into(&self.body)) {
+        for root in Self::roots_stored_into(body) {
             lost.insert(root, LostSlots::everywhere());
         }
         lost

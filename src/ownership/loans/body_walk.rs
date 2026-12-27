@@ -245,7 +245,9 @@ impl<'w> LambdaBodies<'w> for BodyWalk<'w> {
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         if self.rules.borrow_holding_types().include(&expr.ty) {
-            let layers = self.rules.kept_reads().layers_coerced_away(expr);
+            let detail = self.rules.fields().parts().slots().detail();
+            let coerced = self.rules.kept_reads().layers_coerced_away(expr);
+            let layers = detail.layers_coerced_away(coerced);
             self.expr_holding(expr, at).beneath(layers)
         } else {
             Walked::at(self.end_of(expr, at))

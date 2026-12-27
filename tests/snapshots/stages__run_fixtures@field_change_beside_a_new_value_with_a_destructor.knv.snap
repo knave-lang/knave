@@ -17,29 +17,35 @@ show1
 drop3
 show2
 drop3
-show8
-raise48
+show1
+drop8
+drop8
+show2
+drop8
+drop8
+show10
+raise410
 drop4
-show8
-raise48
+show10
+raise410
 drop4
 lent
-show8
-raise58
+show10
+raise510
 drop5
 lent
-show8
-raise58
+show10
+raise510
 drop5
-show13
+show15
 drop6
-show13
+show15
 drop6
 lent
-show13
+show15
 drop7
 lent
-show13
+show15
 drop7
-13 (vec 7 9 1 2 1 3 1)
-13 (vec 7 9 1 2 3 2)
+15 (vec 7 9 1 2 1 3 1 8 1)
+15 (vec 7 9 1 2 3 2 8 2)

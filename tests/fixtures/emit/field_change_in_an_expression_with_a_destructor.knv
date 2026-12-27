@@ -49,6 +49,10 @@
 (def boxed-id
   (rust "Box::new({0}).id" (fn (guard) int)))
 
+(def cloned-id
+  (rust "{0}.clone().id"
+    (fn ((ref guard)) int)))
+
 (type keeper (fn (guard) _))
 
 (defn keeper (g)

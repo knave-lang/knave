@@ -1,5 +1,5 @@
-use crate::core::{ModuleId, RustDrop};
-use crate::modules::ModuleSources;
+use super::program_templates::ProgramTemplates;
+use crate::core::RustDrop;
 use crate::types::call_order::ShownDrops;
 use crate::types::destructors::Destructors;
 use crate::types::ty::Type;
@@ -8,6 +8,7 @@ use crate::types::typed::{TypedControl, TypedExpr, TypedExprKind, TypedProgram, 
 pub(super) struct ShownValues<'p> {
     program: &'p TypedProgram,
     drops: ShownDrops<'p>,
+    templates: ProgramTemplates<'p>,
 }
 
 impl<'p> ShownValues<'p> {
@@ -15,6 +16,7 @@ impl<'p> ShownValues<'p> {
         Self {
             program,
             drops: ShownDrops::new(program),
+            templates: ProgramTemplates::new(program),
         }
     }
 
@@ -47,12 +49,7 @@ impl<'p> ShownValues<'p> {
                     .is_some_and(|rust_type| rust_type.drop == RustDrop::Unstated)
             })
             .filter_map(|binding| bindings.get(binding).kind().defining_module())
-            .any(|module| !self.is_a_prelude_module(module))
-    }
-
-    fn is_a_prelude_module(&self, id: ModuleId) -> bool {
-        (self.program.modules.iter())
-            .any(|module| module.id == id && ModuleSources::is_prelude(&module.path))
+            .any(|module| !self.templates.is_a_prelude_module(module))
     }
 
     fn first_held_by<'e>(&self, expr: &'e TypedExpr) -> Option<&'e TypedExpr> {
@@ -87,6 +84,7 @@ impl<'p> ShownValues<'p> {
 
     fn makes_a_shown_value(&self, expr: &TypedExpr) -> bool {
         !Self::names_a_value(expr) && self.drops_what_shows(expr)
+            || self.templates.make_an_unnamed_value(expr)
     }
 
     fn names_a_value(expr: &TypedExpr) -> bool {
@@ -118,9 +116,9 @@ mod tests {
     impl ShownFixture {
         const CHANGES: [&'static str; 3] = ["add!", "call!", "take!"];
         const FUNCTIONS: &'static str = "(def add! (rust \"{0}.splice(0..0, [{1}, {2}]).count() as i64\" (fn ((mut (vec int)) int int) int)))\n(def call! (rust \"{0}.push({1}() + {2})\" (fn ((mut (vec int)) (fn-mut () int) int) unit)))\n(defn one () 1)\n(type keeper (fn (int) _))\n(defn keeper (n) (fn () n))\n";
-        const DESTRUCTOR: &'static str = "(defstruct guard :id int)\n(impl destructor guard (drop (g) (println (:id g))))\n(defn made (n) (->guard n))\n(def take! (rust \"{0}.remove({1} as usize)\" (fn ((mut (vec guard)) int) guard)))\n(type probe (fn ((ref guard)) unit))\n(defn probe (lent)\n  (local v (vec 1))\n  (local g (made 1))\n  (local gs (vec (made 1)))\n";
+        const DESTRUCTOR: &'static str = "(defstruct guard :id int)\n(impl destructor guard (drop (g) (println (:id g))))\n(defn made (n) (->guard n))\n(def id-of-a-clone (rust \"{0}.clone().id\" (fn ((ref guard)) int)))\n(def hidden-id (rust \"make_guard(8).id\" int))\n(def take! (rust \"{0}.remove({1} as usize)\" (fn ((mut (vec guard)) int) guard)))\n(type probe (fn ((ref guard)) unit))\n(defn probe (lent)\n  (local v (vec 1))\n  (local g (made 1))\n  (local gs (vec (made 1)))\n";
         const NO_DESTRUCTOR: &'static str = "(defn probe ()\n  (local v (vec 1))\n";
-        const RUST_TYPE: &'static str = "(deftype timer (rust \"std::time::Instant\"))\n(def now (rust \"std::time::Instant::now()\" (fn () timer)))\n(def age-of (rust \"{0}.elapsed().as_secs() as i64\" (fn ((ref timer)) int)))\n";
+        const RUST_TYPE: &'static str = "(deftype timer (rust \"std::time::Instant\"))\n(def now (rust \"std::time::Instant::now()\" (fn () timer)))\n(def age-of (rust \"age_of({0})\" (fn ((ref timer)) int)))\n";
 
         fn shown_beside_a_change_in(statement: &str) -> Option<String> {
             Self::shown_in(Self::DESTRUCTOR, statement)
@@ -227,6 +225,18 @@ mod tests {
     fn a_closure_that_a_call_returns_may_show_its_drop() {
         let shown = ShownFixture::shown_beside_a_change_in("(add! v ((keeper 1)) 2)");
         assert_eq!(shown.as_deref(), Some("(keeper 1)"));
+    }
+
+    #[test]
+    fn a_template_that_makes_a_value_in_its_own_text_may_show_its_drop() {
+        for hidden in [
+            "(id-of-a-clone g)",
+            "hidden-id",
+            "((rust \"make_guard(8).id\" (fn () int)))",
+        ] {
+            let shown = ShownFixture::shown_beside_a_change_in(&format!("(add! v {hidden} 2)"));
+            assert_eq!(shown.as_deref(), Some(hidden));
+        }
     }
 
     #[test]

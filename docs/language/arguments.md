@@ -220,6 +220,8 @@ The same holds for a change beside such an argument when its expression makes a 
 
 The whole call counts, blocks in its arguments included, and so does the expression around the call. The body of a closure that the call passes does not count, and neither does a value that `let` binds before the expression.
 
+A template of the program counts too when its Rust text makes a call whose result the template does not return, as `{0}.clone().id` does, because no Knave type shows that value.
+
 A closure that a call returns counts as such a value when the program has a destructor, because the closure can hold one.
 
 In a program that implements no destructor and declares no Rust type without `(drop none)`, no value counts.

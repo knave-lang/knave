@@ -49,6 +49,10 @@
 (def boxed-id
   (rust "Box::new({0}).id" (fn (guard) int)))
 
+(def cloned-id
+  (rust "{0}.clone().id"
+    (fn ((ref guard)) int)))
+
 (type show-the-named-count!
   (fn ((mut cat)) unit))
 

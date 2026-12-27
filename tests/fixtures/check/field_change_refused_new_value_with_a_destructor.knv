@@ -49,6 +49,10 @@
 (def boxed-id
   (rust "Box::new({0}).id" (fn (guard) int)))
 
+(def cloned-id
+  (rust "{0}.clone().id"
+    (fn ((ref guard)) int)))
+
 (type push-read-id!
   (where ((a (has :age int)
              (has :items (vec int))))
@@ -78,6 +82,17 @@
   (push-both! (:items x)
               (boxed-id (->guard 3))
               (show (:age x))))
+
+(type push-cloned-id!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn push-cloned-id! (x)
+  (let (g (->guard 8))
+    (push-both! (:items x)
+                (cloned-id g)
+                (show (:age x)))))
 
 (type raise-by-read-id!
   (where ((a (has :age int)
@@ -131,6 +146,8 @@
   (push-lent-id! d)
   (push-boxed-id! c)
   (push-boxed-id! d)
+  (push-cloned-id! c)
+  (push-cloned-id! d)
   (raise-by-read-id! c)
   (raise-by-read-id! d)
   (raise-by-lent-id! c)

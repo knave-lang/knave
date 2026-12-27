@@ -1,0 +1,77 @@
+(def stop-or-one
+  (rust "if {0} {{ panic!() }} else {{ 1 }}" (fn (bool) int)))
+
+(def unread
+  (rust "loop {{ panic!() }}" (fn () int)))
+
+(def stop-unless-int
+  (rust "panic!(\"{{}}\", {0})"
+    (where (a) (fn (a) a))
+    (int "{0}")))
+
+(defn same (f) f)
+
+(defn call1 (f) (f))
+
+(defn beside-a-print ((k int))
+  (local z k)
+  (local c (same (fn () z)))
+  (if (> k 0)
+    (println (call1 c))
+    (println 0))
+  (set! z 8)
+  (println z))
+
+(defn beside-the-exit-of-the-prelude ((k int))
+  (local z k)
+  (local c (same (fn () z)))
+  (if (> k 0)
+    (println (call1 c))
+    (exit 1))
+  (set! z 8)
+  (println z))
+
+(defn beside-a-template-that-may-return ((k int))
+  (local z k)
+  (local c (same (fn () z)))
+  (println (if (> k 0)
+             (call1 c)
+             (stop-or-one (> k 1))))
+  (set! z 8)
+  (println z))
+
+(defn beside-a-template-that-the-compiler-cannot-read ((k int))
+  (local z k)
+  (local c (same (fn () z)))
+  (println (if (> k 0) (call1 c) (unread)))
+  (set! z 8)
+  (println z))
+
+(defn beside-a-template-with-another-text ((k int))
+  (local z k)
+  (local c (same (fn () z)))
+  (println (if (> k 0)
+             (call1 c)
+             (stop-unless-int k)))
+  (set! z 8)
+  (println z))
+
+(defn beside-a-template-that-nothing-calls ((k int))
+  (local z k)
+  (local c (same (fn () z)))
+  (println (if (> k 0)
+             (call1 c)
+             (do
+               (local kept
+                 (rust "panic!()" (fn () int)))
+               1)))
+  (set! z 8)
+  (println z))
+
+(defn main ()
+  (beside-a-print 1)
+  (beside-the-exit-of-the-prelude 1)
+  (beside-a-template-that-may-return 1)
+  (beside-a-template-that-the-compiler-cannot-read 1)
+  (beside-a-template-with-another-text 1)
+  (beside-a-template-that-nothing-calls 1))

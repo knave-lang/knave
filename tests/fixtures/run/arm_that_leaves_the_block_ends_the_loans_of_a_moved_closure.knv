@@ -1,0 +1,99 @@
+(def stop
+  (rust "panic!()" (where (a) (fn () a))))
+
+(def fail-with
+  (rust "panic!(\"{{}}\", {0})" (fn (int) int)))
+
+(def quit
+  (rust "std::process::exit({0})"
+    (where (a) (fn (i32) a))))
+
+(defn same (f) f)
+
+(defn call1 (f) (f))
+
+(defn call-in-loop ((k int))
+  (local z k)
+  (local c (same (fn () z)))
+  (println (loop (j 0)
+             (if (< j 2) (recur (+ j 1)) (call1 c))))
+  (set! z 8)
+  (println z))
+
+(defn closure-in-loop ((k int))
+  (local z k)
+  (local c (same (fn () z)))
+  (let (g (loop (j 0)
+            (if (< j 2)
+              (recur (+ j 1))
+              (fn () (call1 c)))))
+    (println (g)))
+  (set! z 8)
+  (println z))
+
+(defn text-in-loop ((k int))
+  (local v (vec 1))
+  (local c (same (fn () (len v))))
+  (println (loop (j 0)
+             (if (< j 2) (recur (+ j 1)) (call1 c))))
+  (push! v k)
+  (println (len v)))
+
+(defn loop-in-loop ((k int))
+  (local z k)
+  (local c (same (fn () z)))
+  (println (loop (i 0)
+             (if (< i 2)
+               (recur (+ i
+                         (loop (j 0)
+                           (if (< j 1) (recur (+ j 1)) j))))
+               (call1 c))))
+  (set! z 8)
+  (println z))
+
+(defn beside-a-panic ((k int))
+  (local z k)
+  (local c (same (fn () z)))
+  (println (if (> k 0) (call1 c) (stop)))
+  (set! z 8)
+  (println z))
+
+(defn beside-a-panic-over-an-argument ((k int))
+  (local z k)
+  (local c (same (fn () z)))
+  (println (if (> k 0) (call1 c) (fail-with k)))
+  (set! z 8)
+  (println z))
+
+(defn beside-a-panic-in-place ((k int))
+  (local z k)
+  (local c (same (fn () z)))
+  (println (if (> k 0)
+             (call1 c)
+             (rust "unreachable!()" int)))
+  (set! z 8)
+  (println z))
+
+(defn beside-an-exit-of-the-process ((k int))
+  (local z k)
+  (local c (same (fn () z)))
+  (println (if (> k 0) (call1 c) (quit 3)))
+  (set! z 8)
+  (println z))
+
+(defn closed-before-the-next-pass ((k int))
+  (loop (j k)
+    (do
+      (let (c (same (fn () j))) (println (c)))
+      (if (< j 3) (recur (+ j 1)) (println j)))))
+
+(defn main ()
+  (call-in-loop 1)
+  (closure-in-loop 2)
+  (text-in-loop 3)
+  (loop-in-loop 4)
+  (beside-a-panic 5)
+  (beside-a-panic-over-an-argument 6)
+  (beside-a-panic-in-place 7)
+  (beside-an-exit-of-the-process 9)
+  (closed-before-the-next-pass 2))

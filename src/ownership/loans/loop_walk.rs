@@ -39,8 +39,12 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let bound = self.bound(parameters, next, at);
         let pass = NextPass::new(parameters, arguments);
         let again = pass.change_parameters_after(self.walk.builder(), bound);
-        self.walk.builder().loops().return_to_innermost(again);
-        Walked::at(again)
+        let builder = self.walk.builder();
+        let left = (builder.loops().open_locals())
+            .map_or_else(Vec::new, |locals| locals.bindings().to_vec());
+        let dropped = builder.evaluation().drop_opaque_holders(&left, again);
+        builder.loops().return_to_innermost(dropped);
+        Walked::unreached(builder)
     }
 
     fn first_values(

@@ -1,3 +1,4 @@
+use super::body_builder::BodyBuilder;
 use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
 use super::point_id::PointId;
@@ -13,6 +14,10 @@ impl Walked {
             end,
             held: Holdings::default(),
         }
+    }
+
+    pub fn unreached(builder: &mut BodyBuilder<'_>) -> Self {
+        Self::at(builder.join(&[]))
     }
 
     pub fn holding(end: PointId, held: Holdings) -> Self {

@@ -1,0 +1,54 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/loop_drops_a_returned_closure_at_its_recur.knv
+---
+error[L0518]: `j` changes while `c` still borrows it
+ --> check/loop_drops_a_returned_closure_at_its_recur.knv:9:26
+  |
+7 |     (let (c (same (fn () j)))
+  |                          - `c` borrows `j` here
+8 |       (println (c))
+9 |       (if (< j 3) (recur (+ j 1)) j))))
+  |                          ^^^^^^^ `j` changes here
+  |
+  = note: `c` holds a closure that a function returned, so it borrows `j` until its block ends
+  = help: bind `c` in a block that ends before changing `j`
+  = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `j` changes while `c` still borrows it
+  --> check/loop_drops_a_returned_closure_at_its_recur.knv:14:26
+   |
+13 |     (let (c (same (fn () j)))
+   |                          - `c` borrows `j` here
+14 |       (if (< j 3) (recur (+ j 1)) (call1 c)))))
+   |                          ^^^^^^^ `j` changes here
+   |
+   = note: `c` holds a closure that a function returned, so it borrows `j` until its block ends
+   = help: bind `c` in a block that ends before changing `j`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `j` changes while `c` still borrows it
+  --> check/loop_drops_a_returned_closure_at_its_recur.knv:19:36
+   |
+18 |     (match (some (same (fn () j)))
+   |                               - `c` borrows `j` here
+19 |       ((some c) (if (< j 3) (recur (+ j 1)) (call1 c)))
+   |                                    ^^^^^^^ `j` changes here
+   |
+   = note: `c` holds a closure that a function returned, so it borrows `j` until its block ends
+   = help: bind `c` in a block that ends before changing `j`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `z` changes while `c` still borrows it
+  --> check/loop_drops_a_returned_closure_at_its_recur.knv:27:26
+   |
+25 |     (let (c (same (fn () z)))
+   |                          - `c` borrows `z` here
+26 |       (if (< j 3)
+27 |         (recur (do (set! z 9) (+ j 1)))
+   |                          ^ `z` changes here
+   |
+   = note: `c` holds a closure that a function returned, so it borrows `z` until its block ends
+   = help: bind `c` in a block that ends before changing `z`
+   = note: run `knave doc L0518` for an explanation

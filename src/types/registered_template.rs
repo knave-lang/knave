@@ -4,7 +4,7 @@ use std::rc::Rc;
 use super::synthetic_template::SyntheticTemplate;
 use super::template_author::TemplateAuthor;
 use super::template_ties::TemplateTies;
-use crate::core::{OperandUse, OperandUses, ParsedTemplate};
+use crate::core::{NeverReturning, OperandUse, OperandUses, ParsedTemplate};
 
 pub struct RegisteredTemplate {
     text: Rc<str>,
@@ -12,6 +12,7 @@ pub struct RegisteredTemplate {
     ties: Option<TemplateTies>,
     parsed: OnceCell<Option<Box<ParsedTemplate>>>,
     operand_uses: OnceCell<OperandUses>,
+    never_returns: OnceCell<bool>,
 }
 
 impl RegisteredTemplate {
@@ -22,6 +23,7 @@ impl RegisteredTemplate {
             ties,
             parsed: OnceCell::new(),
             operand_uses: OnceCell::new(),
+            never_returns: OnceCell::new(),
         }
     }
 
@@ -49,6 +51,13 @@ impl RegisteredTemplate {
             Some(parsed) => read(parsed, self.ties.as_ref()),
             None => absent,
         }
+    }
+
+    pub fn never_returns(&self) -> bool {
+        *self.never_returns.get_or_init(|| {
+            NeverReturning::may_be_written_in(&self.text)
+                && self.parsed().is_some_and(NeverReturning::is_written_in)
+        })
     }
 
     pub fn operand_use(&self, position: usize) -> OperandUse {

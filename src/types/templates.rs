@@ -12,7 +12,7 @@ use super::template_author::TemplateAuthor;
 use super::template_ties::TemplateTies;
 use super::ty::Scheme;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, Conversion, OperandUse, ParsedTemplate, Piece, RustTemplate};
+use crate::core::{BindingId, Conversion, ParsedTemplate, Piece, RustTemplate};
 
 pub type Conversions = Rc<[(usize, Conversion)]>;
 
@@ -121,33 +121,29 @@ impl TemplateBorrows {
         self.read_template(callee, false, |_, _| true)
     }
 
-    pub fn operand_use(&self, callee: &TypedExpr, position: usize) -> OperandUse {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => (self.declared.get(binding))
-                .map_or(OperandUse::Taken, |template| template.operand_use(position)),
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                (self.inline).read(template, |registered| registered.operand_use(position))
-            }
-            _ => OperandUse::Taken,
-        }
-    }
-
     pub fn read_template<T>(
         &self,
         callee: &TypedExpr,
         absent: T,
         read: impl FnOnce(&ParsedTemplate, Option<&TemplateTies>) -> T,
     ) -> T {
+        self.read_registered(callee, None, |template| {
+            template.read(None, |parsed, ties| Some(read(parsed, ties)))
+        })
+        .unwrap_or(absent)
+    }
+
+    pub fn read_registered<T>(
+        &self,
+        callee: &TypedExpr,
+        absent: T,
+        read: impl FnOnce(&RegisteredTemplate) -> T,
+    ) -> T {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
-                match self.declared.get(binding) {
-                    Some(template) => template.read(absent, read),
-                    None => absent,
-                }
+                self.declared.get(binding).map_or(absent, read)
             }
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self
-                .inline
-                .read(template, |registered| registered.read(absent, read)),
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self.inline.read(template, read),
             _ => absent,
         }
     }

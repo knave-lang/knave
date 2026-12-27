@@ -262,6 +262,14 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
 
     fn unread(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.expr_holding(expr, at);
+        if self
+            .rules
+            .value_uses()
+            .never_returning_calls()
+            .include(expr)
+        {
+            return Walked::unreached(&mut self.builder);
+        }
         if walked.holds_nothing() || !self.rules.borrow_holding_types().include(&expr.ty) {
             Walked::at(walked.end)
         } else {

@@ -1,0 +1,82 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/arm_that_may_return_keeps_the_loans_of_a_returned_closure.knv
+---
+error[L0518]: `z` changes while `c` still borrows it
+  --> check/arm_that_may_return_keeps_the_loans_of_a_returned_closure.knv:22:9
+   |
+18 |   (local c (same (fn () z)))
+   |                         - `c` borrows `z` here
+...
+22 |   (set! z 8)
+   |         ^ `z` changes here
+   |
+   = note: `c` holds a closure that a function returned, so it borrows `z` until its block ends
+   = help: bind `c` in a block that ends before changing `z`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `z` changes while `c` still borrows it
+  --> check/arm_that_may_return_keeps_the_loans_of_a_returned_closure.knv:31:9
+   |
+27 |   (local c (same (fn () z)))
+   |                         - `c` borrows `z` here
+...
+31 |   (set! z 8)
+   |         ^ `z` changes here
+   |
+   = note: `c` holds a closure that a function returned, so it borrows `z` until its block ends
+   = help: bind `c` in a block that ends before changing `z`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `z` changes while `c` still borrows it
+  --> check/arm_that_may_return_keeps_the_loans_of_a_returned_closure.knv:40:9
+   |
+36 |   (local c (same (fn () z)))
+   |                         - `c` borrows `z` here
+...
+40 |   (set! z 8)
+   |         ^ `z` changes here
+   |
+   = note: `c` holds a closure that a function returned, so it borrows `z` until its block ends
+   = help: bind `c` in a block that ends before changing `z`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `z` changes while `c` still borrows it
+  --> check/arm_that_may_return_keeps_the_loans_of_a_returned_closure.knv:47:9
+   |
+45 |   (local c (same (fn () z)))
+   |                         - `c` borrows `z` here
+46 |   (println (if (> k 0) (call1 c) (unread)))
+47 |   (set! z 8)
+   |         ^ `z` changes here
+   |
+   = note: `c` holds a closure that a function returned, so it borrows `z` until its block ends
+   = help: bind `c` in a block that ends before changing `z`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `z` changes while `c` still borrows it
+  --> check/arm_that_may_return_keeps_the_loans_of_a_returned_closure.knv:56:9
+   |
+52 |   (local c (same (fn () z)))
+   |                         - `c` borrows `z` here
+...
+56 |   (set! z 8)
+   |         ^ `z` changes here
+   |
+   = note: `c` holds a closure that a function returned, so it borrows `z` until its block ends
+   = help: bind `c` in a block that ends before changing `z`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `z` changes while `c` still borrows it
+  --> check/arm_that_may_return_keeps_the_loans_of_a_returned_closure.knv:68:9
+   |
+61 |   (local c (same (fn () z)))
+   |                         - `c` borrows `z` here
+...
+68 |   (set! z 8)
+   |         ^ `z` changes here
+   |
+   = note: `c` holds a closure that a function returned, so it borrows `z` until its block ends
+   = help: bind `c` in a block that ends before changing `z`
+   = note: run `knave doc L0518` for an explanation

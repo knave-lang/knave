@@ -26,20 +26,27 @@ impl<'p> PinnedConstructor<'p> {
         (!pinned.function_params().is_empty()).then_some(pinned)
     }
 
-    fn function_params(&self) -> Vec<&'p GenericParam> {
+    pub(super) fn function_params(&self) -> Vec<&'p GenericParam> {
+        (self.function_arguments())
+            .map(|(param, _)| param)
+            .collect()
+    }
+
+    pub(super) fn params_of_functions_in_two_fields(&self) -> Vec<&'p GenericParam> {
+        (self.function_arguments())
+            .filter(|(_, argument)| matches!(argument, Type::Function(..)))
+            .map(|(param, _)| param)
+            .filter(|param| self.stores_directly(param) && self.fields_that_mention(param) > 1)
+            .collect()
+    }
+
+    fn function_arguments(&self) -> impl Iterator<Item = (&'p GenericParam, &'p Type)> {
         (self
             .structure
             .params
             .iter()
             .zip(self.constructor.built().ty.parts()))
         .filter(|(_, argument)| argument.holds_function())
-        .map(|(param, _)| param)
-        .collect()
-    }
-
-    pub(super) fn shares_a_function_type_between_fields(&self) -> bool {
-        (self.function_params().iter())
-            .any(|param| self.stores_directly(param) && self.fields_that_mention(param) > 1)
     }
 
     fn stores_directly(&self, param: &GenericParam) -> bool {
@@ -67,8 +74,7 @@ impl<'p> PinnedConstructor<'p> {
         }
     }
 
-    pub(super) fn generic(&self) -> TypedDefinition {
-        let params = self.function_params();
+    pub(super) fn generic_in(&self, params: Vec<&'p GenericParam>) -> TypedDefinition {
         let built = self.generic_holder(&params);
         let stored = self.generic_parameters(&built);
         let mut generic = self.definition.clone();

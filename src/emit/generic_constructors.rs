@@ -45,12 +45,16 @@ impl<'p> GenericConstructors<'p> {
     fn reopened(&self) -> Vec<TypedDefinition> {
         let shared = self.shared();
         (self.pinned.iter())
-            .filter(|(binding, constructor)| {
-                shared.contains(binding)
-                    || constructor.shares_a_function_type_between_fields()
+            .filter_map(|(binding, constructor)| {
+                let params = if shared.contains(binding)
                     || constructor.borrows_beside_a_function(self.program)
+                {
+                    constructor.function_params()
+                } else {
+                    constructor.params_of_functions_in_two_fields()
+                };
+                (!params.is_empty()).then(|| constructor.generic_in(params))
             })
-            .map(|(_, constructor)| constructor.generic())
             .collect()
     }
 

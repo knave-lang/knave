@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_returns_a_closure_in_a_directly_stored_holder.knv
+---
+true
+1

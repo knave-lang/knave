@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/functions_in_holders_that_one_type_parameter_stores.knv
+---
+true
+true
+78
+truefalse
+true
+78
+2
+1

@@ -1,0 +1,83 @@
+(defenum (crate a) (packed a))
+
+(defstruct (named a)
+  :first a
+  :last a)
+
+(defstruct (closed a)
+  :first a
+  :last a)
+
+(defstruct (boxed a)
+  :first a
+  :last a)
+
+(defstruct (chosen a)
+  :first a
+  :last a)
+
+(defstruct (wrapped a)
+  :first a
+  :last a)
+
+(defstruct (called a)
+  :first a
+  :last a)
+
+(defstruct (listed a)
+  :first a
+  :last a)
+
+(defstruct (mapped a)
+  :first a
+  :last a)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn names ()
+  (->named (some seven) (some eight)))
+
+(defn closures ()
+  (->closed (some (fn () 4))
+            (some (fn () 5))))
+
+(defn payloads ()
+  (->boxed (crate/packed seven) (crate/packed eight)))
+
+(defn chosen-by (filled)
+  (if filled
+    (->chosen (some seven) (some eight))
+    (->chosen none none)))
+
+(defn inside ()
+  (some (->wrapped (some seven) (some eight))))
+
+(defn callable ()
+  (->called (some seven) (some eight)))
+
+(defn vectors ()
+  (->listed (vec seven) (vec eight nine)))
+
+(defn maps ()
+  (->mapped (hash-map 1 seven) (hash-map 2 eight)))
+
+(defn nine () 9)
+
+(defn main ()
+  (println (some? (:first (names))))
+  (println (some? (:last (closures))))
+  (match (payloads)
+    ((boxed :first (crate/packed first)
+            :last (crate/packed last))
+     (println (first) (last))))
+  (println (some? (:first (chosen-by true)))
+           (some? (:first (chosen-by false))))
+  (println (some? (inside)))
+  (match (callable)
+    ((called :first first :last last)
+     (println ((unwrap first))
+              ((unwrap last)))))
+  (println (len (:last (vectors))))
+  (println (len (:first (maps)))))

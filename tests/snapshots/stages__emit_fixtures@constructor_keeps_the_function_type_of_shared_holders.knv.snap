@@ -26,6 +26,54 @@ fn make_mixed<A>(first: A, last: Option<A>) -> Mixed<A> {
     Mixed { first, last }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Duo<A> {
+    first: A,
+    last: A,
+}
+
+fn make_duo(
+    first: Option<fn() -> i64>,
+    last: Option<fn() -> i64>,
+) -> Duo<Option<impl Fn() -> i64>> {
+    Duo { first, last }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Crew<A> {
+    lead: A,
+    other: Option<A>,
+}
+
+fn make_crew(
+    lead: Option<fn(&str) -> &str>,
+    other: Option<Option<fn(&str) -> &str>>,
+) -> Crew<Option<impl Fn(&str) -> &str>> {
+    Crew { lead, other }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Couples<A, B> {
+    first: A,
+    last: A,
+    start: B,
+    end: B,
+}
+
+fn make_couples<A>(
+    first: A,
+    last: A,
+    start: Option<fn() -> i64>,
+    end: Option<fn() -> i64>,
+) -> Couples<A, Option<impl Fn() -> i64>> {
+    Couples {
+        first,
+        last,
+        start,
+        end,
+    }
+}
+
 fn seven() -> i64 {
     7
 }
@@ -34,9 +82,23 @@ fn eight() -> i64 {
     8
 }
 
+fn built() -> Duo<Option<impl Fn() -> i64>> {
+    make_duo(Some(seven), Some(eight))
+}
+
+fn coupled() -> Couples<impl Fn() -> i64, Option<impl Fn() -> i64>> {
+    make_couples(seven as fn() -> i64, eight, Some(seven), Some(eight))
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
+    println!("{}", built().first.is_some());
+    println!("{}", coupled().end.is_some());
+    {
+        let Crew { lead, .. } = make_crew(Some(|text: &str| text), None);
+        println!("{}", lead.unwrap()("abc"))
+    }
     {
         let Options { first, last } = make_options(Some(seven), Some(eight));
         println!("{}{}", first.unwrap()(), last.unwrap()())
@@ -204,4 +266,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/constructor_keeps_the_function_type_of_shared_holders.knv"]; const ENCODED: &'static str = r"'$#$5#$0'$#/8#%-'$#.7#&,'*#27#%&'##9=#&&'##(?#$$'$($%#$$'&#$3#(0'$#/0#)-'$#.7#*,''#05#)&'##7;#*&'##(=#($'$%$%#($'&#()#,3'$%$%#,$'&#()#.3'$%$%#.$')#J$V$#1-'##\$a$#1>'##W$b$#18'##I%N%#1K$'##D%O%#1E$'##J$P%#1-'$#=B#3;###=K$#33'##=M$#32'##O$S$#4;###O$\$#43'##O$^$#42'##,_$#3)'$&()#1&'$#D$N$#5-'##O$C%#56'##J%O%#5B'##E%P%#5<'##D$Q%#5-'$#9>#73'##9@#72'##BF$#7C$###BO$#7;'##BQ$#7:'##(R$#7)'$,$%#0$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/constructor_keeps_the_function_type_of_shared_holders.knv"]; const ENCODED: &'static str = r"'$#$5#$0'$#/8#%-'$#.7#&,'*#27#%&'##9=#&&'##(?#$$'$($%#$$'&#$3#(0'$#/0#)-'$#.7#*,''#05#)&'##7;#*&'##(=#($'$%$%#($'&#$1#,0'$#/0#--'$#./#.,'*#.3#-&'##59#.&'##(;#,$'$($%#,$'&#$2#00'$#./#1,'$#/8#2-'*#/3#1&'##5:#2&'##(<#0$'$($%#0$'&#$8#40'$#/0#5-'$#./#6,'$#/0#7-'$#-.#8+'-#,1#5&'$#,0#6&'$#,1#7&'$#,/#8&'$(()#4$'$/$%#4$'&#()#:3'$%$%#:$'&#()#<3'$%$%#<$'&#(0#?&'##6;#?3'##1<#?-'##C$H$#?@'##>I$#?:'##(J$#?&'$%$%#>$'&#(4#B&'##5I$#B1'##K$P$#B7'##W$\$#BC$'##R$]$#B='##D%I%#BP$'##_$J%#BJ$'##(K%#B&'$%$%#A$'(#7<#E$?'##7>#E$>###7D$#E$6###7N$#E$/'##(O$#E$&'$#7>#F$='##7@#F$<###7D$#F$6###7N$#F$/'##(O$#F$&'%#D$M$#G$-'##`$D%#G$R$'##S$D%#G$;'##N$E%#G$5'##G%K%#H$5'##D$L%#G$-'$#;?#I$V$###;H$#I$N$'##I$N$#I$\$'##;O$#I$M$'##,P$#I$D$'$&()#G$&'%#J$V$#J$-'##\$a$#J$>'##W$b$#J$8'##I%N%#J$K$'##D%O%#J$E$'##J$P%#J$-'$#=B#L$;###=K$#L$3'##=M$#L$2'##O$S$#M$;###O$\$#M$3'##O$^$#M$2'##,_$#L$)'$&()#J$&'$#D$N$#N$-'##O$C%#N$6'##J%O%#N$B'##E%P%#N$<'##D$Q%#N$-'$#9>#P$3'##9@#P$2'##BF$#P$C$###BO$#P$;'##BQ$#P$:'##(R$#P$)'$2$%#D$$"; }

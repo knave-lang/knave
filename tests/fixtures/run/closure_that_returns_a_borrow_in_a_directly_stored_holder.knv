@@ -1,0 +1,59 @@
+(defstruct badge
+  :label string)
+
+(defstruct (crew a)
+  :lead a
+  :other (option a))
+
+(defstruct (listed a)
+  :lead a
+  :other (option a))
+
+(defstruct (team a)
+  :lead a
+  :others (vec a))
+
+(defstruct (labels a)
+  :lead a
+  :other (option a))
+
+(defstruct (built a)
+  :lead a
+  :other (option a))
+
+(defstruct (tagged a b)
+  :lead a
+  :other (option a)
+  :size b)
+
+(defn seven () 7)
+
+(defn build ()
+  (->built (some (fn ((text (ref str))) text))
+           none))
+
+(defn main ()
+  (match (->crew (some (fn ((text (ref str))) text))
+                 none)
+    ((crew :lead lead :other _) (println ((unwrap lead) "abc"))))
+  (match (->listed (vec (fn ((text (ref str))) text))
+                   none)
+    ((listed :lead lead :other other)
+     (println (len lead) (some? other))))
+  (match (->team (some (fn ((text (ref str))) text))
+                 (vec))
+    ((team :lead lead :others others)
+     (println ((unwrap lead) "def")
+              (len others))))
+  (match (->labels (some (fn ((badge (ref badge)))
+                           (:label badge)))
+                   none)
+    ((labels :lead lead :other _)
+     (println ((unwrap lead) (->badge (str "gold"))))))
+  (match (build)
+    ((built :lead lead :other _)
+     (println ((unwrap lead) "ghi"))))
+  (match (->tagged (some (fn ((text (ref str))) text))
+                   none seven)
+    ((tagged :lead lead :other _ :size size)
+     (println ((unwrap lead) "jkl") (size)))))

@@ -1,0 +1,17 @@
+(defstruct (crew a)
+  :lead a
+  :other (option a))
+
+(defstruct (team a)
+  :lead a
+  :others (vec a))
+
+(defn build ()
+  (->crew (some (fn () (fn () 2))) none))
+
+(defn build-team ()
+  (->team (vec (fn () (fn () 2))) (vec)))
+
+(defn main ()
+  (println (some? (:lead (build))))
+  (println (len (:lead (build-team)))))

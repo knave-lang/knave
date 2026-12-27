@@ -55,14 +55,17 @@ A positional constructor that every call passes a function to emits `fn make_she
 
 The constructor keeps its type parameter in these cases:
 
-- two fields share the type parameter, and at least one of them stores it directly: `(->duo seven eight)` with `(defstruct (duo a) :first a :last a)` emits `fn make_duo<A>(first: A, last: A) -> Duo<A>`
+- two fields share the type parameter, and the call passes a function itself to one of them: `(->duo seven eight)` with `(defstruct (duo a) :first a :last a)` emits `fn make_duo<A>(first: A, last: A) -> Duo<A>`
 - a second function shares a place with a function in the result of the constructor
 - a written `fn` type reaches that result, as in a `def`: `(def stored (->shelf seven 1))` emits a static of type `Shelf<fn() -> i64>` and `fn make_shelf<A>(item: A, size: i64) -> Shelf<A>`
 - a parameter holds a borrow, or takes a named function that returns one, because rustc would then see an `impl Fn` parameter and an `fn` result: `(->labeled seven "a")` with `(defstruct (labeled a b) :item a :label b)`
 
-If each field that shares the type parameter is a holder, and no other case applies, the parameters take the `fn` type: `(->options (some seven) (some eight))` with `(defstruct (options a) :first (option a) :last (option a))` emits `fn make_options(first: Option<fn() -> i64>, last: Option<fn() -> i64>) -> Options<impl Fn() -> i64>`.
+If the call passes only holders of functions to the fields that share the type parameter, and no other case applies, the parameters take the `fn` type:
 
-The last case does not cover a closure that returns a borrow of its parameter and reaches the place alone. rustc reports that call, as [What the rule does not cover](#what-the-rule-does-not-cover) says.
+- `(->duo (some seven) (some eight))` emits `fn make_duo(first: Option<fn() -> i64>, last: Option<fn() -> i64>) -> Duo<Option<impl Fn() -> i64>>`
+- `(->options (some seven) (some eight))` with `(defstruct (options a) :first (option a) :last (option a))` emits `fn make_options(first: Option<fn() -> i64>, last: Option<fn() -> i64>) -> Options<impl Fn() -> i64>`
+
+The case of a borrow does not cover a closure that returns a borrow of its parameter and reaches the place alone. rustc reports that call, as [What the rule does not cover](#what-the-rule-does-not-cover) says.
 
 With `(let (held (->shelf seven 0)) (set! (:item held) eight) ...)`, the constructor emits `fn make_shelf<A>(item: A, size: i64) -> Shelf<A>` and `let mut held: Shelf<fn() -> i64> = make_shelf(seven, 0);`.
 
@@ -105,6 +108,9 @@ rustc also reports these functions with no second function beside them:
   - The place is an element of a `vec` or a `hash-map`, a holder, an enum payload or an argument of a positional constructor, as in `(vec (fn ((t (ref str))) t))`, `(some (fn ((t (ref str))) t))` and `(->shelf (fn ((t (ref str))) t) 0)`.
   - The result is a borrow, or a closure or an iterator that captures one. If the result is such a closure, the place can also be a `let`.
   - The program compiles where the closure takes a written `fn` type, such as in a `def`, beside a second function, or in a holder whose field is declared as that holder.
+- **A closure whose text parameter has no written type, in a place that stores it**, because the emitted closure takes the unsized `str`:
+  - The place is a holder, an element of a `vec`, a `def`, an argument of a positional constructor, or a `let` that `set!` gives a second closure, as in `(some (fn (t) (width t)))` with `(defn width ((t (ref str))) (len t))`.
+  - The program compiles where the closure names the type, as in `(fn ((t (ref str))) (width t))`, or stands alone in a `let`.
 - **A closure that takes a function and returns it**, as in `(let (h (fn ((g (fn () int))) g)) ...)`, for the same reason, because the closure borrows the function.
 - **A closure that returns a closure, in a holder in the result of a `defn`**, as in `(defn kept () (some (fn () (fn () 2))))`, because the emitted result names a `fn` type that the inner closure does not take. The holder is also a positional constructor that keeps its type parameter, as in `(->crew (fn () (fn () 2)) (vec))` with `(defstruct (crew a) :lead a :others (vec a))`.
 

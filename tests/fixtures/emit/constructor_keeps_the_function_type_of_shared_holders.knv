@@ -6,11 +6,36 @@
   :first a
   :last (option a))
 
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (crew a)
+  :lead a
+  :other (option a))
+
+(defstruct (couples a b)
+  :first a
+  :last a
+  :start b
+  :end b)
+
 (defn seven () 7)
 
 (defn eight () 8)
 
+(defn built ()
+  (->duo (some seven) (some eight)))
+
+(defn coupled ()
+  (->couples seven eight (some seven) (some eight)))
+
 (defn main ()
+  (println (some? (:first (built))))
+  (println (some? (:end (coupled))))
+  (match (->crew (some (fn ((text (ref str))) text))
+                 none)
+    ((crew :lead lead :other _) (println ((unwrap lead) "abc"))))
   (match (->options (some seven) (some eight))
     ((options :first first :last last)
      (println ((unwrap first))

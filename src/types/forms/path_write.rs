@@ -6,11 +6,10 @@ use crate::core::KeyedPath;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::collection::Collection;
-use crate::types::fields::AccessStep;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedExpr, TypedExprKind};
+use crate::types::typed::{TypedAssignment, TypedExpr, TypedExprKind};
 
 pub(in crate::types) struct PathWrite<'e> {
     path: &'e KeyedPath,
@@ -33,11 +32,12 @@ impl<'e> PathWrite<'e> {
             span: value.span,
         };
         let walked = context.walk_path(&self.path.steps, base)?;
-        if let Some(map) = &walked.map {
+        for map in walked.access.keys().filter_map(|key| key.map.as_ref()) {
             context.require_map_key(map, value.span);
         }
         let query = Type::shared(context.fresh());
-        let template = SyntheticTemplate::set_at(&walked.access);
+        let path = TypedAssignment::key_positions(&walked.access);
+        let template = SyntheticTemplate::set_at(&path);
         let arguments = self.path.keys_and_item();
         let call = SyntheticCall {
             signature: SyntheticSignature {
@@ -49,10 +49,8 @@ impl<'e> PathWrite<'e> {
             arguments: &arguments,
             span: self.span,
         };
-        let write = context.type_place_write(call, walked.access)?;
-        if let Some(map) = &walked.map {
-            Self::require_key_borrow(context, map, (&write, query));
-        }
+        let write = context.type_place_write(call, path)?;
+        Self::require_key_borrows(context, &walked, (&write, query));
         Ok(write)
     }
 
@@ -62,10 +60,9 @@ impl<'e> PathWrite<'e> {
         (walked, query): (&WalkedPath, &Type),
     ) -> Vec<Type> {
         let mut parameters = vec![Type::mutable(Self::target(context, collection))];
-        parameters.extend(walked.access.steps().iter().filter_map(|step| match step {
-            AccessStep::Field(..) => None,
-            AccessStep::Index => Some(Collection::INDEX),
-            AccessStep::MapKey => Some(query.clone()),
+        parameters.extend(walked.access.keys().map(|key| match key.map {
+            Some(_) => query.clone(),
+            None => Collection::INDEX,
         }));
         parameters.push(walked.item.clone());
         parameters
@@ -79,17 +76,20 @@ impl<'e> PathWrite<'e> {
         }
     }
 
-    fn require_key_borrow<C: PathWriteTyping>(
+    fn require_key_borrows<C: PathWriteTyping>(
         context: &mut C,
-        map: &Collection,
+        walked: &WalkedPath,
         (write, query): (&TypedExpr, Type),
     ) {
         let TypedExprKind::Assign(assignment) = &write.kind else {
             unreachable!("a place write types as an assignment")
         };
-        let key = (assignment.keys().last()).expect("a path into a map ends at its key");
-        let argument = PassedQuery::new(key).type_for(query);
-        context.require_key_borrow(map, &argument, key.value.span);
+        for (key, passed) in walked.access.keys().zip(assignment.keys()) {
+            if let Some(map) = &key.map {
+                let argument = PassedQuery::new(passed).type_for(query.clone());
+                context.require_key_borrow(map, &argument, passed.value.span);
+            }
+        }
     }
 }
 
@@ -100,7 +100,7 @@ mod tests {
     use crate::diagnostic::Diagnostic;
     use crate::source::Span;
     use crate::types::collection::Collection;
-    use crate::types::fields::{AccessPath, AccessStep};
+    use crate::types::fields::AccessPath;
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
@@ -139,21 +139,13 @@ mod tests {
     }
 
     impl PathWalks for PathFixture {
-        fn walk_path(
+        fn walk_path<'e>(
             &mut self,
-            steps: &[PathStep],
+            steps: &'e [PathStep],
             base: PlaceType,
-        ) -> Result<WalkedPath, Diagnostic> {
-            let map = (self.collections.collection_of(&base.ty)).filter(Collection::is_map);
-            let last = match map {
-                Some(_) => AccessStep::MapKey,
-                None => AccessStep::Index,
-            };
-            let mut access = vec![AccessStep::Index; steps.len() - 1];
-            access.push(last);
+        ) -> Result<WalkedPath<'e>, Diagnostic> {
             Ok(WalkedPath {
-                access: AccessPath::new(access),
-                map,
+                access: self.collections.access_along(steps, &base.ty),
                 item: Type::bool(),
             })
         }
@@ -187,7 +179,7 @@ mod tests {
         fn type_place_write(
             &mut self,
             call: SyntheticCall<'_>,
-            path: AccessPath,
+            path: AccessPath<usize>,
         ) -> Result<TypedExpr, Diagnostic> {
             let parameters = call.signature.parameters;
             let arguments = parameters.iter().cloned().map(Self::argument).collect();

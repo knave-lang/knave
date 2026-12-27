@@ -6,8 +6,8 @@ use super::held_closure_kinds::HeldClosureKinds;
 use super::held_type_arguments::HeldTypeArguments;
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
-    AccessStep, DeclaredHolders, DeclaredParts, Type, TypedBinder, TypedMatch, TypedPattern,
-    TypedPatternKind,
+    AccessStep, DeclaredHolders, DeclaredParts, Type, TypedBinder, TypedExpr, TypedMatch,
+    TypedPattern, TypedPatternKind,
 };
 
 #[derive(Clone, Copy)]
@@ -45,7 +45,7 @@ impl<'a> HolderParts<'a> {
     pub(in crate::ownership) fn raise_along(
         &self,
         holder: &mut Type,
-        steps: &[AccessStep],
+        steps: &[AccessStep<TypedExpr>],
         item: &Type,
     ) {
         match (steps.split_first(), holder) {
@@ -183,7 +183,7 @@ mod tests {
             let declared = DeclaredHolders::new(program.declarations.types(), &program.bindings);
             let mut holder = changed.ty.clone();
             let item = Type::Function(item, Vec::new(), Box::new(Type::unit()));
-            HolderParts::new(declared).raise_along(&mut holder, path.access.steps(), &item);
+            HolderParts::new(declared).raise_along(&mut holder, path.steps(), &item);
             holder
         }
 

@@ -1,7 +1,7 @@
 use super::held_arguments::HeldArguments;
 use super::held_closures::HeldClosures;
 use crate::core::{BindingId, FieldLabel};
-use crate::types::{AccessPath, AccessStep, DeclaredHolders};
+use crate::types::{AccessPath, AccessStep, DeclaredHolders, TypedExpr};
 
 pub(super) struct AssociatedItem<'a> {
     holders: DeclaredHolders<'a>,
@@ -13,12 +13,12 @@ impl<'a> AssociatedItem<'a> {
         Self { holders, held }
     }
 
-    pub(super) fn held_along(self, path: &AccessPath) -> HeldClosures {
+    pub(super) fn held_along(self, path: &AccessPath<TypedExpr>) -> HeldClosures {
         let holders = self.holders;
         (path.steps().iter().rev()).fold(self.held, |held, step| match step {
             AccessStep::Field(owner, label) => Self::in_field(holders, (*owner, label), &held),
-            AccessStep::Index => HeldClosures::Parts(vec![held]),
-            AccessStep::MapKey => HeldClosures::Parts(vec![HeldClosures::None, held]),
+            AccessStep::Index(_) => HeldClosures::Parts(vec![held]),
+            AccessStep::MapKey(_) => HeldClosures::Parts(vec![HeldClosures::None, held]),
         })
     }
 
@@ -76,7 +76,7 @@ mod tests {
             let program = self.source.program();
             let holders = DeclaredHolders::new(program.declarations.types(), &program.bindings);
             let item = HeldClosures::Closure(ClosureHold::Settled);
-            let trips = AssociatedItem::new(holders, item).held_along(&path.access);
+            let trips = AssociatedItem::new(holders, item).held_along(path);
             matches!(
                 trips.parts().first().map(HeldClosures::parts),
                 Some([HeldClosures::Closure(ClosureHold::Settled)])

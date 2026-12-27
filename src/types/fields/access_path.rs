@@ -1,23 +1,25 @@
+use std::convert::Infallible;
+
 use crate::core::{BindingId, FieldLabel};
 
-#[derive(Clone, Debug, Default)]
-pub struct AccessPath {
-    steps: Vec<AccessStep>,
+#[derive(Clone, Debug)]
+pub struct AccessPath<K> {
+    steps: Vec<AccessStep<K>>,
 }
 
 #[derive(Clone, Debug)]
-pub enum AccessStep {
+pub enum AccessStep<K> {
     Field(BindingId, FieldLabel),
-    Index,
-    MapKey,
+    Index(K),
+    MapKey(K),
 }
 
-impl AccessPath {
-    pub fn new(steps: Vec<AccessStep>) -> Self {
+impl<K> AccessPath<K> {
+    pub fn new(steps: Vec<AccessStep<K>>) -> Self {
         Self { steps }
     }
 
-    pub fn steps(&self) -> &[AccessStep] {
+    pub fn steps(&self) -> &[AccessStep<K>] {
         &self.steps
     }
 
@@ -25,31 +27,60 @@ impl AccessPath {
         self.steps.is_empty()
     }
 
-    pub fn enters_a_field(&self) -> bool {
-        (self.steps.iter()).any(|step| matches!(step, AccessStep::Field(..)))
+    pub fn keys(&self) -> impl Iterator<Item = &K> {
+        self.steps.iter().filter_map(AccessStep::key)
     }
 
-    pub fn with_keys<'p, K>(
-        &'p self,
-        keys: impl IntoIterator<Item = K> + 'p,
-    ) -> impl Iterator<Item = (&'p AccessStep, Option<K>)> + 'p
-    where
-        K: 'p,
-    {
-        let mut keys = keys.into_iter();
-        (self.steps.iter()).map(move |step| match step {
-            AccessStep::Field(..) => (step, None),
-            AccessStep::Index | AccessStep::MapKey => (step, keys.next()),
-        })
+    pub fn keys_mut(&mut self) -> impl Iterator<Item = &mut K> {
+        self.steps.iter_mut().filter_map(AccessStep::key_mut)
     }
 
-    pub fn indexes<'p, K: 'p>(
+    pub fn map_keys<'p, L>(&'p self, mut convert: impl FnMut(&'p K) -> L) -> AccessPath<L> {
+        let Ok(path) = self.try_map_keys(|key| Ok::<_, Infallible>(convert(key)));
+        path
+    }
+
+    pub fn try_map_keys<'p, L, E>(
         &'p self,
-        keys: impl IntoIterator<Item = K> + 'p,
-    ) -> impl Iterator<Item = K> + 'p {
-        self.with_keys(keys)
-            .filter(|(step, _)| matches!(step, AccessStep::Index))
-            .filter_map(|(_, key)| key)
+        mut convert: impl FnMut(&'p K) -> Result<L, E>,
+    ) -> Result<AccessPath<L>, E> {
+        let steps = self.steps.iter().map(|step| {
+            Ok(match step {
+                AccessStep::Field(owner, label) => AccessStep::Field(*owner, label.clone()),
+                AccessStep::Index(index) => AccessStep::Index(convert(index)?),
+                AccessStep::MapKey(key) => AccessStep::MapKey(convert(key)?),
+            })
+        });
+        Ok(AccessPath::new(steps.collect::<Result<_, E>>()?))
+    }
+}
+
+impl<K> Default for AccessPath<K> {
+    fn default() -> Self {
+        Self::new(Vec::new())
+    }
+}
+
+impl<K> AccessStep<K> {
+    pub fn index(&self) -> Option<&K> {
+        match self {
+            Self::Index(index) => Some(index),
+            Self::Field(..) | Self::MapKey(_) => None,
+        }
+    }
+
+    fn key(&self) -> Option<&K> {
+        match self {
+            Self::Field(..) => None,
+            Self::Index(key) | Self::MapKey(key) => Some(key),
+        }
+    }
+
+    fn key_mut(&mut self) -> Option<&mut K> {
+        match self {
+            Self::Field(..) => None,
+            Self::Index(key) | Self::MapKey(key) => Some(key),
+        }
     }
 }
 
@@ -62,7 +93,7 @@ mod tests {
     struct PathFixture;
 
     impl PathFixture {
-        fn field() -> AccessStep {
+        fn field() -> AccessStep<usize> {
             let label = FieldLabel {
                 name: "scores".into(),
                 span: Span::new(SourceId::new(0), 0..1),
@@ -72,21 +103,57 @@ mod tests {
             AccessStep::Field(BindingId::from_index(1), label)
         }
 
-        fn index_field_map_key() -> AccessPath {
-            AccessPath::new(vec![AccessStep::Index, Self::field(), AccessStep::MapKey])
+        fn index_field_map_key() -> AccessPath<usize> {
+            AccessPath::new(vec![
+                AccessStep::Index(1),
+                Self::field(),
+                AccessStep::MapKey(2),
+            ])
         }
     }
 
     #[test]
-    fn a_field_step_takes_no_key() {
+    fn a_field_step_has_no_key() {
         let path = PathFixture::index_field_map_key();
-        let keys: Vec<_> = path.with_keys([1, 2]).map(|(_, key)| key).collect();
-        assert_eq!(keys, [Some(1), None, Some(2)]);
+        assert_eq!(path.keys().collect::<Vec<_>>(), [&1, &2]);
     }
 
     #[test]
     fn a_map_key_is_no_index() {
         let path = PathFixture::index_field_map_key();
-        assert_eq!(path.indexes([1, 2]).collect::<Vec<_>>(), [1]);
+        assert_eq!(
+            path.steps()
+                .iter()
+                .filter_map(AccessStep::index)
+                .collect::<Vec<_>>(),
+            [&1]
+        );
+    }
+
+    #[test]
+    fn a_converted_key_keeps_its_step() {
+        let path = PathFixture::index_field_map_key().map_keys(|key| key * 10);
+        assert!(matches!(
+            path.steps(),
+            [
+                AccessStep::Index(10),
+                AccessStep::Field(..),
+                AccessStep::MapKey(20)
+            ]
+        ));
+    }
+
+    #[test]
+    fn a_changed_key_changes_its_step() {
+        let mut path = PathFixture::index_field_map_key();
+        path.keys_mut().for_each(|key| *key += 1);
+        assert_eq!(path.keys().collect::<Vec<_>>(), [&2, &3]);
+    }
+
+    #[test]
+    fn a_refused_key_refuses_the_path() {
+        let path = PathFixture::index_field_map_key();
+        let refused = path.try_map_keys(|key| if *key == 2 { Err("refused") } else { Ok(*key) });
+        assert_eq!(refused.err(), Some("refused"));
     }
 }

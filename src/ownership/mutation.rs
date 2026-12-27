@@ -2,8 +2,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::{
-    ChangedRoot, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedPath, TypedStructExpr,
+    AccessPath, ChangedRoot, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
 #[derive(Default)]
@@ -89,12 +89,12 @@ impl ChangedValues {
     fn assoc(
         &mut self,
         value: &TypedExpr,
-        path: &TypedPath,
+        path: &AccessPath<TypedExpr>,
         item: &TypedExpr,
         enclosing: BindingId,
     ) {
         self.expr(value, enclosing);
-        self.expressions(&path.keys, enclosing);
+        path.keys().for_each(|key| self.expr(key, enclosing));
         self.expr(item, enclosing);
     }
 

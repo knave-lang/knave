@@ -1,5 +1,7 @@
-use crate::core::{BindingId, PrimitiveType};
+use crate::core::{BindingId, PathStep, PrimitiveType};
 use crate::types::collection::Collection;
+use crate::types::fields::{AccessPath, AccessStep};
+use crate::types::forms::walked_key::WalkedKey;
 use crate::types::map_type::MapType;
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::prelude_maps::PreludeMaps;
@@ -68,6 +70,25 @@ impl CollectionFixtures {
     pub(in crate::types) fn collection(&self, ty: &Type) -> Collection {
         self.collection_of_referent(ty)
             .unwrap_or_else(|| panic!("the fixture types name collections"))
+    }
+
+    pub(in crate::types) fn access_along<'e>(
+        &self,
+        steps: &'e [PathStep],
+        base: &Type,
+    ) -> AccessPath<WalkedKey<'e>> {
+        let mut map = Some(self.collection(base)).filter(Collection::is_map);
+        let mut access: Vec<_> = (steps.iter().rev().filter_map(PathStep::key))
+            .map(|written| match map.take() {
+                Some(map) => AccessStep::MapKey(WalkedKey {
+                    written,
+                    map: Some(map),
+                }),
+                None => AccessStep::Index(WalkedKey { written, map: None }),
+            })
+            .collect();
+        access.reverse();
+        AccessPath::new(access)
     }
 
     pub(in crate::types) fn map() -> Type {

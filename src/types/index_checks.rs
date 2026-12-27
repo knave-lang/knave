@@ -1,4 +1,5 @@
 use super::declarations::TypeDeclarations;
+use super::fields::AccessStep;
 use super::negative_index_literals::NegativeIndexLiterals;
 use super::rust_types::RustTypeTable;
 use super::synthetic_template::SyntheticTemplate;
@@ -25,11 +26,13 @@ impl<'t> IndexChecks<'t> {
         match &expr.kind {
             TypedExprKind::Call(callee, arguments) => self.negative_literals(callee, arguments),
             TypedExprKind::Assign(assignment) => {
-                let keys = assignment.keys().iter().map(|key| &key.value);
-                NegativeIndexLiterals::in_values(assignment.path.indexes(keys))
+                let path = assignment.keyed_path();
+                NegativeIndexLiterals::in_values(
+                    (path.steps().iter().filter_map(AccessStep::index)).map(|index| &index.value),
+                )
             }
             TypedExprKind::Assoc(_, path, _) => {
-                NegativeIndexLiterals::in_values(path.access.indexes(&path.keys))
+                NegativeIndexLiterals::in_values(path.steps().iter().filter_map(AccessStep::index))
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template))
                 if !SyntheticTemplate::builds(template) =>

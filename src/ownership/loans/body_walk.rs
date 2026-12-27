@@ -75,7 +75,7 @@ impl<'w> BodyWalk<'w> {
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
             TypedExprKind::Control(control) => self.control(control, at),
             TypedExprKind::Assoc(collection, path, item) => {
-                let written = path.keys.iter().chain(std::iter::once(item.as_ref()));
+                let written = path.keys().chain(std::iter::once(item.as_ref()));
                 self.updated(collection, written, at)
             }
             _ => self.sequence(expr.children().into_iter(), at),

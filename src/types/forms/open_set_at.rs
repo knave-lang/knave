@@ -7,7 +7,7 @@ use crate::types::open_write::OpenWrite;
 use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::synthetic_template::SyntheticTemplate;
 use crate::types::ty::Type;
-use crate::types::typed::TypedExpr;
+use crate::types::typed::{TypedAssignment, TypedExpr};
 
 pub(in crate::types) struct OpenSetAt<'e> {
     path: &'e KeyedPath,
@@ -49,7 +49,7 @@ impl<'e> OpenSetAt<'e> {
             open.item.clone(),
         ];
         context.defer_open_write(open);
-        let path = AccessPath::new(vec![AccessStep::Index]);
+        let path = TypedAssignment::key_positions(&AccessPath::new(vec![AccessStep::Index(())]));
         let template = SyntheticTemplate::set_at(&path);
         let arguments = self.path.keys_and_item();
         let call = SyntheticCall {
@@ -203,7 +203,7 @@ mod tests {
         fn type_place_write(
             &mut self,
             call: SyntheticCall<'_>,
-            _path: AccessPath,
+            _path: AccessPath<usize>,
         ) -> Result<TypedExpr, Diagnostic> {
             self.calls.push(WriteCall {
                 template: call.signature.template.to_string(),

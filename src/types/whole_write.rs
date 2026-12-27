@@ -81,7 +81,11 @@ mod tests {
             }
         }
 
-        fn assignment(path: AccessPath, place: TypedExpr, borrow: Borrow) -> TypedAssignment {
+        fn assignment(
+            path: AccessPath<usize>,
+            place: TypedExpr,
+            borrow: Borrow,
+        ) -> TypedAssignment {
             let signature = Type::Function(ClosureKind::Fn, Vec::new(), Box::new(Type::unit()));
             let template =
                 RustLeaf::new(SyntheticTemplate::ASSIGN.text()).typed(signature, Self::span());
@@ -135,7 +139,7 @@ mod tests {
     fn a_keyed_write_replaces_no_local() {
         let place = WholeFixture::local(Type::bool());
         let assignment = WholeFixture::assignment(
-            AccessPath::new(vec![AccessStep::Index]),
+            AccessPath::new(vec![AccessStep::Index(1)]),
             place,
             Borrow::Mutable,
         );

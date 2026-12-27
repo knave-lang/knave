@@ -475,8 +475,8 @@ pub use type_paster::TypePaster;
 pub use typed::{
     Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument, TypedArm,
     TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule, TypedPath,
-    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule, TypedPattern,
+    TypedPatternKind, TypedProgram, TypedStructExpr,
 };
 pub use typed_associated_type::TypedAssociatedType;
 pub use typed_conversion::TypedConversion;

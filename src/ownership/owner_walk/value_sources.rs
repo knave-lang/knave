@@ -3,7 +3,9 @@ use super::declared_paths::DeclaredPaths;
 use super::field_values::FieldValues;
 use super::value_part::ValuePart;
 use crate::core::BindingId;
-use crate::types::{AccessPath, AccessStep, TypedExprKind, TypedProgram, TypedStructExpr};
+use crate::types::{
+    AccessPath, AccessStep, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
+};
 
 pub(super) struct ValueSources<'p> {
     fields: FieldValues<'p>,
@@ -32,7 +34,7 @@ impl<'p> ValueSources<'p> {
                 let item = ScopedValue::whole(item, scope);
                 std::iter::once(ScopedValue::whole(base, scope).with_part(part.clone()))
                     .chain(
-                        self.parts_at(&path.access, part)
+                        self.parts_at(path, part)
                             .iter()
                             .map(|at| item.with_part(at.clone())),
                     )
@@ -42,7 +44,7 @@ impl<'p> ValueSources<'p> {
         }
     }
 
-    fn parts_at(&self, path: &AccessPath, read: &ValuePart) -> Vec<ValuePart> {
+    fn parts_at(&self, path: &AccessPath<TypedExpr>, read: &ValuePart) -> Vec<ValuePart> {
         (path.steps().iter()).fold(vec![read.clone()], |parts, step| {
             (parts.iter())
                 .flat_map(|part| self.parts_after(step, part))
@@ -50,7 +52,7 @@ impl<'p> ValueSources<'p> {
         })
     }
 
-    fn parts_after(&self, step: &AccessStep, read: &ValuePart) -> Vec<ValuePart> {
+    fn parts_after(&self, step: &AccessStep<TypedExpr>, read: &ValuePart) -> Vec<ValuePart> {
         let AccessStep::Field(owner, label) = step else {
             return vec![read.below(1)];
         };

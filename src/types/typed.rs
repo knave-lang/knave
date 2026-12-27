@@ -93,7 +93,7 @@ pub enum TypedExprKind {
     Control(TypedControl),
     Struct(TypedStructExpr),
     Variant(BindingId, Vec<TypedExpr>, FieldOrder),
-    Assoc(Box<TypedExpr>, Box<TypedPath>, Box<TypedExpr>),
+    Assoc(Box<TypedExpr>, Box<AccessPath<TypedExpr>>, Box<TypedExpr>),
     Assign(Box<TypedAssignment>),
     TraitObject(Box<TypedExpr>, BindingId),
 }
@@ -163,14 +163,8 @@ pub enum Borrow {
 }
 
 #[derive(Clone, Debug)]
-pub struct TypedPath {
-    pub access: AccessPath,
-    pub keys: Vec<TypedExpr>,
-}
-
-#[derive(Clone, Debug)]
 pub struct TypedAssignment {
-    pub path: AccessPath,
+    pub path: AccessPath<usize>,
     pub template: TypedExpr,
     pub arguments: Vec<TypedArgument>,
 }

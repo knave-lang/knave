@@ -6,6 +6,7 @@ use super::closure_slots::{ClosureSlots, ClosureUse};
 use super::construction_flows::ConstructionFlows;
 use super::global_reads::GlobalReads;
 use super::parameter_pins::ParameterPins;
+use super::path_slots::PathSlots;
 use super::pattern_flows::PatternFlows;
 use super::place_writes::PlaceWrites;
 use super::reaching_text::ReachingText;
@@ -22,8 +23,9 @@ use super::try_flows::TryFlows;
 use super::walk_context::WalkContext;
 use crate::core::{BindingId, FieldLabel, Literal, ReferenceKind};
 use crate::types::{
-    PassedCall, TryErrorConversion, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedPath, TypedStructExpr, WrappedFunction,
+    AccessPath, PassedCall, TryErrorConversion, Type, TypedArgument, TypedBlock, TypedBodyItem,
+    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    WrappedFunction,
 };
 
 pub struct BodyFlows<'b, 'p> {
@@ -327,12 +329,12 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
     fn associated(
         &mut self,
         base: &TypedExpr,
-        (path, item): (&TypedPath, &TypedExpr),
+        (path, item): (&AccessPath<TypedExpr>, &TypedExpr),
         expr: &TypedExpr,
     ) -> TextValue {
         let base = self.value(base);
-        let keys = self.values(path.keys.iter());
+        let path = path.map_keys(|key| self.value(key));
         let item = self.value(item);
-        AssocFlows::new(&mut self.context, expr).value(&base, (&path.access, &keys, &item))
+        AssocFlows::new(&mut self.context, expr).value(&base, &PathSlots::new(&path, &item))
     }
 }

@@ -7,6 +7,6 @@ pub(in crate::types) trait PlaceWrites {
     fn type_place_write(
         &mut self,
         call: SyntheticCall<'_>,
-        path: AccessPath,
+        path: AccessPath<usize>,
     ) -> Result<TypedExpr, Diagnostic>;
 }

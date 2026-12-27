@@ -1,4 +1,5 @@
 use super::place_type::PlaceType;
+use super::walked_key::WalkedKey;
 use super::walked_path::WalkedPath;
 use super::{PathWalkTyping, PathWalks};
 use crate::core::{Expr, FieldLabel, PathStep};
@@ -12,12 +13,15 @@ use crate::types::ty::Type;
 
 struct PathWalk<'e> {
     rest: &'e [PathStep],
-    access: Vec<AccessStep>,
-    map: Option<Collection>,
+    access: Vec<AccessStep<WalkedKey<'e>>>,
 }
 
 impl<C: PathWalkTyping> PathWalks for C {
-    fn walk_path(&mut self, steps: &[PathStep], base: PlaceType) -> Result<WalkedPath, Diagnostic> {
+    fn walk_path<'e>(
+        &mut self,
+        steps: &'e [PathStep],
+        base: PlaceType,
+    ) -> Result<WalkedPath<'e>, Diagnostic> {
         PathWalk::along(steps).from(self, base)
     }
 }
@@ -29,7 +33,6 @@ impl<'e> PathWalk<'e> {
         Self {
             rest: steps,
             access: Vec::with_capacity(steps.len()),
-            map: None,
         }
     }
 
@@ -37,7 +40,7 @@ impl<'e> PathWalk<'e> {
         mut self,
         context: &mut C,
         base: PlaceType,
-    ) -> Result<WalkedPath, Diagnostic> {
+    ) -> Result<WalkedPath<'e>, Diagnostic> {
         let mut place = base;
         while let Some((step, later)) = self.rest.split_first() {
             self.rest = later;
@@ -51,7 +54,6 @@ impl<'e> PathWalk<'e> {
         }
         Ok(WalkedPath {
             access: AccessPath::new(self.access),
-            map: self.map,
             item: place.ty,
         })
     }
@@ -81,7 +83,7 @@ impl<'e> PathWalk<'e> {
     fn enter_collection<C: PathWalkTyping>(
         &mut self,
         context: &mut C,
-        key: &Expr,
+        key: &'e Expr,
         place: &PlaceType,
     ) -> Result<PlaceType, Diagnostic> {
         match context.collection_of(&context.resolve(&place.ty)) {
@@ -90,30 +92,35 @@ impl<'e> PathWalk<'e> {
         }
     }
 
-    fn enter_map(&mut self, key: &Expr, map: Collection) -> Result<PlaceType, Diagnostic> {
+    fn enter_map(&mut self, key: &'e Expr, map: Collection) -> Result<PlaceType, Diagnostic> {
         if let Some(step) = self.rest.first() {
             return Err(PathProblems::step_after_map_key(step.span(), key.span()));
         }
-        self.access.push(AccessStep::MapKey);
         let value = PlaceType {
             ty: map.value().clone(),
             span: key.span(),
         };
-        self.map = Some(map);
+        self.access.push(AccessStep::MapKey(WalkedKey {
+            written: key,
+            map: Some(map),
+        }));
         Ok(value)
     }
 
     fn enter_vector<C: PathWalkTyping>(
         &mut self,
         context: &mut C,
-        key: &Expr,
+        key: &'e Expr,
         place: &PlaceType,
     ) -> Result<PlaceType, Diagnostic> {
         let element = context.fresh();
         let expected = Self::sequence_like(context, &place.ty, &element);
         let fitted = context.fit(Expectation::plain(&expected), &place.ty, place.span);
         fitted.map_err(|error| context.explain_struct_base(error, &place.ty))?;
-        self.access.push(AccessStep::Index);
+        self.access.push(AccessStep::Index(WalkedKey {
+            written: key,
+            map: None,
+        }));
         Ok(PlaceType {
             ty: element,
             span: key.span(),
@@ -166,7 +173,11 @@ mod tests {
             }
         }
 
-        fn walk(&mut self, base: Type, steps: &[PathStep]) -> Result<WalkedPath, Diagnostic> {
+        fn walk<'e>(
+            &mut self,
+            base: Type,
+            steps: &'e [PathStep],
+        ) -> Result<WalkedPath<'e>, Diagnostic> {
             let base = PlaceType {
                 ty: base,
                 span: FormFixtures::span(),
@@ -178,8 +189,8 @@ mod tests {
             (walked.access.steps().iter())
                 .map(|step| match step {
                     AccessStep::Field(..) => 'f',
-                    AccessStep::Index => 'i',
-                    AccessStep::MapKey => 'k',
+                    AccessStep::Index(_) => 'i',
+                    AccessStep::MapKey(_) => 'k',
                 })
                 .collect()
         }
@@ -274,7 +285,8 @@ mod tests {
     fn each_index_fits_its_place_to_a_vector() {
         let mut fixture = WalkFixture::default();
         let base = CollectionFixtures::vector_of(Type::bool());
-        let walked = fixture.walk(base, &[WalkFixture::key(), WalkFixture::key()]);
+        let steps = [WalkFixture::key(), WalkFixture::key()];
+        let walked = fixture.walk(base, &steps);
         let vector = CollectionFixtures::vector_of(CollectionFixtures::element());
         assert_eq!(fixture.fitted, [vector.clone(), vector]);
         assert!(walked.is_ok_and(|walked| WalkFixture::shape(&walked) == "ii"));
@@ -302,10 +314,11 @@ mod tests {
     #[test]
     fn a_key_of_a_map_leads_to_its_value() {
         let mut fixture = WalkFixture::default();
-        let walked = fixture.walk(CollectionFixtures::map(), &[WalkFixture::key()]);
+        let steps = [WalkFixture::key()];
+        let walked = fixture.walk(CollectionFixtures::map(), &steps);
         assert!(walked.is_ok_and(|walked| {
             WalkFixture::shape(&walked) == "k"
-                && walked.map.is_some()
+                && walked.access.keys().all(|key| key.map.is_some())
                 && walked.item == Type::bool()
         }));
     }

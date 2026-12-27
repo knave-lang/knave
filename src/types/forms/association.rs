@@ -1,13 +1,11 @@
 use super::place_type::PlaceType;
-use super::walked_path::WalkedPath;
+use super::walked_key::WalkedKey;
 use super::{AssociationTyping, ExpressionForm};
-use crate::core::{Expr, KeyedPath};
+use crate::core::KeyedPath;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::collection::Collection;
 use crate::types::expectation::Expectation;
-use crate::types::fields::AccessStep;
-use crate::types::typed::{TypedExpr, TypedExprKind, TypedPath};
+use crate::types::typed::{TypedExpr, TypedExprKind};
 
 pub(in crate::types) struct Association<'e> {
     path: &'e KeyedPath,
@@ -19,33 +17,16 @@ impl<'e> Association<'e> {
         Self { path, span }
     }
 
-    fn type_keys<C: AssociationTyping>(
-        &self,
-        context: &mut C,
-        walked: &WalkedPath,
-    ) -> Result<Vec<TypedExpr>, Diagnostic> {
-        (walked.access.with_keys(self.path.keys()))
-            .filter_map(|(step, key)| match step {
-                AccessStep::MapKey => Some((key?, walked.map.as_ref())),
-                AccessStep::Field(..) | AccessStep::Index => Some((key?, None)),
-            })
-            .map(|(key, map)| self.type_key(context, key, map))
-            .collect()
-    }
-
     fn type_key<C: AssociationTyping>(
-        &self,
         context: &mut C,
-        key: &Expr,
-        map: Option<&Collection>,
+        key: &WalkedKey,
     ) -> Result<TypedExpr, Diagnostic> {
-        let key = context.type_child(key)?;
-        let expected = map.map_or(&Collection::INDEX, Collection::key);
-        context.fit(Expectation::plain(expected), &key.ty, key.span)?;
-        if let Some(map) = map {
-            context.require_map_key(map, key.span);
+        let typed = context.type_child(key.written)?;
+        context.fit(Expectation::plain(key.expected()), &typed.ty, typed.span)?;
+        if let Some(map) = &key.map {
+            context.require_map_key(map, typed.span);
         }
-        Ok(key)
+        Ok(typed)
     }
 }
 
@@ -62,14 +43,12 @@ impl<C: AssociationTyping> ExpressionForm<C> for Association<'_> {
             span: value.span,
         };
         let walked = context.walk_path(&self.path.steps, base)?;
-        let keys = self.type_keys(context, &walked)?;
+        let path = walked
+            .access
+            .try_map_keys(|key| Self::type_key(context, key))?;
         let item = context.type_child(&self.path.item)?;
         context.fit(Expectation::plain(&walked.item), &item.ty, item.span)?;
         let ty = context.resolve(&value.ty);
-        let path = TypedPath {
-            access: walked.access,
-            keys,
-        };
         Ok(TypedExpr {
             kind: TypedExprKind::Assoc(Box::new(value), Box::new(path), Box::new(item)),
             ty,
@@ -88,7 +67,6 @@ mod tests {
     use crate::source::Span;
     use crate::types::collection::Collection;
     use crate::types::expectation::Expectation;
-    use crate::types::fields::{AccessPath, AccessStep};
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
@@ -155,21 +133,14 @@ mod tests {
     }
 
     impl PathWalks for AssociationFixture {
-        fn walk_path(
+        fn walk_path<'e>(
             &mut self,
-            steps: &[PathStep],
+            steps: &'e [PathStep],
             base: PlaceType,
-        ) -> Result<WalkedPath, Diagnostic> {
-            let collection = self.collections.collection(&base.ty);
-            let item = collection.value().clone();
-            let map = Some(collection).filter(Collection::is_map);
-            let step = map
-                .as_ref()
-                .map_or(AccessStep::Index, |_| AccessStep::MapKey);
+        ) -> Result<WalkedPath<'e>, Diagnostic> {
             Ok(WalkedPath {
-                access: AccessPath::new(vec![step; steps.len()]),
-                map,
-                item,
+                access: self.collections.access_along(steps, &base.ty),
+                item: self.collections.collection(&base.ty).value().clone(),
             })
         }
     }

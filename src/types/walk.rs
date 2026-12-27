@@ -152,7 +152,7 @@ impl TypedExprKind {
             TypedExprKind::Struct(structure) => structure.children(),
             TypedExprKind::Variant(_, arguments, _) => arguments.iter().collect(),
             TypedExprKind::Assoc(value, path, item) => std::iter::once(value.as_ref())
-                .chain(&path.keys)
+                .chain(path.keys())
                 .chain(std::iter::once(item.as_ref()))
                 .collect(),
             _ => Vec::new(),
@@ -172,7 +172,7 @@ impl TypedExprKind {
             TypedExprKind::Struct(structure) => structure.children_mut(),
             TypedExprKind::Variant(_, arguments, _) => arguments.iter_mut().collect(),
             TypedExprKind::Assoc(value, path, item) => std::iter::once(value.as_mut())
-                .chain(path.keys.iter_mut())
+                .chain(path.keys_mut())
                 .chain(std::iter::once(item.as_mut()))
                 .collect(),
             TypedExprKind::Assign(assignment) => std::iter::once(&mut assignment.template)

@@ -64,7 +64,7 @@ impl<'a> ClosureHolds<'a> {
         match &value.kind {
             TypedExprKind::Borrow(_, inner) => self.of(inner).borrowed(),
             TypedExprKind::Deref(inner) => self.of(inner),
-            TypedExprKind::Assoc(base, path, item) => self.of_assoc(base, &path.access, item),
+            TypedExprKind::Assoc(base, path, item) => self.of_assoc(base, path, item),
             TypedExprKind::Try { value, .. } => self.of_tried(value),
             TypedExprKind::Leaf(_)
             | TypedExprKind::Fn(_)
@@ -79,7 +79,12 @@ impl<'a> ClosureHolds<'a> {
         }
     }
 
-    fn of_assoc(&self, base: &TypedExpr, path: &AccessPath, item: &TypedExpr) -> HeldClosures {
+    fn of_assoc(
+        &self,
+        base: &TypedExpr,
+        path: &AccessPath<TypedExpr>,
+        item: &TypedExpr,
+    ) -> HeldClosures {
         let item = AssociatedItem::new(self.holders, self.of(item));
         self.of(base).joined(&item.held_along(path)).borrowed()
     }

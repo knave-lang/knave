@@ -5,8 +5,8 @@ use super::type_path::TypePath;
 use crate::types::{AccessPath, AccessStep};
 
 pub struct PathSlots<'v> {
-    path: &'v AccessPath,
-    keys: &'v [TextValue],
+    path: &'v AccessPath<TextValue>,
+    item: &'v TextValue,
 }
 
 impl<'v> PathSlots<'v> {
@@ -14,26 +14,26 @@ impl<'v> PathSlots<'v> {
     const VALUE: usize = 1;
     const ELEMENT: usize = 0;
 
-    pub fn new(path: &'v AccessPath, keys: &'v [TextValue]) -> Self {
-        Self { path, keys }
+    pub fn new(path: &'v AccessPath<TextValue>, item: &'v TextValue) -> Self {
+        Self { path, item }
     }
 
-    pub fn placements(&self, base: Slot, item: &'v TextValue) -> Vec<(Slot, &'v TextValue)> {
+    pub fn placements(&self, base: Slot) -> Vec<(Slot, &'v TextValue)> {
         let mut placed = Vec::new();
         let mut slot = base;
-        for (step, key) in self.path.with_keys(self.keys) {
+        for step in self.path.steps() {
             slot = match step {
                 AccessStep::Field(owner, label) => {
                     Slot::from(SlotOwner::Field(*owner, label.name.clone()))
                 }
-                AccessStep::Index => Self::part(&slot, Self::ELEMENT),
-                AccessStep::MapKey => {
-                    placed.extend(key.map(|key| (Self::part(&slot, Self::KEY), key)));
+                AccessStep::Index(_) => Self::part(&slot, Self::ELEMENT),
+                AccessStep::MapKey(key) => {
+                    placed.push((Self::part(&slot, Self::KEY), key));
                     Self::part(&slot, Self::VALUE)
                 }
             };
         }
-        placed.push((slot, item));
+        placed.push((slot, self.item));
         placed
     }
 

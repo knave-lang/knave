@@ -53,7 +53,7 @@ mod tests {
 
     #[derive(Default)]
     struct WholeFixture {
-        writes: Vec<(String, Vec<Type>, AccessPath)>,
+        writes: Vec<(String, Vec<Type>, AccessPath<usize>)>,
     }
 
     impl WholeFixture {
@@ -78,7 +78,7 @@ mod tests {
         fn type_place_write(
             &mut self,
             call: SyntheticCall<'_>,
-            path: AccessPath,
+            path: AccessPath<usize>,
         ) -> Result<TypedExpr, Diagnostic> {
             let template = call.signature.template.to_string();
             self.writes

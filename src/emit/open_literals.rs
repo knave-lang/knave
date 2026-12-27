@@ -12,8 +12,8 @@ use crate::core::{BindingId, Conversion, FieldLabel, Literal};
 use crate::reader::Number;
 use crate::source::Span;
 use crate::types::{
-    PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram, TypedStructExpr,
+    AccessPath, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Default)]
@@ -73,7 +73,7 @@ impl OpenLiteralSearch<'_> {
             TypedExprKind::Try { value, .. }
             | TypedExprKind::Deref(value)
             | TypedExprKind::TraitObject(value, _) => self.expr(value, TypeContext::Known),
-            TypedExprKind::Assoc(value, path, item) => self.association(value, &path.keys, item),
+            TypedExprKind::Assoc(value, path, item) => self.association(value, path, item),
             _ => {}
         }
     }
@@ -84,9 +84,9 @@ impl OpenLiteralSearch<'_> {
         }
     }
 
-    fn association(&mut self, value: &TypedExpr, keys: &[TypedExpr], item: &TypedExpr) {
+    fn association(&mut self, value: &TypedExpr, path: &AccessPath<TypedExpr>, item: &TypedExpr) {
         self.expr(value, TypeContext::Known);
-        for key in keys {
+        for key in path.keys() {
             self.expr(key, TypeContext::Known);
         }
         self.expr(item, TypeContext::Known);

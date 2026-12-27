@@ -15,11 +15,11 @@ impl<'a> PlaceText<'a> {
 
     pub fn assigned(&self, assignment: &TypedAssignment) -> Option<AssignedPlace<'a>> {
         let mut place = self.place(&assignment.place().value)?;
-        for (step, key) in assignment.path.with_keys(assignment.keys()) {
-            place.written = match (step, key) {
-                (AccessStep::Field(_, label), _) => Self::field_of(label, &place.written),
-                (_, key) => {
-                    let key = self.key(&key?.value, &mut place.locals)?;
+        for step in assignment.keyed_path().steps() {
+            place.written = match step {
+                AccessStep::Field(_, label) => Self::field_of(label, &place.written),
+                AccessStep::Index(key) | AccessStep::MapKey(key) => {
+                    let key = self.key(&key.value, &mut place.locals)?;
                     format!("(at {} {key})", place.written)
                 }
             };

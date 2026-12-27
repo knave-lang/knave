@@ -81,7 +81,7 @@ impl<'p> BodyNeeds<'p> {
             TypedExprKind::TraitObject(boxed, _) => self.visit_trait_object(expr, boxed),
             TypedExprKind::Assoc(collection, path, item) => {
                 let collection = self.visit(collection);
-                self.visit_all(path.keys.iter().chain([item.as_ref()]));
+                self.visit_all(path.keys().chain([item.as_ref()]));
                 Unborrowed::of(&collection).clone()
             }
             _ => {

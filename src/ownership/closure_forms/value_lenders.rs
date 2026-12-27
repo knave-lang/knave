@@ -24,7 +24,7 @@ impl<'s, 'e> ValueLenders<'s, 'e> {
             TypedExprKind::Try { value: tried, .. } => vec![self.owner(tried, &value.ty)],
             TypedExprKind::Assoc(collection, path, item) => {
                 let mut parts = self.passed([collection.as_ref(), item], Passage::Certain);
-                parts.extend(self.passed(&path.keys, Passage::Possible));
+                parts.extend(self.passed(path.keys(), Passage::Possible));
                 parts
             }
             TypedExprKind::Struct(TypedStructExpr::Update(_, base, fields)) => {

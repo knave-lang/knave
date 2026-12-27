@@ -66,7 +66,7 @@ impl SyntheticTemplate {
         }
     }
 
-    pub fn set_at(path: &AccessPath) -> String {
+    pub fn set_at(path: &AccessPath<usize>) -> String {
         PathTemplate::text(path)
     }
 

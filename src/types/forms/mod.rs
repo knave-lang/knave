@@ -74,6 +74,7 @@ mod updated_owner;
 mod variable_reference;
 mod variant_construction;
 mod vector_push;
+mod walked_key;
 mod walked_path;
 mod whole_place_write;
 mod write_collection;

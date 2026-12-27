@@ -69,10 +69,10 @@ use crate::ownership::{
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
-    Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, CopiedOut, FieldOrder, LentPlaces,
-    OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay,
-    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPath, TypedPattern, TypedPatternKind,
+    AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, CopiedOut, FieldOrder,
+    LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type,
+    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
@@ -1184,7 +1184,12 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn assoc_block(&mut self, value: &TypedExpr, path: &TypedPath, item: &TypedExpr) -> Code {
+    fn assoc_block(
+        &mut self,
+        value: &TypedExpr,
+        path: &AccessPath<TypedExpr>,
+        item: &TypedExpr,
+    ) -> Code {
         self.locals.enter();
         let name = self.assoc_name(value);
         let inner = self.assoc_assignment(&name, value, path, item);
@@ -1207,7 +1212,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         name: &str,
         value: &TypedExpr,
-        path: &TypedPath,
+        path: &AccessPath<TypedExpr>,
         item: &TypedExpr,
     ) -> Vec<Fragment> {
         let value_code = self.expr(value);
@@ -1220,8 +1225,8 @@ impl<'a> ExpressionEmitter<'a> {
         inner.push(Fragment::Text(";".to_string()));
         inner.push(Fragment::Newline);
         inner.push(Fragment::Text(name.to_string()));
-        let keys = path.keys.iter().map(|key| self.expr(key)).collect();
-        inner.extend(ItemStore::new(&path.access, keys).of(item_code));
+        let path = path.map_keys(|key| self.expr(key));
+        inner.extend(ItemStore::new(path).of(item_code));
         inner.push(Fragment::Newline);
         inner.push(Fragment::Text(name.to_string()));
         inner

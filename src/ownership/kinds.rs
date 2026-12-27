@@ -369,7 +369,7 @@ impl<'a> ClosureKinds<'a> {
             }
             TypedExprKind::Assoc(value, path, item) => {
                 let mut values: Vec<&TypedExpr> = vec![value];
-                values.extend(path.keys.iter().chain([&**item]));
+                values.extend(path.keys().chain([&**item]));
                 self.scan_values(&values, own)
             }
             _ => unreachable!("the caller matches a value form"),
@@ -1067,7 +1067,7 @@ impl<'a> ClosureKinds<'a> {
             }
             TypedExprKind::Assoc(value, path, item) => {
                 self.require_expression(value, params, uses);
-                for key in &path.keys {
+                for key in path.keys() {
                     self.require_expression(key, params, uses);
                 }
                 self.require_expression(item, params, uses);

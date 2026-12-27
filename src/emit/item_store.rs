@@ -3,29 +3,27 @@ use super::fragment::{Code, Fragment};
 use crate::core::Conversion;
 use crate::types::{AccessPath, AccessStep};
 
-pub(super) struct ItemStore<'p> {
-    path: &'p AccessPath,
-    keys: Vec<Code>,
+pub(super) struct ItemStore {
+    path: AccessPath<Code>,
 }
 
-impl<'p> ItemStore<'p> {
-    pub(super) fn new(path: &'p AccessPath, keys: Vec<Code>) -> Self {
-        Self { path, keys }
+impl ItemStore {
+    pub(super) fn new(path: AccessPath<Code>) -> Self {
+        Self { path }
     }
 
     pub(super) fn of(&self, item: Code) -> Vec<Fragment> {
         let mut store = Vec::new();
-        for (step, key) in self.path.with_keys(&self.keys) {
-            match (step, key) {
-                (AccessStep::Index, Some(key)) => store.extend(Self::index(key)),
-                (AccessStep::MapKey, Some(key)) => {
+        for step in self.path.steps() {
+            match step {
+                AccessStep::Field(_, label) => {
+                    store.push(Fragment::Text(format!(".{}", label.rust_name())));
+                }
+                AccessStep::Index(index) => store.extend(Self::index(index)),
+                AccessStep::MapKey(key) => {
                     store.extend(Self::insertion(key, item));
                     return store;
                 }
-                (AccessStep::Field(_, label), _) => {
-                    store.push(Fragment::Text(format!(".{}", label.rust_name())));
-                }
-                (_, None) => unreachable!("an index or a map key step has a key"),
             }
         }
         store.extend(Self::enclosed(" = ", item, ";"));

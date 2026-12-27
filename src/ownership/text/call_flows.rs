@@ -19,7 +19,7 @@ use super::text_value::TextValue;
 use super::transfer::Transfer;
 use super::type_path::TypePath;
 use super::walk_context::WalkContext;
-use crate::types::{GenericId, Type, TypedExpr, TypedExprKind};
+use crate::types::{AccessStep, GenericId, Type, TypedExpr, TypedExprKind};
 
 pub struct CallFlows<'c, 'w, 'p> {
     context: &'c mut WalkContext<'w, 'p>,
@@ -61,12 +61,14 @@ impl<'c, 'w, 'p> CallFlows<'c, 'w, 'p> {
 
     fn write_to_fields(&mut self) {
         if let TypedExprKind::Assign(assignment) = &self.call.kind
-            && assignment.path.enters_a_field()
-            && let [_, keys @ .., item] = self.values
+            && (assignment.path.steps().iter()).any(|step| matches!(step, AccessStep::Field(..)))
         {
             let written = Slot::from(SlotOwner::Written(self.call.span));
-            let path = PathSlots::new(&assignment.path, keys);
-            for (slot, placed) in path.placements(written, item) {
+            let path = assignment
+                .path
+                .map_keys(|position| self.values[*position].clone());
+            let item = &self.values[assignment.value_position()];
+            for (slot, placed) in PathSlots::new(&path, item).placements(written) {
                 self.context.receive(&slot, placed);
             }
         }

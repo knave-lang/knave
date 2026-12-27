@@ -202,7 +202,7 @@ impl HeldValues<'_> {
             TypedExprKind::Assoc(base, path, item) => {
                 self.raise_from(held, base);
                 let item = self.ty_when_taken(item);
-                (self.closures.parts).raise_along(held, path.access.steps(), &item);
+                (self.closures.parts).raise_along(held, path.steps(), &item);
             }
             TypedExprKind::Leaf(_)
             | TypedExprKind::Fn(_)

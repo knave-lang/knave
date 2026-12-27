@@ -4,6 +4,7 @@ use super::walked_path::WalkedPath;
 use super::{PathWalkTyping, PathWalks};
 use crate::core::{Expr, FieldLabel, PathStep};
 use crate::diagnostic::Diagnostic;
+use crate::source::Span;
 use crate::types::collection::Collection;
 use crate::types::collection_kind::CollectionKind;
 use crate::types::expectation::Expectation;
@@ -124,7 +125,14 @@ impl<'e> PathWalk<'e> {
         let element = context.fresh();
         let expected = Self::sequence_like(context, &place.ty, &element);
         let fitted = context.fit(Expectation::plain(&expected), &place.ty, place.span);
-        fitted.map_err(|error| context.explain_struct_base(error, &place.ty))?;
+        fitted.map_err(|error| {
+            let refused = if self.is_at_base() {
+                error
+            } else {
+                Self::refused_element(context, &place.ty, key.span())
+            };
+            context.explain_struct_base(refused, &place.ty)
+        })?;
         self.access.push(AccessStep::Index(WalkedKey {
             written: key,
             map: None,
@@ -133,6 +141,18 @@ impl<'e> PathWalk<'e> {
             ty: element,
             span: key.span(),
         })
+    }
+
+    fn refused_element<C: PathWalkTyping>(
+        context: &mut C,
+        element: &Type,
+        key: Span,
+    ) -> Diagnostic {
+        let shown = context.describe(element);
+        match context.collection_of_referent(element) {
+            Some(_) => PathProblems::borrowed_collection(&shown, key),
+            None => PathProblems::no_collection(&shown, key),
+        }
     }
 
     fn sequence_like<C: PathWalkTyping>(context: &C, place: &Type, element: &Type) -> Type {
@@ -157,10 +177,10 @@ mod tests {
     use crate::types::forms::collection_fixtures::CollectionFixtures;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
-        CollectionLookups, EnteredField, FieldSteps, PathWalks, SliceShapes, StructBases,
-        TypeFitting, UnknownResolution, Unknowns, VectorShapes,
+        CollectionLookups, EnteredField, FieldSteps, PathWalks, ReferentCollections, SliceShapes,
+        StructBases, TypeDisplays, TypeFitting, UnknownResolution, Unknowns, VectorShapes,
     };
-    use crate::types::problems::TypeProblems;
+    use crate::types::problems::{PathProblems, TypeProblems};
     use crate::types::ty::Type;
 
     #[derive(Default)]
@@ -168,7 +188,7 @@ mod tests {
         collections: CollectionFixtures,
         field: Option<Type>,
         element: Option<Type>,
-        refuses_base: bool,
+        refuses_fits: bool,
         fitted: Vec<Type>,
         entered_base: Option<Type>,
         entered: Vec<Type>,
@@ -192,6 +212,19 @@ mod tests {
                 span: FormFixtures::span(),
             };
             self.walk_path(steps, base)
+        }
+
+        fn refused_title(field: Type, steps: &[PathStep]) -> Option<String> {
+            let mut fixture = Self {
+                refuses_fits: true,
+                ..Self::with_field(field)
+            };
+            let refused = fixture.walk(Type::bool(), steps).err();
+            refused.map(|error| error.title().to_string())
+        }
+
+        fn refused_fit(span: Span) -> Diagnostic {
+            TypeProblems::wrong_argument_count(1, 0, span)
         }
 
         fn entered_field(&self) -> EnteredField {
@@ -255,6 +288,12 @@ mod tests {
         }
     }
 
+    impl ReferentCollections for WalkFixture {
+        fn collection_of_referent(&self, ty: &Type) -> Option<Collection> {
+            self.collections.collection_of_referent(ty)
+        }
+    }
+
     impl SliceShapes for WalkFixture {
         fn slice_of(&self, element: Type) -> Type {
             CollectionFixtures::slice_of(element)
@@ -267,6 +306,12 @@ mod tests {
         }
     }
 
+    impl TypeDisplays for WalkFixture {
+        fn describe(&mut self, _ty: &Type) -> String {
+            "an element".to_string()
+        }
+    }
+
     impl TypeFitting for WalkFixture {
         fn fit(
             &mut self,
@@ -275,8 +320,8 @@ mod tests {
             span: Span,
         ) -> Result<(), Diagnostic> {
             self.fitted.push(expectation.expected.clone());
-            if self.refuses_base {
-                return Err(TypeProblems::wrong_argument_count(1, 0, span));
+            if self.refuses_fits {
+                return Err(Self::refused_fit(span));
             }
             Ok(())
         }
@@ -326,11 +371,35 @@ mod tests {
     #[test]
     fn a_refused_base_explains_a_struct_base() {
         let mut fixture = WalkFixture {
-            refuses_base: true,
+            refuses_fits: true,
             ..WalkFixture::default()
         };
         let error = fixture.walk(Type::bool(), &[WalkFixture::key()]).err();
         assert!(error.is_some_and(|error| !error.helps().is_empty()));
+    }
+
+    #[test]
+    fn a_refused_base_keeps_the_error_of_the_fit() {
+        let title = WalkFixture::refused_title(Type::bool(), &[WalkFixture::key()]);
+        let fit = WalkFixture::refused_fit(FormFixtures::span());
+        assert_eq!(title.as_deref(), Some(fit.title()));
+    }
+
+    #[test]
+    fn a_refused_step_after_the_base_says_what_the_key_enters() {
+        let vector = CollectionFixtures::vector_of(Type::bool());
+        let span = FormFixtures::span();
+        for (field, refused) in [
+            (Type::bool(), PathProblems::no_collection("", span)),
+            (
+                Type::shared(vector),
+                PathProblems::borrowed_collection("", span),
+            ),
+        ] {
+            let steps = [WalkFixture::field_step(), WalkFixture::key()];
+            let title = WalkFixture::refused_title(field, &steps);
+            assert_eq!(title.as_deref(), Some(refused.title()));
+        }
     }
 
     #[test]

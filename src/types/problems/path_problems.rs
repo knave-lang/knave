@@ -16,6 +16,26 @@ impl PathProblems {
         .with_help("read the value at the key, change it, and store it at the key")
     }
 
+    pub fn no_collection(shown: &str, key: Span) -> Diagnostic {
+        let title = "the path indexes into a value that is no collection";
+        Self::refused_key(title, shown, key)
+    }
+
+    pub fn borrowed_collection(shown: &str, key: Span) -> Diagnostic {
+        let title = "cannot change an element of a borrowed collection";
+        Self::refused_key(title, shown, key).with_help(
+            "a path changes the collection in place, so what holds it, such as a vector, must own it or hold a `mut` of it",
+        )
+    }
+
+    fn refused_key(title: &str, shown: &str, key: Span) -> Diagnostic {
+        Diagnostic::error(
+            DiagnosticCode::MISMATCHED_TYPES,
+            title,
+            Label::new(key, format!("this key indexes into {shown}")),
+        )
+    }
+
     pub(in crate::types) fn borrowed_base(borrowed: &BorrowedStruct, base: Span) -> Diagnostic {
         let name = borrowed.name();
         let shown = borrowed.shown();

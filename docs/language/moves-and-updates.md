@@ -148,6 +148,8 @@ A step that enters a struct behind a shared borrow is `L0410`, because the path 
 
 A field step that starts the path of `assoc-at` on a borrowed base, `mut` included, is `L0410` too, because `assoc-at` moves its base and returns it.
 
+An index into an element or a field that is no collection is `L0401` at that index, and so is a step into a collection behind a shared borrow.
+
 A `has` bound does not let a step change the field of a generic element.
 
 A collection update whose last key has no value is an error, and when its keys look like `(field value)` groups, the help shows the keyword form.

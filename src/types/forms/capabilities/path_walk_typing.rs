@@ -1,13 +1,15 @@
 use super::{
-    CollectionLookups, FieldSteps, SliceShapes, StructBases, TypeFitting, UnknownResolution,
-    Unknowns, VectorShapes,
+    CollectionLookups, FieldSteps, ReferentCollections, SliceShapes, StructBases, TypeDisplays,
+    TypeFitting, UnknownResolution, Unknowns, VectorShapes,
 };
 
 pub(in crate::types) trait PathWalkTyping:
     CollectionLookups
     + FieldSteps
+    + ReferentCollections
     + SliceShapes
     + StructBases
+    + TypeDisplays
     + TypeFitting
     + UnknownResolution
     + Unknowns
@@ -18,8 +20,10 @@ pub(in crate::types) trait PathWalkTyping:
 impl<C> PathWalkTyping for C where
     C: CollectionLookups
         + FieldSteps
+        + ReferentCollections
         + SliceShapes
         + StructBases
+        + TypeDisplays
         + TypeFitting
         + UnknownResolution
         + Unknowns

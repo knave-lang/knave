@@ -1,7 +1,7 @@
 use std::sync::OnceLock;
 
 use super::{ArgumentRole, ExpressionEmitter};
-use crate::core::{ParsedTemplate, Piece, ReferenceKind, RustTemplate};
+use crate::core::{AssigningTemplate, ParsedTemplate, Piece, ReferenceKind, RustTemplate};
 use crate::emit::changed_place::ChangedPlace;
 use crate::emit::fragment::{Code, Precedence};
 use crate::emit::type_arguments::TypeArguments;
@@ -132,9 +132,10 @@ impl ExpressionEmitter<'_> {
         types: &TypeArguments<'_>,
         span: Span,
     ) -> Option<Code> {
-        let (value, places) = arguments.split_last()?;
-        let assigned_value = format!(" = {{{}}}", places.len());
-        let target = template.template.strip_suffix(assigned_value.as_str())?;
+        let assigning = AssigningTemplate::of(&template.template, arguments.len())?;
+        let target = assigning.target();
+        let value = &arguments[assigning.value_position()];
+        let places = &arguments[..assigning.value_position()];
         let assigned = AssignedOperation::of(&value.value)?;
         let operator = self.compound_operator(assigned.callee, &value.value.ty)?;
         if !places.iter().all(|place| self.is_steady(&place.value)) {

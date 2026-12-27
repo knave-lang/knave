@@ -1,5 +1,5 @@
 use super::changed_arguments::ChangedArguments;
-use crate::core::BindingId;
+use crate::core::{AssigningTemplate, BindingId};
 use crate::types::lent_places::LentPlaces;
 use crate::types::passing::PassedCall;
 use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedStructExpr};
@@ -71,9 +71,8 @@ impl<'e> ChangingCall<'e> {
         template: &str,
         arguments: &'e [TypedArgument],
     ) -> Option<(usize, &'e TypedArgument)> {
-        let (value, places) = arguments.split_last()?;
-        let assigns = template.ends_with(&format!(" = {{{}}}", places.len()));
-        assigns.then_some((places.len(), value))
+        let position = AssigningTemplate::of(template, arguments.len())?.value_position();
+        Some((position, &arguments[position]))
     }
 
     pub fn last_read(&self) -> usize {

@@ -26,6 +26,8 @@ The emitted Rust is formatted by `rustfmt` when `knave emit`, `knave build` or `
 
 The panic hook and its span table join the program after `rustfmt`: the table's positions are those of the final text, and the hook is the same in every program, so it is already laid out.
 
+On Unix, `rustfmt` runs with its soft stack limit raised to the hard limit, because it recurses once per statement of a block.
+
 If `rustfmt` is missing or fails, or runs past `EmittedFormatting::TIME_LIMIT` and the command stops it, the command prints one note and writes the unformatted Rust.
 
 ## Names in Rust

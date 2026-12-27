@@ -1,7 +1,7 @@
 mod carried_errors;
 mod changed_copies;
 mod checked_program;
-mod final_errors;
+mod failing_definitions;
 mod final_run;
 mod ownership_run;
 mod refused_check;
@@ -15,8 +15,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use carried_errors::CarriedErrors;
 use changed_copies::ChangedCopies;
 use checked_program::CheckedProgram;
-use final_errors::FinalErrors;
-use final_run::FinalRun;
+use failing_definitions::FailingDefinitions;
+use final_run::{FinalErrors, FinalRun};
 use ownership_run::OwnershipRun;
 use refused_check::RefusedCheck;
 use refused_program::RefusedProgram;
@@ -37,15 +37,14 @@ pub struct ProgramChecker;
 impl ProgramChecker {
     #[inline(never)]
     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
-        CheckRuns::<Gate>::new(program, LearnedFacts::default())
-            .typed()
+        let every_function =
+            || Self::check_with_every_function_reached::<TemporaryReportOwnership>(program);
+        let mut runs = CheckRuns::<Gate>::new(program, LearnedFacts::default());
+        let checked = (runs.typed())
             .and_then(MainResult::check)
-            .and_then(|typed| {
-                FinalRun::new(typed).judged_by(|| {
-                    Self::check_with_every_function_reached::<TemporaryReportOwnership>(program)
-                })
-            })
-            .and_then(EndlessInstantiationCheck::check)
+            .and_then(|typed| FinalRun::new(typed).judged_by(every_function))
+            .and_then(EndlessInstantiationCheck::check);
+        runs.failing_definitions.reported_with(checked)
     }
 
     fn check_with_every_function_reached<Gate: OwnershipGate>(
@@ -76,6 +75,7 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     blocked: FxHashSet<BindingId>,
     inferred_copies: InferredCopies,
     carried: CarriedErrors,
+    failing_definitions: FailingDefinitions,
     pinning: Pinning,
     learned: RunMemory,
     inferred_expressions: usize,
@@ -90,6 +90,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             blocked: FxHashSet::default(),
             inferred_copies: InferredCopies::default(),
             carried: CarriedErrors::default(),
+            failing_definitions: FailingDefinitions::default(),
             pinning: Pinning::default(),
             learned: RunMemory::starting_from(learned),
             inferred_expressions: 0,
@@ -97,13 +98,15 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
     }
 
-    fn typed(mut self) -> Result<TypedProgram, Diagnostics> {
-        self.pinned().or_else(|refused| {
+    fn typed(&mut self) -> Result<TypedProgram, Diagnostics> {
+        let typed = self.pinned().or_else(|refused| {
             let unreached = self.learned.latest.unreached().bodies_in(&self.graph);
             RefusedProgram::new(refused, unreached).judged_by(|| {
                 ProgramChecker::check_with_every_function_reached::<Gate>(self.program)
             })
-        })
+        })?;
+        self.failing_definitions = FailingDefinitions::of(&typed);
+        Ok(typed)
     }
 
     fn pinned(&mut self) -> Result<TypedProgram, Diagnostics> {
@@ -231,6 +234,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             Ok(mut checked) => {
                 self.inferred_expressions += checked.program.checking.inferred_expressions;
                 self.learned.latest = checked.learned.clone();
+                self.failing_definitions = FailingDefinitions::of(&checked.program);
                 checked
                     .program
                     .warnings
@@ -242,6 +246,9 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             Err(mut refused) => {
                 let unreached = refused.run.unreached.clone();
                 self.learned.latest = self.learned.latest.knowing(unreached);
+                if let Some(latest) = refused.failing_definitions.take() {
+                    self.failing_definitions = *latest;
+                }
                 (refused.run.diagnostics).extend(self.program.warnings.clone());
                 Err(std::mem::take(&mut self.carried).with_the_latest_run_replaced_by(refused))
             }

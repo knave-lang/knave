@@ -38,7 +38,7 @@ mod tests {
             let mut rust_types = RustTypeTable::default();
             rust_types.add(
                 Self::ITERATOR,
-                RustType::spelled(RustType::ITERATOR_TEMPLATE),
+                RustType::spelled("impl Iterator<Item = {0}>"),
             );
             rust_types.add(Self::VECTOR, RustType::vector());
             Self { rust_types }

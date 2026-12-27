@@ -2,6 +2,7 @@ use std::path::Path;
 
 use knave::build::EmittedFormatting;
 
+use crate::support::emitted_rust::EmittedRust;
 use crate::support::outcome::Outcome;
 use crate::support::panicking_program::PanickingProgram;
 use crate::support::programs::{GREETING, MISTYPED_SUM, OTHER_DEFINITION_FAILS};
@@ -102,9 +103,7 @@ fn library_examples_check_without_emitting_or_checking_the_project() {
     let sandbox = Sandbox::admitted("library_examples_emit").with_fixture_tree("libraries");
     let emit = sandbox.compiler_in("library-examples-app", &["emit"]);
     let emitted = emit.assert_exit_code(0).stdout();
-    let (program, _) = emitted
-        .split_once("\nmod rt {")
-        .expect("the program carries the runtime");
+    let program = EmittedRust::new(&emitted).program();
     assert!(!emitted.contains("check_equal"), "{emitted}");
     assert!(!program.contains("|| {"), "{emitted}");
 }

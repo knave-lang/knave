@@ -4,9 +4,10 @@ use super::operand_types::OperandTypes;
 use super::promoted_definitions::PromotedDefinitions;
 use super::promoted_divisions::{Division, DivisionOperand, PromotedDivisions};
 use crate::core::{ParsedTemplate, PromotedCalls, TemplateExpression};
+use crate::types::constants::BoundLiteral;
 use crate::types::{
-    BoundLiteral, ClauseChoice, PassedCall, Type, TypedArgument, TypedControl, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    ClauseChoice, PassedCall, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -141,7 +142,7 @@ impl<'p> PromotedConstants<'p> {
             TemplateExpression::Reference { mutable, .. } => !mutable,
             TemplateExpression::Unary(..) => self.operates_on_builtins(node, used),
             TemplateExpression::Binary(..) => self.allows_binary(node, used),
-            TemplateExpression::Call(..) | TemplateExpression::Macro(_) => {
+            TemplateExpression::Call(..) | TemplateExpression::Macro(..) => {
                 PromotedCalls::value(node).is_some()
             }
             other => !Self::is_never_promoted(other),

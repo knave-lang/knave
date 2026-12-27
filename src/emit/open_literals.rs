@@ -10,9 +10,10 @@ use super::type_context::TypeContext;
 use crate::core::{BindingId, Conversion, FieldLabel, Literal};
 use crate::reader::Number;
 use crate::source::Span;
+use crate::types::constants::BoundLiteral;
 use crate::types::{
-    BoundLiteral, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Default)]

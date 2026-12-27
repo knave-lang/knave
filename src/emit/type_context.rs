@@ -1,4 +1,5 @@
-use crate::types::{BoundLiteral, TypedExpr};
+use crate::types::TypedExpr;
+use crate::types::constants::BoundLiteral;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum TypeContext {

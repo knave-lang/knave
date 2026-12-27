@@ -1,6 +1,9 @@
+mod final_errors;
+
+pub(super) use final_errors::FinalErrors;
+
 use rustc_hash::FxHashSet;
 
-use super::final_errors::FinalErrors;
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
 use crate::types::{ReturnedTemporaryBorrows, TypedProgram, UnreachedBodies};

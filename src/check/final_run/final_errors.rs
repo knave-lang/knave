@@ -1,14 +1,14 @@
 use crate::diagnostic::Diagnostics;
 use crate::types::{TypedProgram, UnreachedBodies};
 
-pub(super) struct FinalErrors {
+pub(in crate::check) struct FinalErrors {
     typed: TypedProgram,
     unreached: UnreachedBodies,
     errors: Diagnostics,
 }
 
 impl FinalErrors {
-    pub(super) fn new(errors: Diagnostics, typed: TypedProgram) -> Self {
+    pub(in crate::check) fn new(errors: Diagnostics, typed: TypedProgram) -> Self {
         Self {
             unreached: UnreachedBodies::of(&typed),
             typed,
@@ -16,7 +16,7 @@ impl FinalErrors {
         }
     }
 
-    pub(super) fn judged_by(
+    pub(in crate::check) fn judged_by(
         mut self,
         with_every_function_reached: impl FnOnce(Diagnostics) -> Diagnostics,
     ) -> Result<TypedProgram, Diagnostics> {

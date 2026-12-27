@@ -125,13 +125,13 @@ mod tests {
     struct OwnerFixture;
 
     impl OwnerFixture {
-        const DEFINITIONS: &'static str = "(defstruct cat :age int :items (vec int))\n(defstruct dog :age int :items (vec int))\n(def push-sum! (rust \"{0}.push({1}() + {2})\" (fn ((mut (vec int)) (fn-mut () int) int) unit)))\n(def store! (rust \"{0}[{1}] = {2}\" (fn ((mut (vec int)) int int) unit)))\n(defn main ()\n  (local c (->cat 1 (vec)))\n  (local d (->dog 1 (vec)))\n  (fill! c)\n  (fill! d))\n";
+        const DEFINITIONS: &'static str = "(defstruct cat :age int :items (vec int))\n(defstruct dog :age int :items (vec int))\n(def push-sum! (rust \"{0}.push({1}() + {2})\" (fn ((mut (vec int)) (fn-mut () int) int) unit)))\n(def store! (rust \"{0}[{1}] = {2}\" (fn ((mut (vec int)) int int) unit)))\n(defn main ()\n  (local c (->cat 1 (vec)))\n  (local d (->dog 1 (vec)))\n  (fill! c (fn () 1))\n  (fill! d (fn () 1)))\n";
         const CHANGING_CLOSURE: &'static str = "(fn () (set! n 2) n)";
         const PRINTING_CLOSURE: &'static str = "(fn () (println n) n)";
 
         fn judged<A>(change: &str, judge: impl Fn(&ArgumentOrder, &ChangingCall) -> A) -> A {
             let source = format!(
-                "{}(defn say (m) (println m) m)\n(type raise! (fn ((mut int)) int))\n(defn raise! (m) (set! m (+ (deref m) 1)) (deref m))\n(defn fill! (x)\n  (local n 1)\n  (local r {change})\n  r)",
+                "{}(defn say (m) (println m) m)\n(type raise! (fn ((mut int)) int))\n(defn raise! (m) (set! m (+ (deref m) 1)) (deref m))\n(defn ignore (m) (do))\n(defn run (f) (f))\n(defn fill! (x given)\n  (local n 1)\n  (local m 1)\n  (local v (vec 1))\n  (local changes-n (fn () (set! n 2) n))\n  (local reads-n (fn () n))\n  (local does-nothing (fn () (do)))\n  (local r {change})\n  r)",
                 Self::DEFINITIONS
             );
             let fixture = TypedProgramFixture::new(&source);
@@ -249,5 +249,53 @@ mod tests {
     fn two_calls_of_one_function_that_changes_its_parameter_tie_nothing() {
         let reads = OwnerFixture::reads_beside("(fn () (raise! n))", "(raise! (:age x))");
         assert_eq!(reads, None);
+    }
+
+    #[test]
+    fn a_named_closure_ties_what_it_captured() {
+        assert_eq!(
+            OwnerFixture::reads_beside("changes-n", "(+ n (:age x))"),
+            Some(1)
+        );
+        let later = "(do (set! n 3) (:age x))";
+        assert_eq!(OwnerFixture::reads_beside("reads-n", later), Some(1));
+        assert_eq!(
+            OwnerFixture::reads_beside("(fn () (reads-n))", later),
+            Some(1)
+        );
+    }
+
+    #[test]
+    fn a_function_that_the_caller_gives_may_print() {
+        let reads = OwnerFixture::reads_beside("(fn () (given))", "(say (:age x))");
+        assert_eq!(reads, Some(1));
+    }
+
+    #[test]
+    fn a_closure_whose_calls_show_nothing_ties_no_argument_that_prints() {
+        let calls = [
+            "(run (fn () m))",
+            "(do (ignore m) 1)",
+            "(do (does-nothing) 1)",
+            "(do (push! v 1) 1)",
+            "(do (for-each (vec 1 2) (fn (t) (set! m (deref t)))) 1)",
+        ];
+        for call in calls {
+            let reads = OwnerFixture::reads_beside(&format!("(fn () {call})"), "(say (:age x))");
+            assert_eq!(reads, None, "{call}");
+        }
+    }
+
+    #[test]
+    fn a_stored_value_runs_first_when_it_and_the_index_may_both_stop_the_program() {
+        let runs_first = |value: &str| {
+            let change = format!("(store! (:items x) (+ m (:age x)) {value})");
+            OwnerFixture::judged(&change, |order, call| {
+                order.value_read_first(call).is_some()
+            })
+        };
+        assert!(runs_first("(+ m 1)"));
+        assert!(runs_first("(if true (+ m 1) 1)"));
+        assert!(!runs_first("(if true m 1)"));
     }
 }

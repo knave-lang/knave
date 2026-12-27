@@ -9,3 +9,4 @@ input_file: tests/fixtures/run/stored_borrow_through_mut_elements.knv
 dan
 eve
 fay
+(vec (vec "gus"))

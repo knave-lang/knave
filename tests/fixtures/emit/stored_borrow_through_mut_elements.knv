@@ -31,6 +31,10 @@
   (set! (at (:items shelf) 0) name)
   (println (at (:items shelf) 0)))
 
+(defn rename-nested! ((lists (mut (vec (vec (ref str)))))
+                      (name (ref str)))
+  (set! (at (at lists 0) 0) name))
+
 (defn main ()
   (let (names (vec "ann")
         team (->team (vec "ann")))
@@ -43,4 +47,7 @@
       (rename-team! (mut teams) "dan"))
     (println (at (:names team) 0))
     (renamed (vec "ann") "eve")
-    (relabel (->shelf (vec "ann")) "fay")))
+    (relabel (->shelf (vec "ann")) "fay")
+    (let (lists (vec (vec "ann")))
+      (rename-nested! (mut lists) "gus")
+      (prn lists))))

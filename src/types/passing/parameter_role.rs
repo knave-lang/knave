@@ -8,6 +8,5 @@ pub enum ParameterRole {
     Reassigned,
     StoredValue,
     LookedUpKey,
-    StoredTarget,
     SharesFunctionArgument,
 }

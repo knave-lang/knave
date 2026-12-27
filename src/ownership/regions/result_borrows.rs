@@ -71,7 +71,7 @@ impl<'a> ResultBorrows<'a> {
 
     fn stored_by(&self, definition: BindingId, lambda: &TypedLambda) -> StoredFlows {
         let stored = self.stored_at_sites(lambda);
-        if stored.looked_up_keys.is_empty() {
+        if stored.looked_up_keys().is_empty() {
             return stored;
         }
         let function = self.analyse_function(definition, lambda);

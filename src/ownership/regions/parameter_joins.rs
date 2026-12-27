@@ -89,17 +89,11 @@ impl<'r> ParameterJoins<'r> {
         if sources.is_empty() {
             return StoredFlows::default();
         }
-        let targets = self.body.bound(site.target.expr());
-        let crossed_references = (targets.iter())
-            .map(|target| (*target, site.target.crossed_from(*target)))
+        let crossed_references_by_target = (self.body.bound(site.target.expr()).into_iter())
+            .map(|target| (target, site.target.crossed_from(target)))
             .collect();
         let (looked_up_keys, values) =
             (sources.into_iter()).partition(|source| site.looked_up_through == Some(*source));
-        StoredFlows {
-            values,
-            looked_up_keys,
-            targets,
-            crossed_references,
-        }
+        StoredFlows::new(values, looked_up_keys, crossed_references_by_target)
     }
 }

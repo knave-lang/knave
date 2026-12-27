@@ -18,16 +18,16 @@ impl DefinitionStores {
     }
 
     fn positions(flows: &StoredFlows, lambda: &TypedLambda) -> Vec<Store> {
-        let whole = Self::parts(lambda, &flows.values, StoredPart::Whole);
+        let whole = Self::parts(lambda, flows.values(), StoredPart::Whole);
         let keys = Self::parts(
             lambda,
-            &flows.looked_up_keys,
+            flows.looked_up_keys(),
             StoredPart::BeneathItsReference,
         );
         let values: Vec<(usize, StoredPart)> = whole.chain(keys).collect();
         (lambda.params.iter().enumerate())
             .filter_map(|(target, param)| {
-                let crossed = flows.crossed_references.get(&param.binding)?;
+                let crossed = (flows.crossed_references_by_target()).get(&param.binding)?;
                 Some((target, *crossed, CrossedReferences::leading(&param.ty)))
             })
             .flat_map(|(target, crossed_references, leading_references)| {

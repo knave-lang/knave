@@ -23,13 +23,14 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
     }
 
     pub fn sharing(&self) -> FxHashSet<BindingId> {
-        self.union_of(&[
+        let mut sharing = self.union_of(&[
             ParameterRole::FlowsToResult,
             ParameterRole::StoredValue,
             ParameterRole::LookedUpKey,
-            ParameterRole::StoredTarget,
             ParameterRole::Reassigned,
-        ])
+        ]);
+        sharing.extend(self.crossed_references_by_target().into_keys());
+        sharing
     }
 
     pub fn reassigned(&self) -> FxHashSet<BindingId> {
@@ -38,15 +39,14 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
 
     pub fn untied_references(&self) -> FxHashMap<BindingId, usize> {
         let keys = (self.role(ParameterRole::LookedUpKey).into_iter()).map(|key| (key, 1));
-        let targets = (self.store_only_targets().into_iter())
-            .map(|target| (target, self.regions.crossed_references(target)))
-            .filter(|(_, crossed)| *crossed > 0);
-        keys.chain(targets).collect()
+        let flows = self.role(ParameterRole::FlowsToResult);
+        let store_only_targets = (self.crossed_references_by_target().into_iter())
+            .filter(|(target, crossed)| !flows.contains(target) && *crossed > 0);
+        keys.chain(store_only_targets).collect()
     }
 
-    fn store_only_targets(&self) -> FxHashSet<BindingId> {
-        let flows = self.role(ParameterRole::FlowsToResult);
-        &self.role(ParameterRole::StoredTarget) - &flows
+    fn crossed_references_by_target(&self) -> FxHashMap<BindingId, usize> {
+        self.regions.crossed_references_by_target(self.lambda)
     }
 
     pub fn lending_positions(&self) -> Vec<usize> {
@@ -133,17 +133,17 @@ mod tests {
         let mut regions = Regions::default();
         for (role, parameters) in [
             (ParameterRole::FlowsToResult, vec![flowing]),
-            (ParameterRole::StoredTarget, vec![stored, flowing]),
             (ParameterRole::StoredValue, vec![]),
             (ParameterRole::LookedUpKey, vec![]),
             (ParameterRole::Reassigned, vec![]),
         ] {
             regions.record(role, &lambda, FxHashSet::from_iter(parameters));
         }
+        regions.record_store_targets(&lambda, &FxHashMap::from_iter([(stored, 2), (flowing, 1)]));
         let result = ResultRegions::of(&regions, &lambda);
         let sharing = lambda.positions_of(&result.sharing());
         let untied = result.untied_references();
         assert_eq!(sharing, FxHashSet::from_iter([1, 2]));
-        assert_eq!(untied, FxHashMap::from_iter([(stored, 1)]));
+        assert_eq!(untied, FxHashMap::from_iter([(stored, 2)]));
     }
 }

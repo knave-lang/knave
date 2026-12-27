@@ -8,6 +8,7 @@ use crate::ownership::captured_extent::CapturedExtent;
 use crate::ownership::captured_reads::{CapturedRead, CapturedReads};
 use crate::ownership::instantiated_copies::InstantiatedCopies;
 use crate::ownership::matched_place::MatchedPlace;
+use crate::ownership::part_types::PartTypes;
 use crate::ownership::tested_parts::TestedParts;
 use crate::types::{ClosureKind, Copying, FieldPlace, Type, TypedExpr, TypedLambda, TypedMatch};
 
@@ -47,9 +48,22 @@ impl<'k> CaptureCopies<'k> {
                 self.of_tested_parts(matched)
             }
             _ if captured.place.path.is_empty() => Copying::Moves,
-            _ => self.of_read(captured.read),
+            _ => self.copy.of_type(&self.captured_type(&captured.place)),
         };
         self.of_part(&captured.place, taken)
+    }
+
+    fn captured_type(&self, place: &FieldPlace) -> Type {
+        let parts = PartTypes::new(self.copy.program().declarations.types());
+        let root = self.bound.held_type(place.root).unwrap_or(place.root_type);
+        let mut captured = root.clone();
+        for label in &place.path {
+            match parts.at(&captured, label) {
+                Some(part) => captured = part,
+                None => break,
+            }
+        }
+        captured
     }
 
     fn of_tested_parts(&self, matched: &TypedMatch) -> Copying {

@@ -10,4 +10,28 @@
   (println (g))
   (println (g)))
 
-(defn main () (over-a-text))
+(defstruct boat
+  :name string
+  :crew int)
+
+(defn over-a-field ()
+  (local g
+    (let (b (->boat (str "gull") 4)
+          c (fn () (len (:name b))))
+      (fn () (call-once c))))
+  (println (g))
+  (println (g)))
+
+(defn over-a-closure-in-a-pair ()
+  (local g
+    (let (s (str "ada")
+          p (pair (fn () (len s)) 1)
+          c (fn () ((first p))))
+      (fn () (call-once c))))
+  (println (g))
+  (println (g)))
+
+(defn main ()
+  (over-a-text)
+  (over-a-field)
+  (over-a-closure-in-a-pair))

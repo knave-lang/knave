@@ -2,6 +2,14 @@
 
 (defn call-twice (f) (+ (f) (f)))
 
+(defstruct boat
+  :name string
+  :crew int)
+
+(defstruct crane
+  :load (mut (vec int))
+  :name string)
+
 (defn over-a-text ()
   (println (call-twice (let (s (str "ada")
                              c (fn () (len s)))
@@ -50,6 +58,32 @@
                              c (fn () (len s)))
                          (fn () (let (d c) (d)))))))
 
+(defn over-a-field ()
+  (println (call-twice (let (b (->boat (str "gull") 4)
+                             c (fn () (len (:name b))))
+                         (fn () (call-once c))))))
+
+(defn over-a-matched-field ()
+  (println (call-twice (let (b (->boat (str "gull") 4)
+                             c (fn ()
+                                 (match (:name b) ("gull" 1) (_ 0))))
+                         (fn () (call-once c))))))
+
+(defn over-a-mut-field ()
+  (local v (vec 1))
+  (println (call-twice (let (k (->crane (mut v) (str "tall"))
+                             c (fn () (len (:load k))))
+                         (fn () (call-once c))))))
+
+(defn from-a-block-in-a-let ()
+  (println (call-twice (let (c (let (s (str "ada")) (fn () (len s))))
+                         (fn () (call-once c))))))
+
+(defn from-a-local ()
+  (local c
+    (let (s (str "ada")) (fn () (len s))))
+  (println (call-twice (fn () (call-once c)))))
+
 (defn main ()
   (over-a-text)
   (over-another-closure)
@@ -59,4 +93,9 @@
   (from-a-local-closure)
   (into-a-vector)
   (into-a-pair)
-  (into-a-let))
+  (into-a-let)
+  (over-a-field)
+  (over-a-matched-field)
+  (over-a-mut-field)
+  (from-a-block-in-a-let)
+  (from-a-local))

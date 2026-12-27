@@ -44,6 +44,42 @@
                              c (fn () (len text)))
                          (fn () (call-once c))))))
 
+(defstruct part
+  :label string
+  :size int)
+
+(defstruct whole
+  :part part
+  :shared (ref part)
+  :city string
+  :state string
+  :year int)
+
+(defn make-whole (shared)
+  (->whole (->part (str "keel") 2)
+           shared
+           (str "York")
+           (str "PA")
+           1999))
+
+(defn copied-fields ()
+  (local shared (->part (str "mast") 3))
+  (println (call-twice (let (w (make-whole (ref shared))
+                             c (fn () (:size (:part w))))
+                         (fn () (call-once c)))))
+  (println (call-twice (let (w (make-whole (ref shared))
+                             c (fn () (len (:label (:shared w)))))
+                         (fn () (call-once c)))))
+  (println (call-twice (let (p (->part (str "oar") 5)
+                             c (fn ()
+                                 (:size (assoc p :label (str "rib")))))
+                         (fn () (call-once c))))))
+
+(defn returned-over-a-copy ()
+  (local g
+    (let (n 1) (fn () (fn () (+ n 1)))))
+  (println ((g)) ((g))))
+
 (defn called-by-name ()
   (println (call-twice (let (s (str "ada")
                              c (fn () (len s)))
@@ -52,4 +88,6 @@
 (defn main ()
   (once)
   (copied-captures 1)
+  (copied-fields)
+  (returned-over-a-copy)
   (called-by-name))

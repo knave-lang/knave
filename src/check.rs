@@ -250,8 +250,25 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn typed_and_owned(&self, inherited: InheritedRules) -> Result<CheckedProgram, RefusedCheck> {
+        let full = OwnershipRun::<Gate>::new(self.program, &self.graph);
+        if self.starts_with_learning() {
+            self.typed_and_owned_by(&full.only_learning(), inherited.clone())
+                .or_else(|_| self.typed_and_owned_by(&full, inherited))
+        } else {
+            self.typed_and_owned_by(&full, inherited)
+        }
+    }
+
+    fn starts_with_learning(&self) -> bool {
+        self.inferred_expressions == 0 && std::env::var_os("KNAVE_FULL_FIRST_RUN").is_none()
+    }
+
+    fn typed_and_owned_by(
+        &self,
+        ownership: &OwnershipRun<'_, Gate>,
+        inherited: InheritedRules,
+    ) -> Result<CheckedProgram, RefusedCheck> {
         let run = self.run(self.pinning.pins(), inherited.clone());
-        let ownership = OwnershipRun::<Gate>::new(self.program, &self.graph);
         (self.learned.latest).or_from_nothing(|learned| {
             let owned = |learned: &LearnedFacts, copied: &InferredCopies| {
                 ownership.owned(run.check::<Gate::Schemes>(learned)?, &inherited, copied)

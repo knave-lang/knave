@@ -8,12 +8,14 @@ use crate::expand::Program;
 use crate::ownership::{CopyBoundGenerics, OwnershipGate, OwnershipVerdict, RefusedOwnership};
 use crate::types::{
     CheckedRun, DefinitionGraph, FieldReadSettlement, GenericId, InferredCopies, InheritedRules,
-    InstantiationReport, RefusedRun, SingleInstantiations, TypedProgram, UndecidedGenerics,
+    InstantiationReport, Pinning, RefusedRun, SingleInstantiations, TypedProgram,
+    UndecidedGenerics,
 };
 
 pub(super) struct OwnershipRun<'r, Gate: OwnershipGate> {
     program: &'r Program,
     graph: &'r DefinitionGraph<'r>,
+    only_learns: bool,
     gate: PhantomData<Gate>,
 }
 
@@ -22,7 +24,15 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         Self {
             program,
             graph,
+            only_learns: false,
             gate: PhantomData,
+        }
+    }
+
+    pub(super) fn only_learning(&self) -> Self {
+        Self {
+            only_learns: true,
+            ..Self::new(self.program, self.graph)
         }
     }
 
@@ -65,6 +75,9 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         let assumed = CopyBoundGenerics::new(typed, &instantiations).under(copied);
         typed.ownership.single_instantiations =
             self.single_instantiations(&instantiations, assumed);
+        let another_run_follows =
+            !Pinning::of(&instantiations).is_empty() || !typed.literal_generics.is_empty();
+        typed.ownership.only_learns = self.only_learns && another_run_follows;
         let ownership = Self::verdict(typed, &instantiations)?;
         Ok((ownership, instantiations))
     }

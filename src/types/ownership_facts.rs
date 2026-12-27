@@ -19,4 +19,5 @@ pub struct OwnershipFacts {
     pub single_instantiations: SingleInstantiations,
     pub field_copies: FieldCopies,
     pub stored_lenders: StoredLenders,
+    pub only_learns: bool,
 }

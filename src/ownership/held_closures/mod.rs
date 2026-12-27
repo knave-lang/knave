@@ -1,4 +1,5 @@
 mod binding_closures;
+mod binding_depths;
 mod bound_kinds;
 mod call_signatures;
 mod capture_report;
@@ -17,9 +18,11 @@ mod kind_map;
 mod kind_maps;
 mod known_kinds;
 mod nested_reports;
+mod own_bindings;
 mod parameter_kinds;
 
 pub(super) use binding_closures::BindingClosures;
+pub(super) use binding_depths::BindingDepths;
 pub(super) use call_signatures::CallSignatures;
 pub(super) use capture_report::CaptureReport;
 pub(super) use changed_holders::ChangedHolders;
@@ -34,4 +37,5 @@ pub(super) use kind_map::KindMap;
 pub(super) use kind_maps::KindMaps;
 pub(super) use known_kinds::KnownKinds;
 pub(super) use nested_reports::NestedReports;
+pub(super) use own_bindings::OwnBindings;
 pub(super) use parameter_kinds::ParameterKinds;

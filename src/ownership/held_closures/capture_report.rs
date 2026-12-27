@@ -1,9 +1,8 @@
 use std::collections::BTreeMap;
 
-use rustc_hash::FxHashSet;
-
 use super::copying::Copying;
 use super::given_kinds::GivenKinds;
+use super::own_bindings::OwnBindings;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::{ClosureKind, TypedLambda};
@@ -46,7 +45,7 @@ impl CaptureReport {
         }
     }
 
-    pub(in crate::ownership) fn outside(&self, own: &FxHashSet<BindingId>) -> Self {
+    pub(in crate::ownership) fn outside(&self, own: &OwnBindings) -> Self {
         Self {
             moved: Self::entries_outside(&self.moved, own),
             changed: Self::entries_outside(&self.changed, own),
@@ -55,10 +54,10 @@ impl CaptureReport {
 
     fn entries_outside<Entry: Copy>(
         entries: &BTreeMap<BindingId, Entry>,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
     ) -> BTreeMap<BindingId, Entry> {
         (entries.iter())
-            .filter(|(binding, _)| !own.contains(binding))
+            .filter(|(binding, _)| !own.contains(**binding))
             .map(|(binding, entry)| (*binding, *entry))
             .collect()
     }

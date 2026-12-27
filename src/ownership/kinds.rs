@@ -5,12 +5,11 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::callback::Callback;
 use super::captured_move::CapturedMove;
 use super::closure_passes::ClosurePasses;
-use super::definitions::LocalDefinitions;
 use super::function_parameters::FunctionParameters;
 use super::held_closures::{
-    BindingClosures, CallSignatures, CaptureReport, ChangedHolders, ClosureValue, ClosureValues,
-    Copying, FoundClosures, HeldClosureKinds, HeldTypes, HolderParts, KindMap, KindMaps,
-    KnownKinds, NestedReports, ParameterKinds,
+    BindingClosures, BindingDepths, CallSignatures, CaptureReport, ChangedHolders, ClosureValue,
+    ClosureValues, Copying, FoundClosures, HeldClosureKinds, HeldTypes, HolderParts, KindMap,
+    KindMaps, KnownKinds, NestedReports, OwnBindings, ParameterKinds,
 };
 use super::instantiated_copies::InstantiatedCopies;
 use super::kind_mismatch::{KindMismatch, KindMismatches};
@@ -72,7 +71,7 @@ pub struct ClosureKinds<'a> {
     written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
     settled_held: HeldTypes,
     results: HeldTypes,
-    definitions: LocalDefinitions,
+    binding_depths: Rc<BindingDepths>,
     nested_reports: NestedReports,
 }
 
@@ -94,7 +93,7 @@ impl<'a> ClosureKinds<'a> {
             written_parameter_kinds: sources.written_parameter_kinds,
             settled_held: HeldTypes::default(),
             results: HeldTypes::default(),
-            definitions: LocalDefinitions::default(),
+            binding_depths: Rc::new(sources.binding_depths),
             nested_reports: NestedReports::default(),
         }
     }
@@ -137,18 +136,14 @@ impl<'a> ClosureKinds<'a> {
             .flat_map(|module| module.definitions.iter_mut())
         {
             self.patch_expression(&mut definition.value);
-            self.forget_lambda_analyses();
+            self.nested_reports.forget();
         }
-    }
-
-    fn forget_lambda_analyses(&mut self) {
-        self.definitions.forget();
-        self.nested_reports.forget();
     }
 
     fn patch_expression(&mut self, expr: &mut TypedExpr) {
         if let TypedExprKind::Fn(lambda) = &expr.kind {
-            let report = self.scan_lambda_body(lambda);
+            let own = OwnBindings::of_outermost_lambda(&self.binding_depths);
+            let report = self.scan_block(&lambda.body, &own, ReadUsage::Move);
             self.nested_reports.patch(expr, &report);
             return;
         }
@@ -157,15 +152,10 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn scan_lambda_body(&mut self, lambda: &TypedLambda) -> CaptureReport {
-        let own = self.definitions.of(lambda);
-        self.scan_block(&lambda.body, &own, ReadUsage::Move)
-    }
-
     fn scan_block(
         &mut self,
         block: &TypedBlock,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         usage: ReadUsage,
     ) -> CaptureReport {
         let last = block.items.len().checked_sub(1);
@@ -247,7 +237,7 @@ impl<'a> ClosureKinds<'a> {
     fn scan_expression(
         &mut self,
         expr: &TypedExpr,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         usage: ReadUsage,
     ) -> CaptureReport {
         match &expr.kind {
@@ -266,9 +256,9 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn scan_moved_field(&mut self, read: &TypedExpr, own: &FxHashSet<BindingId>) -> CaptureReport {
+    fn scan_moved_field(&mut self, read: &TypedExpr, own: &OwnBindings) -> CaptureReport {
         match read.field_place() {
-            Some(place) if own.contains(&place.root) => CaptureReport::default(),
+            Some(place) if own.contains(place.root) => CaptureReport::default(),
             Some(place) if ReadUsage::Move.may_move_field(read, &place) => {
                 self.take_place(&place, read.span, self.copying_of_read(read))
             }
@@ -285,12 +275,12 @@ impl<'a> ClosureKinds<'a> {
         &mut self,
         leaf: &TypedLeaf,
         expr: &TypedExpr,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         usage: ReadUsage,
     ) -> CaptureReport {
         let mut report = CaptureReport::default();
         if let TypedLeaf::Local(binding) = leaf
-            && !own.contains(binding)
+            && !own.contains(*binding)
             && usage == ReadUsage::Move
         {
             report.take(*binding, expr.span, self.copying(*binding, &expr.ty));
@@ -298,8 +288,8 @@ impl<'a> ClosureKinds<'a> {
         report
     }
 
-    fn scan_lambda(&mut self, lambda: &TypedLambda, own: &FxHashSet<BindingId>) -> CaptureReport {
-        let report = self.scan_lambda_body(lambda);
+    fn scan_lambda(&mut self, lambda: &TypedLambda, own: &OwnBindings) -> CaptureReport {
+        let report = self.scan_block(&lambda.body, &own.of_nested_lambda(), ReadUsage::Move);
         let outside = report.outside(own);
         self.nested_reports.record(lambda, report);
         outside
@@ -309,7 +299,7 @@ impl<'a> ClosureKinds<'a> {
         &mut self,
         expr: &TypedExpr,
         kind: &TypedExprKind,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
     ) -> CaptureReport {
         match kind {
             TypedExprKind::Recur(arguments) => {
@@ -331,7 +321,7 @@ impl<'a> ClosureKinds<'a> {
         &mut self,
         expr: &TypedExpr,
         kind: &TypedExprKind,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
     ) -> CaptureReport {
         match kind {
             TypedExprKind::Try { value, .. } => self.scan_expression(value, own, ReadUsage::Move),
@@ -347,7 +337,7 @@ impl<'a> ClosureKinds<'a> {
         &mut self,
         expr: &TypedExpr,
         kind: &TypedExprKind,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
     ) -> CaptureReport {
         match kind {
             TypedExprKind::Struct(structure) => self.scan_structure(expr, structure, own),
@@ -369,12 +359,12 @@ impl<'a> ClosureKinds<'a> {
         expr: &TypedExpr,
         reference: ReferenceKind,
         value: &TypedExpr,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
     ) -> CaptureReport {
         let mut report = CaptureReport::default();
         if matches!(reference, ReferenceKind::Mutable)
             && let Some(root) = value.place_root()
-            && !own.contains(&root)
+            && !own.contains(root)
         {
             report.change(root, expr.span);
         }
@@ -386,7 +376,7 @@ impl<'a> ClosureKinds<'a> {
         &mut self,
         expr: &TypedExpr,
         structure: &TypedStructExpr,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
     ) -> CaptureReport {
         match structure {
             TypedStructExpr::New(_, fields) => {
@@ -405,10 +395,10 @@ impl<'a> ClosureKinds<'a> {
         update: &TypedExpr,
         base: &TypedExpr,
         fields: &[(FieldLabel, TypedExpr)],
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
     ) -> CaptureReport {
         let mut report = match base.field_place() {
-            Some(place) if own.contains(&place.root) => CaptureReport::default(),
+            Some(place) if own.contains(place.root) => CaptureReport::default(),
             Some(place) => {
                 let held = self.captured_values().held_type(base);
                 let updated = held.as_ref().map_or(&update.ty, Type::referent);
@@ -441,7 +431,7 @@ impl<'a> ClosureKinds<'a> {
         report
     }
 
-    fn scan_values(&mut self, values: &[&TypedExpr], own: &FxHashSet<BindingId>) -> CaptureReport {
+    fn scan_values(&mut self, values: &[&TypedExpr], own: &OwnBindings) -> CaptureReport {
         let mut report = CaptureReport::default();
         for value in values {
             report.merge(self.scan_expression(value, own, ReadUsage::Move));
@@ -453,7 +443,7 @@ impl<'a> ClosureKinds<'a> {
         &mut self,
         callee: &TypedExpr,
         arguments: &[TypedArgument],
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         report: &mut CaptureReport,
     ) {
         self.scan_callee(callee, own, report);
@@ -464,14 +454,9 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn scan_callee(
-        &mut self,
-        callee: &TypedExpr,
-        own: &FxHashSet<BindingId>,
-        report: &mut CaptureReport,
-    ) {
+    fn scan_callee(&mut self, callee: &TypedExpr, own: &OwnBindings, report: &mut CaptureReport) {
         match callee.place_root() {
-            Some(root) if own.contains(&root) => {}
+            Some(root) if own.contains(root) => {}
             Some(root) => self.record_call(report, root, callee),
             None => report.merge(self.scan_expression(callee, own, ReadUsage::Borrow)),
         }
@@ -489,7 +474,7 @@ impl<'a> ClosureKinds<'a> {
         &mut self,
         callee: Option<&TypedExpr>,
         arguments: &[TypedArgument],
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         report: &mut CaptureReport,
     ) {
         for (position, argument) in arguments.iter().enumerate() {
@@ -502,13 +487,13 @@ impl<'a> ClosureKinds<'a> {
         callee: Option<&TypedExpr>,
         position: usize,
         argument: &TypedArgument,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         report: &mut CaptureReport,
     ) {
         let reference = self.argument_reference(callee, position, argument);
         if reference == Some(ReferenceKind::Mutable)
             && let Some(root) = argument.value.place_root()
-            && !own.contains(&root)
+            && !own.contains(root)
         {
             report.change(root, argument.value.span);
         }
@@ -560,7 +545,7 @@ impl<'a> ClosureKinds<'a> {
     fn scan_control(
         &mut self,
         control: &TypedControl,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         usage: ReadUsage,
     ) -> CaptureReport {
         match control {
@@ -577,7 +562,7 @@ impl<'a> ClosureKinds<'a> {
         test: &TypedExpr,
         then: &TypedExpr,
         otherwise: &TypedExpr,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         usage: ReadUsage,
     ) -> CaptureReport {
         let mut report = self.scan_expression(test, own, ReadUsage::Borrow);
@@ -589,7 +574,7 @@ impl<'a> ClosureKinds<'a> {
     fn scan_match(
         &mut self,
         matched: &TypedMatch,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         usage: ReadUsage,
     ) -> CaptureReport {
         let mut report = self.scan_matched_value(matched, own);
@@ -603,13 +588,9 @@ impl<'a> ClosureKinds<'a> {
         report
     }
 
-    fn scan_matched_value(
-        &mut self,
-        matched: &TypedMatch,
-        own: &FxHashSet<BindingId>,
-    ) -> CaptureReport {
+    fn scan_matched_value(&mut self, matched: &TypedMatch, own: &OwnBindings) -> CaptureReport {
         match matched.value.field_place() {
-            Some(place) if own.contains(&place.root) => CaptureReport::default(),
+            Some(place) if own.contains(place.root) => CaptureReport::default(),
             Some(place) if !TestedParts::hold_the_whole_value(matched) => {
                 let copying = self.copying_of_matched_parts(matched);
                 self.take_place(&place, matched.value.span, copying)
@@ -1396,13 +1377,11 @@ impl<'a> ClosureKinds<'a> {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
-    use super::ClosureKinds;
+    use super::{ClosureKinds, OwnBindings};
     use crate::core::BindingId;
     use crate::ownership::kind_sources::KindSources;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::types::ClosureKind;
+    use crate::types::{ClosureKind, ReadUsage};
 
     struct KindsFixture {
         source: LambdaSource,
@@ -1453,7 +1432,8 @@ mod tests {
         }
 
         fn scan(&self, kinds: &mut ClosureKinds, name: &str) {
-            kinds.scan_lambda_body(self.source.lambda(name));
+            let own = OwnBindings::of_outermost_lambda(&kinds.binding_depths).of_nested_lambda();
+            kinds.scan_block(&self.source.lambda(name).body, &own, ReadUsage::Move);
         }
 
         fn parameters(&self, kinds: &ClosureKinds, name: &str) -> Option<Vec<BindingId>> {
@@ -1512,16 +1492,6 @@ mod tests {
         let parameters = fixture.parameters(&kinds, "twice");
         assert!(parameters.is_some());
         assert_eq!(fixture.parameters(&kinds, "again"), parameters);
-    }
-
-    #[test]
-    fn forgetting_lambda_analyses_drops_every_collected_definition_set() {
-        let fixture = KindsFixture::new();
-        let mut kinds = fixture.kinds();
-        let shown = fixture.source.lambda("shown");
-        let first = kinds.definitions.of(shown);
-        kinds.forget_lambda_analyses();
-        assert!(!Rc::ptr_eq(&first, &kinds.definitions.of(shown)));
     }
 
     #[test]

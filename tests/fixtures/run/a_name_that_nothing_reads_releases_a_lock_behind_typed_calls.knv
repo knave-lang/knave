@@ -1,0 +1,132 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def moved
+  (rust "std::convert::identity({0})"
+    (where (t) (fn (t) t))))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct (nest a)
+  :in a)
+
+(defstruct (tri 'a a b)
+  :p a
+  :text (ref 'a str)
+  :q b)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop " (:name self))))
+
+(def touch
+  (rust "{{ std::hint::black_box({0}); }}"
+    (where (a) (fn ((ref a)) unit))))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (x) x)
+
+(type name-of
+  (fn ((ref loud)) (ref str)))
+
+(defn name-of (x) (as-str (:name x)))
+
+(type bare (where (a) (fn (a) a)))
+
+(defn bare (value) value)
+
+(def after
+  (rust "{{ let _ = {0}; {1} }}"
+    (where (a) (fn (i64 a) a))))
+
+(def chosen
+  (rust "if {0} {{ {1} }} else {{ {2} }}"
+    (where (a) (fn (bool a a) a))))
+
+(def matched
+  (rust "match {0} {{ 1 => {1}, _ => {2} }}"
+    (where (a) (fn (i64 a a) a))))
+
+(def grouped
+  (rust "({0})" (where (a) (fn (a) a))))
+
+(type held-by
+  (where ('g)
+    (fn ((ref 'g guard)) (ref 'g guard))))
+
+(defn held-by (guard) guard)
+
+(type show (fn (cell cell) unit))
+
+(defn show (c d)
+  (do
+    (loop (_ (held-by (same (ref (same (lock-it c))))))
+      (println "loop " (free? c)))
+    (let-match ((pair _ k) (pair (held-by (same (ref (unwrap (some (same (lock-it
+                                                                           c)))))))
+                                 2))
+      (println "match " (free? c) k))
+    ((fn (_) (println "closure " (free? c)))
+     (held-by (same (ref (first (pair (same (lock-it c)) 1))))))
+    (loop (_ (held-by (same (ref (unwrap-or (some (same (lock-it c)))
+                                            (same (lock-it d)))))))
+      (println "fixed receiver " (free? c)))
+    (let (t (name-of (same (ref (unwrap-or none
+                                           (peek (->loud :name (str "open receiver"))))))))
+      (println "used " t))
+    (let (t (name-of (same (ref (bare (peek (->loud :name (str
+                                                            "function"))))))))
+      (println "used " t))
+    (let (t (name-of (same (ref (peek (->loud :name (str "path")))))))
+      (println "used " t))
+    (let (t (name-of (same (ref (after 1
+                                       (same (->loud :name (str "block text"))))))))
+      (println "used " t))
+    (let (t (name-of (same (ref (chosen true
+                                        (same (->loud :name (str "if text")))
+                                        (same (->loud :name (str "else text"))))))))
+      (println "used " t))
+    (let (t (name-of (same (ref (matched 1
+                                         (same (->loud :name (str
+                                                               "match text")))
+                                         (same (->loud :name (str "other arm"))))))))
+      (println "used " t))
+    (let (t (name-of (same (ref (do
+                                  (local v
+                                    (same (->loud :name (str "block"))))
+                                  v)))))
+      (println "used " t))
+    (let (t (name-of (same (ref ((fn (z)
+                                   (same (->loud :name (str "body " z))))
+                                 1)))))
+      (println "used " t))
+    (let (t (name-of (same (ref (grouped (same (->loud :name (str
+                                                               "grouped"))))))))
+      (println "used " t))))
+
+(defn main ()
+  (show (new-cell) (new-cell)))

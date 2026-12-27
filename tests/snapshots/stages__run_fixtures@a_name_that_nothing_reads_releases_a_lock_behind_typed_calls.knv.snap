@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_name_that_nothing_reads_releases_a_lock_behind_typed_calls.knv
+---
+loop true
+match true2
+closure true
+fixed receiver true
+used open receiver
+drop open receiver
+used function
+drop function
+used path
+drop path
+used block text
+drop block text
+used if text
+drop if text
+used match text
+drop match text
+used block
+drop block
+used body 1
+drop body 1
+used grouped
+drop grouped

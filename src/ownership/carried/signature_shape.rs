@@ -32,6 +32,10 @@ impl<'p> SignatureShape<'p> {
         })
     }
 
+    pub fn returns_a_generic(&self) -> bool {
+        matches!(*self.result, Type::Generic(_))
+    }
+
     pub fn returned_parameters(&self) -> Option<Vec<usize>> {
         let Type::Generic(returned) = *self.result else {
             return None;

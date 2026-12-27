@@ -272,7 +272,7 @@ pub use block_calls::{
 };
 pub use carried::{
     CalledSignature, CarriedDefinition, CarriedIterators, CarriedType, FollowedArgument,
-    FunctionFlow, PassedFunctions, TraitMethodSignatures, UnknownFunctions,
+    FunctionFlow, PassedFunctions, SignatureShape, TraitMethodSignatures, UnknownFunctions,
 };
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;

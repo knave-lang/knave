@@ -1,12 +1,11 @@
 use super::borrow_end::BorrowEnd;
 use super::bound_names::BoundNames;
+use super::expected_type::ExpectedType;
 use super::extended_owner::ExtendedOwner;
 use super::followed_borrow::FollowedBorrow;
 use crate::emit::called_templates::CalledTemplates;
 use crate::emit::carried_step::PlaceUse;
 use crate::emit::owner_rules::OwnerRules;
-use crate::emit::passed_borrow::PassedBorrow;
-use crate::emit::path_step::PathStep;
 use crate::ownership::PromotedConstants;
 use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
 
@@ -66,7 +65,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         let is_spared = self.spared == SparedTemporaries::Plain && self.drops_plainly(temporary);
         if is_spared
             || self.is_an_item(temporary)
-            || Self::is_a_reference_read_through_its_borrow(path)
+            || ExpectedType::new(self.rules).misses_the_reference_of(path)
         {
             BorrowEnd::BeyondTheValue
         } else {
@@ -96,20 +95,6 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         let is_borrowed =
             matches!(path, [.., lender, _] if matches!(lender.kind, TypedExprKind::Borrow(..)));
         is_borrowed && self.is_an_item(temporary)
-    }
-
-    fn is_a_reference_read_through_its_borrow(path: &[&TypedExpr]) -> bool {
-        (path.last()).is_some_and(|temporary| temporary.ty.is_reference())
-            && (path.windows(2).rev())
-                .take_while(|step| Self::passes_a_borrow_on(step[0]))
-                .filter_map(|step| PathStep::first_of(step).passed_argument())
-                .any(|(call, position)| {
-                    PassedBorrow::of(&call.arguments[position]).is_read_through()
-                })
-    }
-
-    fn passes_a_borrow_on(form: &TypedExpr) -> bool {
-        matches!(form.kind, TypedExprKind::Borrow(..)) || Self::is_a_plain_call(form)
     }
 
     fn is_an_item(self, temporary: &TypedExpr) -> bool {

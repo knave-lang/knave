@@ -47,7 +47,7 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
                 inherited: inherited.clone(),
             }),
             Err(refused) => Err(RefusedCheck {
-                failing_definitions: Some(FailingDefinitions::of(&program)),
+                failing_definitions: Some(Box::new(FailingDefinitions::of(&program))),
                 kept_values: refused.kept_values,
                 run: RefusedRun {
                     diagnostics: refused.diagnostics,

@@ -241,7 +241,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                 let unreached = refused.run.unreached.clone();
                 self.learned.latest = self.learned.latest.knowing(unreached);
                 if let Some(latest) = refused.failing_definitions.take() {
-                    self.failing_definitions = latest;
+                    self.failing_definitions = *latest;
                 }
                 (refused.run.diagnostics).extend(self.program.warnings.clone());
                 Err(std::mem::take(&mut self.carried).with_the_latest_run_replaced_by(refused))

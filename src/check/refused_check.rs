@@ -5,7 +5,7 @@ use crate::types::RefusedRun;
 pub(super) struct RefusedCheck {
     pub(super) run: RefusedRun,
     pub(super) kept_values: KeptValueReports,
-    pub(super) failing_definitions: Option<FailingDefinitions>,
+    pub(super) failing_definitions: Option<Box<FailingDefinitions>>,
 }
 
 impl From<RefusedRun> for RefusedCheck {

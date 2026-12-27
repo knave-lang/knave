@@ -5,6 +5,7 @@ use super::enclosing_definition::EnclosingDefinition;
 use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
 use super::literal_defaults::NumberLiterals;
+use super::number_literals::{LiteralRange, WrittenNumber};
 use super::passing::PassedCallMut;
 use super::problems::TypeProblems;
 use super::ty::{Type, TypeVar};
@@ -177,10 +178,7 @@ impl<'c> Finalizer<'c> {
             self.sources.impl_selector().record(expr);
         }
         self.enclosure = enclosure;
-        if let TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) = &expr.kind {
-            self.number_literals()
-                .check_range(number, &expr.ty, expr.span);
-        }
+        self.check_literals(expr);
     }
 
     fn report_index_problems(&mut self, expr: &TypedExpr) {
@@ -223,7 +221,7 @@ impl<'c> Finalizer<'c> {
     }
 
     fn number_literals(&mut self) -> NumberLiterals<'_, 'c> {
-        NumberLiterals::new(&mut self.state, self.sources)
+        NumberLiterals::new(&mut self.state)
     }
 
     fn report_unresolved(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
@@ -243,5 +241,14 @@ impl<'c> Finalizer<'c> {
             }
             OpenSite::Elsewhere(span) => TypeProblems::cannot_infer(span),
         }
+    }
+
+    fn check_literals(&mut self, expr: &TypedExpr) {
+        WrittenNumber::visit_directly_in(expr, &mut |written| {
+            let problem = LiteralRange::new(&self.state, self.sources).problem(&written);
+            if let Some(problem) = problem {
+                self.state.reports.diagnostics.push(problem);
+            }
+        });
     }
 }

@@ -4,6 +4,7 @@
 
 - An integer literal can become any number type, so `(->point 1 2)` emits `make_point(1.0, 2.0)`.
 - A float literal can become `f32` or `float`.
+- Every number pattern is checked against the range of its type, as a literal is: `(match (the u8 7) (300 "big") (_ "small"))` is an `L0406` at `300`.
 - Every literal is checked against the range of its type. A float literal too large for its type, such as `1e400` or `(the f32 1e39)`, is an error, and one too small, such as `1e-400`, rounds to zero, as in Rust.
 - A call pins a literal parameter the way it pins any inferred parameter, so a helper called once with a `usize` keeps `usize` in its parameter and its literals.
 - A use pins a literal in a function's result the same way, so `(defn port () 8080)` passed only where a `u16` is expected emits `fn port() -> u16`.

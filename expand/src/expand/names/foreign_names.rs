@@ -7,8 +7,7 @@ use crate::expand::module_notes::ModuleNotes;
 use crate::modules::ModuleRegistry;
 use crate::reader::Symbol;
 use entry::{ForeignEntry, Spelling};
-pub(super) use hint::ForeignNameHint;
-use hint::ForeignTerm;
+pub(super) use hint::{ForeignNameHint, ForeignTerm};
 
 pub(super) struct ForeignNames<'t> {
     modules: &'t ModuleRegistry,

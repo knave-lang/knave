@@ -94,6 +94,8 @@ A read through another closure is any other closure of the returning closure tha
 
 A closure that only borrows or copies its captures is Copy and can be passed more than once.
 
+An `if`, a `match` or a `loop` gives a Copy closure when each of its results is one, apart from a `recur` and a template that never returns.
+
 A closure that passes a capture to a `{&N}` placeholder borrows it.
 
 A local `FnMut` closure emits as `let mut`, because Rust takes such a closure mutably.

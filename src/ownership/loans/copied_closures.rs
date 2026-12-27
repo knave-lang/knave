@@ -68,6 +68,13 @@ impl CopiedClosures {
             TypedExprKind::Control(control) => {
                 (control.results().into_iter()).all(|result| self.is_copied(result, rules))
             }
+            _ if rules
+                .value_uses()
+                .called_templates()
+                .never_return_from(value) =>
+            {
+                true
+            }
             _ => match PassedCall::of(value) {
                 Some(call) => self.is_result_copied(&call, rules),
                 None => self.are_parts_copied(value.children().into_iter(), rules),

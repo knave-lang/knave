@@ -1,0 +1,17 @@
+(def stop
+  (rust "panic!()" (where (a) (fn () a))))
+
+(defn same (f) f)
+
+(defn call1 (f) (f))
+
+(defn main ()
+  (local n 1)
+  (local a
+    (if (> n 0)
+      (let (text (str "Ada"))
+        (fn () (len text)))
+      (stop)))
+  (local g (same (fn () (a))))
+  (println (g))
+  (println (call1 a)))

@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_with_its_text_moves_beside_a_branch_that_never_returns.knv
+---
+error[L0519]: `a` moves while `g` still borrows it
+  --> check/closure_with_its_text_moves_beside_a_branch_that_never_returns.knv:17:19
+   |
+15 |   (local g (same (fn () (a))))
+   |                          - `g` borrows `a` here
+16 |   (println (g))
+17 |   (println (call1 a)))
+   |                   ^ `a` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `a` until its block ends
+   = help: bind `g` in a block that ends before moving `a`
+   = note: run `knave doc L0519` for an explanation

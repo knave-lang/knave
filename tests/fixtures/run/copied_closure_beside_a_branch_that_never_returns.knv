@@ -1,0 +1,104 @@
+(def stop
+  (rust "panic!()" (where (a) (fn () a))))
+
+(def fail-with
+  (rust "panic!(\"{{}}\", {0})"
+    (where (a) (fn (string) a))))
+
+(defn same (f) f)
+
+(defn call1 (f) (f))
+
+(defn five () 5)
+
+(defn passed-on ((n int))
+  (local a (if (> n 0) (fn () n) (stop)))
+  (local g (same (fn () (a))))
+  (println (g))
+  (println (call1 a)))
+
+(defn bound-again ((n int))
+  (local a (if (> n 0) (fn () n) (stop)))
+  (local g (same (fn () (a))))
+  (println (g))
+  (local b a)
+  (println (b)))
+
+(defn from-a-match ((n int))
+  (local a
+    (match (some 1)
+      ((some _) (fn () n))
+      (none (stop))))
+  (local g (same (fn () (a))))
+  (println (g))
+  (println (call1 a)))
+
+(defn beside-a-block ((n int))
+  (local a
+    (if (> n 0)
+      (fn () n)
+      (do (println 1) (stop))))
+  (local g (same (fn () (a))))
+  (println (g))
+  (println (call1 a)))
+
+(defn named-function ((n int))
+  (local a (if (> n 0) five (stop)))
+  (local g (same (fn () (a))))
+  (println (g))
+  (println (call1 a)))
+
+(defn beside-a-message ((n int))
+  (local a
+    (if (> n 0)
+      (fn () n)
+      (fail-with (str "bad"))))
+  (local g (same (fn () (a))))
+  (println (g))
+  (println (call1 a)))
+
+(defn from-a-loop ((n int))
+  (local a
+    (loop (i 0)
+      (if (< i 2)
+        (recur (+ i 1))
+        (if (> i 9) (stop) (fn () n)))))
+  (local g (same (fn () (a))))
+  (println (g))
+  (println (call1 a)))
+
+(defn returned ((n int))
+  (local a (if (> n 0) (fn () n) (stop)))
+  (local g (same (fn () (a))))
+  (println (g))
+  a)
+
+(defn part ((n int))
+  (local p
+    (pair (if (> n 0) (fn () n) (stop)) 1))
+  (local g (same (fn () ((first p)))))
+  (println (g))
+  (local q p)
+  (println ((first q))))
+
+(defn over-a-text ((n string))
+  (local a
+    (if (> (len n) 0)
+      (fn () (len n))
+      (stop)))
+  (local g (same (fn () (a))))
+  (println (g))
+  (println (call1 a)))
+
+(defn main ()
+  (passed-on 1)
+  (bound-again 2)
+  (from-a-match 3)
+  (beside-a-block 4)
+  (named-function 5)
+  (beside-a-message 6)
+  (from-a-loop 7)
+  (local h (returned 8))
+  (println (h))
+  (part 9)
+  (over-a-text (str "0123456789")))

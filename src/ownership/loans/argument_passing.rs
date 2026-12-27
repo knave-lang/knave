@@ -110,7 +110,7 @@ impl dyn Passing {
         target: ValueTarget<'_>,
         rules: &LoanRules<'_>,
     ) -> &'static dyn Passing {
-        if argument.borrow != Borrow::None {
+        if argument.borrow != Borrow::None || !LoanPlace::may_be_read_by(&argument.value) {
             return &Holds;
         }
         let Some(moving) = rules.type_moves().moving(&argument.value.ty) else {

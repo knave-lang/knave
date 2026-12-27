@@ -1,6 +1,6 @@
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::part_types::PartTypes;
-use crate::types::{Type, TypeDeclarations};
+use crate::types::{Type, TypeDeclarations, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct StoredParts<'r> {
     types: &'r TypeDeclarations,
@@ -9,6 +9,14 @@ pub struct StoredParts<'r> {
 impl<'r> StoredParts<'r> {
     pub fn new(types: &'r TypeDeclarations) -> Self {
         Self { types }
+    }
+
+    pub fn are_borrowed_by(&self, read: &TypedExpr) -> bool {
+        matches!(
+            &read.kind,
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label))
+                if read.ty.is_reference() && !self.are_shared_in(&owner.ty, label)
+        )
     }
 
     pub fn are_references_in(&self, owner: &Type, label: &FieldLabel) -> bool {

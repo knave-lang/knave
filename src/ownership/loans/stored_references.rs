@@ -35,20 +35,12 @@ impl<'r> StoredReferences<'r> {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
                 self.parts.are_references_in(&owner.ty, label) || self.are_read_through(owner)
             }
-            _ => Self::crosses_a_shared_reference(&read.ty),
-        }
-    }
-
-    fn crosses_a_shared_reference(ty: &Type) -> bool {
-        match ty {
-            Type::Ref(..) => true,
-            Type::Mut(_, inner) => Self::crosses_a_shared_reference(inner),
-            _ => false,
+            _ => read.ty.crosses_a_shared_reference(),
         }
     }
 
     pub fn held_by(&self, read: &TypedExpr, held: Holdings) -> Holdings {
-        if self.are_borrowed_by(read) {
+        if self.parts.are_borrowed_by(read) {
             self.owner_lending(read, held).held()
         } else {
             self.copied_from(read, held)
@@ -108,7 +100,7 @@ impl<'r> StoredReferences<'r> {
                 TypedExprKind::Struct(TypedStructExpr::Field(..)),
                 Type::Ref(..)
             )
-        ) && !self.are_borrowed_by(owner)
+        ) && !self.parts.are_borrowed_by(owner)
     }
 
     fn reached_through(&self, read: &TypedExpr, held: Holdings) -> Holdings {
@@ -116,7 +108,7 @@ impl<'r> StoredReferences<'r> {
             return held;
         };
         let behind = (self.layers_of(owner)).dropped_from(self.reached_through(owner, held));
-        if !self.are_borrowed_by(read) && self.share_one_lifetime_in(&owner.ty) {
+        if !self.parts.are_borrowed_by(read) && self.share_one_lifetime_in(&owner.ty) {
             self.shared.each_holding(&read.ty, behind)
         } else {
             behind
@@ -129,7 +121,7 @@ impl<'r> StoredReferences<'r> {
     }
 
     fn layers_of(&self, value: &TypedExpr) -> CrossedLayers {
-        if self.are_borrowed_by(value) {
+        if self.parts.are_borrowed_by(value) {
             CrossedLayers::default()
         } else {
             CrossedLayers::of(&value.ty)
@@ -152,16 +144,8 @@ impl<'r> StoredReferences<'r> {
 
     fn part_read_by<'e>(&self, read: &'e TypedExpr) -> &'e Type {
         match &read.ty {
-            Type::Ref(_, part) if self.are_borrowed_by(read) => part,
+            Type::Ref(_, part) if self.parts.are_borrowed_by(read) => part,
             part => part,
         }
-    }
-
-    fn are_borrowed_by(&self, read: &TypedExpr) -> bool {
-        matches!(
-            &read.kind,
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label))
-                if read.ty.is_reference() && !self.parts.are_shared_in(&owner.ty, label)
-        )
     }
 }

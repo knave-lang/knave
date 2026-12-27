@@ -2,6 +2,7 @@
                     doc-page docstring document header-shape
                     module template with-macro-steps)
 
+(use prelude/foreign foreign-names)
 (use prelude/internal/definition-forms kernel-definition)
 (use prelude/internal/docstrings)
 (use prelude/logic and cond not or unless when)
@@ -157,6 +158,17 @@
   (let (twice (fn (x) (* x 2))) (twice 3))
   => 6")
 
+(foreign-names fn
+  :common-lisp (lambda)
+  :scheme (lambda)
+  :racket (lambda λ))
+
+(foreign-names fn
+  :help "a body's last form is its value, so write the value last"
+  :rust (return)
+  :python (return)
+  :javascript (return))
+
 (document (def name value)
   "Defines a module-level name for a value.
 
@@ -173,6 +185,15 @@
   (+ max-retries 1)
   => 4
   ```")
+
+(foreign-names def
+  "define a module-level value"
+  :common-lisp (defparameter defvar defconstant))
+
+(foreign-names def
+  :help "write `(def name value)` for a value and `(defn name (parameter ...) body ...)` for a function"
+  :scheme (define)
+  :racket (define))
 
 (document (local name value)
   "Binds a name to a value for the rest of the body.
@@ -192,6 +213,11 @@
   (do 1 2)
   => 2")
 
+(foreign-names do
+  :common-lisp (progn)
+  :scheme (begin)
+  :racket (begin))
+
 (document (if test then else)
   "Evaluates `then` when the test is true, and `else` otherwise.
 
@@ -199,6 +225,10 @@
 
   (if (> 2 1) \"yes\" \"no\")
   => \"yes\"")
+
+(foreign-names if
+  :help "write `(if test then else)` with the branches swapped"
+  :clojure (if-not))
 
 (document (type name type)
   "Declares the type of a definition, as a signature.
@@ -274,6 +304,10 @@
 
   (match (pair 1 2) ((pair left _) left))
   => 1")
+
+(foreign-names match
+  :help "`match` compares a value with patterns, as in `(match value (0 \"zero\") (_ \"other\"))`"
+  :clojure (case))
 
 (document (assoc-at value key ... item)
   "Returns the collection with the item stored at a path of keys.
@@ -809,6 +843,12 @@
   (if true 1 2)
   => 1")
 
+(foreign-names true
+  :python (True)
+  :common-lisp (t)
+  :scheme (#t)
+  :racket (#t))
+
 (document false
   "Is the [bool] value false.
 
@@ -817,3 +857,8 @@
 
   (if false 1 2)
   => 2")
+
+(foreign-names false
+  :python (False)
+  :scheme (#f)
+  :racket (#f))

@@ -1,0 +1,24 @@
+(use prelude/foreign foreign-names)
+(use code concat list number-sub value-eq)
+
+(def doubled-code
+  (fn (items times)
+    (if (value-eq times 0)
+      items
+      (recur (concat items items) (number-sub times 1)))))
+
+(defmacro bulk ()
+  (concat (list (quote do))
+          (doubled-code (list 1) 16)))
+
+(defmacro bad (x) (fsum x))
+
+(defn first-use () (bad 1))
+
+(def big (fn (x) (bulk) x))
+
+(foreign-names big "be big" :python (fsum))
+
+(defmacro good (x) (big x))
+
+(defn main () (println (good 1)))

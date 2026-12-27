@@ -53,7 +53,7 @@ pub use notes_too_large::NotesTooLarge;
 pub(crate) use planned_list::PlannedList;
 pub use problems::InterpretProblems;
 pub use source_queries::SourceQueries;
-pub use step_budget::StepBudget;
+pub use step_budget::{StepBudget, StepMark};
 pub use value::{Closure, Env, Value};
 pub use warnings::Warnings;
 pub use work_meter::WorkMeter;

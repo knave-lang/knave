@@ -35,8 +35,7 @@ impl<'a> UntiedImplementors<'a> {
     fn borrowing_impls(program: &TypedProgram) -> Vec<&TypedTraitImpl> {
         (program.declarations.traits().impls().iter())
             .filter(|implementation| {
-                matches!(&implementation.implementor, Type::Named(binding, _)
-                    if program.has_lifetime_parameter(*binding))
+                program.implementor_holds_lifetime(&implementation.implementor)
             })
             .collect()
     }

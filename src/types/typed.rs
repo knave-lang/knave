@@ -317,6 +317,10 @@ impl TypedProgram {
             .expect("the entry module is checked")
     }
 
+    pub fn implementor_holds_lifetime(&self, implementor: &Type) -> bool {
+        matches!(implementor, Type::Named(binding, _) if self.has_lifetime_parameter(*binding))
+    }
+
     pub fn has_lifetime_parameter(&self, binding: BindingId) -> bool {
         self.has_lifetime_parameter_with(binding, &mut FxHashSet::default())
     }

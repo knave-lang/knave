@@ -21,10 +21,8 @@ impl<'a> CallArguments<'a> {
             .collect()
     }
 
-    pub(super) fn evaluated(&self) -> Vec<usize> {
-        (0..self.arguments.len())
-            .filter(|position| self.lent_root(*position).is_none())
-            .collect()
+    pub(super) fn evaluated(&self) -> impl Iterator<Item = usize> {
+        (0..self.arguments.len()).filter(|position| self.lent_root(*position).is_none())
     }
 
     pub(super) fn runs_code(&self, position: usize) -> bool {

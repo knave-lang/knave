@@ -31,28 +31,41 @@ impl<'a> TemplateCallOrder<'a> {
 
     pub(super) fn bound_early(&self) -> Vec<usize> {
         let lent = self.arguments.lent_roots();
-        if (lent.is_empty() && !self.is_written()) || !self.evaluates_code() {
+        if self.stays_whole(&lent) {
             return Vec::new();
         }
         let parsed = ParsedTemplate::parse(&self.template.template)
             .expect("the expansion stage checked the template");
-        if self.saves_each_argument(&parsed) {
-            return Vec::new();
-        }
         let in_conflict = self.in_conflict(&TemplateText::new(parsed.pieces()), &lent);
-        let ordered = self.ordered_around_an_assignment(&parsed);
-        if in_conflict.is_empty() && ordered.is_empty() {
+        let ordered = self.ordered_around_an_assignment();
+        if (in_conflict.is_empty() && ordered.is_empty()) || self.saves_each_argument(&parsed) {
             return Vec::new();
         }
         self.early_for(&in_conflict, &ordered, &EvaluationOrder::of(&parsed))
     }
 
-    fn is_written(&self) -> bool {
-        self.template.origin == TextOrigin::Written
+    fn stays_whole(&self, lent: &[(usize, BindingId)]) -> bool {
+        let may_order = self.assigns() && (self.is_written() || !lent.is_empty());
+        !may_order && !self.uses_an_earlier_loan(lent)
     }
 
-    fn evaluates_code(&self) -> bool {
-        (self.arguments.evaluated().into_iter()).any(|position| self.arguments.runs_code(position))
+    fn uses_an_earlier_loan(&self, lent: &[(usize, BindingId)]) -> bool {
+        lent.iter().any(|&(lent_at, root)| {
+            (lent_at + 1..self.call.arguments.len()).any(|later| self.uses(later, root))
+        })
+    }
+
+    fn uses(&self, position: usize, root: BindingId) -> bool {
+        self.arguments.runs_code(position)
+            && (self.arguments.mentions(position, root) || self.arguments.changes(position, root))
+    }
+
+    fn assigns(&self) -> bool {
+        self.template.template.contains(Self::ASSIGNMENT)
+    }
+
+    fn is_written(&self) -> bool {
+        self.template.origin == TextOrigin::Written
     }
 
     fn saves_each_argument(&self, template: &ParsedTemplate) -> bool {
@@ -66,7 +79,7 @@ impl<'a> TemplateCallOrder<'a> {
     }
 
     fn in_conflict(&self, text: &TemplateText, lent: &[(usize, BindingId)]) -> Vec<usize> {
-        (self.arguments.evaluated().into_iter())
+        (0..self.call.arguments.len())
             .filter(|later| self.arguments.runs_code(*later) && !text.assigns_argument(*later))
             .filter(|later| {
                 lent.iter().any(|&(lent_at, root)| {
@@ -89,12 +102,12 @@ impl<'a> TemplateCallOrder<'a> {
         }
     }
 
-    fn ordered_around_an_assignment(&self, template: &ParsedTemplate) -> Vec<(usize, usize)> {
-        if !template.text().contains(Self::ASSIGNMENT) {
+    fn ordered_around_an_assignment(&self) -> Vec<(usize, usize)> {
+        if !self.assigns() {
             return Vec::new();
         }
         let count = self.call.arguments.len();
-        (self.arguments.evaluated().into_iter())
+        (self.arguments.evaluated())
             .flat_map(|earlier| (earlier + 1..count).map(move |later| (earlier, later)))
             .filter(|&(earlier, later)| self.keeps_the_order_of(earlier, later))
             .collect()
@@ -133,8 +146,7 @@ impl<'a> TemplateCallOrder<'a> {
     fn movable(&self, order: &EvaluationOrder) -> Vec<usize> {
         let mut staying = Vec::new();
         let mut movable = Vec::new();
-        let named =
-            (self.arguments.evaluated().into_iter()).filter(|position| order.names(*position));
+        let named = (self.arguments.evaluated()).filter(|position| order.names(*position));
         for position in named {
             if order.runs_once(position) && !self.passes_one_of(&staying, position) {
                 movable.push(position);

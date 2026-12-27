@@ -1,8 +1,9 @@
 use super::constant_values::ConstantValues;
 use super::operand_types::OperandTypes;
 use crate::core::{
-    NumberLiteral, PrimitiveType, TemplateExpression, TemplateLiteral, UnaryOperator,
+    NumberLiteral, PrimitiveType, TemplateExpression, TemplateLiteral, UnaryOperator, WideInteger,
 };
+use crate::types::constants::ConstantInteger;
 use crate::types::{Type, TypedArgument, TypedExpr, TypedProgram};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,9 +63,6 @@ pub(super) struct PromotedDivisions<'p> {
 }
 
 impl<'p> PromotedDivisions<'p> {
-    const ZERO: i128 = 0;
-    const MINUS_ONE: i128 = -1;
-
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             values: ConstantValues::new(program),
@@ -83,7 +81,7 @@ impl<'p> PromotedDivisions<'p> {
                 self.promotes_argument_division(division.dividend, &divisor.value, arguments)
             }),
             DivisionOperand::Constant(value) => {
-                self.promotes_constant_division(division.dividend, value, arguments)
+                self.promotes_constant_division(division.dividend, value.into(), arguments)
             }
             DivisionOperand::LargeConstant | DivisionOperand::Float => true,
             DivisionOperand::Unknown => self.divides_floats(division, arguments, result),
@@ -103,12 +101,12 @@ impl<'p> PromotedDivisions<'p> {
     fn promotes_constant_division(
         &self,
         dividend: DivisionOperand,
-        divisor: i128,
+        divisor: WideInteger,
         arguments: &[TypedArgument],
     ) -> bool {
         match divisor {
-            Self::ZERO => false,
-            Self::MINUS_ONE => self.is_constant_dividend(dividend, arguments),
+            WideInteger::ZERO => false,
+            WideInteger::MINUS_ONE => self.is_constant_dividend(dividend, arguments),
             _ => true,
         }
     }
@@ -135,31 +133,33 @@ impl<'p> PromotedDivisions<'p> {
         divisor: &TypedExpr,
         arguments: &[TypedArgument],
     ) -> bool {
-        let divisor = self.values.integer(divisor);
-        let cannot_divide_by_zero = divisor.is_some_and(|value| value != Self::ZERO);
-        let cannot_overflow =
-            divisor != Some(Self::MINUS_ONE) || self.is_constant_dividend(dividend, arguments);
-        cannot_divide_by_zero && cannot_overflow
+        match self.values.integer(divisor) {
+            ConstantInteger::Known(value) => {
+                self.promotes_constant_division(dividend, value, arguments)
+            }
+            ConstantInteger::Unknown => false,
+            ConstantInteger::Failed => true,
+        }
     }
 
     fn is_constant_dividend(&self, dividend: DivisionOperand, arguments: &[TypedArgument]) -> bool {
         match dividend {
-            DivisionOperand::Argument(position) => {
-                arguments.get(position).is_some_and(|argument| {
-                    self.values
-                        .integer(&argument.value)
-                        .is_some_and(|value| !self.is_type_minimum(&argument.value.ty, value))
-                })
-            }
+            DivisionOperand::Argument(position) => (arguments.get(position))
+                .is_some_and(|argument| self.is_above_minimum(&argument.value)),
             DivisionOperand::Constant(_) | DivisionOperand::LargeConstant => true,
             DivisionOperand::Float | DivisionOperand::Unknown => false,
         }
     }
 
-    fn is_type_minimum(&self, ty: &Type, value: i128) -> bool {
-        self.values
-            .integer_range(ty)
-            .is_some_and(|range| *range.start() < Self::ZERO && value == *range.start())
+    fn is_above_minimum(&self, dividend: &TypedExpr) -> bool {
+        match self.values.integer(dividend) {
+            ConstantInteger::Known(value) => self
+                .values
+                .integer_type(&dividend.ty)
+                .is_none_or(|ty| ty.is_unsigned() || value != *ty.range().start()),
+            ConstantInteger::Unknown => false,
+            ConstantInteger::Failed => true,
+        }
     }
 }
 

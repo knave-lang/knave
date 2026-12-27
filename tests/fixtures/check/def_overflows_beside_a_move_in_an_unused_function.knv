@@ -1,0 +1,8 @@
+(def bad (+ 9223372036854775807 1))
+
+(defn unused ((items (vec string)))
+  (local kept items)
+  (println (len kept))
+  (len items))
+
+(defn main () (println bad))

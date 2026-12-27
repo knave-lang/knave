@@ -1,7 +1,7 @@
 macro_rules! written_explanations {
-    ($($code:literal,)*) => {
-        impl Explanation {
-            const WRITTEN: &[(&str, &str)] =
+    ($owner:ident: $($code:literal,)*) => {
+        impl $owner {
+            pub(super) const WRITTEN: &[(&str, &str)] =
                 &[$(($code, include_str!(concat!("explanations/", $code, ".md")))),*];
         }
     };

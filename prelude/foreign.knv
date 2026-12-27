@@ -267,7 +267,8 @@
       (if (value-eq (language-in note) (language-in earlier))
         true
         (if (same-term? (term-in note) (term-in earlier))
-          (bool-not (value-eq (drop note 4) (drop earlier 4)))
+          (bool-not (value-eq (advice-and-type-in note)
+                              (advice-and-type-in earlier)))
           false))
       false)))
 
@@ -275,6 +276,9 @@
 
 (def language-in
   (fn (note) (nth note 2)))
+
+(def advice-and-type-in
+  (fn (note) (drop note 4)))
 
 (def same-term?
   (fn (left right)

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/library_returns_a_copied_part_of_a_temporary.knv
+---
+(derive box clone copy partial-eq eq hash show)
+(type ->box (where (a) (fn (a int) (box a))))
+(type in-of (where (a) (fn ((ref (box a))) (ref a))))
+(type boxed (where (a) (fn (a) (box a))))
+(type number (fn () (ref int)))
+(type of-an-open-type (where (a) (fn (a) (ref a))))

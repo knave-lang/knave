@@ -1,0 +1,22 @@
+(defstruct (box a)
+  :in a
+  :k int)
+
+(defn in-of (b) (:in b))
+
+(defn of-a-written-type ((s string))
+  (in-of (->box :in s :k 1)))
+
+(defstruct (sheet a)
+  :count a
+  :page int)
+
+(defstruct view
+  :shown (ref int))
+
+(defn count-of (s) (:count s))
+
+(defn mistyped ()
+  (->view :shown (count-of (->sheet :count 3 :page 1))))
+
+(defn main () (println 1))

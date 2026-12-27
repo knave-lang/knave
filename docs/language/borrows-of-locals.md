@@ -66,7 +66,15 @@ The check reports no borrow of a temporary that reached the result through a cop
 
 A borrow of a local has no such exception, so with `v` bound to `(vec s)`, `(tidy (at v 0))` is the error.
 
-The check reports no borrow of a temporary in a function that nothing calls while the type of the borrowed part is open, because only a call settles whether the read borrows or copies: with `(defstruct (box a) :in a)` and `(defn in-of (b) (:in b))`, the function `(defn f (s) (in-of (->box s)))` passes on its own and with `(f 4)`, and is the error with `(f (str 4))`.
+In a function that nothing calls, the check reports a borrow of a temporary only when the type of the borrowed part is known and is not `Copy`, because the calls of the program settle whether any other read borrows or copies.
+
+With `(defstruct (box a) :in a)` and `(defn in-of (b) (:in b))`, the uncalled function `(defn f ((s string)) (in-of (->box s)))` is the error, and `(defn f () (in-of (->box 3)))` passes.
+
+The function `(defn f (s) (in-of (->box s)))`, whose part has an open type, passes on its own and with `(f 4)`, and is the error with `(f (str 4))`.
+
+A `ref` that the program writes is the exception: the uncalled function `(defn f (s) (ref (:in (->box s))))` is the error whatever the type of the part, because no call can turn that borrow into a copy.
+
+Another error that only a call of an uncalled function can cause is not reported beside such a borrow, and the borrow is not reported when a type error of that kind stops the check before it judges the borrow.
 
 The check reports no borrow of a temporary where it cannot tell which part of a value holds the borrow, as when a callback reads one part of an item: `(collect (map (zip (split (as-str (str s)) ",") (split s ",")) (fn (p) (first p))))` holds a borrow of the created text, and rustc reports it.
 

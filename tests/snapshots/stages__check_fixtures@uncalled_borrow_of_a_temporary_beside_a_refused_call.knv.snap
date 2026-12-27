@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/uncalled_borrow_of_a_temporary_beside_a_refused_call.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/uncalled_borrow_of_a_temporary_beside_a_refused_call.knv:10:10
+   |
+10 |   (in-of (boxed s)))
+   |          ^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

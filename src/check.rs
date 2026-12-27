@@ -25,7 +25,7 @@ use run_memory::RunMemory;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
-use crate::ownership::OwnershipGate;
+use crate::ownership::{OwnershipGate, TemporaryReportOwnership};
 use crate::types::{
     CheckRun, DefinitionGraph, DroppedInlineSchemes, EndlessInstantiationCheck, FormResult,
     FormResults, InferredCopies, InheritedRules, InstantiationReport, LearnedFacts, MainResult,
@@ -41,8 +41,9 @@ impl ProgramChecker {
             .typed()
             .and_then(MainResult::check)
             .and_then(|typed| {
-                FinalRun::new(typed)
-                    .judged_by(|| Self::check_with_every_function_reached::<Gate>(program))
+                FinalRun::new(typed).judged_by(|| {
+                    Self::check_with_every_function_reached::<TemporaryReportOwnership>(program)
+                })
             })
             .and_then(EndlessInstantiationCheck::check)
     }
@@ -121,8 +122,11 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
         let found =
             std::mem::take(&mut self.carried).with_the_latest_run_added_to(Diagnostics::default());
-        FinalErrors::new(found, typed)
-            .judged_by(|| ProgramChecker::check_with_every_function_reached::<Gate>(self.program))
+        FinalErrors::new(found, typed).judged_by(|_| {
+            ProgramChecker::check_with_every_function_reached::<Gate>(self.program)
+                .err()
+                .unwrap_or_default()
+        })
     }
 
     fn with_final_type_texts(&mut self, last: CheckedProgram) -> Result<TypedProgram, Diagnostics> {

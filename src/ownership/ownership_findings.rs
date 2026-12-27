@@ -95,6 +95,7 @@ impl OwnershipFindings {
 
     pub(super) fn waived(self, program: &mut TypedProgram) -> InferredCopies {
         program.warnings.extend(self.warnings);
+        program.ownership.returned_temporaries = self.returned_temporaries;
         self.inferred_copies
     }
 }

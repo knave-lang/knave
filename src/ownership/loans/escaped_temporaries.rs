@@ -10,9 +10,9 @@ pub struct EscapedTemporaries(Vec<EscapedTemporary>);
 
 impl EscapedTemporaries {
     pub fn unlabeled(self, labeled: &LabeledSpans) -> ReturnedTemporaryBorrows {
-        let (known, open): (Vec<_>, Vec<_>) = (self.0.into_iter())
+        let (moved, other): (Vec<_>, Vec<_>) = (self.0.into_iter())
             .filter(|escaped| !labeled.cover_any(&[escaped.value.span()]))
-            .partition(|escaped| escaped.has_a_known_type);
+            .partition(|escaped| escaped.has_a_moved_part);
         let mut reported_spans = FxHashSet::default();
         let mut reports = |temporaries: Vec<EscapedTemporary>| {
             (temporaries.into_iter())
@@ -22,8 +22,8 @@ impl EscapedTemporaries {
                 .collect()
         };
         ReturnedTemporaryBorrows {
-            of_known_types: reports(known),
-            of_open_types: reports(open),
+            of_moved_parts: reports(moved),
+            of_other_parts: reports(other),
         }
     }
 }

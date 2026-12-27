@@ -1,0 +1,14 @@
+(export number of-an-open-type)
+
+(defstruct (box a)
+  :in a
+  :k int)
+
+(defn in-of (b) (:in b))
+
+(defn boxed (s) (->box :in s :k 1))
+
+(defn number () (in-of (boxed 3)))
+
+(defn of-an-open-type (s)
+  (in-of (boxed s)))

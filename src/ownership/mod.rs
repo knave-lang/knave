@@ -224,8 +224,8 @@ mod written_updates;
 
 use crate::types::owners::{BuiltParts, MovingOwners};
 use crate::types::{
-    CopyRules, DefinitionTable, Destructors, InferredCopies, InstantiationReport, ParameterModes,
-    Pipelines, ProgramDefinitions, TypedProgram,
+    CopyRules, DefinitionTable, Destructors, InstantiationReport, ParameterModes, Pipelines,
+    ProgramDefinitions, TypedProgram,
 };
 use aliased_changes::AliasedChanges;
 use arm_closures::ArmClosures;
@@ -273,7 +273,10 @@ pub use block_calls::{
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;
-pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
+pub use gate::{
+    EnforcedOwnership, OwnershipGate, TemporaryReportOwnership, TextReportOwnership,
+    WaivedOwnership,
+};
 pub use kept_values::KeptValueReports;
 pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
@@ -300,13 +303,6 @@ impl OwnershipChecker {
         instantiations: &InstantiationReport,
     ) -> Result<OwnershipVerdict, RefusedOwnership> {
         Self::findings(program, instantiations).enforced(program)
-    }
-
-    pub fn waived(
-        program: &mut TypedProgram,
-        instantiations: &InstantiationReport,
-    ) -> InferredCopies {
-        Self::findings(program, instantiations).waived(program)
     }
 
     pub fn record_regions(program: &mut TypedProgram) {

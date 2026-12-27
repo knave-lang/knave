@@ -1,0 +1,16 @@
+(defstruct (box a)
+  :in a
+  :k int)
+
+(defn in-of (b) (:in b))
+
+(defn boxed (s) (->box :in s :k 1))
+
+(defn of-a-written-type ((s string))
+  (in-of (boxed s)))
+
+(defn twice (s) (pair s s))
+
+(defn owned-twice () (twice (str 3)))
+
+(defn main () (println 1))

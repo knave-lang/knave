@@ -24,14 +24,14 @@ impl ReturnedTemporaries<'_> {
         else {
             return Vec::new();
         };
-        let parts = BorrowedParts::new(self.rules.loans().shapes());
+        let parts = BorrowedParts::new(self.rules.loans());
         let facts = BodyWalk::new(&self.rules).walk(body.lambda());
         (facts.origins().escapes().into_iter())
             .filter(|(layer, _)| LayerMarks::from(*layer).return_a_temporary())
             .filter_map(|(layer, loan)| {
                 Some(EscapedTemporary {
                     value: temporaries.lent_to_a_call(loan.of_temporary()?)?,
-                    has_a_known_type: parts.have_known_types(layer, result),
+                    has_a_moved_part: parts.are_moved(layer, result),
                 })
             })
             .collect()

@@ -1,5 +1,6 @@
 use crate::types::{
-    DroppedInlineSchemes, InlineSchemes, InstantiationReport, KeptInlineSchemes, TypedProgram,
+    DroppedInlineSchemes, InlineSchemes, InstantiationReport, KeptInlineSchemes,
+    ReturnedTemporaryBorrows, TypedProgram,
 };
 
 use super::{OwnershipChecker, OwnershipVerdict, RefusedOwnership};
@@ -19,6 +20,8 @@ pub struct WaivedOwnership;
 
 pub struct TextReportOwnership;
 
+pub struct TemporaryReportOwnership;
+
 impl OwnershipGate for EnforcedOwnership {
     type Schemes = DroppedInlineSchemes;
 
@@ -37,7 +40,9 @@ impl OwnershipGate for WaivedOwnership {
         program: &mut TypedProgram,
         instantiations: &InstantiationReport,
     ) -> Result<OwnershipVerdict, RefusedOwnership> {
-        Ok(OwnershipChecker::waived(program, instantiations).into())
+        let verdict = TemporaryReportOwnership::verdict(program, instantiations)?;
+        program.ownership.returned_temporaries = ReturnedTemporaryBorrows::default();
+        Ok(verdict)
     }
 }
 
@@ -49,5 +54,18 @@ impl OwnershipGate for TextReportOwnership {
         instantiations: &InstantiationReport,
     ) -> Result<OwnershipVerdict, RefusedOwnership> {
         WaivedOwnership::verdict(program, instantiations)
+    }
+}
+
+impl OwnershipGate for TemporaryReportOwnership {
+    type Schemes = DroppedInlineSchemes;
+
+    fn verdict(
+        program: &mut TypedProgram,
+        instantiations: &InstantiationReport,
+    ) -> Result<OwnershipVerdict, RefusedOwnership> {
+        Ok(OwnershipChecker::findings(program, instantiations)
+            .waived(program)
+            .into())
     }
 }

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/uncalled_copy_out_of_a_temporary_beside_a_refused_call.knv
+---
+1

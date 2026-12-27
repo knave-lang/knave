@@ -81,6 +81,11 @@ mod tests {
         const MOVED_THEN_READ: &str =
             "(defn main ()\n  (local v (vec 1))\n  (local w v)\n  (println (len v) (len w)))\n";
 
+        const BORROWED_FROM_A_TEMPORARY: &str = "
+            (defn head-of (v) (at v 0))
+            (defn head () (head-of (vec (str 3))))
+            (defn main () (println (head)))";
+
         fn new() -> Self {
             Self {
                 sources: SourceMap::default(),
@@ -167,15 +172,20 @@ mod tests {
     }
 
     #[test]
-    fn a_waived_gate_checks_a_program_that_ownership_refuses() {
-        let mut fixture = CheckingFixture::new();
-        let program = FakeStages::expanded(CheckingFixture::MOVED_THEN_READ);
-        assert!(fixture.checking().check(&program).is_err());
-        assert!(
-            fixture
-                .checking()
-                .check_showing::<WaivedOwnership>(&program, |_| true)
-                .is_ok()
-        );
+    fn a_waived_gate_checks_programs_that_ownership_refuses() {
+        for refused in [
+            CheckingFixture::MOVED_THEN_READ,
+            CheckingFixture::BORROWED_FROM_A_TEMPORARY,
+        ] {
+            let mut fixture = CheckingFixture::new();
+            let program = FakeStages::expanded(refused);
+            assert!(fixture.checking().check(&program).is_err());
+            assert!(
+                fixture
+                    .checking()
+                    .check_showing::<WaivedOwnership>(&program, |_| true)
+                    .is_ok()
+            );
+        }
     }
 }

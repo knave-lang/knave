@@ -1,0 +1,28 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defstruct (box a)
+  :in a
+  :k int)
+
+(defn in-of (b) (:in b))
+
+(defn boxed (s) (->box :in s :k 1))
+
+(defn number () (in-of (boxed 3)))
+
+(defn text () (in-of (boxed "a")))
+
+(defn copied-struct ()
+  (in-of (boxed (->point :x 1 :y 2))))
+
+(defn stored () (vec (in-of (boxed 3))))
+
+(defn beside-an-open-value (s)
+  (pair (in-of (boxed 3)) s))
+
+(defn of-an-open-type (s)
+  (in-of (boxed s)))
+
+(defn main () (println 1))

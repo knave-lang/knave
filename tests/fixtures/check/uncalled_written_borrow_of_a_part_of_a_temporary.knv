@@ -1,0 +1,17 @@
+(defstruct (box a)
+  :in a
+  :k int)
+
+(defn in-of (b) (:in b))
+
+(defn boxed (s) (->box :in s :k 1))
+
+(defn of-an-open-type (s)
+  (ref (:in (boxed s))))
+
+(defn of-a-pair (s)
+  (ref (first (pair s 1))))
+
+(defn number () (ref (:in (boxed 3))))
+
+(defn main () (println 1))

@@ -1,6 +1,6 @@
 use super::loan::Loan;
 use super::loan_id::LoanId;
-use super::probed_value::ProbedLayer;
+use super::probed_layer::ProbedLayer;
 use crate::types::TypedExpr;
 
 pub enum RecordedLoan<'w> {

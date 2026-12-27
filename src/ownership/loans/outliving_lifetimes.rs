@@ -1,11 +1,6 @@
 use super::declared_parts::DeclaredParts;
-use crate::types::{GenericId, Lifetime, Type};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Outliving {
-    Lifetime(Lifetime),
-    Generic(GenericId),
-}
+use super::outliving::Outliving;
+use crate::types::{Lifetime, Type};
 
 pub struct OutlivingLifetimes<'p> {
     parts: DeclaredParts<'p>,
@@ -78,10 +73,11 @@ impl<'p> OutlivingLifetimes<'p> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Outliving, OutlivingLifetimes};
+    use super::OutlivingLifetimes;
     use crate::core::BindingId;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::declared_parts::DeclaredParts;
+    use crate::ownership::loans::outliving::Outliving;
     use crate::types::{Lifetime, Type, TypedSource};
 
     struct LifetimeFixture;

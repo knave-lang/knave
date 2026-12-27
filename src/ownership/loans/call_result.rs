@@ -8,8 +8,9 @@ use super::item_reads::ItemReads;
 use super::layer_changes::LayerChanges;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
+use super::result_holder::ResultHolder;
 use super::returned::Returned;
-use super::returned_from::{PassedPart, ResultHolder, ReturnedFrom, UnnamedLoans};
+use super::returned_from::{PassedPart, ReturnedFrom, UnnamedLoans};
 use super::returned_holdings::ReturnedHoldings;
 use crate::types::{PositionTie, TemplateTies, Type, TypedExpr};
 

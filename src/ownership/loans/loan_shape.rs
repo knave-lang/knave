@@ -1,5 +1,6 @@
+use super::declared_shape::DeclaredShape;
 use super::lent_lifetimes::LentLifetimes;
-use crate::core::BindingId;
+use super::reference_loan::ReferenceLoan;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum LoanShape {
@@ -7,19 +8,6 @@ pub enum LoanShape {
     Reference(ReferenceLoan, Box<LoanShape>),
     Contained(Vec<LoanShape>),
     Declared(DeclaredShape),
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum ReferenceLoan {
-    Lent,
-    Free,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct DeclaredShape {
-    pub owner: BindingId,
-    pub lent: LentLifetimes,
-    pub arguments: Vec<LoanShape>,
 }
 
 impl LoanShape {
@@ -92,9 +80,11 @@ impl LoanShape {
 
 #[cfg(test)]
 mod tests {
-    use super::{DeclaredShape, LoanShape, ReferenceLoan};
+    use super::LoanShape;
     use crate::core::BindingId;
+    use crate::ownership::loans::declared_shape::DeclaredShape;
     use crate::ownership::loans::lent_lifetimes::LentLifetimes;
+    use crate::ownership::loans::reference_loan::ReferenceLoan;
 
     struct ShapeFixture;
 

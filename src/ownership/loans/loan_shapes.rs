@@ -3,13 +3,16 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::declared_parts::{DeclaredPart, DeclaredParts};
+use super::declared_part::DeclaredPart;
+use super::declared_parts::DeclaredParts;
+use super::declared_shape::DeclaredShape;
 use super::depth_set::DepthSet;
 use super::lent_lifetimes::LentLifetimes;
 use super::lent_positions::LentPositions;
 use super::loan_depth::LoanDepth;
 use super::loan_layer::LoanLayer;
-use super::loan_shape::{DeclaredShape, LoanShape, ReferenceLoan};
+use super::loan_shape::LoanShape;
+use super::reference_loan::ReferenceLoan;
 use super::shape_id::ShapeId;
 use crate::types::{Type, TypedProgram};
 

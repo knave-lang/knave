@@ -1,4 +1,4 @@
-use super::declared_parts::DeclaredPart;
+use super::declared_part::DeclaredPart;
 use super::holdings::{ChangedHoldings, Holdings};
 use super::layer_changes::LayerChanges;
 use super::matched_value::MatchedValue;

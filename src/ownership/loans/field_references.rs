@@ -1,4 +1,5 @@
-use super::declared_parts::{DeclaredPart, DeclaredParts};
+use super::declared_part::DeclaredPart;
+use super::declared_parts::DeclaredParts;
 use crate::core::BindingId;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
 

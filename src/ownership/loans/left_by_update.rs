@@ -1,4 +1,4 @@
-use super::declared_parts::DeclaredPart;
+use super::declared_part::DeclaredPart;
 use super::layer_change::LayerChange;
 use super::loan_layer::LoanLayer;
 use super::loan_shapes::LoanShapes;

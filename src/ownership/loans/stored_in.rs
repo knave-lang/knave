@@ -1,9 +1,10 @@
 use super::absorbed_loans::AbsorbedLoans;
-use super::declared_parts::DeclaredPart;
+use super::declared_part::DeclaredPart;
+use super::declared_shape::DeclaredShape;
 use super::layer_change::LayerChange;
 use super::lent_lifetimes::LentLifetimes;
 use super::loan_layer::LoanLayer;
-use super::loan_shape::{DeclaredShape, LoanShape};
+use super::loan_shape::LoanShape;
 use super::loan_shapes::LoanShapes;
 use super::located_shapes::LocatedShapes;
 use super::outliving_lifetimes::OutlivingLifetimes;

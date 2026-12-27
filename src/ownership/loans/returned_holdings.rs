@@ -6,8 +6,9 @@ use super::kept_captures::KeptCaptures;
 use super::layer_changes::LayerChanges;
 use super::passed_holdings::PassedHoldings;
 use super::possibly_kept::PossiblyKept;
+use super::result_holder::ResultHolder;
 use super::returned::Returned;
-use super::returned_from::{PassedPart, ResultHolder, ReturnedFrom, UnnamedLoans};
+use super::returned_from::{PassedPart, ReturnedFrom, UnnamedLoans};
 use super::separated_holdings::SeparatedHoldings;
 use crate::types::PositionTie;
 

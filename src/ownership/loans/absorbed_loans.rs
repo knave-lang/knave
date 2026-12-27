@@ -1,7 +1,10 @@
 use super::declared_parts::DeclaredParts;
+use super::declared_shape::DeclaredShape;
 use super::lent_lifetimes::LentLifetimes;
-use super::loan_shape::{DeclaredShape, LoanShape, ReferenceLoan};
-use super::outliving_lifetimes::{Outliving, OutlivingLifetimes};
+use super::loan_shape::LoanShape;
+use super::outliving::Outliving;
+use super::outliving_lifetimes::OutlivingLifetimes;
+use super::reference_loan::ReferenceLoan;
 use crate::types::{GenericId, Lifetime, Type};
 
 pub struct AbsorbedLoans<'p> {
@@ -132,8 +135,9 @@ mod tests {
     use super::AbsorbedLoans;
     use crate::core::BindingId;
     use crate::ownership::loans::declared_parts::DeclaredParts;
-    use crate::ownership::loans::loan_shape::{LoanShape, ReferenceLoan};
+    use crate::ownership::loans::loan_shape::LoanShape;
     use crate::ownership::loans::outliving_lifetimes::OutlivingLifetimes;
+    use crate::ownership::loans::reference_loan::ReferenceLoan;
     use crate::types::{GenericId, Lifetime, Type, TypedSource};
 
     #[test]

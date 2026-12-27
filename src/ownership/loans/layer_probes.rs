@@ -1,7 +1,8 @@
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_depth::LoanDepth;
-use super::probed_value::{ProbedLayer, ProbedValue};
+use super::probed_layer::ProbedLayer;
+use super::probed_value::ProbedValue;
 use super::recorded_loan::RecordedLoan;
 
 pub struct LayerProbes {

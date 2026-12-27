@@ -1,4 +1,4 @@
-use super::declared_parts::DeclaredPart;
+use super::declared_part::DeclaredPart;
 use super::expression_walk::ExpressionWalk;
 use super::field_references::FieldReferences;
 use super::holdings::{ChangedHoldings, Holdings};

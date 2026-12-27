@@ -1,3 +1,4 @@
+use super::result_holder::ResultHolder;
 use std::borrow::Cow;
 use std::rc::Rc;
 
@@ -38,23 +39,6 @@ pub enum PassedPart {
 pub enum UnnamedLoans {
     Kept,
     KeptBeneath,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum ResultHolder {
-    Value,
-    Iterator,
-    Items,
-}
-
-impl ResultHolder {
-    fn keeps_an_unnamed_lifetime(self) -> bool {
-        self != Self::Items
-    }
-
-    fn keeps_an_unnamed_generic(self) -> bool {
-        self == Self::Iterator
-    }
 }
 
 impl LayerChange for ReturnedFrom<'_> {
@@ -176,7 +160,7 @@ mod tests {
     use std::borrow::Cow;
     use std::rc::Rc;
 
-    use super::{PassedPart, ResultHolder, ReturnedFrom, UnnamedLoans};
+    use super::{PassedPart, ReturnedFrom, UnnamedLoans};
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::certainty::Certainty;
     use crate::ownership::loans::layer_change::LayerChange;
@@ -184,6 +168,7 @@ mod tests {
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_layer::LoanLayer;
     use crate::ownership::loans::loan_shapes::LoanShapes;
+    use crate::ownership::loans::result_holder::ResultHolder;
     use crate::types::{ClosureKind, Type};
 
     struct UnplacedFixture {

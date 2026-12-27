@@ -2,7 +2,8 @@ use super::captured_place::CapturedPlace;
 use super::captured_reads::CapturedReads;
 use super::followed_calls::FollowedCalls;
 use super::holdings::{ChangedHoldings, Holdings, HoldingsMarker};
-use super::item_moves::{ItemMove, ItemMoves};
+use super::item_move::ItemMove;
+use super::item_moves::ItemMoves;
 use super::layer_changes::LayerChanges;
 use super::layer_marks::LayerMarks;
 use super::loan_depth::LoanDepth;
@@ -120,7 +121,8 @@ impl ItemReads {
 mod tests {
     use super::ItemReads;
     use crate::ownership::loans::holdings::Holdings;
-    use crate::ownership::loans::item_moves::{ItemMove, ItemMoves};
+    use crate::ownership::loans::item_move::ItemMove;
+    use crate::ownership::loans::item_moves::ItemMoves;
     use crate::ownership::loans::layer_changes::LayerChanges;
     use crate::ownership::loans::layer_marks::LayerMarks;
     use crate::ownership::loans::loan_depth::LoanDepth;

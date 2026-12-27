@@ -1,3 +1,4 @@
+use super::item_move::ItemMove;
 use std::collections::BTreeSet;
 
 use super::depth_set::DepthSet;
@@ -6,13 +7,6 @@ use super::layer_marks::LayerMarks;
 use super::loan_depth::LoanDepth;
 use super::loan_layer::LoanLayer;
 use super::loan_shapes::LoanShapes;
-
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct ItemMove {
-    pub from: LoanDepth,
-    pub to: LoanDepth,
-    pub marks: LayerMarks,
-}
 
 #[derive(Clone, Default)]
 pub struct ItemMoves {
@@ -70,8 +64,9 @@ impl LayerChange for ItemMoves {
 
 #[cfg(test)]
 mod tests {
-    use super::{ItemMove, ItemMoves};
+    use super::ItemMoves;
     use crate::ownership::loans::certainty::Certainty;
+    use crate::ownership::loans::item_move::ItemMove;
     use crate::ownership::loans::layer_change::LayerChange;
     use crate::ownership::loans::layer_marks::LayerMarks;
     use crate::ownership::loans::loan_depth::LoanDepth;

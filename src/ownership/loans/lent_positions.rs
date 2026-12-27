@@ -1,7 +1,8 @@
 use rustc_hash::FxHashMap;
 
 use super::lent_lifetimes::LentLifetimes;
-use super::loan_shape::{LoanShape, ReferenceLoan};
+use super::loan_shape::LoanShape;
+use super::reference_loan::ReferenceLoan;
 use crate::types::{GenericId, Lifetime};
 
 pub struct LentPositions {

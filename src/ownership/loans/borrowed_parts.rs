@@ -1,9 +1,11 @@
+use super::declared_shape::DeclaredShape;
 use super::lent_lifetimes::LentLifetimes;
 use super::loan_depth::LoanDepth;
 use super::loan_layer::LoanLayer;
 use super::loan_rules::LoanRules;
-use super::loan_shape::{DeclaredShape, LoanShape, ReferenceLoan};
+use super::loan_shape::LoanShape;
 use super::located_shapes::LocatedShapes;
+use super::reference_loan::ReferenceLoan;
 use crate::types::Type;
 
 pub struct BorrowedParts<'s, 'p> {
@@ -87,11 +89,13 @@ mod tests {
     use super::BorrowedParts;
     use crate::core::BindingId;
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::declared_shape::DeclaredShape;
     use crate::ownership::loans::lent_lifetimes::LentLifetimes;
     use crate::ownership::loans::loan_depth::LoanDepth;
     use crate::ownership::loans::loan_layer::LoanLayer;
     use crate::ownership::loans::loan_rules::LoanRules;
-    use crate::ownership::loans::loan_shape::{DeclaredShape, LoanShape, ReferenceLoan};
+    use crate::ownership::loans::loan_shape::LoanShape;
+    use crate::ownership::loans::reference_loan::ReferenceLoan;
     use crate::types::{Type, TypeVar};
 
     struct PartsFixture {

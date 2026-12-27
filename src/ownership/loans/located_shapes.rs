@@ -1,7 +1,8 @@
 use super::loan_depth::LoanDepth;
 use super::loan_layer::LoanLayer;
-use super::loan_shape::{LoanShape, ReferenceLoan};
+use super::loan_shape::LoanShape;
 use super::loan_shapes::LoanShapes;
+use super::reference_loan::ReferenceLoan;
 use crate::types::Type;
 
 pub struct LocatedShapes<'s, 'p> {

@@ -4,7 +4,7 @@ use path_template::PathTemplate;
 
 use super::fields::AccessPath;
 use super::template_ties::TemplateTies;
-use crate::core::RustTemplate;
+use crate::core::{RustTemplate, TextOrigin};
 
 pub struct SyntheticTemplate {
     text: &'static str,
@@ -71,8 +71,7 @@ impl SyntheticTemplate {
     }
 
     pub fn builds(template: &RustTemplate) -> bool {
-        let text = &*template.template;
-        !template.has_written_type() && (Self::named(text).is_some() || PathTemplate::writes(text))
+        template.origin == TextOrigin::Embedded && !template.has_written_type()
     }
 
     pub fn stores_item(template: &RustTemplate) -> bool {

@@ -132,15 +132,29 @@ error[L0523]: the branches give functions of different types
    = note: run `knave doc L0523` for an explanation
 
 error[L0523]: the branches give functions of different types
-  --> check/functions_in_a_vec_out_of_a_constructor.knv:81:21
+  --> check/functions_in_a_vec_out_of_a_constructor.knv:82:23
    |
-81 |        (println (:size (if early
+82 |       (println (:size (if early (give) (->shelf kept 1)))))
+   |                       ^^^^^^^^^^------^----------------^
+   |                       |         |      |
+   |                       |         |      `make-shelf` returns this closure with a type of its own
+   |                       |         `give` returns this closure with a type of its own
+   |                       one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/functions_in_a_vec_out_of_a_constructor.knv:83:21
+   |
+83 |        (println (:size (if early
    |  ______________________^
-82 | |                        (give)
+84 | |                        (give)
    | |                        ------ `give` returns this closure with a type of its own
-83 | |/                       (->shelf (rust "Vec::<fn() -> i64>::new()"
-84 | ||                                  (vec (fn () int)))
-85 | ||                                1))))
+85 | |/                       (->shelf (rust "Vec::<fn() -> i64>::new()"
+86 | ||                                  (vec (fn () int)))
+87 | ||                                1))))
    | ||_________________________________-^ one value cannot have the types of both functions
    |  |_________________________________|
    |                                    `make-shelf` returns this closure with a type of its own
@@ -150,15 +164,15 @@ error[L0523]: the branches give functions of different types
    = note: run `knave doc L0523` for an explanation
 
 error[L0523]: the branches give functions of different types
-  --> check/functions_in_a_vec_out_of_a_constructor.knv:86:21
+  --> check/functions_in_a_vec_out_of_a_constructor.knv:88:21
    |
-86 |        (println (:size (if early
+88 |        (println (:size (if early
    |  ______________________^
-87 | |                        (give-atlas)
+89 | |                        (give-atlas)
    | |                        ------------ `give-atlas` returns this closure with a type of its own
-88 | |/                       (->atlas (rust "std::collections::HashMap::<_, fn() -> i64>::new()"
-89 | ||                                  (where (key) (hash-map key (fn () int))))
-90 | ||                                1))))
+90 | |/                       (->atlas (rust "std::collections::HashMap::<_, fn() -> i64>::new()"
+91 | ||                                  (where (key) (hash-map key (fn () int))))
+92 | ||                                1))))
    | ||_________________________________-^ one value cannot have the types of both functions
    |  |_________________________________|
    |                                    `make-atlas` returns this closure with a type of its own
@@ -168,9 +182,9 @@ error[L0523]: the branches give functions of different types
    = note: run `knave doc L0523` for an explanation
 
 error[L0523]: the branches give functions of different types
-  --> check/functions_in_a_vec_out_of_a_constructor.knv:95:18
+  --> check/functions_in_a_vec_out_of_a_constructor.knv:97:18
    |
-95 |        (println ((if early item raised!) 1))))
+97 |        (println ((if early item raised!) 1))))
    |                  ^^^^^^^^^^----^-------^
    |                  |         |    |
    |                  |         |    `raised!` changes its argument
@@ -182,15 +196,15 @@ error[L0523]: the branches give functions of different types
    = note: run `knave doc L0523` for an explanation
 
 error[L0523]: the branches give functions of different types
-   --> check/functions_in_a_vec_out_of_a_constructor.knv:96:26
+   --> check/functions_in_a_vec_out_of_a_constructor.knv:98:26
     |
- 96 |       (println (len (:lead (if early
+ 98 |       (println (len (:lead (if early
     |  __________________________^
- 97 | |                            (match (->ship (->crew (vec (fn () year)) (vec))
- 98 | |                                           1)
- 99 | |                              ((ship :item item :size _) item))
+ 99 | |                            (match (->ship (->crew (vec (fn () year)) (vec))
+100 | |                                           1)
+101 | |                              ((ship :item item :size _) item))
     | |                                                         ---- `make-ship` returns this closure with a type of its own
-100 | |                            (->crew (vec (fn () year)) (vec))))))))
+102 | |                            (->crew (vec (fn () year)) (vec))))))))
     | |____________________________---------------------------------^ one value cannot have the types of both functions
     |                              |
     |                              `make-crew` returns this closure with a type of its own

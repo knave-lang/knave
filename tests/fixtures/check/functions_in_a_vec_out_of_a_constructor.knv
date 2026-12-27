@@ -78,6 +78,8 @@
     (println (:size (if early
                       (itself (->chest (vec seven) 1))
                       (->chest (vec eight) 1))))
+    (let (kept (vec eight))
+      (println (:size (if early (give) (->shelf kept 1)))))
     (println (:size (if early
                       (give)
                       (->shelf (rust "Vec::<fn() -> i64>::new()"

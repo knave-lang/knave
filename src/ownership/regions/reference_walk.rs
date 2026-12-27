@@ -37,8 +37,7 @@ impl<'r> ReferenceWalk<'r> {
         for item in &block.items {
             self.expr(item.expr());
             if let TypedBodyItem::Let(binder, value) = item {
-                let references = self.flows.of(value);
-                self.flows.held_mut().hold(binder.binding, references);
+                self.flows.bind(binder.binding, value);
             }
         }
     }

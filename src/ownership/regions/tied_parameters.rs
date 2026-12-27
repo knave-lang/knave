@@ -481,4 +481,46 @@ mod tests {
         );
         assert!(ties.lending_content_alone("probe!").is_empty());
     }
+
+    #[test]
+    fn a_closure_that_clones_the_parameter_lends_only_the_held_text() {
+        let ties = TiesFixture::of(
+            "(defn probe! ((place (mut (option (ref str)))) next _)
+               (set! place next)
+               (let (copy (fn () (clone place))) (copy)))",
+        );
+        assert_eq!(ties.lending_content_alone("probe!"), ["place"]);
+    }
+
+    #[test]
+    fn a_clone_of_a_borrow_of_the_parameter_lends_only_the_held_text() {
+        let ties = TiesFixture::of(
+            "(defn probe! ((place (mut (option (ref str)))) next _)
+               (set! place next)
+               (let (lent (ref place)) (clone lent)))",
+        );
+        assert_eq!(ties.lending_content_alone("probe!"), ["place"]);
+    }
+
+    #[test]
+    fn a_clone_of_a_value_that_holds_the_parameter_lends_it() {
+        let ties = TiesFixture::of(
+            "(defn probe! (place next _)
+               (set! place next)
+               (let (lent (ref (some (ref place)))) (clone lent)))",
+        );
+        assert!(ties.lending_content_alone("probe!").is_empty());
+    }
+
+    #[test]
+    fn a_callee_that_returns_a_borrow_behind_another_lends_the_parameter() {
+        let ties = TiesFixture::of(
+            "(type inner (fn ((ref (ref (option (ref str))))) (ref (option (ref str)))))
+             (defn inner (held) (deref held))
+             (type same (fn ((ref (option (ref str)))) (ref (option (ref str)))))
+             (defn same (held) (inner (ref held)))
+             (defn probe! (place next _) (set! place next) (same place))",
+        );
+        assert!(ties.lending_content_alone("same").is_empty());
+    }
 }

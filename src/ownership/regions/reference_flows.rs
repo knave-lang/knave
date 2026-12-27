@@ -1,5 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::bound_values::BoundValues;
 use super::callee_ties::CalleeTies;
 use super::held_references::HeldReferences;
 use super::matched_part::MatchedPart;
@@ -18,6 +19,7 @@ pub(super) struct ReferenceFlows<'r> {
     parameters: &'r FxHashSet<BindingId>,
     owners: FxHashMap<BindingId, Type>,
     held: HeldReferences,
+    bound: BoundValues,
 }
 
 impl<'r> ReferenceFlows<'r> {
@@ -28,6 +30,7 @@ impl<'r> ReferenceFlows<'r> {
             parameters,
             owners: FxHashMap::default(),
             held: HeldReferences::default(),
+            bound: BoundValues::default(),
         }
     }
 
@@ -39,6 +42,11 @@ impl<'r> ReferenceFlows<'r> {
         let mut leaving = self.returned_by(lambda);
         leaving.extend(self.held.into_leaving());
         leaving
+    }
+
+    pub(super) fn bind(&mut self, local: BindingId, value: &TypedExpr) {
+        self.bound.bind(local, value);
+        self.held.hold(local, self.of(value));
     }
 
     pub(super) fn bind_parts(&mut self, matched: &TypedMatch) {
@@ -149,7 +157,7 @@ impl<'r> ReferenceFlows<'r> {
 
     fn call(&self, call: PassedCall<'_>) -> FxHashSet<BindingId> {
         let ties = self.callee_ties(call);
-        let mut references = match &call.callee.kind {
+        let mut references = match &self.bound.behind(call.callee).kind {
             TypedExprKind::Fn(lambda) => self.returned_by(lambda),
             _ => self.of(call.callee),
         };
@@ -167,8 +175,10 @@ impl<'r> ReferenceFlows<'r> {
 
     fn passed(&self, call: PassedCall<'_>, position: usize) -> FxHashSet<BindingId> {
         let argument = &call.arguments[position];
-        if self.callee_ties(call).lends_content_alone(position) {
-            return self.content_of(&argument.value);
+        let ties = self.callee_ties(call);
+        if ties.lends_content_alone(position) {
+            let layers = ties.layers_taken_off(position, &argument.value.ty);
+            return self.beneath(layers, &argument.value);
         }
         match argument.borrow {
             Borrow::Deref(_) | Borrow::Collapse(_) => self.copied(&argument.value),
@@ -177,8 +187,17 @@ impl<'r> ReferenceFlows<'r> {
         }
     }
 
-    fn content_of(&self, value: &TypedExpr) -> FxHashSet<BindingId> {
-        match &value.kind {
+    fn beneath(&self, layers: usize, value: &TypedExpr) -> FxHashSet<BindingId> {
+        if !value.ty.is_reference() {
+            return self.copied(value);
+        }
+        let Some(deeper) = layers.checked_sub(1) else {
+            return self.of(value);
+        };
+        match &self.bound.behind(value).kind {
+            TypedExprKind::Borrow(_, place) if value.ty.referent().is_reference() => {
+                self.beneath(deeper, place)
+            }
             TypedExprKind::Borrow(_, place) => self.copied(place),
             _ => self.copied(value),
         }

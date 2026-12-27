@@ -1,0 +1,13 @@
+(defn put! (place next) (set! place next))
+
+(defn reset-one! (place)
+  (put! place (some "b")))
+
+(defn replace! (place next)
+  (set! place next)
+  (clone place))
+
+(defn main ()
+  (let (place (some "a"))
+    (reset-one! place)
+    (prn (replace! place (some "c")))))

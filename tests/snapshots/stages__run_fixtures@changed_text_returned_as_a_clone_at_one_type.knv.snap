@@ -1,0 +1,25 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_text_returned_as_a_clone_at_one_type.knv
+---
+(some "b")
+(some "b")
+(some (some "b"))
+(some "b")
+(some "b")
+(some "b")
+(some "b")
+(some "b")
+(some "b")
+(some "b")
+(pair "b" "y")
+(pair "b" "y")
+(some (pair "b" "y"))
+(pair "b" "y")
+(pair "b" "y")
+(pair "b" "y")
+(pair "b" "y")
+(pair "b" "y")
+(pair "b" "y")
+(pair "b" "y")

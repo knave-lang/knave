@@ -3,6 +3,7 @@ mod body_flows;
 mod borrow_reach;
 mod borrowing_closure;
 mod borrowing_closure_search;
+mod bound_values;
 mod callee_parameters;
 mod callee_ties;
 mod callee_visit;

@@ -1,7 +1,7 @@
 use super::parameter_ties::ParameterTies;
 use super::stored_arguments::{Store, StoredArguments};
 use crate::core::BindingId;
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{PositionTie, TemplateTies, Type, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct CalleeTies<'c> {
     ties: &'c dyn ParameterTies,
@@ -30,8 +30,23 @@ impl<'c> CalleeTies<'c> {
     }
 
     pub(super) fn lends_content_alone(&self, position: usize) -> bool {
-        self.known_function
-            .is_some_and(|function| self.ties.lends_content_alone(function, position))
+        match self.known_function {
+            Some(function) => self.ties.lends_content_alone(function, position),
+            None => self.holds_beneath_a_reference(position),
+        }
+    }
+
+    pub(super) fn layers_taken_off(&self, position: usize, argument: &Type) -> usize {
+        let parameters = self.callee.ty.parameters().unwrap_or_default();
+        let taken = (parameters.get(position)).map_or(0, Type::depth_of_references_and_muts);
+        (argument.depth_of_references_and_muts() + 1).saturating_sub(taken)
+    }
+
+    fn holds_beneath_a_reference(&self, position: usize) -> bool {
+        let templates = &self.ties.program().template_borrows;
+        let tie = |ties: Option<&TemplateTies>| ties.and_then(|ties| ties.tie_at(position));
+        templates.read_template(self.callee, None, |_, ties| tie(ties))
+            == Some(PositionTie::HeldBeneath)
     }
 
     pub(super) fn stores(&self) -> Vec<Store> {

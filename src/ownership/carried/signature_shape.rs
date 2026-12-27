@@ -2,6 +2,7 @@ use std::borrow::Cow;
 
 use super::carried_sources::CarriedSources;
 use super::carried_type::CarriedType;
+use super::signature_author::SignatureAuthor;
 use super::signature_link::SignatureLink;
 use crate::types::{Scheme, Type, TypedProgram};
 
@@ -10,10 +11,15 @@ pub struct SignatureShape<'p> {
     pub parameters: Cow<'p, [Type]>,
     pub result: Cow<'p, Type>,
     pub links: Vec<SignatureLink>,
+    pub author: SignatureAuthor,
 }
 
 impl<'p> SignatureShape<'p> {
-    pub fn of(program: &'p TypedProgram, scheme: &'p Scheme) -> Option<Self> {
+    pub fn of(
+        program: &'p TypedProgram,
+        scheme: &'p Scheme,
+        author: SignatureAuthor,
+    ) -> Option<Self> {
         let Type::Function(_, parameters, result) = &scheme.body else {
             return None;
         };
@@ -22,6 +28,7 @@ impl<'p> SignatureShape<'p> {
             parameters: Cow::Borrowed(parameters),
             result: Cow::Borrowed(result),
             links: SignatureLink::all_in(&scheme.params, parameters),
+            author,
         })
     }
 

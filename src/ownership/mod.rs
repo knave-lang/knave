@@ -267,8 +267,8 @@ pub use block_calls::{
     BorrowedFunctions, CallForm, ConflictingArguments, DefinitionLocals, TailLoop,
 };
 pub use carried::{
-    CalledSignature, CarriedDefinition, CarriedType, FollowedArgument, FunctionFlow,
-    PassedFunctions, UnknownFunctions,
+    CalledSignature, CarriedDefinition, CarriedIterators, CarriedType, FollowedArgument,
+    FunctionFlow, PassedFunctions, UnknownFunctions,
 };
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;

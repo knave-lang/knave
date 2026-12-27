@@ -3,7 +3,7 @@ use super::followed_borrow::FollowedBorrow;
 use super::local_regions::LocalRegions;
 use super::owner_rules::OwnerRules;
 use super::pattern_reach::PatternReach;
-use crate::ownership::CarriedType;
+use crate::ownership::{CarriedIterators, CarriedType};
 use crate::types::{TypedBinder, TypedPattern};
 
 #[derive(Clone, Copy)]
@@ -48,7 +48,7 @@ impl<'p> BoundNames<'_, 'p> {
             Self::AlwaysUsed => borrow.has_ended(),
             Self::InBlock(local) => local.ends(rules, borrow),
             Self::Local(binder) | Self::Parameter(binder) => {
-                Self::end_in_the_name(rules, binder, &borrow)
+                Self::end_in_the_name(rules, binder, borrow)
             }
             Self::Pattern(pattern) => Self::end_in_the_pattern(rules, pattern, borrow),
         }
@@ -57,9 +57,10 @@ impl<'p> BoundNames<'_, 'p> {
     fn end_in_the_name(
         rules: &OwnerRules<'p>,
         binder: &TypedBinder,
-        borrow: &FollowedBorrow<'_, 'p>,
+        borrow: FollowedBorrow<'_, 'p>,
     ) -> bool {
-        borrow.has_ended() || borrow.is_in_place() && Self::ends_its_borrow(rules, binder)
+        borrow.has_ended()
+            || borrow.is_in_place() && Self::ends_its_borrow(rules, binder, &borrow.into_carried())
     }
 
     fn end_in_the_pattern(
@@ -71,7 +72,7 @@ impl<'p> BoundNames<'_, 'p> {
             && PatternReach::new(rules.program())
                 .binders(pattern, borrow.into_carried())
                 .into_iter()
-                .all(|(binder, _)| Self::ends_its_borrow(rules, binder))
+                .all(|(binder, carried)| Self::ends_its_borrow(rules, binder, &carried))
     }
 
     pub fn keep_inside(self, value: CarriedType) -> bool {
@@ -83,10 +84,14 @@ impl<'p> BoundNames<'_, 'p> {
             || places.stores.are_empty() && local.block_names.keep_inside(places.value)
     }
 
-    fn ends_its_borrow(rules: &OwnerRules<'_>, binder: &TypedBinder) -> bool {
+    fn ends_its_borrow(
+        rules: &OwnerRules<'_>,
+        binder: &TypedBinder,
+        carried: &CarriedType,
+    ) -> bool {
         let held = rules.held_borrows();
         !held.may_hold(&binder.ty)
             || !LocalRegions::new(rules).need_the_first_value(binder.binding)
-                && !held.drop_may_read(&binder.ty)
+                && !held.drop_may_read(&binder.ty, CarriedIterators::of(carried).drop())
     }
 }

@@ -10,6 +10,7 @@ use super::store_targets::StoreTargets;
 use crate::core::BindingId;
 use crate::ownership::CarriedType;
 use crate::types::TypedExpr;
+use crate::types::owners::IteratorDrop;
 
 #[derive(Clone, Copy)]
 pub struct LocalRegions<'r, 'p> {
@@ -45,7 +46,10 @@ impl<'r, 'p> LocalRegions<'r, 'p> {
         match target {
             StoreTarget::Local(local, ty) => {
                 self.need_a_value_stored_by(local, code)
-                    || self.rules.held_borrows().drop_may_read(ty)
+                    || self
+                        .rules
+                        .held_borrows()
+                        .drop_may_read(ty, IteratorDrop::Unknown)
             }
             StoreTarget::Through(_) | StoreTarget::Elsewhere => true,
         }

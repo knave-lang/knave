@@ -52,7 +52,9 @@ impl<'p> CalleeSignatures<'p> {
         let signature = (known.entry(Rc::as_ptr(template))).or_insert_with(|| {
             let inline = self.program.template_borrows.inline();
             let signature = match inline.written_scheme(template) {
-                Some(scheme) => CalledSignature::of_template(self.program, scheme),
+                Some(scheme) => {
+                    CalledSignature::of_template(self.program, scheme, template.native.as_ref())
+                }
                 None => CalledSignature::of_compiler_template(self.program, callee),
             };
             signature.map(Rc::new)

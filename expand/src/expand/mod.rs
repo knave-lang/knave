@@ -79,6 +79,8 @@ mod own_introductions;
 #[cfg(test)]
 mod prelude_drop_audit;
 #[cfg(test)]
+mod prelude_iterator_audit;
+#[cfg(test)]
 mod prelude_native_audit;
 mod prelude_state;
 mod problem_mark;

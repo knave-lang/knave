@@ -4,6 +4,7 @@ use super::carried_sources::CarriedSources;
 use super::carried_type::{CarriedParts, CarriedType};
 use super::hidden_lifetimes::HiddenLifetimes;
 use crate::core::BindingId;
+use crate::types::owners::IteratorDrop;
 use crate::types::{Lifetime, Type, TypedProgram};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -74,6 +75,7 @@ impl<'p> CarriedReach<'p> {
                 binding: *binding,
                 lifetimes: self.hidden_lifetimes(*binding),
                 arguments: arguments.iter().map(|part| self.carried_by(part)).collect(),
+                iterators: self.drop_of_iterators(*binding),
             }
             .carried(),
             Type::Function(..) | Type::TraitObject(_) | Type::Var(_) => CarriedType::Whole,
@@ -85,6 +87,14 @@ impl<'p> CarriedReach<'p> {
             place.borrowed()
         } else {
             CarriedType::Free
+        }
+    }
+
+    fn drop_of_iterators(&self, binding: BindingId) -> IteratorDrop {
+        if HiddenLifetimes::new(self.program).are_captured_by(binding) {
+            IteratorDrop::Unknown
+        } else {
+            IteratorDrop::Plain
         }
     }
 

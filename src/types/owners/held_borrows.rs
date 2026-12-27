@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::drop_structure::DropStructure;
+use super::iterator_drop::IteratorDrop;
 use crate::core::ClosureKind;
 use crate::core::RustDrop;
 use crate::types::{RustTypeTable, Type, TypedProgram};
@@ -110,36 +111,55 @@ impl<'p> HeldBorrows<'p> {
         (self.structure.held_parts(ty)).is_none_or(|parts| parts.iter().any(matches))
     }
 
-    pub fn drop_may_read(&self, ty: &Type) -> bool {
-        self.drop_reaches_borrow(ty, &mut FxHashSet::default())
+    pub fn drop_may_read(&self, ty: &Type, iterators: IteratorDrop) -> bool {
+        let mut search = DropSearch {
+            held: self,
+            iterators,
+            reached: FxHashSet::default(),
+        };
+        search.reaches_borrow(ty)
     }
+}
 
-    fn drop_reaches_borrow(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
+struct DropSearch<'h, 'p> {
+    held: &'h HeldBorrows<'p>,
+    iterators: IteratorDrop,
+    reached: FxHashSet<Type>,
+}
+
+impl DropSearch<'_, '_> {
+    fn reaches_borrow(&mut self, ty: &Type) -> bool {
         match ty {
             Type::Primitive(_) | Type::Ref(..) | Type::Mut(..) => false,
             Type::Function(..) | Type::TraitObject(_) | Type::Var(_) => true,
-            Type::Generic(_) => !self.structure.is_copy(ty),
+            Type::Generic(_) => !self.held.structure.is_copy(ty),
             Type::Named(..) => {
-                let is_new = reached.insert(ty.clone());
-                is_new && self.may_hold(ty) && self.named_drop_reaches_borrow(ty, reached)
+                let is_new = self.reached.insert(ty.clone());
+                is_new
+                    && self.held.may_hold(ty)
+                    && !self.is_a_plain_iterator(ty)
+                    && self.named_drop_reaches_borrow(ty)
             }
         }
     }
 
-    fn named_drop_reaches_borrow(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
-        self.structure.has_destructor(ty)
+    fn is_a_plain_iterator(&self, ty: &Type) -> bool {
+        self.iterators.is_plain() && self.held.structure.is_opaque(ty)
+    }
+
+    fn named_drop_reaches_borrow(&mut self, ty: &Type) -> bool {
+        let structure = &self.held.structure;
+        structure.has_destructor(ty)
             || !DropStructure::is_judged(ty)
-            || self.structure.dropped_parts(ty).is_none_or(|parts| {
-                parts
-                    .iter()
-                    .any(|part| self.drop_reaches_borrow(part, reached))
-            })
+            || (structure.dropped_parts(ty))
+                .is_none_or(|parts| parts.iter().any(|part| self.reaches_borrow(part)))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::HeldBorrows;
+    use crate::types::owners::IteratorDrop;
     use crate::types::{Type, TypedProgramFixture};
 
     struct HeldFixture {
@@ -205,7 +225,14 @@ mod tests {
 
         fn drop_may_read(value_type: &str) -> bool {
             let fixture = Self::holding(value_type);
-            HeldBorrows::new(fixture.typed.program()).drop_may_read(fixture.held_type())
+            HeldBorrows::new(fixture.typed.program())
+                .drop_may_read(fixture.held_type(), IteratorDrop::Unknown)
+        }
+
+        fn drop_beside_plain_iterators_may_read(value_type: &str) -> bool {
+            let fixture = Self::holding(value_type);
+            HeldBorrows::new(fixture.typed.program())
+                .drop_may_read(fixture.held_type(), IteratorDrop::Plain)
         }
 
         fn assert_each(value_types: &[&str], judge: fn(&str) -> bool, expected: bool) {
@@ -277,6 +304,23 @@ mod tests {
             "(nested int)",
         ];
         HeldFixture::assert_each(&reading, HeldFixture::drop_may_read, true);
+    }
+
+    #[test]
+    fn a_drop_reads_nothing_through_an_iterator_that_drops_plainly() {
+        let judge = HeldFixture::drop_beside_plain_iterators_may_read;
+        let harmless = [
+            "(iterator (ref str))",
+            "(pair (iterator (ref str)) int)",
+            "(option (iterator tracked))",
+        ];
+        HeldFixture::assert_each(&harmless, judge, false);
+        let reading = [
+            "(fn () int)",
+            "(writer (ref file))",
+            "(pair (iterator int) tracked)",
+        ];
+        HeldFixture::assert_each(&reading, judge, true);
     }
 
     #[test]

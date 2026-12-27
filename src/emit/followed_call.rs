@@ -5,7 +5,7 @@ use super::function_flows::{ArgumentFunctions, FunctionFlows};
 use super::passed_borrow::PassedBorrow;
 use super::store_target::StoreTarget;
 use super::store_targets::StoreTargets;
-use crate::ownership::{CalledSignature, CarriedType, FollowedArgument};
+use crate::ownership::{CalledSignature, CarriedIterators, CarriedType, FollowedArgument};
 use crate::types::{PassedCall, TypedLambda};
 
 #[derive(Clone, Copy)]
@@ -24,7 +24,7 @@ impl<'r, 'e, 'p> FollowedCall<'r, 'e, 'p> {
         (self.flows.choices(self.call.callee).iter())
             .map(|choice| match choice {
                 KnownFunction::Signature(signature) => {
-                    self.followed(signature, position, &passed).result()
+                    self.returned_by(signature, position, &passed)
                 }
                 KnownFunction::Closure(lambda) => {
                     self.through_closure(lambda, position, &passed).flow.result
@@ -32,6 +32,27 @@ impl<'r, 'e, 'p> FollowedCall<'r, 'e, 'p> {
                 KnownFunction::Unseen(_) => CarriedType::Whole,
             })
             .fold(CarriedType::Free, CarriedType::merged)
+    }
+
+    fn returned_by(
+        self,
+        signature: &CalledSignature<'p>,
+        position: usize,
+        passed: &CarriedType,
+    ) -> CarriedType {
+        let result = self.followed(signature, position, passed).result();
+        if signature.shape().author.is_the_prelude() && self.drops_plainly(position, passed) {
+            CarriedIterators::of(&result).with_a_plain_outermost()
+        } else {
+            result
+        }
+    }
+
+    fn drops_plainly(self, position: usize, passed: &CarriedType) -> bool {
+        let argument = &self.call.arguments[position];
+        let held = self.flows.rules().held_borrows();
+        matches!(passed, CarriedType::Reference(_))
+            || !held.drop_may_read(&argument.value.ty, CarriedIterators::of(passed).drop())
     }
 
     pub fn result_of_callee(self) -> CarriedType {

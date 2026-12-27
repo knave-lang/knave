@@ -1,0 +1,48 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/an_unread_iterator_of_the_prelude_releases_its_lock.knv
+---
+iter lettrue
+iter localtrue
+iter matchtrue
+2
+iter looptrue
+iter closuretrue
+enumerate lettrue
+enumerate localtrue
+enumerate matchtrue
+2
+enumerate looptrue
+enumerate closuretrue
+zip lettrue
+zip localtrue
+zip matchtrue
+2
+zip looptrue
+zip closuretrue
+map lettrue
+map localtrue
+map matchtrue
+2
+map looptrue
+map closuretrue
+pair lettrue
+pair localtrue
+pair matchtrue
+2
+pair looptrue
+pair closuretrue
+option lettrue
+option localtrue
+option matchtrue
+2
+option looptrue
+option closuretrue
+ignoredtrue
+ignored starttrue
+replacedtrue20
+readfalse21
+drop7
+borrowed readerstrue
+true

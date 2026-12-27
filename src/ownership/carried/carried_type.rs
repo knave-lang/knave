@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 use crate::types::Lifetime;
+use crate::types::owners::IteratorDrop;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CarriedType {
@@ -16,6 +17,7 @@ pub struct CarriedParts {
     pub binding: BindingId,
     pub lifetimes: FxHashSet<Lifetime>,
     pub arguments: Vec<CarriedType>,
+    pub iterators: IteratorDrop,
 }
 
 impl CarriedType {
@@ -91,6 +93,7 @@ mod tests {
     use super::{CarriedParts, CarriedType};
     use crate::core::BindingId;
     use crate::types::Lifetime;
+    use crate::types::owners::IteratorDrop;
 
     struct PartsFixture;
 
@@ -100,6 +103,7 @@ mod tests {
                 binding: BindingId::from_index(1),
                 lifetimes: FxHashSet::default(),
                 arguments,
+                iterators: IteratorDrop::Plain,
             }
         }
     }

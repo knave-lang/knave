@@ -3,6 +3,7 @@ use super::carried_sources::CarriedSources;
 use super::carried_type::{CarriedParts, CarriedType};
 use super::declared_sources::DeclaredSources;
 use crate::core::{BindingId, BindingKind, VariantInfo};
+use crate::types::owners::IteratorDrop;
 use crate::types::{GenericParam, Lifetime, Type, TypedProgram};
 
 pub struct CarriedDefinition<'p> {
@@ -53,6 +54,7 @@ impl<'p> CarriedDefinition<'p> {
                 .map(|parameter| sources.generic(parameter.id))
                 .collect(),
             lifetimes: sources.lifetimes,
+            iterators: IteratorDrop::Plain,
         }
         .carried()
     }

@@ -48,6 +48,12 @@ With `(type split (where ('a 'b) (fn ((ref 'a guard) (ref 'b str)) (pair (ref 'a
 
 A `match` of several arms lends the borrow to its result only when some arm's value can hold it, so a `match` whose arms return text literals releases the temporary that it reads.
 
+The drop of an iterator that the prelude builds, such as `(iter v)`, `(enumerate v)` or `(map it f)`, reads nothing when nothing it is built from has a drop that can. So a name of one that nothing uses releases the lock that its items borrow, also inside a pair or an option.
+
+The compiler cannot see what a program's own Rust type does when it is dropped. So a name of a program's own `deftype` that borrows a lock keeps the lock until the form ends, even when nothing uses the name.
+
+The same holds for an iterator that a program's `rust` template returns, and for one whose closure holds the lock. To release the lock, write the value as a statement before the form in place of the unused name.
+
 A replacement of the whole name with `set!`, and a `recur` that passes a `loop` binder on unchanged, are not uses.
 
 A use that a replacement of the whole name precedes on every path reads another value. So `(let-match ((pair h k) (pair (vec (peek (lock-it c))) 2)) (set! h (vec)) (println (len h) k))` releases the lock before the body.

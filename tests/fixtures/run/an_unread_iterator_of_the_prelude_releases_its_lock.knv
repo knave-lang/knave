@@ -1,0 +1,144 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defstruct reader
+  :lock (ref guard))
+
+(impl destructor reader
+  (drop (self)
+    (println "drop" (held (:lock self)))))
+
+(defn main ()
+  (let (c (new-cell)
+        none-held (vec))
+    (let (t (iter (vec (peek (lock-it c)))))
+      (println "iter let" (free? c)))
+    (do
+      (local t
+        (iter (vec (peek (lock-it c)))))
+      (println "iter local" (free? c)))
+    (let-match ((pair t k) (pair (iter (vec (peek (lock-it c)))) 2))
+      (println "iter match" (free? c))
+      (println k))
+    (loop (t (iter (vec (peek (lock-it c)))))
+      (println "iter loop" (free? c)))
+    ((fn (t)
+       (println "iter closure" (free? c)))
+     (iter (vec (peek (lock-it c)))))
+    (let (t (enumerate (iter (vec (peek (lock-it c))))))
+      (println "enumerate let" (free? c)))
+    (do
+      (local t
+        (enumerate (iter (vec (peek (lock-it c))))))
+      (println "enumerate local" (free? c)))
+    (let-match ((pair t k) (pair (enumerate (iter (vec (peek (lock-it c)))))
+                                 2))
+      (println "enumerate match" (free? c))
+      (println k))
+    (loop (t (enumerate (iter (vec (peek (lock-it c))))))
+      (println "enumerate loop" (free? c)))
+    ((fn (t)
+       (println "enumerate closure" (free? c)))
+     (enumerate (iter (vec (peek (lock-it c))))))
+    (let (t (zip (range 0 2)
+                 (iter (vec (peek (lock-it c))))))
+      (println "zip let" (free? c)))
+    (do
+      (local t
+        (zip (range 0 2)
+             (iter (vec (peek (lock-it c))))))
+      (println "zip local" (free? c)))
+    (let-match ((pair t k) (pair (zip (range 0 2)
+                                      (iter (vec (peek (lock-it c)))))
+                                 2))
+      (println "zip match" (free? c))
+      (println k))
+    (loop (t (zip (range 0 2)
+                  (iter (vec (peek (lock-it c))))))
+      (println "zip loop" (free? c)))
+    ((fn (t)
+       (println "zip closure" (free? c)))
+     (zip (range 0 2)
+          (iter (vec (peek (lock-it c))))))
+    (let (t (map (iter (vec (peek (lock-it c))))
+              (fn (g) (held g))))
+      (println "map let" (free? c)))
+    (do
+      (local t
+        (map (iter (vec (peek (lock-it c))))
+          (fn (g) (held g))))
+      (println "map local" (free? c)))
+    (let-match ((pair t k) (pair (map (iter (vec (peek (lock-it c))))
+                                   (fn (g) (held g)))
+                                 2))
+      (println "map match" (free? c))
+      (println k))
+    (loop (t (map (iter (vec (peek (lock-it c))))
+               (fn (g) (held g))))
+      (println "map loop" (free? c)))
+    ((fn (t)
+       (println "map closure" (free? c)))
+     (map (iter (vec (peek (lock-it c))))
+       (fn (g) (held g))))
+    (let (t (pair (iter (vec (peek (lock-it c)))) 1))
+      (println "pair let" (free? c)))
+    (do
+      (local t
+        (pair (iter (vec (peek (lock-it c)))) 1))
+      (println "pair local" (free? c)))
+    (let-match ((pair t k) (pair (pair (iter (vec (peek (lock-it c)))) 1)
+                                 2))
+      (println "pair match" (free? c))
+      (println k))
+    (loop (t (pair (iter (vec (peek (lock-it c)))) 1))
+      (println "pair loop" (free? c)))
+    ((fn (t)
+       (println "pair closure" (free? c)))
+     (pair (iter (vec (peek (lock-it c)))) 1))
+    (let (t (some (enumerate (vec (peek (lock-it c))))))
+      (println "option let" (free? c)))
+    (do
+      (local t
+        (some (enumerate (vec (peek (lock-it c))))))
+      (println "option local" (free? c)))
+    (let-match ((pair t k) (pair (some (enumerate (vec (peek (lock-it c)))))
+                                 2))
+      (println "option match" (free? c))
+      (println k))
+    (loop (t (some (enumerate (vec (peek (lock-it c))))))
+      (println "option loop" (free? c)))
+    ((fn (t)
+       (println "option closure" (free? c)))
+     (some (enumerate (vec (peek (lock-it c))))))
+    (let (_ (iter (vec (peek (lock-it c)))))
+      (println "ignored" (free? c)))
+    (loop (_ (enumerate (vec (peek (lock-it c)))))
+      (println "ignored start" (free? c)))
+    (let-match ((pair t k) (pair (iter (vec (peek (lock-it c)))) 2))
+      (set! t (iter none-held))
+      (println "replaced" (free? c) k (count t)))
+    (let-match ((pair t k) (pair (iter (vec (peek (lock-it c)))) 2))
+      (println "read" (free? c) k (count t)))
+    (let-match (t (enumerate (vec (->reader :lock (peek (lock-it c))))))
+      (println "borrowed readers" (free? c)))
+    (println (free? c))))

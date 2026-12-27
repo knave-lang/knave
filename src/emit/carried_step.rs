@@ -3,7 +3,7 @@ use super::followed_call::FollowedCall;
 use super::function_flows::FunctionFlows;
 use super::path_step::PathStep;
 use crate::core::FieldLabel;
-use crate::ownership::CarriedType;
+use crate::ownership::{CarriedIterators, CarriedType};
 use crate::types::{LentPlaces, Type, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
 
 #[derive(Clone, Copy)]
@@ -67,7 +67,8 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
         let lends_the_whole_owner = lends_the_field
             && (carried.is_free()
                 || owner.ty.is_reference()
-                || self.known.rules().held_borrows().drop_may_read(&owner.ty));
+                || (self.known.rules().held_borrows())
+                    .drop_may_read(&owner.ty, CarriedIterators::of(&carried).drop()));
         let field = self.fields().read(owner, label, carried)?;
         Some(if lends_the_whole_owner {
             field.borrowed()

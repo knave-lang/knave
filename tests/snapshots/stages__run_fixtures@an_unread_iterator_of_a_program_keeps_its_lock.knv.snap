@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/an_unread_iterator_of_a_program_keeps_its_lock.knv
+---
+a type of the program: false
+a template of the program: false
+a closure that holds the lock: false
+a map over a template of the program: false
+a statement in place of the name: true

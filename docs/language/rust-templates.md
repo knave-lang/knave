@@ -131,6 +131,8 @@ The clause belongs to the kernel form because a prelude macro builds many templa
 
 The clause changes no Rust that a template emits.
 
+Because only the prelude writes the clause, it also tells the compiler that a template's iterator reads nothing of its own when dropped, as [temporaries](temporaries.md) says. The test `each_prelude_iterator_has_a_rustc_probe` checks each such template.
+
 `knave expand` does not print the clause, because a program that holds the printed form could not write it.
 
 Every `rust` form of the prelude and every template that a prelude macro builds has the clause, which the test `every_prelude_template_names_its_native` checks.

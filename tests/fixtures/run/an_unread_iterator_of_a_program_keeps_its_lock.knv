@@ -1,0 +1,50 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(deftype (once-item a) (rust "std::iter::Once<{0}>"))
+
+(def once-of
+  (rust "std::iter::once({0})"
+    (where (a) (fn (a) (once-item a)))))
+
+(def items-of
+  (rust "{0}.into_iter()"
+    (where (a) (fn ((vec a)) (iterator a)))))
+
+(defn main ()
+  (let (c (new-cell))
+    (let (t (once-of (peek (lock-it c))))
+      (println "a type of the program: " (free? c)))
+    (let (t (items-of (vec (peek (lock-it c)))))
+      (println "a template of the program: " (free? c)))
+    (let (t (map (range 0 2)
+                 ((fn ((g (ref guard)))
+                    (fn ((i int)) (+ i (held g))))
+                  (peek (lock-it c)))))
+      (println "a closure that holds the lock: " (free? c)))
+    (let (t (map (items-of (vec (peek (lock-it c))))
+              (fn (g) g)))
+      (println "a map over a template of the program: " (free? c)))
+    (do
+      (once-of (peek (lock-it c)))
+      (println "a statement in place of the name: " (free? c)))))

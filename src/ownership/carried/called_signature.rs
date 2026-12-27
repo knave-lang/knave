@@ -6,10 +6,15 @@ use super::carried_type::CarriedType;
 use super::compiler_signature::CompilerSignature;
 use super::declared_sources::DeclaredSources;
 use super::hidden_lifetimes::HiddenLifetimes;
+use super::signature_author::SignatureAuthor;
 use super::signature_shape::SignatureShape;
+use crate::core::Native;
 use crate::ownership::signature_ties::SignatureTies;
 use crate::types::owners::HeldBorrows;
-use crate::types::{Lifetime, Pipelines, Scheme, Type, TypedDefinition, TypedExpr, TypedProgram};
+use crate::types::{
+    Lifetime, Pipelines, Scheme, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram,
+};
 
 pub struct CalledSignature<'p> {
     shape: SignatureShape<'p>,
@@ -32,12 +37,31 @@ impl<'p> CalledSignature<'p> {
                 let ties = SignatureTies::of(program, definition, lambda);
                 Self::of_function(program, definition, ties)
             }
-            None => Self::of_template(program, &definition.scheme),
+            None => {
+                let native = Self::native_of(&definition.value);
+                Self::of_template(program, &definition.scheme, native)
+            }
         }
     }
 
-    pub fn of_template(program: &'p TypedProgram, scheme: &'p Scheme) -> Option<Self> {
-        Self::of_callee(program, scheme, CalleeKind::Template)
+    fn native_of(value: &TypedExpr) -> Option<&Native> {
+        match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => template.native.as_ref(),
+            _ => None,
+        }
+    }
+
+    pub fn of_template(
+        program: &'p TypedProgram,
+        scheme: &'p Scheme,
+        native: Option<&Native>,
+    ) -> Option<Self> {
+        let author = SignatureAuthor::of_template(native);
+        let shape = SignatureShape::of(program, scheme, author)?;
+        Some(Self {
+            shape,
+            callee: CalleeKind::Template,
+        })
     }
 
     pub fn of_compiler_template(program: &'p TypedProgram, callee: &TypedExpr) -> Option<Self> {
@@ -48,6 +72,7 @@ impl<'p> CalledSignature<'p> {
                 parameters: Cow::Owned(parameters),
                 result: Cow::Owned(result),
                 links: Vec::new(),
+                author: SignatureAuthor::Prelude,
             },
             callee: CalleeKind::Compiler,
         })
@@ -58,16 +83,11 @@ impl<'p> CalledSignature<'p> {
         definition: &'p TypedDefinition,
         ties: SignatureTies,
     ) -> Option<Self> {
-        Self::of_callee(program, &definition.scheme, CalleeKind::Function(ties))
-    }
-
-    fn of_callee(
-        program: &'p TypedProgram,
-        scheme: &'p Scheme,
-        callee: CalleeKind,
-    ) -> Option<Self> {
-        let shape = SignatureShape::of(program, scheme)?;
-        Some(Self { shape, callee })
+        let shape = SignatureShape::of(program, &definition.scheme, SignatureAuthor::Program)?;
+        Some(Self {
+            shape,
+            callee: CalleeKind::Function(ties),
+        })
     }
 
     pub fn shape(&self) -> &SignatureShape<'p> {

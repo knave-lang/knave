@@ -6,6 +6,7 @@ pub struct FunctionLinks {
     parameters: Vec<Rc<SlotLinks>>,
 }
 
+#[derive(Default)]
 pub struct PassedFunctions {
     by_position: Vec<Option<FunctionLinks>>,
 }
@@ -28,6 +29,10 @@ impl FunctionLinks {
 }
 
 impl PassedFunctions {
+    pub fn follow_a_function(&self) -> bool {
+        self.by_position.iter().any(Option::is_some)
+    }
+
     pub fn new(by_position: Vec<Option<FunctionLinks>>) -> Self {
         Self { by_position }
     }

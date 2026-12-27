@@ -1,4 +1,4 @@
-use super::function_flows::FunctionFlow;
+use super::function_flow::FunctionFlow;
 use super::function_links::{FunctionLinks, PassedFunctions};
 use super::slot::Slot;
 use super::slot_links::SlotLinks;
@@ -15,12 +15,12 @@ struct Turn<'t> {
     given: Reached<'t>,
 }
 
-pub struct KnownFlows<'t> {
+pub struct FunctionTurns<'t> {
     turns: Vec<Turn<'t>>,
     given_to_hidden_calls: Vec<SlotOrigin<'t>>,
 }
 
-impl<'t> KnownFlows<'t> {
+impl<'t> FunctionTurns<'t> {
     const MOST_REACHED: usize = 64;
 
     pub fn of(parameters: &[&'t Type], passed: &PassedFunctions, slots: TypeSlots<'_>) -> Self {
@@ -30,7 +30,8 @@ impl<'t> KnownFlows<'t> {
                     (Some(links), Type::Function(_, taken, given)) => {
                         Self::turns_of_known((taken, given), links, slots)
                     }
-                    _ => Self::turns_of_unknown(parameter, slots),
+                    _ if parameter.holds_function() => Self::turns_of_unknown(parameter, slots),
+                    _ => Vec::new(),
                 },
             )
             .collect();
@@ -80,6 +81,10 @@ impl<'t> KnownFlows<'t> {
                 given: (given, SlotMove::ANYWHERE),
             })
             .collect()
+    }
+
+    pub fn are_none(&self) -> bool {
+        self.turns.is_empty() && self.given_to_hidden_calls.is_empty()
     }
 
     pub fn links(&self, source: &TypeSlot<'t>, target: &TypeSlot<'t>) -> SlotLinks {

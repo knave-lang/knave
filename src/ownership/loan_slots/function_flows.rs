@@ -1,104 +1,79 @@
-use super::slot_origin::SlotOrigin;
+use std::cell::OnceCell;
+use std::rc::Rc;
+
+use super::function_links::PassedFunctions;
+use super::function_turns::FunctionTurns;
+use super::slot_links::SlotLinks;
+use super::slot_move::SlotMove;
+use super::slot_origin::TypeSlot;
 use super::type_slots::TypeSlots;
 use crate::types::Type;
 
-pub struct FunctionFlows<'t> {
-    functions: Vec<FunctionFlow<'t>>,
-    given_to_hidden_calls: Vec<SlotOrigin<'t>>,
+pub struct FunctionFlows<'t, 'p> {
+    parameters: Rc<[&'t Type]>,
+    slots: TypeSlots<'p>,
+    turns: OnceCell<FunctionTurns<'t>>,
+    follow_a_function: bool,
 }
 
-#[derive(Default)]
-pub struct FunctionFlow<'t> {
-    taken: Vec<SlotOrigin<'t>>,
-    given: Vec<SlotOrigin<'t>>,
-}
-
-impl<'t> FunctionFlows<'t> {
-    pub fn of(parameters: &[&'t Type], slots: TypeSlots<'_>) -> Self {
-        let functions = (parameters.iter())
-            .filter(|parameter| parameter.holds_function())
-            .flat_map(|parameter| slots.of(parameter))
-            .filter(|slot| matches!(slot.origin, SlotOrigin::Function(_)))
-            .map(|slot| FunctionFlow::of(slot.origin, slots))
-            .collect();
+impl<'t, 'p> FunctionFlows<'t, 'p> {
+    pub fn through_unknown(parameters: Rc<[&'t Type]>, slots: TypeSlots<'p>) -> Self {
         Self {
-            functions,
-            given_to_hidden_calls: slots.given_to_hidden_calls(parameters),
+            parameters,
+            slots,
+            turns: OnceCell::new(),
+            follow_a_function: false,
         }
     }
 
-    pub fn may_turn(
+    pub fn through(self, passed: &PassedFunctions) -> Self {
+        let turns = FunctionTurns::of(&self.parameters, passed, self.slots);
+        Self {
+            turns: OnceCell::from(turns),
+            follow_a_function: passed.follow_a_function(),
+            ..self
+        }
+    }
+
+    pub fn untied_links(&self) -> SlotLinks {
+        if self.follow_a_function {
+            SlotLinks::default()
+        } else {
+            SlotLinks::everywhere()
+        }
+    }
+
+    pub fn move_through_unknown(
         &self,
-        source: SlotOrigin<'t>,
-        target: SlotOrigin<'t>,
-        slots: TypeSlots<'_>,
-    ) -> bool {
-        if self.turn_nothing() && !matches!(source, SlotOrigin::Function(_)) {
-            return false;
+        source: &TypeSlot<'t>,
+        target: &TypeSlot<'t>,
+    ) -> Option<SlotMove> {
+        if self.follow_a_function || self.turns().are_none() {
+            return None;
         }
-        let given = self.given_from(source, slots);
-        given.contains(&target)
-            || self.given_to_hidden_calls.contains(&source)
-            || FunctionFlow::share_an_origin(&given, &self.given_to_hidden_calls)
+        let is_turned = !self.turns().links(source, target).is_empty();
+        is_turned.then(|| SlotMove::scattered(source.region(), target.slot.path()))
     }
 
-    fn turn_nothing(&self) -> bool {
-        self.functions.is_empty() && self.given_to_hidden_calls.is_empty()
-    }
-
-    fn given_from(&self, source: SlotOrigin<'t>, slots: TypeSlots<'_>) -> Vec<SlotOrigin<'t>> {
-        let mut given = match source {
-            SlotOrigin::Function(_) => FunctionFlow::of(source, slots).given,
-            _ => Vec::new(),
-        };
-        let mut waiting: Vec<&FunctionFlow> = self.functions.iter().collect();
-        loop {
-            let (called, uncalled): (Vec<_>, Vec<_>) = (waiting.into_iter()).partition(|flow| {
-                flow.taken.contains(&source) || FunctionFlow::share_an_origin(&flow.taken, &given)
-            });
-            if called.is_empty() {
-                return given;
-            }
-            given.extend(called.iter().flat_map(|flow| &flow.given));
-            waiting = uncalled;
-        }
-    }
-}
-
-impl<'t> FunctionFlow<'t> {
-    pub fn of(function: SlotOrigin<'t>, slots: TypeSlots<'_>) -> Self {
-        let mut flow = Self::default();
-        flow.give(function, slots);
-        flow
-    }
-
-    pub fn taken(&self) -> &[SlotOrigin<'t>] {
-        &self.taken
-    }
-
-    pub fn given(&self) -> &[SlotOrigin<'t>] {
-        &self.given
-    }
-
-    fn give(&mut self, origin: SlotOrigin<'t>, slots: TypeSlots<'_>) {
-        self.given.push(origin);
-        if let SlotOrigin::Function(Type::Function(_, parameters, result)) = origin {
-            for slot in slots.of(result) {
-                self.give(slot.origin, slots);
-            }
-            for slot in parameters.iter().flat_map(|parameter| slots.of(parameter)) {
-                self.take(slot.origin, slots);
-            }
+    pub fn links_through_followed(
+        &self,
+        source: &TypeSlot<'t>,
+        target: &TypeSlot<'t>,
+    ) -> SlotLinks {
+        if self.follow_a_function {
+            self.turns().links(source, target)
+        } else {
+            SlotLinks::default()
         }
     }
 
-    fn take(&mut self, origin: SlotOrigin<'t>, slots: TypeSlots<'_>) {
-        std::mem::swap(&mut self.taken, &mut self.given);
-        self.give(origin, slots);
-        std::mem::swap(&mut self.taken, &mut self.given);
+    pub fn links_from_a_result(&self, given: &[TypeSlot<'t>], target: &TypeSlot<'t>) -> SlotLinks {
+        self.turns().links_from_a_result(given, target)
     }
 
-    fn share_an_origin(one: &[SlotOrigin<'t>], other: &[SlotOrigin<'t>]) -> bool {
-        one.iter().any(|origin| other.contains(origin))
+    fn turns(&self) -> &FunctionTurns<'t> {
+        self.turns.get_or_init(|| {
+            FunctionTurns::of(&self.parameters, &PassedFunctions::default(), self.slots)
+        })
     }
 }

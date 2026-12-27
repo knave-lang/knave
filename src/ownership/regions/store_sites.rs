@@ -1,7 +1,7 @@
 use super::region_rules::RegionRules;
 use super::stored_arguments::{Store, StoredArguments};
 use crate::types::{
-    PassedCall, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
 };
 
 pub(super) struct StoreSite<'e> {
@@ -27,11 +27,10 @@ impl<'r, 'e> StoreSites<'r, 'e> {
     }
 
     fn expr(&mut self, expr: &'e TypedExpr) {
-        if let TypedExprKind::Assign(assignment) = &expr.kind {
-            self.assignment(assignment);
-        }
-        if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) {
-            self.call(callee, arguments);
+        match &expr.kind {
+            TypedExprKind::Assign(assignment) => self.assignment(assignment),
+            TypedExprKind::Call(callee, arguments) => self.call(callee, arguments),
+            _ => {}
         }
         for child in expr.children() {
             self.expr(child);

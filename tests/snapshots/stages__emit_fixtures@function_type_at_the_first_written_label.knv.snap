@@ -6,7 +6,6 @@ input_file: tests/fixtures/emit/function_type_at_the_first_written_label.knv
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Crate<A> {
     Packed { first: A, last: A },
-    Empty,
 }
 
 fn seven() -> i64 {
@@ -18,13 +17,11 @@ fn eight() -> i64 {
 }
 
 fn at_the_first_written_label() {
-    match (Crate::Packed {
+    let Crate::Packed { first: f, .. } = Crate::Packed {
         last: seven as fn() -> i64,
         first: eight,
-    }) {
-        Crate::Packed { first: f, .. } => println!("{}", f()),
-        Crate::Empty => println!("{}", 0_i64),
-    }
+    };
+    println!("{}", f())
 }
 
 fn main() {
@@ -192,4 +189,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_at_the_first_written_label.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#89#%5'##AB#%='(#()#(3'$%$%#($'&#()#*3'$%$%#*$''#2F$#-A'$#38#-N$'$&.*#--'$#]$^$#.S$'##]$`$#.R$'##N$a$#.I$'$#K$P$#/>'##<Q$#/5'$)()#-&'$+$%#,$'(#(B#13'##(D$#12'$'$%#1$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_at_the_first_written_label.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#89#$F$'##AB#$N$''#()#&3'$%$%#&$'&#()#(3'$%$%#($''#2F$#+A'$#38#+N$'$&M$)#+-'$#78#,S$'##7:#,R$'##(;#,I$'$)$%#*$'(#(B#.3'##(D$#.2'$'$%#.$"; }

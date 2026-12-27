@@ -17,6 +17,7 @@
 
 (defn at-the-let ()
   (let (held chain/end)
+    (println (len (vec (ref held))))
     (set! held (chain/link seven (chain/link eight chain/end)))
     (match held
       ((chain/link f _) (println (f)))

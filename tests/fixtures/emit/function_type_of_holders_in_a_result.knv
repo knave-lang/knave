@@ -2,9 +2,7 @@
   (link a (chain a))
   end)
 
-(defenum (crate a)
-  (packed a a)
-  empty)
+(defenum (crate a) (packed a a))
 
 (defn seven () 7)
 

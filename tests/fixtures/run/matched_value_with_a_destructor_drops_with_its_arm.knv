@@ -45,4 +45,8 @@
       (w (collect (map (iter (:all w)) (fn (x) (subs x 0 1)))))))
   (println (len letters))
   (change-what-the-guard-borrowed)
+  (match (pair (words-of "first") (words-of "second"))
+    ((pair a b)
+     (println (len (:all a)))
+     (as-str (:name (:owner b)))))
   (println "end"))

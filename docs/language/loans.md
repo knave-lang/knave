@@ -96,6 +96,8 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A loop declares the name at the start of each turn.
 
+  A `match` whose value nothing uses declares no name further out, and neither does a `match` or a block in one of its arms whose value goes only into that value.
+
   A name whose value may run a destructor is declared further out only when the arm certainly lends the value: through a `ref`, a field read or a call that ties its result to a parameter that holds no other borrow.
 
   So the destructor of a value still runs at the end of its arm when the arm gives out a borrow that the value only held, such as an element of its `(vec str)`.

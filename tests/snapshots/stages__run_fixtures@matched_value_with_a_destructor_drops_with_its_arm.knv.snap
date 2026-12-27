@@ -12,4 +12,7 @@ drop mapped
 drop guard of 1
 drop guard of 2
 2
+2
+drop second
+drop first
 end

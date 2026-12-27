@@ -1,0 +1,55 @@
+(defstruct noisy
+  :name string)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop " (:name self))))
+
+(defstruct guard
+  :of (ref string)
+  :words (vec string))
+
+(impl destructor guard
+  (drop (self)
+    (println "drop guard " (:of self))))
+
+(defn named ((name (ref str)))
+  (->noisy :name (str name)))
+
+(defn name-of ((n (ref noisy)))
+  (as-str (:name n)))
+
+(defn borrower-of-an-outer-local ()
+  (match 1
+    (_ (local a (str "x"))
+       (match (->guard :of (ref a)
+                       :words (vec (str "w")))
+         (g (println "in") (ref (:words g))))))
+  (println "end"))
+
+(defn two-parts ()
+  (match (pair (named "a") (named "b"))
+    ((pair a b) (println "in") (as-str (:name b))))
+  (println "end"))
+
+(defn nested ()
+  (match (named "outer")
+    (o (match (named "inner") (i (println "x") (name-of i)))))
+  (println "end"))
+
+(defn in-a-branch (flag)
+  (if flag
+    (match (named "branch") (n (name-of n)))
+    "none")
+  (println "end"))
+
+(defn before-a-used-one ()
+  (println (match (named "used")
+             (n (match (named "discarded") (d (name-of d))) (name-of n)))))
+
+(defn main ()
+  (borrower-of-an-outer-local)
+  (two-parts)
+  (nested)
+  (in-a-branch true)
+  (before-a-used-one))

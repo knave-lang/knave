@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/discarded_match_that_lends_its_value_drops_it_with_its_arm.knv
+---
+in
+drop guard x
+end
+in
+drop b
+drop a
+end
+x
+drop inner
+drop outer
+end
+drop branch
+end
+drop discarded
+used
+drop used

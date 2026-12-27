@@ -9,8 +9,8 @@ impl LeadingBlock {
 
     pub fn ends_a_statement(argument: &Code, template: &ParsedTemplate, position: usize) -> bool {
         let pieces = template.pieces();
-        Self::leads(&pieces[..position])
-            && Self::opens(&argument.fragments)
+        Self::opens(&argument.fragments)
+            && Self::leads(&pieces[..position])
             && matches!(pieces.get(position + 1), Some(Piece::Literal(next)) if Self::starts_anew(next))
             && Self::is_written_by(argument)
     }
@@ -32,7 +32,9 @@ impl LeadingBlock {
 
     fn opens(fragments: &[Fragment]) -> bool {
         match fragments.first() {
-            Some(Fragment::Text(text)) => text.trim_start().starts_with('{'),
+            Some(Fragment::Text(text)) => {
+                text.chars().find(|character| !character.is_whitespace()) == Some('{')
+            }
             Some(Fragment::Indented(inner) | Fragment::Spanned(_, inner)) => Self::opens(inner),
             Some(Fragment::Newline) | None => false,
         }

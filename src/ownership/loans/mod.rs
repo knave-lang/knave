@@ -24,7 +24,6 @@ mod captured_place;
 mod captured_reads;
 mod certainty;
 mod change_id;
-mod changed_holdings;
 mod checked_body;
 mod closure;
 mod closure_captures;

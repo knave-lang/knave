@@ -1,5 +1,5 @@
 use super::crossed_layers::CrossedLayers;
-use super::holdings::{BorrowedFrom, Holdings};
+use super::holdings::{Holdings, HoldingsMarker};
 use super::item_owner::ItemOwner;
 use super::lender::Lender;
 use super::point_id::PointId;
@@ -31,8 +31,8 @@ impl Walked {
     }
 
     pub fn borrowed_from(self, owner: ItemOwner) -> Self {
-        let held = self.held;
-        Self::holding(self.end, Holdings::from(BorrowedFrom { owner, held }))
+        let held = HoldingsMarker::from(self.held).mark_borrowed_from(owner);
+        Self::holding(self.end, held)
     }
 
     pub fn beside_a_loan_of<'w>(self, value: &'w TypedExpr, mut lender: Lender<'_, 'w>) -> Self {

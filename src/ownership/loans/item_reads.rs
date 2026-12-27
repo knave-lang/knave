@@ -1,8 +1,7 @@
 use super::captured_place::CapturedPlace;
 use super::captured_reads::CapturedReads;
-use super::changed_holdings::ChangedHoldings;
 use super::followed_calls::FollowedCalls;
-use super::holdings::{Holdings, LostItem};
+use super::holdings::{ChangedHoldings, Holdings, HoldingsMarker};
 use super::item_moves::{ItemMove, ItemMoves};
 use super::layer_changes::LayerChanges;
 use super::layer_marks::LayerMarks;
@@ -110,7 +109,7 @@ impl ItemReads {
     pub fn of(&self, item: &Holdings, changes: &mut LayerChanges<'_>) -> Holdings {
         let read = ChangedHoldings::new(item.clone(), changes).by(self.moves.clone());
         if self.may_lose_the_item {
-            read.merged(Holdings::from(LostItem { held: item.clone() }))
+            read.merged(HoldingsMarker::from(item.clone()).mark_of_a_lost_item())
         } else {
             read
         }

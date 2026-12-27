@@ -91,8 +91,8 @@ mod tests {
 
     use super::LayerChanges;
     use crate::core::BindingId;
-    use crate::ownership::loans::changed_holdings::ChangedHoldings;
     use crate::ownership::loans::held_value::HeldValue;
+    use crate::ownership::loans::holdings::ChangedHoldings;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::layer_change::LayerChange;
     use crate::ownership::loans::loan_layer::LoanLayer;

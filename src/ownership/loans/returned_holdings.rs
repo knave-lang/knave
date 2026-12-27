@@ -1,6 +1,5 @@
 use super::callback_items::CallbackItems;
-use super::changed_holdings::ChangedHoldings;
-use super::holdings::{Holdings, LazyItems};
+use super::holdings::{ChangedHoldings, Holdings, HoldingsMarker};
 use super::item_source::ItemSource;
 use super::items_from::ItemsFrom;
 use super::kept_captures::KeptCaptures;
@@ -77,7 +76,9 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
         let source = Holdings::from(passed);
         let held_by_items = source.clone().narrowed(KeptCaptures::Nothing);
         let items = self.items.of(&held_by_items, self.changes);
-        Holdings::from(LazyItems { source, items })
+        HoldingsMarker::from(source)
+            .mark_held_until_read()
+            .merged(items)
     }
 
     fn changed(
@@ -107,10 +108,8 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
             ..returned.clone()
         };
         let items = self.moved(held_by_items, returned_items);
-        Holdings::from(LazyItems {
-            source: self.moved(passed, returned),
-            items: self.read_from(source, items),
-        })
+        let held = HoldingsMarker::from(self.moved(passed, returned)).mark_held_until_read();
+        held.merged(self.read_from(source, items))
     }
 
     fn read_from(&mut self, source: ItemSource, items: Holdings) -> Holdings {

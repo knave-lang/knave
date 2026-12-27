@@ -1,10 +1,10 @@
 use std::rc::Rc;
 
-use super::held_value::HeldValue;
-use super::holdings::{HeldParts, Holdings};
-use super::layer_change::LayerChange;
-use super::layer_changes::LayerChanges;
-use super::layer_steps::LayerSteps;
+use super::Holdings;
+use crate::ownership::loans::held_value::HeldValue;
+use crate::ownership::loans::layer_change::LayerChange;
+use crate::ownership::loans::layer_changes::LayerChanges;
+use crate::ownership::loans::layer_steps::LayerSteps;
 
 pub struct ChangedHoldings<'c, 'w> {
     held: Holdings,
@@ -37,11 +37,11 @@ impl<'c, 'w> ChangedHoldings<'c, 'w> {
                 group[0].stepping(changes.then(before, &change))
             })
             .collect();
-        Holdings::from(HeldParts {
+        Holdings {
             loans,
             values,
-            captures: held.captures().clone(),
-        })
+            captures: held.captures,
+        }
     }
 
     fn grouped_by_unstepped_value(held: &Holdings) -> Vec<HeldValue> {

@@ -1,20 +1,19 @@
+mod changed_holdings;
+mod holdings_marker;
+
+pub use changed_holdings::ChangedHoldings;
+pub use holdings_marker::HoldingsMarker;
+
 use std::iter;
 
 use super::capture_sets::CaptureSets;
-use super::certainty::Certainty;
-use super::held_through::HeldThrough;
-use super::held_until::HeldUntil;
 use super::held_value::HeldValue;
-use super::item_owner::ItemOwner;
-use super::item_source::ItemSource;
 use super::kept_captures::KeptCaptures;
-use super::kept_loans::KeptLoans;
 use super::layer_marks::LayerMarks;
 use super::layer_placement::LayerPlacement;
 use super::loan_id::LoanId;
 use super::loan_layer::LoanLayer;
 use super::loan_layers::LoanLayers;
-use super::outer_reference::OuterReference;
 use super::sorted_set::SortedSet;
 
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
@@ -30,34 +29,6 @@ pub struct CaptureLoans {
 }
 
 pub struct OutermostLayer<'h>(pub &'h Holdings);
-
-pub struct LazyItems {
-    pub source: Holdings,
-    pub items: Holdings,
-}
-
-pub struct LostItem {
-    pub held: Holdings,
-}
-
-pub struct CoercibleView {
-    pub held: Holdings,
-}
-
-pub struct CapturedByACallback(pub Holdings);
-
-pub struct BehindACopiedReference(pub Holdings);
-
-pub struct BorrowedFrom {
-    pub owner: ItemOwner,
-    pub held: Holdings,
-}
-
-pub struct HeldParts {
-    pub loans: LoanLayers,
-    pub captures: CaptureSets,
-    pub values: SortedSet<HeldValue>,
-}
 
 impl Holdings {
     pub fn narrowed(self, kept: KeptCaptures) -> Self {
@@ -84,36 +55,6 @@ impl Holdings {
             return loans;
         }
         loans.loans().filter(outlasts).collect()
-    }
-
-    fn marked(self, marks: impl Into<LayerMarks>) -> Self {
-        let marks = marks.into();
-        Self {
-            loans: self
-                .loans()
-                .map(|(layer, loan)| (layer & marks, loan))
-                .collect(),
-            values: self
-                .values()
-                .map(|value| value.keeping(value.kept().marked(marks)))
-                .collect(),
-            captures: self.captures,
-        }
-    }
-
-    fn of_a_lost_item(self) -> Self {
-        let kept = KeptLoans::ALL.of_a_lost_item();
-        Self {
-            loans: self
-                .loans()
-                .map(|(layer, loan)| (kept.mark(layer, loan), loan))
-                .collect(),
-            values: self
-                .values()
-                .map(|value| value.keeping(value.kept().of_a_lost_item()))
-                .collect(),
-            captures: self.captures,
-        }
     }
 
     pub fn merged(mut self, other: Self) -> Self {
@@ -172,16 +113,6 @@ impl Holdings {
     }
 }
 
-impl From<HeldParts> for Holdings {
-    fn from(parts: HeldParts) -> Self {
-        Self {
-            loans: parts.loans,
-            captures: parts.captures,
-            values: parts.values,
-        }
-    }
-}
-
 impl From<HeldValue> for Holdings {
     fn from(value: HeldValue) -> Self {
         Self {
@@ -218,42 +149,6 @@ impl From<OutermostLayer<'_>> for Holdings {
     }
 }
 
-impl From<LostItem> for Holdings {
-    fn from(lost: LostItem) -> Self {
-        lost.held.of_a_lost_item()
-    }
-}
-
-impl From<CoercibleView> for Holdings {
-    fn from(view: CoercibleView) -> Self {
-        view.held.marked(Certainty::Possible)
-    }
-}
-
-impl From<LazyItems> for Holdings {
-    fn from(lazy: LazyItems) -> Self {
-        lazy.source.marked(HeldUntil::ItemsRead).merged(lazy.items)
-    }
-}
-
-impl From<CapturedByACallback> for Holdings {
-    fn from(CapturedByACallback(held): CapturedByACallback) -> Self {
-        held.marked(LayerMarks::from(HeldThrough::CallbackCapture) & ItemSource::Capture.into())
-    }
-}
-
-impl From<BehindACopiedReference> for Holdings {
-    fn from(BehindACopiedReference(held): BehindACopiedReference) -> Self {
-        held.marked(OuterReference::CopiedAway)
-    }
-}
-
-impl From<BorrowedFrom> for Holdings {
-    fn from(BorrowedFrom { owner, held }: BorrowedFrom) -> Self {
-        held.marked(owner.when_borrowed())
-    }
-}
-
 impl From<LoanId> for Holdings {
     fn from(loan: LoanId) -> Self {
         Self {
@@ -266,9 +161,7 @@ impl From<LoanId> for Holdings {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
-    use super::{CaptureLoans, Holdings, LazyItems};
+    use super::{CaptureLoans, Holdings};
     use crate::core::BindingId;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::kept_captures::KeptCaptures;
@@ -379,27 +272,6 @@ mod tests {
         assert_eq!(
             HoldingsFixture::values(&held),
             HoldingsFixture::narrowed(value, KeptCaptures::ResultCaptures)
-        );
-    }
-
-    #[test]
-    fn a_read_result_holds_what_the_items_hold_and_nothing_else_of_the_source() {
-        let read = LoanId::new(1);
-        let left = LoanId::new(2);
-        let source = BindingId::from_index(3);
-        let iterator = Holdings::from(LazyItems {
-            source: Holdings::from(read)
-                .merged(Holdings::from(left))
-                .merged(Holdings::from(HeldValue::of(source))),
-            items: Holdings::from(read),
-        });
-        let held_by =
-            |held: &Holdings| -> BTreeSet<LoanId> { held.loans().map(|(_, loan)| loan).collect() };
-        assert_eq!(held_by(&iterator), BTreeSet::from([read, left]));
-        assert_eq!(iterator.values().count(), 1);
-        assert_eq!(
-            iterator.narrowed(KeptCaptures::Nothing),
-            Holdings::from(read)
         );
     }
 }

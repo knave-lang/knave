@@ -1,4 +1,4 @@
-use super::holdings::{CoercibleView, Holdings};
+use super::holdings::{Holdings, HoldingsMarker};
 use super::lender::Lender;
 use super::recorded_loan::RecordedLoan;
 use crate::types::TypedExpr;
@@ -15,7 +15,7 @@ impl<'w> TemporaryLoan<'w> {
     pub fn held_by(self, lender: &mut Lender<'_, 'w>) -> Holdings {
         let held = lender.hold(RecordedLoan::Temporary(self.value));
         if self.value.ty.is_held_as_view() {
-            Holdings::from(CoercibleView { held })
+            HoldingsMarker::from(held).mark_possible()
         } else {
             held
         }

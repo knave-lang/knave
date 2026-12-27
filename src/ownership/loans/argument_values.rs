@@ -1,10 +1,9 @@
 use super::adjusted_argument::AdjustedArgument;
 use super::argument_passing::PassedArgument;
 use super::argument_rules::ArgumentRules;
-use super::changed_holdings::ChangedHoldings;
 use super::copied_out_of::CopiedOutOf;
 use super::expression_walk::ExpressionWalk;
-use super::holdings::Holdings;
+use super::holdings::{ChangedHoldings, Holdings};
 use super::layer_changes::LayerChanges;
 use super::lender::Lender;
 use super::passed_holdings::PassedHoldings;

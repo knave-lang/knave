@@ -1,7 +1,7 @@
 use super::borrowed_value::BorrowedValue;
-use super::changed_holdings::ChangedHoldings;
 use super::expression_walk::ExpressionWalk;
 use super::field_reads::FieldReads;
+use super::holdings::ChangedHoldings;
 use super::item_owner::ItemOwner;
 use super::loan_place::LoanPlace;
 use super::place_reading::PlaceReading;

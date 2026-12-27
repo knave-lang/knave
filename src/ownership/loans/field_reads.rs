@@ -1,8 +1,7 @@
-use super::changed_holdings::ChangedHoldings;
 use super::crossed_layers::CrossedLayers;
 use super::field_path::FieldPath;
 use super::field_references::FieldReferences;
-use super::holdings::Holdings;
+use super::holdings::{ChangedHoldings, Holdings};
 use super::item_owner::ItemOwner;
 use super::items_from::ItemsFrom;
 use super::layer_changes::LayerChanges;

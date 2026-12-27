@@ -1,8 +1,7 @@
-use super::changed_holdings::ChangedHoldings;
 use super::declared_parts::DeclaredPart;
 use super::expression_walk::ExpressionWalk;
 use super::field_references::FieldReferences;
-use super::holdings::Holdings;
+use super::holdings::{ChangedHoldings, Holdings};
 use super::left_by_update::LeftByUpdate;
 use super::point_id::PointId;
 use super::stored_in::StoredIn;

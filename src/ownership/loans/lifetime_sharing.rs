@@ -1,5 +1,4 @@
-use super::changed_holdings::ChangedHoldings;
-use super::holdings::Holdings;
+use super::holdings::{ChangedHoldings, Holdings};
 use super::layer_changes::LayerChanges;
 use super::lent_at_every_layer::LentAtEveryLayer;
 use crate::types::TypedBinder;

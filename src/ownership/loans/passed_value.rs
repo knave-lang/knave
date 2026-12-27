@@ -1,4 +1,4 @@
-use super::holdings::{BehindACopiedReference, Holdings};
+use super::holdings::{Holdings, HoldingsMarker};
 use crate::types::{Borrow, Type, TypedArgument, TypedExpr};
 
 #[derive(Clone, Copy)]
@@ -46,7 +46,7 @@ impl<'w> PassedValue<'w> {
 
     pub fn marked_when_copied(&self, held: Holdings) -> Holdings {
         if self.may_copy_a_reference() {
-            Holdings::from(BehindACopiedReference(held))
+            HoldingsMarker::from(held).mark_behind_a_copied_reference()
         } else {
             held
         }

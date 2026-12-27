@@ -1,6 +1,5 @@
-use super::changed_holdings::ChangedHoldings;
 use super::declared_parts::DeclaredPart;
-use super::holdings::Holdings;
+use super::holdings::{ChangedHoldings, Holdings};
 use super::layer_changes::LayerChanges;
 use super::matched_value::MatchedValue;
 use super::read_from::ReadFrom;

@@ -1,5 +1,5 @@
 use super::argument_rules::ArgumentRules;
-use super::holdings::{BorrowedFrom, Holdings};
+use super::holdings::{Holdings, HoldingsMarker};
 use super::item_owner::ItemOwner;
 use super::layer_changes::LayerChanges;
 use super::lender::Lender;
@@ -138,7 +138,7 @@ impl Passing for Lends {
         };
         let lent = argument.passed.marked_when_copied(lent);
         let owner = ItemOwner::of(argument.passed.value);
-        let borrowed = |held| Holdings::from(BorrowedFrom { owner, held });
+        let borrowed = |held| HoldingsMarker::from(held).mark_borrowed_from(owner);
         PassedHoldings::lending(borrowed(argument.held), borrowed(lent))
             .read_through(owner.when_read())
     }

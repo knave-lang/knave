@@ -24,7 +24,7 @@ impl<'s> FunctionSources<'s> {
         let mut sites = WrittenSites::default();
         match (entry.reach, entry.source) {
             (TypeReach::Let(local), _) => sites.add_lets([local]),
-            (TypeReach::Open, SlotSource::Slot(value)) => {
+            (TypeReach::Open | TypeReach::OpaqueResult, SlotSource::Slot(value)) => {
                 sites.extend(self.sites_behind(value));
                 if sites.is_empty() {
                     sites.add_value(self.slots.get(value).written_at.clone());
@@ -73,7 +73,7 @@ impl<'s> FunctionSources<'s> {
         let mut sites = WrittenSites::default();
         match reach {
             TypeReach::Let(local) => sites.add_lets([local]),
-            TypeReach::Open | TypeReach::Assigned => {
+            TypeReach::Open | TypeReach::OpaqueResult | TypeReach::Assigned => {
                 sites.add_value(self.slots.get(value).written_at.clone());
             }
             TypeReach::AfterSibling | TypeReach::Written => {}

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_in_a_sibling_holder_of_a_result.knv
+---
+8
+2
+8
+8

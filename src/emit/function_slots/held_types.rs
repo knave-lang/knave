@@ -145,7 +145,7 @@ impl<'s> HeldTypes<'s> {
         match reach {
             TypeReach::Let(local) => self.sites.has_let(local),
             TypeReach::Assigned | TypeReach::Written => true,
-            TypeReach::Open | TypeReach::AfterSibling => false,
+            TypeReach::Open | TypeReach::OpaqueResult | TypeReach::AfterSibling => false,
         }
     }
 

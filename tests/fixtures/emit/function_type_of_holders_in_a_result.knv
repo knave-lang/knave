@@ -1,0 +1,18 @@
+(defenum (chain a)
+  (link a (chain a))
+  end)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn of-each-option-in-a-result ()
+  (chain/link (some seven)
+              (chain/link (some eight) chain/end)))
+
+(defn of-the-first-element-in-a-result ()
+  (vec (some seven) (some eight)))
+
+(defn main ()
+  (println (len (vec (of-each-option-in-a-result)))
+           (len (of-the-first-element-in-a-result))))

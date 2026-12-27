@@ -5,6 +5,7 @@ use crate::types::{TypeVar, TypedLambda};
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum TypeReach {
     Open,
+    OpaqueResult,
     AfterSibling,
     Let(BindingId),
     Assigned,

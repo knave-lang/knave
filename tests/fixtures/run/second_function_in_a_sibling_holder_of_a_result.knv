@@ -1,0 +1,44 @@
+(defenum (crate a)
+  (packed a a)
+  empty)
+
+(defenum (chain a)
+  (link a (chain a))
+  end)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(defn flag? () (= 1 1))
+
+(defn options ()
+  (crate/packed (some seven) (some eight)))
+
+(defn vectors ()
+  (crate/packed (vec seven)
+                (vec (fn () 2) nine)))
+
+(defn branches ()
+  (crate/packed (some seven)
+                (if (flag?) (some eight) none)))
+
+(defn chained ()
+  (chain/link (some seven)
+              (chain/link (some eight) chain/end)))
+
+(defn main ()
+  (match (options)
+    ((crate/packed _ f) (println ((unwrap f))))
+    (crate/empty (println 0)))
+  (match (vectors)
+    ((crate/packed _ held) (println (len held)))
+    (crate/empty (println 0)))
+  (match (branches)
+    ((crate/packed _ f) (println ((unwrap f))))
+    (crate/empty (println 0)))
+  (match (chained)
+    ((chain/link _ (chain/link f _)) (println ((unwrap f))))
+    (_ (println 0))))

@@ -58,6 +58,7 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
     }
 
     fn passed(&mut self, signature: &SlotSignature, call: &PassedCall, reach: TypeReach) {
+        let is_list = self.callees.lists_its_arguments(call.callee);
         let parameters = signature.parameters.iter().zip(call.arguments);
         for (position, (parameter, argument)) in parameters.enumerate() {
             let is_returned = (self.search.flows()).shares_slot(parameter, &signature.result);
@@ -66,7 +67,12 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
                 _ if is_returned => reach,
                 _ => TypeReach::Open,
             };
-            PartSlots::new(self.search).one(&argument.value, parameter, reach);
+            let mut parts = PartSlots::new(self.search);
+            if is_list {
+                parts.one(&argument.value, parameter, reach);
+            } else {
+                parts.argument(&argument.value, parameter, reach);
+            }
         }
     }
 }

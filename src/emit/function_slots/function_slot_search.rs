@@ -69,7 +69,7 @@ impl<'a> FunctionSlotSearch<'a> {
             let result = self.looping(parameters, &lambda.body, TypeReach::Written);
             self.store(&result, written);
         } else {
-            self.looping(parameters, &lambda.body, TypeReach::Open);
+            self.looping(parameters, &lambda.body, TypeReach::OpaqueResult);
         }
     }
 

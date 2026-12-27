@@ -119,6 +119,18 @@ impl<'s> SlotFlows<'s> {
         PartReach { entry, value }
     }
 
+    pub(super) fn argument_reach(&self, declared: &Type, reach: TypeReach) -> PartReach {
+        let part = self.part_reach(declared, reach);
+        match (declared, reach) {
+            (Type::Var(_), _) => part,
+            (_, TypeReach::OpaqueResult) => PartReach {
+                value: reach,
+                ..part
+            },
+            _ => part,
+        }
+    }
+
     fn holds_begun(&self, shape: &Type) -> bool {
         let slots = SlotView::slots_in(shape);
         !slots.is_empty()

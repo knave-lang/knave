@@ -24,7 +24,7 @@ pub(super) struct ClosureUses {
 #[derive(Clone, Default)]
 pub(super) struct ClosureHandlers {
     pub callers: FxHashSet<BindingId>,
-    pub receivers: FxHashSet<BindingId>,
+    pub callers_of_makers: FxHashSet<BindingId>,
 }
 
 impl ClosureUses {
@@ -40,8 +40,8 @@ impl ClosureUses {
         self.handlers.callers.insert(definition.binding);
     }
 
-    pub(super) fn record_receiver(&mut self, definition: &TypedDefinition) {
-        self.handlers.receivers.insert(definition.binding);
+    pub(super) fn record_caller_of_a_maker(&mut self, definition: &TypedDefinition) {
+        self.handlers.callers_of_makers.insert(definition.binding);
     }
 
     pub(super) fn passes(&self) -> &[ClosurePass] {

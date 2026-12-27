@@ -38,7 +38,7 @@ impl CarriedClosures {
         Self {
             function_parameters: Self::closures_that_functions_take(program, modules),
             function_pointers: program.ownership.stored_function_parameters.clone(),
-            opaque: OpaqueClosures::in_modules(program, modules, &self.handlers.receivers)
+            opaque: OpaqueClosures::in_modules(program, modules, &self.handlers.callers_of_makers)
                 .into_bindings(),
             ..self
         }

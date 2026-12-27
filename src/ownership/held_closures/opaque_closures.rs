@@ -15,7 +15,7 @@ impl OpaqueClosures {
     pub(in crate::ownership) fn in_modules(
         program: &TypedProgram,
         modules: &[TypedModule],
-        receivers: &FxHashSet<BindingId>,
+        callers_of_makers: &FxHashSet<BindingId>,
     ) -> Self {
         let functions: Vec<_> = (modules.iter())
             .flat_map(|module| &module.definitions)
@@ -31,7 +31,7 @@ impl OpaqueClosures {
         let owned = OwnedFunctions::except(&program.ownership.stored_function_parameters);
         for (definition, function) in functions {
             found.bindings.extend(owned.passed_to(function));
-            if receivers.contains(&definition.binding) {
+            if callers_of_makers.contains(&definition.binding) {
                 found.collect_made_in(function);
             }
         }

@@ -58,7 +58,7 @@ impl<'a> ClosureUseSearch<'a> {
         }
         for call in expressions.into_iter().filter_map(PassedCall::of) {
             if ClosureMaker::has_type(&call.callee.ty) {
-                self.uses.record_receiver(definition);
+                self.uses.record_caller_of_a_maker(definition);
             }
             if let Some(called) = Self::local(call.callee, &aliases) {
                 self.uses.record_call(called);

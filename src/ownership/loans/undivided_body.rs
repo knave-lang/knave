@@ -45,17 +45,17 @@ impl<'w> UndividedBody<'w> {
 
     fn lost_in(&self, body: &FinishedBody<'_>) -> FxHashMap<BindingId, LostSlots> {
         let mut lost = body.losses.defined.clone();
-        for root in self.roots_stored_into() {
+        for root in Self::roots_stored_into(body).chain(Self::roots_stored_into(&self.body)) {
             lost.insert(root, LostSlots::everywhere());
         }
         lost
     }
 
-    fn roots_stored_into(&self) -> impl Iterator<Item = BindingId> + '_ {
-        let targets = self.body.losses.stored_into.iter();
+    fn roots_stored_into<'b>(body: &'b FinishedBody<'_>) -> impl Iterator<Item = BindingId> + 'b {
+        let targets = body.losses.stored_into.iter();
         targets
-            .flat_map(|target| self.body.regions.of_holdings(target))
-            .map(|loan| self.body.loans.loan(loan).lending())
+            .flat_map(|target| body.regions.of_holdings(target))
+            .map(|loan| body.loans.loan(loan).lending())
             .filter(|lending| AsRef::<dyn LoanKind>::as_ref(lending).is_exclusive())
             .map(|lending| lending.lent().root())
     }

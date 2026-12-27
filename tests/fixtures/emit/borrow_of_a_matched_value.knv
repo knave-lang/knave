@@ -59,6 +59,22 @@
              (s (println (len (:pages s)))
                 (first-letter (unwrap (first (:words s))))))))
 
+(defn before-an-owner ()
+  (local lent
+    (longer (match (->shelf :pages (ref (vec (titled "kept")))
+                            :words (vec "lit"))
+              (s (println (len (:pages s)))
+                 (first-letter (unwrap (first (:words s))))))
+            (as-str (:title (titled "owner")))))
+  (local measured
+    (longer (subs "literal" 0
+                  (len (match (->shelf :pages (ref (vec (titled "kept")))
+                                       :words (vec "lit"))
+                         (s (println (len (:pages s)))
+                            (first-letter (unwrap (first (:words s))))))))
+            (as-str (:title (titled "owner")))))
+  (println lent measured))
+
 (defn discarded ()
   (match (titled "discarded")
     (p (title-of p)))
@@ -67,6 +83,7 @@
 (defn main ()
   (beside-an-owner)
   (beside-a-temporary)
+  (before-an-owner)
   (discarded)
   (inside-a-kept-block)
   (drain)

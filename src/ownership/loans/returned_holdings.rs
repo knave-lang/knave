@@ -5,10 +5,11 @@ use super::item_source::ItemSource;
 use super::items_from::ItemsFrom;
 use super::kept_captures::KeptCaptures;
 use super::layer_changes::LayerChanges;
-use super::passed_holdings::{PassedHoldings, PassedParts};
+use super::passed_holdings::PassedHoldings;
 use super::possibly_kept::PossiblyKept;
 use super::returned::Returned;
 use super::returned_from::{PassedPart, ResultHolder, ReturnedFrom, UnnamedLoans};
+use super::separated_holdings::SeparatedHoldings;
 use crate::types::PositionTie;
 
 pub struct ReturnedHoldings<'c, 'w> {
@@ -55,7 +56,7 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
         passed: PassedHoldings,
         returned: ReturnedFrom<'w>,
     ) -> Holdings {
-        let PassedParts { held, lent, source } = passed.into_parts();
+        let SeparatedHoldings { held, lent, source } = passed.separated();
         if tie == PositionTie::HeldBeneath {
             let beneath = ReturnedFrom {
                 unnamed: UnnamedLoans::KeptBeneath,

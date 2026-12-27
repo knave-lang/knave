@@ -2,17 +2,12 @@ use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::item_source::ItemSource;
 use super::loan_id::LoanId;
+use super::separated_holdings::SeparatedHoldings;
 
 pub struct PassedHoldings {
     held: Holdings,
     lent: Holdings,
     source: ItemSource,
-}
-
-pub struct PassedParts {
-    pub held: Holdings,
-    pub lent: Holdings,
-    pub source: ItemSource,
 }
 
 impl PassedHoldings {
@@ -46,8 +41,8 @@ impl PassedHoldings {
         self.held.values().chain(self.lent.values())
     }
 
-    pub fn into_parts(self) -> PassedParts {
-        PassedParts {
+    pub fn separated(self) -> SeparatedHoldings {
+        SeparatedHoldings {
             held: self.held,
             lent: self.lent,
             source: self.source,

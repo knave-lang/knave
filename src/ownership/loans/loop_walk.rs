@@ -2,21 +2,22 @@ use super::adjusted_argument::AdjustedArgument;
 use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
-use super::known_closure::{KnownClosure, ParameterLifetimes};
+use super::known_closure::KnownClosure;
+use super::lifetime_sharing::LifetimeSharing;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::types::{TypedArgument, TypedBinder, TypedLambda};
 
 pub struct LoopWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
-    parameters: ParameterLifetimes,
+    sharing: LifetimeSharing,
 }
 
 impl<'c, 'w> LoopWalk<'c, 'w> {
     pub fn new(walk: &'c mut dyn ExpressionWalk<'w>) -> Self {
         Self {
             walk,
-            parameters: ParameterLifetimes::Separate,
+            sharing: LifetimeSharing::Separate,
         }
     }
 
@@ -27,7 +28,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         at: PointId,
     ) -> Walked {
         let entered = Self {
-            parameters: closure.parameters,
+            sharing: closure.sharing,
             ..self
         };
         let kept = closure.kept_whole(entered.walk.rules().ties().of_results());
@@ -80,10 +81,8 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let passed = values.pass(held, &mut builder.lender(point));
         let evaluated = values.marked_when_copied(evaluated.held, builder.changes());
         for ((parameter, passed), evaluated) in parameters.iter().zip(passed).zip(evaluated) {
-            let taken = self.parameters.taken(Holdings::from(passed), evaluated);
-            let received = self
-                .parameters
-                .received(taken, parameter, builder.changes());
+            let taken = self.sharing.taken(Holdings::from(passed), evaluated);
+            let received = self.sharing.received(taken, parameter, builder.changes());
             builder.define(point, parameter, &received);
         }
         point

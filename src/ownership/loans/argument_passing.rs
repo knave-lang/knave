@@ -316,7 +316,7 @@ mod tests {
                 PassedArgument::new(adjusted.passed, held, &HoldingsByShape),
                 &mut lender,
             );
-            (lent.into_parts().lent.loans())
+            (lent.separated().lent.loans())
                 .any(|(layer, _)| LayerMarks::from(layer).return_a_temporary())
         }
 

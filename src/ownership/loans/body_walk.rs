@@ -5,12 +5,12 @@ use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::borrowed_copies::BorrowedCopies;
 use super::borrowed_value::BorrowedValue;
-use super::bound_closures::BoundClosures;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
 use super::called_holdings::CalledHoldings;
 use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
+use super::closures_by_name::ClosuresByName;
 use super::expression_walk::ExpressionWalk;
 use super::followed_calls::FollowedCalls;
 use super::function_reads::FunctionReads;
@@ -39,7 +39,7 @@ pub struct BodyWalk<'w> {
     holding: &'w dyn HoldingRules,
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
-    bound_closures: BoundClosures<'w>,
+    closures_by_name: ClosuresByName<'w>,
     borrowed_copies: BorrowedCopies<'w>,
     followed_calls: Option<FollowedCalls>,
     remembered_reads: Rc<RememberedReads>,
@@ -56,7 +56,7 @@ impl<'w> BodyWalk<'w> {
             holding,
             builder: BodyBuilder::from(rules.shapes()),
             closures: Vec::new(),
-            bound_closures: BoundClosures::default(),
+            closures_by_name: ClosuresByName::default(),
             borrowed_copies: BorrowedCopies::from(rules.shapes().program()),
             followed_calls: None,
             remembered_reads: Rc::default(),
@@ -156,7 +156,7 @@ impl<'w> BodyWalk<'w> {
         let followed = self
             .followed_calls
             .as_mut()
-            .map(|calls| calls.follow(site.callee(), &self.bound_closures))
+            .map(|calls| calls.follow(site.callee(), &self.closures_by_name))
             .unwrap_or_default();
         if followed.is_empty() {
             return CallWalk::new(self, site).walk(at);
@@ -181,7 +181,7 @@ impl<'w> BodyWalk<'w> {
             return ItemReads::default();
         }
         let mut walk = Self {
-            bound_closures: self.bound_closures.clone(),
+            closures_by_name: self.closures_by_name.clone(),
             borrowed_copies: self.borrowed_copies.clone(),
             followed_calls: Some(FollowedCalls::default()),
             remembered_reads: Rc::clone(&self.remembered_reads),
@@ -193,9 +193,7 @@ impl<'w> BodyWalk<'w> {
         .held(&mut walk.builder.lender(PointId::ENTRY));
         for parameter in &lambda.params {
             let changes = walk.builder.changes();
-            let item = closure
-                .parameters
-                .received(probes.clone(), parameter, changes);
+            let item = closure.sharing.received(probes.clone(), parameter, changes);
             walk.builder.define(PointId::ENTRY, parameter, &item);
         }
         let kept = closure.kept_whole(self.rules.ties().of_results());
@@ -260,7 +258,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                     let read = self.expr(value, walked.end);
                     let bound = self.moved_after(read, value);
                     self.builder.define(bound.end, binder, &bound.held);
-                    self.bound_closures.bind(binder.binding, value);
+                    self.closures_by_name.bind(binder.binding, value);
                     self.borrowed_copies.bind(binder.binding, value);
                     Walked::at(bound.end)
                 }
@@ -285,7 +283,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     }
 
     fn item_reads(&self, callback: &'w TypedExpr) -> ItemReads {
-        match self.bound_closures.closures_of(callback) {
+        match self.closures_by_name.closures_of(callback) {
             Some(closures) => closures
                 .into_iter()
                 .map(|closure| {

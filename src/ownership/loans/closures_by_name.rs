@@ -1,15 +1,16 @@
 use rustc_hash::FxHashMap;
 
-use super::known_closure::{KnownClosure, ParameterLifetimes};
+use super::known_closure::KnownClosure;
+use super::lifetime_sharing::LifetimeSharing;
 use crate::core::BindingId;
 use crate::types::{TypedBlock, TypedControl, TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Clone, Default)]
-pub struct BoundClosures<'w> {
+pub struct ClosuresByName<'w> {
     closures: FxHashMap<BindingId, Vec<KnownClosure<'w>>>,
 }
 
-impl<'w> BoundClosures<'w> {
+impl<'w> ClosuresByName<'w> {
     pub fn bind(&mut self, binding: BindingId, value: &'w TypedExpr) {
         if let Some(closures) = self.closures_of(value) {
             self.closures.insert(binding, Self::shared(closures));
@@ -21,7 +22,7 @@ impl<'w> BoundClosures<'w> {
             TypedExprKind::Fn(lambda) => Some(vec![KnownClosure {
                 lambda,
                 ty: &value.ty,
-                parameters: ParameterLifetimes::Separate,
+                sharing: LifetimeSharing::Separate,
             }]),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.closures.get(binding).cloned(),
             TypedExprKind::Control(control) => self.closures_chosen_by(control),
@@ -59,7 +60,7 @@ impl<'w> BoundClosures<'w> {
         closures
             .into_iter()
             .map(|closure| KnownClosure {
-                parameters: ParameterLifetimes::Shared,
+                sharing: LifetimeSharing::Shared,
                 ..closure
             })
             .collect()

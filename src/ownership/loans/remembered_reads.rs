@@ -4,17 +4,18 @@ use std::ptr;
 use rustc_hash::FxHashMap;
 
 use super::item_reads::ItemReads;
-use super::known_closure::{KnownClosure, ParameterLifetimes};
+use super::known_closure::KnownClosure;
+use super::lifetime_sharing::LifetimeSharing;
 use crate::types::TypedLambda;
 
 #[derive(Default)]
 pub struct RememberedReads {
-    reads: RefCell<FxHashMap<(*const TypedLambda, ParameterLifetimes), ItemReads>>,
+    reads: RefCell<FxHashMap<(*const TypedLambda, LifetimeSharing), ItemReads>>,
 }
 
 impl RememberedReads {
     pub fn of(&self, closure: KnownClosure<'_>, read: impl FnOnce() -> ItemReads) -> ItemReads {
-        let key = (ptr::from_ref(closure.lambda), closure.parameters);
+        let key = (ptr::from_ref(closure.lambda), closure.sharing);
         if let Some(known) = self.reads.borrow().get(&key) {
             return known.clone();
         }
@@ -28,7 +29,7 @@ impl RememberedReads {
 mod tests {
     use super::RememberedReads;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loans::bound_closures::BoundClosures;
+    use crate::ownership::loans::closures_by_name::ClosuresByName;
     use crate::ownership::loans::item_reads::ItemReads;
     use crate::ownership::loans::known_closure::KnownClosure;
 
@@ -50,7 +51,7 @@ mod tests {
 
         fn link(&self, link: usize) -> KnownClosure<'_> {
             let value = self.source.bound(&format!("link-{link}"));
-            BoundClosures::default()
+            ClosuresByName::default()
                 .closures_of(value)
                 .expect("a link is bound to a closure")[0]
         }

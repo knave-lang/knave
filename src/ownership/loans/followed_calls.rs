@@ -1,4 +1,4 @@
-use super::bound_closures::BoundClosures;
+use super::closures_by_name::ClosuresByName;
 use super::known_closure::KnownClosure;
 use crate::types::{Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -31,7 +31,7 @@ impl FollowedCalls {
     pub fn follow<'w>(
         &mut self,
         callee: &'w TypedExpr,
-        bound: &BoundClosures<'w>,
+        bound: &ClosuresByName<'w>,
     ) -> Vec<KnownClosure<'w>> {
         if Self::names_a_function(callee) {
             return Vec::new();
@@ -54,7 +54,7 @@ impl FollowedCalls {
 mod tests {
     use super::FollowedCalls;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loans::bound_closures::BoundClosures;
+    use crate::ownership::loans::closures_by_name::ClosuresByName;
     use crate::types::{TypedExpr, TypedExprKind};
 
     struct CallsFixture {
@@ -107,7 +107,7 @@ mod tests {
     #[test]
     fn a_callback_that_calls_more_closures_than_the_limit_may_lose_its_item() {
         let fixture = CallsFixture::new();
-        let mut bound = BoundClosures::default();
+        let mut bound = ClosuresByName::default();
         let read = fixture.source.binder("read").binding;
         bound.bind(read, fixture.source.bound("read"));
         let mut calls = FollowedCalls::default();

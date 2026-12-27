@@ -69,6 +69,16 @@
 
 (defn outer-of (value) (deref value))
 
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(type left-of
+  (where ('l a b)
+    (fn ((ref 'l (duo a b))) (ref 'l a))))
+
+(defn left-of (n) (ref (:l n)))
+
 (type released (fn (cell) unit))
 
 (defn released (c)
@@ -121,6 +131,12 @@
       (println "used " t))
     (let (t (name-of (twice (after 1
                                    (ref (ref (ref (->loud :name (str "in a block")))))))))
+      (println "used " t))
+    (let (t (name-of (same (do
+                             (local v
+                               (left-of (ref (->duo :l (ref (->loud :name (str "in a local")))
+                                                    :r 1))))
+                             v))))
       (println "used " t))))
 
 (defn main ()

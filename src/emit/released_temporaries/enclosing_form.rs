@@ -1,6 +1,7 @@
 use super::drop_effect::DropEffect;
 use crate::emit::carried_step::PlaceUse;
 use crate::emit::owner_rules::OwnerRules;
+use crate::emit::path_step::PathStep;
 use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
 
 #[derive(Clone, Copy)]
@@ -30,7 +31,9 @@ impl<'r, 'p, 'f> EnclosingForm<'r, 'p, 'f> {
     pub fn can_hold_the_owner(self) -> bool {
         let has_a_drop_effect = (self.path.last())
             .is_some_and(|temporary| !DropEffect::new(self.rules).is_absent_from(temporary));
-        has_a_drop_effect && !self.is_a_borrowed_place()
+        has_a_drop_effect
+            && !self.is_a_borrowed_place()
+            && !self.loses_the_temporary_behind_a_local()
     }
 
     fn with_the_reader_of_a_reference(path: &[&TypedExpr], form: usize) -> usize {
@@ -52,5 +55,11 @@ impl<'r, 'p, 'f> EnclosingForm<'r, 'p, 'f> {
 
     fn is_a_borrowed_place(self) -> bool {
         PlaceUse::within(&self.path[..self.position]).lends(self.path[self.position])
+    }
+
+    fn loses_the_temporary_behind_a_local(self) -> bool {
+        let inside = &self.path[self.position + 1..];
+        (inside.last()).is_some_and(|temporary| self.rules.drops_plainly(&temporary.ty))
+            && (inside.windows(2)).any(|step| PathStep::first_of(step).binds_a_local())
     }
 }

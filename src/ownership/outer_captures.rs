@@ -1,17 +1,30 @@
 use rustc_hash::FxHashSet;
 
-use super::loans::CaptureUses;
+use super::loans::OuterUses;
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::{CopyRules, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub struct OuterCaptures<'a> {
     owned: &'a FxHashSet<BindingId>,
     copy: &'a CopyRules<'a>,
+    outer_uses: &'a OuterUses,
 }
 
 impl<'a> OuterCaptures<'a> {
-    pub fn new(owned: &'a FxHashSet<BindingId>, copy: &'a CopyRules<'a>) -> Self {
-        Self { owned, copy }
+    pub fn new(
+        owned: &'a FxHashSet<BindingId>,
+        copy: &'a CopyRules<'a>,
+        outer_uses: &'a OuterUses,
+    ) -> Self {
+        Self {
+            owned,
+            copy,
+            outer_uses,
+        }
+    }
+
+    pub fn outer_uses(&self) -> &'a OuterUses {
+        self.outer_uses
     }
 
     pub fn may_be_copied_by(&self, closure: &TypedLambda) -> bool {
@@ -26,11 +39,9 @@ impl<'a> OuterCaptures<'a> {
     }
 
     fn changes_any(&self, closure: &TypedLambda) -> bool {
-        CaptureUses::in_body_of(closure)
-            .into_iter()
-            .any(|captured| {
-                captured.kind == ReferenceKind::Mutable && self.is_outer(captured.place.root())
-            })
+        self.outer_uses.of(closure).iter().any(|captured| {
+            captured.kind == ReferenceKind::Mutable && self.is_outer(captured.place.root())
+        })
     }
 
     fn all_copy(&self, closure: &TypedLambda) -> bool {
@@ -70,6 +81,7 @@ mod tests {
     use super::OuterCaptures;
     use crate::ownership::definitions::LocalDefinitions;
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::OuterUses;
     use crate::types::{CopyRules, TypedExprKind, TypedLambda};
 
     struct CaptureFixture {
@@ -98,7 +110,8 @@ mod tests {
             let owned = LocalDefinitions::default().of(lambda);
             let program = self.source.program();
             let copy = CopyRules::new(&program.declarations, &program.generics);
-            OuterCaptures::new(&owned, &copy).may_be_copied_by(Self::returned_closure(lambda))
+            OuterCaptures::new(&owned, &copy, &OuterUses::default())
+                .may_be_copied_by(Self::returned_closure(lambda))
         }
 
         fn returned_closure(lambda: &TypedLambda) -> &TypedLambda {

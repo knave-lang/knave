@@ -5,6 +5,7 @@ use super::escaping_loans::EscapingLoans;
 use super::labeled_spans::LabeledSpans;
 use super::loan_problems::{LoanProblem, LoanProblems};
 use super::loan_rules::LoanRules;
+use super::outer_uses::OuterUses;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
@@ -14,6 +15,7 @@ use crate::types::{ProgramDefinitions, TypedExprKind, TypedLambda, TypedProgram}
 pub struct LoanConflicts<'p> {
     program: &'p TypedProgram,
     rules: LoanRules<'p>,
+    outer_uses: OuterUses,
 }
 
 impl<'p> LoanConflicts<'p> {
@@ -21,6 +23,7 @@ impl<'p> LoanConflicts<'p> {
         Self {
             program,
             rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
+            outer_uses: OuterUses::default(),
         }
     }
 
@@ -46,7 +49,7 @@ impl<'p> LoanConflicts<'p> {
         owner: ParameterOwner,
         labeled: &LabeledSpans,
     ) -> Vec<LoanProblem> {
-        let facts = BodyWalk::new(&self.rules).walk(lambda);
+        let facts = BodyWalk::new(&self.rules, &self.outer_uses).walk(lambda);
         let mut pairs = FxHashSet::default();
         let mut problems: Vec<LoanProblem> = facts
             .conflicts()

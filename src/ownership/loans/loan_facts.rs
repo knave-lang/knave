@@ -1,6 +1,7 @@
 use super::body_walk::BodyWalk;
 use super::loan_names::LoanNames;
 use super::loan_rules::LoanRules;
+use super::outer_uses::OuterUses;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::result_ties::ResultTies;
 use crate::source::SourceMap;
@@ -9,6 +10,7 @@ use crate::types::{TypedExprKind, TypedLambda, TypedProgram};
 pub struct LoanFacts<'p> {
     program: &'p TypedProgram,
     rules: LoanRules<'p>,
+    outer_uses: OuterUses,
 }
 
 impl<'p> LoanFacts<'p> {
@@ -16,6 +18,7 @@ impl<'p> LoanFacts<'p> {
         Self {
             program,
             rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
+            outer_uses: OuterUses::default(),
         }
     }
 
@@ -46,7 +49,7 @@ impl<'p> LoanFacts<'p> {
         lambda: &'p TypedLambda,
         names: &LoanNames<'_>,
     ) -> String {
-        let facts = BodyWalk::new(&self.rules).walk(lambda);
+        let facts = BodyWalk::new(&self.rules, &self.outer_uses).walk(lambda);
         let accesses: String = facts
             .accesses_with_every_live_loan()
             .iter()

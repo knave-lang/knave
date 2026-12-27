@@ -3,6 +3,7 @@ use super::body_walk::BodyWalk;
 use super::loan_facts::LoanFacts;
 use super::loan_names::LoanNames;
 use super::loan_rules::LoanRules;
+use super::outer_uses::OuterUses;
 use crate::ownership::OwnershipChecker;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::result_ties::ResultTies;
@@ -45,7 +46,10 @@ impl LoanSource {
             EveryBorrowKept,
         );
         let names = LoanNames::new(&self.program.bindings, &self.sources);
-        read(&BodyWalk::new(&rules).walk(self.main()), &names)
+        read(
+            &BodyWalk::new(&rules, &OuterUses::default()).walk(self.main()),
+            &names,
+        )
     }
 
     fn main(&self) -> &TypedLambda {

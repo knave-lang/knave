@@ -1,5 +1,5 @@
 use super::later_change_reads::LaterChangeReads;
-use crate::source::Span;
+use super::loans::OuterUses;
 use crate::types::TypedLambda;
 
 #[derive(Clone, Copy)]
@@ -15,11 +15,14 @@ impl<'p> Returning<'p> {
         }
     }
 
-    pub fn reads_a_change_of(&self, closure: &TypedLambda, made: Span) -> bool {
+    pub fn later_change_reads<'a>(&self, outer_uses: &'a OuterUses) -> Option<LaterChangeReads<'a>>
+    where
+        'p: 'a,
+    {
         match self {
             // TODO rm-081d: report a function's read of a local that its returned closure changes.
-            Self::Function(_) => false,
-            Self::Closure(lambda) => LaterChangeReads::of(lambda).reads_a_change_of(closure, made),
+            Self::Function(_) => None,
+            Self::Closure(lambda) => Some(LaterChangeReads::of(lambda, outer_uses)),
         }
     }
 }

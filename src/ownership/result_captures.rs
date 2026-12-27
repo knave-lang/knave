@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::lambda_address::LambdaAddress;
-use super::loans::CaptureUses;
+use super::loans::OuterUses;
 use super::returned_closures::{ClosuresReturnedBy, ReturnedClosures};
 use crate::core::BindingId;
 use crate::types::ClosureFacts;
@@ -11,8 +11,11 @@ pub struct ResultCaptures {
 }
 
 impl ResultCaptures {
-    pub fn of(returned: &ReturnedClosures<'_>) -> Self {
-        let captures = returned.iter().filter_map(Self::captures_of).collect();
+    pub fn of(returned: &ReturnedClosures<'_>, outer_uses: &OuterUses) -> Self {
+        let captures = returned
+            .iter()
+            .filter_map(|closures| Self::captures_of(closures, outer_uses))
+            .collect();
         Self { captures }
     }
 
@@ -26,13 +29,20 @@ impl ResultCaptures {
         }
     }
 
-    fn captures_of(returned: &ClosuresReturnedBy<'_>) -> Option<(LambdaAddress, Vec<BindingId>)> {
+    fn captures_of(
+        returned: &ClosuresReturnedBy<'_>,
+        outer_uses: &OuterUses,
+    ) -> Option<(LambdaAddress, Vec<BindingId>)> {
         let captures: Vec<BindingId> = returned
             .closures
             .iter()
             .filter_map(|value| value.lambda_value())
-            .flat_map(CaptureUses::in_body_of)
-            .map(|captured| captured.place.root())
+            .map(|closure| outer_uses.of(closure))
+            .flat_map(|uses| {
+                uses.iter()
+                    .map(|used| used.place.root())
+                    .collect::<Vec<_>>()
+            })
             .collect();
         let returning = LambdaAddress::of(returned.returning.lambda());
         (!captures.is_empty()).then_some((returning, captures))

@@ -5,7 +5,7 @@ use super::body_entry::BodyEntry;
 use super::held_borrows::HeldBorrows;
 use crate::core::BindingId;
 use crate::ownership::dropped_value::DroppedValue;
-use crate::ownership::loans::{BodyFacts, BodyWalk, BorrowOrigin, HeldValue, LoanRules};
+use crate::ownership::loans::{BodyFacts, BodyWalk, BorrowOrigin, HeldValue, LoanRules, OuterUses};
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
 use crate::types::{DeclaredTypes, PassedCall, TypedBinder, TypedLambda, TypedProgram};
@@ -19,6 +19,7 @@ struct EnclosingBody<'w> {
 pub struct EnclosingBodies<'w> {
     declared: DeclaredTypes<'w>,
     rules: &'w LoanRules<'w>,
+    outer_uses: &'w OuterUses,
     borrows: HeldBorrows<'w>,
     bodies: Vec<EnclosingBody<'w>>,
 }
@@ -42,10 +43,15 @@ impl EnclosingBody<'_> {
 }
 
 impl<'w> EnclosingBodies<'w> {
-    pub fn new(program: &'w TypedProgram, rules: &'w LoanRules<'w>) -> Self {
+    pub fn new(
+        program: &'w TypedProgram,
+        rules: &'w LoanRules<'w>,
+        outer_uses: &'w OuterUses,
+    ) -> Self {
         Self {
             declared: DeclaredTypes::new(program.declarations.types()),
             rules,
+            outer_uses,
             borrows: HeldBorrows::new(program),
             bodies: Vec::new(),
         }
@@ -97,7 +103,7 @@ impl<'w> EnclosingBodies<'w> {
             .filter(|(position, _)| *position != closure)
             .all(|(_, passed)| self.borrows.all_fit_in(&parameter.ty, &passed.value.ty));
         if takes_every_borrow {
-            let facts = BodyWalk::new(self.rules).walk_beside(call, closure);
+            let facts = BodyWalk::new(self.rules, self.outer_uses).walk_beside(call, closure);
             BindingSource::Origins(facts.origins().of_result())
         } else {
             BindingSource::Unknown
@@ -116,6 +122,6 @@ impl<'w> EnclosingBodies<'w> {
 
     fn facts<'b>(&self, body: &'b EnclosingBody<'w>) -> &'b BodyFacts<'w> {
         body.facts
-            .get_or_init(|| BodyWalk::new(self.rules).walk(body.lambda))
+            .get_or_init(|| BodyWalk::new(self.rules, self.outer_uses).walk(body.lambda))
     }
 }

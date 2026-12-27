@@ -12,6 +12,7 @@ use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
+use super::outer_uses::OuterUses;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
@@ -24,14 +25,16 @@ use crate::types::{
 
 pub struct BodyWalk<'w> {
     rules: &'w LoanRules<'w>,
+    outer_uses: &'w OuterUses,
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
 }
 
 impl<'w> BodyWalk<'w> {
-    pub fn new(rules: &'w LoanRules<'w>) -> Self {
+    pub fn new(rules: &'w LoanRules<'w>, outer_uses: &'w OuterUses) -> Self {
         Self {
             rules,
+            outer_uses,
             builder: BodyBuilder::default(),
             closures: Vec::new(),
         }
@@ -120,7 +123,8 @@ impl<'w> BodyWalk<'w> {
             }
             TypedExprKind::Fn(lambda) => {
                 self.closures.push(Closure::new(lambda, expr.span));
-                ClosureCaptures::of(lambda).lend_at(&mut self.builder, at)
+                ClosureCaptures::new(lambda, self.outer_uses.of(lambda))
+                    .lend_at(&mut self.builder, at)
             }
             _ => Walked::at(at),
         }

@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::lambda_address::LambdaAddress;
+use super::loans::OuterUses;
 use super::marked_lambda_walk::MarkedLambdaWalk;
 use super::result_captures::ResultCaptures;
 use super::returned_closures::ReturnedClosures;
@@ -15,8 +16,9 @@ pub struct ClosureMarks {
 
 impl ClosureMarks {
     pub fn of(returned: &ReturnedClosures<'_>, program: &TypedProgram) -> Self {
-        let moves = ReturnedLambdas::of(returned, program);
-        let result_captures = ResultCaptures::of(returned);
+        let outer_uses = OuterUses::default();
+        let moves = ReturnedLambdas::of(returned, program, &outer_uses);
+        let result_captures = ResultCaptures::of(returned, &outer_uses);
         let marked: FxHashSet<_> = moves.marked().chain(result_captures.marked()).collect();
         Self {
             walk: MarkedLambdaWalk::new(marked, returned.nesting()),

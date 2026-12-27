@@ -1,21 +1,26 @@
 use super::lambda_address::LambdaAddress;
-use super::loans::CaptureUses;
+use super::loans::OuterUses;
 use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
 use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub struct LaterChangeReads<'a> {
     returning: &'a TypedLambda,
+    outer_uses: &'a OuterUses,
 }
 
 impl<'a> LaterChangeReads<'a> {
-    pub fn of(returning: &'a TypedLambda) -> Self {
-        Self { returning }
+    pub fn of(returning: &'a TypedLambda, outer_uses: &'a OuterUses) -> Self {
+        Self {
+            returning,
+            outer_uses,
+        }
     }
 
     pub fn reads_a_change_of(&self, closure: &TypedLambda, made: Span) -> bool {
-        CaptureUses::in_body_of(closure)
-            .into_iter()
+        self.outer_uses
+            .of(closure)
+            .iter()
             .filter(|captured| captured.kind == ReferenceKind::Mutable)
             .map(|captured| captured.place.root())
             .any(|changed| {
@@ -51,19 +56,21 @@ impl<'a> LaterChangeReads<'a> {
         self.returning
             .body
             .expressions()
-            .any(|expr| Self::captured_in(expr, binding, closure))
+            .any(|expr| self.captured_in(expr, binding, closure))
     }
 
-    fn captured_in(expr: &TypedExpr, binding: BindingId, closure: LambdaAddress) -> bool {
+    fn captured_in(&self, expr: &TypedExpr, binding: BindingId, closure: LambdaAddress) -> bool {
         match &expr.kind {
             TypedExprKind::Fn(other) if LambdaAddress::of(other) == closure => false,
-            TypedExprKind::Fn(other) => CaptureUses::in_body_of(other)
+            TypedExprKind::Fn(other) => self
+                .outer_uses
+                .of(other)
                 .iter()
                 .any(|captured| captured.place.root() == binding),
             _ => expr
                 .children()
                 .into_iter()
-                .any(|child| Self::captured_in(child, binding, closure)),
+                .any(|child| self.captured_in(child, binding, closure)),
         }
     }
 }
@@ -72,6 +79,7 @@ impl<'a> LaterChangeReads<'a> {
 mod tests {
     use super::LaterChangeReads;
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::OuterUses;
 
     struct ReadFixture {
         source: LambdaSource,
@@ -116,7 +124,7 @@ mod tests {
         }
 
         fn reads_a_change(&self, returning: &str, closure: &str) -> bool {
-            LaterChangeReads::of(self.source.lambda(returning))
+            LaterChangeReads::of(self.source.lambda(returning), &OuterUses::default())
                 .reads_a_change_of(self.source.lambda(closure), self.source.bound(closure).span)
         }
     }

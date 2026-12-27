@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::definitions::LocalDefinitions;
 use super::lambda_address::LambdaAddress;
+use super::loans::OuterUses;
 use super::outer_captures::OuterCaptures;
 use super::returned_closures::{ClosuresReturnedBy, ReturnedClosures};
 use crate::core::BindingId;
@@ -12,7 +13,11 @@ pub struct ReturnedLambdas {
 }
 
 impl ReturnedLambdas {
-    pub fn of(returned: &ReturnedClosures<'_>, program: &TypedProgram) -> Self {
+    pub fn of(
+        returned: &ReturnedClosures<'_>,
+        program: &TypedProgram,
+        outer_uses: &OuterUses,
+    ) -> Self {
         let copy = CopyRules::new(&program.declarations, &program.generics);
         let mut definitions = LocalDefinitions::default();
         let mut lambdas = Self {
@@ -20,7 +25,7 @@ impl ReturnedLambdas {
         };
         for closures in returned.iter() {
             let owned = definitions.of(closures.returning.lambda());
-            lambdas.record_copied(closures, &OuterCaptures::new(&owned, &copy));
+            lambdas.record_copied(closures, &OuterCaptures::new(&owned, &copy, outer_uses));
         }
         lambdas
     }
@@ -37,11 +42,14 @@ impl ReturnedLambdas {
     }
 
     fn record_copied(&mut self, returned: &ClosuresReturnedBy<'_>, outer: &OuterCaptures<'_>) {
+        let later_reads = returned.returning.later_change_reads(outer.outer_uses());
         let copying = returned
             .closures
             .iter()
             .filter_map(|value| Some((value.lambda_value()?, value.span)))
-            .filter(|&(closure, made)| !returned.returning.reads_a_change_of(closure, made))
+            .filter(|&(closure, made)| {
+                (later_reads.as_ref()).is_none_or(|reads| !reads.reads_a_change_of(closure, made))
+            })
             .map(|(closure, _)| closure)
             .filter(|closure| outer.may_be_copied_by(closure));
         for closure in copying {

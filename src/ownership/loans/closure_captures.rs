@@ -1,5 +1,7 @@
+use std::rc::Rc;
+
 use super::body_builder::BodyBuilder;
-use super::capture_uses::{CaptureUse, CaptureUses};
+use super::capture_use::CaptureUse;
 use super::holdings::{CaptureLoans, Holdings};
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
@@ -7,16 +9,16 @@ use super::loan_place::LoanPlace;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::core::{BindingId, ReferenceKind};
-use crate::ownership::definitions::LocalDefinitions;
 use crate::types::TypedLambda;
 
 pub struct ClosureCaptures<'w> {
     lambda: &'w TypedLambda,
+    outer_uses: Rc<[CaptureUse]>,
 }
 
 impl<'w> ClosureCaptures<'w> {
-    pub fn of(lambda: &'w TypedLambda) -> Self {
-        Self { lambda }
+    pub fn new(lambda: &'w TypedLambda, outer_uses: Rc<[CaptureUse]>) -> Self {
+        Self { lambda, outer_uses }
     }
 
     pub fn lend_at(&self, builder: &mut BodyBuilder<'_>, at: PointId) -> Walked {
@@ -36,14 +38,14 @@ impl<'w> ClosureCaptures<'w> {
             .fold(Holdings::default(), Holdings::merged)
     }
 
-    fn uses_split_by_result_captures(&self) -> (Vec<CaptureUse>, Vec<CaptureUse>) {
+    fn uses_split_by_result_captures(&self) -> (Vec<&CaptureUse>, Vec<&CaptureUse>) {
         let result_captures = self.lambda.facts.result_captures();
         self.captured_uses()
             .into_iter()
             .partition(|captured| result_captures.contains(&captured.place.root()))
     }
 
-    fn captured_uses(&self) -> Vec<CaptureUse> {
+    fn captured_uses(&self) -> Vec<&CaptureUse> {
         if self.is_move_closure() {
             self.copied_uses()
         } else {
@@ -51,7 +53,7 @@ impl<'w> ClosureCaptures<'w> {
         }
     }
 
-    fn lendings(uses: &[CaptureUse]) -> Vec<Lending> {
+    fn lendings(uses: &[&CaptureUse]) -> Vec<Lending> {
         let mut lent: Vec<&LoanPlace> = Vec::new();
         let mut lendings = Vec::new();
         for captured in uses {
@@ -68,22 +70,18 @@ impl<'w> ClosureCaptures<'w> {
         self.lambda.facts.is_move()
     }
 
-    fn copied_uses(&self) -> Vec<CaptureUse> {
+    fn copied_uses(&self) -> Vec<&CaptureUse> {
         let copied = self.lambda.facts.copied_captures();
-        CaptureUses::in_body_of(self.lambda)
-            .into_iter()
+        self.outer_uses
+            .iter()
             .filter(|captured| copied.contains(&captured.place.root()))
             .collect()
     }
 
-    fn uses_by_reference(&self) -> Vec<CaptureUse> {
-        let own = LocalDefinitions::default().of(self.lambda);
-        CaptureUses::in_body_of(self.lambda)
-            .into_iter()
-            .filter(|captured| {
-                let root = captured.place.root();
-                !own.contains(&root) && !self.moves(root)
-            })
+    fn uses_by_reference(&self) -> Vec<&CaptureUse> {
+        self.outer_uses
+            .iter()
+            .filter(|captured| !self.moves(captured.place.root()))
             .collect()
     }
 
@@ -92,7 +90,7 @@ impl<'w> ClosureCaptures<'w> {
         moved.iter().any(|(binding, _)| *binding == capture)
     }
 
-    fn strongest_kind(uses: &[CaptureUse], place: &LoanPlace) -> &'static dyn LoanKind {
+    fn strongest_kind(uses: &[&CaptureUse], place: &LoanPlace) -> &'static dyn LoanKind {
         let changed = uses.iter().any(|captured| {
             captured.kind == ReferenceKind::Mutable && captured.place.overlaps(place)
         });

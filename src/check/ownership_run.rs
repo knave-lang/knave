@@ -75,7 +75,7 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         let assumed = CopyBoundGenerics::new(typed, &instantiations).under(copied);
         typed.ownership.single_instantiations =
             self.single_instantiations(&instantiations, assumed);
-        typed.ownership.changed_copies = self.copied_beside_changes.clone();
+        typed.ownership.copied_beside_changes = self.copied_beside_changes.clone();
         let ownership = Self::verdict(typed, &instantiations)?;
         Ok((ownership, instantiations))
     }

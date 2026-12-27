@@ -220,7 +220,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn attempt(&mut self, inherited: InheritedRules) -> Result<CheckedProgram, Diagnostics> {
-        match self.with_changed_copies(inherited) {
+        match self.with_missing_copies_granted(inherited) {
             Ok(mut checked) => {
                 self.inferred_expressions += checked.program.checking.inferred_expressions;
                 self.learned.latest = checked.learned.clone();
@@ -245,19 +245,19 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
     }
 
-    fn with_changed_copies(
+    fn with_missing_copies_granted(
         &mut self,
         inherited: InheritedRules,
     ) -> Result<CheckedProgram, RefusedCheck> {
         loop {
             let mut checked = self.typed_with_known_copies_on_refusal(inherited.clone())?;
-            let changed_copies = std::mem::take(&mut checked.ownership.changed_copies);
-            if changed_copies.is_empty() {
+            let missing_copies = std::mem::take(&mut checked.ownership.missing_copies);
+            if missing_copies.is_empty() {
                 return Ok(checked);
             }
             self.inferred_expressions += checked.program.checking.inferred_expressions;
             self.learned.latest = checked.learned;
-            self.copies.copy_beside_changes(changed_copies);
+            self.copies.copy_beside_changes(missing_copies);
         }
     }
 

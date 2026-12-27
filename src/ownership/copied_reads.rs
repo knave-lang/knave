@@ -12,7 +12,7 @@ use crate::types::{
 
 #[derive(Default)]
 pub struct CopiedMutReads {
-    changed_copies: FxHashSet<BindingId>,
+    changed_copy_parameters: FxHashSet<BindingId>,
     positions: FxHashMap<(BindingId, usize), ChangedCopy>,
 }
 
@@ -23,7 +23,7 @@ pub struct ChangedCopy {
 }
 
 struct CopyOut<'a> {
-    changed_copies: &'a FxHashSet<BindingId>,
+    changed_copy_parameters: &'a FxHashSet<BindingId>,
     function_params: &'a FxHashMap<BindingId, Vec<Type>>,
 }
 
@@ -37,9 +37,9 @@ impl CopiedMutReads {
             .definition_bindings()
             .flat_map(|function| Self::changed_positions(function, functions, modes, copy))
             .collect();
-        let changed_copies = positions.values().map(|changed| changed.param).collect();
+        let changed_copy_parameters = positions.values().map(|changed| changed.param).collect();
         Self {
-            changed_copies,
+            changed_copy_parameters,
             positions,
         }
     }
@@ -80,11 +80,11 @@ impl CopiedMutReads {
         program: &mut TypedProgram,
         function_params: &FxHashMap<BindingId, Vec<Type>>,
     ) {
-        if self.changed_copies.is_empty() {
+        if self.changed_copy_parameters.is_empty() {
             return;
         }
         let copy_out = CopyOut {
-            changed_copies: &self.changed_copies,
+            changed_copy_parameters: &self.changed_copy_parameters,
             function_params,
         };
         for definition in program
@@ -171,7 +171,7 @@ impl CopyOut<'_> {
         matches!(
             (&expr.kind, &expr.ty),
             (TypedExprKind::Leaf(TypedLeaf::Local(binding)), Type::Mut(_, _))
-                if self.changed_copies.contains(binding)
+                if self.changed_copy_parameters.contains(binding)
         )
     }
 

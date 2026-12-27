@@ -18,7 +18,7 @@ pub struct OwnershipFacts {
     pub reach: ProgramReach,
     pub regions: Regions,
     pub single_instantiations: SingleInstantiations,
-    pub changed_copies: InferredCopies,
+    pub copied_beside_changes: InferredCopies,
     pub constants: ConstantIntegers,
     pub field_copies: FieldCopies,
     pub stored_lenders: StoredLenders,

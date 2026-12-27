@@ -326,10 +326,10 @@ impl OwnershipChecker {
         let functions = FunctionTable::collect(program);
         let copied = CopiedParameters::of(program.ownership.field_copies.placed());
         let inferred = ModeInference::new(&functions, KnownCopies::of(program), &copied).run();
-        let changed_copies =
+        let missing_copies =
             ChangedCopies::new(program, &functions, &copied).needed_under(&inferred);
-        if !changed_copies.is_empty() {
-            return OwnershipFindings::of_changed_copies(changed_copies);
+        if !missing_copies.is_empty() {
+            return OwnershipFindings::of_missing_copies(missing_copies);
         }
         let modes = inferred.modes();
         program.ownership.parameter_modes = ParameterModes::new(modes.clone());

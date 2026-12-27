@@ -8,7 +8,7 @@ use crate::types::{InferredCopies, TypedProgram, UnreachedBodies};
 #[derive(Default)]
 pub(super) struct OwnershipFindings {
     inferred_copies: InferredCopies,
-    changed_copies: InferredCopies,
+    missing_copies: InferredCopies,
     refusals: Diagnostics,
     kept_values: KeptValueReports,
     postponed: Diagnostics,
@@ -30,9 +30,9 @@ impl OwnershipFindings {
         }
     }
 
-    pub(super) fn of_changed_copies(changed_copies: InferredCopies) -> Self {
+    pub(super) fn of_missing_copies(missing_copies: InferredCopies) -> Self {
         Self {
-            changed_copies,
+            missing_copies,
             ..Self::default()
         }
     }
@@ -71,7 +71,7 @@ impl OwnershipFindings {
         program.warnings.extend(self.warnings);
         Ok(OwnershipVerdict {
             inferred_copies: self.inferred_copies,
-            changed_copies: self.changed_copies,
+            missing_copies: self.missing_copies,
             kept_values: self.kept_values,
             postponed: self.postponed,
             part_moves: self.part_moves,
@@ -93,7 +93,7 @@ impl OwnershipFindings {
         program.warnings.extend(self.warnings);
         OwnershipVerdict {
             inferred_copies: self.inferred_copies,
-            changed_copies: self.changed_copies,
+            missing_copies: self.missing_copies,
             ..OwnershipVerdict::default()
         }
     }

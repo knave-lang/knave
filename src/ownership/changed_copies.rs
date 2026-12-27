@@ -84,9 +84,9 @@ impl<'p> ChangedCopies<'p> {
     }
 
     fn is_owned_copy(&self, slot: &ParamSlot, inferred: &InferredModes) -> bool {
-        let bounded = &self.program.ownership.changed_copies;
+        let granted = &self.program.ownership.copied_beside_changes;
         slot.inferable
-            && bounded.copying_use(slot.binding).is_none()
+            && granted.copying_use(slot.binding).is_none()
             && inferred.modes().get(&slot.binding) == Some(&ParamMode::Own)
             && self.is_copy_for_some_callers(slot)
     }

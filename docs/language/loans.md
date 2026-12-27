@@ -12,6 +12,8 @@ The stored parameter and every elided borrow inside the target's referent take t
 
 A returned or stored borrow that a parameter's referent holds, such as the text in an `(option (ref str))`, ties that borrow alone, so the parameter's own reference stays elided: `(defn replace! (place next) (set! place next) place)` emits `fn replace<'a>(place: &mut Option<&'a str>, next: Option<&'a str>) -> Option<&'a str>`, and the caller can use the place beside the result.
 
+A parameter that a callee stores into takes one lifetime for every borrow in its type, as the callee's parameter does: with `(defn put! (place next) (set! place next))`, `(defn reset! (place) (put! place (pair "b" "y")))` emits `fn reset<'a>(place: &mut (&'a str, &'a str))`.
+
 The parameter's own reference takes the shared lifetime too when a borrow of the parameter or of a part that the parameter owns leaves the function, as `(ref place)` does.
 
 A stored value that borrows from no parameter, such as a struct of literals, adds no lifetime.

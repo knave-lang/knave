@@ -37,6 +37,27 @@ impl<'r, 'e> StoreSites<'r, 'e> {
         for store in self.stores_of(callee) {
             self.site(&store, arguments);
         }
+        for changed in self.changed_by(callee) {
+            self.joined_lifetimes(&arguments[changed].value);
+        }
+    }
+
+    fn changed_by(&self, callee: &TypedExpr) -> Vec<usize> {
+        match callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
+                self.rules.stores_of(binding).changed.clone()
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    fn joined_lifetimes(&mut self, changed: &'e TypedExpr) {
+        if self.rules.program().borrow_lifetimes(changed.ty.referent()) > 1 {
+            self.sites.push(StoreSite {
+                target: changed,
+                value: changed,
+            });
+        }
     }
 
     fn stores_of(&self, callee: &TypedExpr) -> Vec<Store> {

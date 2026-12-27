@@ -1,0 +1,17 @@
+(defn put! (place next) (set! place next))
+
+(defn reset! (place)
+  (put! place (pair "b" "y")))
+
+(defn rotate! (place)
+  (match place
+    ((pair left right) (set! place (pair right left)))))
+
+(defn rotate-again! (place) (rotate! place))
+
+(defn main ()
+  (let (place (pair "a" "x"))
+    (reset! place)
+    (prn place)
+    (rotate-again! place)
+    (prn place)))

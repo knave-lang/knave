@@ -9,13 +9,19 @@ use crate::types::{StoredFlows, TypedLambda};
 pub struct DefinitionStores {
     pub flows: StoredFlows,
     pub(super) positions: Vec<Store>,
+    pub(super) changed: Vec<usize>,
 }
 
 impl DefinitionStores {
     pub(super) fn new(flows: StoredFlows, lambda: &TypedLambda) -> Self {
         let mut positions = GenericStores::of(lambda).positions();
         positions.extend(Self::positions(&flows, lambda));
-        Self { flows, positions }
+        let changed = Self::marked(lambda, &flows.targets);
+        Self {
+            flows,
+            positions,
+            changed,
+        }
     }
 
     fn positions(flows: &StoredFlows, lambda: &TypedLambda) -> Vec<Store> {

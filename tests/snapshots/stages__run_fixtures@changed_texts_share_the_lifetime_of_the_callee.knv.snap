@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_texts_share_the_lifetime_of_the_callee.knv
+---
+(pair "b" "y")
+(pair "y" "b")

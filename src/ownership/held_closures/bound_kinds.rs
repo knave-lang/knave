@@ -34,3 +34,42 @@ impl BoundKinds {
             && self.captures == other.captures
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::{BindingArena, BindingInfo, BindingKind};
+    use crate::types::ClosureKind;
+
+    struct BoundKindsFixture {
+        closure: BindingId,
+        kinds: BoundKinds,
+    }
+
+    impl BoundKindsFixture {
+        fn new() -> Self {
+            let closure = BindingInfo::new("closure".into(), BindingKind::Local, None);
+            Self {
+                closure: BindingArena::default().add(closure),
+                kinds: BoundKinds::default(),
+            }
+        }
+
+        fn bind(&mut self, captures: Copying) {
+            let kinds = GivenKinds::always(ClosureKind::Fn).taking(captures);
+            self.kinds.insert(self.closure, kinds);
+        }
+
+        fn captures(&self) -> Option<Copying> {
+            self.kinds.get(self.closure).map(GivenKinds::captures)
+        }
+    }
+
+    #[test]
+    fn a_binding_keeps_only_the_captures_of_its_last_closure() {
+        let mut fixture = BoundKindsFixture::new();
+        fixture.bind(Copying::Moves);
+        fixture.bind(Copying::Copies);
+        assert_eq!(fixture.captures(), Some(Copying::Copies));
+    }
+}

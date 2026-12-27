@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_by_a_template_whose_clause_waits_for_a_type.knv
+---
+show7
+show1
+show7
+show1
+show7
+show1
+(vec 7 9 9) (vec 4 6 6)

@@ -212,6 +212,8 @@ The compiler follows a function that has a body. A template shows nothing only w
 
 A trait method and a value whose destructor can run count as ones that print too. So do a function that calls itself and a `loop` that repeats, because either may never end.
 
+When a template has clauses, the clause that the call selects decides the order. If the type that chooses the clause depends on a field read that is not settled yet, the call counts as one that cannot keep its order when its clauses differ in it.
+
 A closure beside such an argument stays in its call and runs first when each later read of the owner is a Copy field that no argument changes. The compiler then binds only those reads, as `call_read_2`. A trait method runs its closures after every argument, so only a shared change ties one of them.
 
 Otherwise, a function with an inferred bound is copied for each struct, and one with a written bound is `L0427`.

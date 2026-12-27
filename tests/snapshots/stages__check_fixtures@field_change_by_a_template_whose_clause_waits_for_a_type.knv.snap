@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_by_a_template_whose_clause_waits_for_a_type.knv
+---
+(derive collar clone copy partial-eq eq hash show)
+(derive cat clone partial-eq eq hash show)
+(derive dog clone partial-eq eq hash show)
+(type ->collar (fn (int) collar))
+(type ->cat (fn (int (vec int) collar) cat))
+(type ->dog (fn (int (vec int) cat) dog))
+(type store-at! (where ((a copy)) (fn ((mut (vec a)) int a) unit)))
+(type show (fn (int) int))
+(type store-last! (where ((a (has :items (vec b)) (has :age int)) (b copy)) (fn ((mut a)) unit)))
+(type store-in-held! (where ((a (has :held b) (has :items (vec c)) (has :age int)) (b (has :items (vec d)) (has :age int)) (c copy) (d copy)) (fn ((mut a)) unit)))
+(type main (fn () unit))

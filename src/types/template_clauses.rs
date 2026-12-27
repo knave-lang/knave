@@ -49,6 +49,11 @@ impl TemplateClauses {
         self.clauses.contains_key(&binding)
     }
 
+    pub fn texts(&self, binding: BindingId) -> impl Iterator<Item = &Rc<str>> {
+        let clauses = self.clauses.get(&binding).into_iter().flatten();
+        clauses.map(|(_, template)| template)
+    }
+
     pub fn chosen(
         &self,
         binding: BindingId,

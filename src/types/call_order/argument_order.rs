@@ -35,7 +35,18 @@ impl<'p> ArgumentOrder<'p> {
         )
     }
 
-    pub fn can_be_kept(&self, call: &ChangingCall) -> bool {
+    pub fn can_be_kept_by_each(&self, possible: &[Option<ChangingCall>]) -> bool {
+        (possible.windows(2)).all(|pair| Self::order_of(&pair[0]) == Self::order_of(&pair[1]))
+            && (possible.iter().flatten()).all(|call| self.can_be_kept(call))
+    }
+
+    fn order_of(call: &Option<ChangingCall>) -> Option<(usize, Option<usize>)> {
+        let call = call.as_ref()?;
+        let assigned = call.assigned_value().map(|(position, _)| position);
+        Some((call.last_read(), assigned))
+    }
+
+    fn can_be_kept(&self, call: &ChangingCall) -> bool {
         !self.ties_a_closure(call) || self.owner_reads(call).is_some()
     }
 

@@ -1,0 +1,28 @@
+(defstruct cat
+  :items (vec int))
+
+(defstruct dog
+  :items (vec int))
+
+(def keep-by!
+  (rust "{0}[({1})() as usize] = {2}"
+    (where ((a copy))
+      (fn ((mut (vec a)) (fn-mut () int) a)
+        unit))
+    (int "{0}[({1})() as usize] = ({2})")))
+
+(type keep-length!
+  (where ((a (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn keep-length! (x)
+  (local n 1)
+  (keep-by! (:items x)
+            (fn () (set! n 0) n)
+            (+ n (len (:items x)))))
+
+(defn main ()
+  (local c (->cat (vec 7 8 9)))
+  (local d (->dog (vec 4 5)))
+  (keep-length! c)
+  (keep-length! d))

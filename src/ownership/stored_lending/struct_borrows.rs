@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use crate::core::{BindingId, FieldLabel};
+use crate::core::BindingId;
 use crate::ownership::loans::StoredParts;
 use crate::types::{
     Borrow, DefinitionTable, PassedCall, Pipelines, PositionTie, StoredLenders, TemplateTies, Type,
@@ -91,8 +91,8 @@ impl<'a> StructBorrows<'a> {
 
     fn carried_by_part(&self, expr: &TypedExpr) -> bool {
         match &expr.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.carried_by_field(expr, owner, label)
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
+                self.carried_by_field(expr, owner)
             }
             TypedExprKind::Struct(TypedStructExpr::Update(_, base, fields)) => {
                 self.beneath(base) || fields.iter().any(|(_, value)| self.value(value))
@@ -102,16 +102,16 @@ impl<'a> StructBorrows<'a> {
         }
     }
 
-    fn carried_by_field(&self, read: &TypedExpr, owner: &TypedExpr, label: &FieldLabel) -> bool {
-        if self.borrows_field(read, owner, label) {
+    fn carried_by_field(&self, read: &TypedExpr, owner: &TypedExpr) -> bool {
+        if self.borrows_field(read) {
             self.storage_of(owner)
         } else {
             self.beneath(owner)
         }
     }
 
-    fn borrows_field(&self, read: &TypedExpr, owner: &TypedExpr, label: &FieldLabel) -> bool {
-        read.ty.is_reference() && !self.parts.are_shared_in(&owner.ty, label)
+    fn borrows_field(&self, read: &TypedExpr) -> bool {
+        read.ty.is_reference() && !self.parts.give_a_shared_reference_to(read)
     }
 
     fn captured_by(&self, closure: &TypedExpr) -> bool {
@@ -124,8 +124,8 @@ impl<'a> StructBorrows<'a> {
                 false
             }
             TypedExprKind::Borrow(_, place) => self.value(place),
-            TypedExprKind::Struct(TypedStructExpr::Field(outer, label))
-                if self.borrows_field(owner, outer, label) =>
+            TypedExprKind::Struct(TypedStructExpr::Field(outer, _))
+                if self.borrows_field(owner) =>
             {
                 self.beneath(outer)
             }

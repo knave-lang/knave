@@ -13,7 +13,7 @@ pub struct FieldPath {
 
 impl FieldPath {
     pub fn of(field: &TypedExpr, stored: &StoredParts<'_>) -> Self {
-        let part = Self::part_read_by(field, stored);
+        let part = stored.part_read_by(field);
         let copies_a_reference = matches!(part, Some(Type::Ref(..)));
         Self {
             crossed: Self::crossed_by_the_owner_of(field, stored),
@@ -51,22 +51,13 @@ impl FieldPath {
         };
         let mut crossed = Self::crossed_by_the_owner_of(owner, stored);
         if LoanPlace::is_a_field_read(owner) {
-            let part = Self::part_read_by(owner, stored);
+            let part = stored.part_read_by(owner);
             let reference = part.filter(|part| matches!(part, Type::Ref(..)));
             crossed.extend(reference.iter().flat_map(Self::references_around));
         } else {
             crossed.extend(Self::references_around(&owner.ty));
         }
         crossed
-    }
-
-    fn part_read_by(read: &TypedExpr, stored: &StoredParts<'_>) -> Option<Type> {
-        match &read.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                stored.part(&owner.ty, label)
-            }
-            _ => None,
-        }
     }
 
     fn references_around(ty: &Type) -> impl Iterator<Item = ReferenceKind> + '_ {

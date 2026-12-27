@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::passed_value::PassedValue;
 use super::stored_parts::StoredParts;
-use crate::core::{BindingId, FieldLabel};
+use crate::core::BindingId;
 use crate::ownership::subtree::Subtree;
 use crate::types::{
     PassedCall, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
@@ -36,9 +36,7 @@ impl<'p> ReferenceCoercions<'p> {
                 Some(depths.max().unwrap_or_default())
             }
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.bound_depth(*binding),
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.stored_depth(&owner.ty, label)
-            }
+            TypedExprKind::Struct(TypedStructExpr::Field(..)) => self.stored_depth(value),
             TypedExprKind::Deref(reference) => Some(reference.ty.referent().reference_depth()),
             TypedExprKind::Try { value, .. } => Self::payload_depth(&value.ty),
             _ => Self::called_depth(value),
@@ -61,9 +59,10 @@ impl<'p> ReferenceCoercions<'p> {
             .collect()
     }
 
-    fn stored_depth(&self, owner: &Type, label: &FieldLabel) -> Option<usize> {
+    fn stored_depth(&self, read: &TypedExpr) -> Option<usize> {
         let stored = StoredParts::new(self.program.declarations.types());
-        Some(stored.part(owner, label)?.reference_depth())
+        let beyond = stored.references_beyond_the_part_read_by(read)?;
+        read.ty.reference_depth().checked_add_signed(-beyond)
     }
 
     fn payload_depth(result: &Type) -> Option<usize> {

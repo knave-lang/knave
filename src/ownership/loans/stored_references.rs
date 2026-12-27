@@ -32,8 +32,8 @@ impl<'r> StoredReferences<'r> {
 
     pub fn are_read_through(&self, read: &TypedExpr) -> bool {
         match &read.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.parts.are_references_in(&owner.ty, label) || self.are_read_through(owner)
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
+                self.parts.give_a_reference_to(read) || self.are_read_through(owner)
             }
             _ => read.ty.is_reference(),
         }
@@ -152,8 +152,8 @@ impl<'r> StoredReferences<'r> {
     fn are_borrowed_by(&self, read: &TypedExpr) -> bool {
         matches!(
             &read.kind,
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label))
-                if read.ty.is_reference() && !self.parts.are_shared_in(&owner.ty, label)
+            TypedExprKind::Struct(TypedStructExpr::Field(..))
+                if read.ty.is_reference() && !self.parts.give_a_shared_reference_to(read)
         )
     }
 }

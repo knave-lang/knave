@@ -1,4 +1,4 @@
-use crate::core::{BindingId, FieldLabel};
+use crate::core::BindingId;
 use crate::ownership::part_types::PartTypes;
 use crate::types::{Type, TypeDeclarations, TypedExpr, TypedExprKind, TypedStructExpr};
 
@@ -12,21 +12,26 @@ impl<'r> StoredParts<'r> {
         Self { types }
     }
 
-    pub fn are_references_in(&self, owner: &Type, label: &FieldLabel) -> bool {
-        self.part(owner, label)
+    pub fn give_a_reference_to(&self, read: &TypedExpr) -> bool {
+        self.part_read_by(read)
             .is_some_and(|part| part.is_reference())
     }
 
-    pub fn are_shared_in(&self, owner: &Type, label: &FieldLabel) -> bool {
-        matches!(self.part(owner, label), Some(Type::Ref(..)))
+    pub fn give_a_shared_reference_to(&self, read: &TypedExpr) -> bool {
+        matches!(self.part_read_by(read), Some(Type::Ref(..)))
     }
 
-    pub fn give_a_shared_reference_to(&self, read: &TypedExpr) -> bool {
+    pub fn references_beyond_the_part_read_by(&self, read: &TypedExpr) -> Option<isize> {
+        let stored = self.part_read_by(read)?.reference_depth();
+        Some(read.ty.reference_depth().cast_signed() - stored.cast_signed())
+    }
+
+    pub fn part_read_by(&self, read: &TypedExpr) -> Option<Type> {
         match &read.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.are_shared_in(&owner.ty, label)
+                PartTypes::new(self.types).at(Self::behind_references(&owner.ty), label)
             }
-            _ => false,
+            _ => None,
         }
     }
 
@@ -43,8 +48,31 @@ impl<'r> StoredParts<'r> {
             _ => ty,
         }
     }
+}
 
-    pub fn part(&self, owner: &Type, label: &FieldLabel) -> Option<Type> {
-        PartTypes::new(self.types).at(Self::behind_references(owner), label)
+#[cfg(test)]
+mod tests {
+    use super::StoredParts;
+    use crate::ownership::lambda_source::LambdaSource;
+
+    #[test]
+    fn a_read_counts_the_references_that_its_declared_part_does_not_have() {
+        let source = LambdaSource::new(
+            "(defstruct (shelf t) :items t)
+            (defn main ()
+              (local items (vec 1))
+              (local stored (:items (->shelf :items (ref items))))
+              (local owned (:items (->shelf :items (vec 1))))
+              (local paired (first (pair (ref items) 1)))
+              (local (coerced (ref str)) (first (pair (ref \"a\") 1)))
+              (println 1))",
+        );
+        let stored = StoredParts::new(source.program().declarations.types());
+        let beyond = |name| stored.references_beyond_the_part_read_by(source.bound(name));
+        assert_eq!(beyond("stored"), Some(1));
+        assert_eq!(beyond("owned"), Some(1));
+        assert_eq!(beyond("paired"), Some(0));
+        assert_eq!(beyond("coerced"), Some(-1));
+        assert_eq!(beyond("items"), None);
     }
 }

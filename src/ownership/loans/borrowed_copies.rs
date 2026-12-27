@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use super::holdings::Holdings;
 use super::stored_parts::StoredParts;
 use crate::core::BindingId;
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr};
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 #[derive(Clone)]
 pub struct BorrowedCopies<'w> {
@@ -29,12 +29,11 @@ impl<'w> BorrowedCopies<'w> {
     fn include(&self, value: &TypedExpr) -> bool {
         match &value.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.names.contains(binding),
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                let part = self.stored.part(&owner.ty, label);
-                part.filter(|part| matches!(part, Type::Ref(..)))
-                    .is_some_and(|part| part.reference_depth() < value.ty.reference_depth())
+            _ => {
+                let beyond = self.stored.references_beyond_the_part_read_by(value);
+                self.stored.give_a_shared_reference_to(value)
+                    && beyond.is_some_and(|count| count > 0)
             }
-            _ => false,
         }
     }
 }

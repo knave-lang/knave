@@ -1,5 +1,6 @@
 use super::declared_part::DeclaredPart;
 use super::declared_parts::DeclaredParts;
+use super::stored_parts::StoredParts;
 use crate::core::BindingId;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
 
@@ -14,24 +15,13 @@ impl<'p> FieldReferences<'p> {
     }
 
     pub fn absent_from(&self, read: &TypedExpr) -> usize {
-        let TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) = &read.kind else {
-            return 0;
-        };
-        self.program
-            .declarations
-            .types()
-            .structs()
-            .behind(&owner.ty)
-            .and_then(|found| {
-                found
-                    .definition
-                    .instantiated_field(&label.name, found.arguments)
-            })
-            .filter(Type::is_reference)
-            .map_or(0, |stored| {
-                let typed = read.ty.reference_depth();
-                typed.saturating_sub(stored.reference_depth())
-            })
+        let stored = StoredParts::new(self.program.declarations.types());
+        if stored.give_a_reference_to(read) {
+            let beyond = stored.references_beyond_the_part_read_by(read);
+            (beyond.and_then(|count| usize::try_from(count).ok())).unwrap_or_default()
+        } else {
+            0
+        }
     }
 
     pub fn part_read_by(&self, read: &TypedExpr) -> Option<DeclaredPart<'p>> {

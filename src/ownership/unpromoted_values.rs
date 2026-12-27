@@ -59,10 +59,10 @@ impl<'p> UnpromotedValues<'p> {
             }
             TypedExprKind::Control(control) => self.include_result_of(control),
             TypedExprKind::Struct(structure) => self.include_struct(structure),
-            TypedExprKind::Variant(_, payloads, _) => self.include_any(payloads),
-            TypedExprKind::Borrow(_, inner)
-            | TypedExprKind::Deref(inner)
-            | TypedExprKind::TraitObject(inner, _) => self.include(inner),
+            TypedExprKind::Variant(..)
+            | TypedExprKind::Borrow(..)
+            | TypedExprKind::Deref(_)
+            | TypedExprKind::TraitObject(..) => self.include_any(value.children()),
             TypedExprKind::Assoc(..) | TypedExprKind::Try { .. } => true,
             TypedExprKind::Fn(_)
             | TypedExprKind::Recur(_)

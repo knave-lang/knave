@@ -1,0 +1,46 @@
+(def die (rust "panic!()" (fn () unit)))
+
+(defn same (f) f)
+
+(defn call1 (f) (f))
+
+(defn size (s)
+  (local taken s)
+  (len taken))
+
+(defn closure-that-the-arm-moved ((k int))
+  (local s (str "Ada"))
+  (local g (same (fn () (len s))))
+  (if (> k 5)
+    (do
+      (println (call1 g))
+      (println (size s))
+      (die))
+    (println (g))))
+
+(defn closure-of-a-block-that-ended ((k int))
+  (local s (str "Lin"))
+  (let (g (same (fn () (len s))))
+    (println (g)))
+  (if (> k 5)
+    (do (println (size s)) (die))
+    (println (len s))))
+
+(defn plain-closure ((k int))
+  (local n 1)
+  (local g (fn () n))
+  (println (g))
+  (if (> k 5)
+    (do (set! n 2) (die))
+    (println n)))
+
+(defn number-beside-a-returned-closure ((k int))
+  (local n 1)
+  (match (pair (same (fn () n)) k)
+    ((pair _ m) (if (> k 5) (do (set! n 2) (die)) (println m)))))
+
+(defn main ()
+  (closure-that-the-arm-moved 1)
+  (closure-of-a-block-that-ended 1)
+  (plain-closure 1)
+  (number-beside-a-returned-closure 4))

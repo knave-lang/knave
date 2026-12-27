@@ -49,20 +49,13 @@ impl<'g> Evaluation<'g> {
         self.graph.values().using(point, value, span);
     }
 
-    pub fn drop_opaque_holders(&mut self, owned: &[BindingId], at: PointId) -> PointId {
-        let holders = self.graph.values().closures();
-        let dropped: Vec<DroppedValue> = (owned.iter())
-            .filter_map(|binding| {
-                let hidden = holders.hidden_from(*binding)?;
-                Some(DroppedValue::new(*binding, hidden))
-            })
-            .collect();
-        if dropped.is_empty() {
+    pub fn drop_opaque_holders(&mut self, holders: &[DroppedValue], at: PointId) -> PointId {
+        if holders.is_empty() {
             return at;
         }
         let end = self.graph.join(&[at]);
-        for value in dropped {
-            self.graph.values().drop_at(end, value);
+        for holder in holders {
+            self.graph.values().drop_at(end, *holder);
         }
         end
     }

@@ -1,0 +1,13 @@
+(def die (rust "panic!()" (fn () unit)))
+
+(defn over (v)
+  (map (iter v) (fn (x) (+ x 1))))
+
+(defn grown-under-an-iterator ((k int))
+  (local v (vec 1))
+  (local it (over v))
+  (if (> k 5)
+    (do (push! v 1) (die))
+    (println 2)))
+
+(defn main () (grown-under-an-iterator 1))

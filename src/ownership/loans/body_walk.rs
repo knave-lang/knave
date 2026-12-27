@@ -13,6 +13,7 @@ use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::moved_part::MovedPart;
+use super::path_end::PathEnd;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::repeated_function::RepeatedFunction;
@@ -212,13 +213,8 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
 
     fn unread(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.expr_holding(expr, at);
-        if self
-            .rules
-            .value_uses()
-            .never_returning_calls()
-            .include(expr)
-        {
-            return Walked::unreached(&mut self.builder);
+        if (self.rules.value_uses().never_returning_calls()).include(expr) {
+            return PathEnd::new(&mut self.builder, walked.end).leave_the_body();
         }
         if walked.holds_nothing() || !self.rules.borrow_holding_types().include(&expr.ty) {
             Walked::at(walked.end)

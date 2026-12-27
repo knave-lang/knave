@@ -19,10 +19,15 @@ pub struct ClosureHolders {
 }
 
 impl ClosureHolders {
-    pub fn bind_hidden(&mut self, binding: BindingId, value: &TypedExpr, rules: &LoanRules<'_>) {
-        if let Some(hidden) = self.hidden_in(value, rules) {
-            self.hidden.insert(binding, hidden);
-        }
+    pub fn bind_hidden(
+        &mut self,
+        binding: BindingId,
+        value: &TypedExpr,
+        rules: &LoanRules<'_>,
+    ) -> Option<HiddenValues> {
+        let hidden = self.hidden_in(value, rules)?;
+        self.hidden.insert(binding, hidden);
+        Some(hidden)
     }
 
     pub fn results(&mut self) -> &mut OpaqueResults {
@@ -51,7 +56,7 @@ impl ClosureHolders {
         matches!(ty, Type::Function(ClosureKind::FnOnce, _, _))
     }
 
-    pub fn hidden_from(&self, binding: BindingId) -> Option<HiddenValues> {
+    fn hidden_from(&self, binding: BindingId) -> Option<HiddenValues> {
         self.hidden.get(&binding).copied()
     }
 

@@ -72,6 +72,7 @@ mod next_pass;
 mod opaque_results;
 mod open_locals;
 mod passed_holdings;
+mod path_end;
 mod place_access;
 mod place_path;
 mod point_facts;

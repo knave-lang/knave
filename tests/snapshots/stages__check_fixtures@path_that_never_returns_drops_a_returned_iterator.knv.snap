@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/path_that_never_returns_drops_a_returned_iterator.knv
+---
+error[L0518]: `v` changes while `it` still borrows it
+  --> check/path_that_never_returns_drops_a_returned_iterator.knv:10:16
+   |
+ 8 |   (local it (over v))
+   |                   - `it` borrows `v` here
+ 9 |   (if (> k 5)
+10 |     (do (push! v 1) (die))
+   |                ^ `v` changes here
+   |
+   = note: `it` holds an iterator that a function returned, so it borrows `v` until its block ends
+   = help: bind `it` in a block that ends before changing `v`
+   = note: run `knave doc L0518` for an explanation

@@ -1,6 +1,7 @@
 use crate::core::BindingId;
 use crate::types::HiddenValues;
 
+#[derive(Clone, Copy)]
 pub struct DroppedValue {
     binding: BindingId,
     hidden: HiddenValues,

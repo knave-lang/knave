@@ -1,12 +1,13 @@
 use super::access::Drop;
 use super::arm_moves::ArmMoves;
+use super::dropped_value::DroppedValue;
 use super::expression_walk::ExpressionWalk;
 use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::value_target::ValueTarget;
 use super::walked::Walked;
-use crate::core::{BindingId, OperandUse};
+use crate::core::OperandUse;
 use crate::types::{TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedMatch};
 
 pub struct ScopeWalk<'c, 'w> {
@@ -20,7 +21,8 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
 
     pub fn body(mut self, block: &'w TypedBlock, at: PointId) -> Walked {
         let walked = self.items(block, at);
-        self.dropping_opaque_holders(block.items.iter().filter_map(TypedBodyItem::binder), walked)
+        let owned: Vec<_> = (block.items.iter().filter_map(TypedBodyItem::binder)).collect();
+        self.dropping_opaque_holders(&owned, walked)
     }
 
     pub fn inner_block(mut self, block: &'w TypedBlock, at: PointId) -> Walked {
@@ -56,7 +58,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
     ) -> Walked {
         owned.extend(block.items.iter().filter_map(TypedBodyItem::binder));
         let walked = self.items(block, at);
-        let walked = self.dropping_opaque_holders(owned.iter().copied(), walked);
+        let walked = self.dropping_opaque_holders(&owned, walked);
         self.dropping_what_the_value_borrows(&owned, walked)
     }
 
@@ -92,28 +94,22 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         let rules = self.walk.rules();
         let builder = self.walk.builder();
         builder.define(bound.end, binder, &bound.held);
-        if let Some(locals) = builder.loops().open_locals() {
-            locals.open(binder.binding);
-        }
         let closures = builder.closures();
         closures.copied().bind(binder.binding, value, rules);
         closures.bind_once(binder, value);
-        if !bound.holds_nothing() {
-            closures.bind_hidden(binder.binding, value, rules);
+        if !bound.holds_nothing()
+            && (rules.borrow_holding_types()).can_keep_a_closure(&binder.ty)
+            && let Some(hidden) = closures.bind_hidden(binder.binding, value, rules)
+        {
+            let holder = DroppedValue::new(binder.binding, hidden);
+            builder.loops().open_locals().open(holder);
         }
     }
 
-    fn dropping_opaque_holders(
-        &mut self,
-        owned: impl Iterator<Item = &'w TypedBinder>,
-        walked: Walked,
-    ) -> Walked {
-        let owned: Vec<BindingId> = owned.map(|binder| binder.binding).collect();
+    fn dropping_opaque_holders(&mut self, owned: &[&'w TypedBinder], walked: Walked) -> Walked {
         let builder = self.walk.builder();
-        let end = (builder.evaluation()).drop_opaque_holders(&owned, walked.end);
-        if let Some(locals) = builder.loops().open_locals() {
-            locals.close(&owned);
-        }
+        let closed = builder.loops().open_locals().closed_with(owned);
+        let end = (builder.evaluation()).drop_opaque_holders(&closed, walked.end);
         Walked::holding(end, walked.held)
     }
 

@@ -2,6 +2,7 @@ use super::argument_passing::{Passing, Receiver, Stays};
 use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
 use super::next_pass::NextPass;
+use super::path_end::PathEnd;
 use super::point_id::PointId;
 use super::value_target::ValueTarget;
 use super::walked::Walked;
@@ -39,12 +40,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let bound = self.bound(parameters, next, at);
         let pass = NextPass::new(parameters, arguments);
         let again = pass.change_parameters_after(self.walk.builder(), bound);
-        let builder = self.walk.builder();
-        let left = (builder.loops().open_locals())
-            .map_or_else(Vec::new, |locals| locals.bindings().to_vec());
-        let dropped = builder.evaluation().drop_opaque_holders(&left, again);
-        builder.loops().return_to_innermost(dropped);
-        Walked::unreached(builder)
+        PathEnd::new(self.walk.builder(), again).return_to_the_loop()
     }
 
     fn first_values(

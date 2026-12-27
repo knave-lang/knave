@@ -5,29 +5,27 @@ use crate::types::TypedBinder;
 #[derive(Default)]
 pub struct LoopHeads<'w> {
     heads: Vec<LoopHead<'w>>,
+    open_locals: OpenLocals,
 }
 
 struct LoopHead<'w> {
     head: PointId,
     parameters: &'w [TypedBinder],
-    open_locals: OpenLocals,
 }
 
 impl<'w> LoopHeads<'w> {
     pub fn enter(&mut self, head: PointId, parameters: &'w [TypedBinder]) {
-        self.heads.push(LoopHead {
-            head,
-            parameters,
-            open_locals: OpenLocals::default(),
-        });
+        self.open_locals.enter_a_loop();
+        self.heads.push(LoopHead { head, parameters });
     }
 
     pub fn leave(&mut self) {
+        self.open_locals.leave_the_loop();
         self.heads.pop();
     }
 
-    pub fn open_locals(&mut self) -> Option<&mut OpenLocals> {
-        (self.heads.last_mut()).map(|innermost| &mut innermost.open_locals)
+    pub fn open_locals(&mut self) -> &mut OpenLocals {
+        &mut self.open_locals
     }
 
     pub fn innermost_head(&self) -> Option<PointId> {
@@ -42,7 +40,6 @@ impl<'w> LoopHeads<'w> {
 #[cfg(test)]
 mod tests {
     use super::LoopHeads;
-    use crate::core::BindingId;
     use crate::ownership::loans::point_id::PointId;
 
     #[test]
@@ -59,19 +56,5 @@ mod tests {
         loops.leave();
         assert!(loops.innermost_head().is_none());
         assert!(loops.innermost_parameters().is_none());
-    }
-
-    #[test]
-    fn a_loop_keeps_the_open_locals_of_its_own_body() {
-        let [outer, inner] = [0, 1].map(BindingId::from_index);
-        let mut loops = LoopHeads::default();
-        assert!(loops.open_locals().is_none());
-        for (point, local) in [(1, outer), (2, inner)] {
-            loops.enter(PointId::new(point), &[]);
-            loops.open_locals().expect("an entered loop").open(local);
-        }
-        loops.leave();
-        let left = loops.open_locals().expect("the outer loop");
-        assert_eq!(left.bindings(), [outer]);
     }
 }

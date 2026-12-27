@@ -22,7 +22,7 @@ impl<'b, 'w> LoopScope<'b, 'w> {
         self.heads.leave();
     }
 
-    pub fn open_locals(&mut self) -> Option<&mut OpenLocals> {
+    pub fn open_locals(&mut self) -> &mut OpenLocals {
         self.heads.open_locals()
     }
 

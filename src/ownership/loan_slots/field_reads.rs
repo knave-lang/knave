@@ -9,6 +9,7 @@ use super::slot_move::SlotMove;
 use super::slot_path::SlotPath;
 use super::slot_step::SlotStep;
 use super::stored_parts::StoredParts;
+use super::type_slots::TypeSlots;
 use crate::core::{FieldLabel, FieldSpelling, ReferenceKind};
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
 
@@ -17,12 +18,19 @@ pub struct FieldReads<'p> {
     stored: StoredParts<'p>,
 }
 
+impl<'p> From<PartLinks<'p>> for FieldReads<'p> {
+    fn from(parts: PartLinks<'p>) -> Self {
+        let types = parts.program().declarations.types();
+        Self {
+            parts,
+            stored: StoredParts::new(types),
+        }
+    }
+}
+
 impl<'p> FieldReads<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
-        Self {
-            parts: PartLinks::new(program),
-            stored: StoredParts::new(program.declarations.types()),
-        }
+        Self::from(PartLinks::new(program, TypeSlots::new(program)))
     }
 
     pub fn parts(&self) -> &PartLinks<'p> {
@@ -78,6 +86,9 @@ impl<'p> FieldReads<'p> {
     }
 
     pub fn field_moves(&self, owner: &Type, label: &FieldLabel) -> Rc<PartMoves> {
+        if !self.parts.slots().tell_parts_apart() {
+            return Rc::new(PartMoves::in_place());
+        }
         if let FieldSpelling::Pair(position) = label.spelling {
             return Rc::new(PartMoves::from(Self::into_argument(position.index())));
         }

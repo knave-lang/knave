@@ -47,3 +47,9 @@ impl Lending {
         )
     }
 }
+
+impl AsRef<dyn LoanKind> for Lending {
+    fn as_ref(&self) -> &(dyn LoanKind + 'static) {
+        self.kind
+    }
+}

@@ -32,7 +32,7 @@ impl<'l> Lender<'l> {
     }
 
     pub fn record(&mut self, (slot, lending): (Slot, Lending)) -> Holdings {
-        Holdings::from((slot, self.loans.record(lending, self.point)))
+        Holdings::from((slot, self.loans.record_captured(lending, self.point)))
     }
 
     pub fn read(&mut self, place: LoanPlace, span: Span) {

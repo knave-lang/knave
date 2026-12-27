@@ -1,0 +1,88 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/half_stored_beside_the_other_keeps_its_loan.knv
+---
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_stored_beside_the_other_keeps_its_loan.knv:10:9
+   |
+ 6 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+10 |   (set! y (str "z"))
+   |         ^ `y` changes here
+11 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_stored_beside_the_other_keeps_its_loan.knv:20:9
+   |
+16 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+20 |   (set! y (str "z"))
+   |         ^ `y` changes here
+21 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_stored_beside_the_other_keeps_its_loan.knv:30:9
+   |
+26 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+30 |   (set! y (str "z"))
+   |         ^ `y` changes here
+31 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_stored_beside_the_other_keeps_its_loan.knv:40:9
+   |
+36 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+40 |   (set! y (str "z"))
+   |         ^ `y` changes here
+41 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_stored_beside_the_other_keeps_its_loan.knv:51:9
+   |
+46 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+51 |   (set! y (str "z"))
+   |         ^ `y` changes here
+52 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/half_stored_beside_the_other_keeps_its_loan.knv:62:9
+   |
+57 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+62 |   (set! y (str "z"))
+   |         ^ `y` changes here
+63 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation

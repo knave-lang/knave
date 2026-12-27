@@ -10,6 +10,7 @@ use super::problems::ClosureArgumentProblems;
 use super::surely_kept_borrows::SurelyKeptBorrows;
 use super::tying_functions::TyingFunctions;
 use crate::diagnostic::Diagnostic;
+use crate::ownership::loan_slots::FieldReads;
 use crate::ownership::loans::LoanRules;
 use crate::types::{
     DefinitionTable, PassedCall, Pipelines, ProgramDefinitions, TypedDefinition, TypedExpr,
@@ -51,7 +52,7 @@ impl<'p> ClosureArguments<'p> {
         ));
         let ties = CertainTies::new(self.program, items, &lets);
         let rules = LoanRules::new(
-            self.program,
+            FieldReads::new(self.program),
             ties,
             SurelyKeptBorrows::new(self.program, self.definitions),
         );

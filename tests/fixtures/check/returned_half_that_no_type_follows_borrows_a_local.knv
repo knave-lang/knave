@@ -1,0 +1,14 @@
+(type snd
+  (where (a b) (fn ((pair a b)) b)))
+
+(defn snd (p)
+  (let-match ((pair _ b) p) b))
+
+(type pick (fn ((ref str)) (ref str)))
+
+(defn pick (s)
+  (local y (str "b"))
+  (local p (pair s (as-str y)))
+  (if (= (len s) 9) (first p) (snd p)))
+
+(defn main () (println (pick "a")))

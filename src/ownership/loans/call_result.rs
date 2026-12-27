@@ -4,10 +4,8 @@ use super::held_value::HeldRole;
 use super::holdings::Holdings;
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
-use super::lost_slots::LostSlots;
 use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
-use super::sibling_holdings::SiblingHoldings;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::loan_slots::{SlotLinks, SlotMove};
 use crate::types::{PassedCall, PositionTie, TemplateTies, Type, TypedExpr};
@@ -52,7 +50,6 @@ impl<'c> CallResult<'c> {
         let traced = (self.kept.traced_closures().iter())
             .map(|closure| Holdings::from(HeldRole::CallResult.of(*closure)))
             .fold(Holdings::default(), Holdings::merged);
-        let lost = self.lost_by_the_call(&called, &passed);
         let held = passed
             .into_iter()
             .enumerate()
@@ -60,7 +57,7 @@ impl<'c> CallResult<'c> {
                 let held = self.held_by_result(position, passed)?;
                 Some(held.moved(&self.links(position, flows)))
             })
-            .fold(traced.merged(lost), SiblingHoldings::merged);
+            .fold(traced, Holdings::merged);
         if self.keeps_closures {
             let captured = called.narrowed(KeptCaptures::ResultCaptures);
             held.merged(captured.moved(&SlotLinks::everywhere()))
@@ -69,13 +66,24 @@ impl<'c> CallResult<'c> {
         }
     }
 
-    fn lost_by_the_call(&self, called: &Holdings, passed: &[PassedHoldings]) -> Holdings {
-        let is_followed = self.ties.is_some();
-        if is_followed || (called.is_empty() && passed.iter().all(PassedHoldings::is_empty)) {
-            Holdings::default()
-        } else {
-            Holdings::from(LostSlots::everywhere())
-        }
+    pub fn unfollowed(
+        &self,
+        called: &Holdings,
+        passed: &[PassedHoldings],
+        flows: Option<&PassedFlows<'_>>,
+    ) -> Holdings {
+        let captured = Some(called).filter(|_| !self.keeps_closures).cloned();
+        (passed.iter().enumerate())
+            .filter(|(position, passed)| !passed.is_empty() && self.may_lose(*position, flows))
+            .map(|(_, passed)| passed.received().into_owned())
+            .fold(captured.unwrap_or_default(), Holdings::merged)
+    }
+
+    fn may_lose(&self, position: usize, flows: Option<&PassedFlows<'_>>) -> bool {
+        self.tie_at(position).is_none()
+            && !flows.is_some_and(|flows| flows.show(position))
+            && (self.ties.is_none()
+                || !(self.rules.ties().links(self.call.callee, position)).is_empty())
     }
 
     fn held_by_result(&self, position: usize, passed: PassedHoldings) -> Option<Holdings> {

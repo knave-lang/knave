@@ -42,6 +42,11 @@ impl ValueRegions {
         self.sources.get(&binding).into_iter().flatten().copied()
     }
 
+    pub fn flows(&self) -> impl Iterator<Item = (BindingId, HeldValue)> + '_ {
+        (self.sources.iter())
+            .flat_map(|(binding, sources)| sources.iter().map(|source| (*binding, *source)))
+    }
+
     pub fn of_holdings(&self, held: &Holdings) -> BTreeSet<LoanId> {
         self.slotted(held).map(|(_, loan)| loan).collect()
     }

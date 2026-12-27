@@ -29,11 +29,11 @@ struct Holder<'d> {
 }
 
 impl<'p> PartLinks<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
+    pub fn new(program: &'p TypedProgram, slots: TypeSlots<'p>) -> Self {
         Self {
             program,
             cases: EnumCases::new(program.declarations.types(), &program.bindings),
-            slots: TypeSlots::new(program),
+            slots,
             known: RefCell::default(),
         }
     }
@@ -88,9 +88,17 @@ impl<'p> PartLinks<'p> {
         if let Some(known) = self.known.borrow().get(&part) {
             return Rc::clone(known);
         }
-        let links = Rc::new(find().unwrap_or_else(PartMoves::everywhere));
+        let links = Rc::new(self.moves_or_in_place(find));
         self.known.borrow_mut().insert(part, Rc::clone(&links));
         links
+    }
+
+    fn moves_or_in_place(&self, find: impl FnOnce() -> Option<PartMoves>) -> PartMoves {
+        if self.slots.tell_parts_apart() {
+            find().unwrap_or_else(PartMoves::everywhere)
+        } else {
+            PartMoves::in_place()
+        }
     }
 }
 
@@ -141,6 +149,7 @@ mod tests {
     use super::PartLinks;
     use crate::core::BindingId;
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loan_slots::type_slots::TypeSlots;
     use crate::ownership::loan_slots::{PartMoves, Slot, SlotPath, SlotStep};
     use crate::types::{TypedExprKind, TypedStructExpr};
 
@@ -158,7 +167,7 @@ mod tests {
         }
 
         fn parts(&self) -> PartLinks<'_> {
-            PartLinks::new(self.source.program())
+            PartLinks::new(self.source.program(), TypeSlots::new(self.source.program()))
         }
 
         fn structure(&self) -> BindingId {

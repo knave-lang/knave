@@ -1,5 +1,5 @@
 use super::every_borrow_kept::EveryBorrowKept;
-use super::loan_slots::WantedSlots;
+use super::loan_slots::{FieldReads, WantedSlots};
 use super::loans::{BodyWalk, LoanRules, PassedFlows};
 use super::result_source::{KeptArgument, ResultSource};
 use super::result_ties::ResultTies;
@@ -15,7 +15,11 @@ impl<'p> CallResultSources<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
+            rules: LoanRules::new(
+                FieldReads::new(program),
+                ResultTies::new(program),
+                EveryBorrowKept,
+            ),
         }
     }
 

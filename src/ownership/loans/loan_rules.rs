@@ -6,10 +6,9 @@ use crate::ownership::instantiated_copies::InstantiatedCopies;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::loan_slots::FieldReads;
 use crate::ownership::update_bases::UpdateBases;
-use crate::types::{Type, TypedProgram};
+use crate::types::Type;
 
 pub struct LoanRules<'p> {
-    program: &'p TypedProgram,
     ties: Box<dyn CallTies + 'p>,
     kept: KeptReads<'p>,
     fields: FieldReads<'p>,
@@ -20,15 +19,15 @@ pub struct LoanRules<'p> {
 
 impl<'p> LoanRules<'p> {
     pub fn new(
-        program: &'p TypedProgram,
+        fields: FieldReads<'p>,
         ties: impl CallTies + 'p,
         kept: impl KeptBorrows + 'p,
     ) -> Self {
+        let program = fields.parts().program();
         Self {
-            program,
             ties: Box::new(ties),
             kept: KeptReads::new(program, kept),
-            fields: FieldReads::new(program),
+            fields,
             copy: InstantiatedCopies::new(program),
             moved: TypeMemo::default(),
             borrow_holding: BorrowHoldingTypes::new(program),
@@ -48,10 +47,8 @@ impl<'p> LoanRules<'p> {
     }
 
     pub fn update_bases(&self) -> UpdateBases<'_> {
-        UpdateBases::new(
-            self.program.declarations.types().structs(),
-            self.copy.rules(),
-        )
+        let program = self.fields.parts().program();
+        UpdateBases::new(program.declarations.types().structs(), self.copy.rules())
     }
 
     pub fn fields(&self) -> &FieldReads<'p> {

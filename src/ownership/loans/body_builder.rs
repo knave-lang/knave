@@ -1,14 +1,12 @@
-use rustc_hash::FxHashMap;
-
-use super::body_facts::BodyFacts;
-use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
+use super::finished_body::FinishedBody;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_table::LoanTable;
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
+use super::losses::Losses;
 use super::lost_slots::LostSlots;
 use super::point_id::PointId;
 use super::value_regions::ValueRegions;
@@ -22,7 +20,7 @@ pub struct BodyBuilder<'w> {
     loans: LoanTable,
     regions: ValueRegions,
     loops: LoopHeads<'w>,
-    lost: FxHashMap<BindingId, LostSlots>,
+    losses: Losses,
 }
 
 impl<'w> BodyBuilder<'w> {
@@ -41,13 +39,13 @@ impl<'w> BodyBuilder<'w> {
         self.regions.flow_into(binder.binding, held);
         let lost: &LostSlots = held.as_ref();
         if !lost.is_empty() {
-            self.lost.entry(binder.binding).or_default().extend(lost);
+            (self.losses.defined.entry(binder.binding).or_default()).extend(lost);
         }
     }
 
     pub fn held_by(&self, local: BindingId) -> Holdings {
         let held = Holdings::from(HeldValue::of(local));
-        match self.lost.get(&local) {
+        match self.losses.defined.get(&local) {
             Some(lost) => held.merged(Holdings::from(lost.clone())),
             None => held,
         }
@@ -61,9 +59,22 @@ impl<'w> BodyBuilder<'w> {
         LoopScope::new(&mut self.graph, &mut self.loops)
     }
 
-    pub fn into_facts(self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
-        BodyFacts::new(self.graph.finished(), self.loans, self.regions)
-            .returning(returned, closures)
+    pub fn losses(&mut self) -> &mut Losses {
+        &mut self.losses
+    }
+}
+
+impl<'w> From<BodyBuilder<'w>> for FinishedBody<'w> {
+    fn from(built: BodyBuilder<'w>) -> Self {
+        Self {
+            graph: built.graph,
+            loans: built.loans,
+            regions: built.regions.resolved(),
+            losses: built.losses,
+            restored: Vec::new(),
+            returned: Holdings::default(),
+            closures: Vec::new(),
+        }
     }
 }
 

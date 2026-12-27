@@ -1,0 +1,40 @@
+(type snd
+  (where (a b) (fn ((pair a b)) b)))
+
+(defn snd (p)
+  (let-match ((pair _ b) p) b))
+
+(defn same-half-in-both-branches ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local r
+    (if (= (len x) 1) (second p) (second p)))
+  (set! x (str "z"))
+  (println r x y))
+
+(defn both-halves-in-one-join ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local free (str "c"))
+  (local r
+    (if (= (len x) 1) (first p) (snd p)))
+  (set! free (str "z"))
+  (println r x y free))
+
+(defn stored ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local free (str "c"))
+  (local v (vec (first p)))
+  (push! v (second p))
+  (local r (at v 0))
+  (set! free (str "z"))
+  (println r x y free))
+
+(defn main ()
+  (same-half-in-both-branches)
+  (both-halves-in-one-join)
+  (stored))

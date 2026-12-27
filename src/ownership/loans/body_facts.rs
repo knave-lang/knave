@@ -1,5 +1,6 @@
 use super::access_facts::AccessFacts;
 use super::closure::Closure;
+use super::finished_body::FinishedBody;
 use super::holders_by_loan::HoldersByLoan;
 use super::holdings::Holdings;
 use super::live_loan::LiveLoan;
@@ -16,6 +17,7 @@ use super::result_flows::ResultFlows;
 use super::result_loans::ResultLoans;
 use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
+use crate::core::BindingId;
 
 struct LiveLoanFinder<'b> {
     loans: &'b LoanTable,
@@ -29,29 +31,25 @@ pub struct BodyFacts<'w> {
     graph: PointGraph,
     loans: LoanTable,
     regions: ValueRegions,
+    restored: Vec<(BindingId, LoanId)>,
     returned: Holdings,
     closures: Vec<Closure<'w>>,
 }
 
+impl<'w> From<FinishedBody<'w>> for BodyFacts<'w> {
+    fn from(body: FinishedBody<'w>) -> Self {
+        Self {
+            graph: body.graph.finished(),
+            loans: body.loans,
+            regions: body.regions,
+            restored: body.restored,
+            returned: body.returned,
+            closures: body.closures,
+        }
+    }
+}
+
 impl<'w> BodyFacts<'w> {
-    pub fn new(graph: PointGraph, loans: LoanTable, regions: ValueRegions) -> Self {
-        Self {
-            graph,
-            loans,
-            regions: regions.resolved(),
-            returned: Holdings::default(),
-            closures: Vec::new(),
-        }
-    }
-
-    pub fn returning(self, returned: Holdings, closures: Vec<Closure<'w>>) -> Self {
-        Self {
-            returned,
-            closures,
-            ..self
-        }
-    }
-
     pub fn closures(&self) -> &[Closure<'w>] {
         &self.closures
     }
@@ -86,7 +84,8 @@ impl<'w> BodyFacts<'w> {
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
         let returned = self.regions.of_holdings(&self.returned);
-        let holders = HoldersByLoan::of(&self.regions);
+        let restored = self.restored.iter().copied();
+        let holders = HoldersByLoan::of(self.regions.held().chain(restored));
         LiveLoanFinder {
             loans: &self.loans,
             values: LiveValues::of(&self.graph, holders.holding_values()),

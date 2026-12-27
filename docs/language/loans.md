@@ -85,9 +85,9 @@ What the closure returns lends whole when it is itself a closure, an iterator or
 
 A call in the closure's body can take a borrow that its result does not show, as a call of a closure held by a local does. Each part of the closure's result that the call's result reaches then lends every part of the closure's arguments, even when another branch gives that part a borrow that the types show.
 
-## Calls that do not show what they lend
+## Borrows that a call does not show
 
-The type of a call of a trait method or of a function held by a local does not show which arguments its result borrows. Beside other values in one pair, struct or other built value, such a result may hold each borrow that those values hold: in `(pair (as-str x) (echoed tool (as-str y)))`, the second half lends `x`, and the first half does not lend `y`.
+A call or a store can take a borrow that no value shows. [lost-borrows.md](lost-borrows.md) says which values may then hold it and what they lend.
 
 ## Values that lend whole
 

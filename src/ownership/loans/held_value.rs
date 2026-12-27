@@ -1,6 +1,6 @@
 use super::kept_captures::KeptCaptures;
 use crate::core::BindingId;
-use crate::ownership::loan_slots::{Slot, SlotMove};
+use crate::ownership::loan_slots::{Slot, SlotLinks, SlotMove};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum HeldRole {
@@ -30,6 +30,12 @@ impl HeldRole {
 impl From<HeldValue> for SlotMove {
     fn from(value: HeldValue) -> Self {
         value.placement
+    }
+}
+
+impl From<HeldValue> for SlotLinks {
+    fn from(value: HeldValue) -> Self {
+        value.placement.into()
     }
 }
 

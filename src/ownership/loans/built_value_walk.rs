@@ -2,7 +2,6 @@ use std::rc::Rc;
 
 use super::expression_walk::ExpressionWalk;
 use super::point_id::PointId;
-use super::sibling_holdings::SiblingHoldings;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::{BindingId, FieldLabel};
@@ -127,8 +126,13 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
         if next.held.is_empty() {
             return Walked::holding(next.end, walked.held);
         }
-        let moves = moves(self.walk.rules().fields().parts());
-        let built = SiblingHoldings::merged(walked.held, next.held.moved(moves.built()));
+        let parts = self.walk.rules().fields().parts();
+        let moves = if parts.slots().tell_parts_apart() {
+            moves(parts)
+        } else {
+            Rc::new(PartMoves::in_place())
+        };
+        let built = walked.held.merged(next.held.moved(moves.built()));
         Walked::holding(next.end, built)
     }
 }

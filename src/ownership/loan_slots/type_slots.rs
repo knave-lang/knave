@@ -15,6 +15,7 @@ pub struct TypeSlots<'p> {
     program: &'p TypedProgram,
     pipelines: Pipelines<'p>,
     declared: DeclaredTypes<'p>,
+    tell_parts_apart: bool,
 }
 
 impl<'p> TypeSlots<'p> {
@@ -23,7 +24,19 @@ impl<'p> TypeSlots<'p> {
             program,
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
             declared: DeclaredTypes::new(program.declarations.types()),
+            tell_parts_apart: true,
         }
+    }
+
+    pub fn undivided(program: &'p TypedProgram) -> Self {
+        Self {
+            tell_parts_apart: false,
+            ..Self::new(program)
+        }
+    }
+
+    pub fn tell_parts_apart(&self) -> bool {
+        self.tell_parts_apart
     }
 
     pub fn given_to_hidden_calls<'t>(&self, parameters: &[&'t Type]) -> Vec<SlotOrigin<'t>> {
@@ -42,6 +55,9 @@ impl<'p> TypeSlots<'p> {
     }
 
     pub fn outlived_by_references(&self, ty: &Type) -> SlotLinks {
+        if !self.tell_parts_apart {
+            return SlotMove::STAY.into();
+        }
         let slots = self.of(ty);
         let outlived = slots.iter().flat_map(|held| {
             (held.references_above(&slots))
@@ -51,10 +67,11 @@ impl<'p> TypeSlots<'p> {
     }
 
     pub fn show_every_borrow(&self, ty: &Type) -> bool {
-        (self.of(ty).iter()).all(|held| match held.origin {
+        let shows_its_borrow = |held: &TypeSlot<'_>| match held.origin {
             SlotOrigin::Lifetime(_) | SlotOrigin::Generic(_) => true,
             SlotOrigin::Function(_) | SlotOrigin::Captures => false,
-        })
+        };
+        self.tell_parts_apart && self.of(ty).iter().all(shows_its_borrow)
     }
 
     fn collect<'t>(&self, ty: &'t Type, slot: Slot, slots: &mut Vec<TypeSlot<'t>>) {

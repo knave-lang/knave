@@ -38,4 +38,5 @@ pub use slot_path::SlotPath;
 pub use slot_step::SlotStep;
 pub use stored_parts::StoredParts;
 pub use template_links::TemplateLinks;
+pub use type_slots::TypeSlots;
 pub use wanted_slots::WantedSlots;

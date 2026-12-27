@@ -1,26 +1,23 @@
 use rustc_hash::FxHashSet;
 
-use super::body_walk::BodyWalk;
+use super::body_loans::BodyLoans;
 use super::escaping_loans::EscapingLoans;
 use super::labeled_spans::LabeledSpans;
 use super::loan_problems::{LoanProblem, LoanProblems};
-use super::loan_rules::LoanRules;
-use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
-use crate::ownership::result_ties::ResultTies;
 use crate::types::{ProgramDefinitions, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LoanConflicts<'p> {
     program: &'p TypedProgram,
-    rules: LoanRules<'p>,
+    loans: BodyLoans<'p>,
 }
 
 impl<'p> LoanConflicts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
+            loans: BodyLoans::new(program),
         }
     }
 
@@ -40,13 +37,13 @@ impl<'p> LoanConflicts<'p> {
             })
     }
 
-    fn body_problems(
-        &self,
-        lambda: &'p TypedLambda,
+    fn body_problems<'s>(
+        &'s self,
+        lambda: &'s TypedLambda,
         owner: ParameterOwner,
         labeled: &LabeledSpans,
     ) -> Vec<LoanProblem> {
-        let facts = BodyWalk::new(&self.rules).walk(lambda);
+        let facts = self.loans.facts(lambda);
         let mut pairs = FxHashSet::default();
         let mut problems: Vec<LoanProblem> = facts
             .conflicts()

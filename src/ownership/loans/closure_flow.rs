@@ -86,7 +86,7 @@ mod tests {
     use super::ClosureFlow;
     use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loan_slots::{Slot, SlotStep};
+    use crate::ownership::loan_slots::{FieldReads, Slot, SlotStep};
     use crate::ownership::loans::body_walk::BodyWalk;
     use crate::ownership::loans::loan_rules::LoanRules;
     use crate::ownership::result_ties::ResultTies;
@@ -103,7 +103,11 @@ mod tests {
                 "(defn main ()\n  (local f (fn ((p (pair (ref str) (ref str)))) {body}))\n  (f (pair \"a\" \"b\")))"
             ));
             let program = source.program();
-            let rules = LoanRules::new(program, ResultTies::new(program), EveryBorrowKept);
+            let rules = LoanRules::new(
+                FieldReads::new(program),
+                ResultTies::new(program),
+                EveryBorrowKept,
+            );
             let flow = ClosureFlow::of(source.lambda("f"), &BodyWalk::new(&rules))?;
             let links = flow.links().of_parameter(0);
             Some(links.carry(Self::half(half)).collect())

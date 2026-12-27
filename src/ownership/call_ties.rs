@@ -18,3 +18,26 @@ pub trait CallTies {
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult;
 }
+
+impl<T: CallTies> CallTies for Rc<T> {
+    fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
+        self.as_ref().of(call)
+    }
+
+    fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
+        self.as_ref().links(callee, position)
+    }
+
+    fn links_through(
+        &self,
+        callee: &TypedExpr,
+        source: FlowSource,
+        passed: &PassedFunctions,
+    ) -> SlotLinks {
+        self.as_ref().links_through(callee, source, passed)
+    }
+
+    fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
+        self.as_ref().kept_by_the_result_of(callee)
+    }
+}

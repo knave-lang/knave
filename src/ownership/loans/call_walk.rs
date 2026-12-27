@@ -5,9 +5,11 @@ use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
 use super::lost_borrows::LostBorrows;
+use super::lost_slots::LostSlots;
 use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
+use super::stored_borrows::StoredBorrows;
 use super::walked::Walked;
 
 pub struct CallWalk<'c, 'w> {
@@ -24,12 +26,14 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let (called, passed) = self.passed(at);
         let result = CallResult::of(self.site.call(), self.walk.rules());
         let flows = (result.tied_call()).and_then(|call| PassedFlows::of(call, &*self.walk));
+        let unfollowed = result.unfollowed(&called.held, &passed, flows.as_ref());
+        let lost_by_the_call = self.stop_following(unfollowed);
         let lost = self.lost_borrow(&called.held, flows.as_ref());
         let kept = result.holdings((called.held, passed), flows.as_ref());
         let captured = flows.map_or_else(Holdings::default, |flows| {
             flows.captured(&mut self.walk.builder().lender(called.end))
         });
-        let held = kept.merged(captured).merged(lost);
+        let held = kept.merged(captured).merged(lost).merged(lost_by_the_call);
         Walked::holding(called.end, held)
     }
 
@@ -42,6 +46,34 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             held.clone()
         } else {
             Holdings::default()
+        }
+    }
+
+    fn stop_following(&mut self, unfollowed: Holdings) -> Holdings {
+        if unfollowed.is_empty() {
+            return Holdings::default();
+        }
+        self.walk.builder().losses().unfollowed.push(unfollowed);
+        LostSlots::everywhere().into()
+    }
+
+    fn record_losses(&mut self, point: PointId, called: &Holdings, passed: &[PassedHoldings]) {
+        let stored = StoredBorrows::new(&self.site, self.walk.rules()).targets(called, passed);
+        let receives_a_lost_borrow = passed.iter().any(PassedHoldings::hold_a_lost_borrow);
+        if stored.is_empty() && !receives_a_lost_borrow {
+            return;
+        }
+        let received = (passed.iter())
+            .map(|passed| passed.received().into_owned())
+            .fold(Holdings::default(), Holdings::merged);
+        let losses = self.walk.builder().losses();
+        if !stored.is_empty() {
+            let stored_borrows = received.clone().merged(called.clone());
+            losses.unfollowed.push(stored_borrows);
+        }
+        losses.stored_into.extend(stored);
+        if receives_a_lost_borrow {
+            losses.received.push((point, received));
         }
     }
 
@@ -61,6 +93,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
+        self.record_losses(point, &called.held, &passed);
         (Walked::holding(point, called.held), passed)
     }
 }

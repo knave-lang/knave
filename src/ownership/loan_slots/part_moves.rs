@@ -14,6 +14,10 @@ impl PartMoves {
         Self::from(SlotLinks::everywhere())
     }
 
+    pub fn in_place() -> Self {
+        Self::from(SlotLinks::from(SlotMove::STAY))
+    }
+
     pub fn out_of_the_first_argument() -> Self {
         let argument = SlotPath::TOP.step(SlotStep::Argument(0)).path();
         Self::from(SlotLinks::from(SlotMove::subtree(argument, SlotPath::TOP)))

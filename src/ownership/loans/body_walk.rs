@@ -7,6 +7,7 @@ use super::call_walk::CallWalk;
 use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
 use super::expression_walk::ExpressionWalk;
+use super::finished_body::FinishedBody;
 use super::holdings::Holdings;
 use super::lambda_bodies::LambdaBodies;
 use super::lending::Lending;
@@ -46,9 +47,13 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
-    pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
+    pub fn walk(self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
+        BodyFacts::from(self.finished(lambda))
+    }
+
+    pub fn finished(mut self, lambda: &'w TypedLambda) -> FinishedBody<'w> {
         let tail = self.block(&lambda.body, PointId::ENTRY);
-        self.builder.into_facts(tail.held, self.closures)
+        self.returning(tail.held)
     }
 
     pub fn walk_beside(
@@ -66,7 +71,15 @@ impl<'w> BodyWalk<'w> {
             .filter(|(position, _)| *position != closure)
             .map(|(_, (passed, links))| passed.all().moved(links))
             .fold(Holdings::default(), Holdings::merged);
-        self.builder.into_facts(beside, self.closures)
+        BodyFacts::from(self.returning(beside))
+    }
+
+    fn returning(self, returned: Holdings) -> FinishedBody<'w> {
+        FinishedBody {
+            returned,
+            closures: self.closures,
+            ..FinishedBody::from(self.builder)
+        }
     }
 
     fn links_to_an_item(&self, site: &CallSite<'w>, position: usize, item: &Type) -> SlotLinks {
@@ -117,7 +130,7 @@ impl<'w> BodyWalk<'w> {
             }
             TypedExprKind::Fn(lambda) => {
                 self.closures.push(Closure::new(lambda, expr.span));
-                ClosureCaptures::of(lambda).lend_at(&mut self.builder, at)
+                ClosureCaptures::of(lambda).lend_at((&mut self.builder, self.rules), at)
             }
             _ => Walked::at(at),
         }

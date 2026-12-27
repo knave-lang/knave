@@ -118,7 +118,7 @@ mod tests {
     use super::PassedFlows;
     use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loan_slots::{Slot, SlotStep};
+    use crate::ownership::loan_slots::{FieldReads, Slot, SlotStep};
     use crate::ownership::loans::body_walk::BodyWalk;
     use crate::ownership::loans::loan_rules::LoanRules;
     use crate::ownership::result_ties::ResultTies;
@@ -154,7 +154,11 @@ mod tests {
 
         fn slots_given(&self, half: usize) -> Vec<Slot> {
             let program = self.source.program();
-            let rules = LoanRules::new(program, ResultTies::new(program), EveryBorrowKept);
+            let rules = LoanRules::new(
+                FieldReads::new(program),
+                ResultTies::new(program),
+                EveryBorrowKept,
+            );
             let call = PassedCall::of(self.source.bound("both")).expect("the value is a call");
             let flows = PassedFlows::of(call, &BodyWalk::new(&rules))
                 .expect("the call passes a named function");

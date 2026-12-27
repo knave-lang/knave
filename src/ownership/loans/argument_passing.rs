@@ -232,7 +232,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loan_slots::SlotMove;
+    use crate::ownership::loan_slots::{FieldReads, SlotMove};
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
@@ -311,7 +311,7 @@ mod tests {
                 borrow,
             };
             let rules = LoanRules::new(
-                self.source.program(),
+                FieldReads::new(self.source.program()),
                 ResultTies::new(self.source.program()),
                 EveryBorrowKept,
             );
@@ -327,7 +327,7 @@ mod tests {
         fn outcome(&self, local: &str, borrow: Borrow, parameter: Option<&Type>) -> Outcome {
             let argument = self.argument(local, borrow);
             let rules = LoanRules::new(
-                self.source.program(),
+                FieldReads::new(self.source.program()),
                 ResultTies::new(self.source.program()),
                 EveryBorrowKept,
             );

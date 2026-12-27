@@ -123,8 +123,13 @@ mod tests {
     }
 
     impl KeptFixture {
+        const REPEATED_SUM: &str = "(def repeated-sum (rust \"{{ let mut sum = 0; for _ in 0..2 {{ sum += {0}; }} sum }}\" (fn (int) int)))";
+
         fn new(value: &'static str) -> Self {
-            let source = format!("(defn main ()\n (local shown {value})\n (println shown))");
+            let source = format!(
+                "{}\n(defn main ()\n (local shown {value})\n (println shown))",
+                Self::REPEATED_SUM
+            );
             Self {
                 program: TestProgram::checked(source.leak()),
             }
@@ -203,6 +208,12 @@ mod tests {
     #[test]
     fn leaves_a_binder_to_the_closure_that_holds_it() {
         let value = "((fn (n) (len (match (str n) (y (as-str y))))) 1)";
+        assert!(KeptFixture::kept(value).is_empty());
+    }
+
+    #[test]
+    fn leaves_a_binder_to_the_loop_of_a_template_that_holds_it() {
+        let value = "(repeated-sum (len (match (str \"a\") (y (as-str y)))))";
         assert!(KeptFixture::kept(value).is_empty());
     }
 

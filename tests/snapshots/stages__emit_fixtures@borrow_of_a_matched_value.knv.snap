@@ -16,9 +16,92 @@ fn label(s: &Shape) -> &str {
     }
 }
 
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Page {
+    title: String,
+}
+
+fn titled(title: &str) -> Page {
+    Page {
+        title: title.to_string(),
+    }
+}
+
+fn longer<'a>(left: &'a str, right: &'a str) -> &'a str {
+    if crate::rt::length(left.len()) > crate::rt::length(right.len()) {
+        left
+    } else {
+        right
+    }
+}
+
+fn beside_an_owner() {
+    let p;
+    let owner;
+    let arm_first = longer(
+        {
+            p = titled("arm");
+            p.title.as_str()
+        },
+        {
+            owner = titled("owner");
+            &owner
+        }
+        .title
+        .as_str(),
+    );
+    let owner_2 = titled("owner");
+    let p_2;
+    let owner_first = longer(owner_2.title.as_str(), {
+        p_2 = titled("arm");
+        p_2.title.as_str()
+    });
+    println!("{}{}", arm_first, owner_first)
+}
+
+fn inside_a_kept_block() {
+    let outer;
+    let p;
+    let chosen = {
+        outer = titled("local");
+        p = titled("arm");
+        longer(outer.title.as_str(), p.title.as_str())
+    };
+    println!("{}", chosen)
+}
+
+fn drain() {
+    let mut items: Vec<i64> = vec![1_i64, 2_i64, 3_i64];
+    loop {
+        let text;
+        match items.get(
+            usize::try_from(crate::rt::length(
+                ({
+                    text = "a".to_string();
+                    text.as_str()
+                })
+                .len(),
+            ))
+            .unwrap_or(usize::MAX),
+        ) {
+            Some(item) => {
+                println!("{}", item);
+                items = vec![1_i64];
+                continue;
+            }
+            None => {
+                break;
+            }
+        }
+    }
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
+    beside_an_owner();
+    inside_a_kept_block();
+    drain();
     println!("{}", label(&Shape::Named("bob".to_string())));
     {
         let text;
@@ -261,4 +344,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrow_of_a_matched_value.knv"]; const ENCODED: &'static str = r"'$#$.#$-'$#.4#%-'(#./#)-'$#?@#*;###?I$#*3'$#<C$#+/'$&()#)&'$($%#($'(#7<#.0'##K$\$#.C$'##>]$#.6'##=]$#.6'##7^$#./'##(_$#.&''#7J$#/6'$#04#0?###0=#07'$&;-#//'#&,.#/&')#;P$#1<'##6Q$#16'&#8>#2F$###8G$#2>'%#<B#37'%*0,#1/'#,,-#1&''#<A#5E$'##C$U$#5G$###;V$#5?'%#,-#62###,6#6*'$'3)#5('$#7;#7/'##(<#7&'&#,-#82'&#8K$#;='$#45#;V$###4>#;N$'$&=1#;6'$#BH$#<9'##0O$#<4'$*0.#92$$+,(#8/'#-()#8&'%#9V$#=6'$#;A#>@'##,B#>7'$#,5#>F$'$'7)#=/'#'(*#=&'$#9:#?/''#/0#@/'%#=L$#A;'$#4:#AS$###4C$#AK$'$&02#A4'%)3-#A/##)/-#@,'$#56#B6(##06#B1''#=O$#C$:'$#4:#D$C$###4C$#D$;'$&?1#C$3'#&02#C$*''G%$%#-$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrow_of_a_matched_value.knv"]; const ENCODED: &'static str = r"'$#$.#$-'$#.4#%-'(#./#)-'$#?@#*;###?I$#*3'$#<C$#+/'$&()#)&'$($%#($'&#$/#-/'$#/5#.-'(#38#1:###3D$#15'$%()#1&'$'$%#0$'&#=A#42'##+H$#4-'##]$b$#4='##K$I%#48###+I%#4*'$#,0#5('%#,1#5-'$'()#4&'$)$%#3$'(#8>#9)'%#4:#98'##;@#9?'##4A#97'$#07#:=###0@#:5'$&,-#90'%#8>#;A'##?F$#;H$'##8G$#;@'&',,#;@#$(,,#;8#$),(#;0'#.8)#9('$#6<#=A'##=D$#=H$'##6E$#=@'%#:@#=)'##AN$#=8###AW$#=0'$#28#>8'##9>#>?'##2?#>7'$#,5#?=###,>#?5'$&Y$)#>0'#&:*#=('$#9B#@/'##D$O$#@9'##(P$#@&'$9$%#7$')#,1#E$1'##4:#E$8'##;B#E$?'##4C$#E$7###,C$#E$7'$#06#F$2'##7<#F$9'##0=#F$1'$#,2#G$0'##3>#G$?###3G$#G$7'##I$P$#G$W$###I$Y$#G$O$'##,Z$#G$/'$'5)#D$('$#7=#H$/'##(>#H$&'$,$%#B$'&#G$L$#K$8'##N$S$#K$:'##U$Z$#K$<'##B[$#K$3'&#27#M$4'&#?N$#N$@'$#8<#N$X$###8E$#N$P$'$&46#N$9'%)@1#N$4#%,2-#M$/'%#C$G$#O$@'##4H$#O$7'$#49#O$L$'##AF$#O$W$'##<G$#O$R$###4G$#O$F$'+;$%#J$$'(#(7#S$''##(9#S$&'$#(;#T$''##(=#T$&'$#(-#U$''##(/#U$&'$#7<#V$0'##K$\$#V$C$'##>]$#V$6'##=]$#V$6'##7^$#V$/'##(_$#V$&''#7J$#W$6'$#04#X$?###0=#X$7'$&;-#W$/'#&,.#W$&')#;P$#Y$<'##6Q$#Y$6'&#8>#Z$F$###8G$#Z$>'%#<B#[$7'%*0,#Y$/'#,,-#Y$&''#<A#]$E$'##C$U$#]$G$###;V$#]$?'%#,-#^$2###,6#^$*'$'3)#]$('$#7;#_$/'##(<#_$&'&#,-#`$2'&#8K$#C%='$#45#C%V$###4>#C%N$'$&=1#C%6'$#BH$#D%9'##0O$#D%4'$*0.#a$2$$+,(#`$/'#-()#`$&'%#9V$#E%6'$#;A#F%@'##,B#F%7'$#,5#F%F$'$'7)#E%/'#'(*#E%&'$#9:#G%/''#/0#H%/'%#=L$#I%;'$#4:#I%S$###4C$#I%K$'$&02#I%4'%)3-#I%/##)/-#H%,'$#56#J%6(##06#J%1''#=O$#K%:'$#4:#L%C$###4C$#L%;'$&?1#K%3'#&02#K%*''J%$%#R$$"; }

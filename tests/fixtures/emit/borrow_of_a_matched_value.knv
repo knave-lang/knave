@@ -7,7 +7,47 @@
     ((named n) (as-str n))
     (blank "blank")))
 
+(defstruct page
+  :title string)
+
+(defn titled ((title (ref str)))
+  (->page :title (str title)))
+
+(defn longer ((left (ref str)) (right (ref str)))
+  (if (> (len left) (len right))
+    left right))
+
+(defn beside-an-owner ()
+  (local arm-first
+    (longer (match (titled "arm")
+              (p (as-str (:title p))))
+            (as-str (:title (titled "owner")))))
+  (local owner-first
+    (longer (as-str (:title (titled "owner")))
+            (match (titled "arm")
+              (p (as-str (:title p))))))
+  (println arm-first owner-first))
+
+(defn inside-a-kept-block ()
+  (local chosen
+    (do
+      (local outer (titled "local"))
+      (match (titled "arm")
+        (p (longer (as-str (:title outer)) (as-str (:title p)))))))
+  (println chosen))
+
+(defn drain ()
+  (local items (vec 1 2 3))
+  (loop ()
+    (match (get items
+                (len (match (str "a") (text (as-str text)))))
+      ((some item) (println item) (set! items (vec 1)) (recur))
+      (none (do)))))
+
 (defn main ()
+  (beside-an-owner)
+  (inside-a-kept-block)
+  (drain)
   (println (label (shape/named (str "bob"))))
   (println (match (str "whole")
              (text (as-str text))))

@@ -6,6 +6,7 @@ use super::argument_list::ArgumentList;
 use super::argument_role::ArgumentRole;
 use super::atomic_code::AtomicCode;
 use super::body_names::BodyNames;
+use super::call_after_arguments::{ArgumentWriter, CallAfterArguments};
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::destructured_wrapper::DestructuredWrapper;
@@ -62,9 +63,7 @@ use crate::core::{
     PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
 };
 use crate::diagnostic::Diagnostic;
-use crate::ownership::{
-    CallForm, ConflictingArguments, DefinitionLocals, StructUpdateOrder, TailLoop,
-};
+use crate::ownership::{CallForm, DefinitionLocals, StructUpdateOrder, TailLoop};
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
@@ -141,6 +140,46 @@ impl TraitCallWriter for ExpressionEmitter<'_> {
         role: ArgumentRole,
     ) -> Code {
         self.argument(argument, context, role)
+    }
+}
+
+impl ArgumentWriter for ExpressionEmitter<'_> {
+    fn locals(&mut self) -> &mut LocalNames {
+        &mut self.locals
+    }
+
+    fn argument_in_the_call(&mut self, call: PassedCall, position: usize) -> Code {
+        self.call_argument(call.callee, position, &call.arguments[position])
+    }
+
+    fn argument_before_the_call(&mut self, call: PassedCall, position: usize) -> PrecededCode {
+        self.preceded(&call.arguments[position], |emitter, argument| {
+            emitter.call_argument(call.callee, position, argument)
+        })
+    }
+
+    fn argument_before_a_template(&mut self, bound: &TypedArgument) -> PrecededCode {
+        self.preceded(bound, |emitter, bound| {
+            emitter.argument(bound, TypeContext::Known, ArgumentRole::Ordinary)
+        })
+    }
+
+    fn call_code(&mut self, callee: &TypedExpr, arguments: Vec<Code>) -> Code {
+        let reads_field = matches!(
+            callee.kind,
+            TypedExprKind::Struct(TypedStructExpr::Field(..))
+        );
+        let callee = self.expr(callee);
+        let callee = if callee.is_atomic() && !reads_field {
+            callee
+        } else {
+            callee.parenthesized()
+        };
+        ArgumentList::of(arguments).after(callee)
+    }
+
+    fn template_call_of(&mut self, call: PassedCall, template: &RustTemplate, span: Span) -> Code {
+        self.rust_call(call.callee, template, call.arguments, span)
     }
 }
 
@@ -1433,7 +1472,10 @@ impl<'a> ExpressionEmitter<'a> {
                 TraitCall::new(self, paths, method).code(program, arguments)
             }
             CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
-            CallForm::BlockOfArguments { last } => self.call_with_temporaries(call, last),
+            CallForm::TemplateAfterArguments { template, early } => {
+                CallAfterArguments::new(self, call).template_code(&template, &early, span)
+            }
+            CallForm::BlockOfArguments { last } => CallAfterArguments::new(self, call).code(last),
             CallForm::Plain => self.plain_call(call),
         }
     }
@@ -1457,7 +1499,6 @@ impl<'a> ExpressionEmitter<'a> {
         if Self::is_inline_with_clauses(callee) {
             return self.report_inline_clauses(callee.span);
         }
-        super::call_order::CallOrder::of(&template.template, arguments).assert_kept();
         let types = self.callee_type_arguments(callee);
         let array = self.expected_types.array_template(template, span);
         self.template_call(array.as_ref().unwrap_or(template), arguments, types, span)
@@ -1486,47 +1527,6 @@ impl<'a> ExpressionEmitter<'a> {
             ),
             None => value,
         }
-    }
-
-    fn call_code(&mut self, callee: &TypedExpr, arguments: Vec<Code>) -> Code {
-        let reads_field = matches!(
-            callee.kind,
-            TypedExprKind::Struct(TypedStructExpr::Field(..))
-        );
-        let callee = self.expr(callee);
-        let callee = if callee.is_atomic() && !reads_field {
-            callee
-        } else {
-            callee.parenthesized()
-        };
-        ArgumentList::of(arguments).after(callee)
-    }
-
-    fn call_with_temporaries(&mut self, call: PassedCall, last: usize) -> Code {
-        self.locals.enter();
-        let conflicts = ConflictingArguments::of(call);
-        let PassedCall { callee, arguments } = call;
-        let mut statements = Vec::new();
-        let mut codes = Vec::new();
-        for (position, argument) in arguments.iter().enumerate() {
-            let moves = !conflicts.takes_mutably(position) && position <= last;
-            if !moves {
-                codes.push(self.call_argument(callee, position, argument));
-                continue;
-            }
-            let temporary = self.locals.temporary(&format!("call_argument_{position}"));
-            let value = self.preceded(argument, |emitter, argument| {
-                emitter.call_argument(callee, position, argument)
-            });
-            statements.push(Fragment::Newline);
-            statements.extend(value.bind(&temporary));
-            codes.push(Code::atom(temporary));
-        }
-        let call = self.call_code(callee, codes);
-        self.locals.leave();
-        statements.push(Fragment::Newline);
-        statements.extend(call.fragments);
-        Code::block(Fragment::braced(statements))
     }
 
     fn called_templates(&self) -> CalledTemplates<'a> {

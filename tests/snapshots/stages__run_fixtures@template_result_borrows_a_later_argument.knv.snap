@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_result_borrows_a_later_argument.knv
+---
+q3
+2

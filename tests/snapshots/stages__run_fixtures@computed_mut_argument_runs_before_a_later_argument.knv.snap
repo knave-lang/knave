@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/computed_mut_argument_runs_before_a_later_argument.knv
+---
+tap1
+say1
+23
+tap2
+say3
+44
+tap4
+56

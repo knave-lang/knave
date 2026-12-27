@@ -1,3 +1,5 @@
+use std::ops::Deref;
+
 use rustc_hash::FxHashSet;
 
 use super::borrowed_functions::BorrowedFunctions;
@@ -5,8 +7,9 @@ use super::call_form::CallForm;
 use super::conflicting_arguments::ConflictingArguments;
 use super::mutable_locals::MutableLocals;
 use super::reused_locals::ReusedLocals;
+use super::template_call_order::TemplateCallOrder;
 use super::trait_method_callee::TraitMethodCallee;
-use crate::core::BindingId;
+use crate::core::{BindingId, RustTemplate};
 use crate::types::{PassedCall, TypedBinder, TypedExpr, TypedLambda, TypedProgram};
 
 pub struct DefinitionLocals<'p> {
@@ -62,7 +65,7 @@ impl<'p> DefinitionLocals<'p> {
         self.reused.local_of(parameter)
     }
 
-    pub fn call_form<'e, T>(
+    pub fn call_form<'e, T: Deref<Target = RustTemplate>>(
         &self,
         call: PassedCall<'e>,
         template_of: impl FnOnce(&'e TypedExpr) -> Option<T>,
@@ -74,11 +77,34 @@ impl<'p> DefinitionLocals<'p> {
             return CallForm::TraitMethod(method);
         }
         if let Some(template) = template_of(call.callee) {
-            return CallForm::Template(template);
+            return self.template_form(template, call);
         }
         match ConflictingArguments::of(call).last(&self.mutable) {
             Some(last) => CallForm::BlockOfArguments { last },
             None => CallForm::Plain,
         }
+    }
+
+    fn template_form<'e, T: Deref<Target = RustTemplate>>(
+        &self,
+        template: T,
+        call: PassedCall<'e>,
+    ) -> CallForm<'e, T> {
+        let early = TemplateCallOrder::of(&template.template, call).bound_early();
+        if early.is_empty() || self.result_borrows_from(call.callee, &early) {
+            CallForm::Template(template)
+        } else {
+            CallForm::TemplateAfterArguments { template, early }
+        }
+    }
+
+    fn result_borrows_from(&self, callee: &TypedExpr, positions: &[usize]) -> bool {
+        self.program
+            .template_borrows
+            .read_template(callee, false, |_, ties| {
+                ties.is_some_and(|ties| {
+                    (positions.iter()).any(|position| ties.tie_at(*position).is_some())
+                })
+            })
     }
 }

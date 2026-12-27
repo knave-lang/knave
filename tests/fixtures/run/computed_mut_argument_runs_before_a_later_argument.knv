@@ -1,0 +1,34 @@
+(type tapped!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn tapped! (items item)
+  (println "tap" item)
+  (push! items item)
+  items)
+
+(defn said (item)
+  (println "say" item)
+  item)
+
+(type fill!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill! (left right item)
+  (push! left item)
+  (push! right item)
+  (+ (* 10 (len left)) (len right)))
+
+(defn main ()
+  (local xs (vec 1))
+  (local ys (vec 1))
+  (println (fill! (mut xs)
+                  (tapped! (mut ys) 1)
+                  (said (len xs))))
+  (println (fill! (tapped! (mut xs) 2)
+                  (mut ys)
+                  (said (len ys))))
+  (println (fill! (mut xs)
+                  (tapped! (mut ys) (len xs))
+                  4)))

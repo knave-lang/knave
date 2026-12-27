@@ -192,8 +192,20 @@ A call that mutably borrows a variable evaluates its other arguments first.
 
 A borrow has no side effect, so the observable order stays the same.
 
-Every other borrow, including one that a computed argument returns, begins where its argument stands and lasts until the call, so a later argument that changes its place, or reads the place of a `mut` one, is `L0518`: `(str s (bump! s))`.
+A computed `mut` argument, such as `(tapped! (mut ys) 1)`, is one of those other arguments, so `(fill! (mut xs) (tapped! (mut ys) 1) (said (len xs)))` runs `tapped!` before `said`.
+
+Every other borrow that a parameter's type takes, including one that a computed argument returns, begins where its argument stands and lasts until the call, so a later argument that changes its place, or reads the place of a `mut` one, is `L0518`: `(str s (bump! s))`.
 
 A call that passes a `mut` parameter on to a `mut` parameter evaluates first each later argument that passes the same parameter to a `mut` parameter, so `(f! s (bump! s))` emits `let call_argument_1 = bump(s);` before `f(s, call_argument_1)`.
 
 A later argument that only reads the parameter stays in place, so `(f! s (len s))` emits `f(s, crate::rt::length(s.len()))`.
+
+A Rust template that calls a method on its `mut` argument lets a later argument read that argument's place in the call, so `(push! v (len v))` emits `v.push(..)` with no temporary.
+
+A later argument that changes the place runs first, with each computed argument before it, so `(push! v (grow! v))` emits `{ let call_argument_1 = grow(&mut v); v.push(call_argument_1) }`.
+
+A template that passes its `mut` argument in another way, such as `Vec::push({0}, {1})`, evaluates first a later argument that only reads the place too.
+
+The assigned value of a template such as `{0}[{1}] = {2}` stays in place, because Rust evaluates it before the place. When that value and an earlier argument use a local that either of them changes, the earlier argument is bound first.
+
+A template whose result borrows from an argument that would run first keeps every argument in the call, because a local of the block would end before the result.

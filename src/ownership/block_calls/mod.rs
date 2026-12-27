@@ -5,6 +5,7 @@ mod definition_locals;
 mod mutable_locals;
 mod reused_locals;
 mod tail_loop;
+mod template_call_order;
 mod trait_method_callee;
 
 pub use borrowed_functions::BorrowedFunctions;

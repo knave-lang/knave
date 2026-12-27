@@ -27,6 +27,12 @@ impl<'a> ConflictingArguments<'a> {
             .max(self.last_changing_a_passed_on_place())
     }
 
+    pub fn stays_in_the_call(&self, position: usize) -> bool {
+        let parameter = self.parameters.get(position);
+        ChangedRoot::place_changed_by(&self.arguments[position], parameter)
+            .is_some_and(|place| place.place_root().is_some())
+    }
+
     pub fn takes_mutably(&self, position: usize) -> bool {
         ChangedRoot::takes_mutably(&self.arguments[position], self.parameters.get(position))
     }
@@ -51,7 +57,7 @@ impl<'a> ConflictingArguments<'a> {
             .filter_map(ChangedRoot::of_new_loan)
             .collect();
         (0..self.arguments.len()).rposition(|position| {
-            !self.takes_mutably(position)
+            !self.stays_in_the_call(position)
                 && lent
                     .iter()
                     .any(|binding| self.arguments[position].value.mentions_local(*binding))

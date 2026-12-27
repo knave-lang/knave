@@ -1,0 +1,21 @@
+(def kept-text!
+  (rust "({0}.push(1), {1}).1"
+    (where ('a)
+      (fn ((mut (vec int)) (ref 'a str))
+        (ref 'a str)))))
+
+(def kept-items!
+  (rust "({0}.push(1), {1}).1"
+    (where ('a)
+      (fn ((mut (vec int)) (ref 'a (vec int)))
+        (ref 'a (vec int))))))
+
+(defn grow! (items)
+  (push! items 9)
+  (len items))
+
+(defn main ()
+  (local v (vec 1))
+  (println (kept-text! v
+                       (as-str (str "q" (grow! v)))))
+  (println (len (kept-items! v (vec 4 (grow! v))))))

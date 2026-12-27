@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/assigned_value_follows_an_earlier_argument.knv
+---
+2
+13 4

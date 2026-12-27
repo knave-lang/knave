@@ -7,8 +7,3 @@ pub(super) struct FieldTrait<'p> {
     pub(super) changing_getter: String,
     pub(super) plan: &'p FieldTraitPlan,
 }
-
-pub(super) struct ImplementingType {
-    pub(super) name: String,
-    pub(super) generics: String,
-}

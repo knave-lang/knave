@@ -1,9 +1,9 @@
-use super::argument_role::ArgumentRole;
+use super::changed_code::ChangedCode;
 use super::field_trait_path::FieldTraitPath;
-use super::fragment::{Code, Precedence};
+use super::fragment::Code;
 use crate::core::{FieldLabel, ModuleId};
 use crate::types::{
-    Borrow, ChangedRoot, ChangingCall, LentPlaces, Type, TypedArgument, TypedExpr, TypedExprKind,
+    Borrow, ChangedRoot, ChangingCall, LentPlaces, TypedArgument, TypedExpr, TypedExprKind,
     TypedStructExpr,
 };
 
@@ -61,10 +61,7 @@ impl<'e> ChangedPlace<'e> {
     }
 
     pub(super) fn code(&self, root: Code, paths: &FieldTraitPath, module: ModuleId) -> ChangedCode {
-        let root = ChangedCode {
-            code: root,
-            is_reference: matches!(self.root.ty, Type::Mut(..)),
-        };
+        let root = ChangedCode::of_value(root, &self.root.ty);
         self.steps.iter().fold(root, |owner, step| match step {
             Step::Getter(label) => {
                 let getter = (paths.changing_getter(&label.name, module))
@@ -73,55 +70,5 @@ impl<'e> ChangedPlace<'e> {
             }
             Step::Member(label) => owner.member(label.rust_name()),
         })
-    }
-}
-
-pub(super) struct ChangedCode {
-    code: Code,
-    is_reference: bool,
-}
-
-impl ChangedCode {
-    fn lent_by(self, getter: &str) -> Self {
-        let call = vec![
-            Code::atom(format!("{getter}(")),
-            self.reference(),
-            Code::atom(")"),
-        ];
-        Self {
-            code: Code::joined(call, Precedence::Atom),
-            is_reference: true,
-        }
-    }
-
-    fn member(self, name: impl std::fmt::Display) -> Self {
-        let member = vec![self.code, Code::atom(format!(".{name}"))];
-        Self {
-            code: Code::joined_outside_delimiters(member, Precedence::Atom),
-            is_reference: false,
-        }
-    }
-
-    pub(super) fn in_role(self, role: ArgumentRole) -> Code {
-        match role {
-            ArgumentRole::Receiver | ArgumentRole::FieldOwner | ArgumentRole::IndexReceiver => {
-                self.code
-            }
-            ArgumentRole::MutPlace if self.is_reference => Self::prefixed("*", self.code),
-            ArgumentRole::MutPlace => self.code,
-            _ => self.reference(),
-        }
-    }
-
-    pub(super) fn reference(self) -> Code {
-        if self.is_reference {
-            self.code
-        } else {
-            Self::prefixed("&mut ", self.code)
-        }
-    }
-
-    fn prefixed(prefix: &str, code: Code) -> Code {
-        Code::joined_outside_delimiters(vec![Code::atom(prefix), code], Precedence::Prefix)
     }
 }

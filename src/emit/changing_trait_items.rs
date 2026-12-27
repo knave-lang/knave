@@ -1,5 +1,6 @@
-use super::emitted_field_trait::{FieldTrait, ImplementingType};
+use super::emitted_field_trait::FieldTrait;
 use super::fragment::Fragment;
+use super::implementing_type::ImplementingType;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use crate::types::ChangingFieldTrait;
 

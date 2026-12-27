@@ -1,8 +1,9 @@
 use super::changing_trait_items::ChangingTraitItems;
-use super::emitted_field_trait::{FieldTrait, ImplementingType};
+use super::emitted_field_trait::FieldTrait;
 use super::emitted_types::EmittedTypes;
 use super::field_trait_path::FieldTraitPath;
 use super::fragment::Fragment;
+use super::implementing_type::ImplementingType;
 use super::item_lifetimes::ItemLifetimes;
 use super::module_tree::ModuleTree;
 use super::plan::EmitPlan;

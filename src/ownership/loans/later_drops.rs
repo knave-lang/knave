@@ -37,6 +37,7 @@ mod tests {
             (impl destructor noisy (drop (self) (println (:name self))))
             (defstruct plain :name string)
             (defn name-of ((n (ref string))) (as-str n))
+            (defn renamed! ((n (mut noisy))) (set! (:name n) (str \"b\")) (as-str (:name n)))
             (defn cut (s) (subs s 0 1))";
 
         fn keeps_the_name_of(matched: &str, body: &str) -> bool {
@@ -83,5 +84,14 @@ mod tests {
     fn a_name_inside_a_pattern_on_a_reference_is_not_kept() {
         let whole = "(let-match ((pair a _) (ref (pair (str \"a\") 1))) (as-str a))";
         assert!(!LendingArm::keeps_the_name_of("1", whole));
+    }
+
+    #[test]
+    fn a_reference_that_an_arm_passes_to_a_call_is_not_kept() {
+        let noisy = "(->noisy :name (str \"a\") :words (vec \"b\"))";
+        assert!(!LendingArm::keeps_the_name_of(
+            noisy,
+            "(match (mut n) (m (renamed! m)))"
+        ));
     }
 }

@@ -194,7 +194,7 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 - Each `cargo (macos-latest, <shards>)` job runs `cargo xtask test-shards <shards>` and ends after 25 minutes. The command runs the tests that `cargo xtask coverage shard <shard>` runs for each shard, without coverage. The four jobs together run every unit test and every integration test of the workspace. No shard runs a documentation test of a Rust crate.
 - The `flake (macos-latest)` job runs `nix flake check` and ends after 30 minutes.
 
-**If a new shard fits in an existing `cargo` job within 15 minutes, add the shard to that job and not to a new one.** GitHub cancels a job that waits about 15 minutes for a Mac, so each job added makes an incomplete run more likely.
+**If a new shard fits in an existing `cargo` job within 15 minutes, add the shard to that job and not to a new one.** GitHub can cancel a job that waits 15 minutes or more for a Mac, so each job added makes an incomplete run more likely.
 
 **A bug that shows only on macOS can stay on `main` for up to a day.** The project owner accepted this delay.
 

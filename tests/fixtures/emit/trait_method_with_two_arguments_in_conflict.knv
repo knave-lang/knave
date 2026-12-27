@@ -91,6 +91,7 @@
   (println (fill! c (mut xs) 3))
   (println (count! c (len xs) (mut xs)))
   (local crates (vec c))
+  (push! crates c)
   (println (fill! (at crates 0) (mut xs) (len xs)))
   (println (max! (at crates 0) (mut xs) (len xs)))
   (println (fill! (ref c) (mut xs) (len xs)))

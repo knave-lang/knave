@@ -23,6 +23,9 @@ fn eight() -> i64 {
     8
 }
 
+static CHOSEN: std::sync::LazyLock<fn() -> i64> =
+    std::sync::LazyLock::new(|| if seven() > 3 { seven } else { eight });
+
 fn at_the_first_function() {
     match Chain::Link(
         seven as fn() -> i64,
@@ -37,6 +40,26 @@ fn at_the_let() {
     let mut held: Chain<fn() -> i64> = Chain::End;
     println!("{}", crate::rt::length(vec![&held].len()));
     held = Chain::Link(seven, Box::new(Chain::Link(eight, Box::new(Chain::End))));
+    match held {
+        Chain::Link(f, _) => println!("{}", f()),
+        Chain::End => println!("{}", 0_i64),
+    }
+}
+
+fn at_the_let_before_a_pointer() {
+    let mut held: Chain<fn() -> i64> = Chain::End;
+    println!("{}", crate::rt::length(vec![&held].len()));
+    held = Chain::Link(seven, Box::new(Chain::Link(*CHOSEN, Box::new(Chain::End))));
+    match held {
+        Chain::Link(f, _) => println!("{}", f()),
+        Chain::End => println!("{}", 0_i64),
+    }
+}
+
+fn nowhere_after_a_pointer() {
+    let mut held = Chain::End;
+    println!("{}", crate::rt::length(vec![&held].len()));
+    held = Chain::Link(*CHOSEN, Box::new(Chain::Link(seven, Box::new(Chain::End))));
     match held {
         Chain::Link(f, _) => println!("{}", f()),
         Chain::End => println!("{}", 0_i64),
@@ -65,6 +88,8 @@ fn main() {
     crate::rt::PanicReport::install();
     at_the_first_function();
     at_the_let();
+    at_the_let_before_a_pointer();
+    nowhere_after_a_pointer();
     nowhere_for_one_function();
     in_a_written_box()
 }
@@ -244,4 +269,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_of_a_recursive_case.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#-.#%,'##0=#%.'(#$0#(.'$#-.#),'##0<#).'(#()#,3'$%$%#,$'&#()#.3'$%$%#.$''#,@#19'$#AF$#1K$'##Q$[$#1Q$'##5]$#1?'$&.)#1-'$#P$Q$#2D$'##P$S$#2C$'##AT$#2:'$#I$N$#3<'##:O$#33'$)()#1&'$+$%#0$'&#K$U$#61'$#N$S$#7;'##I$T$#76'##7[$#71'##(\$#7('$#(,#8.'##;@#8?'##W$\$#8Q$'##G%Q%#8W$'##K$S%#8E$'##/U%#83###(U%#8('$#.2#9/'$#P$Q$#:F$'##P$S$#:E$'##AT$#:<'$#I$N$#;>'##:O$#;5'$&()#9('$+$%#5$'&#:?#>9'##V$[$#>K$'##F%P%#>Q$'##J$R%#>?'##.T%#>-'$#P$Q$#?D$'##P$S$#?C$'##AT$#?:'$#I$N$#@<'##:O$#@3'$&()#>&'$($%#=$''#,@#C$8'$#@E$#D$H$'##P$Z$#D$S$'##G$[$#D$N$'##5\$#D$='$$,(#D$8'#&.)#C$-'$#O$P$#E$C$'##O$R$#E$B'##@S$#E$9'$#I$N$#F$<'##:O$#F$3'$)()#C$&'$+$%#B$'(#(=#I$''##(?#I$&'$#(2#J$''##(4#J$&'$#(@#K$''##(B#K$&'$#(8#L$''##(:#L$&'$*$%#H$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_of_a_recursive_case.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#-.#%,'##0=#%.'(#$0#(.'$#-.#),'##0<#).'(#()#,3'$%$%#,$'&#()#.3'$%$%#.$'&#G$L$#1.'##G$N$#1-'##Q$R$#15###G$R$#1*'##U$Z$#18'##D%I%#1>'##D$K%#1&'#$$M%#0$''#,@#49'$#AF$#4K$'##Q$[$#4Q$'##5]$#4?'$&.)#4-'$#P$Q$#5D$'##P$S$#5C$'##AT$#5:'$#I$N$#6<'##:O$#63'$)()#4&'$+$%#3$'&#K$U$#91'$#N$S$#:;'##I$T$#:6'##7[$#:1'##(\$#:('$#(,#;.'##;@#;?'##W$\$#;Q$'##G%Q%#;W$'##K$S%#;E$'##/U%#;3###(U%#;('$#.2#</'$#P$Q$#=F$'##P$S$#=E$'##AT$#=<'$#I$N$#>>'##:O$#>5'$&()#<('$+$%#8$'&#K$U$#A1'$#N$S$#B;'##I$T$#B6'##7[$#B1'##(\$#B('$#(,#C$.'##;@#C$?'##W$^$#C$Q$'##I%S%#C$X$'##K$U%#C$E$'##/W%#C$3###(W%#C$('$#.2#D$/'$#P$Q$#E$F$'##P$S$#E$E$'##AT$#E$<'$#I$N$#F$>'##:O$#F$5'$&()#D$('$+$%#@$'&#7A#I$1'$#N$S$#J$;'##I$T$#J$6'##7[$#J$1'##(\$#J$('$#(,#K$.'##;B#K$?'##Y$^$#K$R$'##I%S%#K$X$'##M$U%#K$F$'##/W%#K$3###(W%#K$('$#.2#L$/'$#P$Q$#M$F$'##P$S$#M$E$'##AT$#M$<'$#I$N$#N$>'##:O$#N$5'$&()#L$('$+$%#H$$'&#:?#Q$9'##V$[$#Q$K$'##F%P%#Q$Q$'##J$R%#Q$?'##.T%#Q$-'$#P$Q$#R$D$'##P$S$#R$C$'##AT$#R$:'$#I$N$#S$<'##:O$#S$3'$&()#Q$&'$($%#P$$''#,@#V$8'$#@E$#W$H$'##P$Z$#W$S$'##G$[$#W$N$'##5\$#W$='$$,(#W$8'#&.)#V$-'$#O$P$#X$C$'##O$R$#X$B'##@S$#X$9'$#I$N$#Y$<'##:O$#Y$3'$)()#V$&'$+$%#U$$'(#(=#\$''##(?#\$&'$#(2#]$''##(4#]$&'$#(C$#^$''##(E$#^$&'$#(?#_$''##(A#_$&'$#(@#`$''##(B#`$&'$#(8#a$''##(:#a$&'$,$%#[$$"; }

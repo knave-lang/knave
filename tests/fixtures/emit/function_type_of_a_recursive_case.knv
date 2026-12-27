@@ -10,6 +10,9 @@
 
 (defn eight () 8)
 
+(def chosen
+  (if (> (seven) 3) seven eight))
+
 (defn at-the-first-function ()
   (match (chain/link seven (chain/link eight chain/end))
     ((chain/link f _) (println (f)))
@@ -19,6 +22,22 @@
   (let (held chain/end)
     (println (len (vec (ref held))))
     (set! held (chain/link seven (chain/link eight chain/end)))
+    (match held
+      ((chain/link f _) (println (f)))
+      (chain/end (println 0)))))
+
+(defn at-the-let-before-a-pointer ()
+  (let (held chain/end)
+    (println (len (vec (ref held))))
+    (set! held (chain/link seven (chain/link chosen chain/end)))
+    (match held
+      ((chain/link f _) (println (f)))
+      (chain/end (println 0)))))
+
+(defn nowhere-after-a-pointer ()
+  (let (held chain/end)
+    (println (len (vec (ref held))))
+    (set! held (chain/link chosen (chain/link seven chain/end)))
     (match held
       ((chain/link f _) (println (f)))
       (chain/end (println 0)))))
@@ -37,5 +56,7 @@
 (defn main ()
   (at-the-first-function)
   (at-the-let)
+  (at-the-let-before-a-pointer)
+  (nowhere-after-a-pointer)
   (nowhere-for-one-function)
   (in-a-written-box))

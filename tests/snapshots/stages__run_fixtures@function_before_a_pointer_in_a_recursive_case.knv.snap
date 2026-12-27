@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_before_a_pointer_in_a_recursive_case.knv
+---
+87
+1
+true
+2
+78

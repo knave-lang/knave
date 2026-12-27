@@ -1,0 +1,58 @@
+(defenum (chain a)
+  (link a (chain a))
+  end)
+
+(defenum (tree a)
+  (node (tree a) a (tree a))
+  leaf)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def chosen (if (= 1 1) seven eight))
+
+(defn assigned ()
+  (let (held chain/end)
+    (set! held (chain/link eight (chain/link chosen chain/end)))
+    (match held
+      ((chain/link f (chain/link g _)) (println (f) (g)))
+      (_ (println 0)))))
+
+(defn pushed ()
+  (let (chains (vec))
+    (push! chains
+           (chain/link seven (chain/link chosen chain/end)))
+    (println (len chains))))
+
+(defn from-a-changed-let ()
+  (let (changed seven)
+    (set! changed eight)
+    (let (held none)
+      (set! held
+            (some (chain/link seven (chain/link changed chain/end))))
+      (println (some? held)))))
+
+(defn in-a-tree ()
+  (let (changed seven
+        trees (vec none))
+    (set! changed eight)
+    (push! trees
+           (some (tree/node tree/leaf seven
+                            (tree/node (tree/node tree/leaf changed tree/leaf)
+                                       eight tree/leaf))))
+    (println (len trees))))
+
+(defn after-a-pointer ()
+  (let (held chain/end)
+    (set! held (chain/link chosen (chain/link eight chain/end)))
+    (match held
+      ((chain/link f (chain/link g _)) (println (f) (g)))
+      (_ (println 0)))))
+
+(defn main ()
+  (assigned)
+  (pushed)
+  (from-a-changed-let)
+  (in-a-tree)
+  (after-a-pointer))

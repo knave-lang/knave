@@ -17,7 +17,7 @@ impl<'s> SlotFlows<'s> {
     pub(super) fn flow(&mut self, from: &Type, to: &Type, reach: TypeReach) {
         match (from, to) {
             (Type::Var(value), Type::Var(slot)) => self.flow_function(*value, *slot, reach),
-            _ => self.equate(from, to),
+            _ => self.equate(to, from),
         }
     }
 

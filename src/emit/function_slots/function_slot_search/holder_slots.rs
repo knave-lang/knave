@@ -29,7 +29,7 @@ impl<'s, 'a, S: SlotSearch<'a>> HolderSlots<'s, 'a, S> {
                         Some((payload, self.passed_as(payload, declared)))
                     })
                     .collect();
-                PartSlots::new(self.search).arguments(written, reach);
+                PartSlots::of_arguments(self.search, &holder).all(written, reach);
                 Some(holder)
             }
             TypedExprKind::Struct(built) => Some(self.structure(built, expr, reach)),

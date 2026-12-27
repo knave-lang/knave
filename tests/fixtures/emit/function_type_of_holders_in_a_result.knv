@@ -4,6 +4,11 @@
 
 (defenum (crate a) (packed a a))
 
+(defstruct (rota a)
+  :lead a
+  :morning (option a)
+  :evening (option a))
+
 (defn seven () 7)
 
 (defn eight () 8)
@@ -19,7 +24,11 @@
   (crate/packed seven
                 (if (> (seven) 7) eight seven)))
 
+(defn of-the-first-function-beside-options ()
+  (->rota seven (some eight) (some seven)))
+
 (defn main ()
   (println (len (vec (of-each-option-in-a-result)))
            (len (of-the-first-element-in-a-result))
-           (len (vec (of-the-first-function-beside-a-branch)))))
+           (len (vec (of-the-first-function-beside-a-branch)))
+           (len (vec (of-the-first-function-beside-options)))))

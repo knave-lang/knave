@@ -14,6 +14,21 @@ enum Crate<A> {
     Packed(A, A),
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Rota<A> {
+    lead: A,
+    morning: Option<A>,
+    evening: Option<A>,
+}
+
+fn make_rota<A>(lead: A, morning: Option<A>, evening: Option<A>) -> Rota<A> {
+    Rota {
+        lead,
+        morning,
+        evening,
+    }
+}
+
 fn seven() -> i64 {
     7
 }
@@ -43,14 +58,19 @@ fn of_the_first_function_beside_a_branch() -> Crate<impl Fn() -> i64> {
     )
 }
 
+fn of_the_first_function_beside_options() -> Rota<impl Fn() -> i64> {
+    make_rota(seven as fn() -> i64, Some(eight), Some(seven))
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     println!(
-        "{}{}{}",
+        "{}{}{}{}",
         crate::rt::length(vec![of_each_option_in_a_result()].len()),
         crate::rt::length(of_the_first_element_in_a_result().len()),
-        crate::rt::length(vec![of_the_first_function_beside_a_branch()].len())
+        crate::rt::length(vec![of_the_first_function_beside_a_branch()].len()),
+        crate::rt::length(vec![of_the_first_function_beside_options()].len())
     )
 }
 
@@ -229,4 +249,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_of_holders_in_a_result.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#-.#%,'##0=#%.'(#$1#(.'$#/0#(?'##23#(A''#()#*3'$%$%#*$'&#()#,3'$%$%#,$''#1E$#/8'##,F$#/2'%#5I$#0D$'##0J$#0>'$#9C$#0K$'$&5-#02'$)()#/&'$+$%#.$'&#2F$#31'##-G$#3+'##N$S$#3>'##I$T$#38'##(U$#3&'$%$%#2$''#,@#64'$#/4#7<'##/6#7;'##9:#7C$###/:#78'##=B#7F$'##L$Q$#7L$'$$,(#74'#&()#6&'$($%#5$'*#C$]$#::'##C$_$#:9'##>`$#:4'##,G%#:/'$#>^$#;5'##>`$#;4'##,G%#;/'$#C$H%#<:'##C$J%#<9'##>K%#<4'$$,(#</'#(()#:&'$,$%#9$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_of_holders_in_a_result.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#-.#%,'##0=#%.'(#$1#(.'$#/0#(?'##23#(A''#$2#*0'$#./#+,'$#1:#,/'$#1:#-/'(#,0#+&'$#,3#,&'$#,3#-&'$'()#*$'$)$%#*$'&#()#/3'$%$%#/$'&#()#13'$%$%#1$''#1E$#48'##,F$#42'%#5I$#5D$'##0J$#5>'$#9C$#5K$'$&5-#52'$)()#4&'$+$%#3$'&#2F$#81'##-G$#8+'##N$S$#8>'##I$T$#88'##(U$#8&'$%$%#7$''#,@#;4'$#/4#<<'##/6#<;'##9:#<C$###/:#<8'##=B#<F$'##L$Q$#<L$'$$,(#<4'#&()#;&'$($%#:$'&#(1#?&'##2F$#?.'##M$R$#?:'##H$S$#?4'##Z$_$#?G$'##U$`$#?A'##(a$#?&'$%$%#>$'*#C$]$#B:'##C$_$#B9'##>`$#B4'##,G%#B/'$#>^$#C$5'##>`$#C$4'##,G%#C$/'$#C$H%#D$:'##C$J%#D$9'##>K%#D$4'##,R%#D$/'$#C$G%#E$:'##C$I%#E$9'##>J%#E$4'$$,(#E$/'#)()#B&'$-$%#A$"; }

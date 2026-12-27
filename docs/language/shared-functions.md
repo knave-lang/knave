@@ -37,7 +37,7 @@ A payload that holds its own enum shares the place of the function beside it, al
 
 Labels count in the order that the source writes them. With `(defenum (crate a) (packed :first a :last a))`, the payload `(crate/packed :last seven :first eight)` takes its cast at `seven`.
 
-In the result of a `defn`, each holder in an enum payload takes its own cast, because rustc checks each one against the `impl Fn` of the result: `(defn two-options () (row/two (some seven) (some eight)))` with `(defenum (row a) (two a a))` emits `Row::Two(Some(seven as fn() -> i64), Some(eight as fn() -> i64))`.
+In the result of a `defn`, each holder that fills a type parameter takes its own cast, because rustc checks each one against the `impl Fn` of the result: `(defn two-options () (row/two (some seven) (some eight)))` with `(defenum (row a) (two a a))` emits `Row::Two(Some(seven as fn() -> i64), Some(eight as fn() -> i64))`.
 
 A loop with two or more bindings casts the function that `recur` passes, because Rust's destructuring assignment does not coerce: `(loop (held (some nine) turns 0) ... (recur (some seven) (+ turns 1)))` emits `(held, turns) = (Some(seven as fn() -> i64), turns + 1)`.
 

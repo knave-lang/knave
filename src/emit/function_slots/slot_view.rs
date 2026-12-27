@@ -10,6 +10,10 @@ impl SlotView {
         element.clone()
     }
 
+    pub(super) fn holds(holder: &Type, part: &Type) -> bool {
+        holder == part || (holder.parts().into_iter()).any(|held| Self::holds(held, part))
+    }
+
     pub(super) fn slots_in(shape: &Type) -> Vec<TypeVar> {
         match shape {
             Type::Var(slot) => vec![*slot],

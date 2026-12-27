@@ -1,30 +1,26 @@
 use super::slot_search::SlotSearch;
-use crate::emit::function_slots::part_reach::PartReach;
 use crate::emit::function_slots::slot_entry::TypeReach;
+use crate::emit::function_slots::slot_view::SlotView;
 use crate::types::{Type, TypedExpr};
 
 pub(super) struct PartSlots<'s, S> {
     search: &'s mut S,
+    result: Option<&'s Type>,
 }
 
 impl<'s, 'a, S: SlotSearch<'a>> PartSlots<'s, S> {
     pub(super) fn new(search: &'s mut S) -> Self {
-        Self { search }
-    }
-
-    pub(super) fn arguments<'e>(
-        &mut self,
-        parts: impl IntoIterator<Item = (&'e TypedExpr, Type)>,
-        reach: TypeReach,
-    ) {
-        for (value, declared) in parts {
-            self.argument(value, &declared, reach);
+        Self {
+            search,
+            result: None,
         }
     }
 
-    pub(super) fn argument(&mut self, value: &TypedExpr, declared: &Type, reach: TypeReach) {
-        let reach = self.search.flows().argument_reach(declared, reach);
-        self.enter(value, declared, reach);
+    pub(super) fn of_arguments(search: &'s mut S, result: &'s Type) -> Self {
+        Self {
+            search,
+            result: Some(result),
+        }
     }
 
     pub(super) fn all<'e>(
@@ -38,11 +34,13 @@ impl<'s, 'a, S: SlotSearch<'a>> PartSlots<'s, S> {
     }
 
     pub(super) fn one(&mut self, value: &TypedExpr, declared: &Type, reach: TypeReach) {
-        let reach = self.search.flows().part_reach(declared, reach);
-        self.enter(value, declared, reach);
-    }
-
-    fn enter(&mut self, value: &TypedExpr, declared: &Type, reach: PartReach) {
+        let is_held_whole = (self.result).is_some_and(|result| SlotView::holds(result, declared));
+        let flows = self.search.flows();
+        let reach = if is_held_whole {
+            flows.argument_reach(declared, reach)
+        } else {
+            flows.part_reach(declared, reach)
+        };
         let shape = self.search.expr(value, reach.value);
         self.search.flows().flow(&shape, declared, reach.entry);
     }

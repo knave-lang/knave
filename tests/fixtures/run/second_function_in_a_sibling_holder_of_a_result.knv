@@ -47,6 +47,12 @@
   (crate/packed (some same)
                 (some (fn ((text (ref str))) text))))
 
+(defn chosen (first-one last-one)
+  (if (flag?) last-one first-one))
+
+(defn passed-on ()
+  (chosen (some seven) (some eight)))
+
 (defn main ()
   (match (options)
     ((crate/packed _ f) (println ((unwrap f))))
@@ -68,4 +74,6 @@
     (crate/empty (println 0)))
   (match (lending-closure-last)
     ((crate/packed _ f) (println ((unwrap f) "last")))
-    (crate/empty (println 0))))
+    (crate/empty (println 0)))
+  (println ((unwrap (passed-on)))
+           (chosen 1 2)))

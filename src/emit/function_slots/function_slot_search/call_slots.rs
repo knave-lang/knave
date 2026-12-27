@@ -67,12 +67,12 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
                 _ if is_returned => reach,
                 _ => TypeReach::Open,
             };
-            let mut parts = PartSlots::new(self.search);
-            if is_list {
-                parts.one(&argument.value, parameter, reach);
+            let mut parts = if is_list {
+                PartSlots::new(self.search)
             } else {
-                parts.argument(&argument.value, parameter, reach);
-            }
+                PartSlots::of_arguments(self.search, &signature.result)
+            };
+            parts.one(&argument.value, parameter, reach);
         }
     }
 }

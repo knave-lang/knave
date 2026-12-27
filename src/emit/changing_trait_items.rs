@@ -1,3 +1,4 @@
+use super::changed_field::ChangedField;
 use super::emitted_field_trait::FieldTrait;
 use super::fragment::Fragment;
 use super::implementing_type::ImplementingType;
@@ -12,7 +13,7 @@ pub(super) struct ChangingTraitItems<'t> {
 impl<'t> ChangingTraitItems<'t> {
     pub(super) fn new(types: &RustTypes, field_trait: &'t FieldTrait<'t>) -> Self {
         let field = types.show_in(
-            field_trait.plan.changed_field(),
+            ChangedField::new(field_trait.plan).ty(),
             TypePosition::Signature,
             &LifetimeScope::default(),
         );

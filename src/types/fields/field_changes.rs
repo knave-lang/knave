@@ -1,18 +1,19 @@
 use super::field_reader::FieldReader;
+use super::reader_places::ReaderPlaces;
 use crate::core::BindingId;
 use crate::types::call_order::ChangedArguments;
 use crate::types::passing::{ParameterModes, PassedCall};
 use crate::types::typed::TypedExpr;
 
 pub(in crate::types) struct FieldChanges<'r> {
-    reader: &'r FieldReader,
+    read: ReaderPlaces<'r>,
     arguments: ChangedArguments<'r>,
 }
 
 impl<'r> FieldChanges<'r> {
     pub(in crate::types) fn new(reader: &'r FieldReader, modes: &'r ParameterModes) -> Self {
         Self {
-            reader,
+            read: ReaderPlaces::new(reader),
             arguments: ChangedArguments::new(modes),
         }
     }
@@ -22,7 +23,7 @@ impl<'r> FieldChanges<'r> {
     }
 
     pub(super) fn reads_owner(&self, place: &TypedExpr) -> bool {
-        self.reader.reads_from_owner(place)
+        self.read.reach(place)
     }
 
     pub(in crate::types) fn changed_roots(&self, expr: &TypedExpr) -> Vec<BindingId> {

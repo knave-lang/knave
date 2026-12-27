@@ -1,4 +1,5 @@
 use super::field_reader::FieldReader;
+use super::reader_places::ReaderPlaces;
 use crate::core::ReferenceKind;
 use crate::types::copy::CopyRules;
 use crate::types::modes::{CalledDefinitions, CopiedParameters, FunctionTable, ModeInference};
@@ -39,7 +40,7 @@ impl<'p> LendingReaders<'p> {
     }
 
     fn lends_field(reader: &FieldReader, expr: &TypedExpr) -> bool {
-        Self::places_lent_by(expr).any(|place| reader.reads_from_owner(place))
+        Self::places_lent_by(expr).any(|place| ReaderPlaces::new(reader).reach(place))
             || (expr.children().into_iter()).any(|child| Self::lends_field(reader, child))
     }
 

@@ -34,6 +34,7 @@ mod loan_types;
 mod open_field_reads;
 mod overlapping_loans;
 mod program_templates;
+mod reader_places;
 mod shown_values;
 mod struct_field_traits;
 mod unordered_calls;

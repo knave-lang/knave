@@ -20,15 +20,6 @@ pub struct FieldTraitPlan {
     pub changes: FieldChangePlan,
 }
 
-impl FieldTraitPlan {
-    pub fn changed_field(&self) -> &Type {
-        match (&self.read, self.kind) {
-            (Type::Ref(_, field), ReadKind::BorrowOfStruct) => field,
-            (field, _) => field,
-        }
-    }
-}
-
 impl FieldTraits {
     pub const MODULE: &'static str = "field_traits";
 

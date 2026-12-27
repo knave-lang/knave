@@ -17,6 +17,7 @@ mod called_templates;
 mod callee_definitions;
 mod cast_array;
 mod changed_code;
+mod changed_field;
 mod changed_place;
 mod changing_trait_items;
 mod closure_hold;

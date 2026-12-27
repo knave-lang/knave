@@ -41,13 +41,7 @@ impl Expander<'_> {
         let body = vec![items[2].clone()];
         let head = MarkedHead::read(&shape, &items[1])?;
         let parameterized = self.lower_head(&shape, head.unmarked(), body)?;
-        if let Some(binder) = parameterized.binders.iter().find(|binder| binder.lifetime) {
-            return Err(NamespaceProblems::wrong_namespace(
-                self.tables.bindings.get(binder.variable).name(),
-                "a type parameter",
-                binder.span,
-            ));
-        }
+        self.reject_lifetime_parameter(&parameterized.binders)?;
         let template_form = &parameterized.body[0];
         let template = Self::type_template(&shape, template_form)?;
         Self::check_type_placeholders(
@@ -73,6 +67,17 @@ impl Expander<'_> {
             hidden: false,
         });
         Ok(())
+    }
+
+    fn reject_lifetime_parameter(&self, binders: &[TypeBinder]) -> Result<(), Diagnostic> {
+        match binders.iter().find(|binder| binder.lifetime) {
+            Some(binder) => Err(NamespaceProblems::wrong_namespace(
+                self.tables.bindings.get(binder.variable).name(),
+                "a type parameter",
+                binder.span,
+            )),
+            None => Ok(()),
+        }
     }
 
     fn reject_misplaced_where(&self, shape: &Shape<'_>, items: &[Form]) -> Result<(), Diagnostic> {

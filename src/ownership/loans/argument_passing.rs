@@ -55,14 +55,28 @@ impl dyn Passing {
         parameter: Option<&Type>,
         rules: &LoanRules<'_>,
     ) -> &'static dyn Passing {
+        if Self::lends_as_written(argument) {
+            &LendsAsWritten
+        } else {
+            <dyn Passing>::adjusted(argument, parameter, rules)
+        }
+    }
+
+    fn lends_as_written(argument: &TypedArgument) -> bool {
+        matches!(
+            argument.borrow,
+            Borrow::None | Borrow::Passthrough | Borrow::Reborrow
+        ) && ChangedRoot::written_loan(&argument.value).is_some()
+    }
+
+    fn adjusted(
+        argument: &TypedArgument,
+        parameter: Option<&Type>,
+        rules: &LoanRules<'_>,
+    ) -> &'static dyn Passing {
         match argument.borrow {
             Borrow::Shared => &Lends::SHARED,
             Borrow::Mutable => &Lends::MUTABLE,
-            Borrow::None | Borrow::Passthrough | Borrow::Reborrow
-                if ChangedRoot::written_loan(&argument.value).is_some() =>
-            {
-                &LendsAsWritten
-            }
             Borrow::Reborrow => <dyn Passing>::reborrowed(parameter),
             Borrow::Deref(_) => &Copies,
             Borrow::Collapse(_) => <dyn Passing>::collapsed(argument),

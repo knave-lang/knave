@@ -1,7 +1,12 @@
 (defn add-item (items n) (push! items n))
 
+(defn add-two (items n m)
+  (push! items n)
+  (push! items m))
+
 (defn main ()
   (local items (vec 1))
   (add-item items 5)
   (add-item items (len items))
+  (add-two items (len items) (+ 2 3))
   (println (len items)))

@@ -7,6 +7,11 @@ fn add_item(items: &mut Vec<i64>, n: i64) {
     items.push(n)
 }
 
+fn add_two(items: &mut Vec<i64>, n: i64, m: i64) {
+    items.push(n);
+    items.push(m)
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
@@ -15,6 +20,10 @@ fn main() {
     {
         let call_argument_1 = crate::rt::length(items.len());
         add_item(&mut items, call_argument_1)
+    }
+    {
+        let call_argument_1 = crate::rt::length(items.len());
+        add_two(&mut items, call_argument_1, 2_i64 + 3_i64)
     }
     println!("{}", crate::rt::length(items.len()))
 }
@@ -194,4 +203,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/conflicting_arguments.knv"]; const ENCODED: &'static str = r"'$#(-#$D$'##34#$J$###(5#$='$%$%#$$'(#G$L$#'8'##BM$#'3'$#(0#(''##6;#(0'##1;#(0'##=>#(6'##(?#(&'%#T$Y$#);'##B`$#)6'$#,4#)''##:?#)0'##5?#)0'$&()#)&'$#I$N$#*4'##7U$#*/'##(V$#*&'$-$%#&$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/conflicting_arguments.knv"]; const ENCODED: &'static str = r"'$#(-#$D$'##34#$J$###(5#$='$%$%#$$'&#(-#'-'##34#'3###(5#'&'$#(-#(-'##34#(3###(5#(&'$&$%#&$'(#G$L$#+8'##BM$#+3'$#(0#,''##6;#,0'##1;#,0'##=>#,6'##(?#,&'%#T$Y$#-;'##B`$#-6'$#,4#-''##:?#-0'##5?#-0'$&()#-&'%#T$Y$#.:'##B`$#.5'$#,3#.''##9>#./'##4>#./'##Q$V$#.D$'##Y$^$#.F$$##Q$^$#.A'$&()#.&'$#I$N$#/4'##7U$#//'##(V$#/&'$1$%#*$"; }

@@ -6,23 +6,21 @@ input_file: tests/fixtures/emit/field_change_beside_a_closure_that_stops.knv
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Cat {
     age: i64,
-    bonus: i64,
     items: Vec<i64>,
 }
 
-fn make_cat(age: i64, bonus: i64, items: Vec<i64>) -> Cat {
-    Cat { age, bonus, items }
+fn make_cat(age: i64, items: Vec<i64>) -> Cat {
+    Cat { age, items }
 }
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Dog {
     age: i64,
-    bonus: i64,
     items: Vec<i64>,
 }
 
-fn make_dog(age: i64, bonus: i64, items: Vec<i64>) -> Dog {
-    Dog { age, bonus, items }
+fn make_dog(age: i64, items: Vec<i64>) -> Dog {
+    Dog { age, items }
 }
 
 fn show(n: i64) -> i64 {
@@ -41,8 +39,8 @@ fn push_share<A: field_traits::HasItemsMut + field_traits::HasAge>(x: &mut A) {
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    let mut c = make_cat(1, 2, vec![7_i64]);
-    let mut d = make_dog(3, 4, vec![8_i64, 9_i64]);
+    let mut c = make_cat(1, vec![7_i64]);
+    let mut d = make_dog(3, vec![8_i64, 9_i64]);
     push_share(&mut c);
     push_share(&mut d);
     println!(
@@ -535,4 +533,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_closure_that_stops.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/2#&-'$#/7#'-''#.1#%&'##38#&&'##:?#'&'##(A#$$'$%$%#$$'&#$.#)/'$#-0#*+'$#/2#+-'$#/7#,-''#.1#*&'##38#+&'##:?#,&'##(A#)$'$%$%#)$'&#;<#66'##(=#6&'$#()#7&'$&$%#5$'&#89#:2'%#>Z$#=7'$#,S$#;1'##]$^$#<;'##a$E%#<=$##]$E%#<8'##Y$F%#<1'##K%O%#=2'##P%[%#=7'##K%\%#=1'$&()#;&'$)$%#9$'(#4<#@/'##=>#@6'##@A#@8'##H$M$#@?'##C$N$#@:'##4O$#@/'$#4<#A/'##=>#A6'##@A#A8'##H$M$#A?'##O$T$#AA'##C$U$#A:'##4V$#A/'$#(2#B''##89#B3'##39#B3'##(:#B&'$#(2#C$''##89#C$3'##39#C$3'##(:#C$&'&#>C$#D$+'##=C$#D$+'$#=E$#D$4'$'()#D$&'&#>C$#E$+'##=C$#E$+'$#=E$#E$4'$'()#E$&'$4$%#?$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_closure_that_stops.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-''#.1#%&'##38#&&'##(:#$$'$%$%#$$'&#$.#(/'$#-0#)+'$#/7#*-''#.1#)&'##38#*&'##(:#($'$%$%#($'&#;<#46'##(=#4&'$#()#5&'$&$%#3$'&#89#82'%#>Z$#;7'$#,S$#91'##]$^$#:;'##a$E%#:=$##]$E%#:8'##Y$F%#:1'##K%O%#;2'##P%[%#;7'##K%\%#;1'$&()#9&'$)$%#7$'(#4<#>/'##=>#>6'##E$J$#>='##@K$#>8'##4L$#>/'$#4<#?/'##=>#?6'##E$J$#?='##L$Q$#??'##@R$#?8'##4S$#?/'$#(2#@''##89#@3'##39#@3'##(:#@&'$#(2#A''##89#A3'##39#A3'##(:#A&'&#>C$#B+'##=C$#B+'$#=E$#B4'$'()#B&'&#>C$#C$+'##=C$#C$+'$#=E$#C$4'$'()#C$&'$4$%#=$"; }

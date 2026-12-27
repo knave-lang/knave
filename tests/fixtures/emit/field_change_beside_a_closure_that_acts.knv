@@ -1,11 +1,9 @@
 (defstruct cat
   :age int
-  :bonus int
   :items (vec int))
 
 (defstruct dog
   :age int
-  :bonus int
   :items (vec int))
 
 (def push-sum!
@@ -31,8 +29,8 @@
              (shown (:age x))))
 
 (defn main ()
-  (local c (->cat 1 2 (vec 7)))
-  (local d (->dog 3 4 (vec 8 9)))
+  (local c (->cat 1 (vec 7)))
+  (local d (->dog 3 (vec 8 9)))
   (push-sizes! c)
   (push-sizes! d)
   (push-shown! c)

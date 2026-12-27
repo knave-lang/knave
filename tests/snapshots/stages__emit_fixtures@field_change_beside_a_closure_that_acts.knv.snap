@@ -6,23 +6,21 @@ input_file: tests/fixtures/emit/field_change_beside_a_closure_that_acts.knv
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Cat {
     age: i64,
-    bonus: i64,
     items: Vec<i64>,
 }
 
-fn make_cat(age: i64, bonus: i64, items: Vec<i64>) -> Cat {
-    Cat { age, bonus, items }
+fn make_cat(age: i64, items: Vec<i64>) -> Cat {
+    Cat { age, items }
 }
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Dog {
     age: i64,
-    bonus: i64,
     items: Vec<i64>,
 }
 
-fn make_dog(age: i64, bonus: i64, items: Vec<i64>) -> Dog {
-    Dog { age, bonus, items }
+fn make_dog(age: i64, items: Vec<i64>) -> Dog {
+    Dog { age, items }
 }
 
 fn line_size() -> i64 {
@@ -55,8 +53,8 @@ fn push_shown<A: field_traits::HasItemsMut + field_traits::HasAge>(x: &mut A) {
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    let mut c = make_cat(1, 2, vec![7_i64]);
-    let mut d = make_dog(3, 4, vec![8_i64, 9_i64]);
+    let mut c = make_cat(1, vec![7_i64]);
+    let mut d = make_dog(3, vec![8_i64, 9_i64]);
     push_sizes(&mut c);
     push_sizes(&mut d);
     push_shown(&mut c);
@@ -593,4 +591,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_closure_that_acts.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/2#&-'$#/7#'-''#.1#%&'##38#&&'##:?#'&'##(A#$$'$%$%#$$'&#$.#)/'$#-0#*+'$#/2#+-'$#/7#,-''#.1#*&'##38#+&'##:?#,&'##(A#)$'$%$%#)$'&#O$E%#8>'##:F%#83###:O%#8+'##(V%#8&'$%$%#7$''#>Z$#=@'%$,0#;1'##:<#<;'##?H$#<?'##?J$#<>$##:J$#<8'##6K$#<1'##Q$Z$#=5'##Q$\$#=4'##_$J%#=@$##P$K%#=1'$'()#;&'$)$%#:$''#>Z$#B8'$#,S$#@1'%#I$N$#A?'$#49#A?'$&41#A8'#&02#A1'$#I$T$#B8'$#4?#B8'%'7,#B1'$.()#@&'$0$%#?$'(#4<#E$/'##=>#E$6'##@A#E$8'##H$M$#E$?'##C$N$#E$:'##4O$#E$/'$#4<#F$/'##=>#F$6'##@A#F$8'##H$M$#F$?'##O$T$#F$A'##C$U$#F$:'##4V$#F$/'$#(2#G$''##89#G$3'##39#G$3'##(:#G$&'$#(2#H$''##89#H$3'##39#H$3'##(:#H$&'$#(2#I$''##89#I$3'##39#I$3'##(:#I$&'$#(2#J$''##89#J$3'##39#J$3'##(:#J$&'&#>C$#K$+'##=C$#K$+'$#=E$#K$4'$'()#K$&'&#>C$#L$+'##=C$#L$+'$#=E$#L$4'$'()#L$&'$6$%#D$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_closure_that_acts.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-''#.1#%&'##38#&&'##(:#$$'$%$%#$$'&#$.#(/'$#-0#)+'$#/7#*-''#.1#)&'##38#*&'##(:#($'$%$%#($'&#O$E%#6>'##:F%#63###:O%#6+'##(V%#6&'$%$%#5$''#>Z$#;@'%$,0#91'##:<#:;'##?H$#:?'##?J$#:>$##:J$#:8'##6K$#:1'##Q$Z$#;5'##Q$\$#;4'##_$J%#;@$##P$K%#;1'$'()#9&'$)$%#8$''#>Z$#@8'$#,S$#>1'%#I$N$#??'$#49#??'$&41#?8'#&02#?1'$#I$T$#@8'$#4?#@8'%'7,#@1'$.()#>&'$0$%#=$'(#4<#C$/'##=>#C$6'##E$J$#C$='##@K$#C$8'##4L$#C$/'$#4<#D$/'##=>#D$6'##E$J$#D$='##L$Q$#D$?'##@R$#D$8'##4S$#D$/'$#(2#E$''##89#E$3'##39#E$3'##(:#E$&'$#(2#F$''##89#F$3'##39#F$3'##(:#F$&'$#(2#G$''##89#G$3'##39#G$3'##(:#G$&'$#(2#H$''##89#H$3'##39#H$3'##(:#H$&'&#>C$#I$+'##=C$#I$+'$#=E$#I$4'$'()#I$&'&#>C$#J$+'##=C$#J$+'$#=E$#J$4'$'()#J$&'$6$%#B$"; }

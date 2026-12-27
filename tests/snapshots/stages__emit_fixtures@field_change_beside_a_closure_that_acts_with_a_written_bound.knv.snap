@@ -6,32 +6,28 @@ input_file: tests/fixtures/emit/field_change_beside_a_closure_that_acts_with_a_w
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Cat {
     age: i64,
-    bonus: i64,
     items: Vec<i64>,
 }
 
-fn make_cat(age: i64, bonus: i64, items: Vec<i64>) -> Cat {
-    Cat { age, bonus, items }
+fn make_cat(age: i64, items: Vec<i64>) -> Cat {
+    Cat { age, items }
 }
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Dog {
     age: i64,
-    bonus: i64,
     items: Vec<i64>,
 }
 
-fn make_dog(age: i64, bonus: i64, items: Vec<i64>) -> Dog {
-    Dog { age, bonus, items }
+fn make_dog(age: i64, items: Vec<i64>) -> Dog {
+    Dog { age, items }
 }
 
 fn line_size() -> i64 {
     crate::rt::length(crate::rt::unwrap_ok(crate::rt::read_line()).unwrap().len())
 }
 
-fn push_sizes<A: field_traits::HasAge + field_traits::HasBonus + field_traits::HasItemsMut>(
-    x: &mut A,
-) {
+fn push_sizes<A: field_traits::HasAge + field_traits::HasItemsMut>(x: &mut A) {
     {
         let call_read_2 = field_traits::HasAge::age(x);
         field_traits::HasItemsMut::items_mut(x)
@@ -39,9 +35,7 @@ fn push_sizes<A: field_traits::HasAge + field_traits::HasBonus + field_traits::H
     }
 }
 
-fn push_shown<A: field_traits::HasAge + field_traits::HasBonus + field_traits::HasItemsMut>(
-    x: &mut A,
-) {
+fn push_shown<A: field_traits::HasAge + field_traits::HasItemsMut>(x: &mut A) {
     {
         let call_read_2 = field_traits::HasAge::age(x);
         field_traits::HasItemsMut::items_mut(x).push(
@@ -59,8 +53,8 @@ fn push_shown<A: field_traits::HasAge + field_traits::HasBonus + field_traits::H
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    let mut c = make_cat(1, 2, vec![7_i64]);
-    let mut d = make_dog(3, 4, vec![8_i64, 9_i64]);
+    let mut c = make_cat(1, vec![7_i64]);
+    let mut d = make_dog(3, vec![8_i64, 9_i64]);
     push_sizes(&mut c);
     push_sizes(&mut d);
     push_shown(&mut c);
@@ -91,22 +85,6 @@ mod field_traits {
     impl<T: HasAge + ?Sized> HasAge for &mut T {
         fn age(&self) -> i64 {
             T::age(self)
-        }
-    }
-
-    pub trait HasBonus {
-        fn bonus(&self) -> i64;
-    }
-
-    impl<T: HasBonus + ?Sized> HasBonus for &T {
-        fn bonus(&self) -> i64 {
-            T::bonus(self)
-        }
-    }
-
-    impl<T: HasBonus + ?Sized> HasBonus for &mut T {
-        fn bonus(&self) -> i64 {
-            T::bonus(self)
         }
     }
 
@@ -147,18 +125,6 @@ impl field_traits::HasAge for Cat {
 impl field_traits::HasAge for Dog {
     fn age(&self) -> i64 {
         self.age
-    }
-}
-
-impl field_traits::HasBonus for Cat {
-    fn bonus(&self) -> i64 {
-        self.bonus
-    }
-}
-
-impl field_traits::HasBonus for Dog {
-    fn bonus(&self) -> i64 {
-        self.bonus
     }
 }
 
@@ -625,4 +591,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_closure_that_acts_with_a_written_bound.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/2#&-'$#/7#'-''#.1#%&'##38#&&'##:?#'&'##(A#$$'$%$%#$$'&#$.#)/'$#-0#*+'$#/2#+-'$#/7#,-''#.1#*&'##38#+&'##:?#,&'##(A#)$'$%$%#)$'&#O$E%#8>'##:F%#83###:O%#8+'##(V%#8&'$%$%#7$')#>Z$#C$@'%$,0#A1'##:<#B;'##?H$#B?'##?J$#B>$##:J$#B8'##6K$#B1'##Q$Z$#C$5'##Q$\$#C$4'##_$J%#C$@$##P$K%#C$1'$'()#A&'$+$%#@$')#>Z$#N$8'$#,S$#L$1'%#I$N$#M$?'$#49#M$?'$&41#M$8'#&02#M$1'$#I$T$#N$8'$#4?#N$8'%'7,#N$1'$.()#L$&'$2$%#K$$'(#4<#Q$/'##=>#Q$6'##@A#Q$8'##H$M$#Q$?'##C$N$#Q$:'##4O$#Q$/'$#4<#R$/'##=>#R$6'##@A#R$8'##H$M$#R$?'##O$T$#R$A'##C$U$#R$:'##4V$#R$/'$#(2#S$''##89#S$3'##39#S$3'##(:#S$&'$#(2#T$''##89#T$3'##39#T$3'##(:#T$&'$#(2#U$''##89#U$3'##39#U$3'##(:#U$&'$#(2#V$''##89#V$3'##39#V$3'##(:#V$&'&#>C$#W$+'##=C$#W$+'$#=E$#W$4'$'()#W$&'&#>C$#X$+'##=C$#X$+'$#=E$#X$4'$'()#X$&'$6$%#P$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_closure_that_acts_with_a_written_bound.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-''#.1#%&'##38#&&'##(:#$$'$%$%#$$'&#$.#(/'$#-0#)+'$#/7#*-''#.1#)&'##38#*&'##(:#($'$%$%#($'&#O$E%#6>'##:F%#63###:O%#6+'##(V%#6&'$%$%#5$''#>Z$#@@'%$,0#>1'##:<#?;'##?H$#??'##?J$#?>$##:J$#?8'##6K$#?1'##Q$Z$#@5'##Q$\$#@4'##_$J%#@@$##P$K%#@1'$'()#>&'$)$%#=$''#>Z$#J$8'$#,S$#H$1'%#I$N$#I$?'$#49#I$?'$&41#I$8'#&02#I$1'$#I$T$#J$8'$#4?#J$8'%'7,#J$1'$.()#H$&'$0$%#G$$'(#4<#M$/'##=>#M$6'##E$J$#M$='##@K$#M$8'##4L$#M$/'$#4<#N$/'##=>#N$6'##E$J$#N$='##L$Q$#N$?'##@R$#N$8'##4S$#N$/'$#(2#O$''##89#O$3'##39#O$3'##(:#O$&'$#(2#P$''##89#P$3'##39#P$3'##(:#P$&'$#(2#Q$''##89#Q$3'##39#Q$3'##(:#Q$&'$#(2#R$''##89#R$3'##39#R$3'##(:#R$&'&#>C$#S$+'##=C$#S$+'$#=E$#S$4'$'()#S$&'&#>C$#T$+'##=C$#T$+'$#=E$#T$4'$'()#T$&'$6$%#L$$"; }

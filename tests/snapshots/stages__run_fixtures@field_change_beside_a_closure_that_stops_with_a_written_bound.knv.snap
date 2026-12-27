@@ -4,6 +4,6 @@ expression: report
 input_file: tests/fixtures/run/field_change_beside_a_closure_that_stops_with_a_written_bound.knv
 ---
 stderr:
-thread 'main' panicked at run/field_change_beside_a_closure_that_stops_with_a_written_bound.knv:31:21:
+thread 'main' panicked at run/field_change_beside_a_closure_that_stops_with_a_written_bound.knv:28:21:
 attempt to divide by zero
 exit code: 101

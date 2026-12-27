@@ -6,23 +6,21 @@ input_file: tests/fixtures/emit/field_change_beside_a_closure_that_stops_with_a_
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Cat {
     age: i64,
-    bonus: i64,
     items: Vec<i64>,
 }
 
-fn make_cat(age: i64, bonus: i64, items: Vec<i64>) -> Cat {
-    Cat { age, bonus, items }
+fn make_cat(age: i64, items: Vec<i64>) -> Cat {
+    Cat { age, items }
 }
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct Dog {
     age: i64,
-    bonus: i64,
     items: Vec<i64>,
 }
 
-fn make_dog(age: i64, bonus: i64, items: Vec<i64>) -> Dog {
-    Dog { age, bonus, items }
+fn make_dog(age: i64, items: Vec<i64>) -> Dog {
+    Dog { age, items }
 }
 
 fn show(n: i64) -> i64 {
@@ -30,9 +28,7 @@ fn show(n: i64) -> i64 {
     n
 }
 
-fn push_share<A: field_traits::HasAge + field_traits::HasBonus + field_traits::HasItemsMut>(
-    x: &mut A,
-) {
+fn push_share<A: field_traits::HasAge + field_traits::HasItemsMut>(x: &mut A) {
     let none: i64 = 0;
     {
         let call_read_2 = field_traits::HasAge::age(x);
@@ -43,8 +39,8 @@ fn push_share<A: field_traits::HasAge + field_traits::HasBonus + field_traits::H
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    let mut c = make_cat(1, 2, vec![7_i64]);
-    let mut d = make_dog(3, 4, vec![8_i64, 9_i64]);
+    let mut c = make_cat(1, vec![7_i64]);
+    let mut d = make_dog(3, vec![8_i64, 9_i64]);
     push_share(&mut c);
     push_share(&mut d);
     println!(
@@ -73,22 +69,6 @@ mod field_traits {
     impl<T: HasAge + ?Sized> HasAge for &mut T {
         fn age(&self) -> i64 {
             T::age(self)
-        }
-    }
-
-    pub trait HasBonus {
-        fn bonus(&self) -> i64;
-    }
-
-    impl<T: HasBonus + ?Sized> HasBonus for &T {
-        fn bonus(&self) -> i64 {
-            T::bonus(self)
-        }
-    }
-
-    impl<T: HasBonus + ?Sized> HasBonus for &mut T {
-        fn bonus(&self) -> i64 {
-            T::bonus(self)
         }
     }
 
@@ -129,18 +109,6 @@ impl field_traits::HasAge for Cat {
 impl field_traits::HasAge for Dog {
     fn age(&self) -> i64 {
         self.age
-    }
-}
-
-impl field_traits::HasBonus for Cat {
-    fn bonus(&self) -> i64 {
-        self.bonus
-    }
-}
-
-impl field_traits::HasBonus for Dog {
-    fn bonus(&self) -> i64 {
-        self.bonus
     }
 }
 
@@ -565,4 +533,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_closure_that_stops_with_a_written_bound.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/2#&-'$#/7#'-''#.1#%&'##38#&&'##:?#'&'##(A#$$'$%$%#$$'&#$.#)/'$#-0#*+'$#/2#+-'$#/7#,-''#.1#*&'##38#+&'##:?#,&'##(A#)$'$%$%#)$'&#;<#66'##(=#6&'$#()#7&'$&$%#5$'(#89#@2'%#>Z$#C$7'$#,S$#A1'##]$^$#B;'##a$E%#B=$##]$E%#B8'##Y$F%#B1'##K%O%#C$2'##P%[%#C$7'##K%\%#C$1'$&()#A&'$+$%#?$'(#4<#F$/'##=>#F$6'##@A#F$8'##H$M$#F$?'##C$N$#F$:'##4O$#F$/'$#4<#G$/'##=>#G$6'##@A#G$8'##H$M$#G$?'##O$T$#G$A'##C$U$#G$:'##4V$#G$/'$#(2#H$''##89#H$3'##39#H$3'##(:#H$&'$#(2#I$''##89#I$3'##39#I$3'##(:#I$&'&#>C$#J$+'##=C$#J$+'$#=E$#J$4'$'()#J$&'&#>C$#K$+'##=C$#K$+'$#=E$#K$4'$'()#K$&'$4$%#E$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_closure_that_stops_with_a_written_bound.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-''#.1#%&'##38#&&'##(:#$$'$%$%#$$'&#$.#(/'$#-0#)+'$#/7#*-''#.1#)&'##38#*&'##(:#($'$%$%#($'&#;<#46'##(=#4&'$#()#5&'$&$%#3$'&#89#=2'%#>Z$#@7'$#,S$#>1'##]$^$#?;'##a$E%#?=$##]$E%#?8'##Y$F%#?1'##K%O%#@2'##P%[%#@7'##K%\%#@1'$&()#>&'$)$%#<$'(#4<#C$/'##=>#C$6'##E$J$#C$='##@K$#C$8'##4L$#C$/'$#4<#D$/'##=>#D$6'##E$J$#D$='##L$Q$#D$?'##@R$#D$8'##4S$#D$/'$#(2#E$''##89#E$3'##39#E$3'##(:#E$&'$#(2#F$''##89#F$3'##39#F$3'##(:#F$&'&#>C$#G$+'##=C$#G$+'$#=E$#G$4'$'()#G$&'&#>C$#H$+'##=C$#H$+'$#=E$#H$4'$'()#H$&'$4$%#B$"; }

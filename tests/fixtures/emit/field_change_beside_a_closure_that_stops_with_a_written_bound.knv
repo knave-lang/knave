@@ -1,11 +1,9 @@
 (defstruct cat
   :age int
-  :bonus int
   :items (vec int))
 
 (defstruct dog
   :age int
-  :bonus int
   :items (vec int))
 
 (def push-sum!
@@ -21,7 +19,6 @@
 
 (type push-share!
   (where ((a (has :age int)
-             (has :bonus int)
              (has :items (vec int))))
     (fn ((mut a)) unit)))
 
@@ -32,8 +29,8 @@
              (show (:age x))))
 
 (defn main ()
-  (local c (->cat 1 2 (vec 7)))
-  (local d (->dog 3 4 (vec 8 9)))
+  (local c (->cat 1 (vec 7)))
+  (local d (->dog 3 (vec 8 9)))
   (push-share! c)
   (push-share! d)
   (prn (:age c) (:items c))

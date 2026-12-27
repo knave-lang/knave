@@ -10,8 +10,9 @@ impl SlotView {
         element.clone()
     }
 
-    pub(super) fn holds(holder: &Type, part: &Type) -> bool {
-        holder == part || (holder.parts().into_iter()).any(|held| Self::holds(held, part))
+    pub(super) fn is_filled_by_holders(result: &Type) -> bool {
+        (result.parts().into_iter())
+            .any(|part| !matches!(part, Type::Var(_)) && !Self::slots_in(part).is_empty())
     }
 
     pub(super) fn slots_in(shape: &Type) -> Vec<TypeVar> {

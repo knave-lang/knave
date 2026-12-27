@@ -34,9 +34,10 @@ impl<'s, 'a, S: SlotSearch<'a>> PartSlots<'s, S> {
     }
 
     pub(super) fn one(&mut self, value: &TypedExpr, declared: &Type, reach: TypeReach) {
-        let is_held_whole = (self.result).is_some_and(|result| SlotView::holds(result, declared));
+        let fills_a_result = (self.result)
+            .is_some_and(|result| result == declared || SlotView::is_filled_by_holders(result));
         let flows = self.search.flows();
-        let reach = if is_held_whole {
+        let reach = if fills_a_result {
             flows.argument_reach(declared, reach)
         } else {
             flows.part_reach(declared, reach)

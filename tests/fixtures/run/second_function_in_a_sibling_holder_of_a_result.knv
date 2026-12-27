@@ -6,6 +6,10 @@
   (link a (chain a))
   end)
 
+(defenum (nest a)
+  (held a (box (nest a)))
+  bare)
+
 (defstruct (rota a)
   :lead a
   :morning (option a)
@@ -53,6 +57,10 @@
 (defn passed-on ()
   (chosen (some seven) (some eight)))
 
+(defn boxed ()
+  (nest/held (vec seven)
+             (box (nest/held (vec eight) (box nest/bare)))))
+
 (defn main ()
   (match (options)
     ((crate/packed _ f) (println ((unwrap f))))
@@ -76,4 +84,7 @@
     ((crate/packed _ f) (println ((unwrap f) "last")))
     (crate/empty (println 0)))
   (println ((unwrap (passed-on)))
-           (chosen 1 2)))
+           (chosen 1 2))
+  (match (boxed)
+    ((nest/held held _) (println (len held)))
+    (nest/bare (println 0))))

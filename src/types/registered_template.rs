@@ -11,7 +11,7 @@ pub struct RegisteredTemplate {
     author: TemplateAuthor,
     ties: Option<TemplateTies>,
     parsed: OnceCell<Option<Box<ParsedTemplate>>>,
-    operand_uses: OnceCell<OperandUses>,
+    operand_uses: OnceCell<Box<OperandUses>>,
     never_returns: OnceCell<bool>,
 }
 
@@ -72,7 +72,7 @@ impl RegisteredTemplate {
 
     fn written_use(&self, parsed: &ParsedTemplate, position: usize) -> OperandUse {
         self.operand_uses
-            .get_or_init(|| OperandUses::of(parsed))
+            .get_or_init(|| Box::new(OperandUses::of(parsed)))
             .at(position)
     }
 

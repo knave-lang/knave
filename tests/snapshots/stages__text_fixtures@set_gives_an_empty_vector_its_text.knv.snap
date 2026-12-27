@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/text/set_gives_an_empty_vector_its_text.knv
+---
+defn main
+  local names[0]: owned
+  local titles[0]: owned

@@ -1,6 +1,7 @@
 pub mod created_project_files;
 #[cfg(target_os = "linux")]
 pub mod deep_program;
+pub mod emitted_rust;
 #[allow(dead_code)]
 #[path = "../../ending_process/mod.rs"]
 pub mod ending_process;
@@ -21,8 +22,11 @@ pub mod placed_tests_fixture;
 pub mod programs;
 pub mod projects;
 pub mod sandbox;
+#[cfg(target_os = "linux")]
+pub mod sequential_lets;
 pub mod shelf_library;
 pub mod snapshots;
+pub mod stack_limits;
 pub mod terminal_screen;
 pub mod value_colors;
 pub mod versions;

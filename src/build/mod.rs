@@ -19,6 +19,7 @@ mod profile;
 mod rustc_errors;
 mod shared_target;
 mod silence_limit;
+mod stack_limit;
 mod target_crate_name;
 mod token_alignment;
 mod user_cache;

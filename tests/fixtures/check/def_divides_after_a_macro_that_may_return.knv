@@ -1,0 +1,8 @@
+(def leave
+  (rust "vec![return_early!({0}); 2]"
+    (fn (int) (vec int))))
+
+(def left-early
+  ((fn () (leave 1) (some (/ 1 0)))))
+
+(defn main () (prn left-early))

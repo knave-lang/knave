@@ -73,4 +73,8 @@
 
   `(+ x 300)` with `(n number)` is an error, because `n` can be `u8`. `(* x 0.5)` with `(n number)` is an error, because `n` can be an integer type. A literal whose parameter has no trait is an error, because the parameter can be any type. The conversion is exact for every allowed type, so Rust folds it into a constant.
 
+- A number pattern on a value of a type parameter fits every type that the parameter's traits allow, as a literal does.
+
+  Rust has no pattern of an open type, so the pattern emits a guard: `(match x (0 "zero") (_ "many"))` with `(a number)` emits `number if number == A::from_literal(0) => "zero"`.
+
 - A string literal has type `(ref str)`.

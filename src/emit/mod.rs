@@ -69,6 +69,7 @@ mod lifted_temporary;
 mod lifted_value;
 mod literal;
 mod literal_generics;
+mod literal_pattern;
 mod local_holds;
 mod locals;
 mod macro_call;

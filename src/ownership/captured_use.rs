@@ -1,5 +1,5 @@
 use super::captured_use_problems::CapturedUseProblems;
-use super::moved_use::MovedUse;
+use super::moved_use::{MovedUse, PlaceUse, ValueUser};
 use super::moved_values::MoveSite;
 use super::mutation::ChangedValues;
 use super::taken_whole::TakenWhole;
@@ -17,12 +17,14 @@ impl<'u> CapturedUse<'u> {
         let MoveSite::Captured { place, whole, .. } = moved_use.site() else {
             return None;
         };
-        let used = moved_use.place();
+        let PlaceUse {
+            place: used, user, ..
+        } = moved_use.used();
         Some(Self {
             captured: place.written(),
             whole: whole.as_ref(),
-            is_shared_by_identity: changed.is_changed(used.root)
-                || matches!(used.root_type, Type::Function(..)),
+            is_shared_by_identity: matches!(used.root_type, Type::Function(..))
+                || (changed.is_changed(used.root) && user == ValueUser::Closure),
         })
     }
 

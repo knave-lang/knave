@@ -3,7 +3,9 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use super::definitions::LocalDefinitions;
+use super::moved_use::{PlaceUse, ValueUser};
 use crate::core::BindingId;
+use crate::source::Span;
 use crate::types::{FieldPlace, TypedAssignment, TypedLambda, WholeWrite};
 
 pub(super) struct EnclosingLocals(Option<Rc<FxHashSet<BindingId>>>);
@@ -30,6 +32,14 @@ impl DeferredClosureLocals {
     ) -> Option<FieldPlace<'a>> {
         let place = WholeWrite::of(assignment)?.replaced_place()?;
         self.owns(place.root).then_some(place)
+    }
+
+    pub(super) fn use_of<'u>(&self, place: &'u FieldPlace<'u>, span: Span) -> PlaceUse<'u> {
+        let user = match self.innermost {
+            Some(_) => ValueUser::Closure,
+            None => ValueUser::Function,
+        };
+        PlaceUse { place, span, user }
     }
 
     pub(super) fn owns(&self, local: BindingId) -> bool {

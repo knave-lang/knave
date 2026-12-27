@@ -453,7 +453,7 @@ impl<'a> MoveChecker<'a> {
         if self.records_inferred_copy(place, span) || !self.reported.insert(binding) {
             return;
         }
-        let moved_use = MovedUse::new(place, span, site);
+        let moved_use = MovedUse::new(self.deferred_locals.use_of(place, span), site);
         let offered = self.use_after_move_diagnostic(&moved_use);
         let pending = self.bound_field_moves.offer(&moved_use, offered, |site| {
             self.use_after_move_diagnostic(&moved_use.after(site))

@@ -1,0 +1,33 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def delay
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn returned-closure (item)
+  (let (items (vec item)
+        size (fn () (len items)))
+    (push! items 2)
+    size))
+
+(defn closure-in-an-opaque-value (item)
+  (let (items (vec item)
+        size (delay (fn () (len items))))
+    (push! items 2)
+    size))
+
+(defn two-closures (item)
+  (let (items (vec item)
+        size (delay (fn () (len items)))
+        grow (fn () (push! items 2)))
+    (grow)
+    size))
+
+(defn main ()
+  (println ((returned-closure 1)))
+  (println (force (closure-in-an-opaque-value 1)))
+  (println (force (two-closures 1))))

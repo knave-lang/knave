@@ -71,7 +71,7 @@ When the closure is instead put into a variant such as `some` or a struct that `
 
 A use of a capture that a returned closure has taken is then `L0501`.
 
-Its help says to bind a clone before the closure, or, for a function or a value that the program changes, to use it in only one closure.
+Its help says to bind a clone before the closure. For a function, and for a value that the program changes and that another closure uses, the help says to use it in only one closure.
 
 A `move` closure still lends each outer Copy capture it copies for as long as the closure value lives, so a later `set!` of `bonus` while the inner closure is still used is `L0518`, as it is for a closure that borrows.
 

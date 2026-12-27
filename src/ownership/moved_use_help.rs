@@ -42,13 +42,13 @@ impl<'h> MovedUseHelp<'h> {
         if let Some(diagnostic) = self.bound_help(moved_use, &moved) {
             return diagnostic;
         }
-        let place = moved_use.place();
+        let place = moved_use.used().place;
         self.ownership_help(place.root, place.root_type, &moved)
             .unwrap_or_else(|| self.reuse_help(moved, moved_use))
     }
 
     fn bound_help(&self, moved_use: &MovedUse, moved: &Diagnostic) -> Option<Diagnostic> {
-        let place = moved_use.place();
+        let place = moved_use.used().place;
         let moved_closure = matches!(place.root_type, Type::Function(..));
         if moved_closure || moved_use.site().moves_closure_part() {
             return Some(OwnershipProblems::closure_move_help(moved.clone()));
@@ -90,8 +90,8 @@ impl<'h> MovedUseHelp<'h> {
     }
 
     fn reuse_help(&self, moved: Diagnostic, moved_use: &MovedUse) -> Diagnostic {
-        let name = self.bindings.get(moved_use.place().root).name();
-        if self.pipelines.is_pipeline(moved_use.place().root_type) {
+        let name = self.bindings.get(moved_use.used().place.root).name();
+        if self.pipelines.is_pipeline(moved_use.used().place.root_type) {
             return OwnershipProblems::pipeline_help(moved, name);
         }
         MovedValueProblems::reuse_suggestions(moved, moved_use.site(), name)

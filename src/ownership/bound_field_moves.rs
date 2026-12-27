@@ -45,7 +45,7 @@ impl BoundFieldMoves {
         offered: Diagnostic,
         owned: impl FnOnce(&MoveSite) -> Diagnostic,
     ) -> PendingDiagnostic {
-        let (site, used) = (moved_use.site(), moved_use.place().root);
+        let (site, used) = (moved_use.site(), moved_use.used().place.root);
         match self.owned_site(site) {
             Some((bound, owned_site)) => {
                 let owned = owned(&owned_site);

@@ -41,8 +41,8 @@ impl<'w> HidingLocals<'w> {
 
     fn moved_into(&self, closure: &TypedLambda) -> Option<HiddenValues> {
         (ClosureParts::taken_by(closure, self.rules).iter())
-            .filter(|part| self.can_keep_a_closure(&part.captured))
-            .filter_map(|part| self.hidden_from(part.place.root()))
+            .filter(|part| self.can_keep_a_closure(part.captured()))
+            .filter_map(|part| self.hidden_from(part.place().root()))
             .reduce(HiddenValues::joined)
     }
 

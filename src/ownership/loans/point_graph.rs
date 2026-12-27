@@ -2,6 +2,7 @@ use std::collections::VecDeque;
 
 use rustc_hash::FxHashSet;
 
+use super::holder_drops::HolderDrops;
 use super::indexed_points::IndexedPoints;
 use super::later_use::LaterUse;
 use super::point_facts::PointFacts;
@@ -32,7 +33,7 @@ impl PointGraph {
 
     pub fn later_use(&self, start: PointId, binding: BindingId) -> Option<LaterUse> {
         (self.first_use_after(start, binding).map(LaterUse::Read))
-            .or_else(|| (self.values().hidden_until_the_drop_of(binding)).map(LaterUse::Dropped))
+            .or_else(|| (self.drops().hidden_until_the_drop_of(binding)).map(LaterUse::Dropped))
     }
 
     fn first_use_after(&self, start: PointId, binding: BindingId) -> Option<Span> {
@@ -54,6 +55,10 @@ impl PointGraph {
 
     pub fn values(&self) -> &ValueIndex {
         &self.facts.values
+    }
+
+    pub fn drops(&self) -> &HolderDrops {
+        &self.facts.drops
     }
 
     pub fn reachable_from(&self, start: PointId) -> FxHashSet<PointId> {

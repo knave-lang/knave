@@ -60,7 +60,7 @@ impl<'g> LiveRanges<'g> {
             for used in graph.values().used_at(point) {
                 uses.entry(used).or_default().push(point);
             }
-            for dropped in graph.values().dropped_at(point) {
+            for dropped in graph.drops().at(point) {
                 drops.entry(dropped).or_default().push(point);
             }
         }

@@ -14,16 +14,40 @@ use crate::types::{FieldPlace, Type};
 
 #[derive(Clone)]
 pub struct ReachedPart<'l> {
-    pub place: LoanPlace,
-    pub captured: Cow<'l, Type>,
-    pub kind: ReferenceKind,
-    pub span: Span,
-    pub holding: CaptureHolding,
+    place: LoanPlace,
+    captured: Cow<'l, Type>,
+    kind: ReferenceKind,
+    span: Span,
+    holding: CaptureHolding,
 }
 
 impl ReachedPart<'_> {
     pub fn held_as(self, holding: CaptureHolding) -> Self {
         Self { holding, ..self }
+    }
+
+    pub fn into_place(self) -> LoanPlace {
+        self.place
+    }
+
+    pub fn place(&self) -> &LoanPlace {
+        &self.place
+    }
+
+    pub fn captured(&self) -> &Type {
+        &self.captured
+    }
+
+    pub fn is_changed(&self) -> bool {
+        self.kind == ReferenceKind::Mutable
+    }
+
+    pub fn span(&self) -> Span {
+        self.span
+    }
+
+    pub fn holding(&self) -> CaptureHolding {
+        self.holding
     }
 }
 

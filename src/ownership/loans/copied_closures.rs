@@ -100,9 +100,9 @@ impl<'w> CopiedClosures<'w> {
     fn is_copied_closure(&self, closure: &TypedLambda) -> bool {
         closure.facts.changed_capture.is_none()
             && (ClosureParts::taken_by(closure, self.rules).iter()).all(|part| {
-                match self.rules.type_moves().moving(&part.captured) {
+                match self.rules.type_moves().moving(part.captured()) {
                     None => true,
-                    Some(Moving::WithItsClosures) => self.contain(part.place.root()),
+                    Some(Moving::WithItsClosures) => self.contain(part.place().root()),
                     Some(Moving::Always) => false,
                 }
             })

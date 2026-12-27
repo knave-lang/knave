@@ -43,7 +43,7 @@ impl<'w> ClosureCaptures<'w> {
         let result_captures = &self.lambda.facts.captures_of_results().all;
         let (mut kept, mut others): (Vec<_>, Vec<_>) = self
             .with_settled_holdings(lent, &builder.closures().copied)
-            .partition(|part| result_captures.contains(&part.place.root()));
+            .partition(|part| result_captures.contains(&part.place().root()));
         others.extend(self.replaced_by_copies(&mut kept));
         let mut lender = builder.lender(point);
         let loans = CaptureLoans {
@@ -61,7 +61,7 @@ impl<'w> ClosureCaptures<'w> {
         parts: Vec<ReachedPart<'l>>,
         copied: &CopiedClosures<'_>,
     ) -> impl Iterator<Item = ReachedPart<'l>> {
-        (parts.into_iter()).map(|part| match part.holding {
+        (parts.into_iter()).map(|part| match part.holding() {
             CaptureHolding::OwnedUnlessCopied if self.owns(&part, copied) => {
                 part.held_as(CaptureHolding::Owned)
             }
@@ -71,14 +71,14 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn owns(&self, part: &ReachedPart<'_>, copied: &CopiedClosures<'_>) -> bool {
-        self.rules.type_moves().moving(&part.captured) == Some(Moving::WithItsClosures)
-            && !copied.contain(part.place.root())
+        self.rules.type_moves().moving(part.captured()) == Some(Moving::WithItsClosures)
+            && !copied.contain(part.place().root())
     }
 
     fn replaced_by_copies<'l>(&self, kept: &mut [ReachedPart<'l>]) -> Vec<ReachedPart<'l>> {
         let copied = &self.lambda.facts.captures_of_results().copied;
         (kept.iter_mut())
-            .filter(|part| copied.contains(&part.place.root()))
+            .filter(|part| copied.contains(&part.place().root()))
             .map(|part| {
                 let copy = part.clone().held_as(CaptureHolding::Owned);
                 mem::replace(part, copy)
@@ -100,14 +100,17 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn take(&self, lender: &mut Lender<'_>, part: ReachedPart<'_>, access: &'static dyn Access) {
-        match self.rules.type_moves().moving(&part.captured) {
+        let moving = self.rules.type_moves().moving(part.captured());
+        let span = part.span();
+        let place = part.into_place();
+        match moving {
             Some(moving) => lender.move_out(MovedPart {
-                place: part.place,
+                place,
                 access,
                 moving,
-                span: part.span,
+                span,
             }),
-            None => lender.access(PlaceAccess::new(part.place, &CopiedRead, part.span)),
+            None => lender.access(PlaceAccess::new(place, &CopiedRead, span)),
         }
     }
 
@@ -120,12 +123,12 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn values_held_by(&self, lender: &mut Lender<'_>, parts: &[ReachedPart<'_>]) -> Holdings {
-        let holders =
-            (parts.iter()).filter(|part| self.rules.borrow_holding_types().include(&part.captured));
+        let holders = (parts.iter())
+            .filter(|part| self.rules.borrow_holding_types().include(part.captured()));
         let mut held = Holdings::default();
         for part in holders {
-            let value = Holdings::from(HeldValue::of(part.place.root()));
-            lender.receive(&value, part.span);
+            let value = Holdings::from(HeldValue::of(part.place().root()));
+            lender.receive(&value, part.span());
             held = held.merged(value);
         }
         held
@@ -135,19 +138,19 @@ impl<'w> ClosureCaptures<'w> {
         let mut lent: Vec<&LoanPlace> = Vec::new();
         let mut lendings = Vec::new();
         for part in parts {
-            if !lent.contains(&&part.place) {
-                lent.push(&part.place);
-                let kind = Self::strongest_kind(parts, &part.place);
-                let lending = Lending::new(part.place.clone(), kind, part.span);
-                lendings.push(lending.lent_by(Self::origin(parts, &part.place)));
+            if !lent.contains(&part.place()) {
+                lent.push(part.place());
+                let kind = Self::strongest_kind(parts, part.place());
+                let lending = Lending::new(part.place().clone(), kind, part.span());
+                lendings.push(lending.lent_by(Self::origin(parts, part.place())));
             }
         }
         lendings
     }
 
     fn origin(parts: &[ReachedPart<'_>], place: &LoanPlace) -> LoanOrigin {
-        let mut overlapping = parts.iter().filter(|part| part.place.overlaps(place));
-        if overlapping.any(|part| part.holding == CaptureHolding::Owned) {
+        let mut overlapping = parts.iter().filter(|part| part.place().overlaps(place));
+        if overlapping.any(|part| part.holding() == CaptureHolding::Owned) {
             LoanOrigin::OwnedCapture
         } else {
             LoanOrigin::Capture
@@ -157,7 +160,7 @@ impl<'w> ClosureCaptures<'w> {
     fn strongest_kind(parts: &[ReachedPart<'_>], place: &LoanPlace) -> &'static dyn LoanKind {
         let changed = parts
             .iter()
-            .any(|part| part.kind == ReferenceKind::Mutable && part.place.overlaps(place));
+            .any(|part| part.is_changed() && part.place().overlaps(place));
         let kind = if changed {
             ReferenceKind::Mutable
         } else {

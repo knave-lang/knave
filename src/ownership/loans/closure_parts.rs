@@ -46,7 +46,7 @@ impl<'l> ClosureParts<'l> {
             .into_iter()
             .partition(|part| {
                 (self.taken.iter().chain(&self.possibly_taken))
-                    .any(|moved| moved.place.overlaps(&part.place))
+                    .any(|moved| moved.place().overlaps(part.place()))
             });
         self.taken.extend(taken);
         self.lent.extend(lent);
@@ -109,7 +109,8 @@ impl<'l> ClosureParts<'l> {
     }
 
     fn covers(part: &ReachedPart<'l>, other: &ReachedPart<'l>) -> bool {
-        part.place.root() == other.place.root() && part.place.path().covers(other.place.path())
+        part.place().root() == other.place().root()
+            && part.place().path().covers(other.place().path())
     }
 
     fn without_covered(taken: Vec<ReachedPart<'l>>) -> Vec<ReachedPart<'l>> {

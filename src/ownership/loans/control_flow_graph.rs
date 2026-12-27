@@ -60,8 +60,10 @@ impl ControlFlowGraph {
 
     pub fn finished(self) -> PointGraph {
         let points = self.points;
+        let (values, drops) = self.values.indexed(points);
         PointGraph::new(IndexedPoints {
-            values: self.values.indexed(points),
+            values,
+            drops,
             received: self.received.indexed(points),
             accesses: self.accesses.indexed(points),
             successors: self.successors.indexed(points),

@@ -1,3 +1,4 @@
+use super::holder_drops::HolderDrops;
 use super::opaque_holder::OpaqueHolder;
 use super::point_id::PointId;
 use super::point_lists::PointLists;
@@ -31,12 +32,12 @@ impl ValueEvents {
         self.dropped.push(point, value);
     }
 
-    pub fn indexed(self, points: usize) -> ValueIndex {
-        ValueIndex {
-            defined: self.defined.indexed(points),
-            used: self.used.indexed(points),
-            released: self.released.indexed(points),
-            dropped: self.dropped.indexed(points),
-        }
+    pub fn indexed(self, points: usize) -> (ValueIndex, HolderDrops) {
+        let values = ValueIndex::new(
+            self.defined.indexed(points),
+            self.used.indexed(points),
+            self.released.indexed(points),
+        );
+        (values, HolderDrops::new(self.dropped.indexed(points)))
     }
 }

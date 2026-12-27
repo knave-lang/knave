@@ -31,6 +31,7 @@ mod escaping_loans;
 mod expression_walk;
 mod held_value;
 mod hiding_locals;
+mod holder_drops;
 mod holders_by_loan;
 mod holdings;
 mod indexed_points;

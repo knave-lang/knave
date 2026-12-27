@@ -1,20 +1,20 @@
 use std::rc::Rc;
 
-use super::{CompiledCode, Need, PassedType};
+use super::{Need, PassedType, SoughtBodyUses};
 use crate::types::passing::PassedCall;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 
 #[derive(Default)]
 pub(super) struct FoundNeeds {
-    code: Rc<CompiledCode>,
+    uses: SoughtBodyUses,
     needs: Vec<Need>,
 }
 
 impl FoundNeeds {
-    pub(super) fn within(code: Rc<CompiledCode>) -> Self {
+    pub(super) fn among(uses: SoughtBodyUses) -> Self {
         Self {
-            code,
+            uses,
             needs: Vec::new(),
         }
     }
@@ -24,7 +24,7 @@ impl FoundNeeds {
     }
 
     pub(super) fn add_call(&mut self, call: &PassedCall<'_>, used: &TypedExpr) -> Option<usize> {
-        if !self.code.surely_uses(used) {
+        if !self.uses.include(used) {
             return None;
         }
         let arguments = call.arguments.iter();
@@ -39,7 +39,7 @@ impl FoundNeeds {
     }
 
     pub(super) fn add(&mut self, used: &TypedExpr) -> Option<usize> {
-        if !self.code.surely_uses(used) {
+        if !self.uses.include(used) {
             return None;
         }
         Some(self.push(Need::of(used, used.span, Rc::default())?))

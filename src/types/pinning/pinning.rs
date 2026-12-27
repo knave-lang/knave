@@ -5,6 +5,7 @@ use rustc_hash::FxHashMap;
 use crate::core::BindingId;
 use crate::expand::Program;
 use crate::source::Span;
+use crate::types::endless_instantiation::{ImplArgumentSearch, ImplArguments};
 use crate::types::function_uses::{FunctionUses, SitedUse, UseKind, UseResolution, UseSite};
 use crate::types::graph::DefinitionGraph;
 use crate::types::instantiation_target::InstantiationTarget;
@@ -17,6 +18,7 @@ use crate::types::written_signatures::WrittenSignatures;
 pub struct InstantiationReport {
     entries: BTreeMap<BindingId, FunctionUses>,
     substitutions: FxHashMap<BindingId, FxHashMap<GenericId, Type>>,
+    impl_arguments: ImplArguments,
 }
 
 impl InstantiationReport {
@@ -29,13 +31,8 @@ impl InstantiationReport {
         Self {
             entries,
             substitutions,
+            impl_arguments: ImplArgumentSearch::new(typed).for_field_readers(),
         }
-    }
-
-    pub fn has_no_uses(&self, binding: BindingId) -> bool {
-        self.entries
-            .get(&binding)
-            .is_none_or(FunctionUses::is_unused)
     }
 
     pub(in crate::types) fn uses_of(&self, binding: BindingId) -> Option<&FunctionUses> {
@@ -59,6 +56,10 @@ impl InstantiationReport {
 
     pub fn passed_types_of(&self, binding: BindingId, generic: GenericId) -> Vec<SitedUse> {
         (self.entries.get(&binding)).map_or_else(Vec::new, |entry| entry.passed_types(generic))
+    }
+
+    pub(in crate::types) fn impl_arguments(&self) -> &ImplArguments {
+        &self.impl_arguments
     }
 
     fn entries(
@@ -238,7 +239,7 @@ impl Pinning {
 mod tests {
     use rustc_hash::{FxHashMap, FxHashSet};
 
-    use super::{InstantiationReport, Pinning};
+    use super::{FunctionUses, InstantiationReport, Pinning};
     use crate::core::{BindingId, PrimitiveType};
     use crate::types::{DefinitionGraph, GenericId, Type, TypedSource};
 
@@ -332,7 +333,11 @@ mod tests {
         let program = source.program();
         let graph = DefinitionGraph::of(program);
         let report = InstantiationReport::of(program, &graph, &source.check(&graph));
-        assert!(report.has_no_uses(source.binding_named("spare")));
-        assert!(!report.has_no_uses(source.binding_named("inner")));
+        let is_unused = |name| {
+            let uses = report.uses_of(source.binding_named(name));
+            uses.is_some_and(FunctionUses::is_unused)
+        };
+        assert!(is_unused("spare"));
+        assert!(!is_unused("inner"));
     }
 }

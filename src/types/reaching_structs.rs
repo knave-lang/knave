@@ -61,6 +61,9 @@ impl<'r> ReachingStructs<'r> {
     }
 
     fn walk_passed(&mut self, binding: BindingId, generic: GenericId) {
+        for (enclosing, caller) in self.enter_impl(generic) {
+            self.walk_passed(enclosing, caller);
+        }
         for used in self.report.passed_types_of(binding, generic) {
             let enclosing = used.enclosing;
             match used.passed.as_ref().map(Unborrowed::of) {
@@ -76,6 +79,9 @@ impl<'r> ReachingStructs<'r> {
     }
 
     fn walk(&mut self, binding: BindingId, generic: GenericId) {
+        for (enclosing, caller) in self.enter_impl(generic) {
+            self.walk(enclosing, caller);
+        }
         for used in self.report.sited_uses_of(binding, generic) {
             match used.passed.as_ref().map(Unborrowed::of) {
                 Some(Type::Named(owner, arguments)) => {
@@ -89,5 +95,22 @@ impl<'r> ReachingStructs<'r> {
                 _ => self.reached_by_other = true,
             }
         }
+    }
+
+    fn enter_impl(&mut self, parameter: GenericId) -> Vec<(BindingId, GenericId)> {
+        let impls = self.report.impl_arguments();
+        let mut callers = Vec::new();
+        for given in impls.given_to(parameter) {
+            match Unborrowed::of(given) {
+                Type::Named(owner, arguments) => self.structs.push((*owner, arguments.clone())),
+                Type::Generic(caller) => {
+                    let enclosing = impls.definition_over(*caller);
+                    callers.extend(enclosing.map(|enclosing| (enclosing, *caller)));
+                }
+                _ => {}
+            }
+        }
+        callers.retain(|caller| self.visited.insert(*caller));
+        callers
     }
 }

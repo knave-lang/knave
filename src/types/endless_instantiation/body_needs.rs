@@ -1,8 +1,6 @@
-use std::rc::Rc;
-
 use super::{
-    AggregateTypes, CompiledCode, Constructed, EmittedArgument, EmittedBranches, EmittedCalls,
-    EmittedLocals, EmittedResult, FoundNeeds, Need, NeedTarget, PassedType, TypeShape,
+    AggregateTypes, Constructed, EmittedArgument, EmittedBranches, EmittedCalls, EmittedLocals,
+    EmittedResult, FoundNeeds, Need, NeedTarget, PassedType, SoughtBodyUses, TypeShape,
 };
 use crate::core::ReferenceKind;
 use crate::types::lent_places::LentPlaces;
@@ -37,8 +35,8 @@ impl<'p> BodyNeeds<'p> {
         }
     }
 
-    pub(super) fn of(mut self, definition: &TypedExpr, code: Rc<CompiledCode>) -> Vec<Need> {
-        self.found = FoundNeeds::within(code);
+    pub(super) fn of(mut self, definition: &TypedExpr, uses: SoughtBodyUses) -> Vec<Need> {
+        self.found = FoundNeeds::among(uses);
         match &definition.kind {
             TypedExprKind::Fn(function) => {
                 let parameters = function.params.iter().map(|binder| binder.ty.clone());
@@ -279,7 +277,7 @@ impl<'p> BodyNeeds<'p> {
 #[cfg(test)]
 mod tests {
     use super::super::{CompiledBodies, Implementations};
-    use super::{AggregateTypes, BodyNeeds, EmittedCalls, LentPlaces, NeedTarget};
+    use super::{AggregateTypes, BodyNeeds, EmittedCalls, LentPlaces, NeedTarget, SoughtBodyUses};
     use crate::types::ty::Type;
     use crate::types::typed_program_fixture::TypedProgramFixture;
 
@@ -298,8 +296,8 @@ mod tests {
             let calls = EmittedCalls::new(program, &implementations);
             let caller = typed.definition("caller");
             let code = CompiledBodies::new(program, &implementations).of(caller);
-            let needs =
-                BodyNeeds::new(types, LentPlaces::new(program), calls).of(&caller.value, code);
+            let needs = BodyNeeds::new(types, LentPlaces::new(program), calls)
+                .of(&caller.value, SoughtBodyUses::Compiled(code));
             let is_same = |target: &NeedTarget| match target {
                 NeedTarget::Definition(binding) => program.bindings.get(*binding).name() == "same",
                 _ => false,

@@ -65,6 +65,8 @@ When two or more such structs share the field name, the read gives the value's t
 
 Once the calls are known, the structs that reach the function are the structs of its calls, its function values and the generic callers that pass the value on. A use inside a function that no call from `main` reaches does not count.
 
+When an `impl` passes a value of its type parameter on, every struct that the parameter stands for reaches the function wherever the program needs that `impl`: in a call of any of its methods, in a trait object, or to meet a trait bound.
+
 A function that one struct reaches, at any type arguments, takes that struct as if no other struct declared the field, and emits no trait.
 
 When two or more structs reach it and read the field as one type, the function is checked as if its signature wrote that bound, as `(type hello (where ((a (has :name (ref str)))) (fn ((ref a)) string)))` does.

@@ -4,7 +4,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{
     AggregateTypes, BodyNeeds, CompiledBodies, EmittedCalls, Implementations, Instance,
-    InstantiationPath, InstantiationStep, Need, NeededInstances,
+    InstantiationPath, InstantiationStep, Need, NeededInstances, SoughtUses,
 };
 use crate::core::BindingId;
 use crate::types::lent_places::LentPlaces;
@@ -14,37 +14,48 @@ pub(super) struct InstantiationSearch<'p> {
     program: &'p TypedProgram,
     implementations: &'p Implementations<'p>,
     bodies: FxHashMap<BindingId, Rc<[Need]>>,
-    compiled: CompiledBodies<'p>,
+    sought: SoughtUses<'p>,
     visited: FxHashSet<Instance>,
     steps: Vec<InstantiationStep>,
     pending: Vec<InstantiationStep>,
 }
 
 impl<'p> InstantiationSearch<'p> {
-    pub(super) fn from(
-        entry: &TypedDefinition,
+    pub(super) fn from<'d>(
+        definitions: impl IntoIterator<Item = &'d TypedDefinition>,
         program: &'p TypedProgram,
         implementations: &'p Implementations<'p>,
     ) -> Self {
-        let first = InstantiationStep {
-            instance: Instance::of(entry, &entry.scheme.body),
-            site: entry.span,
+        let first = definitions.into_iter().map(|definition| InstantiationStep {
+            instance: Instance::of(definition, &definition.scheme.body),
+            site: definition.span,
             caller: None,
-        };
+        });
         Self {
             program,
             implementations,
             bodies: FxHashMap::default(),
-            compiled: CompiledBodies::new(program, implementations),
+            sought: SoughtUses::Compiled(CompiledBodies::new(program, implementations)),
             visited: FxHashSet::default(),
             steps: Vec::new(),
-            pending: vec![first],
+            pending: first.collect(),
+        }
+    }
+
+    pub(super) fn through_every_use(self) -> Self {
+        Self {
+            sought: SoughtUses::Every,
+            ..self
         }
     }
 
     pub(super) fn run(&mut self) -> Option<InstantiationPath<'_>> {
         let last = self.limiting_step()?;
         Some(InstantiationPath::to(last, &self.steps))
+    }
+
+    pub(super) fn instances(&self) -> impl Iterator<Item = &Instance> {
+        self.steps.iter().map(|step| &step.instance)
     }
 
     fn limiting_step(&mut self) -> Option<usize> {
@@ -86,14 +97,14 @@ impl<'p> InstantiationSearch<'p> {
 
     fn body_needs(&mut self, definition: &'p TypedDefinition) -> Rc<[Need]> {
         let (program, implementations) = (self.program, self.implementations);
-        let compiled = &mut self.compiled;
+        let sought = &mut self.sought;
         let needs = self.bodies.entry(definition.binding);
         Rc::clone(needs.or_insert_with(|| {
             let types = AggregateTypes::new(program);
             let places = LentPlaces::new(program);
             let calls = EmittedCalls::new(program, implementations);
-            let code = compiled.of(definition);
-            let found = BodyNeeds::new(types, places, calls).of(&definition.value, code);
+            let uses = sought.within(definition);
+            let found = BodyNeeds::new(types, places, calls).of(&definition.value, uses);
             found.into()
         }))
     }

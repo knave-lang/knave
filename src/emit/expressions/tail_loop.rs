@@ -2,7 +2,9 @@ use super::compound_operators::CompoundOperators;
 use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
 use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
+use crate::emit::tuple_assignment::TupleAssignment;
 use crate::emit::type_context::TypeContext;
+use crate::emit::while_let::WhileLet;
 use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{
     Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
@@ -71,7 +73,15 @@ impl ExpressionEmitter<'_> {
         }
         let body = self.repeating_body(arm);
         self.locals.leave();
-        Some(Self::while_let_fragments(pattern.code, value, body))
+        let pattern = pattern.code;
+        Some(
+            WhileLet {
+                pattern,
+                value,
+                body,
+            }
+            .fragments(),
+        )
     }
 
     fn repeating_arm(&self, matched: &TypedMatch) -> Option<usize> {
@@ -121,18 +131,6 @@ impl ExpressionEmitter<'_> {
     fn repeating_body(&mut self, arm: &TypedArm) -> Vec<Fragment> {
         let leading = self.statements_before_recurrence(arm).unwrap_or_default();
         self.leading_statements(leading)
-    }
-
-    fn while_let_fragments(pattern: Code, value: Code, body: Vec<Fragment>) -> Vec<Fragment> {
-        let mut fragments = vec![Fragment::Text("while let ".to_string())];
-        fragments.extend(pattern.fragments);
-        fragments.push(Fragment::Text(" = ".to_string()));
-        fragments.extend(value.fragments);
-        fragments.push(Fragment::Text(" {".to_string()));
-        fragments.push(Fragment::Indented(body));
-        fragments.push(Fragment::Newline);
-        fragments.push(Fragment::Text("}".to_string()));
-        fragments
     }
 
     fn loop_block(&mut self, block: &TypedBlock) -> Vec<Fragment> {
@@ -334,22 +332,12 @@ impl ExpressionEmitter<'_> {
     }
 
     fn tuple_assignment(&mut self, changed: &[(BindingId, &TypedArgument)]) -> Vec<Fragment> {
-        let names: Vec<String> = changed
-            .iter()
-            .map(|(param, argument)| self.assignment_target(*param, argument))
-            .collect();
-        let mut fragments = vec![
-            Fragment::Newline,
-            Fragment::Text(format!("({}) = (", names.join(", "))),
-        ];
-        for (position, (param, argument)) in changed.iter().enumerate() {
-            if position > 0 {
-                fragments.push(Fragment::Text(", ".to_string()));
-            }
-            fragments.extend(self.next_value(*param, argument).fragments);
+        let mut assignment = TupleAssignment::default();
+        for (param, argument) in changed {
+            let target = self.assignment_target(*param, argument);
+            assignment.assign(target, self.next_value(*param, argument).fragments);
         }
-        fragments.push(Fragment::Text(");".to_string()));
-        fragments
+        assignment.fragments()
     }
 
     fn parameter_name(&self, param: BindingId) -> String {

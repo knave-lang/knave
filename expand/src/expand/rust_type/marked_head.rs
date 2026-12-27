@@ -1,3 +1,4 @@
+use super::marked_head_problems::MarkedHeadProblems;
 use crate::core::{ParameterMark, ParameterMarks};
 use crate::diagnostic::Diagnostic;
 use crate::expand::shape::Shape;
@@ -9,9 +10,6 @@ pub(super) struct MarkedHead {
 }
 
 impl MarkedHead {
-    const ONE_YIELDED_HELP: &'static str =
-        "mark one parameter `yielded`, because an iterator yields one type of item";
-
     pub(super) fn read(shape: &Shape<'_>, head: &Form) -> Result<Self, Diagnostic> {
         let mut marks = ParameterMarks::default();
         let Some([name, parameters @ ..]) = head.as_list() else {
@@ -27,7 +25,7 @@ impl MarkedHead {
                 continue;
             };
             if mark == ParameterMark::Yielded && marks.yielded_position().is_some() {
-                return Err(shape.malformed_with_help(parameter, Self::ONE_YIELDED_HELP));
+                return Err(MarkedHeadProblems::second_yielded(shape, parameter));
             }
             marks.add(position, mark);
             parts.push(variable.clone());

@@ -33,7 +33,6 @@ impl TemplatePaths {
             return Ok(NamedValue::Path(segments));
         }
         tokens.advance(1);
-        tokens.skip_group()?;
         Ok(NamedValue::Macro(segments))
     }
 
@@ -189,7 +188,7 @@ mod tests {
     }
 
     #[test]
-    fn reads_a_path_a_qualified_path_or_a_macro() {
+    fn reads_a_path_or_a_qualified_path() {
         for (text, value) in [
             ("i64::MAX", NamedValue::Path(vec!["i64", "MAX"])),
             ("None::<i64>", NamedValue::Path(vec!["None"])),
@@ -201,13 +200,23 @@ mod tests {
                 "std::mem::size_of::<i64>",
                 NamedValue::Path(vec!["std", "mem", "size_of"]),
             ),
-            ("std::cfg!(unix)", NamedValue::Macro(vec!["std", "cfg"])),
         ] {
             let lexemes = TemplateLexer::default().lex(text);
             let mut tokens = TemplateTokens::new(&lexemes);
             assert_eq!(TemplatePaths::named_value(&mut tokens), Ok(value), "{text}");
             assert_eq!(tokens.peek(0), None, "{text}");
         }
+    }
+
+    #[test]
+    fn stops_at_the_arguments_of_a_macro() {
+        let lexemes = TemplateLexer::default().lex("std::cfg!(unix)");
+        let mut tokens = TemplateTokens::new(&lexemes);
+        assert_eq!(
+            TemplatePaths::named_value(&mut tokens),
+            Ok(NamedValue::Macro(vec!["std", "cfg"]))
+        );
+        assert_eq!(tokens.peek(0), Some(Lexeme::Symbol('(')));
     }
 
     #[test]

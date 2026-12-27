@@ -5,13 +5,16 @@ use crate::types::collection_kind::CollectionKind;
 use crate::types::ty::Type;
 
 pub(in crate::types) struct CopiedItems<'a> {
-    expected: &'a Type,
+    expected_item: &'a Type,
     site: &'a ArgumentSite<'a>,
 }
 
 impl<'a> CopiedItems<'a> {
-    pub(in crate::types) fn new(expected: &'a Type, site: &'a ArgumentSite<'a>) -> Self {
-        Self { expected, site }
+    pub(in crate::types) fn new(expected_item: &'a Type, site: &'a ArgumentSite<'a>) -> Self {
+        Self {
+            expected_item,
+            site,
+        }
     }
 
     pub(in crate::types) fn are_expected<C: IteratedArgumentTyping>(
@@ -19,13 +22,7 @@ impl<'a> CopiedItems<'a> {
         context: &C,
         element: &Type,
     ) -> bool {
-        let Type::Named(_, arguments) = self.expected else {
-            return false;
-        };
-        let [item] = arguments.as_slice() else {
-            return false;
-        };
-        match context.shallow(item) {
+        match context.shallow(self.expected_item) {
             Type::Var(var) => {
                 Self::stands_for_copy_values(context, var)
                     || (self.are_stored(context, var) && Self::is_copy(context, element))

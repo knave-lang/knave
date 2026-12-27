@@ -50,9 +50,9 @@ It suggests `(clone x)` only when the clone keeps the meaning: the value must no
 
 Otherwise the help names the real fix.
 
-A moved `iterator` gets no clone suggestion, because a cloned pipeline repeats its work: the help says to collect it, as in `(collect names)`, or to write a function that rebuilds it, and a borrowed `iterator` that a call needs to own gets the same note and help, with `this value` in place of its name.
+A moved value of a type with a `yielded` mark, `iterator` included, gets no clone suggestion, because a cloned pipeline repeats its work: the help says to collect it, as in `(collect names)`, or to write a function that rebuilds it, and a borrowed value of such a type that a call needs to own gets the same note and help, with `this value` in place of its name.
 
-A top-level `def` of an `iterator` that a use needs to own gets the same note, and its help says to collect it where it is defined, as in `(def steps (collect ...))`, because `(collect steps)` would move the `def` again.
+A top-level `def` of such a type that a use needs to own gets the same note, and its help says to collect it where it is defined, as in `(def steps (collect ...))`, because `(collect steps)` would move the `def` again.
 
 A struct update whose base is a name or a field read evaluates its field values before its base, as Rust does, so a field value that reads the base sees it unmoved, as `(assoc-in g (:badge :size) (+ 1 (:size (:badge g))))` does.
 

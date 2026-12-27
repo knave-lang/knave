@@ -39,7 +39,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
     }
 
     pub fn arms(mut self, matched: &'w TypedMatch, at: PointId) -> Vec<Walked> {
-        let value = self.walk.read(&matched.value, at);
+        let value = self.walk.read_without_moving(&matched.value, at);
         (matched.arms.iter())
             .map(|arm| self.arm(arm, &matched.value, &value))
             .collect()
@@ -79,7 +79,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
                 self.untouched(value.let_block_value().unwrap_or(value), walked.end)
             }
             TypedBodyItem::Let(binder, value) => {
-                let taken = self.walk.expr(value, walked.end);
+                let taken = self.walk.take(value, walked.end);
                 let end = self.walk.builder().join(&[taken.end]);
                 self.bind(binder, value, Walked::holding(end, taken.held));
                 Walked::at(end)
@@ -90,7 +90,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
                 } else {
                     ValueTarget::Statement
                 };
-                self.walk.expr_for(target, value, walked.end)
+                self.walk.take_for(target, value, walked.end)
             }
         })
     }
@@ -103,7 +103,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
     fn untouched(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
         let read = match LoanPlace::of(value) {
             Some(_) => self.walk.place_root(value, at),
-            None => self.walk.expr(value, at),
+            None => self.walk.take(value, at),
         };
         Walked::at(read.end)
     }

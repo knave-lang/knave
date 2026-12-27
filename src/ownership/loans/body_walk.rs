@@ -68,8 +68,13 @@ impl<'w> BodyWalk<'w> {
         self.builder.into_facts(beside, self.closures)
     }
 
-    fn read_for(&mut self, target: ValueTarget<'w>, expr: &'w TypedExpr, at: PointId) -> Walked {
-        let walked = self.unread_for(target, expr, at);
+    fn read_without_moving_for(
+        &mut self,
+        target: ValueTarget<'w>,
+        expr: &'w TypedExpr,
+        at: PointId,
+    ) -> Walked {
+        let walked = self.walk_without_access_for(target, expr, at);
         if self.builder.evaluation().loans().lends_as_mut()
             && let Some(place) = self.copied_place(expr)
         {
@@ -79,8 +84,13 @@ impl<'w> BodyWalk<'w> {
         walked
     }
 
-    fn unread_for(&mut self, target: ValueTarget<'w>, expr: &'w TypedExpr, at: PointId) -> Walked {
-        let walked = self.expr_holding(target, expr, at);
+    fn walk_without_access_for(
+        &mut self,
+        target: ValueTarget<'w>,
+        expr: &'w TypedExpr,
+        at: PointId,
+    ) -> Walked {
+        let walked = self.evaluate(target, expr, at);
         if (self.rules.value_uses().called_templates()).never_return_from(expr) {
             return PathEnd::new(&mut self.builder, walked.end).leave_the_body();
         }
@@ -91,12 +101,7 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
-    fn expr_holding(
-        &mut self,
-        target: ValueTarget<'w>,
-        expr: &'w TypedExpr,
-        at: PointId,
-    ) -> Walked {
+    fn evaluate(&mut self, target: ValueTarget<'w>, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
             TypedExprKind::Leaf(_) | TypedExprKind::Fn(_) => self.value(expr, at),
             TypedExprKind::Borrow(kind, inner) => BorrowWalk::new(self).borrowed(*kind, inner, at),
@@ -123,7 +128,7 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn struct_updated(&mut self, update: &StructUpdate<'w>, at: PointId) -> Walked {
-        let read = self.read(update.base(), at);
+        let read = self.read_without_moving(update.base(), at);
         let written = self.sequence(update.written(), read.end);
         for moved in update.moved_fields(self.rules.type_moves()) {
             self.builder.lender(written.end).move_part_out(moved);
@@ -141,7 +146,7 @@ impl<'w> BodyWalk<'w> {
         written: impl Iterator<Item = &'w TypedExpr>,
         at: PointId,
     ) -> Walked {
-        let taken = self.expr(collection, at);
+        let taken = self.take(collection, at);
         let written = self.sequence(written, taken.end);
         Walked::holding(written.end, taken.held.merged(written.held))
     }
@@ -179,7 +184,7 @@ impl<'w> BodyWalk<'w> {
     fn sequence(&mut self, values: impl Iterator<Item = &'w TypedExpr>, at: PointId) -> Walked {
         values.fold(Walked::at(at), |walked, value| {
             let first = self.builder.evaluation().next_point();
-            let next = self.expr(value, walked.end);
+            let next = self.take(value, walked.end);
             self.builder
                 .evaluation()
                 .keep_closures_since(first, &walked.held);
@@ -198,10 +203,10 @@ impl<'w> BodyWalk<'w> {
                 (ScopeWalk::new(self).giving_to(target)).inner_block(block, at)
             }
             TypedControl::If(condition, then, otherwise) => {
-                let decided = self.expr(condition, at);
+                let decided = self.take(condition, at);
                 let branches = [
-                    self.expr_for(target, then, decided.end),
-                    self.expr_for(target, otherwise, decided.end),
+                    self.take_for(target, then, decided.end),
+                    self.take_for(target, otherwise, decided.end),
                 ];
                 self.joined(branches)
             }
@@ -226,12 +231,12 @@ impl<'w> BodyWalk<'w> {
 }
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
-    fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        self.expr_for(ValueTarget::Value, expr, at)
+    fn take(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
+        self.take_for(ValueTarget::Value, expr, at)
     }
 
-    fn expr_for(&mut self, target: ValueTarget<'w>, expr: &'w TypedExpr, at: PointId) -> Walked {
-        let read = self.read_for(target, expr, at);
+    fn take_for(&mut self, target: ValueTarget<'w>, expr: &'w TypedExpr, at: PointId) -> Walked {
+        let read = self.read_without_moving_for(target, expr, at);
         let Some(moved) = MovedPart::of(expr, self.rules.type_moves()) else {
             return read;
         };
@@ -240,12 +245,12 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
         Walked::holding(point, read.held)
     }
 
-    fn read(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        self.read_for(ValueTarget::Value, expr, at)
+    fn read_without_moving(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
+        self.read_without_moving_for(ValueTarget::Value, expr, at)
     }
 
-    fn unread(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        self.unread_for(ValueTarget::Value, expr, at)
+    fn walk_without_access(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
+        self.walk_without_access_for(ValueTarget::Value, expr, at)
     }
 
     fn block(&mut self, block: &'w TypedBlock, target: ValueTarget<'w>, at: PointId) -> Walked {

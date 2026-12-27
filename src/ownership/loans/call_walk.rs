@@ -63,7 +63,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
         let rules = self.walk.rules();
-        let called = self.walk.unread(self.site.callee(), at);
+        let called = self.walk.walk_without_access(self.site.callee(), at);
         let passings = self
             .site
             .arguments()

@@ -33,12 +33,14 @@ impl<'c, 'w> BorrowWalk<'c, 'w> {
     }
 
     pub fn dereferenced(self, reference: &'w TypedExpr, at: PointId) -> Walked {
-        let read = self.walk.read(reference, at);
+        let read = self.walk.read_without_moving(reference, at);
         Walked::holding(read.end, read.held.referent())
     }
 
     pub fn field_read(mut self, expr: &'w TypedExpr, owner: &'w TypedExpr, at: PointId) -> Walked {
-        let root = self.walk.unread(PlacePath::start_of(owner), at);
+        let root = self
+            .walk
+            .walk_without_access(PlacePath::start_of(owner), at);
         let stored = self.walk.rules().stored_references();
         let read = Walked::holding(root.end, stored.held_by(expr, root.held));
         match LoanPlace::of(expr).filter(|_| expr.ty.is_reference()) {

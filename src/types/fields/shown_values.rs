@@ -125,7 +125,7 @@ mod tests {
     impl ShownFixture {
         const CHANGES: [&'static str; 5] = ["add!", "call!", "take!", "remove!", "add-hidden!"];
         const FUNCTIONS: &'static str = "(def add! (rust \"{0}.splice(0..0, [{1}, {2}]).count() as i64\" (fn ((mut (vec int)) int int) int)))\n(def call! (rust \"{0}.push({1}() + {2})\" (fn ((mut (vec int)) (fn-mut () int) int) unit)))\n(def remove! (rust \"{0}.remove({1} as usize)\" (fn ((mut (vec int)) int) int)))\n(def add-hidden! (rust \"{0}.len() as i64 + make_guard({1}).id\" (fn ((mut (vec int)) int) int)))\n(def hidden-id (rust \"make_guard(8).id\" int))\n(defn one () 1)\n(type keeper (fn (int) _))\n(defn keeper (n) (fn () n))\n";
-        const DESTRUCTOR: &'static str = "(defstruct guard :id int)\n(impl destructor guard (drop (g) (println (:id g))))\n(defn made (n) (->guard n))\n(def id-of-a-clone (rust \"{0}.clone().id\" (fn ((ref guard)) int)))\n(def take! (rust \"{0}.remove({1} as usize)\" (fn ((mut (vec guard)) int) guard)))\n(type probe (fn ((ref guard)) unit))\n(defn probe (lent)\n  (local v (vec 1))\n  (local g (made 1))\n  (local gs (vec (made 1)))\n";
+        const DESTRUCTOR: &'static str = "(defstruct guard :id int)\n(impl destructor guard (drop (g) (println (:id g))))\n(defn made (n) (->guard n))\n(defstruct collar :tag guard)\n(defn collared (n) (->collar (made n)))\n(def id-of-a-clone (rust \"{0}.clone().id\" (fn ((ref guard)) int)))\n(def take! (rust \"{0}.remove({1} as usize)\" (fn ((mut (vec guard)) int) guard)))\n(type probe (fn ((ref guard)) unit))\n(defn probe (lent)\n  (local v (vec 1))\n  (local g (made 1))\n  (local gs (vec (made 1)))\n";
         const NO_DESTRUCTOR: &'static str = "(defn probe ()\n  (local v (vec 1))\n";
         const RUST_TYPE: &'static str = "(deftype timer (rust \"std::time::Instant\"))\n(def now (rust \"std::time::Instant::now()\" (fn () timer)))\n(def age-of (rust \"age_of({0})\" (fn ((ref timer)) int)))\n";
 
@@ -182,6 +182,12 @@ mod tests {
             let shown = ShownFixture::shown_beside_a_change_in(&format!("(add! v {argument} 2)"));
             assert_eq!(shown.as_deref(), Some("(made 1)"), "{argument}");
         }
+    }
+
+    #[test]
+    fn a_field_of_a_new_value_shows_the_drop_of_that_value() {
+        let shown = ShownFixture::shown_beside_a_change_in("(add! v (:id (:tag (collared 1))) 2)");
+        assert_eq!(shown.as_deref(), Some("(collared 1)"));
     }
 
     #[test]

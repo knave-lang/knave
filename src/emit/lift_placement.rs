@@ -1,3 +1,4 @@
+use super::lifted_temporaries::LiftedTemporaries;
 use super::lifted_temporary::LiftedTemporary;
 use super::tree_position::TreePosition;
 use crate::types::TypedExpr;
@@ -9,4 +10,6 @@ pub trait LiftPlacement {
     fn position(&self) -> &TreePosition;
 
     fn take(&self, root: &mut TypedExpr, name: String) -> LiftedTemporary;
+
+    fn place(&self, temporary: LiftedTemporary, temporaries: &mut LiftedTemporaries);
 }

@@ -1272,7 +1272,7 @@ impl<'a> ExpressionEmitter<'a> {
         let lifted = ScopedLifts::new(self.program, self.plan, &mut self.locals).lift(value);
         let statements = lifted.statements(self);
         let code = emit(self, lifted.value());
-        lifted.precede(statements, code)
+        statements.precede(code)
     }
 
     fn let_value(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {

@@ -1,0 +1,31 @@
+(def longer
+  (rust "if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def after-count
+  (rust "std::convert::identity(({1}, {0}).0)"
+    (where ('a)
+      (fn (int (ref 'a str)) (ref 'a str)))))
+
+(defn first-letter (text) (subs text 0 1))
+
+(defn show ((text (ref str)))
+  (println text))
+
+(defn inside-the-owner ()
+  (show (after-count 3
+                     (as-str (str (match (vec "lit")
+                                    (v (first-letter (unwrap (first v)))))
+                                  " inside"))))
+  (println "after"))
+
+(defn main ()
+  (local out (vec "start"))
+  (push! out
+         (longer (as-str (str "owned"))
+                 (match (vec "lit")
+                   (v (first-letter (unwrap (first v)))))))
+  (println (len out) (at out 1))
+  (inside-the-owner))

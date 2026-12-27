@@ -94,6 +94,12 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A statement that declares such a name and has forms after it goes into its own block, so the value drops at the end of the statement and not at the end of the function.
 
+  The block holds only such names and each `owner` that only they need.
+
+  An `owner` that the rest of the statement needs is declared before the block, as `let owner; { let v; out.push(...); }`, so it still drops at the end of the enclosing body.
+
+  When the value of such an `owner` binds before the statement, each name that the value assigns is declared before that `owner`, outside the block.
+
   A loop declares the name at the start of each turn.
 
   A `match` whose value nothing uses declares no name further out, and neither does a `match` or a block in one of its arms whose value goes only into that value.

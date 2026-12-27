@@ -1,0 +1,36 @@
+(def longer
+  (rust "if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(defstruct noisy
+  :name string)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop " (:name self))))
+
+(defn named ((name (ref str)))
+  (->noisy :name (str name)))
+
+(defn name-of ((n (ref noisy)))
+  (as-str (:name n)))
+
+(defn first-letter (text) (subs text 0 1))
+
+(defn owner-first ()
+  (println (longer (name-of (named "first"))
+                   (match (vec "lit")
+                     (v (first-letter (at v 0))))))
+  (println "end"))
+
+(defn match-first ()
+  (println (longer (match (vec "lit")
+                     (v (first-letter (at v 0))))
+                   (name-of (named "second"))))
+  (println "end"))
+
+(defn main ()
+  (owner-first)
+  (match-first))

@@ -1,6 +1,7 @@
 use super::kept_binder::KeptBinder;
+use super::kept_lender::KeptLender;
 use super::lift_placement::LiftPlacement;
-use super::lifted_temporary::LiftedTemporary;
+use super::lifted_temporaries::LiftedTemporaries;
 use crate::types::TypedExpr;
 
 pub struct LiftPlan {
@@ -30,7 +31,7 @@ impl LiftPlan {
         let next = (self.lifts.iter())
             .position(|lift| position.is_evaluated_before(lift.position()))
             .unwrap_or(self.lifts.len());
-        self.lifts.insert(next, lender);
+        self.lifts.insert(next, Box::new(KeptLender::new(lender)));
     }
 
     pub fn is_empty(&self) -> bool {
@@ -41,17 +42,18 @@ impl LiftPlan {
         self,
         root: &mut TypedExpr,
         names: &mut dyn FnMut(&str) -> String,
-    ) -> Vec<LiftedTemporary> {
-        let mut temporaries = Vec::new();
+        temporaries: &mut LiftedTemporaries,
+    ) {
         let mut binders = self.binders.into_iter().peekable();
         for lift in &self.lifts {
             let earlier = |binder: &KeptBinder| binder.is_bound_before(lift.position());
             while let Some(binder) = binders.next_if(earlier) {
-                temporaries.push(binder.declared());
+                temporaries.declare_for_a_kept_binder(binder.declared());
             }
-            temporaries.push(lift.take(root, names(Self::OWNER)));
+            lift.place(lift.take(root, names(Self::OWNER)), temporaries);
         }
-        temporaries.extend(binders.map(KeptBinder::declared));
-        temporaries
+        for binder in binders {
+            temporaries.declare_for_a_kept_binder(binder.declared());
+        }
     }
 }

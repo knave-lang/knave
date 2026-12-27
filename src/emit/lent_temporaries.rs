@@ -7,6 +7,7 @@ use super::kept_binders::KeptBinders;
 use super::kept_block::KeptBlock;
 use super::lent_locals::LentLocals;
 use super::lift_plan::LiftPlan;
+use super::lifted_temporaries::LiftedTemporaries;
 use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
 use super::plan::EmitPlan;
@@ -53,21 +54,25 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         };
         let plan = LiftPlan::new(self.kept_binders(expression), lifts);
         if plan.is_empty() && kept_value.is_none() {
-            return LiftedValue::new(Vec::new(), Cow::Borrowed(value));
+            return LiftedValue::unlifted(value);
         }
         let mut rewritten = kept_value.unwrap_or_else(|| value.expression().clone());
-        let mut temporaries = declarations;
-        temporaries.extend(plan.take(&mut rewritten, self.names));
+        let mut temporaries = LiftedTemporaries::default();
+        for declaration in declarations {
+            temporaries.declare(declaration);
+        }
+        plan.take(&mut rewritten, self.names, &mut temporaries);
         LiftedValue::new(temporaries, Cow::Owned(value.with_expression(rewritten)))
     }
 
     pub fn lift_kept_binders(self, value: &TypedExpr) -> LiftedValue<'_, TypedExpr> {
         let plan = LiftPlan::new(self.kept_binders(value), Vec::new());
         if plan.is_empty() {
-            return LiftedValue::new(Vec::new(), Cow::Borrowed(value));
+            return LiftedValue::unlifted(value);
         }
         let mut rewritten = value.clone();
-        let temporaries = plan.take(&mut rewritten, self.names);
+        let mut temporaries = LiftedTemporaries::default();
+        plan.take(&mut rewritten, self.names, &mut temporaries);
         LiftedValue::new(temporaries, Cow::Owned(rewritten))
     }
 

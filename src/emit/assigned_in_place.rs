@@ -1,4 +1,5 @@
 use super::lift_placement::LiftPlacement;
+use super::lifted_temporaries::LiftedTemporaries;
 use super::lifted_temporary::LiftedTemporary;
 use super::tree_position::TreePosition;
 #[cfg(test)]
@@ -76,6 +77,10 @@ impl LiftPlacement for AssignedInPlace {
         let site = std::mem::replace(node, placeholder);
         *node = self.assigned(&name, site);
         LiftedTemporary::declared(name)
+    }
+
+    fn place(&self, temporary: LiftedTemporary, temporaries: &mut LiftedTemporaries) {
+        temporaries.declare(temporary);
     }
 }
 

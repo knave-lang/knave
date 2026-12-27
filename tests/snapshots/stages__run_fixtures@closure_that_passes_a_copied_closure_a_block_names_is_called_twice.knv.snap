@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_passes_a_copied_closure_a_block_names_is_called_twice.knv
+---
+2
+4
+6

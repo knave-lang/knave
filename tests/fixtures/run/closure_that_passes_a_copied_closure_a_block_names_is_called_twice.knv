@@ -1,0 +1,23 @@
+(defn call-once (f) (f))
+
+(defn call-twice (f) (+ (f) (f)))
+
+(defn from-a-let (n)
+  (local held
+    (let (named (fn () n)) named))
+  (println (call-twice (fn () (call-once held)))))
+
+(defn from-a-called-closure (n)
+  (local held
+    ((fn () (let (named (fn () n)) named))))
+  (println (call-twice (fn () (call-once held)))))
+
+(defn from-a-local-maker (n)
+  (local maker (fn () (fn () n)))
+  (local held (maker))
+  (println (call-twice (fn () (call-once held)))))
+
+(defn main ()
+  (from-a-let 1)
+  (from-a-called-closure 2)
+  (from-a-local-maker 3))

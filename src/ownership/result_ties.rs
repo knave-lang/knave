@@ -8,9 +8,9 @@ use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, Lifetime, LifetimeTies, ParameterRole, PassedCall, Pipelines, PositionTie,
-    Regions, ResultRegions, TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    Borrow, DefinitionTable, Lifetime, LifetimeTies, ParameterRole, PassedCall, Pipelines,
+    PositionTie, Regions, ResultRegions, TemplateTies, Type, TypeLifetimes, TypedArgument,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -39,21 +39,11 @@ impl CallTies for ResultTies<'_> {
     }
 
     fn lent_with_their_content(&self, call: PassedCall<'_>) -> Vec<usize> {
-        let Some((definition, lambda)) = self
-            .definitions
-            .called_definition(call.callee)
-            .and_then(TypedDefinition::with_lambda)
-        else {
-            return Vec::new();
-        };
-        (lambda.params.iter().enumerate())
-            .filter(|(_, parameter)| self.shares_one_lifetime_with_its_content(&parameter.ty))
-            .map(|(position, _)| position)
-            .filter(|position| {
-                self.remembered_ties(definition, lambda).tie_at(*position)
-                    == Some(PositionTie::Lent)
-            })
-            .collect()
+        if (call.arguments.iter()).any(Self::may_lend_as_mutable) {
+            self.sharing_one_lifetime(call)
+        } else {
+            Vec::new()
+        }
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
@@ -84,6 +74,31 @@ impl<'p> ResultTies<'p> {
         let forms = self.regions().closure_forms();
         let lent = forms.lent_positions.get(&closure)?;
         Some(TemplateTies::new(lent, &[]))
+    }
+
+    fn may_lend_as_mutable(argument: &TypedArgument) -> bool {
+        matches!(
+            argument.borrow,
+            Borrow::Mutable | Borrow::Reborrow | Borrow::Passthrough
+        )
+    }
+
+    fn sharing_one_lifetime(&self, call: PassedCall<'_>) -> Vec<usize> {
+        let Some((definition, lambda)) = self
+            .definitions
+            .called_definition(call.callee)
+            .and_then(TypedDefinition::with_lambda)
+        else {
+            return Vec::new();
+        };
+        (lambda.params.iter().enumerate())
+            .filter(|(_, parameter)| self.shares_one_lifetime_with_its_content(&parameter.ty))
+            .map(|(position, _)| position)
+            .filter(|position| {
+                self.remembered_ties(definition, lambda).tie_at(*position)
+                    == Some(PositionTie::Lent)
+            })
+            .collect()
     }
 
     fn shares_one_lifetime_with_its_content(&self, parameter: &Type) -> bool {

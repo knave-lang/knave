@@ -1,3 +1,4 @@
+use super::written_use::WrittenUse;
 use crate::expand::type_note::TypeNote;
 use crate::reader::{Form, FormKind, Symbol};
 use crate::scope::Phase;
@@ -7,6 +8,7 @@ use crate::source::Span;
 pub(in crate::expand) struct NameContext {
     pub(in crate::expand) type_note: TypeNote,
     pub(in crate::expand) latest_call: LatestCall,
+    latest_body_item: Option<Form>,
 }
 
 impl NameContext {
@@ -14,7 +16,29 @@ impl NameContext {
         Self {
             type_note: TypeNote::default(),
             latest_call: LatestCall::OnTrial,
+            latest_body_item: None,
         }
+    }
+
+    pub(in crate::expand) fn record_body_item(&mut self, item: &Form, phase: Phase) {
+        if phase == Phase::CompileTime {
+            self.latest_body_item = Some(item.clone());
+        }
+    }
+
+    pub(in crate::expand) fn use_of(&self, unknown: &Symbol, span: Span) -> WrittenUse {
+        let form = self.latest_call.form_naming(unknown, span);
+        if self.is_latest_body_item(&form) {
+            WrittenUse::BodyItem(form)
+        } else {
+            WrittenUse::Expression(form)
+        }
+    }
+
+    fn is_latest_body_item(&self, form: &Form) -> bool {
+        self.latest_body_item
+            .as_ref()
+            .is_some_and(|item| item.is_same_form(form))
     }
 }
 
@@ -37,7 +61,7 @@ impl LatestCall {
         matches!(self, Self::OnTrial)
     }
 
-    pub(in crate::expand) fn form_naming(&self, unknown: &Symbol, span: Span) -> Form {
+    fn form_naming(&self, unknown: &Symbol, span: Span) -> Form {
         self.calling(unknown)
             .unwrap_or_else(|| Form::new(FormKind::Symbol(unknown.clone()), span))
     }

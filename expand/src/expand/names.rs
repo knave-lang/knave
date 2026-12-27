@@ -1,6 +1,7 @@
 mod foreign_names;
 mod name_context;
 mod similar_names;
+mod written_use;
 
 use super::Expander;
 use super::binder_site::BinderSite;
@@ -20,6 +21,7 @@ use crate::source::Span;
 use foreign_names::{ForeignNameHint, ForeignNames};
 pub(super) use name_context::NameContext;
 use similar_names::SimilarNames;
+pub(super) use written_use::WrittenUse;
 
 impl Expander<'_> {
     pub(super) fn resolve_use(
@@ -229,7 +231,7 @@ impl Expander<'_> {
             return ExpandProblems::unbound(symbol.name(), namespace, span, similar);
         }
         if self.phase == Phase::CompileTime && namespace == Namespace::Value {
-            let written = self.name_context.latest_call.form_naming(symbol, span);
+            let written = self.name_context.use_of(symbol, span);
             terms.retain(|term| MacroCodeTrial::new(self, &written).runs(term.shared_name()));
         }
         let unbound = ExpandProblems::unbound(symbol.name(), namespace, span, None);

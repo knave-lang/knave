@@ -33,6 +33,11 @@ impl TrialForm {
         &self.form
     }
 
+    pub(super) fn as_argument(&self) -> Form {
+        let call = vec![self.stand_in(), self.form.clone()];
+        Form::new(FormKind::List(call), self.form.span())
+    }
+
     pub(super) fn stand_in(&self) -> Form {
         Self::renamed(&self.term, Rc::from(Self::STAND_IN)).expect("the term is a symbol")
     }

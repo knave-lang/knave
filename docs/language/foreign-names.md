@@ -52,7 +52,13 @@ An unknown name also matches a `:rust` name that holds a letter when both give o
 
 A stated name counts only when the term's own name, written where the unknown name is, refers to the term. A help never names a definition that the program cannot use there.
 
-In a macro body, a term counts only if macro code can run it where the unknown name is. The compiler puts the term in place of the unknown name, in the call that the program wrote. The term counts if that form lowers and passes the check that reports `L0306`, `L0316` and `L0317`. So `(vector x x)` gets no help there, and `(lambda (y) y)` still gets `fn`.
+In a macro body, a term counts only if macro code can run it where the unknown name is.
+
+The compiler puts the term in place of the unknown name, in the call that the program wrote. It lowers that form as a body item if the program wrote the call directly in a body, and as an argument otherwise.
+
+The term counts if the form lowers and passes the check that reports `L0306`, `L0316` and `L0317`. So `(vector x x)` gets no help there, and `(lambda (y) y)` still gets `fn`.
+
+So a macro that expands to `local` gives a help directly in a body, and none in an argument, an `if` branch or a `let` value. A macro that expands to a `recur` of the code around it gives no help outside a body, not even in a branch where that `recur` could run.
 
 An argument with an error of its own, such as a second unknown name, does not decide: a local name stands in for it.
 

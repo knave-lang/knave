@@ -1,34 +1,52 @@
 use super::changed_place::ChangedPlace;
 use super::fragment::{Code, Fragment};
+use super::owner_reads::OwnerReads;
 use super::pending_read::PendingRead;
 use super::preceded_code::PrecededCode;
 use crate::ownership::ArgumentChanges;
-use crate::types::{PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{
+    CopyRules, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+};
 
 pub(super) struct BoundReads<'e> {
     callee: &'e TypedExpr,
     position: usize,
     last_read: usize,
+    owner_reads: Option<std::vec::IntoIter<PendingRead>>,
     statements: Vec<Fragment>,
     arguments: Vec<TypedArgument>,
 }
 
 impl<'e> BoundReads<'e> {
-    pub(super) fn beside_a_change(call: PassedCall<'e>, last_read: usize) -> Self {
+    pub(super) fn beside_a_change(
+        call: PassedCall<'e>,
+        last_read: usize,
+        program: &TypedProgram,
+    ) -> Self {
+        let copy = CopyRules::new(&program.declarations, &program.generics);
+        let owner_reads = OwnerReads::among(&call.arguments[..=last_read], &copy);
         Self {
             callee: call.callee,
             position: 0,
             last_read,
+            owner_reads: (owner_reads.beside_a_tied_closure()).map(Vec::into_iter),
             statements: Vec::new(),
             arguments: call.arguments.to_vec(),
         }
     }
 
     pub(super) fn next_read(&mut self) -> Option<PendingRead> {
+        match &mut self.owner_reads {
+            Some(reads) => reads.next(),
+            None => self.next_argument_read(),
+        }
+    }
+
+    fn next_argument_read(&mut self) -> Option<PendingRead> {
         while self.position <= self.last_read {
             let position = self.position;
-            if let Some(capture) = self.capture_at(position) {
-                return Some(PendingRead::of_capture(position, capture));
+            if let Some(place) = self.place_at(position) {
+                return Some(PendingRead::of_place(position, place));
             }
             self.position += 1;
             if let Some(read) = self.read_at(position) {
@@ -61,12 +79,12 @@ impl<'e> BoundReads<'e> {
         Code::block(Fragment::braced(self.statements))
     }
 
-    fn capture_at(&self, position: usize) -> Option<TypedExpr> {
+    fn place_at(&self, position: usize) -> Option<TypedExpr> {
         let value = &self.arguments[position].value;
         let changes = self.changes_after(position);
         let is_closure = matches!(value.kind, TypedExprKind::Fn(_));
         (is_closure && !changes.meet_a_change_in(value))
-            .then(|| changes.first_read_in(value).cloned())
+            .then(|| changes.reads_in(value).first().copied().cloned())
             .flatten()
     }
 
@@ -103,10 +121,10 @@ mod tests {
     }
 
     impl ReadsFixture {
-        const CHANGE: usize = 1;
-        const CHANGES_THE_SAME_LOCAL: &'static str = "(def total! (rust \"{0}() + {1}\" (fn ((fn-mut () int) int) int)))\n\n(defn main ()\n  (local n 1)\n  (local r (total! (fn () (set! n 2) n) (do (set! n 3) n)))\n  (println r))";
-        const CHANGES_ANOTHER_LOCAL: &'static str = "(def total! (rust \"{0}() + {1}\" (fn ((fn-mut () int) int) int)))\n\n(defn main ()\n  (local n 1)\n  (local m 1)\n  (local r (total! (fn () (set! m 2) m) (do (set! n 3) n)))\n  (println r))";
-        const READS_THE_LOCAL: &'static str = "(def total! (rust \"{0}() + {1}\" (fn ((fn-mut () int) int) int)))\n\n(defn main ()\n  (local n 1)\n  (local r (total! (fn () n) (do (set! n 3) n)))\n  (println r))";
+        const FUNCTION: &'static str = "fill!";
+        const CHANGES_THE_SAME_LOCAL: &'static str = "(def total! (rust \"{0}.push({1}() + {2})\" (fn ((mut (vec int)) (fn-mut () int) int) unit)))\n\n(defstruct cat :items (vec int))\n(defstruct dog :items (vec int))\n\n(defn fill! (x)\n  (local n 1)\n  (local r (total! (:items x) (fn () (set! n 2) n) (do (set! n 3) (len (:items x)))))\n  r)\n\n(defn main ()\n  (local c (->cat (vec)))\n  (local d (->dog (vec)))\n  (fill! c)\n  (fill! d))";
+        const CHANGES_ANOTHER_LOCAL: &'static str = "(def total! (rust \"{0}() + {1}\" (fn ((fn-mut () int) int) int)))\n\n(defn fill! ()\n  (local n 1)\n  (local m 1)\n  (local r (total! (fn () (set! m 2) m) (do (set! n 3) n)))\n  (println r))\n\n(defn main () (fill!))";
+        const READS_THE_LOCAL: &'static str = "(def total! (rust \"{0}() + {1}\" (fn ((fn-mut () int) int) int)))\n\n(defn fill! ()\n  (local n 1)\n  (local r (total! (fn () n) (do (set! n 3) n)))\n  (println r))\n\n(defn main () (fill!))";
 
         fn new(source: &'static str) -> Self {
             Self {
@@ -115,9 +133,9 @@ mod tests {
         }
 
         fn reads(&self) -> BoundReads<'_> {
-            let call = self.program.last_let_value("main");
+            let call = self.program.last_let_value(Self::FUNCTION);
             let call = PassedCall::of(call).expect("the last value is a call");
-            BoundReads::beside_a_change(call, Self::CHANGE)
+            BoundReads::beside_a_change(call, call.arguments.len() - 1, self.program.program())
         }
 
         fn first_read(source: &'static str) -> Option<String> {
@@ -131,7 +149,7 @@ mod tests {
     #[test]
     fn a_closure_that_meets_a_later_change_with_its_own_is_bound_whole() {
         let read = ReadsFixture::first_read(ReadsFixture::CHANGES_THE_SAME_LOCAL);
-        assert_eq!(read.as_deref(), Some("call_argument_0"));
+        assert_eq!(read.as_deref(), Some("call_argument_1"));
     }
 
     #[test]
@@ -143,6 +161,6 @@ mod tests {
     #[test]
     fn a_closure_that_reads_what_a_later_argument_changes_holds_its_capture() {
         let read = ReadsFixture::first_read(ReadsFixture::READS_THE_LOCAL);
-        assert_eq!(read.as_deref(), Some("call_capture_0"));
+        assert_eq!(read.as_deref(), Some("call_read_0"));
     }
 }

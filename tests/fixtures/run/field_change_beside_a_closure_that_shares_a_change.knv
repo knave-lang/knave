@@ -1,0 +1,38 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(def push-sum!
+  (rust "{0}.push([3].map({1})[0] + {2})"
+    (fn ((mut (vec int)) (fn-mut (int) int) int)
+      unit)))
+
+(defn push-changing! (x)
+  (local bonus 4)
+  (push-sum! (:items x)
+             (fn (n) (set! bonus (+ bonus n)) bonus)
+             (do
+               (set! bonus (* bonus 2))
+               (+ bonus (:age x) (:age x))))
+  (println bonus))
+
+(defn push-grown! (x)
+  (local extras (vec 1 2))
+  (push-sum! (:items x)
+             (fn (n) (* n (len extras)))
+             (do (push! extras 5) (:age x)))
+  (println (len extras)))
+
+(defn main ()
+  (local c (->cat 1 (vec)))
+  (local d (->dog 2 (vec)))
+  (push-changing! c)
+  (push-changing! d)
+  (push-grown! c)
+  (push-grown! d)
+  (prn (:items c))
+  (prn (:items d)))

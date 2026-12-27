@@ -36,39 +36,39 @@ fn push_local<A: field_traits::HasItemsMut + field_traits::HasAge>(x: &mut A) {
     let mut bonus: i64 = 4;
     let base: i64 = 10;
     {
-        let call_capture_1 = bonus;
+        let call_read_1 = bonus;
         let call_argument_2 = {
             bonus = 6;
             field_traits::HasAge::age(x)
         };
         field_traits::HasItemsMut::items_mut(x)
-            .push([3].map(|n: i64| base + n * call_capture_1 * call_capture_1)[0] + call_argument_2)
+            .push([3].map(|n: i64| base + n * call_read_1 * call_read_1)[0] + call_argument_2)
     }
     println!("{}", bonus)
 }
 
 fn push_parameter<A: field_traits::HasItemsMut + field_traits::HasAge>(x: &mut A, bonus: &mut i64) {
     {
-        let call_capture_1 = *bonus;
+        let call_read_1 = *bonus;
         let call_argument_2 = {
             *bonus = 6;
             field_traits::HasAge::age(x)
         };
         field_traits::HasItemsMut::items_mut(x)
-            .push([3].map(|n: i64| n * call_capture_1)[0] + call_argument_2)
+            .push([3].map(|n: i64| n * call_read_1)[0] + call_argument_2)
     }
 }
 
 fn push_field<A: field_traits::HasItemsMut + field_traits::HasAge>(x: &mut A) {
     let mut c = make_counter(4);
     {
-        let call_capture_1 = c.count;
+        let call_read_1 = c.count;
         let call_argument_2 = {
             c.count = 6;
             field_traits::HasAge::age(x)
         };
         field_traits::HasItemsMut::items_mut(x)
-            .push([3].map(|n: i64| n * call_capture_1)[0] + call_argument_2)
+            .push([3].map(|n: i64| n * call_read_1)[0] + call_argument_2)
     }
     println!("{}", c.count)
 }
@@ -76,13 +76,13 @@ fn push_field<A: field_traits::HasItemsMut + field_traits::HasAge>(x: &mut A) {
 fn push_text<A: field_traits::HasItemsMut + field_traits::HasAge>(x: &mut A) {
     let mut name = "abc".to_string();
     {
-        let call_capture_1 = name;
-        let call_argument_2 = {
-            name = "z".to_string();
-            field_traits::HasAge::age(x)
-        };
+        let call_read_2 = field_traits::HasAge::age(x);
         field_traits::HasItemsMut::items_mut(x).push(
-            [3].map(|n: i64| n * crate::rt::length(call_capture_1.len()))[0] + call_argument_2,
+            [3].map(|n: i64| n * crate::rt::length(name.len()))[0]
+                + ({
+                    name = "z".to_string();
+                    call_read_2
+                }),
         )
     }
     println!("{}", name)
@@ -602,4 +602,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_captured_local.knv"]; const ENCODED: &'static str = r"'$#$2#$/'$#/2#%-''#27#%&'##(9#$$'$%$%#$$'&#$.#'/'$#-0#(+'$#/7#)-''#.1#(&'##38#)&'##(:#'$'$%$%#'$'&#$.#+/'$#-0#,+'$#/7#--''#.1#,&'##38#-&'##(:#+$'$%$%#+$'&#=>#53'$#8:#62'%#AF$#8F$'%#05#9;'##89#9A###09#95'$#0L$#9D$'$&B-#91'%$,0#71'##G$K$#8<'##N$O$#8D$'##R$`$#8F$$##N$`$#8A'##C%Q%#8L$$##N$Q%#8A$##G$Q%#89'##>Q%#81'##X%G&#91'$+()#7&'$#7<#:/'##(=#:&'$0$%#4$''#AG$#>>'%#16#?;'##9:#?A'##0:#?5'$#0L$#?D$'$&B-#?1'%$,0#=1'##G$H$#><'##K$Y$#>>$##G$Y$#>9'##>Y$#>1'##`$O%#?1'$+()#=&'$-$%#<$'&#4@#B/'##AB#B:'##4C$#B/'%#AH$#D$>'%#07#E$;'##:;#E$F$###0;#E$5'$#0L$#E$I$'$&B-#E$1'%$,0#C$1'##G$H$#D$<'##K$Y$#D$>$##G$Y$#D$9'##>Y$#D$1'##`$O%#E$1'$+()#C$&'$#7>#F$/'##(?#F$&'$/$%#A$'&#7H$#I$2'%#AE$#K$C$'%#04#L$;'##7F$#L$@###0F$#L$5'$#0L$#L$K$'$&B-#L$1'$#,S$#J$1'$#AB#K$<'##W$E%#K$C$'##E$L%#K$>$##AL%#K$9'##8L%#K$1'$$S%,#L$1'$,()#J$&'$#7;#M$/'##(<#M$&'$0$%#H$$'(#4<#P$/'##=>#P$6'##@J$#P$8'##4K$#P$/'$#4<#Q$/'##=>#Q$6'##@J$#Q$8'##4K$#Q$/'$#=>#R$3'$#(2#S$''##89#S$3'##39#S$3'##(:#S$&'$#(2#T$''##89#T$3'##39#T$3'##(:#T$&'$#(6#U$''##<=#U$7'##7=#U$7'##D$I$#U$9'##?I$#U$9'##(J$#U$&'$#(-#V$,'##01#V$2###(1#V$&'$#(6#W$''##<=#W$7'##7=#W$7'##D$I$#W$9'##?I$#W$9'##(J$#W$&'$#(2#X$''##89#X$3'##39#X$3'##(:#X$&'$#(2#Y$''##89#Y$3'##39#Y$3'##(:#Y$&'$#(1#Z$''##78#Z$2'##28#Z$2'##(9#Z$&'$#(1#[$''##78#[$2'##28#[$2'##(9#[$&'$#H$P$#\$+'##(R$#\$&'$#H$P$#]$+'##(R$#]$&'$#7<#^$/'##(=#^$&'$5$%#O$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_beside_a_captured_local.knv"]; const ENCODED: &'static str = r"'$#$2#$/'$#/2#%-''#27#%&'##(9#$$'$%$%#$$'&#$.#'/'$#-0#(+'$#/7#)-''#.1#(&'##38#)&'##(:#'$'$%$%#'$'&#$.#+/'$#-0#,+'$#/7#--''#.1#,&'##38#-&'##(:#+$'$%$%#+$'&#=>#53'$#8:#62'%#>C$#8F$'%#05#9;'##89#9A###09#95'$#0L$#9D$'$&B-#91'%$,0#71'##G$K$#8<'##N$O$#8D$'##R$]$#8F$$##N$]$#8A'##`$K%#8L$$##N$K%#8A$##G$K%#89'##>K%#81'##R%a%#91'$+()#7&'$#7<#:/'##(=#:&'$0$%#4$''#>D$#>>'%#16#?;'##9:#?A'##0:#?5'$#0L$#?D$'$&B-#?1'%$,0#=1'##G$H$#><'##K$V$#>>$##G$V$#>9'##>V$#>1'##]$L%#?1'$+()#=&'$-$%#<$'&#4@#B/'##AB#B:'##4C$#B/'%#>E$#D$>'%#07#E$;'##:;#E$F$###0;#E$5'$#0L$#E$I$'$&B-#E$1'%$,0#C$1'##G$H$#D$<'##K$V$#D$>$##G$V$#D$9'##>V$#D$1'##]$L%#E$1'$+()#C$&'$#7>#F$/'##(?#F$&'$/$%#A$'&#7H$#I$2'%#>Z$#L$K$'$#,S$#J$1'$#AB#K$<'##W$[$#K$C$'##E$b$#K$>$##Ab$#K$9'##8b$#K$1'%#8<#L$;'##?N$#L$@###8N$#L$5'$#8C$#L$K$'$&66#L$1'%,()#J$&'$#7;#M$/'##(<#M$&'$0$%#H$$'(#4<#P$/'##=>#P$6'##@J$#P$8'##4K$#P$/'$#4<#Q$/'##=>#Q$6'##@J$#Q$8'##4K$#Q$/'$#=>#R$3'$#(2#S$''##89#S$3'##39#S$3'##(:#S$&'$#(2#T$''##89#T$3'##39#T$3'##(:#T$&'$#(6#U$''##<=#U$7'##7=#U$7'##D$I$#U$9'##?I$#U$9'##(J$#U$&'$#(-#V$,'##01#V$2###(1#V$&'$#(6#W$''##<=#W$7'##7=#W$7'##D$I$#W$9'##?I$#W$9'##(J$#W$&'$#(2#X$''##89#X$3'##39#X$3'##(:#X$&'$#(2#Y$''##89#Y$3'##39#Y$3'##(:#Y$&'$#(1#Z$''##78#Z$2'##28#Z$2'##(9#Z$&'$#(1#[$''##78#[$2'##28#[$2'##(9#[$&'$#H$P$#\$+'##(R$#\$&'$#H$P$#]$+'##(R$#]$&'$#7<#^$/'##(=#^$&'$5$%#O$$"; }

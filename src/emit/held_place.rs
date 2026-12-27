@@ -1,14 +1,14 @@
 use crate::ownership::LoanPlace;
 use crate::types::{RustLeaf, TypedExpr, TypedExprKind};
 
-pub struct HeldCapture<'n> {
-    capture: TypedExpr,
+pub struct HeldPlace<'n> {
+    place: TypedExpr,
     name: &'n str,
 }
 
-impl<'n> HeldCapture<'n> {
-    pub fn new(capture: TypedExpr, name: &'n str) -> Self {
-        Self { capture, name }
+impl<'n> HeldPlace<'n> {
+    pub fn new(place: TypedExpr, name: &'n str) -> Self {
+        Self { place, name }
     }
 
     pub fn replace_in(&self, expr: &mut TypedExpr) {
@@ -22,11 +22,11 @@ impl<'n> HeldCapture<'n> {
     }
 
     fn is_read_by(&self, expr: &TypedExpr) -> bool {
-        match (&self.capture.kind, &expr.kind) {
+        match (&self.place.kind, &expr.kind) {
             (TypedExprKind::Deref(captured), TypedExprKind::Deref(read)) => {
                 Self::are_one_place(captured, read)
             }
-            _ => Self::are_one_place(&self.capture, expr),
+            _ => Self::are_one_place(&self.place, expr),
         }
     }
 

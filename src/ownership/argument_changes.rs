@@ -22,11 +22,13 @@ impl ArgumentChanges {
             .is_some_and(|read| self.places.iter().any(|changed| changed.overlaps(&read)))
     }
 
-    pub fn first_read_in<'e>(&self, expr: &'e TypedExpr) -> Option<&'e TypedExpr> {
+    pub fn reads_in<'e>(&self, expr: &'e TypedExpr) -> Vec<&'e TypedExpr> {
         if self.reach(expr) {
-            return Some(expr);
+            return vec![expr];
         }
-        (expr.children().into_iter()).find_map(|child| self.first_read_in(child))
+        (expr.children().into_iter())
+            .flat_map(|child| self.reads_in(child))
+            .collect()
     }
 
     pub fn meet_a_change_in(&self, closure: &TypedExpr) -> bool {

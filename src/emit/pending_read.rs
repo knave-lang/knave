@@ -1,4 +1,4 @@
-use super::held_capture::HeldCapture;
+use super::held_place::HeldPlace;
 use crate::types::{Borrow, RustLeaf, Type, TypedArgument, TypedExpr};
 
 pub(super) struct PendingRead {
@@ -9,7 +9,7 @@ pub(super) struct PendingRead {
 
 enum ReadPart {
     Argument,
-    Capture,
+    Place,
 }
 
 impl PendingRead {
@@ -22,11 +22,11 @@ impl PendingRead {
         }
     }
 
-    pub(super) fn of_capture(position: usize, capture: TypedExpr) -> Self {
+    pub(super) fn of_place(position: usize, place: TypedExpr) -> Self {
         Self {
             position,
-            read: Self::by_value(capture),
-            part: ReadPart::Capture,
+            read: Self::by_value(place),
+            part: ReadPart::Place,
         }
     }
 
@@ -41,7 +41,7 @@ impl PendingRead {
     pub(super) fn name(&self) -> String {
         let part = match self.part {
             ReadPart::Argument => "call_argument",
-            ReadPart::Capture => "call_capture",
+            ReadPart::Place => "call_read",
         };
         format!("{part}_{}", self.position)
     }
@@ -52,8 +52,8 @@ impl PendingRead {
                 let value = RustLeaf::new(temporary).typed(ty, argument.value.span);
                 *argument = Self::by_value(value);
             }
-            ReadPart::Capture => {
-                HeldCapture::new(self.read.value, temporary).replace_in(&mut argument.value);
+            ReadPart::Place => {
+                HeldPlace::new(self.read.value, temporary).replace_in(&mut argument.value);
             }
         }
     }

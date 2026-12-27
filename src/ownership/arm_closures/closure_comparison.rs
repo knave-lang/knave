@@ -18,7 +18,8 @@ impl ClosureComparison {
         first: &ClosureIdentity<'p>,
         second: &ClosureIdentity<'p>,
     ) -> bool {
-        self.finds_difference(first, second) && !first.joins_as_a_pointer(second)
+        self.finds_difference(first, second)
+            && !(first.becomes_a_pointer() && second.becomes_a_pointer())
     }
 
     pub fn joined<'p>(
@@ -28,12 +29,8 @@ impl ClosureComparison {
     ) -> ClosureIdentity<'p> {
         match (first, second) {
             _ if !self.finds_difference(first, second) => first.clone(),
-            (ClosureIdentity::FunctionPointer | ClosureIdentity::ChangingFunction(_), _)
-            | (_, ClosureIdentity::FunctionPointer | ClosureIdentity::ChangingFunction(_)) => {
+            (ClosureIdentity::FunctionPointer, _) | (_, ClosureIdentity::FunctionPointer) => {
                 ClosureIdentity::FunctionPointer
-            }
-            (ClosureIdentity::StoredFunction, _) | (_, ClosureIdentity::StoredFunction) => {
-                ClosureIdentity::StoredFunction
             }
             _ => ClosureIdentity::PlainFunction,
         }
@@ -45,15 +42,13 @@ impl ClosureComparison {
         second: &ClosureIdentity<'p>,
     ) -> bool {
         use ClosureIdentity::{
-            BorrowedFunction, ChangingFunction, ClosureParameter, Literal, NamedFunction,
-            Parameter, Returned,
+            BorrowedFunction, ClosureParameter, Literal, NamedFunction, Parameter, Returned,
         };
         match (first, second) {
             (BorrowedFunction | ClosureParameter(_), BorrowedFunction | ClosureParameter(_)) => {
                 false
             }
-            (NamedFunction(function), NamedFunction(other))
-            | (ChangingFunction(function), ChangingFunction(other)) => function != other,
+            (NamedFunction(function), NamedFunction(other)) => function != other,
             (Literal(literal), Literal(other)) => !literal.is_same_closure(other),
             (Parameter(parameter), Parameter(other)) => parameter != other,
             (Returned(returned), Returned(other)) => self.tells_apart(returned, other),

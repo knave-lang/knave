@@ -82,12 +82,6 @@ pub struct TypeBinder {
     pub lifetime: bool,
 }
 
-impl TypeBinder {
-    pub fn is_named_by(&self, ty: &TypeExpr) -> bool {
-        matches!(ty.kind(), TypeExprKind::Named(name, _) if *name == self.variable)
-    }
-}
-
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct TypeBound {
     pub binding: BindingId,

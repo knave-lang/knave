@@ -1,0 +1,22 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn listed ()
+  (match (->shelf (fn ((text (ref str))) text) 0)
+    ((shelf :item item :size _)
+     (println (len (vec (fn ((text (ref str))) text) item))))))
+
+(defn looped ()
+  (match (->shelf (fn ((text (ref str))) text) 0)
+    ((shelf :item item :size _)
+     (loop (held item
+            turns 0)
+       (if (= turns 1)
+         (println (held "loop"))
+         (recur (fn ((text (ref str))) text)
+                (+ turns 1)))))))
+
+(defn main ()
+  (listed)
+  (looped))

@@ -1,0 +1,46 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/choice_of_a_function_out_of_a_constructor.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/choice_of_a_function_out_of_a_constructor.knv:21:18
+   |
+21 |        (println ((if early item eight)))))
+   |                  ^^^^^^^^^^----^-----^
+   |                  |         |    |
+   |                  |         |    this is a plain function
+   |                  |         `make-shelf` returns this closure with a type of its own
+   |                  one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/choice_of_a_function_out_of_a_constructor.knv:24:18
+   |
+24 |        (println ((if early eight item))))
+   |                  ^^^^^^^^^^-----^----^
+   |                  |         |     |
+   |                  |         |     `make-crate` returns this closure with a type of its own
+   |                  |         this is a plain function
+   |                  one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/choice_of_a_function_out_of_a_constructor.knv:28:18
+   |
+28 |        (println ((if early item (fn () 6))))))))
+   |                  ^^^^^^^^^^----^---------^
+   |                  |         |    |
+   |                  |         |    this closure captures nothing
+   |                  |         `make-closed` returns this closure with a type of its own
+   |                  one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

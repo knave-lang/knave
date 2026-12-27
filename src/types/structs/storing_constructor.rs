@@ -53,14 +53,4 @@ impl<'p> StoringConstructor<'p> {
     pub fn stored(&self) -> &[(&'p FieldLabel, BindingId)] {
         &self.stored
     }
-
-    pub fn stored_positions(&self) -> impl Iterator<Item = (&'p FieldLabel, usize)> {
-        (self.stored.iter()).filter_map(|(label, stored)| {
-            let mut parameters = self.lambda.params.iter();
-            Some((
-                *label,
-                parameters.position(|parameter| parameter.binding == *stored)?,
-            ))
-        })
-    }
 }

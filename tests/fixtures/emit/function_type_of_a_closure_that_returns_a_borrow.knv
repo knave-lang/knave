@@ -89,13 +89,10 @@
     (again (fn ((text (ref str))) text))
     (println (len (vec (some again) (some measure))))))
 
-(defn out-of-a-constructor (early)
+(defn out-of-a-constructor ()
   (match (->shelf (fn ((text (ref str))) text) 0)
     ((shelf :item item :size _)
-     (println ((if early
-                 item
-                 (fn ((text (ref str))) text))
-               "item")))))
+     (listed (vec (fn ((text (ref str))) text) item)))))
 
 (defn main ()
   (beside-a-name)
@@ -110,4 +107,4 @@
   (pointer-in-an-empty-vec)
   (called-before-it-shares-a-place)
   (called-through-a-second-local)
-  (out-of-a-constructor true))
+  (out-of-a-constructor))

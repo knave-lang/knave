@@ -1,0 +1,47 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (rack a)
+  :item a
+  :size int)
+
+(defstruct (tray a)
+  :item a
+  :size int)
+
+(defstruct (tagged a b)
+  :action a
+  :label b)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn paired ()
+  (let (held (if (= 1 1)
+               (match (->shelf (pair eight 4) 1)
+                 ((shelf :item item :size _) item))
+               (pair eight 5)))
+    (println (second held))))
+
+(defn set-in-an-option ()
+  (let (held none)
+    (set! held
+          (if (= 1 1)
+            (match (->rack (some (pair eight 4)) 1)
+              ((rack :item item :size _) item))
+            (some (pair eight 5))))
+    (println (some? held))))
+
+(defn tagged-with-a-number ()
+  (let (held (if (= 1 1)
+               (match (->tray (->tagged seven 1) 1)
+                 ((tray :item item :size _) item))
+               (->tagged eight 2)))
+    (println (:label held))))
+
+(defn main ()
+  (paired)
+  (set-in-an-option)
+  (tagged-with-a-number))

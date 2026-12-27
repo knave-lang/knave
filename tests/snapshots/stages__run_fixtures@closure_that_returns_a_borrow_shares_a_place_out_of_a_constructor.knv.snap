@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_returns_a_borrow_shares_a_place_out_of_a_constructor.knv
+---
+2
+loop

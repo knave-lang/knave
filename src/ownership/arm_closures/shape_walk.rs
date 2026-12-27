@@ -9,7 +9,6 @@ use super::holder_shapes::HolderShapes;
 use super::lambda_results::LambdaResults;
 use super::local_shapes::LocalShapes;
 use super::parameter_shapes::ParameterShapes;
-use super::passed_shapes::PassedShapes;
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::regions::UserRust;
 use crate::types::{
@@ -169,7 +168,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
         match leaf {
             TypedLeaf::Local(local) => self.locals.of(*local),
             TypedLeaf::Global(function, _) if matches!(ty, Type::Function(..)) => {
-                ClosureShape::Function(self.called.named(*function))
+                ClosureShape::Function(ClosureIdentity::NamedFunction(*function))
             }
             TypedLeaf::Rust(_) if matches!(ty, Type::Function(..)) => {
                 ClosureShape::Function(ClosureIdentity::PlainFunction)
@@ -212,7 +211,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
             ClosureShape::Function(ClosureIdentity::Literal(literal)) => {
                 self.lambda_results.of(literal.closure())
             }
-            called => (self.called).result_of(&called, &PassedShapes::new(call_arguments, passed)),
+            called => self.called.result_of(callee, &called, &passed),
         }
     }
 

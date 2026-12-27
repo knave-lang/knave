@@ -13,11 +13,4 @@
        (set! action eight)
        (println (action))))))
 
-(defn chosen-beside-the-field ()
-  (match (->shelf seven 1)
-    ((shelf :item item :size size)
-     (println ((if (= size 1) item eight))))))
-
-(defn main ()
-  (set-beside-the-field)
-  (chosen-beside-the-field))
+(defn main () (set-beside-the-field))

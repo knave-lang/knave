@@ -1,0 +1,63 @@
+(defstruct (choice a)
+  :chosen (option a)
+  :size int)
+
+(defn give-choice ()
+  (->choice (some eight) 1))
+
+(defstruct (menu a)
+  :entries (vec a)
+  :size int)
+
+(defn give-menu ()
+  (->menu (vec seven) 1))
+
+(defstruct (card a)
+  :entries (vec a)
+  :size int)
+
+(defn give-card ()
+  (->card (vec seven) 1))
+
+(defstruct (list a)
+  :entries (vec a)
+  :size int)
+
+(defn give-list ()
+  (->list (vec seven) 1))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn set-later ()
+  (let (held (if (= 1 1)
+               (give-choice)
+               (->choice none 1)))
+    (set! (:chosen held) (some seven))
+    (println (:size held))))
+
+(defn pushed-later ()
+  (let (held (if (= 1 1)
+               (give-menu)
+               (->menu (vec) 1)))
+    (push! (:entries held) eight)
+    (println (:size held))))
+
+(defn pushed-again ()
+  (let (held (if (= 1 1)
+               (give-card)
+               (->card (vec) 1)))
+    (push! (:entries held) seven)
+    (println (:size held))))
+
+(defn only-read ()
+  (println (:size (if (= 1 1)
+                    (give-list)
+                    (->list (vec) 1)))))
+
+(defn main ()
+  (set-later)
+  (pushed-later)
+  (pushed-again)
+  (only-read))

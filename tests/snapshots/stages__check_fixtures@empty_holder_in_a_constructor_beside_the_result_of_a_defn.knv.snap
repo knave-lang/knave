@@ -1,0 +1,110 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/empty_holder_in_a_constructor_beside_the_result_of_a_defn.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/empty_holder_in_a_constructor_beside_the_result_of_a_defn.knv:49:29
+   |
+49 |     (println (len (:entries (if early (full-menu) (->menu (vec) 0)))))
+   |                             ^^^^^^^^^^-----------^----------------^
+   |                             |         |           |
+   |                             |         |           `make-menu` returns this closure with a type of its own
+   |                             |         `full-menu` returns this closure with a type of its own
+   |                             one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/empty_holder_in_a_constructor_beside_the_result_of_a_defn.knv:50:29
+   |
+50 |       (println (len (:entries (match early
+   |  _____________________________^
+51 | |                               (true (->menu (vec) 0))
+   | |                                     ---------------- `make-menu` returns this closure with a type of its own
+52 | |                               (false (full-menu))))))
+   | |______________________________________-----------_^ one value cannot have the types of both functions
+   |                                        |
+   |                                        `full-menu` returns this closure with a type of its own
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/empty_holder_in_a_constructor_beside_the_result_of_a_defn.knv:53:28
+   |
+53 |     (println (some? (:item (if early (full-shelf) (->shelf none 0)))))
+   |                            ^^^^^^^^^^------------^----------------^
+   |                            |         |            |
+   |                            |         |            `make-shelf` returns this closure with a type of its own
+   |                            |         `full-shelf` returns this closure with a type of its own
+   |                            one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/empty_holder_in_a_constructor_beside_the_result_of_a_defn.knv:54:28
+   |
+54 |       (println (some? (:item (if early
+   |  ____________________________^
+55 | |                              (full-rack)
+   | |                              ----------- `full-rack` returns this closure with a type of its own
+56 | |                              (->rack (some (vec)) 0)))))
+   | |______________________________-----------------------^ one value cannot have the types of both functions
+   |                                |
+   |                                `make-rack` returns this closure with a type of its own
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/empty_holder_in_a_constructor_beside_the_result_of_a_defn.knv:57:26
+   |
+57 |       (println (len (:item (if early
+   |  __________________________^
+58 | |                            (full-tray)
+   | |                            ----------- `full-tray` returns this closure with a type of its own
+59 | |                            (->tray (hash-map) 0)))))
+   | |____________________________---------------------^ one value cannot have the types of both functions
+   |                              |
+   |                              `make-tray` returns this closure with a type of its own
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/empty_holder_in_a_constructor_beside_the_result_of_a_defn.knv:60:21
+   |
+60 |       (println (:size (if early
+   |  _____________________^
+61 | |                       (full-stack)
+   | |                       ------------ `full-stack` returns this closure with a type of its own
+62 | |                       (->stack (crate/packed none 5) 0))))
+   | |_______________________---------------------------------^ one value cannot have the types of both functions
+   |                         |
+   |                         `make-stack` returns this closure with a type of its own
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/empty_holder_in_a_constructor_beside_the_result_of_a_defn.knv:63:29
+   |
+63 |     (println (some? (:first (if early (full-options) (->options none none)))))))
+   |                             ^^^^^^^^^^--------------^---------------------^
+   |                             |         |              |
+   |                             |         |              `make-options` returns this closure with a type of its own
+   |                             |         `full-options` returns this closure with a type of its own
+   |                             one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

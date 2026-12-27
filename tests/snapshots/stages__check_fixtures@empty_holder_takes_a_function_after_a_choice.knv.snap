@@ -1,0 +1,68 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/empty_holder_takes_a_function_after_a_choice.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/empty_holder_takes_a_function_after_a_choice.knv:34:14
+   |
+34 |     (let (held (if (= 1 1)
+   |  ______________^
+35 | |                (give-choice)
+   | |                ------------- `give-choice` returns this closure with a type of its own
+36 | |                (->choice none 1)))
+   | |________________-----------------^ one value cannot have the types of both functions
+   |                  |
+   |                  `make-choice` returns this closure with a type of its own
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/empty_holder_takes_a_function_after_a_choice.knv:41:14
+   |
+41 |     (let (held (if (= 1 1)
+   |  ______________^
+42 | |                (give-menu)
+   | |                ----------- `give-menu` returns this closure with a type of its own
+43 | |                (->menu (vec) 1)))
+   | |________________----------------^ one value cannot have the types of both functions
+   |                  |
+   |                  `make-menu` returns this closure with a type of its own
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/empty_holder_takes_a_function_after_a_choice.knv:48:14
+   |
+48 |     (let (held (if (= 1 1)
+   |  ______________^
+49 | |                (give-card)
+   | |                ----------- `give-card` returns this closure with a type of its own
+50 | |                (->card (vec) 1)))
+   | |________________----------------^ one value cannot have the types of both functions
+   |                  |
+   |                  `make-card` returns this closure with a type of its own
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/empty_holder_takes_a_function_after_a_choice.knv:55:19
+   |
+55 |     (println (:size (if (= 1 1)
+   |  ___________________^
+56 | |                     (give-list)
+   | |                     ----------- `give-list` returns this closure with a type of its own
+57 | |                     (->list (vec) 1)))))
+   | |_____________________----------------^ one value cannot have the types of both functions
+   |                       |
+   |                       `make-list` returns this closure with a type of its own
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

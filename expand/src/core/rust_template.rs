@@ -37,16 +37,6 @@ impl RustTemplate {
             .is_some_and(|parameter| matches!(parameter.kind(), TypeExprKind::Function(..)))
     }
 
-    pub fn leaves_each_part_open(&self) -> bool {
-        let TypeExprKind::Where(binders, body) = self.type_expr.kind() else {
-            return false;
-        };
-        let TypeExprKind::Named(_, parts) = body.kind() else {
-            return false;
-        };
-        (parts.iter()).all(|part| binders.iter().any(|binder| binder.is_named_by(part)))
-    }
-
     pub fn keeps_temporaries(&self) -> bool {
         self.texts().all(|text| TemplateTemporaries::last_in(text))
     }

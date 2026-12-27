@@ -83,6 +83,15 @@ rustc checks a later element of another form, such as an `if`, against the type 
 
 In the branches of an `if` or the arms of a `match`, `knave` reports a second function as `L0523` where [closure choices](closure-choices.md) says that the check is certain. Everywhere else, rustc reports the cases of this section.
 
+`L0523` also covers two choices that a `fn` type would fit:
+
+- a function that comes out of a positional constructor, beside a second function: `(if c item eight)` with `item` out of `(->shelf seven 0)`
+- a constructed struct beside the result of a `defn` that returns one: `(if c (give) (->menu (vec) 1))` with `(defstruct (menu a) :entries (vec a) :size int)` and `(defn give () (->menu (vec seven) 1))`
+
+If another call of the constructor passes a value of another type, the constructor keeps its type parameter. `knave` then no longer sees a closure type of its own in the struct, so rustc reports in a branch or an arm what `L0523` reports without that call.
+
+With `(println (:size (->shelf next-one 2)))` earlier in the program and `(defn next-one ((n int)) (+ n 1))`, rustc reports `(if c (some item) (some mk2))` with `item` out of `(->shelf mk 1)`, where `mk` and `mk2` each return a closure.
+
 A closure that captures has no `fn` type, so rustc reports a second function beside it, also in two fields of one constructed struct, as in `(->options (some seven) (some (fn () n)))`. rustc also reports such a closure alone in a place whose type the compiler writes, as in `(->shelf (some (fn () n)) 1)`.
 
 A `defn` that borrows a parameter and returns a function in a holder writes the `fn` type of that function in its result, such as `Option<fn() -> i64>`. rustc reports such a `defn` in two cases:

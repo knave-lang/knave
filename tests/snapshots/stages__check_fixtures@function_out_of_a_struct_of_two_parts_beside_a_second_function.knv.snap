@@ -1,0 +1,54 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_out_of_a_struct_of_two_parts_beside_a_second_function.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/function_out_of_a_struct_of_two_parts_beside_a_second_function.knv:22:14
+   |
+22 |     (let (held (if (= 1 1)
+   |  ______________^
+23 | |                (match (->shelf (pair eight 4) 1)
+24 | |                  ((shelf :item item :size _) item))
+   | |                                              ---- `make-shelf` returns this closure with a type of its own
+25 | |                (pair eight 5)))
+   | |________________--------------^ one value cannot have the types of both functions
+   |                  |
+   |                  this is a plain function
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/function_out_of_a_struct_of_two_parts_beside_a_second_function.knv:31:11
+   |
+31 | /           (if (= 1 1)
+32 | |             (match (->rack (some (pair eight 4)) 1)
+33 | |               ((rack :item item :size _) item))
+   | |                                          ---- `make-rack` returns this closure with a type of its own
+34 | |             (some (pair eight 5))))
+   | |_____________---------------------^ one value cannot have the types of both functions
+   |               |
+   |               this is a plain function
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/function_out_of_a_struct_of_two_parts_beside_a_second_function.knv:38:14
+   |
+38 |     (let (held (if (= 1 1)
+   |  ______________^
+39 | |                (match (->tray (->tagged seven 1) 1)
+40 | |                  ((tray :item item :size _) item))
+   | |                                             ---- `make-tray` returns this closure with a type of its own
+41 | |                (->tagged eight 2)))
+   | |________________------------------^ one value cannot have the types of both functions
+   |                  |
+   |                  `make-tagged` returns this closure with a type of its own
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

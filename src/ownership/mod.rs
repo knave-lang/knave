@@ -365,12 +365,12 @@ impl OwnershipChecker {
         diagnostics.extend(StoredClosures::check(program).into_iter().collect());
         let destroyed = Destructors::new(program.declarations.traits()).types();
         ClosureMarking::new(&destroyed).after_sinking(program);
-        program.ownership.borrowing_lambdas = BorrowingLambdas::in_program(program);
+        program.ownership.lambdas.borrowing = BorrowingLambdas::in_program(program);
         let mut modules = std::mem::take(&mut program.modules);
         let kinds = ClosureKinds::new(KindSources::of(program, &modules));
         let report = kinds.run(&mut modules);
         program.modules = modules;
-        program.ownership.mutable_function_bindings = report.mutable_bindings;
+        program.ownership.lambdas.mutable = report.mutable_bindings;
         program.ownership.stored_lenders = StoredLending::of(program);
         RegionRecording::record(program);
         let moving_owners = MovingOwners::new(instantiations, program);

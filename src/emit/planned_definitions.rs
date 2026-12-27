@@ -1,8 +1,6 @@
 use crate::core::BindingId;
-use crate::types::{
-    ConstantAnswers, ConstantDefinitions, DefinitionEntry, DefinitionTable, TypedDefinition,
-    TypedExpr, TypedProgram,
-};
+use crate::types::constants::{ConstantAnswers, ConstantDefinitions};
+use crate::types::{DefinitionEntry, DefinitionTable, TypedDefinition, TypedExpr, TypedProgram};
 
 pub struct PlannedDefinitions<'p> {
     program: &'p TypedProgram,

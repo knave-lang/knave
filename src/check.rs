@@ -1,6 +1,7 @@
 mod carried_errors;
 mod checked_program;
 mod copy_decisions;
+mod failing_definitions;
 mod final_errors;
 mod ownership_run;
 mod refused_check;
@@ -14,6 +15,7 @@ use rustc_hash::FxHashMap;
 use carried_errors::CarriedErrors;
 use checked_program::CheckedProgram;
 use copy_decisions::CopyDecisions;
+use failing_definitions::FailingDefinitions;
 use final_errors::FinalErrors;
 use ownership_run::OwnershipRun;
 use refused_check::RefusedCheck;
@@ -35,10 +37,11 @@ pub struct ProgramChecker;
 impl ProgramChecker {
     #[inline(never)]
     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
-        CheckRuns::<Gate>::new(program, LearnedFacts::default())
-            .typed()
+        let mut runs = CheckRuns::<Gate>::new(program, LearnedFacts::default());
+        let checked = (runs.typed())
             .and_then(MainResult::check)
-            .and_then(EndlessInstantiationCheck::check)
+            .and_then(EndlessInstantiationCheck::check);
+        runs.failing_definitions.reported_with(checked)
     }
 
     fn check_with_every_function_reached<Gate: OwnershipGate>(
@@ -68,6 +71,7 @@ struct CheckRuns<'a, Gate: OwnershipGate> {
     graph: DefinitionGraph<'a>,
     copies: CopyDecisions,
     carried: CarriedErrors,
+    failing_definitions: FailingDefinitions,
     pinning: Pinning,
     learned: RunMemory,
     inferred_expressions: usize,
@@ -81,6 +85,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             graph: DefinitionGraph::of(program),
             copies: CopyDecisions::default(),
             carried: CarriedErrors::default(),
+            failing_definitions: FailingDefinitions::default(),
             pinning: Pinning::default(),
             learned: RunMemory::starting_from(learned),
             inferred_expressions: 0,
@@ -88,13 +93,15 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
     }
 
-    fn typed(mut self) -> Result<TypedProgram, Diagnostics> {
-        self.pinned().or_else(|refused| {
+    fn typed(&mut self) -> Result<TypedProgram, Diagnostics> {
+        let typed = self.pinned().or_else(|refused| {
             let unreached = self.learned.latest.unreached().bodies_in(&self.graph);
             RefusedProgram::new(refused, unreached).judged_by(|| {
                 ProgramChecker::check_with_every_function_reached::<Gate>(self.program)
             })
-        })
+        })?;
+        self.failing_definitions = FailingDefinitions::of(&typed);
+        Ok(typed)
     }
 
     fn pinned(&mut self) -> Result<TypedProgram, Diagnostics> {
@@ -217,6 +224,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             Ok(mut checked) => {
                 self.inferred_expressions += checked.program.checking.inferred_expressions;
                 self.learned.latest = checked.learned.clone();
+                self.failing_definitions = FailingDefinitions::of(&checked.program);
                 checked
                     .program
                     .warnings
@@ -228,6 +236,9 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             Err(mut refused) => {
                 let unreached = refused.run.unreached.clone();
                 self.learned.latest = self.learned.latest.knowing(unreached);
+                if let Some(latest) = refused.failing_definitions.take() {
+                    self.failing_definitions = *latest;
+                }
                 (refused.run.diagnostics).extend(self.program.warnings.clone());
                 Err(std::mem::take(&mut self.carried).with_the_latest_run_replaced_by(refused))
             }
@@ -270,7 +281,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                 ownership.owned(run.check::<Gate::Schemes>(learned)?, &inherited, copied)
             };
             owned(learned, &InferredCopies::default()).or_else(|refused| {
-                match self.unlearned_copies(&refused) {
+                match self.copies.unlearned_in(&refused.run) {
                     Some(copied) => owned(&learned.knowing(refused.run.unreached.clone()), copied),
                     None => Err(refused),
                 }
@@ -278,17 +289,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         })
     }
 
-    fn unlearned_copies<'r>(&self, refused: &'r RefusedCheck) -> Option<&'r InferredCopies> {
-        let copied = &refused.run.inferred_copies;
-        (self.copies.copy_nothing_again() && !copied.is_empty()).then_some(copied)
-    }
-
     fn run(&self, pins: &FxHashMap<BindingId, Type>, inherited: InheritedRules) -> CheckRun<'_> {
-        let rules = RunRules {
-            pins: pins.clone(),
-            inherited,
-            ..self.copies.rules()
-        };
+        let rules = self.copies.rules_of_run(pins.clone(), inherited);
         CheckRun::new(self.program, &self.graph, rules)
     }
 }

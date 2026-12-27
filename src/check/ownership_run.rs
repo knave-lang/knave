@@ -3,9 +3,11 @@ use std::marker::PhantomData;
 use rustc_hash::FxHashSet;
 
 use super::checked_program::CheckedProgram;
+use super::failing_definitions::FailingDefinitions;
 use super::refused_check::RefusedCheck;
 use crate::expand::Program;
 use crate::ownership::{CopyBoundGenerics, OwnershipGate, OwnershipVerdict, RefusedOwnership};
+use crate::types::constants::ConstantEvaluation;
 use crate::types::{
     CheckedRun, DefinitionGraph, FieldReadSettlement, GenericId, InferredCopies, InheritedRules,
     InstantiationReport, RefusedRun, SingleInstantiations, TypedProgram, UndecidedGenerics,
@@ -51,6 +53,7 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
                 inherited: inherited.clone(),
             }),
             Err(refused) => Err(RefusedCheck {
+                failing_definitions: Some(Box::new(FailingDefinitions::of(&program))),
                 kept_values: refused.kept_values,
                 run: RefusedRun {
                     diagnostics: refused.diagnostics,
@@ -66,6 +69,7 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         typed: &mut TypedProgram,
         copied: &InferredCopies,
     ) -> Result<(OwnershipVerdict, InstantiationReport), RefusedOwnership> {
+        typed.ownership.constants = ConstantEvaluation::of(typed);
         let instantiations = InstantiationReport::of(self.program, self.graph, typed);
         FieldReadSettlement::new(&instantiations, self.program).settle(typed)?;
         let assumed = CopyBoundGenerics::new(typed, &instantiations).under(copied);

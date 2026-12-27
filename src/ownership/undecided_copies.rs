@@ -29,7 +29,7 @@ impl<'a> UndecidedCopies<'a> {
         let rust_types = self.types.rust_types();
         rust_types.is_vector(named)
             || rust_types.is_box(named)
-            || rust_types.is_iterator(named)
+            || rust_types.yielded_position(named).is_some()
             || rust_types.maps().kind(named).is_some()
     }
 

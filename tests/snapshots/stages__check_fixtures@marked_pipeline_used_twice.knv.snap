@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/marked_pipeline_used_twice.knv
+---
+error[L0501]: use of moved value `ages`
+  --> check/marked_pipeline_used_twice.knv:17:26
+   |
+16 |   (println (count-tagged ages))
+   |                          ---- value moved here
+17 |   (println (count-tagged ages)))
+   |                          ^^^^ value used here after it moved
+   |
+   = note: `ages` is a lazy pipeline, so it runs once
+   = help: collect it if both places need its items, as in `(collect ages)`, or write a function that rebuilds it
+   = note: run `knave doc L0501` for an explanation

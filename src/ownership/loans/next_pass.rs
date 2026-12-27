@@ -37,8 +37,10 @@ impl<'w> NextPass<'w> {
     }
 
     fn changed(&self) -> impl Iterator<Item = (&'w TypedBinder, &'w TypedArgument)> {
-        (self.parameters.iter().zip(self.arguments)).filter(|(parameter, argument)| {
-            !parameter.ty.is_reference() && !argument.passes_local(parameter.binding)
-        })
+        (self.parameters.iter().zip(self.arguments).enumerate())
+            .filter(|(position, (parameter, _))| {
+                !parameter.ty.is_reference() && !self.keeps(*position)
+            })
+            .map(|(_, passed)| passed)
     }
 }

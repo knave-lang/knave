@@ -44,9 +44,9 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let Some(parameters) = self.walk.builder().loops().innermost_parameters() else {
             return Walked::at(at);
         };
-        let next = self.next_values(parameters, arguments);
-        let bound = self.bound(parameters, next, at);
         let pass = NextPass::new(parameters, arguments);
+        let next = self.next_values(&pass, parameters, arguments);
+        let bound = self.bound(parameters, next, at);
         let again = pass.change_parameters_after(self.walk.builder(), bound);
         PathEnd::new(self.walk.builder(), again).return_to_the_loop()
     }
@@ -56,38 +56,52 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         parameters: &'w [TypedBinder],
         arguments: &'w [TypedArgument],
     ) -> ArgumentValues<'w> {
-        let rules = self.walk.rules();
-        let passings = (arguments.iter().zip(parameters))
-            .map(|(argument, parameter)| {
-                let receiver = Receiver {
-                    parameter: Some(&parameter.ty),
-                    target: ValueTarget::Binder(parameter.binding),
-                };
-                <dyn Passing>::of(argument, &receiver, rules)
+        let passings = (parameters.iter().zip(arguments))
+            .map(|(parameter, argument)| {
+                let target = ValueTarget::Binder(parameter.binding);
+                self.passing(argument, parameter, target)
             })
             .collect();
-        ArgumentValues::new(arguments, passings, rules.stored_references())
+        self.values(arguments, passings)
     }
 
     fn next_values(
         &self,
+        pass: &NextPass<'w>,
         parameters: &'w [TypedBinder],
         arguments: &'w [TypedArgument],
     ) -> ArgumentValues<'w> {
-        let rules = self.walk.rules();
-        let passings = (arguments.iter().zip(parameters))
-            .map(|(argument, parameter)| {
-                if argument.passes_local(parameter.binding) {
-                    return &Stays as &dyn Passing;
+        let passings = (parameters.iter().zip(arguments).enumerate())
+            .map(|(position, (parameter, argument))| {
+                if pass.keeps(position) {
+                    &Stays
+                } else {
+                    self.passing(argument, parameter, ValueTarget::Value)
                 }
-                let receiver = Receiver {
-                    parameter: Some(&parameter.ty),
-                    target: ValueTarget::Value,
-                };
-                <dyn Passing>::of(argument, &receiver, rules)
             })
             .collect();
-        ArgumentValues::new(arguments, passings, rules.stored_references())
+        self.values(arguments, passings)
+    }
+
+    fn passing(
+        &self,
+        argument: &TypedArgument,
+        parameter: &TypedBinder,
+        target: ValueTarget<'_>,
+    ) -> &'static dyn Passing {
+        let receiver = Receiver {
+            parameter: Some(&parameter.ty),
+            target,
+        };
+        <dyn Passing>::of(argument, &receiver, self.walk.rules())
+    }
+
+    fn values(
+        &self,
+        arguments: &'w [TypedArgument],
+        passings: Vec<&'static dyn Passing>,
+    ) -> ArgumentValues<'w> {
+        ArgumentValues::new(arguments, passings, self.walk.rules().stored_references())
     }
 
     fn bound(

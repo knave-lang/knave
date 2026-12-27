@@ -4,8 +4,8 @@ use super::method_signature::MethodSignature;
 use super::signature_borrows::SignatureBorrows;
 use crate::core::BindingId;
 use crate::types::{
-    MethodLifetimes, ParameterRole, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
-    TypedProgram,
+    MethodLifetimes, ParameterRole, ResultRegions, Type, TypedDefinition, TypedExpr, TypedExprKind,
+    TypedLambda, TypedProgram,
 };
 
 pub struct SharedLifetimes<'a> {
@@ -15,6 +15,20 @@ pub struct SharedLifetimes<'a> {
 impl<'a> SharedLifetimes<'a> {
     pub fn new(program: &'a TypedProgram) -> Self {
         Self { program }
+    }
+
+    pub fn ties_function_result(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> bool {
+        self.is_named_by_function(definition, lambda)
+            || self.can_lend_to_result(self.lending_parameters(definition, lambda))
+    }
+
+    pub fn ties_method_result(
+        &self,
+        method: &MethodSignature<'_>,
+        lifetimes: &MethodLifetimes,
+    ) -> bool {
+        self.can_lend_to_result(method.ty.parameters().unwrap_or_default())
+            || self.is_named_by_method(method, lifetimes)
     }
 
     pub fn is_named_by_function(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> bool {
@@ -53,9 +67,21 @@ impl<'a> SharedLifetimes<'a> {
             .collect()
     }
 
-    pub fn can_lend_to_result(&self, parameters: &[Type]) -> bool {
+    fn lending_parameters<'t>(
+        &self,
+        definition: &'t TypedDefinition,
+        lambda: &TypedLambda,
+    ) -> impl Iterator<Item = &'t Type> {
+        let parameters = definition.value.ty.parameters().unwrap_or_default();
+        ResultRegions::of(&self.program.ownership.regions, lambda)
+            .lending_positions()
+            .into_iter()
+            .filter_map(|position| parameters.get(position))
+    }
+
+    fn can_lend_to_result<'t>(&self, parameters: impl IntoIterator<Item = &'t Type>) -> bool {
         parameters
-            .iter()
+            .into_iter()
             .any(|parameter| self.program.type_holds_borrow(parameter))
     }
 

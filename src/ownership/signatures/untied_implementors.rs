@@ -83,9 +83,7 @@ impl<'a> UntiedImplementors<'a> {
     }
 
     fn ties_result(&self, method: &MethodSignature) -> bool {
-        let shared = SharedLifetimes::new(self.program);
         let lifetimes = (self.program.ownership.method_lifetimes).of(method.definition.binding);
-        shared.can_lend_to_result(method.ty.parameters().unwrap_or_default())
-            || shared.is_named_by_method(method, &lifetimes)
+        SharedLifetimes::new(self.program).ties_method_result(method, &lifetimes)
     }
 }

@@ -375,7 +375,7 @@ impl<'a> ItemEmitter<'a> {
                     result,
                     self_generic,
                     &types,
-                    self.result_position(parameters, inferred.as_deref()),
+                    self.method_result_position(&method_signature, &lifetimes),
                     &scope,
                 )
             )
@@ -672,7 +672,7 @@ impl<'a> ItemEmitter<'a> {
             (typed_parameters.iter().skip(first).zip(&parameter_types))
                 .map(|(param, ty)| emitter.bind_shown_parameter(param, ty)),
         );
-        let position = self.result_position(shown_parameters, inferred.as_deref());
+        let position = self.method_result_position(&method_signature, &lifetimes);
         let result = if RustTypes::is_unit(shown_result) {
             String::new()
         } else {
@@ -848,9 +848,8 @@ impl<'a> ItemEmitter<'a> {
             .map(|(param, ty)| emitter.bind_shown_parameter(param, ty))
             .collect();
         let result = match &definition.value.ty {
-            Type::Function(_, parameters, result) if !RustTypes::is_unit(result) => {
-                let lending = self.lending_parameters(lambda, parameters);
-                let position = self.result_position(&lending, inferred.as_deref());
+            Type::Function(_, _, result) if !RustTypes::is_unit(result) => {
+                let position = self.function_result_position(definition, lambda);
                 format!(" -> {}", types.show_in(result, position, &scope))
             }
             _ => String::new(),
@@ -1102,14 +1101,6 @@ impl<'a> ItemEmitter<'a> {
         format!("<{}>", names.join(", "))
     }
 
-    fn lending_parameters(&self, lambda: &TypedLambda, parameters: &[Type]) -> Vec<Type> {
-        ResultRegions::of(&self.program.ownership.regions, lambda)
-            .lending_positions()
-            .into_iter()
-            .filter_map(|position| parameters.get(position).cloned())
-            .collect()
-    }
-
     fn result_capture<'l>(
         &self,
         lambda: &'l TypedLambda,
@@ -1128,9 +1119,24 @@ impl<'a> ItemEmitter<'a> {
         ResultCapture::of(unlent, &regions.kept(), plan)
     }
 
-    fn result_position(&self, parameters: &[Type], inferred: Option<&str>) -> TypePosition {
-        let shares_lifetime = inferred.is_some();
-        if shares_lifetime || SharedLifetimes::new(self.program).can_lend_to_result(parameters) {
+    fn function_result_position(
+        &self,
+        definition: &TypedDefinition,
+        lambda: &TypedLambda,
+    ) -> TypePosition {
+        if SharedLifetimes::new(self.program).ties_function_result(definition, lambda) {
+            TypePosition::Signature
+        } else {
+            TypePosition::StaticResult
+        }
+    }
+
+    fn method_result_position(
+        &self,
+        method: &MethodSignature<'_>,
+        lifetimes: &MethodLifetimes,
+    ) -> TypePosition {
+        if SharedLifetimes::new(self.program).ties_method_result(method, lifetimes) {
             TypePosition::Signature
         } else {
             TypePosition::StaticResult

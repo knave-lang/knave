@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/opaque_value_takes_a_capture_used_later.knv
+---
+error[L0501]: use of moved value `name`
+  --> check/opaque_value_takes_a_capture_used_later.knv:14:14
+   |
+13 |         size (delay (fn () (len name))))
+   |                                 ---- value moved here
+14 |     (println name)
+   |              ^^^^ value used here after it moved
+   |
+   = note: the closure that uses `name` first leaves the function with its result, so it takes `name` when it is made
+   = help: bind `(clone name)` to a local before the closure, and read that local in the closure
+   = note: run `knave doc L0501` for an explanation

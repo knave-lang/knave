@@ -7,8 +7,17 @@ A closure that reaches the result of a function or of a closure is a `move` clos
 - It changes a capture from outside that function or closure, directly or through another closure.
 - It reads a capture from outside that function or closure that is not Copy, directly or through another closure.
 - It changes a local of its returning closure that the returning closure reads after the closure is made. The change and the read can each be direct or through another closure.
+- It reaches the result only through an opaque Rust type with no `yielded` mark, it captures a local that it changes or a parameter that the function changes, and the function or closure that makes it reads that local or parameter after the closure is made or in another closure.
 
 In these cases the closure borrows its captures, because a copy would leave the outer local unchanged or moved, or would hide the change from the later read.
+
+A closure that a call takes reaches the call's result when the result's type is or holds one of these:
+
+- a function type
+- a type with a `yielded` mark
+- an opaque Rust type, whatever its text says
+
+The compiler reads this from the types and not from the template. So a template that calls the closure at once and returns an opaque value counts as one that keeps it.
 
 In `(fn (x) (fn (y) (+ x y bonus)))`, the inner closure is `move`, and copies `bonus` when it is made.
 

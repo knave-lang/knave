@@ -1,20 +1,47 @@
 use rustc_hash::FxHashMap;
 
 use super::{
-    Pipelines, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    OpaqueTypes, Pipelines, RustTypeTable, Type, TypedArgument, TypedBlock, TypedBodyItem,
+    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 use crate::core::BindingId;
 
 type Lets<'e> = FxHashMap<BindingId, &'e TypedExpr>;
 
+#[derive(Clone, Copy)]
+enum ClosureHolders {
+    KnownToHold,
+    AnyOpaque,
+}
+
+impl ClosureHolders {
+    fn include(self, ty: &Type, rust_types: &RustTypeTable) -> bool {
+        let known = Pipelines::new(rust_types).may_hold_a_closure(ty);
+        match self {
+            Self::KnownToHold => known,
+            Self::AnyOpaque => known || OpaqueTypes::new(rust_types).occur_in(ty),
+        }
+    }
+}
+
 pub struct ReturnedValues<'p> {
     program: &'p TypedProgram,
+    holders: ClosureHolders,
 }
 
 impl<'p> ReturnedValues<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
-        Self { program }
+        Self {
+            program,
+            holders: ClosureHolders::KnownToHold,
+        }
+    }
+
+    pub fn through_opaque_values(program: &'p TypedProgram) -> Self {
+        Self {
+            program,
+            holders: ClosureHolders::AnyOpaque,
+        }
     }
 
     pub fn closures<'e>(&self, lambda: &'e TypedLambda) -> Vec<&'e TypedExpr> {
@@ -185,7 +212,8 @@ impl<'p> ReturnedValues<'p> {
     }
 
     fn may_hold_closure(&self, ty: &Type) -> bool {
-        Pipelines::new(self.program.declarations.types().rust_types()).may_hold_a_closure(ty)
+        let rust_types = self.program.declarations.types().rust_types();
+        self.holders.include(ty, rust_types)
     }
 }
 

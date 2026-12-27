@@ -1,0 +1,40 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def delay
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-twice
+  (rust "{{ let mut work = {0}; work(); work(); move || 7 }}"
+    (fn ((fn-mut () unit)) (thunk int))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn closure-changes-a-local ()
+  (let (count 0
+        work (run-twice (fn () (set! count (+ count 1)))))
+    (println count)
+    work))
+
+(defn function-changes-a-parameter! (items)
+  (push! items 3)
+  (let (size (run-once (fn () (len items))))
+    (println (len items))
+    size))
+
+(defn function-returns-a-changed-parameter! (items base)
+  (push! items 3)
+  (delay (fn () (+ (len items) base))))
+
+(defn main ()
+  (println (force (closure-changes-a-local)))
+  (let (items (vec 1 2))
+    (println (force (function-changes-a-parameter! items)))
+    (println (force (function-returns-a-changed-parameter! items 10)))
+    (println (len items))))

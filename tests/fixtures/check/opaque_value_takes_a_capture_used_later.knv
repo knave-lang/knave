@@ -1,0 +1,18 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def delay
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn measuring (word)
+  (let (name (str word)
+        size (delay (fn () (len name))))
+    (println name)
+    size))
+
+(defn main ()
+  (println (force (measuring "abc"))))

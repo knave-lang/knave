@@ -76,7 +76,7 @@ pub use body_facts::BodyFacts;
 pub use body_walk::BodyWalk;
 pub use borrow_holding_types::BorrowHoldingTypes;
 pub use borrow_origin::BorrowOrigin;
-pub use capture_uses::CaptureUses;
+pub use capture_uses::{CaptureUse, CaptureUses};
 pub use held_value::{HeldRole, HeldValue};
 pub use labeled_spans::LabeledSpans;
 pub use loan_conflicts::LoanConflicts;

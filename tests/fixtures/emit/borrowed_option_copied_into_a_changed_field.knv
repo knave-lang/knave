@@ -1,0 +1,13 @@
+(defstruct note
+  :text (option (ref str)))
+
+(defn put! (place value) (set! place value))
+
+(defn retitle! (note (text (ref (option (ref str)))))
+  (put! (:text note) text))
+
+(defn main ()
+  (let (note (->note (some "old"))
+        text (some "new"))
+    (retitle! note (ref text))
+    (prn (:text note))))

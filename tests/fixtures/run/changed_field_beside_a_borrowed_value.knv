@@ -1,0 +1,32 @@
+(defstruct (tin a)
+  :item a)
+
+(defn put! (place value) (set! place value))
+
+(defstruct note
+  :text (ref str))
+
+(defn put-count! ((place (mut int)) value)
+  (set! place value))
+
+(defn fill-through! (tin value)
+  (let (borrowed (ref value))
+    (put! (:item tin) borrowed)))
+
+(defn fill-count! (tin value)
+  (put-count! (:item tin) value))
+
+(defn fill-from-note! (tin (note note))
+  (put! (:item tin) (:text note)))
+
+(defn main ()
+  (let (count (->tin 1)
+        flag (->tin true)
+        text (->tin "old")
+        note (->note "new"))
+    (fill-through! count 2)
+    (put! (:item flag) false)
+    (prn count flag)
+    (fill-count! count 3)
+    (fill-from-note! text note)
+    (prn count text (:text note))))

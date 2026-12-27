@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_field_beside_a_borrowed_value.knv
+---
+(->tin :item 2) (->tin :item false)
+(->tin :item 3) (->tin :item "new") "new"

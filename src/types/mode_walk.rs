@@ -428,6 +428,35 @@ mod tests {
     }
 
     #[test]
+    fn the_outer_owner_of_a_moved_nested_part_is_moved() {
+        let mode = DemandsFixture::first_mode(
+            "(defn probe ((years (pair (pair (vec int) int) int)))
+               (let (kept (first (first years))) (len kept)))",
+        );
+        assert_eq!(mode, ParamMode::Own);
+    }
+
+    #[test]
+    fn the_matched_value_of_a_binder_with_a_moved_part_is_moved() {
+        let mode = DemandsFixture::first_mode(
+            "(defn probe ((years (option (pair (vec int) int))))
+               (match years
+                 ((some held) (let (kept (first held)) (len kept)))
+                 (none 0)))",
+        );
+        assert_eq!(mode, ParamMode::Own);
+    }
+
+    #[test]
+    fn the_tail_of_a_block_with_a_moved_part_is_moved() {
+        let mode = DemandsFixture::first_mode(
+            "(defn probe ((years (pair (vec int) int)))
+               (let (kept (first (do (println \"kept\") years))) (len kept)))",
+        );
+        assert_eq!(mode, ParamMode::Own);
+    }
+
+    #[test]
     fn the_owner_of_a_copied_pair_part_is_borrowed() {
         let mode = DemandsFixture::first_mode(
             "(defn probe ((years (pair (vec int) int))) (let (kept (second years)) (println kept)))",

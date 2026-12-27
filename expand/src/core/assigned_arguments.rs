@@ -87,6 +87,7 @@ mod tests {
             "if {0} {{ {1}[{2}] = {3} }}",
             "{0}.each(|| {1} = {2})",
             "return {0}[{1}] = {2}",
+            "{{ bail!(); {0}[{1}] = {2}; }}",
         ] {
             assert!(AssignmentFixture::overtaken(text).is_empty(), "{text}");
         }

@@ -12,7 +12,7 @@ use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::value_target::ValueTarget;
 use super::walked::Walked;
-use crate::types::TypedArgument;
+use crate::types::{Borrow, TypedArgument, TypedExprKind};
 
 pub struct CallWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -96,8 +96,10 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     fn leaves_out_a_closure(&self, position: usize, argument: &TypedArgument) -> bool {
         let rules = self.walk.rules();
-        (rules.value_uses().called_templates()).leave_out(self.site.callee(), position)
+        argument.borrow == Borrow::None
+            && !matches!(argument.value.kind, TypedExprKind::Leaf(_))
             && (rules.borrow_holding_types()).can_keep_a_closure(&argument.value.ty)
+            && (rules.value_uses().called_templates()).leave_out(self.site.callee(), position)
     }
 
     fn move_a_closure_called_once(&mut self, point: PointId) {

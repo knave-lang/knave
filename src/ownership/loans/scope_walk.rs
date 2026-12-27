@@ -116,8 +116,8 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         closures.copied().bind(binder.binding, value, rules);
         closures.bind_once(binder, value);
         if !bound.holds_nothing()
-            && (rules.borrow_holding_types()).can_keep_a_closure(&binder.ty)
             && let Some(hidden) = closures.bind_hidden(binder.binding, value, rules)
+            && (rules.borrow_holding_types()).can_keep_a_closure(&binder.ty)
         {
             let holder = DroppedValue::new(binder.binding, hidden);
             builder.loops().open_locals().open(holder);

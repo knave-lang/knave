@@ -1,4 +1,5 @@
 mod modules_before_trial;
+mod origins_before_trial;
 mod problems_before_trial;
 
 use super::Expander;
@@ -10,6 +11,7 @@ use super::module_notes::NotesCheckpoint;
 use super::names::NameContext;
 use super::rejected_definitions::RejectedDefinitions;
 use modules_before_trial::ModulesBeforeTrial;
+use origins_before_trial::OriginsBeforeTrial;
 pub(super) use problems_before_trial::ProblemsBeforeTrial;
 
 pub(super) struct StateBeforeTrial {
@@ -29,6 +31,7 @@ struct DefinitionsBeforeTrial {
     globals: GlobalTable,
     macros: MacroTable,
     modules: ModulesBeforeTrial,
+    origins: OriginsBeforeTrial,
     budgets: ArenaMark,
 }
 
@@ -43,6 +46,7 @@ impl StateBeforeTrial {
             globals: expander.tables.globals.clone(),
             macros: expander.tables.macros.clone(),
             modules: ModulesBeforeTrial::of(expander),
+            origins: OriginsBeforeTrial::of(&expander.tables.macro_origins),
             budgets: expander.form_budgets.mark(),
         };
         let lowering = LoweringBeforeTrial::UndoneDefinitions(Box::new(definitions));
@@ -84,6 +88,7 @@ impl DefinitionsBeforeTrial {
         expander.tables.globals = self.globals;
         expander.tables.macros = self.macros;
         self.modules.restore(expander);
+        self.origins.restore(&mut expander.tables.macro_origins);
         expander.form_budgets.roll_back(self.budgets);
     }
 }

@@ -7,7 +7,7 @@ use super::macro_origin::MacroOrigin;
 use super::saved_origin_rows::SavedOriginRows;
 use crate::source::Span;
 
-#[derive(Default, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct OwnCallOrigins {
     origins: FxHashMap<Span, MacroOrigin>,
     #[serde(skip)]

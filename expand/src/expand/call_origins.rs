@@ -23,6 +23,14 @@ impl CallOrigins {
         self.own.record(call_site, origin);
     }
 
+    pub fn own(&self) -> &OwnCallOrigins {
+        &self.own
+    }
+
+    pub fn replace_own(&mut self, own: OwnCallOrigins) {
+        self.own = own;
+    }
+
     pub fn into_own(self) -> OwnCallOrigins {
         self.own
     }

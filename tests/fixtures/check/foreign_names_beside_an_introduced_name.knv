@@ -1,0 +1,20 @@
+(use prelude/foreign foreign-names)
+(use code list)
+
+(defmacro big (x)
+  (list (quote list) (quote helper) x))
+
+(foreign-names big "be big" :python (fsum))
+
+(defmacro help-out ()
+  (quote (helper 1)))
+
+(defmacro def-both (name)
+  (template (do
+              (defmacro (unquote name) (x) (fsum x))
+              (defn first-use () ((unquote name) 1))
+              (defn second-use () (help-out)))))
+
+(def-both good)
+
+(defn main () (println 1))

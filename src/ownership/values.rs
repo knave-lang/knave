@@ -304,11 +304,10 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn stored(&mut self, value: &mut TypedExpr) {
-        let wanted = value.ty.without_written_lifetimes();
         let Some(matched) = (self.function_values.recognize(value)).and_then(|function| {
             MatchedFunction::of(
                 function.without_written_lifetimes(),
-                &wanted,
+                &value.ty.without_written_lifetimes(),
                 &self.adjustments,
             )
         }) else {

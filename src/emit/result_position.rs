@@ -20,14 +20,16 @@ impl<'a> ResultPosition<'a> {
         self.of_lending(self.lending_parameters(definition), lifetime)
     }
 
-    fn lending_parameters<'d>(&self, definition: &'d TypedDefinition) -> Vec<&'d Type> {
+    fn lending_parameters<'d>(
+        &self,
+        definition: &'d TypedDefinition,
+    ) -> impl Iterator<Item = &'d Type> {
         let parameters = definition.value.ty.parameters().unwrap_or_default();
         (definition.value.lambda_value().into_iter())
             .flat_map(|lambda| {
                 ResultRegions::of(&self.program.ownership.regions, lambda).lending_positions()
             })
             .filter_map(|position| parameters.get(position))
-            .collect()
     }
 
     pub(super) fn of_lending<'t>(
@@ -35,9 +37,8 @@ impl<'a> ResultPosition<'a> {
         parameters: impl IntoIterator<Item = &'t Type>,
         lifetime: Option<&str>,
     ) -> TypePosition {
-        let holds_borrow =
-            (parameters.into_iter()).any(|parameter| self.program.type_holds_borrow(parameter));
-        if holds_borrow || lifetime.is_some() {
+        let holds_borrow = |parameter| self.program.type_holds_borrow(parameter);
+        if lifetime.is_some() || parameters.into_iter().any(holds_borrow) {
             TypePosition::Signature
         } else {
             TypePosition::StaticResult

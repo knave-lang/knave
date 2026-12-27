@@ -324,7 +324,10 @@ impl TypedProgram {
     }
 
     pub fn function_type_needs_shared_lifetime(&self, parameters: &[Type], result: &Type) -> bool {
-        (self.type_borrows()).function_type_needs_shared_lifetime(parameters, result)
+        let borrows = self.type_borrows();
+        let lifetimes = |parameter| borrows.borrow_lifetimes(parameter);
+        borrows.function_type_returns_borrow(result)
+            && parameters.iter().map(lifetimes).sum::<usize>() > 1
     }
 
     pub fn function_type_needs_outer_lifetime(&self, parameters: &[Type], result: &Type) -> bool {
@@ -348,7 +351,7 @@ impl TypedProgram {
     }
 
     pub fn definition_holds_borrow(&self, binding: BindingId) -> bool {
-        self.type_holds_borrow(&Type::Named(binding, Vec::new()))
+        self.type_borrows().definition_holds_borrow(binding)
     }
 
     fn type_borrows(&self) -> TypeBorrows<'_> {

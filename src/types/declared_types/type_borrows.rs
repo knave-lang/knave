@@ -35,10 +35,6 @@ impl<'a> TypeBorrows<'a> {
         false
     }
 
-    pub fn function_type_needs_shared_lifetime(&self, parameters: &[Type], result: &Type) -> bool {
-        self.function_type_returns_borrow(result) && self.parameter_lifetimes(parameters) > 1
-    }
-
     pub fn function_type_needs_outer_lifetime(&self, parameters: &[Type], result: &Type) -> bool {
         self.function_type_needs_outer_lifetime_with(parameters, result, &mut FxHashSet::default())
     }
@@ -51,10 +47,6 @@ impl<'a> TypeBorrows<'a> {
     ) -> bool {
         self.function_type_returns_borrow_with(result, visiting)
             && self.parameter_lifetimes_with(parameters, visiting) == 0
-    }
-
-    fn parameter_lifetimes(&self, parameters: &[Type]) -> usize {
-        self.parameter_lifetimes_with(parameters, &mut FxHashSet::default())
     }
 
     fn parameter_lifetimes_with(
@@ -121,6 +113,10 @@ impl<'a> TypeBorrows<'a> {
             }
             Type::Var(_) | Type::Generic(_) | Type::Primitive(_) | Type::TraitObject(_) => false,
         }
+    }
+
+    pub fn definition_holds_borrow(&self, binding: BindingId) -> bool {
+        self.definition_holds_borrow_with(binding, &mut FxHashSet::default())
     }
 
     fn definition_holds_borrow_with(

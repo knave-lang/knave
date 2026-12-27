@@ -83,7 +83,7 @@ impl<'p> PinnedConstructor<'p> {
         }
         generic.scheme.body = self.signature(built, &stored);
         generic.value.ty = generic.scheme.body.clone();
-        generic.scheme.params = params.into_iter().cloned().collect();
+        (generic.scheme.params).extend(params.into_iter().cloned());
         generic
     }
 

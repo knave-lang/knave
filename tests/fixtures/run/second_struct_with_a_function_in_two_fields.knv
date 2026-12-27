@@ -1,0 +1,30 @@
+(defstruct (mix a b)
+  :one a
+  :two (pair a b))
+
+(defstruct (blend a b)
+  :one a
+  :two (option (pair a b)))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn nine () 9)
+
+(defn pushed ()
+  (let (held (vec))
+    (push! held (->mix seven (pair eight nine)))
+    (push! held (->mix eight (pair seven seven)))
+    (println (len held))))
+
+(defn pushed-in-a-holder ()
+  (let (held (vec))
+    (push! held
+           (->blend seven (some (pair eight nine))))
+    (push! held (->blend eight none))
+    (println (len held))))
+
+(defn main ()
+  (pushed)
+  (pushed-in-a-holder))

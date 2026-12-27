@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_beside_a_closure_that_acts.knv
+---
+shown 5
+shown 1
+shown 5
+shown 3
+1 (vec 7 13 6)
+3 (vec 8 9 37 8)

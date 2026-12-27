@@ -7,6 +7,7 @@ mod effects;
 mod loan_place;
 mod owner_reads;
 mod place_origins;
+mod shown_calls;
 
 pub use argument_changes::ArgumentChanges;
 pub use argument_order::ArgumentOrder;

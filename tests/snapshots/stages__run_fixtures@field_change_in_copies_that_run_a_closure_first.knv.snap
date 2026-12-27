@@ -7,5 +7,7 @@ show5
 show6
 show5
 show6
-2 (vec 7 8 9 15 6 4 11)
-2 (vec 3 4 6 15 6 4 11)
+show7
+show7
+3 (vec 7 8 9 15 6 4 11 17 5)
+3 (vec 3 4 6 15 6 4 11 17 5)

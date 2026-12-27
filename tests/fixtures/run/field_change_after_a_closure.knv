@@ -6,8 +6,8 @@
   :age int
   :items (vec int))
 
-(defn advance! (n)
-  (set! n (+ n 1))
+(defn restart! (n)
+  (set! n 4)
   n)
 
 (type show (fn (int) int))
@@ -32,11 +32,11 @@
              (fn () (show 5))
              (show (:age x))))
 
-(defn push-advanced! (x)
+(defn push-restarted! (x)
   (local n 1)
   (push-sum! (:items x)
-             (fn () (advance! n))
-             (advance! (:age x))))
+             (fn () (restart! n))
+             (restart! (:age x))))
 
 (defn main ()
   (local c (->cat 1 (vec 7 8 9)))
@@ -45,7 +45,7 @@
   (push-counted! d)
   (push-shown! c)
   (push-shown! d)
-  (push-advanced! c)
-  (push-advanced! d)
+  (push-restarted! c)
+  (push-restarted! d)
   (prn (:age c) (:items c))
   (prn (:age d) (:items d)))

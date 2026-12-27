@@ -6,6 +6,10 @@
   :age int
   :items (vec int))
 
+(defn advance! (n)
+  (set! n (+ n 1))
+  n)
+
 (type show (fn (int) int))
 
 (defn show (n)
@@ -60,6 +64,28 @@
              (fn () (show 5))
              (show (len (:items x)))))
 
+(type push-product!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn push-product! (x)
+  (local n 2)
+  (push-sum! (:items x)
+             (fn () (* n 5))
+             (show (len (:items x)))))
+
+(type push-advanced!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn push-advanced! (x)
+  (local n 1)
+  (push-sum! (:items x)
+             (fn () (advance! n))
+             (advance! (:age x))))
+
 (defn main ()
   (local c (->cat 1 (vec 7 8 9)))
   (local d (->dog 1 (vec 3 4 6)))
@@ -71,5 +97,9 @@
   (push-beside-a-changed-field! d)
   (push-shown! c)
   (push-shown! d)
+  (push-product! c)
+  (push-product! d)
+  (push-advanced! c)
+  (push-advanced! d)
   (prn (:age c) (:items c))
   (prn (:age d) (:items d)))

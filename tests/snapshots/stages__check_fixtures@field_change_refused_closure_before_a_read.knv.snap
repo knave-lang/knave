@@ -4,57 +4,85 @@ expression: report
 input_file: tests/fixtures/check/field_change_refused_closure_before_a_read.knv
 ---
 error[L0427]: this function changes `:items` through a `has` bound in a call whose closure must run before a later argument that reads the same value
-  --> check/field_change_refused_closure_before_a_read.knv:27:3
+  --> check/field_change_refused_closure_before_a_read.knv:31:3
    |
-27 |     (push-sum! (:items x)
+31 |     (push-sum! (:items x)
    |     ^           ------ this read goes through the `has` bound
    |  ___|
    | |
-28 | |              (fn () (set! n (+ n 1)) n)
-29 | |              (do (set! n (* n 5)) (len (:items x)))))
+32 | |              (fn () (set! n (+ n 1)) n)
+33 | |              (do (set! n (* n 5)) (len (:items x)))))
    | |____________________________________________________^ this call passes the closure
    |
    = help: bind that argument with `let` before the call, or name the struct in the signature, or write one function for each struct
    = note: run `knave doc L0427` for an explanation
 
 error[L0427]: this function changes `:items` through a `has` bound in a call whose closure must run before a later argument that reads the same value
-  --> check/field_change_refused_closure_before_a_read.knv:38:3
+  --> check/field_change_refused_closure_before_a_read.knv:42:3
    |
-38 |     (push-sum! (:items x)
+42 |     (push-sum! (:items x)
    |     ^           ------ this read goes through the `has` bound
    |  ___|
    | |
-39 | |              (fn () (len extras))
-40 | |              (do (push! extras 3) (len (:items x)))))
+43 | |              (fn () (len extras))
+44 | |              (do (push! extras 3) (len (:items x)))))
    | |____________________________________________________^ this call passes the closure
    |
    = help: bind that argument with `let` before the call, or name the struct in the signature, or write one function for each struct
    = note: run `knave doc L0427` for an explanation
 
 error[L0427]: this function changes `:items` through a `has` bound in a call whose closure must run before a later argument that reads the same value
-  --> check/field_change_refused_closure_before_a_read.knv:49:3
+  --> check/field_change_refused_closure_before_a_read.knv:53:3
    |
-49 |     (push-sum! (:items x)
+53 |     (push-sum! (:items x)
    |     ^           ------ this read goes through the `has` bound
    |  ___|
    | |
-50 | |              (fn () (set! n (+ n 1)) n)
-51 | |              (do (set! (:age x) n) (:age x))))
+54 | |              (fn () (set! n (+ n 1)) n)
+55 | |              (do (set! (:age x) n) (:age x))))
    | |_____________________________________________^ this call passes the closure
    |
    = help: bind that argument with `let` before the call, or name the struct in the signature, or write one function for each struct
    = note: run `knave doc L0427` for an explanation
 
 error[L0427]: this function changes `:items` through a `has` bound in a call whose closure must run before a later argument that reads the same value
-  --> check/field_change_refused_closure_before_a_read.knv:59:3
+  --> check/field_change_refused_closure_before_a_read.knv:63:3
    |
-59 |     (push-sum! (:items x)
+63 |     (push-sum! (:items x)
    |     ^           ------ this read goes through the `has` bound
    |  ___|
    | |
-60 | |              (fn () (show 5))
-61 | |              (show (len (:items x)))))
+64 | |              (fn () (show 5))
+65 | |              (show (len (:items x)))))
    | |_____________________________________^ this call passes the closure
+   |
+   = help: bind that argument with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:items` through a `has` bound in a call whose closure must run before a later argument that reads the same value
+  --> check/field_change_refused_closure_before_a_read.knv:74:3
+   |
+74 |     (push-sum! (:items x)
+   |     ^           ------ this read goes through the `has` bound
+   |  ___|
+   | |
+75 | |              (fn () (* n 5))
+76 | |              (show (len (:items x)))))
+   | |_____________________________________^ this call passes the closure
+   |
+   = help: bind that argument with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:items` through a `has` bound in a call whose closure must run before a later argument that reads the same value
+  --> check/field_change_refused_closure_before_a_read.knv:85:3
+   |
+85 |     (push-sum! (:items x)
+   |     ^           ------ this read goes through the `has` bound
+   |  ___|
+   | |
+86 | |              (fn () (advance! n))
+87 | |              (advance! (:age x))))
+   | |_________________________________^ this call passes the closure
    |
    = help: bind that argument with `let` before the call, or name the struct in the signature, or write one function for each struct
    = note: run `knave doc L0427` for an explanation

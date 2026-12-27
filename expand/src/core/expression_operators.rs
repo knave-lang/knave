@@ -119,6 +119,19 @@ impl BinaryOperator {
         matches!(self, Self::Divide | Self::Remainder)
     }
 
+    pub fn may_stop(self) -> bool {
+        matches!(
+            self,
+            Self::Multiply
+                | Self::Divide
+                | Self::Remainder
+                | Self::Add
+                | Self::Subtract
+                | Self::ShiftLeft
+                | Self::ShiftRight
+        )
+    }
+
     pub fn short_circuits(self) -> bool {
         matches!(self, Self::And | Self::Or)
     }

@@ -73,11 +73,12 @@ impl<'p> ArgumentOrder<'p> {
         let is_written_here = matches!(closure.value.kind, TypedExprKind::Fn(_));
         (later.iter()).any(|(_, later)| {
             let later = self.effects_of(later);
-            if is_written_here {
-                effects.tie_a_closure(&later)
+            let share_a_change = if is_written_here {
+                effects.share_a_change_as_a_closure(&later)
             } else {
-                effects.meet(&later)
-            }
+                effects.share_a_change(&later)
+            };
+            share_a_change || effects.show_an_order(&later)
         })
     }
 
@@ -91,24 +92,7 @@ impl<'p> ArgumentOrder<'p> {
 
     fn shows_its_place(&self, value: &TypedArgument, call: &ChangingCall) -> bool {
         let effects = self.effects_of(value);
-        (call.read_first().into_iter()).any(|(_, read)| {
-            Self::may_stop(&value.value) && Self::may_stop(&read.value)
-                || effects.meet(&self.effects_of(read))
-        })
-    }
-
-    fn may_stop(expr: &TypedExpr) -> bool {
-        match expr.kind {
-            TypedExprKind::Leaf(_) | TypedExprKind::Fn(_) => false,
-            TypedExprKind::Deref(_)
-            | TypedExprKind::Borrow(..)
-            | TypedExprKind::Infer(_)
-            | TypedExprKind::Control(_)
-            | TypedExprKind::Struct(_)
-            | TypedExprKind::Variant(..)
-            | TypedExprKind::TraitObject(..) => expr.children().into_iter().any(Self::may_stop),
-            _ => true,
-        }
+        (call.read_first().into_iter()).any(|(_, read)| effects.meet(&self.effects_of(read)))
     }
 
     fn effects_of(&self, argument: &TypedArgument) -> Effects {
@@ -131,7 +115,7 @@ mod tests {
 
         fn judged<A>(change: &str, judge: impl Fn(&ArgumentOrder, &ChangingCall) -> A) -> A {
             let source = format!(
-                "{}(defn say (m) (println m) m)\n(type raise! (fn ((mut int)) int))\n(defn raise! (m) (set! m (+ (deref m) 1)) (deref m))\n(defn ignore (m) (do))\n(defn run (f) (f))\n(defn fill! (x given)\n  (local n 1)\n  (local m 1)\n  (local v (vec 1))\n  (local changes-n (fn () (set! n 2) n))\n  (local reads-n (fn () n))\n  (local does-nothing (fn () (do)))\n  (local r {change})\n  r)",
+                "{}(defstruct holder :run (fn (int) int))\n(type called (fn (holder) int))\n(defn called (h) ((:run h) 1))\n(type apply-to-one (fn ((fn (int) int)) int))\n(defn apply-to-one (g) (g 1))\n(def shown (rust \"{{{{ println!(\\\"{{{{}}}}\\\", {{0}}); {{0}} }}}}\" (fn (int) int)))\n(def checked (rust \"{{{{ if {{0}} > 5 {{{{ return }}}} {{0}} }}}}\" (fn (int) int)))\n(type keep (fn ((fn (int) int)) unit))\n(defn keep (g) (do))\n(defn say (m) (println m) m)\n(type raise! (fn ((mut int)) int))\n(defn raise! (m) (set! m 4) (deref m))\n(defn ignore (m) (do))\n(defn run (f) (f))\n(defn fill! (x given)\n  (local n 1)\n  (local m 1)\n  (local v (vec 1))\n  (local changes-n (fn () (set! n 2) n))\n  (local reads-n (fn () n))\n  (local does-nothing (fn () (do)))\n  (local r {change})\n  r)",
                 Self::DEFINITIONS
             );
             let fixture = TypedProgramFixture::new(&source);
@@ -207,7 +191,7 @@ mod tests {
 
     #[test]
     fn a_closure_that_prints_ties_no_argument_that_only_reads() {
-        let reads = OwnerFixture::reads_beside(OwnerFixture::PRINTING_CLOSURE, "(+ 1 (:age x))");
+        let reads = OwnerFixture::reads_beside(OwnerFixture::PRINTING_CLOSURE, "(:age x)");
         assert_eq!(reads, None);
     }
 
@@ -277,13 +261,42 @@ mod tests {
             "(run (fn () m))",
             "(do (ignore m) 1)",
             "(do (does-nothing) 1)",
-            "(do (push! v 1) 1)",
-            "(do (for-each (vec 1 2) (fn (t) (set! m (deref t)))) 1)",
+            "(do (keep (fn (t) t)) 1)",
+            "(if (= m 1) 1 2)",
         ];
         for call in calls {
             let reads = OwnerFixture::reads_beside(&format!("(fn () {call})"), "(say (:age x))");
             assert_eq!(reads, None, "{call}");
         }
+    }
+
+    #[test]
+    fn a_closure_that_may_show_its_place_ties_an_argument_that_prints() {
+        let shown = [
+            "(+ m 1)",
+            "(len v)",
+            "(deref (at v 0))",
+            "(do (push! v 1) 1)",
+            "(do (set! m (+ m 1)) 1)",
+            "((:run (->holder say)) 1)",
+            "(called (->holder say))",
+            "(apply-to-one say)",
+            "(apply-to-one shown)",
+        ];
+        for value in shown {
+            let reads = OwnerFixture::reads_beside(&format!("(fn () {value})"), "(say (:age x))");
+            assert_eq!(reads, Some(1), "{value}");
+        }
+    }
+
+    #[test]
+    fn an_argument_that_may_leave_the_function_is_tied_to_a_closure_that_changes_a_local() {
+        let leaving = "(checked (:age x))";
+        assert_eq!(
+            OwnerFixture::reads_beside(OwnerFixture::CHANGING_CLOSURE, leaving),
+            Some(1)
+        );
+        assert_eq!(OwnerFixture::reads_beside("(fn () m)", leaving), None);
     }
 
     #[test]

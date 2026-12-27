@@ -23,8 +23,8 @@ fn make_dog(age: i64, items: Vec<i64>) -> Dog {
     Dog { age, items }
 }
 
-fn advance(n: &mut i64) -> i64 {
-    *n += 1;
+fn restart(n: &mut i64) -> i64 {
+    *n = 4;
     *n
 }
 
@@ -53,11 +53,11 @@ fn push_shown<A: field_traits::HasItemsMut + field_traits::HasAge>(x: &mut A) {
     }
 }
 
-fn push_advanced<A: field_traits::HasItemsMut + field_traits::HasAgeMut>(x: &mut A) {
+fn push_restarted<A: field_traits::HasItemsMut + field_traits::HasAgeMut>(x: &mut A) {
     let mut n: i64 = 1;
     {
-        let call_argument_2 = advance(field_traits::HasAgeMut::age_mut(x));
-        field_traits::HasItemsMut::items_mut(x).push((|| advance(&mut n))() + call_argument_2)
+        let call_argument_2 = restart(field_traits::HasAgeMut::age_mut(x));
+        field_traits::HasItemsMut::items_mut(x).push((|| restart(&mut n))() + call_argument_2)
     }
 }
 
@@ -70,8 +70,8 @@ fn main() {
     push_counted(&mut d);
     push_shown(&mut c);
     push_shown(&mut d);
-    push_advanced(&mut c);
-    push_advanced(&mut d);
+    push_restarted(&mut c);
+    push_restarted(&mut d);
     println!(
         "{} {}",
         crate::rt::Shown(&c.age),
@@ -585,4 +585,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_after_a_closure.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-''#.1#%&'##38#&&'##(:#$$'$%$%#$$'&#$.#(/'$#-0#)+'$#/7#*-''#.1#)&'##38#*&'##(:#($'$%$%#($'&#(*#-1'##./#-3$##(/#-.'$#(*#.&'$&$%#,$'&#;<#36'##(=#3&'$#()#4&'$&$%#2$'&#9:#</'%#>Z$#?6'$#,S$#=1'%#45#>C$'##9:#>E$$##4:#>@'$#45#>I$'$&02#>1'##89#?4'##<G$#?6$##7H$#?1'%+()#=&'$.$%#;$''#>Z$#D$7'$#,S$#B1'##]$a$#C$9'##b$C%#C$>'##]$D%#C$8'##Y$E%#C$1'##J%N%#D$2'##O%Z%#D$7'##J%[%#D$1'$&()#B&'$($%#A$'&#9:#G$/'%#BI$#J$2'##J$M%#J$;'##BN%#J$1'$#,S$#H$1'##]$D%#I$9'##J%K%#I$B'##E%K%#I$B'##]$L%#I$8'##Y$M%#I$1'##R%a%#J$1'$&()#H$&'$)$%#F$$'(#4<#M$/'##=>#M$6'##E$J$#M$='##L$Q$#M$?'##S$X$#M$A'##@Y$#M$8'##4Z$#M$/'$#4<#N$/'##=>#N$6'##E$J$#N$='##L$Q$#N$?'##S$X$#N$A'##@Y$#N$8'##4Z$#N$/'$#(4#O$''##:;#O$5'##5;#O$5'##(<#O$&'$#(4#P$''##:;#P$5'##5;#P$5'##(<#P$&'$#(2#Q$''##89#Q$3'##39#Q$3'##(:#Q$&'$#(2#R$''##89#R$3'##39#R$3'##(:#R$&'$#(5#S$''##;<#S$6'##6<#S$6'##(=#S$&'$#(5#T$''##;<#T$6'##6<#T$6'##(=#T$&'&#>C$#U$+'##=C$#U$+'$#=E$#U$4'$'()#U$&'&#>C$#V$+'##=C$#V$+'$#=E$#V$4'$'()#V$&'$8$%#L$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_after_a_closure.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-''#.1#%&'##38#&&'##(:#$$'$%$%#$$'&#$.#(/'$#-0#)+'$#/7#*-''#.1#)&'##38#*&'##(:#($'$%$%#($'&#)*#-,'##-.#-.'##(.#-&'$#(*#.&'$&$%#,$'&#;<#36'##(=#3&'$#()#4&'$&$%#2$'&#9:#</'%#>Z$#?6'$#,S$#=1'%#45#>C$'##9:#>E$$##4:#>@'$#45#>I$'$&02#>1'##89#?4'##<G$#?6$##7H$#?1'%+()#=&'$.$%#;$''#>Z$#D$7'$#,S$#B1'##]$a$#C$9'##b$C%#C$>'##]$D%#C$8'##Y$E%#C$1'##J%N%#D$2'##O%Z%#D$7'##J%[%#D$1'$&()#B&'$($%#A$'&#9:#G$/'%#BI$#J$2'##J$M%#J$;'##BN%#J$1'$#,S$#H$1'##]$D%#I$9'##J%K%#I$B'##E%K%#I$B'##]$L%#I$8'##Y$M%#I$1'##R%a%#J$1'$&()#H$&'$)$%#F$$'(#4<#M$/'##=>#M$6'##E$J$#M$='##L$Q$#M$?'##S$X$#M$A'##@Y$#M$8'##4Z$#M$/'$#4<#N$/'##=>#N$6'##E$J$#N$='##L$Q$#N$?'##S$X$#N$A'##@Y$#N$8'##4Z$#N$/'$#(4#O$''##:;#O$5'##5;#O$5'##(<#O$&'$#(4#P$''##:;#P$5'##5;#P$5'##(<#P$&'$#(2#Q$''##89#Q$3'##39#Q$3'##(:#Q$&'$#(2#R$''##89#R$3'##39#R$3'##(:#R$&'$#(6#S$''##<=#S$7'##7=#S$7'##(>#S$&'$#(6#T$''##<=#T$7'##7=#T$7'##(>#T$&'&#>C$#U$+'##=C$#U$+'$#=E$#U$4'$'()#U$&'&#>C$#V$+'##=C$#V$+'$#=E$#V$4'$'()#V$&'$8$%#L$$"; }

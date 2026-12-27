@@ -67,6 +67,7 @@ mod rust_drop;
 mod rust_template;
 mod saved_bindings;
 mod saved_value;
+mod shown_operation;
 mod structural;
 mod template;
 mod template_braces;
@@ -167,6 +168,7 @@ pub use rust_drop::RustDrop;
 pub use rust_template::RustTemplate;
 pub use saved_bindings::{BindingTables, SavedBindings};
 pub use saved_value::SavedValue;
+pub use shown_operation::ShownOperation;
 pub use structural::{
     StructuralClause, StructuralKey, StructuralPiece, StructuralTemplate, StructuralValues,
     UnfilledPlaceholder,

@@ -4,21 +4,24 @@ use super::changed_arguments::ChangedArguments;
 use super::effects::Effects;
 use super::loan_place::LoanPlace;
 use super::place_origins::PlaceOrigins;
+use super::shown_calls::ShownCalls;
 use crate::core::BindingId;
 use crate::types::changed_root::ChangedRoot;
 use crate::types::copy::CopyRules;
-use crate::types::passing::PassedCall;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::ty::Type;
-use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::typed::{
+    TypedArgument, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+};
 use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct EffectSearch<'p> {
     definitions: ProgramDefinitions<'p>,
     changed: ChangedArguments<'p>,
     copy: CopyRules<'p>,
+    shown: ShownCalls<'p>,
     followed: FxHashSet<BindingId>,
-    called_bodies: usize,
+    given: FxHashSet<BindingId>,
     effects: Effects,
 }
 
@@ -28,8 +31,9 @@ impl<'p> EffectSearch<'p> {
             definitions: ProgramDefinitions::new(program),
             changed: ChangedArguments::new(&program.ownership.parameter_modes),
             copy: CopyRules::new(&program.declarations, &program.generics),
+            shown: ShownCalls::new(program),
             followed: FxHashSet::default(),
-            called_bodies: 0,
+            given: FxHashSet::default(),
             effects: Effects::default(),
         }
     }
@@ -49,20 +53,61 @@ impl<'p> EffectSearch<'p> {
         if let Some(place) = LoanPlace::read_by(expr) {
             return self.read(expr, place);
         }
-        if let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = expr.kind {
-            return self.follow_definition(binding);
-        }
         let changed = self.changed.places_changed_by(expr).into_iter();
         (self.effects.changed).extend(changed.flat_map(PlaceOrigins::of));
-        self.effects.acts |= self.acts_by_itself(expr);
-        for child in expr.children() {
-            self.follow(child);
+        match &expr.kind {
+            TypedExprKind::Leaf(leaf) => self.follow_leaf(expr, leaf),
+            TypedExprKind::Fn(lambda) => self.follow_body(lambda),
+            TypedExprKind::Assign(assignment) => {
+                self.effects.shows |= self.shown.assignment_may_show(&assignment.template);
+                self.follow_all((assignment.arguments.iter()).map(|argument| &argument.value));
+            }
+            _ => {
+                self.effects.shows |= matches!(expr.kind, TypedExprKind::Assoc(..));
+                self.effects.leaves |= matches!(expr.kind, TypedExprKind::Try { .. });
+                self.follow_all(expr.children());
+            }
         }
+    }
+
+    fn follow_all<'e>(&mut self, parts: impl IntoIterator<Item = &'e TypedExpr>) {
+        for part in parts {
+            self.follow(part);
+        }
+    }
+
+    fn follow_leaf(&mut self, expr: &TypedExpr, leaf: &TypedLeaf) {
+        match leaf {
+            TypedLeaf::Global(binding, _) => match self.definitions.find(*binding) {
+                Some(definition) if !Self::is_template(definition) => {
+                    self.follow_definition(definition);
+                }
+                _ => self.show_by(expr),
+            },
+            TypedLeaf::Rust(_) => self.show_by(expr),
+            TypedLeaf::Literal(_) | TypedLeaf::Local(_) => {}
+        }
+    }
+
+    fn is_template(definition: &TypedDefinition) -> bool {
+        let value = &definition.value.kind;
+        matches!(value, TypedExprKind::Leaf(TypedLeaf::Rust(_)))
+    }
+
+    fn show_by(&mut self, function: &TypedExpr) {
+        self.effects.shows |= self.shown.may_show(function);
+        self.effects.leaves |= self.shown.may_leave(function);
+    }
+
+    fn follow_body(&mut self, function: &TypedLambda) {
+        let leaves = self.effects.leaves;
+        self.follow_all(function.body.expressions());
+        self.effects.leaves = leaves;
     }
 
     fn read(&mut self, expr: &TypedExpr, place: LoanPlace) {
         if Self::is_function(expr) {
-            self.follow_local(place.root());
+            self.follow_function_at(&place);
         }
         if self.copy.is_copy(&expr.ty) {
             self.effects.copied.push(place);
@@ -71,13 +116,14 @@ impl<'p> EffectSearch<'p> {
         }
     }
 
-    fn follow_local(&mut self, function: BindingId) {
-        if !self.followed.insert(function) {
+    fn follow_function_at(&mut self, place: &LoanPlace) {
+        let root = place.root();
+        if !self.followed.insert(root) {
             return;
         }
-        match self.bound_value(function) {
+        match self.bound_value(root) {
             Some(value) => self.follow_captures(value),
-            None => self.effects.acts |= self.called_bodies == 0,
+            None => self.effects.shows |= !(place.is_whole() && self.given.contains(&root)),
         }
     }
 
@@ -95,34 +141,15 @@ impl<'p> EffectSearch<'p> {
             .map(|(_, value)| value)
     }
 
-    fn follow_definition(&mut self, binding: BindingId) {
-        if self.followed.insert(binding)
-            && let Some(definition) = self.definitions.find(binding)
-        {
-            self.called_bodies += 1;
+    fn follow_definition(&mut self, definition: &'p TypedDefinition) {
+        if self.followed.insert(definition.binding) {
+            if let Some(lambda) = definition.value.lambda_value() {
+                (self.given).extend(lambda.params.iter().map(|given| given.binding));
+            }
             let outside = std::mem::take(&mut self.effects);
             self.follow(&definition.value);
-            let acts = self.effects.acts || outside.acts;
-            self.effects = Effects { acts, ..outside };
-            self.called_bodies -= 1;
-        }
-    }
-
-    fn acts_by_itself(&self, expr: &TypedExpr) -> bool {
-        PassedCall::of(expr).is_some_and(|call| {
-            expr.ty == Type::unit()
-                && !(call.arguments.iter()).any(|argument| Self::is_function(&argument.value))
-                && !self.runs_a_written_body(call.callee)
-                && self.changed.of(call).is_empty()
-        })
-    }
-
-    fn runs_a_written_body(&self, callee: &TypedExpr) -> bool {
-        match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => (self.definitions.find(binding))
-                .is_some_and(|definition| definition.value.lambda_value().is_some()),
-            TypedExprKind::Leaf(TypedLeaf::Local(_)) | TypedExprKind::Fn(_) => true,
-            _ => false,
+            let shows = self.effects.shows || outside.shows;
+            self.effects = Effects { shows, ..outside };
         }
     }
 

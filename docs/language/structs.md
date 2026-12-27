@@ -97,14 +97,14 @@ The reading getter of such a field carries `#[allow(dead_code)]`, because a func
 
 `knave types` and `infer` print the bound as `(has :age int)`, whether or not the function changes the field.
 
-An argument that reads the owner beside a changed field binds first, so `(push! (:items x) (:count x))` emits `let call_argument_1 = field_traits::HasCount::count(x);` before `field_traits::HasItemsMut::items_mut(x).push(call_argument_1)`. The value of a `set!` binds before such an index when the program can show the order.
+An argument that reads the owner beside a changed field binds first, as [Order beside a changed field](arguments.md#order-beside-a-changed-field) says.
 
 A call that passes a struct that stores the field as a borrow, such as `:name str`, to a function that changes the field is `L0467` at the argument, because that struct does not own the value. When the function's bound is written, as in `(has :name string)`, such a struct does not meet the bound, and the argument is `L0404`.
 
 `L0427` reports a function with a written bound in each of these cases:
 
 - It changes the field while it holds a borrow of the same value that it still uses.
-- It changes the field in a call whose closure must run before a later argument that reads the same value.
+- It changes the field in a call whose closure must run before a later argument that reads the same value, and the call cannot keep that order.
 - It changes the field, and the field's type holds a borrow, as a struct with a `:name str` field does.
 - It changes the field of a value that it takes by `ref`.
 - It moves a value that is not Copy.

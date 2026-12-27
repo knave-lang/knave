@@ -32,14 +32,6 @@ impl<'p> SignatureShape<'p> {
         })
     }
 
-    pub fn returns_a_generic(&self) -> bool {
-        matches!(*self.result, Type::Generic(_))
-    }
-
-    pub fn names_the_result_in(&self, position: usize) -> bool {
-        self.parameters[position].contains(&self.result)
-    }
-
     pub fn shares_a_generic_with_the_result(&self, position: usize) -> bool {
         let mut mentioned = CarriedSources::default();
         mentioned.add_mentioned(&self.parameters[position]);

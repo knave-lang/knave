@@ -74,9 +74,26 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
 
     fn needs_no_following(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
         let is_spared = self.spared == SparedTemporaries::Plain && self.drops_plainly(temporary);
-        is_spared
-            || self.is_an_item(temporary)
-            || ExpectedType::new(self.rules).conflicts_with(path)
+        is_spared || self.is_an_item(temporary) || self.needs_its_own_owner(temporary, path)
+    }
+
+    fn needs_its_own_owner(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
+        temporary.ty.is_reference()
+            && (self.lends_a_kept_part(temporary, path)
+                || self.may_take_another_type_in_place(temporary, path))
+    }
+
+    fn may_take_another_type_in_place(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
+        !self.names.leave_lasting_values_in_place()
+            && !matches!(temporary.kind, TypedExprKind::Borrow(..))
+            && ExpectedType::new(self.rules).may_differ_at(path)
+    }
+
+    fn lends_a_kept_part(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
+        (DropEffect::new(self.rules).parts_with_one(temporary)).any(|part| {
+            let end = self.borrow_end(&[path, &[part]].concat());
+            matches!(end, BorrowEnd::BeyondTheValue)
+        })
     }
 
     fn lasts_as_long_as_its_owner(self, path: &[&TypedExpr]) -> bool {

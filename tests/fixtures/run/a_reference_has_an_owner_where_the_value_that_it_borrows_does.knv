@@ -1,0 +1,127 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(type held-by
+  (where ('g)
+    (fn ((ref 'g guard)) (ref 'g guard))))
+
+(defn held-by (guard) guard)
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def moved
+  (rust "std::convert::identity({0})"
+    (where (t) (fn (t) t))))
+
+(def grouped
+  (rust "({0})" (where (a) (fn (a) a))))
+
+(def after
+  (rust "{{ let _ = {0}; {1} }}"
+    (where (a) (fn (i64 a) a))))
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop " (:name self))))
+
+(type name-of
+  (fn ((ref loud)) (ref str)))
+
+(defn name-of (x) (as-str (:name x)))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (x) x)
+
+(type bare (where (a) (fn (a) a)))
+
+(defn bare (value) value)
+
+(type twice
+  (where ('l a)
+    (fn ((ref 'l (ref 'l a)))
+      (ref 'l (ref 'l a)))))
+
+(defn twice (value) value)
+
+(type outer-of
+  (where ('l a)
+    (fn ((ref 'l (ref 'l a))) (ref 'l a))))
+
+(defn outer-of (value) (deref value))
+
+(type released (fn (cell) unit))
+
+(defn released (c)
+  (do
+    (loop (_ (held-by (twice (ref (peek (lock-it c))))))
+      (println "two references " (free? c)))
+    (loop (_ (held-by (twice (twice (ref (peek (lock-it c)))))))
+      (println "two calls " (free? c)))
+    (loop (_ (held-by (twice (same (ref (peek (lock-it c)))))))
+      (println "a generic call inside " (free? c)))
+    (let-match ((pair _ k) (pair (held-by (peek (peek (moved (ref (peek (lock-it
+                                                                          c)))))))
+                                 2))
+      (println "a pattern " (free? c) k))
+    (let (_ (held-by (same (ref (moved (lock-it c))))))
+      (println "an owned value " (free? c)))
+    (let (_ (held-by (ref (moved (lock-it c)))))
+      (println "a borrow of an owned value " (free? c)))
+    (let (_ (same (ref (peek (lock-it c)))))
+      (println "a reference of the expected type " (free? c)))))
+
+(type kept (fn (cell) unit))
+
+(defn kept (c)
+  (do
+    (let (_ (held-by (peek (ref (peek (lock-it c))))))
+      (println "a reference in a let " (free? c)))
+    (let (_ (held-by (outer-of (ref (ref (peek (lock-it c)))))))
+      (println "a borrow of a borrow in a let " (free? c)))
+    (let (_ (held-by (unwrap-or none (ref (ref (lock-it c))))))
+      (println "a written borrow in a let " (free? c)))
+    (let (_ (held-by (unwrap-or none
+                                (grouped (ref (peek (lock-it c)))))))
+      (println "a method in a let " (free? c)))))
+
+(type used (fn () unit))
+
+(defn used ()
+  (do
+    (let (t (name-of (moved (bare (ref (grouped (peek (->loud :name (str "grouped")))))))))
+      (println "used " t))
+    (let (t (name-of (unwrap-or none
+                                (ref (ref (->loud :name (str
+                                                          "written twice")))))))
+      (println "used " t))
+    (let (t (name-of (outer-of (ref (ref (peek (->loud :name (str "read once"))))))))
+      (println "used " t))
+    (let (t (name-of (unwrap-or none
+                                (ref (ref (ref (->loud :name (str "written three times"))))))))
+      (println "used " t))))
+
+(defn main ()
+  (do
+    (released (new-cell))
+    (kept (new-cell))
+    (used)))

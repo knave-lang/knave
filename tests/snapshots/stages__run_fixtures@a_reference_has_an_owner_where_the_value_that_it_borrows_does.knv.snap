@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_reference_has_an_owner_where_the_value_that_it_borrows_does.knv
+---
+two references true
+two calls true
+a generic call inside true
+a pattern true2
+an owned value true
+a borrow of an owned value true
+a reference of the expected type true
+a reference in a let false
+a borrow of a borrow in a let false
+a written borrow in a let true
+a method in a let false
+used grouped
+drop grouped
+used written twice
+drop written twice
+used read once
+drop read once
+used written three times
+drop written three times

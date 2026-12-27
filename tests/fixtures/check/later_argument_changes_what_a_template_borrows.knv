@@ -1,0 +1,12 @@
+(def plus-length
+  (rust "{0}.len() as i64 + {1}"
+    (fn ((ref (vec int)) int) int)))
+
+(defn grow! (items)
+  (println "grow")
+  (push! items 9)
+  (len items))
+
+(defn main ()
+  (local v (vec 1 2 3))
+  (println (plus-length v (grow! v))))

@@ -196,6 +196,8 @@ A computed `mut` argument, such as `(tapped! (mut ys) 1)`, is one of those other
 
 Every other borrow that a parameter's type takes, including one that a computed argument returns, begins where its argument stands and lasts until the call, so a later argument that changes its place, or reads the place of a `mut` one, is `L0518`: `(str s (bump! s))`.
 
+This rule reads the written type of a Rust template and not its text. A template `{0}.len() as i64 + {1}` of type `(fn ((ref (vec int)) int) int)` finishes with its `ref` argument before its second one runs, and a later argument that changes the vector is still `L0518`.
+
 A call that passes a `mut` parameter on to a `mut` parameter evaluates first each later argument that passes the same parameter to a `mut` parameter, so `(f! s (bump! s))` emits `let call_argument_1 = bump(s);` before `f(s, call_argument_1)`.
 
 A later argument that only reads the parameter stays in place, so `(f! s (len s))` emits `f(s, crate::rt::length(s.len()))`.

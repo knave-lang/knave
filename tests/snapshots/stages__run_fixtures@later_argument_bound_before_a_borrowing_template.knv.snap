@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/later_argument_bound_before_a_borrowing_template.knv
+---
+grow
+8

@@ -1,0 +1,28 @@
+(deftrait filled
+  (tag (fn ((ref self)) int))
+
+  (filling!
+    (fn ((mut (vec int))
+         (option (fn (int) int))
+         int)
+      self)))
+
+(impl filled int
+  (tag (n) (deref n))
+
+  (filling! (xs change more)
+    (push! xs
+           (match change
+             ((some f) (f more))
+             (none more)))
+    (len xs)))
+
+(type inc (fn (int) int))
+
+(defn inc (x) (+ x 1))
+
+(defn main ()
+  (local xs (vec 1 2))
+  (println (the int
+                (filling! (mut xs) (some inc) (len xs))))
+  (println (at xs 2)))

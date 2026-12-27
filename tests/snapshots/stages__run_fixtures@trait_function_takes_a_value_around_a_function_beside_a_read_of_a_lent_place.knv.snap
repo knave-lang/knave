@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_function_takes_a_value_around_a_function_beside_a_read_of_a_lent_place.knv
+---
+3
+3

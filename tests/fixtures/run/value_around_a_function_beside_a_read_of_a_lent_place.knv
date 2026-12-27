@@ -19,6 +19,19 @@
   (push! xs (+ x (len changes)))
   (len xs))
 
+(type shorten!
+  (fn ((mut (vec int))
+       (option (fn ((ref str)) (ref str)))
+       int)
+    int))
+
+(defn shorten! (xs change x)
+  (push! xs
+         (match change
+           ((some f) (len (f " abc ")))
+           (none x)))
+  (len xs))
+
 (type inc (fn (int) int))
 
 (defn inc (x) (+ x 1))
@@ -57,6 +70,13 @@
   (println (fill-each! (mut xs)
                        (vec triple triple)
                        (len xs)))
+  (println (fill! (mut xs)
+                  (some (if (> (len xs) 2) inc inc))
+                  (len xs)))
+  (println (shorten! (mut xs)
+                     (some (if (> (len xs) 2) trim (fn (x) x)))
+                     (len xs)))
+  (println (at xs 11) (at xs 12))
   (println (at xs 7)
            (at xs 8)
            (at xs 9)

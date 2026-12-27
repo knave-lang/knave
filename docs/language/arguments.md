@@ -200,6 +200,8 @@ A later argument that only reads the parameter stays in place, so `(f! s (len s)
 
 An argument that reads the owner beside a field changed through a `has` bound binds first, so `(push! (:items x) (:count x))` emits `let call_argument_1 = field_traits::HasCount::count(x);` before `field_traits::HasItemsMut::items_mut(x).push(call_argument_1)`. The value of a `set!` binds before such an index when the program can show their order.
 
+A trait method that changes the field binds its later arguments in the same way, so `(bump-by! (:age x) (:bonus x))` binds `(:bonus x)` first.
+
 A program can show the order of two arguments in each of these cases:
 
 - One of them changes a place that the other reads or changes.
@@ -208,6 +210,6 @@ A program can show the order of two arguments in each of these cases:
 
 The compiler follows a function that has a body. A template shows nothing only when it is an operator on plain values that cannot stop the program, such as `=` or `<`, or a plain assignment. Any other template counts as one that prints, `len` included, and so does arithmetic, which can overflow.
 
-A closure beside such an argument stays in its call and runs first when each later read of the owner is a Copy field that no argument changes. The compiler then binds only those reads, as `call_read_2`.
+A closure beside such an argument stays in its call and runs first when each later read of the owner is a Copy field that no argument changes. The compiler then binds only those reads, as `call_read_2`. A trait method runs its closures after every argument, so only a shared change ties one of them.
 
 Otherwise, a function with an inferred bound is copied for each struct, and one with a written bound is `L0427`.

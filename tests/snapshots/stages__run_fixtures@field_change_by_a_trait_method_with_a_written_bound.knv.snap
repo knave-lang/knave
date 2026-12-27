@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_by_a_trait_method_with_a_written_bound.knv
+---
+show2
+show5
+show4
+show5
+show5
+show5
+21 (vec 7)
+33 (vec 8 9)

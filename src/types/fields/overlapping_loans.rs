@@ -189,23 +189,12 @@ impl LiveLoans<'_> {
         let later = &arguments[changed + 1..end.max(changed + 1)];
         let reads = |argument: &TypedArgument| self.owner.is_read_in(&argument.value);
         let read_first = match later.iter().rposition(reads) {
-            Some(_) if self.binds_no_argument(callee) => return true,
+            Some(_) if matches!(callee.kind, TypedExprKind::Fn(_)) => return true,
             Some(last) => last + 1,
             None => 0,
         };
         let holds = |argument: &TypedArgument| !self.held.holders_in(&argument.value).is_empty();
         later[read_first..].iter().any(holds)
-    }
-
-    fn binds_no_argument(&self, callee: &TypedExpr) -> bool {
-        match &callee.kind {
-            TypedExprKind::Fn(_) => true,
-            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
-                let traits = self.program.declarations.traits();
-                traits.methods().get(binding).is_some()
-            }
-            _ => false,
-        }
     }
 
     fn lent(&self) -> LentLoans<'_> {

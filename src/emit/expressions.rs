@@ -1392,18 +1392,16 @@ impl<'a> ExpressionEmitter<'a> {
         let PassedCall { callee, arguments } = call;
         let templates = self.called_templates();
         let form = (self.definition_locals).call_form(call, |callee| templates.of(callee));
+        if let Some(reads) = BoundReads::beside_a_change(call, &form, self.program) {
+            return self.call_after_reads(reads, span);
+        }
         match form {
             CallForm::InlinedLiteral(lambda) => self.inline_call(lambda, arguments),
             CallForm::TraitMethod(method) => {
                 let (program, paths) = (self.program, self.trait_paths());
                 TraitCall::new(self, paths, method).code(program, arguments)
             }
-            CallForm::Template(template) => {
-                match BoundReads::beside_a_change(call, &template.template, self.program) {
-                    Some(reads) => self.call_after_reads(reads, span),
-                    None => self.rust_call(callee, &template, arguments, span),
-                }
-            }
+            CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
             CallForm::BlockOfArguments { last } => self.call_with_temporaries(call, last),
             CallForm::Plain => self.plain_call(call),
         }

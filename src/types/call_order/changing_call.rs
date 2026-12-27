@@ -6,6 +6,7 @@ use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedStructEx
 
 pub struct ChangingCall<'e> {
     arguments: &'e [TypedArgument],
+    is_template: bool,
     lent: Vec<(usize, BindingId)>,
     last_read: usize,
     assigned_value: Option<(usize, &'e TypedArgument)>,
@@ -14,7 +15,7 @@ pub struct ChangingCall<'e> {
 impl<'e> ChangingCall<'e> {
     pub(super) fn of(
         call: PassedCall<'e>,
-        template: &str,
+        template: Option<&str>,
         changes: ChangedArguments<'_>,
     ) -> Option<Self> {
         if !call.arguments.iter().any(Self::names_a_getter) {
@@ -28,7 +29,8 @@ impl<'e> ChangingCall<'e> {
         if lent.is_empty() {
             return None;
         }
-        let assigned_value = Self::value_assigned_by(template, call.arguments);
+        let assigned_value =
+            template.and_then(|template| Self::value_assigned_by(template, call.arguments));
         let end = assigned_value.map_or(call.arguments.len(), |(position, _)| position);
         let reads_an_owner = |position: &usize| {
             let read = &call.arguments[*position].value;
@@ -40,6 +42,7 @@ impl<'e> ChangingCall<'e> {
             .find(|position| !is_changed(position) && reads_an_owner(position))?;
         Some(Self {
             arguments: call.arguments,
+            is_template: template.is_some(),
             lent,
             last_read,
             assigned_value,
@@ -72,6 +75,10 @@ impl<'e> ChangingCall<'e> {
 
     pub(super) fn assigned_value(&self) -> Option<(usize, &'e TypedArgument)> {
         self.assigned_value
+    }
+
+    pub(super) fn may_run_a_closure_early(&self) -> bool {
+        self.is_template
     }
 
     pub(super) fn is_owner(&self, root: BindingId) -> bool {

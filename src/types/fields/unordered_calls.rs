@@ -1,7 +1,7 @@
 use super::field_changes::FieldChanges;
 use super::field_reader::FieldReader;
 use crate::source::Span;
-use crate::types::call_order::ArgumentOrder;
+use crate::types::call_order::{ArgumentOrder, ChangingCall};
 use crate::types::passing::PassedCall;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
@@ -37,10 +37,21 @@ impl<'p> UnorderedCalls<'p> {
     }
 
     fn breaks_the_order(&self, call: PassedCall) -> bool {
+        (self.changing_call(call))
+            .is_some_and(|call| !ArgumentOrder::new(self.program).can_be_kept(&call))
+    }
+
+    fn changing_call<'e>(&self, call: PassedCall<'e>) -> Option<ChangingCall<'e>> {
         let order = ArgumentOrder::new(self.program);
-        self.template_of(call.callee)
-            .and_then(|template| order.changing_call(call, template))
-            .is_some_and(|call| !order.can_be_kept(&call))
+        if self.is_a_trait_method(call.callee) {
+            return order.changing_call(call, None);
+        }
+        order.changing_call(call, Some(self.template_of(call.callee)?))
+    }
+
+    fn is_a_trait_method(&self, callee: &TypedExpr) -> bool {
+        let methods = self.program.declarations.traits().methods();
+        matches!(&callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) if methods.get(binding).is_some())
     }
 
     fn template_of<'e>(&self, callee: &'e TypedExpr) -> Option<&'e str>

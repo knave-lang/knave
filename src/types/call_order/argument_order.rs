@@ -25,7 +25,7 @@ impl<'p> ArgumentOrder<'p> {
     pub fn changing_call<'e>(
         &self,
         call: PassedCall<'e>,
-        template: &str,
+        template: Option<&str>,
     ) -> Option<ChangingCall<'e>> {
         let changes = ChangedArguments::new(&self.program.ownership.parameter_modes);
         ChangingCall::of(call, template, changes)
@@ -65,10 +65,15 @@ impl<'p> ArgumentOrder<'p> {
         let read_first = call.read_first();
         (read_first.iter().enumerate())
             .filter(|(_, (_, argument))| EffectSearch::is_function(&argument.value))
-            .any(|(order, (_, closure))| self.is_tied(closure, &read_first[order + 1..]))
+            .any(|(order, (_, closure))| self.is_tied(call, closure, &read_first[order + 1..]))
     }
 
-    fn is_tied(&self, closure: &TypedArgument, later: &[(usize, &TypedArgument)]) -> bool {
+    fn is_tied(
+        &self,
+        call: &ChangingCall,
+        closure: &TypedArgument,
+        later: &[(usize, &TypedArgument)],
+    ) -> bool {
         let effects = self.effects_of(closure);
         let is_written_here = matches!(closure.value.kind, TypedExprKind::Fn(_));
         (later.iter()).any(|(_, later)| {
@@ -78,7 +83,7 @@ impl<'p> ArgumentOrder<'p> {
             } else {
                 effects.share_a_change(&later)
             };
-            share_a_change || effects.show_an_order(&later)
+            share_a_change || call.may_run_a_closure_early() && effects.show_an_order(&later)
         })
     }
 
@@ -127,7 +132,7 @@ mod tests {
                 "{0}.push({1}() + {2})"
             };
             let order = ArgumentOrder::new(program);
-            let changing = order.changing_call(call, template).expect("a change");
+            let changing = order.changing_call(call, Some(template)).expect("a change");
             judge(&order, &changing)
         }
 

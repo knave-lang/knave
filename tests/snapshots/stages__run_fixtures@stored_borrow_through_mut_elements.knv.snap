@@ -8,3 +8,4 @@ input_file: tests/fixtures/run/stored_borrow_through_mut_elements.knv
 (vec "cy")
 dan
 eve
+fay

@@ -23,6 +23,14 @@
   (set! (at names 0) name)
   (println (at names 0)))
 
+(defstruct (shelf a)
+  :items (vec a))
+
+(defn relabel ((shelf (shelf (ref str)))
+               (name (ref str)))
+  (set! (at (:items shelf) 0) name)
+  (println (at (:items shelf) 0)))
+
 (defn main ()
   (let (names (vec "ann")
         team (->team (vec "ann")))
@@ -34,4 +42,5 @@
     (let (teams (vec (mut team)))
       (rename-team! (mut teams) "dan"))
     (println (at (:names team) 0))
-    (renamed (vec "ann") "eve")))
+    (renamed (vec "ann") "eve")
+    (relabel (->shelf (vec "ann")) "fay")))

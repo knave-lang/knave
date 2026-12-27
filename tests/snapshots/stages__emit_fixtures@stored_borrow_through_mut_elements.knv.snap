@@ -34,6 +34,20 @@ fn renamed<'a>(mut names: Vec<&'a str>, name: &'a str) {
     println!("{}", names[0])
 }
 
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Shelf<A> {
+    items: Vec<A>,
+}
+
+fn make_shelf(items: Vec<&str>) -> Shelf<&str> {
+    Shelf { items }
+}
+
+fn relabel<'a>(mut shelf: Shelf<&'a str>, name: &'a str) {
+    shelf.items[0] = name;
+    println!("{}", shelf.items[0])
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
@@ -51,7 +65,8 @@ fn main() {
         rename_team(&mut teams, "dan")
     }
     println!("{}", team.names[0]);
-    renamed(vec!["ann"], "eve")
+    renamed(vec!["ann"], "eve");
+    relabel(make_shelf(vec!["ann"]), "fay")
 }
 
 mod rt {
@@ -467,4 +482,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/stored_borrow_through_mut_elements.knv"]; const ENCODED: &'static str = r"'$#$3#$/'$#/;#%-''#/4#%&'##(6#$$'$%$%#$$'&#(-#)4'##6:#)@%##(:#)&'$%$%#'$'&#(.#-''##/4#-/'##6:#-5'##(;#-&'$%$%#+$'&#(.#1''##/9#1/'##;?#1;'##(@#1&'$#I$N$#24'##7U$#2/'##(V$#2&'$&$%#/$'&#(-#6<'##<@#6I$%##(@#6&'$%$%#4$'&#(-#:0'##37#:9%##(7#:&'$#7<#;3%##7?#;/'##(@#;&'$&$%#8$'(#=B#>7'##8C$#>2'$#7@#?1'##F$K$#?>'##AL$#?9'##7M$#?1'%#AK$#@9'##<L$#@4'$#,:#A+'##;E$#A;'##G$L$#AG$'##,M$#A*'$&()#@('$#I$N$#B-'##H$N$#B-'##(P$#B('$#(4#C$)'##:D$#C$<'##5E$#C$7'##G$K$#C$I$'##(L$#C$('$#I$N$#D$-'##H$N$#D$-'##(P$#D$('%#AJ$#E$9'##<K$#E$4'$#,7#F$+'##8B#F$8'##D$I$#F$D$'##,J$#F$*'$&()#E$('$#7A#G$5%##7D$#G$1'##(E$#G$('$#(/#H$)'##5:#H$6'##0;#H$1'##=B#H$='##(C$#H$('$5$%#=$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/stored_borrow_through_mut_elements.knv"]; const ENCODED: &'static str = r"'$#$3#$/'$#/;#%-''#/4#%&'##(6#$$'$%$%#$$'&#(-#)4'##6:#)@%##(:#)&'$%$%#'$'&#(.#-''##/4#-/'##6:#-5'##(;#-&'$%$%#+$'&#(.#1''##/9#1/'##;?#1;'##(@#1&'$#I$N$#24'##7U$#2/'##(V$#2&'$&$%#/$'&#(-#6<'##<@#6I$%##(@#6&'$%$%#4$'&#(-#:0'##37#:9%##(7#:&'$#7<#;3%##7?#;/'##(@#;&'$&$%#8$'&#$3#=0'$#/5#>-''#05#>&'##(7#=$'$%$%#=$'&#(3#B0'##9=#BB%##(=#B&'$#7B#C$3%##7E$#C$/'##(F$#C$&'$&$%#@$'(#=B#F$7'##8C$#F$2'$#7@#G$1'##F$K$#G$>'##AL$#G$9'##7M$#G$1'%#AK$#H$9'##<L$#H$4'$#,:#I$+'##;E$#I$;'##G$L$#I$G$'##,M$#I$*'$&()#H$('$#I$N$#J$-'##H$N$#J$-'##(P$#J$('$#(4#K$)'##:D$#K$<'##5E$#K$7'##G$K$#K$I$'##(L$#K$('$#I$N$#L$-'##H$N$#L$-'##(P$#L$('%#AJ$#M$9'##<K$#M$4'$#,7#N$+'##8B#N$8'##D$I$#N$D$'##,J$#N$*'$&()#M$('$#7A#O$5%##7D$#O$1'##(E$#O$('$#(/#P$)'##5:#P$6'##0;#P$1'##=B#P$='##(C$#P$('$#(/#Q$)'##0:#Q$1'##@E$#Q$?'##;F$#Q$:'##0G$#Q$1'##I$N$#Q$G$'##(O$#Q$('$6$%#E$$"; }

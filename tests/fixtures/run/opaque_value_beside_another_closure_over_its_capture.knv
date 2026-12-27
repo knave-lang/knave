@@ -41,7 +41,19 @@
     (show)
     size))
 
+(defn counting (name)
+  (fn () (len name)))
+
+(defn returned-closure-dropped-later (word)
+  (let (name (str word)
+        kept (counting name)
+        early (kept)
+        size (run-once (fn () (len name))))
+    (println early)
+    size))
+
 (defn main ()
   (println (force (closure-in-another-opaque-value "abc")))
   (println (force (opaque-value-dropped-later "abcd")))
-  (println (force (borrowing-closure-called-later "abcde"))))
+  (println (force (borrowing-closure-called-later "abcde")))
+  (println (force (returned-closure-dropped-later "abcdef"))))

@@ -1,6 +1,6 @@
 mod capture_taking;
+mod holder_result_ties;
 mod late_drops;
-mod opaque_result_ties;
 
 use rustc_hash::FxHashSet;
 
@@ -12,8 +12,8 @@ use crate::ownership::loans::{
 };
 use crate::types::{TypedLambda, TypedProgram};
 use capture_taking::CaptureTaking;
+use holder_result_ties::HolderResultTies;
 use late_drops::LateDrops;
-use opaque_result_ties::OpaqueResultTies;
 
 pub struct SharingClosures {
     sharing: FxHashSet<LambdaAddress>,
@@ -32,7 +32,7 @@ impl SharingClosures {
         destroyed: &FxHashSet<BindingId>,
     ) -> Self {
         let search = SharingSearch {
-            rules: LoanRules::new(program, OpaqueResultTies::new(program), EveryBorrowKept),
+            rules: LoanRules::new(program, HolderResultTies::new(program), EveryBorrowKept),
             taking: CaptureTaking::new(program, destroyed),
             late_drops: LateDrops::new(program, destroyed),
         };
@@ -90,7 +90,10 @@ mod tests {
             (defstruct sign :make string :year int)
             (defstruct seen :size (thunk int) :view (ref str))
             (impl destructor sign (drop (self) (println "drop sign")))
-            (defn measuring (name) (delay (fn () (len name))))"#;
+            (defstruct tag :view (ref str))
+            (impl destructor tag (drop (self) (println "drop tag")))
+            (defn measuring (name) (delay (fn () (len name))))
+            (defn measured (name) (fn () (len name)))"#;
 
         fn moves(parameters: &str, body: &str) -> Vec<bool> {
             let declarations = Self::DECLARATIONS;
@@ -332,6 +335,61 @@ mod tests {
                 "(let (name (str word)) (loop (i 0) (let (size (delay (fn () (len name)))) (if (< i 2) (recur (+ i 1)) size))))"
             ),
             [false, true]
+        );
+    }
+
+    #[test]
+    fn a_borrow_made_after_the_closure_leaves_it_a_move() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) size (delay (fn () (len name))) view (as-str name)) (println view) size)"
+            ),
+            [true]
+        );
+    }
+
+    #[test]
+    fn a_borrow_that_nothing_uses_after_the_closure_leaves_it_a_move() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) view (as-str name) size (delay (fn () (len name)))) size)"
+            ),
+            [true]
+        );
+    }
+
+    #[test]
+    fn a_destructor_value_still_in_scope_keeps_its_borrow() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) kept (->tag :view (as-str name)) size (delay (fn () (len name)))) size)"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn an_opaque_value_in_an_option_still_in_scope_keeps_its_borrow() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) kept (some (measuring name)) size (delay (fn () (len name)))) size)"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_returned_closure_still_in_scope_keeps_its_borrow() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) kept (measured name) early (kept) size (delay (fn () (len name)))) (println early) size)"
+            ),
+            [false]
         );
     }
 }

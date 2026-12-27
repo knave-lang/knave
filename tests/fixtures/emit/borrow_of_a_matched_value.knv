@@ -49,6 +49,7 @@
   (inside-a-kept-block)
   (drain)
   (println (label (shape/named (str "bob"))))
+  (println (label shape/blank))
   (println (match (str "whole")
              (text (as-str text))))
   (println (match (some (str "payload"))

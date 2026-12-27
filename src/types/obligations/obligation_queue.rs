@@ -5,12 +5,12 @@ use super::waiting_obligation::{OpenVariable, WaitingObligation};
 pub struct ObligationQueue {
     obligations: Vec<Obligation>,
     of_checked_components: Vec<WaitingObligation>,
-    holds_untried: bool,
+    another_pass_can_progress: bool,
 }
 
 impl ObligationQueue {
     pub fn defer(&mut self, obligation: Obligation) {
-        self.holds_untried = true;
+        self.another_pass_can_progress = true;
         self.obligations.push(obligation);
     }
 
@@ -18,13 +18,13 @@ impl ObligationQueue {
         self.obligations.push(obligation);
     }
 
-    pub fn retry_undecided(&mut self) {
-        self.holds_untried |=
+    pub fn expect_progress_on_undecided(&mut self) {
+        self.another_pass_can_progress |=
             !self.obligations.is_empty() || !self.of_checked_components.is_empty();
     }
 
-    pub fn holds_untried(&self) -> bool {
-        self.holds_untried
+    pub fn another_pass_can_progress(&self) -> bool {
+        self.another_pass_can_progress
     }
 
     pub fn take_waiting(&mut self, is_due: impl Fn(&WaitingObligation) -> bool) -> Vec<Obligation> {
@@ -51,7 +51,7 @@ impl ObligationQueue {
     }
 
     pub fn take(&mut self) -> Vec<Obligation> {
-        self.holds_untried = false;
+        self.another_pass_can_progress = false;
         std::mem::take(&mut self.obligations)
     }
 }
@@ -127,12 +127,12 @@ mod tests {
     }
 
     #[test]
-    fn a_deferred_obligation_is_untried_until_it_is_taken() {
+    fn a_pass_can_progress_on_a_deferred_obligation_until_it_is_taken() {
         let mut fixture = QueueFixture::new();
         fixture.queue.defer(QueueFixture::obligation());
-        assert!(fixture.queue.holds_untried());
+        assert!(fixture.queue.another_pass_can_progress());
         assert_eq!(fixture.queue.take().len(), 1);
-        assert!(!fixture.queue.holds_untried());
+        assert!(!fixture.queue.another_pass_can_progress());
     }
 
     #[test]
@@ -152,25 +152,25 @@ mod tests {
         fixture
             .queue
             .set_undecided_aside(QueueFixture::open_variables);
-        assert!(!fixture.queue.holds_untried());
+        assert!(!fixture.queue.another_pass_can_progress());
         assert!(fixture.queue.take().is_empty());
         let waiting = fixture.take_waiting_on(QueueFixture::DISPLAY);
         assert_eq!(waiting, [QueueFixture::DISPLAY]);
     }
 
     #[test]
-    fn an_undecided_obligation_is_untried_once_it_can_be_retried() {
+    fn a_pass_can_progress_on_an_undecided_obligation_once_progress_is_expected() {
         let mut fixture = QueueFixture::new();
         fixture.queue.leave_undecided(QueueFixture::obligation());
-        assert!(!fixture.queue.holds_untried());
-        fixture.queue.retry_undecided();
-        assert!(fixture.queue.holds_untried());
+        assert!(!fixture.queue.another_pass_can_progress());
+        fixture.queue.expect_progress_on_undecided();
+        assert!(fixture.queue.another_pass_can_progress());
     }
 
     #[test]
-    fn a_retry_without_an_undecided_obligation_leaves_nothing_untried() {
+    fn no_pass_can_progress_without_an_undecided_obligation() {
         let mut fixture = QueueFixture::new();
-        fixture.queue.retry_undecided();
-        assert!(!fixture.queue.holds_untried());
+        fixture.queue.expect_progress_on_undecided();
+        assert!(!fixture.queue.another_pass_can_progress());
     }
 }

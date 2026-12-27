@@ -191,9 +191,9 @@ mod tests {
     fn an_adoption_makes_an_obligation_of_an_earlier_component_worth_a_retry() {
         let mut fixture = ComponentFixture::with_an_open_obligation_of_each_component();
         fixture.due(ObligationPass::Deferring);
-        assert!(!fixture.unifier.obligations().holds_untried());
-        fixture.unifier.obligations().retry_undecided();
-        assert!(fixture.unifier.obligations().holds_untried());
+        assert!(!fixture.unifier.obligations().another_pass_can_progress());
+        fixture.unifier.obligations().expect_progress_on_undecided();
+        assert!(fixture.unifier.obligations().another_pass_can_progress());
     }
 
     #[test]
@@ -209,9 +209,22 @@ mod tests {
         fixture.defer(ComponentFixture::APART, &apart, &Type::unit());
         let linked = fixture.linked_to(&open);
         assert_eq!(linked, [ComponentFixture::REACHING; 2]);
-        assert!(!fixture.unifier.obligations().holds_untried());
         assert_eq!(
             fixture.due(ObligationPass::Deferring),
+            [ComponentFixture::APART]
+        );
+    }
+
+    #[test]
+    fn a_linked_pass_that_leaves_an_obligation_unlinked_allows_no_further_pass() {
+        let mut fixture = ComponentFixture::new();
+        let (open, apart) = (fixture.unifier.fresh(), fixture.unifier.fresh());
+        fixture.defer(ComponentFixture::APART, &apart, &Type::unit());
+        assert!(fixture.unifier.obligations().another_pass_can_progress());
+        assert!(fixture.linked_to(&open).is_empty());
+        assert!(!fixture.unifier.obligations().another_pass_can_progress());
+        assert_eq!(
+            fixture.due(ObligationPass::Final),
             [ComponentFixture::APART]
         );
     }

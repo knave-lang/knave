@@ -120,7 +120,7 @@ impl<'a> ObligationSolver<'a> {
                 self.report_missing_trait(&bound, &implementor, site.span);
                 return;
             }
-            self.unifier.obligations().retry_undecided();
+            self.unifier.obligations().expect_progress_on_undecided();
         }
         self.events.push(SolverEvent::StructuralUse {
             bound: bound.clone(),

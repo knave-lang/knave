@@ -23,6 +23,7 @@ pub struct ResultTies<'p> {
     program: &'p TypedProgram,
     definitions: DefinitionTable<'p>,
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
+    kept_by_function: RefCell<FxHashMap<BindingId, KeptByResult>>,
 }
 
 impl CallTies for ResultTies<'_> {
@@ -44,7 +45,10 @@ impl CallTies for ResultTies<'_> {
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
-        KeptArguments::new(self.program, &self.definitions).of(callee)
+        (self.definitions.called_definition(callee))
+            .map_or_else(KeptByResult::default, |definition| {
+                self.remembered_kept(definition)
+            })
     }
 
     fn closures_in_the_result_of(&self, callee: &TypedExpr) -> ResultClosures {
@@ -63,6 +67,7 @@ impl<'p> ResultTies<'p> {
             program,
             definitions: DefinitionTable::of(program),
             ties_by_function: RefCell::default(),
+            kept_by_function: RefCell::default(),
         }
     }
 
@@ -79,6 +84,17 @@ impl<'p> ResultTies<'p> {
         let forms = self.regions().closure_forms();
         let lent = forms.lent_positions.get(&closure)?;
         Some(TemplateTies::new(lent, &[]))
+    }
+
+    fn remembered_kept(&self, definition: &TypedDefinition) -> KeptByResult {
+        if let Some(known) = self.kept_by_function.borrow().get(&definition.binding) {
+            return known.clone();
+        }
+        let kept = KeptArguments::new(self.program, &self.definitions).of(definition);
+        self.kept_by_function
+            .borrow_mut()
+            .insert(definition.binding, kept.clone());
+        kept
     }
 
     fn remembered_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {

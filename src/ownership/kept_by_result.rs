@@ -1,5 +1,6 @@
 use crate::core::BindingId;
 
+#[derive(Clone)]
 pub enum KeptByResult {
     Arguments {
         values: Vec<usize>,

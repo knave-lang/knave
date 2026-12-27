@@ -3,8 +3,7 @@ use super::parameters_by_copy::ParametersByCopy;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::signatures::HiddenResults;
 use crate::types::{
-    DefinitionTable, Pipelines, ResultRegions, Type, TypedBinder, TypedDefinition, TypedExpr,
-    TypedProgram,
+    DefinitionTable, Pipelines, ResultRegions, Type, TypedBinder, TypedDefinition, TypedProgram,
 };
 
 pub struct KeptArguments<'a> {
@@ -22,8 +21,8 @@ impl<'a> KeptArguments<'a> {
         }
     }
 
-    pub fn of(&self, callee: &TypedExpr) -> KeptByResult {
-        let Some((definition, parameters)) = self.maker_of_an_opaque_result(callee) else {
+    pub fn of(&self, definition: &TypedDefinition) -> KeptByResult {
+        let Some(parameters) = self.parameters_of_an_opaque_result(definition) else {
             return KeptByResult::default();
         };
         let emitted = EmittedParameters::new(self.program).of(definition, parameters);
@@ -39,13 +38,12 @@ impl<'a> KeptArguments<'a> {
         }
     }
 
-    fn maker_of_an_opaque_result(
+    fn parameters_of_an_opaque_result<'d>(
         &self,
-        callee: &TypedExpr,
-    ) -> Option<(&'a TypedDefinition, &'a [Type])> {
-        let definition = self.definitions.called_definition(callee)?;
+        definition: &'d TypedDefinition,
+    ) -> Option<&'d [Type]> {
         HiddenResults::new(self.program, self.definitions).hidden_by(definition)?;
-        Some((definition, definition.value.ty.parameters()?))
+        definition.value.ty.parameters()
     }
 
     fn captured_values(&self, parameters: &[Type]) -> Vec<usize> {

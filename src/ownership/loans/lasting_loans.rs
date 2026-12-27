@@ -1,4 +1,4 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
@@ -6,14 +6,14 @@ use super::point_graph::PointGraph;
 use super::point_id::PointId;
 
 pub struct LastingLoans {
-    lasting: Vec<(LoanId, FxHashSet<PointId>)>,
+    points: FxHashMap<LoanId, FxHashSet<PointId>>,
 }
 
 impl LastingLoans {
     pub fn of(graph: &PointGraph, loans: &LoanTable) -> Self {
         let kept = loans.kept();
         Self {
-            lasting: (kept.ids())
+            points: (kept.ids())
                 .map(|id| {
                     let loan = loans.loan(id);
                     let owner = loan.lending().lent().root();
@@ -25,7 +25,7 @@ impl LastingLoans {
     }
 
     pub fn hold_at(&self, loan: LoanId, point: PointId) -> bool {
-        (self.lasting.iter()).any(|(lasting, points)| *lasting == loan && points.contains(&point))
+        (self.points.get(&loan)).is_some_and(|points| points.contains(&point))
     }
 }
 

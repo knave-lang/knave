@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_a_loop_gives_is_copied.knv
+---
+8
+8

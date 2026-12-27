@@ -63,7 +63,7 @@ impl CopiedClosures {
     fn is_copied(&self, value: &TypedExpr, rules: &LoanRules<'_>) -> bool {
         match &value.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.bindings.contains(binding),
-            TypedExprKind::Leaf(_) => true,
+            TypedExprKind::Leaf(_) | TypedExprKind::Recur(_) => true,
             TypedExprKind::Fn(closure) => self.is_copied_closure(closure, rules),
             TypedExprKind::Control(control) => {
                 (control.results().into_iter()).all(|result| self.is_copied(result, rules))

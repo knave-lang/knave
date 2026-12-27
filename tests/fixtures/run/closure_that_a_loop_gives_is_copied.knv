@@ -1,0 +1,11 @@
+(defn same (f) f)
+
+(defn main ()
+  (local n 8)
+  (local v
+    (loop (i 0)
+      (if (< i 2) (recur (+ i 1)) (fn () n))))
+  (local r (same (fn () (v))))
+  (println (r))
+  (local w v)
+  (println (w)))

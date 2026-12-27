@@ -8,7 +8,7 @@ use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::loan_slots::{SlotLinks, SlotMove};
-use crate::types::{PassedCall, PositionTie, TemplateTies, Type, TypedExpr};
+use crate::types::{PassedCall, PositionTie, TemplateTies};
 
 pub struct CallResult<'c> {
     call: PassedCall<'c>,
@@ -20,7 +20,7 @@ pub struct CallResult<'c> {
 
 impl<'c> CallResult<'c> {
     pub fn of(call: PassedCall<'c>, rules: &'c LoanRules<'c>) -> Self {
-        let keeps_closures = Self::type_given_by(call.callee)
+        let keeps_closures = (call.callee.ty.function_result())
             .is_some_and(|result| rules.borrow_holding_types().can_keep_a_closure(result));
         Self {
             call,
@@ -28,13 +28,6 @@ impl<'c> CallResult<'c> {
             keeps_closures,
             kept: rules.ties().kept_by_the_result_of(call.callee),
             rules,
-        }
-    }
-
-    fn type_given_by(callee: &TypedExpr) -> Option<&Type> {
-        match &callee.ty {
-            Type::Function(_, _, result) => Some(result),
-            _ => None,
         }
     }
 

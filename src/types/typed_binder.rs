@@ -1,4 +1,4 @@
-use super::rust_types::RustTypeTable;
+use super::rust_types::OpaqueTypes;
 use super::ty::Type;
 use super::typed::{TypedBinder, TypedExpr};
 use crate::core::{BindingId, PrimitiveType, ReferenceKind, TypeExpr, TypeExprKind};
@@ -45,20 +45,20 @@ impl TypedBinder {
         }
     }
 
-    pub fn shows_its_type(&self, rust_types: &RustTypeTable) -> bool {
-        let is_opaque = matches!(&self.ty, Type::Named(named, _) if rust_types.is_opaque(*named));
-        (self.annotated && !is_opaque) || Self::holds_a_shown_integer(&self.ty, rust_types)
+    pub fn shows_its_type(&self, opaque_types: OpaqueTypes<'_>) -> bool {
+        (self.annotated && !opaque_types.is_opaque(&self.ty))
+            || Self::holds_a_shown_integer(&self.ty, opaque_types)
     }
 
-    fn holds_a_shown_integer(bound: &Type, rust_types: &RustTypeTable) -> bool {
+    fn holds_a_shown_integer(bound: &Type, opaque_types: OpaqueTypes<'_>) -> bool {
         match bound {
             Type::Primitive(primitive) => {
                 primitive.is_integer() && *primitive != Self::RUST_INTEGER_FALLBACK
             }
-            Type::Named(named, arguments) => {
-                !rust_types.is_opaque(*named)
+            Type::Named(_, arguments) => {
+                !opaque_types.is_opaque(bound)
                     && (arguments.iter())
-                        .any(|argument| Self::holds_a_shown_integer(argument, rust_types))
+                        .any(|argument| Self::holds_a_shown_integer(argument, opaque_types))
             }
             _ => false,
         }

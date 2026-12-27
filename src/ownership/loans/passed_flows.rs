@@ -51,18 +51,14 @@ impl<'c> PassedFlows<'c> {
         callee: &'t TypedExpr,
         rules: &LoanRules<'_>,
     ) -> Option<&'t [Type]> {
-        let Type::Function(_, parameters, result) = &callee.ty else {
-            return None;
-        };
+        let (parameters, result) = (callee.ty.parameters()?, callee.ty.function_result()?);
         let takes_a_lender = (parameters.iter()).any(|taken| Self::gives_a_borrow(taken, rules));
         (takes_a_lender && rules.borrow_holding_types().include(result)).then_some(parameters)
     }
 
     pub fn gives_a_borrow(parameter: &Type, rules: &LoanRules<'_>) -> bool {
-        match parameter {
-            Type::Function(_, _, given) => rules.borrow_holding_types().include(given),
-            _ => false,
-        }
+        (parameter.function_result())
+            .is_some_and(|given| rules.borrow_holding_types().include(given))
     }
 
     fn closure_flow(

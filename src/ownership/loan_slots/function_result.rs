@@ -14,12 +14,8 @@ impl<'d> FunctionResult<'d> {
     }
 
     pub fn written(&self) -> Option<&'d Type> {
-        let Type::Function(_, _, result) = &self.definition.value.ty else {
-            return None;
-        };
-        TypeLifetimes::of(result)
-            .names_written()
-            .then_some(result.as_ref())
+        (self.definition.value.ty.function_result())
+            .filter(|result| TypeLifetimes::of(result).names_written())
     }
 }
 
@@ -27,7 +23,7 @@ impl<'d> FunctionResult<'d> {
 mod tests {
     use super::FunctionResult;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::types::{Type, TypedDefinition};
+    use crate::types::TypedDefinition;
 
     struct ResultFixture {
         source: LambdaSource,
@@ -56,11 +52,9 @@ mod tests {
         fn tying_result_is_the_declared_one(&self) -> bool {
             let (definition, lambda) =
                 (self.definition().with_lambda()).expect("`kept` is a function");
-            let Type::Function(_, _, declared) = &definition.value.ty else {
-                return false;
-            };
-            (FunctionResult::of(definition).tying(lambda))
-                .is_some_and(|tying| std::ptr::eq(tying, declared.as_ref()))
+            let declared = definition.value.ty.function_result();
+            let tying = FunctionResult::of(definition).tying(lambda);
+            tying.map(std::ptr::from_ref) == declared.map(std::ptr::from_ref)
         }
     }
 

@@ -1,7 +1,7 @@
 use super::holdings::Holdings;
 use super::loan_rules::LoanRules;
 use super::outlived_borrows::OutlivedBorrows;
-use crate::types::{TypedBinder, TypedExpr};
+use crate::types::{OpaqueTypes, TypedBinder, TypedExpr};
 
 pub struct BoundLocal<'w> {
     binder: &'w TypedBinder,
@@ -21,8 +21,8 @@ impl<'w> BoundLocal<'w> {
     }
 
     fn is_written_with_its_type(&self, rules: &LoanRules<'_>) -> bool {
-        let program = rules.fields().parts().program();
+        let types = rules.fields().parts().program().declarations.types();
         (self.binder.with_written_type(self.value))
-            .shows_its_type(program.declarations.types().rust_types())
+            .shows_its_type(OpaqueTypes::new(types.rust_types()))
     }
 }

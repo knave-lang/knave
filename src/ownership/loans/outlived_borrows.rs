@@ -40,13 +40,11 @@ impl<'r> OutlivedBorrows<'r> {
     }
 
     fn type_given_by<'e>(&self, callee: &'e TypedExpr) -> Option<&'e Type> {
-        match (&callee.kind, &callee.ty) {
-            (TypedExprKind::Fn(_), _) => None,
-            (_, Type::Function(_, _, result)) => (self.nests_a_borrow(result)
-                && !self.only_arranges_arguments(callee))
-            .then_some(result),
-            _ => None,
+        if matches!(callee.kind, TypedExprKind::Fn(_)) {
+            return None;
         }
+        (callee.ty.function_result())
+            .filter(|result| self.nests_a_borrow(result) && !self.only_arranges_arguments(callee))
     }
 
     pub fn kept_as(&self, ty: &Type, held: Holdings) -> Holdings {

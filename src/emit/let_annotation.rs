@@ -1,6 +1,6 @@
 use super::type_context::TypeContext;
 use super::types::{RustTypes, TypePosition};
-use crate::types::{TypedBinder, TypedProgram};
+use crate::types::{OpaqueTypes, TypedBinder, TypedProgram};
 
 pub(super) struct LetAnnotation<'a> {
     program: &'a TypedProgram,
@@ -28,6 +28,7 @@ impl<'a> LetAnnotation<'a> {
     }
 
     pub(super) fn is_emitted(&self, binder: &TypedBinder) -> bool {
-        binder.shows_its_type(self.program.declarations.types().rust_types())
+        let rust_types = self.program.declarations.types().rust_types();
+        binder.shows_its_type(OpaqueTypes::new(rust_types))
     }
 }

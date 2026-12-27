@@ -20,10 +20,8 @@ impl<'p> SurelyKeptBorrows<'p> {
 
     fn ties_two_references_of_its_result(&self, callee: &TypedExpr) -> bool {
         let definition = self.definitions.called_definition(callee);
-        match definition.map(|found| &found.value.ty) {
-            Some(Type::Function(_, _, declared)) => Self::repeats_a_lifetime(declared),
-            _ => false,
-        }
+        (definition.and_then(|found| found.value.ty.function_result()))
+            .is_some_and(Self::repeats_a_lifetime)
     }
 
     fn repeats_a_lifetime(declared: &Type) -> bool {

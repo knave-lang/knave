@@ -20,9 +20,6 @@ impl<'e> PassedCall<'e> {
     }
 
     pub fn parameter(self, position: usize) -> Option<&'e Type> {
-        match &self.callee.ty {
-            Type::Function(_, parameters, _) => parameters.get(position),
-            _ => None,
-        }
+        self.callee.ty.parameters()?.get(position)
     }
 }

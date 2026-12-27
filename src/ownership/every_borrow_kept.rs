@@ -9,9 +9,6 @@ impl KeptBorrows for EveryBorrowKept {
     }
 
     fn result_before_coercion<'e>(&self, callee: &'e TypedExpr) -> Option<&'e Type> {
-        match &callee.ty {
-            Type::Function(_, _, result) => Some(result),
-            _ => None,
-        }
+        callee.ty.function_result()
     }
 }

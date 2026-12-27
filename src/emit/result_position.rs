@@ -12,12 +12,14 @@ impl<'a> ResultPosition<'a> {
         Self { program }
     }
 
-    pub(super) fn of_definition(&self, definition: &TypedDefinition) -> TypePosition {
-        let shares_lifetime = (definition.value.lambda_value()).is_some_and(|lambda| {
-            self.lends(lambda, &definition.value.ty)
-                || SharedLifetimes::new(self.program).is_named_by_function(definition, lambda)
-        });
-        if shares_lifetime {
+    pub(super) fn of_definition(
+        &self,
+        definition: &TypedDefinition,
+        lifetime: Option<&str>,
+    ) -> TypePosition {
+        let lends = (definition.value.lambda_value())
+            .is_some_and(|lambda| self.lends(lambda, &definition.value.ty));
+        if lends || lifetime.is_some() {
             TypePosition::Signature
         } else {
             TypePosition::StaticResult
@@ -50,7 +52,13 @@ impl<'a> ResultPosition<'a> {
             return None;
         };
         let holds_functions = !matches!(**result, Type::Function(..)) && result.holds_function();
-        (holds_functions && self.of_definition(definition) == TypePosition::Signature)
-            .then_some(result.as_ref())
+        (holds_functions && self.names_a_lifetime(definition)).then_some(result.as_ref())
+    }
+
+    fn names_a_lifetime(&self, definition: &TypedDefinition) -> bool {
+        self.of_definition(definition, None) == TypePosition::Signature
+            || (definition.value.lambda_value()).is_some_and(|lambda| {
+                SharedLifetimes::new(self.program).is_named_by_function(definition, lambda)
+            })
     }
 }

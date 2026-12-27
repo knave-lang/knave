@@ -910,7 +910,8 @@ impl<'a> ItemEmitter<'a> {
             .collect();
         let result = match &definition.value.ty {
             Type::Function(_, _, result) if !RustTypes::is_unit(result) => {
-                let position = ResultPosition::new(self.program).of_definition(definition);
+                let position = ResultPosition::new(self.program)
+                    .of_definition(definition, inferred.as_deref());
                 format!(" -> {}", types.show_in(result, position, &scope))
             }
             _ => String::new(),

@@ -57,7 +57,7 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
         ty: &dyn Fn() -> Type,
     ) -> BoundLinks<'w> {
         match &pattern.kind {
-            TypedPatternKind::Bind(binder) => vec![(binder, reached.bound_to(binder))],
+            TypedPatternKind::Bind(binder) => vec![(binder, reached.bound())],
             TypedPatternKind::Variant(variant, parts) => {
                 let matched = self.unboxed(Matched::behind_references(ty(), reached), *variant);
                 let payload =
@@ -123,11 +123,11 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
 }
 
 impl Reached {
-    fn bound_to(self, binder: &TypedBinder) -> SlotLinks {
-        match (self.behind_a_reference, binder.ty.is_reference()) {
-            (false, _) => self.links.reference(),
-            (true, true) => self.links.borrowed(),
-            (true, false) => self.links.read(),
+    fn bound(self) -> SlotLinks {
+        if self.behind_a_reference {
+            self.links.borrowed()
+        } else {
+            self.links.reference()
         }
     }
 

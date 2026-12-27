@@ -16,7 +16,7 @@ impl<'e> StoreTarget<'e> {
         let expr = &assignment.place().value;
         Self {
             expr,
-            crossed_from_root: CrossedReferences::by_assignment(assignment).from_root(expr),
+            crossed_from_root: CrossedReferences::by_assignment(assignment).counted_from_root(expr),
         }
     }
 
@@ -24,7 +24,7 @@ impl<'e> StoreTarget<'e> {
         let crossed = CrossedReferences::by_call(store, &expr.ty);
         Self {
             expr,
-            crossed_from_root: crossed.from_root(expr),
+            crossed_from_root: crossed.counted_from_root(expr),
         }
     }
 

@@ -34,13 +34,13 @@ impl CrossedReferences {
         }
     }
 
-    pub(super) fn from_root(self, target: &TypedExpr) -> Option<(BindingId, usize)> {
+    pub(super) fn counted_from_root(self, target: &TypedExpr) -> Option<(BindingId, usize)> {
         match &target.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(root)) => Some((*root, self.count)),
             TypedExprKind::Borrow(_, place) => Self {
                 count: self.count.saturating_sub(1),
             }
-            .from_root(place),
+            .counted_from_root(place),
             _ => (target.field_place()).map(|place| (place.root, Self::leading(place.root_type))),
         }
     }

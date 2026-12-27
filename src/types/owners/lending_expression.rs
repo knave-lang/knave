@@ -20,8 +20,10 @@ impl<'e> LendingExpression<'e> {
     }
 
     pub fn may_lend(self) -> bool {
-        self.try_each_loan(TemporaryScope::Statement, &mut Self::stop_at_a_loan)
-            .is_break()
+        !matches!(self.expr.kind, TypedExprKind::Leaf(_))
+            && self
+                .try_each_loan(TemporaryScope::Statement, &mut Self::stop_at_a_loan)
+                .is_break()
     }
 
     fn loan_may_lend(loan: &Loan<'e>) -> bool {

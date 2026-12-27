@@ -6,6 +6,7 @@ pub enum LoanHolder {
     Value(BindingId),
     Call,
     Result,
+    EarlierCall,
 }
 
 impl LoanHolder {
@@ -14,13 +15,14 @@ impl LoanHolder {
             Self::Value(binding) => format!("held by `{}`", names.name(binding)),
             Self::Call => "passed to the call".to_string(),
             Self::Result => "returned".to_string(),
+            Self::EarlierCall => "kept since an earlier call".to_string(),
         }
     }
 
     pub fn value(self) -> Option<BindingId> {
         match self {
             Self::Value(binding) => Some(binding),
-            Self::Call | Self::Result => None,
+            Self::Call | Self::Result | Self::EarlierCall => None,
         }
     }
 }

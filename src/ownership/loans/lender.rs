@@ -7,6 +7,7 @@ use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use crate::source::Span;
+use crate::types::{TypedAssignment, TypedExpr};
 
 pub struct Lender<'l> {
     graph: &'l mut ControlFlowGraph,
@@ -40,6 +41,14 @@ impl<'l> Lender<'l> {
 
     fn access(&mut self, access: PlaceAccess) {
         self.graph.access(self.point, access);
+    }
+
+    pub fn keep(&mut self, argument: &TypedExpr, passed: &Holdings) {
+        self.loans.kept_mut().keep(argument, passed);
+    }
+
+    pub fn end_kept(&mut self, assignment: &TypedAssignment) {
+        self.loans.kept_mut().end_at(assignment, self.point);
     }
 
     pub fn receive(&mut self, passed: &Holdings, span: Span) {

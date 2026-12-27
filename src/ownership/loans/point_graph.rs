@@ -59,6 +59,21 @@ impl PointGraph {
         reached
     }
 
+    pub fn reached_before(
+        &self,
+        start: PointId,
+        ends: impl Fn(PointId) -> bool,
+    ) -> FxHashSet<PointId> {
+        let mut reached = FxHashSet::default();
+        let mut pending: Vec<PointId> = self.facts(start).successors().collect();
+        while let Some(point) = pending.pop() {
+            if !ends(point) && reached.insert(point) {
+                pending.extend(self.facts(point).successors());
+            }
+        }
+        reached
+    }
+
     fn facts(&self, point: PointId) -> PointFacts<'_> {
         PointFacts::new(&self.facts, point)
     }
@@ -96,5 +111,21 @@ mod tests {
         let reached = graph.finished().reachable_from(body);
         assert!(reached.contains(&head) && reached.contains(&after));
         assert!(!reached.contains(&PointId::ENTRY));
+    }
+
+    #[test]
+    fn reaches_no_point_from_an_end_on_and_the_start_only_around_a_loop() {
+        let mut graph = ControlFlowGraph::default();
+        let head = graph.join(&[PointId::ENTRY]);
+        let end = graph.join(&[head]);
+        let after = graph.join(&[end]);
+        let back = graph.join(&[head]);
+        let straight = graph.join(&[PointId::ENTRY]);
+        graph.link(back, head);
+        let graph = graph.finished();
+        let reached = graph.reached_before(head, |point| point == end);
+        assert!(reached.contains(&head) && reached.contains(&back));
+        assert!(!reached.contains(&end) && !reached.contains(&after));
+        assert!(graph.reached_before(straight, |_| false).is_empty());
     }
 }

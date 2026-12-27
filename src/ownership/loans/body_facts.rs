@@ -2,6 +2,7 @@ use super::access_facts::AccessFacts;
 use super::closure::Closure;
 use super::holders_by_loan::HoldersByLoan;
 use super::holdings::Holdings;
+use super::lasting_loans::LastingLoans;
 use super::live_loan::LiveLoan;
 use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
@@ -20,6 +21,7 @@ struct LiveLoanFinder<'b> {
     loans: &'b LoanTable,
     values: LiveValues,
     result: ResultLoans,
+    lasting: LastingLoans,
     lent: LoansByRoot,
     holders: HoldersByLoan,
 }
@@ -83,6 +85,7 @@ impl<'w> BodyFacts<'w> {
             loans: &self.loans,
             values: LiveValues::of(&self.graph, holders.holding_values()),
             result: ResultLoans::of(&self.graph, &self.loans, &returned),
+            lasting: LastingLoans::of(&self.graph, &self.loans),
             lent: LoansByRoot::of(&self.loans),
             holders,
         }
@@ -137,7 +140,7 @@ impl<'b> LiveLoanFinder<'b> {
         access: &PlaceAccess,
     ) -> Vec<LiveLoan<'b>> {
         let mut live: Vec<_> = candidates
-            .filter(|loan| !access.is_lent_as(*loan))
+            .filter(|loan| !access.is_lent_as(*loan) || self.lasting.hold_at(*loan, facts.point()))
             .filter_map(|loan| {
                 Some(LiveLoan::new(
                     self.loans.loan(loan),
@@ -155,6 +158,11 @@ impl<'b> LiveLoanFinder<'b> {
             .holders(loan)
             .find(|value| self.values.holds_before(point, *value))
             .map(LoanHolder::Value)
+            .or_else(|| {
+                self.lasting
+                    .hold_at(loan, point)
+                    .then_some(LoanHolder::EarlierCall)
+            })
             .or_else(|| facts.received().contains(&loan).then_some(LoanHolder::Call))
             .or_else(|| {
                 self.result

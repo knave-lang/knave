@@ -72,6 +72,12 @@ A call whose result cannot hold a closure ends them, so `(collect (filter ...))`
 
 A template's result lends what its ties say, and a function's result lends each argument whose parameter the result borrows, the parameters its emitted lifetime ties to the result, so `(local r (first-of v))` lends `v` while `r` is used. A parameter whose own reference stays elided is not lent: the result keeps only the loans that the argument already held.
 
+A call whose result borrows from a `mut` parameter, and whose emitted signature gives the parameter's own reference the lifetime of the borrows it holds, lends the argument until a `set!` replaces the whole value.
+
+With `(defn set-pair! (tin next) (set! (:item tin) next) (pair (:item tin) next))` on a `(tin (option (ref str)))`, a read of `tin` after `(prn (set-pair! tin next))` is `L0518`, even though nothing uses the result any more.
+
+A `clone` of the field in the result lends nothing.
+
 A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))`, lends nothing for now, and rustc checks that argument.
 
 ## rustc

@@ -71,7 +71,11 @@ impl<'w> BodyWalk<'w> {
     fn computed(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
-                self.call(CallSite::new(callee, arguments, self.rules()), at)
+                let called = self.call(CallSite::new(callee, arguments, self.rules()), at);
+                if let TypedExprKind::Assign(assignment) = &expr.kind {
+                    self.builder.lender(called.end).end_kept(assignment);
+                }
+                called
             }
             _ if let Some(update) = StructUpdate::of(expr) => self.struct_updated(&update, at),
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),

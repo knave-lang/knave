@@ -4,6 +4,7 @@ pub enum NamedHolder {
     Value(String),
     Call,
     Result,
+    EarlierCall,
 }
 
 pub struct ConflictParts {

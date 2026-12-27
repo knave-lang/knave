@@ -63,6 +63,7 @@ impl<'b> LoanConflict<'b> {
                 }
                 LoanHolder::Call => NamedHolder::Call,
                 LoanHolder::Result => NamedHolder::Result,
+                LoanHolder::EarlierCall => NamedHolder::EarlierCall,
             },
             later_use: self.later_use,
         }

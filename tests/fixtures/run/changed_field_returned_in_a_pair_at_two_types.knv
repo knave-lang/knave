@@ -1,0 +1,23 @@
+(defstruct (tin a)
+  :item a)
+
+(defn put! (place next) (set! place next))
+
+(defn set-pair! (tin next)
+  (set! (:item tin) next)
+  (pair (:item tin) next))
+
+(defn put-pair! (tin next)
+  (put! (:item tin) next)
+  (pair (:item tin) next))
+
+(defn main ()
+  (let (tin (->tin (some "a"))
+        next (some "b"))
+    (prn (set-pair! tin next))
+    (prn (put-pair! tin next))
+    (prn tin))
+  (let (tin (->tin 1))
+    (prn (set-pair! tin 2))
+    (prn (put-pair! tin 3))
+    (prn tin)))

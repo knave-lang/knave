@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_field_returned_in_a_pair_at_two_types.knv
+---
+(pair (some "b") (some "b"))
+(pair (some "b") (some "b"))
+(->tin :item (some "b"))
+(pair 2 2)
+(pair 3 3)
+(->tin :item 3)

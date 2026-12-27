@@ -60,6 +60,7 @@ impl LoanConflictProblems {
             NamedHolder::Value(name) => format!("`{name}`"),
             NamedHolder::Call => "the call".to_string(),
             NamedHolder::Result => "the result".to_string(),
+            NamedHolder::EarlierCall => "an earlier call".to_string(),
         }
     }
 
@@ -70,7 +71,7 @@ impl LoanConflictProblems {
                 "{finishing}, or copy what you need out of `{}` first",
                 self.parts.lent_place
             ),
-            NamedHolder::Call | NamedHolder::Result => finishing,
+            NamedHolder::Call | NamedHolder::Result | NamedHolder::EarlierCall => finishing,
         }
     }
 
@@ -85,6 +86,9 @@ impl LoanConflictProblems {
             }
             NamedHolder::Result => format!(
                 "the result keeps this borrow of `{lent}` on every path, so `{place}` cannot change while it lives; return a fresh borrow made after the change instead"
+            ),
+            NamedHolder::EarlierCall => format!(
+                "the result of the call borrows from `{lent}` for as long as `{lent}` keeps its value; return a `clone` from the called function instead"
             ),
         }
     }

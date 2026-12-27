@@ -1,0 +1,60 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/changed_field_returned_in_a_pair.knv
+---
+error[L0518]: `tin` is borrowed while an earlier call still borrows it as `mut`
+  --> check/changed_field_returned_in_a_pair.knv:17:8
+   |
+16 |   (prn (set-pair! tin next))
+   |                   --- an earlier call borrows `tin` here
+17 |   (prn tin))
+   |        ^^^ `tin` is borrowed here
+   |
+   = help: the result of the call borrows from `tin` for as long as `tin` keeps its value; return a `clone` from the called function instead
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `tin` is borrowed while an earlier call still borrows it as `mut`
+  --> check/changed_field_returned_in_a_pair.knv:22:8
+   |
+21 |   (prn (put-pair! tin next))
+   |                   --- an earlier call borrows `tin` here
+22 |   (prn tin))
+   |        ^^^ `tin` is borrowed here
+   |
+   = help: the result of the call borrows from `tin` for as long as `tin` keeps its value; return a `clone` from the called function instead
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `tin.item` changes while an earlier call still borrows it
+  --> check/changed_field_returned_in_a_pair.knv:27:9
+   |
+26 |   (prn (set-pair! tin next))
+   |                   --- an earlier call borrows `tin` here
+27 |   (set! (:item tin) next))
+   |         ^^^^^^^^^^^ `tin.item` changes here
+   |
+   = help: the result of the call borrows from `tin` for as long as `tin` keeps its value; return a `clone` from the called function instead
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `tin` moves while an earlier call still borrows it
+  --> check/changed_field_returned_in_a_pair.knv:32:15
+   |
+31 |   (prn (set-pair! tin next))
+   |                   --- an earlier call borrows `tin` here
+32 |   (let (moved tin) (prn moved)))
+   |               ^^^ `tin` moves here
+   |
+   = help: the result of the call borrows from `tin` for as long as `tin` keeps its value; return a `clone` from the called function instead
+   = note: run `knave doc L0519` for an explanation
+
+error[L0518]: `tin` changes while an earlier call still borrows it
+  --> check/changed_field_returned_in_a_pair.knv:39:25
+   |
+39 |         (prn (set-pair! tin next))
+   |                         ^^^
+   |                         |
+   |                         `tin` changes here
+   |                         an earlier call borrows `tin` here
+   |
+   = help: the result of the call borrows from `tin` for as long as `tin` keeps its value; return a `clone` from the called function instead
+   = note: run `knave doc L0518` for an explanation

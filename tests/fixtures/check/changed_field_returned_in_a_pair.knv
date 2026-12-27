@@ -1,0 +1,48 @@
+(defstruct (tin a)
+  :item a)
+
+(defn put! (place next) (set! place next))
+
+(defn set-pair! (tin next)
+  (set! (:item tin) next)
+  (pair (:item tin) next))
+
+(defn put-pair! (tin next)
+  (put! (:item tin) next)
+  (pair (:item tin) next))
+
+(defn read-after-set (next)
+  (local tin (->tin (some "a")))
+  (prn (set-pair! tin next))
+  (prn tin))
+
+(defn read-after-put (next)
+  (local tin (->tin (some "a")))
+  (prn (put-pair! tin next))
+  (prn tin))
+
+(defn change-after (next)
+  (local tin (->tin (some "a")))
+  (prn (set-pair! tin next))
+  (set! (:item tin) next))
+
+(defn move-after (next)
+  (local tin (->tin (some "a")))
+  (prn (set-pair! tin next))
+  (let (moved tin) (prn moved)))
+
+(defn call-in-a-loop (next)
+  (local tin (->tin (some "a")))
+  (loop (count 0)
+    (if (< count 2)
+      (do
+        (prn (set-pair! tin next))
+        (recur (+ count 1)))
+      (prn count))))
+
+(defn main ()
+  (read-after-set (some "b"))
+  (read-after-put (some "b"))
+  (change-after (some "b"))
+  (move-after (some "b"))
+  (call-in-a-loop (some "b")))

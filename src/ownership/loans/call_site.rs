@@ -15,6 +15,7 @@ pub struct CallSite<'c> {
     ties: Option<TemplateTies>,
     result_keeps_closures: bool,
     kept: KeptByResult,
+    lent_with_their_content: Vec<usize>,
 }
 
 impl<'c> CallSite<'c> {
@@ -29,6 +30,8 @@ impl<'c> CallSite<'c> {
             callee,
             arguments,
             ties: rules.ties().of(PassedCall { callee, arguments }),
+            lent_with_their_content: (rules.ties())
+                .lent_with_their_content(PassedCall { callee, arguments }),
             result_keeps_closures,
             kept: rules.ties().kept_by_the_result_of(callee),
         }
@@ -61,6 +64,10 @@ impl<'c> CallSite<'c> {
             Type::Function(_, parameters, _) => parameters.get(position),
             _ => None,
         }
+    }
+
+    pub fn lent_with_their_content(&self) -> &[usize] {
+        &self.lent_with_their_content
     }
 
     pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {

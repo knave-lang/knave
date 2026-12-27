@@ -8,9 +8,9 @@ use super::signature_ties::SignatureTies;
 use super::tied_parts::TiedParts;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions,
-    TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf, TypedProgram,
+    DefinitionTable, Lifetime, LifetimeTies, ParameterRole, PassedCall, Pipelines, PositionTie,
+    Regions, ResultRegions, TemplateTies, Type, TypeLifetimes, TypedDefinition, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -36,6 +36,24 @@ impl CallTies for ResultTies<'_> {
                 .template_borrows
                 .read_template(call.callee, None, |_, ties| ties.cloned()),
         }
+    }
+
+    fn lent_with_their_content(&self, call: PassedCall<'_>) -> Vec<usize> {
+        let Some((definition, lambda)) = self
+            .definitions
+            .called_definition(call.callee)
+            .and_then(TypedDefinition::with_lambda)
+        else {
+            return Vec::new();
+        };
+        (lambda.params.iter().enumerate())
+            .filter(|(_, parameter)| self.shares_one_lifetime_with_its_content(&parameter.ty))
+            .map(|(position, _)| position)
+            .filter(|position| {
+                self.remembered_ties(definition, lambda).tie_at(*position)
+                    == Some(PositionTie::Lent)
+            })
+            .collect()
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
@@ -66,6 +84,13 @@ impl<'p> ResultTies<'p> {
         let forms = self.regions().closure_forms();
         let lent = forms.lent_positions.get(&closure)?;
         Some(TemplateTies::new(lent, &[]))
+    }
+
+    fn shares_one_lifetime_with_its_content(&self, parameter: &Type) -> bool {
+        matches!(
+            parameter,
+            Type::Mut(Lifetime::Elided, content) if self.program.borrow_lifetimes(content) > 0
+        )
     }
 
     fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {

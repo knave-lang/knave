@@ -44,6 +44,10 @@ impl CallTies for CertainTies<'_> {
             .map(|ties| self.whole_ties(call, ties))
     }
 
+    fn lent_with_their_content(&self, call: PassedCall<'_>) -> Vec<usize> {
+        self.ties.lent_with_their_content(call)
+    }
+
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         KeptByResult::ResultsOf(self.closures_traced_through(callee))
     }

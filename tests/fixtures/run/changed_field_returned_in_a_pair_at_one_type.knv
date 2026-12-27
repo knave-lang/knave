@@ -1,0 +1,33 @@
+(defstruct (tin a)
+  :item a)
+
+(defstruct (tins a)
+  :first a
+  :count int)
+
+(defn put! (place next) (set! place next))
+
+(defn set-pair! (tin next)
+  (set! (:item tin) next)
+  (pair (:item tin) next))
+
+(defn put-pair! (tin next)
+  (put! (:item tin) next)
+  (pair (:item tin) next))
+
+(defn main ()
+  (local next (some "b"))
+  (let (tin (->tin (some "a")))
+    (prn tin)
+    (prn (set-pair! tin next))
+    (set! tin (->tin (some "c")))
+    (prn tin))
+  (loop (count 0)
+    (if (< count 2)
+      (let (tin (->tin (some "a")))
+        (prn (put-pair! tin next))
+        (recur (+ count 1)))
+      (prn count)))
+  (let (tins (->tins (->tin (some "a")) 1))
+    (prn (set-pair! (:first tins) next))
+    (prn (:count tins))))

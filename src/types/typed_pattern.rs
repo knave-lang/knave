@@ -18,6 +18,14 @@ impl TypedPattern {
         }
     }
 
+    pub fn is_the_sole_name(matched: &TypedMatch) -> bool {
+        matches!(matched.arms.as_slice(), [arm] if arm.pattern.is_name())
+    }
+
+    pub fn is_name(&self) -> bool {
+        matches!(self.kind, TypedPatternKind::Bind(_))
+    }
+
     pub fn is_sure(&self, bindings: &BindingArena, enums: &EnumTable) -> bool {
         match &self.kind {
             TypedPatternKind::Variant(binding, parts) => {

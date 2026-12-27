@@ -61,6 +61,7 @@ mod loans_by_root;
 mod loop_heads;
 mod loop_scope;
 mod loop_walk;
+mod matched_temporaries;
 mod outlived_binder;
 mod passed_holdings;
 mod place_access;

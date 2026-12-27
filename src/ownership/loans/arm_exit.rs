@@ -3,16 +3,16 @@ use super::lent_place::LentPlace;
 use super::loan_table::LoanTable;
 use super::outlived_binder::OutlivedBinder;
 use super::value_regions::ValueRegions;
-use crate::types::{TypedArm, TypedBinder, TypedExpr, TypedPatternKind};
+use crate::types::{TypedArm, TypedBinder, TypedMatch};
 
 pub struct ArmExit<'w> {
     arm: &'w TypedArm,
-    matched: &'w TypedExpr,
+    matched: &'w TypedMatch,
     held: Holdings,
 }
 
 impl<'w> ArmExit<'w> {
-    pub fn new(arm: &'w TypedArm, matched: &'w TypedExpr, held: Holdings) -> Self {
+    pub fn new(arm: &'w TypedArm, matched: &'w TypedMatch, held: Holdings) -> Self {
         Self { arm, matched, held }
     }
 
@@ -31,13 +31,13 @@ impl<'w> ArmExit<'w> {
             .collect();
         (self.stored_binders().into_iter())
             .filter(|binder| lent.iter().any(|place| place.needs(binder)))
-            .map(|binder| OutlivedBinder::new(binder, &self.arm.body))
+            .map(|binder| OutlivedBinder::new(binder, self.arm, self.matched))
             .collect()
     }
 
     fn stored_binders(&self) -> Vec<&'w TypedBinder> {
-        let binds_the_whole = matches!(self.arm.pattern.kind, TypedPatternKind::Bind(_));
-        if binds_the_whole || !self.matched.ty.is_reference() {
+        let binds_the_whole = self.arm.pattern.is_name();
+        if binds_the_whole || !self.matched.value.ty.is_reference() {
             self.arm.pattern.binders()
         } else {
             Vec::new()

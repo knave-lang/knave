@@ -27,6 +27,15 @@ impl<'v, T: EmittedValue> LiftedValue<'v, T> {
             .collect()
     }
 
+    pub fn leading_lines(&self, emitter: &mut impl LiftedStatementWriter) -> Vec<Fragment> {
+        if self.lifts_nothing() {
+            return Vec::new();
+        }
+        let mut lines = vec![Fragment::Newline];
+        lines.extend(self.statements(emitter));
+        lines
+    }
+
     pub fn precede(&self, statements: Vec<Fragment>, code: Code) -> PrecededCode {
         let preceded = PrecededCode::new(statements, code);
         if self.value.precedes_other_statements() && self.declares_locals() {

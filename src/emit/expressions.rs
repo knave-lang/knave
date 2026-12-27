@@ -20,7 +20,6 @@ use super::fragment::{Code, Fragment, Precedence};
 use super::function_borrow::FunctionBorrow;
 use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
-use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::locals::LocalNames;
@@ -40,6 +39,7 @@ use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::prologue::Prologue;
 use super::result_parameters::ResultParameters;
+use super::scoped_lifts::ScopedLifts;
 use super::stored_functions::StoredFunctions;
 use super::template::Template;
 use super::template::type_names::TypeNames;
@@ -1269,11 +1269,7 @@ impl<'a> ExpressionEmitter<'a> {
         value: &T,
         emit: impl FnOnce(&mut Self, &T) -> Code,
     ) -> PrecededCode {
-        let declared = self.locals.declared().clone();
-        let mut names = |base: &str| self.locals.temporary(base);
-        let lifted = LentTemporaries::new(self.program, self.plan, &mut names)
-            .after_declaring(declared)
-            .lift(value);
+        let lifted = ScopedLifts::new(self.program, self.plan, &mut self.locals).lift(value);
         let statements = lifted.statements(self);
         let code = emit(self, lifted.value());
         lifted.precede(statements, code)

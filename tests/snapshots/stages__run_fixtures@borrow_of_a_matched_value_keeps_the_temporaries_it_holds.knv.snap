@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_of_a_matched_value_keeps_the_temporaries_it_holds.knv
+---
+2
+l
+2
+l
+discarded
+t
+owned
+l
+drop copied
+l
+lent
+own
+drop lent

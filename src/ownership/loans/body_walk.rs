@@ -216,7 +216,7 @@ impl<'w> BodyWalk<'w> {
                 }
                 let left = self.block(&arm.body, bound);
                 if !self.discarded.include(arm) {
-                    let exit = ArmExit::new(arm, &matched.value, left.held.clone());
+                    let exit = ArmExit::new(arm, matched, left.held.clone());
                     self.builder.leave_arm(exit);
                 }
                 left

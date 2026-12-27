@@ -44,8 +44,27 @@
       ((some item) (println item) (set! items (vec 1)) (recur))
       (none (do)))))
 
+(defstruct shelf
+  :pages (ref (vec page))
+  :words (vec str))
+
+(defn first-letter (text) (subs text 0 1))
+
+(defn beside-a-temporary ()
+  (println (match (->shelf :pages (ref (vec (titled "kept")))
+                           :words (vec "lit"))
+             (s (println (len (:pages s)))
+                (first-letter (at (:words s) 0))))))
+
+(defn discarded ()
+  (match (titled "discarded")
+    (p (as-str (:title p))))
+  (println "after"))
+
 (defn main ()
   (beside-an-owner)
+  (beside-a-temporary)
+  (discarded)
   (inside-a-kept-block)
   (drain)
   (println (label (shape/named (str "bob"))))

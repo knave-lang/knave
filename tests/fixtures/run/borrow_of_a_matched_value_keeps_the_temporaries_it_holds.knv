@@ -1,0 +1,61 @@
+(defstruct (labeled a b)
+  :one a
+  :two b)
+
+(defstruct noisy
+  :name string)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop " (:name self))))
+
+(defn named ((name (ref str)))
+  (->noisy :name (str name)))
+
+(defn name-of ((n (ref noisy)))
+  (as-str (:name n)))
+
+(defn cut (s) (subs s 0 1))
+
+(defn field-of-a-struct ()
+  (println (match (->labeled :one (ref (vec 1 2))
+                             :two (vec "lit"))
+             (w (println (len (:one w))) (cut (at (:two w) 0))))))
+
+(defn part-of-a-pair ()
+  (println (match (pair (ref (vec 1 2)) (vec "lit"))
+             (q (match (ref q)
+                  ((pair n p) (println (len n)) (cut (at p 0))))))))
+
+(defn discarded ()
+  (match (pair (ref (str "t")) (str "u"))
+    (p (ref p)))
+  (println "discarded"))
+
+(defn in-a-loop ()
+  (println (loop (i 0)
+             (match (pair (ref (vec i)) (vec "turn"))
+               (w (if (< (at (first w) 0) 2)
+                    (recur (+ i 1))
+                    (cut (at (second w) 0))))))))
+
+(defn lent-by-a-call ()
+  (println (match (pair (as-str (str "owned"))
+                        (vec "lit"))
+             (w (println (first w)) (cut (at (second w) 0))))))
+
+(defn with-a-destructor ()
+  (println (match (pair (ref (named "copied"))
+                        (vec "lit"))
+             (w (cut (at (second w) 0)))))
+  (println (match (->labeled :one (ref (named "lent"))
+                             :two (str "own"))
+             (w (println (name-of (:one w))) (as-str (:two w))))))
+
+(defn main ()
+  (field-of-a-struct)
+  (part-of-a-pair)
+  (discarded)
+  (in-a-loop)
+  (lent-by-a-call)
+  (with-a-destructor))

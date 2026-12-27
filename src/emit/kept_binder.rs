@@ -1,5 +1,4 @@
-use super::fragment::Fragment;
-use super::lifted_statement_writer::LiftedStatementWriter;
+use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
 use super::tree_position::TreePosition;
 use crate::types::TypedBinder;
@@ -7,6 +6,7 @@ use crate::types::TypedBinder;
 pub struct KeptBinder {
     binder: TypedBinder,
     bound_after: TreePosition,
+    lenders: Vec<Box<dyn LiftPlacement>>,
 }
 
 impl KeptBinder {
@@ -14,17 +14,20 @@ impl KeptBinder {
         Self {
             binder,
             bound_after,
+            lenders: Vec::new(),
         }
+    }
+
+    pub fn borrowing_from(self, lenders: Vec<Box<dyn LiftPlacement>>) -> Self {
+        Self { lenders, ..self }
+    }
+
+    pub fn take_lenders(&mut self) -> Vec<Box<dyn LiftPlacement>> {
+        std::mem::take(&mut self.lenders)
     }
 
     pub fn is_bound_before(&self, owner: &TreePosition) -> bool {
         self.bound_after.is_evaluated_before(owner)
-    }
-
-    pub fn declaration(self, emitter: &mut impl LiftedStatementWriter) -> Vec<Fragment> {
-        let mut fragments = vec![Fragment::Newline];
-        fragments.extend(self.declared().statement(emitter));
-        fragments
     }
 
     pub fn declared(self) -> LiftedTemporary {

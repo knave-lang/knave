@@ -1,6 +1,6 @@
 use crate::types::TypedExpr;
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct TreePosition {
     children: Vec<usize>,
 }

@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use super::{ImplArguments, Implementations, Instance, RequiredInstances};
 use crate::core::BindingId;
 use crate::types::ty::{GenericParam, Type};
-use crate::types::typed::{TypedDefinition, TypedProgram};
+use crate::types::typed::TypedProgram;
 use crate::types::typed_trait_impl::TypedTraitImpl;
 
 pub(super) struct ImplUses<'p> {
@@ -40,15 +40,6 @@ impl<'p> ImplUses<'p> {
         }
         if let Some(definition) = self.implementations.definition(method) {
             self.meet_bounds(&definition.scheme.params, instance.arguments());
-            self.meet_declaring_trait(definition, instance);
-        }
-    }
-
-    fn meet_declaring_trait(&mut self, definition: &TypedDefinition, default: &Instance) {
-        let methods = self.program.declarations.traits().methods();
-        let declaring = methods.trait_defining(definition.binding);
-        if let (Some(declaring), [implementor]) = (declaring, default.arguments()) {
-            self.meet(declaring, implementor);
         }
     }
 

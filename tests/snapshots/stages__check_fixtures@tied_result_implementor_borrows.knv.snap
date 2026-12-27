@@ -1,10 +1,10 @@
 ---
 source: tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/tied_result_implementor_borrows.knv
+input_file: tests/fixtures/check/tied_result_implementor_borrows.knv
 ---
 error[L0605]: `echo` returns a borrow that cannot come from `c`
-  --> emit/tied_result_implementor_borrows.knv:37:10
+  --> check/tied_result_implementor_borrows.knv:37:10
    |
 37 |   (echo (c name) (:model c))
    |          ^ the result borrows from this value
@@ -14,7 +14,7 @@ error[L0605]: `echo` returns a borrow that cannot come from `c`
    = note: run `knave doc L0605` for an explanation
 
 error[L0605]: `tag` returns a borrow that cannot come from `c`
-  --> emit/tied_result_implementor_borrows.knv:39:14
+  --> check/tied_result_implementor_borrows.knv:39:14
    |
 39 |   (tag (name c) (:model c))
    |              ^ the result borrows from this value
@@ -24,7 +24,7 @@ error[L0605]: `tag` returns a borrow that cannot come from `c`
    = note: run `knave doc L0605` for an explanation
 
 error[L0605]: `maybe` returns a borrow that cannot come from `c`
-  --> emit/tied_result_implementor_borrows.knv:41:11
+  --> check/tied_result_implementor_borrows.knv:41:11
    |
 41 |   (maybe (c name) (some (:model c)))
    |           ^ the result borrows from this value
@@ -34,7 +34,7 @@ error[L0605]: `maybe` returns a borrow that cannot come from `c`
    = note: run `knave doc L0605` for an explanation
 
 error[L0605]: `brand` returns a borrow that cannot come from `c`
-  --> emit/tied_result_implementor_borrows.knv:43:11
+  --> check/tied_result_implementor_borrows.knv:43:11
    |
 43 |   (brand (c name) (model-of c))
    |           ^ the result borrows from this value
@@ -44,7 +44,7 @@ error[L0605]: `brand` returns a borrow that cannot come from `c`
    = note: run `knave doc L0605` for an explanation
 
 error[L0605]: `stamp` returns a borrow that cannot come from `c`
-  --> emit/tied_result_implementor_borrows.knv:45:16
+  --> check/tied_result_implementor_borrows.knv:45:16
    |
 45 |   (stamp (year c)
    |                ^ the result borrows from this value
@@ -54,7 +54,7 @@ error[L0605]: `stamp` returns a borrow that cannot come from `c`
    = note: run `knave doc L0605` for an explanation
 
 error[L0605]: `swap` returns a `car`, which cannot hold the borrow in `other`
-  --> emit/tied_result_implementor_borrows.knv:48:12
+  --> check/tied_result_implementor_borrows.knv:48:12
    |
 48 |   (swap (c other) ((fn (x) x) other))
    |            ^^^^^ this borrow reaches the result
@@ -64,7 +64,7 @@ error[L0605]: `swap` returns a `car`, which cannot hold the borrow in `other`
    = note: run `knave doc L0605` for an explanation
 
 error[L0605]: `trade` returns a `car`, which cannot hold the borrow in `other`
-  --> emit/tied_result_implementor_borrows.knv:50:13
+  --> check/tied_result_implementor_borrows.knv:50:13
    |
 50 |   (trade (c other)
    |             ^^^^^ this borrow reaches the result
@@ -74,7 +74,7 @@ error[L0605]: `trade` returns a `car`, which cannot hold the borrow in `other`
    = note: run `knave doc L0605` for an explanation
 
 error[L0605]: `echo` returns a borrow that cannot come from `v`
-  --> emit/tied_result_implementor_borrows.knv:56:10
+  --> check/tied_result_implementor_borrows.knv:56:10
    |
 56 |   (echo (v label)
    |          ^ the result borrows from this value
@@ -84,7 +84,7 @@ error[L0605]: `echo` returns a borrow that cannot come from `v`
    = note: run `knave doc L0605` for an explanation
 
 error[L0605]: `park` returns a borrow that cannot come from `r`
-  --> emit/tied_result_implementor_borrows.knv:77:10
+  --> check/tied_result_implementor_borrows.knv:77:10
    |
 77 |   (park (r name)
    |          ^ the result borrows from this value

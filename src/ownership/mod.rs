@@ -283,7 +283,10 @@ pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
 use recorded_regions::RecordedRegions;
 pub use refused_ownership::RefusedOwnership;
-pub use signatures::{MethodSignature, OpaqueBorrows, SharedLifetimes};
+pub use signatures::{
+    DeclaredSignature, DeclaredSignatures, MethodSignature, OpaqueBorrows, SharedLifetimes,
+    UntiedImplementors,
+};
 pub use subtree::Subtree;
 pub use text::TextDecisions;
 use text::TextRewrite;

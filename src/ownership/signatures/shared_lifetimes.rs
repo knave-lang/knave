@@ -53,6 +53,12 @@ impl<'a> SharedLifetimes<'a> {
             .collect()
     }
 
+    pub fn can_lend_to_result(&self, parameters: &[Type]) -> bool {
+        parameters
+            .iter()
+            .any(|parameter| self.program.type_holds_borrow(parameter))
+    }
+
     fn is_named_by_signature(&self, signature: &Type, value: &TypedExpr) -> bool {
         let Type::Function(_, parameters, result) = signature else {
             return false;

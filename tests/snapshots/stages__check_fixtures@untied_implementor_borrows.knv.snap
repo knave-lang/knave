@@ -1,10 +1,10 @@
 ---
 source: tests/stages.rs
 expression: reports.report(path)
-input_file: tests/fixtures/emit/untied_implementor_borrows.knv
+input_file: tests/fixtures/check/untied_implementor_borrows.knv
 ---
 error[L0605]: `newer` returns a `car`, which cannot hold the borrow in `other`
-  --> emit/untied_implementor_borrows.knv:16:13
+  --> check/untied_implementor_borrows.knv:16:13
    |
 16 |   (newer (c other)
    |             ^^^^^ this borrow reaches the result
@@ -14,7 +14,7 @@ error[L0605]: `newer` returns a `car`, which cannot hold the borrow in `other`
    = note: run `knave doc L0605` for an explanation
 
 error[L0605]: `relabel` returns a `car`, which cannot hold the borrow in `label`
-  --> emit/untied_implementor_borrows.knv:19:13
+  --> check/untied_implementor_borrows.knv:19:13
    |
 19 |   (relabel (label c)
    |             ^^^^^ this borrow reaches the result
@@ -24,7 +24,7 @@ error[L0605]: `relabel` returns a `car`, which cannot hold the borrow in `label`
    = note: run `knave doc L0605` for an explanation
 
 error[L0605]: `badge` returns a borrow that cannot come from `c`
-  --> emit/untied_implementor_borrows.knv:22:16
+  --> check/untied_implementor_borrows.knv:22:16
    |
 22 |   (badge (year c)
    |                ^ the result borrows from this value
@@ -34,7 +34,7 @@ error[L0605]: `badge` returns a borrow that cannot come from `c`
    = note: run `knave doc L0605` for an explanation
 
 error[L0605]: `model-of` returns a borrow that cannot come from `c`
-  --> emit/untied_implementor_borrows.knv:25:14
+  --> check/untied_implementor_borrows.knv:25:14
    |
 25 |   (model-of (c) (:model c)))
    |              ^ the result borrows from this value

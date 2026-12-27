@@ -14,10 +14,11 @@ use super::conversion_problems::ConversionProblems;
 use super::namespace_problems::NamespaceProblems;
 use super::problems::{ExpandProblems, ParameterExample};
 use super::shape::Shape;
+use super::type_parameters::Parameterized;
 use super::type_placeholder_problems::TypePlaceholderProblems;
 use crate::core::{
-    BindingId, CoreModule, DefinitionForm, EnumRust, Item, ItemKind, ParsedTemplate, Piece,
-    RustTypeDeclaration, TemplateBraces, TypeBinder, TypeExpr,
+    BindingId, CoreModule, DefinitionForm, EnumRust, Item, ItemKind, ParameterMarks,
+    ParsedTemplate, Piece, RustTypeDeclaration, TemplateBraces, TypeBinder, TypeExpr,
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind};
@@ -39,9 +40,7 @@ impl Expander<'_> {
         let items = stated.items();
         self.reject_misplaced_where(&shape, items)?;
         let body = vec![items[2].clone()];
-        let head = MarkedHead::read(&shape, &items[1])?;
-        let parameterized = self.lower_head(&shape, head.unmarked(), body)?;
-        self.reject_lifetime_parameter(&parameterized.binders)?;
+        let (parameterized, marks) = self.lower_marked_head(&shape, &items[1], body)?;
         let template_form = &parameterized.body[0];
         let template = Self::type_template(&shape, template_form)?;
         Self::check_type_placeholders(
@@ -57,7 +56,7 @@ impl Expander<'_> {
             kind: ItemKind::RustType(RustTypeDeclaration {
                 binding,
                 binders: parameterized.binders,
-                marks: head.into_marks(),
+                marks,
                 template: Rc::new(template),
                 clauses,
                 format: stated.format(),
@@ -67,6 +66,18 @@ impl Expander<'_> {
             hidden: false,
         });
         Ok(())
+    }
+
+    fn lower_marked_head(
+        &mut self,
+        shape: &Shape<'_>,
+        head: &Form,
+        body: Vec<Form>,
+    ) -> Result<(Parameterized, ParameterMarks), Diagnostic> {
+        let head = MarkedHead::read(shape, head)?;
+        let parameterized = self.lower_head(shape, head.unmarked(), body)?;
+        self.reject_lifetime_parameter(&parameterized.binders)?;
+        Ok((parameterized, head.into_marks()))
     }
 
     fn reject_lifetime_parameter(&self, binders: &[TypeBinder]) -> Result<(), Diagnostic> {

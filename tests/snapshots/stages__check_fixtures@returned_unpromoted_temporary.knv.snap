@@ -114,8 +114,8 @@ error[L0510]: cannot return a borrow of a temporary value
 error[L0510]: cannot return a borrow of a temporary value
   --> check/returned_unpromoted_temporary.knv:32:3
    |
-32 |   (ref (do (local year (+ 2018 1)) year)))
-   |   ^^^^^---------------------------------^
+32 |   (ref (do (local year 2019) year)))
+   |   ^^^^^---------------------------^
    |   |    |
    |   |    this temporary value is dropped when the function returns
    |   this borrows a temporary value

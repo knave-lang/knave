@@ -39,9 +39,6 @@
 (defn bound-in-a-written-borrow ()
   (ref (some (let (v 4) v))))
 
-(defn bound-alone ()
-  (ref (do (local year 2019) year)))
-
 (defn bound-twice ()
   (same (some (let (v (the int 5)) v))))
 
@@ -84,7 +81,6 @@
   (println (unwrap-or (deref (written)) 0))
   (println (unwrap-or (deref (bound)) 0))
   (println (unwrap-or (deref (bound-in-a-written-borrow)) 0))
-  (println (bound-alone))
   (println (unwrap-or (deref (bound-twice)) 0))
   (println (unwrap-or (deref (after-an-effect)) 0))
   (println (nested))

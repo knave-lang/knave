@@ -12,13 +12,6 @@ impl SlotLinks {
         SlotMove::ANYWHERE.into()
     }
 
-    pub fn out_of_references(references: usize) -> Self {
-        let out_of_one = Self::from_iter([SlotMove::ONTO_THE_TOP, SlotMove::TO_THE_REFERENT]);
-        (0..references).fold(SlotMove::STAY.into(), |links: Self, _| {
-            links.then(&out_of_one)
-        })
-    }
-
     pub fn is_empty(&self) -> bool {
         self.first.is_none()
     }
@@ -87,27 +80,5 @@ impl FromIterator<SlotMove> for SlotLinks {
         let mut links = Self::default();
         links.extend(moves);
         links
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::SlotLinks;
-    use crate::ownership::loan_slots::{Slot, SlotStep};
-
-    #[test]
-    fn a_hidden_reference_keeps_its_loan_and_what_outlives_it_at_the_top() {
-        let links = SlotLinks::out_of_references(1);
-        let half = Slot::TOP.step(SlotStep::Argument(1));
-        let half_behind_the_reference = Slot::REFERENT.step(SlotStep::Argument(1));
-        assert!(links.carry(Slot::TOP).eq([Slot::TOP]));
-        assert!(links.carry(half_behind_the_reference).eq([Slot::TOP, half]));
-    }
-
-    #[test]
-    fn a_value_with_no_hidden_reference_keeps_its_slots() {
-        let links = SlotLinks::out_of_references(0);
-        let half = Slot::REFERENT.step(SlotStep::Argument(1));
-        assert!(links.carry(half).eq([half]));
     }
 }

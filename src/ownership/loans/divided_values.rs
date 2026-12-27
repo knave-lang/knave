@@ -3,7 +3,7 @@ use std::rc::Rc;
 use super::borrow_holding_types::BorrowHoldingTypes;
 use super::value_detail::ValueDetail;
 use crate::ownership::loan_slots::{
-    AddedReference, FieldReads, PartMoves, PartSource, SlotLinks, TracedPart,
+    AddedReference, FieldReads, HiddenReferences, PartMoves, PartSource, SlotLinks, TracedPart,
 };
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{ExtraLayers, Type, TypedArgument, TypedExpr};
@@ -46,7 +46,7 @@ impl ValueDetail for DividedValues<'_> {
     }
 
     fn onto_the_shown_type(&self, hidden_references: usize) -> SlotLinks {
-        SlotLinks::out_of_references(hidden_references)
+        HiddenReferences::new(hidden_references).links_out()
     }
 
     fn follows_a_copy(&self, copied: &Type, holding: &BorrowHoldingTypes<'_>) -> bool {

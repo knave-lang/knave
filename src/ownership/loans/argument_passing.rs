@@ -178,7 +178,7 @@ impl Passing for Lends {
 
     fn pass(&self, argument: PassedArgument, lender: &mut Lender<'_>) -> PassedHoldings {
         let lent = self.lend(argument.place, argument.span, lender);
-        PassedHoldings::kept(argument.held.borrowed()).lending(lent)
+        PassedHoldings::new(argument.held.borrowed(), lent)
     }
 }
 
@@ -189,7 +189,7 @@ impl Passing for Reborrows {
 
     fn pass(&self, argument: PassedArgument, lender: &mut Lender<'_>) -> PassedHoldings {
         let lent = self.lends.lend(argument.place, argument.span, lender);
-        PassedHoldings::kept(argument.held.reference()).lending(lent)
+        PassedHoldings::new(argument.held.reference(), lent)
     }
 }
 
@@ -202,7 +202,7 @@ impl Passing for Moves {
         if let Some(place) = argument.place {
             lender.move_out(place, argument.span);
         }
-        PassedHoldings::kept(argument.held.read())
+        PassedHoldings::new(argument.held.read(), Holdings::default())
     }
 }
 
@@ -212,7 +212,7 @@ impl Passing for Copies {
     }
 
     fn pass(&self, _argument: PassedArgument, _lender: &mut Lender<'_>) -> PassedHoldings {
-        PassedHoldings::kept(Holdings::default())
+        PassedHoldings::new(Holdings::default(), Holdings::default())
     }
 }
 
@@ -222,7 +222,7 @@ impl Passing for Holds {
     }
 
     fn pass(&self, argument: PassedArgument, _lender: &mut Lender<'_>) -> PassedHoldings {
-        PassedHoldings::kept(argument.held.read())
+        PassedHoldings::new(argument.held.read(), Holdings::default())
     }
 }
 

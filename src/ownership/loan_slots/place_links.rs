@@ -39,14 +39,6 @@ impl PlaceLinks {
         }
     }
 
-    pub fn part_bound_by_a_pattern(self, links: &SlotLinks) -> Self {
-        let hidden_reference = self.stored.then(&SlotMove::TOP_ONLY.into());
-        Self {
-            through: self.through.clone().merged(hidden_reference),
-            ..self.part(links)
-        }
-    }
-
     pub fn with(self, added: AddedReference) -> Self {
         match added {
             AddedReference::None => self,

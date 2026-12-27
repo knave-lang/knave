@@ -9,15 +9,8 @@ pub struct PassedHoldings {
 }
 
 impl PassedHoldings {
-    pub fn kept(held: Holdings) -> Self {
-        Self {
-            held,
-            lent: Holdings::default(),
-        }
-    }
-
-    pub fn lending(self, lent: Holdings) -> Self {
-        Self { lent, ..self }
+    pub fn new(held: Holdings, lent: Holdings) -> Self {
+        Self { held, lent }
     }
 
     pub fn moved(self, links: &SlotLinks) -> Self {
@@ -60,13 +53,9 @@ mod tests {
     #[test]
     fn a_borrow_lost_in_the_value_or_in_its_loan_is_held() {
         let lost = || Holdings::from(LostSlots::everywhere());
-        let kept = PassedHoldings::kept;
-        assert!(kept(lost()).hold_a_lost_borrow());
-        assert!(
-            kept(Holdings::default())
-                .lending(lost())
-                .hold_a_lost_borrow()
-        );
-        assert!(!kept(Holdings::default()).hold_a_lost_borrow());
+        let nothing = Holdings::default;
+        assert!(PassedHoldings::new(lost(), nothing()).hold_a_lost_borrow());
+        assert!(PassedHoldings::new(nothing(), lost()).hold_a_lost_borrow());
+        assert!(!PassedHoldings::new(nothing(), nothing()).hold_a_lost_borrow());
     }
 }

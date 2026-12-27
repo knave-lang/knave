@@ -4,6 +4,7 @@ use super::part_moves::PartMoves;
 use super::part_source::{PartSource, TracedPart};
 use super::place_links::PlaceLinks;
 use super::slot_links::SlotLinks;
+use super::slot_move::SlotMove;
 use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::bound_locals::TakenPart;
 use crate::types::{EnumCases, Type, TypedBinder, TypedPattern, TypedPatternKind, TypedProgram};
@@ -18,6 +19,7 @@ type BoundLinks<'w> = Vec<(&'w TypedBinder, SlotLinks)>;
 
 struct Reached {
     links: PlaceLinks,
+    through_hidden_references: SlotLinks,
     behind_a_reference: bool,
 }
 
@@ -38,6 +40,7 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
     pub fn of<'w>(&self, pattern: &'w TypedPattern, matched: &Type) -> BoundLinks<'w> {
         let reached = Reached {
             links: PlaceLinks::whole(),
+            through_hidden_references: SlotLinks::default(),
             behind_a_reference: false,
         };
         self.bound(pattern, reached, &|| matched.clone())
@@ -124,24 +127,28 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
 
 impl Reached {
     fn bound(self) -> SlotLinks {
-        if self.behind_a_reference {
+        let links = if self.behind_a_reference {
             self.links.borrowed()
         } else {
-            self.links.reference()
-        }
+            self.links.read()
+        };
+        links.merged(self.through_hidden_references)
     }
 
     fn behind(self, kind: ReferenceKind) -> Self {
         Self {
             links: self.links.referent(kind),
             behind_a_reference: true,
+            ..self
         }
     }
 
     fn part(&self, moves: &PartMoves) -> Self {
+        let hidden = (self.links.clone().read()).then(&SlotMove::TOP_ONLY.into());
         Self {
-            links: (self.links.clone()).part_bound_by_a_pattern(moves.read()),
-            behind_a_reference: self.behind_a_reference,
+            links: self.links.clone().part(moves.read()),
+            through_hidden_references: self.through_hidden_references.clone().merged(hidden),
+            ..*self
         }
     }
 }

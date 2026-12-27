@@ -10,6 +10,7 @@ use super::macro_call::MacroTable;
 use super::module_notes::NotesCheckpoint;
 use super::names::NameContext;
 use super::rejected_definitions::RejectedDefinitions;
+use crate::scope::RecordedUses;
 use modules_before_trial::ModulesBeforeTrial;
 use origins_before_trial::OriginsBeforeTrial;
 pub(super) use problems_before_trial::ProblemsBeforeTrial;
@@ -89,6 +90,7 @@ impl DefinitionsBeforeTrial {
         expander.tables.macros = self.macros;
         self.modules.restore(expander);
         self.origins.restore(&mut expander.tables.macro_origins);
+        RecordedUses::of(&mut expander.tables.table).resume();
         expander.form_budgets.roll_back(self.budgets);
     }
 }

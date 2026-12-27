@@ -10,6 +10,7 @@ use crate::expand::recur_check::RecurCheck;
 use crate::expand::shape::Shape;
 use crate::expand::state_before_trial::StateBeforeTrial;
 use crate::reader::{Form, FormKind};
+use crate::scope::RecordedUses;
 use trial_form::TrialForm;
 
 pub(in crate::expand) struct MacroCodeTrial<'e, 'x> {
@@ -27,10 +28,15 @@ impl<'e, 'x> MacroCodeTrial<'e, 'x> {
             return false;
         };
         let before = StateBeforeTrial::undoing_lowered_definitions(self.expander);
-        self.expander.name_context.enter_trial();
+        self.enter();
         let runs = self.runs_without_argument_errors(form);
         before.restore(self.expander);
         runs
+    }
+
+    fn enter(&mut self) {
+        self.expander.name_context.enter_trial();
+        RecordedUses::of(&mut self.expander.tables.table).pause();
     }
 
     fn runs_without_argument_errors(&mut self, mut form: TrialForm) -> bool {

@@ -1,5 +1,6 @@
 use super::name_entry::NameEntry;
 use super::resolution::Resolution;
+use super::use_recording::UseRecording;
 use crate::core::BindingId;
 
 #[derive(Default)]
@@ -7,6 +8,17 @@ pub struct LargestCandidates<'t> {
     size: usize,
     first: Option<&'t NameEntry>,
     others: Vec<BindingId>,
+    uses: UseRecording,
+}
+
+impl From<UseRecording> for LargestCandidates<'_> {
+    #[inline(always)]
+    fn from(uses: UseRecording) -> Self {
+        Self {
+            uses,
+            ..Self::default()
+        }
+    }
 }
 
 impl<'t> LargestCandidates<'t> {
@@ -37,7 +49,7 @@ impl<'t> LargestCandidates<'t> {
     #[inline(always)]
     pub fn mark_bound_winner(&self) {
         if let Some(first) = self.first.filter(|_| self.others.is_empty()) {
-            first.use_mark().mark();
+            first.use_mark().mark(self.uses);
         }
     }
 

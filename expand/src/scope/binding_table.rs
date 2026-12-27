@@ -1,3 +1,5 @@
+mod recorded_uses;
+
 use std::collections::hash_map;
 use std::ops::Range;
 use std::rc::Rc;
@@ -14,9 +16,12 @@ use super::qualified_names::QualifiedNames;
 use super::resolution::Resolution;
 use super::saved_exports::SavedExports;
 use super::saved_names::{NameTables, SavedNames};
+use super::table_names::TableNames;
+use super::use_recording::UseRecording;
 use super::visible_names::VisibleNames;
 use crate::core::{BindingId, ModuleId, Namespace};
 use crate::reader::Symbol;
+pub(crate) use recorded_uses::RecordedUses;
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct BindingTable {
@@ -24,6 +29,8 @@ pub struct BindingTable {
     prelude: PreludeNames,
     entries: FxHashMap<(Rc<str>, Namespace), NameEntries>,
     qualified_names: QualifiedNames,
+    #[serde(skip)]
+    uses: UseRecording,
 }
 
 impl BindingTable {
@@ -85,7 +92,12 @@ impl BindingTable {
 
     #[inline(always)]
     pub fn visible_names(&self) -> VisibleNames<'_> {
-        VisibleNames::new(&self.entries, &self.prelude, &self.qualified_names)
+        VisibleNames::new(TableNames {
+            entries: &self.entries,
+            prelude: &self.prelude,
+            qualified_names: &self.qualified_names,
+            uses: self.uses,
+        })
     }
 
     pub fn import_prelude(&mut self, scope: Scope, base: ModuleId, exports: SavedExports) {

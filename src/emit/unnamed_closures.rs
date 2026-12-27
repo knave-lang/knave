@@ -34,7 +34,12 @@ impl<'a> UnnamedClosures<'a> {
         }
     }
 
-    pub(super) fn annotated(&mut self, binder: &TypedBinder, value: &TypedExpr) -> TypedBinder {
+    pub(super) fn annotated(
+        &mut self,
+        binder: &TypedBinder,
+        value: &TypedExpr,
+        pointers: &HeldClosures,
+    ) -> TypedBinder {
         let binder = LetBinder::new(self.program, self.plan).annotated(binder, value);
         if !value.ty.holds_function() {
             return binder;
@@ -42,15 +47,17 @@ impl<'a> UnnamedClosures<'a> {
         if let Some(definition) = self.unsearched.take() {
             self.record_locals(definition);
         }
+        let held = (self.holds)
+            .of(value.let_block_value().unwrap_or(value))
+            .joined(pointers);
         TypedBinder {
-            ty: WrittenClosures::new(self.holds.of(value.let_block_value().unwrap_or(value)))
-                .in_type(&binder.ty),
+            ty: WrittenClosures::new(held).in_type(&binder.ty),
             ..binder
         }
     }
 
     pub(super) fn written_type(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Option<Type> {
-        let binder = self.annotated(binder, value);
+        let binder = self.annotated(binder, value, &HeldClosures::None);
         (LetAnnotation::new(self.program).is_emitted(&binder)).then_some(binder.ty)
     }
 

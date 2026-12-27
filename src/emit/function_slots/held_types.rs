@@ -99,7 +99,11 @@ impl<'s> HeldTypes<'s> {
 
     fn shared_result(&self, slot: TypeVar, entry: &SlotEntry) -> Option<BindingId> {
         match self.held_by(entry.source)? {
-            held @ SlotType::Returned(function) if self.get(slot) != Some(held) => Some(function),
+            held @ SlotType::Returned(function)
+                if self.is_typed(entry.reach) || self.get(slot) != Some(held) =>
+            {
+                Some(function)
+            }
             _ => None,
         }
     }
@@ -125,8 +129,13 @@ impl<'s> HeldTypes<'s> {
 
     fn entered(&self, entry: &SlotEntry) -> Option<SlotType> {
         let held = self.held_by(entry.source)?;
-        let takes_the_type = !matches!(held, SlotType::LendingClosure(_))
-            || ClosureOrigin::new(self.slots).takes_a_signature_at(entry);
+        let takes_the_type = match held {
+            SlotType::Captured | SlotType::Returned(_) => false,
+            SlotType::LendingClosure(_) => {
+                ClosureOrigin::new(self.slots).takes_a_signature_at(entry)
+            }
+            _ => true,
+        };
         Some(if takes_the_type && self.is_typed(entry.reach) {
             SlotType::Pointer
         } else {

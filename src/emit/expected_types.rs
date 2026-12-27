@@ -1,5 +1,6 @@
 use super::function_slots::SharedFunctions;
 use super::generic_callees::GenericCallees;
+use super::held_closures::HeldClosures;
 use super::open_literals::OpenLiterals;
 use super::slice_coercions::SliceCoercions;
 use super::type_context::TypeContext;
@@ -40,6 +41,10 @@ impl<'a> ExpectedTypes<'a> {
 
     pub(super) fn annotated(&self, binder: TypedBinder) -> TypedBinder {
         self.shared_functions.annotated(binder)
+    }
+
+    pub(super) fn pointers_in(&self, binder: &TypedBinder) -> HeldClosures {
+        self.shared_functions.pointers_in(binder)
     }
 
     pub(super) fn pass(&mut self, call: &PassedCall) {

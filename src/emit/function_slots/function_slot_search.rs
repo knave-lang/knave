@@ -6,9 +6,9 @@ mod part_slots;
 mod slot_search;
 
 use super::declared_slots::DeclaredSlots;
+use super::found_slots::FoundSlots;
 use super::function_slot::FunctionSlot;
 use super::hidden_parts::HiddenParts;
-use super::slot_arena::SlotArena;
 use super::slot_calls::SlotCalls;
 use super::slot_entry::TypeReach;
 use super::slot_flows::SlotFlows;
@@ -32,7 +32,7 @@ use slot_search::SlotSearch;
 pub(in crate::emit) struct FunctionSlotSearch<'a> {
     callees: CalleeSlots<'a>,
     results: ResultPosition<'a>,
-    slots: SlotArena,
+    found: FoundSlots,
     locals: LocalSlots<'a>,
     loops: Vec<Vec<Type>>,
     unnamed: usize,
@@ -43,17 +43,17 @@ impl<'a> FunctionSlotSearch<'a> {
         program: &'a TypedProgram,
         plan: &'a EmitPlan<'a>,
         definition: &'a TypedDefinition,
-    ) -> SlotArena {
+    ) -> FoundSlots {
         let mut search = Self {
             callees: CalleeSlots::new(program, plan),
             results: ResultPosition::new(program),
-            slots: SlotArena::default(),
+            found: FoundSlots::default(),
             locals: LocalSlots::new(program, plan, &definition.value),
             loops: Vec::new(),
             unnamed: 0,
         };
         search.definition(definition);
-        search.slots
+        search.found
     }
 
     fn definition(&mut self, definition: &TypedDefinition) {
@@ -107,7 +107,7 @@ impl<'a> FunctionSlotSearch<'a> {
     }
 
     fn places(&mut self) -> WrittenPlaces<'_> {
-        WrittenPlaces::new(&mut self.slots)
+        WrittenPlaces::new(&mut self.found.slots)
     }
 
     fn values(&mut self, arguments: &[TypedArgument], reach: TypeReach) -> Vec<Type> {
@@ -134,7 +134,8 @@ impl<'a> FunctionSlotSearch<'a> {
             .map(|child| self.expr(child, TypeReach::Open))
             .collect();
         match (&expr.kind, shapes.as_slice()) {
-            (TypedExprKind::Borrow(..), [shape]) => shape.clone(),
+            (TypedExprKind::Borrow(..), [shape]) => Type::shared(shape.clone()),
+            (TypedExprKind::Deref(_), [shape]) => shape.referent().clone(),
             (TypedExprKind::Try { .. }, [shape]) => (shape.referent().parts().first().copied())
                 .unwrap_or(shape)
                 .clone(),
@@ -225,7 +226,7 @@ impl<'a> FunctionSlotSearch<'a> {
                 let shape = self.expr(&matched.value, TypeReach::Open);
                 (matched.arms.iter())
                     .map(|arm| {
-                        let mut slots = DeclaredSlots::new(SlotShapes::new(&mut self.slots));
+                        let mut slots = DeclaredSlots::new(SlotShapes::new(&mut self.found.slots));
                         self.locals.bind_pattern(&arm.pattern, &shape, &mut slots);
                         self.block(&arm.body, reach)
                     })
@@ -261,6 +262,7 @@ impl<'a> FunctionSlotSearch<'a> {
         let slot = self.shapes().open(&binder.ty);
         if let Some(written) = self.locals.written_type(binder, value) {
             self.places().write(&slot, &written);
+            (self.found.written_lets).push((binder.binding, slot.clone()));
         }
         self.flows().flow(&shape, &slot, reach);
         self.places().bind_let(&slot, reach);
@@ -285,14 +287,14 @@ impl<'a> SlotSearch<'a> for FunctionSlotSearch<'a> {
     }
 
     fn shapes(&mut self) -> SlotShapes<'_> {
-        SlotShapes::new(&mut self.slots)
+        SlotShapes::new(&mut self.found.slots)
     }
 
     fn calls(&mut self) -> SlotCalls<'_> {
-        SlotCalls::new(&mut self.slots)
+        SlotCalls::new(&mut self.found.slots)
     }
 
     fn flows(&mut self) -> SlotFlows<'_> {
-        SlotFlows::new(&mut self.slots)
+        SlotFlows::new(&mut self.found.slots)
     }
 }

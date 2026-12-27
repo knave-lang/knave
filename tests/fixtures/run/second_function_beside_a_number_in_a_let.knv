@@ -1,0 +1,107 @@
+(defenum (chain a)
+  (link a (chain a))
+  end)
+
+(defenum (row a)
+  (rtwo a a)
+  rone)
+
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (rack a)
+  :item a
+  :size int)
+
+(defstruct (bench a)
+  :item a
+  :size int)
+
+(defstruct (two a)
+  :first a
+  :last a)
+
+(defstruct (cons a)
+  :head a
+  :tail (lst a))
+
+(defenum (lst a)
+  (more (cons a))
+  nil)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn in-a-recursive-case ()
+  (let (first-pair (pair eight 8)
+        held (chain/link first-pair
+                         (chain/link (pair seven 6) chain/end)))
+    (match held
+      ((chain/link p (chain/link q _))
+       (println ((first p))
+                (second p)
+                ((first q))
+                (second q)))
+      (_ (println 0)))))
+
+(defn in-a-recursive-struct ()
+  (let (first-pair (pair eight 8)
+        held (->cons first-pair
+                     (lst/more (->cons (pair seven 6) lst/nil))))
+    (match held
+      ((cons :head p :tail _) (println ((first p)) (second p))))))
+
+(defn through-assoc ()
+  (let (old (->shelf (row/rtwo (pair seven 1) (pair eight 1))
+                     1)
+        new (assoc old
+                   :item (row/rtwo (pair seven 1) (pair eight 1))))
+    (println (:size new))))
+
+(defn a-struct-through-assoc ()
+  (let (old (->rack (->two (pair seven 1) (pair eight 1))
+                    1)
+        new (assoc old
+                   :item (->two (pair seven 1) (pair eight 1))))
+    (println (:size new))))
+
+(defn change-bench ((old (bench (row (pair (fn () int) int)))))
+  (let (new (assoc old
+                   :item (row/rtwo (pair seven 1) (pair eight 1))))
+    (println (:size new))))
+
+(defn a-parameter-through-assoc ()
+  (change-bench (->bench (row/rtwo (pair seven 1) (pair eight 1))
+                         1)))
+
+(defn in-an-option ()
+  (let (first-pair (pair eight 8)
+        held (some (chain/link first-pair
+                               (chain/link (pair seven 6) chain/end))))
+    (println (some? held))))
+
+(defn in-a-vec ()
+  (let (first-pair (pair eight 8)
+        held (vec (chain/link first-pair
+                              (chain/link (pair seven 6) chain/end))))
+    (println (len held))))
+
+(defn the-same-function ()
+  (let (first-pair (pair eight 8)
+        held (chain/link first-pair
+                         (chain/link (pair eight 6) chain/end)))
+    (match held
+      ((chain/link p _) (println ((first p)) (second p)))
+      (chain/end (println 0)))))
+
+(defn main ()
+  (in-a-recursive-case)
+  (in-a-recursive-struct)
+  (through-assoc)
+  (a-struct-through-assoc)
+  (a-parameter-through-assoc)
+  (in-an-option)
+  (in-a-vec)
+  (the-same-function))

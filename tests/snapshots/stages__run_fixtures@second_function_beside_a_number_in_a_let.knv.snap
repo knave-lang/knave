@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_beside_a_number_in_a_let.knv
+---
+8876
+88
+1
+1
+1
+true
+1
+88

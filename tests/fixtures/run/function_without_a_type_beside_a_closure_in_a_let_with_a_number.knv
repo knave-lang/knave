@@ -1,0 +1,37 @@
+(defn seven () 7)
+
+(defn give () seven)
+
+(defn give-option () (some seven))
+
+(defn result-of-a-call ()
+  (let (both (pair (pair (give) (fn () 8)) 2))
+    (println ((first (first both)))
+             ((second (first both))))))
+
+(defn result-taken-out-of-an-option ()
+  (let (both (pair (pair (unwrap (give-option)) (fn () 8))
+                   2))
+    (println ((first (first both)))
+             ((second (first both))))))
+
+(defn closure-that-captures ()
+  (let (lengths (vec 1 2 3)
+        both (pair (pair (fn () (len lengths)) (fn () 8))
+                   2))
+    (println ((first (first both)))
+             ((second (first both))))))
+
+(defn borrowed-function-in-a-branch ()
+  (let (held seven
+        both (pair (pair (if (= 1 1) (ref held) (ref held))
+                     (fn () 8))
+                   2))
+    (println ((second (first both)))
+             (second both))))
+
+(defn main ()
+  (result-of-a-call)
+  (result-taken-out-of-an-option)
+  (closure-that-captures)
+  (borrowed-function-in-a-branch))

@@ -3,11 +3,13 @@ use std::cell::OnceCell;
 use rustc_hash::FxHashSet;
 
 use super::function_slot_search::FunctionSlotSearch;
+use super::let_pointers::LetPointers;
 use super::slot_types::SlotTypes;
-use super::written_sites::WrittenSites;
+use super::written_types::WrittenTypes;
 use super::written_value::WrittenValue;
 use crate::emit::declared_callee::DeclaredCallee;
 use crate::emit::emitted_node::EmittedNode;
+use crate::emit::held_closures::HeldClosures;
 use crate::emit::plan::EmitPlan;
 use crate::types::{PassedCall, Type, TypedBinder, TypedDefinition, TypedExpr, TypedProgram};
 
@@ -35,16 +37,18 @@ impl SearchedDefinition<'_> {
             .is_some_and(|declared| declared.only_calls(position))
     }
 
-    fn written_sites(&self) -> WrittenSites {
-        let slots = FunctionSlotSearch::of(self.program, self.plan, self.definition);
-        SlotTypes::written_for(&slots)
+    fn written_types(&self) -> WrittenTypes {
+        let found = FunctionSlotSearch::of(self.program, self.plan, self.definition);
+        let sites = SlotTypes::written_for(&found.slots);
+        let pointers = LetPointers::of(&found, &sites);
+        WrittenTypes { sites, pointers }
     }
 }
 
 #[derive(Default)]
 pub(in crate::emit) struct SharedFunctions<'a> {
     definition: Option<SearchedDefinition<'a>>,
-    written: OnceCell<WrittenSites>,
+    written: OnceCell<WrittenTypes>,
     only_called: FxHashSet<EmittedNode>,
 }
 
@@ -73,23 +77,31 @@ impl<'a> SharedFunctions<'a> {
     }
 
     pub(in crate::emit) fn annotated(&self, binder: TypedBinder) -> TypedBinder {
-        let shares = binder.ty.holds_function() && self.written().has_let(binder.binding);
+        let shares = binder.ty.holds_function() && self.written().sites.has_let(binder.binding);
         TypedBinder {
             annotated: binder.annotated || shares,
             ..binder
         }
     }
 
+    pub(in crate::emit) fn pointers_in(&self, binder: &TypedBinder) -> HeldClosures {
+        if binder.ty.holds_function() {
+            self.written().pointers.within(binder.binding)
+        } else {
+            HeldClosures::None
+        }
+    }
+
     pub(in crate::emit) fn needs_type(&self, value: &TypedExpr) -> bool {
         matches!(value.ty, Type::Function(..))
             && !self.only_called.contains(&EmittedNode::of(value))
-            && self.written().has_value(&WrittenValue::of(value))
+            && self.written().sites.has_value(&WrittenValue::of(value))
     }
 
-    fn written(&self) -> &WrittenSites {
+    fn written(&self) -> &WrittenTypes {
         (self.written).get_or_init(|| {
             (self.definition.as_ref())
-                .map(SearchedDefinition::written_sites)
+                .map(SearchedDefinition::written_types)
                 .unwrap_or_default()
         })
     }

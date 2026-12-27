@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_without_a_type_beside_a_closure_in_a_let_with_a_number.knv
+---
+78
+78
+38
+82

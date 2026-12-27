@@ -1,11 +1,13 @@
 mod closure_origin;
 mod declared_slots;
 mod empty_let;
+mod found_slots;
 mod function_slot;
 mod function_slot_search;
 mod function_sources;
 mod held_types;
 mod hidden_parts;
+mod let_pointers;
 mod part_reach;
 mod shared_functions;
 mod slot_arena;
@@ -20,6 +22,7 @@ mod slot_view;
 mod untyped_entries;
 mod written_places;
 mod written_sites;
+mod written_types;
 mod written_value;
 
 pub(super) use function_slot_search::FunctionSlotSearch;

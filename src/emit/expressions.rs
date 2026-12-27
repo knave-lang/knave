@@ -1243,7 +1243,8 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = self.unnamed_closures.annotated(binder, value);
+        let pointers = self.expected_types.pointers_in(binder);
+        let binder = self.unnamed_closures.annotated(binder, value, &pointers);
         let binder = &self.expected_types.annotated(binder);
         if let Some(closure) = TiedClosure::of(self.program, binder, value) {
             let signature = TiedSignatureBuilder::new(self.program, self.types, self.types())

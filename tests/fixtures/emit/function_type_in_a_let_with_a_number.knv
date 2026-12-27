@@ -1,0 +1,35 @@
+(defenum (chain a)
+  (link a (chain a))
+  end)
+
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn in-a-recursive-case ()
+  (let (first-pair (pair eight 8)
+        held (chain/link first-pair
+                         (chain/link (pair seven 6) chain/end)))
+    (match held
+      ((chain/link p _) (println (second p)))
+      (chain/end (println 0)))))
+
+(defn through-assoc ()
+  (let (old (->shelf (pair seven 1) 1)
+        new (assoc old :item (pair eight 2)))
+    (println (:size new)
+             (second (:item new)))))
+
+(defn nowhere-for-one-function ()
+  (let (held (some seven)
+        numbered (pair held 1))
+    (println (second numbered))))
+
+(defn main ()
+  (in-a-recursive-case)
+  (through-assoc)
+  (nowhere-for-one-function))

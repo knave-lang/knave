@@ -35,9 +35,18 @@ Each branch takes its own cast.
 
 A payload that holds its own enum shares the place of the function beside it, also through the `Box` that the compiler adds. With `(defenum (chain a) (link a (chain a)) end)`, the program `(chain/link seven (chain/link eight chain/end))` emits `Chain::Link(seven as fn() -> i64, Box::new(Chain::Link(eight, Box::new(Chain::End))))`.
 
+A `fn` pointer in the inner case counts as a second function there: with `(def chosen (if c seven eight))`, a `let` that starts as `chain/end` and takes `(chain/link seven (chain/link chosen chain/end))` through `set!` gets the type.
+
 Labels count in the order that the source writes them. With `(defenum (crate a) (packed :first a :last a))`, the payload `(crate/packed :last seven :first eight)` takes its cast at `seven`.
 
 In the result of a `defn`, each holder that fills a type parameter takes its own cast, because rustc checks each one against the `impl Fn` of the result: `(defn two-options () (row/two (some seven) (some eight)))` with `(defenum (row a) (two a a))` emits `Row::Two(Some(seven as fn() -> i64), Some(eight as fn() -> i64))`.
+
+If a call passes a `vec` straight to a parameter that borrows it, the first function in the `vec` takes the cast, even if no second function reaches it. The emitted parameter is a slice, and rustc does not carry the type of a slice to the elements of `&vec![..]`. With `(defn hold (x) (println (len x)))`:
+
+- `(hold (vec (some seven) (some eight)))` emits `hold(&vec![Some(seven as fn() -> i64), Some(eight)])`
+- `(hold (vec seven))` emits `hold(&vec![seven as fn() -> i64])`
+
+If the compiler writes the type of a `let` for another reason, such as an `int`, the type names the `fn` type of each function that is or becomes a `fn` pointer. With `held` out of a `let` that binds it to `(pair eight 8)`, a second `let` of `(chain/link held (chain/link (pair seven 6) chain/end))` gets the type `Chain<(fn() -> i64, i64)>`.
 
 A loop with two or more bindings casts the function that `recur` passes, because Rust's destructuring assignment does not coerce: `(loop (held (some nine) turns 0) ... (recur (some seven) (+ turns 1)))` emits `(held, turns) = (Some(seven as fn() -> i64), turns + 1)`.
 
@@ -81,7 +90,10 @@ With `(let (held (->shelf seven 0)) (set! (:item held) eight) ...)`, the constru
 
 A `let`, a vector or an argument that a `fn` pointer enters first, such as the value of a `def`, gets no type: `(let (action chosen) (set! action seven) ...)` with `(def chosen (if c seven eight))` emits `let mut action = *CHOSEN;`.
 
-A place that only one function reaches gets no type, unless the function takes a function and no call says which, as in `(vec run-it)` with `(defn run-it ((action (fn () int))) (action))`.
+A place that only one function reaches gets no type, except in these cases:
+
+- the function takes a function and no call says which, as in `(vec run-it)` with `(defn run-it ((action (fn () int))) (action))`
+- the function stands in a `vec` that a call passes straight to a parameter that borrows it, as [Where the type goes](#where-the-type-goes) says
 
 A `vec` of only bare names and closures gets no type, because rustc finds their common type: `(vec nine seven)` emits `vec![nine, seven]`. The exception is a [closure that returns a borrow](#closures-that-return-a-borrow) of its parameter.
 
@@ -152,7 +164,7 @@ An enum payload, a branch or a block stores two kinds of function under their ow
 rustc reports these cases of a function that is stored under its own signature:
 
 - a call that passes the parameter by value, as in `((unwrap (some label-of)) badge)`
-- a place whose type the compiler writes, such as a loop binding, a `def`, a parameter of a `defn` or an argument of a positional constructor
+- a place whose type the compiler writes, such as a loop binding, a `def`, a parameter or the result of a `defn`, or an argument of a positional constructor: `(defn give () label-of)` fails, and so does `(defn give () raised!)` with `(defn raised! (n) (set! n (+ n 1)) n)`
 - a function that borrows a parameter, takes a function and returns a closure, when nothing calls the stored value, because no call says which function it takes
 
 A `let`, an argument or a `vec` of only bare names puts a lending function in a closure that owns the parameter. `knave` refuses it with `L0510` or `L0520`, except in a `def`, where rustc reports it. If the function returns an iterator that its type does not show to hold a borrow, as in `(let (reader raised) ...)`, rustc reports it.

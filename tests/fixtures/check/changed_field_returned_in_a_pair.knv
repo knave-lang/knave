@@ -21,6 +21,11 @@
   (prn (put-pair! tin next))
   (prn tin))
 
+(defn read-after-a-written-borrow (next)
+  (local tin (->tin (some "a")))
+  (prn (set-pair! (mut tin) next))
+  (prn tin))
+
 (defn change-after (next)
   (local tin (->tin (some "a")))
   (prn (set-pair! tin next))
@@ -43,6 +48,7 @@
 (defn main ()
   (read-after-set (some "b"))
   (read-after-put (some "b"))
+  (read-after-a-written-borrow (some "b"))
   (change-after (some "b"))
   (move-after (some "b"))
   (call-in-a-loop (some "b")))

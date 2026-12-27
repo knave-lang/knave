@@ -13,11 +13,12 @@ impl LastingLoans {
     pub fn of(graph: &PointGraph, loans: &LoanTable) -> Self {
         let kept = loans.kept();
         Self {
-            lasting: (kept.by_owner())
-                .filter(|(owner, id)| loans.loan(*id).lending().lent().root() == *owner)
-                .map(|(owner, id)| {
+            lasting: (kept.ids())
+                .map(|id| {
+                    let loan = loans.loan(id);
+                    let owner = loan.lending().lent().root();
                     let ends = |point| graph.defines(point, owner) || kept.end_for(owner, point);
-                    (id, graph.reached_before(loans.loan(id).made_at(), ends))
+                    (id, graph.reached_before(loan.made_at(), ends))
                 })
                 .collect(),
         }
@@ -66,6 +67,32 @@ mod tests {
             "(prn (go! tin (some \"b\"))) (set! tin (->tin (some \"c\"))) (prn tin)",
         );
         assert!(line.ends_with("no live loan"), "{line}");
+    }
+
+    #[test]
+    fn an_owner_that_is_overwritten_later_is_still_lent_before() {
+        let line = LastingFixture::printing_after(
+            "(prn (go! tin (some \"b\"))) (prn tin) (set! tin (->tin (some \"c\")))",
+        );
+        assert!(line.ends_with("kept since an earlier call"), "{line}");
+    }
+
+    #[test]
+    fn a_written_borrow_keeps_its_owner_lent() {
+        let line = LastingFixture::printing_after("(prn (go! (mut tin) (some \"b\"))) (prn tin)");
+        assert!(line.ends_with("kept since an earlier call"), "{line}");
+    }
+
+    #[test]
+    fn a_text_that_the_owner_held_is_free_after_the_call() {
+        let source = LastingFixture::source(
+            "(local text (str \"c\"))
+             (local held (->tin (some (as-str text))))
+             (prn (go! held (some \"b\")))
+             (set! text (str \"d\"))",
+        );
+        let line = source.line_of("change `text`");
+        assert!(!line.contains("`text` lent"), "{line}");
     }
 
     #[test]

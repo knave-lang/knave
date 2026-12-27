@@ -19,9 +19,8 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     pub fn walk(mut self, at: PointId) -> Walked {
         let (called, passed) = self.passed(at);
         for position in self.site.lent_with_their_content() {
-            let argument = &self.site.arguments()[*position].value;
             let mut lender = self.walk.builder().lender(called.end);
-            lender.keep(argument, &passed[*position].all());
+            lender.keep(&passed[*position].all());
         }
         Walked::holding(called.end, self.site.result_holdings(called.held, passed))
     }

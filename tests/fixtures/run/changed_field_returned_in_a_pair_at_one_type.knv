@@ -15,6 +15,13 @@
   (put! (:item tin) next)
   (pair (:item tin) next))
 
+(defn change-the-text-a-tin-held ()
+  (local text (str "a"))
+  (let (tin (->tin (some (as-str text))))
+    (prn (set-pair! tin (some "b"))))
+  (set! text (str "c"))
+  (prn text))
+
 (defn main ()
   (local next (some "b"))
   (let (tin (->tin (some "a")))
@@ -30,4 +37,5 @@
       (prn count)))
   (let (tins (->tins (->tin (some "a")) 1))
     (prn (set-pair! (:first tins) next))
-    (prn (:count tins))))
+    (prn (:count tins)))
+  (change-the-text-a-tin-held))

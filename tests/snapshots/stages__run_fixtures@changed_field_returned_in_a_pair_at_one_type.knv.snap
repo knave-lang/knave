@@ -11,3 +11,5 @@ input_file: tests/fixtures/run/changed_field_returned_in_a_pair_at_one_type.knv
 2
 (pair (some "b") (some "b"))
 1
+(pair (some "b") (some "b"))
+"c"

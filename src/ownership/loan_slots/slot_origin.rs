@@ -9,6 +9,15 @@ pub enum SlotOrigin<'t> {
     Captures,
 }
 
+impl SlotOrigin<'_> {
+    pub fn is_named(&self) -> bool {
+        matches!(
+            self,
+            Self::Lifetime(Lifetime::Written(_)) | Self::Generic(_)
+        )
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TypeSlot<'t> {
     pub slot: Slot,

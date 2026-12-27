@@ -113,7 +113,10 @@ impl dyn Passing {
             Type::Ref(_, referent) | Type::Mut(_, referent) => referent,
             _ => ty,
         });
-        if rules.borrow_holding_types().include(copied) {
+        let detail = rules.fields().parts().slots().detail();
+        if detail.shows_a_borrow_copied_through_a_reference()
+            && rules.borrow_holding_types().include(copied)
+        {
             &Holds
         } else {
             &Copies

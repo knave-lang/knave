@@ -86,6 +86,10 @@ impl<'p> ResultTies<'p> {
         Some((ties, &definition.value.ty))
     }
 
+    pub fn function_ties_only_part_of(&self, callee: &TypedExpr, position: usize) -> bool {
+        (self.callees).function_ties_only_part_of(callee, position)
+    }
+
     fn function_links(&self, parameter: (BindingId, usize), callee: &TypedExpr) -> Rc<SlotLinks> {
         if let Some(known) = self.links_by_parameter.borrow().get(&parameter) {
             return Rc::clone(known);

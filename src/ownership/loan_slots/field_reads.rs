@@ -50,7 +50,8 @@ impl<'p> FieldReads<'p> {
     pub fn added_reference(&self, read: &TypedExpr) -> AddedReference {
         match &read.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.stored.reference_added_by(&read.ty, (&owner.ty, label))
+                let added = (self.stored).reference_added_by(&read.ty, (&owner.ty, label));
+                self.parts.slots().detail().reference_shown(added)
             }
             _ => AddedReference::None,
         }

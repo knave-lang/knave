@@ -6,6 +6,7 @@ mod function_flows;
 mod function_links;
 mod hidden_calls;
 mod known_flows;
+mod part_detail;
 mod part_links;
 mod part_moves;
 mod pattern_links;

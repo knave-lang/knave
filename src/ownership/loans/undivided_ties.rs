@@ -21,17 +21,28 @@ impl CallTies for UndividedTies<'_> {
         self.ties.of(call)
     }
 
-    fn links(&self, _callee: &TypedExpr, _position: usize) -> Rc<SlotLinks> {
-        Rc::new(SlotMove::STAY.into())
+    fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
+        if self.ties.function_ties_only_part_of(callee, position) {
+            self.ties.links(callee, position)
+        } else {
+            Rc::new(SlotMove::STAY.into())
+        }
     }
 
     fn links_through(
         &self,
-        _callee: &TypedExpr,
-        _source: FlowSource,
-        _passed: &PassedFunctions,
+        callee: &TypedExpr,
+        source: FlowSource,
+        passed: &PassedFunctions,
     ) -> SlotLinks {
-        SlotMove::STAY.into()
+        match source {
+            FlowSource::Argument(position)
+                if self.ties.function_ties_only_part_of(callee, position) =>
+            {
+                self.ties.links_through(callee, source, passed)
+            }
+            _ => SlotMove::STAY.into(),
+        }
     }
 
     fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {

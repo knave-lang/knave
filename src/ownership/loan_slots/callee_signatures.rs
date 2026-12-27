@@ -39,6 +39,12 @@ impl<'p> CalleeSignatures<'p> {
             && (signatures.iter()).all(|signature| self.resolved(signature).leave_out(position))
     }
 
+    pub fn function_ties_only_part_of(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.function(callee)
+            .and_then(|(definition, lambda)| Self::function_signature(definition, lambda))
+            .is_some_and(|signature| self.resolved(&signature).tie_only_part_of(position))
+    }
+
     pub fn links_through(
         &self,
         callee: &TypedExpr,

@@ -125,6 +125,19 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
         self.elided == ElidedLifetimes::AreOne && [source.origin, target.origin] == [elided; 2]
     }
 
+    pub fn tie_only_part_of(&self, position: usize) -> bool {
+        self.parameters.get(position).is_some_and(|parameter| {
+            let parts = self.named_parts_of(parameter);
+            let is_tied = |part| self.result.iter().any(|kept| kept.origin == part);
+            parts.iter().any(|part| *part != parts[0]) && !parts.into_iter().all(is_tied)
+        })
+    }
+
+    fn named_parts_of(&self, parameter: &'t Type) -> Vec<SlotOrigin<'t>> {
+        let origins = self.slots.of(parameter).into_iter().map(|held| held.origin);
+        origins.filter(SlotOrigin::is_named).collect()
+    }
+
     fn add_links_between(
         &self,
         source: &TypeSlot<'t>,
@@ -262,6 +275,12 @@ mod tests {
 
         fn left_out(&self, elided: ElidedLifetimes) -> Vec<usize> {
             self.positions(elided, |links, position| links.leave_out(position))
+        }
+
+        fn tied_in_part(&self) -> Vec<usize> {
+            self.positions(ElidedLifetimes::AreOne, |links, position| {
+                links.tie_only_part_of(position)
+            })
         }
 
         fn positions(
@@ -455,6 +474,22 @@ mod tests {
             result: given,
         };
         assert_eq!(signature.left_out(ElidedLifetimes::AreOne), [3]);
+    }
+
+    #[test]
+    fn a_result_of_one_named_part_ties_only_part_of_its_argument() {
+        let [first, second] = [1, 2].map(BuiltSignature::lent_for);
+        let halves = BuiltSignature::holding(vec![first.clone(), second.clone()]);
+        let one_half = BuiltSignature {
+            parameters: vec![halves.clone(), first],
+            result: second,
+        };
+        let both_halves = BuiltSignature {
+            parameters: vec![halves.clone()],
+            result: halves,
+        };
+        assert_eq!(one_half.tied_in_part(), [0]);
+        assert!(both_halves.tied_in_part().is_empty());
     }
 
     #[test]

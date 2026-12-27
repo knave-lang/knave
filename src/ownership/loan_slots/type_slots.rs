@@ -1,6 +1,7 @@
 use std::iter;
 
 use super::hidden_calls::HiddenCalls;
+use super::part_detail::PartDetail;
 use super::slot::Slot;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
@@ -15,7 +16,7 @@ pub struct TypeSlots<'p> {
     program: &'p TypedProgram,
     pipelines: Pipelines<'p>,
     declared: DeclaredTypes<'p>,
-    tell_parts_apart: bool,
+    detail: PartDetail,
 }
 
 impl<'p> TypeSlots<'p> {
@@ -24,19 +25,23 @@ impl<'p> TypeSlots<'p> {
             program,
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
             declared: DeclaredTypes::new(program.declarations.types()),
-            tell_parts_apart: true,
+            detail: PartDetail::Apart,
         }
     }
 
     pub fn undivided(program: &'p TypedProgram) -> Self {
         Self {
-            tell_parts_apart: false,
+            detail: PartDetail::Whole,
             ..Self::new(program)
         }
     }
 
     pub fn tell_parts_apart(&self) -> bool {
-        self.tell_parts_apart
+        self.detail == PartDetail::Apart
+    }
+
+    pub fn detail(&self) -> PartDetail {
+        self.detail
     }
 
     pub fn given_to_hidden_calls<'t>(&self, parameters: &[&'t Type]) -> Vec<SlotOrigin<'t>> {
@@ -55,7 +60,7 @@ impl<'p> TypeSlots<'p> {
     }
 
     pub fn outlived_by_references(&self, ty: &Type) -> SlotLinks {
-        if !self.tell_parts_apart {
+        if !self.tell_parts_apart() {
             return SlotMove::STAY.into();
         }
         let slots = self.of(ty);
@@ -71,7 +76,7 @@ impl<'p> TypeSlots<'p> {
             SlotOrigin::Lifetime(_) | SlotOrigin::Generic(_) => true,
             SlotOrigin::Function(_) | SlotOrigin::Captures => false,
         };
-        self.tell_parts_apart && self.of(ty).iter().all(shows_its_borrow)
+        self.tell_parts_apart() && self.of(ty).iter().all(shows_its_borrow)
     }
 
     fn collect<'t>(&self, ty: &'t Type, slot: Slot, slots: &mut Vec<TypeSlot<'t>>) {

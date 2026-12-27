@@ -20,6 +20,8 @@ The borrow is then lost in the call's result, in the place stored into or in the
 
 A value that may hold a lost borrow keeps the loans of the whole of each value it takes from, not of one part, for each place whose loan was lost: with `(local r (if c (first p) (snd p)))`, `r` lends both halves of `p`.
 
+A function whose signature ties its result to one part of an argument still lends only that part: when `sec` has the type `(where ('a 'b) (fn ((pair (ref 'a str) (ref 'b str))) (ref 'b str)))`, `(local r (if c (sec p) (snd p)))` lends only the second half of `p`.
+
 A lost borrow that meets no loan of the same place stays unreported, so `(local r (snd p))` alone lends nothing, and rustc checks it.
 
 ## Replaced fields

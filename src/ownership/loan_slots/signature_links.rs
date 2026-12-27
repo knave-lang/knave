@@ -149,7 +149,7 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
         };
         links.extend([link]);
         if Self::ends_on_a_reference(source, target) {
-            links.extend(OutlivedMoves::new(sources).from_beneath(source, target.slot()));
+            links.extend(OutlivedMoves::new(sources).moves_beneath(source, target.slot()));
         }
     }
 

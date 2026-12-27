@@ -21,7 +21,7 @@ impl<'s, 't> OutlivedMoves<'s, 't> {
         })
     }
 
-    pub fn from_beneath(
+    pub fn moves_beneath(
         &self,
         reference: &TypeSlot<'t>,
         target: Slot,
@@ -82,7 +82,7 @@ mod tests {
         let nested = NestedFixture::beneath(NestedFixture::REFERENCE);
         let target = Slot::beneath(SlotPath::REFERENT);
         let moves: Vec<SlotMove> = OutlivedMoves::new(&nested.slots)
-            .from_beneath(&nested.slots[0], target)
+            .moves_beneath(&nested.slots[0], target)
             .collect();
         assert_eq!(moves, [SlotMove::landing(Slot::REFERENT, target)]);
     }

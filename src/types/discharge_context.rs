@@ -1,16 +1,19 @@
+use rustc_hash::FxHashSet;
+
 use super::bounds::BoundOrigins;
 use super::fields::FieldBoundProblems;
 use super::obligations::{
     MissingTraitExplanation, ObligationPass, ObligationQueue, OpenItemExplanation, SolverEvent,
 };
 use super::row_settlement::RowSettlement;
-use super::ty::{Bound, GenericId, Type};
+use super::ty::{Bound, GenericId, Type, TypeVar};
 use super::unproven_bound_sources::UnprovenBoundSources;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
 pub(super) trait DischargeContext {
     fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent>;
+    fn solve_linked_obligations(&mut self, open: FxHashSet<TypeVar>) -> Vec<SolverEvent>;
     fn obligations(&mut self) -> &mut ObligationQueue;
     fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span);
     fn unproven_bound_sources(&self) -> UnprovenBoundSources<'_>;

@@ -2,13 +2,15 @@ use super::member_preparation::MemberPreparation;
 use super::{ComponentContext, ComponentGeneralization, ComponentSignatures};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::types::access::{DeferralAccess, FactAccess, FormContext, ReportAccess, SchemeAccess};
+use crate::types::access::{
+    DeferralAccess, FactAccess, FormContext, ReportAccess, SchemeAccess, SubstitutionAccess,
+};
 use crate::types::collection_capabilities::{CollectionReports, DeclarationLowerings};
 use crate::types::expectation::Expectation;
 use crate::types::forms::{ExpectedChildTyping, UnknownResolution};
 use crate::types::graph::Definition;
 use crate::types::obligation_discharge::ObligationDischarge;
-use crate::types::obligations::ObligationPass;
+use crate::types::obligations::{DueObligations, ObligationPass};
 use crate::types::pending::DecidedBorrows;
 use crate::types::rust_definition::RustDefinition;
 use crate::types::rust_scheme_assignment::RustSchemeAssignment;
@@ -244,6 +246,7 @@ where
     }
 
     fn close_component(&mut self) {
+        DueObligations::new(self.context.session().unifier_mut()).set_aside();
         let schemes = self.context.schemes_mut();
         schemes.component.clear();
         schemes.order.close_component();

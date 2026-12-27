@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::OpenExpressions;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::discharge_context::DischargeContext;
@@ -48,8 +49,23 @@ where
             .generalization(span)
             .generalize(vars, start, &rules);
         self.discharge_deferring();
-        while becomes_generic && self.context.obligations().holds_untried() {
+        if becomes_generic {
+            self.discharge_untried();
+        } else {
+            self.settle_open_expressions(members);
+        }
+    }
+
+    fn discharge_untried(&mut self) {
+        while self.context.obligations().holds_untried() {
             self.discharge_deferring();
+        }
+    }
+
+    fn settle_open_expressions(&mut self, members: &[(BindingId, &TypedExpr)]) {
+        while self.context.obligations().holds_untried() {
+            let open = OpenExpressions::new(self.context.type_variables()).variables_in(members);
+            ObligationDischarge::new(self.context).discharge_linked(open);
         }
     }
 

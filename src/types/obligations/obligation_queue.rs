@@ -1,8 +1,10 @@
 use super::obligation::Obligation;
+use super::waiting_obligation::WaitingObligation;
 
 #[derive(Default)]
 pub struct ObligationQueue {
     obligations: Vec<Obligation>,
+    of_checked_components: Vec<WaitingObligation>,
     holds_untried: bool,
 }
 
@@ -17,11 +19,16 @@ impl ObligationQueue {
     }
 
     pub fn retry_undecided(&mut self) {
-        self.holds_untried |= !self.obligations.is_empty();
+        self.holds_untried |=
+            !self.obligations.is_empty() || !self.of_checked_components.is_empty();
     }
 
     pub fn holds_untried(&self) -> bool {
         self.holds_untried
+    }
+
+    pub fn of_checked_components(&mut self) -> &mut Vec<WaitingObligation> {
+        &mut self.of_checked_components
     }
 
     pub fn replace(&mut self, queue: Self) -> Self {

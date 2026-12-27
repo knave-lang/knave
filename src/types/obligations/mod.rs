@@ -1,3 +1,4 @@
+mod due_obligations;
 mod fitting_row;
 mod implementor;
 mod implementor_listing;
@@ -17,7 +18,9 @@ mod selection;
 mod solver_event;
 mod solver_sources;
 mod solver_state;
+mod waiting_obligation;
 
+pub(super) use due_obligations::DueObligations;
 pub(super) use fitting_row::FittingRow;
 pub use implementor::Implementor;
 pub(super) use indexed_implementors::IndexedImplementors;

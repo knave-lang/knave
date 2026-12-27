@@ -38,6 +38,10 @@ impl BoundLinks {
         links
     }
 
+    pub(super) fn tie(&mut self, variables: &FxHashSet<TypeVar>) {
+        self.link(variables, &[]);
+    }
+
     pub(super) fn reads_of(&self, vars: &[TypeVar]) -> Vec<Span> {
         let reached = self.reached_from(vars.to_vec());
         let linked = reached.iter().filter_map(|var| self.linked.get(var));

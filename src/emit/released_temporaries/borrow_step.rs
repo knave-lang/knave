@@ -52,11 +52,6 @@ impl StepSearch<'_, '_> {
                 BorrowStep::Escapes(self.passed_on(carried))
             }
             _ if PassedCall::of(self.form).is_some() => self.call_step(carried),
-            TypedExprKind::Control(TypedControl::If(test, ..))
-                if std::ptr::eq(&**test, self.item) =>
-            {
-                BorrowStep::InPlace(ReachedPlaces::default())
-            }
             TypedExprKind::Control(TypedControl::Match(matched))
                 if std::ptr::eq(&*matched.value, self.item) =>
             {

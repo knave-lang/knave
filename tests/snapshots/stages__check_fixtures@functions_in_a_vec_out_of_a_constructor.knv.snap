@@ -187,11 +187,11 @@ error[L0523]: the branches give functions of different types
 97 |        (println ((if early item raised!) 1))))
    |                  ^^^^^^^^^^----^-------^
    |                  |         |    |
-   |                  |         |    `raised!` changes its argument
-   |                  |         this function comes out of a constructor call
+   |                  |         |    this is a plain function
+   |                  |         `make-rack` returns this closure with a type of its own
    |                  one value cannot have the types of both functions
    |
-   = note: a function that changes its argument takes a mutable borrow, so it has another type than a function that takes a value
+   = note: a closure that a call returns has a type of its own
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation
 

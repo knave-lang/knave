@@ -23,11 +23,11 @@ error[L0523]: the branches give functions of different types
 31 |        (println ((if early item raised!) 1))
    |                  ^^^^^^^^^^----^-------^
    |                  |         |    |
-   |                  |         |    `raised!` changes its argument
-   |                  |         this function comes out of a constructor call
+   |                  |         |    this is a plain function
+   |                  |         `make-shelf` returns this closure with a type of its own
    |                  one value cannot have the types of both functions
    |
-   = note: a function that changes its argument takes a mutable borrow, so it has another type than a function that takes a value
+   = note: a closure that a call returns has a type of its own
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
@@ -37,11 +37,11 @@ error[L0523]: the branches give functions of different types
 32 |        (println ((if early raised! item) 1))
    |                  ^^^^^^^^^^-------^----^
    |                  |         |       |
-   |                  |         |       this function comes out of a constructor call
-   |                  |         `raised!` changes its argument
+   |                  |         |       `make-shelf` returns this closure with a type of its own
+   |                  |         this is a plain function
    |                  one value cannot have the types of both functions
    |
-   = note: a function that changes its argument takes a mutable borrow, so it has another type than a function that takes a value
+   = note: a closure that a call returns has a type of its own
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
@@ -51,14 +51,13 @@ error[L0523]: the arms give functions of different types
 33 |          (println ((match (len "ab")
    |  __________________^
 34 | |                    (1 item)
-   | |                       ---- this function comes out of a constructor call
+   | |                       ---- `make-shelf` returns this closure with a type of its own
 35 | |                    (2 (fn (n) (+ n 1)))
+   | |                       ---------------- this closure captures nothing
 36 | |                    (_ raised!))
-   | |_______________________-------_^ one value cannot have the types of both functions
-   |                         |
-   |                         `raised!` changes its argument
+   | |_______________________________^ one value cannot have the types of both functions
    |
-   = note: a function that changes its argument takes a mutable borrow, so it has another type than a function that takes a value
+   = note: a closure that a call returns has a type of its own
    = help: make the choice inside one closure, so that the arms give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
@@ -68,14 +67,14 @@ error[L0523]: the arms give functions of different types
 38 |          (println ((match (len "ab")
    |  __________________^
 39 | |                    (1 raised!)
-   | |                       ------- `raised!` changes its argument
+   | |                       ------- this is a plain function
 40 | |                    (2 (fn (n) (+ n 1)))
 41 | |                    (_ item))
    | |_______________________----_^ one value cannot have the types of both functions
    |                         |
-   |                         this function comes out of a constructor call
+   |                         `make-shelf` returns this closure with a type of its own
    |
-   = note: a function that changes its argument takes a mutable borrow, so it has another type than a function that takes a value
+   = note: a closure that a call returns has a type of its own
    = help: make the choice inside one closure, so that the arms give results instead of functions
    = note: run `knave doc L0523` for an explanation
 
@@ -99,12 +98,12 @@ error[L0523]: the branches give functions of different types
 48 |          (println (some? (if early
    |  ________________________^
 49 | |                          (some item)
-   | |                          ----------- this function comes out of a constructor call
+   | |                          ----------- `make-cart` returns this closure with a type of its own
 50 | |                          (some (:next steps)))))))))
    | |__________________________--------------------^ one value cannot have the types of both functions
    |                            |
    |                            this is a plain function
    |
-   = note: a function that comes out of a constructor call has another type than a function with a written `fn` type
+   = note: a closure that a call returns has a type of its own
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation

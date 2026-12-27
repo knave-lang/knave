@@ -32,6 +32,20 @@ error[L0523]: the branches give functions of different types
    = note: run `knave doc L0523` for an explanation
 
 error[L0523]: the branches give functions of different types
+  --> check/different_closures_out_of_a_constructor.knv:23:18
+   |
+23 |        (println ((if early second (fn () 6))))))
+   |                  ^^^^^^^^^^------^---------^
+   |                  |         |      |
+   |                  |         |      this closure captures nothing
+   |                  |         `make-duo` returns this closure with a type of its own
+   |                  one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
   --> check/different_closures_out_of_a_constructor.knv:26:18
    |
 26 |        (println ((if early item seven))))
@@ -51,12 +65,12 @@ error[L0523]: the branches give functions of different types
 28 |       (match (if early
    |  ____________^
 29 | |              (->twins seven (fn () year))
-   | |                             ------------ this closure captures `year`
+   | |              ---------------------------- `make-twins` returns this closure with a type of its own
 30 | |              (->twins seven (fn () year)))
-   | |_____________________________------------_^ one value cannot have the types of both functions
-   |                               |
-   |                               this closure captures `year`
+   | |______________----------------------------^ one value cannot have the types of both functions
+   |                |
+   |                `make-twins` returns this closure with a type of its own
    |
-   = note: a closure that captures a value has a type of its own
+   = note: a closure that a call returns has a type of its own
    = help: make the choice inside one closure, so that the branches give results instead of functions
    = note: run `knave doc L0523` for an explanation

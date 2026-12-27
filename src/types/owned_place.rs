@@ -27,9 +27,13 @@ impl<'a> OwnedPlace<'a> {
         position: usize,
         argument: &TypedArgument,
     ) -> bool {
-        let reaches_a_part =
-            template.indexes(position) || AutoborrowedReceiver::of(template).is(position);
-        !reaches_a_part && template.dereferences(position) && OwnedPlace::of(argument).is_some()
+        OwnedPlace::of(argument).is_some()
+            && template.dereferences(position)
+            && !Self::is_reached_into_by(template, position)
+    }
+
+    fn is_reached_into_by(template: &ParsedTemplate, position: usize) -> bool {
+        template.indexes(position) || AutoborrowedReceiver::of(template).is(position)
     }
 
     pub fn field_place(&self) -> Option<FieldPlace<'a>> {

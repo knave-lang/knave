@@ -45,19 +45,21 @@ impl<'a> TemplateCallOrder<'a> {
     }
 
     fn stays_whole(&self, lent: &[(usize, BindingId)]) -> bool {
-        let may_order = self.assigns() && (self.is_written() || !lent.is_empty());
-        !may_order && !self.uses_an_earlier_loan(lent)
+        (lent.is_empty() && !self.is_written())
+            || !self.evaluates_code()
+            || (!self.assigns() && !self.uses_an_earlier_loan(lent))
+    }
+
+    fn evaluates_code(&self) -> bool {
+        (self.arguments.evaluated()).any(|position| self.arguments.runs_code(position))
     }
 
     fn uses_an_earlier_loan(&self, lent: &[(usize, BindingId)]) -> bool {
         lent.iter().any(|&(lent_at, root)| {
-            (lent_at + 1..self.call.arguments.len()).any(|later| self.uses(later, root))
+            (lent_at + 1..self.call.arguments.len()).any(|later| {
+                self.arguments.runs_code(later) && self.arguments.mentions(later, root)
+            })
         })
-    }
-
-    fn uses(&self, position: usize, root: BindingId) -> bool {
-        self.arguments.runs_code(position)
-            && (self.arguments.mentions(position, root) || self.arguments.changes(position, root))
     }
 
     fn assigns(&self) -> bool {
@@ -107,7 +109,8 @@ impl<'a> TemplateCallOrder<'a> {
             return Vec::new();
         }
         let count = self.call.arguments.len();
-        (self.arguments.evaluated())
+        self.arguments
+            .evaluated()
             .flat_map(|earlier| (earlier + 1..count).map(move |later| (earlier, later)))
             .filter(|&(earlier, later)| self.keeps_the_order_of(earlier, later))
             .collect()

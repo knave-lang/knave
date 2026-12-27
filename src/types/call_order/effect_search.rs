@@ -67,9 +67,11 @@ impl<'p> EffectSearch<'p> {
             TypedExprKind::Leaf(leaf) => self.follow_leaf(expr, leaf),
             TypedExprKind::Fn(lambda) => self.follow_body(lambda),
             TypedExprKind::Assign(assignment) => {
-                if self.shown.assignment_may_show(&assignment.template) {
-                    self.effects.record(Effect::Shows);
-                }
+                self.effects.extend(
+                    self.shown
+                        .assignment_may_show(&assignment.template)
+                        .then_some(Effect::Shows),
+                );
                 self.follow_arguments(&assignment.arguments);
             }
             TypedExprKind::Call(callee, arguments) => {
@@ -104,9 +106,7 @@ impl<'p> EffectSearch<'p> {
         } else {
             self.drops.may_show_in_a_called_function(&expr.ty)
         };
-        if may_show {
-            self.effects.record(Effect::Shows);
-        }
+        self.effects.extend(may_show.then_some(Effect::Shows));
     }
 
     fn follow_all<'e>(&mut self, parts: impl IntoIterator<Item = &'e TypedExpr>) {
@@ -153,12 +153,10 @@ impl<'p> EffectSearch<'p> {
     }
 
     fn show_by(&mut self, function: &TypedExpr) {
-        if self.shown.may_show(function) {
-            self.effects.record(Effect::Shows);
-        }
-        if self.shown.may_leave(function) {
-            self.effects.record(Effect::Leaves);
-        }
+        self.effects
+            .extend(self.shown.may_show(function).then_some(Effect::Shows));
+        self.effects
+            .extend(self.shown.may_leave(function).then_some(Effect::Leaves));
     }
 
     fn follow_body(&mut self, function: &TypedLambda) {
@@ -208,9 +206,11 @@ impl<'p> EffectSearch<'p> {
     }
 
     fn follow_definition(&mut self, definition: &'p TypedDefinition) {
-        if self.running.contains(&definition.binding) {
-            self.effects.record(Effect::Shows);
-        }
+        self.effects.extend(
+            self.running
+                .contains(&definition.binding)
+                .then_some(Effect::Shows),
+        );
         if self.followed.insert(definition.binding) {
             if let Some(lambda) = definition.value.lambda_value() {
                 (self.given).extend(lambda.params.iter().map(|given| given.binding));

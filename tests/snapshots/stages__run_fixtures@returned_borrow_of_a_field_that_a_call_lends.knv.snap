@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_borrow_of_a_field_that_a_call_lends.knv
+---
+1

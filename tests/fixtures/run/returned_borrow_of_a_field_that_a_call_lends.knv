@@ -1,0 +1,19 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defstruct outer
+  :at point
+  :tag int)
+
+(defn x-of ((p (ref point)))
+  (ref (:x p)))
+
+(defn same-outer ((o (ref outer))) o)
+
+(defn x-of-a-lent-field ((o (ref outer)))
+  (x-of (:at (same-outer o))))
+
+(defn main ()
+  (let (o (->outer :at (->point :x 1 :y 2) :tag 3))
+    (println (x-of-a-lent-field o))))

@@ -1,3 +1,5 @@
+use std::mem;
+
 use super::read_back_definition::ReadBackDefinition;
 use crate::core::CoreModule;
 use crate::source::Span;
@@ -23,7 +25,7 @@ impl<'p> LintedModule<'p> {
         self.module.first_form_or_file_start()
     }
 
-    pub fn into_definitions(self) -> Vec<ReadBackDefinition> {
-        self.definitions
+    pub fn take_definitions(&mut self) -> Vec<ReadBackDefinition> {
+        mem::take(&mut self.definitions)
     }
 }

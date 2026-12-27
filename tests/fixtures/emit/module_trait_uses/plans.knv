@@ -1,0 +1,8 @@
+(use module_trait_uses/shapes ->square area border measure
+                              outline)
+
+(defn total ()
+  (+ (measure (->square 1))
+     (outline (->square 1))))
+
+(export total)

@@ -106,7 +106,7 @@ impl<'p> BodyNeeds<'p> {
         match leaf {
             TypedLeaf::Literal(_) => expr.ty.clone(),
             TypedLeaf::Local(local) => self.locals.read(*local, &expr.ty),
-            TypedLeaf::Global(_) | TypedLeaf::Rust(_) => {
+            TypedLeaf::Global(_, _) | TypedLeaf::Rust(_) => {
                 let held = self.calls.held(expr);
                 self.found.add_held(expr, held.clone());
                 held
@@ -145,7 +145,7 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_argument(&mut self, call: &PassedCall<'_>, position: usize) -> PassedType {
         let argument = &call.arguments[position];
-        if let TypedExprKind::Leaf(TypedLeaf::Global(_)) = &argument.value.kind {
+        if let TypedExprKind::Leaf(TypedLeaf::Global(_, _)) = &argument.value.kind {
             let held = self.calls.held(&argument.value);
             let need = self.found.add_held(&argument.value, held.clone());
             return PassedType::OfUnfinishedNeed { need, held };

@@ -48,7 +48,7 @@ impl MeetingNames {
             return;
         }
         match function.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_)) => {}
+            TypedExprKind::Leaf(TypedLeaf::Global(_, _) | TypedLeaf::Rust(_)) => {}
             TypedExprKind::Leaf(TypedLeaf::Local(local))
                 if self.closures.contains(&self.origin(local)) =>
             {

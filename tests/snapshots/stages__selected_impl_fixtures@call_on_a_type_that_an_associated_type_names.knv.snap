@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/call_on_a_type_that_an_associated_type_names.knv
+---
+9:26 code: impl reason parse-int-error

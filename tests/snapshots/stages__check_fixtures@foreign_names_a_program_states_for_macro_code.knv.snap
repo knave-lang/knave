@@ -12,9 +12,9 @@ error[L0306]: `*` belongs to the program, so macro code cannot run it
  25 | (defmacro measured-form (x) (measured x))
     |                              -------- macro code reaches it through this
     |
-   ::: prelude/number.knv:174:21
+   ::: prelude/number.knv:188:21
     |
-174 | (defrule-with-value * mul
+188 | (defrule-with-value * mul
     |                     - `*` expands to Rust code that runs in the program
     |
     = help: to compute this in the program, return it as code from the macro, for example with `quote`

@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/unreached_function_uses_a_moved_value.knv
+---
+error[L0501]: use of moved value `s`
+ --> check/unreached_function_uses_a_moved_value.knv:9:8
+  |
+7 |   (eat s)
+  |        - value moved here
+8 |   (show-it 1)
+9 |   (eat s))
+  |        ^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+7 -   (eat s)
+7 +   (eat (clone s))
+  |
+  = note: run `knave doc L0501` for an explanation

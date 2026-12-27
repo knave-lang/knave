@@ -82,7 +82,7 @@ impl TemplateBorrows {
 
     pub fn conversions(&self, callee: &TypedExpr) -> Option<Conversions> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.conversions.get(binding).cloned()
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
@@ -132,10 +132,12 @@ impl TemplateBorrows {
         read: impl FnOnce(&ParsedTemplate, Option<&TemplateTies>) -> T,
     ) -> T {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => match self.declared.get(binding) {
-                Some(template) => template.read(absent, read),
-                None => absent,
-            },
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
+                match self.declared.get(binding) {
+                    Some(template) => template.read(absent, read),
+                    None => absent,
+                }
+            }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self
                 .inline
                 .read(template, |registered| registered.read(absent, read)),

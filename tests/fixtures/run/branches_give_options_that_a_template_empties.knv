@@ -1,0 +1,48 @@
+(def emptied
+  (rust "{0}.and(None)"
+    (where (a) (fn ((option a)) (option a)))))
+
+(def none-like
+  (rust "({0}, None).1"
+    (where (a) (fn (a) (option a)))))
+
+(defn show ((h (option (fn () int))))
+  (println (some? h)))
+
+(defn chosen (flag year)
+  (if flag
+    (none-like (fn () year))
+    (some (fn () (+ 1 year)))))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        f (fn () year)
+        g (fn () (+ 1 year))
+        other (fn () (+ 2 year)))
+    (println (match (if (not flag)
+                      (emptied (some (fn () year)))
+                      (some (fn () (+ 1 year))))
+               ((some m) (m))
+               (none 0)))
+    (println (some? (if flag
+                      (emptied (some (fn () year)))
+                      (some (fn () (+ 1 year))))))
+    (println (some? (match flag
+                      (true (emptied (some (fn () year))))
+                      (_ (some (fn () 6))))))
+    (println (some? (if flag (emptied (some f)) (some g))))
+    (println (some? (match year
+                      (1 (emptied (some f)))
+                      (2 (emptied (some g)))
+                      (_ (some other)))))
+    (println (some? (if flag
+                      (none-like (fn () year))
+                      (some (fn () (+ 1 year))))))
+    (println (some? (match flag
+                      (true (none-like (fn () year)))
+                      (_ (some (fn () 6))))))
+    (println (some? (chosen flag year)))
+    (show (if flag
+            (none-like (fn () year))
+            (none-like (fn () (+ 1 year)))))))

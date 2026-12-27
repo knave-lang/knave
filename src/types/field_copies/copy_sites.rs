@@ -21,10 +21,10 @@ impl<'e> CopySites<'e> {
     }
 
     fn visit(&mut self, expr: &'e TypedExpr) {
-        if let Some((function, ty)) = expr.function_value() {
+        if let Some(named) = expr.function_value() {
             self.found.push(UsedFunction {
-                function,
-                ty,
+                function: named.binding,
+                ty: named.ty,
                 span: expr.span,
             });
             return;

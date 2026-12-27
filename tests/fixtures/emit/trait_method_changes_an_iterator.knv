@@ -1,0 +1,13 @@
+(defstruct counter
+  :start int)
+
+(deftrait tally
+  (drain-beside! (fn ((ref self) (mut (iterator int)))
+                   int)
+    7))
+
+(impl tally counter)
+
+(defn main ()
+  (local numbers (map (range 0 3) inc))
+  (println (drain-beside! (->counter 1) (mut numbers))))

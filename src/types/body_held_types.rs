@@ -38,7 +38,7 @@ impl BodyHeldTypes {
         if callee_type.holds_outside_references(held) {
             return true;
         }
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = &callee.kind else {
             return false;
         };
         let callees = self.callees(unifier);
@@ -147,7 +147,7 @@ mod tests {
         }
 
         fn record_wrap(&mut self, parameters: Vec<Type>, store: Type) {
-            let value = Self::leaf(TypedLeaf::Global(Self::STORE), store);
+            let value = Self::leaf(TypedLeaf::Global(Self::STORE, None), store);
             let scheme = Scheme {
                 lifetimes: Vec::new(),
                 params: Vec::new(),
@@ -169,7 +169,7 @@ mod tests {
         }
 
         fn wrap(&self) -> TypedLeaf {
-            TypedLeaf::Global(Self::WRAP)
+            TypedLeaf::Global(Self::WRAP, None)
         }
     }
 

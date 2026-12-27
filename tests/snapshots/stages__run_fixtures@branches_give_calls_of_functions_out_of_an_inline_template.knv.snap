@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branches_give_calls_of_functions_out_of_an_inline_template.knv
+---
+1
+1
+3
+3
+7
+7

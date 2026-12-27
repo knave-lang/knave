@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_open_struct_in_recursive_group.knv
+---
+1
+1
+1
+s
+s
+s
+4
+4
+4

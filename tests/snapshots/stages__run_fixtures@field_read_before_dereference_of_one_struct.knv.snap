@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_read_before_dereference_of_one_struct.knv
+---
+5
+5
+4
+6

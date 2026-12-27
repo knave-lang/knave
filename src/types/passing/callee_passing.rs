@@ -67,7 +67,7 @@ where
         value: &TypedExpr,
     ) -> Result<Borrow, Diagnostic> {
         let function = match site.callee.map(|callee| &callee.kind) {
-            Some(TypedExprKind::Leaf(TypedLeaf::Global(binding))) => *binding,
+            Some(TypedExprKind::Leaf(TypedLeaf::Global(binding, _))) => *binding,
             _ => return self.context.pass_to_parameter(parameter, value),
         };
         let slot = ParameterSlot {

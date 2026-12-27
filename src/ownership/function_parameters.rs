@@ -28,7 +28,7 @@ impl FunctionParameters {
 
     pub(super) fn called_by(&self, callee: &TypedExpr) -> Option<&[BindingId]> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 self.by_function.get(function).map(Vec::as_slice)
             }
             _ => None,

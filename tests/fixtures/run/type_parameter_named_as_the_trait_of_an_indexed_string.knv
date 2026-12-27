@@ -1,0 +1,22 @@
+(deftrait item
+  (size (fn ((ref self)) int)))
+
+(deftrait other
+  (tag (fn ((ref self)) int)))
+
+(impl item string (size (_name) 4))
+
+(impl other int (tag (_count) 1))
+
+(type size-and-tag
+  (where ((item other))
+    (fn ((ref (vec string)) (ref (vec item)))
+      int)))
+
+(defn size-and-tag (names items)
+  (+ (size (at names 0))
+     (tag (at items 0))))
+
+(defn main ()
+  (println (size-and-tag (ref (vec (str "a")))
+                         (ref (vec 1 2)))))

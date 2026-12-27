@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_beside_a_rust_template.knv
+---
+error[L0523]: the branches give functions of different types
+ --> check/different_closures_beside_a_rust_template.knv:3:15
+  |
+3 |       (println ((if (> year 2000)
+  |  _______________^
+4 | |                 (rust "{0} * 2" (fn (int) int))
+  | |                 ------------------------------- this is a plain function
+5 | |                 (fn (by) (+ by year)))
+  | |_________________---------------------^ one value cannot have the types of both functions
+  |                   |
+  |                   this closure captures `year`
+  |
+  = note: a closure that captures a value has a type of its own
+  = help: make the choice inside one closure, so that the branches give results instead of functions
+  = note: run `knave doc L0523` for an explanation

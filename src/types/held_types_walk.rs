@@ -41,7 +41,7 @@ impl<'s, S: CalleeHeldTypes> HeldTypesWalk<'s, S> {
     }
 
     fn add_held_in(&mut self, expr: &TypedExpr) {
-        if let TypedExprKind::Leaf(TypedLeaf::Global(callee)) = expr.kind {
+        if let TypedExprKind::Leaf(TypedLeaf::Global(callee, _)) = expr.kind {
             let global_type = self.callees.read(&expr.ty);
             self.add_held_by_global(callee, &global_type);
             for through in Self::held_through(self.callees, callee, &global_type) {

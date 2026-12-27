@@ -1,9 +1,9 @@
 use clap::Args;
 
 use super::comparison::Comparison;
-use super::counter_gate::CounterGate;
-use super::growth_policy::growth_gate::GrowthGate;
-use super::instruction_gate::InstructionGate;
+use super::growth_policy::GrowthPolicy;
+use super::growth_policy::counter_gate::CounterGate;
+use super::growth_policy::instruction_gate::InstructionGate;
 use super::report_length::ReportLength;
 use super::result_paths::ResultPaths;
 use crate::failure::TaskFailure;
@@ -13,15 +13,15 @@ pub struct ComparedResults {
     #[command(flatten)]
     paths: ResultPaths,
     #[arg(
-        long,
+        long = GrowthPolicy::COUNTERS.option(),
         action = clap::ArgAction::Append,
-        help = "A program whose counter rise a `Counters-Accepted:` trailer of the pull request accepts"
+        help = GrowthPolicy::COUNTERS.option_help()
     )]
     counters_accepted: Vec<String>,
     #[arg(
-        long,
+        long = GrowthPolicy::INSTRUCTIONS.option(),
         action = clap::ArgAction::Append,
-        help = "A program whose instruction rise an `Instructions-Accepted:` trailer of the pull request accepts"
+        help = GrowthPolicy::INSTRUCTIONS.option_help()
     )]
     instructions_accepted: Vec<String>,
 }
@@ -73,6 +73,27 @@ mod tests {
             let compared = ArgumentsFixture::compared(&[task, "a", "b"]);
             assert!(compared.counters_accepted.is_empty(), "{task}");
             assert!(compared.instructions_accepted.is_empty(), "{task}");
+        }
+    }
+
+    #[test]
+    fn the_help_of_each_option_names_its_own_trailer() {
+        for (option, trailer, accepted) in [
+            ("counters-accepted", "`Counters-Accepted:`", "its rises"),
+            (
+                "instructions-accepted",
+                "`Instructions-Accepted:`",
+                "its rises, its missing stages and the whole program when unmeasured",
+            ),
+        ] {
+            let help = BenchCommandFixture::help_of_compare_option(option);
+            assert_eq!(
+                help,
+                format!(
+                    "A program that the pull request's {trailer} trailers name, so that the \
+                     check accepts {accepted}"
+                )
+            );
         }
     }
 

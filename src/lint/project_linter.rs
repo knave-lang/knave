@@ -58,8 +58,11 @@ impl<'p> ProjectLinter<'p> {
         );
         let mut host = self.host();
         for rule in rules {
-            host.check_rule(self.call(rule, entries.clone(), span))
-                .map_err(|failure| self.rules.failure(failure, self.sources))?;
+            host.check(
+                Self::call(rule, entries.clone(), span),
+                StepBudget::DEFAULT_LIMIT,
+            )
+            .map_err(|failure| self.rules.failure(failure, self.sources))?;
         }
         Ok(host.into_warnings())
     }
@@ -74,7 +77,7 @@ impl<'p> ProjectLinter<'p> {
         RuleHost::new(self.rules, facts)
     }
 
-    fn call(&self, rule: ProjectRule, folders: Form, span: Span) -> RuleCall {
+    fn call(rule: ProjectRule, folders: Form, span: Span) -> RuleCall {
         let settings = rule
             .threshold
             .map(|threshold| SpannedForms::number(threshold.count().into(), span))
@@ -82,10 +85,9 @@ impl<'p> ProjectLinter<'p> {
             .collect();
         let arguments = [rule.name, SpannedForms::list(settings, span), folders];
         RuleCall {
-            entry: self.rules.entries().binding(RuleEntry::CheckProject),
+            entry: RuleEntry::CheckProject,
             arguments: arguments.map(Value::Form).into(),
             span,
-            step_limit: StepBudget::DEFAULT_LIMIT,
         }
     }
 

@@ -12,7 +12,8 @@
 
 (def pair
   (rust "({0}, {1})"
-    (where (a b) (fn (a b) (pair a b)))))
+    (where (a b) (fn (a b) (pair a b)))
+    (native pair)))
 
 (document (pair a b)
   "Builds a pair of two values.

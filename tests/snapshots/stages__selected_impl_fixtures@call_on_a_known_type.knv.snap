@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/call_on_a_known_type.knv
+---
+19:13 area: impl shape int
+20:13 area: impl shape square
+21:13 area: impl shape (labeled a)
+16:14 area: chosen by the type parameter a

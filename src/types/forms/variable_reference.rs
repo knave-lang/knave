@@ -46,7 +46,7 @@ impl VariableReference {
         }
         let referenced = context.referenced_global(self.binding, self.span);
         let ty = context.global_type(referenced);
-        Ok(self.typed(TypedLeaf::Global(referenced), ty))
+        Ok(self.typed(TypedLeaf::Global(referenced, None), ty))
     }
 
     fn typed(&self, leaf: TypedLeaf, ty: Type) -> TypedExpr {

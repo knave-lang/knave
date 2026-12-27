@@ -1,7 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::bounds::{BoundOrigin, BoundOrigins};
-use super::inferred_read::InferredRead;
+use super::inferred_read::{InferredRead, ReadStage};
 use crate::source::Span;
 
 #[derive(Clone, Debug, Default)]
@@ -28,13 +28,12 @@ impl InferredAt {
         self.0.iter().map(InferredRead::read)
     }
 
-    pub(super) fn unsettled_spans(&self) -> impl Iterator<Item = Span> + '_ {
-        let unsettled = self.0.iter().filter(|read| !read.is_settled());
-        unsettled.map(InferredRead::read)
+    pub(super) fn reads(&self) -> impl Iterator<Item = &InferredRead> {
+        self.0.iter()
     }
 
     pub(super) fn waits_to_settle(&self) -> bool {
-        self.0.iter().any(InferredRead::waits_to_settle)
+        (self.0.iter()).any(|read| read.stage() == ReadStage::Generalized)
     }
 
     pub(super) fn retain_unsettled<V>(&mut self, settled: &FxHashMap<Span, V>) {

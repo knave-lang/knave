@@ -1,0 +1,21 @@
+(defstruct cat
+  :age int)
+
+(defstruct pet
+  :age int
+  :toys (vec int))
+
+(def keep
+  (rust "keep({0})"
+    (fn ((fn () unit)) unit)))
+
+(defn f! (b o)
+  (println (:age b))
+  (keep (fn () (set! b (clone o))))
+  (:age b))
+
+(defn main ()
+  (let (c (->cat 1)
+        p (->pet 2 (vec 1)))
+    (println (f! c (->cat 3)))
+    (println (f! p (->pet 3 (vec 1))))))

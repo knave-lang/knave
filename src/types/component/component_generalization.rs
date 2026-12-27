@@ -43,20 +43,37 @@ where
         let rules = self.context.generalization_rules(pinnable);
         let parameters = GeneralizedParameters::new(members, &vars);
         ObligationDischarge::new(self.context).report_open_items(&parameters);
+        let becomes_generic = !vars.is_empty();
         self.context
             .generalization(span)
             .generalize(vars, start, &rules);
-        ObligationDischarge::new(self.context).discharge_obligations(ObligationPass::Deferring);
+        self.discharge_deferring();
+        while becomes_generic && self.context.obligations().holds_untried() {
+            self.discharge_deferring();
+        }
     }
 
     fn linked_vars(&mut self, members: &[(BindingId, &TypedExpr)], span: Span) -> Vec<TypeVar> {
-        let vars = self.component_vars(members);
+        let vars = self.settled_vars(members);
         self.context.variable_linking().link(&vars, span);
         if self.context.variable_linking().share_reads(&vars, span) {
-            ObligationDischarge::new(self.context).discharge_obligations(ObligationPass::Deferring);
+            self.discharge_deferring();
             return self.linked_vars(members, span);
         }
         vars
+    }
+
+    fn settled_vars(&mut self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {
+        let mut vars = self.component_vars(members);
+        while !vars.is_empty() && self.context.obligations().holds_untried() {
+            self.discharge_deferring();
+            vars = self.component_vars(members);
+        }
+        vars
+    }
+
+    fn discharge_deferring(&mut self) {
+        ObligationDischarge::new(self.context).discharge_obligations(ObligationPass::Deferring);
     }
 
     fn component_vars(&self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {

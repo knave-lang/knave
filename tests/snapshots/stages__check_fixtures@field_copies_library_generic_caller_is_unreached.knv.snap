@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_library_generic_caller_is_unreached.knv
+---
+(derive box clone copy partial-eq eq hash show)
+(derive dog clone copy partial-eq eq hash show)
+(type ->box (where (a) (fn (a) (box a))))
+(type ->dog (fn (int) dog))
+(type show (fn (dog) unit))
+(type show-boxed (where ((a (has :v b)) (b display)) (fn ((ref a)) unit)))
+(type show-dog (fn () unit))

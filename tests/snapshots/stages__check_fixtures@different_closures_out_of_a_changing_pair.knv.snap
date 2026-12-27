@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_out_of_a_changing_pair.knv
+---
+error[L0523]: the branches give functions of different types
+ --> check/different_closures_out_of_a_changing_pair.knv:4:11
+  |
+4 |         g (if (= 1 1) (first p) (fn () 0)))
+  |           ^^^^^^^^^^^^---------^---------^
+  |           |           |         |
+  |           |           |         this closure captures nothing
+  |           |           this closure captures `v`
+  |           one value cannot have the types of both functions
+  |
+  = note: a closure that captures a value has a type of its own
+  = help: make the choice inside one closure, so that the branches give results instead of functions
+  = note: run `knave doc L0523` for an explanation

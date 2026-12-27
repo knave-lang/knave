@@ -1,0 +1,27 @@
+(defstruct book
+  :title string)
+
+(defstruct film
+  :title string)
+
+(deftrait shelved
+  (label-size (fn ((ref self)) int)))
+
+(impl shelved book
+  (label-size (self) (len (:title self))))
+
+(impl shelved film
+  (label-size (self)
+    (+ 10 (len (:title self)))))
+
+(type shelve
+  (where ((a (has :title string) shelved))
+    (fn (a) int)))
+
+(defn shelve (y)
+  (println (label-size y))
+  (len (:title y)))
+
+(defn main ()
+  (println (shelve (->book (str "dune"))))
+  (println (shelve (->film (str "jaws")))))

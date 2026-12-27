@@ -1,0 +1,17 @@
+(defenum (chain)
+  (link i64 (chain))
+  end)
+
+(defn relinked (chain)
+  (match chain
+    ((chain/link n rest)
+     (do
+       (println (= rest chain/end))
+       (set! rest chain/end)
+       (chain/link (+ n 1) rest)))
+    (chain/end chain/end)))
+
+(defn main ()
+  (match (relinked (chain/link 1 (chain/link 2 chain/end)))
+    ((chain/link n _) (println n))
+    (chain/end (println "end"))))

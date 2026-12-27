@@ -1,0 +1,17 @@
+(defstruct crate
+  :weight string)
+
+(defstruct parcel
+  :weight int)
+
+(defstruct letter
+  :weight string)
+
+(defn heavier (x) (+ (:weight x) 1))
+
+(defn unused ()
+  (heavier (->letter (str "a"))))
+
+(defn main ()
+  (println (heavier (->parcel 1)))
+  (println (heavier (->crate (str "b")))))

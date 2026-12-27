@@ -45,7 +45,7 @@ impl<'c, 'e> BoundClosures<'c, 'e> {
     }
 
     fn returned_positions(&self, callee: &TypedExpr) -> Vec<usize> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return Vec::new();
         };
         let declared =

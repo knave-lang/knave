@@ -2,6 +2,7 @@ use super::function_uses::FunctionUses;
 use super::use_kind::UseKind;
 use super::use_site::UseSite;
 use crate::core::{BindingId, ClosureKind, PrimitiveType};
+use crate::source::{SourceId, Span};
 use crate::types::instantiation_target::InstantiationTarget;
 use crate::types::ty::{GenericId, Type};
 use crate::types::written_signatures::WrittenSignatures;
@@ -52,6 +53,7 @@ impl FunctionUsesFixture {
     fn call(passed: Type, result: Type) -> UseSite {
         UseSite {
             enclosing: BindingId::from_index(0),
+            span: Span::new(SourceId::new(0), 0..1),
             actual: Type::Function(ClosureKind::Fn, vec![passed], Box::new(result)),
             kind: UseKind::Call,
         }

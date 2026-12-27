@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_trait_written_owner_matched_inside_an_arm.knv
+---
+1
+4
+1
+4

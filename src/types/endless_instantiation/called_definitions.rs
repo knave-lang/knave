@@ -18,7 +18,7 @@ impl<'w, 'p> CalledDefinitions<'w, 'p> {
     }
 
     pub(super) fn surely_run(&mut self, callee: &TypedExpr, position: usize) -> bool {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &callee.kind else {
             return false;
         };
         let definition = self.implementations.definition(*binding);

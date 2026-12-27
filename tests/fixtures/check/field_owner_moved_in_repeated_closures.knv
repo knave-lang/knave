@@ -1,0 +1,37 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn after-turns (s n)
+  (if (> n 0)
+    (after-turns s (- n 1))
+    (fn () (own s))))
+
+(defn looped (b)
+  (println (:age b))
+  (local g
+    (loop (i 1)
+      (if (> i 0)
+        (recur (- i 1))
+        (fn () (own b)))))
+  (println (g))
+  (g))
+
+(defn recursive (b)
+  (println (:age b))
+  (local g (after-turns b 2))
+  (println (g))
+  (g))
+
+(defn main ()
+  (println (looped (->boxed 5)))
+  (println (looped (->crate "t" 1)))
+  (println (recursive (->boxed 5)))
+  (println (recursive (->crate "t" 1))))

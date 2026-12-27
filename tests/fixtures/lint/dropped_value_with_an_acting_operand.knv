@@ -1,0 +1,17 @@
+(defstruct point
+  :x int)
+
+(defn next! (numbers)
+  (push! numbers 1)
+  (len numbers))
+
+(defn main ()
+  (let (numbers (vec 1))
+    (+ (next! numbers) 1)
+    (some (next! numbers))
+    (->point :x (next! numbers))
+    (->point (next! numbers))
+    (ref (next! numbers))
+    (get (hash-map 1 2) (next! numbers))
+    (assoc (hash-map 1 2) (next! numbers) 1)
+    (println (len numbers))))

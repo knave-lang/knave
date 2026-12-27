@@ -1,0 +1,38 @@
+(defn next-year () 2020)
+
+(defn returned-parameter (flag year)
+  (let (same (fn (make) make))
+    (if flag
+      (same (fn () year))
+      (fn () (+ year 1)))))
+
+(defn beside-a-function-parameter (flag (other (fn () int)))
+  (let (pick (fn ((make (fn () int)))
+               ((if flag make other))))
+    (pick (fn () 1))))
+
+(defn call-with-one ((pick (fn ((fn () int)) int)))
+  (pick (fn () 1)))
+
+(defn held-parameter (flag year
+                           (held (pair (fn () int) int)))
+  ((if flag (first held) (fn () year))))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        beside-a-capture (fn ((make (fn () int)))
+                           ((if flag make (fn () year))))
+        beside-a-plain-closure (fn ((make (fn () int)))
+                                 ((if flag make (fn () 1))))
+        in-a-match (fn ((make (fn () int)))
+                     ((match year (2019 make) (_ next-year))))
+        passed-on (fn ((make (fn () int)))
+                    ((if flag make (fn () year)))))
+    (println ((returned-parameter flag year)))
+    (println (beside-a-function-parameter flag (fn () year)))
+    (println (beside-a-capture (fn () (+ year 1))))
+    (println (beside-a-plain-closure (fn () year)))
+    (println (in-a-match (fn () year)))
+    (println (call-with-one passed-on))
+    (println (held-parameter flag year (pair next-year 1)))))

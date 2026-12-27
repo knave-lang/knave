@@ -1,0 +1,49 @@
+(def noted
+  (rust "{{ /* {0} */ 5 }}"
+    (where (a) (fn (a) int))))
+
+(def quoted
+  (rust "\"{0}\".is_empty() as i64"
+    (where (a) (fn (a) int))))
+
+(def named
+  (rust "stringify!({0}).is_empty() as i64"
+    (where (a) (fn (a) int))))
+
+(def braced
+  (rust "stringify!{{ {0} }}.is_empty() as i64"
+    (where (a) (fn (a) int))))
+
+(def hidden
+  (rust "{{ #[cfg(any())] let _ = {0}; 5 }}"
+    (where (a) (fn (a) int))))
+
+(def rebound
+  (rust "{{ let year = 5; let _ = {0}; year }}"
+    (where (a) (fn (a) int))))
+
+(defenum (couple a b)
+  (rust "({0}, /* {1} */)")
+  (of a b))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000))
+    (println ((if flag (fn () (noted year)) (fn () 6))))
+    (println ((if flag
+                (fn () (quoted year))
+                (fn () 6))))
+    (println ((if flag (fn () (named year)) (fn () 6))))
+    (println ((if flag
+                (fn () (braced year))
+                (fn () 6))))
+    (println ((if flag
+                (fn () (hidden year))
+                (fn () 6))))
+    (println ((match flag
+                (true (fn () (rebound year)))
+                (_ (fn () 6)))))
+    (println (match ((if flag
+                       (fn () (couple/of 1 year))
+                       (fn () (couple/of 2 3))))
+               ((couple/of kept _) kept)))))

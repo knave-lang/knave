@@ -1,8 +1,12 @@
 mod prelude_spelling;
+mod word_clause;
+mod word_clauses;
 
 use std::rc::Rc;
 
 use self::prelude_spelling::PreludeSpelling;
+pub(super) use self::word_clause::WordClause;
+pub(super) use self::word_clauses::WordClauses;
 use super::problems::TemplateSpelling;
 use crate::core::{DefinitionForm, EnumDefiner, KernelForm};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};

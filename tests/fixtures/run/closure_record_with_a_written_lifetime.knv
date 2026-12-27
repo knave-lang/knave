@@ -1,0 +1,14 @@
+(type definition
+  (where ('a)
+    (fn ((ref 'a str) (ref 'a str))
+      (fn ((fn ((ref str) (ref str)) (ref str)))
+        (ref 'a str)))))
+
+(defn definition (name noun)
+  (fn (read) (read name noun)))
+
+(defn noun-of (owner)
+  (owner (fn (_name noun) noun)))
+
+(defn main ()
+  (println (noun-of (definition "a" "b"))))

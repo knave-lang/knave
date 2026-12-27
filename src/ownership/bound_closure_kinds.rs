@@ -92,7 +92,7 @@ impl<'a> BoundClosureKinds<'a> {
     fn kind_of(&self, value: &TypedExpr) -> Option<ClosureKind> {
         match &value.kind {
             TypedExprKind::Fn(lambda) => Some(lambda.kind),
-            TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(_, _) | TypedLeaf::Rust(_)) => {
                 matches!(value.ty, Type::Function(..)).then_some(ClosureKind::Fn)
             }
             TypedExprKind::Leaf(TypedLeaf::Local(aliased)) => self.kind_of_alias(*aliased),

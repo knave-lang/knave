@@ -1,0 +1,18 @@
+(deftrait matching
+  (rust "PartialEq<i64>")
+  (method eq
+    (fn ((ref self) (ref int)) bool)))
+
+(defstruct money
+  :cents int)
+
+(impl matching money
+  (eq (self cents)
+    (println "matched")
+    (= (:cents self) cents)))
+
+(defn main ()
+  (< 1 2)
+  (+ 1 2)
+  (->money 1)
+  (println "after"))

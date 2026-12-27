@@ -1,0 +1,8 @@
+(defn scaled (factor)
+  (fn (items)
+    (collect (map (iter items)
+               (fn (item) (* factor item))))))
+
+(defn main ()
+  (local double (scaled 2))
+  (prn (double (vec 1 2))))

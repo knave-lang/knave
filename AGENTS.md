@@ -278,7 +278,7 @@ cargo test <narrowest test>
 
 **The `source-format` flake check fails on any `.knv` file that `knave fmt --check` would change.** It checks each file under a `check` directory of `xtask/source-format-paths.txt`, except a file under a `skip` directory.
 
-**The `lint-clean` flake check fails when `knave lint` prints anything or exits nonzero on a `.knv` file under `prelude/tests/` or `examples/`.** `the_prelude_lints_clean` holds the same rule for the prelude itself.
+**The `lint-clean` flake check fails when `knave lint` prints anything or exits nonzero on a `.knv` file under `prelude/tests/` or `examples/`.** `the_prelude_lints_clean` holds the same rule for the prelude itself. It passes over each lint that `tests/fixtures/lint/prelude/project.knv` allows.
 
 **A change is done when CI passes on its pull request.** CI runs no check on macOS. The `macOS checks` workflow runs the macOS checks once a day on the head of `main`, on demand, and before each release, as `docs/pull-requests.md` says.
 

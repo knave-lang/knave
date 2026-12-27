@@ -1,0 +1,78 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_from_other_recursive_functions.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_other_recursive_functions.knv:24:5
+   |
+24 | /     (if (= n 0)
+25 | |       (fn () n)
+   | |       --------- this closure captures `n`
+26 | |       (after (->jump 1) (- n 1))))
+   | |_______--------------------------^ one value cannot have the types of both functions
+   |         |
+   |         `after` returns this closure with a type of its own
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_other_recursive_functions.knv:29:5
+   |
+29 | /     (if (= n 0)
+30 | |       (fn () n)
+   | |       --------- this closure captures `n`
+31 | |       (after self (- n 1)))))
+   | |_______--------------------^ one value cannot have the types of both functions
+   |         |
+   |         `after` returns this closure with a type of its own
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_other_recursive_functions.knv:35:5
+   |
+35 | /     (if (= n 0)
+36 | |       (fn () n)
+   | |       --------- this closure captures `n`
+37 | |       (after (->held "x") (- n 1))))
+   | |_______----------------------------^ one value cannot have the types of both functions
+   |         |
+   |         `after` returns this closure with a type of its own
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_other_recursive_functions.knv:42:3
+   |
+42 |   (if (= n 0) (fn () n) (odd-one (- n 1))))
+   |   ^^^^^^^^^^^^---------^-----------------^
+   |   |           |         |
+   |   |           |         `odd-one` returns this closure with a type of its own
+   |   |           this closure captures `n`
+   |   one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/different_closures_from_other_recursive_functions.knv:45:3
+   |
+45 | /   (match n
+46 | |     (0 (fn () n))
+   | |        --------- this closure captures `n`
+47 | |     (_ (even-one (- n 1)))))
+   | |________------------------_^ one value cannot have the types of both functions
+   |          |
+   |          `even-one` returns this closure with a type of its own
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation

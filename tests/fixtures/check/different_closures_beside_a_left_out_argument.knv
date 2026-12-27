@@ -1,0 +1,18 @@
+(def seven
+  (rust "7" (where (a) (fn (a) int))))
+
+(defn next_year (year) (+ year 1))
+
+(defn main ()
+  (let (year 2019
+        month 3
+        flag (> year 2000))
+    (println ((if flag
+                (fn () (+ (seven year) year))
+                (fn () 6))))
+    (println ((match month
+                (3 (fn () (+ ((rust "5" (fn (int) int)) year) month)))
+                (_ (fn () 6)))))
+    (println ((if flag
+                (fn () (next_year year))
+                (fn () 6))))))

@@ -1,0 +1,2 @@
+(defproject prelude
+  (lints (module-lines allow) (function-lines allow)))

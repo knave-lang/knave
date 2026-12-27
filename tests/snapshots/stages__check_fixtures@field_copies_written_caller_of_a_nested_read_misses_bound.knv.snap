@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_written_caller_of_a_nested_read_misses_bound.knv
+---
+error[L0440]: `a` might not implement `display`
+  --> check/field_copies_written_caller_of_a_nested_read_misses_bound.knv:20:14
+   |
+20 |   (read-size (->wrap (->boxed value))))
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^ this needs `display`
+   |
+   = help: add the trait to the signature's `where`: `(a display)`
+   = note: run `knave doc L0440` for an explanation

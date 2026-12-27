@@ -28,15 +28,37 @@ Code of a `knave` fence that does not read stays as written on the page, and the
 
 The name between the brackets resolves in the scope of the page's module, and links to the module that defines it, or else the first listed module that exports it.
 
+A link to a term outside that scope writes the module path, `/` and the name in the brackets: `[geometry/area/size]`. The path is the full one that `use` writes, the module is one of either list, and the module must export the name.
+
+The scope of the page comes first: when the whole text names a term there, such as the enum case `[shape/circle]`, the link goes to that term, and a term there that no listed module exports is no link.
+
+When a path fits two modules, the longest module path wins: `[geometry/shape/circle]` is `circle` of `geometry/shape` when that module exports it, and `shape/circle` of `geometry` otherwise.
+
+A path through a module that re-exports the name leads to the name's home page, and the link's text is what the brackets hold.
+
+A qualified link is no import and no use of one, so `L0808` reports an import that only such a docstring named.
+
+A name outside the page's scope is no link without its module path, even when a prelude module exports it.
+
 A link between two pages of `written-modules` is relative, such as `../geometry/area.md#area`.
 
 A link to a module of `prelude-modules` alone points at `https://knave-lang.org/docs/<module path>/`.
 
 The fragment percent-encodes each character other than a letter, a digit, `-`, `.`, `_` and `~`, so a link to `>=` ends in `#%3E%3D`.
 
-A name that resolves to no listed module's term, a name with a space, a bracket followed by `(` or `[`, and brackets inside backticks or a fence stay as written.
+A name that resolves to no term that a listed module exports, a name with a space, a bracket followed by `(` or `[`, and brackets inside backticks or a fence stay as written.
 
-`knave doc --write` warns of each name that resolves to no listed module's term with `L0802`, labeled at the name in its docstring and with the closest term name as a suggestion.
+`knave doc --write` warns with `L0802` of each name that resolves to no term that a listed module exports, labeled at the name in its docstring.
+
+The help suggests only a spelling that links, from the first of these rules that finds one:
+
+1. If a listed module exports the whole text between the brackets as a name, the help suggests the qualified link to that name.
+2. If the text holds a `/`, the help suggests a close qualified link that keeps the module path or the name exactly as written.
+3. The help suggests any close name, bare if the bare name links from the page and qualified otherwise.
+
+No rule suggests a qualified link whose whole text names a term in the scope of the page that no listed module exports, because that text is no link. The rule then takes the next name or module path that links.
+
+If no rule finds a spelling, the help suggests none.
 
 A name that does not read back as one symbol, such as `[a(b]`, labels the whole docstring.
 

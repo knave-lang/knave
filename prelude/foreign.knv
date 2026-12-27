@@ -22,13 +22,13 @@
 (export foreign-names)
 
 (def languages
-  (quote ((rust "Rust" identifier)
-          (python "Python" spelling)
-          (javascript "JavaScript" spelling)
-          (clojure "Clojure" spelling)
-          (common-lisp "Common Lisp" spelling)
-          (scheme "Scheme" spelling)
-          (racket "Racket" spelling))))
+  (quote ((rust ("Rust" identifier))
+          (python ("Python" spelling))
+          (javascript ("JavaScript" spelling))
+          (clojure ("Clojure" spelling))
+          (common-lisp ("Common Lisp" spelling))
+          (scheme ("Scheme" spelling))
+          (racket ("Racket" spelling)))))
 
 (def notes-key (quote foreign-names))
 
@@ -182,7 +182,7 @@
       (do)
       (do
         (note-each-name term
-                        (concat (rest (language-of (first parts)))
+                        (concat (nth (language-of (first parts)) 1)
                                 advice-and-type)
                         (names-after parts))
         (recur term advice-and-type (drop parts 2))))))

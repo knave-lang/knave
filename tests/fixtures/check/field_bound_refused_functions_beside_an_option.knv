@@ -1,0 +1,25 @@
+(defstruct label
+  :name (fn (str) int))
+
+(defstruct user
+  :name (option (fn (int) int)))
+
+(defstruct animal
+  :name (fn (int) int))
+
+(type hello
+  (where ((a (has :name r)) r)
+    (fn ((ref a)) unit)))
+
+(defn hello (x)
+  (let (greeting (:name x))
+    (println "hello")))
+
+(defn double (n) (* n 2))
+
+(defn size (s) (len s))
+
+(defn main ()
+  (hello (->label size))
+  (hello (->user (some double)))
+  (hello (->animal double)))

@@ -1,0 +1,19 @@
+(defstruct user
+  :name str
+  :age int)
+
+(defstruct product
+  :name i32
+  :age u8)
+
+(defn first-name (xs)
+  (str (:name (at xs 0))))
+
+(defn unused (extra)
+  (println extra)
+  (local u (->user "ana" 1))
+  (println (first-name (vec (ref u)))))
+
+(defn main ()
+  (println (first-name (vec (->user "ana" 1))))
+  (println (first-name (vec (->product 4 1)))))

@@ -28,7 +28,7 @@ impl ViewedLiteralArguments {
     }
 
     fn positions_of(&self, callee: &TypedExpr) -> Option<&Vec<usize>> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &callee.kind else {
             return None;
         };
         self.positions.get(binding)

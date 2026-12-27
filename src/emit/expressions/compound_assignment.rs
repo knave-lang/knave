@@ -178,7 +178,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn reads_element(&self, callee: &TypedExpr) -> bool {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = callee.kind else {
             return false;
         };
         self.called_templates()
@@ -191,7 +191,7 @@ impl ExpressionEmitter<'_> {
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
                 !matches!(
                     callee.kind,
-                    TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_))
+                    TypedExprKind::Leaf(TypedLeaf::Global(_, _) | TypedLeaf::Rust(_))
                 ) || !arguments.iter().all(Self::passes_unchanged)
             }
             _ => false,

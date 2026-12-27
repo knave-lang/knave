@@ -1,0 +1,24 @@
+(defstruct book
+  :title string)
+
+(defstruct film
+  :title string)
+
+(type shelve
+  (where ((a (has :title string)))
+    (fn (a a) int)))
+
+(defn shelve (y w)
+  (println (loop (pass 0
+                  (shown (ref _)) (ref w))
+             (println (:title shown))
+             (if (< pass 1)
+               (recur (+ pass 1) y)
+               pass)))
+  (len (:title y)))
+
+(defn main ()
+  (println (shelve (->book (str "dune"))
+                   (->book (str "emma"))))
+  (println (shelve (->film (str "jaws"))
+                   (->film (str "heat")))))

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_pinned_caller_of_an_open_copy.knv
+---
+true
+1
+7

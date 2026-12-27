@@ -1,0 +1,20 @@
+(defstruct book
+  :title string)
+
+(defstruct film
+  :title string)
+
+(type shelve
+  (where ((a (has :title string)))
+    (fn (a a) int)))
+
+(defn shelve (y w)
+  (println (:title y))
+  (match y
+    (_ (local q y) (len (:title q)))))
+
+(defn main ()
+  (println (shelve (->book (str "dune"))
+                   (->book (str "emma"))))
+  (println (shelve (->film (str "jaws"))
+                   (->film (str "heat")))))

@@ -1,0 +1,15 @@
+(defn sum-once (limit)
+  (loop (total 0
+         n limit)
+    (+ total n)))
+
+(defn sum-to (limit)
+  (loop (total 0
+         n limit)
+    (if (> n 0)
+      (recur (+ total n) (- n 1))
+      total)))
+
+(defn main ()
+  (println (sum-once 3))
+  (println (sum-to 3)))

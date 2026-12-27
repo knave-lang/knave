@@ -1,52 +1,20 @@
-use super::lexeme::Lexeme;
-use super::piece::Piece;
 use super::placeholder_order::PlaceholderOrder;
 use super::template::ParsedTemplate;
-use super::template_lexer::TemplateLexer;
+use super::template_code::TemplateCode;
 
 pub(super) struct TemplateTemporaries;
 
 impl TemplateTemporaries {
-    const BLOCK: Lexeme<'static> = Lexeme::Symbol('{');
-    const CLOSURE_BAR: Lexeme<'static> = Lexeme::Symbol('|');
-    const MACRO_MARK: Lexeme<'static> = Lexeme::Symbol('!');
-    const MACRO_OPENERS: [Lexeme<'static>; 2] = [Lexeme::Symbol('('), Lexeme::Symbol('[')];
-    const MACROS_THAT_KEEP_THEM: [&'static str; 8] = [
-        "eprint", "eprintln", "format", "print", "println", "vec", "write", "writeln",
-    ];
-
     pub(super) fn last_in(text: &str) -> bool {
         ParsedTemplate::parse(text).is_ok_and(|parsed| {
-            Self::are_written_once_in_order(&parsed) && Self::are_kept_by(&Self::code_of(&parsed))
+            Self::are_written_once_in_order(&parsed)
+                && TemplateCode::of(&parsed).keeps_each_argument()
         })
     }
 
     fn are_written_once_in_order(parsed: &ParsedTemplate) -> bool {
         let places_them = parsed.placeholders().next().is_some() || parsed.is_path();
         places_them && !PlaceholderOrder::of(parsed).repeats_or_reorders_arguments()
-    }
-
-    fn code_of(parsed: &ParsedTemplate) -> Vec<Lexeme<'_>> {
-        let mut lexer = TemplateLexer::default();
-        (parsed.pieces().iter())
-            .flat_map(|piece| match piece {
-                Piece::Literal(literal) => lexer.lex(literal),
-                _ => Vec::new(),
-            })
-            .collect()
-    }
-
-    fn are_kept_by(code: &[Lexeme]) -> bool {
-        !code.contains(&Self::BLOCK)
-            && !code.contains(&Self::CLOSURE_BAR)
-            && !code.windows(3).any(Self::calls_another_macro)
-    }
-
-    fn calls_another_macro(code: &[Lexeme]) -> bool {
-        matches!(code, [Lexeme::Word(name), mark, opener]
-            if *mark == Self::MACRO_MARK
-                && Self::MACRO_OPENERS.contains(opener)
-                && !Self::MACROS_THAT_KEEP_THEM.contains(name))
     }
 }
 

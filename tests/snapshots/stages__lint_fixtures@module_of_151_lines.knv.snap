@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/module_of_151_lines.knv
+---
+warning[L0815]: this module holds 151 lines
+   --> lint/module_of_151_lines.knv:151:1
+    |
+151 | (defn main () (println "bo"))
+    | ^ a module holds at most 150 lines
+    |
+    = help: move the definitions that serve one purpose into a module of their own
+    = note: run `knave doc L0815` for an explanation

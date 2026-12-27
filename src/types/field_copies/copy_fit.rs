@@ -1,10 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::copy_sites::CopySites;
+use super::copy_sites::{CopySites, UsedFunction};
 use super::copying_reader::CopyingReader;
 use crate::core::BindingId;
 use crate::types::program_definitions::ProgramDefinitions;
-use crate::types::ty::Type;
 use crate::types::typed::{TypedDefinition, TypedProgram};
 
 pub(in crate::types) struct CopyFit<'p> {
@@ -28,16 +27,22 @@ impl<'p> CopyFit<'p> {
         if self.readers.is_empty() {
             return FxHashSet::default();
         }
-        (ProgramDefinitions::new(self.program).iter())
+        (ProgramDefinitions::new(self.program).reached())
             .filter(|caller| !self.readers.contains_key(&caller.binding))
-            .flat_map(|caller| CopySites::of(&caller.value))
-            .filter(|used| self.is_undecided(used.function, used.ty))
+            .flat_map(|caller| self.misfits_in(caller))
+            .collect()
+    }
+
+    fn misfits_in(&self, caller: &TypedDefinition) -> Vec<BindingId> {
+        (CopySites::of(&caller.value).into_iter())
+            .filter(|used| self.is_undecided(used))
             .map(|used| used.function)
             .collect()
     }
 
-    fn is_undecided(&self, reader: BindingId, site: &Type) -> bool {
-        let reader = self.readers.get(&reader);
-        reader.is_some_and(|reader| !CopyingReader::new(self.program, reader).lacks_field_at(site))
+    fn is_undecided(&self, used: &UsedFunction) -> bool {
+        let reader = self.readers.get(&used.function);
+        reader
+            .is_some_and(|reader| !CopyingReader::new(self.program, reader).lacks_field_at(used.ty))
     }
 }

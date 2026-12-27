@@ -1,0 +1,26 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn keep (s)
+  (local t s)
+  (str t))
+
+(defn keeper (s)
+  (fn (x) (println (own x)) (keep s)))
+
+(defn twice (b)
+  (local h (keeper (clone (:age b))))
+  (println (h (clone b)))
+  (h (clone b)))
+
+(defn main ()
+  (println (twice (->boxed 5)))
+  (println (twice (->crate "t" 1))))

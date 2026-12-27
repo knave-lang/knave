@@ -1,0 +1,23 @@
+(defstruct book
+  :title string)
+
+(defstruct film
+  :title string)
+
+(def keep-first
+  (rust "({0}, {1}).0"
+    (where (a) (fn (a a) a))))
+
+(type shelve
+  (where ((a (has :title string)))
+    (fn (a a) int)))
+
+(defn shelve (y w)
+  (println (:title y))
+  (len (:title (keep-first y w))))
+
+(defn main ()
+  (println (shelve (->book (str "dune"))
+                   (->book (str "emma"))))
+  (println (shelve (->film (str "jaws"))
+                   (->film (str "jaws")))))

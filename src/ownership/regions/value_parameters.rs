@@ -49,7 +49,7 @@ impl<'a> ValueParameters<'a> {
                 }
             }
             _ => {
-                functions.extend(expr.function_value().map(|(function, _)| function));
+                functions.extend(expr.function_value().map(|named| named.binding));
                 for child in expr.children() {
                     Self::collect(child, functions);
                 }

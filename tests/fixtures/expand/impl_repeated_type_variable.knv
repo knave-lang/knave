@@ -1,0 +1,12 @@
+(use kernel enum)
+
+(enum (either a b) (left a) (right b))
+
+(deftrait sized
+  (size (fn ((ref self)) i64)))
+
+(impl sized (either a a)
+  (size (sides) 1))
+
+(impl sized (either (vec a) b)
+  (size (sides) 2))

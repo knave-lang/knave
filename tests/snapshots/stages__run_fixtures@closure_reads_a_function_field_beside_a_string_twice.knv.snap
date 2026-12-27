@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_reads_a_function_field_beside_a_string_twice.knv
+---
+4
+north

@@ -1,0 +1,4 @@
+(defn main ()
+  (let (year 2019
+        make (fn () year))
+    (println ((if (> year 2000) make make)))))

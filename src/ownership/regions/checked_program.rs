@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 use crate::ownership::OwnershipChecker;
-use crate::types::{TypedExprKind, TypedLambda, TypedProgram, TypedSource};
+use crate::types::{InstantiationReport, TypedExprKind, TypedLambda, TypedProgram, TypedSource};
 
 pub struct CheckedProgram {
     program: TypedProgram,
@@ -11,7 +11,8 @@ pub struct CheckedProgram {
 impl CheckedProgram {
     pub fn of(source: &str) -> Self {
         let mut program = TypedSource::expand(source).typed();
-        OwnershipChecker::check(&mut program).expect("the fixture checks");
+        OwnershipChecker::check(&mut program, &InstantiationReport::default())
+            .expect("the fixture checks");
         Self { program }
     }
 

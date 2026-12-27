@@ -1,0 +1,9 @@
+(deftrait shaped
+  (round (fn ((ref self)) float)))
+
+(impl shaped float
+  (round (n) (+ 100.0 (deref n))))
+
+(defn main ()
+  (local xs (vec 7.4 8.6))
+  (println (round (at xs 0))))

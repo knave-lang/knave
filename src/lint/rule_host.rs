@@ -4,11 +4,12 @@ use rustc_hash::FxHashMap;
 
 use super::bound_names::BoundNames;
 use super::listed_names::ListedNames;
+use super::rule_budget::RuleBudget;
 use super::rule_call::RuleCall;
 use super::rule_program::RuleProgram;
 use super::spanned_forms::SpannedForms;
 use crate::core::{BindingArena, BindingId, BindingKind};
-use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
+use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::{MacroCallLookup, RuleEntry, RuleGlobal};
 use crate::interpret::{
     DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, Interpreter, ModuleNotes,
@@ -58,12 +59,21 @@ impl<'h> RuleHost<'h> {
         ListedNames::of_entry(RuleEntry::Tests.name(), &functions, span)
     }
 
-    pub fn check_rule(&mut self, call: RuleCall) -> Result<(), Diagnostic> {
+    pub fn check_or_report_nothing(
+        &mut self,
+        call: RuleCall,
+        step_limit: u64,
+    ) -> Result<(), Diagnostic> {
+        let reported_before = self.warnings.len();
+        self.check(call, step_limit).inspect_err(|_| {
+            self.warnings.split_off(reported_before);
+        })
+    }
+
+    pub fn check(&mut self, call: RuleCall, step_limit: u64) -> Result<(), Diagnostic> {
         let span = call.span;
-        let budget = StepBudget::full();
-        budget.set_limit(call.step_limit);
-        let check = self.global_value(call.entry, span)?;
-        Interpreter::new(self, span, budget)
+        let check = self.entry_value(call.entry, span)?;
+        Interpreter::new(self, span, RuleBudget::of(step_limit))
             .call(&check, call.arguments, span)
             .map(|_| ())
     }
@@ -71,19 +81,14 @@ impl<'h> RuleHost<'h> {
     pub fn is_kept(&mut self, name: &str, span: Span, step_limit: u64) -> Result<bool, Diagnostic> {
         let binder = SpannedForms::symbol(name, span);
         match self.answers_kept(binder, step_limit) {
-            Err(failure) if Self::passed_budget(&failure) => Ok(true),
+            Err(failure) if RuleBudget::is_passed_by(&failure) => Ok(true),
             answer => answer,
         }
     }
 
-    pub fn passed_budget(failure: &Diagnostic) -> bool {
-        failure.code() == Some(&DiagnosticCode::MACRO_STEP_LIMIT)
-    }
-
     fn answers_kept(&mut self, binder: Form, step_limit: u64) -> Result<bool, Diagnostic> {
         let span = binder.span();
-        let budget = StepBudget::full();
-        budget.set_limit(step_limit);
+        let budget = RuleBudget::of(step_limit);
         let kept = self.entry_value(RuleEntry::Kept, span)?;
         let answer =
             Interpreter::new(self, span, budget).call(&kept, vec![Value::Form(binder)], span)?;
@@ -426,7 +431,13 @@ mod tests {
                 "unused-parameter",
                 "unreachable-definition",
                 "unused-import",
-                "exported-for-tests"
+                "exported-for-tests",
+                "nesting-depth",
+                "function-arguments",
+                "module-lines",
+                "function-lines",
+                "unused-value",
+                "loop-without-recur"
             ]
         );
     }

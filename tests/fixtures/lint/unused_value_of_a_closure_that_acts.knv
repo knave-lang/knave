@@ -1,0 +1,3 @@
+(defn main ()
+  (fn () (println "never called"))
+  (println 1))

@@ -1,0 +1,38 @@
+(def latter
+  (rust "{1}" (where (a) (fn (a a) a))))
+
+(defn next () 4)
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        f (fn () year)
+        g (fn () (+ year 1))
+        named ((rust "({0}, {1})"
+                 (where (a b) (fn (a b) (pair a b))))
+               f g)
+        written ((rust "({0}, {1})"
+                   (fn ((fn () int) (fn () int))
+                     (pair (fn () int) (fn () int))))
+                 f g))
+    (println ((if flag (first named) f)))
+    (println ((if flag (first written) f)))
+    (println ((if flag (latter f g) g)))
+    (println ((if flag
+                (first ((rust "{1}"
+                          (where (a b)
+                            (fn (a (pair b int)) (pair b int))))
+                        f
+                        (pair g 1)))
+                g)))
+    (println ((if flag
+                (first ((rust "({{ let _ = {0}; (|| 5) as fn() -> i64 }}, 1)"
+                          (fn ((fn () int))
+                            (pair (fn () int) int)))
+                        f))
+                next)))
+    (println ((if flag
+                (first ((rust "({{ let _ = {0}; (|| 5) as fn() -> i64 }}, 1)"
+                          (where (a) (fn (a) (pair _ int))))
+                        f))
+                next)))))

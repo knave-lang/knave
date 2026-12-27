@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_written_signature_keeps_its_bounds.knv
+---
+(derive box clone copy partial-eq eq hash show)
+(derive dog clone copy partial-eq eq hash show)
+(type ->box (where (a) (fn (a) (box a))))
+(type ->dog (fn (int) dog))
+(type cmp (where ((a (has :v c)) (b (has :v c)) (c partial-ord)) (fn ((ref a) (ref b)) bool)))
+(type mid (where ((a (has :v (ref c))) (b (has :v c)) (c partial-ord)) (fn ((ref a) (ref b)) bool)))
+(type top (where ((a partial-ord)) (fn (a a) bool)))
+(type main (fn () unit))

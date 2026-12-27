@@ -72,7 +72,7 @@ impl<'p> EmittedCalls<'p> {
 
     fn called_definition(&self, callee: &TypedExpr) -> Option<&'p TypedDefinition> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.implementations.definition(*binding)
             }
             _ => None,

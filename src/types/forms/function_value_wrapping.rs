@@ -41,7 +41,7 @@ where
         parameter: &Type,
         value: TypedExpr,
     ) -> Result<TypedExpr, Diagnostic> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &value.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &value.kind else {
             return Ok(value);
         };
         let binding = *binding;
@@ -160,11 +160,11 @@ mod tests {
         BoxedTypes, FunctionValueWrappers, LiteralDefaultNotes, LocalScope, ReferenceLayers,
         ReportedErrors, TypeFitting, UnknownResolution,
     };
+    use crate::types::named_functions::{FunctionValueWrapper, PreparedFunctionValue};
     use crate::types::passing::ParameterSlot;
     use crate::types::problems::TypeProblems;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-    use crate::types::wrapper::{FunctionValueWrapper, PreparedFunctionValue};
 
     #[derive(Default)]
     struct WrappingFixture {
@@ -203,7 +203,7 @@ mod tests {
 
         fn global(ty: Type) -> TypedExpr {
             TypedExpr {
-                kind: TypedExprKind::Leaf(TypedLeaf::Global(Self::FUNCTION)),
+                kind: TypedExprKind::Leaf(TypedLeaf::Global(Self::FUNCTION, None)),
                 ty,
                 span: FormFixtures::span(),
             }

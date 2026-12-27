@@ -13,7 +13,6 @@ use crate::types::TypedExpr;
 
 pub struct FollowedBorrow<'r, 'p> {
     rules: &'r OwnerRules<'p>,
-    owner: usize,
     carried: Option<CarriedType>,
     held: HeldLocals,
     stores: KeptStores,
@@ -33,7 +32,6 @@ impl<'r, 'p> FollowedBorrow<'r, 'p> {
     ) -> Self {
         let mut borrow = Self {
             rules,
-            owner,
             carried: Some(CarriedType::Free),
             held: HeldLocals::default(),
             stores: KeptStores::default(),
@@ -73,7 +71,7 @@ impl<'r, 'p> FollowedBorrow<'r, 'p> {
             Some(binding) => {
                 self.leave_the_body(binding.body(), |carried| binding.places_of(carried));
             }
-            None => self.leave_the_form(&path[self.owner.min(start)..start + 2]),
+            None => self.leave_the_form(&path[..start + 2]),
         }
     }
 

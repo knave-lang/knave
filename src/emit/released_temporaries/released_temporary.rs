@@ -134,7 +134,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
             return BorrowEnd::InPlace;
         }
         form.map(|form| Self::with_the_reader_of_a_reference(path, form))
-            .filter(|form| self.can_enclose(path, *form))
+            .filter(|form| *form >= owner && self.can_enclose(path, *form))
             .map_or(BorrowEnd::BeyondTheValue, BorrowEnd::WithinForm)
     }
 

@@ -85,7 +85,10 @@ impl Expander<'_> {
             Some(Self::DO_FORM) if self.holds_definition(form) => {
                 self.lower_spliced_do(form, rest_of_body, context)
             }
-            _ => return Ok(BodyItem::Expr(self.lower_recovered(form)?)),
+            _ => {
+                self.name_context.record_body_item(form, self.phase);
+                return Ok(BodyItem::Expr(self.lower_recovered(form)?));
+            }
         };
         self.recover_body_item(item, form.span())
     }

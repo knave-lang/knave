@@ -1,3 +1,9 @@
+mod foreign_names;
+mod name_context;
+mod similar_names;
+mod unbound_name;
+mod written_use;
+
 use super::Expander;
 use super::binder_site::BinderSite;
 use super::context::DefinitionContext;
@@ -8,15 +14,17 @@ use super::problems::ExpandProblems;
 use super::recorded_inputs::BoundName;
 use crate::core::{BindingId, BindingInfo, BindingKind, ModuleId, Namespace};
 use crate::diagnostic::Diagnostic;
-use crate::diagnostic::SimilarName;
 use crate::interpret::Warnings;
 use crate::reader::{Form, Symbol};
 use crate::scope::{Phase, Resolution};
 use crate::source::Span;
+pub(super) use name_context::NameContext;
+use unbound_name::UnboundName;
+pub(super) use written_use::WrittenUse;
 
 impl Expander<'_> {
     pub(super) fn resolve_use(
-        &self,
+        &mut self,
         symbol: &Symbol,
         namespace: Namespace,
         span: Span,
@@ -184,18 +192,16 @@ impl Expander<'_> {
         }
     }
 
-    pub(super) fn unbound(&self, symbol: &Symbol, namespace: Namespace, span: Span) -> Diagnostic {
-        let candidates: Vec<_> = self
-            .bindings()
-            .visible_named_like(symbol, namespace)
-            .into_iter()
-            .filter(|(name, binding)| self.is_public(name, namespace, *binding))
-            .map(|(name, _)| name)
-            .collect();
-        let similar = SimilarName::closest(symbol.name(), &candidates);
+    pub(super) fn unbound(
+        &mut self,
+        symbol: &Symbol,
+        namespace: Namespace,
+        span: Span,
+    ) -> Diagnostic {
         let definition = self.introduced_name(span, symbol.name());
         let primary = definition.unwrap_or(span);
-        let diagnostic = ExpandProblems::unbound(symbol.name(), namespace, primary, similar);
+        let diagnostic =
+            UnboundName::new(symbol, namespace, primary).reported_with_suggestion(self);
         match (
             definition,
             self.tables.macro_origins.calls.introducing_macro(span),
@@ -204,15 +210,6 @@ impl Expander<'_> {
                 .with_note(format!("in this expansion of `{}`", origin.name))
                 .with_label(ExpandProblems::macro_call(span)),
             _ => diagnostic,
-        }
-    }
-
-    fn is_public(&self, name: &str, namespace: Namespace, binding: BindingId) -> bool {
-        match self.definition_module(binding) {
-            Some(module) if Some(module) != self.current_module => {
-                self.modules.get(module).exported(name, namespace) == Some(binding)
-            }
-            _ => true,
         }
     }
 

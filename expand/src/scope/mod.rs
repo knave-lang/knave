@@ -33,13 +33,16 @@ mod scope_kind;
 mod scope_set;
 mod scope_supply;
 mod scopes;
+mod table_names;
 mod tagged_text;
 mod text_hash;
 mod text_slots;
 mod use_mark;
+mod use_recording;
 mod visible_names;
 
 pub use binding_table::BindingTable;
+pub(crate) use binding_table::{RecordedUses, RecordingMark};
 #[cfg(test)]
 pub(crate) use imported_counts::ImportedCounts;
 pub(crate) use introduction_scopes::IntroductionScopes;

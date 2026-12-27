@@ -1,0 +1,1 @@
+(defn main () (println (vector 1 2 3)))

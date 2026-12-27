@@ -1,6 +1,6 @@
 use super::problems::ExpandProblems;
 use crate::core::{Block, BodyItem, Control, Expr, ExprKind, KeyedPath, StructExpr};
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{Diagnostic, DiagnosticCode};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum TailPosition {
@@ -13,6 +13,16 @@ pub struct RecurCheck {
 }
 
 impl RecurCheck {
+    const CODES: [DiagnosticCode; 3] = [
+        DiagnosticCode::RECUR_OUTSIDE_FN,
+        DiagnosticCode::RECUR_OUTSIDE_TAIL,
+        DiagnosticCode::RECUR_ARGUMENT_COUNT,
+    ];
+
+    pub fn reported(error: &Diagnostic) -> bool {
+        error.code().is_some_and(|code| Self::CODES.contains(code))
+    }
+
     pub fn inside(parameters: usize) -> Self {
         Self {
             parameters: Some(parameters),

@@ -96,8 +96,8 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     fn leaves_out_a_closure(&self, position: usize, argument: &TypedArgument) -> bool {
         let rules = self.walk.rules();
-        (rules.borrow_holding_types()).can_keep_a_closure(&argument.value.ty)
-            && (rules.value_uses().called_templates()).leave_out(self.site.callee(), position)
+        (rules.value_uses().called_templates()).leave_out(self.site.callee(), position)
+            && (rules.borrow_holding_types()).can_keep_a_closure(&argument.value.ty)
     }
 
     fn move_a_closure_called_once(&mut self, point: PointId) {

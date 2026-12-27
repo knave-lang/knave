@@ -12,9 +12,12 @@ impl OpenLocals {
         self.holders.push(holder);
     }
 
-    pub fn closed_with(&mut self, scope: &[&TypedBinder]) -> Vec<DroppedValue> {
+    pub fn closed_with<'b>(
+        &mut self,
+        scope: impl Iterator<Item = &'b TypedBinder> + Clone,
+    ) -> Vec<DroppedValue> {
         let opened_here =
-            |holder: &mut DroppedValue| scope.iter().any(|own| own.binding == holder.binding());
+            |holder: &mut DroppedValue| (scope.clone()).any(|own| own.binding == holder.binding());
         self.holders.extract_if(.., opened_here).collect()
     }
 
@@ -66,7 +69,7 @@ mod tests {
             locals.open(LocalsFixture::holder(local.binding));
         }
         assert_eq!(
-            LocalsFixture::bindings(&locals.closed_with(&[first, third])),
+            LocalsFixture::bindings(&locals.closed_with([first, third].into_iter())),
             [first.binding, third.binding]
         );
         assert_eq!(

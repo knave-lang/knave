@@ -5,6 +5,7 @@ use knave_expand::mangle::NameMangler;
 use super::argument_list::ArgumentList;
 use super::argument_role::ArgumentRole;
 use super::assoc_block::AssocBlock;
+use super::assoc_entry::AssocEntry;
 use super::atomic_code::AtomicCode;
 use super::body_names::BodyNames;
 use super::bound_reads::BoundReads;
@@ -1201,12 +1202,13 @@ impl<'a> ExpressionEmitter<'a> {
             _ => None,
         };
         let bound = bound.map(str::to_string);
-        let block = AssocBlock {
-            name: bound.unwrap_or_else(|| self.locals.temporary("value")),
-            value: self.expr(value),
+        let name = bound.unwrap_or_else(|| self.locals.temporary("value"));
+        let value_code = self.expr(value);
+        let entry = AssocEntry {
             item: self.expr(item),
             keys: keys.iter().map(|key| self.expr(key)).collect(),
         };
+        let block = AssocBlock::new(name, value_code, entry);
         self.locals.leave();
         let conversion = Collection::of(&value.ty, self.types.rust_types())
             .and_then(|collection| collection.key_conversion());

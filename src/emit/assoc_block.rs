@@ -1,14 +1,18 @@
+use super::assoc_entry::AssocEntry;
 use super::converted_argument::ConvertedArgument;
 use super::fragment::{Code, Fragment};
 
 pub(super) struct AssocBlock {
-    pub(super) name: String,
-    pub(super) value: Code,
-    pub(super) keys: Vec<Code>,
-    pub(super) item: Code,
+    name: String,
+    value: Code,
+    entry: AssocEntry,
 }
 
 impl AssocBlock {
+    pub(super) fn new(name: String, value: Code, entry: AssocEntry) -> Self {
+        Self { name, value, entry }
+    }
+
     pub(super) fn changed_through(self, conversion: Option<ConvertedArgument>) -> Code {
         match conversion {
             Some(converted) => self.indexed_by(&converted),
@@ -57,7 +61,7 @@ impl AssocBlock {
         inner.extend(self.value.fragments);
         inner.push(Fragment::Text(";".to_string()));
         inner.push(Fragment::Newline);
-        inner.extend(assignment(self.keys, self.item));
+        inner.extend(assignment(self.entry.keys, self.entry.item));
         inner.push(Fragment::Newline);
         inner.push(Fragment::Text(self.name));
         Code::block(Fragment::braced(inner))

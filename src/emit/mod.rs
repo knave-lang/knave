@@ -4,6 +4,7 @@ mod argument_role;
 mod argument_start;
 mod assigned_in_place;
 mod assoc_block;
+mod assoc_entry;
 mod associated_item;
 mod atomic_code;
 mod body_names;

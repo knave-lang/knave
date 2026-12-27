@@ -1,0 +1,14 @@
+(defenum (crate a)
+  (packed :first a :last a)
+  empty)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn at-the-first-written-label ()
+  (match (crate/packed :last seven :first eight)
+    ((crate/packed :first f :last _) (println (f)))
+    (crate/empty (println 0))))
+
+(defn main () (at-the-first-written-label))

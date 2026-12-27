@@ -23,8 +23,13 @@ impl<'s, 'a, S: SlotSearch<'a>> HolderSlots<'s, 'a, S> {
                 let holder = self.search.shapes().open(&expr.ty);
                 let declared = DeclaredSlots::new(self.search.shapes())
                     .of(self.holders.payloads(*variant), &holder);
-                let payloads = order.in_field_order(payloads).into_iter();
-                PartSlots::new(self.search).all(payloads.zip(declared), reach);
+                let written: Vec<(&TypedExpr, Type)> = (payloads.iter().enumerate())
+                    .filter_map(|(position, payload)| {
+                        let declared = declared.get(order.field_of(position))?;
+                        Some((payload, declared.clone()))
+                    })
+                    .collect();
+                PartSlots::new(self.search).all(written, reach);
                 Some(holder)
             }
             TypedExprKind::Struct(built) => Some(self.structure(built, expr, reach)),

@@ -15,12 +15,10 @@ struct LoopHead<'w> {
 
 impl<'w> LoopHeads<'w> {
     pub fn enter(&mut self, head: PointId, parameters: &'w [TypedBinder]) {
-        self.open_locals.enter_a_loop();
         self.heads.push(LoopHead { head, parameters });
     }
 
     pub fn leave(&mut self) {
-        self.open_locals.leave_the_loop();
         self.heads.pop();
     }
 

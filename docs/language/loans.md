@@ -50,7 +50,7 @@ A `local` that holds a closure or an iterator that a program function returned, 
 
 So after `(local show (same (fn () a)))`, a `(set! a 5)` in the same block is `L0518` even after the last call of `show`, while `(let (show (same (fn () a))) (show))` frees `a` when the `let` ends.
 
-A path counts only if Rust lets it go on, so it ends at a `recur` and at a `rust` template whose value is always a `panic!`, `unreachable!`, `todo!`, `unimplemented!` or `std::process::exit` call. Rust drops there each such `local` that no move took: at a `recur` those of the loop body, at a template those of the whole function body.
+A path counts only if Rust lets it go on, so it ends at a `recur` and at a `rust` template whose value is always a `panic!`, `unreachable!`, `todo!`, `unimplemented!` or `std::process::exit` call. Rust drops there each such `local` of the whole function body that no move took.
 
 A template that the compiler cannot read or that has clauses, and the prelude's `exit`, count as returning.
 

@@ -4,7 +4,6 @@ use crate::types::TypedBinder;
 #[derive(Default)]
 pub struct OpenLocals {
     holders: Vec<DroppedValue>,
-    before_each_loop: Vec<usize>,
 }
 
 impl OpenLocals {
@@ -19,19 +18,6 @@ impl OpenLocals {
         let opened_here =
             |holder: &mut DroppedValue| (scope.clone()).any(|own| own.binding == holder.binding());
         self.holders.extract_if(.., opened_here).collect()
-    }
-
-    pub fn enter_a_loop(&mut self) {
-        self.before_each_loop.push(self.holders.len());
-    }
-
-    pub fn leave_the_loop(&mut self) {
-        self.before_each_loop.pop();
-    }
-
-    pub fn in_the_innermost_loop(&self) -> Vec<DroppedValue> {
-        let before = self.before_each_loop.last().copied().unwrap_or_default();
-        self.holders[before..].to_vec()
     }
 
     pub fn in_the_whole_body(&self) -> Vec<DroppedValue> {
@@ -76,23 +62,5 @@ mod tests {
             LocalsFixture::bindings(&locals.in_the_whole_body()),
             [second.binding]
         );
-    }
-
-    #[test]
-    fn a_loop_opens_only_the_holders_of_its_own_body() {
-        let [before, outer, inner] = [0, 1, 2].map(BindingId::from_index);
-        let mut locals = OpenLocals::default();
-        locals.open(LocalsFixture::holder(before));
-        locals.enter_a_loop();
-        locals.open(LocalsFixture::holder(outer));
-        locals.enter_a_loop();
-        locals.open(LocalsFixture::holder(inner));
-        let innermost = LocalsFixture::bindings(&locals.in_the_innermost_loop());
-        assert_eq!(innermost, [inner]);
-        let whole = LocalsFixture::bindings(&locals.in_the_whole_body());
-        assert_eq!(whole, [before, outer, inner]);
-        locals.leave_the_loop();
-        let left = LocalsFixture::bindings(&locals.in_the_innermost_loop());
-        assert_eq!(left, [outer, inner]);
     }
 }

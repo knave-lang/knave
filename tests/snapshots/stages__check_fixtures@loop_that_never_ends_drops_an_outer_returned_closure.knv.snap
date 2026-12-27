@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/loop_that_never_ends_drops_an_outer_returned_closure.knv
+---
+error[L0518]: `n` changes while `g` still borrows it
+ --> check/loop_that_never_ends_drops_an_outer_returned_closure.knv:7:18
+  |
+5 |   (local g (same (fn () n)))
+  |                         - `g` borrows `n` here
+6 |   (println (g))
+7 |   (loop () (set! n 2) (recur)))
+  |                  ^ `n` changes here
+  |
+  = note: `g` holds a closure that a function returned, so it borrows `n` until its block ends
+  = help: bind `g` in a block that ends before changing `n`
+  = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `n` changes while `g` still borrows it
+  --> check/loop_that_never_ends_drops_an_outer_returned_closure.knv:16:19
+   |
+11 |   (local g (same (fn () n)))
+   |                         - `g` borrows `n` here
+...
+16 |         (do (set! n j) (recur (+ j 1)))
+   |                   ^ `n` changes here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `n` until its block ends
+   = help: bind `g` in a block that ends before changing `n`
+   = note: run `knave doc L0518` for an explanation

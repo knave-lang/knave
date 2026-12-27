@@ -34,8 +34,8 @@ impl<'r> ReferenceFlows<'r> {
         }
     }
 
-    pub(super) fn held_mut(&mut self) -> &mut HeldReferences {
-        &mut self.held
+    pub(super) fn count(&self) -> usize {
+        self.held.count()
     }
 
     pub(super) fn leaving(self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
@@ -46,6 +46,10 @@ impl<'r> ReferenceFlows<'r> {
 
     pub(super) fn bind(&mut self, local: BindingId, value: &TypedExpr) {
         self.bound.bind(local, value);
+        self.receive(local, value);
+    }
+
+    pub(super) fn receive(&mut self, local: BindingId, value: &TypedExpr) {
         self.held.hold(local, self.of(value));
     }
 
@@ -74,7 +78,7 @@ impl<'r> ReferenceFlows<'r> {
         }
     }
 
-    pub(super) fn of(&self, expr: &TypedExpr) -> FxHashSet<BindingId> {
+    fn of(&self, expr: &TypedExpr) -> FxHashSet<BindingId> {
         if !self.program.type_holds_borrow(&expr.ty) {
             return FxHashSet::default();
         }

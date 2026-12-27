@@ -1,16 +1,16 @@
 use rustc_hash::FxHashSet;
 
+use super::in_place_call::InPlaceCall;
 use super::parameter_ties::ParameterTies;
 use super::reference_flows::ReferenceFlows;
 use crate::core::BindingId;
 use crate::types::{
-    PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedLambda, TypedMatch,
+    PassedCall, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
+    TypedMatch,
 };
 
 pub(super) struct ReferenceWalk<'r> {
     flows: ReferenceFlows<'r>,
-    closures: Vec<Vec<BindingId>>,
 }
 
 impl<'r> ReferenceWalk<'r> {
@@ -21,16 +21,15 @@ impl<'r> ReferenceWalk<'r> {
     ) -> FxHashSet<BindingId> {
         let mut walk = Self {
             flows: ReferenceFlows::new(ties, parameters),
-            closures: Vec::new(),
         };
         while walk.grow_from(&lambda.body) {}
         walk.flows.leaving(lambda)
     }
 
     fn grow_from(&mut self, body: &TypedBlock) -> bool {
-        let known = self.flows.held_mut().count();
+        let known = self.flows.count();
         self.block(body);
-        self.flows.held_mut().count() > known
+        self.flows.count() > known
     }
 
     fn block(&mut self, block: &TypedBlock) {
@@ -60,20 +59,14 @@ impl<'r> ReferenceWalk<'r> {
     }
 
     fn closure(&mut self, lambda: &TypedLambda) {
-        self.closures.push(Self::parameters(lambda));
         self.block(&lambda.body);
-        self.closures.pop();
+        self.receive(InPlaceCall::values_of_each_recur(lambda));
     }
 
     fn value(&mut self, expr: &TypedExpr) {
-        if let (TypedExprKind::Recur(next_values), Some(parameters)) =
-            (&expr.kind, self.closures.last().cloned())
-        {
-            self.assign(&parameters, next_values);
-        }
         if let Some(call) = PassedCall::of(expr) {
             if let TypedExprKind::Fn(lambda) = &call.callee.kind {
-                self.assign(&Self::parameters(lambda), call.arguments);
+                self.receive(InPlaceCall::new(lambda, call.arguments).first_values());
             }
             self.flows.store_arguments(call);
         }
@@ -82,16 +75,9 @@ impl<'r> ReferenceWalk<'r> {
         }
     }
 
-    fn assign(&mut self, parameters: &[BindingId], values: &[TypedArgument]) {
-        for (parameter, argument) in parameters.iter().zip(values) {
-            let references = self.flows.of(&argument.value);
-            self.flows.held_mut().hold(*parameter, references);
+    fn receive(&mut self, values: Vec<(BindingId, &TypedExpr)>) {
+        for (parameter, value) in values {
+            self.flows.receive(parameter, value);
         }
-    }
-
-    fn parameters(lambda: &TypedLambda) -> Vec<BindingId> {
-        (lambda.params.iter())
-            .map(|parameter| parameter.binding)
-            .collect()
     }
 }

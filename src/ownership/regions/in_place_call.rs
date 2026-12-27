@@ -12,20 +12,24 @@ impl<'e> InPlaceCall<'e> {
     }
 
     pub(super) fn first_values(&self) -> Vec<(BindingId, &'e TypedExpr)> {
-        self.received(self.arguments).collect()
+        Self::received(self.lambda, self.arguments).collect()
     }
 
     pub(super) fn next_values(&self) -> Vec<(BindingId, &'e TypedExpr)> {
-        (TailCalls::of(None, self.lambda).arguments().iter())
-            .flat_map(|values| self.received(values))
+        Self::values_of_each_recur(self.lambda)
+    }
+
+    pub(super) fn values_of_each_recur(lambda: &'e TypedLambda) -> Vec<(BindingId, &'e TypedExpr)> {
+        (TailCalls::of(None, lambda).arguments().iter())
+            .flat_map(|values| Self::received(lambda, values))
             .collect()
     }
 
     fn received(
-        &self,
+        lambda: &'e TypedLambda,
         values: &'e [TypedArgument],
-    ) -> impl Iterator<Item = (BindingId, &'e TypedExpr)> + use<'e> {
-        (self.lambda.params.iter().zip(values))
+    ) -> impl Iterator<Item = (BindingId, &'e TypedExpr)> {
+        (lambda.params.iter().zip(values))
             .map(|(parameter, argument)| (parameter.binding, &argument.value))
     }
 }

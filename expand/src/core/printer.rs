@@ -3,9 +3,9 @@ use rustc_hash::FxHashMap;
 use super::{
     Arm, Binder, BindingArena, BindingId, Block, BodyItem, ClosureKind, Control, CoreModule,
     EnumRust, Expr, ExprKind, FieldLabel, Item, ItemKind, KernelConstants, KernelForm, KeyedPath,
-    Lambda, Leaf, Literal, MapOperation, Pattern, PatternArguments, PatternKind, PatternPart,
-    RustTemplate, RustTraitImplementor, RustTypeDeclaration, StructExpr, TypeBinder, TypeBound,
-    TypeExpr, TypeExprKind, VariantDeclaration, VariantPayload,
+    Lambda, Leaf, Literal, MapOperation, ParameterMarks, Pattern, PatternArguments, PatternKind,
+    PatternPart, RustTemplate, RustTraitImplementor, RustTypeDeclaration, StructExpr, TypeBinder,
+    TypeBound, TypeExpr, TypeExprKind, VariantDeclaration, VariantPayload,
 };
 use crate::stack::DeepRecursion;
 
@@ -495,13 +495,13 @@ impl<'a> CorePrinter<'a> {
         let RustTypeDeclaration {
             binding,
             binders,
-            unsized_parameters,
+            marks,
             template,
             clauses,
             format,
             drop,
         } = declaration;
-        let head = self.type_head_with_unsized(*binding, binders, unsized_parameters);
+        let head = self.marked_type_head(*binding, binders, marks);
         let mut parts = vec![head, format!("{:?}", template.text())];
         parts.extend(clauses.iter().map(|(target, template)| {
             format!("({} {:?})", self.type_expr(target), template.text())
@@ -512,14 +512,14 @@ impl<'a> CorePrinter<'a> {
     }
 
     fn type_head(&mut self, binding: BindingId, params: &[TypeBinder]) -> String {
-        self.type_head_with_unsized(binding, params, &[])
+        self.marked_type_head(binding, params, &ParameterMarks::default())
     }
 
-    fn type_head_with_unsized(
+    fn marked_type_head(
         &mut self,
         binding: BindingId,
         params: &[TypeBinder],
-        unsized_parameters: &[usize],
+        marks: &ParameterMarks,
     ) -> String {
         if params.is_empty() {
             return self.name(binding);
@@ -527,12 +527,9 @@ impl<'a> CorePrinter<'a> {
         let binders = params
             .iter()
             .enumerate()
-            .map(|(position, binder)| {
-                if unsized_parameters.contains(&position) {
-                    format!("({} {})", self.name(binder.variable), TypeBinder::UNSIZED)
-                } else {
-                    self.type_binder(binder)
-                }
+            .map(|(position, binder)| match marks.at(position) {
+                Some(mark) => format!("({} {})", self.name(binder.variable), mark.word()),
+                None => self.type_binder(binder),
             })
             .collect::<Vec<_>>();
         format!("({} {})", self.name(binding), binders.join(" "))

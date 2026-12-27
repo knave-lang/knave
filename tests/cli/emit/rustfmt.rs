@@ -1,12 +1,19 @@
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use knave::build::EmittedFormatting;
 
 use crate::support::fake_tools::FAILING_RUSTFMT;
+use crate::support::outcome::Outcome;
 use crate::support::programs::GREETING;
 use crate::support::sandbox::Sandbox;
+#[cfg(target_os = "linux")]
+use crate::support::sequential_lets::SequentialLets;
+use crate::support::stack_limits::StackLimits;
 
 const INTERRUPTED_RUSTFMT: &str = "#!/bin/sh\nkill -INT $$\n";
+const STACK_REPORTING_RUSTFMT: &str =
+    "#!/bin/sh\necho \"soft stack limit: $(ulimit -S -s) KiB\" >&2\nexit 1\n";
 
 #[test]
 fn emit_without_rustfmt_prints_one_note_and_writes_unformatted_rust() {
@@ -121,4 +128,37 @@ fn emit_notes_a_rustfmt_that_fails_before_it_reads_its_input() {
         "{}",
         emit.stderr()
     );
+}
+
+#[test]
+fn emit_runs_rustfmt_with_the_hard_stack_limit() {
+    let sandbox = Sandbox::admitted("emit_rustfmt_stack_limit")
+        .with_file("greeting.knv", GREETING)
+        .with_executable("tools/rustfmt", STACK_REPORTING_RUSTFMT);
+    let mut command = sandbox.command(Path::new(Sandbox::COMPILER), &["emit", "greeting.knv"]);
+    command.env("PATH", sandbox.directory.join("tools"));
+    let limits = StackLimits::default_below(16 * StackLimits::MEBIBYTE);
+    let emit = Outcome::of(limits.imposed_on(&mut command));
+    let stderr = emit.assert_exit_code(0).stderr();
+    assert!(
+        stderr.contains("rustfmt failed: soft stack limit: 16384 KiB;"),
+        "{stderr}"
+    );
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn emit_notes_a_rustfmt_stack_overflow_when_the_hard_limit_leaves_no_room() {
+    let lets = SequentialLets { count: 25_000 };
+    let sandbox =
+        Sandbox::admitted("emit_long_body").with_file(SequentialLets::FILE, &lets.source());
+    let emit = sandbox.compiler_with_stack_limits(
+        StackLimits::DEFAULT_WITHOUT_ROOM,
+        &["emit", SequentialLets::FILE],
+    );
+    let emit = emit.assert_exit_code(0);
+    assert!(emit.stdout().contains("let x25000: i64 = step(x24999);"));
+    let stderr = emit.stderr();
+    assert_eq!(stderr.matches("note:").count(), 1, "{stderr}");
+    assert!(stderr.contains("has overflowed its stack"), "{stderr}");
 }

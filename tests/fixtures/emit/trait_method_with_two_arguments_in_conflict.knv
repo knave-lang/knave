@@ -1,0 +1,103 @@
+(defstruct crate
+  :weight int)
+
+(derive crate clone copy)
+
+(defstruct pair
+  :left int
+  :right int)
+
+(type add-both!
+  (fn ((mut int) int (mut int)) unit))
+
+(defn add-both! (left n right)
+  (set! left n)
+  (set! right n))
+
+(deftrait filled
+  (fill!
+    (fn ((ref self) (mut (vec int)) int)
+      int))
+
+  (max!
+    (fn ((ref self) (mut (vec int)) int)
+      int))
+
+  (spend!
+    (fn (self (mut (vec int)) int) int))
+
+  (min!
+    (fn (self (mut (vec int)) int) int))
+
+  (grow!
+    (fn ((mut self) (mut (vec int)) int)
+      int))
+
+  (extend!
+    (fn ((mut self) (mut (vec int)) int)
+      int))
+
+  (count!
+    (fn ((ref self) int (mut (vec int)))
+      int)))
+
+(impl filled crate
+  (fill! (_c xs more)
+    (push! xs more)
+    (len xs))
+
+  (max! (_c xs more)
+    (push! xs more)
+    (len xs))
+
+  (spend! (_c xs more)
+    (push! xs more)
+    (len xs))
+
+  (min! (_c xs more)
+    (push! xs more)
+    (len xs))
+
+  (grow! (c xs more)
+    (push! xs more)
+    (set! (:weight c) more)
+    (len xs))
+
+  (extend! (c xs more)
+    (push! xs more)
+    (set! (:weight c) more)
+    (len xs))
+
+  (count! (_c more xs)
+    (push! xs more)
+    (len xs)))
+
+(type max-behind-two
+  (fn ((ref (ref crate))) int))
+
+(defn max-behind-two (c)
+  (local xs (vec 1 2))
+  (max! c (mut xs) (len xs)))
+
+(defn main ()
+  (local c (->crate :weight 5))
+  (local xs (vec 1 2))
+  (println (fill! c (mut xs) (len xs)))
+  (println (max! c (mut xs) (len xs)))
+  (println (spend! c (mut xs) (len xs)))
+  (println (min! c (mut xs) (len xs)))
+  (println (grow! c (mut xs) (len xs)))
+  (println (extend! c (mut xs) (len xs)))
+  (println (fill! c (mut xs) 3))
+  (println (count! c (len xs) (mut xs)))
+  (local crates (vec c))
+  (println (fill! (at crates 0) (mut xs) (len xs)))
+  (println (max! (at crates 0) (mut xs) (len xs)))
+  (println (fill! (ref c) (mut xs) (len xs)))
+  (local lent (ref c))
+  (println (max-behind-two (ref lent)))
+  (local p (->pair :left 1 :right 2))
+  (add-both! (mut (:left p))
+             3
+             (mut (:right p)))
+  (println (+ (:left p) (:right p))))

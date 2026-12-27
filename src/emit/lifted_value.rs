@@ -15,10 +15,6 @@ impl<'v, T: EmittedValue> LiftedValue<'v, T> {
         Self { temporaries, value }
     }
 
-    pub fn value(&self) -> &T {
-        &self.value
-    }
-
     pub fn statements(&self, emitter: &mut impl LiftedStatementWriter) -> Vec<Fragment> {
         self.temporaries
             .iter()
@@ -30,8 +26,17 @@ impl<'v, T: EmittedValue> LiftedValue<'v, T> {
         self.temporaries.is_empty()
     }
 
+    pub fn into_value(self) -> Cow<'v, T> {
+        self.value
+    }
+
     pub fn into_parts(self) -> (Vec<LiftedTemporary>, T) {
         (self.temporaries, self.value.into_owned())
+    }
+
+    #[cfg(test)]
+    pub fn value(&self) -> &T {
+        &self.value
     }
 
     #[cfg(test)]

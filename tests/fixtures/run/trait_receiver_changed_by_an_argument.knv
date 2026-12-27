@@ -1,0 +1,26 @@
+(defstruct crate
+  :weight int)
+
+(deftrait grown
+  (size (fn ((ref self)) int))
+
+  (grow! (fn ((mut self) int) int)))
+
+(impl grown crate
+  (size (c) (:weight c))
+
+  (grow! (c more)
+    (set! (:weight c) (+ more (:weight c)))
+    (:weight c)))
+
+(type grow-twice!
+  (fn ((mut crate)) int))
+
+(defn grow-twice! (c)
+  (grow! c (grow! c 1)))
+
+(defn main ()
+  (local c (->crate :weight 5))
+  (println (grow! c (size c)))
+  (println (grow! c (grow! c 1)))
+  (println (grow-twice! (mut c))))

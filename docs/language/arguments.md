@@ -42,13 +42,19 @@ The type beneath those layers decides whether the call names its trait, so a `(r
 
 If a type parameter of the function has the Rust name of the trait, such as `item` beside a trait `item`, the call writes `self::` before the trait, because the parameter hides the trait there: `(size (at names 0))` emits `self::Item::size(&names[0])`.
 
-When a later argument of a `(mut self)` call that names its trait uses the receiver, the arguments run first, because Rust starts a written `&mut` before them: `(extend! c (size c))` emits `{ let call_argument_1 = c.size(); Grown::extend(&mut c, call_argument_1) }`.
+A trait call evaluates its arguments first when one of them reads a place that an earlier argument lends as `mut`, as [every call](#call-order) does: `(fill! n (mut xs) (len xs))` emits `{ let call_argument_2 = ..; n.fill(&mut xs, call_argument_2) }`.
+
+A receiver that the method takes by value, and a borrowed one that is not a local or a field, gets its own `let` before them, so the receiver still runs first: `let call_argument_0 = &crates[0];`.
+
+A `(mut self)` receiver counts as such an earlier argument when the call names its trait, because Rust starts a written `&mut` before the arguments: `(extend! c (size c))` emits `{ let call_argument_1 = c.size(); Grown::extend(&mut c, call_argument_1) }`.
+
+A method call starts that borrow after its arguments, so `(grow! c (size c))` stays `c.grow(c.size())`, and only an argument that changes the receiver, as in `(grow! c (grow! c 1))`, runs first.
 
 A temporary that one of those arguments lends gets its own `let` in the block, as in any call that binds its arguments.
 
 A `match` binds the arguments in place of the block when the method's result may borrow from a computed argument, or when a computed argument is an iterator or a function, because a `match` keeps their temporaries until the statement ends.
 
-A function literal stays in the call, and so does a place passed as `mut`, such as `(mut xs)`.
+A function literal stays in the call, and so does a local or a field passed as `mut`, such as `(mut xs)`.
 
 A template that writes `{0}` before a method may take its receiver by value, so its indexed element keeps the borrow: `"{0}.into_iter().count()"` on `(at rows 0)` emits `(&rows[0]).into_iter().count()`.
 

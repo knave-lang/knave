@@ -1,0 +1,64 @@
+(deftrait lent
+  (fill!
+    (fn ((ref self) (mut (vec int)) int)
+      int))
+
+  (max!
+    (fn ((ref self) (mut (vec int)) int)
+      int)))
+
+(deftrait taken
+  (spend!
+    (fn (self (mut (vec int)) int) int))
+
+  (min!
+    (fn (self (mut (vec int)) int) int)))
+
+(deftrait changed
+  (grow!
+    (fn ((mut self) (mut (vec int)) int)
+      int))
+
+  (extend!
+    (fn ((mut self) (mut (vec int)) int)
+      int)))
+
+(impl lent int
+  (fill! (n xs more)
+    (push! xs more)
+    (+ (deref n) (len xs)))
+
+  (max! (n xs more)
+    (push! xs more)
+    (+ (deref n) (len xs))))
+
+(impl taken int
+  (spend! (n xs more)
+    (push! xs more)
+    (+ n (len xs)))
+
+  (min! (n xs more)
+    (push! xs more)
+    (+ n (len xs))))
+
+(impl changed int
+  (grow! (n xs more)
+    (push! xs more)
+    (set! n more)
+    (len xs))
+
+  (extend! (n xs more)
+    (push! xs more)
+    (set! n more)
+    (len xs)))
+
+(defn main ()
+  (local n 5)
+  (local xs (vec 1 2))
+  (println (fill! n (mut xs) (len xs)))
+  (println (max! n (mut xs) (len xs)))
+  (println (spend! n (mut xs) (len xs)))
+  (println (min! n (mut xs) (len xs)))
+  (println (grow! n (mut xs) (len xs)))
+  (println (extend! n (mut xs) (len xs)))
+  (println n))

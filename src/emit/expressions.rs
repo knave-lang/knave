@@ -1,7 +1,9 @@
+use std::borrow::Cow;
 use std::rc::Rc;
 
 use knave_expand::mangle::NameMangler;
 
+use super::argument_bindings::ArgumentBindings;
 use super::argument_list::ArgumentList;
 use super::argument_role::ArgumentRole;
 use super::atomic_code::AtomicCode;
@@ -10,6 +12,7 @@ use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
+use super::early_arguments::EarlyArguments;
 use super::emitted_types::EmittedTypes;
 use super::emitted_value::EmittedValue;
 use super::expected_types::ExpectedTypes;
@@ -32,6 +35,7 @@ use super::pattern_emission::PatternEmission;
 use super::pattern_parts::PatternParts;
 use super::pattern_place::PatternPlace;
 use super::pattern_shape::PatternShape;
+use super::plain_arguments::PlainArguments;
 use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
 use super::prefixed_code::PrefixedCode;
@@ -62,9 +66,7 @@ use crate::core::{
     PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
 };
 use crate::diagnostic::Diagnostic;
-use crate::ownership::{
-    CallForm, ConflictingArguments, DefinitionLocals, StructUpdateOrder, TailLoop,
-};
+use crate::ownership::{CallForm, DefinitionLocals, StructUpdateOrder, TailLoop};
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
@@ -75,10 +77,10 @@ use crate::types::{
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
+mod call_writers;
 mod compound_assignment;
 mod compound_operators;
 mod tail_loop;
-mod trait_call_writer;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LoopExit {
@@ -1258,10 +1260,14 @@ impl<'a> ExpressionEmitter<'a> {
         value: &T,
         emit: impl FnOnce(&mut Self, &T) -> Code,
     ) -> PrecededCode {
+        let (statements, value) = self.lifted(value);
+        PrecededCode::new(statements, emit(self, &value))
+    }
+
+    fn lifted<'v, T: EmittedValue>(&mut self, value: &'v T) -> (Vec<Fragment>, Cow<'v, T>) {
         let mut names = |base: &str| self.locals.temporary(base);
         let lifted = LentTemporaries::new(self.program, self.plan, &mut names).lift(value);
-        let statements = lifted.statements(self);
-        PrecededCode::new(statements, emit(self, lifted.value()))
+        (lifted.statements(self), lifted.into_value())
     }
 
     fn let_value(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
@@ -1410,31 +1416,30 @@ impl<'a> ExpressionEmitter<'a> {
         let form = (self.definition_locals).call_form(call, |callee| templates.of(callee));
         match form {
             CallForm::InlinedLiteral(lambda) => self.inline_call(lambda, arguments),
-            CallForm::TraitMethod {
-                method,
-                last_conflict,
-            } => {
+            CallForm::TraitMethod(method) => {
                 let (program, paths) = (self.program, self.trait_paths());
                 let method =
                     TraitMethod::of(program, method).expect("a trait method call names a method");
                 self.locals.enter();
-                let code = TraitCall::new(self, paths, method).code(program, call, last_conflict);
+                let code = TraitCall::new(self, paths, method).code(program, call);
                 self.locals.leave();
                 code
             }
             CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
-            CallForm::BlockOfArguments { last } => self.call_with_temporaries(call, last),
-            CallForm::Plain => self.plain_call(call),
+            CallForm::BlockOfArguments { last } => {
+                self.function_call(call, &EarlyArguments::of_plain_call(call, last))
+            }
+            CallForm::Plain => self.function_call(call, &EarlyArguments::none()),
         }
     }
 
-    fn plain_call(&mut self, PassedCall { callee, arguments }: PassedCall) -> Code {
-        let arguments = arguments
-            .iter()
-            .enumerate()
-            .map(|(position, argument)| self.call_argument(callee, position, argument))
-            .collect();
-        self.call_code(callee, arguments)
+    fn function_call(&mut self, call: PassedCall, early: &EarlyArguments) -> Code {
+        self.locals.enter();
+        let mut arguments = PlainArguments::new(self, call.callee);
+        let bindings = ArgumentBindings::of(early, call.arguments, &mut arguments);
+        let code = bindings.around(|passed| self.call_code(call.callee, passed));
+        self.locals.leave();
+        code
     }
 
     fn rust_call(
@@ -1490,33 +1495,6 @@ impl<'a> ExpressionEmitter<'a> {
             callee.parenthesized()
         };
         ArgumentList::of(arguments).after(callee)
-    }
-
-    fn call_with_temporaries(&mut self, call: PassedCall, last: usize) -> Code {
-        self.locals.enter();
-        let conflicts = ConflictingArguments::of(call);
-        let PassedCall { callee, arguments } = call;
-        let mut statements = Vec::new();
-        let mut codes = Vec::new();
-        for (position, argument) in arguments.iter().enumerate() {
-            let moves = !conflicts.takes_mutably(position) && position <= last;
-            if !moves {
-                codes.push(self.call_argument(callee, position, argument));
-                continue;
-            }
-            let temporary = self.locals.temporary(&format!("call_argument_{position}"));
-            let value = self.preceded(argument, |emitter, argument| {
-                emitter.call_argument(callee, position, argument)
-            });
-            statements.push(Fragment::Newline);
-            statements.extend(value.bind(&temporary));
-            codes.push(Code::atom(temporary));
-        }
-        let call = self.call_code(callee, codes);
-        self.locals.leave();
-        statements.push(Fragment::Newline);
-        statements.extend(call.fragments);
-        Code::block(Fragment::braced(statements))
     }
 
     fn called_templates(&self) -> CalledTemplates<'a> {

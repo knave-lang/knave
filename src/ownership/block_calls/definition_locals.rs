@@ -71,21 +71,14 @@ impl<'p> DefinitionLocals<'p> {
             return CallForm::InlinedLiteral(lambda);
         }
         if let Some(method) = TraitMethodCallee::method(self.program, call.callee) {
-            return CallForm::TraitMethod {
-                method,
-                last_conflict: self.last_conflict(call),
-            };
+            return CallForm::TraitMethod(method);
         }
         if let Some(template) = template_of(call.callee) {
             return CallForm::Template(template);
         }
-        match self.last_conflict(call) {
+        match ConflictingArguments::of(call).last(&self.mutable) {
             Some(last) => CallForm::BlockOfArguments { last },
             None => CallForm::Plain,
         }
-    }
-
-    fn last_conflict(&self, call: PassedCall) -> Option<usize> {
-        ConflictingArguments::of(call).last(&self.mutable)
     }
 }

@@ -1,0 +1,22 @@
+(type fill-both!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill-both! (xs ys n)
+  (push! xs n)
+  (push! ys n)
+  (+ (len xs) (len ys)))
+
+(type pushed!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn pushed! (xs x)
+  (push! xs x)
+  xs)
+
+(defn main ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (println (fill-both! xs (pushed! ys (len xs)) 3))
+  (println (len ys)))

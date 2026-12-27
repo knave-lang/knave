@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_result_borrows_a_receiver_beside_arguments_in_conflict.knv
+---
+7
+3

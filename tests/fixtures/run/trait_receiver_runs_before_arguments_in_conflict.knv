@@ -1,0 +1,49 @@
+(defstruct crate
+  :weight int)
+
+(derive crate clone copy)
+
+(deftrait filled
+  (fill!
+    (fn ((ref self) (mut (vec int)) int)
+      int))
+
+  (max!
+    (fn (self (mut (vec int)) int) int)))
+
+(impl filled crate
+  (fill! (c xs more)
+    (push! xs more)
+    (+ (:weight c) (len xs)))
+
+  (max! (c xs more)
+    (push! xs more)
+    (+ (:weight c) (len xs))))
+
+(type made (fn (int) crate))
+
+(defn made (weight)
+  (println "made")
+  (->crate :weight weight))
+
+(type counted
+  (fn ((ref (vec int))) int))
+
+(defn counted (xs)
+  (println "counted")
+  (len xs))
+
+(defn main ()
+  (local xs (vec 1 2))
+  (println (fill! (made 10) (mut xs) (counted xs)))
+  (println (max! (made 20) (mut xs) (counted xs)))
+  (local crates
+    (vec (->crate :weight 30) (->crate :weight 40)))
+  (local at-first 0)
+  (println (fill! (at crates at-first)
+                  (mut xs)
+                  (do (set! at-first 1) (len xs))))
+  (local c (->crate :weight 50))
+  (println (max! c
+                 (mut xs)
+                 (do (set! (:weight c) 0) (len xs)))))

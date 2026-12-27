@@ -1,14 +1,13 @@
-use super::placed_arguments::PlacedArguments;
-use crate::types::{OpaqueTypes, Type, TypedProgram};
+use crate::types::{OpaqueTypes, PassedCall, Type, TypedExprKind, TypedProgram};
 
 pub(super) struct LendingArguments<'a> {
     program: &'a TypedProgram,
-    placed: &'a PlacedArguments<'a>,
+    call: PassedCall<'a>,
 }
 
 impl<'a> LendingArguments<'a> {
-    pub(super) fn new(program: &'a TypedProgram, placed: &'a PlacedArguments<'a>) -> Self {
-        Self { program, placed }
+    pub(super) fn new(program: &'a TypedProgram, call: PassedCall<'a>) -> Self {
+        Self { program, call }
     }
 
     pub(super) fn need_a_match(&self, conflicting: &[usize], movable: &[usize]) -> bool {
@@ -17,18 +16,21 @@ impl<'a> LendingArguments<'a> {
     }
 
     fn any(&self, positions: &[usize], holds: impl Fn(&Type) -> bool) -> bool {
-        let parameters = self.placed.method().parameters().unwrap_or_default();
+        let parameters = self.call.callee.ty.parameters().unwrap_or_default();
         (positions.iter())
-            .filter(|position| self.placed.is_computed(**position))
+            .filter(|position| self.is_computed(**position))
             .any(|position| holds(&parameters[*position]))
     }
 
+    fn is_computed(&self, position: usize) -> bool {
+        !matches!(
+            self.call.arguments[position].value.kind,
+            TypedExprKind::Leaf(_)
+        )
+    }
+
     fn result_may_lend(&self) -> bool {
-        self.placed
-            .method()
-            .parts()
-            .last()
-            .is_some_and(|result| self.may_lend(result))
+        (self.call.callee.ty.parts().last()).is_some_and(|result| self.may_lend(result))
     }
 
     fn may_lend(&self, ty: &Type) -> bool {

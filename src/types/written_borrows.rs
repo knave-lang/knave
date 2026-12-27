@@ -21,4 +21,13 @@ impl WrittenBorrows {
             _ => value,
         }
     }
+
+    pub fn beneath_every_layer(value: &TypedExpr) -> &TypedExpr {
+        match &value.kind {
+            TypedExprKind::Borrow(_, place) | TypedExprKind::Deref(place) => {
+                Self::beneath_every_layer(place)
+            }
+            _ => value,
+        }
+    }
 }

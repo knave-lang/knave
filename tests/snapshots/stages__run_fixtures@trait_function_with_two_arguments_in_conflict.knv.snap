@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_function_with_two_arguments_in_conflict.knv
+---
+3

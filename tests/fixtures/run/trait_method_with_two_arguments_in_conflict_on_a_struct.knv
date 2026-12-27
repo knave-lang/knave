@@ -1,0 +1,69 @@
+(defstruct crate
+  :weight int)
+
+(derive crate clone copy)
+
+(deftrait lent
+  (fill!
+    (fn ((ref self) (mut (vec int)) int)
+      int))
+
+  (max!
+    (fn ((ref self) (mut (vec int)) int)
+      int)))
+
+(deftrait taken
+  (spend!
+    (fn (self (mut (vec int)) int) int))
+
+  (min!
+    (fn (self (mut (vec int)) int) int)))
+
+(deftrait changed
+  (grow!
+    (fn ((mut self) (mut (vec int)) int)
+      int))
+
+  (extend!
+    (fn ((mut self) (mut (vec int)) int)
+      int)))
+
+(impl lent crate
+  (fill! (n xs more)
+    (push! xs more)
+    (+ (:weight n) (len xs)))
+
+  (max! (n xs more)
+    (push! xs more)
+    (+ (:weight n) (len xs))))
+
+(impl taken crate
+  (spend! (n xs more)
+    (push! xs more)
+    (+ (:weight n) (len xs)))
+
+  (min! (n xs more)
+    (push! xs more)
+    (+ (:weight n) (len xs))))
+
+(impl changed crate
+  (grow! (n xs more)
+    (push! xs more)
+    (set! (:weight n) more)
+    (len xs))
+
+  (extend! (n xs more)
+    (push! xs more)
+    (set! (:weight n) more)
+    (len xs)))
+
+(defn main ()
+  (local c (->crate :weight 5))
+  (local xs (vec 1 2))
+  (println (fill! c (mut xs) (len xs)))
+  (println (max! c (mut xs) (len xs)))
+  (println (spend! c (mut xs) (len xs)))
+  (println (min! c (mut xs) (len xs)))
+  (println (grow! c (mut xs) (len xs)))
+  (println (extend! c (mut xs) (len xs)))
+  (println (:weight c)))

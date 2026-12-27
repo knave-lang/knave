@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_receiver_runs_before_arguments_in_conflict.knv
+---
+made
+counted
+13
+made
+counted
+24
+35
+56

@@ -1,10 +1,7 @@
-use super::argument_list::ArgumentList;
 use super::argument_scope::ArgumentScope;
-use super::fragment::{Code, Fragment};
 use super::lending_arguments::LendingArguments;
-use super::placed_arguments::PlacedArguments;
-use super::preceded_code::PrecededCode;
-use crate::types::TypedProgram;
+use crate::ownership::{ConflictingArguments, ReceiverLoan};
+use crate::types::{PassedCall, TypedExprKind, TypedProgram};
 
 pub(super) struct EarlyArguments {
     positions: Vec<usize>,
@@ -12,67 +9,53 @@ pub(super) struct EarlyArguments {
 }
 
 impl EarlyArguments {
-    pub(super) fn of(
+    pub(super) fn none() -> Self {
+        Self::new(Vec::new(), ArgumentScope::Block)
+    }
+
+    pub(super) fn of_plain_call(call: PassedCall, last_conflict: usize) -> Self {
+        let movable = ConflictingArguments::of(call).movable().collect();
+        Self::new(Self::up_to(last_conflict, movable), ArgumentScope::Block)
+    }
+
+    pub(super) fn of_trait_call(
         program: &TypedProgram,
-        placed: &PlacedArguments,
-        last_conflict: Option<usize>,
-    ) -> Option<Self> {
-        let last = placed.last_reader().max(last_conflict)?;
-        let movable = placed.movable();
-        let conflicting: Vec<usize> = movable.iter().filter(|at| **at <= last).copied().collect();
-        let lending = LendingArguments::new(program, placed);
-        Some(if lending.need_a_match(&conflicting, &movable) {
+        call: PassedCall,
+        receiver: ReceiverLoan,
+    ) -> Self {
+        let conflicts = ConflictingArguments::of_trait_method(call, receiver);
+        let Some(last_conflict) = conflicts.last_behind_a_loan() else {
+            return Self::none();
+        };
+        let movable: Vec<usize> = (conflicts.movable())
+            .filter(|position| !Self::is_function_literal(call, *position))
+            .collect();
+        let conflicting = Self::up_to(last_conflict, movable.clone());
+        if LendingArguments::new(program, call).need_a_match(&conflicting, &movable) {
             Self::new(movable, ArgumentScope::Match)
         } else {
             Self::new(conflicting, ArgumentScope::Block)
-        })
+        }
     }
 
     fn new(positions: Vec<usize>, scope: ArgumentScope) -> Self {
         Self { positions, scope }
     }
 
-    pub(super) fn scope_of(&self, position: usize) -> Option<ArgumentScope> {
-        self.positions.contains(&position).then_some(self.scope)
+    fn up_to(last_conflict: usize, mut positions: Vec<usize>) -> Vec<usize> {
+        positions.retain(|position| *position <= last_conflict);
+        positions
     }
 
-    pub(super) fn before(&self, call: Code, bindings: Vec<(String, PrecededCode)>) -> Code {
-        match self.scope {
-            ArgumentScope::Block => Self::in_a_block(call, bindings),
-            ArgumentScope::Match => Self::in_a_match(call, bindings),
-        }
+    fn is_function_literal(call: PassedCall, position: usize) -> bool {
+        matches!(call.arguments[position].value.kind, TypedExprKind::Fn(_))
     }
 
-    fn in_a_block(call: Code, bindings: Vec<(String, PrecededCode)>) -> Code {
-        let mut statements = Vec::new();
-        for (name, value) in bindings {
-            statements.push(Fragment::Newline);
-            statements.extend(value.bind(&name));
-        }
-        statements.push(Fragment::Newline);
-        statements.extend(call.fragments);
-        Code::block(Fragment::braced(statements))
+    pub(super) fn include(&self, position: usize) -> bool {
+        self.positions.contains(&position)
     }
 
-    fn in_a_match(call: Code, bindings: Vec<(String, PrecededCode)>) -> Code {
-        let (names, values): (Vec<Code>, Vec<Code>) = (bindings
-            .into_iter()
-            .map(|(name, value)| (Code::atom(name), value.into_plain_code())))
-        .unzip();
-        let mut arm = Self::tuple(names).fragments;
-        arm.push(Fragment::Text(" => ".to_string()));
-        arm.extend(call.fragments);
-        let mut fragments = vec![Fragment::Text("match ".to_string())];
-        fragments.extend(Self::tuple(values).fragments);
-        fragments.push(Fragment::Text(" ".to_string()));
-        fragments.extend(Fragment::braced_statement(arm));
-        Code::block(fragments)
-    }
-
-    fn tuple(mut parts: Vec<Code>) -> Code {
-        if parts.len() == 1 {
-            return parts.remove(0).into_head();
-        }
-        ArgumentList::of(parts).after(Code::atom(""))
+    pub(super) fn scope(&self) -> ArgumentScope {
+        self.scope
     }
 }

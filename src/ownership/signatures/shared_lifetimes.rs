@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::method_signature::MethodSignature;
+use super::result_tie::ResultTie;
 use super::signature_borrows::SignatureBorrows;
 use crate::core::BindingId;
 use crate::types::{
@@ -17,18 +18,28 @@ impl<'a> SharedLifetimes<'a> {
         Self { program }
     }
 
-    pub fn ties_function_result(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> bool {
-        self.is_named_by_function(definition, lambda)
-            || self.can_lend_to_result(self.lending_parameters(definition, lambda))
+    pub fn result_tie_of_function(
+        &self,
+        definition: &TypedDefinition,
+        lambda: &TypedLambda,
+    ) -> ResultTie {
+        if self.is_named_by_function(definition, lambda) {
+            ResultTie::NamedLifetime
+        } else {
+            self.tie_to_lenders(self.lending_parameters(definition, lambda))
+        }
     }
 
-    pub fn ties_method_result(
+    pub fn result_tie_of_method(
         &self,
         method: &MethodSignature<'_>,
         lifetimes: &MethodLifetimes,
-    ) -> bool {
-        self.can_lend_to_result(method.ty.parameters().unwrap_or_default())
-            || self.is_named_by_method(method, lifetimes)
+    ) -> ResultTie {
+        if self.is_named_by_method(method, lifetimes) {
+            ResultTie::NamedLifetime
+        } else {
+            self.tie_to_lenders(method.ty.parameters().unwrap_or_default())
+        }
     }
 
     pub fn is_named_by_function(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> bool {
@@ -79,10 +90,14 @@ impl<'a> SharedLifetimes<'a> {
             .filter_map(|position| parameters.get(position))
     }
 
-    fn can_lend_to_result<'t>(&self, parameters: impl IntoIterator<Item = &'t Type>) -> bool {
-        parameters
-            .into_iter()
-            .any(|parameter| self.program.type_holds_borrow(parameter))
+    fn tie_to_lenders<'t>(&self, parameters: impl IntoIterator<Item = &'t Type>) -> ResultTie {
+        let can_lend =
+            (parameters.into_iter()).any(|parameter| self.program.type_holds_borrow(parameter));
+        if can_lend {
+            ResultTie::LentParameter
+        } else {
+            ResultTie::Untied
+        }
     }
 
     fn is_named_by_signature(&self, signature: &Type, value: &TypedExpr) -> bool {

@@ -284,8 +284,8 @@ pub use reach_search::ReachSearch;
 use recorded_regions::RecordedRegions;
 pub use refused_ownership::RefusedOwnership;
 pub use signatures::{
-    DeclaredSignature, DeclaredSignatures, MethodSignature, OpaqueBorrows, SharedLifetimes,
-    UntiedImplementors,
+    DeclaredSignature, DeclaredSignatures, MethodSignature, OpaqueBorrows, ResultTie,
+    SharedLifetimes, UntiedImplementors,
 };
 pub use subtree::Subtree;
 pub use text::TextDecisions;

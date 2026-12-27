@@ -34,7 +34,8 @@ use super::written_generics::WrittenGenerics;
 use crate::core::{BindingId, ModuleId, StructDerives};
 use crate::diagnostic::Diagnostic;
 use crate::ownership::{
-    DeclaredSignature, DeclaredSignatures, MethodSignature, OpaqueBorrows, SharedLifetimes,
+    DeclaredSignature, DeclaredSignatures, MethodSignature, OpaqueBorrows, ResultTie,
+    SharedLifetimes,
 };
 use crate::source::Span;
 use crate::types::{
@@ -331,7 +332,9 @@ impl<'a> ItemEmitter<'a> {
             ty: &definition.value.ty,
             receiver: method.receiver,
         };
-        let inferred = self.method_lifetime(&method_signature, &lifetimes, None);
+        let result_tie =
+            SharedLifetimes::new(self.program).result_tie_of_method(&method_signature, &lifetimes);
+        let inferred = self.result_lifetime(result_tie, &definition.scheme.lifetimes, None);
         let scope = self.lifetime_scope(&definition.scheme.lifetimes, inferred.as_deref());
         let mut declared =
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes);
@@ -375,7 +378,7 @@ impl<'a> ItemEmitter<'a> {
                     result,
                     self_generic,
                     &types,
-                    self.method_result_position(&method_signature, &lifetimes),
+                    TypePosition::of_result(result_tie),
                     &scope,
                 )
             )
@@ -615,7 +618,10 @@ impl<'a> ItemEmitter<'a> {
             ty: &signature,
             receiver,
         };
-        let inferred = self.method_lifetime(&method_signature, &lifetimes, reserved_lifetime);
+        let result_tie =
+            SharedLifetimes::new(self.program).result_tie_of_method(&method_signature, &lifetimes);
+        let inferred =
+            self.result_lifetime(result_tie, &definition.scheme.lifetimes, reserved_lifetime);
         let Type::Function(_, shown_parameters, shown_result) = &signature else {
             unreachable!("an implementation method has a function type")
         };
@@ -672,7 +678,7 @@ impl<'a> ItemEmitter<'a> {
             (typed_parameters.iter().skip(first).zip(&parameter_types))
                 .map(|(param, ty)| emitter.bind_shown_parameter(param, ty)),
         );
-        let position = self.method_result_position(&method_signature, &lifetimes);
+        let position = TypePosition::of_result(result_tie);
         let result = if RustTypes::is_unit(shown_result) {
             String::new()
         } else {
@@ -795,7 +801,9 @@ impl<'a> ItemEmitter<'a> {
         };
         let used = self.used_written_lifetimes(&definition.value);
         let regions = &self.program.ownership.regions;
-        let inferred = self.function_lifetime(definition, lambda);
+        let result_tie =
+            SharedLifetimes::new(self.program).result_tie_of_function(definition, lambda);
+        let inferred = self.result_lifetime(result_tie, &definition.scheme.lifetimes, None);
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
         ));
@@ -849,7 +857,7 @@ impl<'a> ItemEmitter<'a> {
             .collect();
         let result = match &definition.value.ty {
             Type::Function(_, _, result) if !RustTypes::is_unit(result) => {
-                let position = self.function_result_position(definition, lambda);
+                let position = TypePosition::of_result(result_tie);
                 format!(" -> {}", types.show_in(result, position, &scope))
             }
             _ => String::new(),
@@ -1119,49 +1127,14 @@ impl<'a> ItemEmitter<'a> {
         ResultCapture::of(unlent, &regions.kept(), plan)
     }
 
-    fn function_result_position(
+    fn result_lifetime(
         &self,
-        definition: &TypedDefinition,
-        lambda: &TypedLambda,
-    ) -> TypePosition {
-        if SharedLifetimes::new(self.program).ties_function_result(definition, lambda) {
-            TypePosition::Signature
-        } else {
-            TypePosition::StaticResult
-        }
-    }
-
-    fn method_result_position(
-        &self,
-        method: &MethodSignature<'_>,
-        lifetimes: &MethodLifetimes,
-    ) -> TypePosition {
-        if SharedLifetimes::new(self.program).ties_method_result(method, lifetimes) {
-            TypePosition::Signature
-        } else {
-            TypePosition::StaticResult
-        }
-    }
-
-    fn function_lifetime(
-        &self,
-        definition: &TypedDefinition,
-        lambda: &TypedLambda,
-    ) -> Option<String> {
-        SharedLifetimes::new(self.program)
-            .is_named_by_function(definition, lambda)
-            .then(|| self.unused_lifetime_avoiding(&definition.scheme.lifetimes, None))
-    }
-
-    fn method_lifetime(
-        &self,
-        method: &MethodSignature<'_>,
-        lifetimes: &MethodLifetimes,
+        tie: ResultTie,
+        written: &[BindingId],
         reserved: Option<&str>,
     ) -> Option<String> {
-        SharedLifetimes::new(self.program)
-            .is_named_by_method(method, lifetimes)
-            .then(|| self.unused_lifetime_avoiding(&method.definition.scheme.lifetimes, reserved))
+        tie.is_named()
+            .then(|| self.unused_lifetime_avoiding(written, reserved))
     }
 
     fn unused_lifetime_avoiding(&self, lifetimes: &[BindingId], reserved: Option<&str>) -> String {

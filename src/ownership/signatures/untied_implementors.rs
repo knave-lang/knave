@@ -68,7 +68,7 @@ impl<'a> UntiedImplementors<'a> {
             result,
             signature: &signature,
             static_result: self.program.type_holds_borrow(result)
-                && !self.ties_result(&MethodSignature {
+                && self.leaves_result_untied(&MethodSignature {
                     definition,
                     ty: &signature,
                     receiver: method.receiver,
@@ -82,8 +82,10 @@ impl<'a> UntiedImplementors<'a> {
         .check(&shown)
     }
 
-    fn ties_result(&self, method: &MethodSignature) -> bool {
+    fn leaves_result_untied(&self, method: &MethodSignature) -> bool {
         let lifetimes = (self.program.ownership.method_lifetimes).of(method.definition.binding);
-        SharedLifetimes::new(self.program).ties_method_result(method, &lifetimes)
+        SharedLifetimes::new(self.program)
+            .result_tie_of_method(method, &lifetimes)
+            .is_untied()
     }
 }

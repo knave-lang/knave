@@ -50,7 +50,7 @@ impl<'p> LoanConflicts<'p> {
             .filter(|conflict| pairs.insert(conflict.spans()))
             .map(|conflict| LoanProblem::conflict(conflict.diagnostic(&self.program.bindings)))
             .collect();
-        problems.extend(EscapingLoans::new(&facts, body.owned()).problems(labeled));
+        problems.extend(EscapingLoans::new(&facts, body).problems(labeled));
         for closure in facts.closures() {
             let closure = CheckedBody::of_closure(closure.lambda());
             problems.extend(self.body_problems(&closure, labeled));

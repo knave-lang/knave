@@ -5,6 +5,7 @@ use super::repeated_function::RepeatedFunction;
 use crate::core::BindingId;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
+use crate::source::Span;
 use crate::types::TypedLambda;
 
 pub struct CheckedBody<'p> {
@@ -46,5 +47,11 @@ impl<'p> CheckedBody<'p> {
             None => ParameterOwner::Closure,
         };
         OwnedValues::new(self.lambda, owner)
+    }
+
+    pub fn locals_holding(&self, borrow: Span) -> impl Iterator<Item = Span> {
+        (self.lambda.body.let_bindings())
+            .filter(move |(_, value)| value.span.contains(borrow))
+            .map(|(local, _)| local.span)
     }
 }

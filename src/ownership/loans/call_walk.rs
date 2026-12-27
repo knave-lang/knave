@@ -99,7 +99,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         argument.borrow == Borrow::None
             && !matches!(argument.value.kind, TypedExprKind::Leaf(_))
             && (rules.borrow_holding_types()).can_keep_a_closure(&argument.value.ty)
-            && (rules.value_uses().called_templates()).leave_out(self.site.callee(), position)
+            && (rules.value_uses().operands()).leaves_out(self.site.callee(), position)
     }
 
     fn move_a_closure_called_once(&mut self, point: PointId) {

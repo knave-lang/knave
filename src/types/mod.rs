@@ -431,8 +431,8 @@ pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
 pub use parameter_borrows::ParameterBorrows;
 pub use passing::{
-    ArgumentChange, ArgumentUsage, ParamMode, ParameterCopy, ParameterModes, ParameterRole,
-    Parameterized, PassedCall, PassedCallMut, ReadUsage, StoredLenders,
+    ArgumentChange, ArgumentUsage, CalledOperands, ParamMode, ParameterCopy, ParameterModes,
+    ParameterRole, Parameterized, PassedCall, PassedCallMut, ReadUsage, StoredLenders,
 };
 pub use pasted_type::PastedType;
 pub use pattern_part_types::PatternPartTypes;

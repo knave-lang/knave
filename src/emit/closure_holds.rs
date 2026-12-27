@@ -7,8 +7,8 @@ use super::plan::EmitPlan;
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::Subtree;
 use crate::types::{
-    DeclaredHolders, ReturnedValues, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedPattern, TypedProgram, TypedStructExpr,
+    CalledOperands, DeclaredHolders, ReturnedValues, Type, TypedArgument, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedPattern, TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct ClosureHolds<'a> {
@@ -154,8 +154,8 @@ impl<'a> ClosureHolds<'a> {
 
     fn of_argument(&self, callee: &TypedExpr, position: usize, value: &TypedExpr) -> HeldClosures {
         let held = self.of(value);
-        let templates = &self.program.template_borrows;
-        if templates.read_template(callee, false, |parsed, _| parsed.receives(position)) {
+        let operands = CalledOperands::new(&self.program.template_borrows);
+        if operands.receives(callee, position) {
             held.moved_whole()
         } else {
             held

@@ -113,10 +113,6 @@ impl TemplateBorrows {
         &self.inline
     }
 
-    pub fn borrows(&self, callee: &TypedExpr, position: usize) -> bool {
-        self.read_template(callee, false, |parsed, _| parsed.borrows(position))
-    }
-
     pub fn is_template(&self, callee: &TypedExpr) -> bool {
         self.read_template(callee, false, |_, _| true)
     }

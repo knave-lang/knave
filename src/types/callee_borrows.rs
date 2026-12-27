@@ -1,4 +1,4 @@
-use super::passing::SharedGroup;
+use super::passing::{CalledOperands, SharedGroup};
 use super::templates::TemplateBorrows;
 use super::typed::TypedExpr;
 
@@ -15,7 +15,7 @@ impl<'a> CalleeBorrows<'a> {
 
     pub(super) fn borrows_at(&self, position: usize) -> bool {
         self.callee
-            .is_some_and(|callee| self.templates.borrows(callee, position))
+            .is_some_and(|callee| CalledOperands::new(self.templates).borrows(callee, position))
     }
 
     pub(super) fn borrows_every(&self, group: &SharedGroup) -> bool {

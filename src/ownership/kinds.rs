@@ -31,10 +31,10 @@ use crate::core::{BindingArena, BindingId, FieldLabel, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, ClosureKind, Copying, DeclaredHolders, FieldPlace, PassedCall, Pipelines, ReadUsage,
-    TemplateBorrows, Type, TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem,
-    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedModule, TypedPattern, TypedStructExpr,
+    Borrow, CalledOperands, ClosureKind, Copying, DeclaredHolders, FieldPlace, PassedCall,
+    Pipelines, ReadUsage, TemplateBorrows, Type, TypeDeclarations, TypedArgument, TypedBlock,
+    TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedMatch, TypedModule, TypedPattern, TypedStructExpr,
 };
 
 struct LocalClosure {
@@ -552,7 +552,7 @@ impl<'a> ClosureKinds<'a> {
         position: usize,
         value: &TypedExpr,
     ) -> Option<ReferenceKind> {
-        if self.template_borrows.borrows(callee, position) {
+        if CalledOperands::new(self.template_borrows).borrows(callee, position) {
             return Some(ReferenceKind::Shared);
         }
         let parameter = self.closure_passes.borrowing_parameter(callee, position);

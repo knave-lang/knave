@@ -1,6 +1,7 @@
 mod argument_change;
 mod argument_passing;
 mod argument_usage;
+mod called_operands;
 mod callee_passing;
 mod lambda_parameters;
 mod parameter_call_labels;
@@ -37,6 +38,7 @@ mod written_receiver;
 pub use argument_change::ArgumentChange;
 pub(super) use argument_passing::ArgumentPassing;
 pub use argument_usage::ArgumentUsage;
+pub use called_operands::CalledOperands;
 pub(super) use callee_passing::CalleePassing;
 pub(super) use parameter_call_labels::ParameterCallLabels;
 pub(super) use parameter_call_request::ParameterCallRequest;

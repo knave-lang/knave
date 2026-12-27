@@ -1,7 +1,7 @@
 use super::called_templates::CalledTemplates;
 use super::value_target::ValueTarget;
 use crate::core::{BindingId, OperandUse};
-use crate::types::TypedProgram;
+use crate::types::{CalledOperands, TypedProgram};
 
 pub struct ValueUses<'p> {
     program: &'p TypedProgram,
@@ -14,14 +14,15 @@ impl<'p> ValueUses<'p> {
 
     pub fn by(&self, target: ValueTarget<'_>) -> OperandUse {
         match target {
-            ValueTarget::Operand(callee, position) => (self.program.template_borrows)
-                .read_registered(callee, OperandUse::Taken, |template| {
-                    template.operand_use(position)
-                }),
+            ValueTarget::Operand(callee, position) => self.operands().use_of(callee, position),
             ValueTarget::Binder(binding) if self.is_wildcard(binding) => OperandUse::Untouched,
             ValueTarget::Statement => OperandUse::Untouched,
             ValueTarget::Binder(_) | ValueTarget::Callee | ValueTarget::Value => OperandUse::Taken,
         }
+    }
+
+    pub fn operands(&self) -> CalledOperands<'p> {
+        CalledOperands::new(&self.program.template_borrows)
     }
 
     pub fn called_templates(&self) -> CalledTemplates<'p> {

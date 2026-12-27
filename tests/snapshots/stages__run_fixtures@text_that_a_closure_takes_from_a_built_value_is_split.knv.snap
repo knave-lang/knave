@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/text_that_a_closure_takes_from_a_built_value_is_split.knv
+---
+1
+2
+1

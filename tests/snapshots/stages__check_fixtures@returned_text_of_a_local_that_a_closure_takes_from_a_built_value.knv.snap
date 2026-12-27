@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_text_of_a_local_that_a_closure_takes_from_a_built_value.knv
+---
+error[L0510]: cannot return a borrow of a local value
+  --> check/returned_text_of_a_local_that_a_closure_takes_from_a_built_value.knv:18:46
+   |
+16 |   (let (own (str s))
+   |         --- this local is dropped when the function returns
+17 |     (parts (let (g (fn (z) (trim z)))
+18 |              (g (named (->view :text (as-str own) :n 1)))))))
+   |                                              ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/returned_text_of_a_local_that_a_closure_takes_from_a_built_value.knv:23:46
+   |
+21 |   (let (own (str s))
+   |         --- this local is dropped when the function returns
+22 |     (parts (let (g (fn (z) z))
+23 |              (g (named (->view :text (as-str own) :n 1)))))))
+   |                                              ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/returned_text_of_a_local_that_a_closure_takes_from_a_built_value.knv:28:61
+   |
+26 |   (let (own (str s))
+   |         --- this local is dropped when the function returns
+27 |     (parts (first-of (vec (let (g (fn (z) (trim z)))
+28 |                             (g (named (->view :text (as-str own) :n 1))))
+   |                                                             ^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

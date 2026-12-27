@@ -2,7 +2,7 @@ mod local_borrow;
 
 pub(super) use local_borrow::{BorrowHolder, DroppedBorrow, LocalBorrow};
 
-use super::dropped_temporaries::DroppedTemporaries;
+use super::borrowed_parameters::BorrowedParameters;
 use super::dropped_value::DroppedValue;
 use super::owned_values::OwnedValues;
 use super::parameter_owner::ParameterOwner;
@@ -14,8 +14,9 @@ use crate::types::{
     TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
+#[derive(Clone, Copy)]
 enum BorrowRoots<'e> {
-    Dropped(OwnedValues<'e>, DroppedTemporaries<'e>),
+    Dropped(OwnedValues<'e>, PromotedConstants<'e>),
     Lent(BindingId),
 }
 
@@ -32,10 +33,7 @@ impl<'e> LocalBorrows<'e> {
     ) -> Self {
         Self {
             lambda,
-            roots: BorrowRoots::Dropped(
-                OwnedValues::new(lambda, owner),
-                DroppedTemporaries::new(vec![lambda], constants),
-            ),
+            roots: BorrowRoots::Dropped(OwnedValues::new(lambda, owner), constants),
         }
     }
 
@@ -103,32 +101,8 @@ impl<'e> LocalBorrows<'e> {
             .zip(parameters)
             .filter(|(_, parameter)| result_lifetimes.reached_by(parameter))
             .map(|(argument, _)| argument);
-        let dropped = if Self::is_a_closure(callee) {
-            self.lent_to_a_closure().reached_borrow(reached)
-        } else {
-            self.reached_borrow(reached)
-        };
-        dropped.map(|dropped| LocalBorrow::new(span, dropped))
-    }
-
-    fn is_a_closure(callee: &TypedExpr) -> bool {
-        !matches!(
-            callee.kind,
-            TypedExprKind::Leaf(TypedLeaf::Global(..) | TypedLeaf::Rust(_))
-        )
-    }
-
-    pub(super) fn lent_to_a_closure(&self) -> Self {
-        let roots = match &self.roots {
-            BorrowRoots::Dropped(owned, temporaries) => {
-                BorrowRoots::Dropped(*owned, temporaries.taken_by_a_closure())
-            }
-            BorrowRoots::Lent(parameter) => BorrowRoots::Lent(*parameter),
-        };
-        Self {
-            lambda: self.lambda,
-            roots,
-        }
+        self.reached_borrow(reached)
+            .map(|dropped| LocalBorrow::new(span, dropped))
     }
 
     fn reached_borrow(
@@ -197,22 +171,19 @@ impl<'e> LocalBorrows<'e> {
     }
 
     fn dropped_when_lent(&self, lent: &'e TypedExpr) -> Option<DroppedBorrow<'e>> {
-        let dropped = match (&self.roots, lent.place_root()) {
-            (BorrowRoots::Dropped(owned, _), Some(root)) => owned.of(root),
-            (BorrowRoots::Dropped(_, temporaries), None) => temporaries.lent_to_a_call(lent),
-            (BorrowRoots::Lent(_), _) => None,
-        }?;
-        Some(DroppedBorrow {
-            dropped,
-            borrowed: lent,
-        })
+        if BorrowedParameters::new(vec![self.lambda]).are_yielded_by(lent) {
+            return None;
+        }
+        self.dropped_root(lent)
     }
 
     fn dropped_root(&self, borrowed: &'e TypedExpr) -> Option<DroppedBorrow<'e>> {
-        let dropped = match (&self.roots, borrowed.place_root()) {
-            (BorrowRoots::Dropped(owned, _), Some(root)) => owned.of(root),
-            (BorrowRoots::Dropped(_, temporaries), None) => temporaries.borrowed(borrowed),
-            (BorrowRoots::Lent(_), _) => None,
+        let BorrowRoots::Dropped(owned, constants) = self.roots else {
+            return None;
+        };
+        let dropped = match borrowed.place_root() {
+            Some(root) => owned.of(root),
+            None => constants.dropped_temporary(borrowed),
         }?;
         Some(DroppedBorrow { dropped, borrowed })
     }

@@ -158,6 +158,7 @@ mod value_use;
 mod view_references;
 mod walk_rules;
 mod walked;
+mod written_borrows;
 
 pub use body_facts::BodyFacts;
 pub use body_walk::BodyWalk;

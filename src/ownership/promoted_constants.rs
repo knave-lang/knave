@@ -7,7 +7,7 @@ use crate::core::{ParsedTemplate, PromotedCalls, TemplateExpression};
 use crate::types::constants::BoundLiteral;
 use crate::types::{
     ClauseChoice, PassedCall, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram, TypedStructExpr,
+    TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -31,21 +31,9 @@ impl<'p> PromotedConstants<'p> {
     }
 
     pub fn dropped_temporary(&self, borrowed: &TypedExpr) -> Option<DroppedValue> {
-        self.dropped_when(borrowed, Self::builds_a_value)
-    }
-
-    pub fn dropped_computed_temporary(&self, borrowed: &TypedExpr) -> Option<DroppedValue> {
-        self.dropped_when(borrowed, Self::computes_a_value)
-    }
-
-    fn dropped_when(
-        &self,
-        borrowed: &TypedExpr,
-        is_temporary: fn(&TypedExpr) -> bool,
-    ) -> Option<DroppedValue> {
         let built = if self.definitions.names_an_inlined_template(borrowed) {
             DroppedValue::InlinedTemplate(borrowed.span)
-        } else if is_temporary(borrowed) {
+        } else if Self::computes_a_value(borrowed) {
             DroppedValue::Temporary(borrowed.span)
         } else {
             return None;
@@ -53,18 +41,7 @@ impl<'p> PromotedConstants<'p> {
         (!self.is_promoted(borrowed)).then_some(built)
     }
 
-    fn builds_a_value(value: &TypedExpr) -> bool {
-        Self::computes_a_value(value)
-            || matches!(
-                value.kind,
-                TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..))
-                    | TypedExprKind::Variant(..)
-                    | TypedExprKind::Assoc(..)
-                    | TypedExprKind::Try { .. }
-            )
-    }
-
-    fn computes_a_value(value: &TypedExpr) -> bool {
+    pub fn computes_a_value(value: &TypedExpr) -> bool {
         PassedCall::of(value).is_some() || matches!(value.kind, TypedExprKind::Control(_))
     }
 
@@ -86,11 +63,7 @@ impl<'p> PromotedConstants<'p> {
                     self.definitions.emits_without_a_static(value) && self.is_promoted(value)
                 })
             }
-            TypedExprKind::Leaf(TypedLeaf::Local(_))
-            | TypedExprKind::Control(_)
-            | TypedExprKind::Struct(TypedStructExpr::Update(..))
-            | TypedExprKind::Assoc(..)
-            | TypedExprKind::Try { .. } => false,
+            TypedExprKind::Leaf(TypedLeaf::Local(_)) | TypedExprKind::Control(_) => false,
             _ => value
                 .children()
                 .into_iter()
@@ -137,7 +110,7 @@ impl<'p> PromotedConstants<'p> {
                 .all(|child| self.promotes_node(child, used))
     }
 
-    fn allows(&self, node: &TemplateExpression, used: &TemplateUse) -> bool {
+    pub fn allows(&self, node: &TemplateExpression, used: &TemplateUse) -> bool {
         match node {
             TemplateExpression::Reference { mutable, .. } => !mutable,
             TemplateExpression::Unary(..) => self.operates_on_builtins(node, used),
@@ -191,8 +164,8 @@ impl<'p> PromotedConstants<'p> {
     }
 }
 
-struct TemplateUse<'u, 't> {
-    arguments: &'u [TypedArgument],
-    result: &'u Type,
-    whole: &'u TemplateExpression<'t>,
+pub(super) struct TemplateUse<'u, 't> {
+    pub arguments: &'u [TypedArgument],
+    pub result: &'u Type,
+    pub whole: &'u TemplateExpression<'t>,
 }

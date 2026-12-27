@@ -34,8 +34,8 @@ impl FinalRun {
 
     fn take_reported_borrows(&mut self) -> Diagnostics {
         let ReturnedTemporaryBorrows {
-            of_moved_parts: mut reported,
-            of_other_parts: mut reached,
+            of_every_call: mut reported,
+            of_some_calls: mut reached,
         } = std::mem::take(&mut self.typed.ownership.returned_temporaries);
         UnreachedBodies::of(&self.typed).take_errors_from(&mut reached);
         reported.extend(reached);
@@ -44,8 +44,8 @@ impl FinalRun {
 
     fn borrowed_temporaries(&self) -> FxHashSet<Span> {
         let returned = &self.typed.ownership.returned_temporaries;
-        (returned.of_moved_parts.into_iter())
-            .chain(&returned.of_other_parts)
+        (returned.of_every_call.into_iter())
+            .chain(&returned.of_some_calls)
             .map(|borrow| borrow.primary().span())
             .collect()
     }

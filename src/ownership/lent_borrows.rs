@@ -57,8 +57,7 @@ impl<'p> LentBorrows<'p> {
         };
         let closures = self.lending_closures(&definition.value);
         let constants = PromotedConstants::new(self.program);
-        let borrows = LocalBorrows::dropped_in(function, ParameterOwner::Function, constants)
-            .lent_to_a_closure();
+        let borrows = LocalBorrows::dropped_in(function, ParameterOwner::Function, constants);
         Self::local_calls(&definition.value)
             .into_iter()
             .filter_map(|(called, arguments)| Some((called, closures.get(&called)?, arguments)))

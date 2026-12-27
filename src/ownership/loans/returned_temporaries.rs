@@ -5,17 +5,18 @@ use super::checked_body::CheckedBody;
 use super::escaped_temporary::EscapedTemporary;
 use super::layer_marks::LayerMarks;
 use super::walk_rules::WalkRules;
-use crate::ownership::promoted_constants::PromotedConstants;
+use super::written_borrows::WrittenBorrows;
+use crate::ownership::unpromoted_values::UnpromotedValues;
 use crate::types::Type;
 
 pub struct ReturnedTemporaries<'c> {
     pub rules: WalkRules<'c>,
-    pub constants: PromotedConstants<'c>,
+    pub unpromoted: UnpromotedValues<'c>,
 }
 
 impl ReturnedTemporaries<'_> {
     pub fn of(&self, body: &CheckedBody<'_>, recorded: &BodyFacts<'_>) -> Vec<EscapedTemporary> {
-        let temporaries = body.dropped_temporaries(self.constants);
+        let temporaries = body.dropped_temporaries(self.unpromoted);
         let drops_a_temporary =
             (recorded.temporaries()).any(|value| temporaries.lent_to_a_call(value).is_some());
         let Some(result) = self
@@ -25,13 +26,17 @@ impl ReturnedTemporaries<'_> {
             return Vec::new();
         };
         let parts = BorrowedParts::new(self.rules.loans());
+        let written = WrittenBorrows::returned_by(body.lambda()).of_temporaries(&temporaries);
         let facts = BodyWalk::new(&self.rules).walk(body.lambda());
         (facts.origins().escapes().into_iter())
             .filter(|(layer, _)| LayerMarks::from(*layer).return_a_temporary())
             .filter_map(|(layer, loan)| {
+                let value = temporaries.lent_to_a_call(loan.of_temporary()?)?;
+                let escapes_every_call =
+                    parts.are_moved(layer, result) || written.contains(&value.span());
                 Some(EscapedTemporary {
-                    value: temporaries.lent_to_a_call(loan.of_temporary()?)?,
-                    has_a_moved_part: parts.are_moved(layer, result),
+                    value,
+                    escapes_every_call,
                 })
             })
             .collect()

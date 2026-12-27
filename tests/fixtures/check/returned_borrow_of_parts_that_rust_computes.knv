@@ -1,0 +1,88 @@
+(def base (do 2019))
+
+(defstruct held
+  :id int
+  :size int)
+
+(defstruct (runner f)
+  :run f
+  :id int)
+
+(defstruct handler
+  :run (fn (int) int)
+  :id int)
+
+(deftrait shape
+  (area (fn ((ref self)) int)))
+
+(defstruct square
+  :side int)
+
+(impl shape square
+  (area (it) (:side it)))
+
+(defstruct drawing
+  :it (box shape)
+  :id int)
+
+(defn id-of ((h (ref held)))
+  (ref (:id h)))
+
+(defn number-of (r) (ref (:id r)))
+
+(defn one-more (n) (+ n 1))
+
+(defn of-a-static ()
+  (id-of (->held :id base :size 1)))
+
+(defn of-a-template ()
+  (id-of (->held :id (rust "std::process::id() as i64" i64) :size 1)))
+
+(defn of-a-function-call ()
+  (id-of (->held :id (one-more 1) :size 1)))
+
+(defn of-a-closure-call ()
+  (let (one (fn () 1))
+    (id-of (->held :id (one) :size 1))))
+
+(defn of-a-call-through-a-field ()
+  (let (r (->handler :run (fn ((x int)) x) :id 1))
+    (id-of (->held :id ((:run r) 3) :size 1))))
+
+(defn of-a-read-reference ((n (ref int)))
+  (id-of (->held :id (deref n) :size 1)))
+
+(defn of-a-field ((h (ref held)))
+  (id-of (->held :id (:size h) :size 1)))
+
+(defn of-a-branch (n)
+  (id-of (->held :id (if (> n 1) n 2) :size 1)))
+
+(defn of-an-arm (n)
+  (id-of (->held :id (match n (0 1) (_ n))
+                 :size 1)))
+
+(defn of-a-try ((v (option int)))
+  (some (id-of (->held :id (try v) :size 1))))
+
+(defn beside-a-written-borrow ((n (ref int)))
+  (number-of (->runner :run (ref (deref n)) :id 1)))
+
+(defn beside-a-trait-object ()
+  (number-of (->drawing :it (box (->square 2)) :id 1)))
+
+(defn of-chosen-written-borrows ((c bool))
+  (if c
+    (ref (:id (->held :id (one-more 1) :size 1)))
+    (ref (:id (->held :id (one-more 2) :size 1)))))
+
+(defn main ()
+  (println (of-a-static) (of-a-template))
+  (println (of-a-function-call) (of-a-closure-call))
+  (println (of-a-call-through-a-field))
+  (println (of-a-read-reference (ref 1)))
+  (println (of-a-field (ref (->held :id 1 :size 1))))
+  (println (of-a-branch 1) (of-an-arm 1))
+  (println (unwrap (of-a-try (some 1))))
+  (println (beside-a-written-borrow (ref 1)))
+  (println (beside-a-trait-object)))

@@ -4,36 +4,36 @@ expression: report
 input_file: tests/fixtures/check/returned_result_of_a_closure_that_takes_a_computed_value.knv
 ---
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/returned_result_of_a_closure_that_takes_a_computed_value.knv:12:5
-   |
-12 |     (same (point-at n))))
-   |     ^^^^^^------------^
-   |     |     |
-   |     |     this temporary value is dropped when the function returns
-   |     this borrows a temporary value
-   |
-   = help: return an owned value, or borrow from a parameter or a top-level `def`
-   = note: run `knave doc L0510` for an explanation
+ --> check/returned_result_of_a_closure_that_takes_a_computed_value.knv:9:5
+  |
+9 |     (same (point-at n))))
+  |     ^^^^^^------------^
+  |     |     |
+  |     |     this temporary value is dropped when the function returns
+  |     this borrows a temporary value
+  |
+  = help: return an owned value, or borrow from a parameter or a top-level `def`
+  = note: run `knave doc L0510` for an explanation
 
 error[L0512]: cannot pass a borrow of a temporary value to `same`
-  --> check/returned_result_of_a_closure_that_takes_a_computed_value.knv:12:11
-   |
-11 |   (let (same (fn ((p (ref point))) p))
-   |                   --------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
-12 |     (same (point-at n))))
-   |           ^^^^^^^^^^^^ this temporary value is dropped at the end of the statement
-   |
-   = help: define `same` with `defn`, where its result can borrow from its argument
-   = note: run `knave doc L0512` for an explanation
+ --> check/returned_result_of_a_closure_that_takes_a_computed_value.knv:9:11
+  |
+8 |   (let (same (fn ((p (ref point))) p))
+  |                   --------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
+9 |     (same (point-at n))))
+  |           ^^^^^^^^^^^^ this temporary value is dropped at the end of the statement
+  |
+  = help: define `same` with `defn`, where its result can borrow from its argument
+  = note: run `knave doc L0512` for an explanation
 
 error[L0510]: cannot return a borrow of a temporary value
-  --> check/returned_result_of_a_closure_that_takes_a_computed_value.knv:16:5
+  --> check/returned_result_of_a_closure_that_takes_a_computed_value.knv:13:5
    |
-16 |        (same (if (> n 1)
+13 |        (same (if (> n 1)
    |  ______^     -
    | | ___________|
-17 | ||             (->point :x n :y 0)
-18 | ||             (->point :x n :y 1)))))
+14 | ||             (->point :x n :y 0)
+15 | ||             (->point :x n :y 1)))))
    | ||________________________________-^ this borrows a temporary value
    |  |________________________________|
    |                                   this temporary value is dropped when the function returns
@@ -42,40 +42,15 @@ error[L0510]: cannot return a borrow of a temporary value
    = note: run `knave doc L0510` for an explanation
 
 error[L0512]: cannot pass a borrow of a temporary value to `same`
-  --> check/returned_result_of_a_closure_that_takes_a_computed_value.knv:16:11
+  --> check/returned_result_of_a_closure_that_takes_a_computed_value.knv:13:11
    |
-15 |     (let (same (fn ((p (ref point))) p))
+12 |     (let (same (fn ((p (ref point))) p))
    |                     --------------- `same` ties this parameter to its result, so it needs a borrow that outlives the function
-16 |       (same (if (> n 1)
+13 |       (same (if (> n 1)
    |  ___________^
-17 | |             (->point :x n :y 0)
-18 | |             (->point :x n :y 1)))))
+14 | |             (->point :x n :y 0)
+15 | |             (->point :x n :y 1)))))
    | |________________________________^ this temporary value is dropped at the end of the statement
    |
    = help: define `same` with `defn`, where its result can borrow from its argument
    = note: run `knave doc L0512` for an explanation
-
-error[L0510]: cannot return a borrow of a temporary value
-  --> check/returned_result_of_a_closure_that_takes_a_computed_value.knv:26:5
-   |
-26 |     (x-of (->point :x (+ n (one)) :y 0))))
-   |     ^^^^^^-----------------------------^
-   |     |     |
-   |     |     this temporary value is dropped when the function returns
-   |     this borrows a temporary value
-   |
-   = help: return an owned value, or borrow from a parameter or a top-level `def`
-   = note: run `knave doc L0510` for an explanation
-
-error[L0510]: cannot return a borrow of a temporary value
-  --> check/returned_result_of_a_closure_that_takes_a_computed_value.knv:29:3
-   |
-29 | /   ((rust "&{0}.x"
-30 | |      (fn ((ref point)) (ref int)))
-31 | |    (->point :x n :y 0)))
-   | |____-------------------^ this borrows a temporary value
-   |      |
-   |      this temporary value is dropped when the function returns
-   |
-   = help: return an owned value, or borrow from a parameter or a top-level `def`
-   = note: run `knave doc L0510` for an explanation

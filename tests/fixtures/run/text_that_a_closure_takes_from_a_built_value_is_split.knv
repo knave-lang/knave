@@ -1,0 +1,32 @@
+(defstruct view
+  :text (ref str)
+  :n int)
+
+(deftrait named
+  (named (fn ((ref self)) (ref str))))
+
+(impl named view (named (o) (:text o)))
+
+(defn first-length-trimmed (s)
+  (len (unwrap (find (split (let (g (fn (z) (trim z)))
+                              (g (named (->view :text s :n 1))))
+                            ",")
+                     (fn (w) (> (len w) 0))))))
+
+(defn first-length (s)
+  (len (unwrap (find (split (let (g (fn (z) z))
+                              (g (named (->view :text s :n 1))))
+                            ",")
+                     (fn (w) (> (len w) 0))))))
+
+(defn first-length-of-a-local (s)
+  (let (own (str s))
+    (len (unwrap (find (split (let (g (fn (z) (trim z)))
+                                (g (named (->view :text (as-str own) :n 1))))
+                              ",")
+                       (fn (w) (> (len w) 0)))))))
+
+(defn main ()
+  (println (first-length-trimmed " a,b"))
+  (println (first-length " a,b"))
+  (println (first-length-of-a-local " a,b")))

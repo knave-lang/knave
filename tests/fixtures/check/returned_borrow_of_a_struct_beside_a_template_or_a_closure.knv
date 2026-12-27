@@ -1,0 +1,19 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defn x-of ((p (ref point)))
+  (ref (:x p)))
+
+(defn by-a-function-beside-a-closure (n)
+  (let (one (fn () 1))
+    (x-of (->point :x (+ n (one)) :y 0))))
+
+(defn by-a-template (n)
+  ((rust "&{0}.x"
+     (fn ((ref point)) (ref int)))
+   (->point :x n :y 0)))
+
+(defn main ()
+  (println (by-a-template 1))
+  (println (by-a-function-beside-a-closure 1)))

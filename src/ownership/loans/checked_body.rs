@@ -1,7 +1,7 @@
 use crate::ownership::dropped_temporaries::DroppedTemporaries;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
-use crate::ownership::promoted_constants::PromotedConstants;
+use crate::ownership::unpromoted_values::UnpromotedValues;
 use crate::types::TypedLambda;
 
 pub struct CheckedBody<'p> {
@@ -35,7 +35,7 @@ impl<'p> CheckedBody<'p> {
         OwnedValues::new(self.lambda, self.owner)
     }
 
-    pub fn dropped_temporaries(&self, constants: PromotedConstants<'p>) -> DroppedTemporaries<'p> {
-        DroppedTemporaries::new(self.functions.clone(), constants)
+    pub fn dropped_temporaries(&self, unpromoted: UnpromotedValues<'p>) -> DroppedTemporaries<'p> {
+        DroppedTemporaries::new(self.functions.clone(), unpromoted)
     }
 }

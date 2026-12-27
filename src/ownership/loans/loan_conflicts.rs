@@ -7,8 +7,8 @@ use super::labeled_spans::LabeledSpans;
 use super::loan_report::LoanReport;
 use super::returned_temporaries::ReturnedTemporaries;
 use super::walk_rules::WalkRules;
-use crate::ownership::promoted_constants::PromotedConstants;
 use crate::ownership::result_ties::ResultTies;
+use crate::ownership::unpromoted_values::UnpromotedValues;
 use crate::types::{ProgramDefinitions, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LoanConflicts<'p> {
@@ -29,7 +29,7 @@ impl<'p> LoanConflicts<'p> {
             places: WalkRules::holding(self.program, holdings),
             temporaries: ReturnedTemporaries {
                 rules: WalkRules::of(self.program),
-                constants: PromotedConstants::new(self.program),
+                unpromoted: UnpromotedValues::new(self.program),
             },
             labeled,
         };

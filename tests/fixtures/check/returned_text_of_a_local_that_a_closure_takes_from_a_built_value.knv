@@ -1,0 +1,35 @@
+(defstruct view
+  :text (ref str)
+  :n int)
+
+(deftrait named
+  (named (fn ((ref self)) (ref str))))
+
+(impl named view (named (o) (:text o)))
+
+(defn parts (s) (collect (split s ",")))
+
+(defn first-of ((v (ref (vec (ref str)))))
+  (at v 0))
+
+(defn trimmed (s)
+  (let (own (str s))
+    (parts (let (g (fn (z) (trim z)))
+             (g (named (->view :text (as-str own) :n 1)))))))
+
+(defn unchanged (s)
+  (let (own (str s))
+    (parts (let (g (fn (z) z))
+             (g (named (->view :text (as-str own) :n 1)))))))
+
+(defn as-an-item (s)
+  (let (own (str s))
+    (parts (first-of (vec (let (g (fn (z) (trim z)))
+                            (g (named (->view :text (as-str own) :n 1))))
+                          s)))))
+
+(defn main ()
+  (println (len (the (vec (ref str)) (trimmed " a,b"))))
+  (println (len (the (vec (ref str)) (unchanged " a,b"))))
+  (println (len (the (vec (ref str))
+                     (as-an-item " a,b")))))

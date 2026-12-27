@@ -58,11 +58,19 @@ A program function's result borrows each argument whose parameter its result bor
 
 Returning a borrow of a temporary that a call takes is the error too: with `(defn lines-of (o) (:lines o))`, `(lines-of (->order :id 7 :lines (vec 3 4)))` is the error as the result itself, bound by a `let` that the body returns, or inside a value the body builds, such as `(some (lines-of ...))`.
 
-A closure can return nothing of its argument, and the check does not read what it returns here, so a struct, an enum case, an `assoc` or a field of one that the arguments of a closure call build is not reported.
+The check reports a struct, an enum case, an `assoc` or a field of one that a call takes only when it can follow the borrow into the result.
 
-So with `size` bound to `(fn ((o (ref order))) (if (> (:id o) 1) "late" "early"))`, returning `(size (->order :id n :lines (vec)))` runs, and rustc reports the same call of a closure that returns `o`.
+So with `(defn same (x) x)`, a function whose result is `(same (id-of (->order :id n :lines (vec))))` runs, because `same` takes and returns a copy of the number that `id-of` borrows.
+
+A closure can return nothing of its argument, so with `size` bound to `(fn ((o (ref order))) (if (> (:id o) 1) "late" "early"))`, returning `(size (->order :id n :lines (vec)))` runs, and rustc reports the same call of a closure that returns `o`.
 
 The result of a call, an `if`, a `match` or a block that a closure call takes, such as `(size (order-of n))`, is still the error, whatever the closure returns.
+
+The check reports a borrow of such a value only when it knows that Rust does not promote the value: a part reads a parameter or a local, calls a program function or a closure that a name or a field holds, runs a template that is not a constant, or is an `assoc` or a `try`.
+
+A part in a form that the check does not read gives no report: a closure called where it is written, a `loop`, or an `if` or a `match` whose branches give constants.
+
+So `(ref (some ((fn () 3))))` runs, because Rust promotes the block it emits, and rustc reports `(ref (some (if late 1 2)))`.
 
 A result that holds a borrow the temporary only stored, as `(text-of (->view :text name))` does for a `str` field, borrows nothing of the temporary and runs.
 

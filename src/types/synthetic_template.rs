@@ -1,4 +1,7 @@
-use super::template_read::TemplateRead;
+mod template_read;
+
+pub use template_read::TemplateRead;
+
 use super::template_ties::TemplateTies;
 use crate::core::{Conversion, RustTemplate};
 
@@ -84,13 +87,7 @@ impl SyntheticTemplate {
     }
 
     pub fn named(text: &str) -> Option<&'static Self> {
-        Self::ALL
-            .into_iter()
-            .find(|template| template.is_written_as(text))
-    }
-
-    pub fn is_written_as(&self, text: &str) -> bool {
-        self.text == text
+        Self::ALL.into_iter().find(|template| template.text == text)
     }
 
     pub fn text(&self) -> &'static str {

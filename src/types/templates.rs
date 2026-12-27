@@ -9,12 +9,18 @@ use super::pipelines::Pipelines;
 use super::registered_template::RegisteredTemplate;
 use super::rust_types::RustTypeTable;
 use super::template_author::TemplateAuthor;
+use super::template_clauses::TemplateClauses;
 use super::template_ties::TemplateTies;
 use super::ty::Scheme;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{BindingId, Conversion, ParsedTemplate, Piece, RustTemplate};
 
 pub type Conversions = Rc<[(usize, Conversion)]>;
+
+pub struct TemplateRecords {
+    pub borrows: TemplateBorrows,
+    pub clauses: TemplateClauses,
+}
 
 pub enum TemplateName<'a> {
     Declared(BindingId, &'a Rc<str>, TemplateAuthor),

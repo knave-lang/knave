@@ -85,13 +85,10 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     fn owning_binder(&self, binder: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         let taken = self.bound.taken_by_binder(binder)?;
         let owns = self.argument_locals.taken_by_binder(binder).is_none()
-            && self.type_owns_its_value(&binder.ty)
+            && !Self::may_be_a_borrow(&binder.ty)
+            && self.type_holds_no_borrow(&binder.ty)
             && self.holds_own_value(taken);
         owns.then(|| ReachedValue::of(binder))
-    }
-
-    fn type_owns_its_value(&self, ty: &Type) -> bool {
-        !Self::may_be_a_borrow(ty) && self.type_holds_no_borrow(ty)
     }
 
     fn holds_own_value(&self, initializer: &TypedExpr) -> bool {

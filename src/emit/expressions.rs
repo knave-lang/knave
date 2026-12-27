@@ -1582,7 +1582,7 @@ impl<'a> ExpressionEmitter<'a> {
         types: TypeArguments<'_>,
         span: Span,
     ) -> Code {
-        if SyntheticTemplate::MAP_UPDATE.is_written_as(&template.template) {
+        if *template.template == *SyntheticTemplate::MAP_UPDATE.text() {
             return self.map_update_call(arguments);
         }
         if let Some(assignment) = self.compound_assignment(template, arguments, &types, span) {

@@ -170,7 +170,7 @@ impl Expander<'_> {
                 info.arity,
                 span,
             )),
-            BindingKind::Local if self.tables.bindings.get(binding).name() == "_" => {
+            BindingKind::Local if self.tables.bindings.get(binding).is_wildcard() => {
                 Err(ExpandProblems::ignored_binding_read(span))
             }
             _ => Ok(ExprKind::Leaf(Leaf::Var(binding))),

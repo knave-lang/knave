@@ -57,7 +57,7 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
     ) -> Holdings {
         let SeparatedHoldings { held, lent, source } = passed.separated();
         if tie == PositionTie::HeldBeneath {
-            self.changed(held, source, returned.from_beneath_the_argument())
+            self.changed(held, source, returned.taken_from_beneath_the_argument())
         } else {
             let returned_loan = returned.clone().of_the_loan_that_the_call_takes();
             let held = self.changed(held, source, returned);

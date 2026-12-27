@@ -53,7 +53,7 @@ impl<'w> ReturnedFrom<'w> {
         }
     }
 
-    pub fn from_beneath_the_argument(self) -> Self {
+    pub fn taken_from_beneath_the_argument(self) -> Self {
         Self {
             unnamed: UnnamedLoans::KeptBeneath,
             ..self

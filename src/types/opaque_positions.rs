@@ -1,8 +1,10 @@
 mod function_labels;
+mod result_lambdas;
 
 use rustc_hash::FxHashSet;
 
 use function_labels::FunctionLabels;
+use result_lambdas::ResultLambdas;
 
 use super::checked_program::CheckedProgram;
 use super::declarations::TypeDeclarations;
@@ -148,7 +150,7 @@ impl<'c> OpaquePositions<'c> {
     fn in_local_closures(&self, value: &TypedExpr) -> Vec<UnnameableType> {
         value
             .let_bindings()
-            .filter_map(|(_, bound)| bound.lambda_value())
+            .flat_map(|(_, bound)| ResultLambdas::new(bound).all())
             .flat_map(|lambda| self.in_closure(lambda))
             .collect()
     }

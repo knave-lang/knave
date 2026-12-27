@@ -16,3 +16,30 @@
              (local items it)
              (none? (max items))))))
   (println (nested-alias-found (iter years))))
+
+(defn first-or-last (years wide)
+  (local found
+    (if wide
+      (fn (it) (some? (max it)))
+      (fn (it) (some? (min it)))))
+  (found (iter years)))
+
+(defenum trip
+  short
+  long
+  scenic)
+
+(defn seen-on (kind years)
+  (local seen
+    (match kind
+      (trip/short (fn (it) (some? (max it))))
+      (trip/long (fn (it) false))
+      (trip/scenic (println "scenic") (fn (it) (some? (min it))))))
+  (seen (iter years)))
+
+(defn announced (years)
+  (local found
+    (do
+      (println "searching")
+      (fn (it) (some? (max it)))))
+  (found (iter years)))

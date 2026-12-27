@@ -1,6 +1,8 @@
 use super::copy::CopyRules;
 use super::escaping_borrow::EscapingBorrow;
-use super::fields::{FieldChanges, FieldReader, FieldTraitNames, FieldTraitPlan, OverlappingLoans};
+use super::fields::{
+    FieldChanges, FieldReader, FieldTraitNames, FieldTraitPlan, OverlappingLoans, UnorderedCalls,
+};
 use super::owner_uses::OwnerUses;
 use super::ty::Type;
 use super::typed::{TypedDefinition, TypedExpr, TypedProgram};
@@ -83,6 +85,8 @@ impl<'p> ReaderShape<'p> {
             Some(ChangeRefusal::SharedOwner)
         } else if OverlappingLoans::new(self.program, reader).within(value) {
             Some(ChangeRefusal::LendsWhileChanging)
+        } else if let Some(call) = UnorderedCalls::new(self.program, reader).first_in(value) {
+            Some(ChangeRefusal::RunsAClosureBeforeARead(call))
         } else if self.program.type_holds_borrow(reader.read.referent()) {
             Some(ChangeRefusal::BorrowingField)
         } else {

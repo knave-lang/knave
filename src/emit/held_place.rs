@@ -1,4 +1,4 @@
-use crate::ownership::LoanPlace;
+use crate::types::LoanPlace;
 use crate::types::{RustLeaf, TypedExpr, TypedExprKind};
 
 pub struct HeldPlace<'n> {

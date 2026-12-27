@@ -1,6 +1,5 @@
 use rustc_hash::FxHashSet;
 
-use super::changed_arguments::ChangedArguments;
 use super::changed_owner::ChangedOwner;
 use super::field_changes::FieldChanges;
 use super::field_reader::FieldReader;
@@ -9,6 +8,7 @@ use super::lent_loans::LentLoans;
 use super::loan_spread::LoanSpread;
 use super::loan_types::LoanTypes;
 use crate::core::{BindingId, ReferenceKind};
+use crate::types::argument_order::ChangedArguments;
 use crate::types::passing::PassedCall;
 use crate::types::typed::{
     TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,

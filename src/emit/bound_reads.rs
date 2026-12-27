@@ -1,17 +1,18 @@
 use super::changed_place::ChangedPlace;
 use super::fragment::{Code, Fragment};
-use super::owner_reads::OwnerReads;
 use super::pending_read::PendingRead;
 use super::preceded_code::PrecededCode;
-use crate::ownership::ArgumentChanges;
 use crate::types::{
-    CopyRules, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    ArgumentChanges, ArgumentOrder, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram,
 };
 
 pub(super) struct BoundReads<'e> {
     callee: &'e TypedExpr,
+    order: ArgumentOrder<'e>,
     position: usize,
     last_read: usize,
+    assigned_value: Option<PendingRead>,
     owner_reads: Option<std::vec::IntoIter<PendingRead>>,
     statements: Vec<Fragment>,
     arguments: Vec<TypedArgument>,
@@ -20,22 +21,40 @@ pub(super) struct BoundReads<'e> {
 impl<'e> BoundReads<'e> {
     pub(super) fn beside_a_change(
         call: PassedCall<'e>,
-        last_read: usize,
-        program: &TypedProgram,
-    ) -> Self {
-        let copy = CopyRules::new(&program.declarations, &program.generics);
-        let owner_reads = OwnerReads::among(&call.arguments[..=last_read], &copy);
-        Self {
+        template: &str,
+        program: &'e TypedProgram,
+    ) -> Option<Self> {
+        let order = ArgumentOrder::new(program);
+        let changing = order.changing_call(call, template)?;
+        let owner_reads = order.owner_reads_beside_a_tied_closure(&changing);
+        let pending =
+            |(position, place): (usize, &TypedExpr)| PendingRead::of_place(position, place.clone());
+        Some(Self {
             callee: call.callee,
+            order,
             position: 0,
-            last_read,
-            owner_reads: (owner_reads.beside_a_tied_closure()).map(Vec::into_iter),
+            last_read: changing.last_read(),
+            assigned_value: (order.value_read_first(&changing))
+                .map(|(position, value)| PendingRead::of_argument(position, value.clone())),
+            owner_reads: owner_reads.map(|reads| {
+                reads
+                    .into_iter()
+                    .map(pending)
+                    .collect::<Vec<_>>()
+                    .into_iter()
+            }),
             statements: Vec::new(),
             arguments: call.arguments.to_vec(),
-        }
+        })
     }
 
     pub(super) fn next_read(&mut self) -> Option<PendingRead> {
+        self.assigned_value
+            .take()
+            .or_else(|| self.next_read_in_order())
+    }
+
+    fn next_read_in_order(&mut self) -> Option<PendingRead> {
         match &mut self.owner_reads {
             Some(reads) => reads.next(),
             None => self.next_argument_read(),
@@ -81,10 +100,11 @@ impl<'e> BoundReads<'e> {
 
     fn place_at(&self, position: usize) -> Option<TypedExpr> {
         let value = &self.arguments[position].value;
-        let changes = self.changes_after(position);
         let is_closure = matches!(value.kind, TypedExprKind::Fn(_));
-        (is_closure && !changes.meet_a_change_in(value))
-            .then(|| changes.reads_in(value).first().copied().cloned())
+        is_closure
+            .then(|| {
+                (self.changes_after(position).reads_in(value).first()).map(|read| (*read).clone())
+            })
             .flatten()
     }
 
@@ -98,15 +118,14 @@ impl<'e> BoundReads<'e> {
     fn is_written_in_place(&self, position: usize) -> bool {
         let value = &self.arguments[position].value;
         match value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Literal(_)) => true,
+            TypedExprKind::Leaf(TypedLeaf::Literal(_)) | TypedExprKind::Fn(_) => true,
             TypedExprKind::Leaf(TypedLeaf::Local(_)) => !self.changes_after(position).reach(value),
-            TypedExprKind::Fn(_) => !self.changes_after(position).meet_a_change_in(value),
             _ => false,
         }
     }
 
     fn changes_after(&self, position: usize) -> ArgumentChanges {
-        ArgumentChanges::made_by(&self.arguments[position + 1..=self.last_read])
+        (self.order).changes_made_by(&self.arguments[position + 1..=self.last_read])
     }
 }
 
@@ -116,65 +135,88 @@ mod tests {
     use crate::emit::test_program::TestProgram;
     use crate::types::PassedCall;
 
-    struct ReadsFixture {
-        program: TestProgram,
-    }
+    struct ReadsFixture;
 
     impl ReadsFixture {
-        const FUNCTION: &'static str = "fill!";
-        const CHANGES_THE_SAME_LOCAL: &'static str = "(def total! (rust \"{0}.push({1}() + {2})\" (fn ((mut (vec int)) (fn-mut () int) int) unit)))\n\n(defstruct cat :items (vec int))\n(defstruct dog :items (vec int))\n\n(defn fill! (x)\n  (local n 1)\n  (local r (total! (:items x) (fn () (set! n 2) n) (do (set! n 3) (len (:items x)))))\n  r)\n\n(defn main ()\n  (local c (->cat (vec)))\n  (local d (->dog (vec)))\n  (fill! c)\n  (fill! d))";
-        const CHANGES_ANOTHER_LOCAL: &'static str = "(def total! (rust \"{0}() + {1}\" (fn ((fn-mut () int) int) int)))\n\n(defn fill! ()\n  (local n 1)\n  (local m 1)\n  (local r (total! (fn () (set! m 2) m) (do (set! n 3) n)))\n  (println r))\n\n(defn main () (fill!))";
-        const READS_THE_LOCAL: &'static str = "(def total! (rust \"{0}() + {1}\" (fn ((fn-mut () int) int) int)))\n\n(defn fill! ()\n  (local n 1)\n  (local r (total! (fn () n) (do (set! n 3) n)))\n  (println r))\n\n(defn main () (fill!))";
-        const HOLDS_A_LITERAL: &'static str = "(def total! (rust \"{0} + {1}\" (fn (int int) int)))\n\n(defn fill! ()\n  (local n 1)\n  (local r (total! 7 (do (set! n 3) n)))\n  (println r))\n\n(defn main () (fill!))";
-        const HOLDS_AN_UNCHANGED_LOCAL: &'static str = "(def total! (rust \"{0} + {1}\" (fn (int int) int)))\n\n(defn fill! ()\n  (local m 7)\n  (local n 1)\n  (local r (total! m (do (set! n 3) n)))\n  (println r))\n\n(defn main () (fill!))";
+        const DEFINITIONS: &'static str = "(defstruct cat :age int :items (vec int))\n(defstruct dog :age int :items (vec int))\n(def push-sum! (rust \"{0}.push({1}() + {2})\" (fn ((mut (vec int)) (fn-mut () int) int) unit)))\n(def push-both! (rust \"{0}.extend([{1}, {2}])\" (fn ((mut (vec int)) int int) unit)))\n(def store! (rust \"{0}[{1}] = {2}\" (fn ((mut (vec int)) int int) unit)))\n(defn main ()\n  (local c (->cat 1 (vec)))\n  (local d (->dog 1 (vec)))\n  (fill! c)\n  (fill! d))\n";
+        const STORE: &'static str = "{0}[{1}] = {2}";
+        const PUSH: &'static str = "{0}.push({1})";
 
-        fn new(source: &'static str) -> Self {
-            Self {
-                program: TestProgram::new(source),
-            }
-        }
-
-        fn reads(&self) -> BoundReads<'_> {
-            let call = self.program.last_let_value(Self::FUNCTION);
-            let call = PassedCall::of(call).expect("the last value is a call");
-            BoundReads::beside_a_change(call, call.arguments.len() - 1, self.program.program())
-        }
-
-        fn first_read(source: &'static str) -> Option<String> {
-            Self::new(source)
-                .reads()
+        fn first_read(template: &str, change: &str) -> Option<String> {
+            let source = format!(
+                "{}(defn fill! (x)\n  (local n 1)\n  (local m 1)\n  (local r {change})\n  r)",
+                Self::DEFINITIONS
+            );
+            let program = TestProgram::new(source.leak());
+            let call = PassedCall::of(program.last_let_value("fill!")).expect("a call");
+            BoundReads::beside_a_change(call, template, program.program())?
                 .next_read()
                 .map(|read| read.name())
         }
-    }
 
-    #[test]
-    fn a_closure_that_meets_a_later_change_with_its_own_is_bound_whole() {
-        let read = ReadsFixture::first_read(ReadsFixture::CHANGES_THE_SAME_LOCAL);
-        assert_eq!(read.as_deref(), Some("call_argument_1"));
+        fn first_read_of_a_push(change: &str) -> Option<String> {
+            Self::first_read(Self::PUSH, change)
+        }
     }
 
     #[test]
     fn a_closure_that_changes_another_local_stays_in_place() {
-        let read = ReadsFixture::first_read(ReadsFixture::CHANGES_ANOTHER_LOCAL);
-        assert_eq!(read.as_deref(), Some("call_argument_1"));
+        let change = "(push-sum! (:items x) (fn () (set! m 2) m) (do (set! n 3) (:age x)))";
+        let read = ReadsFixture::first_read_of_a_push(change);
+        assert_eq!(read.as_deref(), Some("call_argument_2"));
     }
 
     #[test]
     fn a_closure_that_reads_what_a_later_argument_changes_holds_its_capture() {
-        let read = ReadsFixture::first_read(ReadsFixture::READS_THE_LOCAL);
-        assert_eq!(read.as_deref(), Some("call_read_0"));
+        let change = "(push-sum! (:items x) (fn () n) (do (set! n 3) (:age x)))";
+        let read = ReadsFixture::first_read_of_a_push(change);
+        assert_eq!(read.as_deref(), Some("call_read_1"));
+    }
+
+    #[test]
+    fn a_closure_that_shares_a_change_leaves_only_the_owner_read_to_bind() {
+        let change = "(push-sum! (:items x) (fn () (set! n 2) n) (do (set! n 3) (:age x)))";
+        let read = ReadsFixture::first_read_of_a_push(change);
+        assert_eq!(read.as_deref(), Some("call_read_2"));
     }
 
     #[test]
     fn a_literal_stays_in_the_call() {
-        let read = ReadsFixture::first_read(ReadsFixture::HOLDS_A_LITERAL);
-        assert_eq!(read.as_deref(), Some("call_argument_1"));
+        let read = ReadsFixture::first_read_of_a_push("(push-both! (:items x) 7 (:age x))");
+        assert_eq!(read.as_deref(), Some("call_argument_2"));
     }
 
     #[test]
     fn a_local_that_no_later_argument_changes_stays_in_the_call() {
-        let read = ReadsFixture::first_read(ReadsFixture::HOLDS_AN_UNCHANGED_LOCAL);
+        let change = "(push-both! (:items x) m (do (set! n 3) (:age x)))";
+        let read = ReadsFixture::first_read_of_a_push(change);
+        assert_eq!(read.as_deref(), Some("call_argument_2"));
+    }
+
+    #[test]
+    fn a_local_that_a_later_argument_changes_is_bound() {
+        let change = "(push-both! (:items x) n (do (set! n 3) (:age x)))";
+        let read = ReadsFixture::first_read_of_a_push(change);
         assert_eq!(read.as_deref(), Some("call_argument_1"));
+    }
+
+    #[test]
+    fn a_stored_value_that_changes_the_index_is_bound_before_it() {
+        let change = "(store! (:items x) (:age x) (do (set! (:age x) 2) 5))";
+        let read = ReadsFixture::first_read(ReadsFixture::STORE, change);
+        assert_eq!(read.as_deref(), Some("call_argument_2"));
+    }
+
+    #[test]
+    fn a_stored_value_that_leaves_the_index_alone_stays_in_the_assignment() {
+        let change = "(store! (:items x) (:age x) m)";
+        let read = ReadsFixture::first_read(ReadsFixture::STORE, change);
+        assert_eq!(read.as_deref(), Some("call_argument_1"));
+    }
+
+    #[test]
+    fn a_change_beside_no_read_of_the_owner_binds_nothing() {
+        let read = ReadsFixture::first_read_of_a_push("(push-both! (:items x) m n)");
+        assert_eq!(read, None);
     }
 }

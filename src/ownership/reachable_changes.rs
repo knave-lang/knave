@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
+use super::changed_places::ChangedPlaces;
 use super::loans::BorrowHoldingTypes;
-use super::place_origins::PlaceOrigins;
 use super::subtree::Subtree;
 use super::value_flows::ValueFlows;
 use crate::core::BindingId;
@@ -33,7 +33,7 @@ impl<'p, 'k> ReachableChanges<'p, 'k> {
         let mut pending: Vec<&TypedExpr> = expressions.collect();
         while let Some(next) = pending.pop() {
             for expr in Subtree::of(next) {
-                changed.extend(PlaceOrigins::changed_by(expr));
+                changed.extend(ChangedPlaces::roots_of(expr));
                 if let Some(holder) = self.holder(expr)
                     && reached.insert(holder)
                 {

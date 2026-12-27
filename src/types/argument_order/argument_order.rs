@@ -1,0 +1,247 @@
+use super::argument_changes::ArgumentChanges;
+use super::changed_arguments::ChangedArguments;
+use super::changing_call::ChangingCall;
+use super::effect_search::EffectSearch;
+use super::effects::Effects;
+use super::owner_reads::OwnerReads;
+use crate::types::copy::CopyRules;
+use crate::types::passing::PassedCall;
+use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedProgram};
+
+#[derive(Clone, Copy)]
+pub struct ArgumentOrder<'p> {
+    program: &'p TypedProgram,
+}
+
+impl<'p> ArgumentOrder<'p> {
+    pub fn new(program: &'p TypedProgram) -> Self {
+        Self { program }
+    }
+
+    pub fn passes_a_function(call: PassedCall) -> bool {
+        (call.arguments.iter()).any(|argument| EffectSearch::is_function(&argument.value))
+    }
+
+    pub fn changing_call<'e>(
+        &self,
+        call: PassedCall<'e>,
+        template: &str,
+    ) -> Option<ChangingCall<'e>> {
+        let changes = ChangedArguments::new(&self.program.ownership.parameter_modes);
+        ChangingCall::of(call, template, changes)
+    }
+
+    pub fn changes_made_by(&self, arguments: &[TypedArgument]) -> ArgumentChanges {
+        ArgumentChanges::new(
+            (arguments.iter())
+                .map(|read| self.effects_of(read))
+                .collect(),
+        )
+    }
+
+    pub fn can_be_kept(&self, call: &ChangingCall) -> bool {
+        !self.ties_a_closure(call) || self.owner_reads(call).is_some()
+    }
+
+    pub fn owner_reads_beside_a_tied_closure<'e>(
+        &self,
+        call: &ChangingCall<'e>,
+    ) -> Option<Vec<(usize, &'e TypedExpr)>> {
+        (self.ties_a_closure(call))
+            .then(|| self.owner_reads(call))
+            .flatten()
+    }
+
+    fn owner_reads<'e>(&self, call: &ChangingCall<'e>) -> Option<Vec<(usize, &'e TypedExpr)>> {
+        let read_first = call.read_first().into_iter();
+        let effects: Vec<Effects> = read_first
+            .map(|(_, argument)| self.effects_of(argument))
+            .collect();
+        let copy = CopyRules::new(&self.program.declarations, &self.program.generics);
+        OwnerReads::new(call, copy).unchanged_by(&effects)
+    }
+
+    fn ties_a_closure(&self, call: &ChangingCall) -> bool {
+        let read_first = call.read_first();
+        (read_first.iter().enumerate())
+            .filter(|(_, (_, argument))| EffectSearch::is_function(&argument.value))
+            .any(|(order, (_, closure))| self.is_tied(closure, &read_first[order + 1..]))
+    }
+
+    fn is_tied(&self, closure: &TypedArgument, later: &[(usize, &TypedArgument)]) -> bool {
+        let effects = self.effects_of(closure);
+        let is_written_here = matches!(closure.value.kind, TypedExprKind::Fn(_));
+        (later.iter()).any(|(_, later)| {
+            let later = self.effects_of(later);
+            if is_written_here {
+                effects.tie_a_closure(&later)
+            } else {
+                effects.meet(&later)
+            }
+        })
+    }
+
+    pub fn value_read_first<'e>(
+        &self,
+        call: &ChangingCall<'e>,
+    ) -> Option<(usize, &'e TypedArgument)> {
+        let assigned = call.assigned_value()?;
+        (self.shows_its_place(assigned.1, call)).then_some(assigned)
+    }
+
+    fn shows_its_place(&self, value: &TypedArgument, call: &ChangingCall) -> bool {
+        let effects = self.effects_of(value);
+        (call.read_first().into_iter()).any(|(_, read)| {
+            Self::may_stop(&value.value) && Self::may_stop(&read.value)
+                || effects.meet(&self.effects_of(read))
+        })
+    }
+
+    fn may_stop(expr: &TypedExpr) -> bool {
+        match expr.kind {
+            TypedExprKind::Leaf(_) | TypedExprKind::Fn(_) => false,
+            TypedExprKind::Deref(_)
+            | TypedExprKind::Borrow(..)
+            | TypedExprKind::Infer(_)
+            | TypedExprKind::Control(_)
+            | TypedExprKind::Struct(_)
+            | TypedExprKind::Variant(..)
+            | TypedExprKind::TraitObject(..) => expr.children().into_iter().any(Self::may_stop),
+            _ => true,
+        }
+    }
+
+    fn effects_of(&self, argument: &TypedArgument) -> Effects {
+        EffectSearch::new(self.program).through_argument(argument)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ArgumentOrder;
+    use crate::types::argument_order::ChangingCall;
+    use crate::types::{PassedCall, TypedProgramFixture};
+
+    struct OwnerFixture;
+
+    impl OwnerFixture {
+        const DEFINITIONS: &'static str = "(defstruct cat :age int :items (vec int))\n(defstruct dog :age int :items (vec int))\n(def push-sum! (rust \"{0}.push({1}() + {2})\" (fn ((mut (vec int)) (fn-mut () int) int) unit)))\n(def store! (rust \"{0}[{1}] = {2}\" (fn ((mut (vec int)) int int) unit)))\n(defn main ()\n  (local c (->cat 1 (vec)))\n  (local d (->dog 1 (vec)))\n  (fill! c)\n  (fill! d))\n";
+        const CHANGING_CLOSURE: &'static str = "(fn () (set! n 2) n)";
+        const PRINTING_CLOSURE: &'static str = "(fn () (println n) n)";
+
+        fn judged<A>(change: &str, judge: impl Fn(&ArgumentOrder, &ChangingCall) -> A) -> A {
+            let source = format!(
+                "{}(defn say (m) (println m) m)\n(defn fill! (x)\n  (local n 1)\n  (local r {change})\n  r)",
+                Self::DEFINITIONS
+            );
+            let fixture = TypedProgramFixture::new(&source);
+            let program = fixture.program();
+            let call = PassedCall::of(fixture.last_let_value("fill!")).expect("a call");
+            let template = if change.starts_with("(store!") {
+                "{0}[{1}] = {2}"
+            } else {
+                "{0}.push({1}() + {2})"
+            };
+            let order = ArgumentOrder::new(program);
+            let changing = order.changing_call(call, template).expect("a change");
+            judge(&order, &changing)
+        }
+
+        fn reads_beside(closure: &str, later: &str) -> Option<usize> {
+            Self::judged(
+                &format!("(push-sum! (:items x) {closure} {later})"),
+                |order, call| {
+                    order
+                        .owner_reads_beside_a_tied_closure(call)
+                        .map(|reads| reads.len())
+                },
+            )
+        }
+    }
+
+    #[test]
+    fn a_read_beside_a_closure_that_shares_a_change_runs_before_the_call() {
+        let later = "(do (set! n 3) (:age x))";
+        let reads = OwnerFixture::reads_beside(OwnerFixture::CHANGING_CLOSURE, later);
+        assert_eq!(reads, Some(1));
+    }
+
+    #[test]
+    fn a_field_that_one_argument_reads_twice_is_read_once() {
+        let later = "(do (set! n 3) (+ (:age x) (:age x)))";
+        let reads = OwnerFixture::reads_beside(OwnerFixture::CHANGING_CLOSURE, later);
+        assert_eq!(reads, Some(1));
+    }
+
+    #[test]
+    fn a_closure_that_shares_no_change_ties_nothing() {
+        let reads = OwnerFixture::reads_beside(OwnerFixture::CHANGING_CLOSURE, "(:age x)");
+        assert_eq!(reads, None);
+    }
+
+    #[test]
+    fn a_closure_that_reads_a_copied_local_ties_nothing() {
+        let reads = OwnerFixture::reads_beside("(fn () n)", "(do (set! n 3) (:age x))");
+        assert_eq!(reads, None);
+    }
+
+    #[test]
+    fn a_read_that_is_not_copied_stays_in_its_argument() {
+        let later = "(do (set! n 3) (len (:items x)))";
+        let reads = OwnerFixture::reads_beside(OwnerFixture::CHANGING_CLOSURE, later);
+        assert_eq!(reads, None);
+    }
+
+    #[test]
+    fn a_read_of_a_field_that_its_argument_changes_stays_there() {
+        let later = "(do (set! n 3) (set! (:age x) 5) (:age x))";
+        let reads = OwnerFixture::reads_beside(OwnerFixture::CHANGING_CLOSURE, later);
+        assert_eq!(reads, None);
+    }
+
+    #[test]
+    fn a_closure_that_prints_ties_a_later_argument_that_prints() {
+        let reads = OwnerFixture::reads_beside(OwnerFixture::PRINTING_CLOSURE, "(say (:age x))");
+        assert_eq!(reads, Some(1));
+    }
+
+    #[test]
+    fn a_closure_that_prints_ties_no_argument_that_only_reads() {
+        let reads = OwnerFixture::reads_beside(OwnerFixture::PRINTING_CLOSURE, "(+ 1 (:age x))");
+        assert_eq!(reads, None);
+    }
+
+    #[test]
+    fn a_closure_that_changes_what_a_later_argument_reads_ties_it() {
+        let reads = OwnerFixture::reads_beside(OwnerFixture::CHANGING_CLOSURE, "(+ n (:age x))");
+        assert_eq!(reads, Some(1));
+    }
+
+    #[test]
+    fn a_tied_closure_beside_a_read_that_is_not_copied_cannot_keep_its_order() {
+        let is_kept = |later: &str| {
+            let change = format!(
+                "(push-sum! (:items x) {} {later})",
+                OwnerFixture::CHANGING_CLOSURE
+            );
+            OwnerFixture::judged(&change, |order, call| order.can_be_kept(call))
+        };
+        assert!(!is_kept("(+ n (len (:items x)))"));
+        assert!(is_kept("(len (:items x))"));
+    }
+
+    #[test]
+    fn a_stored_value_runs_first_only_when_the_program_can_show_it() {
+        let runs_first = |index: &str, value: &str| {
+            OwnerFixture::judged(
+                &format!("(store! (:items x) {index} {value})"),
+                |order, call| order.value_read_first(call).is_some(),
+            )
+        };
+        assert!(runs_first("(:age x)", "(do (set! (:age x) 2) 5)"));
+        assert!(runs_first("(do (set! n 2) (:age x))", "n"));
+        assert!(runs_first("(say (:age x))", "(say 5)"));
+        assert!(!runs_first("(:age x)", "(say 5)"));
+        assert!(!runs_first("(say (:age x))", "n"));
+    }
+}

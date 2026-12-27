@@ -48,6 +48,7 @@ pub(super) enum UseRefusal {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ChangeRefusal {
     LendsWhileChanging,
+    RunsAClosureBeforeARead(Span),
     BorrowingField,
     SharedOwner,
 }

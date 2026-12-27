@@ -8,7 +8,7 @@ use crate::types::problems::TypeProblems;
 use crate::types::refusal_wording::RefusalWording;
 use crate::types::shown_read_mismatch::ShownReadMismatch;
 use crate::types::unifier::LiteralKind;
-use crate::types::written_refusal::{UseRefusal, WrittenRefusal};
+use crate::types::written_refusal::{ChangeRefusal, UseRefusal, WrittenRefusal};
 
 pub(in crate::types) struct FieldOwnerProblems;
 
@@ -60,15 +60,22 @@ impl FieldOwnerProblems {
         let unkept = |primary| {
             Diagnostic::error(DiagnosticCode::UNKEPT_FIELD_BOUND, title, primary).with_help(help)
         };
+        match (Self::refused_use(refusal), site.written_read_label()) {
+            (Some(refused), Some(read)) => unkept(refused).with_label(read),
+            (Some(refused), None) => unkept(refused),
+            (None, _) => unkept(site.label()),
+        }
+    }
+
+    fn refused_use(refusal: WrittenRefusal) -> Option<Label> {
         match refusal {
             WrittenRefusal::Use(UseRefusal::MovesOwner(moved)) => {
-                let moves = unkept(Label::new(moved, "value moved here"));
-                match site.written_read_label() {
-                    Some(read) => moves.with_label(read),
-                    None => moves,
-                }
+                Some(Label::new(moved, "value moved here"))
             }
-            _ => unkept(site.label()),
+            WrittenRefusal::Use(UseRefusal::Changes(ChangeRefusal::RunsAClosureBeforeARead(
+                call,
+            ))) => Some(Label::new(call, "this call passes the closure")),
+            _ => None,
         }
     }
 

@@ -1,0 +1,98 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(defn advance! (n)
+  (set! n (+ n 1))
+  n)
+
+(type show (fn (int) int))
+
+(defn show (n)
+  (println "show" n)
+  n)
+
+(type store-after-a-field-change!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn store-after-a-field-change! (x)
+  (push! (:items x) 0)
+  (set! (at (:items x) (:age x))
+        (do (set! (:age x) 2) 5)))
+
+(type store-after-a-local-change!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn store-after-a-local-change! (x)
+  (local i 0)
+  (push! (:items x) i)
+  (set! (at (:items x) (+ i (:age x)))
+        (do (set! i 1) 6)))
+
+(type store-after-a-helper!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn store-after-a-helper! (x)
+  (local i 0)
+  (push! (:items x) i)
+  (set! (at (:items x) (+ i (:age x)))
+        (advance! i)))
+
+(type store-beside-a-changing-index!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn store-beside-a-changing-index! (x)
+  (push! (:items x) 0)
+  (set! (at (:items x) (advance! (:age x)))
+        (* 10 (:age x))))
+
+(type store-a-sum!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn store-a-sum! (x)
+  (push! (:items x) 0)
+  (set! (at (:items x) (:age x))
+        (+ (at (:items x) (:age x))
+           (do (set! (:age x) 1) 100))))
+
+(type store-shown!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn store-shown! (x)
+  (push! (:items x) 0)
+  (set! (at (:items x) (show (:age x)))
+        (show 8)))
+
+(defn main ()
+  (local c (->cat 1 (vec 7 8 9)))
+  (local d (->dog 1 (vec 3 4 6)))
+  (store-after-a-field-change! c)
+  (store-after-a-field-change! d)
+  (store-after-a-local-change! c)
+  (store-after-a-local-change! d)
+  (store-after-a-helper! c)
+  (store-after-a-helper! d)
+  (store-beside-a-changing-index! c)
+  (store-beside-a-changing-index! d)
+  (store-a-sum! c)
+  (store-a-sum! d)
+  (store-shown! c)
+  (store-shown! d)
+  (prn (:age c) (:items c))
+  (prn (:age d) (:items d)))

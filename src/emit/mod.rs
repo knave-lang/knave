@@ -100,7 +100,6 @@ mod open_literals;
 mod operator;
 mod outer_reference;
 mod outer_references;
-mod owner_reads;
 mod panic_hook;
 mod panic_kinds;
 mod panic_locations;

@@ -100,6 +100,8 @@ A map element assigns through `get_mut`, so `(set! (at m k) v)` borrows `k`, emi
 
 A target that is not a place is the same error as a `mut` argument.
 
+`set!` runs the value it stores before the indices of its target, as Rust does.
+
 `set!` is a prelude macro over `set-at!`: an `at` target gives its indices as keys, and any other target gives none.
 
 ## Value updates

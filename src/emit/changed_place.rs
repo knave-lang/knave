@@ -1,9 +1,10 @@
 use super::argument_role::ArgumentRole;
 use super::field_trait_path::FieldTraitPath;
 use super::fragment::{Code, Precedence};
-use crate::core::{BindingId, FieldLabel, ModuleId};
+use crate::core::{FieldLabel, ModuleId};
 use crate::types::{
-    Borrow, ChangedRoot, LentPlaces, Type, TypedArgument, TypedExpr, TypedExprKind, TypedStructExpr,
+    Borrow, ChangedRoot, ChangingCall, LentPlaces, Type, TypedArgument, TypedExpr, TypedExprKind,
+    TypedStructExpr,
 };
 
 pub(super) struct ChangedPlace<'e> {
@@ -22,14 +23,8 @@ impl<'e> ChangedPlace<'e> {
     }
 
     pub(super) fn of(place: &'e TypedExpr) -> Option<Self> {
-        (Self::calls_a_getter(place) && place.place_root().is_some()).then(|| Self::reached(place))
-    }
-
-    fn calls_a_getter(place: &TypedExpr) -> bool {
-        let TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) = &place.kind else {
-            return false;
-        };
-        LentPlaces::reads_through_getter(&owner.ty) || Self::calls_a_getter(owner)
+        (ChangingCall::calls_a_getter(place) && place.place_root().is_some())
+            .then(|| Self::reached(place))
     }
 
     fn reached(place: &'e TypedExpr) -> Self {
@@ -59,30 +54,6 @@ impl<'e> ChangedPlace<'e> {
             None => argument.clone(),
         };
         (arguments.iter().any(changes)).then(|| arguments.iter().map(read).collect())
-    }
-
-    pub(super) fn last_read_beside(template: &str, arguments: &[TypedArgument]) -> Option<usize> {
-        let changed: Vec<BindingId> = (arguments.iter())
-            .filter_map(|argument| ChangedPlace::of_argument(argument)?.root.place_root())
-            .collect();
-        if changed.is_empty() {
-            return None;
-        }
-        let read_after_the_loan = Self::without_assigned_value(template, arguments);
-        read_after_the_loan.iter().rposition(|argument| {
-            let reads = |root: &BindingId| argument.value.mentions_local(*root);
-            ChangedRoot::of_argument(argument).is_none() && changed.iter().any(reads)
-        })
-    }
-
-    fn without_assigned_value<'a>(
-        template: &str,
-        arguments: &'a [TypedArgument],
-    ) -> &'a [TypedArgument] {
-        match arguments.split_last() {
-            Some((_, rest)) if template.ends_with(&format!(" = {{{}}}", rest.len())) => rest,
-            _ => arguments,
-        }
     }
 
     pub(super) fn root(&self) -> &'e TypedExpr {

@@ -97,13 +97,14 @@ The reading getter of such a field carries `#[allow(dead_code)]`, because a func
 
 `knave types` and `infer` print the bound as `(has :age int)`, whether or not the function changes the field.
 
-An argument that reads the owner beside a changed field binds first, so `(push! (:items x) (:count x))` emits `let call_argument_1 = field_traits::HasCount::count(x);` before `field_traits::HasItemsMut::items_mut(x).push(call_argument_1)`.
+An argument that reads the owner beside a changed field binds first, so `(push! (:items x) (:count x))` emits `let call_argument_1 = field_traits::HasCount::count(x);` before `field_traits::HasItemsMut::items_mut(x).push(call_argument_1)`. The value of a `set!` binds before such an index when the program can show the order.
 
 A call that passes a struct that stores the field as a borrow, such as `:name str`, to a function that changes the field is `L0467` at the argument, because that struct does not own the value. When the function's bound is written, as in `(has :name string)`, such a struct does not meet the bound, and the argument is `L0404`.
 
 `L0427` reports a function with a written bound in each of these cases:
 
 - It changes the field while it holds a borrow of the same value that it still uses.
+- It changes the field in a call whose closure must run before a later argument that reads the same value.
 - It changes the field, and the field's type holds a borrow, as a struct with a `:name str` field does.
 - It changes the field of a value that it takes by `ref`.
 - It moves a value that is not Copy.
@@ -117,7 +118,7 @@ A call that passes a struct that stores the field as a borrow, such as `:name st
 
 An inferred bound does not refuse a move: the function then takes the value itself, as `(fn (a) ...)`, and a caller that holds only a borrow of it reports `L0503`.
 
-In the two cases about the structs that reach it, or when it changes the field in one of the first two cases of the list, a function with an inferred bound is copied for each struct. [Functions copied for each struct](#functions-copied-for-each-struct) names the two cases that are `L0407` instead.
+In the two cases about the structs that reach it, or when it changes the field in one of the first three cases of the list, a function with an inferred bound is copied for each struct. [Functions copied for each struct](#functions-copied-for-each-struct) names the two cases that are `L0407` instead.
 
 An inferred bound that the function cannot keep for another of these causes is `L0407`, whose note gives the cause and, once the read has settled, the inferred bound.
 
@@ -139,7 +140,7 @@ A copy keeps the generics and the bounds that its struct leaves open, and ties t
 
 Structs that differ only in the names of their generic arguments share one copy.
 
-A function is also copied when it changes a field while it holds a borrow of the same value that it still uses, or when it changes a field whose type holds a borrow, because the getter of the changing trait borrows the whole value.
+A function is also copied when it changes a field in one of the first three cases of the `L0427` list, because the getter of the changing trait borrows the whole value.
 
 A function whose structs agree keeps the field's trait beside it.
 

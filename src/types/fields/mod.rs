@@ -1,5 +1,4 @@
 mod borrowed_field_changes;
-mod changed_arguments;
 mod changed_owner;
 mod changing_field_trait;
 mod changing_readers;
@@ -35,6 +34,7 @@ mod loan_types;
 mod open_field_reads;
 mod overlapping_loans;
 mod struct_field_traits;
+mod unordered_calls;
 mod written_root;
 
 pub(super) use borrowed_field_changes::BorrowedFieldChanges;
@@ -65,4 +65,5 @@ pub(super) use lending_readers::LendingReaders;
 pub(super) use open_field_reads::OpenFieldReads;
 pub(super) use overlapping_loans::OverlappingLoans;
 pub(super) use struct_field_traits::StructFieldTraits;
+pub(super) use unordered_calls::UnorderedCalls;
 pub use written_root::WrittenRoot;

@@ -2,9 +2,9 @@ use super::access::Access;
 use super::lent_place::LentPlace;
 use super::loan_kind::LoanKind;
 use super::loan_names::LoanNames;
-use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use crate::source::Span;
+use crate::types::LoanPlace;
 
 pub struct Lending {
     place: LoanPlace,

@@ -1399,8 +1399,8 @@ impl<'a> ExpressionEmitter<'a> {
                 TraitCall::new(self, paths, method).code(program, arguments)
             }
             CallForm::Template(template) => {
-                match ChangedPlace::last_read_beside(&template.template, arguments) {
-                    Some(last) => self.call_after_reads(call, last, span),
+                match BoundReads::beside_a_change(call, &template.template, self.program) {
+                    Some(reads) => self.call_after_reads(reads, span),
                     None => self.rust_call(callee, &template, arguments, span),
                 }
             }
@@ -1418,9 +1418,8 @@ impl<'a> ExpressionEmitter<'a> {
         self.call_code(callee, arguments)
     }
 
-    fn call_after_reads(&mut self, call: PassedCall, last_read: usize, span: Span) -> Code {
+    fn call_after_reads(&mut self, mut reads: BoundReads, span: Span) -> Code {
         self.locals.enter();
-        let mut reads = BoundReads::beside_a_change(call, last_read, self.program);
         while let Some(read) = reads.next_read() {
             let temporary = self.locals.temporary(&read.name());
             let value = self.preceded(read.read(), |emitter, read| {

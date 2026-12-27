@@ -1,6 +1,6 @@
-use super::loan_place::LoanPlace;
 use crate::core::ReferenceKind;
 use crate::source::Span;
+use crate::types::LoanPlace;
 use crate::types::{ChangedRoot, PassedCall, TypedExpr, TypedExprKind, TypedLambda};
 
 pub struct CaptureUse {

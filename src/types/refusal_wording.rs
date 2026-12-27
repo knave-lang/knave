@@ -135,6 +135,12 @@ impl RefusalWording {
                 ),
                 format!("end the borrow before the change, or {remedy}"),
             ),
+            ChangeRefusal::RunsAClosureBeforeARead(_) => (
+                format!(
+                    "this function changes `{field}` through a `has` bound in a call whose closure must run before a later argument that reads the same value"
+                ),
+                format!("bind that argument with `let` before the call, or {remedy}"),
+            ),
             ChangeRefusal::BorrowingField => (
                 format!(
                     "this function changes `{field}` through a `has` bound, and the type of `{field}` holds a borrow"

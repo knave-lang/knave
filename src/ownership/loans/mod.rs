@@ -43,7 +43,6 @@ mod loan_id;
 mod loan_kind;
 mod loan_layers;
 mod loan_names;
-mod loan_place;
 mod loan_problems;
 mod loan_rules;
 #[cfg(test)]
@@ -82,7 +81,6 @@ pub use labeled_spans::LabeledSpans;
 pub use loan_conflicts::LoanConflicts;
 pub use loan_depth::LoanDepth;
 pub use loan_facts::LoanFacts;
-pub use loan_place::LoanPlace;
 pub use loan_problems::LoanProblems;
 pub use loan_rules::LoanRules;
 pub use stored_parts::StoredParts;

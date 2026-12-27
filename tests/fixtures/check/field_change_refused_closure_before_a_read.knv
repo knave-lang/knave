@@ -1,0 +1,75 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(type show (fn (int) int))
+
+(defn show (n)
+  (println "show" n)
+  n)
+
+(def push-sum!
+  (rust "{0}.push({1}() + {2})"
+    (fn ((mut (vec int)) (fn-mut () int) int)
+      unit)))
+
+(type push-after-a-change!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn push-after-a-change! (x)
+  (local n 1)
+  (push-sum! (:items x)
+             (fn () (set! n (+ n 1)) n)
+             (do (set! n (* n 5)) (len (:items x)))))
+
+(type push-after-a-read!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn push-after-a-read! (x)
+  (local extras (vec 1 2))
+  (push-sum! (:items x)
+             (fn () (len extras))
+             (do (push! extras 3) (len (:items x)))))
+
+(type push-beside-a-changed-field!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn push-beside-a-changed-field! (x)
+  (local n 1)
+  (push-sum! (:items x)
+             (fn () (set! n (+ n 1)) n)
+             (do (set! (:age x) n) (:age x))))
+
+(type push-shown!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) unit)))
+
+(defn push-shown! (x)
+  (push-sum! (:items x)
+             (fn () (show 5))
+             (show (len (:items x)))))
+
+(defn main ()
+  (local c (->cat 1 (vec 7 8 9)))
+  (local d (->dog 1 (vec 3 4 6)))
+  (push-after-a-change! c)
+  (push-after-a-change! d)
+  (push-after-a-read! c)
+  (push-after-a-read! d)
+  (push-beside-a-changed-field! c)
+  (push-beside-a-changed-field! d)
+  (push-shown! c)
+  (push-shown! d)
+  (prn (:age c) (:items c))
+  (prn (:age d) (:items d)))

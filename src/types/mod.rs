@@ -3,6 +3,7 @@ mod admissible;
 mod admissible_types;
 mod argument_adoption;
 mod argument_context;
+mod argument_order;
 mod arm_coverage;
 mod associated;
 mod assumed_collections;
@@ -375,6 +376,7 @@ mod written_type_records;
 mod written_type_variables;
 
 pub use crate::core::ClosureKind;
+pub use argument_order::{ArgumentChanges, ArgumentOrder, ChangingCall, LoanPlace, PlaceOrigins};
 pub use binding::GenericBinding;
 pub use borrowed_index::BorrowedIndex;
 pub use borrowing_types::BorrowingTypes;

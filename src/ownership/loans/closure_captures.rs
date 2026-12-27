@@ -3,11 +3,11 @@ use super::capture_uses::{CaptureUse, CaptureUses};
 use super::holdings::{CaptureLoans, Holdings};
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
-use super::loan_place::LoanPlace;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::definitions::LocalDefinitions;
+use crate::types::LoanPlace;
 use crate::types::TypedLambda;
 
 pub struct ClosureCaptures<'w> {

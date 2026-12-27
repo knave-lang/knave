@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_change_after_the_stored_value_with_a_written_bound.knv
+---
+show8
+show1
+show8
+show1
+1 (vec 7 8 5 20 0 0 0 0 0)
+1 (vec 3 8 5 20 0 0 0 0 0)

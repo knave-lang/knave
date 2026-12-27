@@ -2,8 +2,8 @@ use super::access::Access;
 use super::loan_id::LoanId;
 use super::loan_kind::LoanKind;
 use super::loan_names::LoanNames;
-use super::loan_place::LoanPlace;
 use crate::source::Span;
+use crate::types::LoanPlace;
 
 pub struct PlaceAccess {
     place: LoanPlace,

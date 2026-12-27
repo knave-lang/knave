@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_in_copies_that_run_a_closure_first.knv
+---
+(derive cat clone partial-eq eq hash show)
+(derive dog clone partial-eq eq hash show)
+(type ->cat (fn (int (vec int)) cat))
+(type ->dog (fn (int (vec int)) dog))
+(type show (fn (int) int))
+(type push-sum! (fn ((mut (vec int)) (fn () int) int) unit))
+(type push-after-a-change! (where ((a (has :items (ref (vec int))))) (fn ((mut a)) unit)))
+(type push-after-a-read! (where ((a (has :items (ref (vec int))))) (fn ((mut a)) unit)))
+(type push-beside-a-changed-field! (where ((a (has :items (ref (vec int))) (has :age int))) (fn ((mut a)) unit)))
+(type push-shown! (where ((a (has :items (ref (vec int))))) (fn ((mut a)) unit)))
+(type main (fn () unit))

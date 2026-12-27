@@ -1,0 +1,19 @@
+(defstruct cat
+  :age int)
+
+(defstruct pet
+  :age int
+  :toys (vec int))
+
+(defn f (b)
+  (local c b)
+  (local d b)
+  (:age b))
+
+(defn g (x y)
+  (println (= x y))
+  (f y))
+
+(defn main ()
+  (println (g (->cat 1) (->cat 1)))
+  (println (g (->pet 2 (vec 1)) (->pet 2 (vec 1)))))

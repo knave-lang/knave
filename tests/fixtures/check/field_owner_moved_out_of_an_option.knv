@@ -1,0 +1,23 @@
+(defstruct cat
+  :age int)
+
+(defstruct pet
+  :age int
+  :toys (vec int))
+
+(defn f (b)
+  (local c b)
+  (local d b)
+  (:age b))
+
+(defn total (pets)
+  (match pets
+    ((some pet) (f pet))
+    (none 0)))
+
+(defn report (found)
+  (println (total found)))
+
+(defn main ()
+  (report (some (->cat 1)))
+  (report (some (->pet 2 (vec 1)))))

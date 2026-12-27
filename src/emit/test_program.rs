@@ -3,7 +3,8 @@ use super::plan::EmitPlan;
 use super::short_form::ShortForm;
 use crate::ownership::OwnershipChecker;
 use crate::types::{
-    DefinitionTable, TypedArgument, TypedExpr, TypedExprKind, TypedProgram, TypedProgramFixture,
+    DefinitionTable, InstantiationReport, TypedArgument, TypedExpr, TypedExprKind, TypedProgram,
+    TypedProgramFixture,
 };
 
 pub struct TestProgram {
@@ -20,7 +21,7 @@ impl TestProgram {
 
     pub fn with_inferred_modes(source: &'static str) -> Self {
         let mut fixture = TypedProgramFixture::new(source);
-        OwnershipChecker::waived(fixture.program_mut());
+        OwnershipChecker::waived(fixture.program_mut(), &InstantiationReport::default());
         Self { source, fixture }
     }
 

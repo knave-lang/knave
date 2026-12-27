@@ -1,0 +1,27 @@
+(defstruct cat
+  :age int)
+
+(defstruct (boxed a)
+  :age a)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn after-print (b)
+  (println (:age b))
+  (local g
+    (do (println "making") (fn () (own b))))
+  (println (g))
+  (g))
+
+(defn passed-after-print (b)
+  (println (:age b))
+  (len (collect (map (iter (vec 1 2))
+                     (do (println "making") (fn (n) (own b)))))))
+
+(defn main ()
+  (println (after-print (->cat 5)))
+  (println (after-print (->boxed "t")))
+  (println (passed-after-print (->cat 5)))
+  (println (passed-after-print (->boxed "t"))))

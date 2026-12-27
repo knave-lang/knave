@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/def_skips_arithmetic_that_fails.knv
+---
+none
+none
+none
+1
+1
+2

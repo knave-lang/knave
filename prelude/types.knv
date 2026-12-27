@@ -38,7 +38,8 @@
   (ok value)
   (err error))
 
-(deftype (iterator item) (rust "impl Iterator<Item = {0}>"))
+(deftype (iterator (item yielded))
+  (rust "impl Iterator<Item = {0}>"))
 
 (deftype (slice item)
   (rust "[{0}]")

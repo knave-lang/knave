@@ -145,7 +145,7 @@
   => none")
 
 (def slice-get
-  (rust "{0}.get({index? 1})"
+  (rust "{&0}.get({index? 1})"
     (where (a)
       (fn ((ref (slice a)) int)
         (option (ref a))))

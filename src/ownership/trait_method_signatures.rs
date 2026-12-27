@@ -72,7 +72,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::FollowedArgument;
     use crate::ownership::OwnershipChecker;
-    use crate::types::{DefinitionTable, TypedProgramFixture};
+    use crate::types::{DefinitionTable, InstantiationReport, TypedProgramFixture};
 
     struct MethodFixture {
         typed: TypedProgramFixture,
@@ -89,7 +89,8 @@ mod tests {
                  (deftrait shown (called {method}))
                  (defn main ())"
             ));
-            OwnershipChecker::check(typed.program_mut()).expect("the source checks");
+            OwnershipChecker::check(typed.program_mut(), &InstantiationReport::default())
+                .expect("the source checks");
             Self { typed }
         }
 

@@ -1,0 +1,15 @@
+(defstruct cat
+  :age int)
+
+(defstruct (boxed a)
+  :age a)
+
+(defn f (b)
+  (local c b)
+  (local d b)
+  (+ (:age c) (:age d)))
+
+(defn main ()
+  (println (:age (->cat 3)))
+  (println (f (->boxed 1)))
+  (println (f (->boxed 2))))

@@ -62,7 +62,7 @@ mod tests {
     use super::ChangingClosures;
     use crate::ownership::OwnershipChecker;
     use crate::types::owners::MentionedLocals;
-    use crate::types::{TypedExpr, TypedProgramFixture};
+    use crate::types::{InstantiationReport, TypedExpr, TypedProgramFixture};
 
     struct ClosureFixture {
         typed: TypedProgramFixture,
@@ -77,7 +77,7 @@ mod tests {
                  (defn run (watched) (watched 1))
                  (defn main () (let (v (vec 1)) {body}) (println (run (fn (n) n)) ((made) 1)))"
             ));
-            OwnershipChecker::waived(typed.program_mut());
+            OwnershipChecker::waived(typed.program_mut(), &InstantiationReport::default());
             let fixture = Self { typed };
             let main = fixture.typed.definition_value("main");
             let run = fixture.typed.definition_value("run");

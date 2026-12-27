@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_named_round_on_an_indexed_float.knv
+---
+107.4

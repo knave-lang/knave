@@ -192,7 +192,7 @@ impl<'a> SequenceUses<'a> {
         self.report
             .sited_uses_of(owner, generic)
             .iter()
-            .all(|(_, used)| used.as_ref().is_some_and(|ty| self.is_sequence(ty)))
+            .all(|used| (used.passed.as_ref()).is_some_and(|ty| self.is_sequence(ty)))
     }
 
     fn is_sequence(&mut self, ty: &Type) -> bool {

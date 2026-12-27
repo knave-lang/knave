@@ -1,0 +1,17 @@
+(defstruct (boxed t)
+  :title t)
+
+(defstruct film
+  :title int)
+
+(type show
+  (where ((b display) (a (has :title b)))
+    (fn ((ref a)) string)))
+
+(defn show (x) (str (:title x)))
+
+(def bad (+ 9223372036854775807 1))
+
+(defn main ()
+  (println (show (->boxed 3)))
+  (println (show (->film bad))))

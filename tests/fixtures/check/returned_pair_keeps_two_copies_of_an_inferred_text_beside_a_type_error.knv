@@ -1,0 +1,19 @@
+(defn copier (items)
+  (fn () (clone items)))
+
+(defn shower (value)
+  (fn () (println value)))
+
+(defn mk (name)
+  (let (show (fn (shown)
+               (let (kept shown
+                     other shown
+                     texts (vec shown))
+                 (println (len (clone texts)))
+                 (pair (copier kept) (shower other)))))
+    (show name)))
+
+(defn main ()
+  (let-match ((pair first second) (mk "Leaf"))
+    (println (first))
+    (second)))

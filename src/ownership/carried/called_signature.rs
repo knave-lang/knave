@@ -182,7 +182,7 @@ mod tests {
     use crate::ownership::carried::{
         FollowedArgument, FunctionFlow, PassedFunctions, UnknownFunctions,
     };
-    use crate::types::{TypedDefinition, TypedProgramFixture};
+    use crate::types::{InstantiationReport, TypedDefinition, TypedProgramFixture};
 
     struct ReadingFunctions;
 
@@ -209,7 +209,8 @@ mod tests {
                  (deftrait drawn (draw (fn ((ref self)) int)))
                  (defn main ())"
             ));
-            OwnershipChecker::check(typed.program_mut()).expect("the source checks");
+            OwnershipChecker::check(typed.program_mut(), &InstantiationReport::default())
+                .expect("the source checks");
             Self { typed }
         }
 

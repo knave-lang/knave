@@ -3,9 +3,11 @@ use std::marker::PhantomData;
 use rustc_hash::FxHashSet;
 
 use super::checked_program::CheckedProgram;
-use crate::diagnostic::Diagnostics;
+use super::failing_definitions::FailingDefinitions;
+use super::refused_check::RefusedCheck;
 use crate::expand::Program;
 use crate::ownership::{CopyBoundGenerics, OwnershipGate, OwnershipVerdict, RefusedOwnership};
+use crate::types::constants::ConstantEvaluation;
 use crate::types::{
     CheckedRun, DefinitionGraph, FieldReadSettlement, GenericId, InferredCopies, InheritedRules,
     InstantiationReport, RefusedRun, SingleInstantiations, TypedProgram, UndecidedGenerics,
@@ -31,7 +33,7 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         checked: CheckedRun,
         inherited: &InheritedRules,
         copied: &InferredCopies,
-    ) -> Result<CheckedProgram, RefusedRun> {
+    ) -> Result<CheckedProgram, RefusedCheck> {
         let CheckedRun {
             mut program,
             learned,
@@ -44,10 +46,14 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
                 instantiations,
                 inherited: inherited.clone(),
             }),
-            Err(refused) => Err(RefusedRun {
-                diagnostics: refused.diagnostics,
-                inferred_copies: refused.inferred_copies,
-                unreached: learned.unreached().clone(),
+            Err(refused) => Err(RefusedCheck {
+                failing_definitions: Some(Box::new(FailingDefinitions::of(&program))),
+                kept_values: refused.kept_values,
+                run: RefusedRun {
+                    diagnostics: refused.diagnostics,
+                    inferred_copies: refused.inferred_copies,
+                    unreached: learned.unreached().clone(),
+                },
             }),
         }
     }
@@ -57,12 +63,13 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         typed: &mut TypedProgram,
         copied: &InferredCopies,
     ) -> Result<(OwnershipVerdict, InstantiationReport), RefusedOwnership> {
+        typed.ownership.constants = ConstantEvaluation::of(typed);
         let instantiations = InstantiationReport::of(self.program, self.graph, typed);
         FieldReadSettlement::new(&instantiations, self.program).settle(typed)?;
         let assumed = CopyBoundGenerics::new(typed, &instantiations).under(copied);
         typed.ownership.single_instantiations =
             self.single_instantiations(&instantiations, assumed);
-        let ownership = Self::verdict(typed)?;
+        let ownership = Self::verdict(typed, &instantiations)?;
         Ok((ownership, instantiations))
     }
 
@@ -77,22 +84,30 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         SingleInstantiations::new(types, undecided)
     }
 
-    fn verdict(typed: &mut TypedProgram) -> Result<OwnershipVerdict, RefusedOwnership> {
+    fn verdict(
+        typed: &mut TypedProgram,
+        instantiations: &InstantiationReport,
+    ) -> Result<OwnershipVerdict, RefusedOwnership> {
         let unnameable = std::mem::take(&mut typed.unnameable_types);
-        let refused = match Gate::verdict(typed) {
+        let mut refused = match Gate::verdict(typed, instantiations) {
             Ok(verdict) if unnameable.is_empty() => return Ok(verdict),
-            Ok(verdict) => RefusedOwnership::from(Self::decided_errors(verdict)),
+            Ok(verdict) => Self::refused(verdict),
             Err(refused) => refused,
         };
         let mut diagnostics = unnameable;
         diagnostics.extend(refused.diagnostics);
         diagnostics.extend(std::mem::take(&mut typed.warnings));
-        Err(RefusedOwnership::new(diagnostics, refused.inferred_copies))
+        refused.diagnostics = diagnostics;
+        Err(refused)
     }
 
-    fn decided_errors(verdict: OwnershipVerdict) -> Diagnostics {
-        let mut errors = verdict.postponed;
-        errors.extend(verdict.part_moves.into_decided());
-        errors
+    fn refused(verdict: OwnershipVerdict) -> RefusedOwnership {
+        let mut diagnostics = verdict.postponed;
+        diagnostics.extend(verdict.part_moves.into_decided());
+        RefusedOwnership {
+            diagnostics,
+            kept_values: verdict.kept_values,
+            inferred_copies: InferredCopies::default(),
+        }
     }
 }

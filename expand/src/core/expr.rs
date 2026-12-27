@@ -452,8 +452,8 @@ mod body_size_tests {
 #[cfg(test)]
 mod tests {
     use super::{FieldLabel, Pattern, PatternArguments, PatternKind, PatternPart};
-    use crate::core::FieldSpelling;
     use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind};
+    use crate::core::{FieldSpelling, WritingModule};
     use crate::source::{SourceId, Span};
 
     struct PatternFixture {
@@ -496,6 +496,7 @@ mod tests {
             FieldLabel {
                 name: "name".into(),
                 spelling: FieldSpelling::Keyword,
+                written_in: WritingModule::default(),
                 span: Span::new(SourceId::new(0), 0..0),
             }
         }

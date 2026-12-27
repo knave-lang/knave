@@ -51,21 +51,18 @@ impl WantedSlots {
 #[cfg(test)]
 mod tests {
     use super::WantedSlots;
-    use crate::ownership::loan_slots::{SlotLinks, SlotMove, SlotPath, SlotStep};
+    use crate::ownership::loan_slots::{Slot, SlotLinks, SlotMove, SlotPath, SlotStep};
 
     struct WantedFixture;
 
     impl WantedFixture {
-        fn second_half() -> SlotPath {
-            SlotPath::TOP.step(SlotStep::Argument(1)).path()
+        fn second_half() -> Slot {
+            Slot::TOP.step(SlotStep::Argument(1))
         }
 
         fn half_of_a_borrowed_pair() -> WantedSlots {
-            let half = SlotPath::REFERENT.join(Self::second_half()).path();
-            WantedSlots::all().reaching(&SlotLinks::from_iter([SlotMove::subtree(
-                half,
-                SlotPath::TOP,
-            )]))
+            let half = Self::second_half().under(SlotPath::REFERENT);
+            WantedSlots::all().reaching(&SlotLinks::from_iter([SlotMove::subtree(half, Slot::TOP)]))
         }
     }
 
@@ -73,13 +70,11 @@ mod tests {
     fn a_wanted_half_behind_a_reference_leaves_the_reference() {
         let wanted = WantedFixture::half_of_a_borrowed_pair();
         assert!(!wanted.take_the_reference());
-        let from_second = SlotLinks::from_iter([SlotMove::subtree(
-            SlotPath::TOP,
-            WantedFixture::second_half(),
-        )]);
+        let from_second =
+            SlotLinks::from_iter([SlotMove::subtree(Slot::TOP, WantedFixture::second_half())]);
         let from_other = SlotLinks::from_iter([SlotMove::subtree(
-            SlotPath::TOP,
-            SlotPath::TOP.step(SlotStep::Argument(0)).path(),
+            Slot::TOP,
+            Slot::TOP.step(SlotStep::Argument(0)),
         )]);
         let pair = wanted.of_the_referent();
         assert_eq!(pair.reaching(&from_second), WantedSlots::all());

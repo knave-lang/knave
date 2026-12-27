@@ -3,12 +3,12 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::outlived_moves::OutlivedMoves;
 use super::part_moves::PartMoves;
 use super::slot::Slot;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
 use super::slot_origin::{SlotOrigin, TypeSlot};
-use super::slot_path::SlotPath;
 use super::slot_step::SlotStep;
 use super::type_slots::TypeSlots;
 use crate::core::BindingId;
@@ -105,23 +105,18 @@ impl<'p> PartLinks<'p> {
 impl Holder<'_> {
     fn moves_of(&self, part: &[TypeSlot]) -> PartMoves {
         let links: SlotLinks = part.iter().map(|held| self.link(held)).collect();
-        PartMoves::from(links).building_also(self.outlived_in(part))
-    }
-
-    fn outlived_in<'s>(&'s self, part: &'s [TypeSlot]) -> impl Iterator<Item = SlotMove> + 's {
-        part.iter().flat_map(move |held| {
-            (held.references_above(part))
-                .map(|reference| SlotMove::landing(held.region(), self.slot_of(reference.origin)))
-        })
+        let outlived = OutlivedMoves::new(part);
+        PartMoves::from(links).building_also(
+            outlived.onto_each_reference(&|reference| self.slot_of(reference.origin)),
+        )
     }
 
     fn link(&self, held: &TypeSlot) -> SlotMove {
         let target = self.slot_of(held.origin);
         match held.origin {
-            SlotOrigin::Generic(_) if held.slot.is_exact() && target.is_exact() => {
-                SlotMove::subtree(held.slot.path(), target.path())
+            SlotOrigin::Lifetime(_) | SlotOrigin::Generic(_) => {
+                held.origin.moved(held.slot, target)
             }
-            SlotOrigin::Lifetime(_) => SlotMove::landing(held.slot, target),
             _ => SlotMove::scattered(held.region(), target.path()),
         }
     }
@@ -140,7 +135,7 @@ impl Holder<'_> {
                 .map(SlotStep::Lifetime),
             _ => None,
         };
-        Slot::exact(SlotPath::TOP).step(named.unwrap_or(SlotStep::Unnamed))
+        Slot::TOP.step(named.unwrap_or(SlotStep::Unnamed))
     }
 }
 
@@ -150,7 +145,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loan_slots::type_slots::TypeSlots;
-    use crate::ownership::loan_slots::{PartMoves, Slot, SlotPath, SlotStep};
+    use crate::ownership::loan_slots::{PartMoves, Slot, SlotStep};
     use crate::types::{TypedExprKind, TypedStructExpr};
 
     struct PartFixture {
@@ -185,13 +180,11 @@ mod tests {
         }
 
         fn carried(part: &PartMoves) -> Vec<Slot> {
-            part.built()
-                .carry(Slot::exact(SlotPath::REFERENT))
-                .collect()
+            part.built().carry(Slot::REFERENT).collect()
         }
 
         fn in_the_first_argument() -> Slot {
-            Slot::exact(SlotPath::TOP)
+            Slot::TOP
                 .step(SlotStep::Argument(0))
                 .step(SlotStep::Referent)
         }

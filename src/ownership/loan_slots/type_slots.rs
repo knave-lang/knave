@@ -1,12 +1,12 @@
 use std::iter;
 
 use super::hidden_calls::HiddenCalls;
+use super::outlived_moves::OutlivedMoves;
 use super::part_detail::PartDetail;
 use super::slot::Slot;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
 use super::slot_origin::{SlotOrigin, TypeSlot};
-use super::slot_path::SlotPath;
 use super::slot_step::SlotStep;
 use crate::core::BindingId;
 use crate::types::{DeclaredTypes, Lifetime, Pipelines, Type, TypedProgram};
@@ -51,7 +51,7 @@ impl<'p> TypeSlots<'p> {
 
     pub fn of<'t>(&self, ty: &'t Type) -> Vec<TypeSlot<'t>> {
         let mut slots = Vec::new();
-        self.collect(ty, Slot::exact(SlotPath::TOP), &mut slots);
+        self.collect(ty, Slot::TOP, &mut slots);
         slots
     }
 
@@ -60,11 +60,10 @@ impl<'p> TypeSlots<'p> {
             return SlotMove::STAY.into();
         }
         let slots = self.of(ty);
-        let outlived = slots.iter().flat_map(|held| {
-            (held.references_above(&slots))
-                .map(|reference| SlotMove::landing(held.region(), reference.slot))
-        });
-        iter::once(SlotMove::STAY).chain(outlived).collect()
+        let outlived = OutlivedMoves::new(&slots);
+        iter::once(SlotMove::STAY)
+            .chain(outlived.onto_each_reference(&|reference| reference.slot))
+            .collect()
     }
 
     pub fn show_every_borrow(&self, ty: &Type) -> bool {
@@ -164,7 +163,7 @@ impl<'p> TypeSlots<'p> {
 mod tests {
     use super::TypeSlots;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loan_slots::{Slot, SlotPath, SlotStep};
+    use crate::ownership::loan_slots::{Slot, SlotStep};
 
     #[test]
     fn a_box_holds_its_content_in_the_content_s_own_slots() {
@@ -177,7 +176,7 @@ mod tests {
             .iter()
             .map(|held| held.slot)
             .collect();
-        let payload = Slot::exact(SlotPath::TOP).step(SlotStep::Argument(0));
+        let payload = Slot::TOP.step(SlotStep::Argument(0));
         assert!(source.program().is_box(&source.bound("boxed").ty));
         assert_eq!(of_the_box, [payload]);
     }

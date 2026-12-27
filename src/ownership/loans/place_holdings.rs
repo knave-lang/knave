@@ -67,7 +67,7 @@ impl From<Holdings> for PlaceHoldings {
 mod tests {
     use super::PlaceHoldings;
     use crate::core::ReferenceKind;
-    use crate::ownership::loan_slots::{Slot, SlotMove, SlotPath};
+    use crate::ownership::loan_slots::{Slot, SlotMove};
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::loan_id::LoanId;
 
@@ -105,7 +105,7 @@ mod tests {
             PlaceFixture::loans(borrowed),
             [
                 (Slot::TOP, PlaceFixture::OUTER),
-                (Slot::exact(SlotPath::REFERENT), PlaceFixture::INNER)
+                (Slot::REFERENT, PlaceFixture::INNER)
             ]
         );
     }

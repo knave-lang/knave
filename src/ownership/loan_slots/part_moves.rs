@@ -1,6 +1,6 @@
+use super::slot::Slot;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
-use super::slot_path::SlotPath;
 use super::slot_step::SlotStep;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -19,8 +19,8 @@ impl PartMoves {
     }
 
     pub fn out_of_the_first_argument() -> Self {
-        let argument = SlotPath::TOP.step(SlotStep::Argument(0)).path();
-        Self::from(SlotLinks::from(SlotMove::subtree(argument, SlotPath::TOP)))
+        let argument = Slot::TOP.step(SlotStep::Argument(0));
+        Self::from(SlotLinks::from(SlotMove::subtree(argument, Slot::TOP)))
     }
 
     pub fn built(&self) -> &SlotLinks {

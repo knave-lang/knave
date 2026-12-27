@@ -5,9 +5,7 @@ use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::{BindingId, FieldLabel};
-use crate::ownership::loan_slots::{
-    PartLinks, PartMoves, Slot, SlotLinks, SlotMove, SlotPath, SlotStep,
-};
+use crate::ownership::loan_slots::{PartLinks, PartMoves, Slot, SlotLinks, SlotMove, SlotStep};
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct BuiltValueWalk<'c, 'w> {
@@ -105,11 +103,7 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
             item = item.step(SlotStep::Argument(others.len()));
             held = last;
         }
-        if item.is_exact() {
-            SlotMove::subtree(SlotPath::TOP, item.path()).into()
-        } else {
-            SlotLinks::everywhere()
-        }
+        SlotMove::subtree(Slot::TOP, item).into()
     }
 
     fn scattered(&mut self, walked: Walked, value: &'w TypedExpr) -> Walked {

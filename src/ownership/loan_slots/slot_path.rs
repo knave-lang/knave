@@ -88,6 +88,7 @@ impl SlotPath {
     }
 }
 
+#[cfg(test)]
 impl JoinedPath {
     pub fn path(self) -> SlotPath {
         match self {

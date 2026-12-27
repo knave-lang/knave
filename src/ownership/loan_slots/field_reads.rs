@@ -4,9 +4,9 @@ use std::rc::Rc;
 use super::added_reference::AddedReference;
 use super::part_links::PartLinks;
 use super::part_moves::PartMoves;
+use super::slot::Slot;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
-use super::slot_path::SlotPath;
 use super::slot_step::SlotStep;
 use super::stored_parts::StoredParts;
 use super::type_slots::TypeSlots;
@@ -100,8 +100,8 @@ impl<'p> FieldReads<'p> {
     }
 
     fn into_argument(index: usize) -> SlotLinks {
-        let argument = SlotPath::TOP.step(SlotStep::Argument(index)).path();
-        SlotMove::subtree(SlotPath::TOP, argument).into()
+        let argument = Slot::TOP.step(SlotStep::Argument(index));
+        SlotMove::subtree(Slot::TOP, argument).into()
     }
 
     fn references_of(ty: &Type) -> impl Iterator<Item = ReferenceKind> {

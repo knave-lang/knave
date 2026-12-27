@@ -135,19 +135,11 @@ impl<'t> KnownFlows<'t> {
     }
 
     fn leaving(slot: &TypeSlot) -> SlotMove {
-        match slot.origin {
-            SlotOrigin::Lifetime(_) => SlotMove::onto(slot.slot, SlotPath::TOP),
-            _ if slot.slot.is_exact() => SlotMove::subtree(slot.slot.path(), SlotPath::TOP),
-            _ => SlotMove::scattered(slot.slot, SlotPath::TOP),
-        }
+        slot.origin.moved(slot.slot, Slot::TOP)
     }
 
     fn entering(slot: &TypeSlot) -> SlotMove {
-        match slot.origin {
-            _ if !slot.slot.is_exact() => SlotMove::scattered(Slot::ANYWHERE, slot.slot.path()),
-            SlotOrigin::Lifetime(_) => SlotMove::onto(Slot::TOP, slot.slot.path()),
-            _ => SlotMove::subtree(SlotPath::TOP, slot.slot.path()),
-        }
+        slot.origin.moved(Slot::TOP, slot.slot)
     }
 }
 
@@ -204,7 +196,7 @@ mod tests {
 
     #[test]
     fn a_known_function_sends_each_half_where_its_links_do() {
-        let [first, second] = [0, 1].map(|half| FlowFixture::slot(&[half]).path());
+        let [first, second] = [0, 1].map(|half| FlowFixture::slot(&[half]));
         let swapped = SlotLinks::from_iter([
             SlotMove::subtree(first, second),
             SlotMove::subtree(second, first),

@@ -7,6 +7,7 @@ mod function_links;
 mod function_result;
 mod hidden_calls;
 mod known_flows;
+mod outlived_moves;
 mod part_detail;
 mod part_links;
 mod part_moves;
@@ -37,6 +38,7 @@ pub use signature_links::{ElidedLifetimes, Signature, SignatureLinks};
 pub use slot::Slot;
 pub use slot_links::SlotLinks;
 pub use slot_move::SlotMove;
+#[cfg(test)]
 pub use slot_path::SlotPath;
 pub use slot_step::SlotStep;
 pub use stored_parts::StoredParts;

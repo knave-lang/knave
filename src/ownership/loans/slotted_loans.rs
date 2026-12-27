@@ -52,14 +52,14 @@ impl FromIterator<(Slot, LoanId)> for SlottedLoans {
 #[cfg(test)]
 mod tests {
     use super::SlottedLoans;
-    use crate::ownership::loan_slots::{Slot, SlotLinks, SlotMove, SlotPath};
+    use crate::ownership::loan_slots::{Slot, SlotLinks, SlotMove};
     use crate::ownership::loans::loan_id::LoanId;
 
     #[test]
     fn a_loan_moves_along_each_link_that_starts_at_its_slot() {
         let loan = LoanId::new(1);
         let held: SlottedLoans = [(Slot::TOP, loan)].into_iter().collect();
-        let within = Slot::exact(SlotPath::REFERENT);
+        let within = Slot::REFERENT;
         let both = SlotLinks::from_iter([SlotMove::STAY, SlotMove::INTO_A_REFERENCE]);
         let moved = held.moved(&both);
         assert!(moved.holds(Slot::TOP, loan) && moved.holds(within, loan));

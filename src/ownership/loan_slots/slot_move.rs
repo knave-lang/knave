@@ -10,51 +10,46 @@ enum Landing {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SlotMove {
-    from: SlotPath,
+    from: Slot,
     to: SlotPath,
-    from_exactly: bool,
     landing: Landing,
 }
 
 impl SlotMove {
-    pub const STAY: Self = Self::subtree(SlotPath::TOP, SlotPath::TOP);
-    pub const INTO_A_REFERENCE: Self = Self::subtree(SlotPath::TOP, SlotPath::REFERENT);
-    pub const TO_THE_REFERENT: Self = Self::subtree(SlotPath::REFERENT, SlotPath::TOP);
-    pub const BENEATH_THE_TOP: Self = Self::subtree(SlotPath::REFERENT, SlotPath::REFERENT);
-    pub const TOP_ONLY: Self = Self::onto(Slot::TOP, SlotPath::TOP);
-    pub const ANYWHERE: Self = Self::scattered(Slot::ANYWHERE, SlotPath::TOP);
+    pub const STAY: Self = Self::subtree(Slot::TOP, Slot::TOP);
+    pub const INTO_A_REFERENCE: Self = Self::subtree(Slot::TOP, Slot::REFERENT);
+    pub const TO_THE_REFERENT: Self = Self::subtree(Slot::REFERENT, Slot::TOP);
+    pub const BENEATH_THE_TOP: Self = Self::subtree(Slot::REFERENT, Slot::REFERENT);
+    pub const TOP_ONLY: Self = Self::landing(Slot::TOP, Slot::TOP);
+    pub const ANYWHERE: Self = Self::landing(Slot::ANYWHERE, Slot::ANYWHERE);
 
-    pub const fn subtree(from: SlotPath, to: SlotPath) -> Self {
-        Self::from_slot(Slot::beneath(from), to, Landing::KeepingItsPath)
+    pub const fn subtree(from: Slot, target: Slot) -> Self {
+        let region = Slot::beneath(from.path());
+        if from.is_exact() && target.is_exact() {
+            Self::new(region, target.path(), Landing::KeepingItsPath)
+        } else {
+            Self::scattered(region, target.path())
+        }
     }
 
-    pub const fn onto(from: Slot, to: SlotPath) -> Self {
-        Self::from_slot(from, to, Landing::AtTarget)
+    pub const fn landing(from: Slot, target: Slot) -> Self {
+        if target.is_exact() {
+            Self::new(from, target.path(), Landing::AtTarget)
+        } else {
+            Self::scattered(from, target.path())
+        }
     }
 
     pub const fn scattered(from: Slot, to: SlotPath) -> Self {
-        Self::from_slot(from, to, Landing::AnywhereBeneath)
+        Self::new(from, to, Landing::AnywhereBeneath)
     }
 
-    const fn from_slot(from: Slot, to: SlotPath, landing: Landing) -> Self {
-        Self {
-            from: from.path(),
-            to,
-            from_exactly: from.is_exact(),
-            landing,
-        }
-    }
-
-    const fn source(self) -> Slot {
-        if self.from_exactly {
-            Slot::exact(self.from)
-        } else {
-            Slot::beneath(self.from)
-        }
+    const fn new(from: Slot, to: SlotPath, landing: Landing) -> Self {
+        Self { from, to, landing }
     }
 
     pub fn carry(self, slot: Slot) -> Option<Slot> {
-        let rest = slot.within(self.source())?;
+        let rest = slot.within(self.from)?;
         Some(match self.landing {
             Landing::AtTarget => Slot::exact(self.to),
             Landing::KeepingItsPath => rest.under(self.to),
@@ -71,44 +66,35 @@ impl SlotMove {
     }
 
     fn landed_then(self, landed: Slot, next: Self) -> Option<Self> {
-        Some(Self::landing(self.source(), next.carry(landed)?))
-    }
-
-    pub fn landing(from: Slot, target: Slot) -> Self {
-        if target.is_exact() {
-            Self::onto(from, target.path())
-        } else {
-            Self::scattered(from, target.path())
-        }
+        Some(Self::landing(self.from, next.carry(landed)?))
     }
 
     fn keeping_then(self, next: Self) -> Option<Self> {
-        match next.from.after(self.to) {
+        match next.from.path().after(self.to) {
             Some(narrower) => Some(self.narrowed_then(narrower, next)),
             None => self.widened_then(next),
         }
     }
 
     fn narrowed_then(self, narrower: SlotPath, next: Self) -> Self {
-        let from = match self.from.join(narrower) {
-            JoinedPath::Whole(path) => path,
-            JoinedPath::CutShort(path) => {
-                return Self::scattered(Slot::beneath(path), next.to);
-            }
-        };
-        Self { from, ..next }
+        match self.from.path().join(narrower) {
+            JoinedPath::Whole(path) => Self {
+                from: next.from.at(path),
+                ..next
+            },
+            JoinedPath::CutShort(path) => Self::scattered(Slot::beneath(path), next.to),
+        }
     }
 
     fn widened_then(self, next: Self) -> Option<Self> {
-        let rest = Slot::beneath(self.to).within(next.source())?;
+        let rest = Slot::beneath(self.to).within(next.from)?;
         Some(match next.landing {
             Landing::KeepingItsPath => match next.to.join(rest.path()) {
                 JoinedPath::Whole(to) => Self { to, ..self },
-                JoinedPath::CutShort(to) => Self::scattered(self.source(), to),
+                JoinedPath::CutShort(to) => Self::scattered(self.from, to),
             },
             _ => Self {
                 from: self.from,
-                from_exactly: self.from_exactly,
                 ..next
             },
         })
@@ -118,11 +104,11 @@ impl SlotMove {
         let from = match self.landing {
             Landing::AtTarget => Slot::exact(self.to),
             Landing::KeepingItsPath => {
-                return Self::subtree(self.to, self.from);
+                return Self::subtree(Slot::exact(self.to), Slot::exact(self.from.path()));
             }
             Landing::AnywhereBeneath => Slot::beneath(self.to),
         };
-        Self::landing(from, self.source())
+        Self::landing(from, self.from)
     }
 }
 
@@ -155,9 +141,9 @@ mod tests {
                 .flat_map(|from| {
                     places.into_iter().flat_map(move |to| {
                         [
-                            SlotMove::subtree(from, to),
-                            SlotMove::onto(Slot::exact(from), to),
-                            SlotMove::onto(Slot::beneath(from), to),
+                            SlotMove::subtree(Slot::exact(from), Slot::exact(to)),
+                            SlotMove::landing(Slot::exact(from), Slot::exact(to)),
+                            SlotMove::landing(Slot::beneath(from), Slot::exact(to)),
                             SlotMove::scattered(Slot::exact(from), to),
                             SlotMove::scattered(Slot::beneath(from), to),
                         ]
@@ -207,6 +193,19 @@ mod tests {
                     .expect("a carried slot has a source");
                 assert!(slot.within(source).is_some(), "{forward:?} on {slot:?}");
             }
+        }
+    }
+
+    #[test]
+    fn a_subtree_with_an_unknown_end_scatters_over_its_target() {
+        let argument = MoveFixture::argument(0);
+        let scattered = SlotMove::scattered(Slot::ANYWHERE, argument);
+        let ends = [
+            (Slot::TOP, Slot::beneath(argument)),
+            (Slot::ANYWHERE, Slot::exact(argument)),
+        ];
+        for (from, target) in ends {
+            assert_eq!(SlotMove::subtree(from, target), scattered);
         }
     }
 

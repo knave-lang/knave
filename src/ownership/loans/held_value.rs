@@ -79,12 +79,12 @@ impl HeldValue {
 mod tests {
     use super::HeldValue;
     use crate::core::BindingId;
-    use crate::ownership::loan_slots::{Slot, SlotMove, SlotPath};
+    use crate::ownership::loan_slots::{Slot, SlotMove};
 
     #[test]
     fn a_moved_value_places_each_slot_where_its_moves_carry_it() {
         let value = HeldValue::of(BindingId::from_index(1));
-        let within = Slot::exact(SlotPath::REFERENT);
+        let within = Slot::REFERENT;
         let held = value.moved(SlotMove::INTO_A_REFERENCE);
         let read = value.moved(SlotMove::TO_THE_REFERENT);
         assert_eq!(held.and_then(|held| held.placed(Slot::TOP)), Some(within));

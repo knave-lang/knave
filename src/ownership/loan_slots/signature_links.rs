@@ -3,6 +3,7 @@ use std::cell::OnceCell;
 use super::function_flows::FunctionFlows;
 use super::function_links::{FlowSource, PassedFunctions};
 use super::known_flows::KnownFlows;
+use super::outlived_moves::OutlivedMoves;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
 use super::slot_origin::{SlotOrigin, TypeSlot};
@@ -149,7 +150,7 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
         };
         links.extend([link]);
         if Self::ends_on_a_reference(source, target) {
-            links.extend(Self::outlived_beneath(source, target, sources));
+            links.extend(OutlivedMoves::new(sources).from_beneath(source, target.slot));
         }
     }
 
@@ -160,17 +161,6 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
         )
     }
 
-    fn outlived_beneath<'s>(
-        source: &'s TypeSlot<'t>,
-        target: &'s TypeSlot<'t>,
-        sources: &'s [TypeSlot<'t>],
-    ) -> impl Iterator<Item = SlotMove> + 's {
-        sources
-            .iter()
-            .filter(|held| held.is_beneath(source))
-            .map(|held| SlotMove::onto(held.region(), target.slot.path()))
-    }
-
     fn link(&self, source: &TypeSlot<'t>, target: &TypeSlot<'t>) -> Option<SlotMove> {
         match (source.origin, target.origin) {
             (_, SlotOrigin::Captures | SlotOrigin::Function(_)) => {
@@ -179,10 +169,10 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
             (SlotOrigin::Lifetime(held), SlotOrigin::Lifetime(kept))
                 if held == kept && self.may_be_one(source, target) =>
             {
-                Some(Self::landing(source, target))
+                Some(source.origin.moved(source.slot, target.slot))
             }
             (SlotOrigin::Generic(held), SlotOrigin::Generic(kept)) if held == kept => {
-                Some(Self::subtree(source, target))
+                Some(source.origin.moved(source.slot, target.slot))
             }
             _ if self.known.is_some() => None,
             _ => (self.may_be_turned(source, target)).then(|| Self::scattered(source, target)),
@@ -206,22 +196,6 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
             || !self.result.iter().any(|other| {
                 other.origin == source.origin && other.slot.path().references() == depth
             })
-    }
-
-    fn landing(source: &TypeSlot, target: &TypeSlot) -> SlotMove {
-        if target.slot.is_exact() {
-            SlotMove::onto(source.slot, target.slot.path())
-        } else {
-            Self::scattered(source, target)
-        }
-    }
-
-    fn subtree(source: &TypeSlot, target: &TypeSlot) -> SlotMove {
-        if source.slot.is_exact() && target.slot.is_exact() {
-            SlotMove::subtree(source.slot.path(), target.slot.path())
-        } else {
-            Self::scattered(source, target)
-        }
     }
 
     fn scattered(source: &TypeSlot, target: &TypeSlot) -> SlotMove {
@@ -358,9 +332,7 @@ mod tests {
         }
 
         fn slot(steps: &[SlotStep]) -> Slot {
-            steps
-                .iter()
-                .fold(Slot::exact(SlotPath::TOP), |slot, step| slot.step(*step))
+            steps.iter().fold(Slot::TOP, |slot, step| slot.step(*step))
         }
     }
 

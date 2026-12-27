@@ -120,7 +120,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loan_slots::type_slots::TypeSlots;
-    use crate::ownership::loan_slots::{SignatureLinks, Slot, SlotPath, SlotStep};
+    use crate::ownership::loan_slots::{SignatureLinks, Slot, SlotStep};
     use crate::types::{ClosureKind, SyntheticTemplate, Type};
 
     struct LookupFixture {
@@ -175,9 +175,7 @@ mod tests {
         }
 
         fn slot(steps: &[SlotStep]) -> Slot {
-            steps
-                .iter()
-                .fold(Slot::exact(SlotPath::TOP), |slot, step| slot.step(*step))
+            steps.iter().fold(Slot::TOP, |slot, step| slot.step(*step))
         }
     }
 

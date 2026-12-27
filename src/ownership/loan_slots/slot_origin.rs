@@ -1,4 +1,5 @@
 use super::slot::Slot;
+use super::slot_move::SlotMove;
 use crate::types::{GenericId, Lifetime, Type};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -10,6 +11,13 @@ pub enum SlotOrigin<'t> {
 }
 
 impl SlotOrigin<'_> {
+    pub fn moved(&self, from: Slot, target: Slot) -> SlotMove {
+        match self {
+            Self::Lifetime(_) => SlotMove::landing(from, target),
+            _ => SlotMove::subtree(from, target),
+        }
+    }
+
     pub fn is_named(&self) -> bool {
         matches!(
             self,
@@ -33,12 +41,6 @@ impl TypeSlot<'_> {
                 .is_some()
     }
 
-    pub fn references_above<'s>(&'s self, slots: &'s [Self]) -> impl Iterator<Item = &'s Self> {
-        slots.iter().filter(|reference| {
-            matches!(reference.origin, SlotOrigin::Lifetime(_)) && self.is_beneath(reference)
-        })
-    }
-
     pub fn region(&self) -> Slot {
         match self.origin {
             SlotOrigin::Lifetime(_) => self.slot,
@@ -50,7 +52,7 @@ impl TypeSlot<'_> {
 #[cfg(test)]
 mod tests {
     use super::{SlotOrigin, TypeSlot};
-    use crate::ownership::loan_slots::{Slot, SlotPath};
+    use crate::ownership::loan_slots::Slot;
     use crate::types::{GenericId, Lifetime};
 
     struct SlotFixture;
@@ -68,22 +70,6 @@ mod tests {
                 origin,
             }
         }
-
-        fn at_the_referent(origin: SlotOrigin<'static>) -> TypeSlot<'static> {
-            TypeSlot {
-                slot: Slot::exact(SlotPath::REFERENT),
-                origin,
-            }
-        }
-    }
-
-    #[test]
-    fn only_a_reference_outlives_what_is_beneath_it() {
-        let held = SlotFixture::at_the_referent(SlotFixture::REFERENCE);
-        let reference = [SlotFixture::at_the_top(SlotFixture::REFERENCE)];
-        let variable = [SlotFixture::at_the_top(SlotFixture::type_variable())];
-        assert_eq!(held.references_above(&reference).count(), 1);
-        assert_eq!(held.references_above(&variable).count(), 0);
     }
 
     #[test]
@@ -91,6 +77,6 @@ mod tests {
         let reference = SlotFixture::at_the_top(SlotFixture::REFERENCE);
         let variable = SlotFixture::at_the_top(SlotFixture::type_variable());
         assert_eq!(reference.region(), Slot::TOP);
-        assert_eq!(variable.region(), Slot::beneath(SlotPath::TOP));
+        assert_eq!(variable.region(), Slot::ANYWHERE);
     }
 }

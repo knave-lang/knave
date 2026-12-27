@@ -82,10 +82,6 @@ pub struct TypeBinder {
     pub lifetime: bool,
 }
 
-impl TypeBinder {
-    pub const UNSIZED: &'static str = "unsized";
-}
-
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct TypeBound {
     pub binding: BindingId,

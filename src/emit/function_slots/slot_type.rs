@@ -22,6 +22,12 @@ impl SlotType {
             (Self::Captured | Self::Returned(_), _) | (_, Self::Captured | Self::Returned(_)) => {
                 Self::Captured
             }
+            _ => self.pointer_shared_with(other),
+        }
+    }
+
+    fn pointer_shared_with(self, other: Self) -> Self {
+        match (self, other) {
             (Self::TakesFunction(_), Self::TakesFunction(_) | Self::TakeFunctions)
             | (Self::TakeFunctions, _) => Self::TakeFunctions,
             (Self::TakesFunction(_), _) => self,

@@ -131,7 +131,7 @@ mod tests {
 
         fn judged<A>(change: &str, judge: impl Fn(&ArgumentOrder, &ChangingCall) -> A) -> A {
             let source = format!(
-                "{}(defn say (m) (println m) m)\n(defn fill! (x)\n  (local n 1)\n  (local r {change})\n  r)",
+                "{}(defn say (m) (println m) m)\n(type raise! (fn ((mut int)) int))\n(defn raise! (m) (set! m (+ (deref m) 1)) (deref m))\n(defn fill! (x)\n  (local n 1)\n  (local r {change})\n  r)",
                 Self::DEFINITIONS
             );
             let fixture = TypedProgramFixture::new(&source);
@@ -243,5 +243,11 @@ mod tests {
         assert!(runs_first("(say (:age x))", "(say 5)"));
         assert!(!runs_first("(:age x)", "(say 5)"));
         assert!(!runs_first("(say (:age x))", "n"));
+    }
+
+    #[test]
+    fn two_calls_of_one_function_that_changes_its_parameter_tie_nothing() {
+        let reads = OwnerFixture::reads_beside("(fn () (raise! n))", "(raise! (:age x))");
+        assert_eq!(reads, None);
     }
 }

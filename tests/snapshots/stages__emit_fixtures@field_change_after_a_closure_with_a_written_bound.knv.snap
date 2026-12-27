@@ -23,6 +23,11 @@ fn make_dog(age: i64, items: Vec<i64>) -> Dog {
     Dog { age, items }
 }
 
+fn advance(n: &mut i64) -> i64 {
+    *n += 1;
+    *n
+}
+
 fn show(n: i64) -> i64 {
     println!("show{}", n);
     n
@@ -48,6 +53,14 @@ fn push_shown<A: field_traits::HasAge + field_traits::HasItemsMut>(x: &mut A) {
     }
 }
 
+fn push_advanced<A: field_traits::HasAgeMut + field_traits::HasItemsMut>(x: &mut A) {
+    let mut n: i64 = 1;
+    {
+        let call_argument_2 = advance(field_traits::HasAgeMut::age_mut(x));
+        field_traits::HasItemsMut::items_mut(x).push((|| advance(&mut n))() + call_argument_2)
+    }
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
@@ -57,6 +70,8 @@ fn main() {
     push_counted(&mut d);
     push_shown(&mut c);
     push_shown(&mut d);
+    push_advanced(&mut c);
+    push_advanced(&mut d);
     println!(
         "{} {}",
         crate::rt::Shown(&c.age),
@@ -71,6 +86,7 @@ fn main() {
 
 mod field_traits {
     pub trait HasAge {
+        #[allow(dead_code)]
         fn age(&self) -> i64;
     }
 
@@ -83,6 +99,16 @@ mod field_traits {
     impl<T: HasAge + ?Sized> HasAge for &mut T {
         fn age(&self) -> i64 {
             T::age(self)
+        }
+    }
+
+    pub trait HasAgeMut: HasAge {
+        fn age_mut(&mut self) -> &mut i64;
+    }
+
+    impl<T: HasAgeMut + ?Sized> HasAgeMut for &mut T {
+        fn age_mut(&mut self) -> &mut i64 {
+            T::age_mut(self)
         }
     }
 
@@ -123,6 +149,18 @@ impl field_traits::HasAge for Cat {
 impl field_traits::HasAge for Dog {
     fn age(&self) -> i64 {
         self.age
+    }
+}
+
+impl field_traits::HasAgeMut for Cat {
+    fn age_mut(&mut self) -> &mut i64 {
+        &mut self.age
+    }
+}
+
+impl field_traits::HasAgeMut for Dog {
+    fn age_mut(&mut self) -> &mut i64 {
+        &mut self.age
     }
 }
 
@@ -547,4 +585,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_after_a_closure_with_a_written_bound.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-''#.1#%&'##38#&&'##(:#$$'$%$%#$$'&#$.#(/'$#-0#)+'$#/7#*-''#.1#)&'##38#*&'##(:#($'$%$%#($'&#;<#/6'##(=#/&'$#()#0&'$&$%#.$'&#9:#=/'%#>Z$#@6'$#,S$#>1'%#45#?C$'##9:#?E$$##4:#?@'$#45#?I$'$&02#?1'##89#@4'##<G$#@6$##7H$#@1'%+()#>&'$.$%#<$''#>Z$#J$7'$#,S$#H$1'##]$a$#I$9'##b$C%#I$>'##]$D%#I$8'##Y$E%#I$1'##J%N%#J$2'##O%Z%#J$7'##J%[%#J$1'$&()#H$&'$($%#G$$'(#4<#M$/'##=>#M$6'##E$J$#M$='##L$Q$#M$?'##S$X$#M$A'##@Y$#M$8'##4Z$#M$/'$#4<#N$/'##=>#N$6'##E$J$#N$='##L$Q$#N$?'##S$X$#N$A'##@Y$#N$8'##4Z$#N$/'$#(4#O$''##:;#O$5'##5;#O$5'##(<#O$&'$#(4#P$''##:;#P$5'##5;#P$5'##(<#P$&'$#(2#Q$''##89#Q$3'##39#Q$3'##(:#Q$&'$#(2#R$''##89#R$3'##39#R$3'##(:#R$&'&#>C$#S$+'##=C$#S$+'$#=E$#S$4'$'()#S$&'&#>C$#T$+'##=C$#T$+'$#=E$#T$4'$'()#T$&'$6$%#L$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/field_change_after_a_closure_with_a_written_bound.knv"]; const ENCODED: &'static str = r"'$#$.#$/'$#-0#%+'$#/7#&-''#.1#%&'##38#&&'##(:#$$'$%$%#$$'&#$.#(/'$#-0#)+'$#/7#*-''#.1#)&'##38#*&'##(:#($'$%$%#($'&#(*#-1'##./#-3$##(/#-.'$#(*#.&'$&$%#,$'&#;<#36'##(=#3&'$#()#4&'$&$%#2$'&#9:#A/'%#>Z$#D$6'$#,S$#B1'%#45#C$C$'##9:#C$E$$##4:#C$@'$#45#C$I$'$&02#C$1'##89#D$4'##<G$#D$6$##7H$#D$1'%+()#B&'$.$%#@$''#>Z$#N$7'$#,S$#L$1'##]$a$#M$9'##b$C%#M$>'##]$D%#M$8'##Y$E%#M$1'##J%N%#N$2'##O%Z%#N$7'##J%[%#N$1'$&()#L$&'$($%#K$$'&#9:#V$/'%#BI$#Y$2'##J$M%#Y$;'##BN%#Y$1'$#,S$#W$1'##]$D%#X$9'##J%K%#X$B'##E%K%#X$B'##]$L%#X$8'##Y$M%#X$1'##R%a%#Y$1'$&()#W$&'$)$%#U$$'(#4<#\$/'##=>#\$6'##E$J$#\$='##L$Q$#\$?'##S$X$#\$A'##@Y$#\$8'##4Z$#\$/'$#4<#]$/'##=>#]$6'##E$J$#]$='##L$Q$#]$?'##S$X$#]$A'##@Y$#]$8'##4Z$#]$/'$#(4#^$''##:;#^$5'##5;#^$5'##(<#^$&'$#(4#_$''##:;#_$5'##5;#_$5'##(<#_$&'$#(2#`$''##89#`$3'##39#`$3'##(:#`$&'$#(2#a$''##89#a$3'##39#a$3'##(:#a$&'$#(5#b$''##;<#b$6'##6<#b$6'##(=#b$&'$#(5#C%''##;<#C%6'##6<#C%6'##(=#C%&'&#>C$#D%+'##=C$#D%+'$#=E$#D%4'$'()#D%&'&#>C$#E%+'##=C$#E%+'$#=E$#E%4'$'()#E%&'$8$%#[$$"; }

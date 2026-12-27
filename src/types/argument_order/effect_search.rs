@@ -100,7 +100,10 @@ impl<'p> EffectSearch<'p> {
             && let Some(definition) = self.definitions.find(binding)
         {
             self.called_bodies += 1;
+            let outside = std::mem::take(&mut self.effects);
             self.follow(&definition.value);
+            let acts = self.effects.acts || outside.acts;
+            self.effects = Effects { acts, ..outside };
             self.called_bodies -= 1;
         }
     }

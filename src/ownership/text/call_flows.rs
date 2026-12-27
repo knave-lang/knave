@@ -8,7 +8,6 @@ use super::compound_queries::CompoundQueries;
 use super::function_value::FunctionValue;
 use super::instantiation::Instantiation;
 use super::node_id::NodeId;
-use super::path_slots::PathSlots;
 use super::scheme_position::SchemePosition;
 use super::short_lived_text::ShortLivedText;
 use super::slot::Slot;
@@ -19,7 +18,7 @@ use super::text_value::TextValue;
 use super::transfer::Transfer;
 use super::type_path::TypePath;
 use super::walk_context::WalkContext;
-use crate::types::{AccessStep, GenericId, Type, TypedExpr, TypedExprKind};
+use crate::types::{GenericId, Type, TypedExpr};
 
 pub struct CallFlows<'c, 'w, 'p> {
     context: &'c mut WalkContext<'w, 'p>,
@@ -41,7 +40,6 @@ impl<'c, 'w, 'p> CallFlows<'c, 'w, 'p> {
     }
 
     pub fn value(mut self, callee: &TypedExpr) -> TextValue {
-        self.write_to_fields();
         if let Type::Function(_, parameters, _) = &callee.ty {
             CompoundQueries::new(self.context, self.call).check(parameters, self.values);
         }
@@ -56,21 +54,6 @@ impl<'c, 'w, 'p> CallFlows<'c, 'w, 'p> {
                 self.through(target.as_ref(), (parameters, result))
             }
             _ => self.unknown_result(),
-        }
-    }
-
-    fn write_to_fields(&mut self) {
-        if let TypedExprKind::Assign(assignment) = &self.call.kind
-            && (assignment.path.steps().iter()).any(|step| matches!(step, AccessStep::Field(..)))
-        {
-            let written = Slot::from(SlotOwner::Written(self.call.span));
-            let path = assignment
-                .path
-                .map_keys(|position| self.values[*position].clone());
-            let item = &self.values[assignment.value_position()];
-            for (slot, placed) in PathSlots::new(&path, item).placements(written) {
-                self.context.receive(&slot, placed);
-            }
         }
     }
 

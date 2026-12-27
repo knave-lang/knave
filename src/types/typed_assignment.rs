@@ -2,7 +2,7 @@ use super::typed::{TypedArgument, TypedAssignment, TypedExpr};
 use crate::types::fields::AccessPath;
 
 impl TypedAssignment {
-    const PLACE_POSITION: usize = 0;
+    pub const PLACE_POSITION: usize = 0;
 
     pub fn key_positions<K>(path: &AccessPath<K>) -> AccessPath<usize> {
         let mut position = Self::PLACE_POSITION;

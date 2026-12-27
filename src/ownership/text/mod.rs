@@ -1,6 +1,7 @@
 mod access;
 mod argument_flows;
 mod argument_view;
+mod assignment_flows;
 mod assoc_flows;
 mod binding_owners;
 mod body_flows;

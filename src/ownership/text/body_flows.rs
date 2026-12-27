@@ -1,3 +1,4 @@
+use super::assignment_flows::AssignmentFlows;
 use super::assoc_flows::AssocFlows;
 use super::binding_owners::BindingOwners;
 use super::call_flows::CallFlows;
@@ -23,9 +24,8 @@ use super::try_flows::TryFlows;
 use super::walk_context::WalkContext;
 use crate::core::{BindingId, FieldLabel, Literal, ReferenceKind};
 use crate::types::{
-    AccessPath, PassedCall, TryErrorConversion, Type, TypedArgument, TypedBlock, TypedBodyItem,
-    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
-    WrappedFunction,
+    AccessPath, PassedCall, TryErrorConversion, Type, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr, WrappedFunction,
 };
 
 pub struct BodyFlows<'b, 'p> {
@@ -42,19 +42,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         listing: &'b mut SlotListing,
         function: BindingId,
     ) -> Self {
-        let result = context
-            .scope()
-            .program()
-            .definition(function)
-            .and_then(|definition| match &definition.value.ty {
-                Type::Function(_, _, result) => Some(result.as_ref().clone()),
-                _ => None,
-            })
-            .unwrap_or_else(Type::unit);
-        let returns = ReturnTargets::new(ReturnTarget {
-            owner: SlotOwner::Result(function),
-            ty: result,
-        });
+        let returns = ReturnTargets::of(function, context.scope().program());
         Self {
             context,
             listing,
@@ -98,9 +86,7 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr),
             TypedExprKind::Fn(lambda) => self.closure(lambda, expr, ClosureUse::Free),
-            _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
-                self.call(expr, callee, arguments)
-            }
+            _ if let Some(call) = PassedCall::of(expr) => self.passed(expr, call),
             TypedExprKind::Recur(arguments) => {
                 self.recur(arguments.iter().map(|argument| &argument.value))
             }
@@ -136,15 +122,10 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         }
     }
 
-    fn call(
-        &mut self,
-        expr: &TypedExpr,
-        callee: &TypedExpr,
-        arguments: &[TypedArgument],
-    ) -> TextValue {
+    fn passed(&mut self, expr: &TypedExpr, call: PassedCall<'_>) -> TextValue {
+        let PassedCall { callee, arguments } = call;
         let fixed = Callee::new(self.context.scope().program()).closure_use(callee);
-        let values: Vec<TextValue> = arguments
-            .iter()
+        let values: Vec<TextValue> = (arguments.iter())
             .map(|argument| {
                 let value = match &argument.value.kind {
                     TypedExprKind::Fn(lambda) => self.closure(lambda, &argument.value, fixed),
@@ -153,13 +134,22 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
                 value.transferred(Transfer::passing(&argument.borrow))
             })
             .collect();
-        let function_value = self.function_value(callee);
         for (argument, value) in arguments.iter().zip(&values) {
             if self.owners.writes_a_parameter(&argument.value) {
                 PlaceWrites::new(&mut self.context, expr).into_parameter(value);
             }
         }
-        let flows = CallFlows::new(&mut self.context, expr, &values);
+        match &expr.kind {
+            TypedExprKind::Assign(assignment) => {
+                AssignmentFlows::new(&mut self.context, expr, assignment).value(&values)
+            }
+            _ => self.called(expr, callee, &values),
+        }
+    }
+
+    fn called(&mut self, expr: &TypedExpr, callee: &TypedExpr, values: &[TextValue]) -> TextValue {
+        let function_value = self.function_value(callee);
+        let flows = CallFlows::new(&mut self.context, expr, values);
         match function_value {
             Some(owner) => flows.function_value(callee, owner),
             None => flows.value(callee),
@@ -335,6 +325,6 @@ impl<'b, 'p> BodyFlows<'b, 'p> {
         let base = self.value(base);
         let path = path.map_keys(|key| self.value(key));
         let item = self.value(item);
-        AssocFlows::new(&mut self.context, expr).value(&base, &PathSlots::new(&path, &item))
+        AssocFlows::new(&mut self.context, expr).value(&base, (&PathSlots::new(&path), &item))
     }
 }

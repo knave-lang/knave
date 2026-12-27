@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/loop_reads_a_number_that_the_last_round_lent.knv
+---
+error[L0518]: `n` is read while `held` still borrows it as `mut`
+  --> check/loop_reads_a_number_that_the_last_round_lent.knv:9:30
+   |
+ 9 |                  (println (+ n round))
+   |                              ^ `n` is read here
+10 |                  (println (deref held))
+   |                                  ---- `held` is used here, after this read
+11 |                  (recur (mut n) (+ round 1)))))))
+   |                              - `held` borrows `n` here
+   |
+   = help: finish using `held` before reading `n`
+   = note: run `knave doc L0518` for an explanation

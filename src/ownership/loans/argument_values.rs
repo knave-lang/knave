@@ -34,7 +34,7 @@ impl<'w> ArgumentValues<'w> {
     pub fn evaluate(&self, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> EvaluatedArguments {
         let mut evaluated = EvaluatedArguments {
             end: at,
-            arguments: Vec::new(),
+            arguments: Vec::with_capacity(self.arguments.len()),
         };
         for position in 0..self.arguments.len() {
             let argument = self.evaluate_one(position, walk, evaluated.end);

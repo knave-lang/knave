@@ -7,5 +7,3 @@ main
   8:21 borrow `s`: no live loan
   11:9 change `s`: `s` lent at 8:21, held by `m`
   12:17 borrow `m`: `s` lent at 8:21, held by `m`
-closure at 9:13
-  9:24 copy `n`: no live loan

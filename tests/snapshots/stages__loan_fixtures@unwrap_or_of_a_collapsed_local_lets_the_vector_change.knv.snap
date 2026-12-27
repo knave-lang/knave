@@ -6,6 +6,4 @@ input_file: tests/fixtures/loans/unwrap_or_of_a_collapsed_local_lets_the_vector_
 main
   3:29 borrow `s`: no live loan
   4:16 borrow `names`: `s` lent at 3:29, held by `names`
-  5:12 copy `result`: `s` lent at 3:29, held by `names`; `names` lent at 4:16, held by `r`
-  6:23 copy `o`: `s` lent at 3:29, held by `names`; `names` lent at 4:16, held by `r`
   7:10 change `names`: `s` lent at 3:29, held by `names`

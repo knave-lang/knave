@@ -24,7 +24,7 @@ impl<'a> TemplateCallOrder<'a> {
 
     pub(super) fn bound_early(&self) -> Vec<usize> {
         let lent = self.lent_roots();
-        if lent.is_empty() {
+        if lent.is_empty() || !self.runs_code_beside(&lent) {
             return Vec::new();
         }
         let parsed =
@@ -48,6 +48,12 @@ impl<'a> TemplateCallOrder<'a> {
         (0..self.arguments.len())
             .filter_map(|position| Some((position, self.lent_root(position)?)))
             .collect()
+    }
+
+    fn runs_code_beside(&self, lent: &[(usize, BindingId)]) -> bool {
+        (0..self.arguments.len()).any(|position| {
+            self.runs_code(position) && lent.iter().all(|&(lent_at, _)| lent_at != position)
+        })
     }
 
     fn overtaken_by_an_assigned_value(&self, pieces: &[Piece]) -> Vec<usize> {

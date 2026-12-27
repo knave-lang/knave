@@ -3,10 +3,6 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/loans/helper_result_keeps_part_of_its_argument.knv
 ---
-second
-  7:26 copy `p`: no live loan
-both
-  14:16 copy `p`: no live loan
 main
   20:27 borrow `x`: no live loan
   20:38 borrow `y`: `x` lent at 20:27, passed to the call
@@ -14,4 +10,3 @@ main
   22:36 borrow `y`: `x` lent at 22:25, passed to the call
   23:9 change `x`: `x` lent at 22:25, held by `whole`; `y` lent at 22:36, held by `whole`
   24:9 change `y`: `x` lent at 22:25, held by `whole`; `y` lent at 22:36, held by `whole`
-  26:30 copy `whole`: `x` lent at 22:25, held by `whole`; `y` lent at 22:36, held by `whole`

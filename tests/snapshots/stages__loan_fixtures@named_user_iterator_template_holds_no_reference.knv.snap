@@ -4,7 +4,6 @@ expression: report
 input_file: tests/fixtures/loans/named_user_iterator_template_holds_no_reference.knv
 ---
 main
-  9:12 copy `result`: no live loan
   10:31 borrow `v`: no live loan
   10:39 borrow `n`: `v` lent at 10:31, passed to the call
   11:9 change `n`: no live loan

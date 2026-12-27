@@ -3,10 +3,6 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/loans/borrow_of_a_field_of_a_field_is_one_loan.knv
 ---
-make-engine
-  3:3 copy `size`: no live loan
-make-car
-  7:3 copy `year`: no live loan
 main
   12:17 borrow `c.engine.name`: no live loan
   13:9 change `c.year`: `c.engine.name` lent at 12:17, held by `r`

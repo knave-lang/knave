@@ -1,10 +1,11 @@
 use rustc_hash::FxHashSet;
 
 use super::covered_functions::CoveredFunctions;
+use super::definition_stores::DefinitionStores;
 use super::generic_returns::GenericReturns;
 use super::parameter_ties::ParameterTies;
 use super::reference_walk::ReferenceWalk;
-use super::stored_arguments::{Store, StoredArguments};
+use super::stored_arguments::Store;
 use crate::core::BindingId;
 use crate::types::{Regions, ResultRegions, TypeLifetimes, TypedBinder, TypedLambda, TypedProgram};
 
@@ -129,27 +130,9 @@ impl ParameterTies for TiedParameters<'_> {
     }
 
     fn stores_of(&self, function: BindingId) -> Vec<Store> {
-        let Some(lambda) = self.functions.lambda(function) else {
-            return Vec::new();
-        };
-        let stored = self.regions.stored(lambda);
-        let positions_in = |parameters: &FxHashSet<BindingId>| -> Vec<usize> {
-            (lambda.params.iter().enumerate())
-                .filter(|(_, parameter)| parameters.contains(&parameter.binding))
-                .map(|(position, _)| position)
-                .collect()
-        };
-        let values = positions_in(&stored.values);
-        let generic = StoredArguments::of_lambda(lambda).of_generic_values();
-        (positions_in(&stored.targets).into_iter())
-            .flat_map(|target| {
-                values.iter().map(move |value| Store {
-                    target,
-                    value: *value,
-                })
-            })
-            .chain(generic)
-            .collect()
+        (self.functions.lambda(function)).map_or_else(Vec::new, |lambda| {
+            DefinitionStores::new(self.regions.stored(lambda), lambda).positions
+        })
     }
 }
 

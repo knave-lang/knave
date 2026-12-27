@@ -181,6 +181,7 @@ mod tests {
             ("{{ log({1}); {0}[{2}] = {3}; }}", vec![0, 1, 2, 3]),
             ("{{ if {0} {{ log({1}) }}; {2} }}", vec![0, 2]),
             ("{{ {0}[{1}] = {2}; check!(); {3} }}", vec![0, 1, 2]),
+            ("{0}[{1}] = return", vec![0, 1]),
             ("for _ in 0..{0} {{ {1} }}", vec![]),
         ] {
             assert_eq!(OrderFixture::running(text), running, "{text}");

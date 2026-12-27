@@ -12,10 +12,24 @@ use crate::types::{
     UndecidedGenerics,
 };
 
+#[derive(Clone, Copy)]
+pub(super) struct SkippedRun<'r> {
+    pub(super) pinned: &'r Pinning,
+    pub(super) keeps_literals_open: bool,
+    pub(super) is_first: bool,
+}
+
+impl SkippedRun<'_> {
+    fn has_a_run_after(&self, typed: &TypedProgram, instantiations: &InstantiationReport) -> bool {
+        let new_pins = Pinning::of(instantiations).unknown_to(self.pinned);
+        !new_pins.is_empty() || (self.keeps_literals_open && !typed.literal_generics.is_empty())
+    }
+}
+
 pub(super) struct OwnershipRun<'r, Gate: OwnershipGate> {
     program: &'r Program,
     graph: &'r DefinitionGraph<'r>,
-    only_learns: bool,
+    skipping: Option<SkippedRun<'r>>,
     gate: PhantomData<Gate>,
 }
 
@@ -24,14 +38,14 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         Self {
             program,
             graph,
-            only_learns: false,
+            skipping: None,
             gate: PhantomData,
         }
     }
 
-    pub(super) fn only_learning(&self) -> Self {
+    pub(super) fn skipping(&self, skipping: SkippedRun<'r>) -> Self {
         Self {
-            only_learns: true,
+            skipping: Some(skipping),
             ..Self::new(self.program, self.graph)
         }
     }
@@ -75,10 +89,12 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         let assumed = CopyBoundGenerics::new(typed, &instantiations).under(copied);
         typed.ownership.single_instantiations =
             self.single_instantiations(&instantiations, assumed);
-        let another_run_follows =
-            !Pinning::of(&instantiations).is_empty() || !typed.literal_generics.is_empty();
-        typed.ownership.only_learns = self.only_learns && another_run_follows;
-        let ownership = Self::verdict(typed, &instantiations)?;
+        let unfinished = (self.skipping).filter(|run| run.has_a_run_after(typed, &instantiations));
+        typed.ownership.only_learns = unfinished.is_some();
+        let ownership = match (Self::verdict(typed, &instantiations), unfinished) {
+            (_, Some(run)) if !run.is_first => OwnershipVerdict::default(),
+            (verdict, _) => verdict?,
+        };
         Ok((ownership, instantiations))
     }
 

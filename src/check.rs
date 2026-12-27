@@ -15,7 +15,7 @@ use carried_errors::CarriedErrors;
 use changed_copies::ChangedCopies;
 use checked_program::CheckedProgram;
 use final_errors::FinalErrors;
-use ownership_run::OwnershipRun;
+use ownership_run::{OwnershipRun, SkippedRun};
 use refused_check::RefusedCheck;
 use refused_program::RefusedProgram;
 use run_memory::RunMemory;
@@ -251,16 +251,17 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
     fn typed_and_owned(&self, inherited: InheritedRules) -> Result<CheckedProgram, RefusedCheck> {
         let full = OwnershipRun::<Gate>::new(self.program, &self.graph);
-        if self.starts_with_learning() {
-            self.typed_and_owned_by(&full.only_learning(), inherited.clone())
+        if std::env::var_os("KNAVE_FULL_FIRST_RUN").is_none() {
+            let skipped = SkippedRun {
+                pinned: &self.pinning,
+                keeps_literals_open: inherited.keep_literals_open(),
+                is_first: self.inferred_expressions == 0,
+            };
+            self.typed_and_owned_by(&full.skipping(skipped), inherited.clone())
                 .or_else(|_| self.typed_and_owned_by(&full, inherited))
         } else {
             self.typed_and_owned_by(&full, inherited)
         }
-    }
-
-    fn starts_with_learning(&self) -> bool {
-        self.inferred_expressions == 0 && std::env::var_os("KNAVE_FULL_FIRST_RUN").is_none()
     }
 
     fn typed_and_owned_by(

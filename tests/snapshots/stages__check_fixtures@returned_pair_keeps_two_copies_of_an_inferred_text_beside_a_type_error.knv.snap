@@ -1,0 +1,37 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_pair_keeps_two_copies_of_an_inferred_text_beside_a_type_error.knv
+---
+error[L0520]: the result of `copier` keeps a borrow of a closure's own parameter
+ --> check/returned_pair_keeps_two_copies_of_an_inferred_text_beside_a_type_error.knv:9:27
+  |
+1 | (defn copier (items)
+  |               ----- the returned closure keeps this borrow of `items`
+...
+9 |                (let (kept shown
+  |                           ^^^^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
+  |
+  = help: capture the value instead of passing it to the closure, so it outlives the closure's result
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `shower` keeps a borrow of a closure's own parameter
+  --> check/returned_pair_keeps_two_copies_of_an_inferred_text_beside_a_type_error.knv:10:28
+   |
+ 4 | (defn shower (value)
+   |               ----- the returned closure keeps this borrow of `value`
+...
+10 |                      other shown
+   |                            ^^^^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
+   |
+   = help: capture the value instead of passing it to the closure, so it outlives the closure's result
+   = note: run `knave doc L0520` for an explanation
+
+error[L0404]: `str` does not implement `clone`
+  --> check/returned_pair_keeps_two_copies_of_an_inferred_text_beside_a_type_error.knv:12:39
+   |
+12 |                  (println (len (clone texts)))
+   |                                       ^^^^^ this needs `clone`
+   |
+   = note: `clone` is implemented for: bool, char, (own str), i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float, infallible, parse-bool-error, parse-char-error, parse-float-error, parse-int-error, duration, instant, (where (a) (ref a)), (where ((a clone)) (vec a)), (where ((a clone)) (option a)), (where ((a clone) (b clone)) (result a b)), (where ((a clone)) (box a)), (where ((a clone) (b clone)) (pair a b))
+   = note: run `knave doc L0404` for an explanation

@@ -25,6 +25,7 @@ impl<'t> ArgumentPassing<'t> {
             .collect();
         let operation = template.operation();
         let expression = operation.expression();
+        let receives_first = template.receives(argument) && !template.borrows(argument);
         let receives_by_value = !accesses.contains(&Access::Borrowed)
             && expression.is_ok_and(|expression| Self::receives_in(expression, argument));
         let operand = expression.is_ok_and(|expression| Self::is_operand_in(expression, argument));
@@ -32,7 +33,7 @@ impl<'t> ArgumentPassing<'t> {
         Self {
             accesses,
             writes,
-            receives: template.receives(argument) || receives_by_value,
+            receives: receives_first || receives_by_value,
             indexes: template.indexes(argument),
             dereferences: template.dereferences(argument),
             called: template.called_arguments(argument),
@@ -213,6 +214,8 @@ mod tests {
             assert!(PassingFixture::receives(text, 0), "{text}");
         }
         assert!(!PassingFixture::receives("{&0}.len() + 1", 0));
+        assert!(!PassingFixture::receives("{&0}.len()", 0));
+        assert!(PassingFixture::receives("{0}.eq({&0})", 0));
         assert!(!PassingFixture::receives("crate::rt::is_even({0})", 0));
     }
 }

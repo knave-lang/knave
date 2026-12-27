@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_parameter_named_as_the_trait_of_a_method_with_a_rust_name.knv
+---
+5

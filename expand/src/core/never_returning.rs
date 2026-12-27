@@ -9,18 +9,21 @@ impl NeverReturning {
     const EXIT: [&'static str; 3] = ["std", "process", "exit"];
 
     pub fn may_be_written_in(text: &str) -> bool {
-        text.contains(Self::MACRO_MARK) || text.contains(Self::EXIT[2])
+        Self::names_a_macro(text) || text.contains(Self::EXIT[2])
     }
 
     pub fn is_written_in(template: &ParsedTemplate) -> bool {
         (template.operation().expression()).is_ok_and(Self::is)
     }
 
+    fn names_a_macro(text: &str) -> bool {
+        text.contains(Self::MACRO_MARK) && Self::MACROS.iter().any(|name| text.contains(name))
+    }
+
     fn is(expression: &TemplateExpression) -> bool {
-        match expression {
+        match expression.unwrapped() {
             TemplateExpression::Macro(path, ..) => Self::is_macro(path),
             TemplateExpression::Call(callee, _) => Self::is_exit(callee.unwrapped()),
-            TemplateExpression::Group(inside) => Self::is(inside),
             TemplateExpression::Block(statements) => statements.iter().any(Self::is),
             TemplateExpression::If(_, then, Some(otherwise)) => {
                 Self::is(then) && Self::is(otherwise)

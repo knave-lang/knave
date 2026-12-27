@@ -76,10 +76,10 @@ impl<'t> TemplateOperation<'t> {
     }
 
     pub fn running_arguments(&self) -> RunningArguments {
-        self.expression
-            .as_ref()
-            .map(RunningArguments::of)
-            .unwrap_or_default()
+        match &self.expression {
+            Ok(expression) if !self.may_exit_early => RunningArguments::of(expression),
+            _ => RunningArguments::default(),
+        }
     }
 
     pub fn may_exit_early(&self) -> bool {

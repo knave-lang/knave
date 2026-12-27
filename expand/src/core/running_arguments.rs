@@ -65,6 +65,9 @@ mod tests {
             ("a::b::vec![{0}]", vec![]),
             ("vec![{0}; {1}]", vec![]),
             ("vec![|| {0}]", vec![]),
+            ("{{ bail!(); {0} }}", vec![]),
+            ("{{ let x = vec![bail!(); 2]; {0} }}", vec![]),
+            ("max({0}, bail!())", vec![]),
         ] {
             let template = ParsedTemplate::parse(text).expect("a valid template");
             let running = template.operation().running_arguments();

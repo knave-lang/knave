@@ -28,6 +28,10 @@ Only an operation that the value always runs counts:
 
 A `the` or a `do` around one value has that value. A function whose body is one value has that value where the `def` writes and calls it on the spot.
 
-An argument of a `rust` template counts when the template always runs it. In a template that Knave cannot read, such as one that calls a Rust macro other than `vec!`, `format!`, `print!` and `write!` and their variants, no argument counts. The same holds for the arguments of such a macro that Knave cannot read, as in `vec![{0}; 2]`.
+An argument of a `rust` template counts when the template always runs it. In a template that may leave the function early, no argument counts, wherever the argument stands. Knave assumes that a template may leave early in each of these cases:
+
+- Knave cannot read the template.
+- The template calls a Rust macro that Knave does not know. Knave knows `vec!`, `format!`, `print!` and `write!` and their variants, and the macros that stand for a literal, such as `stringify!`.
+- Knave cannot read the arguments of a `vec!` or of another macro that evaluates its arguments, as in `vec![{0}; 2]`.
 
 A `rust` template's value, the result of a function called by name, a `let` binding, a parameter, a `loop` variable, a field and a name that a pattern binds are unknown, so arithmetic over them reports nothing.

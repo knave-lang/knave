@@ -1,0 +1,14 @@
+(type keep!
+  (where (a)
+    (fn ((mut (vec int)) (option a) int)
+      int)))
+
+(defn keep! (xs kept x)
+  (push! xs x)
+  (len xs))
+
+(defn main ()
+  (local xs (vec 1))
+  (println (keep! (mut xs)
+                  (some (fn ((x int)) (+ x 1)))
+                  (len xs))))

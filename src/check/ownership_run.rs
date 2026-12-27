@@ -3,6 +3,7 @@ use std::marker::PhantomData;
 use rustc_hash::FxHashSet;
 
 use super::checked_program::CheckedProgram;
+use super::failing_definitions::FailingDefinitions;
 use super::refused_check::RefusedCheck;
 use crate::expand::Program;
 use crate::ownership::{CopyBoundGenerics, OwnershipGate, OwnershipVerdict, RefusedOwnership};
@@ -46,6 +47,7 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
                 inherited: inherited.clone(),
             }),
             Err(refused) => Err(RefusedCheck {
+                failing_definitions: Some(FailingDefinitions::of(&program)),
                 kept_values: refused.kept_values,
                 run: RefusedRun {
                     diagnostics: refused.diagnostics,
@@ -61,14 +63,12 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         typed: &mut TypedProgram,
         copied: &InferredCopies,
     ) -> Result<(OwnershipVerdict, InstantiationReport), RefusedOwnership> {
+        typed.ownership.constants = ConstantEvaluation::of(typed);
         let instantiations = InstantiationReport::of(self.program, self.graph, typed);
         FieldReadSettlement::new(&instantiations, self.program).settle(typed)?;
         let assumed = CopyBoundGenerics::new(typed, &instantiations).under(copied);
         typed.ownership.single_instantiations =
             self.single_instantiations(&instantiations, assumed);
-        let (constants, problems) = ConstantEvaluation::of(typed);
-        typed.ownership.constants = constants;
-        typed.deferred_problems.extend(problems);
         let ownership = Self::verdict(typed, &instantiations)?;
         Ok((ownership, instantiations))
     }
@@ -88,12 +88,13 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         typed: &mut TypedProgram,
         instantiations: &InstantiationReport,
     ) -> Result<OwnershipVerdict, RefusedOwnership> {
-        let mut diagnostics = std::mem::take(&mut typed.deferred_problems);
+        let unnameable = std::mem::take(&mut typed.unnameable_types);
         let mut refused = match Gate::verdict(typed, instantiations) {
-            Ok(verdict) if diagnostics.is_empty() => return Ok(verdict),
+            Ok(verdict) if unnameable.is_empty() => return Ok(verdict),
             Ok(verdict) => Self::refused(verdict),
             Err(refused) => refused,
         };
+        let mut diagnostics = unnameable;
         diagnostics.extend(refused.diagnostics);
         diagnostics.extend(std::mem::take(&mut typed.warnings));
         refused.diagnostics = diagnostics;

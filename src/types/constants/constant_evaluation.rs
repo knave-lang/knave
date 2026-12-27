@@ -5,7 +5,6 @@ use super::ConstantProblems;
 use super::HeldValue;
 use super::ValueEvaluation;
 use crate::core::BindingId;
-use crate::diagnostic::Diagnostics;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub struct ConstantEvaluation<'p> {
@@ -13,7 +12,6 @@ pub struct ConstantEvaluation<'p> {
     values: FxHashMap<BindingId, &'p TypedExpr>,
     begun: FxHashSet<BindingId>,
     integers: ConstantIntegers,
-    problems: Diagnostics,
 }
 
 enum Step {
@@ -22,19 +20,18 @@ enum Step {
 }
 
 impl<'p> ConstantEvaluation<'p> {
-    pub fn of(program: &'p TypedProgram) -> (ConstantIntegers, Diagnostics) {
+    pub fn of(program: &'p TypedProgram) -> ConstantIntegers {
         let mut evaluation = Self {
             program,
             values: Self::computed_values(program),
             begun: FxHashSet::default(),
             integers: ConstantIntegers::default(),
-            problems: Diagnostics::default(),
         };
         let definitions: Vec<BindingId> = evaluation.values.keys().copied().collect();
         for definition in definitions {
             evaluation.settle_with_what_it_reads(definition);
         }
-        (evaluation.integers, evaluation.problems)
+        evaluation.integers
     }
 
     fn computed_values(program: &TypedProgram) -> FxHashMap<BindingId, &TypedExpr> {
@@ -96,12 +93,10 @@ impl<'p> ConstantEvaluation<'p> {
         let (integer, failures) = evaluation.run(self.values[&definition]);
         self.integers.settle(definition, integer);
         let name = self.program.bindings.get(definition).name();
-        self.problems.extend(
-            failures
-                .iter()
-                .map(|failure| ConstantProblems::failed(name, failure))
-                .collect(),
-        );
+        for failure in &failures {
+            self.integers
+                .report(ConstantProblems::failed(name, failure));
+        }
     }
 }
 
@@ -150,13 +145,13 @@ mod tests {
         }
 
         fn integer(&self, name: &str) -> ConstantInteger {
-            let (integers, _) = ConstantEvaluation::of(self.typed.program());
-            integers.of(self.typed.definition(name).binding)
+            ConstantEvaluation::of(self.typed.program()).of(self.typed.definition(name).binding)
         }
 
         fn problem_count(&self) -> usize {
-            let (_, problems) = ConstantEvaluation::of(self.typed.program());
-            problems.len()
+            ConstantEvaluation::of(self.typed.program())
+                .problems()
+                .len()
         }
     }
 

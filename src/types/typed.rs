@@ -269,7 +269,7 @@ pub struct TypedProgram {
     pub pending_mode_checks: Vec<PendingModeCheck>,
     pub ownership: OwnershipFacts,
     pub literal_generics: FxHashMap<GenericId, LiteralKind>,
-    pub deferred_problems: Diagnostics,
+    pub unnameable_types: Diagnostics,
     pub closure_types: Vec<ClosureType>,
     pub type_texts: super::type_text::TypeTexts,
     pub warnings: Diagnostics,

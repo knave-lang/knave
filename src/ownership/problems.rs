@@ -1,6 +1,5 @@
 use std::rc::Rc;
 
-use super::change_site::ChangeSite;
 use super::dropped_value::DroppedValue;
 use super::dropped_value_problems::DroppedValueProblems;
 use super::functions::ParamMode;
@@ -492,8 +491,8 @@ impl OwnershipProblems {
         ))
     }
 
-    pub fn inferred_mut_of_copy(argument: Span, change: Option<ChangeSite>) -> Diagnostic {
-        Self::mut_of_copy(argument, change).with_quoting_help(
+    pub fn inferred_mut_of_copy(argument: Span) -> Diagnostic {
+        Self::mut_of_copy(argument).with_quoting_help(
             format!(
                 "bind it and pass the binding: `(let (value {}) ...)`",
                 Help::QUOTED_FORM
@@ -502,43 +501,34 @@ impl OwnershipProblems {
         )
     }
 
-    pub fn inferred_mut_of_shared_borrow(argument: Span, change: Option<ChangeSite>) -> Diagnostic {
-        let diagnostic = Diagnostic::error(
+    pub fn inferred_mut_of_shared_borrow(argument: Span) -> Diagnostic {
+        Diagnostic::error(
             DiagnosticCode::INFERRED_MUT_OF_COPY,
             "a call cannot change a value behind a shared borrow, such as an element, yet",
             Label::new(argument, "this value is borrowed, not passed as a place"),
-        );
-        ChangeSite::label_in(diagnostic, change).with_help("change it in place with `set!`")
+        )
+        .with_help("change it in place with `set!`")
     }
 
-    pub fn inferred_mut_of_copy_definition(
-        argument: Span,
-        change: Option<ChangeSite>,
-        name: &str,
-    ) -> Diagnostic {
-        Self::mut_of_definition(argument, change, name)
+    pub fn inferred_mut_of_copy_definition(argument: Span, name: &str) -> Diagnostic {
+        Self::mut_of_definition(argument, name)
     }
 
-    pub fn inferred_mut_of_cloned_definition(
-        argument: Span,
-        change: Option<ChangeSite>,
-        name: &str,
-    ) -> Diagnostic {
-        Self::mut_of_definition(argument, change, &format!("(clone {name})"))
+    pub fn inferred_mut_of_cloned_definition(argument: Span, name: &str) -> Diagnostic {
+        Self::mut_of_definition(argument, &format!("(clone {name})"))
     }
 
-    fn mut_of_definition(argument: Span, change: Option<ChangeSite>, value: &str) -> Diagnostic {
-        Self::mut_of_copy(argument, change)
+    fn mut_of_definition(argument: Span, value: &str) -> Diagnostic {
+        Self::mut_of_copy(argument)
             .with_help(format!("a `def` is constant: `(let (value {value}) ...)`"))
     }
 
-    fn mut_of_copy(argument: Span, change: Option<ChangeSite>) -> Diagnostic {
-        let diagnostic = Diagnostic::error(
+    fn mut_of_copy(argument: Span) -> Diagnostic {
+        Diagnostic::error(
             DiagnosticCode::INFERRED_MUT_OF_COPY,
             "this argument is a copy, so changing it changes nothing",
             Label::new(argument, "this is a copy, not a place"),
-        );
-        ChangeSite::label_in(diagnostic, change)
+        )
     }
 
     pub fn with_copied_parameter_change(

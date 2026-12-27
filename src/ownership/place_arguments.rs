@@ -87,8 +87,11 @@ impl<'a> PlaceArguments<'a> {
                 && !self.can_change(argument)
                 && !Self::is_written_as_a_function_value(callee, argument)
             {
-                let change = self.change_site(function, info, slot.binding);
-                diagnostics.push(self.copy_argument(&argument.value, change));
+                let refused = self.copy_argument(&argument.value);
+                diagnostics.push(match self.change_site(function, info, slot.binding) {
+                    Some(change) => change.label(refused),
+                    None => refused,
+                });
             }
         }
     }
@@ -115,30 +118,28 @@ impl<'a> PlaceArguments<'a> {
         info: &FunctionInfo,
         param: BindingId,
     ) -> Option<ChangeSite> {
-        WholeValueChanges::site(&info.lambda, param).map(|span| ChangeSite {
-            function: self.program.bindings.get(function).name().into(),
-            span,
-        })
+        let name = self.program.bindings.get(function).name();
+        WholeValueChanges::site(&info.lambda, param).map(|span| ChangeSite::new(name.into(), span))
     }
 
-    fn copy_argument(&self, value: &TypedExpr, change: Option<ChangeSite>) -> Diagnostic {
+    fn copy_argument(&self, value: &TypedExpr) -> Diagnostic {
         let borrowed = BorrowedFields::new(self.program.declarations.types());
         if borrowed.include(value) && !matches!(value.ty, Type::Ref(..)) {
-            return BorrowedFieldProblems::changed_by_a_call(value.span, change);
+            return BorrowedFieldProblems::changed_by_a_call(value.span);
         }
         if matches!(value.ty, Type::Ref(..))
             && !matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Literal(_)))
         {
-            return OwnershipProblems::inferred_mut_of_shared_borrow(value.span, change);
+            return OwnershipProblems::inferred_mut_of_shared_borrow(value.span);
         }
         let TypedExprKind::Leaf(TypedLeaf::Global(definition, _)) = value.kind else {
-            return OwnershipProblems::inferred_mut_of_copy(value.span, change);
+            return OwnershipProblems::inferred_mut_of_copy(value.span);
         };
         let name = self.program.bindings.get(definition).name();
         if self.copy.is_copy(&value.ty) {
-            OwnershipProblems::inferred_mut_of_copy_definition(value.span, change, name)
+            OwnershipProblems::inferred_mut_of_copy_definition(value.span, name)
         } else {
-            OwnershipProblems::inferred_mut_of_cloned_definition(value.span, change, name)
+            OwnershipProblems::inferred_mut_of_cloned_definition(value.span, name)
         }
     }
 }

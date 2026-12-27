@@ -9,39 +9,50 @@ use crate::types::ty::TypeVar;
 use crate::types::type_variables::TypeVariables;
 use crate::types::unifier::Unifier;
 
-pub(in crate::types) struct DueObligations<'u> {
+pub(in crate::types) struct ObligationScheduler<'u> {
     unifier: &'u mut Unifier,
 }
 
-impl<'u> DueObligations<'u> {
+impl<'u> ObligationScheduler<'u> {
     pub(in crate::types) fn new(unifier: &'u mut Unifier) -> Self {
         Self { unifier }
     }
 
-    pub(in crate::types) fn take(self, pass: ObligationPass) -> Vec<Obligation> {
-        let mut queue = std::mem::take(self.unifier.obligations());
-        let mut due = queue.take_waiting(|waiting| match pass {
-            ObligationPass::Deferring => self.has_changed(waiting),
-            ObligationPass::Final => true,
-        });
-        due.extend(queue.take());
-        self.restore(queue);
-        due
+    pub(in crate::types) fn take_due(self, pass: ObligationPass) -> Vec<Obligation> {
+        self.with_queue(|scheduler, queue| {
+            let mut due = queue.take_waiting(|waiting| match pass {
+                ObligationPass::Deferring => scheduler.has_changed(waiting),
+                ObligationPass::Final => true,
+            });
+            due.extend(queue.take());
+            due
+        })
     }
 
     pub(in crate::types) fn take_linked(self, open: FxHashSet<TypeVar>) -> Vec<Obligation> {
+        self.with_queue(|scheduler, queue| {
+            let undecided = queue.take();
+            let linked = scheduler.linked_variables(&undecided, open);
+            let (due, unlinked) = (undecided.into_iter())
+                .partition(|obligation| scheduler.mentions_any(obligation, &linked));
+            for obligation in unlinked {
+                queue.leave_undecided(obligation);
+            }
+            due
+        })
+    }
+
+    pub(in crate::types) fn set_aside(self) {
+        self.with_queue(|scheduler, queue| {
+            queue.set_undecided_aside(|obligation| scheduler.open_variables(obligation));
+        });
+    }
+
+    fn with_queue<T>(self, work: impl FnOnce(&Self, &mut ObligationQueue) -> T) -> T {
         let mut queue = std::mem::take(self.unifier.obligations());
-        let mut undecided = queue.take();
-        let linked = self.linked_variables(&undecided, open);
-        let is_linked = |obligation: &mut Obligation| {
-            (self.free_variables(obligation).iter()).any(|var| linked.contains(var))
-        };
-        let due: Vec<Obligation> = undecided.extract_if(.., is_linked).collect();
-        for obligation in undecided {
-            queue.leave_undecided(obligation);
-        }
-        self.restore(queue);
-        due
+        let outcome = work(&self, &mut queue);
+        *self.unifier.obligations() = queue;
+        outcome
     }
 
     fn linked_variables(
@@ -56,14 +67,8 @@ impl<'u> DueObligations<'u> {
         links.reached_from(open.into_iter().collect())
     }
 
-    pub(in crate::types) fn set_aside(self) {
-        let mut queue = std::mem::take(self.unifier.obligations());
-        queue.set_undecided_aside(|obligation| self.open_variables(obligation));
-        self.restore(queue);
-    }
-
-    fn restore(self, queue: ObligationQueue) {
-        *self.unifier.obligations() = queue;
+    fn mentions_any(&self, obligation: &Obligation, variables: &FxHashSet<TypeVar>) -> bool {
+        (self.free_variables(obligation).iter()).any(|var| variables.contains(var))
     }
 
     fn has_changed(&self, waiting: &WaitingObligation) -> bool {
@@ -89,7 +94,7 @@ impl<'u> DueObligations<'u> {
 
 #[cfg(test)]
 mod tests {
-    use super::DueObligations;
+    use super::ObligationScheduler;
     use crate::core::BindingId;
     use crate::types::macros::MacroCallSites;
     use crate::types::obligations::{Obligation, ObligationPass, ObligationSite};
@@ -123,7 +128,7 @@ mod tests {
 
         fn set_aside(&mut self, argument: &Type, implementor: &Type) {
             self.defer(Self::OF_EARLIER_COMPONENT, argument, implementor);
-            DueObligations::new(&mut self.unifier).set_aside();
+            ObligationScheduler::new(&mut self.unifier).set_aside();
         }
 
         fn defer(&mut self, required: BindingId, argument: &Type, implementor: &Type) {
@@ -142,12 +147,12 @@ mod tests {
         }
 
         fn due(&mut self, pass: ObligationPass) -> Vec<BindingId> {
-            Self::required(&DueObligations::new(&mut self.unifier).take(pass))
+            Self::required(&ObligationScheduler::new(&mut self.unifier).take_due(pass))
         }
 
         fn linked_to(&mut self, open: &Type) -> Vec<BindingId> {
             let open = TypeVariables::new(&self.unifier).free_in_each([open]);
-            Self::required(&DueObligations::new(&mut self.unifier).take_linked(open))
+            Self::required(&ObligationScheduler::new(&mut self.unifier).take_linked(open))
         }
 
         fn required(obligations: &[Obligation]) -> Vec<BindingId> {

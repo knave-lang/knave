@@ -1,4 +1,3 @@
-mod due_obligations;
 mod fitting_row;
 mod implementor;
 mod implementor_listing;
@@ -9,6 +8,7 @@ mod missing_trait_explanation;
 mod obligation;
 mod obligation_pass;
 mod obligation_queue;
+mod obligation_scheduler;
 mod obligation_solver;
 #[cfg(test)]
 mod obligation_solver_fixture;
@@ -20,7 +20,6 @@ mod solver_sources;
 mod solver_state;
 mod waiting_obligation;
 
-pub(super) use due_obligations::DueObligations;
 pub(super) use fitting_row::FittingRow;
 pub use implementor::Implementor;
 pub(super) use indexed_implementors::IndexedImplementors;
@@ -30,6 +29,7 @@ pub(super) use missing_trait_explanation::MissingTraitExplanation;
 pub use obligation::{Obligation, ObligationSite};
 pub(super) use obligation_pass::ObligationPass;
 pub use obligation_queue::ObligationQueue;
+pub(super) use obligation_scheduler::ObligationScheduler;
 pub(super) use obligation_solver::ObligationSolver;
 pub(super) use open_item_explanation::OpenItemExplanation;
 pub(super) use open_item_search::OpenItemSearch;

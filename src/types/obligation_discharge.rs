@@ -13,7 +13,7 @@ use super::forms::{KeyBorrowCheck, MissingTraitReports, TypeUnification, Unknown
 use super::generalized_parameters::GeneralizedParameters;
 use super::missing_read::MissingRead;
 use super::obligations::{
-    DueObligations, MissingTrait, MissingTraitExplanation, ObligationPass, ObligationQueue,
+    MissingTrait, MissingTraitExplanation, ObligationPass, ObligationQueue, ObligationScheduler,
     OpenItemExplanation, SolverEvent,
 };
 use super::problems::TypeProblems;
@@ -176,12 +176,12 @@ where
         + SubstitutionAccess,
 {
     fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent> {
-        let obligations = DueObligations::new(self.unifier_mut()).take(pass);
+        let obligations = ObligationScheduler::new(self.unifier_mut()).take_due(pass);
         self.obligation_solver(pass).discharge_all(obligations)
     }
 
     fn solve_linked_obligations(&mut self, open: FxHashSet<TypeVar>) -> Vec<SolverEvent> {
-        let obligations = DueObligations::new(self.unifier_mut()).take_linked(open);
+        let obligations = ObligationScheduler::new(self.unifier_mut()).take_linked(open);
         (self.obligation_solver(ObligationPass::Deferring)).discharge_all(obligations)
     }
 

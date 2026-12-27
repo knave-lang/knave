@@ -22,24 +22,11 @@ impl<'e> ChangingCall<'e> {
             return None;
         }
         let changed = changes.of(call);
-        let lent: Vec<(usize, BindingId)> = (changed.iter())
-            .filter(|(_, place)| Self::calls_a_getter(place))
-            .filter_map(|(position, place)| Some((*position, place.place_root()?)))
-            .collect();
-        if lent.is_empty() {
-            return None;
-        }
+        let lent = Self::fields_lent_through_a_getter(&changed);
         let assigned_value =
             template.and_then(|template| Self::value_assigned_by(template, call.arguments));
         let end = assigned_value.map_or(call.arguments.len(), |(position, _)| position);
-        let reads_an_owner = |position: &usize| {
-            let read = &call.arguments[*position].value;
-            lent.iter().any(|(_, owner)| read.mentions_local(*owner))
-        };
-        let is_changed = |position: &usize| changed.iter().any(|(other, _)| other == position);
-        let last_read = (0..end)
-            .rev()
-            .find(|position| !is_changed(position) && reads_an_owner(position))?;
+        let last_read = Self::last_owner_read(&call.arguments[..end], &changed, &lent)?;
         Some(Self {
             arguments: call.arguments,
             is_template: template.is_some(),
@@ -47,6 +34,26 @@ impl<'e> ChangingCall<'e> {
             last_read,
             assigned_value,
         })
+    }
+
+    fn fields_lent_through_a_getter(changed: &[(usize, &TypedExpr)]) -> Vec<(usize, BindingId)> {
+        (changed.iter())
+            .filter(|(_, place)| Self::calls_a_getter(place))
+            .filter_map(|(position, place)| Some((*position, place.place_root()?)))
+            .collect()
+    }
+
+    fn last_owner_read(
+        arguments: &[TypedArgument],
+        changed: &[(usize, &TypedExpr)],
+        lent: &[(usize, BindingId)],
+    ) -> Option<usize> {
+        let is_changed = |position: usize| changed.iter().any(|(other, _)| *other == position);
+        let reads_an_owner = |argument: &TypedArgument| {
+            (lent.iter()).any(|(_, owner)| argument.value.mentions_local(*owner))
+        };
+        (arguments.iter().enumerate())
+            .rposition(|(position, argument)| !is_changed(position) && reads_an_owner(argument))
     }
 
     fn names_a_getter(argument: &TypedArgument) -> bool {

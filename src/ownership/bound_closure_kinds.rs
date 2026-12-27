@@ -103,11 +103,8 @@ impl<'a> BoundClosureKinds<'a> {
 
     fn moves_an_owned_closure(&self, value: &TypedExpr) -> bool {
         match &value.kind {
-            TypedExprKind::Fn(closure) => {
-                closure.kind == ClosureKind::FnOnce
-                    && (closure.facts.moved_capture_bindings().into_iter())
-                        .any(|captured| self.owned.is_owned(captured))
-            }
+            TypedExprKind::Fn(closure) => (closure.facts.moved_capture_bindings().into_iter())
+                .any(|captured| self.owned.is_owned(captured)),
             TypedExprKind::Control(control) => {
                 (control.results().into_iter()).any(|result| self.moves_an_owned_closure(result))
             }

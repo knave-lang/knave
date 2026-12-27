@@ -44,9 +44,7 @@ impl<'k> CaptureCopies<'k> {
     fn of_captured(&self, captured: &CapturedRead<'_>) -> Copying {
         let taken = match captured.extent {
             CapturedExtent::Updated(_) => Copying::Copies,
-            CapturedExtent::Matched(matched) if !matched.value.ty.is_reference() => {
-                self.of_tested_parts(matched)
-            }
+            CapturedExtent::Matched(matched) => self.of_tested_parts(matched),
             _ if captured.place.path.is_empty() => Copying::Moves,
             _ => self.copy.of_type(&self.captured_type(&captured.place)),
         };

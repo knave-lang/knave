@@ -9,6 +9,16 @@ pub enum Side {
     Right,
 }
 
+impl Side {
+    pub fn of(operand: usize, operator: usize) -> Self {
+        if operand < operator {
+            Self::Left
+        } else {
+            Self::Right
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Associativity {
     Left,
@@ -255,7 +265,7 @@ impl<'a, N: Nesting<'a>> TokenScanner<'a, N> {
 
 #[cfg(test)]
 mod tests {
-    use super::RustText;
+    use super::{RustText, Side};
 
     struct TokenCase;
 
@@ -263,6 +273,12 @@ mod tests {
         fn tokens(text: &str) -> Vec<&str> {
             RustText::new(text).tokens()
         }
+    }
+
+    #[test]
+    fn an_operand_takes_the_side_of_its_position() {
+        assert!(matches!(Side::of(0, 1), Side::Left));
+        assert!(matches!(Side::of(2, 1), Side::Right));
     }
 
     #[test]

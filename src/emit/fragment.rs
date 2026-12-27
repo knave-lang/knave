@@ -1,5 +1,9 @@
 use crate::source::Span;
 
+mod leading_block;
+
+pub use leading_block::LeadingBlock;
+
 #[derive(Clone, Debug)]
 pub enum Fragment {
     Text(String),

@@ -1,0 +1,54 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def after
+  (rust "{{ let _ = {0}; {1} }}"
+    (where (a 'x) (fn ((ref 'x guard) a) a))))
+
+(type show
+  (fn ((ref cell) bool int) unit))
+
+(defn show (c yes n)
+  (do
+    (let (t (do
+              (println n)
+              (at (after (ref (lock-it c)) (vec n 3))
+                  0)))
+      (println "an index: " t))
+    (let (t (do
+              (println n)
+              (= (after (ref (lock-it c)) n) 2)))
+      (println "an equality: " t))
+    (let (t (do
+              (println n)
+              (+ (after (ref (lock-it c)) n) 2)))
+      (println "a sum: " t))
+    (let (t (do
+              (println n)
+              (and (after (ref (lock-it c)) yes) yes)))
+      (println "a conjunction: " t))))
+
+(defn main ()
+  (let (c (new-cell))
+    (show (ref c) true 2)
+    (println (free? c))))

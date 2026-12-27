@@ -5,7 +5,7 @@ use self::inlined_call::InlinedCall;
 use super::argument_role::ArgumentRole;
 use super::converted_argument::ConvertedArgument;
 use super::format_arguments::FormatArguments;
-use super::fragment::{Code, Fragment, Precedence};
+use super::fragment::{Code, Fragment, LeadingBlock, Precedence};
 use super::operator::{RustOperator, RustText, Side};
 use super::preceded_code::PrecededCode;
 use super::substitution::Substitution;
@@ -259,15 +259,7 @@ impl Template {
         let Some(inner) = RustOperator::outermost(&argument.text()) else {
             return false;
         };
-        !inner.needs_parentheses(operator, Self::side(position, operator_position))
-    }
-
-    fn side(position: usize, operator_position: usize) -> Side {
-        if position < operator_position {
-            Side::Left
-        } else {
-            Side::Right
-        }
+        !inner.needs_parentheses(operator, Side::of(position, operator_position))
     }
 
     fn binary_operator(&self) -> Option<(RustOperator, usize)> {
@@ -431,8 +423,10 @@ impl PieceFilling<'_> {
 
     fn argument_in_place(&self, argument: Code, position: usize) -> Code {
         let template = self.template;
-        if template.keeps_whole(&argument, position) || template.keeps_operator(&argument, position)
-        {
+        let is_kept = !LeadingBlock::ends_a_statement(&argument, &template.parsed, position)
+            && (template.keeps_whole(&argument, position)
+                || template.keeps_operator(&argument, position));
+        if is_kept {
             argument
         } else {
             argument.parenthesized()

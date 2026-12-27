@@ -14,7 +14,7 @@ use super::emitted_value::EmittedValue;
 use super::expected_types::ExpectedTypes;
 use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
-use super::fragment::{Code, Fragment, Precedence};
+use super::fragment::{Code, Fragment, LeadingBlock, Precedence};
 use super::function_borrow::FunctionBorrow;
 use super::global_paths::GlobalPaths;
 use super::hoisted_arguments::HoistedArguments;
@@ -2253,7 +2253,8 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn binary_operand(&self, code: Code, operator: RustOperator, side: Side) -> Code {
         let needs_parentheses = match code.precedence {
-            Precedence::Atom | Precedence::Prefix => false,
+            Precedence::Atom => LeadingBlock::is_written_by(&code),
+            Precedence::Prefix => false,
             Precedence::Block => true,
             Precedence::Operator => RustOperator::outermost(&code.text())
                 .is_none_or(|inner| inner.needs_parentheses(operator, side)),

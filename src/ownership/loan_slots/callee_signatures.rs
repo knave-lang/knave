@@ -33,7 +33,7 @@ impl<'p> CalleeSignatures<'p> {
 
     pub fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
         if let Some(known) = self.compiler_signature(callee) {
-            return self.resolved(&known.signature()).leave_out(position);
+            return known.leaves_out(position);
         }
         let signatures = self.signatures(callee);
         !signatures.is_empty()

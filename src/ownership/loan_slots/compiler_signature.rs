@@ -4,6 +4,7 @@ use crate::types::{GenericId, Lifetime, SyntheticTemplate, Type};
 pub struct CompilerSignature {
     parameters: Vec<Type>,
     result: Type,
+    lends_only_its_collection: bool,
 }
 
 impl CompilerSignature {
@@ -29,6 +30,10 @@ impl CompilerSignature {
         }
     }
 
+    pub fn leaves_out(&self, position: usize) -> bool {
+        self.lends_only_its_collection && position > 0
+    }
+
     fn reading(
         collection: &Type,
         result: &Type,
@@ -41,6 +46,7 @@ impl CompilerSignature {
         Some(Self {
             result: Self::holding(result, read(&parts)?)?,
             parameters: vec![Self::shared(held)],
+            lends_only_its_collection: true,
         })
     }
 
@@ -80,6 +86,7 @@ impl CompilerSignature {
         Some(Self {
             result: map.clone(),
             parameters: vec![map, parts.first()?.clone()],
+            lends_only_its_collection: false,
         })
     }
 
@@ -89,6 +96,7 @@ impl CompilerSignature {
         Some(Self {
             parameters: vec![Self::holding(option, lent)?],
             result: copied,
+            lends_only_its_collection: false,
         })
     }
 
@@ -151,15 +159,23 @@ mod tests {
             Type::Named(Self::OPTION, vec![held])
         }
 
+        fn known(
+            template: &SyntheticTemplate,
+            parameters: Vec<Type>,
+            result: Type,
+        ) -> CompilerSignature {
+            let function = Type::Function(ClosureKind::Fn, parameters, Box::new(result));
+            CompilerSignature::of(template.text(), &function)
+                .expect("the compiler knows this template")
+        }
+
         fn carried(
             &self,
             template: &SyntheticTemplate,
             (parameters, result): (Vec<Type>, Type),
             steps: &[SlotStep],
         ) -> Vec<Slot> {
-            let function = Type::Function(ClosureKind::Fn, parameters, Box::new(result));
-            let known = CompilerSignature::of(template.text(), &function)
-                .expect("the compiler knows this template");
+            let known = Self::known(template, parameters, result);
             SignatureLinks::new(&known.signature(), TypeSlots::new(self.source.program()))
                 .parameter_links(0)
                 .carry(Self::slot(steps))
@@ -316,5 +332,21 @@ mod tests {
             Box::new(LookupFixture::map()),
         );
         assert!(CompilerSignature::of("{0}", &function).is_none());
+    }
+
+    #[test]
+    fn only_a_lookup_leaves_out_what_follows_its_collection() {
+        let map = LookupFixture::map();
+        let lookup = LookupFixture::known(
+            &SyntheticTemplate::LOOK_UP,
+            vec![CompilerSignature::shared(map.clone())],
+            LookupFixture::option(LookupFixture::borrow()),
+        );
+        let update = LookupFixture::known(&SyntheticTemplate::MAP_UPDATE, vec![map.clone()], map);
+        assert_eq!(
+            [0, 1].map(|position| lookup.leaves_out(position)),
+            [false, true]
+        );
+        assert!(!update.leaves_out(1));
     }
 }

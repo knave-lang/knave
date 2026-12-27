@@ -493,6 +493,26 @@ mod tests {
     }
 
     #[test]
+    fn a_result_of_two_named_parts_ties_only_part_of_three() {
+        let parts = [1, 2, 3].map(BuiltSignature::lent_for);
+        let signature = BuiltSignature {
+            result: BuiltSignature::holding(parts[..2].to_vec()),
+            parameters: vec![BuiltSignature::holding(parts.to_vec())],
+        };
+        assert_eq!(signature.tied_in_part(), [0]);
+    }
+
+    #[test]
+    fn a_type_variable_names_a_part() {
+        let [kept, dropped, ..] = BuiltSignature::generics();
+        let signature = BuiltSignature {
+            parameters: vec![BuiltSignature::holding(vec![kept.clone(), dropped])],
+            result: kept,
+        };
+        assert_eq!(signature.tied_in_part(), [0]);
+    }
+
+    #[test]
     fn a_result_that_hides_what_it_holds_takes_every_loan_at_an_unknown_slot() {
         let iterator = SignatureFixture::typed(
             "(where ('a 'b) (fn ((pair (ref 'a str) (ref 'b str))) (iterator (ref 'a str))))",

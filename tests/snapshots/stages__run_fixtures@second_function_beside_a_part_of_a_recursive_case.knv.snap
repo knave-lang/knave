@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_beside_a_part_of_a_recursive_case.knv
+---
+8
+2

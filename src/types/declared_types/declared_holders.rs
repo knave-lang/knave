@@ -2,6 +2,7 @@ use super::declared_parts::DeclaredParts;
 use super::enum_cases::EnumCases;
 use crate::core::{BindingArena, BindingId, FieldLabel, FieldSpelling, PairPosition};
 use crate::types::declarations::TypeDeclarations;
+use crate::types::ty::Type;
 
 #[derive(Clone, Copy)]
 pub struct DeclaredHolders<'a> {
@@ -37,6 +38,10 @@ impl<'a> DeclaredHolders<'a> {
         let definition = self.types.structs().get(owner)?;
         let field = definition.field(&label.name)?;
         Some(DeclaredParts::new(owner, &definition.params, vec![field]))
+    }
+
+    pub fn adds_box(&self, payload: &Type, argument: &Type) -> bool {
+        self.types.is_box(payload) && !self.types.is_box(argument)
     }
 
     fn pair_part(&self, pair: BindingId, position: PairPosition) -> Option<DeclaredParts<'a>> {

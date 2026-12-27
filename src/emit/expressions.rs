@@ -70,11 +70,11 @@ use crate::ownership::{
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
-    Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
-    LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type,
-    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
-    TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
+    Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, DeclaredHolders,
+    FieldOrder, LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure,
+    Type, TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem,
+    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern,
+    TypedPatternKind, TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
 mod compound_assignment;
@@ -1138,7 +1138,9 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn payload_argument(&mut self, argument: &TypedExpr, payload: &Type) -> Code {
         let value = self.expr(argument);
-        if self.program.is_box(payload) && !self.program.is_box(&argument.ty) {
+        let types = self.program.declarations.types();
+        let holders = DeclaredHolders::new(types, &self.program.bindings);
+        if holders.adds_box(payload, &argument.ty) {
             BoxCall::of(value, self.types.rust_types())
         } else {
             value

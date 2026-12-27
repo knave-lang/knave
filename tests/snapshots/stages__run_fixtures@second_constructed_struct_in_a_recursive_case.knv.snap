@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_constructed_struct_in_a_recursive_case.knv
+---
+1

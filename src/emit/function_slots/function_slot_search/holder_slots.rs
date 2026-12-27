@@ -26,7 +26,7 @@ impl<'s, 'a, S: SlotSearch<'a>> HolderSlots<'s, 'a, S> {
                 let written: Vec<(&TypedExpr, Type)> = (payloads.iter().enumerate())
                     .filter_map(|(position, payload)| {
                         let declared = declared.get(order.field_of(position))?;
-                        Some((payload, declared.clone()))
+                        Some((payload, self.passed_as(payload, declared)))
                     })
                     .collect();
                 PartSlots::new(self.search).all(written, reach);
@@ -47,6 +47,14 @@ impl<'s, 'a, S: SlotSearch<'a>> HolderSlots<'s, 'a, S> {
                 Some(expr.ty.clone())
             }
             _ => None,
+        }
+    }
+
+    fn passed_as(&self, payload: &TypedExpr, declared: &Type) -> Type {
+        if self.holders.adds_box(declared, &payload.ty) {
+            SlotView::element(declared, 1)
+        } else {
+            declared.clone()
         }
     }
 

@@ -1,0 +1,40 @@
+(defenum (chain a)
+  (link a (chain a))
+  end)
+
+(defenum (nest a)
+  (held a (box (nest a)))
+  bare)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn at-the-first-function ()
+  (match (chain/link seven (chain/link eight chain/end))
+    ((chain/link f _) (println (f)))
+    (chain/end (println 0))))
+
+(defn at-the-let ()
+  (let (held chain/end)
+    (set! held (chain/link seven (chain/link eight chain/end)))
+    (match held
+      ((chain/link f _) (println (f)))
+      (chain/end (println 0)))))
+
+(defn nowhere-for-one-function ()
+  (match (chain/link seven (chain/link seven chain/end))
+    ((chain/link f _) (println (f)))
+    (chain/end (println 0))))
+
+(defn in-a-written-box ()
+  (match (nest/held seven
+                    (box (nest/held eight (box nest/bare))))
+    ((nest/held f _) (println (f)))
+    (nest/bare (println 0))))
+
+(defn main ()
+  (at-the-first-function)
+  (at-the-let)
+  (nowhere-for-one-function)
+  (in-a-written-box))

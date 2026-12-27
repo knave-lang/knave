@@ -1,0 +1,27 @@
+(defenum (chain a)
+  (link a (chain a))
+  end)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn replaced-rest ()
+  (match (chain/link seven chain/end)
+    ((chain/link _ rest)
+     (let (held rest)
+       (set! held (chain/link eight chain/end))
+       (match held
+         ((chain/link f _) (println (f)))
+         (chain/end (println 0)))))
+    (chain/end (println 0))))
+
+(defn matched-inner-function ()
+  (match (chain/link seven (chain/link seven chain/end))
+    ((chain/link _ (chain/link f _))
+     (println (len (vec (some f) (some eight)))))
+    (_ (println 0))))
+
+(defn main ()
+  (replaced-rest)
+  (matched-inner-function))

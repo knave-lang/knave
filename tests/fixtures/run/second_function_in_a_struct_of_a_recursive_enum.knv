@@ -1,0 +1,15 @@
+(defstruct (cons a)
+  :head a
+  :tail (lst a))
+
+(defenum (lst a)
+  (more (cons a))
+  nil)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (match (->cons seven (lst/more (->cons eight lst/nil)))
+    ((cons :head f :tail _) (println (f)))))

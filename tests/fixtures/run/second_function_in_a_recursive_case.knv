@@ -1,0 +1,108 @@
+(defenum (chain a)
+  (link a (chain a))
+  end)
+
+(defenum (tree a)
+  (node (tree a) a (tree a))
+  leaf)
+
+(defenum (entry a)
+  (row :item a :rest (entry a))
+  blank)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn next-one ((n int)) (+ n 1))
+
+(defn twice ((n int)) (* n 2))
+
+(defn flag? () (= 1 1))
+
+(defn both-names ()
+  (match (chain/link seven (chain/link eight chain/end))
+    ((chain/link f (chain/link g _)) (println (f) (g)))
+    (_ (println 0))))
+
+(defn both-closures ()
+  (match (chain/link (fn () 1)
+                     (chain/link (fn () 2) chain/end))
+    ((chain/link f _) (println (f)))
+    (chain/end (println 0))))
+
+(defn with-a-parameter ()
+  (match (chain/link next-one (chain/link twice chain/end))
+    ((chain/link f _) (println (f 5)))
+    (chain/end (println 0))))
+
+(defn pushed ()
+  (let (chains (vec chain/end))
+    (push! chains
+           (chain/link seven (chain/link eight chain/end)))
+    (println (len chains))))
+
+(defn assigned ()
+  (let (held chain/end)
+    (set! held (chain/link seven (chain/link eight chain/end)))
+    (match held
+      ((chain/link f _) (println (f)))
+      (chain/end (println 0)))))
+
+(defn in-options ()
+  (match (chain/link (some seven)
+                     (chain/link (some eight) chain/end))
+    ((chain/link f _) (println ((unwrap f))))
+    (chain/end (println 0))))
+
+(defn inner-from-a-let ()
+  (let (rest (chain/link eight chain/end))
+    (match (chain/link seven rest)
+      ((chain/link f _) (println (f)))
+      (chain/end (println 0)))))
+
+(defn inner-from-a-branch ()
+  (match (chain/link seven
+                     (if (flag?) (chain/link eight chain/end) chain/end))
+    ((chain/link f _) (println (f)))
+    (chain/end (println 0))))
+
+(defn in-a-tree ()
+  (match (tree/node (tree/node tree/leaf seven tree/leaf)
+                    eight
+                    (tree/node tree/leaf (fn () 9) tree/leaf))
+    ((tree/node (tree/node _ f _) g (tree/node _ h _))
+     (println (f) (g) (h)))
+    (_ (println 0))))
+
+(defn in-a-vec ()
+  (println (len (vec (chain/link seven (chain/link eight chain/end))
+                     chain/end))))
+
+(defn returned ()
+  (chain/link seven (chain/link eight chain/end)))
+
+(defn of-a-result ()
+  (match (returned)
+    ((chain/link f (chain/link g _)) (println (f) (g)))
+    (_ (println 0))))
+
+(defn with-the-rest-written-first ()
+  (match (entry/row :rest (entry/row :rest entry/blank :item seven)
+                    :item eight)
+    ((entry/row :item f :rest _) (println (f)))
+    (entry/blank (println 0))))
+
+(defn main ()
+  (both-names)
+  (both-closures)
+  (with-a-parameter)
+  (pushed)
+  (assigned)
+  (in-options)
+  (inner-from-a-let)
+  (inner-from-a-branch)
+  (in-a-tree)
+  (in-a-vec)
+  (of-a-result)
+  (with-the-rest-written-first))

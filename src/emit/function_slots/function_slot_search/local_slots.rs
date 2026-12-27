@@ -3,6 +3,7 @@ use rustc_hash::FxHashMap;
 use crate::core::BindingId;
 use crate::emit::function_slots::declared_slots::DeclaredSlots;
 use crate::emit::function_slots::slot_entry::TypeReach;
+use crate::emit::function_slots::slot_view::SlotView;
 use crate::emit::plan::EmitPlan;
 use crate::emit::unnamed_closures::UnnamedClosures;
 use crate::types::{
@@ -66,6 +67,11 @@ impl<'a> LocalSlots<'a> {
         slots: &mut DeclaredSlots<'_>,
     ) {
         for (pattern, part) in patterns.iter().zip(parts) {
+            let part = if pattern.boxed {
+                SlotView::element(&part, 1)
+            } else {
+                part
+            };
             self.bind_pattern(pattern, &part, slots);
         }
     }

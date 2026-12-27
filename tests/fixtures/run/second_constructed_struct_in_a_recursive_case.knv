@@ -1,0 +1,17 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defenum (chain a)
+  (link a (chain a))
+  end)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (match (chain/link (->shelf seven 1)
+                     (chain/link (->shelf eight 2) chain/end))
+    ((chain/link held _) (println (:size held)))
+    (chain/end (println 0))))

@@ -7,6 +7,7 @@ mod observable_effects;
 mod reused_locals;
 mod tail_loop;
 mod template_call_order;
+mod template_text;
 mod trait_method_callee;
 
 pub use borrowed_functions::BorrowedFunctions;

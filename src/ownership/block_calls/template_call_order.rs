@@ -1,5 +1,6 @@
 use super::observable_effects::ObservableEffects;
-use crate::core::{AssignedArguments, BindingId, ParsedTemplate, Piece, RustTemplate, TextOrigin};
+use super::template_text::TemplateText;
+use crate::core::{AssignedArguments, BindingId, ParsedTemplate, RustTemplate, TextOrigin};
 use crate::ownership::ChangedLocals;
 use crate::types::{ChangedRoot, PassedCall, Type, TypedArgument, TypedExprKind, TypedProgram};
 
@@ -11,11 +12,7 @@ pub(super) struct TemplateCallOrder<'a> {
 }
 
 impl<'a> TemplateCallOrder<'a> {
-    const AUTOREF_PLACES: [char; 2] = ['.', '['];
-    const ASSIGNMENTS: [&'static str; 6] = ["=", "+=", "-=", "*=", "/=", "%="];
     const ASSIGNMENT: char = '=';
-    const EQUALITY: &'static str = "==";
-    const COMPARISONS: [&'static str; 4] = ["==", "!=", "<=", ">="];
 
     pub(super) fn of(
         program: &'a TypedProgram,
@@ -38,7 +35,7 @@ impl<'a> TemplateCallOrder<'a> {
         let parsed = ParsedTemplate::parse(&self.template.template)
             .expect("the expansion stage checked the template");
         let overtaken = self.overtaken_by_an_assigned_value(&parsed);
-        let in_conflict = self.last_in_conflict(parsed.pieces(), &lent);
+        let in_conflict = self.last_in_conflict(&TemplateText::new(parsed.pieces()), &lent);
         let Some(last) = in_conflict.max(overtaken.last().copied()) else {
             return Vec::new();
         };
@@ -113,12 +110,12 @@ impl<'a> TemplateCallOrder<'a> {
             || ChangedLocals::in_value(later).are_mentioned_by(earlier)
     }
 
-    fn last_in_conflict(&self, pieces: &[Piece], lent: &[(usize, BindingId)]) -> Option<usize> {
+    fn last_in_conflict(&self, text: &TemplateText, lent: &[(usize, BindingId)]) -> Option<usize> {
         (0..self.arguments.len()).rfind(|later| {
             self.runs_code(*later)
-                && !Self::is_assigned_value(pieces, *later)
+                && !text.assigns_argument(*later)
                 && lent.iter().any(|&(lent_at, root)| {
-                    lent_at < *later && self.conflicts(pieces, (lent_at, root), *later)
+                    lent_at < *later && self.conflicts(text, (lent_at, root), *later)
                 })
         })
     }
@@ -145,55 +142,15 @@ impl<'a> TemplateCallOrder<'a> {
 
     fn conflicts(
         &self,
-        pieces: &[Piece],
+        text: &TemplateText,
         (lent_at, root): (usize, BindingId),
         later: usize,
     ) -> bool {
-        if Self::is_autoref_place(pieces, lent_at) {
+        if text.autorefs_argument(lent_at) {
             self.changes(later, root)
         } else {
             self.arguments[later].value.mentions_local(root)
         }
-    }
-
-    fn is_assigned_value(pieces: &[Piece], position: usize) -> bool {
-        pieces.windows(2).any(|pair| match pair {
-            [Piece::Literal(before), Piece::Placeholder { index, .. }] => {
-                *index == position && Self::ends_with_an_assignment(before.trim_end())
-            }
-            _ => false,
-        })
-    }
-
-    fn ends_with_an_assignment(before: &str) -> bool {
-        before.ends_with('=')
-            && !Self::COMPARISONS
-                .iter()
-                .any(|operator| before.ends_with(operator))
-    }
-
-    fn is_autoref_place(pieces: &[Piece], position: usize) -> bool {
-        pieces
-            .iter()
-            .enumerate()
-            .filter(|(_, piece)| {
-                matches!(piece, Piece::Placeholder { index, .. } if *index == position)
-            })
-            .all(|(at, _)| match pieces.get(at + 1) {
-                Some(Piece::Literal(after)) => Self::places(after.trim_start()),
-                _ => false,
-            })
-    }
-
-    fn places(after: &str) -> bool {
-        after.starts_with(Self::AUTOREF_PLACES) || Self::assigns(after)
-    }
-
-    fn assigns(after: &str) -> bool {
-        !after.starts_with(Self::EQUALITY)
-            && Self::ASSIGNMENTS
-                .iter()
-                .any(|operator| after.starts_with(operator))
     }
 }
 

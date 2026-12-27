@@ -1,0 +1,189 @@
+use super::assigned_arguments::AssignedArguments;
+use super::early_exit::EarlyExit;
+use super::running_arguments::RunningArguments;
+use super::template::ParsedTemplate;
+use super::template_expression::TemplateExpression;
+use super::template_lexemes::TemplateLexemes;
+use super::template_parser::TemplateParser;
+use super::unread_template::UnreadTemplate;
+
+#[derive(Default)]
+pub struct EvaluationOrder {
+    running: Vec<usize>,
+    assignments: Vec<AssignedArguments>,
+}
+
+impl EvaluationOrder {
+    pub fn of(template: &ParsedTemplate) -> Self {
+        let lexemes = TemplateLexemes::of(template.pieces());
+        let unread = UnreadTemplate::new(lexemes.in_order());
+        let mentioned = unread.arguments();
+        match TemplateParser::parse_with_exits(lexemes.in_order()) {
+            Ok(expression) => EvaluationWalk::new(&mentioned).through(&expression),
+            Err(_) if unread.may_skip_an_argument() => Self::default(),
+            Err(_) => Self {
+                assignments: vec![AssignedArguments::anywhere_in(&mentioned)],
+                running: mentioned,
+            },
+        }
+    }
+
+    pub fn always_runs(&self, argument: usize) -> bool {
+        self.running.contains(&argument)
+    }
+
+    pub fn overtakes(&self, earlier: usize, later: usize) -> bool {
+        (self.assignments.iter()).any(|assignment| assignment.overtakes(earlier, later))
+    }
+}
+
+struct EvaluationWalk<'m> {
+    mentioned: &'m [usize],
+    order: EvaluationOrder,
+    may_have_left: bool,
+}
+
+impl<'m> EvaluationWalk<'m> {
+    fn new(mentioned: &'m [usize]) -> Self {
+        Self {
+            mentioned,
+            order: EvaluationOrder::default(),
+            may_have_left: false,
+        }
+    }
+
+    fn through(mut self, template: &TemplateExpression) -> EvaluationOrder {
+        self.visit(template);
+        self.order
+    }
+
+    fn visit(&mut self, expression: &TemplateExpression) {
+        if self.may_have_left {
+            return;
+        }
+        if let TemplateExpression::Placeholder(position) = expression {
+            self.order.running.push(*position);
+        }
+        let assignment = AssignedArguments::of(expression, self.mentioned);
+        self.order.assignments.extend(assignment);
+        for part in RunningArguments::parts_that_always_run(expression) {
+            self.visit(part);
+        }
+        self.may_have_left |= EarlyExit::may_leave_the_template(expression);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::EvaluationOrder;
+    use crate::core::ParsedTemplate;
+
+    struct OrderFixture;
+
+    impl OrderFixture {
+        const POSITIONS: std::ops::Range<usize> = 0..4;
+
+        fn order(text: &str) -> EvaluationOrder {
+            EvaluationOrder::of(&ParsedTemplate::parse(text).expect("a valid template"))
+        }
+
+        fn overtaken(text: &str) -> Vec<(usize, usize)> {
+            let order = Self::order(text);
+            Self::POSITIONS
+                .flat_map(|earlier| Self::POSITIONS.map(move |later| (earlier, later)))
+                .filter(|(earlier, later)| order.overtakes(*earlier, *later))
+                .collect()
+        }
+
+        fn running(text: &str) -> Vec<usize> {
+            let order = Self::order(text);
+            (Self::POSITIONS)
+                .filter(|position| order.always_runs(*position))
+                .collect()
+        }
+    }
+
+    #[test]
+    fn an_assigned_value_overtakes_the_arguments_of_its_place() {
+        for (text, overtaken) in [
+            ("{0}[{1}] = {2}", vec![(0, 2), (1, 2)]),
+            ("{0}[{index 1}] += {2}", vec![(0, 2), (1, 2)]),
+            (
+                "{0}[{1}] = max({2}, {3})",
+                vec![(0, 2), (0, 3), (1, 2), (1, 3)],
+            ),
+            ("*{0}.entry({1}).or_default() = {2}", vec![(0, 2), (1, 2)]),
+            ("{{ {0}[{1}] = {2}; {3} }}", vec![(0, 2), (1, 2)]),
+            (
+                "{0} = {{ {1}[{2}] = {3}; 1 }}",
+                vec![(0, 1), (0, 2), (0, 3), (1, 3), (2, 3)],
+            ),
+        ] {
+            assert_eq!(OrderFixture::overtaken(text), overtaken, "{text}");
+        }
+    }
+
+    #[test]
+    fn an_exit_after_an_assignment_starts_changes_nothing() {
+        for text in [
+            "{0}[..][{1}] = {2}",
+            "{0}[{1}] = [{2}; 1][0]",
+            "{0}[{1}] = vec![{2}; 1][0]",
+            "{0}[{1}] = Some({2})?",
+            "{0}[{1}] = vec![{2}][0]",
+            "{0}[{1}] = if true {{ {2} }} else {{ 0 }}",
+            "{{ {0}[{1}] = {2}; assert!(true); }}",
+            "{{ {0}[{1}] = {2}; return; }}",
+            "return {0}[{1}] = {2}",
+            "{{ let leave = |x| {{ return x; }}; {0}[{1}] = leave({2}); }}",
+        ] {
+            assert_eq!(OrderFixture::overtaken(text), [(0, 2), (1, 2)], "{text}");
+        }
+    }
+
+    #[test]
+    fn an_assigned_value_in_an_unknown_macro_may_run_each_argument() {
+        for text in ["{0}[{1}] = check!({2})", "{0}[{1}] = vec![check!({2})][0]"] {
+            let overtaken = OrderFixture::overtaken(text);
+            assert_eq!(overtaken, [(0, 1), (0, 2), (1, 2)], "{text}");
+        }
+    }
+
+    #[test]
+    fn an_unread_text_that_runs_each_argument_may_overtake_each() {
+        let text = "{{ let place: usize = {1}; {0}[place] = {2}; }}";
+        assert_eq!(OrderFixture::overtaken(text), [(0, 1), (0, 2), (1, 2)]);
+        assert_eq!(OrderFixture::running(text), [0, 1, 2]);
+    }
+
+    #[test]
+    fn no_argument_is_overtaken_outside_an_assignment_that_always_runs() {
+        for text in [
+            "{0}.insert({1}, {2})",
+            "{0}[{1}] == {2}",
+            "{{ let value = {1}; {0} + value }}",
+            "{2}[{1}] = {0}",
+            "if {0} {{ {1}[{2}] = {3} }}",
+            "{0}.each(|| {1} = {2})",
+            "{0}[{1}] = stringify!({2})",
+            "{{ bail!(); {0}[{1}] = {2}; }}",
+            "{{ if {3} {{ return; }} {0}[{1}] = {2}; }}",
+            "{{ Some(1)?; {0}[{1}] = {2}; }}",
+            "for _ in 0..2 {{ {0}[{1}] = {2} }}",
+        ] {
+            assert!(OrderFixture::overtaken(text).is_empty(), "{text}");
+        }
+    }
+
+    #[test]
+    fn an_argument_always_runs_outside_a_branch_and_before_a_possible_exit() {
+        for (text, running) in [
+            ("{{ log({1}); {0}[{2}] = {3}; }}", vec![0, 1, 2, 3]),
+            ("{{ if {0} {{ log({1}) }}; {2} }}", vec![0, 2]),
+            ("{{ {0}[{1}] = {2}; check!(); {3} }}", vec![0, 1, 2]),
+            ("for _ in 0..{0} {{ {1} }}", vec![]),
+        ] {
+            assert_eq!(OrderFixture::running(text), running, "{text}");
+        }
+    }
+}

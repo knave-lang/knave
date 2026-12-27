@@ -1,0 +1,32 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/assigned_value_waits_in_each_template_text.knv
+---
+say0
+say11
+(vec 11 2 3 4)
+say1
+say12
+(vec 11 12 3 4)
+say2
+say13
+(vec 11 12 13 4)
+say0
+say15
+(vec 15 12 13 4)
+say1
+say16
+(vec 15 16 13 4)
+say0
+say17
+(vec 17 16 13 4)
+say1
+say18
+(vec 17 18 13 4)
+say0
+say19
+(vec 17 19 13 4)
+say2
+say20
+(vec 17 19 13 20)

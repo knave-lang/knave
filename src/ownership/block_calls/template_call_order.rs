@@ -1,6 +1,6 @@
 use super::observable_effects::ObservableEffects;
 use super::template_text::TemplateText;
-use crate::core::{AssignedArguments, BindingId, ParsedTemplate, RustTemplate, TextOrigin};
+use crate::core::{BindingId, EvaluationOrder, ParsedTemplate, RustTemplate, TextOrigin};
 use crate::ownership::ChangedLocals;
 use crate::types::{ChangedRoot, PassedCall, Type, TypedArgument, TypedExprKind, TypedProgram};
 
@@ -34,16 +34,12 @@ impl<'a> TemplateCallOrder<'a> {
         }
         let parsed = ParsedTemplate::parse(&self.template.template)
             .expect("the expansion stage checked the template");
-        let overtaken = self.overtaken_by_an_assigned_value(&parsed);
+        let before_a_value = self.early_for_an_assigned_value(&parsed);
         let in_conflict = self.last_in_conflict(&TemplateText::new(parsed.pieces()), &lent);
-        let Some(last) = in_conflict.max(overtaken.last().copied()) else {
-            return Vec::new();
-        };
-        (0..=last)
+        (0..self.arguments.len())
             .filter(|position| {
-                self.runs_code(*position)
-                    || self.changes_by(*position, last)
-                    || overtaken.contains(position)
+                before_a_value.contains(position)
+                    || in_conflict.is_some_and(|last| self.acts_by(*position, last))
             })
             .filter(|position| self.lent_root(*position).is_none())
             .collect()
@@ -65,7 +61,7 @@ impl<'a> TemplateCallOrder<'a> {
         self.template.origin == TextOrigin::Written
     }
 
-    fn overtaken_by_an_assigned_value(&self, template: &ParsedTemplate) -> Vec<usize> {
+    fn early_for_an_assigned_value(&self, template: &ParsedTemplate) -> Vec<usize> {
         if !template.text().contains(Self::ASSIGNMENT) {
             return Vec::new();
         }
@@ -73,13 +69,19 @@ impl<'a> TemplateCallOrder<'a> {
         if ordered.is_empty() {
             return Vec::new();
         }
-        let assignments = AssignedArguments::all_in(&template.operation());
-        ordered
-            .into_iter()
-            .filter(|&(earlier, later)| {
-                (assignments.iter()).any(|assignment| assignment.overtakes(earlier, later))
-            })
+        let order = EvaluationOrder::of(template);
+        let overtaken: Vec<usize> = (ordered.into_iter())
+            .filter(|&(earlier, later)| order.overtakes(earlier, later))
             .map(|(earlier, _)| earlier)
+            .collect();
+        let Some(&last) = overtaken.last() else {
+            return Vec::new();
+        };
+        (0..=last)
+            .filter(|position| {
+                overtaken.contains(position)
+                    || order.always_runs(*position) && self.acts_by(*position, last)
+            })
             .collect()
     }
 
@@ -129,6 +131,10 @@ impl<'a> TemplateCallOrder<'a> {
         let value = &self.arguments[position].value;
         !matches!(value.kind, TypedExprKind::Leaf(_) | TypedExprKind::Fn(_))
             && value.place_root().is_none()
+    }
+
+    fn acts_by(&self, position: usize, last: usize) -> bool {
+        position <= last && (self.runs_code(position) || self.changes_by(position, last))
     }
 
     fn changes_by(&self, position: usize, last: usize) -> bool {
@@ -248,6 +254,17 @@ mod tests {
             ("(grow! (same! (mut v)) 0 (more! (mut w)))", vec![0]),
         ] {
             assert_eq!(OrderFixture::bound_early(call, template), bound, "{call}");
+        }
+    }
+
+    #[test]
+    fn an_argument_that_the_template_may_skip_stays_in_the_call() {
+        let call = "(grow! (same! (mut v)) (more! (mut w)) (more! (mut w)))";
+        for (template, bound) in [
+            ("{{ log({0}); v[{1}] = {2}; }}", vec![0, 1]),
+            ("{{ if a {{ log({0}) }}; v[{1}] = {2}; }}", vec![1]),
+        ] {
+            assert_eq!(OrderFixture::bound_early(call, template), bound);
         }
     }
 

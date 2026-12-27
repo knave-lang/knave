@@ -1,8 +1,11 @@
 use super::expression_operators::{BinaryOperator, OperatorToken, UnaryOperator};
-use super::expression_tree::{TemplateExpression, TemplateLiteral};
+use super::expression_tree::TemplateExpression;
 use super::lexeme::Lexeme;
 use super::macro_arguments::MacroArguments;
+use super::template_atoms::TemplateAtoms;
 use super::template_branches::{BranchReader, BranchStarts, TemplateBranches};
+use super::template_exits::TemplateExits;
+use super::template_items::TemplateItems;
 use super::template_paths::{NamedValue, TemplatePaths};
 use super::template_tokens::{TemplateTokens, Unsupported};
 
@@ -11,6 +14,7 @@ type Parsed<'t> = Result<TemplateExpression<'t>, Unsupported>;
 #[derive(Clone)]
 pub(super) struct TemplateParser<'l, 't> {
     tokens: TemplateTokens<'l, 't>,
+    may_leave: bool,
 }
 
 impl<'t> TemplateParser<'_, 't> {
@@ -21,7 +25,6 @@ impl<'t> TemplateParser<'_, 't> {
     const UNSAFE: Lexeme<'static> = Lexeme::Word("unsafe");
     const REFERENCE: Lexeme<'static> = Lexeme::Symbol('&');
     const MEMBER: Lexeme<'static> = Lexeme::Symbol('.');
-    const SEPARATOR: Lexeme<'static> = Lexeme::Symbol(',');
     const STATEMENT_END: Lexeme<'static> = Lexeme::Symbol(';');
     const CLOSURE_PARAMETERS: Lexeme<'static> = Lexeme::Symbol('|');
     const QUALIFIED_TYPE: Lexeme<'static> = Lexeme::Symbol('<');
@@ -30,11 +33,29 @@ impl<'t> TemplateParser<'_, 't> {
     const BLOCK: (Lexeme<'static>, Lexeme<'static>) = (Lexeme::Symbol('{'), Lexeme::Symbol('}'));
 
     pub(super) fn parse(lexemes: &'_ [Lexeme<'t>]) -> Parsed<'t> {
-        let mut parser = TemplateParser {
+        let mut parser = TemplateParser::over(lexemes);
+        let expression = parser.whole()?;
+        if parser.may_leave {
+            Err(Unsupported)
+        } else {
+            Ok(expression)
+        }
+    }
+
+    pub(super) fn parse_with_exits(lexemes: &'_ [Lexeme<'t>]) -> Parsed<'t> {
+        TemplateParser::over(lexemes).whole()
+    }
+
+    fn over<'l>(lexemes: &'l [Lexeme<'t>]) -> TemplateParser<'l, 't> {
+        TemplateParser {
             tokens: TemplateTokens::new(lexemes),
-        };
-        let expression = parser.expression()?;
-        match parser.tokens.peek(0) {
+            may_leave: false,
+        }
+    }
+
+    fn whole(&mut self) -> Parsed<'t> {
+        let expression = self.expression()?;
+        match self.tokens.peek(0) {
             None => Ok(expression),
             Some(_) => Err(Unsupported),
         }
@@ -115,6 +136,9 @@ impl<'t> TemplateParser<'_, 't> {
             self.call(value)
         } else if self.tokens.eat(Self::INDEX.0) {
             self.index(value)
+        } else if self.tokens.eat(TemplateExits::PROPAGATION) {
+            self.may_leave = true;
+            Ok(TemplateExpression::Exit(Some(Box::new(value))))
         } else {
             return Ok(value);
         };
@@ -132,7 +156,7 @@ impl<'t> TemplateParser<'_, 't> {
     }
 
     fn call(&mut self, callee: TemplateExpression<'t>) -> Parsed<'t> {
-        let arguments = self.items(Self::GROUP.1)?;
+        let arguments = TemplateItems::listed(self, Self::GROUP.1)?;
         Ok(TemplateExpression::Call(Box::new(callee), arguments))
     }
 
@@ -147,7 +171,7 @@ impl<'t> TemplateParser<'_, 't> {
         self.tokens.advance(1);
         TemplatePaths::skip_turbofish(&mut self.tokens)?;
         if self.tokens.eat(Self::GROUP.0) {
-            let arguments = self.items(Self::GROUP.1)?;
+            let arguments = TemplateItems::listed(self, Self::GROUP.1)?;
             return Ok(TemplateExpression::MethodCall(
                 Box::new(receiver),
                 arguments,
@@ -171,33 +195,25 @@ impl<'t> TemplateParser<'_, 't> {
             self.tokens.expect(Self::BLOCK.0)?;
             return self.block();
         }
+        if TemplateExits::WORDS.contains(&lexeme) {
+            self.may_leave = true;
+            return TemplateExits::read(self);
+        }
         if matches!(lexeme, Lexeme::Word(_) | Self::QUALIFIED_TYPE) {
             return self.named();
         }
+        if let Some(atom) = TemplateAtoms::read(&mut self.tokens) {
+            return Ok(atom);
+        }
         self.tokens.advance(1);
-        match Self::atom(lexeme) {
-            Some(atom) => Ok(atom),
-            None => self.delimited(lexeme),
-        }
-    }
-
-    fn atom(lexeme: Lexeme<'t>) -> Option<TemplateExpression<'t>> {
-        match lexeme {
-            Lexeme::Argument(index) => Some(TemplateExpression::Placeholder(index)),
-            Lexeme::Number(text) => {
-                Some(TemplateExpression::Literal(TemplateLiteral::Number(text)))
-            }
-            Lexeme::Text => Some(TemplateExpression::Literal(TemplateLiteral::Text)),
-            Lexeme::Character => Some(TemplateExpression::Literal(TemplateLiteral::Character)),
-            _ => None,
-        }
+        self.delimited(lexeme)
     }
 
     fn delimited(&mut self, opening: Lexeme) -> Parsed<'t> {
         match opening {
-            _ if opening == Self::GROUP.0 => self.group(),
+            _ if opening == Self::GROUP.0 => TemplateItems::grouped(self, Self::GROUP.1),
             _ if opening == Self::INDEX.0 => {
-                Ok(TemplateExpression::Array(self.items(Self::INDEX.1)?))
+                TemplateItems::read(self, Self::INDEX.1).map(TemplateItems::into_array)
             }
             _ if opening == Self::BLOCK.0 => self.block(),
             _ if opening == Self::CLOSURE_PARAMETERS => self.closure(),
@@ -222,32 +238,6 @@ impl<'t> TemplateParser<'_, 't> {
             self.tokens.advance(1);
         }
         Ok(TemplateExpression::Closure(Box::new(self.expression()?)))
-    }
-
-    fn group(&mut self) -> Parsed<'t> {
-        if self.tokens.eat(Self::GROUP.1) {
-            return Ok(TemplateExpression::Tuple(Vec::new()));
-        }
-        let first = self.expression()?;
-        if self.tokens.eat(Self::GROUP.1) {
-            return Ok(TemplateExpression::Group(Box::new(first)));
-        }
-        self.tokens.expect(Self::SEPARATOR)?;
-        let mut items = vec![first];
-        items.extend(self.items(Self::GROUP.1)?);
-        Ok(TemplateExpression::Tuple(items))
-    }
-
-    fn items(&mut self, close: Lexeme) -> Result<Vec<TemplateExpression<'t>>, Unsupported> {
-        let mut items = Vec::new();
-        while !self.tokens.eat(close) {
-            items.push(self.expression()?);
-            if !self.tokens.eat(Self::SEPARATOR) {
-                self.tokens.expect(close)?;
-                break;
-            }
-        }
-        Ok(items)
     }
 }
 

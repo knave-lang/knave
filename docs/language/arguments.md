@@ -215,7 +215,22 @@ So `(put-at! v (said 0) (said 7))` emits `{ let call_argument_1 = said(0); v[cra
 
 A literal, a read of a local or a field, a comparison of numbers and arithmetic on floats have no such effect. Integer arithmetic can panic, and a call of any other function counts as an effect.
 
-An assignment keeps its arguments in place when the template runs it only in a branch, a closure or a loop, or when the template holds a `return` or a `?`.
+An argument that the template may skip or repeat is never bound first for an assigned value, because binding it would run it once in every case.
+
+An assignment binds no argument first when the template may skip or repeat it, which is so in each of these cases:
+
+- The assignment stands in a branch of an `if` or a `match`, after `&&` or `||`, in a closure or in a loop. `if true {{ {0}[{index 1}] = {2} }}` is such a text.
+- A `return`, a `break`, a `continue`, a `?` or an unknown macro stands before the assignment, outside a closure.
+
+An exit in the assigned value or after the assignment changes nothing, so `{0}[{1}] = Some({2})?` and `{{ {0}[{1}] = {2}; return; }}` bind the argument of the place first.
+
+A known macro is `vec!` or a macro that prints, formats or writes. A macro that Rust replaces with a literal, such as `line!`, is known too. Every other macro, such as `assert!`, is unknown.
+
+The compiler does not read every Rust text. An example is a `let` with a written type. An unread text that holds a `=` binds each earlier argument that has an effect or shares a changed local with a later one, unless the text holds one of these marks:
+
+- `if`, `else`, `match`, `for`, `while`, `loop`, `async`, `return`, `break` or `continue`
+- `?`, `&&`, `||` or the bar that opens a closure
+- a macro other than `vec!` and those that print, format or write
 
 A `set!` of an element binds an operand of its place first only for a shared local.
 

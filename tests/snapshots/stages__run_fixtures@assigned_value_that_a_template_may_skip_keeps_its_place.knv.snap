@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/assigned_value_that_a_template_may_skip_keeps_its_place.knv
+---
+(vec 1 2 3)

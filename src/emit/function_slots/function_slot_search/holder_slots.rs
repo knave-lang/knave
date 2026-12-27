@@ -18,20 +18,36 @@ impl<'s, 'a, S: SlotSearch<'a>> HolderSlots<'s, 'a, S> {
     }
 
     pub(super) fn built(&mut self, expr: &TypedExpr, reach: TypeReach) -> Option<Type> {
+        (self.variant(expr, reach)).or_else(|| self.struct_or_change(expr, reach))
+    }
+
+    fn variant(&mut self, expr: &TypedExpr, reach: TypeReach) -> Option<Type> {
+        let TypedExprKind::Variant(variant, payloads, order) = &expr.kind else {
+            return None;
+        };
+        let holder = self.search.shapes().open(&expr.ty);
+        let declared =
+            DeclaredSlots::new(self.search.shapes()).of(self.holders.payloads(*variant), &holder);
+        let written: Vec<(&TypedExpr, Type)> = (payloads.iter().enumerate())
+            .filter_map(|(position, payload)| {
+                let declared = declared.get(order.field_of(position))?;
+                Some((payload, self.passed_as(payload, declared)))
+            })
+            .collect();
+        PartSlots::of_arguments(self.search, &holder).all(written, reach);
+        Some(holder)
+    }
+
+    fn passed_as(&self, payload: &TypedExpr, declared: &Type) -> Type {
+        if self.holders.adds_box(declared, &payload.ty) {
+            SlotView::element(declared, 1)
+        } else {
+            declared.clone()
+        }
+    }
+
+    fn struct_or_change(&mut self, expr: &TypedExpr, reach: TypeReach) -> Option<Type> {
         match &expr.kind {
-            TypedExprKind::Variant(variant, payloads, order) => {
-                let holder = self.search.shapes().open(&expr.ty);
-                let declared = DeclaredSlots::new(self.search.shapes())
-                    .of(self.holders.payloads(*variant), &holder);
-                let written: Vec<(&TypedExpr, Type)> = (payloads.iter().enumerate())
-                    .filter_map(|(position, payload)| {
-                        let declared = declared.get(order.field_of(position))?;
-                        Some((payload, self.passed_as(payload, declared)))
-                    })
-                    .collect();
-                PartSlots::of_arguments(self.search, &holder).all(written, reach);
-                Some(holder)
-            }
             TypedExprKind::Struct(built) => Some(self.structure(built, expr, reach)),
             TypedExprKind::Assoc(base, keys, item) => {
                 let base = self.search.expr(base, TypeReach::Open);
@@ -47,14 +63,6 @@ impl<'s, 'a, S: SlotSearch<'a>> HolderSlots<'s, 'a, S> {
                 Some(expr.ty.clone())
             }
             _ => None,
-        }
-    }
-
-    fn passed_as(&self, payload: &TypedExpr, declared: &Type) -> Type {
-        if self.holders.adds_box(declared, &payload.ty) {
-            SlotView::element(declared, 1)
-        } else {
-            declared.clone()
         }
     }
 

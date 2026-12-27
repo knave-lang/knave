@@ -1,4 +1,3 @@
-use super::closure_holders::ClosureHolders;
 use super::opaque_holder::OpaqueHolder;
 use super::point_id::PointId;
 use super::point_lists::PointLists;
@@ -13,7 +12,6 @@ pub struct ValueEvents {
     used: PointLists<ValueUse>,
     released: PointLists<BindingId>,
     dropped: PointLists<OpaqueHolder>,
-    closures: ClosureHolders,
 }
 
 impl ValueEvents {
@@ -31,10 +29,6 @@ impl ValueEvents {
 
     pub fn drop_at(&mut self, point: PointId, value: OpaqueHolder) {
         self.dropped.push(point, value);
-    }
-
-    pub fn closures(&mut self) -> &mut ClosureHolders {
-        &mut self.closures
     }
 
     pub fn indexed(self, points: usize) -> ValueIndex {

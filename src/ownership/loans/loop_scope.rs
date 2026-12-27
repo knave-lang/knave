@@ -1,6 +1,5 @@
 use super::control_flow_graph::ControlFlowGraph;
 use super::loop_heads::LoopHeads;
-use super::open_locals::OpenLocals;
 use super::point_id::PointId;
 use crate::types::TypedBinder;
 
@@ -20,10 +19,6 @@ impl<'b, 'w> LoopScope<'b, 'w> {
 
     pub fn leave(&mut self) {
         self.heads.leave();
-    }
-
-    pub fn open_locals(&mut self) -> &mut OpenLocals {
-        self.heads.open_locals()
     }
 
     pub fn innermost_parameters(&self) -> Option<&'w [TypedBinder]> {

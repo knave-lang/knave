@@ -1,11 +1,9 @@
-use super::open_locals::OpenLocals;
 use super::point_id::PointId;
 use crate::types::TypedBinder;
 
 #[derive(Default)]
 pub struct LoopHeads<'w> {
     heads: Vec<LoopHead<'w>>,
-    open_locals: OpenLocals,
 }
 
 struct LoopHead<'w> {
@@ -20,10 +18,6 @@ impl<'w> LoopHeads<'w> {
 
     pub fn leave(&mut self) {
         self.heads.pop();
-    }
-
-    pub fn open_locals(&mut self) -> &mut OpenLocals {
-        &mut self.open_locals
     }
 
     pub fn innermost_head(&self) -> Option<PointId> {

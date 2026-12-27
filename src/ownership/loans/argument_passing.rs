@@ -304,14 +304,14 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
+    use crate::ownership::loans::body_flow::BodyFlow;
+    use crate::ownership::loans::copied_closures::CopiedClosures;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::lender::Lender;
     use crate::ownership::loans::loan_names::LoanNames;
     use crate::ownership::loans::loan_rules::LoanRules;
-    use crate::ownership::loans::loan_table::LoanTable;
-    use crate::ownership::loans::scoped_regions::ScopedRegions;
+    use crate::ownership::loans::point_id::PointId;
     use crate::ownership::loans::value_target::ValueTarget;
     use crate::ownership::result_ties::ResultTies;
     use crate::source::SourceMap;
@@ -378,10 +378,9 @@ mod tests {
                 EveryBorrowKept,
             );
             let passing = <dyn Passing>::of(&argument, &Self::receiver(None), &rules);
-            let mut graph = ControlFlowGraph::default();
-            let mut loans = LoanTable::default();
-            let regions = ScopedRegions::default();
-            let mut lender = Lender::new(&mut graph, &mut loans, &regions);
+            let mut flow = BodyFlow::default();
+            let copied = CopiedClosures::default();
+            let mut lender = Lender::new(&mut flow, &copied, PointId::ENTRY);
             let held = Holdings::from(HeldValue::of(self.source.binder("v").binding));
             let passed = passing.pass(
                 PassedArgument::new(&argument, held, &rules.stored_references()),
@@ -398,11 +397,10 @@ mod tests {
                 EveryBorrowKept,
             );
             let passing = <dyn Passing>::of(&argument, &Self::receiver(parameter), &rules);
-            let mut graph = ControlFlowGraph::default();
-            let mut loans = LoanTable::default();
-            let regions = ScopedRegions::default();
+            let mut flow = BodyFlow::default();
+            let copied = CopiedClosures::default();
             let passed = {
-                let mut lender = Lender::new(&mut graph, &mut loans, &regions);
+                let mut lender = Lender::new(&mut flow, &copied, PointId::ENTRY);
                 let held = Holdings::from(HeldValue::of(Self::binding_of(&argument)));
                 passing.pass(
                     PassedArgument::new(&argument, held, &rules.stored_references()),
@@ -410,7 +408,8 @@ mod tests {
                 )
             };
             let names = LoanNames::new(&self.source.program().bindings, &self.sources);
-            let accesses = graph
+            let accesses = flow
+                .graph
                 .finished()
                 .points()
                 .flat_map(|(_, facts)| {

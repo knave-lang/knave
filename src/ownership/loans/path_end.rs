@@ -24,8 +24,7 @@ impl<'b, 'w> PathEnd<'b, 'w> {
     }
 
     fn drop_open_holders(&mut self) -> PointId {
-        let open = self.builder.loops().open_locals().in_the_whole_body();
-        (self.builder.evaluation()).drop_opaque_holders(&open, self.at)
+        self.builder.scopes().drop_every_holder(self.at)
     }
 
     fn nowhere(self) -> Walked {

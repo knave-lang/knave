@@ -64,7 +64,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         let owned = matched.iter().copied().chain(bound);
         let walked = self.items(block, at);
         let walked = self.dropping_opaque_holders(owned.clone(), walked);
-        if walked.holds_nothing() || !self.walk.builder().evaluation().loans().lends_a_capture() {
+        if walked.holds_nothing() || !self.walk.builder().scopes().lend_a_capture() {
             return walked;
         }
         let end = (self.value_leaving(block, &walked.held))
@@ -111,7 +111,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
     fn bind(&mut self, binder: &'w TypedBinder, value: &TypedExpr, bound: Walked) {
         let rules = self.walk.rules();
         let builder = self.walk.builder();
-        builder.define(bound.end, binder, &bound.held);
+        builder.scopes().define(bound.end, binder, &bound.held);
         let closures = builder.closures();
         closures.copied().bind(binder.binding, value, rules);
         closures.bind_once(binder, value);
@@ -120,7 +120,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
             && (rules.borrow_holding_types()).can_keep_a_closure(&binder.ty)
         {
             let holder = OpaqueHolder::new(binder.binding, hidden);
-            builder.loops().open_locals().open(holder);
+            builder.scopes().open(holder);
         }
     }
 
@@ -129,9 +129,8 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         owned: impl Iterator<Item = &'w TypedBinder> + Clone,
         walked: Walked,
     ) -> Walked {
-        let builder = self.walk.builder();
-        let closed = builder.loops().open_locals().closed_with(owned);
-        let end = (builder.evaluation()).drop_opaque_holders(&closed, walked.end);
+        let mut scopes = self.walk.builder().scopes();
+        let end = scopes.drop_holders_among(owned, walked.end);
         Walked::holding(end, walked.held)
     }
 
@@ -148,7 +147,10 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         (block
             .tail()
             .and_then(|value| closures.hidden_in(value, rules)))
-        .map(|_| LeavingValue::Dropped(held))
+        .map(|_| LeavingValue::Dropped {
+            held,
+            hidden: closures.results().held().clone(),
+        })
     }
 
     fn dropping(
@@ -160,7 +162,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         let builder = self.walk.builder();
         let end = builder.join(&[at]);
         let ended = owned.clone().map(|binder| binder.binding);
-        builder.evaluation().end_scope(end, ended, value);
+        builder.scopes().end(end, ended, value);
         for binder in owned.filter(|binder| !binder.ty.is_reference()) {
             let place = LoanPlace::whole(binder.binding);
             let dropped = PlaceAccess::new(place, &Drop, binder.span);

@@ -75,7 +75,7 @@ impl<'w> BodyWalk<'w> {
         at: PointId,
     ) -> Walked {
         let walked = self.walk_without_access_for(target, expr, at);
-        if self.builder.evaluation().loans().lends_as_mut()
+        if self.builder.operands().loans().lends_as_mut()
             && let Some(place) = self.copied_place(expr)
         {
             let copying = PlaceAccess::new(place, &CopiedRead, expr.span);
@@ -155,7 +155,7 @@ impl<'w> BodyWalk<'w> {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 let point = self.builder.join(&[at]);
-                (self.builder.evaluation()).use_value(point, *binding, expr.span);
+                (self.builder.operands()).use_value(point, *binding, expr.span);
                 Walked::holding(point, Holdings::from(HeldValue::of(*binding)))
             }
             TypedExprKind::Fn(lambda) => {
@@ -183,10 +183,10 @@ impl<'w> BodyWalk<'w> {
 
     fn sequence(&mut self, values: impl Iterator<Item = &'w TypedExpr>, at: PointId) -> Walked {
         values.fold(Walked::at(at), |walked, value| {
-            let first = self.builder.evaluation().next_point();
+            let first = self.builder.operands().next_point();
             let next = self.take(value, walked.end);
             self.builder
-                .evaluation()
+                .operands()
                 .keep_closures_since(first, &walked.held);
             Walked::holding(next.end, walked.held.merged(next.held))
         })

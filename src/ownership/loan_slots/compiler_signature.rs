@@ -1,10 +1,10 @@
 use super::signature_links::{ElidedLifetimes, Signature};
-use crate::types::{GenericId, Lifetime, SyntheticTemplate, Type};
+use crate::types::{GenericId, Lifetime, SyntheticTemplate, TemplateRead, Type};
 
 pub struct CompilerSignature {
     parameters: Vec<Type>,
     result: Type,
-    lends_only_its_collection: bool,
+    read: TemplateRead,
 }
 
 impl CompilerSignature {
@@ -13,13 +13,29 @@ impl CompilerSignature {
             parameters, result, ..
         } = Signature::of_template(function)?;
         let first = parameters.first()?;
-        match SyntheticTemplate::named(template)?.text() {
-            text if text == SyntheticTemplate::MAP_UPDATE.text() => Self::updating(first),
-            text if text == SyntheticTemplate::COPY_OUT_OF_OPTION.text() => {
-                Self::copying_out(first)
+        let read = SyntheticTemplate::named(template)?.read();
+        let (parameters, result) = match read {
+            TemplateRead::WholeMap => Self::updating(first),
+            TemplateRead::ItemOfAnOption => Self::copying_out(first),
+            TemplateRead::EachItem => Self::reading(first, result, |parts| {
+                Self::iterated(Self::argument(result)?, parts)
+            }),
+            TemplateRead::EachItemCopied => {
+                Self::reading(first, result, |parts| parts.first().cloned())
             }
-            text => Self::reading(first, result, |parts| Self::part_read(text, result, parts)),
-        }
+            TemplateRead::EachKey => Self::reading(first, result, |parts| {
+                parts.first().cloned().map(Self::shared)
+            }),
+            TemplateRead::LastArgument => Self::reading(first, result, |parts| {
+                parts.last().cloned().map(Self::shared)
+            }),
+            TemplateRead::Nothing => None,
+        }?;
+        Some(Self {
+            parameters,
+            result,
+            read,
+        })
     }
 
     pub fn signature(&self) -> Signature<'_> {
@@ -31,36 +47,20 @@ impl CompilerSignature {
     }
 
     pub fn leaves_out(&self, position: usize) -> bool {
-        self.lends_only_its_collection && position > 0
+        position > 0 && self.read.lends_only_its_collection()
     }
 
     fn reading(
         collection: &Type,
         result: &Type,
         read: impl FnOnce(&[Type]) -> Option<Type>,
-    ) -> Option<Self> {
+    ) -> Option<(Vec<Type>, Type)> {
         let Type::Ref(_, held) = collection else {
             return None;
         };
         let (held, parts) = Self::generalized(held)?;
-        Some(Self {
-            result: Self::holding(result, read(&parts)?)?,
-            parameters: vec![Self::shared(held)],
-            lends_only_its_collection: true,
-        })
-    }
-
-    fn part_read(template: &str, result: &Type, parts: &[Type]) -> Option<Type> {
-        match template {
-            text if text == SyntheticTemplate::KEYS.text() => {
-                parts.first().cloned().map(Self::shared)
-            }
-            text if text == SyntheticTemplate::ITERATE_COPIED.text() => parts.first().cloned(),
-            text if text == SyntheticTemplate::ITERATE.text() => {
-                Self::iterated(Self::argument(result)?, parts)
-            }
-            _ => parts.last().cloned().map(Self::shared),
-        }
+        let given = Self::holding(result, read(&parts)?)?;
+        Some((vec![Self::shared(held)], given))
     }
 
     fn iterated(item: &Type, parts: &[Type]) -> Option<Type> {
@@ -81,23 +81,15 @@ impl CompilerSignature {
         }
     }
 
-    fn updating(map: &Type) -> Option<Self> {
+    fn updating(map: &Type) -> Option<(Vec<Type>, Type)> {
         let (map, parts) = Self::generalized(map)?;
-        Some(Self {
-            result: map.clone(),
-            parameters: vec![map, parts.first()?.clone()],
-            lends_only_its_collection: false,
-        })
+        Some((vec![map.clone(), parts.first()?.clone()], map))
     }
 
-    fn copying_out(option: &Type) -> Option<Self> {
+    fn copying_out(option: &Type) -> Option<(Vec<Type>, Type)> {
         let (copied, parts) = Self::generalized(option)?;
         let lent = Self::shared(parts.first()?.clone());
-        Some(Self {
-            parameters: vec![Self::holding(option, lent)?],
-            result: copied,
-            lends_only_its_collection: false,
-        })
+        Some((vec![Self::holding(option, lent)?], copied))
     }
 
     fn generalized(ty: &Type) -> Option<(Type, Vec<Type>)> {
@@ -332,6 +324,19 @@ mod tests {
             Box::new(LookupFixture::map()),
         );
         assert!(CompilerSignature::of("{0}", &function).is_none());
+    }
+
+    #[test]
+    fn a_template_that_reads_nothing_has_no_compiler_signature() {
+        let function = Type::Function(
+            ClosureKind::Fn,
+            vec![CompilerSignature::shared(LookupFixture::map())],
+            Box::new(LookupFixture::option(LookupFixture::borrow())),
+        );
+        let signature =
+            |template: &SyntheticTemplate| CompilerSignature::of(template.text(), &function);
+        assert!(signature(&SyntheticTemplate::VALUES).is_some());
+        assert!(signature(&SyntheticTemplate::PUSH).is_none());
     }
 
     #[test]

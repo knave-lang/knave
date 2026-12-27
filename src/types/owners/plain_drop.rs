@@ -42,19 +42,19 @@ impl<'p> PlainDrop<'p> {
             Type::Named(..) => {
                 let already_reached = !reached.insert(ty.clone());
                 already_reached
-                    || !self.has_destructor(ty)
-                        && (self.copy.is_copy(ty) || self.drops_only_plain_parts(ty, reached))
+                    || !self.has_destructor(ty) && self.drops_only_plain_parts(ty, reached)
             }
         }
     }
 
     fn drops_only_plain_parts(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
-        Self::node_count(ty) <= Self::LARGEST_JUDGED_TYPE
-            && self.dropped_parts(ty).is_some_and(|parts| {
-                parts
-                    .iter()
-                    .all(|part| self.reaches_only_plain(part, reached))
-            })
+        match self.dropped_parts(ty) {
+            Some(parts) => {
+                Self::node_count(ty) <= Self::LARGEST_JUDGED_TYPE
+                    && (parts.iter()).all(|part| self.reaches_only_plain(part, reached))
+            }
+            None => self.copy.is_copy(ty),
+        }
     }
 
     fn node_count(ty: &Type) -> usize {
@@ -126,6 +126,8 @@ mod tests {
             (defstruct outer :session session)
             (defstruct counter :id int)
             (impl destructor counter (drop (self) (println (:id self))))
+            (defstruct meter :counter counter)
+            (defenum gauge (reading counter) unread)
             (defenum shape (circle float) (named :title string) empty)
             (defenum source (opened file) closed)
             (defenum numbers (cons int (box numbers)) done)
@@ -213,6 +215,11 @@ mod tests {
     #[test]
     fn a_type_with_a_destructor_may_drop() {
         PlainFixture::assert_may_drop(&["session", "counter", "(tracked int)", "(vec session)"]);
+    }
+
+    #[test]
+    fn a_holder_of_copy_fields_and_a_destructor_may_drop() {
+        PlainFixture::assert_may_drop(&["meter", "gauge"]);
     }
 
     #[test]

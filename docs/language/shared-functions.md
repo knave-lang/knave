@@ -33,6 +33,12 @@ With `(defn once ((give (fn (int) int))) (give 1))` and `(defn twice ((give (fn 
 
 Each branch takes its own cast.
 
+A payload that holds its own enum shares the place of the function beside it, also through the `Box` that the compiler adds. With `(defenum (chain a) (link a (chain a)) end)`, the program `(chain/link seven (chain/link eight chain/end))` emits `Chain::Link(seven as fn() -> i64, Box::new(Chain::Link(eight, Box::new(Chain::End))))`.
+
+Labels count in the order that the source writes them. With `(defenum (crate a) (packed :first a :last a))`, the payload `(crate/packed :last seven :first eight)` takes its cast at `seven`.
+
+In the result of a `defn`, each holder in an enum payload takes its own cast, because rustc checks each one against the `impl Fn` of the result: `(defn two-options () (row/two (some seven) (some eight)))` with `(defenum (row a) (two a a))` emits `Row::Two(Some(seven as fn() -> i64), Some(eight as fn() -> i64))`.
+
 A loop with two or more bindings casts the function that `recur` passes, because Rust's destructuring assignment does not coerce: `(loop (held (some nine) turns 0) ... (recur (some seven) (+ turns 1)))` emits `(held, turns) = (Some(seven as fn() -> i64), turns + 1)`.
 
 If the parameters of the type hold no borrow, each borrow of its result is `'static`: with `(defn first-name () "first")`, the type is `fn() -> &'static str`.

@@ -65,9 +65,8 @@ impl<'w, 'a> TraitCall<'w, 'a> {
         last_conflict: Option<usize>,
     ) -> Code {
         let Some(kind) = self.method.info().receiver else {
-            let path = self.paths.path(self.method.info());
             let arguments = self.coerced(call.arguments);
-            return self.applied(&path, arguments);
+            return self.applied(&self.path(), arguments);
         };
         let (receiver, rest) =
             (call.arguments.split_first()).expect("a receiver method has a receiver argument");

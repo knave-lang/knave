@@ -40,7 +40,7 @@ impl<'a> TraitPaths<'a> {
         }
     }
 
-    pub(super) fn path(&self, method: &TraitMethodInfo) -> String {
+    fn path(&self, method: &TraitMethodInfo) -> String {
         self.plan.trait_path(method.trait_binding, self.module)
     }
 

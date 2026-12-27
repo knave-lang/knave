@@ -1,0 +1,17 @@
+(defstruct lot
+  :spots i64)
+
+(deftrait item
+  (widen (fn (i64 self) i64)))
+
+(impl item lot
+  (widen (extra l) (* extra (:spots l))))
+
+(type widened
+  (where (item) (fn ((ref item)) i64)))
+
+(defn widened (_item)
+  (widen 2 (->lot 5)))
+
+(defn main ()
+  (println (widened (ref 1))))

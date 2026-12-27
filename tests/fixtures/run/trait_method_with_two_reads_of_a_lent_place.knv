@@ -1,0 +1,18 @@
+(deftrait filled
+  (fill!
+    (fn ((ref self) (mut (vec int)) int int)
+      int)))
+
+(impl filled int
+  (fill! (n xs x y)
+    (push! xs (+ (deref n) (+ x y)))
+    (len xs)))
+
+(defn main ()
+  (local n 5)
+  (local xs (vec 1 2))
+  (println (fill! n
+                  (mut xs)
+                  (len xs)
+                  (* 10 (len xs))))
+  (println (at xs 2)))

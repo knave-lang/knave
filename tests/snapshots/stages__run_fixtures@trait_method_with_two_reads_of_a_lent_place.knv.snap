@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_with_two_reads_of_a_lent_place.knv
+---
+3
+27

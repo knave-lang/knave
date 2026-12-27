@@ -24,9 +24,7 @@ impl<'e> DroppedTemporaries<'e> {
             return None;
         }
         match &lent.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _))
-                if owner.ty.is_reference() || lent.ty.is_held_as_view() =>
-            {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) if owner.ty.is_reference() => {
                 None
             }
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.lent_to_a_call(owner),

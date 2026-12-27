@@ -1,8 +1,10 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
 use super::callee_parameters::CalleeParameters;
+use super::in_place_call::InPlaceCall;
 use super::lambda_flows::LambdaFlows;
 use super::local_borrow_calls::{BorrowPassingCall, LocalBorrowCalls};
+use super::parameter_aliases::ParameterAliases;
 use super::region_rules::RegionRules;
 use crate::core::BindingId;
 use crate::types::{
@@ -19,8 +21,7 @@ pub(super) enum CallFlows {
 pub(super) struct BodyFlows<'r> {
     rules: &'r dyn RegionRules,
     calls: CallFlows,
-    parameters: FxHashSet<BindingId>,
-    aliases: FxHashMap<BindingId, FxHashSet<BindingId>>,
+    aliases: ParameterAliases,
     earliest_reached: Option<usize>,
 }
 
@@ -59,7 +60,7 @@ impl<'r> BodyFlows<'r> {
         let mut higher_ranked: FxHashSet<BindingId> = calls
             .callees
             .iter()
-            .flat_map(|callee| self.local(*callee))
+            .flat_map(|callee| self.aliases.of(*callee))
             .collect();
         flows.retain(|binding| !higher_ranked.contains(binding));
         higher_ranked.extend(self.passed_to_higher_ranked(&calls));
@@ -78,8 +79,7 @@ impl<'r> BodyFlows<'r> {
         Self {
             rules,
             calls: CallFlows::EveryArgument,
-            parameters: lambda.params.iter().map(|param| param.binding).collect(),
-            aliases: FxHashMap::default(),
+            aliases: ParameterAliases::in_body_of(lambda),
             earliest_reached: order,
         }
     }
@@ -100,14 +100,14 @@ impl<'r> BodyFlows<'r> {
         let parameters = self.callee_parameters(call.callee);
         calls
             .higher_ranked_locals(call, &parameters)
-            .flat_map(|local| self.local(local))
+            .flat_map(|local| self.aliases.of(local))
             .collect()
     }
 
     pub(super) fn block(&mut self, block: &TypedBlock) -> FxHashSet<BindingId> {
         for item in &block.items {
             if let TypedBodyItem::Let(binder, value) = item {
-                self.alias([binder.binding], value);
+                self.widen([(binder.binding, value)]);
             }
         }
         match block.items.last() {
@@ -116,18 +116,21 @@ impl<'r> BodyFlows<'r> {
         }
     }
 
-    pub(super) fn alias(
+    pub(super) fn widen<'v>(
         &mut self,
-        bindings: impl IntoIterator<Item = BindingId>,
-        value: &TypedExpr,
-    ) {
-        let flows = self.bound(value);
-        (self.aliases).extend(bindings.into_iter().map(|binding| (binding, flows.clone())));
+        received: impl IntoIterator<Item = (BindingId, &'v TypedExpr)>,
+    ) -> bool {
+        let mut widened = false;
+        for (binding, value) in received {
+            let flows = self.bound(value);
+            widened |= self.aliases.widen(binding, &flows);
+        }
+        widened
     }
 
     pub(super) fn bound(&mut self, value: &TypedExpr) -> FxHashSet<BindingId> {
         match value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.local(binding),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.aliases.of(binding),
             _ => self.value(value),
         }
     }
@@ -137,7 +140,7 @@ impl<'r> BodyFlows<'r> {
             return FxHashSet::default();
         }
         match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.local(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.aliases.of(*binding),
             TypedExprKind::Control(control) => self.control(control),
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
                 self.call(callee, arguments, expr)
@@ -153,7 +156,7 @@ impl<'r> BodyFlows<'r> {
         }
         let mut flows = self.value(place);
         if let Some(root) = place.place_root() {
-            flows.extend(self.local(root));
+            flows.extend(self.aliases.of(root));
         }
         flows
     }
@@ -173,12 +176,27 @@ impl<'r> BodyFlows<'r> {
 
     fn callee(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) -> FxHashSet<BindingId> {
         match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.local(binding),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.aliases.of(binding),
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.passed_on(binding, arguments)
             }
+            TypedExprKind::Fn(ref lambda) => self.called_in_place(lambda, arguments),
             _ => FxHashSet::default(),
         }
+    }
+
+    fn called_in_place(
+        &mut self,
+        lambda: &TypedLambda,
+        arguments: &[TypedArgument],
+    ) -> FxHashSet<BindingId> {
+        let call = InPlaceCall::new(lambda, arguments);
+        self.widen(call.first_values());
+        let mut flows = self.block(&lambda.body);
+        while self.widen(call.next_values()) {
+            flows = self.block(&lambda.body);
+        }
+        flows
     }
 
     fn passed_on(
@@ -235,7 +253,7 @@ impl<'r> BodyFlows<'r> {
     ) -> FxHashSet<BindingId> {
         for arm in &matched.arms {
             for binder in arm.pattern.binders() {
-                self.aliases.insert(binder.binding, checked.clone());
+                self.aliases.replace(binder.binding, checked.clone());
             }
         }
         FxHashSet::default()
@@ -246,13 +264,5 @@ impl<'r> BodyFlows<'r> {
             .into_iter()
             .flat_map(|child| self.value(child))
             .collect()
-    }
-
-    fn local(&self, binding: BindingId) -> FxHashSet<BindingId> {
-        if self.parameters.contains(&binding) {
-            FxHashSet::from_iter([binding])
-        } else {
-            self.aliases.get(&binding).cloned().unwrap_or_default()
-        }
     }
 }

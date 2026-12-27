@@ -1,0 +1,85 @@
+(defn put! (place next) (set! place next))
+
+(defn carry! (place next)
+  (set! place
+        (loop (held place
+               count 0)
+          (if (< count 1)
+            (recur next (+ count 1))
+            held))))
+
+(defn carry-and-put! (place next)
+  (put! place
+        (loop (held place
+               count 0)
+          (if (< count 1)
+            (recur next (+ count 1))
+            held))))
+
+(defn swap-in! (place next)
+  (set! place
+        (loop (held place
+               other next
+               count 0)
+          (if (< count 1)
+            (recur other held (+ count 1))
+            held))))
+
+(defn carry-a-local! (place next)
+  (set! place
+        (loop (held place
+               count 0)
+          (let (following next)
+            (if (< count 1)
+              (recur following (+ count 1))
+              held)))))
+
+(defn set-inside! (place next)
+  (loop (held place
+         count 0)
+    (if (< count 1)
+      (recur next (+ count 1))
+      (set! place held))))
+
+(defn nest! (place next)
+  (set! place
+        (loop (outer place
+               rounds 0)
+          (if (< rounds 1)
+            (recur (loop (inner outer
+                          count 0)
+                     (if (< count 1)
+                       (recur next (+ count 1))
+                       inner))
+                   (+ rounds 1))
+            outer))))
+
+(defn last-of (place next)
+  (loop (held place
+         count 0)
+    (if (< count 1)
+      (recur next (+ count 1))
+      held)))
+
+(defn show-text ()
+  (let (place (some "a"))
+    (carry! place (some "b"))
+    (prn place))
+  (let (place (some "a"))
+    (carry-and-put! place (some "b"))
+    (prn place))
+  (let (place (some "a"))
+    (swap-in! place (some "b"))
+    (prn place))
+  (let (place (some "a"))
+    (carry-a-local! place (some "b"))
+    (prn place))
+  (let (place (some "a"))
+    (set-inside! place (some "b"))
+    (prn place))
+  (let (place (some "a"))
+    (nest! place (some "b"))
+    (prn place))
+  (prn (last-of (some "a") (some "b"))))
+
+(defn main () (show-text))

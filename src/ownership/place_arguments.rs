@@ -99,19 +99,36 @@ impl<'a> PlaceArguments<'a> {
 
     fn obstacle_to_change(&self, argument: &TypedArgument) -> Option<ChangeObstacle> {
         let value = &argument.value;
-        let is_place = value.is_place() || matches!(value.kind, TypedExprKind::Borrow(..));
-        let is_borrowed = matches!(value.ty, Type::Ref(..));
-        let is_behind_a_borrow = self.borrowed_fields().include(value);
-        let is_shared = is_behind_a_borrow || is_borrowed && argument.borrow != Borrow::Mutable;
-        match value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Literal(_)) => Some(ChangeObstacle::Copy),
-            _ if is_place && !is_shared => None,
-            _ if is_borrowed => Some(ChangeObstacle::SharedBorrow),
-            _ if is_behind_a_borrow => Some(ChangeObstacle::BorrowedField),
-            TypedExprKind::Leaf(TypedLeaf::Global(definition, _)) => {
-                Some(ChangeObstacle::Definition(definition))
+        if self.borrowed_fields().include(value) {
+            return Some(Self::obstacle_behind_a_borrow(value));
+        }
+        let can_change = Self::names_a_place(value) && !Self::passes_a_shared_borrow(argument);
+        (!can_change).then(|| Self::obstacle_of(value))
+    }
+
+    fn obstacle_behind_a_borrow(field: &TypedExpr) -> ChangeObstacle {
+        match field.ty {
+            Type::Ref(..) => ChangeObstacle::SharedBorrow,
+            _ => ChangeObstacle::BorrowedField,
+        }
+    }
+
+    fn names_a_place(value: &TypedExpr) -> bool {
+        value.is_place() || matches!(value.kind, TypedExprKind::Borrow(..))
+    }
+
+    fn passes_a_shared_borrow(argument: &TypedArgument) -> bool {
+        matches!(argument.value.ty, Type::Ref(..)) && argument.borrow != Borrow::Mutable
+    }
+
+    fn obstacle_of(value: &TypedExpr) -> ChangeObstacle {
+        match (&value.kind, &value.ty) {
+            (TypedExprKind::Leaf(TypedLeaf::Literal(_)), _) => ChangeObstacle::Copy,
+            (_, Type::Ref(..)) => ChangeObstacle::SharedBorrow,
+            (TypedExprKind::Leaf(TypedLeaf::Global(definition, _)), _) => {
+                ChangeObstacle::Definition(*definition)
             }
-            _ => Some(ChangeObstacle::Copy),
+            _ => ChangeObstacle::Copy,
         }
     }
 

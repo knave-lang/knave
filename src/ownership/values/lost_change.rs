@@ -1,3 +1,4 @@
+use super::matched_function::MatchedFunction;
 use super::value_site::ValueSite;
 use crate::core::BindingArena;
 use crate::diagnostic::Diagnostic;
@@ -7,27 +8,44 @@ use crate::ownership::problems::{ChangingFunctionValue, OwnershipProblems};
 use crate::source::Span;
 use crate::types::{ClosureKind, SpelledApart, Type, TypeDisplay, TypePaster};
 
-pub(super) struct LostChange<'t> {
-    pub(super) function: &'t FunctionParts,
-    pub(super) expected_parameters: &'t [Type],
-    pub(super) position: usize,
-    pub(super) changed: ChangedCopy,
-    pub(super) site: ValueSite,
+pub(super) struct LostChange<'m> {
+    matched: &'m MatchedFunction,
+    position: usize,
+    changed: ChangedCopy,
+    site: ValueSite,
 }
 
-impl LostChange<'_> {
+impl<'m> LostChange<'m> {
+    pub(super) fn new(
+        matched: &'m MatchedFunction,
+        (position, changed): (usize, ChangedCopy),
+        site: ValueSite,
+    ) -> Self {
+        Self {
+            matched,
+            position,
+            changed,
+            site,
+        }
+    }
+
+    pub(super) fn function(&self) -> &'m FunctionParts {
+        self.matched.parts()
+    }
+
     pub(super) fn diagnostic(
         &self,
         span: Span,
         bindings: &BindingArena,
         display: TypeDisplay,
     ) -> Diagnostic {
+        let expected_parameters = self.matched.expected().parameters().unwrap_or_default();
         let (expected, found) = SpelledApart::new(display).pair(
-            &self.expected_parameters[self.position],
-            &self.function.parameters[self.position],
+            &expected_parameters[self.position],
+            &self.function().parameters[self.position],
         );
         let problem = ChangingFunctionValue {
-            function: bindings.get(self.function.binding).name(),
+            function: bindings.get(self.function().binding).name(),
             param: bindings.get(self.changed.param).name(),
             expected,
             found,
@@ -49,9 +67,9 @@ impl LostChange<'_> {
     }
 
     fn with_parameter_by_value(&self) -> Type {
-        let mut parameters = self.function.parameters.clone();
+        let mut parameters = self.function().parameters.clone();
         parameters[self.position] = parameters[self.position].referent().clone();
-        let result = Box::new(self.function.result.clone());
+        let result = Box::new(self.function().result.clone());
         Type::Function(ClosureKind::Fn, parameters, result)
     }
 }

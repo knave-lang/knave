@@ -1,4 +1,5 @@
 mod lost_change;
+mod matched_function;
 mod released_parameters;
 mod value_site;
 
@@ -15,12 +16,13 @@ use super::problems::OwnershipProblems;
 use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    CopyRules, FunctionValueWrapper, PassedCallMut, SpelledApart, Type, TypeDisplay, TypedArgument,
-    TypedBlock, TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedModule, TypedProgram, TypedStructExpr,
+    CopyRules, PassedCallMut, SpelledApart, Type, TypeDisplay, TypedArgument, TypedBlock,
+    TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedModule,
+    TypedProgram, TypedStructExpr,
 };
 
 use lost_change::LostChange;
+use matched_function::{FunctionFit, MatchedFunction};
 use released_parameters::ReleasedParameters;
 use value_site::ValueSite;
 
@@ -281,68 +283,49 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn compare(&mut self, value: &mut TypedExpr, expected: &Type, site: ValueSite) -> bool {
-        let Some(function) = self.function_values.recognize(value) else {
+        let Some(matched) = (self.function_values.recognize(value))
+            .and_then(|function| MatchedFunction::of(function, expected, &self.adjustments))
+        else {
             return false;
         };
-        let Some(expected) = &self.adjustments.with_lent_views(expected) else {
-            return false;
-        };
-        let expected_parameters = expected.parameters().unwrap_or_default();
-        let parts = function.parts();
-        let adjustments = match self
-            .adjustments
-            .of_each(expected_parameters, &parts.parameters)
-        {
-            Ok(adjustments) => adjustments,
-            Err(parameter) => {
-                return function.reports_mismatch()
-                    && self.mismatch(value, parts, expected, parameter);
+        match matched.fit() {
+            FunctionFit::Exact => {
+                if matches!(value.kind, TypedExprKind::Fn(_)) {
+                    *value = matched.parts().value(value.span);
+                }
+                false
             }
-        };
-        if let Some((position, changed)) =
-            self.copied_reads.lost_change(parts.binding, &adjustments)
-        {
-            let lost = LostChange {
-                function: parts,
-                expected_parameters,
-                position,
-                changed,
-                site,
-            };
-            return self.changing_value(value, lost);
-        }
-        if !function.needs_wrapper(expected, &adjustments) {
-            if matches!(value.kind, TypedExprKind::Fn(_)) {
-                *value = parts.value(value.span);
+            FunctionFit::Wrapped(adjustments) => {
+                match (self.copied_reads).lost_change(matched.parts().binding, adjustments) {
+                    Some(lost) => self.changing_value(value, LostChange::new(&matched, lost, site)),
+                    None => *value = matched.wrapped(adjustments, self.bindings, value.span),
+                }
+                true
             }
-            return false;
+            FunctionFit::Mismatch(parameter) => {
+                matched.reports_mismatch() && self.mismatch(value, &matched, *parameter)
+            }
         }
-        self.wrap_value(value, expected, parts, adjustments);
-        true
     }
 
     fn stored(&mut self, value: &mut TypedExpr) {
-        let Some(function) = self.function_values.recognize(value) else {
-            return;
-        };
-        let function = function.without_written_lifetimes();
         let wanted = value.ty.without_written_lifetimes();
-        let Some(expected) = &self.adjustments.with_lent_views(&wanted) else {
+        let Some(matched) = (self.function_values.recognize(value)).and_then(|function| {
+            MatchedFunction::of(
+                function.without_written_lifetimes(),
+                &wanted,
+                &self.adjustments,
+            )
+        }) else {
             return;
         };
-        let parts = function.parts();
-        let expected_parameters = expected.parameters().unwrap_or_default();
-        let Ok(adjustments) = (self.adjustments).of_each(expected_parameters, &parts.parameters)
-        else {
+        let FunctionFit::Wrapped(adjustments) = matched.fit() else {
             return;
         };
-        if !function.needs_wrapper(expected, &adjustments) {
-            return;
-        }
-        if self.loses_by_a_wrapper(parts, &adjustments) {
-            *value = parts.value(value.span);
+        if self.loses_by_a_wrapper(matched.parts(), adjustments) {
+            *value = matched.parts().value(value.span);
         } else {
-            self.wrap_value(value, expected, parts, adjustments);
+            *value = matched.wrapped(adjustments, self.bindings, value.span);
         }
     }
 
@@ -357,35 +340,16 @@ impl<'a> FunctionValueModes<'a> {
                 .is_some()
     }
 
-    fn wrap_value(
-        &mut self,
-        value: &mut TypedExpr,
-        expected: &Type,
-        parts: &FunctionParts,
-        adjustments: Vec<Adjustment>,
-    ) {
-        let Type::Function(_, parameters, result) = expected else {
-            unreachable!("a wrapped function has a function type")
-        };
-        let original = parts.value(value.span);
-        let mut prepared =
-            FunctionValueWrapper::new(self.bindings).prepare(parameters, original, parts.binding);
-        for (argument, adjustment) in prepared.arguments.iter_mut().zip(adjustments) {
-            argument.borrow = adjustment.borrow();
-        }
-        *value = prepared.finish(result, &parts.result);
-    }
-
     fn mismatch(
         &mut self,
         value: &mut TypedExpr,
-        actual: &FunctionParts,
-        expected: &Type,
+        matched: &MatchedFunction,
         parameter: usize,
     ) -> bool {
+        let actual = matched.parts();
         let (expected, found) =
             SpelledApart::new(TypeDisplay::new(self.bindings, &self.program.generics))
-                .pair(expected, &actual.ty());
+                .pair(matched.expected(), &actual.ty());
         self.diagnostics
             .push(OwnershipProblems::function_value_mismatch(
                 &expected, &found, value.span, parameter,
@@ -394,11 +358,10 @@ impl<'a> FunctionValueModes<'a> {
         true
     }
 
-    fn changing_value(&mut self, value: &mut TypedExpr, lost: LostChange) -> bool {
+    fn changing_value(&mut self, value: &mut TypedExpr, lost: LostChange) {
         let display = TypeDisplay::new(self.bindings, &self.program.generics);
         self.diagnostics
             .push(lost.diagnostic(value.span, self.bindings, display));
-        *value = lost.function.value(value.span);
-        true
+        *value = lost.function().value(value.span);
     }
 }

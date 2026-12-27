@@ -90,7 +90,7 @@ In the branches of an `if` or the arms of a `match`, `knave` reports a second fu
 - a function that comes out of a positional constructor, beside a second function: `(if c item eight)` with `item` out of `(->shelf seven 0)`
 - a constructed struct beside the result of a `defn` that returns one: `(if c (give) (->menu (vec) 1))` with `(defstruct (menu a) :entries (vec a) :size int)` and `(defn give () (->menu (vec seven) 1))`
 
-If another call of the constructor passes a value of another type, the constructor keeps its type parameter. `knave` then no longer sees a closure type of its own in the struct, so rustc reports in a branch or an arm what `L0523` reports without that call.
+`knave` sees no closure type of its own in the struct if the constructor keeps its type parameter, because another call passes a value of another type or because the struct also holds a borrow. rustc then reports such a choice in place of `L0523`.
 
 With `(println (:size (->shelf next-one 2)))` earlier in the program and `(defn next-one ((n int)) (+ n 1))`, rustc reports `(if c (some item) (some mk2))` with `item` out of `(->shelf mk 1)`, where `mk` and `mk2` each return a closure.
 
@@ -121,6 +121,8 @@ rustc also reports these functions with no second function beside them:
   - The place is a holder, an element of a `vec`, a `def`, an argument of a positional constructor, or a `let` that `set!` gives a second closure, as in `(some (fn (t) (width t)))` with `(defn width ((t (ref str))) (len t))`.
   - The program compiles where the closure names the type, as in `(fn ((t (ref str))) (width t))`, or stands alone in a `let`.
 - **A closure that takes a function and returns it**, as in `(let (h (fn ((g (fn () int))) g)) ...)`, for the same reason, because the closure borrows the function.
+- **The result of a `defn` that returns a holder of a function, passed to another `defn`**, as in `(shown (made))` with `(defn made () (some seven))` and `(defn shown (value) (some? value))`, because `made` returns `Option<impl Fn() -> i64>` and the parameter takes `Option<fn() -> i64>`.
+- **A closure parameter whose type holds a function and a borrow**, as in `(fn ((held (pair (fn () int) (ref str)))) (second held))`, because the emitted parameter names an `impl Fn` type, which Rust does not allow in a closure.
 - **A closure that returns a closure, in a holder in the result of a `defn`**, as in `(defn kept () (some (fn () (fn () 2))))`, because the emitted result names a `fn` type that the inner closure does not take. The holder is also a positional constructor that keeps its type parameter, as in `(->crew (fn () (fn () 2)) (vec))` with `(defstruct (crew a) :lead a :others (vec a))`.
 
 For a function that returns an iterator, the place is a loop binding or a `def`.

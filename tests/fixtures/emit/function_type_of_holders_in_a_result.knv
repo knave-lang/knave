@@ -4,10 +4,11 @@
 
 (defenum (crate a) (packed a a))
 
-(defstruct (rota a)
+(defstruct (rota a b)
   :lead a
   :morning (option a)
-  :evening (option a))
+  :evening (option a)
+  :week b)
 
 (defn seven () 7)
 
@@ -25,7 +26,7 @@
                 (if (> (seven) 7) eight seven)))
 
 (defn of-the-first-function-beside-options ()
-  (->rota seven (some eight) (some seven)))
+  (->rota seven (some eight) (some seven) 1))
 
 (defn main ()
   (println (len (vec (of-each-option-in-a-result)))

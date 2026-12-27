@@ -15,17 +15,19 @@ enum Crate<A> {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-struct Rota<A> {
+struct Rota<A, B> {
     lead: A,
     morning: Option<A>,
     evening: Option<A>,
+    week: B,
 }
 
-fn make_rota<A>(lead: A, morning: Option<A>, evening: Option<A>) -> Rota<A> {
+fn make_rota<A>(lead: A, morning: Option<A>, evening: Option<A>, week: i64) -> Rota<A, i64> {
     Rota {
         lead,
         morning,
         evening,
+        week,
     }
 }
 
@@ -58,8 +60,8 @@ fn of_the_first_function_beside_a_branch() -> Crate<impl Fn() -> i64> {
     )
 }
 
-fn of_the_first_function_beside_options() -> Rota<impl Fn() -> i64> {
-    make_rota(seven as fn() -> i64, Some(eight), Some(seven))
+fn of_the_first_function_beside_options() -> Rota<impl Fn() -> i64, i64> {
+    make_rota(seven as fn() -> i64, Some(eight), Some(seven), 1)
 }
 
 fn main() {
@@ -249,4 +251,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_of_holders_in_a_result.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#-.#%,'##0=#%.'(#$1#(.'$#/0#(?'##23#(A''#$2#*0'$#./#+,'$#1:#,/'$#1:#-/'(#,0#+&'$#,3#,&'$#,3#-&'$'()#*$'$)$%#*$'&#()#/3'$%$%#/$'&#()#13'$%$%#1$''#1E$#48'##,F$#42'%#5I$#5D$'##0J$#5>'$#9C$#5K$'$&5-#52'$)()#4&'$+$%#3$'&#2F$#81'##-G$#8+'##N$S$#8>'##I$T$#88'##(U$#8&'$%$%#7$''#,@#;4'$#/4#<<'##/6#<;'##9:#<C$###/:#<8'##=B#<F$'##L$Q$#<L$'$$,(#<4'#&()#;&'$($%#:$'&#(1#?&'##2F$#?.'##M$R$#?:'##H$S$#?4'##Z$_$#?G$'##U$`$#?A'##(a$#?&'$%$%#>$'*#C$]$#B:'##C$_$#B9'##>`$#B4'##,G%#B/'$#>^$#C$5'##>`$#C$4'##,G%#C$/'$#C$H%#D$:'##C$J%#D$9'##>K%#D$4'##,R%#D$/'$#C$G%#E$:'##C$I%#E$9'##>J%#E$4'$$,(#E$/'#)()#B&'$-$%#A$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_of_holders_in_a_result.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#-.#%,'##0=#%.'(#$1#(.'$#/0#(?'##23#(A''#$5#*0'$#./#+,'$#1:#,/'$#1:#-/'$#./#.,'(#,0#+&'$#,3#,&'$#,3#-&'$#,0#.&'$(()#*$'$*$%#*$'&#()#03'$%$%#0$'&#()#23'$%$%#2$''#1E$#58'##,F$#52'%#5I$#6D$'##0J$#6>'$#9C$#6K$'$&5-#62'$)()#5&'$+$%#4$'&#2F$#91'##-G$#9+'##N$S$#9>'##I$T$#98'##(U$#9&'$%$%#8$''#,@#<4'$#/4#=<'##/6#=;'##9:#=C$###/:#=8'##=B#=F$'##L$Q$#=L$'$$,(#=4'#&()#<&'$($%#;$'&#(1#@&'##2F$#@.'##M$R$#@:'##H$S$#@4'##Z$_$#@G$'##U$`$#@A'##b$C%#@N$'##(D%#@&'$%$%#?$'*#C$]$#C$:'##C$_$#C$9'##>`$#C$4'##,G%#C$/'$#>^$#D$5'##>`$#D$4'##,G%#D$/'$#C$H%#E$:'##C$J%#E$9'##>K%#E$4'##,R%#E$/'$#C$G%#F$:'##C$I%#F$9'##>J%#F$4'$$,(#F$/'#)()#C$&'$-$%#B$"; }

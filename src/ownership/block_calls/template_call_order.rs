@@ -245,6 +245,7 @@ mod tests {
             "Vec::insert({0}, {1}, {2})",
             "Vec::insert({0}, {1}, {&2})",
             "Vec::len({0}) == {2}",
+            "*{0} == {2}",
         ] {
             let early = OrderFixture::bound_early(OrderFixture::READ_LATER, template);
             assert_eq!(early, [2], "{template}");

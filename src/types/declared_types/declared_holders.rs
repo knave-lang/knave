@@ -3,7 +3,6 @@ use super::enum_cases::EnumCases;
 use crate::core::{BindingArena, BindingId, FieldLabel, FieldSpelling, PairPosition};
 use crate::types::declarations::TypeDeclarations;
 use crate::types::ty::Type;
-use crate::types::typed::TypedArgument;
 use crate::types::view_coercion::ViewCoercion;
 
 #[derive(Clone, Copy)]
@@ -46,9 +45,9 @@ impl<'a> DeclaredHolders<'a> {
         self.types.is_box(payload) && !self.types.is_box(argument)
     }
 
-    pub fn borrows_as_slice(&self, parameter: &Type, argument: &TypedArgument) -> bool {
-        let coercion = ViewCoercion::new(parameter.referent(), &argument.value.ty);
-        argument.lends_its_value() && coercion.viewed_items(self.types.rust_types()).is_some()
+    pub fn borrows_as_slice(&self, parameter: &Type, argument: &Type) -> bool {
+        (ViewCoercion::new(parameter.referent(), argument).viewed_items(self.types.rust_types()))
+            .is_some()
     }
 
     fn pair_part(&self, pair: BindingId, position: PairPosition) -> Option<DeclaredParts<'a>> {

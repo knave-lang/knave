@@ -62,7 +62,7 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
         for (position, (parameter, argument)) in
             (signature.parameters.iter().zip(call.arguments)).enumerate()
         {
-            if holders.borrows_as_slice(parameter, argument) {
+            if holders.borrows_as_slice(parameter, &argument.value.ty) {
                 self.borrowed_as_slice(&argument.value, parameter);
             } else {
                 let is_returned = (self.search.flows()).shares_slot(parameter, &signature.result);

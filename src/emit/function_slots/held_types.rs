@@ -99,11 +99,7 @@ impl<'s> HeldTypes<'s> {
 
     fn shared_result(&self, slot: TypeVar, entry: &SlotEntry) -> Option<BindingId> {
         match self.held_by(entry.source)? {
-            held @ SlotType::Returned(function)
-                if self.is_typed(entry.reach) || self.get(slot) != Some(held) =>
-            {
-                Some(function)
-            }
+            held @ SlotType::Returned(function) if self.get(slot) != Some(held) => Some(function),
             _ => None,
         }
     }

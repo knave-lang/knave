@@ -7,9 +7,9 @@ use super::recur_check::RecurCheck;
 use super::rest_of_body::RestOfBody;
 use super::rust_form::RustForm;
 use super::shape::Shape;
-use super::try_check::TryCheck;
 use super::{Expander, MacroCallLookup, binder_form::BinderForm, type_note::TypeNote};
 use super::{context::DefinitionContext, namespace_problems::NamespaceProblems};
+use super::{macro_trial::MacroTrial, try_check::TryCheck};
 use crate::core::{
     Arm, Binder, BindingId, BindingKind, Block, Control, ControlForm, Expr, ExprKind,
     ExpressionForm, FieldLabel, KernelForm, Lambda, Leaf, LeafForm, Literal, Namespace, Pattern,
@@ -142,7 +142,7 @@ impl Expander<'_> {
         symbol: &Symbol,
         form: &Form,
     ) -> Result<Expr, Diagnostic> {
-        match self.value_expansion(binding, form.clone())? {
+        match MacroTrial::new(self, binding).value_expansion(form.clone())? {
             Some(expanded) => self.lower_expansion(&expanded),
             None => Err(self.macro_as_value(binding, symbol, form.span())),
         }

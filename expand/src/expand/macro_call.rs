@@ -151,54 +151,19 @@ impl Expander<'_> {
         Ok(self.place_expansion(binding, call_site, output))
     }
 
-    pub(super) fn value_expansion(
+    pub(super) fn place_expansion(
         &mut self,
         binding: BindingId,
-        form: Form,
-    ) -> Result<Option<Form>, Diagnostic> {
-        let call_site = form.span();
-        match self.trial_expansion(binding, form) {
-            Ok(output) => Ok(Some(self.place_expansion(binding, call_site, output))),
-            Err(failure) if ExpansionLimit::stopped(&failure) => Err(failure),
-            Err(_) => Ok(None),
-        }
-    }
-
-    fn place_expansion(&mut self, binding: BindingId, call_site: Span, output: Expansion) -> Form {
+        call_site: Span,
+        output: Expansion,
+    ) -> Form {
         let origin = self.macro_origin(binding, call_site);
         self.record_introduced_names(output.form(), &origin);
         self.tables.macro_origins.calls.record(call_site, origin);
         output.placed_at(call_site)
     }
 
-    pub(super) fn discarded_expansion(
-        &mut self,
-        binding: BindingId,
-        form: Form,
-    ) -> Result<Expansion, Diagnostic> {
-        let checkpoint = self.tables.module_notes.log().checkpoint();
-        let budget = self.form_budgets.current().clone();
-        let steps = budget.steps();
-        let limit = steps.limit();
-        let expansion = self.trial_expansion(binding, form);
-        self.tables.module_notes.roll_back(checkpoint);
-        *self.form_budgets.current() = budget;
-        steps.set_limit(limit);
-        expansion
-    }
-
-    fn trial_expansion(&mut self, binding: BindingId, form: Form) -> Result<Expansion, Diagnostic> {
-        let problems = self.problems.mark();
-        let recovered = self.recovered.mark();
-        let declared = self.declared_definitions.len();
-        let result = self.run_macro(binding, form, None);
-        self.problems.roll_back(problems);
-        self.recovered.roll_back(recovered);
-        self.declared_definitions.truncate(declared);
-        result
-    }
-
-    fn run_macro(
+    pub(super) fn run_macro(
         &mut self,
         binding: BindingId,
         form: Form,
@@ -297,7 +262,7 @@ impl Expander<'_> {
     ) -> Result<(), Diagnostic> {
         if self
             .form_budgets
-            .current()
+            .current_mut()
             .flip_scope(form, introduction, counted_forms)
         {
             return Ok(());
@@ -306,7 +271,7 @@ impl Expander<'_> {
     }
 
     fn exhaust_budget(&mut self, binding: BindingId, call_site: Span) -> Diagnostic {
-        self.form_budgets.current().exhaust();
+        self.form_budgets.current_mut().exhaust();
         self.expansion_too_large(binding, call_site)
     }
 

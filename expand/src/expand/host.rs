@@ -3,11 +3,11 @@ mod compared_names;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use super::Expander;
 use super::expansion_limit::ExpansionLimit;
 use super::failed_definition::DeclaredName;
 use super::macro_call_lookup::MacroCallLookup;
 use super::problems::ExpandProblems;
+use super::{Expander, macro_trial::MacroTrial};
 use crate::core::{BindingId, BindingKind, Declaration, ModuleDefinitions, ModulePath, Namespace};
 use crate::diagnostic::Diagnostic;
 use crate::interpret::{
@@ -209,10 +209,10 @@ impl ExpansionCallbacks for Expander<'_> {
             }
             return Ok(None);
         };
-        match self.discarded_expansion(binding, call) {
+        match MacroTrial::new(self, binding).discarded_expansion(call) {
             Ok(expansion) => Ok(Some(expansion.handed_to(&mut self.running_calls))),
             Err(failure) if ExpansionLimit::stopped(&failure) => {
-                self.form_budgets.current().exhaust_if_passed(&failure);
+                self.form_budgets.current_mut().exhaust_if_passed(&failure);
                 Err(failure)
             }
             Err(_) => Ok(None),

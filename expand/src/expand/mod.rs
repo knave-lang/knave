@@ -55,6 +55,7 @@ mod macro_call_lookup;
 mod macro_function;
 mod macro_origin;
 mod macro_origins;
+mod macro_trial;
 #[cfg(test)]
 mod macro_value_limits;
 mod mismatch_help;
@@ -112,6 +113,7 @@ mod shadowed_names;
 mod shape;
 mod sourced_items;
 mod spliced_forms;
+mod state_before_trial;
 mod structural_path_claim;
 mod structural_path_claims;
 mod structural_traits;

@@ -1,4 +1,3 @@
-mod state_before_trial;
 mod trial_form;
 
 use std::rc::Rc;
@@ -9,8 +8,8 @@ use crate::expand::Expander;
 use crate::expand::names::WrittenUse;
 use crate::expand::recur_check::RecurCheck;
 use crate::expand::shape::Shape;
+use crate::expand::state_before_trial::StateBeforeTrial;
 use crate::reader::{Form, FormKind};
-use state_before_trial::StateBeforeTrial;
 use trial_form::TrialForm;
 
 pub(in crate::expand) struct MacroCodeTrial<'e, 'x> {
@@ -27,10 +26,10 @@ impl<'e, 'x> MacroCodeTrial<'e, 'x> {
         let Some(form) = TrialForm::naming(self.written.form(), term) else {
             return false;
         };
-        let saved = StateBeforeTrial::of(self.expander);
+        let before = StateBeforeTrial::undoing_lowered_definitions(self.expander);
         self.expander.name_context.enter_trial();
         let runs = self.runs_without_argument_errors(form);
-        saved.restore(self.expander);
+        before.restore(self.expander);
         runs
     }
 

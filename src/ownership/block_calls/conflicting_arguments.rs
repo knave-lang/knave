@@ -22,9 +22,17 @@ impl<'a> ConflictingArguments<'a> {
     }
 
     pub(super) fn last(&self, mutable_locals: &FxHashSet<BindingId>) -> Option<usize> {
-        self.last_mentioning_a_mutable_callee(mutable_locals)
+        let last_mentioning_the_callee = self.last_mentioning_a_mutable_callee(mutable_locals);
+        if !self.take_a_place_mutably() {
+            return last_mentioning_the_callee;
+        }
+        last_mentioning_the_callee
             .max(self.last_mentioning_a_lent_place())
             .max(self.last_changing_a_passed_on_place())
+    }
+
+    fn take_a_place_mutably(&self) -> bool {
+        (0..self.arguments.len()).any(|position| self.takes_mutably(position))
     }
 
     pub fn takes_mutably(&self, position: usize) -> bool {

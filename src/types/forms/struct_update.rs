@@ -51,6 +51,8 @@ impl<C: StructUpdateTyping> ExpressionForm<C> for StructUpdate<'_> {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
     use crate::types::fields::FieldOwnerProblems;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::struct_fixture::StructFixture;
@@ -96,6 +98,18 @@ mod tests {
         let mut fixture = StructFixture::of(Type::Var(TypeVar::new(0)));
         fixture.candidates = vec![StructFixture::POINT, StructFixture::LINE];
         let expected = FieldOwnerProblems::ambiguous("x", FormFixtures::span());
+        assert_eq!(
+            StructFixture::refusal(fixture.update(&["x"])),
+            Some(format!("{expected:?}"))
+        );
+    }
+
+    #[test]
+    fn an_open_base_whose_field_no_struct_declares_names_the_field() {
+        let mut fixture = StructFixture::of(Type::Var(TypeVar::new(0)));
+        fixture.candidates = Vec::new();
+        let similar = Some(Rc::from(StructFixture::SIMILAR));
+        let expected = FieldOwnerProblems::undeclared(&StructFixture::label("x", 0), similar);
         assert_eq!(
             StructFixture::refusal(fixture.update(&["x"])),
             Some(format!("{expected:?}"))

@@ -6,11 +6,12 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
+use crate::types::fields::FieldRead;
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
-    Bindings, ChildTyping, ExpectedChildTyping, ExpressionForm, FieldMoves, PlainTypeDisplays,
-    ShallowResolution, StructConstruction, StructDeclarations, StructUpdate, TypeArguments,
-    TypeFitting, UpdateBounds,
+    Bindings, ChildTyping, DeclaredFieldReads, ExpectedChildTyping, ExpressionForm, FieldMoves,
+    PlainTypeDisplays, ShallowResolution, StructConstruction, StructDeclarations, StructUpdate,
+    TypeArguments, TypeFitting, UpdateBounds,
 };
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
@@ -29,6 +30,7 @@ impl StructFixture {
     pub(in crate::types) const LINE: BindingId = BindingId::from_index(1);
     pub(in crate::types) const NAME: &str = "point";
     pub(in crate::types) const SHOWN: &str = "shown";
+    pub(in crate::types) const SIMILAR: &str = "similar";
 
     pub(in crate::types) fn of(base: Type) -> Self {
         Self {
@@ -122,6 +124,25 @@ impl StructDeclarations for StructFixture {
 
     fn structs_with_fields(&self, _fields: &[&FieldLabel]) -> Vec<BindingId> {
         self.candidates.clone()
+    }
+}
+
+impl DeclaredFieldReads for StructFixture {
+    fn declared_read(
+        &self,
+        _owner: BindingId,
+        _field: &str,
+        _arguments: &[Type],
+    ) -> Option<FieldRead> {
+        unreachable!("an update reads no field")
+    }
+
+    fn closest_field_of(&self, _owner: BindingId, _field: &str) -> Option<Rc<str>> {
+        unreachable!("an update of a known struct names its own fields")
+    }
+
+    fn closest_declared_field(&self, _field: &str) -> Option<Rc<str>> {
+        Some(Rc::from(Self::SIMILAR))
     }
 }
 

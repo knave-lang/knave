@@ -42,15 +42,26 @@ impl<'e> UpdatedOwner<'e> {
     ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
         let candidates = context.structs_with_fields(self.fields);
         let [binding] = candidates.as_slice() else {
-            let first = self
-                .fields
-                .first()
-                .expect("the expander requires a field in an update");
-            return Err(FieldOwnerProblems::ambiguous(&first.name, first.span));
+            return Err(self.undecided(context));
         };
         let arguments = context.fresh_arguments(*binding);
         let expected = Type::Named(*binding, arguments.clone());
         context.fit(Expectation::plain(&expected), owner, self.update)?;
         Ok((*binding, arguments))
+    }
+
+    fn undecided<C: StructUpdateTyping>(&self, context: &C) -> Diagnostic {
+        let undeclared =
+            (self.fields.iter()).find(|label| context.structs_with_fields(&[label]).is_empty());
+        match undeclared {
+            Some(label) => {
+                let similar = context.closest_declared_field(&label.name);
+                FieldOwnerProblems::undeclared(label, similar)
+            }
+            None => {
+                let first = (self.fields.first()).expect("an update names a field");
+                FieldOwnerProblems::ambiguous(&first.name, first.span)
+            }
+        }
     }
 }

@@ -140,7 +140,7 @@ From the first index step or map key on, every step updates one place, because R
 
 A field step after an index needs the struct that owns the field.
 
-If the element's type is open, the one struct with that field decides it, and a field that several structs declare is `L0407`.
+If the element's type is open, the one struct with that field decides it, a field that no struct declares is `L0408`, and a field that several structs declare is `L0407`.
 
 A `has` bound does not let a step change the field of a generic element.
 

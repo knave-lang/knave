@@ -1,4 +1,5 @@
 use super::borrowed_struct::BorrowedStruct;
+use crate::core::ReferenceKind;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
 
@@ -22,12 +23,22 @@ impl PathProblems {
             .with_help(format!(
                 "this form moves its base and returns it, so the base must be an owned `{name}`"
             ));
-        match borrowed {
-            BorrowedStruct::Mutable(_) => {
+        match borrowed.access() {
+            ReferenceKind::Mutable => {
                 refused.with_help(format!("to change the `{shown}` in place, use `set!`"))
             }
-            BorrowedStruct::Shared(_) => refused,
+            ReferenceKind::Shared => refused,
         }
+    }
+
+    pub(in crate::types) fn borrowed_update_base(
+        borrowed: &BorrowedStruct,
+        base: Span,
+    ) -> Diagnostic {
+        Self::borrowed_base(borrowed, base).with_help(format!(
+            "bind an owned `{}` first, as in `(let (owned (clone base)) ...)`, and update `owned`",
+            borrowed.name()
+        ))
     }
 
     pub fn borrowed_inside(name: &str, step: Span) -> Diagnostic {

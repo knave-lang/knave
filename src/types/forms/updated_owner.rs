@@ -1,5 +1,5 @@
 use super::StructUpdateTyping;
-use crate::core::{BindingId, FieldLabel};
+use crate::core::{BindingId, FieldLabel, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
@@ -40,15 +40,27 @@ impl<'e> UpdatedOwner<'e> {
                 Some(literal) => Err(FieldOwnerProblems::literal_owner(literal, span)),
                 None => self.owner_of_fields(context, &Type::Var(var)),
             },
-            Type::Ref(_, inner) if context.names_struct(&inner) => {
-                let borrowed = BorrowedStruct::Shared(context.show(&inner));
-                Err((self.refuse_borrowed)(&borrowed))
+            other => Err(match Self::borrowed_struct(context, &other) {
+                Some(borrowed) => (self.refuse_borrowed)(&borrowed),
+                None => context.unbound_update(&other, span),
+            }),
+        }
+    }
+
+    fn borrowed_struct<C: StructUpdateTyping>(context: &C, owner: &Type) -> Option<BorrowedStruct> {
+        let (access, reached) = Self::behind_borrows(context, owner);
+        (context.names_struct(&reached))
+            .then(|| BorrowedStruct::new(context.show(&reached), context.show(owner), access))
+    }
+
+    fn behind_borrows<C: StructUpdateTyping>(context: &C, ty: &Type) -> (ReferenceKind, Type) {
+        match context.shallow(ty) {
+            Type::Ref(_, inner) => {
+                let (_, reached) = Self::behind_borrows(context, &inner);
+                (ReferenceKind::Shared, reached)
             }
-            Type::Mut(_, inner) if context.names_struct(&inner) => {
-                let borrowed = BorrowedStruct::Mutable(context.show(&inner));
-                Err((self.refuse_borrowed)(&borrowed))
-            }
-            other => Err(context.unbound_update(&other, span)),
+            Type::Mut(_, inner) => Self::behind_borrows(context, &inner),
+            reached => (ReferenceKind::Mutable, reached),
         }
     }
 

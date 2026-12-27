@@ -5,7 +5,7 @@ use crate::core::{Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
-use crate::types::problems::{BorrowedStruct, TypeProblems};
+use crate::types::problems::{BorrowedStruct, PathProblems};
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedStructExpr};
 
@@ -34,9 +34,8 @@ impl<C: StructUpdateTyping> ExpressionForm<C> for StructUpdate<'_> {
         let base = context.type_child(self.base)?;
         let base = context.moved_base(base);
         let labels: Vec<_> = self.fields.iter().map(|(label, _)| label).collect();
-        let refuse_borrowed = |borrowed: &BorrowedStruct| {
-            TypeProblems::borrowed_update_base(borrowed.name(), base.span)
-        };
+        let refuse_borrowed =
+            |borrowed: &BorrowedStruct| PathProblems::borrowed_update_base(borrowed, base.span);
         let owner = UpdatedOwner::new(&labels, self.span, &refuse_borrowed);
         let (binding, arguments) = owner.resolve(context, &base.ty, base.span)?;
         let fields = StructFields::declared_by(context, binding, &arguments);
@@ -57,6 +56,7 @@ impl<C: StructUpdateTyping> ExpressionForm<C> for StructUpdate<'_> {
 mod tests {
     use std::rc::Rc;
 
+    use crate::core::ReferenceKind;
     use crate::types::fields::FieldOwnerProblems;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::struct_fixture::StructFixture;
@@ -134,13 +134,20 @@ mod tests {
 
     #[test]
     fn a_borrowed_struct_base_is_refused() {
-        let expected =
-            TypeProblems::borrowed_update_base(StructFixture::SHOWN, FormFixtures::span());
-        for borrow in [Type::shared, Type::mutable] {
-            let mut fixture = StructFixture::of(borrow(StructFixture::point()));
+        let point = StructFixture::point;
+        for (base, access) in [
+            (Type::shared(point()), ReferenceKind::Shared),
+            (Type::mutable(point()), ReferenceKind::Mutable),
+            (
+                Type::mutable(Type::mutable(point())),
+                ReferenceKind::Mutable,
+            ),
+            (Type::shared(Type::mutable(point())), ReferenceKind::Shared),
+            (Type::mutable(Type::shared(point())), ReferenceKind::Shared),
+        ] {
             assert_eq!(
-                StructFixture::refusal(fixture.update(&["x"])),
-                Some(format!("{expected:?}"))
+                StructFixture::refusal(StructFixture::of(base).update(&["x"])),
+                Some(StructFixture::borrowed_base(access))
             );
         }
     }

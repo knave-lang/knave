@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::core::{
-    BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, WritingModule,
+    BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, ReferenceKind, WritingModule,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -13,7 +13,7 @@ use crate::types::forms::{
     LiteralKinds, PlainTypeDisplays, ShallowResolution, StructConstruction, StructDeclarations,
     StructUpdate, TypeArguments, TypeFitting, UpdateBounds,
 };
-use crate::types::problems::TypeProblems;
+use crate::types::problems::{BorrowedStruct, PathProblems, TypeProblems};
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::LiteralKind;
@@ -79,6 +79,12 @@ impl StructFixture {
 
     pub(in crate::types) fn refusal(refused: Result<TypedExpr, Diagnostic>) -> Option<String> {
         refused.err().map(|diagnostic| format!("{diagnostic:?}"))
+    }
+
+    pub(in crate::types) fn borrowed_base(access: ReferenceKind) -> String {
+        let borrowed = BorrowedStruct::new(Self::SHOWN.into(), Self::SHOWN.into(), access);
+        let expected = PathProblems::borrowed_update_base(&borrowed, FormFixtures::span());
+        format!("{expected:?}")
     }
 
     fn fields(names: &[&str]) -> Vec<(FieldLabel, Expr)> {

@@ -1,19 +1,29 @@
-pub(in crate::types) enum BorrowedStruct {
-    Shared(String),
-    Mutable(String),
+use crate::core::ReferenceKind;
+
+pub(in crate::types) struct BorrowedStruct {
+    name: String,
+    shown: String,
+    access: ReferenceKind,
 }
 
 impl BorrowedStruct {
-    pub(in crate::types) fn name(&self) -> &str {
-        match self {
-            Self::Shared(name) | Self::Mutable(name) => name,
+    pub(in crate::types) fn new(name: String, shown: String, access: ReferenceKind) -> Self {
+        Self {
+            name,
+            shown,
+            access,
         }
     }
 
-    pub(in crate::types) fn shown(&self) -> String {
-        match self {
-            Self::Shared(name) => format!("(ref {name})"),
-            Self::Mutable(name) => format!("(mut {name})"),
-        }
+    pub(in crate::types) fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub(in crate::types) fn shown(&self) -> &str {
+        &self.shown
+    }
+
+    pub(in crate::types) fn access(&self) -> ReferenceKind {
+        self.access
     }
 }

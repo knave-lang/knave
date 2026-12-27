@@ -4,3 +4,4 @@ expression: report
 input_file: tests/fixtures/run/second_function_in_a_labeled_payload_out_of_order.knv
 ---
 87
+87

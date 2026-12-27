@@ -2,6 +2,10 @@
   (packed :first a :last a)
   empty)
 
+(defenum (rota a)
+  (planned :early (option a) :late a)
+  open)
+
 (defn seven () 7)
 
 (defn eight () 8)
@@ -9,4 +13,7 @@
 (defn main ()
   (match (crate/packed :last seven :first eight)
     ((crate/packed :first f :last g) (println (f) (g)))
-    (crate/empty (println 0))))
+    (crate/empty (println 0)))
+  (match (rota/planned :late seven :early (some eight))
+    ((rota/planned :early f :late g) (println ((unwrap f)) (g)))
+    (rota/open (println 0))))

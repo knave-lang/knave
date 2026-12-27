@@ -4,6 +4,8 @@
 
 (defenum (crate a) (packed a a))
 
+(defenum (duet a b) (sung a a b))
+
 (defstruct (rota a b)
   :lead a
   :morning (option a)
@@ -28,8 +30,14 @@
 (defn of-the-first-function-beside-options ()
   (->rota seven (some eight) (some seven) 1))
 
+(defn of-the-first-closure-that-returns-a-function ()
+  (duet/sung (fn () seven)
+             (fn () eight)
+             (some seven)))
+
 (defn main ()
   (println (len (vec (of-each-option-in-a-result)))
            (len (of-the-first-element-in-a-result))
            (len (vec (of-the-first-function-beside-a-branch)))
-           (len (vec (of-the-first-function-beside-options)))))
+           (len (vec (of-the-first-function-beside-options)))
+           (len (vec (of-the-first-closure-that-returns-a-function)))))

@@ -48,4 +48,6 @@ An unread text without a mark runs each argument that it names. If it holds a `=
 
 A `set!` of an element binds an operand of its place first only for a shared local.
 
+A text that names a local only as `*{0}` and its other arguments out of order, such as `*{0} += {2} - {1}`, runs them in the order of the text.
+
 A template whose result borrows from an argument that would run first keeps every argument in the call, because a local of the block would end before the result.

@@ -603,6 +603,15 @@ mod tests {
     }
 
     #[test]
+    fn a_callback_that_calls_a_closure_of_unknown_body_may_return_its_item() {
+        let source = TemporarySource::new(
+            "(defn printer () (fn ((x (ref int))) (println x)))\n(defn main ()\n  (local n 1)\n  (local v (vec n))\n  (local w (vec (ref n)))\n  (local r (unwrap (find (map (iter v) (fn (p) ((printer) p) (at w 0))) (fn (q) true))))\n  (push! v 2)\n  (println r))",
+        );
+        let line = source.line_of("7:10 change");
+        assert!(line.contains("`v` lent at 6:37, held by `r`"), "{line}");
+    }
+
+    #[test]
     fn a_helper_result_that_borrows_no_parameter_holds_no_loan() {
         let source = LoanSource::new(
             "(defn size-of (v) (len v))\n\n(defn main ()\n  (local v (vec 1 2))\n  (local n (size-of v))\n  (push! v 4)\n  (println n))",

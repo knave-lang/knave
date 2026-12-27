@@ -280,4 +280,15 @@ mod tests {
         let returned = ReturnedFrom::new(fixture.called("count", "borrow"), ResultHolder::Value);
         assert_eq!(fixture.marks(&returned, 0), LayerMarks::NONE);
     }
+
+    #[test]
+    fn a_result_taken_from_beneath_a_borrow_holds_only_what_the_borrow_reaches() {
+        let fixture = UnplacedFixture::new();
+        let shapes = LoanShapes::new(fixture.source.program());
+        let returned = ReturnedFrom::new(fixture.called("count", "count"), ResultHolder::Iterator)
+            .taken_from_beneath_the_argument();
+        let left = |depth| returned.change(LoanLayer::from(LoanDepth::at(depth)), &shapes);
+        assert_eq!(left(0), []);
+        assert_eq!(left(1), [LoanLayer::TOP]);
+    }
 }

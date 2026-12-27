@@ -66,3 +66,33 @@ impl<'c, 'w> FieldWalk<'c, 'w> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::ownership::loans::item_source::ItemSource;
+    use crate::ownership::loans::layer_marks::LayerMarks;
+    use crate::ownership::loans::temporary_source::TemporarySource;
+
+    struct ReturnedField;
+
+    impl ReturnedField {
+        fn sources(body: &str) -> Vec<ItemSource> {
+            let source = TemporarySource::new(&format!(
+                "(defstruct (shelf t) :items t)\n(defn main () {body})"
+            ));
+            source.read_main(|facts, _| {
+                (facts.origins().escapes().into_iter())
+                    .map(|(layer, _)| LayerMarks::from(layer).source())
+                    .collect()
+            })
+        }
+    }
+
+    #[test]
+    fn only_the_loan_of_a_field_that_no_name_owns_records_its_owner() {
+        let unnamed = ReturnedField::sources("(:items (->shelf :items (vec 1)))");
+        assert_eq!(unnamed, [ItemSource::UnnamedField]);
+        let named = ReturnedField::sources("(local owner (->shelf :items (vec 1))) (:items owner)");
+        assert_eq!(named, [ItemSource::Unknown]);
+    }
+}

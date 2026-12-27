@@ -60,3 +60,24 @@ impl<'p> FieldReferences<'p> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::FieldReferences;
+    use crate::ownership::lambda_source::LambdaSource;
+
+    #[test]
+    fn a_borrow_of_an_owned_field_has_every_reference_of_its_type() {
+        let source = LambdaSource::new(
+            "(defstruct (shelf t) :items t)
+            (defn main ()
+              (local items (vec 1))
+              (local stored (:items (->shelf :items (ref items))))
+              (local owned (:items (->shelf :items (vec 1))))
+              (println 1))",
+        );
+        let references = FieldReferences::new(source.program());
+        assert_eq!(references.absent_from(source.bound("stored")), 1);
+        assert_eq!(references.absent_from(source.bound("owned")), 0);
+    }
+}

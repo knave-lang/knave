@@ -190,13 +190,8 @@ impl<'r> BodyFlows<'r> {
         lambda: &TypedLambda,
         arguments: &[TypedArgument],
     ) -> FxHashSet<BindingId> {
-        let call = InPlaceCall::new(lambda, arguments);
-        self.widen(call.first_values());
-        let mut flows = self.block(&lambda.body);
-        while self.widen(call.next_values()) {
-            flows = self.block(&lambda.body);
-        }
-        flows
+        self.widen(InPlaceCall::new(lambda, arguments).first_values());
+        self.block(&lambda.body)
     }
 
     fn passed_on(

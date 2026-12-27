@@ -115,6 +115,15 @@ mod tests {
     }
 
     #[test]
+    fn a_value_that_reaches_a_stored_binding_after_two_rounds_is_stored() {
+        let stored = LoopFixture::stored(
+            "(loop (held none following other count 0)
+               (if (< count 2) (recur following next (+ count 1)) (set! place held)))",
+        );
+        assert_eq!(stored, ["next", "other"]);
+    }
+
+    #[test]
     fn a_loop_that_stores_nothing_shares_no_parameter() {
         let stored = LoopFixture::stored(
             "(prn (loop (held other count 0) (if (< count 1) (recur next (+ count 1)) held)))",

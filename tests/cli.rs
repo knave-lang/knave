@@ -118,6 +118,8 @@ const UNINTERRUPTED_RUSTFMT: &str =
     "#!/bin/sh\ntrap '' INT\necho formatting > /dev/tty\nsleep 1\nexec cat\n";
 const PASSTHROUGH_RUSTFMT: &str =
     "#!/bin/sh\nwhile IFS= read -r line; do printf '%s\\n' \"$line\"; done\n";
+const STACK_REPORTING_RUSTFMT: &str =
+    "#!/bin/sh\necho \"soft stack limit: $(ulimit -S -s) KiB\" >&2\nexit 1\n";
 const FAILING_RUSTFMT: &str = "#!/bin/sh\nprintf 'rustfmt failed in the sandbox\\n' >&2\nexit 1\n";
 const USES_PRELUDE_DIRECTORY: &str =
     "(use prelude/extra good)\n\n(defn main ()\n  (println (good)))\n";
@@ -815,22 +817,12 @@ exit 101
 
     #[cfg(target_os = "linux")]
     fn compiler_on_a_short_stack(&self, arguments: &[&str]) -> Outcome {
-        let mut command = self.command(Path::new(Self::COMPILER), arguments);
-        unsafe { command.pre_exec(Self::shorten_the_stack) };
-        Outcome::of(&mut command)
+        self.compiler_with_stack_limits(StackLimits::SHORT, arguments)
     }
 
-    #[cfg(target_os = "linux")]
-    fn shorten_the_stack() -> std::io::Result<()> {
-        const SHORT_STACK_BYTES: libc::rlim_t = 1024 * 1024;
-        let short = libc::rlimit {
-            rlim_cur: SHORT_STACK_BYTES,
-            rlim_max: SHORT_STACK_BYTES,
-        };
-        match unsafe { libc::setrlimit(libc::RLIMIT_STACK, &short) } {
-            0 => Ok(()),
-            _ => Err(std::io::Error::last_os_error()),
-        }
+    fn compiler_with_stack_limits(&self, limits: StackLimits, arguments: &[&str]) -> Outcome {
+        let mut command = self.command(Path::new(Self::COMPILER), arguments);
+        Outcome::of(limits.imposed_on(&mut command))
     }
 
     fn compiler_reporting_to(&self, standard_error: Stdio, arguments: &[&str]) -> Outcome {
@@ -5643,6 +5635,134 @@ fn emit_with_a_failing_rustfmt_prints_one_note_and_writes_unformatted_rust() {
         "stderr: {}",
         emit.stderr()
     );
+}
+
+#[derive(Clone, Copy)]
+struct StackLimits {
+    soft: libc::rlim_t,
+    hard: libc::rlim_t,
+}
+
+impl StackLimits {
+    const MEBIBYTE: libc::rlim_t = 1024 * 1024;
+    const DEFAULT_SOFT: libc::rlim_t = 8 * Self::MEBIBYTE;
+    #[cfg(target_os = "linux")]
+    const SHORT: Self = Self::fixed_at(Self::MEBIBYTE);
+    #[cfg(target_os = "linux")]
+    const DEFAULT_WITHOUT_ROOM: Self = Self::fixed_at(Self::DEFAULT_SOFT);
+    #[cfg(target_os = "linux")]
+    const LARGE: Self = Self::fixed_at(1024 * Self::MEBIBYTE);
+
+    #[cfg(target_os = "linux")]
+    const fn fixed_at(bytes: libc::rlim_t) -> Self {
+        Self {
+            soft: bytes,
+            hard: bytes,
+        }
+    }
+
+    const fn default_below(hard: libc::rlim_t) -> Self {
+        Self {
+            soft: Self::DEFAULT_SOFT,
+            hard,
+        }
+    }
+
+    fn imposed_on(self, command: &mut Command) -> &mut Command {
+        unsafe { command.pre_exec(move || self.impose()) }
+    }
+
+    fn impose(self) -> std::io::Result<()> {
+        let limit = libc::rlimit {
+            rlim_cur: self.soft,
+            rlim_max: self.hard,
+        };
+        match unsafe { libc::setrlimit(libc::RLIMIT_STACK, &limit) } {
+            0 => Ok(()),
+            _ => Err(std::io::Error::last_os_error()),
+        }
+    }
+}
+
+#[test]
+fn emit_runs_rustfmt_with_the_hard_stack_limit() {
+    let sandbox = Sandbox::admitted("emit_rustfmt_stack_limit")
+        .with_file("greeting.knv", GREETING)
+        .with_executable("tools/rustfmt", STACK_REPORTING_RUSTFMT);
+    let mut command = sandbox.command(Path::new(Sandbox::COMPILER), &["emit", "greeting.knv"]);
+    command.env("PATH", sandbox.directory.join("tools"));
+    let limits = StackLimits::default_below(16 * StackLimits::MEBIBYTE);
+    let emit = Outcome::of(limits.imposed_on(&mut command));
+    let stderr = emit.assert_exit_code(0).stderr();
+    assert!(
+        stderr.contains("rustfmt failed: soft stack limit: 16384 KiB;"),
+        "{stderr}"
+    );
+}
+
+#[cfg(target_os = "linux")]
+struct SequentialLets {
+    count: usize,
+}
+
+#[cfg(target_os = "linux")]
+impl SequentialLets {
+    const FILE: &str = "lets.knv";
+    const OVERFLOW_NOTE: &str = "has overflowed its stack";
+
+    fn source(&self) -> String {
+        let count = self.count;
+        let lets: String = (1..=count)
+            .map(|index| format!("  (local x{index} (step x{}))\n", index - 1))
+            .collect();
+        format!(
+            "(defn step (x) (+ x 1))\n(def main (fn ()\n  (local x0 0)\n{lets}  (println x{count})))\n"
+        )
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn build_formats_a_hundred_thousand_lets_below_a_larger_hard_stack_limit() {
+    const UNHURRIED_RUSTFMT_MILLISECONDS: &str = "120000";
+    let lets = SequentialLets { count: 100_000 };
+    let sandbox =
+        Sandbox::admitted("build_long_body").with_file(SequentialLets::FILE, &lets.source());
+    let mut build = sandbox.command(
+        Path::new(Sandbox::COMPILER),
+        &["build", SequentialLets::FILE],
+    );
+    build.env(
+        EmittedFormatting::time_limit_variable(),
+        UNHURRIED_RUSTFMT_MILLISECONDS,
+    );
+    let limits = StackLimits::default_below(StackLimits::LARGE.hard);
+    Outcome::of(limits.imposed_on(&mut build)).assert_silent_success();
+
+    let built = Sandbox::built_path(SequentialLets::FILE).join("main.rs");
+    let built = fs::read_to_string(sandbox.directory.join(built)).expect("the build writes Rust");
+    let (program, _runtime) = built
+        .split_once("\nmod rt {")
+        .expect("the runtime follows the program");
+    let mut check = sandbox.command(Path::new("rustfmt"), &["--check", "--edition", "2024"]);
+    Sandbox::reading(StackLimits::LARGE.imposed_on(&mut check), program).assert_silent_success();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn emit_notes_a_rustfmt_stack_overflow_when_the_hard_limit_leaves_no_room() {
+    let lets = SequentialLets { count: 25_000 };
+    let sandbox =
+        Sandbox::admitted("emit_long_body").with_file(SequentialLets::FILE, &lets.source());
+    let emit = sandbox.compiler_with_stack_limits(
+        StackLimits::DEFAULT_WITHOUT_ROOM,
+        &["emit", SequentialLets::FILE],
+    );
+    let emit = emit.assert_exit_code(0);
+    assert!(emit.stdout().contains("let x25000: i64 = step(x24999);"));
+    let stderr = emit.stderr();
+    assert_eq!(stderr.matches("note:").count(), 1, "{stderr}");
+    assert!(stderr.contains(SequentialLets::OVERFLOW_NOTE), "{stderr}");
 }
 
 struct NestedIfProgram;

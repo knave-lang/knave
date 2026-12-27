@@ -16,6 +16,7 @@ mod process_group;
 mod profile;
 mod rustc_errors;
 mod silence_limit;
+mod stack_limit;
 mod token_alignment;
 mod user_cache;
 

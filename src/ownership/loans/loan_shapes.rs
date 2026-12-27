@@ -70,7 +70,7 @@ impl<'p> LoanShapes<'p> {
         }
     }
 
-    pub fn of_part(&self, part: DeclaredPart<'p>, owner: &DeclaredShape) -> LoanShape {
+    pub fn of_part(&self, part: DeclaredPart<'p>, owner: &DeclaredShape<LoanShape>) -> LoanShape {
         let parameters = self
             .parts()
             .type_parameters(part.owner())
@@ -122,7 +122,7 @@ impl<'p> LoanShapes<'p> {
 
 struct ShapeDepths<'s, 'p> {
     shapes: &'s LoanShapes<'p>,
-    visited: FxHashSet<(DeclaredShape, LoanDepth)>,
+    visited: FxHashSet<(DeclaredShape<LoanShape>, LoanDepth)>,
 }
 
 impl ShapeDepths<'_, '_> {
@@ -151,7 +151,7 @@ impl ShapeDepths<'_, '_> {
             .fold(DepthSet::default(), DepthSet::union)
     }
 
-    fn within_declared(&mut self, shape: &DeclaredShape, depth: LoanDepth) -> DepthSet {
+    fn within_declared(&mut self, shape: &DeclaredShape<LoanShape>, depth: LoanDepth) -> DepthSet {
         if self.visited.len() >= Self::MOST_VISITED {
             return DepthSet::at_or_beneath(depth);
         }

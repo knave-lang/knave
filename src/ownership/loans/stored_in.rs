@@ -56,7 +56,11 @@ impl StoredIn<'_> {
         Some(stored)
     }
 
-    fn holding_lifetime(&self, lifetime: Lifetime, shapes: &LoanShapes<'_>) -> DeclaredShape {
+    fn holding_lifetime(
+        &self,
+        lifetime: Lifetime,
+        shapes: &LoanShapes<'_>,
+    ) -> DeclaredShape<LoanShape> {
         let parameters = shapes
             .parts()
             .type_parameters(self.part.owner())
@@ -73,7 +77,7 @@ impl StoredIn<'_> {
         generic: GenericId,
         shape: &LoanShape,
         shapes: &LoanShapes<'_>,
-    ) -> DeclaredShape {
+    ) -> DeclaredShape<LoanShape> {
         let parameters = shapes
             .parts()
             .type_parameters(self.part.owner())

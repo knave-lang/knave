@@ -218,7 +218,7 @@ impl<'w> BodyWalk<'w> {
             TypedControl::Block(block) => self.block(block, at),
             TypedControl::If(condition, then, otherwise) => {
                 let decided = self.expr(condition, at);
-                let branches = [
+                let branches = vec![
                     self.expr(then, decided.end),
                     self.expr(otherwise, decided.end),
                 ];
@@ -229,18 +229,6 @@ impl<'w> BodyWalk<'w> {
                 self.joined(arms)
             }
         }
-    }
-
-    fn joined(&mut self, branches: impl IntoIterator<Item = Walked>) -> Walked {
-        let (ends, held): (Vec<PointId>, Vec<Holdings>) = branches
-            .into_iter()
-            .map(|branch| (branch.end, branch.held))
-            .unzip();
-        let joined = self.builder.join(&ends);
-        Walked::holding(
-            joined,
-            held.into_iter().fold(Holdings::default(), Holdings::merged),
-        )
     }
 }
 

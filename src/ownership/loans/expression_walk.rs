@@ -40,6 +40,18 @@ pub trait ExpressionWalk<'w> {
         })
     }
 
+    fn joined(&mut self, branches: Vec<Walked>) -> Walked {
+        let (ends, held): (Vec<PointId>, Vec<Holdings>) = branches
+            .into_iter()
+            .map(|branch| (branch.end, branch.held))
+            .unzip();
+        let joined = self.builder().join(&ends);
+        Walked::holding(
+            joined,
+            held.into_iter().fold(Holdings::default(), Holdings::merged),
+        )
+    }
+
     fn lend_borrowed(&mut self, borrowed: BorrowedValue<'w>, read: Walked) -> Walked {
         match borrowed.lending() {
             Some(lending) => self.lend_after(read, lending),

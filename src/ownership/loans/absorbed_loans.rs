@@ -99,7 +99,11 @@ impl<'p> AbsorbedLoans<'p> {
         }
     }
 
-    fn absorb_declared(&mut self, arguments: &[Type], shape: &DeclaredShape) -> Option<()> {
+    fn absorb_declared(
+        &mut self,
+        arguments: &[Type],
+        shape: &DeclaredShape<LoanShape>,
+    ) -> Option<()> {
         if shape.lent != LentLifetimes::None {
             self.lend(Lifetime::Elided);
         }

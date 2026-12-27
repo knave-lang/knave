@@ -7,7 +7,7 @@ pub enum LoanShape {
     Free,
     Reference(ReferenceLoan, Box<LoanShape>),
     Contained(Vec<LoanShape>),
-    Declared(DeclaredShape),
+    Declared(DeclaredShape<LoanShape>),
 }
 
 impl LoanShape {
@@ -27,7 +27,7 @@ impl LoanShape {
         }
     }
 
-    pub fn declared(shape: DeclaredShape) -> Self {
+    pub fn declared(shape: DeclaredShape<LoanShape>) -> Self {
         if shape.lent == LentLifetimes::None && shape.arguments.iter().all(Self::is_free) {
             Self::Free
         } else {

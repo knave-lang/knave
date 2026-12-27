@@ -9,3 +9,4 @@ ann
 (hash-map (->label :name "ann") 3)
 (hash-map (->tag :name "ann") 1)
 (hash-map (->tag :name "ann") 4)
+(hash-map (vec "ann") 5)

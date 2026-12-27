@@ -41,6 +41,10 @@
                        (key (ref tag)))
   (set! (at counts (ref key)) 4))
 
+(defn count-names! ((counts (mut (hash-map (vec (ref str)) int)))
+                    (names (vec (ref str))))
+  (set! (at counts names) 5))
+
 (defn main ()
   (let (ann (->tag "ann")
         label (->label "ann")
@@ -61,4 +65,7 @@
                   2)
     (prn counts)
     (count-borrowed! (mut counts) (ref ann))
-    (prn counts)))
+    (prn counts)
+    (let (name-counts (hash-map (vec "ann") 1))
+      (count-names! (mut name-counts) (vec "ann"))
+      (prn name-counts))))

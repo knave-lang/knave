@@ -4,6 +4,9 @@
 (defstruct holder
   :key (ref tag))
 
+(defstruct badge
+  :owner tag)
+
 (defn count! ((counts (mut (hash-map (ref tag) int)))
               (key (ref tag)))
   (set! (at counts key) 2))
@@ -24,6 +27,11 @@
                          (key (ref tag)))
   (set! (at (at maps 0) key) 5))
 
+(defn count-owner! ((counts (mut (hash-map (ref tag) int)))
+                    (badge (ref badge)))
+  (set! (at counts (ref (:owner badge)))
+        6))
+
 (defn main ()
   (let (ann (->tag "ann")
         counts (hash-map (ref ann) 1))
@@ -39,4 +47,7 @@
     (let (maps (vec (mut counts))
           short (->tag "ann"))
       (count-behind-mut! (mut maps) (ref short)))
+    (prn counts)
+    (let (badge (->badge (->tag "ann")))
+      (count-owner! (mut counts) (ref badge)))
     (prn counts)))

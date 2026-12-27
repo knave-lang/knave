@@ -395,7 +395,7 @@ pub use collection_kind::CollectionKind;
 pub use copied_out::CopiedOut;
 pub use copy::{CopyRules, InferredCopies};
 pub use declarations::{Declarations, DeclaredTypes, TraitDeclarations, TypeDeclarations};
-pub use declared_types::{DeclaredHolders, DeclaredParts, EnumCases, RestoredGeneric};
+pub use declared_types::{DeclaredHolders, DeclaredParts, EnumCases, RestoredGeneric, TypeBorrows};
 pub use definition_entry::DefinitionEntry;
 pub use definition_lookup::DefinitionLookup;
 pub use definition_table::DefinitionTable;

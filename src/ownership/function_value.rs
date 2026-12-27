@@ -2,8 +2,8 @@ use super::parameter_adjustments::Adjustment;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::{
-    ClosureKind, ImplSelection, NamedFunction, Type, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
+    ClosureKind, ImplSelection, NamedFunction, Type, TypeBorrows, TypeDeclarations, TypedExpr,
+    TypedExprKind, TypedLeaf,
 };
 
 pub(super) struct FunctionParts {
@@ -62,8 +62,8 @@ impl FunctionParts {
         }
     }
 
-    pub(super) fn may_return_a_borrow(&self, program: &TypedProgram) -> bool {
-        program.type_holds_borrow(&self.result)
+    pub(super) fn may_return_a_borrow(&self, types: &TypeDeclarations) -> bool {
+        TypeBorrows::new(types).type_holds_borrow(&self.result)
     }
 }
 

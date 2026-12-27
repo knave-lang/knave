@@ -3,6 +3,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::closures::ClosureFacts;
+use super::declared_types::TypeBorrows;
 use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use super::fields::{FieldOrder, FieldPlace};
@@ -12,7 +13,7 @@ use super::runs::CheckWork;
 use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 pub use super::try_error_conversion::TryErrorConversion;
-use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
+use super::ty::{Bound, GenericId, GenericParam, Scheme, Type};
 use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
@@ -319,70 +320,19 @@ impl TypedProgram {
     }
 
     pub fn has_lifetime_parameter(&self, binding: BindingId) -> bool {
-        self.has_lifetime_parameter_with(binding, &mut FxHashSet::default())
-    }
-
-    fn has_lifetime_parameter_with(
-        &self,
-        binding: BindingId,
-        visiting: &mut FxHashSet<BindingId>,
-    ) -> bool {
-        if let Some(definition) = self.declarations.types().structs().get(binding) {
-            return !definition.lifetimes.is_empty()
-                || self.definition_holds_borrow_with(binding, visiting);
-        }
-        if let Some(definition) = self.declarations.types().enums().get(binding) {
-            return definition.rust.is_none()
-                && (!definition.lifetimes.is_empty()
-                    || self.definition_holds_borrow_with(binding, visiting));
-        }
-        false
+        self.type_borrows().has_lifetime_parameter(binding)
     }
 
     pub fn function_type_needs_shared_lifetime(&self, parameters: &[Type], result: &Type) -> bool {
-        self.function_type_returns_borrow(result) && self.parameter_lifetimes(parameters) > 1
+        (self.type_borrows()).function_type_needs_shared_lifetime(parameters, result)
     }
 
     pub fn function_type_needs_outer_lifetime(&self, parameters: &[Type], result: &Type) -> bool {
-        self.function_type_needs_outer_lifetime_with(parameters, result, &mut FxHashSet::default())
-    }
-
-    fn function_type_needs_outer_lifetime_with(
-        &self,
-        parameters: &[Type],
-        result: &Type,
-        visiting: &mut FxHashSet<BindingId>,
-    ) -> bool {
-        self.function_type_returns_borrow_with(result, visiting)
-            && self.parameter_lifetimes_with(parameters, visiting) == 0
-    }
-
-    fn parameter_lifetimes(&self, parameters: &[Type]) -> usize {
-        self.parameter_lifetimes_with(parameters, &mut FxHashSet::default())
-    }
-
-    fn parameter_lifetimes_with(
-        &self,
-        parameters: &[Type],
-        visiting: &mut FxHashSet<BindingId>,
-    ) -> usize {
-        parameters
-            .iter()
-            .map(|parameter| self.borrow_lifetimes_with(parameter, visiting))
-            .sum()
+        (self.type_borrows()).function_type_needs_outer_lifetime(parameters, result)
     }
 
     pub fn function_type_returns_borrow(&self, result: &Type) -> bool {
-        self.function_type_returns_borrow_with(result, &mut FxHashSet::default())
-    }
-
-    fn function_type_returns_borrow_with(
-        &self,
-        result: &Type,
-        visiting: &mut FxHashSet<BindingId>,
-    ) -> bool {
-        self.borrow_lifetimes_with(result, visiting) > 0
-            || self.type_needs_outer_lifetime_with(result, visiting)
+        self.type_borrows().function_type_returns_borrow(result)
     }
 
     pub fn is_function_returning_borrow(&self, ty: &Type) -> bool {
@@ -390,95 +340,19 @@ impl TypedProgram {
     }
 
     pub fn borrow_lifetimes(&self, ty: &Type) -> usize {
-        self.borrow_lifetimes_with(ty, &mut FxHashSet::default())
-    }
-
-    fn borrow_lifetimes_with(&self, ty: &Type, visiting: &mut FxHashSet<BindingId>) -> usize {
-        match ty {
-            Type::Ref(lifetime, inner) | Type::Mut(lifetime, inner) => {
-                usize::from(*lifetime == Lifetime::Elided)
-                    + self.borrow_lifetimes_with(inner, visiting)
-            }
-            Type::Named(binding, arguments) => {
-                usize::from(self.has_lifetime_parameter_with(*binding, visiting))
-                    + arguments
-                        .iter()
-                        .map(|argument| self.borrow_lifetimes_with(argument, visiting))
-                        .sum::<usize>()
-            }
-            Type::TraitObject(_) => 0,
-            Type::Function(..) | Type::Var(_) | Type::Generic(_) | Type::Primitive(_) => 0,
-        }
+        self.type_borrows().borrow_lifetimes(ty)
     }
 
     pub fn type_holds_borrow(&self, ty: &Type) -> bool {
-        self.type_holds_borrow_with(ty, &mut FxHashSet::default())
-    }
-
-    fn type_holds_borrow_with(&self, ty: &Type, visiting: &mut FxHashSet<BindingId>) -> bool {
-        match ty {
-            Type::Ref(..) | Type::Mut(..) => true,
-            Type::Function(_, parameters, result) => {
-                self.function_type_needs_outer_lifetime_with(parameters, result, visiting)
-            }
-            Type::Named(binding, arguments) => {
-                arguments
-                    .iter()
-                    .any(|argument| self.type_holds_borrow_with(argument, visiting))
-                    || self.definition_holds_borrow_with(*binding, visiting)
-            }
-            Type::Var(_) | Type::Generic(_) | Type::Primitive(_) | Type::TraitObject(_) => false,
-        }
+        self.type_borrows().type_holds_borrow(ty)
     }
 
     pub fn definition_holds_borrow(&self, binding: BindingId) -> bool {
-        self.definition_holds_borrow_with(binding, &mut FxHashSet::default())
+        self.type_holds_borrow(&Type::Named(binding, Vec::new()))
     }
 
-    fn definition_holds_borrow_with(
-        &self,
-        binding: BindingId,
-        visiting: &mut FxHashSet<BindingId>,
-    ) -> bool {
-        if !visiting.insert(binding) {
-            return false;
-        }
-        let holds = if let Some(definition) = self.declarations.types().structs().get(binding) {
-            definition
-                .fields
-                .iter()
-                .any(|(_, field)| self.type_holds_borrow_with(field, visiting))
-        } else if let Some(definition) = self.declarations.types().enums().get(binding) {
-            definition.rust.is_none()
-                && definition
-                    .payload_types()
-                    .any(|payload| self.type_holds_borrow_with(payload, visiting))
-        } else {
-            false
-        };
-        visiting.remove(&binding);
-        holds
-    }
-
-    fn type_needs_outer_lifetime_with(
-        &self,
-        ty: &Type,
-        visiting: &mut FxHashSet<BindingId>,
-    ) -> bool {
-        match ty {
-            Type::Function(_, parameters, result) => {
-                self.function_type_needs_outer_lifetime_with(parameters, result, visiting)
-            }
-            Type::Named(_, arguments) => arguments
-                .iter()
-                .any(|argument| self.type_needs_outer_lifetime_with(argument, visiting)),
-            Type::Ref(..)
-            | Type::Mut(..)
-            | Type::Var(_)
-            | Type::Generic(_)
-            | Type::Primitive(_)
-            | Type::TraitObject(_) => false,
-        }
+    fn type_borrows(&self) -> TypeBorrows<'_> {
+        TypeBorrows::new(self.declarations.types())
     }
 
     pub fn entry_signatures(&self) -> String {

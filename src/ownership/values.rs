@@ -5,7 +5,7 @@ mod value_site;
 
 use std::rc::Rc;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::constructor_fields::ConstructorFields;
 use super::copied_reads::CopiedMutReads;
@@ -16,9 +16,9 @@ use super::problems::OwnershipProblems;
 use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    CopyRules, PassedCallMut, SpelledApart, Type, TypeDisplay, TypedArgument, TypedBlock,
-    TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedModule,
-    TypedProgram, TypedStructExpr,
+    CopyRules, GenericId, GenericParam, PassedCallMut, SpelledApart, Type, TypeDeclarations,
+    TypeDisplay, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLeaf, TypedModule, TypedProgram, TypedStructExpr,
 };
 
 use lost_change::LostChange;
@@ -27,7 +27,8 @@ use released_parameters::ReleasedParameters;
 use value_site::ValueSite;
 
 pub struct FunctionValueModes<'a> {
-    program: &'a TypedProgram,
+    types: &'a TypeDeclarations,
+    generics: &'a FxHashMap<GenericId, GenericParam>,
     bindings: &'a mut BindingArena,
     copied_reads: &'a CopiedMutReads,
     constructor_fields: ConstructorFields,
@@ -44,31 +45,27 @@ impl<'a> FunctionValueModes<'a> {
         copied_reads: &CopiedMutReads,
     ) -> Vec<Diagnostic> {
         let released = ReleasedParameters::of(program, function_params);
-        let mut modules = std::mem::take(&mut program.modules);
-        let mut bindings = std::mem::take(&mut program.bindings);
-        let constructor_fields = ConstructorFields::of(&modules);
+        let types = program.declarations.types();
         let mut values = FunctionValueModes {
-            program,
-            bindings: &mut bindings,
+            types,
+            generics: &program.generics,
+            bindings: &mut program.bindings,
             copied_reads,
-            constructor_fields,
+            constructor_fields: ConstructorFields::of(&program.modules),
             function_values: FunctionValues::new(function_params, &program.template_borrows),
             adjustments: ParameterAdjustments::new(
                 CopyRules::new(&program.declarations, &program.generics),
-                program.declarations.types(),
+                types,
             ),
             released,
             diagnostics: Vec::new(),
         };
-        values.modules(&mut modules);
-        let diagnostics = values.diagnostics;
-        program.modules = modules;
-        program.bindings = bindings;
-        diagnostics
+        let replaced = program.ownership.field_copies.checked().readers();
+        values.modules(&mut program.modules, &replaced);
+        values.diagnostics
     }
 
-    fn modules(&mut self, modules: &mut [TypedModule]) {
-        let replaced = self.program.ownership.field_copies.checked().readers();
+    fn modules(&mut self, modules: &mut [TypedModule], replaced: &FxHashSet<BindingId>) {
         for definition in modules
             .iter_mut()
             .flat_map(|module| module.definitions.iter_mut())
@@ -268,9 +265,7 @@ impl<'a> FunctionValueModes<'a> {
 
     fn field_types(&self, binding: BindingId, ty: &Type) -> Vec<(std::rc::Rc<str>, Type)> {
         let definition = self
-            .program
-            .declarations
-            .types()
+            .types
             .structs()
             .get(binding)
             .expect("the type checker checked every struct");
@@ -330,10 +325,10 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn loses_by_a_wrapper(&self, parts: &FunctionParts, adjustments: &[Adjustment]) -> bool {
-        parts.may_return_a_borrow(self.program)
+        parts.may_return_a_borrow(self.types)
             || self
                 .released
-                .may_leave_a_borrow_in_the_result_of(parts, self.program)
+                .may_leave_a_borrow_in_the_result_of(parts, self.types)
             || self
                 .copied_reads
                 .lost_change(parts.binding(), adjustments)
@@ -347,9 +342,8 @@ impl<'a> FunctionValueModes<'a> {
         parameter: usize,
     ) -> bool {
         let actual = matched.parts();
-        let (expected, found) =
-            SpelledApart::new(TypeDisplay::new(self.bindings, &self.program.generics))
-                .pair(matched.expected(), &actual.ty());
+        let (expected, found) = SpelledApart::new(TypeDisplay::new(self.bindings, self.generics))
+            .pair(matched.expected(), &actual.ty());
         self.diagnostics
             .push(OwnershipProblems::function_value_mismatch(
                 &expected, &found, value.span, parameter,
@@ -359,7 +353,7 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn changing_value(&mut self, value: &mut TypedExpr, lost: LostChange) {
-        let display = TypeDisplay::new(self.bindings, &self.program.generics);
+        let display = TypeDisplay::new(self.bindings, self.generics);
         self.diagnostics
             .push(lost.diagnostic(value.span, self.bindings, display));
         *value = lost.function().value(value.span);

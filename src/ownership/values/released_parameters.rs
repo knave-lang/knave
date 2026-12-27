@@ -3,7 +3,10 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::core::BindingId;
 use crate::ownership::function_value::FunctionParts;
 use crate::ownership::regions::{BorrowCarriers, ResultHeldParameters};
-use crate::types::{DefinitionTable, Pipelines, Type, TypedDefinition, TypedLambda, TypedProgram};
+use crate::types::{
+    DefinitionTable, Pipelines, Type, TypeBorrows, TypeDeclarations, TypedDefinition, TypedLambda,
+    TypedProgram,
+};
 
 pub(super) struct ReleasedParameters {
     by_closure_maker: FxHashMap<BindingId, FxHashSet<usize>>,
@@ -71,12 +74,12 @@ impl ReleasedParameters {
     pub(super) fn may_leave_a_borrow_in_the_result_of(
         &self,
         function: &FunctionParts,
-        program: &TypedProgram,
+        types: &TypeDeclarations,
     ) -> bool {
-        Pipelines::new(program.declarations.types().rust_types())
-            .may_hold_a_closure(function.result())
+        Pipelines::new(types.rust_types()).may_hold_a_closure(function.result())
             && (function.parameters().iter().enumerate()).any(|(position, parameter)| {
-                program.type_holds_borrow(parameter) && !self.releases(function.binding(), position)
+                TypeBorrows::new(types).type_holds_borrow(parameter)
+                    && !self.releases(function.binding(), position)
             })
     }
 

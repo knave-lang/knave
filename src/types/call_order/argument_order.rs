@@ -120,7 +120,7 @@ mod tests {
 
         fn judged<A>(change: &str, judge: impl Fn(&ArgumentOrder, &ChangingCall) -> A) -> A {
             let source = format!(
-                "{}(defstruct holder :run (fn (int) int))\n(def named (rust \"i64::abs\" (fn (int) int)))\n(deftrait sized (size-of-it (fn ((ref self)) int)))\n(impl sized int (size-of-it (s) (println 1) 1))\n(type called (fn (holder) int))\n(defn called (h) ((:run h) 1))\n(type apply-to-one (fn ((fn (int) int)) int))\n(defn apply-to-one (g) (g 1))\n(def shown (rust \"{{{{ println!(\\\"{{{{}}}}\\\", {{0}}); {{0}} }}}}\" (fn (int) int)))\n(def checked (rust \"{{{{ if {{0}} > 5 {{{{ return }}}} {{0}} }}}}\" (fn (int) int)))\n(type keep (fn ((fn (int) int)) unit))\n(defn keep (g) (do))\n(defn say (m) (println m) m)\n(type raise! (fn ((mut int)) int))\n(defn raise! (m) (set! m 4) (deref m))\n(defn ignore (m) (do))\n(def largest (rust \"i64::MAX\" int))\n(defn same (m) m)\n(type three (fn ((ref (vec int))) int))\n(defn three (items) 3)\n(type descend (fn (int) int))\n(defn descend (m) (if (= m 0) 0 (descend m)))\n(defstruct guard :id int)\n(impl destructor guard (drop (g) (println (:id g))))\n(type guard-id (fn ((ref guard)) int))\n(defn guard-id (g) (:id g))\n(defn run (f) (f))\n(defn fill! (x given)\n  (local n 1)\n  (local m 1)\n  (local v (vec 1))\n  (local g (->guard 1))\n  (local changes-n (fn () (set! n 2) n))\n  (local reads-n (fn () n))\n  (local does-nothing (fn () (do)))\n  (local r {change})\n  r)",
+                "{}(defstruct holder :run (fn (int) int))\n(def named (rust \"i64::abs\" (fn (int) int)))\n(deftrait sized (size-of-it (fn ((ref self)) int)))\n(impl sized int (size-of-it (s) (println 1) 1))\n(type called (fn (holder) int))\n(defn called (h) ((:run h) 1))\n(type call-lent (fn ((ref holder)) int))\n(defn call-lent (h) ((:run h) 1))\n(type apply-to-one (fn ((fn (int) int)) int))\n(defn apply-to-one (g) (g 1))\n(def shown (rust \"{{{{ println!(\\\"{{{{}}}}\\\", {{0}}); {{0}} }}}}\" (fn (int) int)))\n(def checked (rust \"{{{{ if {{0}} > 5 {{{{ return }}}} {{0}} }}}}\" (fn (int) int)))\n(type keep (fn ((fn (int) int)) unit))\n(defn keep (g) (do))\n(defn say (m) (println m) m)\n(type raise! (fn ((mut int)) int))\n(defn raise! (m) (set! m 4) (deref m))\n(defn ignore (m) (do))\n(def largest (rust \"i64::MAX\" int))\n(defn same (m) m)\n(type three (fn ((ref (vec int))) int))\n(defn three (items) 3)\n(type descend (fn (int) int))\n(defn descend (m) (if (= m 0) 0 (descend m)))\n(defstruct guard :id int)\n(impl destructor guard (drop (g) (println (:id g))))\n(type guard-id (fn ((ref guard)) int))\n(defn guard-id (g) (:id g))\n(defn run (f) (f))\n(defn fill! (x given)\n  (local n 1)\n  (local m 1)\n  (local v (vec 1))\n  (local g (->guard 1))\n  (local held (->holder say))\n  (local changes-n (fn () (set! n 2) n))\n  (local reads-n (fn () n))\n  (local does-nothing (fn () (do)))\n  (local r {change})\n  r)",
                 Self::DEFINITIONS
             );
             let fixture = TypedProgramFixture::new(&source);
@@ -320,6 +320,8 @@ mod tests {
             "(do (set! m (+ m 1)) 1)",
             "((:run (->holder say)) 1)",
             "(called (->holder say))",
+            "(call-lent held)",
+            "(do (set! (at v 0) 3) 1)",
             "(apply-to-one say)",
             "(apply-to-one shown)",
         ];

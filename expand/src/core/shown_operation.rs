@@ -114,6 +114,7 @@ mod tests {
             "true",
             "None",
             "i64::MAX",
+            "i64::max_value()",
         ] {
             assert!(ShowingFixture::shows_nothing(text), "{text}");
         }
@@ -139,6 +140,7 @@ mod tests {
             "COUNTS",
             "*COUNTS",
             "crate::COUNTS",
+            "crate::counts::TOTAL",
             "(|| {0})()",
             "|| {0}",
             "Some({0} + 1)",

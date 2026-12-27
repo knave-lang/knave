@@ -1,4 +1,4 @@
-use super::{ChildTyping, ExpressionForm, PlaceReads};
+use super::{ChangeNotes, ChildTyping, ExpressionForm, PlaceReads};
 use crate::core::{Expr, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -21,7 +21,7 @@ impl<'e> Borrowing<'e> {
 
 impl<C> ExpressionForm<C> for Borrowing<'_>
 where
-    C: ChildTyping + PlaceReads,
+    C: ChangeNotes + ChildTyping + PlaceReads,
 {
     fn type_against(
         &self,
@@ -37,7 +37,10 @@ where
         }
         let ty = match self.kind {
             ReferenceKind::Shared => Type::shared(context.read_type(&value)),
-            ReferenceKind::Mutable => Type::mutable(context.changed_type(&value)),
+            ReferenceKind::Mutable => {
+                context.note_mutable_borrow();
+                Type::mutable(context.changed_type(&value))
+            }
         };
         Ok(TypedExpr {
             kind: TypedExprKind::Borrow(self.kind, Box::new(value)),
@@ -55,11 +58,14 @@ mod tests {
     use crate::core::{BindingId, Expr, ExprKind, Leaf, Literal, PrimitiveType, ReferenceKind};
     use crate::diagnostic::Diagnostic;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{ChildTyping, ExpressionForm, PlaceReads};
+    use crate::types::forms::{ChangeNotes, ChildTyping, ExpressionForm, PlaceReads};
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 
-    struct BorrowingFixture;
+    #[derive(Default)]
+    struct BorrowingFixture {
+        noted_borrows: usize,
+    }
 
     impl BorrowingFixture {
         fn borrow(&mut self, kind: ReferenceKind, value: &Expr) -> Result<TypedExpr, Diagnostic> {
@@ -101,6 +107,16 @@ mod tests {
         }
     }
 
+    impl ChangeNotes for BorrowingFixture {
+        fn note_mutable_borrow(&mut self) {
+            self.noted_borrows += 1;
+        }
+
+        fn note_call(&mut self, _callee: &TypedExpr) {
+            unreachable!("the fixture calls nothing")
+        }
+    }
+
     impl PlaceReads for BorrowingFixture {
         fn read_type(&self, _value: &TypedExpr) -> Type {
             Self::read_type()
@@ -117,21 +133,34 @@ mod tests {
 
     #[test]
     fn a_mut_borrow_of_a_value_is_refused() {
-        let borrowed = BorrowingFixture.borrow(ReferenceKind::Mutable, &BorrowingFixture::value());
+        let borrowed =
+            BorrowingFixture::default().borrow(ReferenceKind::Mutable, &BorrowingFixture::value());
         assert!(borrowed.is_err());
     }
 
     #[test]
     fn a_shared_borrow_of_a_value_reads_its_type() {
-        let borrowed = BorrowingFixture.borrow(ReferenceKind::Shared, &BorrowingFixture::value());
+        let borrowed =
+            BorrowingFixture::default().borrow(ReferenceKind::Shared, &BorrowingFixture::value());
         let ty = borrowed.map(|typed| typed.ty).ok();
         assert_eq!(ty, Some(Type::shared(BorrowingFixture::read_type())));
     }
 
     #[test]
     fn a_mut_borrow_of_a_place_takes_its_changed_type() {
-        let borrowed = BorrowingFixture.borrow(ReferenceKind::Mutable, &BorrowingFixture::local());
+        let borrowed =
+            BorrowingFixture::default().borrow(ReferenceKind::Mutable, &BorrowingFixture::local());
         let ty = borrowed.map(|typed| typed.ty).ok();
         assert_eq!(ty, Some(Type::mutable(BorrowingFixture::changed_type())));
+    }
+
+    #[test]
+    fn only_a_mut_borrow_is_noted_as_a_change() {
+        let mut fixture = BorrowingFixture::default();
+        let local = BorrowingFixture::local();
+        (fixture.borrow(ReferenceKind::Shared, &local)).expect("a place lends");
+        assert_eq!(fixture.noted_borrows, 0);
+        (fixture.borrow(ReferenceKind::Mutable, &local)).expect("a place lends");
+        assert_eq!(fixture.noted_borrows, 1);
     }
 }

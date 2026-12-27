@@ -14,15 +14,16 @@ use crate::types::copy_requirement::CopyRequirement;
 use crate::types::expected_borrow::ExpectedBorrow;
 use crate::types::field_copies::CopyContext;
 use crate::types::forms::{
-    BorrowedItemsExplanations, CalleeParameterFacts, ChangedArguments, ChangedParameters,
-    CollectionAssumptions, CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues, ExpectedBorrows,
-    FieldMoves, LiteralParameterDefaults, MacroOriginLookups, Obligations, PastedTypes, PlaceReads,
-    PlainTypeDisplays, ProgramRustTypeLookups, SmallCopies, StringViewRules, TypeArguments,
+    BorrowedItemsExplanations, CalleeParameterFacts, ChangeNotes, ChangedArguments,
+    ChangedParameters, CollectionAssumptions, CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues,
+    ExpectedBorrows, FieldMoves, LiteralParameterDefaults, MacroOriginLookups, Obligations,
+    PastedTypes, PlaceReads, PlainTypeDisplays, ProgramRustTypeLookups, SmallCopies,
+    StringViewRules, TypeArguments,
 };
 use crate::types::literal_defaults::LiteralDefault;
 use crate::types::literal_parameters::LiteralParameters;
 use crate::types::literal_state::LiteralState;
-use crate::types::passing::{PassingFacts, PassingTables};
+use crate::types::passing::{self, PassingFacts, PassingTables};
 use crate::types::pasted_type::PastedType;
 use crate::types::place_types::PlaceTypes;
 use crate::types::string_views::StringViews;
@@ -35,6 +36,7 @@ use crate::types::unifier::Unifier;
 pub(in crate::types) trait FactAccess {
     fn collected(&self) -> &CollectedFacts;
     fn copies_mut(&mut self) -> &mut CopyContext;
+    fn changed_parameters_mut(&mut self) -> &mut passing::ChangedParameters;
     fn literals_beside_unifier(&mut self) -> (&mut LiteralState, &Unifier);
     fn arities_beside_unifier(&mut self) -> (&TypeArities, &mut Unifier);
     fn passing_tables(&self) -> PassingTables<'_>;
@@ -103,6 +105,16 @@ impl<C: FactAccess> ChangedArguments for C {
 impl<C: FactAccess> ChangedParameters for C {
     fn changes_parameter_at(&self, function: BindingId, position: usize) -> bool {
         (self.collected().checking_facts.changed_parameters).include(function, position)
+    }
+}
+
+impl<C: FactAccess> ChangeNotes for C {
+    fn note_mutable_borrow(&mut self) {
+        self.changed_parameters_mut().note_mutable_borrow();
+    }
+
+    fn note_call(&mut self, callee: &TypedExpr) {
+        self.changed_parameters_mut().note_call(callee);
     }
 }
 

@@ -1,9 +1,9 @@
 use super::form_fixtures::FormFixtures;
 use super::{
-    BorrowedStringViews, CalleePassings, ChangedParameters, ChildTyping, ClosureArguments,
-    CopiedOptions, ExpectedChildTyping, FunctionValues, IteratedArguments, Obligations,
-    ParameterSharing, PendingBorrows, PlaceReads, ShallowResolution, SharedPassingRules,
-    SyntheticCall, TypeFitting, UnknownResolution,
+    BorrowedStringViews, CalleePassings, ChangeNotes, ChangedParameters, ChildTyping,
+    ClosureArguments, CopiedOptions, ExpectedChildTyping, FunctionValues, IteratedArguments,
+    Obligations, ParameterSharing, PendingBorrows, PlaceReads, ShallowResolution,
+    SharedPassingRules, SyntheticCall, TypeFitting, UnknownResolution,
 };
 use crate::core::{BindingId, Expr, Lambda, Literal};
 use crate::diagnostic::Diagnostic;
@@ -28,6 +28,7 @@ pub(in crate::types) struct ArgumentListFixture {
     holds_box_objects: bool,
     guiding_types: Vec<Type>,
     passed_positions: Vec<usize>,
+    noted_calls: usize,
 }
 
 impl ArgumentListFixture {
@@ -74,6 +75,10 @@ impl ArgumentListFixture {
 
     pub(in crate::types) fn passed_positions(&self) -> &[usize] {
         &self.passed_positions
+    }
+
+    pub(in crate::types) fn noted_calls(&self) -> usize {
+        self.noted_calls
     }
 }
 
@@ -170,6 +175,16 @@ impl CalleePassings for ArgumentListFixture {
     ) -> Result<Borrow, Diagnostic> {
         self.passed_positions.push(site.position);
         Ok(Borrow::None)
+    }
+}
+
+impl ChangeNotes for ArgumentListFixture {
+    fn note_mutable_borrow(&mut self) {
+        unreachable!("the fixture borrows nothing")
+    }
+
+    fn note_call(&mut self, _callee: &TypedExpr) {
+        self.noted_calls += 1;
     }
 }
 

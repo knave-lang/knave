@@ -1,5 +1,5 @@
 use super::passed_argument::PassedArgument;
-use super::{ArgumentListTyping, SyntheticCallSteps, UnknownResolution};
+use super::{ArgumentListTyping, ChangeNotes, SyntheticCallSteps, UnknownResolution};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -88,10 +88,11 @@ impl SyntheticCall<'_> {
 }
 
 impl TypedSyntheticCall<'_> {
-    fn finish<C: UnknownResolution>(self, context: &C) -> TypedExpr {
+    fn finish<C: UnknownResolution + ChangeNotes>(self, context: &mut C) -> TypedExpr {
         let signature = self.signature.resolve(context);
         let result = signature.result.clone();
         let callee = signature.build_callee(self.span);
+        context.note_call(&callee);
         TypedExpr {
             kind: TypedExprKind::Call(Box::new(callee), self.arguments),
             ty: result,
@@ -118,6 +119,14 @@ mod tests {
         fixture.type_synthetic_call(call).expect("the call types");
 
         assert_eq!(fixture.passed_positions(), [0, 1]);
+    }
+
+    #[test]
+    fn a_synthetic_call_is_noted_once() {
+        let mut fixture = ArgumentListFixture::default();
+        let call = ArgumentListFixture::synthetic_call(vec![Type::bool()], &[]);
+        fixture.type_synthetic_call(call).expect("the call types");
+        assert_eq!(fixture.noted_calls(), 1);
     }
 
     #[test]

@@ -80,8 +80,8 @@ pub(super) use borrowing::Borrowing;
 pub(super) use capabilities::{
     AnnotationLowering, ArgumentListTyping, ArgumentPassings, ArgumentTyping, AssociationTyping,
     Bindings, BodyTyping, BorrowedItemsExplanations, BorrowedStringViews, BoxCoercion, BoxedTypes,
-    CalleeFunctions, CalleeParameterFacts, CalleePassings, ChangedArguments, ChangedParameters,
-    ChildTyping, ClosureArguments, ClosureResultViewing, CollectionAssumptions,
+    CalleeFunctions, CalleeParameterFacts, CalleePassings, ChangeNotes, ChangedArguments,
+    ChangedParameters, ChildTyping, ClosureArguments, ClosureResultViewing, CollectionAssumptions,
     CollectionCallTyping, CollectionItemLookups, CollectionItems, CollectionIterationTyping,
     CollectionLookups, CopiedOptionTyping, CopiedOptions, CopyDemands, CopyOnlyUnknowns, CopyTypes,
     CopyValues, DeclaredFieldReads, DeferredCallChecks, DeferredKeyBorrows, ExpectedBorrows,

@@ -1,6 +1,6 @@
 use super::{
-    ArgumentTyping, BoxCoercion, CalleeFunctions, ChildTyping, ExpressionForm, TypeCoercions,
-    TypeFitting, UnknownResolution,
+    ArgumentTyping, BoxCoercion, CalleeFunctions, ChangeNotes, ChildTyping, ExpressionForm,
+    TypeCoercions, TypeFitting, UnknownResolution,
 };
 use crate::core::{BindingId, Expr};
 use crate::diagnostic::Diagnostic;
@@ -71,6 +71,7 @@ impl<C> ExpressionForm<C> for Application<'_>
 where
     C: ChildTyping
         + CalleeFunctions
+        + ChangeNotes
         + ArgumentTyping
         + UnknownResolution
         + TypeCoercions
@@ -92,6 +93,7 @@ where
         let expected_call = ExpectedCall::of_result(&parameters, expected);
         let typed_arguments =
             context.type_arguments(Some(&callee), &expected_call, self.arguments)?;
+        context.note_call(&callee);
         let call = TypedExpr {
             kind: TypedExprKind::Call(Box::new(callee), typed_arguments),
             ty: result,
@@ -171,8 +173,8 @@ mod tests {
     use crate::types::expected_call::ExpectedCall;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
-        ArgumentTyping, BoxCoercion, CalleeFunctions, ChildTyping, ExpressionForm, TypeCoercions,
-        TypeFitting, UnknownResolution,
+        ArgumentTyping, BoxCoercion, CalleeFunctions, ChangeNotes, ChildTyping, ExpressionForm,
+        TypeCoercions, TypeFitting, UnknownResolution,
     };
     use crate::types::function_shape::FunctionShape;
     use crate::types::ty::{Type, TypeVar};
@@ -185,6 +187,7 @@ mod tests {
         fits: Vec<Type>,
         boxed_traits: Vec<(BindingId, Type)>,
         unknown: Option<Type>,
+        noted_calls: usize,
     }
 
     impl ApplicationFixture {
@@ -201,6 +204,7 @@ mod tests {
                 fits: Vec::new(),
                 boxed_traits: Vec::new(),
                 unknown: None,
+                noted_calls: 0,
             }
         }
 
@@ -257,6 +261,16 @@ mod tests {
                 parameters: vec![Type::bool(); self.parameters],
                 result: self.result.clone(),
             })
+        }
+    }
+
+    impl ChangeNotes for ApplicationFixture {
+        fn note_mutable_borrow(&mut self) {
+            unreachable!("the fixture borrows nothing")
+        }
+
+        fn note_call(&mut self, _callee: &TypedExpr) {
+            self.noted_calls += 1;
         }
     }
 
@@ -317,6 +331,13 @@ mod tests {
         fn require_boxed_trait(&mut self, trait_binding: BindingId, boxed: &Type, _span: Span) {
             self.boxed_traits.push((trait_binding, boxed.clone()));
         }
+    }
+
+    #[test]
+    fn a_call_is_noted_once() {
+        let mut fixture = ApplicationFixture::returning(Type::unit());
+        fixture.call(1, None).expect("the call types");
+        assert_eq!(fixture.noted_calls, 1);
     }
 
     #[test]

@@ -1,8 +1,8 @@
 use super::{
-    BorrowedStringViews, CalleePassings, ChangedParameters, ChildTyping, ClosureArguments,
-    CopiedOptions, ExpectedChildTyping, FunctionValues, IteratedArguments, Obligations,
-    ParameterSharing, PendingBorrows, PlaceReads, ShallowResolution, SharedPassingRules,
-    TypeFitting, UnknownResolution,
+    BorrowedStringViews, CalleePassings, ChangeNotes, ChangedParameters, ChildTyping,
+    ClosureArguments, CopiedOptions, ExpectedChildTyping, FunctionValues, IteratedArguments,
+    Obligations, ParameterSharing, PendingBorrows, PlaceReads, ShallowResolution,
+    SharedPassingRules, TypeFitting, UnknownResolution,
 };
 
 pub(in crate::types) trait ArgumentListTyping:
@@ -13,6 +13,7 @@ pub(in crate::types) trait ArgumentListTyping:
     + IteratedArguments
     + CopiedOptions
     + CalleePassings
+    + ChangeNotes
     + ChangedParameters
     + Obligations
     + ParameterSharing
@@ -34,6 +35,7 @@ impl<C> ArgumentListTyping for C where
         + IteratedArguments
         + CopiedOptions
         + CalleePassings
+        + ChangeNotes
         + ChangedParameters
         + Obligations
         + ParameterSharing

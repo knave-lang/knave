@@ -1,0 +1,110 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_that_a_block_names_is_passed_twice.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/returned_closure_that_a_block_names_is_passed_twice.knv:12:42
+   |
+12 |   (println (call-twice (fn () (call-once held)))))
+   |                        ------------------^^^^--
+   |                        |                 |
+   |                        |                 `held` moves here
+   |                        this closure is passed here
+   |
+   = help: pass a closure that calls `held` in place of `held`
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/returned_closure_that_a_block_names_is_passed_twice.knv:18:42
+   |
+18 |   (println (call-twice (fn () (call-once held)))))
+   |                        ------------------^^^^--
+   |                        |                 |
+   |                        |                 `held` moves here
+   |                        this closure is passed here
+   |
+   = help: pass a closure that calls `held` in place of `held`
+   = note: run `knave doc L0509` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/returned_closure_that_a_block_names_is_passed_twice.knv:28:13
+   |
+27 |   (println (g))
+   |             - value moved here
+28 |   (println (g)))
+   |             ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/returned_closure_that_a_block_names_is_passed_twice.knv:34:42
+   |
+34 |   (println (call-twice (fn () (call-once held)))))
+   |                        ------------------^^^^--
+   |                        |                 |
+   |                        |                 `held` moves here
+   |                        this closure is passed here
+   |
+   = help: pass a closure that calls `held` in place of `held`
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/returned_closure_that_a_block_names_is_passed_twice.knv:40:42
+   |
+40 |   (println (call-twice (fn () (call-once held)))))
+   |                        ------------------^^^^--
+   |                        |                 |
+   |                        |                 `held` moves here
+   |                        this closure is passed here
+   |
+   = help: pass a closure that calls `held` in place of `held`
+   = note: run `knave doc L0509` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/returned_closure_that_a_block_names_is_passed_twice.knv:50:13
+   |
+49 |   (println (g))
+   |             - value moved here
+50 |   (println (g)))
+   |             ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/returned_closure_that_a_block_names_is_passed_twice.knv:59:42
+   |
+59 |   (println (call-twice (fn () (call-once held))))
+   |                        ------------------^^^^--
+   |                        |                 |
+   |                        |                 `held` moves here
+   |                        this closure is passed here
+   |
+   = help: pass a closure that calls `held` in place of `held`
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/returned_closure_that_a_block_names_is_passed_twice.knv:66:42
+   |
+66 |   (println (call-twice (fn () (call-once held)))))
+   |                        ------------------^^^^--
+   |                        |                 |
+   |                        |                 `held` moves here
+   |                        this closure is passed here
+   |
+   = help: pass a closure that calls `held` in place of `held`
+   = note: run `knave doc L0509` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/returned_closure_that_a_block_names_is_passed_twice.knv:71:42
+   |
+71 |   (println (call-twice (fn () (call-once held)))))
+   |                        ------------------^^^^--
+   |                        |                 |
+   |                        |                 `held` moves here
+   |                        this closure is passed here
+   |
+   = help: pass a closure that calls `held` in place of `held`
+   = note: run `knave doc L0509` for an explanation

@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_that_each_branch_names_is_passed_twice.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/returned_closure_that_each_branch_names_is_passed_twice.knv:9:5
+   |
+ 9 | /     (if (> n 0)
+10 | |       (let (named (same (fn () n))) named)
+   | |                         --------- this closure captures `n`
+11 | |       (let (other (same (fn () 1))) other)))
+   | |_________________________---------_________^ one value cannot have the types of both functions
+   |                           |
+   |                           this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/returned_closure_that_each_branch_names_is_passed_twice.knv:12:42
+   |
+12 |   (println (call-twice (fn () (call-once held)))))
+   |                        ------------------^^^^--
+   |                        |                 |
+   |                        |                 `held` moves here
+   |                        this closure is passed here
+   |
+   = help: pass a closure that calls `held` in place of `held`
+   = note: run `knave doc L0509` for an explanation

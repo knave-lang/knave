@@ -1,0 +1,87 @@
+(defn same (f) f)
+
+(defn call-once (f) (f))
+
+(defn from-a-let ()
+  (local held
+    (let (s (str "ada")
+          named (same (fn () (len s))))
+      named))
+  (local g (fn () (call-once held)))
+  (println (g)))
+
+(defn from-a-let-that-copies ()
+  (local n 1)
+  (local held
+    (let (named (same (fn () n))) named))
+  (local g (fn () (call-once held)))
+  (println (g)))
+
+(defn from-a-do ()
+  (local held
+    (do
+      (local s (str "ada"))
+      (local named (same (fn () (len s))))
+      named))
+  (local g (fn () (call-once held)))
+  (println (g)))
+
+(defn from-two-lets (n)
+  (local held
+    (let (outer (let (inner (same (fn () n))) inner))
+      outer))
+  (local g (fn () (call-once held)))
+  (println (g)))
+
+(defn from-a-match-arm (n)
+  (local held
+    (match (pair n 1)
+      ((pair m _) (let (named (same (fn () m))) named))))
+  (local g (fn () (call-once held)))
+  (println (g)))
+
+(defn from-a-loop (n)
+  (local held
+    (loop (i 0)
+      (if (< i 2)
+        (recur (+ i 1))
+        (let (named (same (fn () n))) named))))
+  (local g (fn () (call-once held)))
+  (println (g)))
+
+(defn positive (n)
+  (if (> n 0) (ok n) (err "not positive")))
+
+(defn from-a-let-try (n)
+  (local held
+    (let-try (m (positive n))
+      (let (named (same (fn () m))) named)))
+  (local g (fn () (call-once held)))
+  (println (g))
+  (ok n))
+
+(defn from-a-called-closure (n)
+  (local held
+    ((fn ()
+       (let (named (same (fn () n))) named))))
+  (local g (fn () (call-once held)))
+  (println (g)))
+
+(defn from-a-local-maker (n)
+  (local maker (fn () (same (fn () n))))
+  (local held (maker))
+  (local g (fn () (call-once held)))
+  (println (g)))
+
+(defn main ()
+  (from-a-let)
+  (from-a-let-that-copies)
+  (from-a-do)
+  (from-two-lets 1)
+  (from-a-match-arm 1)
+  (from-a-loop 1)
+  (match (from-a-let-try 1)
+    ((ok n) (println n))
+    ((err problem) (println problem)))
+  (from-a-called-closure 1)
+  (from-a-local-maker 1))

@@ -53,19 +53,29 @@ impl OpaqueClosures {
             if self.is_made(value) {
                 self.bindings.insert(binder.binding);
             }
+            if self.is_maker(value) {
+                self.makers.insert(binder.binding);
+            }
         }
     }
 
     fn is_made(&self, value: &TypedExpr) -> bool {
         match &value.kind {
-            TypedExprKind::Call(callee, _) => {
-                matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(function, _))
-                    if self.makers.contains(&function))
-            }
+            TypedExprKind::Call(callee, _) => self.is_maker(callee),
             TypedExprKind::Leaf(TypedLeaf::Local(closure)) => self.bindings.contains(closure),
             TypedExprKind::Control(control) => {
                 (control.results().into_iter()).any(|result| self.is_made(result))
             }
+            _ => false,
+        }
+    }
+
+    fn is_maker(&self, function: &TypedExpr) -> bool {
+        match &function.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(named, _) | TypedLeaf::Local(named)) => {
+                self.makers.contains(named)
+            }
+            TypedExprKind::Fn(called) => called.body.tail().is_some_and(|tail| self.is_made(tail)),
             _ => false,
         }
     }

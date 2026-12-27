@@ -46,10 +46,10 @@ impl<'e> LetBindings<'e> {
 
     fn visit_block(&mut self, block: &'e TypedBlock) {
         for item in block.items.iter().rev() {
-            self.pending.push(LetWalkStep::Visit(item.expr()));
             if let TypedBodyItem::Let(binder, value) = item {
                 self.pending.push(LetWalkStep::Yield(binder, value));
             }
+            self.pending.push(LetWalkStep::Visit(item.expr()));
         }
     }
 }

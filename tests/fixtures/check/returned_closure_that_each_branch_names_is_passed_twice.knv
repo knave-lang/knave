@@ -1,0 +1,14 @@
+(defn same (f) f)
+
+(defn call-once (f) (f))
+
+(defn call-twice (f) (+ (f) (f)))
+
+(defn from-an-if (n)
+  (local held
+    (if (> n 0)
+      (let (named (same (fn () n))) named)
+      (let (other (same (fn () 1))) other)))
+  (println (call-twice (fn () (call-once held)))))
+
+(defn main () (from-an-if 1))

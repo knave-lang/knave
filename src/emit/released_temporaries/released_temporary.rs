@@ -1,13 +1,14 @@
 use super::borrow_end::BorrowEnd;
 use super::bound_names::BoundNames;
+use super::drop_effect::DropEffect;
+use super::enclosing_form::EnclosingForm;
 use super::expected_type::ExpectedType;
 use super::extended_owner::ExtendedOwner;
 use super::followed_borrow::FollowedBorrow;
 use crate::emit::called_templates::CalledTemplates;
-use crate::emit::carried_step::PlaceUse;
 use crate::emit::owner_rules::OwnerRules;
 use crate::ownership::PromotedConstants;
-use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
+use crate::types::{TypedExpr, TypedExprKind};
 
 #[derive(Clone, Copy)]
 pub struct ReleasedTemporary<'r, 'p> {
@@ -112,18 +113,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
     }
 
     fn drops_plainly(self, temporary: &TypedExpr) -> bool {
-        !self.may_drop_with_effect(temporary, PlaceUse::Read)
-    }
-
-    fn may_drop_with_effect(self, temporary: &TypedExpr, place_use: PlaceUse) -> bool {
-        !self.rules.drops_plainly(&temporary.ty) || self.lends_a_dropping_part(temporary, place_use)
-    }
-
-    fn lends_a_dropping_part(self, temporary: &TypedExpr, place_use: PlaceUse) -> bool {
-        (place_use.lends(temporary) || self.rules.program().type_holds_borrow(&temporary.ty))
-            && (temporary.children().into_iter())
-                .filter(|part| !part.is_place() && !matches!(part.kind, TypedExprKind::Leaf(_)))
-                .any(|part| self.may_drop_with_effect(part, PlaceUse::of_a_part(temporary)))
+        DropEffect::new(self.rules).is_absent_from(temporary)
     }
 
     fn followed_end(self, path: &[&TypedExpr]) -> BorrowEnd {
@@ -133,38 +123,15 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         if self.names.end(self.rules, borrow) {
             return BorrowEnd::InPlace;
         }
-        form.map(|form| Self::with_the_reader_of_a_reference(path, form))
-            .filter(|form| *form >= owner && self.can_enclose(path, *form))
+        form.map(|end| EnclosingForm::where_a_borrow_ends(self.rules, path, end))
+            .filter(|form| form.position() >= owner && form.can_hold_the_owner())
+            .map(EnclosingForm::position)
+            .filter(|form| !self.ends_with_the_value(path, *form))
             .map_or(BorrowEnd::BeyondTheValue, BorrowEnd::WithinForm)
     }
 
-    fn with_the_reader_of_a_reference(path: &[&TypedExpr], form: usize) -> usize {
-        let gives_a_reference = path[form].ty.is_reference()
-            && matches!(
-                path[form].kind,
-                TypedExprKind::Struct(TypedStructExpr::Field(..))
-            );
-        match form.checked_sub(1) {
-            Some(outside) if gives_a_reference && Self::is_a_plain_call(path[outside]) => outside,
-            _ => form,
-        }
-    }
-
-    fn is_a_plain_call(expr: &TypedExpr) -> bool {
-        PassedCall::of(expr)
-            .is_some_and(|call| TypedLambda::inlinable_literal(call.callee).is_none())
-    }
-
-    fn is_a_borrowed_place(path: &[&TypedExpr], form: usize) -> bool {
-        PlaceUse::within(&path[..form]).lends(path[form])
-    }
-
-    fn can_enclose(self, path: &[&TypedExpr], form: usize) -> bool {
-        let ends_with_the_value = form == 0 && self.names.end_with(path[0]);
-        let drops_plainly = path
-            .last()
-            .is_none_or(|temporary| self.drops_plainly(temporary));
-        !ends_with_the_value && !drops_plainly && !Self::is_a_borrowed_place(path, form)
+    fn ends_with_the_value(self, path: &[&TypedExpr], form: usize) -> bool {
+        form == 0 && self.names.end_with(path[0])
     }
 }
 

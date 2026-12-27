@@ -1,7 +1,9 @@
 mod borrow_end;
 mod borrow_step;
 mod bound_names;
+mod drop_effect;
 mod enclosed_forms;
+mod enclosing_form;
 mod expected_type;
 mod extended_owner;
 mod followed_borrow;

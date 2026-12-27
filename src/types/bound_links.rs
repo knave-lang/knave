@@ -33,9 +33,13 @@ impl BoundLinks {
             }
         }
         for sides in unifier.open_equalities() {
-            links.link(&variables.free_in_each(sides), &[]);
+            links.link_without_reads(&variables.free_in_each(sides));
         }
         links
+    }
+
+    pub(super) fn link_without_reads(&mut self, variables: &FxHashSet<TypeVar>) {
+        self.link(variables, &[]);
     }
 
     pub(super) fn reads_of(&self, vars: &[TypeVar]) -> Vec<Span> {

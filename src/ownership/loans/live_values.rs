@@ -120,7 +120,7 @@ mod tests {
     use super::LiveValues;
     use crate::core::BindingId;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
-    use crate::ownership::loans::dropped_value::DroppedValue;
+    use crate::ownership::loans::opaque_holder::OpaqueHolder;
     use crate::ownership::loans::point_id::PointId;
     use crate::source::{SourceId, Span};
     use crate::types::HiddenValues;
@@ -175,7 +175,7 @@ mod tests {
             graph.values().define(defined, value);
             graph
                 .values()
-                .drop_at(end, DroppedValue::new(value, HiddenValues::Closures));
+                .drop_at(end, OpaqueHolder::new(value, HiddenValues::Closures));
         }
         graph.values().release(released, moved);
         let live = LiveValues::of(&graph.finished(), [kept, moved]);

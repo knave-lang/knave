@@ -1,4 +1,4 @@
-use super::access::{Access, Copying};
+use super::access::{Access, CopiedRead};
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
@@ -51,7 +51,7 @@ impl<'l> Lender<'l> {
 
     pub fn move_part_out(&mut self, moved: MovedPart) {
         let moving: &'static dyn Access = if self.is_copied(&moved) {
-            &Copying
+            &CopiedRead
         } else {
             moved.access
         };

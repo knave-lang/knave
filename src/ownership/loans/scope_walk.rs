@@ -1,10 +1,10 @@
 use super::access::Drop;
 use super::arm_moves::ArmMoves;
-use super::dropped_value::DroppedValue;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::leaving_value::LeavingValue;
 use super::loan_place::LoanPlace;
+use super::opaque_holder::OpaqueHolder;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::value_target::ValueTarget;
@@ -48,7 +48,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
     fn arm(&mut self, arm: &'w TypedArm, scrutinee: &'w TypedExpr, value: &Walked) -> Walked {
         let bound = self.walk.builder().join(&[value.end]);
         let binders = arm.pattern.binders();
-        let rules = self.walk.rules().move_rules();
+        let rules = self.walk.rules().type_moves();
         ArmMoves::new(&arm.pattern, scrutinee, rules)
             .take_from(&mut self.walk.builder().lender(bound));
         for binder in &binders {
@@ -119,7 +119,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
             && let Some(hidden) = closures.bind_hidden(binder.binding, value, rules)
             && (rules.borrow_holding_types()).can_keep_a_closure(&binder.ty)
         {
-            let holder = DroppedValue::new(binder.binding, hidden);
+            let holder = OpaqueHolder::new(binder.binding, hidden);
             builder.loops().open_locals().open(holder);
         }
     }

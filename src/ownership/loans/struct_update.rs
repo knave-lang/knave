@@ -3,8 +3,8 @@ use std::slice;
 use super::access::Move;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
-use super::move_rules::MoveRules;
 use super::moved_part::MovedPart;
+use super::type_moves::TypeMoves;
 use crate::core::FieldLabel;
 use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
 
@@ -34,7 +34,7 @@ impl<'w> StructUpdate<'w> {
         self.fields.iter().map(|(_, value)| value)
     }
 
-    pub fn moved_fields(&self, rules: &MoveRules<'_>) -> Vec<MovedPart> {
+    pub fn moved_fields(&self, rules: &TypeMoves<'_>) -> Vec<MovedPart> {
         let Some(base) = LoanPlace::of(self.base) else {
             return Vec::new();
         };
@@ -55,7 +55,7 @@ impl<'w> StructUpdate<'w> {
 
     pub fn keeps_borrows_of_its_base(&self, rules: &LoanRules<'_>) -> bool {
         let unlisted =
-            (rules.move_rules().update_bases()).unlisted_fields(&self.update.ty, self.fields);
+            (rules.type_moves().update_bases()).unlisted_fields(&self.update.ty, self.fields);
         let mut kept = (unlisted.iter())
             .map(|(_, field)| field)
             .filter(|field| rules.borrow_holding_types().include(field));

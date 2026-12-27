@@ -10,7 +10,7 @@ use crate::ownership::undivided_values::UndividedValues;
 use crate::ownership::update_bases::UpdateBases;
 use crate::types::{Destructors, Type, TypeDeclarations, TypedExpr, TypedProgram};
 
-pub struct MoveRules<'p> {
+pub struct TypeMoves<'p> {
     types: &'p TypeDeclarations,
     copy: InstantiatedCopies<'p>,
     moved: TypeMemo,
@@ -18,7 +18,7 @@ pub struct MoveRules<'p> {
     destroyed: FxHashSet<BindingId>,
 }
 
-impl<'p> MoveRules<'p> {
+impl<'p> TypeMoves<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             types: program.declarations.types(),

@@ -1,4 +1,4 @@
-use super::dropped_value::DroppedValue;
+use super::opaque_holder::OpaqueHolder;
 use super::point_id::PointId;
 use super::point_index::PointIndex;
 use super::value_use::ValueUse;
@@ -10,7 +10,7 @@ pub struct ValueIndex {
     pub(super) defined: PointIndex<BindingId>,
     pub(super) used: PointIndex<ValueUse>,
     pub(super) released: PointIndex<BindingId>,
-    pub(super) dropped: PointIndex<DroppedValue>,
+    pub(super) dropped: PointIndex<OpaqueHolder>,
 }
 
 impl ValueIndex {
@@ -27,14 +27,14 @@ impl ValueIndex {
     }
 
     pub fn dropped_at(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
-        self.dropped.at(point).iter().map(DroppedValue::binding)
+        self.dropped.at(point).iter().map(OpaqueHolder::binding)
     }
 
     pub fn hidden_until_the_drop_of(&self, binding: BindingId) -> Option<HiddenValues> {
         (0..self.dropped.points())
             .flat_map(|point| self.dropped.at(PointId::new(point)))
             .find(|dropped| dropped.binding() == binding)
-            .map(DroppedValue::hidden)
+            .map(OpaqueHolder::hidden)
     }
 
     pub fn use_at(&self, point: PointId, binding: BindingId) -> Option<Span> {

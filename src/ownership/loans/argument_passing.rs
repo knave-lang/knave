@@ -98,7 +98,7 @@ impl dyn Passing {
     }
 
     pub fn kept(argument: &TypedArgument, rules: &LoanRules<'_>) -> &'static dyn Passing {
-        match rules.move_rules().moving(&argument.value.ty) {
+        match rules.type_moves().moving(&argument.value.ty) {
             None => &Stays,
             Some(_) if argument.value.ty.is_reference() => &Touches::KEPT_REFERENCE,
             Some(_) => &Touches::KEPT_VALUE,
@@ -113,7 +113,7 @@ impl dyn Passing {
         if argument.borrow != Borrow::None {
             return &Holds;
         }
-        let Some(moving) = rules.move_rules().moving(&argument.value.ty) else {
+        let Some(moving) = rules.type_moves().moving(&argument.value.ty) else {
             return &Holds;
         };
         match (Self::operand_use(argument, target, rules), moving) {

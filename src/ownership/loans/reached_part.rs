@@ -4,7 +4,7 @@ use std::rc::Rc;
 use super::capture_holding::CaptureHolding;
 use super::capture_uses::CaptureUse;
 use super::loan_place::LoanPlace;
-use super::move_rules::MoveRules;
+use super::type_moves::TypeMoves;
 use crate::core::ReferenceKind;
 use crate::ownership::captured_extent::CapturedExtent;
 use crate::ownership::matched_place::{MatchedPlace, PartReading};
@@ -33,12 +33,12 @@ struct CapturedValue<'l> {
 }
 
 pub struct ReachedParts<'r, 'l> {
-    rules: &'r MoveRules<'r>,
+    rules: &'r TypeMoves<'r>,
     used: &'r CaptureUse<'l>,
 }
 
 impl<'r, 'l> ReachedParts<'r, 'l> {
-    pub fn new(rules: &'r MoveRules<'r>, used: &'r CaptureUse<'l>) -> Self {
+    pub fn new(rules: &'r TypeMoves<'r>, used: &'r CaptureUse<'l>) -> Self {
         Self { rules, used }
     }
 

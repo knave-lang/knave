@@ -2,12 +2,12 @@ use crate::core::BindingId;
 use crate::types::HiddenValues;
 
 #[derive(Clone, Copy)]
-pub struct DroppedValue {
+pub struct OpaqueHolder {
     binding: BindingId,
     hidden: HiddenValues,
 }
 
-impl DroppedValue {
+impl OpaqueHolder {
     pub fn new(binding: BindingId, hidden: HiddenValues) -> Self {
         Self { binding, hidden }
     }

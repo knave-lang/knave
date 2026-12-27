@@ -1,6 +1,6 @@
 use std::mem;
 
-use super::access::{Access, Borrowing, Capture, Copying};
+use super::access::{Access, Borrowing, Capture, CopiedRead};
 use super::body_builder::BodyBuilder;
 use super::capture_holding::CaptureHolding;
 use super::closure_parts::ClosureParts;
@@ -71,7 +71,7 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn owns(&self, part: &ReachedPart<'_>, copied: &CopiedClosures) -> bool {
-        self.rules.move_rules().moving(&part.captured) == Some(Moving::WithItsClosures)
+        self.rules.type_moves().moving(&part.captured) == Some(Moving::WithItsClosures)
             && !copied.contain(part.place.root())
     }
 
@@ -100,14 +100,14 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn take(&self, lender: &mut Lender<'_>, part: ReachedPart<'_>, access: &'static dyn Access) {
-        match self.rules.move_rules().moving(&part.captured) {
+        match self.rules.type_moves().moving(&part.captured) {
             Some(moving) => lender.move_out(MovedPart {
                 place: part.place,
                 access,
                 moving,
                 span: part.span,
             }),
-            None => lender.access(PlaceAccess::new(part.place, &Copying, part.span)),
+            None => lender.access(PlaceAccess::new(part.place, &CopiedRead, part.span)),
         }
     }
 

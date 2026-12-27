@@ -1,6 +1,6 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
-use super::move_rules::MoveRules;
 use super::stored_references::StoredReferences;
+use super::type_moves::TypeMoves;
 use super::value_uses::ValueUses;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_borrows::KeptBorrows;
@@ -12,7 +12,7 @@ pub struct LoanRules<'p> {
     ties: Box<dyn CallTies + 'p>,
     kept: Box<dyn KeptBorrows + 'p>,
     one_lifetime: OneLifetimeStructs<'p>,
-    moves: MoveRules<'p>,
+    moves: TypeMoves<'p>,
     borrow_holding: BorrowHoldingTypes<'p>,
 }
 
@@ -27,12 +27,12 @@ impl<'p> LoanRules<'p> {
             ties: Box::new(ties),
             kept: Box::new(kept),
             one_lifetime: OneLifetimeStructs::new(program),
-            moves: MoveRules::new(program),
+            moves: TypeMoves::new(program),
             borrow_holding: BorrowHoldingTypes::new(program),
         }
     }
 
-    pub fn move_rules(&self) -> &MoveRules<'p> {
+    pub fn type_moves(&self) -> &TypeMoves<'p> {
         &self.moves
     }
 

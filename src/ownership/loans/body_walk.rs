@@ -1,4 +1,4 @@
-use super::access::Copying;
+use super::access::CopiedRead;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::borrow_walk::BorrowWalk;
@@ -73,7 +73,7 @@ impl<'w> BodyWalk<'w> {
         if self.builder.evaluation().loans().lends_as_mut()
             && let Some(place) = self.copied_place(expr)
         {
-            let copying = PlaceAccess::new(place, &Copying, expr.span);
+            let copying = PlaceAccess::new(place, &CopiedRead, expr.span);
             self.builder.lender(walked.end).access(copying);
         }
         walked
@@ -125,7 +125,7 @@ impl<'w> BodyWalk<'w> {
     fn struct_updated(&mut self, update: &StructUpdate<'w>, at: PointId) -> Walked {
         let read = self.read(update.base(), at);
         let written = self.sequence(update.written(), read.end);
-        for moved in update.moved_fields(self.rules.move_rules()) {
+        for moved in update.moved_fields(self.rules.type_moves()) {
             self.builder.lender(written.end).move_part_out(moved);
         }
         if update.keeps_borrows_of_its_base(self.rules) {
@@ -173,7 +173,7 @@ impl<'w> BodyWalk<'w> {
 
     fn copied_place(&self, expr: &TypedExpr) -> Option<LoanPlace> {
         LoanPlace::of(expr)
-            .filter(|_| !expr.ty.is_reference() && !self.rules.move_rules().moves(&expr.ty))
+            .filter(|_| !expr.ty.is_reference() && !self.rules.type_moves().moves(&expr.ty))
     }
 
     fn sequence(&mut self, values: impl Iterator<Item = &'w TypedExpr>, at: PointId) -> Walked {
@@ -232,7 +232,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
 
     fn expr_for(&mut self, target: ValueTarget<'w>, expr: &'w TypedExpr, at: PointId) -> Walked {
         let read = self.read_for(target, expr, at);
-        let Some(moved) = MovedPart::of(expr, self.rules.move_rules()) else {
+        let Some(moved) = MovedPart::of(expr, self.rules.type_moves()) else {
             return read;
         };
         let point = self.builder.join(&[read.end]);

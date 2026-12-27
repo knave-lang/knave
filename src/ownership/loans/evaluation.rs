@@ -1,9 +1,9 @@
 use super::control_flow_graph::ControlFlowGraph;
-use super::dropped_value::DroppedValue;
 use super::holdings::Holdings;
 use super::leaving_value::LeavingValue;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
+use super::opaque_holder::OpaqueHolder;
 use super::point_id::PointId;
 use super::scoped_regions::ScopedRegions;
 use crate::core::BindingId;
@@ -51,7 +51,7 @@ impl<'g> Evaluation<'g> {
         self.graph.values().using(point, value, span);
     }
 
-    pub fn drop_opaque_holders(&mut self, holders: &[DroppedValue], at: PointId) -> PointId {
+    pub fn drop_opaque_holders(&mut self, holders: &[OpaqueHolder], at: PointId) -> PointId {
         if holders.is_empty() {
             return at;
         }

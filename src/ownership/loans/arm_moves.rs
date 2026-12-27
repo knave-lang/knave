@@ -1,22 +1,22 @@
 use super::access::Move;
 use super::lender::Lender;
 use super::loan_place::LoanPlace;
-use super::move_rules::MoveRules;
 use super::moved_part::MovedPart;
+use super::type_moves::TypeMoves;
 use crate::ownership::matched_place::{MatchedPlace, PartReading};
 use crate::types::{TypedExpr, TypedPattern, TypedPatternKind};
 
 pub struct ArmMoves<'a> {
     pattern: &'a TypedPattern,
     scrutinee: &'a TypedExpr,
-    rules: &'a MoveRules<'a>,
+    rules: &'a TypeMoves<'a>,
 }
 
 impl<'a> ArmMoves<'a> {
     pub fn new(
         pattern: &'a TypedPattern,
         scrutinee: &'a TypedExpr,
-        rules: &'a MoveRules<'a>,
+        rules: &'a TypeMoves<'a>,
     ) -> Self {
         Self {
             pattern,

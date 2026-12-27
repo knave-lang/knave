@@ -28,7 +28,7 @@ impl Possible {
 
 pub struct Borrowing;
 
-pub struct Copying;
+pub struct CopiedRead;
 
 impl Access for Change {
     fn verb(&self) -> &'static str {
@@ -104,7 +104,7 @@ impl Access for Borrowing {
     }
 }
 
-impl Access for Copying {
+impl Access for CopiedRead {
     fn verb(&self) -> &'static str {
         "copy"
     }

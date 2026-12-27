@@ -1,8 +1,8 @@
-use super::assigned_in_place::AssignedInPlace;
-use super::bound_before::BoundBefore;
-use super::lift_placement::LiftPlacement;
-use super::short_form::ShortForm;
-use super::tree_position::TreePosition;
+use crate::emit::assigned_in_place::AssignedInPlace;
+use crate::emit::bound_before::BoundBefore;
+use crate::emit::lift_placement::LiftPlacement;
+use crate::emit::short_form::ShortForm;
+use crate::emit::tree_position::TreePosition;
 use crate::types::TypedExpr;
 use crate::types::owners::TemporaryScope;
 

@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::enclosed_forms::EnclosedForms;
-use super::lift_placement::LiftPlacement;
+use crate::emit::lift_placement::LiftPlacement;
 use crate::types::TypedExpr;
 
 #[derive(Default)]

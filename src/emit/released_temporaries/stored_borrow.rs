@@ -1,10 +1,10 @@
-use super::closure_search::ClosureSearch;
-use super::followed_call::FollowedCall;
-use super::held_locals::HeldBorrow;
-use super::kept_stores::KeptStores;
-use super::local_regions::LocalRegions;
-use super::owner_rules::OwnerRules;
-use super::path_step::PathStep;
+use crate::emit::closure_search::ClosureSearch;
+use crate::emit::followed_call::FollowedCall;
+use crate::emit::held_locals::HeldBorrow;
+use crate::emit::kept_stores::KeptStores;
+use crate::emit::local_regions::LocalRegions;
+use crate::emit::owner_rules::OwnerRules;
+use crate::emit::path_step::PathStep;
 use crate::types::TypedExpr;
 
 #[derive(Clone, Copy)]
@@ -46,10 +46,10 @@ impl<'r, 'p> StoredBorrow<'r, 'p> {
 
 #[cfg(test)]
 mod tests {
-    use crate::emit::borrow_end::BorrowEnd;
-    use crate::emit::bound_names::BoundNames;
     use crate::emit::owner_rules::OwnerRules;
-    use crate::emit::released_temporary::ReleasedTemporary;
+    use crate::emit::released_temporaries::borrow_end::BorrowEnd;
+    use crate::emit::released_temporaries::bound_names::BoundNames;
+    use crate::emit::released_temporaries::released_temporary::ReleasedTemporary;
     use crate::emit::test_program::TestProgram;
 
     struct StoreFixture;

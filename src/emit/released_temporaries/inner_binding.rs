@@ -1,8 +1,8 @@
-use super::borrow_reach::{BorrowReach, ReachedPlaces};
-use super::owner_rules::OwnerRules;
-use super::path_step::PathStep;
-use super::pattern_reach::PatternReach;
-use super::written_type_call::WrittenTypeCall;
+use crate::emit::borrow_reach::{BorrowReach, ReachedPlaces};
+use crate::emit::owner_rules::OwnerRules;
+use crate::emit::path_step::PathStep;
+use crate::emit::pattern_reach::PatternReach;
+use crate::emit::written_type_call::WrittenTypeCall;
 use crate::ownership::CarriedType;
 use crate::types::{
     TypedBinder, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedMatch,

@@ -1,8 +1,8 @@
 use super::hoisted_arguments::HoistedArguments;
-use super::owner_rules::OwnerRules;
-use super::path_step::PathStep;
-use super::template_call_layouts::TemplateCallLayouts;
-use super::written_type_call::WrittenTypeCall;
+use crate::emit::owner_rules::OwnerRules;
+use crate::emit::path_step::PathStep;
+use crate::emit::template_call_layouts::TemplateCallLayouts;
+use crate::emit::written_type_call::WrittenTypeCall;
 use crate::types::{TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedPattern};
 
 #[derive(Clone, Copy)]

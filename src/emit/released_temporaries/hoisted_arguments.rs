@@ -1,5 +1,5 @@
-use super::called_templates::CalledTemplates;
-use super::owner_rules::OwnerRules;
+use crate::emit::called_templates::CalledTemplates;
+use crate::emit::owner_rules::OwnerRules;
 use crate::ownership::{CallForm, ConflictingArguments};
 use crate::types::PassedCall;
 

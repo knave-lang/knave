@@ -7,9 +7,9 @@ pub enum BorrowEnd {
 #[cfg(test)]
 mod tests {
     use super::BorrowEnd;
-    use crate::emit::bound_names::BoundNames;
     use crate::emit::owner_rules::OwnerRules;
-    use crate::emit::released_temporary::ReleasedTemporary;
+    use crate::emit::released_temporaries::bound_names::BoundNames;
+    use crate::emit::released_temporaries::released_temporary::ReleasedTemporary;
     use crate::emit::test_program::TestProgram;
 
     struct EndFixture;

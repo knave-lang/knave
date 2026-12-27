@@ -1,12 +1,12 @@
 use super::borrow_end::BorrowEnd;
 use super::bound_names::BoundNames;
-use super::called_templates::CalledTemplates;
-use super::carried_step::PlaceUse;
 use super::extended_owner::ExtendedOwner;
 use super::followed_borrow::FollowedBorrow;
-use super::owner_rules::OwnerRules;
-use super::passed_borrow::PassedBorrow;
-use super::path_step::PathStep;
+use crate::emit::called_templates::CalledTemplates;
+use crate::emit::carried_step::PlaceUse;
+use crate::emit::owner_rules::OwnerRules;
+use crate::emit::passed_borrow::PassedBorrow;
+use crate::emit::path_step::PathStep;
 use crate::ownership::PromotedConstants;
 use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
 
@@ -181,9 +181,9 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
 #[cfg(test)]
 mod tests {
     use super::ReleasedTemporary;
-    use crate::emit::borrow_end::BorrowEnd;
-    use crate::emit::bound_names::BoundNames;
     use crate::emit::owner_rules::OwnerRules;
+    use crate::emit::released_temporaries::borrow_end::BorrowEnd;
+    use crate::emit::released_temporaries::bound_names::BoundNames;
     use crate::emit::test_program::TestProgram;
     use crate::types::{TypedBinder, TypedExpr, TypedLambda};
 

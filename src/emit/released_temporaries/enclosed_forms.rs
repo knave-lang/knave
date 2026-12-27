@@ -1,4 +1,4 @@
-use super::tree_position::TreePosition;
+use crate::emit::tree_position::TreePosition;
 use crate::types::{TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind};
 
 #[derive(Default)]

@@ -1,16 +1,16 @@
-use super::assigned_in_place::AssignedInPlace;
 use super::borrow_end::BorrowEnd;
 use super::bound_names::BoundNames;
-use super::callee_definitions::CalleeDefinitions;
 use super::form_statements::FormStatements;
 use super::found_temporaries::FoundTemporaries;
-use super::owner_rules::OwnerRules;
 use super::released_temporary::ReleasedTemporary;
-use super::short_form::ShortForm;
 use super::statement_start::StatementStart;
-use super::template::call_layout::TemplateCallLayout;
-use super::template_call_layouts::TemplateCallLayouts;
-use super::tree_position::TreePosition;
+use crate::emit::assigned_in_place::AssignedInPlace;
+use crate::emit::callee_definitions::CalleeDefinitions;
+use crate::emit::owner_rules::OwnerRules;
+use crate::emit::short_form::ShortForm;
+use crate::emit::template::call_layout::TemplateCallLayout;
+use crate::emit::template_call_layouts::TemplateCallLayouts;
+use crate::emit::tree_position::TreePosition;
 use crate::types::owners::{BlockLoans, CalledBody, LendingExpression, Loan, TemporaryScope};
 use crate::types::{PassedCall, TypedExpr, TypedExprKind};
 

@@ -1,15 +1,15 @@
 use std::borrow::Cow;
 
 use super::borrow_reach::BorrowReach;
-use super::bound_names::{BlockLocal, BoundNames};
 use super::emitted_value::EmittedValue;
-use super::kept_block::KeptBlock;
 use super::lent_locals::LentLocals;
 use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
 use super::owner_rules::OwnerRules;
-use super::temporary_search::TemporarySearch;
+use super::released_temporaries::KeptBlock;
+use super::released_temporaries::TemporarySearch;
+use super::released_temporaries::{BlockLocal, BoundNames};
 use super::written_type_call::WrittenTypeCall;
 use crate::ownership::CarriedType;
 use crate::types::{TypedBinder, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind};
@@ -153,9 +153,9 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
 mod tests {
     use super::LentTemporaries;
     use crate::emit::assigned_in_place::AssignedInPlace;
-    use crate::emit::bound_names::BoundNames;
     use crate::emit::owner_rules::OwnerRules;
     use crate::emit::plan::EmitPlan;
+    use crate::emit::released_temporaries::BoundNames;
     use crate::emit::test_program::TestProgram;
     use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 

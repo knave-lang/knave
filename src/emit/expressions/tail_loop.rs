@@ -1,11 +1,11 @@
 use super::compound_operators::CompoundOperators;
 use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
 use crate::core::BindingId;
-use crate::emit::bound_names::BoundNames;
 use crate::emit::emitted_value::EmittedValue;
 use crate::emit::expression_statement::ExpressionStatement;
 use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::recur_argument::RecurArgument;
+use crate::emit::released_temporaries::BoundNames;
 use crate::emit::type_context::TypeContext;
 use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{

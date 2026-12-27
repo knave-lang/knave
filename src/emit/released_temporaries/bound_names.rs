@@ -1,8 +1,8 @@
-use super::borrow_reach::BorrowReach;
 use super::followed_borrow::FollowedBorrow;
-use super::local_regions::LocalRegions;
-use super::owner_rules::OwnerRules;
-use super::pattern_reach::PatternReach;
+use crate::emit::borrow_reach::BorrowReach;
+use crate::emit::local_regions::LocalRegions;
+use crate::emit::owner_rules::OwnerRules;
+use crate::emit::pattern_reach::PatternReach;
 use crate::ownership::{CarriedIterators, CarriedType};
 use crate::types::{TypedBinder, TypedExpr, TypedPattern};
 

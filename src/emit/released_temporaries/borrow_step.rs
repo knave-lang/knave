@@ -1,14 +1,14 @@
-use super::borrow_reach::{BorrowReach, ReachedPlaces};
-use super::carried_step::{CarriedStep, PlaceUse};
-use super::closure_search::ClosureSearch;
-use super::held_locals::{HeldBorrow, HeldLocals};
 use super::own_statement::OwnStatement;
-use super::owner_rules::OwnerRules;
-use super::path_step::PathStep;
-use super::pattern_reach::PatternReach;
-use super::template_call_layouts::TemplateCallLayouts;
 use super::update_block::UpdateBlock;
-use super::written_type_call::WrittenTypeCall;
+use crate::emit::borrow_reach::{BorrowReach, ReachedPlaces};
+use crate::emit::carried_step::{CarriedStep, PlaceUse};
+use crate::emit::closure_search::ClosureSearch;
+use crate::emit::held_locals::{HeldBorrow, HeldLocals};
+use crate::emit::owner_rules::OwnerRules;
+use crate::emit::path_step::PathStep;
+use crate::emit::pattern_reach::PatternReach;
+use crate::emit::template_call_layouts::TemplateCallLayouts;
+use crate::emit::written_type_call::WrittenTypeCall;
 use crate::ownership::CarriedType;
 use crate::types::{PassedCall, TypedArm, TypedControl, TypedExpr, TypedExprKind, TypedMatch};
 

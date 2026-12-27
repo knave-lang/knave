@@ -1,9 +1,9 @@
-use super::carried_step::PlaceUse;
 use super::hoisted_arguments::HoistedArguments;
-use super::owner_rules::OwnerRules;
-use super::template::call_layout::TemplateCallLayout;
 use super::update_block::UpdateBlock;
-use super::written_type_call::WrittenTypeCall;
+use crate::emit::carried_step::PlaceUse;
+use crate::emit::owner_rules::OwnerRules;
+use crate::emit::template::call_layout::TemplateCallLayout;
+use crate::emit::written_type_call::WrittenTypeCall;
 use crate::types::owners::{Loan, TemporaryScope};
 use crate::types::{
     BorrowingTypes, PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedPattern,

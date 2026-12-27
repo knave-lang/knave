@@ -1,6 +1,6 @@
-use super::lent_locals::LentLocals;
-use super::lifted_temporary::LiftedTemporary;
-use super::lifted_value::LiftedValue;
+use crate::emit::lent_locals::LentLocals;
+use crate::emit::lifted_temporary::LiftedTemporary;
+use crate::emit::lifted_value::LiftedValue;
 use crate::types::{
     TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
 };

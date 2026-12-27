@@ -1,9 +1,9 @@
 use std::borrow::Cow;
 
-use super::bound_names::BoundNames;
 use super::emitted_value::EmittedValue;
 use super::fragment::{Code, Precedence};
 use super::preceded_code::PrecededCode;
+use super::released_temporaries::BoundNames;
 use crate::types::{Type, TypedExpr};
 
 pub type StatementPlace = for<'e> fn(&'e TypedExpr) -> ExpressionStatement<'e>;
@@ -100,9 +100,9 @@ impl EmittedValue for ExpressionStatement<'_> {
 #[cfg(test)]
 mod tests {
     use super::ExpressionStatement;
-    use crate::emit::bound_names::BoundNames;
     use crate::emit::lent_temporaries::LentTemporaries;
     use crate::emit::owner_rules::OwnerRules;
+    use crate::emit::released_temporaries::BoundNames;
     use crate::emit::test_program::TestProgram;
 
     struct StatementFixture;

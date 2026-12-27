@@ -1,13 +1,13 @@
 use std::ops::Range;
 
-use super::borrow_reach::{BorrowReach, ReachedPlaces};
 use super::borrow_step::BorrowStep;
-use super::held_locals::{HeldBorrow, HeldLocals};
 use super::inner_binding::InnerBinding;
-use super::kept_stores::KeptStores;
 use super::own_statement::OwnStatement;
-use super::owner_rules::OwnerRules;
 use super::stored_borrow::StoredBorrow;
+use crate::emit::borrow_reach::{BorrowReach, ReachedPlaces};
+use crate::emit::held_locals::{HeldBorrow, HeldLocals};
+use crate::emit::kept_stores::KeptStores;
+use crate::emit::owner_rules::OwnerRules;
 use crate::ownership::CarriedType;
 use crate::types::TypedExpr;
 

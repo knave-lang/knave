@@ -1,6 +1,6 @@
-use super::called_templates::CalledTemplates;
-use super::owner_rules::OwnerRules;
-use super::path_step::PathStep;
+use crate::emit::called_templates::CalledTemplates;
+use crate::emit::owner_rules::OwnerRules;
+use crate::emit::path_step::PathStep;
 use crate::types::{TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
 
 #[derive(Clone, Copy)]

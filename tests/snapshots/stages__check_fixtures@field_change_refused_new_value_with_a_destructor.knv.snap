@@ -1,0 +1,83 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_change_refused_new_value_with_a_destructor.knv
+---
+error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
+  --> check/field_change_refused_new_value_with_a_destructor.knv:59:20
+   |
+58 |   (push-both! (:items x)
+   |                ------ this read goes through the `has` bound
+59 |               (:id (->guard 1))
+   |                    ^^^^^^^^^^^ dropping this value may run a destructor
+   |
+   = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
+  --> check/field_change_refused_new_value_with_a_destructor.knv:69:30
+   |
+68 |   (push-both! (:items x)
+   |                ------ this read goes through the `has` bound
+69 |               (guard-id (ref (->guard 2)))
+   |                              ^^^^^^^^^^^ dropping this value may run a destructor
+   |
+   = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
+  --> check/field_change_refused_new_value_with_a_destructor.knv:79:25
+   |
+78 |   (push-both! (:items x)
+   |                ------ this read goes through the `has` bound
+79 |               (boxed-id (->guard 3))
+   |                         ^^^^^^^^^^^ dropping this value may run a destructor
+   |
+   = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:age` through a `has` bound in an expression that makes a value whose destructor may run
+  --> check/field_change_refused_new_value_with_a_destructor.knv:89:19
+   |
+88 |   (raise-by! (:age x)
+   |               ---- this read goes through the `has` bound
+89 |              (:id (->guard 4))
+   |                   ^^^^^^^^^^^ dropping this value may run a destructor
+   |
+   = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:age` through a `has` bound in an expression that makes a value whose destructor may run
+  --> check/field_change_refused_new_value_with_a_destructor.knv:99:29
+   |
+98 |   (raise-by! (:age x)
+   |               ---- this read goes through the `has` bound
+99 |              (guard-id (ref (->guard 5)))
+   |                             ^^^^^^^^^^^ dropping this value may run a destructor
+   |
+   = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
+   --> check/field_change_refused_new_value_with_a_destructor.knv:110:14
+    |
+108 |   (dedup! (:items x))
+    |            ------ this read goes through the `has` bound
+109 |   (set! (at (:items x) (rem (show (:age x)) 1))
+110 |         (:id (->guard 6))))
+    |              ^^^^^^^^^^^ dropping this value may run a destructor
+    |
+    = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+    = note: run `knave doc L0427` for an explanation
+
+error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
+   --> check/field_change_refused_new_value_with_a_destructor.knv:120:36
+    |
+118 |   (dedup! (:items x))
+    |            ------ this read goes through the `has` bound
+119 |   (set! (at (:items x)
+120 |             (rem (+ (guard-id (ref (->guard 7)))
+    |                                    ^^^^^^^^^^^ dropping this value may run a destructor
+    |
+    = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+    = note: run `knave doc L0427` for an explanation

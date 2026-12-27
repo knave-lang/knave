@@ -105,6 +105,7 @@ A call that passes a struct that stores the field as a borrow, such as `:name st
 
 - It changes the field while it holds a borrow of the same value that it still uses.
 - It changes the field in a call whose closure must run before a later argument that reads the same value, and the call cannot keep that order.
+- It changes the field in an expression that makes a value whose destructor may run, as [Order beside a changed field](arguments.md#order-beside-a-changed-field) says.
 - It changes the field, and the field's type holds a borrow, as a struct with a `:name str` field does.
 - It changes the field of a value that it takes by `ref`.
 - It moves a value that is not Copy.
@@ -118,7 +119,7 @@ A call that passes a struct that stores the field as a borrow, such as `:name st
 
 An inferred bound does not refuse a move: the function then takes the value itself, as `(fn (a) ...)`, and a caller that holds only a borrow of it reports `L0503`.
 
-In the two cases about the structs that reach it, or when it changes the field in one of the first three cases of the list, a function with an inferred bound is copied for each struct. [Functions copied for each struct](#functions-copied-for-each-struct) names the two cases that are `L0407` instead.
+In the two cases about the structs that reach it, or when it changes the field in one of the first four cases of the list, a function with an inferred bound is copied for each struct. [Functions copied for each struct](#functions-copied-for-each-struct) names the two cases that are `L0407` instead.
 
 An inferred bound that the function cannot keep for another of these causes is `L0407`, whose note gives the cause and, once the read has settled, the inferred bound.
 
@@ -140,7 +141,7 @@ A copy keeps the generics and the bounds that its struct leaves open, and ties t
 
 Structs that differ only in the names of their generic arguments share one copy.
 
-A function is also copied when it changes a field in one of the first three cases of the `L0427` list, because the getter of the changing trait borrows the whole value.
+A function is also copied when it changes a field in one of the first four cases of the `L0427` list, because the getter of the changing trait borrows the whole value.
 
 A function whose structs agree keeps the field's trait beside it.
 

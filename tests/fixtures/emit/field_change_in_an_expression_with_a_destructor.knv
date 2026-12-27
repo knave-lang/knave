@@ -1,0 +1,92 @@
+(defstruct cat
+  :age int
+  :items (vec int))
+
+(defstruct dog
+  :age int
+  :items (vec int))
+
+(defstruct guard
+  :id int)
+
+(impl destructor guard
+  (drop (self)
+    (println "drop" (:id self))))
+
+(type show (fn (int) int))
+
+(defn show (n)
+  (println "show" n)
+  n)
+
+(type guard-id (fn ((ref guard)) int))
+
+(defn guard-id (g)
+  (println "lent")
+  (:id g))
+
+(deftrait raised
+  (raise-by!
+    (fn ((mut self) int int) unit)))
+
+(impl raised int
+  (raise-by! (self first second)
+    (println "raise" first second)
+    (set! self (+ first second))))
+
+(def push-both!
+  (rust "{0}.extend([{1}, {2}])"
+    (fn ((mut (vec int)) int int) unit)))
+
+(def push-counted!
+  (rust "{0}.splice(0..0, [{1}, {2}]).count() as i64"
+    (fn ((mut (vec int)) int int) int)))
+
+(def push-and-say!
+  (rust "{{ {0}.extend([{1}, {2}]); println!(\"pushed\") }}"
+    (fn ((mut (vec int)) int int) unit)))
+
+(def boxed-id
+  (rust "Box::new({0}).id" (fn (guard) int)))
+
+(type keeper (fn (guard) _))
+
+(defn keeper (g)
+  (fn () (guard-id (ref g))))
+
+(defn show-the-count! (x)
+  (show (push-counted! (:items x)
+                       (:id (->guard 1))
+                       (:age x)))
+  (do))
+
+(defn push-and-say-id! (x)
+  (push-and-say! (:items x)
+                 (:id (->guard 2))
+                 (show (:age x))))
+
+(defn push-matched-id! (x)
+  (push-both! (:items x)
+              (match (some (->guard 3))
+                ((some g) (:id g))
+                (none 0))
+              (show (:age x))))
+
+(defn push-kept-id! (x)
+  (push-both! (:items x)
+              ((keeper (->guard 4)))
+              (show (:age x))))
+
+(defn main ()
+  (local c (->cat 1 (vec 8 9)))
+  (local d (->dog 2 (vec 8 9)))
+  (show-the-count! c)
+  (show-the-count! d)
+  (push-and-say-id! c)
+  (push-and-say-id! d)
+  (push-matched-id! c)
+  (push-matched-id! d)
+  (push-kept-id! c)
+  (push-kept-id! d)
+  (prn (:age c) (:items c))
+  (prn (:age d) (:items d)))

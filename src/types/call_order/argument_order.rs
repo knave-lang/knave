@@ -18,10 +18,6 @@ impl<'p> ArgumentOrder<'p> {
         Self { program }
     }
 
-    pub fn passes_a_function(call: PassedCall) -> bool {
-        (call.arguments.iter()).any(|argument| EffectSearch::is_function(&argument.value))
-    }
-
     pub fn changing_call<'e>(
         &self,
         call: PassedCall<'e>,

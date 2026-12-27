@@ -141,6 +141,12 @@ impl RefusalWording {
                 ),
                 format!("bind that argument with `let` before the call, or {remedy}"),
             ),
+            ChangeRefusal::HoldsAShownValue(_) => (
+                format!(
+                    "this function changes `{field}` through a `has` bound in an expression that makes a value whose destructor may run"
+                ),
+                format!("bind that value with `let` before the call, or {remedy}"),
+            ),
             ChangeRefusal::BorrowingField => (
                 format!(
                     "this function changes `{field}` through a `has` bound, and the type of `{field}` holds a borrow"

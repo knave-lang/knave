@@ -75,6 +75,12 @@ impl FieldOwnerProblems {
             WrittenRefusal::Use(UseRefusal::Changes(ChangeRefusal::RunsAClosureBeforeARead(
                 call,
             ))) => Some(Label::new(call, "this call passes the closure")),
+            WrittenRefusal::Use(UseRefusal::Changes(ChangeRefusal::HoldsAShownValue(value))) => {
+                Some(Label::new(
+                    value,
+                    "dropping this value may run a destructor",
+                ))
+            }
             _ => None,
         }
     }

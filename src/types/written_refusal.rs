@@ -49,6 +49,7 @@ pub(super) enum UseRefusal {
 pub(super) enum ChangeRefusal {
     LendsWhileChanging,
     RunsAClosureBeforeARead(Span),
+    HoldsAShownValue(Span),
     BorrowingField,
     SharedOwner,
 }

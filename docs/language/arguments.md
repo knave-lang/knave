@@ -215,3 +215,11 @@ A trait method and a value whose destructor can run count as ones that print too
 A closure beside such an argument stays in its call and runs first when each later read of the owner is a Copy field that no argument changes. The compiler then binds only those reads, as `call_read_2`. A trait method runs its closures after every argument, so only a shared change ties one of them.
 
 Otherwise, a function with an inferred bound is copied for each struct, and one with a written bound is `L0427`.
+
+The same holds for a change beside such an argument when its expression makes a value whose destructor may run, because a binding would drop that value too early. `(push! (:items x) (+ (:id (->guard 1)) (:age x)))` is one case.
+
+The whole call counts, blocks in its arguments included, and so does the expression around the call. The body of a closure that the call passes does not count, and neither does a value that `let` binds before the expression.
+
+A closure that a call returns counts as such a value when the program has a destructor, because the closure can hold one.
+
+In a program that implements no destructor and declares no Rust type without `(drop none)`, no value counts.

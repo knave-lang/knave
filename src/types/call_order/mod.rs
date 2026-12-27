@@ -16,3 +16,4 @@ pub use changed_arguments::ChangedArguments;
 pub use changing_call::ChangingCall;
 pub use loan_place::LoanPlace;
 pub use place_origins::PlaceOrigins;
+pub(super) use shown_drops::ShownDrops;

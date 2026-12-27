@@ -33,6 +33,7 @@ mod loan_spread;
 mod loan_types;
 mod open_field_reads;
 mod overlapping_loans;
+mod shown_values;
 mod struct_field_traits;
 mod unordered_calls;
 mod written_root;

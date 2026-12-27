@@ -2,18 +2,18 @@ use crate::types::owners::PlainDrop;
 use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;
 
-pub(super) struct ShownDrops<'p> {
+pub(in crate::types) struct ShownDrops<'p> {
     plain: PlainDrop<'p>,
 }
 
 impl<'p> ShownDrops<'p> {
-    pub(super) fn new(program: &'p TypedProgram) -> Self {
+    pub(in crate::types) fn new(program: &'p TypedProgram) -> Self {
         Self {
             plain: PlainDrop::new(program),
         }
     }
 
-    pub(super) fn may_show(&self, dropped: &Type) -> bool {
+    pub(in crate::types) fn may_show(&self, dropped: &Type) -> bool {
         !matches!(dropped, Type::Function(..)) && !self.plain.is_plain(dropped)
     }
 

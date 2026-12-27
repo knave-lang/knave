@@ -100,7 +100,9 @@ error[L0520]: the result of `greeter` keeps a borrow of a temporary
 
 With the two halves swapped, the temporary is in the half that `second` does not return, and the program runs, as today.
 
-No diagnostic is new and no wording changes. The emitted Rust does not change.
+No diagnostic is new and no wording changes.
+
+**The emitted Rust changes in two places.** `(clone (ref (ref w)))` now clones `w`, where it copied the inner reference. A borrowed field of a built struct inside another value is borrowed once, where it was borrowed twice.
 
 ### B. Lend the whole parameter
 

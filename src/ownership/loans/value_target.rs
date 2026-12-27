@@ -7,4 +7,5 @@ pub enum ValueTarget<'l> {
     Binder(BindingId),
     Callee,
     Value,
+    Statement,
 }

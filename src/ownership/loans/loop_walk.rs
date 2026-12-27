@@ -10,11 +10,19 @@ use crate::types::{TypedArgument, TypedBinder, TypedLambda};
 
 pub struct LoopWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
+    target: ValueTarget<'w>,
 }
 
 impl<'c, 'w> LoopWalk<'c, 'w> {
     pub fn new(walk: &'c mut dyn ExpressionWalk<'w>) -> Self {
-        Self { walk }
+        Self {
+            walk,
+            target: ValueTarget::Value,
+        }
+    }
+
+    pub fn giving_to(self, target: ValueTarget<'w>) -> Self {
+        Self { target, ..self }
     }
 
     pub fn repeated(
@@ -27,7 +35,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let started = self.bound(&lambda.params, first, at);
         let head = self.walk.builder().join(&[started]);
         self.walk.builder().loops().enter(head, &lambda.params);
-        let body = self.walk.block(&lambda.body, head);
+        let body = self.walk.block(&lambda.body, self.target, head);
         self.walk.builder().loops().leave();
         body
     }

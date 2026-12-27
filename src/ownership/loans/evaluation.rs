@@ -1,6 +1,8 @@
 use super::control_flow_graph::ControlFlowGraph;
 use super::dropped_value::DroppedValue;
 use super::holdings::Holdings;
+use super::leaving_value::LeavingValue;
+use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::point_id::PointId;
 use super::scoped_regions::ScopedRegions;
@@ -64,11 +66,23 @@ impl<'g> Evaluation<'g> {
         &mut self,
         point: PointId,
         owned: impl IntoIterator<Item = BindingId>,
-        held: &Holdings,
+        value: &LeavingValue<'_>,
     ) {
-        self.graph.receive(point, self.regions.loans_of(held));
+        let used = match value {
+            LeavingValue::Used(held) => self.regions.loans_of(held),
+            LeavingValue::Dropped(held) => self.loans_kept_until_a_drop(held),
+        };
+        self.graph.receive(point, used);
         for binding in owned {
             self.regions.end(binding);
         }
+    }
+
+    fn loans_kept_until_a_drop(&mut self, held: &Holdings) -> Vec<LoanId> {
+        let results = self.graph.values().closures().results();
+        let hidden = self.regions.loans_of(results.held());
+        let mut loans = self.regions.loans_of(held);
+        loans.retain(|loan| hidden.contains(loan));
+        loans
     }
 }

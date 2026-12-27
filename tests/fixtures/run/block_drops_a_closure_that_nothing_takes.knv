@@ -1,0 +1,108 @@
+(defstruct (holder a)
+  :item a
+  :size int)
+
+(def stop
+  (rust "panic!()" (where (a) (fn () a))))
+
+(def leave-out
+  (rust "1" (where (a) (fn (a) int))))
+
+(defn same (f) f)
+
+(defn let-block ((n string))
+  (let (m 3) (fn () (+ (len n) m)))
+  (println n))
+
+(defn do-block ((n string))
+  (do (local m 3) (fn () (+ (len n) m)))
+  (println n))
+
+(defn changing-closure ((k int))
+  (local n k)
+  (let (m 3) (fn () (set! n (+ n m)) n))
+  (println n))
+
+(defn nested-blocks ((n string))
+  (let (m 3)
+    (let (k 2) (fn () (+ k (+ (len n) m)))))
+  (println n))
+
+(defn holder-of-a-closure ((n string))
+  (let (m 3)
+    (pair (fn () (+ (len n) m)) 1))
+  (let (m 3) (some (fn () (+ (len n) m))))
+  (println n))
+
+(defn closure-from-a-call-in-place ((n string))
+  (let (m 3)
+    ((fn () (fn () (+ (len n) m)))))
+  (println n))
+
+(defn named-closure ((n string))
+  (let (m 3)
+    (let (g (fn () (+ (len n) m))) g))
+  (println n))
+
+(defn match-arm ((n string))
+  (match (some 3)
+    ((some m) (fn () (+ (len n) m)))
+    (none (stop)))
+  (println n))
+
+(defn if-branch ((n string))
+  (if (> (len n) 0)
+    (let (m 3) (fn () (+ (len n) m)))
+    (stop))
+  (println n))
+
+(defn loop-body ((n string))
+  (loop (i 0)
+    (if (< i 2)
+      (recur (+ i 1))
+      (let (m 3) (fn () (+ (len n) m)))))
+  (println n))
+
+(defn statement-of-a-value ((n string))
+  (println (if (> (len n) 0)
+             (do
+               (let (m 3) (fn () (+ (len n) m)))
+               (len n))
+             0)))
+
+(defn beside-a-returned-closure ((n string))
+  (let (m 3)
+    (pair (same (fn () (len n)))
+      (fn () (+ (len n) m))))
+  (println n))
+
+(defn over-a-returned-closure ((n string))
+  (let (m 3)
+    (let (g (same (fn () (+ (len n) m))))
+      (fn () (g))))
+  (do
+    (local m 3)
+    (local g (same (fn () (+ (len n) m))))
+    (fn () (g)))
+  (println n))
+
+(defn argument-that-a-template-leaves-out ((n string))
+  (println (leave-out (let (m 3) (fn () (+ (len n) m)))))
+  (println (leave-out (let (m 3) (same (fn () (+ (len n) m))))))
+  (println n))
+
+(defn main ()
+  (let-block (str "let"))
+  (do-block (str "do"))
+  (changing-closure 1)
+  (nested-blocks (str "nested"))
+  (holder-of-a-closure (str "holder"))
+  (closure-from-a-call-in-place (str "call"))
+  (named-closure (str "named"))
+  (match-arm (str "arm"))
+  (if-branch (str "if"))
+  (loop-body (str "loop"))
+  (statement-of-a-value (str "value"))
+  (beside-a-returned-closure (str "beside"))
+  (over-a-returned-closure (str "over"))
+  (argument-that-a-template-leaves-out (str "template")))

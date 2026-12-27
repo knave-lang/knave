@@ -27,7 +27,7 @@ impl ReturnedLambdas {
         };
         let values = ReturnedValues::new(program);
         let lent = LentCaptures::new(&values, &copy);
-        for control in returned.nesting().controls_around_closures() {
+        for control in returned.nesting().controls_around_kept_closures() {
             for inner in InnerBlock::each_with_leaving_closures(control, &values) {
                 let owned = inner.owned(&mut definitions);
                 let taking = (inner.closures_over_its_locals())

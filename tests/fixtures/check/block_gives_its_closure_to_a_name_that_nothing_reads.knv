@@ -1,0 +1,22 @@
+(def ignore
+  (rust "{{ let _ = {0}; 1 }}"
+    (where (a) (fn (a) int))))
+
+(defn plain-closure-under-a-wildcard ((n string))
+  (local _
+    (let (m 3) (fn () (+ (len n) m))))
+  (println n))
+
+(defn plain-closure-under-an-unread-name ((n string))
+  (local g
+    (let (m 3) (fn () (+ (len n) m))))
+  (println n))
+
+(defn plain-closure-that-a-template-ignores ((n string))
+  (println (ignore (let (m 3) (fn () (+ (len n) m)))))
+  (println n))
+
+(defn main ()
+  (plain-closure-under-a-wildcard (str "e"))
+  (plain-closure-under-an-unread-name (str "f"))
+  (plain-closure-that-a-template-ignores (str "g")))

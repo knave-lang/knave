@@ -19,6 +19,7 @@ use super::point_id::PointId;
 use super::repeated_function::RepeatedFunction;
 use super::scope_walk::ScopeWalk;
 use super::struct_update::StructUpdate;
+use super::value_target::ValueTarget;
 use super::walked::Walked;
 use crate::types::{
     PassedCall, TypedBlock, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
@@ -51,7 +52,7 @@ impl<'w> BodyWalk<'w> {
 
     pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
         (self.builder.closures().copied()).bind_parameters(&lambda.params);
-        let tail = self.block(&lambda.body, PointId::ENTRY);
+        let tail = self.block(&lambda.body, ValueTarget::Value, PointId::ENTRY);
         self.builder.into_facts(tail.held, self.closures)
     }
 
@@ -67,7 +68,35 @@ impl<'w> BodyWalk<'w> {
         self.builder.into_facts(beside, self.closures)
     }
 
-    fn expr_holding(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
+    fn read_for(&mut self, target: ValueTarget<'w>, expr: &'w TypedExpr, at: PointId) -> Walked {
+        let walked = self.unread_for(target, expr, at);
+        if self.builder.evaluation().loans().lends_as_mut()
+            && let Some(place) = self.copied_place(expr)
+        {
+            let copying = PlaceAccess::new(place, &Copying, expr.span);
+            self.builder.lender(walked.end).access(copying);
+        }
+        walked
+    }
+
+    fn unread_for(&mut self, target: ValueTarget<'w>, expr: &'w TypedExpr, at: PointId) -> Walked {
+        let walked = self.expr_holding(target, expr, at);
+        if (self.rules.value_uses().called_templates()).never_return_from(expr) {
+            return PathEnd::new(&mut self.builder, walked.end).leave_the_body();
+        }
+        if walked.holds_nothing() || !self.rules.borrow_holding_types().include(&expr.ty) {
+            Walked::at(walked.end)
+        } else {
+            walked.beneath(self.rules.kept_borrows().layers_coerced_away(expr))
+        }
+    }
+
+    fn expr_holding(
+        &mut self,
+        target: ValueTarget<'w>,
+        expr: &'w TypedExpr,
+        at: PointId,
+    ) -> Walked {
         match &expr.kind {
             TypedExprKind::Leaf(_) | TypedExprKind::Fn(_) => self.value(expr, at),
             TypedExprKind::Borrow(kind, inner) => BorrowWalk::new(self).borrowed(*kind, inner, at),
@@ -75,16 +104,16 @@ impl<'w> BodyWalk<'w> {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
                 BorrowWalk::new(self).field_read(expr, owner, at)
             }
-            _ => self.computed(expr, at),
+            _ => self.computed(target, expr, at),
         }
     }
 
-    fn computed(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
+    fn computed(&mut self, target: ValueTarget<'w>, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
-            _ if let Some(call) = PassedCall::of(expr) => self.call(&call, at),
+            _ if let Some(call) = PassedCall::of(expr) => self.call(target, &call, at),
             _ if let Some(update) = StructUpdate::of(expr) => self.struct_updated(&update, at),
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
-            TypedExprKind::Control(control) => self.control(control, at),
+            TypedExprKind::Control(control) => self.control(target, control, at),
             TypedExprKind::Assoc(collection, keys, item) => {
                 let written = keys.iter().chain(std::iter::once(item.as_ref()));
                 self.updated(collection, written, at)
@@ -132,10 +161,10 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
-    fn call(&mut self, call: &PassedCall<'w>, at: PointId) -> Walked {
+    fn call(&mut self, target: ValueTarget<'w>, call: &PassedCall<'w>, at: PointId) -> Walked {
         let site = CallSite::new(call.callee, call.arguments, self.rules());
         if let Some(lambda) = site.repeated_lambda() {
-            return LoopWalk::new(self).repeated(lambda, site.arguments(), at);
+            return (LoopWalk::new(self).giving_to(target)).repeated(lambda, site.arguments(), at);
         }
         let next_pass = (self.repeated.as_ref())
             .and_then(|function| function.next_pass(call.callee, call.arguments));
@@ -158,19 +187,26 @@ impl<'w> BodyWalk<'w> {
         })
     }
 
-    fn control(&mut self, control: &'w TypedControl, at: PointId) -> Walked {
+    fn control(
+        &mut self,
+        target: ValueTarget<'w>,
+        control: &'w TypedControl,
+        at: PointId,
+    ) -> Walked {
         match control {
-            TypedControl::Block(block) => ScopeWalk::new(self).inner_block(block, at),
+            TypedControl::Block(block) => {
+                (ScopeWalk::new(self).giving_to(target)).inner_block(block, at)
+            }
             TypedControl::If(condition, then, otherwise) => {
                 let decided = self.expr(condition, at);
                 let branches = [
-                    self.expr(then, decided.end),
-                    self.expr(otherwise, decided.end),
+                    self.expr_for(target, then, decided.end),
+                    self.expr_for(target, otherwise, decided.end),
                 ];
                 self.joined(branches)
             }
             TypedControl::Match(matched) => {
-                let arms = ScopeWalk::new(self).arms(matched, at);
+                let arms = ScopeWalk::new(self).giving_to(target).arms(matched, at);
                 self.joined(arms)
             }
         }
@@ -191,7 +227,11 @@ impl<'w> BodyWalk<'w> {
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        let read = self.read(expr, at);
+        self.expr_for(ValueTarget::Value, expr, at)
+    }
+
+    fn expr_for(&mut self, target: ValueTarget<'w>, expr: &'w TypedExpr, at: PointId) -> Walked {
+        let read = self.read_for(target, expr, at);
         let Some(moved) = MovedPart::of(expr, self.rules.move_rules()) else {
             return read;
         };
@@ -201,30 +241,15 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     }
 
     fn read(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        let walked = self.unread(expr, at);
-        if self.builder.evaluation().loans().lends_as_mut()
-            && let Some(place) = self.copied_place(expr)
-        {
-            let copying = PlaceAccess::new(place, &Copying, expr.span);
-            self.builder.lender(walked.end).access(copying);
-        }
-        walked
+        self.read_for(ValueTarget::Value, expr, at)
     }
 
     fn unread(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        let walked = self.expr_holding(expr, at);
-        if (self.rules.value_uses().never_returning_calls()).include(expr) {
-            return PathEnd::new(&mut self.builder, walked.end).leave_the_body();
-        }
-        if walked.holds_nothing() || !self.rules.borrow_holding_types().include(&expr.ty) {
-            Walked::at(walked.end)
-        } else {
-            walked.beneath(self.rules.kept_borrows().layers_coerced_away(expr))
-        }
+        self.unread_for(ValueTarget::Value, expr, at)
     }
 
-    fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked {
-        ScopeWalk::new(self).body(block, at)
+    fn block(&mut self, block: &'w TypedBlock, target: ValueTarget<'w>, at: PointId) -> Walked {
+        ScopeWalk::new(self).giving_to(target).body(block, at)
     }
 
     fn rules(&self) -> &'w LoanRules<'w> {
@@ -235,7 +260,6 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
         &mut self.builder
     }
 }
-
 #[cfg(test)]
 mod tests {
     use crate::ownership::loans::loan_source::LoanSource;

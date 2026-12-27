@@ -1,0 +1,49 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/block_drops_a_returned_closure_that_borrows_its_local.knv
+---
+error[L0510]: `m` is dropped while a closure still borrows it
+ --> check/block_drops_a_returned_closure_that_borrows_its_local.knv:7:38
+  |
+7 |   (let (m 3) (same (fn () (+ (len n) m))))
+  |         -                            ^ the closure borrows `m` here
+  |         |
+  |         `m` is dropped at the end of its block
+  |
+  = help: bind `m` before the block, or use the closure inside the block
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: `m` is dropped while a closure still borrows it
+  --> check/block_drops_a_returned_closure_that_borrows_its_local.knv:12:35
+   |
+11 |   (let (m 3)
+   |         - `m` is dropped at the end of its block
+12 |     (pair (same (fn () (+ (len n) m))) 1))
+   |                                   ^ the closure borrows `m` here
+   |
+   = help: bind `m` before the block, or use the closure inside the block
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: `m` is dropped while a closure still borrows it
+  --> check/block_drops_a_returned_closure_that_borrows_its_local.knv:17:37
+   |
+16 |   (let (m 3)
+   |         - `m` is dropped at the end of its block
+17 |     (let (g (same (fn () (+ (len n) m)))) g))
+   |                                     ^ the closure borrows `m` here
+   |
+   = help: bind `m` before the block, or use the closure inside the block
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: `m` is dropped while a closure still borrows it
+  --> check/block_drops_a_returned_closure_that_borrows_its_local.knv:23:31
+   |
+21 |   (let (m 3)
+   |         - `m` is dropped at the end of its block
+22 |     (if (> (len n) 0)
+23 |       (same (fn () (+ (len n) m)))
+   |                               ^ the closure borrows `m` here
+   |
+   = help: bind `m` before the block, or use the closure inside the block
+   = note: run `knave doc L0510` for an explanation

@@ -3,6 +3,7 @@ use super::argument_passing::{Passing, Receiver};
 use super::argument_values::ArgumentValues;
 use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
+use super::left_out::LeftOut;
 use super::loan_place::LoanPlace;
 use super::moved_part::MovedPart;
 use super::moving::Moving;
@@ -83,11 +84,20 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         if (self.next_pass.as_ref()).is_some_and(|pass| pass.keeps(position)) {
             return <dyn Passing>::kept(argument, self.walk.rules());
         }
+        if self.leaves_out_a_closure(position, argument) {
+            return &LeftOut;
+        }
         let receiver = Receiver {
             parameter: self.site.parameter(position),
             target: ValueTarget::Operand(self.site.callee(), position),
         };
         <dyn Passing>::of(argument, &receiver, self.walk.rules())
+    }
+
+    fn leaves_out_a_closure(&self, position: usize, argument: &TypedArgument) -> bool {
+        let rules = self.walk.rules();
+        (rules.borrow_holding_types()).can_keep_a_closure(&argument.value.ty)
+            && (rules.value_uses().called_templates()).leave_out(self.site.callee(), position)
     }
 
     fn move_a_closure_called_once(&mut self, point: PointId) {

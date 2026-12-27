@@ -60,7 +60,7 @@ impl ClosureHolders {
         self.hidden.get(&binding).copied()
     }
 
-    fn hidden_in(&self, value: &TypedExpr, rules: &LoanRules<'_>) -> Option<HiddenValues> {
+    pub fn hidden_in(&self, value: &TypedExpr, rules: &LoanRules<'_>) -> Option<HiddenValues> {
         if value.ty.is_reference() || !rules.borrow_holding_types().can_keep_a_closure(&value.ty) {
             return None;
         }

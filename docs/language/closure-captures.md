@@ -84,6 +84,10 @@ When it changes another capture, captures one that is not Copy, or changes a loc
 
 A body moves a local that is not Copy when it passes the local by value. A closure that a program function returned is such a local, so `(let (b (same (fn () 2))) (fn () (+ (len n) (call1 b))))` takes `b` and borrows `n`, while a closure that only calls `b` borrows it.
 
+A closure leaves a block only when something takes the value of the block. A block in statement position drops the closure at once, so `(do (let (m 3) (fn () (+ (len n) m))) (println n))` runs, and so does a block that a `rust` template is passed and does not write.
+
+A returned closure has a drop, which Rust runs after it drops the locals of the block, so `(let (m 3) (same (fn () (+ (len n) m))))` is `L0510` even in statement position. So is a block bound to a name that nothing reads, or to `_`, because Rust counts the binding as a use.
+
 A `move` closure still lends each outer Copy capture it copies until the last use of the closure value, so a later `set!` of `bonus` while the inner closure is still used is `L0518`, as it is for a closure that borrows.
 
 A read through another closure is any other closure of the returning closure that captures the changed local, so that use is `L0518` rather than a read of a stale copy.

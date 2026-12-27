@@ -1,4 +1,4 @@
-use super::never_returning_calls::NeverReturningCalls;
+use super::called_templates::CalledTemplates;
 use super::value_target::ValueTarget;
 use crate::core::{BindingId, OperandUse};
 use crate::types::TypedProgram;
@@ -19,12 +19,13 @@ impl<'p> ValueUses<'p> {
                     template.operand_use(position)
                 }),
             ValueTarget::Binder(binding) if self.is_wildcard(binding) => OperandUse::Untouched,
+            ValueTarget::Statement => OperandUse::Untouched,
             ValueTarget::Binder(_) | ValueTarget::Callee | ValueTarget::Value => OperandUse::Taken,
         }
     }
 
-    pub fn never_returning_calls(&self) -> NeverReturningCalls<'p> {
-        NeverReturningCalls::new(self.program)
+    pub fn called_templates(&self) -> CalledTemplates<'p> {
+        CalledTemplates::new(self.program)
     }
 
     fn is_wildcard(&self, binding: BindingId) -> bool {

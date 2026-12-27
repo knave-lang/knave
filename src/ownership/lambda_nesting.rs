@@ -1,13 +1,17 @@
+mod dropped_controls;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::lambda_address::LambdaAddress;
 use super::returning::Returning;
 use crate::types::{TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedProgram};
+use dropped_controls::DroppedControls;
 
 pub struct LambdaNesting<'p> {
     lambdas: Vec<Returning<'p>>,
     parents: FxHashMap<LambdaAddress, LambdaAddress>,
     around_closures: Vec<&'p TypedControl>,
+    dropped: DroppedControls,
 }
 
 impl<'p> LambdaNesting<'p> {
@@ -16,6 +20,7 @@ impl<'p> LambdaNesting<'p> {
             lambdas: Vec::new(),
             parents: FxHashMap::default(),
             around_closures: Vec::new(),
+            dropped: DroppedControls::default(),
         };
         for definition in program
             .modules
@@ -31,8 +36,8 @@ impl<'p> LambdaNesting<'p> {
         self.lambdas.iter().copied()
     }
 
-    pub fn controls_around_closures(&self) -> impl Iterator<Item = &'p TypedControl> + '_ {
-        self.around_closures.iter().copied()
+    pub fn controls_around_kept_closures(&self) -> impl Iterator<Item = &'p TypedControl> + '_ {
+        (self.around_closures.iter().copied()).filter(|control| !self.dropped.include(control))
     }
 
     pub fn outermost_around(&self, lambda: &'p TypedLambda) -> &'p TypedLambda {
@@ -70,6 +75,7 @@ impl<'p> LambdaNesting<'p> {
         for child in value.children() {
             self.collect_closures(child, function);
         }
+        self.dropped.record_in(value);
     }
 
     fn collect_closures(&mut self, expr: &'p TypedExpr, enclosing: Option<LambdaAddress>) {
@@ -86,10 +92,11 @@ impl<'p> LambdaNesting<'p> {
         for child in expr.children() {
             self.collect_closures(child, innermost);
         }
-        if let TypedExprKind::Control(control) = &expr.kind
-            && self.lambdas.len() > lambdas_before
-        {
-            self.around_closures.push(control);
+        if self.lambdas.len() > lambdas_before {
+            self.dropped.record_in(expr);
+            if let TypedExprKind::Control(control) = &expr.kind {
+                self.around_closures.push(control);
+            }
         }
     }
 }

@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/block_drops_a_closure_that_nothing_takes.knv
+---
+let
+do
+1
+nested
+holder
+call
+named
+arm
+if
+loop
+5
+beside
+over
+1
+1
+template

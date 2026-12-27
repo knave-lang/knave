@@ -2,6 +2,8 @@ use super::access::Drop;
 use super::arm_moves::ArmMoves;
 use super::dropped_value::DroppedValue;
 use super::expression_walk::ExpressionWalk;
+use super::holdings::Holdings;
+use super::leaving_value::LeavingValue;
 use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
@@ -12,11 +14,19 @@ use crate::types::{TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, 
 
 pub struct ScopeWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
+    target: ValueTarget<'w>,
 }
 
 impl<'c, 'w> ScopeWalk<'c, 'w> {
     pub fn new(walk: &'c mut dyn ExpressionWalk<'w>) -> Self {
-        Self { walk }
+        Self {
+            walk,
+            target: ValueTarget::Value,
+        }
+    }
+
+    pub fn giving_to(self, target: ValueTarget<'w>) -> Self {
+        Self { target, ..self }
     }
 
     pub fn body(mut self, block: &'w TypedBlock, at: PointId) -> Walked {
@@ -59,11 +69,18 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         owned.extend(block.items.iter().filter_map(TypedBodyItem::binder));
         let walked = self.items(block, at);
         let walked = self.dropping_opaque_holders(&owned, walked);
-        self.dropping_what_the_value_borrows(&owned, walked)
+        if walked.holds_nothing() || !self.walk.builder().evaluation().loans().lends_a_capture() {
+            return walked;
+        }
+        let end = (self.value_leaving(block, &walked.held)).map_or(walked.end, |value| {
+            self.dropping(&owned, &value, walked.end)
+        });
+        Walked::holding(end, walked.held)
     }
 
     fn items(&mut self, block: &'w TypedBlock, at: PointId) -> Walked {
-        (block.items.iter()).fold(Walked::at(at), |walked, item| match item {
+        let last = block.items.len().saturating_sub(1);
+        (block.items.iter().enumerate()).fold(Walked::at(at), |walked, (index, item)| match item {
             TypedBodyItem::Let(binder, value) if self.leaves(binder) => {
                 self.untouched(value.let_block_value().unwrap_or(value), walked.end)
             }
@@ -73,7 +90,14 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
                 self.bind(binder, value, Walked::holding(end, taken.held));
                 Walked::at(end)
             }
-            TypedBodyItem::Expr(value) => self.walk.expr(value, walked.end),
+            TypedBodyItem::Expr(value) => {
+                let target = if index == last {
+                    self.target
+                } else {
+                    ValueTarget::Statement
+                };
+                self.walk.expr_for(target, value, walked.end)
+            }
         })
     }
 
@@ -113,23 +137,37 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         Walked::holding(end, walked.held)
     }
 
-    fn dropping_what_the_value_borrows(
+    fn value_leaving<'h>(
+        &mut self,
+        block: &TypedBlock,
+        held: &'h Holdings,
+    ) -> Option<LeavingValue<'h>> {
+        let rules = self.walk.rules();
+        if rules.value_uses().by(self.target) != OperandUse::Untouched {
+            return Some(LeavingValue::Used(held));
+        }
+        let closures = self.walk.builder().closures();
+        (block
+            .tail()
+            .and_then(|value| closures.hidden_in(value, rules)))
+        .map(|_| LeavingValue::Dropped(held))
+    }
+
+    fn dropping(
         &mut self,
         owned: &[&'w TypedBinder],
-        walked: Walked,
-    ) -> Walked {
+        value: &LeavingValue<'_>,
+        at: PointId,
+    ) -> PointId {
         let builder = self.walk.builder();
-        if walked.holds_nothing() || !builder.evaluation().loans().lends_a_capture() {
-            return walked;
-        }
-        let end = builder.join(&[walked.end]);
+        let end = builder.join(&[at]);
         let ended = owned.iter().map(|binder| binder.binding);
-        builder.evaluation().end_scope(end, ended, &walked.held);
+        builder.evaluation().end_scope(end, ended, value);
         for binder in owned.iter().filter(|binder| !binder.ty.is_reference()) {
             let place = LoanPlace::whole(binder.binding);
             let dropped = PlaceAccess::new(place, &Drop, binder.span);
             builder.lender(end).access(dropped);
         }
-        Walked::holding(end, walked.held)
+        end
     }
 }

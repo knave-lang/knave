@@ -17,6 +17,10 @@ use crate::source::Span;
 use crate::types::{Borrow, ChangedRoot, Type, TypedArgument};
 
 pub trait Passing {
+    fn reaches_the_emitted_rust(&self) -> bool {
+        true
+    }
+
     fn takes_the_place(&self) -> bool;
 
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings;

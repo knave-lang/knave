@@ -1,0 +1,31 @@
+(def stop
+  (rust "panic!()" (where (a) (fn () a))))
+
+(defn same (f) f)
+
+(defn returned-closure ((n string))
+  (let (m 3) (same (fn () (+ (len n) m))))
+  (println n))
+
+(defn returned-closure-in-a-pair ((n string))
+  (let (m 3)
+    (pair (same (fn () (+ (len n) m))) 1))
+  (println n))
+
+(defn returned-closure-that-a-block-names ((n string))
+  (let (m 3)
+    (let (g (same (fn () (+ (len n) m)))) g))
+  (println n))
+
+(defn returned-closure-of-a-branch ((n string))
+  (let (m 3)
+    (if (> (len n) 0)
+      (same (fn () (+ (len n) m)))
+      (stop)))
+  (println n))
+
+(defn main ()
+  (returned-closure (str "a"))
+  (returned-closure-in-a-pair (str "b"))
+  (returned-closure-that-a-block-names (str "c"))
+  (returned-closure-of-a-branch (str "d")))

@@ -160,7 +160,7 @@ Any other value is `L0321`.
 
 The message, the help line and the labels are the macro's own words.
 
-A `warn` description takes the parts of a `fail` description, and its `:code` part is required: it names a lint, a diagnostic of the `L08xx` range, by its name in `expand/src/diagnostic/code.rs`, as in `(:code unmatched-link)`.
+A `warn` description takes the parts of a `fail` description, and its `:code` part is required: it names a lint, a diagnostic of the `L08xx` range, by its name in `expand/src/diagnostic/code/lint_codes.rs`, as in `(:code unmatched-link)`.
 
 A description without `:code` is `L0321`, and a name that is not a lint's is `L0322`.
 

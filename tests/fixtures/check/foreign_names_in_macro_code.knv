@@ -1,0 +1,32 @@
+(defmacro collected (x) (vector x x))
+
+(defmacro joined (x) (string-append x x))
+
+(defmacro tested (x) (any x x))
+
+(defmacro absent (x) nil)
+
+(defmacro compared (x) (case x (1 2)))
+
+(defmacro pushed (x) (push x x))
+
+(defmacro doubled (x)
+  (lambda (y) (list y x)))
+
+(defmacro returned (x) (return x))
+
+(defmacro branched (x) (if-not true x x))
+
+(defmacro flagged (x) (if True x x))
+
+(defmacro bound (x) (let* ((y x)) y))
+
+(defmacro repeated (x) (while true x))
+
+(defmacro looped (x) (for (y x) y))
+
+(defmacro emitted (x)
+  (template (vector (unquote x))))
+
+(defn main ()
+  (println (len (emitted 1))))

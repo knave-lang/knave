@@ -30,6 +30,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [prompt](language/prompt.md) | `knave repl` |
 | [eval](language/eval.md) | `knave eval`, its JSON, and the exit code of `knave run` |
 | [documentation-pages](language/documentation-pages.md) | `knave doc --write` and `header-shape` |
+| [foreign-names](language/foreign-names.md) | `foreign-names`, and how an unknown name matches a name of another language |
 | [docstrings](language/docstrings.md) | docstrings, `doc` and its lookups, and `knave doc` |
 | [code-module](language/code-module.md) | the built-ins of the `code` module |
 | [macros](language/macros.md) | how macros run, `defmacro`, `template`, `defrule` and hygiene |
@@ -59,6 +60,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [io-and-time](language/io-and-time.md) | files, standard input, time, and the result of `main` |
 | [collections](language/collections.md) | vectors, slices, maps and iterators |
 | [standard-types](language/standard-types.md) | the table of the prelude's types and functions |
+| [definition-values](language/definition-values.md) | the `def` values that the compiler refuses: one that needs itself, `L0481`, and failing integer arithmetic, `L0480` |
 | [modules](language/modules.md) | the passes over a module body, `use` and `export` |
 | [functions](language/functions.md) | bodies, `let`, tail calls, `loop` and keyword parameters |
 | [emitted-rust](language/emitted-rust.md) | Rust names, panic locations and the layout of the emitted Rust |

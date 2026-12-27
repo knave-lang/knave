@@ -1,0 +1,13 @@
+(defn sizer (xs) (fn () (len xs)))
+
+(defn pick (m z)
+  (match m
+    ((some xs) (sizer xs))
+    (none (sizer z))))
+
+(def bad (+ 9223372036854775807 1))
+
+(defn main ()
+  (let (m (some (vec 1 2))
+        z (vec 0))
+    (println ((pick m z)))))

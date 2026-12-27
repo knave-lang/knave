@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::introduced_name::IntroducedName;
 use crate::source::Span;
 
-#[derive(Default, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct OwnIntroductions {
     names: FxHashMap<(Span, String), Span>,
 }

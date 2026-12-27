@@ -1,0 +1,19 @@
+(deftype (poll a) (rust "std::task::Poll<{0}>"))
+
+(def wait-then
+  (rust "{{ std::task::ready!(std::task::Poll::<i64>::Pending); {0} + 1 }}"
+    (fn (int) int)))
+
+(def finished
+  (rust "std::task::Poll::Ready({0})"
+    (fn (int) (poll int))))
+
+(def pending?
+  (rust "{0}.is_pending()"
+    (fn ((ref (poll int))) bool)))
+
+(def waited
+  ((fn () (finished (wait-then (/ 1 0))))))
+
+(defn main ()
+  (println (pending? waited)))

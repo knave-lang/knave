@@ -6,11 +6,12 @@ use knave::language::Language;
 
 use crate::support::sandbox::Sandbox;
 
-const PRELUDE_PAGES: [&str; 26] = [
+const PRELUDE_PAGES: [&str; 27] = [
     "assoc",
     "cases",
     "definers",
     "documentation",
+    "foreign",
     "function",
     "io",
     "iterator",

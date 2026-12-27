@@ -1,0 +1,10 @@
+(use modules/paired pair-up)
+(use code expand-call)
+
+(defmacro bad (x) (twin x))
+
+(defmacro kept ()
+  (expand-call (quote (bad 1)))
+  1)
+
+(defn main () (println (kept)))

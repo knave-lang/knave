@@ -11,9 +11,11 @@ use crate::interpret::InterpretProblems;
 use crate::source::Span;
 
 mod kernel_form_problems;
+mod macro_code_trial;
 pub(super) mod program_only_problems;
 
 use kernel_form_problems::KernelFormProblems;
+pub(super) use macro_code_trial::MacroCodeTrial;
 use program_only_problems::ProgramOnlyProblems;
 
 impl Expander<'_> {

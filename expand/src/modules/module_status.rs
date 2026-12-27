@@ -6,6 +6,7 @@ use crate::scope::{IntroductionScopes, ScopeSet};
 enum LoadStatus {
     Loading,
     Loaded,
+    Undone,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -15,8 +16,19 @@ pub struct ModuleStatus {
     path_readers: Cell<Option<Box<PathReaders>>>,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct PathReaders(Vec<ScopeSet>);
+
+impl Clone for ModuleStatus {
+    fn clone(&self) -> Self {
+        let readers = self.path_readers.take();
+        self.path_readers.set(readers.clone());
+        Self {
+            load: self.load,
+            path_readers: Cell::new(readers),
+        }
+    }
+}
 
 impl ModuleStatus {
     pub(super) fn loading() -> Self {
@@ -28,6 +40,14 @@ impl ModuleStatus {
 
     pub(super) fn finish_loading(&mut self) {
         self.load = LoadStatus::Loaded;
+    }
+
+    pub(super) fn undo_loading(&mut self) {
+        self.load = LoadStatus::Undone;
+    }
+
+    pub(super) fn is_undone(&self) -> bool {
+        self.load == LoadStatus::Undone
     }
 
     pub fn is_loading(&self) -> bool {
@@ -87,6 +107,19 @@ mod tests {
             .take()
             .expect("a path read stores a set");
         assert_eq!(readers.0, [ScopeSet::of(&[base, body])]);
+    }
+
+    #[test]
+    fn a_copied_status_reads_by_the_paths_noted_before_the_copy() {
+        let mut scopes = Scopes::default();
+        let [earlier, later] = [(); 2].map(|()| ScopeSet::of(&[scopes.fresh(ScopeKind::Module)]));
+        let status = ModuleStatus::loading();
+        status.note_path_read(&earlier, &scopes.introductions());
+        let copied = status.clone();
+        status.note_path_read(&later, &scopes.introductions());
+        assert!(copied.is_read_by_path(&earlier));
+        assert!(!copied.is_read_by_path(&later));
+        assert!(status.is_read_by_path(&earlier));
     }
 
     #[test]

@@ -1,5 +1,5 @@
 use super::ty::Type;
-use crate::core::PrimitiveType;
+use crate::core::{PrimitiveType, WideInteger};
 use crate::reader::NumberValue;
 
 pub struct LiteralFit;
@@ -23,7 +23,7 @@ impl LiteralFit {
             NumberValue::Integer(_) if primitive.is_float() => true,
             NumberValue::Integer(integer) => primitive
                 .integer_range()
-                .is_some_and(|(minimum, maximum)| minimum <= *integer && *integer <= maximum),
+                .is_some_and(|range| range.contains(&WideInteger::from(*integer))),
         }
     }
 

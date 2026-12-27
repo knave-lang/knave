@@ -49,7 +49,7 @@ impl<'t> LargestCandidates<'t> {
     #[inline(always)]
     pub fn mark_bound_winner(&self) {
         if let Some(first) = self.first.filter(|_| self.others.is_empty()) {
-            first.use_mark().mark(self.uses);
+            self.uses.record(first.use_mark());
         }
     }
 

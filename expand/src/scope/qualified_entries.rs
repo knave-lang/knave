@@ -23,6 +23,6 @@ impl<'t> QualifiedEntries<'t> {
     pub fn mark_uses(&self) {
         self.entries
             .iter()
-            .for_each(|entry| entry.use_mark().mark(self.uses));
+            .for_each(|entry| self.uses.record(entry.use_mark()));
     }
 }

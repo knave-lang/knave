@@ -1,7 +1,8 @@
-use super::argument_passing::{PassedArgument, Passing};
+use super::argument_passing::Passing;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::lender::Lender;
+use super::passed_argument::PassedArgument;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::stored_references::StoredReferences;

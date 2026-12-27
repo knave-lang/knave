@@ -1,6 +1,7 @@
-use super::argument_passing::{PassedArgument, Passing};
+use super::argument_passing::Passing;
 use super::holdings::Holdings;
 use super::lender::Lender;
+use super::passed_argument::PassedArgument;
 use super::passed_holdings::PassedHoldings;
 
 pub struct LeftOut;

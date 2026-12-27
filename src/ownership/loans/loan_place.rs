@@ -17,14 +17,6 @@ impl LoanPlace {
         }
     }
 
-    pub fn may_be_read_by(expr: &TypedExpr) -> bool {
-        matches!(
-            expr.kind,
-            TypedExprKind::Leaf(TypedLeaf::Local(_))
-                | TypedExprKind::Struct(TypedStructExpr::Field(..))
-        )
-    }
-
     fn of_field(field: &TypedExpr) -> Option<Self> {
         let place = field.field_place()?;
         Some(Self {

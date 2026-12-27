@@ -1,5 +1,4 @@
 use super::access::{Access, Borrowing, Move, Possible};
-use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::lending::Lending;
@@ -8,13 +7,14 @@ use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::moved_part::MovedPart;
 use super::moving::Moving;
+use super::passed_argument::PassedArgument;
 use super::passed_holdings::PassedHoldings;
 use super::place_access::PlaceAccess;
-use super::stored_references::StoredReferences;
 use super::value_target::ValueTarget;
 use crate::core::{OperandUse, ReferenceKind};
-use crate::source::Span;
-use crate::types::{Borrow, ChangedRoot, Type, TypedArgument};
+use crate::types::{
+    Borrow, ChangedRoot, Type, TypedArgument, TypedExprKind, TypedLeaf, TypedStructExpr,
+};
 
 pub trait Passing {
     fn reaches_the_emitted_rust(&self) -> bool {
@@ -24,12 +24,6 @@ pub trait Passing {
     fn takes_the_place(&self) -> bool;
 
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings;
-}
-
-pub struct PassedArgument<'a> {
-    argument: &'a TypedArgument,
-    held: Holdings,
-    stored: &'a StoredReferences<'a>,
 }
 
 pub struct Lends {
@@ -110,7 +104,7 @@ impl dyn Passing {
         target: ValueTarget<'_>,
         rules: &LoanRules<'_>,
     ) -> &'static dyn Passing {
-        if argument.borrow != Borrow::None || !LoanPlace::may_be_read_by(&argument.value) {
+        if argument.borrow != Borrow::None || !Self::reads_a_place(argument) {
             return &Holds;
         }
         let Some(moving) = rules.type_moves().moving(&argument.value.ty) else {
@@ -123,6 +117,14 @@ impl dyn Passing {
             (OperandUse::Taken, Moving::Always) => &Moves::SURELY,
             (OperandUse::Taken, Moving::WithItsClosures) => &Holds,
         }
+    }
+
+    fn reads_a_place(argument: &TypedArgument) -> bool {
+        matches!(
+            argument.value.kind,
+            TypedExprKind::Leaf(TypedLeaf::Local(_))
+                | TypedExprKind::Struct(TypedStructExpr::Field(..))
+        )
     }
 
     fn operand_use(
@@ -169,47 +171,6 @@ impl dyn Passing {
 
     fn coerces_to_shared(argument: &TypedArgument) -> bool {
         matches!(argument.value.ty, Type::Mut(..))
-    }
-}
-
-impl<'a> PassedArgument<'a> {
-    pub fn new(
-        argument: &'a TypedArgument,
-        held: Holdings,
-        stored: &'a StoredReferences<'a>,
-    ) -> Self {
-        Self {
-            argument,
-            held,
-            stored,
-        }
-    }
-
-    fn place(&self) -> Option<LoanPlace> {
-        LoanPlace::of(&self.argument.value)
-    }
-
-    fn span(&self) -> Span {
-        self.argument.value.span
-    }
-
-    fn borrowed(self) -> PassedHoldings {
-        PassedHoldings::kept(
-            self.stored
-                .held_by_a_borrow_of(&self.argument.value, self.held),
-        )
-    }
-
-    fn copied(self) -> Holdings {
-        self.stored.copied_from(&self.argument.value, self.held)
-    }
-
-    fn collapsed(self) -> Holdings {
-        let layers = self
-            .argument
-            .layers_collapsed_onto_a_shared_reference()
-            .unwrap_or_default();
-        CrossedLayers::from(layers).dropped_from(self.held)
     }
 }
 
@@ -294,13 +255,13 @@ impl Passing for Holds {
     }
 
     fn pass(&self, argument: PassedArgument<'_>, _lender: &mut Lender<'_>) -> PassedHoldings {
-        PassedHoldings::kept(argument.held)
+        PassedHoldings::kept(argument.into_held())
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{PassedArgument, Passing, Receiver};
+    use super::{Passing, Receiver};
     use crate::core::BindingId;
     use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
@@ -311,6 +272,7 @@ mod tests {
     use crate::ownership::loans::lender::Lender;
     use crate::ownership::loans::loan_names::LoanNames;
     use crate::ownership::loans::loan_rules::LoanRules;
+    use crate::ownership::loans::passed_argument::PassedArgument;
     use crate::ownership::loans::point_id::PointId;
     use crate::ownership::loans::value_target::ValueTarget;
     use crate::ownership::result_ties::ResultTies;

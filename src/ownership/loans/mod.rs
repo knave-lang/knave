@@ -77,6 +77,7 @@ mod opaque_holder;
 mod opaque_results;
 mod open_locals;
 mod operand_evaluation;
+mod passed_argument;
 mod passed_holdings;
 mod path_end;
 mod place_access;

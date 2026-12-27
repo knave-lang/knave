@@ -68,7 +68,6 @@ impl OwnershipFindings {
             postponed: self.postponed,
             part_moves: self.part_moves,
             in_unreached_functions: unreached,
-            is_skipped: false,
         })
     }
 

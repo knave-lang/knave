@@ -355,23 +355,18 @@ impl OwnershipChecker {
             HeldViewArguments::of(program, &functions, &rewrite).borrow_in(program);
         }
         let copy = CopyRules::new(&program.declarations, &program.generics);
-        let judges = !program.ownership.only_learns;
-        if judges {
-            diagnostics.extend(
-                PlaceArguments::new(program, &functions, rewrite.function_params(), &copy).check(),
-            );
-            diagnostics.extend(AliasedChanges::new(program, rewrite.function_params()).check());
-            diagnostics.extend(ReturnedClosureUses::new(program, &copy).check());
-        }
+        diagnostics.extend(
+            PlaceArguments::new(program, &functions, rewrite.function_params(), &copy).check(),
+        );
+        diagnostics.extend(AliasedChanges::new(program, rewrite.function_params()).check());
+        diagnostics.extend(ReturnedClosureUses::new(program, &copy).check());
         slices.rewrite_declarations(program);
         let text = TextRewrite::of(program);
         text.apply(program);
         let viewed_modes = text.viewed_parameter_modes(program, rewrite.function_params());
         let changed_values = FunctionValueModes::apply(program, &viewed_modes, &copied_reads);
         diagnostics.extend(changed_values.into_iter().collect());
-        if judges {
-            diagnostics.extend(StoredClosures::check(program).into_iter().collect());
-        }
+        diagnostics.extend(StoredClosures::check(program).into_iter().collect());
         let destroyed = Destructors::new(program.declarations.traits()).types();
         ClosureMarking::new(&destroyed).after_sinking(program);
         program.ownership.escaping_lambdas = EscapingLambdas::in_program(program);
@@ -408,25 +403,15 @@ impl OwnershipChecker {
         };
         let mut local_borrows = LocalBorrowsInRun::default();
         for definition in ProgramDefinitions::new(program).judged() {
-            moves.extend(reconciliation.of(definition, definition_moves.check(definition)));
-            if !judges {
-                continue;
-            }
             let returned = returned_borrows.check_definition(definition);
             diagnostics.extend(returned.diagnostics());
             local_borrows.extend(returned.into_local_borrows());
+            moves.extend(reconciliation.of(definition, definition_moves.check(definition)));
             let needs = OwnershipNeeds::new(program, &callees, pipelines)
                 .check(definition.binding, &definition.value);
             diagnostics.extend(needs.into_iter().collect());
         }
         diagnostics.extend(moves.refusals);
-        if !judges {
-            return OwnershipFindings::new(
-                diagnostics.distinct(),
-                moves.inferred_copies,
-                moves.part_moves,
-            );
-        }
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
         local_borrows.extend_with_escapes(&loans);
         diagnostics.extend(loans.into_diagnostics());

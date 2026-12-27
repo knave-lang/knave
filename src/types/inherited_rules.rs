@@ -24,10 +24,6 @@ impl InheritedRules {
         }
     }
 
-    pub fn keep_literals_open(&self) -> bool {
-        matches!(self.literal_parameters, LiteralParameters::KeepPinnableOpen)
-    }
-
     pub fn of_copies_in(typed: &TypedProgram) -> Self {
         Self {
             copies: typed.ownership.field_copies.plan(),

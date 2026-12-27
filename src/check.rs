@@ -15,7 +15,7 @@ use carried_errors::CarriedErrors;
 use changed_copies::ChangedCopies;
 use checked_program::CheckedProgram;
 use final_errors::FinalErrors;
-use ownership_run::{OwnershipRun, SkippedRun};
+use ownership_run::OwnershipRun;
 use refused_check::RefusedCheck;
 use refused_program::RefusedProgram;
 use run_memory::RunMemory;
@@ -225,10 +225,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                     .program
                     .warnings
                     .extend(self.program.warnings.clone());
-                if !checked.ownership.is_skipped {
-                    self.carried = std::mem::take(&mut self.carried)
-                        .followed_by(checked.ownership.take_errors());
-                }
+                self.carried =
+                    std::mem::take(&mut self.carried).followed_by(checked.ownership.take_errors());
                 Ok(checked)
             }
             Err(mut refused) => {
@@ -252,34 +250,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn typed_and_owned(&self, inherited: InheritedRules) -> Result<CheckedProgram, RefusedCheck> {
-        let full = OwnershipRun::<Gate>::new(self.program, &self.graph);
-        if self.skips_a_check() {
-            let skipped = SkippedRun {
-                pinned: &self.pinning,
-                keeps_literals_open: inherited.keep_literals_open(),
-                is_first: self.inferred_expressions == 0,
-            };
-            self.typed_and_owned_by(&full.skipping(skipped), inherited.clone())
-                .or_else(|_| self.typed_and_owned_by(&full, inherited))
-        } else {
-            self.typed_and_owned_by(&full, inherited)
-        }
-    }
-
-    fn skips_a_check(&self) -> bool {
-        match std::env::var("KNAVE_CHECK_OPTION").as_deref() {
-            Ok("today") => false,
-            Ok("a") => self.inferred_expressions > 0,
-            _ => true,
-        }
-    }
-
-    fn typed_and_owned_by(
-        &self,
-        ownership: &OwnershipRun<'_, Gate>,
-        inherited: InheritedRules,
-    ) -> Result<CheckedProgram, RefusedCheck> {
         let run = self.run(self.pinning.pins(), inherited.clone());
+        let ownership = OwnershipRun::<Gate>::new(self.program, &self.graph);
         (self.learned.latest).or_from_nothing(|learned| {
             let owned = |learned: &LearnedFacts, copied: &InferredCopies| {
                 ownership.owned(run.check::<Gate::Schemes>(learned)?, &inherited, copied)

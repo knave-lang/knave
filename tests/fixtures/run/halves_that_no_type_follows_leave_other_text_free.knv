@@ -34,7 +34,23 @@
   (set! free (str "z"))
   (println r x y free))
 
+(defstruct names
+  :one string
+  :other string)
+
+(defn popped-beside-nothing-else ()
+  (local n
+    (->names :one (str "a") :other (str "b")))
+  (local p
+    (pair (as-str (:one n))
+          (as-str (:other n))))
+  (local v (vec (first p) (first p)))
+  (pop! v)
+  (set! (:other n) (str "z"))
+  (println (at v 0) (:other n)))
+
 (defn main ()
   (same-half-in-both-branches)
   (both-halves-in-one-join)
-  (stored))
+  (stored)
+  (popped-beside-nothing-else))

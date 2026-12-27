@@ -11,4 +11,10 @@ pub struct Losses {
     pub stored_into: Vec<Holdings>,
     pub received: Vec<(PointId, Holdings)>,
     pub unfollowed: Vec<Holdings>,
+    pub given_to_closures: Vec<GivenToClosures>,
+}
+
+pub struct GivenToClosures {
+    pub closures: Holdings,
+    pub given: Holdings,
 }

@@ -11,4 +11,15 @@
   (local p (pair s (as-str y)))
   (if (= (len s) 9) (first p) (snd p)))
 
-(defn main () (println (pick "a")))
+(type pick-by-name
+  (fn ((ref str)) (ref str)))
+
+(defn pick-by-name (s)
+  (local y (str "b"))
+  (local p (pair s (as-str y)))
+  (local r
+    (if (= (len s) 9) (first p) (snd p)))
+  r)
+
+(defn main ()
+  (println (pick "a") (pick-by-name "a")))

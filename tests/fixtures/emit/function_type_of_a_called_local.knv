@@ -73,6 +73,11 @@
     (println (run next-one))
     (println (len (vec run)))))
 
+(defn called-with-two-functions ()
+  (let (run twice)
+    (println (run (fn (number) (+ number 3))))
+    (println (run next-one))))
+
 (defn main ()
   (called-with-a-closure)
   (called-with-a-name)
@@ -81,4 +86,5 @@
   (called-in-a-loop)
   (passed-to-a-loop)
   (holds-a-pointer)
-  (called-alone))
+  (called-alone)
+  (called-with-two-functions))

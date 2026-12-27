@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_is_called_with_two_functions.knv
+---
+42
+02
+0
+2
+65

@@ -104,6 +104,7 @@ impl<'a> CalleeSlots<'a> {
         let lambda =
             (self.plan.definition(function)).and_then(|definition| definition.value.lambda_value());
         (lambda.iter().flat_map(|lambda| &lambda.params).enumerate())
+            .filter(|(_, param)| matches!(param.ty, Type::Function(..)))
             .filter(|(_, param)| !stored.stores(param.binding))
             .map(|(position, _)| position)
             .collect()

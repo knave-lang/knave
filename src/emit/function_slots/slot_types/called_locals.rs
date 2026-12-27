@@ -1,8 +1,11 @@
+use rustc_hash::FxHashSet;
+
+use crate::core::BindingId;
 use crate::emit::function_slots::function_slot::FunctionSlot;
 use crate::emit::function_slots::function_sources::FunctionSources;
 use crate::emit::function_slots::held_types::HeldTypes;
 use crate::emit::function_slots::slot_arena::SlotArena;
-use crate::emit::function_slots::slot_entry::{SlotEntry, SlotSource};
+use crate::emit::function_slots::slot_entry::{SlotEntry, SlotSource, TypeReach};
 use crate::emit::function_slots::slot_type::SlotType;
 use crate::emit::function_slots::written_sites::WrittenSites;
 use crate::types::{Type, TypeVar};
@@ -76,7 +79,32 @@ impl<'h, 's> CalledLocals<'h, 's> {
 
     fn lets_behind(&self, value: TypeVar) -> WrittenSites {
         let mut sites = WrittenSites::default();
-        sites.add_lets(FunctionSources::new(self.slots).locals_behind(value));
+        sites.add_lets(self.locals_behind(value, &mut FxHashSet::default()));
         sites
+    }
+
+    fn locals_behind(&self, value: TypeVar, visited: &mut FxHashSet<TypeVar>) -> Vec<BindingId> {
+        if !visited.insert(self.slots.find(value)) {
+            return Vec::new();
+        }
+        (self.slots.get(value).entries.iter())
+            .filter(|entry| !self.held.is_settled(entry))
+            .flat_map(|entry| self.locals_through(entry, visited))
+            .collect()
+    }
+
+    fn locals_through(
+        &self,
+        entry: &SlotEntry,
+        visited: &mut FxHashSet<TypeVar>,
+    ) -> Vec<BindingId> {
+        let mut locals = match entry.source {
+            SlotSource::Slot(value) => self.locals_behind(value, visited),
+            SlotSource::Known(_) => Vec::new(),
+        };
+        if let (TypeReach::Let(local), []) = (entry.reach, locals.as_slice()) {
+            locals.push(local);
+        }
+        locals
     }
 }

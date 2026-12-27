@@ -1,0 +1,41 @@
+(defn once ((give (fn (int) int)))
+  (give 1))
+
+(defn measured ((read (fn ((ref str)) int)))
+  (read "knave"))
+
+(defn next-one ((number int))
+  (+ number 1))
+
+(defn previous-one ((number int))
+  (- number 1))
+
+(defn size ((text (ref str)))
+  (len text))
+
+(defn called-with-a-closure-and-a-name ()
+  (let (run once)
+    (println (run (fn (number) (+ number 3)))
+             (run next-one))))
+
+(defn called-with-two-names ()
+  (let (run once)
+    (println (run previous-one) (run next-one))))
+
+(defn called-through-another-local ()
+  (let (run once
+        again run)
+    (println (again previous-one))
+    (let (held again)
+      (println (held next-one)))))
+
+(defn called-with-functions-of-text ()
+  (let (run measured)
+    (println (run (fn ((text (ref str))) (+ (len text) 1)))
+             (run size))))
+
+(defn main ()
+  (called-with-a-closure-and-a-name)
+  (called-with-two-names)
+  (called-through-another-local)
+  (called-with-functions-of-text))

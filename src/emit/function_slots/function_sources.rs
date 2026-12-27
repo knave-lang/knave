@@ -4,7 +4,6 @@ use super::function_slot::FunctionSlot;
 use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotEntry, SlotSource, TypeReach};
 use super::written_sites::WrittenSites;
-use crate::core::BindingId;
 use crate::types::TypeVar;
 
 pub(super) struct FunctionSources<'s> {
@@ -79,26 +78,6 @@ impl<'s> FunctionSources<'s> {
             TypeReach::AfterSibling | TypeReach::Written => {}
         }
         sites
-    }
-
-    pub(super) fn locals_behind(&mut self, value: TypeVar) -> Vec<BindingId> {
-        if !self.visited.insert(self.slots.find(value)) {
-            return Vec::new();
-        }
-        (self.slots.get(value).entries.iter())
-            .flat_map(|entry| self.locals_through(entry))
-            .collect()
-    }
-
-    fn locals_through(&mut self, entry: &SlotEntry) -> Vec<BindingId> {
-        let mut locals = match entry.source {
-            SlotSource::Slot(value) => self.locals_behind(value),
-            SlotSource::Known(_) => Vec::new(),
-        };
-        if let (TypeReach::Let(local), []) = (entry.reach, locals.as_slice()) {
-            locals.push(local);
-        }
-        locals
     }
 
     pub(super) fn are_called_behind(&mut self, value: TypeVar) -> bool {

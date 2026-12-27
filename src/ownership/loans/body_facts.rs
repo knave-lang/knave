@@ -1,7 +1,9 @@
+use std::cell::LazyCell;
 use std::collections::BTreeSet;
 
 use super::access_facts::AccessFacts;
 use super::closure::Closure;
+use super::control_flow_graph::ControlFlowGraph;
 use super::holders_by_loan::HoldersByLoan;
 use super::holdings::Holdings;
 use super::live_loan::LiveLoan;
@@ -35,7 +37,7 @@ struct LiveLoanFinder<'b> {
 }
 
 pub struct BodyFacts<'w> {
-    graph: PointGraph,
+    graph: LazyCell<PointGraph, Box<dyn FnOnce() -> PointGraph>>,
     loans: LoanTable,
     regions: ValueRegions,
     returned: Holdings,
@@ -44,9 +46,9 @@ pub struct BodyFacts<'w> {
 }
 
 impl<'w> BodyFacts<'w> {
-    pub fn new(graph: PointGraph, loans: LoanTable, regions: ValueRegions) -> Self {
+    pub fn new(graph: ControlFlowGraph, loans: LoanTable, regions: ValueRegions) -> Self {
         Self {
-            graph,
+            graph: LazyCell::new(Box::new(move || graph.finished())),
             loans,
             regions: regions.resolved(),
             returned: Holdings::default(),

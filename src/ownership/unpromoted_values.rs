@@ -1,3 +1,4 @@
+use super::built_values::BuiltValues;
 use super::constant_values::ConstantValues;
 use super::dropped_value::DroppedValue;
 use super::promoted_constants::{PromotedConstants, TemplateUse};
@@ -12,6 +13,7 @@ use crate::types::{
 #[derive(Clone, Copy)]
 pub(super) struct UnpromotedValues<'p> {
     program: &'p TypedProgram,
+    built: BuiltValues<'p>,
     constants: PromotedConstants<'p>,
     definitions: PromotedDefinitions<'p>,
     values: ConstantValues<'p>,
@@ -21,6 +23,7 @@ impl<'p> UnpromotedValues<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
+            built: BuiltValues::new(program),
             constants: PromotedConstants::new(program),
             definitions: PromotedDefinitions::new(program),
             values: ConstantValues::new(program),
@@ -28,14 +31,9 @@ impl<'p> UnpromotedValues<'p> {
     }
 
     pub fn dropped_temporary(&self, borrowed: &TypedExpr) -> Option<DroppedValue> {
-        let built = if self.definitions.names_an_inlined_template(borrowed) {
-            DroppedValue::InlinedTemplate(borrowed.span)
-        } else if Self::builds_a_value(borrowed) {
-            DroppedValue::Temporary(borrowed.span)
-        } else {
-            return None;
-        };
-        self.include(borrowed).then_some(built)
+        self.built
+            .dropped(borrowed, Self::builds_a_value)
+            .filter(|_| self.include(borrowed))
     }
 
     fn builds_a_value(value: &TypedExpr) -> bool {

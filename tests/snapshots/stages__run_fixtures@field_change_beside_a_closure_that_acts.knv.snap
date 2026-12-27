@@ -15,5 +15,9 @@ shown 5
 (some 1)
 shown 5
 none
-1 (vec 7 13 6 2 6)
-3 (vec 8 9 37 8 4)
+(some 2)
+(some 1)
+(some 2)
+none
+1 (vec 7 13 6 2 6 3 6)
+3 (vec 8 9 37 8 4 1)

@@ -74,6 +74,37 @@
              (fn () (announce n))
              (shown (:age x))))
 
+(type raised!
+  (fn ((mut int)) (option int)))
+
+(defn raised! (n)
+  (set! n 2)
+  (some (deref n)))
+
+(type push-raised!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) (option int))))
+
+(defn push-raised! (x)
+  (local n 1)
+  (push-sum! (:items x)
+             (fn () n)
+             (if (= (:age x) 1) (try (raised! n)) 0))
+  (some n))
+
+(type push-counted!
+  (where ((a (has :age int)
+             (has :items (vec int))))
+    (fn ((mut a)) (option int))))
+
+(defn push-counted! (x)
+  (local n 1)
+  (push-sum! (:items x)
+             (fn () (set! n 2) 5)
+             (try (below-three (:age x))))
+  (some n))
+
 (defn main ()
   (local c (->cat 1 (vec 7)))
   (local d (->dog 3 (vec 8 9)))
@@ -85,5 +116,9 @@
   (push-announced! d)
   (prn (push-checked! c))
   (prn (push-checked! d))
+  (prn (push-raised! c))
+  (prn (push-raised! d))
+  (prn (push-counted! c))
+  (prn (push-counted! d))
   (prn (:age c) (:items c))
   (prn (:age d) (:items d)))

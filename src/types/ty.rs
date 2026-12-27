@@ -83,11 +83,8 @@ impl Type {
     }
 
     pub fn crosses_a_shared_reference(&self) -> bool {
-        match self {
-            Type::Ref(..) => true,
-            Type::Mut(_, inner) => inner.crosses_a_shared_reference(),
-            _ => false,
-        }
+        matches!(self, Type::Ref(..))
+            || matches!(self, Type::Mut(_, inner) if inner.crosses_a_shared_reference())
     }
 
     pub fn innermost_referent(&self) -> &Type {
@@ -124,13 +121,6 @@ impl Type {
 
     pub fn is_unknown(&self) -> bool {
         self.has_vars() || matches!(self, Self::Generic(_))
-    }
-
-    pub fn without_reference(self) -> Self {
-        match self {
-            Self::Ref(_, inner) | Self::Mut(_, inner) => *inner,
-            other => other,
-        }
     }
 
     pub fn referent(&self) -> &Self {

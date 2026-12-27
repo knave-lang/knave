@@ -69,7 +69,7 @@ impl<'r> ReferenceFlows<'r> {
     }
 
     pub(super) fn store_arguments(&mut self, call: PassedCall<'_>) {
-        for Store { target, value } in self.callee_ties(call).stores() {
+        for Store { target, value } in CalleeTies::of(self.ties, call.callee).stores() {
             let references = self.passed(call, value);
             match call.arguments[target].value.place_root() {
                 Some(root) if !self.parameters.contains(&root) => self.held.hold(root, references),
@@ -160,7 +160,7 @@ impl<'r> ReferenceFlows<'r> {
     }
 
     fn call(&self, call: PassedCall<'_>) -> FxHashSet<BindingId> {
-        let ties = self.callee_ties(call);
+        let ties = CalleeTies::of(self.ties, call.callee);
         let mut references = match &self.bound.behind(call.callee).kind {
             TypedExprKind::Fn(lambda) => self.returned_by(lambda),
             _ => self.of(call.callee),
@@ -173,13 +173,9 @@ impl<'r> ReferenceFlows<'r> {
         references
     }
 
-    fn callee_ties<'c>(&'c self, call: PassedCall<'c>) -> CalleeTies<'c> {
-        CalleeTies::of(self.ties, call.callee)
-    }
-
     fn passed(&self, call: PassedCall<'_>, position: usize) -> FxHashSet<BindingId> {
         let argument = &call.arguments[position];
-        let ties = self.callee_ties(call);
+        let ties = CalleeTies::of(self.ties, call.callee);
         if ties.lends_content_alone(position) {
             let layers = ties.layers_taken_off(position, &argument.value.ty);
             return self.beneath(layers, &argument.value);

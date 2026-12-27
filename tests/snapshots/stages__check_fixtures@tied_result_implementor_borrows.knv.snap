@@ -3,7 +3,7 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/tied_result_implementor_borrows.knv
 ---
-error[L0605]: `echo` returns a borrow that cannot come from `c`
+error[L0524]: `echo` returns a borrow that cannot come from `c`
   --> check/tied_result_implementor_borrows.knv:37:10
    |
 37 |   (echo (c name) (:model c))
@@ -11,9 +11,9 @@ error[L0605]: `echo` returns a borrow that cannot come from `c`
    |
    = note: the trait's signature lets the result borrow only from its reference parameters
    = help: take this parameter as `(ref self)` in the trait's signature `(fn (self (ref str)) (ref str))`, so the result can borrow from it
-   = note: run `knave doc L0605` for an explanation
+   = note: run `knave doc L0524` for an explanation
 
-error[L0605]: `tag` returns a borrow that cannot come from `c`
+error[L0524]: `tag` returns a borrow that cannot come from `c`
   --> check/tied_result_implementor_borrows.knv:39:14
    |
 39 |   (tag (name c) (:model c))
@@ -21,9 +21,9 @@ error[L0605]: `tag` returns a borrow that cannot come from `c`
    |
    = note: the trait's signature lets the result borrow only from its reference parameters
    = help: take this parameter as `(ref self)` in the trait's signature `(fn ((ref str) self) (ref str))`, so the result can borrow from it
-   = note: run `knave doc L0605` for an explanation
+   = note: run `knave doc L0524` for an explanation
 
-error[L0605]: `maybe` returns a borrow that cannot come from `c`
+error[L0524]: `maybe` returns a borrow that cannot come from `c`
   --> check/tied_result_implementor_borrows.knv:41:11
    |
 41 |   (maybe (c name) (some (:model c)))
@@ -31,9 +31,9 @@ error[L0605]: `maybe` returns a borrow that cannot come from `c`
    |
    = note: the trait's signature lets the result borrow only from its reference parameters
    = help: take this parameter as `(ref self)` in the trait's signature `(fn (self (ref str)) (option (ref str)))`, so the result can borrow from it
-   = note: run `knave doc L0605` for an explanation
+   = note: run `knave doc L0524` for an explanation
 
-error[L0605]: `brand` returns a borrow that cannot come from `c`
+error[L0524]: `brand` returns a borrow that cannot come from `c`
   --> check/tied_result_implementor_borrows.knv:43:11
    |
 43 |   (brand (c name) (model-of c))
@@ -41,9 +41,9 @@ error[L0605]: `brand` returns a borrow that cannot come from `c`
    |
    = note: the trait's signature lets the result borrow only from its reference parameters
    = help: take this parameter as `(ref self)` in the trait's signature `(fn (self (ref str)) (ref str))`, so the result can borrow from it
-   = note: run `knave doc L0605` for an explanation
+   = note: run `knave doc L0524` for an explanation
 
-error[L0605]: `stamp` returns a borrow that cannot come from `c`
+error[L0524]: `stamp` returns a borrow that cannot come from `c`
   --> check/tied_result_implementor_borrows.knv:45:16
    |
 45 |   (stamp (year c)
@@ -51,9 +51,9 @@ error[L0605]: `stamp` returns a borrow that cannot come from `c`
    |
    = note: no parameter of the trait's signature holds a borrow, so the result takes the `'static` lifetime
    = help: take this parameter as `(ref self)` in the trait, so the result can borrow from it
-   = note: run `knave doc L0605` for an explanation
+   = note: run `knave doc L0524` for an explanation
 
-error[L0605]: `swap` returns a `car`, which cannot hold the borrow in `other`
+error[L0524]: `swap` returns a `car`, which cannot hold the borrow in `other`
   --> check/tied_result_implementor_borrows.knv:48:12
    |
 48 |   (swap (c other) ((fn (x) x) other))
@@ -61,9 +61,9 @@ error[L0605]: `swap` returns a `car`, which cannot hold the borrow in `other`
    |
    = note: a trait signature cannot name the lifetime that `car` holds
    = help: write `self` in place of `car` for this parameter in the trait
-   = note: run `knave doc L0605` for an explanation
+   = note: run `knave doc L0524` for an explanation
 
-error[L0605]: `trade` returns a `car`, which cannot hold the borrow in `other`
+error[L0524]: `trade` returns a `car`, which cannot hold the borrow in `other`
   --> check/tied_result_implementor_borrows.knv:50:13
    |
 50 |   (trade (c other)
@@ -71,9 +71,9 @@ error[L0605]: `trade` returns a `car`, which cannot hold the borrow in `other`
    |
    = note: a trait signature cannot name the lifetime that `car` holds
    = help: write `self` in place of `car` for this parameter in the trait
-   = note: run `knave doc L0605` for an explanation
+   = note: run `knave doc L0524` for an explanation
 
-error[L0605]: `echo` returns a borrow that cannot come from `v`
+error[L0524]: `echo` returns a borrow that cannot come from `v`
   --> check/tied_result_implementor_borrows.knv:56:10
    |
 56 |   (echo (v label)
@@ -81,9 +81,9 @@ error[L0605]: `echo` returns a borrow that cannot come from `v`
    |
    = note: the trait's signature lets the result borrow only from its reference parameters
    = help: take this parameter as `(ref self)` in the trait's signature `(fn (self (ref str)) (ref str))`, so the result can borrow from it
-   = note: run `knave doc L0605` for an explanation
+   = note: run `knave doc L0524` for an explanation
 
-error[L0605]: `park` returns a borrow that cannot come from `r`
+error[L0524]: `park` returns a borrow that cannot come from `r`
   --> check/tied_result_implementor_borrows.knv:77:10
    |
 77 |   (park (r name)
@@ -91,4 +91,4 @@ error[L0605]: `park` returns a borrow that cannot come from `r`
    |
    = note: the trait's signature lets the result borrow only from its reference parameters
    = help: take this parameter as `(ref self)` in the trait's signature `(fn (self (ref str)) (ref str))`, so the result can borrow from it
-   = note: run `knave doc L0605` for an explanation
+   = note: run `knave doc L0524` for an explanation

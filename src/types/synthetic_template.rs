@@ -96,3 +96,34 @@ impl SyntheticTemplate {
         TemplateTies::new(self.lifetime, self.held)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::SyntheticTemplate;
+    use crate::core::{PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
+    use crate::source::{SourceId, Span};
+
+    struct TemplateFixture;
+
+    impl TemplateFixture {
+        fn is_built(kind: TypeExprKind, origin: TextOrigin) -> bool {
+            let type_expr = TypeExpr::new(kind, Span::new(SourceId::new(0), 0..1));
+            let template = RustTemplate::without_clauses("{0}[{index 1}] = {2}", type_expr, origin);
+            SyntheticTemplate::builds(&template)
+        }
+    }
+
+    #[test]
+    fn the_compiler_builds_an_embedded_template_without_a_type() {
+        let written = TypeExprKind::Primitive(PrimitiveType::Bool);
+        assert!(TemplateFixture::is_built(
+            TypeExprKind::Hole,
+            TextOrigin::Embedded
+        ));
+        assert!(!TemplateFixture::is_built(
+            TypeExprKind::Hole,
+            TextOrigin::Written
+        ));
+        assert!(!TemplateFixture::is_built(written, TextOrigin::Embedded));
+    }
+}

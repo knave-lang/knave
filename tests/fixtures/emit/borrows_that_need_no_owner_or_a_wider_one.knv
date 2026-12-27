@@ -1,0 +1,78 @@
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop " (:name self))))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (x) x)
+
+(type name-of
+  (fn ((ref loud)) (ref str)))
+
+(defn name-of (x) (as-str (:name x)))
+
+(type an-item-that-a-call-lends
+  (fn ((ref str)) unit))
+
+(defn an-item-that-a-call-lends (s)
+  (do
+    (local t
+      (pair (same (ref (at (vec ((fn (z) "item") 1)) 0)))
+            1))
+    (println "used " (first t))))
+
+(type an-item-of-a-vector
+  (fn ((ref str)) unit))
+
+(defn an-item-of-a-vector (s)
+  (let (t (name-of (unwrap (get (vec (same (->loud :name (str "item of a vector"))))
+                                0))))
+    (println "used " t)))
+
+(defn a-view-of-a-pair (s)
+  ((fn (_) (println "unused"))
+   (trim (second (pair 1 s)))))
+
+(type a-field-behind-a-reference
+  (fn ((ref str)) unit))
+
+(defn a-field-behind-a-reference (s)
+  (let (t (do
+            (local pointed (->duo :l s :r 1))
+            (local pointer (ref pointed))
+            (same (ref (:r pointer)))))
+    (println "used " t)))
+
+(def counted
+  (rust "{{ let count = {0}.len() as i64; count }}"
+    (fn ((ref str)) int)))
+
+(type a-block-after-an-operator
+  (fn ((ref str)) unit))
+
+(defn a-block-after-an-operator (s)
+  (println (+ (counted s) (counted s))))
+
+(type a-whole-pattern
+  (fn ((ref str)) unit))
+
+(defn a-whole-pattern (s)
+  (let-match (t (pair (ref (str "whole")) 2))
+    (println "unused")))
+
+(defn main ()
+  (do
+    (an-item-that-a-call-lends "text")
+    (an-item-of-a-vector "text")
+    (a-view-of-a-pair "text")
+    (a-field-behind-a-reference "text")
+    (a-whole-pattern "text")
+    (a-block-after-an-operator "text")))

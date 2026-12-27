@@ -1,0 +1,137 @@
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct (nest a)
+  :in a)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop" (:name self))))
+
+(type name-of
+  (fn ((ref (nest (ref loud)))) (ref str)))
+
+(defn name-of (item)
+  (as-str (:name (:in item))))
+
+(defn main ()
+  (let (n 2)
+    (let (t ((fn (z)
+               (->nest :in (do
+                             (println "made" z)
+                             (ref (->loud :name (str "closure let"))))))
+             1))
+      (println "closure body" (name-of t)))
+    (do
+      (local t
+        ((fn (z)
+           (->nest :in (do
+                         (println "made" z)
+                         (ref (->loud :name (str "closure local"))))))
+         1))
+      (println "closure body" (name-of t)))
+    (let-match ((pair t k) (pair ((fn (z)
+                                    (->nest :in (do
+                                                  (println "made" z)
+                                                  (ref (->loud :name (str "closure match"))))))
+                                  1)
+                                 2))
+      (println "closure body" (name-of t))
+      (println k))
+    (loop (t ((fn (z)
+                (->nest :in (do
+                              (println "made" z)
+                              (ref (->loud :name (str "closure loop"))))))
+              1))
+      (println "closure body" (name-of t)))
+    ((fn (t)
+       (println "closure body" (name-of t)))
+     ((fn (z)
+        (->nest :in (do
+                      (println "made" z)
+                      (ref (->loud :name (str "closure closure"))))))
+      1))
+    (let (t (do
+              (println "made")
+              (->nest :in (do
+                            (println "inner")
+                            (ref (->loud :name (str "block let")))))))
+      (println "block body" (name-of t)))
+    (do
+      (local t
+        (do
+          (println "made")
+          (->nest :in (do
+                        (println "inner")
+                        (ref (->loud :name (str "block local")))))))
+      (println "block body" (name-of t)))
+    (let-match ((pair t k) (pair (do
+                                   (println "made")
+                                   (->nest :in (do
+                                                 (println "inner")
+                                                 (ref (->loud :name (str "block match"))))))
+                                 2))
+      (println "block body" (name-of t))
+      (println k))
+    (loop (t (do
+               (println "made")
+               (->nest :in (do
+                             (println "inner")
+                             (ref (->loud :name (str "block loop")))))))
+      (println "block body" (name-of t)))
+    ((fn (t)
+       (println "block body" (name-of t)))
+     (do
+       (println "made")
+       (->nest :in (do
+                     (println "inner")
+                     (ref (->loud :name (str "block closure")))))))
+    (let (t (match n
+              (2
+               (->nest :in (do
+                             (println "arm")
+                             (ref (->loud :name (str "arm let"))))))
+              (_ (->nest :in (ref (->loud :name (str "arm let other")))))))
+      (println "arm body" (name-of t)))
+    (do
+      (local t
+        (match n
+          (2
+           (->nest :in (do
+                         (println "arm")
+                         (ref (->loud :name (str "arm local"))))))
+          (_ (->nest :in (ref (->loud :name (str "arm local other")))))))
+      (println "arm body" (name-of t)))
+    (let-match ((pair t k) (pair (match n
+                                   (2
+                                    (->nest :in (do
+                                                  (println "arm")
+                                                  (ref (->loud :name (str "arm match"))))))
+                                   (_ (->nest :in (ref (->loud :name (str "arm match other"))))))
+                                 2))
+      (println "arm body" (name-of t))
+      (println k))
+    (loop (t (match n
+               (2
+                (->nest :in (do
+                              (println "arm")
+                              (ref (->loud :name (str "arm loop"))))))
+               (_ (->nest :in (ref (->loud :name (str "arm loop other")))))))
+      (println "arm body" (name-of t)))
+    ((fn (t)
+       (println "arm body" (name-of t)))
+     (match n
+       (2
+        (->nest :in (do
+                      (println "arm")
+                      (ref (->loud :name (str "arm closure"))))))
+       (_ (->nest :in (ref (->loud :name (str "arm closure other")))))))
+    (let (t (as-str (:name (:in ((fn (z)
+                                   (->nest :in (ref (->loud :name (str "field"
+                                                                       z)))))
+                                 1)))))
+      (println t))))

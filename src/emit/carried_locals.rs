@@ -1,5 +1,5 @@
 use super::borrow_flows::{BorrowFlows, BoundValue};
-use super::carried_step::CarriedStep;
+use super::carried_step::{CarriedStep, PlaceUse};
 use super::followed_call::FollowedCall;
 use super::function_flows::FunctionFlows;
 use super::held_locals::{HeldLocals, HeldValue};
@@ -89,7 +89,12 @@ impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
     }
 
     pub fn of(&self, expr: &TypedExpr) -> CarriedType {
-        if !self.functions.rules().held_borrows().may_hold(&expr.ty) {
+        self.of_a_place(expr, PlaceUse::Read)
+    }
+
+    fn of_a_place(&self, expr: &TypedExpr, place_use: PlaceUse) -> CarriedType {
+        let held = self.functions.rules().held_borrows();
+        if !place_use.lends(expr) && !held.may_hold(&expr.ty) {
             return CarriedType::Free;
         }
         match &expr.kind {
@@ -97,14 +102,14 @@ impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
             TypedExprKind::Leaf(_) | TypedExprKind::Recur(_) => CarriedType::Free,
             TypedExprKind::Fn(_) => self.captured_by(expr),
             TypedExprKind::Control(control) => {
-                self.merged_into(expr, control.results().into_iter())
+                self.merged_into(expr, place_use, control.results().into_iter())
             }
             TypedExprKind::Call(callee, _)
                 if let Some(lambda) = TypedLambda::inlinable_literal(callee) =>
             {
-                self.merged_into(expr, lambda.body.tail().into_iter())
+                self.merged_into(expr, place_use, lambda.body.tail().into_iter())
             }
-            _ => self.merged_into(expr, expr.children().into_iter()),
+            _ => self.merged_into(expr, place_use, expr.children().into_iter()),
         }
     }
 
@@ -119,13 +124,14 @@ impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
     fn merged_into<'c>(
         &self,
         parent: &TypedExpr,
+        place_use: PlaceUse,
         parts: impl Iterator<Item = &'c TypedExpr>,
     ) -> CarriedType {
         parts
-            .map(|part| (part, self.of(part)))
+            .map(|part| (part, self.of_a_place(part, PlaceUse::of_a_part(parent))))
             .filter(|(part, carried)| !carried.is_free() || self.held.lend(part))
             .map(|(part, carried)| {
-                CarriedStep::new(self.known()).into_parent(parent, part, carried)
+                CarriedStep::new(self.known(), place_use).into_parent(parent, part, carried)
             })
             .fold(CarriedType::Free, CarriedType::merged)
     }

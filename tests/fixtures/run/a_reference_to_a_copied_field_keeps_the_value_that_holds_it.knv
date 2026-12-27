@@ -1,0 +1,83 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop " (:name self))))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (x) x)
+
+(type name-of
+  (fn ((ref loud)) (ref str)))
+
+(defn name-of (item)
+  (as-str (:name item)))
+
+(type show (fn ((ref str)) unit))
+
+(defn show (s)
+  (do
+    (let (t (ref (:l (same (->duo :l (peek (->loud :name (str "part")))
+                                  :r 1)))))
+      (println "a borrowed part: " (name-of t)))
+    (let (t (ref (:l (same (->duo :l s :r (->loud :name (str "text")))))))
+      (println "a text: " t))
+    (let (t (ref (first (same (pair s (->loud :name (str "pair")))))))
+      (println "a text in a pair: " t))
+    (let (t (ref (:l (:l (same (->duo :l (->duo :l 1 :r 2)
+                                      :r (->loud :name (str "nested"))))))))
+      (println "a nested number: " t))
+    (let (t (same (ref (:l (same (->duo :l s
+                                        :r (->loud :name (str
+                                                           "passed on"))))))))
+      (println "a text passed on: " t))
+    (let (t (do
+              (local p
+                (->duo :l (peek (->loud :name (str "local")))
+                       :r 1))
+              (local q (ref p))
+              (ref (:l q))))
+      (println "through a local reference: " (name-of t)))
+    (let (t (do
+              (local p (pair 2 1))
+              (local q (ref p))
+              (ref (first q))))
+      (println "a number of a local pair: " t))
+    (let (t (do
+              (local p (pair 3 1))
+              (local q (ref p))
+              (local r (ref (first q)))
+              r))
+      (println "through two locals: " t))))
+
+(defn main () (show "s"))

@@ -1,0 +1,151 @@
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def moved
+  (rust "std::convert::identity({0})"
+    (where (t) (fn (t) t))))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct (nest a)
+  :in a)
+
+(defstruct (tri 'a a b)
+  :p a
+  :text (ref 'a str)
+  :q b)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop " (:name self))))
+
+(def touch
+  (rust "{{ std::hint::black_box({0}); }}"
+    (where (a) (fn ((ref a)) unit))))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (x) x)
+
+(type name-of
+  (fn ((ref loud)) (ref str)))
+
+(defn name-of (x) (as-str (:name x)))
+
+(type show (fn ((ref str)) unit))
+
+(defn show (s)
+  (do
+    (loop (t (vec ((fn (z)
+                     (peek (->loud :name (str "closure body" z))))
+                   1)))
+      (println "used " (len t)))
+    (loop (t (:r (:r (->duo :l 1
+                            :r (do
+                                 (->duo :l (peek (->loud :name (str "nested field")))
+                                        :r 1))))))
+      (println "used " t))
+    (let (t (second
+              (let-match ((pair v _) (pair (unwrap
+                                             (first (pair (some
+                                                            (pair
+                                                              (ref (->loud
+                                                                     :name (str "nested pair")))
+                                                              s))
+                                                          1)))
+                                           1))
+                v)))
+      (println "used " t))
+    (let-match ((pair t k) (pair (peek (:q (->tri :p 1
+                                                  :text s
+                                                  :q (peek (->loud :name (str "held part"))))))
+                                 2))
+      (println "used " (:name t) k))
+    (let-match ((pair t k) (pair (name-of
+                                   (same (ref (first (:p (->tri
+                                                           :p (pair (same
+                                                                      (->loud
+                                                                        :name (str
+                                                                                "borrowed place")))
+                                                                    1)
+                                                           :text s
+                                                           :q 1))))))
+                                 2))
+      (println "used " t k))
+    (let (t (iter (second (ref (second (first (pair (pair (->loud :name (str "copied pair"))
+                                                          (pair s (vec 3)))
+                                                    s)))))))
+      (println "used " (count t)))
+    (let-match ((pair t k) (pair (at (:r (->duo :l (peek (->loud :name (str "item of a field")))
+                                                :r (vec 2)))
+                                     0)
+                                 2))
+      (println "used " t k))
+    (let-match (t (pair (ref (at (:r (->duo :l (peek (->loud :name (str "whole pattern")))
+                                            :r (vec 2)))
+                                 0))
+                        2))
+      (println "used " (second t)))
+    ((fn (t) (println "unused"))
+     (match (:q (->tri :p 1
+                       :text s
+                       :q (some (do
+                                  (local v
+                                    (peek (->loud :name (str "arm name"))))
+                                  v))))
+       ((some w) w)
+       (none (peek (->loud :name (str "other"))))))
+    (let (t (:l (match (some (->duo :l (str "x")
+                                    :r (peek (->loud :name (str "matched value")))))
+                  ((some v) v)
+                  (none (->duo :l (str "y")
+                               :r (peek (->loud :name (str "other"))))))))
+      (println "used " t))
+    ((fn (t) (println "used " t))
+     (ref (at (:r (->duo :l ((fn (x) x)
+                             (peek (->loud :name (str "beside an item"))))
+                         :r (vec 2)))
+              0)))
+    (loop (t (ref (first (second ((fn (z)
+                                    (pair (peek (->loud
+                                                  :name (str "closure pair" z)))
+                                          (pair 1 1)))
+                                  1)))))
+      (println "used " t))
+    ((fn (t) (println "used " t))
+     (moved (ref (str "moved"))))
+    (let-match (t (pair (ref (ref (:in (:l (->duo :l (->nest 1)
+                                                  :r (same (->loud :name (str "lent field"))))))))
+                        2))
+      (println "unused"))
+    (let (t ((fn (z)
+               (some (do
+                       (println "made " z)
+                       (ref (->loud :name (str "variant"))))))
+             1))
+      (println "used " (:name (unwrap t))))
+    (do
+      (local t
+        (peek (second (pair (do
+                              (touch s)
+                              (peek (->loud :name (str "beside a vector"))))
+                            (vec 2 3)))))
+      (println "used " (len t)))
+    (let (t (do
+              (local v
+                (same (ref (->nest (peek (->loud :name (str "reference local")))))))
+              (same (ref v))))
+      (println "used " (:name (:in t))))
+    (let (t (trim (unwrap (get (:l (->duo :r (peek (->loud :name (str "beside a vector of texts")))
+                                          :l (vec s)))
+                               0))))
+      (println "used " t))))
+
+(defn main () (show "text"))

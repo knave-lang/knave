@@ -1,0 +1,122 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def moved
+  (rust "std::convert::identity({0})"
+    (where (t) (fn (t) t))))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct (nest a)
+  :in a)
+
+(defstruct (tri 'a a b)
+  :p a
+  :text (ref 'a str)
+  :q b)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop " (:name self))))
+
+(def touch
+  (rust "{{ std::hint::black_box({0}); }}"
+    (where (a) (fn ((ref a)) unit))))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (x) x)
+
+(type name-of
+  (fn ((ref loud)) (ref str)))
+
+(defn name-of (x) (as-str (:name x)))
+
+(type show (fn (cell (ref str)) unit))
+
+(defn show (c s)
+  (do
+    (loop (t (ref (first (:l (->duo :l (pair 1
+                                             (peek (->loud :name (str "first of a field"))))
+                                    :r 1)))))
+      (println "used " t))
+    (loop (t (:p (:r (->duo :l 1
+                            :r (->tri :p 1 :text s :q (peek (lock-it c)))))))
+      (println "a number of a nested field: " t (free? c)))
+    ((fn (t)
+       (println "a borrow of a borrow: " (free? c)))
+     (same (ref (peek (lock-it c)))))
+    ((fn (t) (println "unused"))
+     (second (first (:r (->duo :l (vec (do
+                                         (ref (->loud :name (str "one arm")))))
+                               :r (pair (match 1
+                                          (_ (pair (same (->loud :name (str "beside it")))
+                                                   s)))
+                                        1))))))
+    (let-match (t (same (unwrap (first (vec (peek (lock-it c)))))))
+      (println "a first item: " (free? c)))
+    (let (t (name-of (same (ref (do
+                                  (local v
+                                    (peek (->loud :name (str "block"))))
+                                  v)))))
+      (println "used " t))
+    (let (t (name-of (same (ref ((fn (z)
+                                   (peek (->loud :name (str "body " z))))
+                                 1)))))
+      (println "used " t))
+    (let (t (name-of (same (ref (peek (->loud :name (str "call")))))))
+      (println "unused"))
+    (do
+      (local t
+        (trim ((fn (v) (same v))
+               (unwrap (first (ref (:r (second (pair 1
+                                                     (->duo :r (vec s)
+                                                            :l (lock-it
+                                                                 c)))))))))))
+      (println "a text beside a lock: " t (free? c)))
+    (let-match (t (pair (ref (ref (first (:in (:l (->duo
+                                                    :l (->nest :in (pair 1 1))
+                                                    :r (same (->loud :name (str "nested lent field")))))))))
+                        2))
+      (println "unused"))
+    (do
+      (local t (do (touch s) (at (vec 7) 0)))
+      (println "an item of a block: " t))
+    ((fn (t) (println "unused"))
+     (do
+       (local v
+         (:r (->duo :l (peek (->loud :name (str "beside a local")))
+                    :r 1)))
+       v))
+    (do
+      (local t
+        (:l (ref (at (second (pair 1
+                                   (vec (->duo :l 1
+                                               :r (ref (->loud :name (str "item of a pair")))))))
+                     0))))
+      (println "unused"))))
+
+(defn main () (show (new-cell) "text"))

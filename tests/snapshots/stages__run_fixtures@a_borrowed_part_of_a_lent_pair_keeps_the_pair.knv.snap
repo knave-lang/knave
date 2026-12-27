@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrowed_part_of_a_lent_pair_keeps_the_pair.knv
+---
+part lettrue1
+part localtrue1
+part matchtrue1
+2
+part looptrue1
+part closuretrue1
+part of a field letfalse1
+part of a field localfalse1
+part of a field matchfalse1
+2
+part of a field loopfalse1
+part of a field closurefalse1
+true

@@ -1,0 +1,60 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_temporary_in_the_last_form_of_a_body_lives_with_the_name.knv
+---
+made1
+closure bodyclosure let
+dropclosure let
+made1
+closure bodyclosure local
+dropclosure local
+made1
+closure bodyclosure match
+2
+dropclosure match
+made1
+closure bodyclosure loop
+dropclosure loop
+made1
+closure bodyclosure closure
+dropclosure closure
+made
+inner
+block bodyblock let
+dropblock let
+made
+inner
+block bodyblock local
+dropblock local
+made
+inner
+block bodyblock match
+2
+dropblock match
+made
+inner
+block bodyblock loop
+dropblock loop
+made
+inner
+block bodyblock closure
+dropblock closure
+arm
+arm bodyarm let
+droparm let
+arm
+arm bodyarm local
+droparm local
+arm
+arm bodyarm match
+2
+droparm match
+arm
+arm bodyarm loop
+droparm loop
+arm
+arm bodyarm closure
+droparm closure
+field1
+dropfield1

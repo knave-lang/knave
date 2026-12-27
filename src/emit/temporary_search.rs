@@ -11,13 +11,14 @@ use super::statement_start::StatementStart;
 use super::template::call_layout::TemplateCallLayout;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
-use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
-use crate::types::{
-    PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedPattern, TypedProgram,
-};
+use crate::types::owners::{BlockLoans, CalledBody, LendingExpression, Loan, TemporaryScope};
+use crate::types::{PassedCall, TypedExpr, TypedExprKind};
+
+mod last_forms;
+
+use last_forms::LastForms;
 
 pub struct TemporarySearch<'r, 'p, 'e> {
-    program: &'p TypedProgram,
     released: ReleasedTemporary<'r, 'p>,
     template_call_layouts: TemplateCallLayouts<'p>,
     statements: FormStatements<'r, 'p>,
@@ -33,7 +34,6 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     pub fn new(rules: &'r OwnerRules<'p>, names: BoundNames<'r, 'p>) -> Self {
         let plan = rules.plan();
         Self {
-            program: rules.program(),
             released: ReleasedTemporary::new(rules, names),
             template_call_layouts: TemplateCallLayouts::new(plan),
             statements: FormStatements::new(rules),
@@ -67,7 +67,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
             self.escaping(|search| search.visit(expr, TemporaryScope::Statement));
         }
         if self.statements.hold_their_own_owners(expr) {
-            return self.scrutinee_blocks(expr);
+            return self.blocks_of_each(self.statements.scrutinee_of_unsure_arms(expr));
         }
         let layout = self.template_call_layouts.layout_of(expr);
         if layout.binds_arguments() {
@@ -82,17 +82,6 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
                 self.blocks_of_the_children(std::iter::once(callee).chain(values), &layout);
             }
             None => self.blocks_of_the_children(expr.children(), &layout),
-        }
-    }
-
-    fn scrutinee_blocks(&mut self, expr: &'e TypedExpr) {
-        let TypedExprKind::Control(TypedControl::Match(matched)) = &expr.kind else {
-            return;
-        };
-        if TypedPattern::sole_sure_arm(matched, self.program).is_none() {
-            self.path.push(&matched.value);
-            self.blocks_within(&matched.value);
-            self.path.pop();
         }
     }
 
@@ -130,9 +119,19 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     }
 
     fn visit(&mut self, expr: &'e TypedExpr, scope: TemporaryScope) {
-        if self.program.type_holds_borrow(&expr.ty) || self.statements.may_give_out_a_closure(expr)
-        {
+        if self.statements.may_lend(&self.path) {
             LendingExpression::new(expr).for_each_loan(scope, |loan| self.take(loan));
+        }
+        if let (TypedExprKind::Control(control), TemporaryScope::Binding) = (&expr.kind, scope) {
+            self.blocks_of_each(LastForms::of_control(control));
+        }
+    }
+
+    fn blocks_of_each(&mut self, forms: impl IntoIterator<Item = &'e TypedExpr>) {
+        for form in forms {
+            self.path.push(form);
+            self.blocks_within(form);
+            self.path.pop();
         }
     }
 
@@ -142,12 +141,22 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
             Loan::Operand(operand, scope) | Loan::Place(operand, scope) => {
                 self.operand(operand, scope)
             }
-            Loan::Through(borrow) => self.through(borrow),
+            Loan::Through(borrow) => {
+                self.path.push(borrow);
+                self.take(LendingExpression::new(borrow).loan_through());
+                self.path.pop();
+            }
+            Loan::Called(called) => self.called_body(called),
         }
     }
 
     fn operand(&mut self, operand: &'e TypedExpr, scope: TemporaryScope) {
         self.path.push(operand);
+        self.lift_from(operand, scope);
+        self.path.pop();
+    }
+
+    fn lift_from(&mut self, operand: &'e TypedExpr, scope: TemporaryScope) {
         let lending = LendingExpression::new(operand);
         match lending.borrowed_temporary() {
             Some(inner) if scope == TemporaryScope::Statement && lending.borrows_a_borrow() => {
@@ -155,6 +164,14 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
             }
             Some(temporary) if scope == TemporaryScope::Statement => self.borrowed(temporary),
             _ => self.visit(operand, scope),
+        }
+    }
+
+    fn called_body(&mut self, called: CalledBody<'e>) {
+        self.path.push(called.closure);
+        BlockLoans::of_called(called).for_each(|loan| self.take(loan));
+        if called.scope == TemporaryScope::Binding {
+            self.blocks_of_each(LastForms::of_block(called.block));
         }
         self.path.pop();
     }
@@ -169,7 +186,11 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         match end {
             Some(BorrowEnd::InPlace) => self.operand(inner, TemporaryScope::Statement),
             Some(BorrowEnd::WithinForm(form)) => self.enclose(form),
-            Some(BorrowEnd::BeyondTheValue) => self.assign_borrowed_borrow(inner),
+            Some(BorrowEnd::BeyondTheValue) => {
+                let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
+                self.operand(inner, TemporaryScope::Statement);
+                self.found.lifts.push(Box::new(in_place));
+            }
             None => {}
         }
     }
@@ -179,12 +200,6 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         let is_out_of_reach =
             self.deferred_from.is_some() && matches!(end, BorrowEnd::BeyondTheValue);
         (!is_out_of_reach).then_some(end)
-    }
-
-    fn assign_borrowed_borrow(&mut self, inner: &'e TypedExpr) {
-        let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
-        self.operand(inner, TemporaryScope::Statement);
-        self.found.lifts.push(Box::new(in_place));
     }
 
     fn enclose(&mut self, form: usize) {
@@ -201,12 +216,6 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         self.path.pop();
     }
 
-    fn through(&mut self, borrow: &'e TypedExpr) {
-        self.path.push(borrow);
-        self.take(LendingExpression::new(borrow).loan_through());
-        self.path.pop();
-    }
-
     fn lift_argument(&mut self, temporary: &'e TypedExpr) {
         self.path.push(temporary);
         let in_place = AssignedInPlace::of_argument(TreePosition::along(&self.path));
@@ -219,7 +228,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
             return;
         }
         match self.reachable_end() {
-            Some(BorrowEnd::InPlace) => self.visit(temporary, TemporaryScope::Statement),
+            Some(BorrowEnd::InPlace) => self.lift_from(temporary, TemporaryScope::Statement),
             Some(BorrowEnd::WithinForm(form)) => self.enclose(form),
             Some(BorrowEnd::BeyondTheValue) => self.lift_out(temporary, in_place),
             None => {}
@@ -231,10 +240,13 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         let placement = self.start.placement(&self.path, in_place);
         let inner_scope = placement.inner_scope();
         let outer_start = self.start;
+        let outer_value = self.released;
+        self.released = outer_value.of_a_value_owned_from(self.path.len() - 1);
         self.start = outer_start.of_the_last_node(&self.path, inner_scope);
         self.visit(temporary, inner_scope);
         self.blocks_within(temporary);
         self.start = outer_start;
+        self.released = outer_value;
         self.found.lifts.push(placement);
     }
 }

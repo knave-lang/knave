@@ -1,0 +1,88 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct (nest a)
+  :in a)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop" (:name self))))
+
+(type name-of
+  (fn ((ref loud)) (ref str)))
+
+(defn name-of (item)
+  (as-str (:name item)))
+
+(defn main ()
+  (do
+    (let (t (loop (i 0)
+              (if (< i 1)
+                (recur (+ i 1))
+                (peek (->loud :name (str "let"))))))
+      (println "body" (name-of t)))
+    (do
+      (local t
+        (loop (i 0)
+          (if (< i 1)
+            (recur (+ i 1))
+            (peek (->loud :name (str "local"))))))
+      (println "body" (name-of t)))
+    (let-match ((pair t k) (pair (loop (i 0)
+                                   (if (< i 1)
+                                     (recur (+ i 1))
+                                     (peek (->loud :name (str "match")))))
+                                 1))
+      (println "body" (name-of t))
+      (println k))
+    (loop (t (loop (i 0)
+               (if (< i 1)
+                 (recur (+ i 1))
+                 (name-of (->loud :name (str "loop"))))))
+      (println "body" t))
+    ((fn (t) (println "body" t))
+     (loop (i 0)
+       (if (< i 1)
+         (recur (+ i 1))
+         (name-of (->loud :name (str "closure"))))))
+    (let (t (loop (i 0)
+              (if (< i 1)
+                (recur (+ i 1))
+                (loop (x (peek (->loud :name (str "inner loop"))))
+                  x))))
+      (println "body" (name-of t)))
+    (let (t (loop (i 0)
+              (if (< i 1)
+                (recur (+ i 1))
+                (do
+                  (local x
+                    (peek (->loud :name (str "inner local"))))
+                  x))))
+      (println "body" (name-of t)))))

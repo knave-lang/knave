@@ -19,6 +19,7 @@ impl<'p> PatternReach<'p> {
         match (&pattern.kind, &carried) {
             (_, CarriedType::Free) => Vec::new(),
             (TypedPatternKind::Bind(binder), _) => vec![(binder, carried)],
+            (_, CarriedType::Reference(place)) => self.lent_binders(pattern, place),
             (TypedPatternKind::Variant(variant, patterns), CarriedType::Named(_)) => {
                 let definition = CarriedDefinition::of_variant(self.program, *variant);
                 self.part_binders(definition, patterns, &carried)
@@ -29,6 +30,22 @@ impl<'p> PatternReach<'p> {
             }
             _ => Self::whole_binders(pattern),
         }
+    }
+
+    fn lent_binders<'b>(
+        self,
+        pattern: &'b TypedPattern,
+        place: &CarriedType,
+    ) -> Vec<(&'b TypedBinder, CarriedType)> {
+        let held = self.binders(pattern, place.clone());
+        (pattern.binders().into_iter())
+            .map(|binder| {
+                let part = (held.iter())
+                    .find(|(name, _)| name.binding == binder.binding)
+                    .map_or(CarriedType::Free, |(_, part)| part.clone());
+                (binder, part.borrowed())
+            })
+            .collect()
     }
 
     fn part_binders<'b>(
@@ -53,7 +70,7 @@ impl<'p> PatternReach<'p> {
 #[cfg(test)]
 mod tests {
     use super::PatternReach;
-    use crate::emit::carried_step::CarriedStep;
+    use crate::emit::carried_step::{CarriedStep, PlaceUse};
     use crate::emit::closure_search::ClosureSearch;
     use crate::emit::owner_rules::OwnerRules;
     use crate::emit::test_program::TestProgram;
@@ -117,7 +134,8 @@ mod tests {
             let rules = OwnerRules::new(program.program(), &plan, local);
             let closures = ClosureSearch::new(&rules);
             let carried = (path.windows(2).rev()).fold(CarriedType::Whole, |carried, step| {
-                CarriedStep::new(closures.functions()).into_parent(step[0], step[1], carried)
+                CarriedStep::new(closures.functions(), PlaceUse::Read)
+                    .into_parent(step[0], step[1], carried)
             });
             PatternReach::new(program.program())
                 .binders(&matched.arms[0].pattern, carried)

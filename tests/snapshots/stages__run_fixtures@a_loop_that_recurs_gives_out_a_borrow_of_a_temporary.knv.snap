@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_loop_that_recurs_gives_out_a_borrow_of_a_temporary.knv
+---
+bodylet
+droplet
+bodylocal
+droplocal
+bodymatch
+1
+dropmatch
+bodyloop
+droploop
+bodyclosure
+dropclosure
+bodyinner loop
+dropinner loop
+bodyinner local
+dropinner local

@@ -25,11 +25,11 @@ impl<'p> LentPlaces<'p> {
     }
 
     pub fn lends_field(&self, owner: &Type, field: &str, read: &Type) -> bool {
-        let holds_its_reference = || {
+        let holds_a_borrow_already = || {
             self.declared_field(owner, field)
-                .is_some_and(|declared| declared.is_reference())
+                .is_some_and(|declared| declared.is_reference() || declared.is_held_as_view())
         };
-        read.is_reference() && !Self::reads_through_getter(owner) && !holds_its_reference()
+        read.is_reference() && !Self::reads_through_getter(owner) && !holds_a_borrow_already()
     }
 
     pub fn reads_through_getter(owner: &Type) -> bool {

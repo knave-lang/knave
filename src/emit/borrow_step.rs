@@ -1,5 +1,5 @@
 use super::borrow_reach::{BorrowReach, ReachedPlaces};
-use super::carried_step::CarriedStep;
+use super::carried_step::{CarriedStep, PlaceUse};
 use super::closure_search::ClosureSearch;
 use super::held_locals::{HeldBorrow, HeldLocals};
 use super::own_statement::OwnStatement;
@@ -18,13 +18,19 @@ pub enum BorrowStep {
 }
 
 impl BorrowStep {
-    pub fn along(rules: &OwnerRules<'_>, path: &[&TypedExpr], borrow: HeldBorrow<'_>) -> Self {
-        let (form, item) = (path[0], path[1]);
+    pub fn along(
+        rules: &OwnerRules<'_>,
+        path_to_the_item: &[&TypedExpr],
+        borrow: HeldBorrow<'_>,
+    ) -> Self {
+        let (outer_forms, step) = path_to_the_item.split_at(path_to_the_item.len() - 2);
+        let (form, item) = (step[0], step[1]);
         let search = StepSearch {
             rules,
             held: borrow.held,
             form,
             item,
+            place_use: PlaceUse::within(outer_forms),
         };
         search.step(borrow.carried)
     }
@@ -36,6 +42,7 @@ struct StepSearch<'r, 'p> {
     held: &'r HeldLocals,
     form: &'r TypedExpr,
     item: &'r TypedExpr,
+    place_use: PlaceUse,
 }
 
 impl StepSearch<'_, '_> {
@@ -60,6 +67,7 @@ impl StepSearch<'_, '_> {
             {
                 BorrowStep::Escapes(self.passed_on(carried))
             }
+            TypedExprKind::Fn(_) => BorrowStep::Escapes(self.passed_on(carried)),
             _ => BorrowStep::InPlace(self.passed_on(carried)),
         }
     }
@@ -90,7 +98,7 @@ impl StepSearch<'_, '_> {
 
     fn passed_on(self, carried: CarriedType) -> ReachedPlaces {
         let closures = ClosureSearch::new(self.rules);
-        let step = CarriedStep::new(closures.functions().beside(self.held));
+        let step = CarriedStep::new(closures.functions().beside(self.held), self.place_use);
         ReachedPlaces::of_value(step.into_parent(self.form, self.item, carried))
     }
 

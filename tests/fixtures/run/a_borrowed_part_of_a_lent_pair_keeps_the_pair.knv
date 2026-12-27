@@ -1,0 +1,88 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct (nest a)
+  :in a)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop" (:name self))))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (x) x)
+
+(def kept
+  (rust "std::convert::identity({0})"
+    (where (a) (fn (a) a))))
+
+(defn main ()
+  (let (c (new-cell))
+    (let (t (ref (ref (first (kept (same (pair 1 (str "zz"))))))))
+      (println "part let" (free? c) t))
+    (do
+      (local t
+        (ref (ref (first (kept (same (pair 1 (str "zz"))))))))
+      (println "part local" (free? c) t))
+    (let-match ((pair t k) (pair (ref (ref (first (kept (same (pair 1
+                                                                    (str "zz")))))))
+                                 2))
+      (println "part match" (free? c) t)
+      (println k))
+    (loop (t (ref (ref (first (kept (same (pair 1 (str "zz"))))))))
+      (println "part loop" (free? c) t))
+    ((fn (t)
+       (println "part closure" (free? c) t))
+     (ref (ref (first (kept (same (pair 1 (str "zz"))))))))
+    (let (t (ref (ref (first (same (:l (->duo :l (pair 1 (str "zz"))
+                                              :r (peek (lock-it c)))))))))
+      (println "part of a field let" (free? c) t))
+    (do
+      (local t
+        (ref (ref (first (same (:l (->duo :l (pair 1 (str "zz"))
+                                          :r (peek (lock-it c)))))))))
+      (println "part of a field local" (free? c) t))
+    (let-match ((pair t k) (pair (ref (ref (first (same (:l (->duo :l (pair 1
+                                                                            (str
+                                                                              "zz"))
+                                                                   :r (peek (lock-it
+                                                                              c))))))))
+                                 2))
+      (println "part of a field match" (free? c) t)
+      (println k))
+    (loop (t (ref (ref (first (same (:l (->duo :l (pair 1 (str "zz"))
+                                               :r (peek (lock-it c)))))))))
+      (println "part of a field loop" (free? c) t))
+    ((fn (t)
+       (println "part of a field closure" (free? c) t))
+     (ref (ref (first (same (:l (->duo :l (pair 1 (str "zz"))
+                                       :r (peek (lock-it c)))))))))
+    (println (free? c))))

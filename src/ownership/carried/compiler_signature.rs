@@ -41,7 +41,7 @@ impl CompilerSignature {
     fn parts_of(collection: &Type) -> FxHashMap<&Type, GenericId> {
         let mut parts = FxHashMap::default();
         for (index, part) in (collection.innermost_referent().parts().into_iter()).enumerate() {
-            (parts.entry(part.innermost_referent())).or_insert(GenericId::new(index));
+            parts.entry(part).or_insert(GenericId::new(index));
         }
         parts
     }

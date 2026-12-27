@@ -1,11 +1,12 @@
 use std::convert::Infallible;
 use std::ops::ControlFlow;
 
+use super::block_loans::BlockLoans;
+use super::called_body::CalledBody;
 use super::loan::Loan;
 use super::temporary_scope::TemporaryScope;
 use crate::types::{
-    PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedStructExpr,
+    PassedCall, TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -19,14 +20,8 @@ impl<'e> LendingExpression<'e> {
     }
 
     pub fn may_lend(self) -> bool {
-        self.try_each_loan(TemporaryScope::Statement, &mut |loan| {
-            if Self::loan_may_lend(&loan) {
-                ControlFlow::Break(())
-            } else {
-                ControlFlow::Continue(())
-            }
-        })
-        .is_break()
+        self.try_each_loan(TemporaryScope::Statement, &mut Self::stop_at_a_loan)
+            .is_break()
     }
 
     fn loan_may_lend(loan: &Loan<'e>) -> bool {
@@ -37,6 +32,17 @@ impl<'e> LendingExpression<'e> {
                 operand.borrowed_temporary().is_some() || operand.may_lend()
             }
             Loan::Through(borrow) => Self::loan_may_lend(&Self::new(borrow).loan_through()),
+            Loan::Called(called) => BlockLoans::of_called(*called)
+                .try_each(&mut Self::stop_at_a_loan)
+                .is_break(),
+        }
+    }
+
+    fn stop_at_a_loan(loan: Loan<'e>) -> ControlFlow<()> {
+        if Self::loan_may_lend(&loan) {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
         }
     }
 
@@ -75,7 +81,7 @@ impl<'e> LendingExpression<'e> {
         lend: &mut impl FnMut(Loan<'e>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
         match &self.expr.kind {
-            _ if let Some(call) = PassedCall::of(self.expr) => Self::call_loans(call, lend),
+            _ if let Some(call) = PassedCall::of(self.expr) => Self::call_loans(call, scope, lend),
             TypedExprKind::Borrow(_, value) => lend(Loan::Place(value, scope)),
             TypedExprKind::Variant(_, values, _) => values
                 .iter()
@@ -91,9 +97,13 @@ impl<'e> LendingExpression<'e> {
 
     fn call_loans<B>(
         PassedCall { callee, arguments }: PassedCall<'e>,
+        scope: TemporaryScope,
         lend: &mut impl FnMut(Loan<'e>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
-        lend(Loan::Operand(callee, TemporaryScope::Statement))?;
+        lend(match CalledBody::of(callee, scope) {
+            Some(called) => Loan::Called(called),
+            None => Loan::Operand(callee, TemporaryScope::Statement),
+        })?;
         (arguments.iter()).try_for_each(|argument| lend(Loan::of_argument(argument)))
     }
 
@@ -122,33 +132,15 @@ impl<'e> LendingExpression<'e> {
                 lend(Loan::Operand(then, scope))?;
                 lend(Loan::Operand(otherwise, scope))
             }
-            TypedControl::Block(block) => Self::block_loans(block, scope, lend),
+            TypedControl::Block(block) => BlockLoans::new(block, scope).try_each(lend),
             TypedControl::Match(matched) => {
                 lend(Loan::Operand(&matched.value, TemporaryScope::Statement))?;
                 matched
                     .arms
                     .iter()
-                    .try_for_each(|arm| Self::block_loans(&arm.body, scope, lend))
+                    .try_for_each(|arm| BlockLoans::new(&arm.body, scope).try_each(lend))
             }
         }
-    }
-
-    fn block_loans<B>(
-        block: &'e TypedBlock,
-        scope: TemporaryScope,
-        lend: &mut impl FnMut(Loan<'e>) -> ControlFlow<B>,
-    ) -> ControlFlow<B> {
-        block
-            .items
-            .iter()
-            .filter_map(|item| match item {
-                TypedBodyItem::Let(_, value) => Some(value),
-                TypedBodyItem::Expr(_) => None,
-            })
-            .try_for_each(|bound| lend(Loan::Operand(bound, TemporaryScope::Statement)))?;
-        block.tail().map_or(ControlFlow::Continue(()), |tail| {
-            lend(Loan::Operand(tail, scope))
-        })
     }
 
     fn owner_loan(self, owner: &'e TypedExpr, scope: TemporaryScope) -> Loan<'e> {

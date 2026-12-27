@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrow_that_calls_pass_on_ends_with_its_last_reader.knv
+---
+drop first of a field
+used 1
+a number of a nested field: 1true
+a borrow of a borrow: true
+drop one arm
+drop beside it
+unused
+a first item: true
+used block
+drop block
+used body 1
+drop body 1
+unused
+drop call
+a text beside a lock: texttrue
+drop nested lent field
+unused
+an item of a block: 7
+unused
+drop beside a local
+unused
+drop item of a pair

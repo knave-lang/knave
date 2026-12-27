@@ -4,7 +4,7 @@ use super::local_regions::LocalRegions;
 use super::owner_rules::OwnerRules;
 use super::pattern_reach::PatternReach;
 use crate::ownership::{CarriedIterators, CarriedType};
-use crate::types::{TypedBinder, TypedPattern};
+use crate::types::{TypedBinder, TypedExpr, TypedPattern};
 
 #[derive(Clone, Copy)]
 pub struct BlockLocal<'b, 'p> {
@@ -38,8 +38,14 @@ impl<'p> BoundNames<'_, 'p> {
         matches!(self, Self::Parameter(_) | Self::Pattern(_))
     }
 
-    pub fn end_with_the_value(self) -> bool {
-        matches!(self, Self::EndOfBlock)
+    pub fn end_with(self, value: &TypedExpr) -> bool {
+        match self {
+            Self::EndOfBlock => true,
+            Self::Local(binder) | Self::Parameter(binder) => {
+                value.ty.is_reference() && !binder.ty.is_reference()
+            }
+            _ => false,
+        }
     }
 
     pub fn end(self, rules: &OwnerRules<'p>, borrow: FollowedBorrow<'_, 'p>) -> bool {

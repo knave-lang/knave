@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_value_that_leaves_its_statement_releases_a_part_that_it_only_reads.knv
+---
+drop text
+a text: s
+drop number
+a number: 1

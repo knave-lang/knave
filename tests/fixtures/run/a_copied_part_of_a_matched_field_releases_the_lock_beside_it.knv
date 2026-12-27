@@ -1,0 +1,107 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct (nest a)
+  :in a)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop" (:name self))))
+
+(type show
+  (fn ((ref cell) (ref str)) unit))
+
+(defn show (c s)
+  (do
+    (let (t (match (:l (->duo :l (some s)
+                              :r (peek (lock-it c))))
+              ((some v) v)
+              (none "none")))
+      (println "copied let" (free? c) t))
+    (do
+      (local t
+        (match (:l (->duo :l (some s)
+                          :r (peek (lock-it c))))
+          ((some v) v)
+          (none "none")))
+      (println "copied local" (free? c) t))
+    (let-match ((pair t k) (pair (match (:l (->duo :l (some s)
+                                                   :r (peek (lock-it c))))
+                                   ((some v) v)
+                                   (none "none"))
+                                 2))
+      (println "copied match" (free? c) t)
+      (println k))
+    (loop (t (match (:l (->duo :l (some s)
+                               :r (peek (lock-it c))))
+               ((some v) v)
+               (none "none")))
+      (println "copied loop" (free? c) t))
+    ((fn (t)
+       (println "copied closure" (free? c) t))
+     (match (:l (->duo :l (some s)
+                       :r (peek (lock-it c))))
+       ((some v) v)
+       (none "none")))
+    (let (t (match (:l (->duo :l (some (str s "b"))
+                              :r (peek (lock-it c))))
+              ((some v) (as-str v))
+              (none "none")))
+      (println "lent let" (free? c) t))
+    (do
+      (local t
+        (match (:l (->duo :l (some (str s "b"))
+                          :r (peek (lock-it c))))
+          ((some v) (as-str v))
+          (none "none")))
+      (println "lent local" (free? c) t))
+    (let-match ((pair t k) (pair (match (:l (->duo :l (some (str s "b"))
+                                                   :r (peek (lock-it c))))
+                                   ((some v) (as-str v))
+                                   (none "none"))
+                                 2))
+      (println "lent match" (free? c) t)
+      (println k))
+    (loop (t (match (:l (->duo :l (some (str s "b"))
+                               :r (peek (lock-it c))))
+               ((some v) (as-str v))
+               (none "none")))
+      (println "lent loop" (free? c) t))
+    ((fn (t)
+       (println "lent closure" (free? c) t))
+     (match (:l (->duo :l (some (str s "b"))
+                       :r (peek (lock-it c))))
+       ((some v) (as-str v))
+       (none "none")))))
+
+(defn main ()
+  (let (c (new-cell))
+    (show (ref c) "a")
+    (println (free? c))))

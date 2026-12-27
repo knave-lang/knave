@@ -1,4 +1,6 @@
+mod block_loans;
 mod built_parts;
+mod called_body;
 mod changing_closures;
 mod drop_structure;
 mod held_borrows;
@@ -11,7 +13,9 @@ mod mentioned_locals;
 mod plain_drop;
 mod temporary_scope;
 
+pub use block_loans::BlockLoans;
 pub use built_parts::BuiltParts;
+pub use called_body::CalledBody;
 pub use changing_closures::ChangingClosures;
 pub use held_borrows::HeldBorrows;
 pub use iterator_drop::IteratorDrop;

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrowed_field_stays_in_place_beside_a_part_that_ends.knv
+---
+a pair: 4
+drop pair
+an option: 4
+drop option
+a borrow: 4
+drop borrow

@@ -1,0 +1,84 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop " (:name self))))
+
+(type name-of
+  (fn ((ref loud)) (ref str)))
+
+(defn name-of (item)
+  (as-str (:name item)))
+
+(type show (fn ((ref cell) int) unit))
+
+(defn show (c n)
+  (do
+    (let (t ((fn (z)
+               (local d
+                 (peek (->loud :name (str "local"))))
+               d)
+             1))
+      (println "a local: " (name-of t)))
+    (let (t (peek ((fn (z)
+                     (local d
+                       (peek (->loud :name (str "passed on"))))
+                     d)
+                   1)))
+      (println "a local passed on: " (name-of t)))
+    (let (t ((fn (z)
+               (some (do
+                       (println z)
+                       (peek (->loud :name (str "option"))))))
+             1))
+      (println "an option: " (name-of (unwrap t))))
+    (let (t ((fn (z)
+               (if (< n 3)
+                 (some (peek (->loud :name (str "branch"))))
+                 none))
+             1))
+      (println "a branch: " (name-of (unwrap t))))
+    (let (t (match n
+              (2
+               (some (do
+                       (println n)
+                       (peek (->loud :name (str "matched"))))))
+              (_ none)))
+      (println "a matched option: " (name-of (unwrap t))))
+    (let (t ((fn (z) (local d (peek (lock-it c))) d)
+             1))
+      (println "a lock: " (held t) (free? c)))
+    (let (t ((fn (z)
+               (local d (peek (lock-it c)))
+               (held d))
+             1))
+      (println "a read lock: " t (free? c)))))
+
+(defn main ()
+  (let (c (new-cell))
+    (show (ref c) 2)
+    (println (free? c))))

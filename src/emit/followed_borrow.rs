@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use super::borrow_reach::{BorrowReach, ReachedPlaces};
 use super::borrow_step::BorrowStep;
 use super::held_locals::{HeldBorrow, HeldLocals};
@@ -20,6 +22,14 @@ pub struct FollowedBorrow<'r, 'p> {
 
 impl<'r, 'p> FollowedBorrow<'r, 'p> {
     pub fn along(rules: &'r OwnerRules<'p>, path: &[&TypedExpr]) -> Self {
+        Self::along_a_value_owned_from(0, rules, path)
+    }
+
+    pub fn along_a_value_owned_from(
+        owner: usize,
+        rules: &'r OwnerRules<'p>,
+        path: &[&TypedExpr],
+    ) -> Self {
         let mut borrow = Self {
             rules,
             carried: Some(CarriedType::Free),
@@ -31,16 +41,19 @@ impl<'r, 'p> FollowedBorrow<'r, 'p> {
         for start in (0..path.len() - 1).rev() {
             borrow.leave(path, start);
             if borrow.is_spent() {
-                borrow.end_at(path, start);
+                borrow.end_at(path, owner..start);
                 break;
             }
         }
         borrow
     }
 
-    fn end_at(&mut self, path: &[&TypedExpr], start: usize) {
-        let ends_in_an_inner_statement =
-            || OwnStatement::new(self.rules).holds_one_of(&path[..start + 2]);
+    fn end_at(&mut self, path: &[&TypedExpr], outer_forms: Range<usize>) {
+        let start = outer_forms.end;
+        let ends_in_an_inner_statement = || {
+            (path.get(outer_forms.start..start + 2))
+                .is_some_and(|forms| OwnStatement::new(self.rules).holds_one_of(forms))
+        };
         if self.needs_owner && ends_in_an_inner_statement() {
             self.needs_owner = false;
         }
@@ -58,15 +71,15 @@ impl<'r, 'p> FollowedBorrow<'r, 'p> {
             Some(binding) => {
                 self.leave_the_body(binding.body(), |carried| binding.places_of(carried));
             }
-            None => self.leave_the_form(step),
+            None => self.leave_the_form(&path[..start + 2]),
         }
     }
 
-    fn leave_the_form(&mut self, step: &[&TypedExpr]) {
+    fn leave_the_form(&mut self, path_to_the_item: &[&TypedExpr]) {
         let Some(carried) = self.carried.take() else {
             return;
         };
-        match BorrowStep::along(self.rules, step, self.holding(carried)) {
+        match BorrowStep::along(self.rules, path_to_the_item, self.holding(carried)) {
             BorrowStep::InPlace(places) => self.reach(places),
             BorrowStep::Escapes(places) => {
                 self.needs_owner = true;

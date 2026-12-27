@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrow_that_ends_in_a_field_read_is_released_with_the_call_that_reads_it.knv
+---
+call lettrue1
+call localtrue1
+call matchtrue1
+2
+call looptrue1
+call closuretrue1
+true

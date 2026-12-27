@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrow_that_a_read_ends_releases_the_lock_beside_it.knv
+---
+a call that copies a text out of a name: strue
+a call that copies a text out: strue
+a text that a name borrows: strue
+a field at the end of a block: 1true
+a part passed to a closure: closuretrue
+true

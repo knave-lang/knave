@@ -1,0 +1,42 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrowed_text_in_a_built_value_releases_the_lock_beside_it.knv
+---
+struct lettruea
+struct localtruea
+struct matchtruea
+2
+struct looptruea
+struct closuretruea
+pair lettruea
+pair localtruea
+pair matchtruea
+2
+pair looptruea
+pair closuretruea
+nested lettruea
+nested localtruea
+nested matchtruea
+2
+nested looptruea
+nested closuretruea
+struct lettrueb
+struct localtrueb
+struct matchtrueb
+2
+struct looptrueb
+struct closuretrueb
+pair lettrueb
+pair localtrueb
+pair matchtrueb
+2
+pair looptrueb
+pair closuretrueb
+nested lettrueb
+nested localtrueb
+nested matchtrueb
+2
+nested looptrueb
+nested closuretrueb
+true

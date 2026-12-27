@@ -1,3 +1,4 @@
+use super::carried_step::PlaceUse;
 use super::hoisted_arguments::HoistedArguments;
 use super::owner_rules::OwnerRules;
 use super::template::call_layout::TemplateCallLayout;
@@ -5,7 +6,7 @@ use super::update_block::UpdateBlock;
 use super::written_type_call::WrittenTypeCall;
 use crate::types::owners::{Loan, TemporaryScope};
 use crate::types::{
-    BorrowingTypes, PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
+    BorrowingTypes, PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedPattern,
 };
 
 #[derive(Clone, Copy)]
@@ -33,7 +34,26 @@ impl<'r, 'p> FormStatements<'r, 'p> {
         }
     }
 
-    pub fn may_give_out_a_closure(self, form: &TypedExpr) -> bool {
+    pub fn may_lend(self, path: &[&TypedExpr]) -> bool {
+        path.split_last().is_some_and(|(form, outer_forms)| {
+            self.rules.program().type_holds_borrow(&form.ty)
+                || self.may_give_out_a_closure(form)
+                || PlaceUse::within(outer_forms).lends(form)
+        })
+    }
+
+    pub fn scrutinee_of_unsure_arms(self, form: &TypedExpr) -> Option<&TypedExpr> {
+        match &form.kind {
+            TypedExprKind::Control(TypedControl::Match(matched))
+                if TypedPattern::sole_sure_arm(matched, self.rules.program()).is_none() =>
+            {
+                Some(&matched.value)
+            }
+            _ => None,
+        }
+    }
+
+    fn may_give_out_a_closure(self, form: &TypedExpr) -> bool {
         let types = BorrowingTypes::of(self.rules.program());
         self.end_temporaries(form) && types.may_carry_borrow(&form.ty)
     }

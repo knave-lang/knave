@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_reference_to_a_copied_field_keeps_the_value_that_holds_it.knv
+---
+a borrowed part: part
+drop part
+a text: s
+drop text
+a text in a pair: s
+drop pair
+a nested number: 1
+drop nested
+a text passed on: s
+drop passed on
+through a local reference: local
+drop local
+a number of a local pair: 2
+through two locals: 3

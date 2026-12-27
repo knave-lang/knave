@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_borrowed_item_keeps_the_type_that_its_name_has.knv
+---
+a pair: 1
+drop pair
+an option in a pair: 1
+drop option in a pair
+a pair in an option: true
+drop pair in an option
+a closure argument: 1
+drop argument
+a part of what a closure returns: part
+drop part
+a printed closure argument: 1
+an option of a closure: 1
+drop closure option
+drop printed

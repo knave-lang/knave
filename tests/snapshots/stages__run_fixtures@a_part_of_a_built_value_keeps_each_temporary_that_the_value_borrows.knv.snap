@@ -1,0 +1,42 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_part_of_a_built_value_keeps_each_temporary_that_the_value_borrows.knv
+---
+struct text letfalsezz
+struct text localfalsezz
+struct text matchfalsezz
+2
+struct text loopfalsezz
+struct text closurefalsezz
+pair text lettruezz
+pair text localtruezz
+pair text matchtruezz
+2
+pair text looptruezz
+pair text closuretruezz
+nested text letfalsezz
+nested text localfalsezz
+nested text matchfalsezz
+2
+nested text loopfalsezz
+nested text closurefalsezz
+struct vec letfalse2
+struct vec localfalse2
+struct vec matchfalse2
+2
+struct vec loopfalse2
+struct vec closurefalse2
+pair vec lettrue1
+pair vec localtrue1
+pair vec matchtrue1
+2
+pair vec looptrue1
+pair vec closuretrue1
+nested vec letfalse1
+nested vec localfalse1
+nested vec matchfalse1
+2
+nested vec loopfalse1
+nested vec closurefalse1
+true

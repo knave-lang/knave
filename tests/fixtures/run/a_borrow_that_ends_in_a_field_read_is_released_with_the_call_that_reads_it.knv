@@ -1,0 +1,87 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct (nest a)
+  :in a)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop" (:name self))))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (x) x)
+
+(def kept
+  (rust "std::convert::identity({0})"
+    (where (a) (fn (a) a))))
+
+(type show (fn ((ref cell) int) unit))
+
+(defn show (c n)
+  (do
+    (let (t (->nest :in (same (:l (do
+                                    (local d
+                                      (->duo :l (ref n) :r (peek (lock-it c))))
+                                    d)))))
+      (println "call let" (free? c) (:in t)))
+    (do
+      (local t
+        (->nest :in (same (:l (do
+                                (local d
+                                  (->duo :l (ref n) :r (peek (lock-it c))))
+                                d)))))
+      (println "call local" (free? c) (:in t)))
+    (let-match ((pair t k) (pair (->nest :in (same (:l (do
+                                                         (local d
+                                                           (->duo :l (ref n)
+                                                                  :r (peek (lock-it
+                                                                             c))))
+                                                         d))))
+                                 2))
+      (println "call match" (free? c) (:in t))
+      (println k))
+    (loop (t (->nest :in (same (:l (do
+                                     (local d
+                                       (->duo :l (ref n) :r (peek (lock-it c))))
+                                     d)))))
+      (println "call loop" (free? c) (:in t)))
+    ((fn (t)
+       (println "call closure" (free? c) (:in t)))
+     (->nest :in (same (:l (do
+                             (local d
+                               (->duo :l (ref n) :r (peek (lock-it c))))
+                             d)))))))
+
+(defn main ()
+  (let (c (new-cell))
+    (show (ref c) 1)
+    (println (free? c))))

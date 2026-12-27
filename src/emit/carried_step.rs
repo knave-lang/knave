@@ -6,14 +6,19 @@ use crate::core::FieldLabel;
 use crate::ownership::{CarriedIterators, CarriedType};
 use crate::types::{LentPlaces, Type, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
 
+mod place_use;
+
+pub use place_use::PlaceUse;
+
 #[derive(Clone, Copy)]
 pub struct CarriedStep<'r, 'p> {
     known: FunctionFlows<'r, 'p>,
+    place_use: PlaceUse,
 }
 
 impl<'r, 'p> CarriedStep<'r, 'p> {
-    pub fn new(known: FunctionFlows<'r, 'p>) -> Self {
-        Self { known }
+    pub fn new(known: FunctionFlows<'r, 'p>, place_use: PlaceUse) -> Self {
+        Self { known, place_use }
     }
 
     pub fn into_parent(
@@ -23,7 +28,14 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
         carried: CarriedType,
     ) -> CarriedType {
         let step = match &parent.kind {
-            TypedExprKind::Control(_) | TypedExprKind::Infer(_) => Some(carried),
+            TypedExprKind::Control(_) | TypedExprKind::Infer(_) | TypedExprKind::Fn(_) => {
+                Some(carried)
+            }
+            TypedExprKind::Borrow(_, place)
+                if !carried.is_free() && PlaceUse::is_a_field(place) =>
+            {
+                Some(carried)
+            }
             TypedExprKind::Borrow(..) => Some(carried.borrowed()),
             TypedExprKind::Deref(_) => Some(carried.dereferenced()),
             TypedExprKind::Variant(variant, values, order) => {
@@ -38,7 +50,12 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
             }
             _ => self.call(parent, child, carried),
         };
-        self.held_by(&parent.ty, step.unwrap_or(CarriedType::Whole))
+        let carried = step.unwrap_or(CarriedType::Whole);
+        if self.place_use.lends(parent) {
+            carried
+        } else {
+            self.held_by(&parent.ty, carried)
+        }
     }
 
     fn held_by(self, ty: &Type, carried: CarriedType) -> CarriedType {
@@ -59,22 +76,50 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
         read_type: &Type,
         carried: CarriedType,
     ) -> Option<CarriedType> {
-        let lends_the_field = LentPlaces::new(self.known.rules().program()).lends_field(
-            &owner.ty,
-            &label.name,
-            read_type,
-        );
+        if let TypedExprKind::Borrow(_, place) = &owner.kind {
+            return self.read((place, label), read_type, carried.dereferenced());
+        }
+        let carried = if self.reads_a_place(owner) {
+            carried.dereferenced()
+        } else {
+            carried
+        };
+        let lends_the_field =
+            self.place_use == PlaceUse::Borrowed || self.lends((owner, label), read_type);
         let lends_the_whole_owner = lends_the_field
             && (carried.is_free()
-                || owner.ty.is_reference()
+                || matches!(carried, CarriedType::Reference(_))
                 || (self.known.rules().held_borrows())
                     .drop_may_read(&owner.ty, CarriedIterators::of(&carried).drop()));
         let field = self.fields().read(owner, label, carried)?;
-        Some(if lends_the_whole_owner {
+        let lends_a_held_part =
+            !field.is_free() && self.adds_a_reference((owner, label), read_type);
+        Some(if lends_the_whole_owner || lends_a_held_part {
             field.borrowed()
         } else {
             field
         })
+    }
+
+    fn lends(self, (owner, label): (&TypedExpr, &FieldLabel), read_type: &Type) -> bool {
+        LentPlaces::new(self.known.rules().program()).lends_field(&owner.ty, &label.name, read_type)
+    }
+
+    fn reads_a_place(self, value: &TypedExpr) -> bool {
+        match &value.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                self.adds_a_reference((owner, label), &value.ty)
+            }
+            _ => false,
+        }
+    }
+
+    fn adds_a_reference(self, (owner, label): (&TypedExpr, &FieldLabel), read_type: &Type) -> bool {
+        let declared =
+            LentPlaces::new(self.known.rules().program()).declared_field(&owner.ty, &label.name);
+        self.place_use == PlaceUse::Borrowed
+            || declared
+                .is_some_and(|declared| declared.reference_depth() < read_type.reference_depth())
     }
 
     fn call(

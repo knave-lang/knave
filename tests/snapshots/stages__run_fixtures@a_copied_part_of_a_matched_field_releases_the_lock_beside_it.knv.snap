@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_copied_part_of_a_matched_field_releases_the_lock_beside_it.knv
+---
+copied lettruea
+copied localtruea
+copied matchtruea
+2
+copied looptruea
+copied closuretruea
+lent letfalseab
+lent localfalseab
+lent matchfalseab
+2
+lent loopfalseab
+lent closurefalseab
+true

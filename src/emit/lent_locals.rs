@@ -99,17 +99,18 @@ impl<'b> LentLocalSearch<'_, '_, 'b> {
         match loan {
             Loan::Temporary(place) | Loan::Place(place, _) => self.lend(place),
             Loan::Operand(operand, _) => self.flow(operand),
+            Loan::Called(called) => self.flow(called.closure),
             Loan::Through(borrow) => self.take(LendingExpression::new(borrow).loan_through()),
         }
     }
 
     fn lend(&mut self, place: &'b TypedExpr) {
-        if place.ty.is_reference() {
-            return self.flow(place);
-        }
         match &place.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) if !owner.ty.is_reference() => {
+                self.lend(owner)
+            }
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.flow(owner),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.lend_local(*binding),
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.lend(owner),
             _ => self.flow(place),
         }
     }

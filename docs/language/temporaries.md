@@ -8,7 +8,7 @@ A name that borrows a temporary keeps it alive until the name is no longer used,
 
 Those forms are `let`, `local`, `let-match` and a `match` of one arm, a `loop` binder's start, and the argument of a closure called where it is written.
 
-You never need to bind a temporary first to make a borrow of it last, with three exceptions. In each one, the temporary still ends with the statement.
+You never need to bind a temporary first to make a borrow of it last, with four exceptions.
 
 The first exception is a call that stores a borrow of a temporary in another name and returns a value that holds no borrow.
 
@@ -21,6 +21,10 @@ So `(let (it (chars (as-str (str "ab" n)))) (println (count it)))` is a rustc er
 The third exception is a body that stores the bound name in an outer local, because an `owner` ends with the form that binds the name.
 
 So `(let (kept (vec)) (let (g (as-str (str "zz"))) (push! kept g)) (println (len kept)))` is a rustc error, E0597, and `(let (text (str "zz") kept (vec)) ...)` around both forms fixes it.
+
+The fourth exception is a `loop` that gives out a borrow of a value that a call makes, such as a new text or a lock guard.
+
+So `(let (t (loop (i 0) (if (< i 1) (recur (+ i 1)) (as-str (str s "z"))))) (println t))` is an error, `L0510`, and `(let (z (str s "z")) ...)` around the loop fixes it.
 
 A temporary that does something when dropped, such as a lock guard or a buffered file, is released at the end of the statement that builds it when nothing the form binds can still use it.
 
@@ -39,6 +43,12 @@ A call can also store the borrow in another name, as `(push-view! v (peek (lock-
 The compiler follows the borrow through each pair, variant and struct that is built on the way to the name, and counts only the parts whose type can carry the borrow.
 
 So reading `second` of `(pair (peek (lock-it c)) name)` releases the lock, and so does a read of the other field of a struct.
+
+A value that is built in place lives as long as a borrow that points into it, and then so does each temporary that any of its parts borrows.
+
+So `(as-str (:r (->duo :l (peek (lock-it c)) :r (str "zz"))))` keeps the lock while the text is in use, because the text is inside the struct that also borrows the lock.
+
+A part that is a borrow of something else does not point into the value. So `(trim (:r (->duo :l (peek (lock-it c)) :r name)))` releases the lock when `name` is a `(ref str)`.
 
 A pattern does the same, so `(let-match ((pair _ k) (pair (peek (lock-it c)) name)) ...)` releases the lock before the body, whatever `k` holds.
 

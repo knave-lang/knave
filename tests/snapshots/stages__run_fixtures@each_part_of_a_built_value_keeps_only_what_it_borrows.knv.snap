@@ -1,0 +1,41 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/each_part_of_a_built_value_keeps_only_what_it_borrows.knv
+---
+used 1
+drop closure body1
+used 1
+drop nested field
+drop nested pair
+used text
+used held part2
+drop held part
+used borrowed place2
+drop borrowed place
+drop copied pair
+used 1
+drop item of a field
+used 22
+drop whole pattern
+used 2
+unused
+drop arm name
+drop matched value
+used x
+drop beside an item
+used 2
+used 1
+drop closure pair1
+used moved
+drop lent field
+unused
+made 1
+used variant
+drop variant
+drop beside a vector
+used 2
+used reference local
+drop reference local
+drop beside a vector of texts
+used text

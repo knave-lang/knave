@@ -23,6 +23,8 @@ impl<C: PathWalkTyping> PathWalks for C {
 }
 
 impl<'e> PathWalk<'e> {
+    const ONE_VECTOR: usize = 1;
+
     fn along(steps: &'e [PathStep]) -> Self {
         Self {
             rest: steps,
@@ -38,14 +40,12 @@ impl<'e> PathWalk<'e> {
     ) -> Result<WalkedPath, Diagnostic> {
         let mut place = base;
         while let Some((step, later)) = self.rest.split_first() {
+            self.rest = later;
             if !self.access.is_empty() {
                 place.ty = Self::behind_mut(context.resolve(&place.ty));
             }
             place = match step {
-                PathStep::Field(label) => {
-                    self.rest = later;
-                    self.enter_field(context, label, &place)?
-                }
+                PathStep::Field(label) => self.enter_field(context, label, &place)?,
                 PathStep::Key(key) => self.enter_collection(context, key, &place)?,
             };
         }
@@ -86,15 +86,14 @@ impl<'e> PathWalk<'e> {
     ) -> Result<PlaceType, Diagnostic> {
         match context.collection_of(&context.resolve(&place.ty)) {
             Some(map) if map.is_map() => self.enter_map(key, map),
-            _ => self.enter_vectors(context, place),
+            _ => self.enter_vector(context, key, place),
         }
     }
 
     fn enter_map(&mut self, key: &Expr, map: Collection) -> Result<PlaceType, Diagnostic> {
-        if let Some(step) = self.rest.get(1) {
+        if let Some(step) = self.rest.first() {
             return Err(PathProblems::step_after_map_key(step.span(), key.span()));
         }
-        self.rest = &[];
         self.access.push(AccessStep::MapKey);
         let value = PlaceType {
             ty: map.value().clone(),
@@ -104,49 +103,29 @@ impl<'e> PathWalk<'e> {
         Ok(value)
     }
 
-    fn enter_vectors<C: PathWalkTyping>(
+    fn enter_vector<C: PathWalkTyping>(
         &mut self,
         context: &mut C,
+        key: &Expr,
         place: &PlaceType,
     ) -> Result<PlaceType, Diagnostic> {
-        let indexes = self.indexes_above_a_map(context, &place.ty);
         let element = context.fresh();
-        let expected = Self::vectors_of(context, &place.ty, (indexes.len(), &element));
+        let expected = Self::sequence_like(context, &place.ty, &element);
         let fitted = context.fit(Expectation::plain(&expected), &place.ty, place.span);
         fitted.map_err(|error| context.explain_struct_base(error, &place.ty))?;
-        self.access
-            .extend(indexes.iter().map(|_| AccessStep::Index));
-        self.rest = &self.rest[indexes.len()..];
+        self.access.push(AccessStep::Index);
         Ok(PlaceType {
             ty: element,
-            span: indexes.last().map_or(place.span, |index| index.span()),
+            span: key.span(),
         })
     }
 
-    fn indexes_above_a_map<C: PathWalkTyping>(&self, context: &C, base: &Type) -> Vec<&'e Expr> {
-        let mut held = context.resolve(base);
-        (self.rest.iter())
-            .map_while(PathStep::key)
-            .take_while(|_| match context.collection_of(&held) {
-                Some(collection) => {
-                    held = context.resolve(collection.value());
-                    !collection.is_map()
-                }
-                None => true,
-            })
-            .collect()
-    }
-
-    fn vectors_of<C: PathWalkTyping>(
-        context: &C,
-        base: &Type,
-        (depth, element): (usize, &Type),
-    ) -> Type {
-        match context.collection_of(&context.resolve(base)) {
+    fn sequence_like<C: PathWalkTyping>(context: &C, place: &Type, element: &Type) -> Type {
+        match context.collection_of(&context.resolve(place)) {
             Some(collection) if collection.kind() == CollectionKind::Slice => {
-                context.slice_of(context.nested_vector_of(depth - 1, element))
+                context.slice_of(element.clone())
             }
-            _ => context.nested_vector_of(depth, element),
+            _ => context.nested_vector_of(Self::ONE_VECTOR, element),
         }
     }
 }
@@ -292,17 +271,17 @@ mod tests {
     }
 
     #[test]
-    fn a_run_of_keys_fits_the_place_to_a_vector_as_deep_as_the_run() {
+    fn each_index_fits_its_place_to_a_vector() {
         let mut fixture = WalkFixture::default();
         let base = CollectionFixtures::vector_of(Type::bool());
         let walked = fixture.walk(base, &[WalkFixture::key(), WalkFixture::key()]);
-        let expected = CollectionFixtures::nested_vector_of(2, &CollectionFixtures::element());
-        assert_eq!(fixture.fitted, [expected]);
+        let vector = CollectionFixtures::vector_of(CollectionFixtures::element());
+        assert_eq!(fixture.fitted, [vector.clone(), vector]);
         assert!(walked.is_ok_and(|walked| WalkFixture::shape(&walked) == "ii"));
     }
 
     #[test]
-    fn a_run_of_keys_into_a_slice_fits_the_place_to_a_slice() {
+    fn an_index_into_a_slice_fits_its_place_to_a_slice() {
         let mut fixture = WalkFixture::default();
         let base = CollectionFixtures::slice_of(Type::bool());
         let _ = fixture.walk(base, &[WalkFixture::key()]);
@@ -340,6 +319,22 @@ mod tests {
         let steps = [WalkFixture::key(), WalkFixture::key()];
         let walked = fixture.walk(WalkFixture::vector_of_maps(), &steps);
         assert!(walked.is_ok_and(|walked| WalkFixture::shape(&walked) == "ik"));
+    }
+
+    #[test]
+    fn a_later_key_enters_the_collection_behind_a_mut() {
+        for (inner, shape) in [
+            (CollectionFixtures::map(), "ik"),
+            (CollectionFixtures::vector_of(Type::bool()), "ii"),
+        ] {
+            let mut fixture = WalkFixture {
+                element: Some(Type::mutable(Type::mutable(inner))),
+                ..WalkFixture::default()
+            };
+            let steps = [WalkFixture::key(), WalkFixture::key()];
+            let walked = fixture.walk(WalkFixture::vector_of_maps(), &steps);
+            assert!(walked.is_ok_and(|walked| WalkFixture::shape(&walked) == shape));
+        }
     }
 
     #[test]

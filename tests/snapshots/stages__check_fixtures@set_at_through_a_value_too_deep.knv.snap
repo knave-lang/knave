@@ -4,17 +4,17 @@ expression: report
 input_file: tests/fixtures/check/set_at_through_a_value_too_deep.knv
 ---
 error[L0401]: mismatched types
- --> check/set_at_through_a_value_too_deep.knv:6:12
+ --> check/set_at_through_a_value_too_deep.knv:6:22
   |
 6 |   (set-at! (vec 1 2) 0 0 9))
-  |            ^^^^^^^^^ expected `(vec (vec _))`, found `(vec _)`
+  |                      ^ expected `(vec _)`, found an integer
   |
   = note: run `knave doc L0401` for an explanation
 
 error[L0401]: mismatched types
- --> check/set_at_through_a_value_too_deep.knv:9:12
+ --> check/set_at_through_a_value_too_deep.knv:9:23
   |
 9 |   (set-at! (make-row) 0 0 9))
-  |            ^^^^^^^^^^ expected `(vec (vec _))`, found `(vec _)`
+  |                       ^ expected `(vec _)`, found an integer
   |
   = note: run `knave doc L0401` for an explanation

@@ -1,0 +1,33 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/local_closure_that_borrows_a_text_moved_beside_an_inferred_copy_is_called.knv
+---
+error[L0519]: `text` moves while `current` still borrows it
+  --> check/local_closure_that_borrows_a_text_moved_beside_an_inferred_copy_is_called.knv:9:20
+   |
+ 8 |   (local current (fn () (println text)))
+   |                                  ---- `current` borrows `text` here
+ 9 |   (local gone (vec text))
+   |                    ^^^^ `text` moves here
+10 |   (current)
+   |    ------- `current` is used here, after the move
+   |
+   = help: finish using `current` before moving `text`, or copy what you need out of `text` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0501]: use of moved value `name`
+  --> check/local_closure_that_borrows_a_text_moved_beside_an_inferred_copy_is_called.knv:12:12
+   |
+ 6 |   (local names (vec name))
+   |                     ---- value moved here
+...
+12 |   (println name)
+   |            ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+ 6 -   (local names (vec name))
+ 6 +   (local names (vec (clone name)))
+   |
+   = note: run `knave doc L0501` for an explanation

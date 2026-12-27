@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_compared_field.knv
+---
+false
+true
+true
+true
+false

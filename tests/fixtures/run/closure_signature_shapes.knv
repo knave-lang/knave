@@ -1,0 +1,86 @@
+(defstruct car
+  :make str
+  :year i64)
+
+(defn eat (name) (len name))
+
+(type eat (fn (string) int))
+
+(defn count-in! (total items)
+  (set! total (+ total (len items))))
+
+(defn main ()
+  (local leaf (str "Leaf"))
+  (local ariya (str "Ariya"))
+  (local years (vec 2019 2021 2024))
+  (local position 1)
+  (local calls 0)
+  (local total 0)
+  (local owned (str "gone"))
+  (local at-position
+    (fn ((items (ref (vec i64))))
+      (at items position)))
+  (local through-another
+    (fn ((items (ref (vec i64))))
+      (at-position items)))
+  (local counting
+    (fn ((items (ref (vec i64))))
+      (set! calls (+ calls 1))
+      (at items 0)))
+  (local seen (vec "first" "second"))
+  (local next-of (fn (n) (+ n 1)))
+  (local tallied
+    (fn ((items (ref (vec i64))))
+      (count-in! total items)
+      (pop! seen)
+      (at items (next-of 0))))
+  (local once
+    (fn ((name (ref str)))
+      (println (eat owned))
+      name))
+  (local grow
+    (fn ((items (mut (vec i64))))
+      (push! items 2025)
+      items))
+  (local longer
+    (fn ((a (ref str)) (b (ref str)))
+      (if (> (len a) (len b)) a b)))
+  (local labelled
+    (fn ((items (ref (vec i64)))
+         (label (ref str)))
+      (println label)
+      (at items 0)))
+  (local maybe-first
+    (fn ((items (ref (vec i64))))
+      (local found (try (get items position)))
+      (some found)))
+  (local build
+    (fn (make) (->car make 2025)))
+  (local show
+    (fn (make-car) (:make (make-car))))
+  (local newer
+    (fn ((name (ref str)) make-car)
+      (if (> (:year (make-car)) 2020)
+        name "old")))
+  (local paired-chars
+    (fn ((a (ref str)) (b (ref str)))
+      (zip (chars a) (chars b))))
+  (println (at-position years) (through-another years))
+  (println (counting years) (counting years))
+  (println (tallied years))
+  (println calls total (len seen))
+  (println (once (as-str leaf)))
+  (println (len (grow years)))
+  (println (longer (as-str leaf) (as-str ariya)))
+  (println (do
+             (local label (str "first"))
+             (labelled years (as-str label))))
+  (println (unwrap-or (maybe-first years) 0))
+  (println (:make (build (as-str ariya))))
+  (println (show (fn () (->car (as-str leaf) 2024))))
+  (println (newer (as-str ariya)
+             (fn () (->car (as-str leaf) 2024))))
+  (println (count (paired-chars (as-str leaf) (as-str ariya))))
+  (local kept
+    (at-position (vec 1 (len leaf))))
+  (println kept))

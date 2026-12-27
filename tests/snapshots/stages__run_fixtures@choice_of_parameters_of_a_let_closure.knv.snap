@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/choice_of_parameters_of_a_let_closure.knv
+---
+2019

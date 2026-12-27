@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/written_type_of_a_closure_that_a_call_gives.knv
+---
+73
+6
+7

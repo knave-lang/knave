@@ -1,0 +1,11 @@
+(defn visitor ()
+  (fn ((both (pair (ref str) (ref str)))
+       (change (fn ((ref str)) (ref str))))
+    (change (first both))))
+
+(defn given-to-a-returned-function ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println ((visitor) (pair "a" (as-str own)) same)))
+
+(defn main () (given-to-a-returned-function))

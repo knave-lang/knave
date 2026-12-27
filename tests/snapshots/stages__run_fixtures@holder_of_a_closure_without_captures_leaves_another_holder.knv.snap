@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/holder_of_a_closure_without_captures_leaves_another_holder.knv
+---
+71
+71
+3

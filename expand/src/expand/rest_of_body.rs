@@ -3,7 +3,7 @@ use std::slice;
 
 use crate::core::BindingId;
 use crate::reader::Form;
-use crate::scope::{ChainPrefix, Scope, ScopeChain};
+use crate::scope::{ChainPrefix, LocalScope, ScopeChain};
 
 pub(super) struct RestOfBody<'forms> {
     forms: slice::Iter<'forms, Form>,
@@ -28,7 +28,7 @@ impl<'forms> RestOfBody<'forms> {
         }
     }
 
-    pub(super) fn add_scope(&mut self, scope: Scope) {
+    pub(super) fn add_scope(&mut self, scope: LocalScope) {
         self.let_scopes.push(scope);
     }
 

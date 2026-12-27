@@ -55,7 +55,7 @@ impl<'a> ShrinkableFunctions<'a> {
 
     fn scan_values(expr: &TypedExpr, values: &mut FxHashSet<BindingId>) {
         match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding) | TypedLeaf::Local(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _) | TypedLeaf::Local(binding)) => {
                 values.insert(*binding);
             }
             TypedExprKind::Call(callee, arguments) => {

@@ -1,0 +1,6 @@
+(use field_copies_modules/shapes greet-user)
+(use field_copies_modules/goods show-product)
+
+(defn main ()
+  (println (greet-user))
+  (println (show-product)))

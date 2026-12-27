@@ -1,0 +1,24 @@
+(defstruct user
+  :name str
+  :age int)
+
+(defstruct product
+  :name i32
+  :age u8)
+
+(defn old? (x) (> (:age x) 3))
+
+(defn birthday! (x)
+  (set! (:age x) (+ (:age x) 1)))
+
+(defn next-age-text (x)
+  (str (+ (:age x) 1)))
+
+(defn main ()
+  (local u (->user "ana" 3))
+  (local p (->product 4 7))
+  (birthday! u)
+  (birthday! p)
+  (println (:age u) (:age p))
+  (println (old? u) (old? p))
+  (println (next-age-text u) (next-age-text p)))

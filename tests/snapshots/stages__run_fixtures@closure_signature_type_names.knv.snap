@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_signature_type_names.knv
+---
+Leaf
+4
+4

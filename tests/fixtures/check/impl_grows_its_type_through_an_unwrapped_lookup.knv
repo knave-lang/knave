@@ -1,3 +1,5 @@
+(use kernel trait)
+
 (defstruct (tag a)
   :value (hash-map int a)
   :depth int)

@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use crate::types::impl_position::ImplPosition;
+use crate::types::impls::ImplPosition;
 use crate::types::ty::{Bound, GenericId, GenericParam};
 
 struct SeededImpl {

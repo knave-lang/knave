@@ -77,7 +77,8 @@
 
 (def check-true
   (rust "crate::rt::check_true({0}, {1}, {2})"
-    (fn ((ref str) (ref str) bool) unit)))
+    (fn ((ref str) (ref str) bool) unit)
+    (native check-true)))
 
 (def check-true-with
   (rust "crate::rt::check_true_with({0}, {1}, {2}, {3})"
@@ -86,7 +87,8 @@
            (ref str)
            bool
            (fn-once () m))
-        unit))))
+        unit))
+    (native check-true-with)))
 
 (def check-equal
   (rust "crate::rt::check_equal({0}, {1}, {2}, {3}, {4})"
@@ -96,7 +98,8 @@
            (ref a)
            (ref b)
            (fn ((ref a) (ref b)) bool))
-        unit))))
+        unit))
+    (native check-equal)))
 
 (def check-equal-with
   (rust "crate::rt::check_equal_with({0}, {1}, {2}, {3}, {4}, {5})"
@@ -107,4 +110,5 @@
            (ref b)
            (fn ((ref a) (ref b)) bool)
            (fn-once () m))
-        unit))))
+        unit))
+    (native check-equal-with)))

@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_iterator_goes_to_a_rust_trait.knv
+---
+n
+2
+2
+5
+1

@@ -1,0 +1,9 @@
+(defn twice (n)
+  (match (some (fn () n))
+    ((some g) (len (vec (g) (g))))
+    (none 0)))
+
+(defn main ()
+  (local words (vec 1))
+  (println (twice (str "a")))
+  (let (kept words) (println (len words))))

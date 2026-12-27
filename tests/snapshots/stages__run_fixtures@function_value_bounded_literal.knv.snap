@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/run/function_value_bounded_literal.knv
 ---
 error[L0401]: mismatched types
@@ -10,5 +10,5 @@ error[L0401]: mismatched types
   |                                    ^^^^ expected `i16`, found `int`
   |
   = note: `b` defaulted to `int`, because `flip` is called with `int` and passed as a value with `i16`
-  = help: give `flip` a type parameter with a `type` signature, such as `(type flip (where ((a number signed)) (fn (a) a)))`, so that each use takes its own type
+  = help: give `flip` one parameter type with a `type` signature, and pass that type at every use
   = note: run `knave doc L0401` for an explanation

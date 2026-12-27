@@ -4,6 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::collection_capabilities::{CollectionReports, DeclarationEntries, DeclarationLowerings};
 use super::declarations::TraitDeclarations;
+use super::discharge_context::DischargeContext;
 use super::forms::Bindings;
 use super::problems::TypeProblems;
 use super::structural_use_records::StructuralUseRecords;
@@ -76,7 +77,7 @@ where
 
 impl<C> StructuralTraitPass<'_, C>
 where
-    C: Bindings + CollectionReports + StructuralUseRecords,
+    C: Bindings + DischargeContext + StructuralUseRecords,
 {
     pub(super) fn record_structural_use(&mut self, bound: &Bound, implementor: &Type, span: Span) {
         for binding in self.generically_implemented(bound.binding) {
@@ -183,6 +184,7 @@ mod tests {
 
     impl UsesFixture {
         const SOURCE: &str = r#"
+            (use kernel rust-trait rust-type)
             (rust-type out "std::fmt::Formatter<'_>")
             (rust-type written "std::fmt::Result")
             (rust-trait octal "std::fmt::Octal"
@@ -222,6 +224,7 @@ mod tests {
     fn only_a_trait_with_a_generic_program_impl_waits_for_its_bounds() {
         let source = TypedSource::expand(
             r#"
+            (use kernel trait)
             (trait describe (describe-it (fn ((ref self)) string)))
             (trait label (label-it (fn ((ref self)) string)))
             (impl describe (vec a) (describe-it (v) (pr-str v)))

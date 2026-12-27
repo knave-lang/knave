@@ -1,0 +1,8 @@
+(defn main ()
+  (local years (vec 1 2 3))
+  (local kept
+    (fn ((items (ref (vec i64)))
+         (keep (fn ((ref (ref i64))) bool)))
+      (filter (iter items) keep)))
+  (println (count (kept years
+                    (fn (year) (> (deref (deref year)) 1))))))

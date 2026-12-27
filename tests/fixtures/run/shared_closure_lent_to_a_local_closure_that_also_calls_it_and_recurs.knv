@@ -1,0 +1,10 @@
+(defn walk (steps move)
+  (let (go (fn (next)
+             (if (> steps 0)
+               (walk (- steps 1) next)
+               (move))))
+    (go move)))
+
+(defn main ()
+  (local name (str "oak"))
+  (println (walk 2 (fn () (len name)))))

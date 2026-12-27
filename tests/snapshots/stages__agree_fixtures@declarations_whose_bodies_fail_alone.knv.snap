@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/agree/declarations_whose_bodies_fail_alone.knv
+---
+Checker: accepted
+CheckerWithoutOwnership: accepted
+CompiledDebug: ran: Code(0), stdout "4\n3\n", stderr ""
+NeedlessTypeProbe: accepted

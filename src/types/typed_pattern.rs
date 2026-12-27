@@ -1,8 +1,23 @@
 use super::EnumTable;
-use super::typed::{TypedBinder, TypedPattern, TypedPatternKind};
+use super::ty::Type;
+use super::typed::{
+    TypedArm, TypedBinder, TypedMatch, TypedPattern, TypedPatternKind, TypedProgram,
+};
 use crate::core::{BindingArena, BindingKind, VariantInfo};
+use crate::source::Span;
 
 impl TypedPattern {
+    pub fn sole_sure_arm<'e>(
+        matched: &'e TypedMatch,
+        program: &TypedProgram,
+    ) -> Option<&'e TypedArm> {
+        let enums = program.declarations.types().enums();
+        match matched.arms.as_slice() {
+            [arm] if arm.pattern.is_sure(&program.bindings, enums) => Some(arm),
+            _ => None,
+        }
+    }
+
     pub fn is_sure(&self, bindings: &BindingArena, enums: &EnumTable) -> bool {
         match &self.kind {
             TypedPatternKind::Variant(binding, parts) => {
@@ -21,6 +36,18 @@ impl TypedPattern {
             }
             TypedPatternKind::Literal(..) => false,
             TypedPatternKind::Wildcard | TypedPatternKind::Bind(_) => true,
+        }
+    }
+
+    pub(super) fn literal_types_mut(&mut self) -> Vec<(Span, &mut Type)> {
+        match &mut self.kind {
+            TypedPatternKind::Wildcard | TypedPatternKind::Bind(_) => Vec::new(),
+            TypedPatternKind::Literal(_, ty) => vec![(self.span, ty)],
+            TypedPatternKind::Variant(_, patterns) | TypedPatternKind::Struct(_, patterns) => {
+                (patterns.iter_mut())
+                    .flat_map(TypedPattern::literal_types_mut)
+                    .collect()
+            }
         }
     }
 

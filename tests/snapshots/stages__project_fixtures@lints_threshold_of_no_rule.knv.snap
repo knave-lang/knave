@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/project/lints_threshold_of_no_rule.knv
+---
+error[L0738]: `unused-binding` takes no threshold
+ --> project/lints_threshold_of_no_rule.knv:1:49
+  |
+1 | (defproject browser (lints (unused-binding warn 20)))
+  |                                                 ^^ nothing reads this number
+  |
+  = help: give the lint a level alone, as in `(unused-binding warn)`
+  = note: run `knave doc L0738` for an explanation

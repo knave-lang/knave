@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_pinned_argument_in_copied_caller.knv
+---
+a
+1
+1
+3
+c

@@ -1,0 +1,289 @@
+---
+source: tests/cli/test/untested_exports.rs
+expression: test.assert_silent_success().stdout()
+---
+untested in prelude (55 of 264): copy debug def defenum defmacro defn defrule defstruct deftask deftest deftrait deftype derive destructor display drop duration eprint eprintln eq exit export floating fmt fn-once from-str has hash impl instant integer io-error macro mismatch-help module number ord partial-eq partial-ord pattern quote run-tests sequence show signed source spit template text-view type unit use where with write-form
+running 263 tests
+test cases/cases-lists-an-enum-in-declaration-order ... ok
+test function/identity-returns-its-argument ... ok
+test function/identity-is-a-value ... ok
+test function/complement-turns-a-test-around ... ok
+test function/complement-tests-the-items-of-an-iterator ... ok
+test number/inc-adds-one-to-any-number ... ok
+test number/dec-subtracts-one-from-any-number ... ok
+test number/inc-and-dec-are-values ... ok
+test number/zero-pos-and-neg-split-the-numbers-at-zero ... ok
+test number/sign-predicates-are-values ... ok
+test number/even-and-odd-read-negative-integers ... ok
+test number/even-and-odd-are-values ... ok
+test option/some-holds-a-value ... ok
+test option/none-holds-nothing ... ok
+test option/unwrap-takes-the-value ... ok
+test option/unwrap-or-falls-back-on-none ... ok
+test option/unwrap-or-else-calls-its-function-on-none ... ok
+test option/unwrap-or-else-skips-its-function-on-a-value ... ok
+test option/expect-takes-the-value ... ok
+test option/map-some-changes-the-value ... ok
+test option/then-some-chains-an-optional-step ... ok
+test sequence/contains-finds-a-part-of-text ... ok
+test sequence/contains-finds-an-item-of-a-vector ... ok
+test text/join-puts-the-separator-between-items ... ok
+test text/starts-with-tests-a-prefix ... ok
+test vec/first-and-second-read-a-pair ... ok
+test vec/first-and-second-read-a-slice ... ok
+test vec/retain-keeps-the-items-that-pass ... ok
+test vec/insert-at-moves-the-later-items-up ... ok
+test vec/insert-at-the-length-adds-at-the-end ... ok
+test vec/extend-appends-the-items-of-a-vector ... ok
+test vec/extend-appends-clones-of-owned-text ... ok
+test vec/chunks-yields-runs-that-do-not-overlap ... ok
+test vec/extend-fills-an-empty-vector ... ok
+test prelude/assoc/doc:assoc ... ok
+test prelude/assoc/doc:assoc-in ... ok
+test prelude/assoc/doc:update ... ok
+test prelude/function/doc:identity ... ok
+test prelude/function/doc:complement ... ok
+test prelude/io/doc:io-error ... ok
+test prelude/io/doc:stdin ... ok
+test prelude/io/doc:source ... ok
+test prelude/io/doc:command-line-args ... ok
+test prelude/io/doc:duration ... ok
+test prelude/io/doc:instant ... ok
+test prelude/io/doc:seconds ... ok
+test prelude/io/doc:millis ... ok
+test prelude/io/doc:micros ... ok
+test prelude/io/doc:nanos ... ok
+test prelude/io/doc:sleep ... ok
+test prelude/io/doc:now ... ok
+test prelude/io/doc:elapsed ... ok
+test prelude/iterator/doc:sum ... ok
+test prelude/iterator/doc:range ... ok
+test prelude/iterator/doc:map ... ok
+test prelude/iterator/doc:filter ... ok
+test prelude/iterator/doc:reduce ... ok
+test prelude/iterator/doc:for-each ... ok
+test prelude/iterator/doc:enumerate ... ok
+test prelude/iterator/doc:zip ... ok
+test prelude/iterator/doc:count ... ok
+test prelude/iterator/doc:max ... ok
+test prelude/iterator/doc:min ... ok
+test prelude/iterator/doc:max-by-key ... ok
+test prelude/iterator/doc:any? ... ok
+test prelude/iterator/doc:every? ... ok
+test prelude/iterator/doc:find ... ok
+test prelude/iterator/doc:take ... ok
+test prelude/iterator/doc:take-while ... ok
+test prelude/doc:fn ... ok
+test prelude/doc:local ... ok
+test prelude/doc:do ... ok
+test prelude/doc:if ... ok
+test prelude/doc:match ... ok
+test prelude/doc:assoc-at ... ok
+test prelude/doc:map-at ... ok
+test prelude/doc:push-at! ... ok
+test prelude/doc:set-at! ... ok
+test prelude/doc:ref ... ok
+test prelude/doc:mut ... ok
+test prelude/doc:deref ... ok
+test prelude/doc:rust ... ok
+test prelude/doc:recur ... ok
+test prelude/doc:try ... ok
+test prelude/doc:infer ... ok
+test prelude/doc:fn-mut ... ok
+test prelude/doc:fn-once ... ok
+test prelude/doc:where ... ok
+test prelude/doc:own ... ok
+test prelude/doc:_ ... ok
+test prelude/doc:bool ... ok
+test prelude/doc:string ... ok
+test prelude/doc:unit ... ok
+test prelude/doc:i8 ... ok
+test prelude/doc:i16 ... ok
+test prelude/doc:i32 ... ok
+test prelude/doc:int ... ok
+test prelude/doc:i128 ... ok
+test prelude/doc:isize ... ok
+test prelude/doc:u8 ... ok
+test prelude/doc:u16 ... ok
+test prelude/doc:u32 ... ok
+test prelude/doc:u64 ... ok
+test prelude/doc:u128 ... ok
+test prelude/doc:usize ... ok
+test prelude/doc:f32 ... ok
+test prelude/doc:float ... ok
+test prelude/doc:true ... ok
+test prelude/doc:false ... ok
+test prelude/logic/doc:not ... ok
+test prelude/logic/doc:when ... ok
+test prelude/logic/doc:unless ... ok
+test prelude/logic/doc:and ... ok
+test prelude/logic/doc:or ... ok
+test prelude/logic/doc:cond ... ok
+test prelude/macros/doc:doc-page ... ok
+test prelude/macros/doc:doc-body ... ok
+test prelude/macros/doc:docstring ... ok
+test prelude/macros/doc:doc-header ... ok
+test prelude/macros/doc:with-macro-steps ... ok
+test prelude/map/doc:sorted-map ... ok
+test prelude/map/doc:hash-map ... ok
+test prelude/map/doc:get ... ok
+test prelude/map/doc:keys ... ok
+test prelude/map/doc:vals ... ok
+test prelude/map/doc:into-sorted-map ... ok
+test prelude/map/doc:into-hash-map ... ok
+test prelude/number/doc:number ... ok
+test prelude/number/doc:signed ... ok
+test prelude/number/doc:convert ... ok
+test prelude/number/doc:partial-eq ... ok
+test prelude/number/doc:eq ... ok
+test prelude/number/doc:hash ... ok
+test prelude/number/doc:partial-ord ... ok
+test prelude/number/doc:ord ... ok
+test prelude/number/doc:rem ... ok
+test prelude/number/doc:neg ... ok
+test prelude/number/doc:sqrt ... ok
+test prelude/number/doc:pi ... ok
+test prelude/number/doc:+ ... ok
+test prelude/number/doc:- ... ok
+test prelude/number/doc:* ... ok
+test prelude/number/doc:/ ... ok
+test prelude/number/doc:< ... ok
+test prelude/number/doc:<= ... ok
+test prelude/number/doc:> ... ok
+test prelude/number/doc:>= ... ok
+test prelude/number/doc:= ... ok
+test prelude/number/doc:not= ... ok
+test prelude/number/doc:inc ... ok
+test prelude/number/doc:dec ... ok
+test prelude/number/doc:zero? ... ok
+test prelude/number/doc:pos? ... ok
+test prelude/number/doc:neg? ... ok
+test prelude/number/doc:even? ... ok
+test prelude/number/doc:odd? ... ok
+test prelude/option/doc:some ... ok
+test prelude/option/doc:none ... ok
+test prelude/option/doc:some? ... ok
+test prelude/option/doc:none? ... ok
+test prelude/option/doc:unwrap-or ... ok
+test prelude/option/doc:unwrap-or-else ... ok
+test prelude/option/doc:unwrap ... ok
+test prelude/option/doc:expect ... ok
+test prelude/option/doc:map-some ... ok
+test prelude/option/doc:then-some ... ok
+test prelude/ownership/doc:clone ... ok
+test prelude/ownership/doc:copy ... ok
+test prelude/pair/doc:pair ... ok
+test prelude/pair/doc:pair/pair ... ok
+test prelude/place/doc:set! ... ok
+test prelude/result/doc:ok ... ok
+test prelude/result/doc:err ... ok
+test prelude/result/doc:ok-or ... ok
+test prelude/result/doc:ok? ... ok
+test prelude/result/doc:err? ... ok
+test prelude/result/doc:unwrap-ok ... ok
+test prelude/result/doc:unwrap-err ... ok
+test prelude/result/doc:expect-ok ... ok
+test prelude/result/doc:map-ok ... ok
+test prelude/result/doc:map-err ... ok
+test prelude/result/doc:then-ok ... ok
+test prelude/sequence/doc:empty? ... ok
+test prelude/sequence/doc:contains? ... ok
+test prelude/sequence/doc:len ... ok
+test prelude/syntax/doc:let ... ok
+test prelude/syntax/doc:->> ... ok
+test prelude/syntax/doc:the ... ok
+test prelude/syntax/doc:loop ... ok
+test prelude/syntax/doc:let-try ... ok
+test prelude/syntax/doc:let-match ... ok
+test prelude/syntax/doc:try-> ... ok
+test prelude/syntax/doc:comment ... ok
+test prelude/syntax/doc:-> ... ok
+test prelude/test/doc:doctest ... ok
+test prelude/text/doc:str ... ok
+test prelude/text/doc:print ... total: 3
+ok
+test prelude/text/doc:println ... total: 3
+"pear"
+ok
+test prelude/text/doc:doc ... (digit? character)
+
+Returns whether a [char] is an ASCII digit.
+
+(digit? (char "7"))
+=> true
+
+(digit? (char "a"))
+=> false
+ok
+test prelude/text/doc:dir ... pair pair/pair
+ok
+test prelude/text/doc:apropos ... into-sorted-map sort! sort-by! sorted-map
+ok
+test prelude/text/doc:find-doc ... (find-doc text)
+    Prints the header and summary of each term that holds a text.
+(sort! items)
+    Sorts a vector in place, in ascending order.
+ok
+test prelude/text/doc:display ... ok
+test prelude/text/doc:char ... ok
+test prelude/text/doc:show ... ok
+test prelude/text/doc:printable ... ok
+test prelude/text/doc:from-str ... ok
+test prelude/text/doc:parse-error ... ok
+test prelude/text/doc:parse-bool-error ... ok
+test prelude/text/doc:parse-char-error ... ok
+test prelude/text/doc:parse-int-error ... ok
+test prelude/text/doc:parse-float-error ... ok
+test prelude/text/doc:infallible ... ok
+test prelude/text/doc:prn ... "pear" 3
+ok
+test prelude/text/doc:pr-str ... ok
+test prelude/text/doc:chars ... ok
+test prelude/text/doc:lines ... ok
+test prelude/text/doc:split ... ok
+test prelude/text/doc:join ... ok
+test prelude/text/doc:starts-with? ... ok
+test prelude/text/doc:trim ... ok
+test prelude/text/doc:as-str ... ok
+test prelude/text/doc:parse ... ok
+test prelude/text/doc:lower-case ... ok
+test prelude/text/doc:upper-case ... ok
+test prelude/text/doc:alphanumeric? ... ok
+test prelude/text/doc:whitespace? ... ok
+test prelude/text/doc:digit? ... ok
+test prelude/text/doc:subs ... ok
+test prelude/types/doc:vec ... ok
+test prelude/types/doc:sorted-map ... ok
+test prelude/types/doc:hash-map ... ok
+test prelude/types/doc:box ... ok
+test prelude/types/doc:option ... ok
+test prelude/types/doc:option/some ... ok
+test prelude/types/doc:option/none ... ok
+test prelude/types/doc:result ... ok
+test prelude/types/doc:result/ok ... ok
+test prelude/types/doc:result/err ... ok
+test prelude/types/doc:iterator ... ok
+test prelude/types/doc:slice ... ok
+test prelude/types/doc:sequence ... ok
+test prelude/vec/doc:vec ... ok
+test prelude/vec/doc:push! ... ok
+test prelude/vec/doc:iter ... ok
+test prelude/vec/doc:copied ... ok
+test prelude/vec/doc:collect ... ok
+test prelude/vec/doc:pop! ... ok
+test prelude/vec/doc:remove-at! ... ok
+test prelude/vec/doc:insert-at! ... ok
+test prelude/vec/doc:extend! ... ok
+test prelude/vec/doc:retain! ... ok
+test prelude/vec/doc:sort! ... ok
+test prelude/vec/doc:sort-by! ... ok
+test prelude/vec/doc:windows ... ok
+test prelude/vec/doc:chunks ... ok
+test prelude/vec/doc:at ... ok
+test prelude/vec/doc:first ... ok
+test prelude/vec/doc:second ... ok
+test prelude/vec/doc:last ... ok
+test prelude/vec/doc:reverse ... ok
+test prelude/vec/doc:reverse! ... ok
+test prelude/vec/doc:dedup! ... ok
+263 passed, 0 failed

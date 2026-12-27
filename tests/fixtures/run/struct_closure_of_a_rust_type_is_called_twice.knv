@@ -1,0 +1,20 @@
+(use kernel new)
+
+(defstruct (holder t)
+  :held t
+  :size int)
+
+(deftype delay (rust "std::time::Duration"))
+
+(def pause
+  (rust "std::time::Duration::from_secs(3)" (fn () delay)))
+
+(def seconds
+  (rust "({&0}.as_secs() as i64)" (fn (delay) int)))
+
+(defn main ()
+  (local wait (pause))
+  (match (new holder
+           (held (fn () wait))
+           (size 1))
+    ((holder :held g) (println (+ (seconds (g)) (seconds (g)))))))

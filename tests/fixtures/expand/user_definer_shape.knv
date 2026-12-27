@@ -1,3 +1,4 @@
+(use kernel rust-type)
 (use code prepend)
 
 (defmacro deftype (name body ...)

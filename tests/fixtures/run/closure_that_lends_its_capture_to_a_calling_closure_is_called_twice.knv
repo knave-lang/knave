@@ -1,0 +1,7 @@
+(defn main ()
+  (local size 3)
+  (let (measure (fn () size)
+        report (fn ()
+                 (let (apply (fn (action) (action)))
+                   (apply measure))))
+    (println (report) (report))))

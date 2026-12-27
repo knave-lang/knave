@@ -44,7 +44,7 @@ impl<'a> RecursiveTryWarning<'a> {
         let TypedExprKind::Call(callee, _) = &value.kind else {
             return None;
         };
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &callee.kind else {
             return None;
         };
         self.recursive_group.contains(binding).then_some(*binding)

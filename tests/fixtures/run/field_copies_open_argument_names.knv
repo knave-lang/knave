@@ -1,0 +1,32 @@
+(defstruct (duo a b)
+  :x a
+  :y b)
+
+(defstruct duo-a
+  :x int)
+
+(defstruct (boxed a)
+  :v a)
+
+(defn show-x (d) (str (:x d)))
+
+(defn left (v) (show-x (->duo v 1)))
+
+(defn right (v) (show-x (->duo 1 v)))
+
+(defn ordered (v w)
+  (show-x (->duo v w)))
+
+(defn swapped (v w)
+  (show-x (->duo w v)))
+
+(defn nested (v)
+  (show-x (->duo 1 (->boxed v))))
+
+(defn main ()
+  (println (left 1) (left "a"))
+  (println (right "b") (right 2))
+  (println (ordered 1 "c") (ordered "c" 1))
+  (println (swapped 1 "z") (swapped "z" 2))
+  (println (nested 1) (nested "n"))
+  (println (show-x (->duo-a 3))))

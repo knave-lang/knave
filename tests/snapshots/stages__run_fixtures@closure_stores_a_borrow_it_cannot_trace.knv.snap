@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_stores_a_borrow_it_cannot_trace.knv
+---
+a2
+b2
+cc
+dd
+ee
+ff
+g
+g
+h
+h
+i
+j
+i,j
+1
+k1
+1
+l1
+mm

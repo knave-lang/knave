@@ -1,0 +1,10 @@
+(defn once (f) (f))
+
+(defn measure (items)
+  (let (kept items) (len kept)))
+
+(defn work (f) (once (fn () (f))))
+
+(defn main ()
+  (local items (vec 1 2 3))
+  (println (work (fn () (measure items)))))

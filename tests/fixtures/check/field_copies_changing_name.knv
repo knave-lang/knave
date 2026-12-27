@@ -1,0 +1,14 @@
+(defstruct cat
+  :age int)
+
+(defstruct drone
+  :age u8)
+
+(defn log-age (lines x)
+  (push! lines (str "age " (:age x))))
+
+(defn main ()
+  (let (lines (vec))
+    (log-age lines (->cat 1))
+    (log-age lines (->drone 2))
+    (println (len lines))))

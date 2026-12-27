@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/nesting_depth_let_forms.knv
+---
+warning[L0813]: `if` sits inside 3 other decision forms
+ --> lint/nesting_depth_let_forms.knv:5:22
+  |
+5 |       (if (< n 2) b (if (< n 3) n 0)))))
+  |                      ^^ nested too deep
+  |
+  = help: move the inner forms into a function of their own, or write a chain of `if` forms as one `cond`
+  = note: run `knave doc L0813` for an explanation
+
+warning[L0813]: `if` sits inside 3 other decision forms
+  --> lint/nesting_depth_let_forms.knv:14:28
+   |
+14 |             (if (< n 2) 2 (if (< n 3) 3 0))))))
+   |                            ^^ nested too deep
+   |
+   = help: move the inner forms into a function of their own, or write a chain of `if` forms as one `cond`
+   = note: run `knave doc L0813` for an explanation

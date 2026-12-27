@@ -86,3 +86,17 @@ impl MissingAnnotations {
         reports
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::MissingAnnotations;
+    use crate::types::type_variables::TypeVariables;
+    use crate::types::unifier::Unifier;
+
+    #[test]
+    fn no_report_is_retired_when_none_was_deferred() {
+        let unifier = Unifier::default();
+        let mut missing = MissingAnnotations::default();
+        assert!(!missing.retire_fixed_later(TypeVariables::new(&unifier)));
+    }
+}

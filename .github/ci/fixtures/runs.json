@@ -1,0 +1,29 @@
+{
+  "total_count": 39,
+  "workflow_runs": [
+    {
+      "id": 51525616872,
+      "name": "CI",
+      "head_branch": "build-rm-4b34",
+      "head_sha": "f1505b2b9d1046282401d0aede1bd20c3a8909bc",
+      "path": ".github/workflows/ci.yml",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 2,
+      "pull_requests": [
+        {
+          "number": 1026,
+          "head": {
+            "ref": "build-rm-4b34",
+            "sha": "f1505b2b9d1046282401d0aede1bd20c3a8909bc"
+          },
+          "base": {
+            "ref": "main",
+            "sha": "18c1df7657e8b5b6458c041ed4f355d8fd3dab6e"
+          }
+        }
+      ]
+    }
+  ]
+}

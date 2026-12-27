@@ -19,6 +19,14 @@ impl LevelWords {
             .map(|(level, _)| *level)
     }
 
+    pub(super) fn word_of(&self, level: LintLevel) -> &str {
+        self.words
+            .iter()
+            .find(|(word_level, _)| *word_level == level)
+            .map(|(_, word)| word.as_str())
+            .expect("each level has a word")
+    }
+
     pub(super) fn words(&self) -> Vec<Rc<str>> {
         self.words
             .iter()

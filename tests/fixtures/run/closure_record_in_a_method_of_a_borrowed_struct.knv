@@ -1,0 +1,16 @@
+(defstruct card
+  :name (ref str)
+  :kind (ref str))
+
+(deftrait picks
+  (pick
+    (fn ((ref self) (ref str)) (ref str))))
+
+(impl picks card
+  (pick (self other)
+    (local choose
+      (fn (read) (read (:name self) other)))
+    (choose (fn (left _right) left))))
+
+(defn main ()
+  (println (pick (->card :name "a" :kind "b") "c")))

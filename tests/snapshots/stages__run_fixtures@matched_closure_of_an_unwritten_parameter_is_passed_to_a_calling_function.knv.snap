@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/matched_closure_of_an_unwritten_parameter_is_passed_to_a_calling_function.knv
+---
+2

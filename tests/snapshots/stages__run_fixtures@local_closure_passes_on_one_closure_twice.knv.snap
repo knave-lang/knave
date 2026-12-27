@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_closure_passes_on_one_closure_twice.knv
+---
+10

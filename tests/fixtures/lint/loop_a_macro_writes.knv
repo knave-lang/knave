@@ -1,0 +1,13 @@
+(defrule once
+  ((name value body) (loop (name value) body)))
+
+(defrule again ((value) (recur value)))
+
+(defn down (limit)
+  (loop (n limit)
+    (if (> n 0) (again (- n 1)) n)))
+
+(defn main ()
+  (println (once n 1 (+ n 1)))
+  (println ((fn (n) (+ n 1)) 1))
+  (println (down 3)))

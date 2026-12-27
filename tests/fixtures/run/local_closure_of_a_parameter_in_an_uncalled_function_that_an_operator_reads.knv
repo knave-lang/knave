@@ -1,0 +1,6 @@
+(defn show (year)
+  (local current (fn () year))
+  (println (> year 2000))
+  (println (current)))
+
+(defn main () (println "Leaf"))

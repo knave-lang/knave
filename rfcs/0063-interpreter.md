@@ -1,6 +1,6 @@
 # RFC 0063: One interpreter for programs and macro code
 
-**Status:** Superseded by 0090 in part: the location of a panic while a global's value is computed, the panic line of a compiled program, and the harness's removal of a panic's first line. The rest is accepted. Its example of a write through a place, `set!`'s template `*{0} = {1}`, is superseded by 0087: `set!` expands to the `set-at!` kernel form, whose typed node names the place written, and the interpreter writes that place when it runs the node.
+**Status:** Superseded by 0090 in part: the location of a panic while a global's value is computed, the panic line of a compiled program, and the harness's removal of a panic's first line. The rest is accepted. Its example of a write through a place, `set!`'s template `*{0} = {1}`, is superseded by 0087: `set!` expands to the `set-at!` kernel form, whose typed node names the place written, and the interpreter writes that place when it runs the node. Amended 2026-12-26: the project owner decided that the ownership stage, not the type stage, records the capture mode of each closure, because that stage already works out how a closure captures. The emitter reads the mode from there. The type stage still records the selected impl of each trait call.
 **Date:** 2026-11-12
 
 ## Problem

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/moving_closure_called_by_a_recursion_inside_an_ignored_closure.knv
+---
+1

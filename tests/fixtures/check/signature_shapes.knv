@@ -1,3 +1,5 @@
+(use kernel field struct)
+
 (struct counter (count i64))
 
 (type bump (fn ((mut counter)) unit))

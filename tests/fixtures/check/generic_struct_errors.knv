@@ -1,3 +1,5 @@
+(use kernel struct)
+
 (struct (pair a b) (first a) (second b))
 
 (type too-few (fn ((pair i64)) i64))

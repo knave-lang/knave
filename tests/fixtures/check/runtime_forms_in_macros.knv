@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct point (x i64) (y i64))
 
 (defenum flag

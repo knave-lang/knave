@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_parameter_open_result_tied_lenders.knv
+---
+3
+1
+long
+false
+false
+long

@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use crate::emitted_rust::EmittedRust;
 use crate::knave_standard_error::KnaveStandardError;
+use crate::needless_type_warnings::NeedlessTypeWarnings;
 use crate::scratch_directory::ScratchDirectory;
 use crate::subject_program::SubjectProgram;
 use crate::timed_command::{Completion, Finished, TimedCommand};
@@ -25,6 +26,9 @@ impl<'a> KnaveInvocation<'a> {
     const EMIT: &'static str = "emit";
     const EXPAND: &'static str = "expand";
     const WAIVE_OWNERSHIP_REFUSALS: &'static str = "--waive-ownership-refusals";
+    const TYPES: &'static str = "types";
+    const LINT: &'static str = "lint";
+    const SKIP_BODY_PROBE: &'static str = "--skip-body-probe";
     const NO_COLOR: &'static str = "NO_COLOR";
 
     pub fn new(
@@ -51,6 +55,39 @@ impl<'a> KnaveInvocation<'a> {
     pub fn emit_waiving_ownership_refusals(&self, limit: Duration) -> Result<EmittedRust, Verdict> {
         self.run(&[Self::EMIT, Self::WAIVE_OWNERSHIP_REFUSALS], limit)
             .map(|finished| EmittedRust::of(finished, self.program))
+    }
+
+    pub fn types(&self, limit: Duration) -> Result<String, Verdict> {
+        self.run(&[Self::TYPES], limit)
+            .map(|finished| String::from_utf8_lossy(&finished.stdout).into_owned())
+    }
+
+    pub fn needless_types(&self, limit: Duration) -> Result<NeedlessTypeWarnings, Verdict> {
+        self.linted(&[Self::LINT], limit)
+    }
+
+    pub fn needless_types_skipping_the_probe(
+        &self,
+        limit: Duration,
+    ) -> Result<NeedlessTypeWarnings, Verdict> {
+        self.linted(&[Self::LINT, Self::SKIP_BODY_PROBE], limit)
+    }
+
+    fn linted(&self, arguments: &[&str], limit: Duration) -> Result<NeedlessTypeWarnings, Verdict> {
+        let finished = ToolRun::of(Self::TOOL).finished(self.completion(arguments, limit))?;
+        if self.lint_finished(&finished) {
+            let stderr = String::from_utf8_lossy(&finished.stderr);
+            Ok(NeedlessTypeWarnings::of(&stderr))
+        } else {
+            Err(self.refused(&finished, limit))
+        }
+    }
+
+    fn lint_finished(&self, finished: &Finished) -> bool {
+        let stderr = String::from_utf8_lossy(&finished.stderr);
+        let only_warned = finished.status.code() == Some(Self::PROGRAM_ERRORS)
+            && (KnaveStandardError::of(self.program).rejections(&stderr)).is_empty();
+        finished.status.success() || only_warned
     }
 
     fn run(&self, arguments: &[&str], limit: Duration) -> Result<Finished, Verdict> {

@@ -97,6 +97,14 @@ impl ChildTyping for BodyFixture {
 }
 
 impl ExpectedChildTyping for BodyFixture {
+    fn type_child_guided_by(
+        &mut self,
+        _child: &Expr,
+        _expectation: &Expectation,
+    ) -> Result<TypedExpr, Diagnostic> {
+        unreachable!("a body fits its tail")
+    }
+
     fn type_child_against(
         &mut self,
         _child: &Expr,

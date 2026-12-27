@@ -1,0 +1,17 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct (duo a b)
+  :v a
+  :w b)
+
+(defstruct dog
+  :v int)
+
+(defn r1 (x) (< (:v x) (:v x)))
+
+(defn t0 (v) (r1 (->box (clone v))))
+
+(defn u0 (y) (r1 (->duo y 1)))
+
+(defn main () (println (t0 "q")))

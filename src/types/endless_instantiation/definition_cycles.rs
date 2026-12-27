@@ -94,7 +94,8 @@ mod tests {
     impl CyclesFixture {
         fn labeled_tag(label: &str) -> bool {
             Self::passed_by(&format!(
-                "(defstruct (tag a) :value a)
+                "(use kernel trait)
+                 (defstruct (tag a) :value a)
                  (trait labeled
                    (label (fn ((ref self)) int))
                    (shout (fn ((ref self)) int) (+ 1 (label self))))
@@ -138,7 +139,8 @@ mod tests {
     #[test]
     fn a_call_of_one_method_leaves_the_other_methods_of_its_trait_out() {
         assert!(!CyclesFixture::passed_by(
-            "(defstruct (tag a) :value a)
+            "(use kernel trait)
+             (defstruct (tag a) :value a)
              (trait labeled
                (label (fn ((ref self)) int))
                (shout (fn ((ref self)) int) (+ 1 (label self))))

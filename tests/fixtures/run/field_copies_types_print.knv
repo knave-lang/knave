@@ -1,0 +1,12 @@
+(defstruct user
+  :name str)
+
+(defstruct product
+  :name i32)
+
+(defn show-name (x) (str (:name x)))
+
+(defn main ()
+  (println (infer show-name))
+  (println (show-name (->user "ana")))
+  (println (show-name (->product 3))))

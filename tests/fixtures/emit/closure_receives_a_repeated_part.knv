@@ -1,0 +1,13 @@
+(type firsts
+  (where ((a copy) b)
+    (fn ((pair a b)) (pair a a))))
+
+(defn firsts (p)
+  (pair (first p) (first p)))
+
+(defn main ()
+  (local own (str "n"))
+  (local left
+    (fn ((both (pair (ref str) (ref str))))
+      (first both)))
+  (println (left (firsts (pair "a" (as-str own))))))

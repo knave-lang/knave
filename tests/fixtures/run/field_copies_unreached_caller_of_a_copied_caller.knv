@@ -1,0 +1,21 @@
+(defstruct (duo a b)
+  :v a
+  :w b)
+
+(defstruct (tag t)
+  :k int
+  :v t)
+
+(defstruct dog
+  :v int)
+
+(defn both (x y) (str (:v x) (:v y)))
+
+(defn mid (x y)
+  (both x (->duo (:v y) (:v y))))
+
+(defn unused (y z)
+  (mid (->tag 1 (:v y)) (->dog 1)))
+
+(defn main ()
+  (println (mid (->dog 3) (->dog 4))))

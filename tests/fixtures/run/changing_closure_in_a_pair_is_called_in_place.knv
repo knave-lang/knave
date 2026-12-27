@@ -1,0 +1,5 @@
+(defn main ()
+  (local v (vec 1))
+  (let (held (pair (fn () (push! v 2) (len v)) 1))
+    (println ((first held)))
+    (println ((first held)))))

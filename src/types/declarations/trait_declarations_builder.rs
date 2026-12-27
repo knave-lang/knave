@@ -4,7 +4,7 @@ use super::collected_impl::CollectedImpl;
 use super::collected_rust_trait::CollectedRustTrait;
 use super::collected_trait::CollectedTrait;
 use super::trait_declarations::TraitDeclarations;
-use crate::core::{BindingArena, BindingId};
+use crate::core::{BindingArena, BindingId, BindingInfo};
 use crate::types::fields::FieldTrait;
 use crate::types::selfless_methods::SelflessMethods;
 use crate::types::traits::StructuralTrait;
@@ -49,9 +49,12 @@ impl<'a> TraitDeclarationsBuilder<'a> {
         field_traits: Vec<FieldTrait>,
         bindings: &mut BindingArena,
     ) {
-        for field_trait in field_traits {
-            let info = field_trait.binding_info(bindings);
-            let binding = bindings.add(info);
+        let infos: Vec<BindingInfo> = (field_traits.iter())
+            .map(|field_trait| field_trait.binding_info(bindings))
+            .collect();
+        bindings.extend(infos);
+        let newest_first = bindings.ids().rev();
+        for (binding, field_trait) in newest_first.zip(field_traits.into_iter().rev()) {
             let (field, rust_trait) = field_trait.into_rust_trait();
             self.traits.table.add(binding, rust_trait);
             let field_traits = &mut self.traits.rust_paths.field_traits;

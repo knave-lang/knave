@@ -1,0 +1,29 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_receives_a_part_of_a_value.knv
+---
+n
+lit
+lit
+n
+2
+2
+field
+n
+case
+n
+option
+ok
+pushed
+duo
+part
+loop
+n
+litm
+2m
+n
+n
+2
+n
+lit

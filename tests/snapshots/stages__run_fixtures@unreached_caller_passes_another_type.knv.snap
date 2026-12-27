@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/unreached_caller_passes_another_type.knv
+---
+11
+12

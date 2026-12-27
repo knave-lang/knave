@@ -1,0 +1,76 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_iterator_meets_another_once.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `for-a-match`
+  --> check/closure_iterator_meets_another_once.knv:20:37
+   |
+15 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+16 |   (local for-a-match
+17 |     (fn ((s (ref str))) (chars s)))
+   |          ------------- `for-a-match` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+20 |                     (_ (for-a-match (as-str line))))))
+   |                                     ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `for-a-match` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `for-a-recur`
+  --> check/closure_iterator_meets_another_once.knv:26:36
+   |
+15 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+...
+22 |     (fn ((s (ref str))) (split s ",")))
+   |          ------------- `for-a-recur` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+26 |                (recur (for-a-recur (as-str line))
+   |                                    ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `for-a-recur` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `for-a-loop`
+  --> check/closure_iterator_meets_another_once.knv:31:37
+   |
+15 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+...
+30 |     (fn ((s (ref str))) (split s ",")))
+   |          ------------- `for-a-loop` ties this parameter to its result, so it needs a borrow that outlives the function
+31 |   (println (loop (parts (for-a-loop (as-str line))
+   |                                     ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `for-a-loop` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `for-a-template`
+  --> check/closure_iterator_meets_another_once.knv:38:41
+   |
+15 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+...
+37 |     (fn ((s (ref str))) (chars s)))
+   |          ------------- `for-a-template` ties this parameter to its result, so it needs a borrow that outlives the function
+38 |   (println (twice-count (for-a-template (as-str line))))
+   |                                         ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `for-a-template` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `for-a-bound`
+  --> check/closure_iterator_meets_another_once.knv:41:25
+   |
+15 |   (local line (str "a,b"))
+   |          ---- this local is dropped when the function returns
+...
+40 |     (fn ((s (ref str))) (chars s)))
+   |          ------------- `for-a-bound` ties this parameter to its result, so it needs a borrow that outlives the function
+41 |   (keep-it (for-a-bound (as-str line))))
+   |                         ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `for-a-bound` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

@@ -4,13 +4,13 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_through_a_match_that_repeats_a_loop.knv
 ---
 error[L0473]: this call needs `shown` for infinitely many types
-  --> check/impl_grows_its_type_through_a_match_that_repeats_a_loop.knv:12:7
+  --> check/impl_grows_its_type_through_a_match_that_repeats_a_loop.knv:14:7
    |
-12 | /       (shown (->tag (loop (n 2)
-13 | |                       (match n
-14 | |                         (0 (:value t))
-15 | |                         (_ (recur (- n 1)))))
-16 | |                     (- (:depth t) 1))))))
+14 | /       (shown (->tag (loop (n 2)
+15 | |                       (match n
+16 | |                         (0 (:value t))
+17 | |                         (_ (recur (- n 1)))))
+18 | |                     (- (:depth t) 1))))))
    | |______________________________________^ the type grows each time this code runs
    |
    = note: `shown` is compiled once for each type it is used with: `(tag (ref int))`, then `(tag (ref (ref int)))`, and so on without end

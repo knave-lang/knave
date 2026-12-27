@@ -1,0 +1,169 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/moving_closure_of_each_branch_called_twice.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+ --> check/moving_closure_of_each_branch_called_twice.knv:6:10
+  |
+6 |     (twice (if fresh
+  |  __________^
+7 | |            (fn () name)
+8 | |            (fn () (str "x")))))
+  | |_____________________________^ this closure is stronger than the parameter accepts
+  |
+  = help: clone the closure's captures, or borrow them instead
+  = note: run `knave doc L0509` for an explanation
+
+error[L0523]: the branches give functions of different types
+ --> check/moving_closure_of_each_branch_called_twice.knv:6:10
+  |
+6 |     (twice (if fresh
+  |  __________^
+7 | |            (fn () name)
+  | |            ------------ this closure captures `name`
+8 | |            (fn () (str "x")))))
+  | |____________-----------------^ one value cannot have the types of both functions
+  |              |
+  |              this closure captures nothing
+  |
+  = note: a closure that captures a value has a type of its own
+  = help: make the choice inside one closure, so that the branches give results instead of functions
+  = note: run `knave doc L0523` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/moving_closure_of_each_branch_called_twice.knv:11:10
+   |
+11 |     (twice (if fresh
+   |  __________^
+12 | |            (fn () (str "x"))
+13 | |            (fn () name))))
+   | |________________________^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/moving_closure_of_each_branch_called_twice.knv:11:10
+   |
+11 |     (twice (if fresh
+   |  __________^
+12 | |            (fn () (str "x"))
+   | |            ----------------- this closure captures nothing
+13 | |            (fn () name))))
+   | |____________------------^ one value cannot have the types of both functions
+   |              |
+   |              this closure captures `name`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/moving_closure_of_each_branch_called_twice.knv:16:10
+   |
+16 |     (twice (match count
+   |  __________^
+17 | |            (0 (fn () (str "x")))
+18 | |            (_ (fn () name)))))
+   | |____________________________^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/moving_closure_of_each_branch_called_twice.knv:16:10
+   |
+16 |     (twice (match count
+   |  __________^
+17 | |            (0 (fn () (str "x")))
+   | |               ----------------- this closure captures nothing
+18 | |            (_ (fn () name)))))
+   | |_______________------------_^ one value cannot have the types of both functions
+   |                 |
+   |                 this closure captures `name`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/moving_closure_of_each_branch_called_twice.knv:21:10
+   |
+21 |     (match (if fresh
+   |  __________^
+22 | |            (some (fn () name))
+   | |                  ------------ this closure captures `name`
+23 | |            (some (fn () (str "x"))))
+   | |__________________-----------------_^ one value cannot have the types of both functions
+   |                    |
+   |                    this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0501]: use of moved value `label`
+  --> check/moving_closure_of_each_branch_called_twice.knv:24:47
+   |
+24 |     ((some label) (println (label)) (println (label)))
+   |                             -----             ^^^^^ value used here after it moved
+   |                             |
+   |                             value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/moving_closure_of_each_branch_called_twice.knv:28:10
+   |
+28 |     (match (if fresh
+   |  __________^
+29 | |            (some (fn () (str "x")))
+   | |                  ----------------- this closure captures nothing
+30 | |            (some (fn () name)))
+   | |__________________------------_^ one value cannot have the types of both functions
+   |                    |
+   |                    this closure captures `name`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0501]: use of moved value `label`
+  --> check/moving_closure_of_each_branch_called_twice.knv:31:47
+   |
+31 |     ((some label) (println (label)) (println (label)))
+   |                             -----             ^^^^^ value used here after it moved
+   |                             |
+   |                             value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/moving_closure_of_each_branch_called_twice.knv:35:10
+   |
+35 |     (match (match count
+   |  __________^
+36 | |            (0 (some (fn () (str "x"))))
+   | |                     ----------------- this closure captures nothing
+37 | |            (_ (some (fn () name))))
+   | |_____________________------------__^ one value cannot have the types of both functions
+   |                       |
+   |                       this closure captures `name`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0501]: use of moved value `label`
+  --> check/moving_closure_of_each_branch_called_twice.knv:38:47
+   |
+38 |     ((some label) (println (label)) (println (label)))
+   |                             -----             ^^^^^ value used here after it moved
+   |                             |
+   |                             value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation

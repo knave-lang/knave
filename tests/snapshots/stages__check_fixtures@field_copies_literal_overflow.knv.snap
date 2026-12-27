@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_literal_overflow.knv
+---
+error[L0406]: the literal `300` does not fit in `u8`
+ --> check/field_copies_literal_overflow.knv:7:29
+  |
+7 | (defn later (x) (+ (:age x) 300))
+  |                             ^^^ out of range for `u8`
+  |
+  = note: `later` is called with `drone`, whose `:age` reads as `u8`
+  = note: run `knave doc L0406` for an explanation

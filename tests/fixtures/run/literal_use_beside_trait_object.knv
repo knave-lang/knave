@@ -1,0 +1,19 @@
+(deftrait shape
+  (area (fn ((ref self)) int)))
+
+(defstruct square
+  :side int)
+
+(impl shape square
+  (area (it) (:side it)))
+
+(type measure
+  (fn ((ref (box shape))) int))
+
+(defn measure (it) (area it))
+
+(defn foo (x s)
+  (+ x 1 (do (println (measure s)) 2)))
+
+(defn main ()
+  (println (foo (the u8 5) (box (->square 2)))))

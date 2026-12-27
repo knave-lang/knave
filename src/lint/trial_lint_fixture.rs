@@ -17,7 +17,7 @@ use crate::modules::ModuleSources;
 use crate::ownership::EnforcedOwnership;
 use crate::project::LintLevel;
 use crate::source::{SourceId, SourceMap};
-use crate::types::TypedProgram;
+use crate::types::{BodyFailures, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub enum Emission {
@@ -72,6 +72,10 @@ impl ProgramRun for ScriptedRun {
         }
     }
 
+    fn failing_alone(&self, program: &Program, functions: &[BindingId]) -> Vec<BindingId> {
+        BodyFailures::of(program).among(functions)
+    }
+
     fn emit(&self, _typed: &TypedProgram) -> Option<String> {
         self.emissions.set(self.emissions.get() + 1);
         Some(match self.emission {
@@ -102,6 +106,23 @@ impl TrialLintFixture {
 
     pub fn expand(text: &str) -> Self {
         Self::expand_in(PathBuf::from("."), Self::MODULE, text)
+    }
+
+    pub fn failing_alone(declarations: usize) -> Self {
+        let mut text = String::from(
+            "(defenum failure (number (parse-error int)) (flag (parse-error bool)))\n",
+        );
+        for index in 0..declarations {
+            text.push_str(&format!(
+                "(type read-{index} (fn ((ref str)) (result int failure)))
+(defn read-{index} (text)
+  (let (flag (try (the (result bool (parse-error bool)) (parse text)))
+        number (try (the (result int (parse-error int)) (parse text))))
+    (ok (if flag number 0))))\n"
+            ));
+        }
+        text.push_str("(defn main () (println (unwrap-ok (read-0 \"1\"))))\n");
+        Self::expand(&text)
     }
 
     const NEEDLESS_TYPE_FIXTURES: &str = "tests/fixtures/lint/needless_type";

@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/box_argument_holding_boxed_objects.knv
 ---
 error[L0401]: mismatched types
-  --> check/box_argument_holding_boxed_objects.knv:16:19
+  --> check/box_argument_holding_boxed_objects.knv:18:19
    |
-16 |   (println (total (box (vec (box (new circle (radius 1.0))))))))
+18 |   (println (total (box (vec (box (new circle (radius 1.0))))))))
    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `(box (vec (box shape)))`, found `(box (vec (box circle)))`
    |
    = note: run `knave doc L0401` for an explanation

@@ -95,7 +95,7 @@ impl<'p, 'd, D: DefinitionLookup<'p>> ConstantDefinitions<'p, 'd, D> {
     }
 
     fn called_template(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = callee.kind else {
             return None;
         };
         let definition = self.definition(binding)?;
@@ -108,7 +108,9 @@ impl<'p, 'd, D: DefinitionLookup<'p>> ConstantDefinitions<'p, 'd, D> {
     fn evaluate_leaf(&self, leaf: &TypedLeaf) -> Result<bool, Unsettled> {
         match leaf {
             TypedLeaf::Literal(_) => Ok(true),
-            TypedLeaf::Global(binding) => self.answers.answer(*binding).ok_or(Unsettled(*binding)),
+            TypedLeaf::Global(binding, _) => {
+                self.answers.answer(*binding).ok_or(Unsettled(*binding))
+            }
             TypedLeaf::Rust(template) => Ok(Self::is_operator_template(&template.template)),
             TypedLeaf::Local(_) => Ok(false),
         }
@@ -235,5 +237,18 @@ mod tests {
     fn a_value_that_reads_a_local_is_not_const() {
         let fixture = ConstantFixture::new(ConstantFixture::READS_A_LOCAL);
         assert!(!fixture.is_last_local_const());
+    }
+
+    #[test]
+    fn settling_a_definition_answers_for_it_and_what_it_reads() {
+        let fixture = ConstantFixture::new(ConstantFixture::ADDS_TO_A_CONSTANT);
+        let program = fixture.typed.program();
+        let definitions = DefinitionTable::of(program);
+        let answers = ConstantAnswers::default();
+        let next = fixture.typed.definition("next").binding;
+        ConstantDefinitions::new(program, &definitions, &answers).settle(next);
+        assert_eq!(answers.answer(next), Some(true));
+        let base = fixture.typed.definition("base").binding;
+        assert_eq!(answers.answer(base), Some(true));
     }
 }

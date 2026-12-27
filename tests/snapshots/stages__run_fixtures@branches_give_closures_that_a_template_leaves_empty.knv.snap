@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branches_give_closures_that_a_template_leaves_empty.knv
+---
+7
+6
+7
+5
+5
+8
+6
+7

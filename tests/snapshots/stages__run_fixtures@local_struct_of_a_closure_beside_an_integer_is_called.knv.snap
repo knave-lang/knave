@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_struct_of_a_closure_beside_an_integer_is_called.knv
+---
+3

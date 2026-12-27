@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/string_pair_part_where_str.knv
+---
+error[L0401]: mismatched types
+ --> check/string_pair_part_where_str.knv:8:10
+  |
+8 |   (shout (first labels)))
+  |          ^^^^^^^^^^^^^^ expected `str`, found `(own str)`
+  |
+  = help: borrow it as a `str` with `(as-str (first labels))`
+  = note: run `knave doc L0401` for an explanation

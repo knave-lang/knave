@@ -1,0 +1,56 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn second-beside-a-taker (b)
+  (println (:age b))
+  (local g
+    (second (pair (fn () (own b)) (fn () "k"))))
+  (println (g))
+  (g))
+
+(defn first-beside-a-taker (b)
+  (println (:age b))
+  (local g
+    (first (pair (fn () "k") (fn () (own b)))))
+  (println (g))
+  (g))
+
+(defn second-of-a-held-pair (b)
+  (println (:age b))
+  (local held
+    (pair (fn () (own b)) (fn () "k")))
+  (local g (second held))
+  (println (g))
+  (g))
+
+(defn first-called-once (b)
+  (println (:age b))
+  (local g
+    (first (pair (fn () (own b)) 1)))
+  (g))
+
+(defn second-called-once (b)
+  (println (:age b))
+  (local held (pair 1 (fn () (own b))))
+  (local g (second held))
+  (g))
+
+(defn main ()
+  (println (second-beside-a-taker (->boxed 5)))
+  (println (second-beside-a-taker (->crate 1.5 1)))
+  (println (first-beside-a-taker (->boxed 5)))
+  (println (first-beside-a-taker (->crate 1.5 1)))
+  (println (second-of-a-held-pair (->boxed 5)))
+  (println (second-of-a-held-pair (->crate 1.5 1)))
+  (println (first-called-once (->boxed 5)))
+  (println (first-called-once (->crate 1.5 1)))
+  (println (second-called-once (->boxed 5)))
+  (println (second-called-once (->crate 1.5 1))))

@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/moving_closure_put_in_by_assoc_is_called_twice.knv
+---
+error[L0501]: use of moved value `take`
+ --> check/moving_closure_put_in_by_assoc_is_called_twice.knv:7:42
+  |
+7 |     ((some (some take)) (println (take) (take)))
+  |                                   ----   ^^^^ value used here after it moved
+  |                                   |
+  |                                   value moved here
+  |
+  = help: this closure owns a captured value, so it cannot be copied
+  = note: run `knave doc L0501` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/moving_closure_put_in_by_assoc_is_called_twice.knv:21:41
+   |
+21 |     ((some (some take)) (println (twice take)))
+   |                                         ^^^^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation

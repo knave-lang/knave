@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_owner_pinned_beside_a_waiting_one.knv
+---
+false
+true
+false

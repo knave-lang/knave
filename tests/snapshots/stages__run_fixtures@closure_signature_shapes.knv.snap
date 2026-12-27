@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_signature_shapes.knv
+---
+20212021
+20192019
+2021
+231
+4
+Leaf
+4
+Ariya
+first
+2019
+2021
+Ariya
+Leaf
+Ariya
+4
+4

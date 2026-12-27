@@ -1,0 +1,79 @@
+(def fallback (vec 1999))
+
+(defn noted-pair ((a (ref str)) (b (ref str)))
+  (local seen (vec))
+  (local note
+    (fn ((s (ref str))) (push! seen s) s))
+  (println (note a) (note b) (len seen))
+  (if (> (len a) (len b)) a b))
+
+(defn chosen-parts ((a (ref str)) (b (ref str)))
+  (local walk
+    (fn ((s (ref str)))
+      (local unnamed "none")
+      (local pick
+        (fn ((t (ref str)))
+          (if (empty? t) unnamed t)))
+      (split (pick s) ",")))
+  (println (count (walk a)))
+  (if (> (len a) (len b)) a b))
+
+(defn main ()
+  (local spare (vec 1998))
+  (local name (str "none"))
+  (local seen (vec))
+  (local note
+    (fn ((s (ref str))) (push! seen s) s))
+  (local collect
+    (fn ((kept (mut (vec (ref str))))
+         (s (ref str)))
+      (push! kept s)
+      s))
+  (local pick
+    (fn ((s (ref str)))
+      (if (empty? s) (as-str name) s)))
+  (local through-untied
+    (fn ((s (ref str)))
+      (println (pick s))
+      s))
+  (local through-callback
+    (fn ((items (ref (vec i64))))
+      (reduce (iter spare) (at items 0)
+        (fn (a b) (if (> a b) a b)))))
+  (local through-callback-parameter
+    (fn ((items (ref (vec i64))))
+      (local found (vec))
+      (for-each (iter spare)
+        (fn (x) (push! found x)))
+      (unwrap-or (pop! found) (at items 0))))
+  (local through-named-callback
+    (fn ((items (ref (vec i64))))
+      (local larger
+        (fn ((a (ref i64)) (b (ref i64)))
+          (if (> a b) a b)))
+      (reduce (iter spare) (at items 0) larger)))
+  (local through-called-parameter
+    (fn ((items (ref (vec i64))))
+      (local same
+        (fn ((xs (ref (vec i64)))) xs))
+      (if (empty? items)
+        (at (same (ref spare)) 0)
+        (at items 0))))
+  (local parts
+    (fn ((s (ref str)))
+      (some (split s ","))))
+  (println (note "a")
+           (note "b")
+           (len seen))
+  (local kept (vec))
+  (println (collect kept "c") (len kept))
+  (println (through-untied "x"))
+  (println (through-callback fallback))
+  (println (through-callback-parameter fallback))
+  (println (through-named-callback fallback))
+  (println (through-called-parameter fallback))
+  (match (parts "a,b")
+    ((some each) (println (count each)))
+    (none (println 0)))
+  (println (noted-pair "Leaf" "Ariya"))
+  (println (chosen-parts "a,bc" "de")))

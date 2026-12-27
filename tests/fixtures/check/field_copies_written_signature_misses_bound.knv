@@ -1,0 +1,17 @@
+(defstruct kit
+  :k int)
+
+(defstruct bit
+  :k u8)
+
+(type g
+  (where ((a (has :k int)) (b clone))
+    (fn ((ref a) b) string)))
+
+(defn g (x w) (str (show-k x) w))
+
+(defn show-k (x) (str (:k x)))
+
+(defn main ()
+  (println (g (->kit 2) 3))
+  (println (show-k (->bit 2))))

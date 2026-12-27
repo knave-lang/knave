@@ -83,7 +83,7 @@ mod tests {
     use super::LabeledVariantConstruction;
     use crate::core::{
         BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, PrimitiveType,
-        VariantInfo,
+        VariantInfo, WritingModule,
     };
     use crate::diagnostic::Diagnostic;
     use crate::types::expectation::Expectation;
@@ -137,6 +137,7 @@ mod tests {
                 name: label.into(),
                 span: FormFixtures::span(),
                 spelling: FieldSpelling::Bare,
+                written_in: WritingModule::default(),
             };
             (label, FormFixtures::leaf(Literal::Bool(true)))
         }
@@ -172,6 +173,14 @@ mod tests {
     }
 
     impl ExpectedChildTyping for LabeledVariantFixture {
+        fn type_child_guided_by(
+            &mut self,
+            _child: &Expr,
+            _expectation: &Expectation,
+        ) -> Result<TypedExpr, Diagnostic> {
+            unreachable!("a labeled variant fits each field")
+        }
+
         fn type_child_against(
             &mut self,
             _child: &Expr,

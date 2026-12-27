@@ -48,7 +48,7 @@ mod tests {
     use crate::types::traits::derived_trait::DerivedTrait;
     use crate::types::written_derive::WrittenDerive;
 
-    const SOURCE: &str = "(struct point)\n(struct depot)\n(defn main () (do))";
+    const SOURCE: &str = "(use kernel struct)\n(struct point)\n(struct depot)\n(defn main () (do))";
     const LISTED_AT: usize = 7;
 
     struct ListingsFixture {

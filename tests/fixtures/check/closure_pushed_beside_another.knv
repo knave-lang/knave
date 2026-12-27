@@ -1,0 +1,20 @@
+(defn main ()
+  (local line (str "x,y"))
+  (local by-comma
+    (fn ((s (ref str))) (split s ",")))
+  (local parts (vec (split "q" ",")))
+  (push! parts (by-comma (as-str line)))
+  (println (len parts))
+  (local plain (fn ((s (ref str))) s))
+  (local trimmed
+    (fn ((s (ref str))) (trim s)))
+  (local readers (vec trimmed))
+  (push! readers plain)
+  (println (plain (as-str line)))
+  (local maybe
+    (vec (some (split "q" ","))))
+  (local by-space
+    (fn ((s (ref str))) (split s " ")))
+  (push! maybe
+         (some (by-space (as-str line))))
+  (println (len maybe)))

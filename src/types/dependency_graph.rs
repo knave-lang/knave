@@ -391,4 +391,21 @@ mod tests {
         let main = graph.compile_time_function("main", &[helper]);
         assert!(graph.dependencies().unchecked(&[main]).contains(&helper));
     }
+
+    #[test]
+    fn a_caller_of_compile_time_code_is_compile_time_code() {
+        let mut graph = CallGraph::new();
+        let helper = graph.compile_time_function("quoted-name", &[]);
+        let caller = graph.function("greeting", &[helper]);
+        let spread = DependencyGraph::spread_compile_time(&graph.edges, graph.compile_time_code);
+        assert_eq!(spread, FxHashSet::from_iter([helper, caller]));
+    }
+
+    #[test]
+    fn a_function_apart_from_compile_time_code_stays_runtime_code() {
+        let mut graph = CallGraph::new();
+        graph.function("greeting", &[]);
+        let spread = DependencyGraph::spread_compile_time(&graph.edges, graph.compile_time_code);
+        assert!(spread.is_empty());
+    }
 }

@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_borrow_leaves_the_closure.knv
+---
+ab2
+c1
+x
+x
+1999
+1998
+1999
+1999
+2
+LeafAriya2
+Ariya
+2
+a,bc

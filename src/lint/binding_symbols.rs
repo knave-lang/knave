@@ -6,23 +6,25 @@ use crate::reader::Symbol;
 use crate::scope::{Scope, ScopeSet, ScopeSupply};
 
 pub struct BindingSymbols<'s> {
+    arena: &'s BindingArena,
     supply: &'s mut ScopeSupply,
     identities: FxHashMap<BindingId, ScopeSet>,
     bindings: FxHashMap<Scope, BindingId>,
 }
 
 impl<'s> BindingSymbols<'s> {
-    pub fn new(supply: &'s mut ScopeSupply) -> Self {
+    pub fn new(arena: &'s BindingArena, supply: &'s mut ScopeSupply) -> Self {
         Self {
+            arena,
             supply,
             identities: FxHashMap::default(),
             bindings: FxHashMap::default(),
         }
     }
 
-    pub fn symbol(&mut self, binding: BindingId, arena: &BindingArena) -> Symbol {
+    pub fn symbol(&mut self, binding: BindingId) -> Symbol {
         let identity = self.identity(binding);
-        Symbol::with_scopes(arena.get(binding).shared_name(), identity)
+        Symbol::with_scopes(self.arena.get(binding).shared_name(), identity)
     }
 
     pub fn into_names(self) -> BoundNames {
@@ -68,10 +70,10 @@ mod tests {
         }
 
         fn symbols_of(&mut self, bindings: &[BindingId]) -> (Vec<Symbol>, BindingSymbols<'_>) {
-            let mut symbols = BindingSymbols::new(self.source.supply());
+            let mut symbols = BindingSymbols::new(&self.arena, self.source.supply());
             let made = bindings
                 .iter()
-                .map(|binding| symbols.symbol(*binding, &self.arena))
+                .map(|binding| symbols.symbol(*binding))
                 .collect();
             (made, symbols)
         }

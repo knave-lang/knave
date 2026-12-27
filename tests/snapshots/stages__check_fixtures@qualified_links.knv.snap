@@ -1,0 +1,263 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/qualified_links.knv
+---
+warning[L0802]: `size` names no term that this page can link to
+  --> check/qualified_links/plan.knv:7:34
+   |
+ 7 |     "Suggests the module path for [size] and [documentation-page]."
+   |                                    ^^^^ no term to link to
+   |
+  ::: check/qualified_links.knv:8:3
+   |
+ 8 | /   (documentation-page qualified_links/plan
+ 9 | |                       (qualified_links/geometry qualified_links/geometry/area
+10 | |                                                 qualified_links/geometry/shape
+11 | |                                                 qualified_links/plan)
+12 | |                       (prelude/documentation prelude/sequence)
+13 | |                       ()))
+   | |_________________________- in this macro call
+   |
+help: a link to a term of another module takes the module path
+   |
+ 7 |   "Suggests the module path for [qualified_links/geometry/area/size] and [documentation-page]."
+   |                                  ++++++++++++++++++++++++++++++
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `documentation-page` names no term that this page can link to
+  --> check/qualified_links/plan.knv:7:45
+   |
+ 7 |     "Suggests the module path for [size] and [documentation-page]."
+   |                                               ^^^^^^^^^^^^^^^^^^ no term to link to
+   |
+  ::: check/qualified_links.knv:8:3
+   |
+ 8 | /   (documentation-page qualified_links/plan
+ 9 | |                       (qualified_links/geometry qualified_links/geometry/area
+10 | |                                                 qualified_links/geometry/shape
+11 | |                                                 qualified_links/plan)
+12 | |                       (prelude/documentation prelude/sequence)
+13 | |                       ()))
+   | |_________________________- in this macro call
+   |
+help: a link to a term of another module takes the module path
+   |
+ 7 |   "Suggests the module path for [size] and [prelude/documentation/documentation-page]."
+   |                                             ++++++++++++++++++++++
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `lenn` names no term that this page can link to
+  --> check/qualified_links/plan.knv:11:30
+   |
+11 |     "Suggests a bare name for [lenn] and [kept-in-scop]."
+   |                                ^^^^ no term to link to
+   |
+  ::: check/qualified_links.knv:8:3
+   |
+ 8 | /   (documentation-page qualified_links/plan
+ 9 | |                       (qualified_links/geometry qualified_links/geometry/area
+10 | |                                                 qualified_links/geometry/shape
+11 | |                                                 qualified_links/plan)
+12 | |                       (prelude/documentation prelude/sequence)
+13 | |                       ()))
+   | |_________________________- in this macro call
+   |
+help: a term with a similar name exists
+   |
+11 -   "Suggests a bare name for [lenn] and [kept-in-scop]."
+11 +   "Suggests a bare name for [len] and [kept-in-scop]."
+   |
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `kept-in-scop` names no term that this page can link to
+  --> check/qualified_links/plan.knv:11:41
+   |
+11 |     "Suggests a bare name for [lenn] and [kept-in-scop]."
+   |                                           ^^^^^^^^^^^^ no term to link to
+   |
+  ::: check/qualified_links.knv:8:3
+   |
+ 8 | /   (documentation-page qualified_links/plan
+ 9 | |                       (qualified_links/geometry qualified_links/geometry/area
+10 | |                                                 qualified_links/geometry/shape
+11 | |                                                 qualified_links/plan)
+12 | |                       (prelude/documentation prelude/sequence)
+13 | |                       ()))
+   | |_________________________- in this macro call
+   |
+help: a term with a similar name exists
+   |
+11 |   "Suggests a bare name for [lenn] and [kept-in-scope]."
+   |                                                     +
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `siz` names no term that this page can link to
+  --> check/qualified_links/plan.knv:15:43
+   |
+15 |     "Suggests the path of a close name for [siz] and [shape/sqare]."
+   |                                             ^^^ no term to link to
+   |
+  ::: check/qualified_links.knv:8:3
+   |
+ 8 | /   (documentation-page qualified_links/plan
+ 9 | |                       (qualified_links/geometry qualified_links/geometry/area
+10 | |                                                 qualified_links/geometry/shape
+11 | |                                                 qualified_links/plan)
+12 | |                       (prelude/documentation prelude/sequence)
+13 | |                       ()))
+   | |_________________________- in this macro call
+   |
+help: a term with a similar name exists
+   |
+15 -   "Suggests the path of a close name for [siz] and [shape/sqare]."
+15 +   "Suggests the path of a close name for [qualified_links/geometry/area/size] and [shape/sqare]."
+   |
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `shape/sqare` names no term that this page can link to
+  --> check/qualified_links/plan.knv:15:53
+   |
+15 |     "Suggests the path of a close name for [siz] and [shape/sqare]."
+   |                                                       ^^^^^^^^^^^ no term to link to
+   |
+  ::: check/qualified_links.knv:8:3
+   |
+ 8 | /   (documentation-page qualified_links/plan
+ 9 | |                       (qualified_links/geometry qualified_links/geometry/area
+10 | |                                                 qualified_links/geometry/shape
+11 | |                                                 qualified_links/plan)
+12 | |                       (prelude/documentation prelude/sequence)
+13 | |                       ()))
+   | |_________________________- in this macro call
+   |
+help: a term with a similar name exists
+   |
+15 -   "Suggests the path of a close name for [siz] and [shape/sqare]."
+15 +   "Suggests the path of a close name for [siz] and [qualified_links/geometry/shape/square]."
+   |
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `qualified_links/geometry/area/siz` names no term that this page can link to
+  --> check/qualified_links/plan.knv:19:23
+   |
+19 |     "Mends the name of [qualified_links/geometry/area/siz] and the path of
+   |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no term to link to
+   |
+  ::: check/qualified_links.knv:8:3
+   |
+ 8 | /   (documentation-page qualified_links/plan
+ 9 | |                       (qualified_links/geometry qualified_links/geometry/area
+10 | |                                                 qualified_links/geometry/shape
+11 | |                                                 qualified_links/plan)
+12 | |                       (prelude/documentation prelude/sequence)
+13 | |                       ()))
+   | |_________________________- in this macro call
+   |
+help: a term with a similar name exists
+   |
+19 |   "Mends the name of [qualified_links/geometry/area/size] and the path of
+   |                                                        +
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `qualified_links/geometri/area/size` names no term that this page can link to
+  --> check/qualified_links/plan.knv:20:4
+   |
+20 |     [qualified_links/geometri/area/size]."
+   |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no term to link to
+   |
+  ::: check/qualified_links.knv:8:3
+   |
+ 8 | /   (documentation-page qualified_links/plan
+ 9 | |                       (qualified_links/geometry qualified_links/geometry/area
+10 | |                                                 qualified_links/geometry/shape
+11 | |                                                 qualified_links/plan)
+12 | |                       (prelude/documentation prelude/sequence)
+13 | |                       ()))
+   | |_________________________- in this macro call
+   |
+help: a term with a similar name exists
+   |
+20 -   [qualified_links/geometri/area/size]."
+20 +   [qualified_links/geometry/area/size]."
+   |
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `qualified_links/geometry/area/hidden` names no term that this page can link to
+  --> check/qualified_links/plan.knv:24:26
+   |
+24 |     "Suggests nothing for [qualified_links/geometry/area/hidden], which its
+   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no term to link to
+   |
+  ::: check/qualified_links.knv:8:3
+   |
+ 8 | /   (documentation-page qualified_links/plan
+ 9 | |                       (qualified_links/geometry qualified_links/geometry/area
+10 | |                                                 qualified_links/geometry/shape
+11 | |                                                 qualified_links/plan)
+12 | |                       (prelude/documentation prelude/sequence)
+13 | |                       ()))
+   | |_________________________- in this macro call
+   |
+   = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `hidden` names no term that this page can link to
+  --> check/qualified_links/plan.knv:25:49
+   |
+25 |     module does not export, for the private name [hidden], for the unlisted
+   |                                                   ^^^^^^ no term to link to
+   |
+  ::: check/qualified_links.knv:8:3
+   |
+ 8 | /   (documentation-page qualified_links/plan
+ 9 | |                       (qualified_links/geometry qualified_links/geometry/area
+10 | |                                                 qualified_links/geometry/shape
+11 | |                                                 qualified_links/plan)
+12 | |                       (prelude/documentation prelude/sequence)
+13 | |                       ()))
+   | |_________________________- in this macro call
+   |
+   = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `prelude/text/trim` names no term that this page can link to
+  --> check/qualified_links/plan.knv:26:4
+   |
+26 |     [prelude/text/trim], or for [qualified_links/geometry/area/]."
+   |      ^^^^^^^^^^^^^^^^^ no term to link to
+   |
+  ::: check/qualified_links.knv:8:3
+   |
+ 8 | /   (documentation-page qualified_links/plan
+ 9 | |                       (qualified_links/geometry qualified_links/geometry/area
+10 | |                                                 qualified_links/geometry/shape
+11 | |                                                 qualified_links/plan)
+12 | |                       (prelude/documentation prelude/sequence)
+13 | |                       ()))
+   | |_________________________- in this macro call
+   |
+   = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
+   = note: run `knave doc L0802` for an explanation
+
+warning[L0802]: `qualified_links/geometry/area/` names no term that this page can link to
+  --> check/qualified_links/plan.knv:26:32
+   |
+26 |     [prelude/text/trim], or for [qualified_links/geometry/area/]."
+   |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no term to link to
+   |
+  ::: check/qualified_links.knv:8:3
+   |
+ 8 | /   (documentation-page qualified_links/plan
+ 9 | |                       (qualified_links/geometry qualified_links/geometry/area
+10 | |                                                 qualified_links/geometry/shape
+11 | |                                                 qualified_links/plan)
+12 | |                       (prelude/documentation prelude/sequence)
+13 | |                       ()))
+   | |_________________________- in this macro call
+   |
+   = help: write the name of a term in the module's scope, the module path and the name of another module's term, such as `geometry/area/size`, or put the brackets inside backticks
+   = note: run `knave doc L0802` for an explanation
+
+(type plan-page str)
+(type main (fn () unit))

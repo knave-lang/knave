@@ -1,0 +1,17 @@
+(type consume (fn (string) string))
+
+(defn consume (name)
+  (println (ref name))
+  name)
+
+(def ask
+  (rust "{0}()"
+    (fn ((fn-once () string)) string)))
+
+(defn pass-on (action) (ask action))
+
+(defn main ()
+  (let (name (str "cedar"))
+    (println (ask (fn () (consume name)))))
+  (let (name (str "birch"))
+    (println (pass-on (fn () (consume name))))))

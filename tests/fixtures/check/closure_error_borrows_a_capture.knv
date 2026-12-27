@@ -1,0 +1,21 @@
+(defn check ((text (ref str)))
+  (if (empty? text) (ok 1) (err text)))
+
+(defn main ()
+  (local name (str "bad"))
+  (local years (vec 2019 2021))
+  (local in-a-statement
+    (fn ((items (ref (vec i64))))
+      (local found
+        (try (check (as-str name))))
+      (println found)
+      (ok (at items 0))))
+  (local in-the-tail
+    (fn ((items (ref (vec i64))))
+      (ok (at items (try (check (as-str name)))))))
+  (match (in-a-statement (ref years))
+    ((ok year) (println year))
+    ((err problem) (println problem)))
+  (match (in-the-tail (ref years))
+    ((ok year) (println year))
+    ((err problem) (println problem))))

@@ -1,0 +1,19 @@
+(defstruct user
+  :name str)
+
+(defstruct product
+  :name i32)
+
+(defn same (x)
+  (println (:name x))
+  x)
+
+(defn shown (x) (str (:name x)))
+
+(defn main ()
+  (local u (->user "ana"))
+  (local borrowed (ref u))
+  (println (:name (same borrowed)))
+  (println (:name (same (->product 1))))
+  (println (shown (ref borrowed)))
+  (println (shown (->product 2))))

@@ -1,0 +1,10 @@
+(deftrait container
+  (type item)
+  (size (fn ((ref self)) int)))
+
+(def size-of
+  (rust "0"
+    (where ((c (container item)) item)
+      (fn ((ref c)) int))))
+
+(defn main () (println (infer size-of)))

@@ -1,3 +1,5 @@
+(use kernel set-at!)
+
 (defn add-name! ((names (mut (vec string))) name)
   (push! names name))
 

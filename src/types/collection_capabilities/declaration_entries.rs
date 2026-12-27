@@ -1,7 +1,3 @@
-use std::rc::Rc;
-
-use rustc_hash::FxHashSet;
-
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::types::RustType;
@@ -23,11 +19,7 @@ pub(in crate::types) trait DeclarationEntries {
     fn enter_rust_trait(&mut self, collected: CollectedRustTrait);
     fn enter_impl(&mut self, collected: CollectedImpl);
     fn add_structural_trait(&mut self, structural: StructuralTrait);
-    fn enter_field_traits(
-        &mut self,
-        field_bounds: &FxHashSet<Rc<str>>,
-        shared_fields: &FxHashSet<Rc<str>>,
-    );
+    fn enter_field_traits(&mut self);
     fn record_written_bodies(&mut self, written: WrittenBodies);
     fn freeze_declarations(&mut self);
 }

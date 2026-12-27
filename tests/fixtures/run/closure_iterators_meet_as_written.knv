@@ -1,0 +1,37 @@
+(def twice-count
+  (rust "{{ let it = {0}; it.clone().count() + it.count() }} as i64"
+    (where (a) (fn ((iterator a)) i64))))
+
+(def three-parts (> (len "abc") 2))
+
+(defn longer-parts ((text (ref str))
+                    (fallback (fn () (ref str))))
+  (local by-comma
+    (fn ((s (ref str))) (split s ",")))
+  (local by-space
+    (fn ((s (ref str))) (split s " ")))
+  (println (count (if three-parts (by-comma text) (by-space text))))
+  (if three-parts text (fallback)))
+
+(defn main ()
+  (local by-comma
+    (fn ((s (ref str))) (split s ",")))
+  (local by-space
+    (fn ((s (ref str))) (split s " ")))
+  (println (count (if three-parts (by-comma "a,b") (by-space "a b c"))))
+  (println (count (if three-parts (by-comma "a,b") (split "a b c" " "))))
+  (println (longer-parts "a,b,c" (fn () "none")))
+  (local by (if three-parts by-comma by-space))
+  (println (count (by "a,b")))
+  (local all
+    (vec (by-comma "a,b") (by-space "a b c")))
+  (println (len all))
+  (local parts (split "a b" " "))
+  (set! parts (by-comma "a,b,c"))
+  (println (count parts))
+  (println (loop (parts (split "a b" " ")
+                  n 0)
+             (if (< n 1)
+               (recur (by-comma "a,b,c") (+ n 1))
+               (count parts))))
+  (println (twice-count (by-comma "a,b"))))

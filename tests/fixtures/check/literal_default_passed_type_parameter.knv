@@ -1,0 +1,10 @@
+(defn total (x) (+ 1 2 3 x))
+
+(type relay
+  (where ((a number)) (fn (a) a)))
+
+(defn relay (x) (total x))
+
+(defn main ()
+  (println (relay 5))
+  (println (total 55.5)))

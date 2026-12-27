@@ -1,1 +1,3 @@
+(use kernel enum)
+
 (enum bad ((x) i64))

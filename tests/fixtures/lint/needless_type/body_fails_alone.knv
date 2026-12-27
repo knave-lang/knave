@@ -1,0 +1,21 @@
+(defenum failure
+  (number (parse-error int))
+  (flag (parse-error bool)))
+
+(type size-if-wide
+  (fn ((ref str) (ref str))
+    (result int failure)))
+
+(defn size-if-wide (size wide)
+  (let (number (try (the (result int (parse-error int))
+                         (parse size)))
+        flag (try (the (result bool (parse-error bool))
+                       (parse wide))))
+    (ok (if flag number 0))))
+
+(type twice (fn (int) int))
+
+(defn twice (x) (* 2 x))
+
+(defn main ()
+  (println (twice (unwrap-ok (size-if-wide "4" "true")))))

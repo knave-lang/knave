@@ -1,0 +1,37 @@
+(defn main ()
+  (local name (str "a,b"))
+  (local marks (vec "x" "y"))
+  (local beside-a-store
+    (fn ((s (ref str))
+         (seen (mut (vec (ref str)))))
+      (println (len seen))
+      s))
+  (println (beside-a-store (as-str name) (mut marks)))
+  (local counts (vec 0))
+  (local counting
+    (fn ((s (ref str)))
+      (push! counts (len s))
+      s))
+  (println (counting (as-str name)))
+  (println (len counts))
+  (local reversing
+    (fn ((s (ref str))) (reverse! marks) s))
+  (println (reversing (as-str name)))
+  (println (at marks 0))
+  (local parts-of-a-stored-parameter
+    (fn ((s (ref str)) (other (ref str)))
+      (local kept (vec s))
+      (push! kept other)
+      (split (at kept 1) ",")))
+  (println (count (parts-of-a-stored-parameter "a" (as-str name))))
+  (local years (vec 2019 2021))
+  (local spare (vec 1999))
+  (local through-a-loop
+    (fn ((items (ref (vec i64))))
+      (loop (left (at items 0)
+             turn 0)
+        (if (= turn 1)
+          left
+          (recur (at items 0)
+                 (+ turn (len spare)))))))
+  (println (through-a-loop (ref years))))

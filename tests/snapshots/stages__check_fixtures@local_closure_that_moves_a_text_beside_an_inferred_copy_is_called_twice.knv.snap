@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/local_closure_that_moves_a_text_beside_an_inferred_copy_is_called_twice.knv
+---
+error[L0501]: use of moved value `take`
+ --> check/local_closure_that_moves_a_text_beside_an_inferred_copy_is_called_twice.knv:9:20
+  |
+9 |   (println (take) (take))
+  |             ----   ^^^^ value used here after it moved
+  |             |
+  |             value moved here
+  |
+  = help: this closure owns a captured value, so it cannot be copied
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `name`
+  --> check/local_closure_that_moves_a_text_beside_an_inferred_copy_is_called_twice.knv:10:12
+   |
+ 6 |   (local names (vec name))
+   |                     ---- value moved here
+...
+10 |   (println name)
+   |            ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+ 6 -   (local names (vec name))
+ 6 +   (local names (vec (clone name)))
+   |
+   = note: run `knave doc L0501` for an explanation

@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use crate::core::{BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal};
+use crate::core::{
+    BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, WritingModule,
+};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
@@ -66,6 +68,7 @@ impl StructFixture {
             name: Rc::from(name),
             span: FormFixtures::span_at(at),
             spelling: FieldSpelling::Keyword,
+            written_in: WritingModule::default(),
         }
     }
 
@@ -123,6 +126,14 @@ impl StructDeclarations for StructFixture {
 }
 
 impl ExpectedChildTyping for StructFixture {
+    fn type_child_guided_by(
+        &mut self,
+        _child: &Expr,
+        _expectation: &Expectation,
+    ) -> Result<TypedExpr, Diagnostic> {
+        unreachable!("a struct fits each field")
+    }
+
     fn type_child_against(
         &mut self,
         _child: &Expr,

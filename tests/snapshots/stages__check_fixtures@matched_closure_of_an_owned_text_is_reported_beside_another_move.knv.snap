@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/matched_closure_of_an_owned_text_is_reported_beside_another_move.knv
+---
+error[L0501]: use of moved value `g`
+ --> check/matched_closure_of_an_owned_text_is_reported_beside_another_move.knv:3:30
+  |
+3 |     ((some g) (len (vec (g) (g))))
+  |                          -   ^ value used here after it moved
+  |                          |
+  |                          value moved here
+  |
+  = help: this closure owns a captured value, so it cannot be copied
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `words`
+ --> check/matched_closure_of_an_owned_text_is_reported_beside_another_move.knv:9:35
+  |
+9 |   (let (kept words) (println (len words))))
+  |              -----                ^^^^^ value used here after it moved
+  |              |
+  |              value moved here
+  |
+help: clone the value if both places need it
+  |
+9 -   (let (kept words) (println (len words))))
+9 +   (let (kept (clone words)) (println (len words))))
+  |
+  = note: run `knave doc L0501` for an explanation

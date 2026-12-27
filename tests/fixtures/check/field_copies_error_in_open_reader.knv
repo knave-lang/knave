@@ -1,0 +1,15 @@
+(defstruct user
+  :name str
+  :age int)
+
+(defstruct product
+  :name i32
+  :age u8)
+
+(defn next-age (x)
+  (println (:name x))
+  (+ (:age x) "s"))
+
+(defn main ()
+  (println (next-age (->user "a" 1)))
+  (println (next-age (->product 1 2))))

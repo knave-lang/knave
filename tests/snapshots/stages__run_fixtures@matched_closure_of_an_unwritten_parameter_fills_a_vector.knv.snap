@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/matched_closure_of_an_unwritten_parameter_fills_a_vector.knv
+---
+2
+2

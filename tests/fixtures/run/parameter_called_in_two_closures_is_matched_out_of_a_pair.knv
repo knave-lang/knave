@@ -1,0 +1,9 @@
+(defn work (f)
+  (let (a (fn () (f))
+        b (fn () (f))
+        x (+ (a) (b)))
+    (match (pair f 1)
+      ((pair g k) (+ x k (g))))))
+
+(defn main ()
+  (println (work (fn () 1))))

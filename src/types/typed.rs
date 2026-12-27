@@ -2,11 +2,13 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::closure_facts::ClosureFacts;
+use super::closures::ClosureFacts;
 use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
 use super::fields::{FieldOrder, FieldPlace};
+use super::named_functions::{NamedFunction, WrappedFunction};
 use super::ownership_facts::OwnershipFacts;
+use super::runs::CheckWork;
 use super::template_clauses::TemplateClauses;
 use super::templates::TemplateBorrows;
 pub use super::try_error_conversion::TryErrorConversion;
@@ -14,7 +16,7 @@ use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
-use super::{Declarations, StructuralUses, arm_coverage::ArmCoverage};
+use super::{Declarations, ImplSelection, StructuralUses, arm_coverage::ArmCoverage};
 use super::{pasted_type::PastedType, type_paster::TypePaster};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
@@ -35,13 +37,14 @@ impl TypedExpr {
         self.place_root().is_some()
     }
 
-    pub fn function_value(&self) -> Option<(BindingId, &Type)> {
+    pub fn function_value(&self) -> Option<NamedFunction<'_>> {
         match &self.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some((*binding, &self.ty)),
-            TypedExprKind::Fn(lambda) => lambda
-                .wraps
-                .as_ref()
-                .map(|wrapped| (wrapped.binding, &wrapped.ty)),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, selected)) => Some(NamedFunction {
+                binding: *binding,
+                selected: *selected,
+                ty: &self.ty,
+            }),
+            TypedExprKind::Fn(lambda) => lambda.wraps.as_ref().map(WrappedFunction::named),
             _ => None,
         }
     }
@@ -72,14 +75,6 @@ impl TypedExpr {
             _ => None,
         }
     }
-
-    pub fn mentions_local(&self, binding: BindingId) -> bool {
-        matches!(self.kind, TypedExprKind::Leaf(TypedLeaf::Local(local)) if local == binding)
-            || self
-                .children()
-                .into_iter()
-                .any(|child| child.mentions_local(binding))
-    }
 }
 
 #[derive(Clone, Debug)]
@@ -107,7 +102,7 @@ pub enum TypedExprKind {
 pub enum TypedLeaf {
     Literal(Literal),
     Local(BindingId),
-    Global(BindingId),
+    Global(BindingId, Option<ImplSelection>),
     Rust(Rc<RustTemplate>),
 }
 
@@ -205,12 +200,6 @@ pub struct TypedLambda {
     pub facts: ClosureFacts,
 }
 
-#[derive(Clone, Debug)]
-pub struct WrappedFunction {
-    pub binding: BindingId,
-    pub ty: Type,
-}
-
 #[derive(Clone, Debug, Default)]
 pub struct TypedBlock {
     pub items: Vec<TypedBodyItem>,
@@ -267,7 +256,7 @@ pub struct TypedProgram {
     pub entry: ModuleId,
     pub entry_function: Option<BindingId>,
     pub bindings: BindingArena,
-    pub macro_field_reads: FxHashMap<Span, Rc<str>>,
+    pub macros: super::macros::MacroFacts,
     pub declarations: Declarations,
     pub structural_uses: StructuralUses,
     pub conversions: Vec<TypedConversion>,
@@ -285,12 +274,6 @@ pub struct TypedProgram {
     pub type_texts: super::type_text::TypeTexts,
     pub warnings: Diagnostics,
     pub checking: CheckWork,
-}
-
-#[derive(Clone, Copy, Default)]
-pub struct CheckWork {
-    pub inferred_expressions: usize,
-    pub type_text_walks: usize,
 }
 
 impl TypedProgram {

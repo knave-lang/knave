@@ -1,21 +1,21 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::admissible::Admissible;
-use super::checker::TypeChecker;
 use super::definition_records::DefinitionRecords;
-use super::literal_fit::LiteralFit;
+use super::enclosing_definition::EnclosingDefinition;
+use super::finalizer_sources::FinalizerSources;
+use super::finalizer_state::FinalizerState;
+use super::literal_defaults::NumberLiterals;
 use super::passing::PassedCallMut;
 use super::problems::TypeProblems;
-use super::ty::{GenericId, Type, TypeVar};
+use super::ty::{Type, TypeVar};
 use super::type_paster::TypePaster;
 use super::type_slot::TypeSlot;
 use super::type_slots::TypeSlots;
 use super::type_text_writer::TypeTextWriter;
+use super::type_variables::TypeVariables;
 use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
-use super::unifier::LiteralKind;
-use crate::core::{BindingId, Literal, PrimitiveType};
+use crate::core::{BindingId, Literal};
 use crate::diagnostic::Diagnostic;
-use crate::reader::Number;
 use crate::source::Span;
 
 #[derive(Clone, Copy)]
@@ -33,7 +33,7 @@ impl OpenSite {
 
     fn of_slot(self, slot: TypeSlot) -> Self {
         match slot {
-            TypeSlot::Binder(binder_span) => Self::Elsewhere(binder_span),
+            TypeSlot::Binder(span) | TypeSlot::LiteralPattern(span) => Self::Elsewhere(span),
             TypeSlot::Value | TypeSlot::WrappedFunction => self,
         }
     }
@@ -67,8 +67,9 @@ impl Enclosure {
     }
 }
 
-pub struct Finalizer<'c> {
-    checker: &'c mut TypeChecker,
+pub(super) struct Finalizer<'c> {
+    state: FinalizerState<'c>,
+    sources: FinalizerSources<'c>,
     reported: FxHashSet<TypeVar>,
     unresolved: Vec<(TypeVar, Diagnostic)>,
     recorded: DefinitionRecords,
@@ -77,9 +78,10 @@ pub struct Finalizer<'c> {
 }
 
 impl<'c> Finalizer<'c> {
-    pub fn new(checker: &'c mut TypeChecker) -> Self {
+    pub(super) fn new(state: FinalizerState<'c>, sources: FinalizerSources<'c>) -> Self {
         Self {
-            checker,
+            state,
+            sources,
             reported: FxHashSet::default(),
             unresolved: Vec::new(),
             recorded: DefinitionRecords::default(),
@@ -88,7 +90,7 @@ impl<'c> Finalizer<'c> {
         }
     }
 
-    pub fn definitions(
+    pub(super) fn definitions(
         mut self,
         order: impl Iterator<Item = BindingId>,
         definitions: &mut FxHashMap<BindingId, TypedDefinition>,
@@ -99,7 +101,7 @@ impl<'c> Finalizer<'c> {
                 self.defer_unresolved(binding);
             }
         }
-        (self.checker.deferred.open_annotations).note_open_after_finalizer(&self.checker.unifier);
+        (self.state.open_annotations).note_open_after_finalizer(self.state.unifier);
     }
 
     fn definition(&mut self, definition: &mut TypedDefinition) {
@@ -111,13 +113,13 @@ impl<'c> Finalizer<'c> {
             OpenSite::Elsewhere(definition.span),
         );
         let closures = self.recorded.take_closure_types(definition.binding);
-        self.checker.records.closure_types.extend(closures);
-        if self.checker.records.holds_infer_forms {
-            self.checker.records.checking.type_text_walks += 1;
-            let writer = TypeTextWriter::new(definition.binding, &definition.scheme);
-            self.write_type_texts(&mut definition.value, &writer);
+        self.state.records.closure_types.extend(closures);
+        if self.state.records.holds_infer_forms {
+            self.state.records.checking.type_text_walks += 1;
+            let enclosing = EnclosingDefinition::new(definition.binding, &definition.scheme);
+            self.write_type_texts(&mut definition.value, &enclosing);
             let operands = self.recorded.take_operands();
-            self.checker
+            self.state
                 .records
                 .type_texts
                 .keep_operands(definition.binding, operands);
@@ -126,28 +128,28 @@ impl<'c> Finalizer<'c> {
 
     fn defer_unresolved(&mut self, definition: BindingId) {
         for (var, problem) in std::mem::take(&mut self.unresolved) {
-            (self.checker.deferred.open_annotations).defer(definition, vec![var], problem);
+            (self.state.open_annotations).defer(definition, vec![var], problem);
         }
     }
 
-    fn write_type_texts(&mut self, expr: &mut TypedExpr, writer: &TypeTextWriter) {
+    fn write_type_texts(&mut self, expr: &mut TypedExpr, enclosing: &EnclosingDefinition) {
         if let TypedExprKind::Infer(operand) = &mut expr.kind {
-            let text = writer.write(self.checker, operand);
-            self.finalize_operand(operand, writer);
-            self.recorded.keep_operand(operand);
+            let text = TypeTextWriter::new(&mut self.state, self.sources, enclosing).write(operand);
+            self.finalize_operand(operand, enclosing);
+            self.recorded.keep_operand(expr.span, operand);
             expr.kind = TypedExprKind::Leaf(TypedLeaf::Literal(Literal::String(text)));
             return;
         }
         for child in expr.children_mut() {
-            self.write_type_texts(child, writer);
+            self.write_type_texts(child, enclosing);
         }
     }
 
-    fn finalize_operand(&mut self, operand: &mut TypedExpr, writer: &TypeTextWriter) {
+    fn finalize_operand(&mut self, operand: &mut TypedExpr, enclosing: &EnclosingDefinition) {
         self.inside_operand = true;
         self.expr(operand);
         self.inside_operand = false;
-        self.write_type_texts(operand, writer);
+        self.write_type_texts(operand, enclosing);
         self.recorded.forget_closures();
     }
 
@@ -156,8 +158,9 @@ impl<'c> Finalizer<'c> {
         let site = Enclosure::site_of(enclosure, expr.span);
         self.report_index_problems(expr);
         if let Some(PassedCallMut { callee, arguments }) = PassedCallMut::of(&mut expr.kind) {
-            if self.holds_open_literal(&callee.ty) {
-                self.default_literals(&callee.ty, callee.span);
+            let mut literals = self.number_literals();
+            if literals.holds_open_literal(&callee.ty) {
+                literals.default_literals(&callee.ty, callee.span);
             }
             self.enclosure = Some(Enclosure::Form(expr.span));
             for argument in arguments.iter_mut() {
@@ -165,34 +168,27 @@ impl<'c> Finalizer<'c> {
             }
             self.finalize_type(&mut expr.ty, site);
             self.child(callee);
-            (self.checker.argument_passing()).write_view_borrows(callee, arguments);
+            self.sources
+                .view_argument_borrows(self.state.unifier)
+                .write_borrows(callee, arguments);
         } else {
             self.children(expr);
             self.finalize_own_types(expr, site);
+            self.sources.impl_selector().record(expr);
         }
         self.enclosure = enclosure;
         if let TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) = &expr.kind {
-            self.check_range(number, &expr.ty.clone(), expr.span);
-        }
-    }
-
-    fn holds_open_literal(&self, value: &Type) -> bool {
-        match value {
-            Type::Var(_) => match self.checker.unifier.shallow(value) {
-                Type::Var(last) => self.checker.unifier.literal_kind(last).is_some(),
-                bound => self.holds_open_literal(&bound),
-            },
-            Type::Named(_, parts) | Type::Function(_, parts, _) => {
-                parts.iter().any(|part| self.holds_open_literal(part))
-            }
-            Type::Ref(_, inner) | Type::Mut(_, inner) => self.holds_open_literal(inner),
-            _ => false,
+            self.number_literals()
+                .check_range(number, &expr.ty, expr.span);
         }
     }
 
     fn report_index_problems(&mut self, expr: &TypedExpr) {
-        let problems = self.checker.index_checks().problems(expr);
-        self.checker.reports.diagnostics.extend(problems);
+        let problems = self
+            .sources
+            .index_checks(&self.state.records.template_borrows)
+            .problems(expr);
+        self.state.reports.diagnostics.extend(problems);
     }
 
     fn children(&mut self, expr: &mut TypedExpr) {
@@ -212,41 +208,22 @@ impl<'c> Finalizer<'c> {
         self.recorded.note_closure(expr);
     }
 
-    fn default_literals(&mut self, ty: &Type, span: Span) {
-        for var in self.checker.type_variables().free_in(ty) {
-            if let Some(kind) = self.checker.unifier.literal_kind(var) {
-                self.default_literal(var, kind, span);
-            }
-        }
-    }
-
     fn finalize_type(&mut self, ty: &mut Type, site: OpenSite) {
-        for var in self.checker.type_variables().free_in(ty) {
+        for var in TypeVariables::new(self.state.unifier).free_in(ty) {
             self.default_var(var, site, ty);
         }
-        *ty = self.checker.unifier.resolve(ty);
+        *ty = self.state.unifier.resolve(ty);
     }
 
     fn default_var(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
-        match self.checker.unifier.literal_kind(var) {
-            Some(kind) => self.default_literal(var, kind, site.span()),
+        match self.state.unifier.literal_kind(var) {
+            Some(kind) => (self.number_literals()).default_literal(var, kind, site.span()),
             None => self.report_unresolved(var, site, ty),
         }
     }
 
-    fn default_literal(&mut self, var: TypeVar, kind: LiteralKind, span: Span) {
-        let default = match kind {
-            LiteralKind::Integer => PrimitiveType::I64,
-            LiteralKind::Float => PrimitiveType::F64,
-        };
-        let defaulted =
-            self.checker
-                .unifier
-                .unify(&Type::Var(var), &Type::Primitive(default), span);
-        debug_assert!(
-            defaulted.is_ok(),
-            "a literal variable accepts its default type"
-        );
+    fn number_literals(&mut self) -> NumberLiterals<'_, 'c> {
+        NumberLiterals::new(&mut self.state, self.sources)
     }
 
     fn report_unresolved(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
@@ -259,61 +236,12 @@ impl<'c> Finalizer<'c> {
     fn missing_annotation(&self, site: OpenSite, ty: &Type) -> Diagnostic {
         match site {
             OpenSite::WrittenValue(span) => {
-                let open = self.checker.unifier.resolve(ty);
-                let open_type = TypePaster::paste(&self.checker.display(), &open);
+                let open = self.state.unifier.resolve(ty);
+                let open_type =
+                    TypePaster::paste(&self.sources.display(self.state.generics), &open);
                 TypeProblems::cannot_infer_value(&open_type, span)
             }
             OpenSite::Elsewhere(span) => TypeProblems::cannot_infer(span),
-        }
-    }
-
-    fn check_range(&mut self, number: &Number, ty: &Type, span: Span) {
-        match ty {
-            _ if !LiteralFit::is_representable(number.value()) => {
-                let widest = PrimitiveType::F64.names().shown();
-                let diagnostic = TypeProblems::out_of_range(number.text(), widest, span);
-                self.checker.reports.diagnostics.push(diagnostic);
-            }
-            Type::Generic(generic) if self.checker.generics.literal(*generic).is_none() => {
-                self.check_generic_literal(number, *generic, span);
-            }
-            Type::Primitive(primitive) if !LiteralFit::fits(number.value(), ty) => {
-                let diagnostic =
-                    TypeProblems::out_of_range(number.text(), primitive.names().shown(), span);
-                self.checker.reports.diagnostics.push(diagnostic);
-            }
-            _ => {}
-        }
-    }
-
-    fn check_generic_literal(&mut self, number: &Number, generic: GenericId, span: Span) {
-        let display = self.checker.display();
-        let parameter = display.show(&Type::Generic(generic));
-        let diagnostic = match self.checker.admissible_types().of(generic) {
-            Admissible::Unbounded => Some(TypeProblems::literal_of_any_type(
-                number.text(),
-                &parameter,
-                span,
-            )),
-            Admissible::Open(types) | Admissible::Closed(types) => types
-                .iter()
-                .find(|candidate| !LiteralFit::fits(number.value(), candidate))
-                .map(|misfit| {
-                    let names: Vec<String> = types
-                        .iter()
-                        .map(|candidate| display.show(candidate))
-                        .collect();
-                    TypeProblems::literal_misfit(
-                        number.text(),
-                        &parameter,
-                        &display.show(misfit),
-                        &names,
-                        span,
-                    )
-                }),
-        };
-        if let Some(diagnostic) = diagnostic {
-            self.checker.reports.diagnostics.push(diagnostic);
         }
     }
 }

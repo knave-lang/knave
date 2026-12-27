@@ -1,0 +1,12 @@
+(use code first list located symbol)
+
+(defmacro with-it (value body)
+  (list (quote let)
+        (list (located body (symbol (first body) "it"))
+              value)
+        body))
+
+(defn area (width)
+  (with-it 0 (+ width 1)))
+
+(defn main () (println (area 2)))

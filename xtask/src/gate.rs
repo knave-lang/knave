@@ -6,10 +6,12 @@ use crate::checks::{BadgeFreshness, Check, CleanEmittedRust, CoverageFloor, Crap
 use crate::crap::ScoredFunction;
 use crate::emitted_lints::{EmittedLints, LintedProgram};
 use crate::failure::TaskFailure;
+use crate::fork_point::ForkPoint;
 use crate::functions::{SourceFunction, SourceTree};
 use crate::instrumented_tests::InstrumentedTests;
 use crate::language::LanguageSource;
 use crate::lcov::LcovReport;
+use crate::limit_guard::LimitGuard;
 use crate::verdict::Verdict;
 use crate::workspace::CargoWorkspace;
 
@@ -34,14 +36,19 @@ impl QualityGate {
         }
     }
 
-    pub fn run(&self) -> Result<ExitCode, TaskFailure> {
+    pub fn run(&self, fork_point: &ForkPoint) -> Result<ExitCode, TaskFailure> {
+        let limits = LimitGuard::since(&self.root, fork_point)?;
         let (evidence, linted) = self.measure_everything()?;
-        Ok(Self::judge(evidence, &[&CleanEmittedRust::new(linted)]))
+        Ok(Self::judge(
+            evidence,
+            &[&limits, &CleanEmittedRust::new(linted)],
+        ))
     }
 
-    pub fn run_on_shards(&self) -> Result<ExitCode, TaskFailure> {
+    pub fn run_on_shards(&self, fork_point: &ForkPoint) -> Result<ExitCode, TaskFailure> {
+        let limits = LimitGuard::since(&self.root, fork_point)?;
         let report = InstrumentedTests::new(&self.root).merge_shards()?;
-        Ok(Self::judge(self.evidence(report)?, &[]))
+        Ok(Self::judge(self.evidence(report)?, &[&limits]))
     }
 
     pub fn run_emitted_lints(&self) -> Result<ExitCode, TaskFailure> {
@@ -101,10 +108,16 @@ mod tests {
     use std::path::Path;
     use std::process::ExitCode;
 
+    use clap::ValueEnum;
+
     use super::{CoverageEvidence, QualityGate};
     use crate::badge::CoverageBadge;
     use crate::checks::Check;
+    use crate::fork_point::ForkPoint;
+    use crate::git::Git;
     use crate::lcov::LcovReport;
+    use crate::temporary_repository::TemporaryRepository;
+    use crate::test_shard::TestShard;
 
     struct FixedCheck {
         passes: bool,
@@ -124,29 +137,89 @@ mod tests {
         }
     }
 
-    impl CoverageEvidence {
-        fn fully_covered() -> Self {
-            let report = LcovReport::parse("SF:/work/src/a.rs\nDA:1,1\n", Path::new("/work"));
-            let readme = CoverageBadge::expected(report.total());
-            Self {
-                report,
+    struct CoveredEvidence;
+
+    impl CoveredEvidence {
+        const REPORT: &str = "SF:/work/src/a.rs\nDA:1,1\nend_of_record\n";
+
+        fn gathered() -> CoverageEvidence {
+            CoverageEvidence {
+                report: Self::report(),
                 functions: Vec::new(),
-                readme,
+                readme: Self::readme(),
             }
         }
+
+        fn readme() -> String {
+            CoverageBadge::expected(Self::report().total())
+        }
+
+        fn report() -> LcovReport {
+            LcovReport::parse(Self::REPORT, Path::new("/work"))
+        }
+    }
+
+    struct CoveredBranch {
+        repository: TemporaryRepository,
+    }
+
+    impl CoveredBranch {
+        const LIMITS_FILE: &str = "xtask/src/gate.rs";
+        const BASE_LIMITS: &str = "const MINIMUM_LINE_COVERAGE: f64 = 99.0;\n";
+
+        fn forked(name: &str) -> Self {
+            let repository = TemporaryRepository::initialized(name);
+            repository.write(
+                "Cargo.toml",
+                "[package]\nname = \"shapes\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+            );
+            repository.write("src/lib.rs", "");
+            repository.write(QualityGate::README, &CoveredEvidence::readme());
+            repository.write(Self::LIMITS_FILE, Self::BASE_LIMITS);
+            repository.commit_all();
+            for shard in TestShard::value_variants() {
+                let report = format!("target/coverage/shards/{}", shard.report_file());
+                repository.write(&report, CoveredEvidence::REPORT);
+            }
+            Self { repository }
+        }
+
+        fn verdict(&self) -> ExitCode {
+            let root = self.repository.root();
+            let fork_point = ForkPoint::resolve(&Git::new(root), "HEAD").expect("HEAD resolves");
+            QualityGate::new(root)
+                .run_on_shards(&fork_point)
+                .expect("the gate measures")
+        }
+    }
+
+    #[test]
+    fn covered_shards_pass_with_unchanged_limits() {
+        let branch = CoveredBranch::forked("coverage-gate-unchanged");
+        assert_eq!(branch.verdict(), ExitCode::SUCCESS);
+    }
+
+    #[test]
+    fn covered_shards_fail_with_a_lowered_floor() {
+        let branch = CoveredBranch::forked("coverage-gate-lowered");
+        let lowered = CoveredBranch::BASE_LIMITS.replace("99", "98");
+        branch
+            .repository
+            .write(CoveredBranch::LIMITS_FILE, &lowered);
+        assert_eq!(branch.verdict(), ExitCode::FAILURE);
     }
 
     #[test]
     fn covered_evidence_passes_with_passing_further_checks() {
         let passing = FixedCheck { passes: true };
-        let verdict = QualityGate::judge(CoverageEvidence::fully_covered(), &[&passing]);
+        let verdict = QualityGate::judge(CoveredEvidence::gathered(), &[&passing]);
         assert_eq!(verdict, ExitCode::SUCCESS);
     }
 
     #[test]
     fn a_failing_further_check_fails_the_gate() {
         let failing = FixedCheck { passes: false };
-        let verdict = QualityGate::judge(CoverageEvidence::fully_covered(), &[&failing]);
+        let verdict = QualityGate::judge(CoveredEvidence::gathered(), &[&failing]);
         assert_eq!(verdict, ExitCode::FAILURE);
     }
 }

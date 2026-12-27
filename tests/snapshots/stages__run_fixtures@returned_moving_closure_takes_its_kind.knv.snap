@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_moving_closure_takes_its_kind.knv
+---
+3
+pear
+plum

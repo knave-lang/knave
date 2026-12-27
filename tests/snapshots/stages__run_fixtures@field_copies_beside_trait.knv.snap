@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_beside_trait.knv
+---
+1
+2
+2
+age old
+age 5
+age 6

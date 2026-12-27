@@ -48,10 +48,13 @@ impl<'a> ObligationSolver<'a> {
     }
 
     fn discharge(&mut self, obligation: Obligation) {
-        let bound = self.unifier.resolve_bound(&obligation.bound);
+        let mut bound = self.unifier.resolve_bound(&obligation.bound);
         let resolved = self.unifier.resolve(&obligation.implementor);
         let traits = &self.sources.declarations.traits().table;
         let implementor = FieldReadSelection::owner(traits, &bound, &resolved).clone();
+        let passed =
+            resolved.depth_of_references_and_muts() - implementor.depth_of_references_and_muts();
+        (bound.origins).replace_reads(|read| read.through(passed));
         match implementor {
             Type::Var(var) => self.unifier.add_bound(var, bound),
             Type::Generic(generic) => self.settle_generic(generic, bound, obligation.site.span),
@@ -111,13 +114,13 @@ impl<'a> ObligationSolver<'a> {
             site,
             ..
         } = obligation;
-        if let Some(argument) = argument
-            && (self.argument_adoption())
-                .adopt(&bound, &argument, site.span)
-                .is_err()
-        {
-            self.report_missing_trait(&bound, &implementor, site.span);
-            return;
+        if let Some(argument) = argument {
+            let adopted = (self.argument_adoption()).adopt(&bound, &argument, site.span);
+            if adopted.is_err() {
+                self.report_missing_trait(&bound, &implementor, site.span);
+                return;
+            }
+            self.unifier.obligations().retry_undecided();
         }
         self.events.push(SolverEvent::StructuralUse {
             bound: bound.clone(),
@@ -146,7 +149,7 @@ impl<'a> ObligationSolver<'a> {
 
     fn leave_unresolved(&mut self, obligation: Obligation) {
         match self.pass {
-            ObligationPass::Deferring => self.unifier.obligations().defer(obligation),
+            ObligationPass::Deferring => self.unifier.obligations().leave_undecided(obligation),
             ObligationPass::Final => {}
         }
     }

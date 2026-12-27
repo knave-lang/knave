@@ -4,12 +4,12 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_through_a_pattern_on_a_new_struct.knv
 ---
 error[L0473]: this call needs `again` for infinitely many types
-  --> check/impl_grows_its_type_through_a_pattern_on_a_new_struct.knv:20:18
+  --> check/impl_grows_its_type_through_a_pattern_on_a_new_struct.knv:22:18
    |
-14 |     (shown (->tag (clone value) (- depth 1)))))
+16 |     (shown (->tag (clone value) (- depth 1)))))
    |     ----------------------------------------- this leads back to that call
 ...
-20 |       ((crate v) (again (ref v) (:depth t))))))
+22 |       ((crate v) (again (ref v) (:depth t))))))
    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
    |
    = note: `again` is compiled once for each type it is used with: `(ref int)`, then `(ref (ref int))`, and so on without end

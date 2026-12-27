@@ -184,6 +184,7 @@ mod tests {
         coerces: bool,
         fits: Vec<Type>,
         boxed_traits: Vec<(BindingId, Type)>,
+        unknown: Option<Type>,
     }
 
     impl ApplicationFixture {
@@ -199,6 +200,7 @@ mod tests {
                 coerces: false,
                 fits: Vec::new(),
                 boxed_traits: Vec::new(),
+                unknown: None,
             }
         }
 
@@ -286,7 +288,10 @@ mod tests {
 
     impl UnknownResolution for ApplicationFixture {
         fn resolve(&self, value: &Type) -> Type {
-            value.clone()
+            match (value, &self.unknown) {
+                (Type::Var(_), Some(found)) => found.clone(),
+                _ => value.clone(),
+            }
         }
     }
 
@@ -411,5 +416,15 @@ mod tests {
         let mut fixture = ApplicationFixture::returning(empty);
         let call = fixture.call_expecting(&ApplicationFixture::boxed_shape());
         assert!(matches!(call.kind, TypedExprKind::Call(..)));
+    }
+
+    #[test]
+    fn a_call_whose_unknown_result_is_the_expected_box_takes_the_expected_type() {
+        let mut fixture = ApplicationFixture {
+            unknown: Some(ApplicationFixture::boxed_shape()),
+            ..ApplicationFixture::returning(ApplicationFixture::unknown())
+        };
+        let typed = fixture.call_expecting(&ApplicationFixture::boxed_shape());
+        assert_eq!(typed.ty, ApplicationFixture::boxed_shape());
     }
 }

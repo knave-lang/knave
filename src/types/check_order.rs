@@ -159,7 +159,7 @@ impl<'i> TypesReached<'i> {
 
 #[cfg(test)]
 mod tests {
-    use super::{SameTraitCallees, TypesReached};
+    use super::{CheckOrder, SameTraitCallees, TypesReached};
     use crate::core::BindingId;
     use crate::types::constructed_types::ConstructedTypes;
     use crate::types::contained_types::ContainedTypes;
@@ -173,6 +173,7 @@ mod tests {
 
     impl SameTraitFixture {
         const SOURCE: &str = "
+            (use kernel trait)
             (defn main () (println (->built-outer :v (->held-outer :inner (->held :v 1)))))
             (defstruct (built-outer t) :v t)
             (display (built-outer t) (x) \"<\" (->built-inner :v 1) \">\")
@@ -275,6 +276,7 @@ mod tests {
         const HELD: &str = "{held}";
 
         const TOP_DOWN_CHAIN: &str = "
+            (use kernel trait)
             (defn main () (println (t3 (e3/full3 (str \"x\")))))
             (defenum (e3 a) (full3 a) empty3)
             (trait t3 (t3 (fn (self) bool)))
@@ -368,6 +370,7 @@ mod tests {
             (display (a2 {held}) (x) \"<\" (:v x) \">\")";
 
         const SIBLING_METHOD_CHAIN: &str = "
+            (use kernel trait)
             (defn main () (println (t2 (ref (->w2 :inner (->w1 :value (str \"x\")))))))
             (defstruct (w2 a) :inner (w1 a))
             (trait t2 (t2 (fn ((ref self)) bool)))
@@ -496,5 +499,29 @@ mod tests {
             ChainFixture::RECURSIVE_CALLS,
             "i64"
         ));
+    }
+
+    #[test]
+    fn a_method_that_names_its_own_trait_does_not_wait_for_the_other_impls() {
+        let source = TypedSource::expand(
+            "(use kernel trait)
+            (trait outline (area (fn ((ref self)) i64)))
+            (defstruct circle :radius i64)
+            (impl outline circle
+              (area (c) (do (local (measure (fn ((ref (box outline))) i64)) (fn (s) 1)) 2)))
+            (defstruct square :side i64)
+            (impl outline square (area (s) 3))
+            (defn main ())",
+        );
+        let program = source.program();
+        let graph = DefinitionGraph::of(program);
+        let outline = source.binding_named("outline");
+        let methods = WrittenImpls::of(program)
+            .methods_of_trait(outline)
+            .expect("the source implements the trait")
+            .to_vec();
+        let references = DefinitionGraph::walked(program);
+        let order = CheckOrder::new(program, references, graph.dependencies());
+        assert_eq!(order.order(methods.clone().into_iter()), methods);
     }
 }

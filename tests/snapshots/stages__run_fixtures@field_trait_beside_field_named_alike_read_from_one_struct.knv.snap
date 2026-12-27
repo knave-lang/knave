@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_trait_beside_field_named_alike_read_from_one_struct.knv
+---
+at Elm
+at Oak
+3

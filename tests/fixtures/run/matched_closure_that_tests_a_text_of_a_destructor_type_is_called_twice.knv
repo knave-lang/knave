@@ -1,0 +1,15 @@
+(defstruct session
+  :name string
+  :id int)
+
+(impl destructor session
+  (drop (self) (println "closed")))
+
+(defn main ()
+  (local s (->session (str "a") 3))
+  (match (some (fn ()
+                 (match s
+                   ((session :name "a" :id id) id)
+                   (_ 0))))
+    ((some known) (println (+ (known) (known))))
+    (none (println 0))))

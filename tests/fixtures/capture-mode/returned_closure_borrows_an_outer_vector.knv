@@ -1,0 +1,4 @@
+(defn main ()
+  (local words (vec 1 2))
+  (local make (fn () (fn () (len words))))
+  (println ((make))))

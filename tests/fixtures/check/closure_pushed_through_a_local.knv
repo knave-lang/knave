@@ -1,0 +1,14 @@
+(defn main ()
+  (local line (str "x,y"))
+  (local trimmed
+    (fn ((s (ref str))) (trim s)))
+  (local readers (vec trimmed))
+  (local plain (fn ((s (ref str))) s))
+  (local add! push!)
+  (add! (mut readers) plain)
+  (println (plain (as-str line)))
+  (local whole (fn ((s (ref str))) s))
+  (local keep!
+    (fn (reader) (push! readers reader)))
+  (keep! whole)
+  (println (whole (as-str line))))

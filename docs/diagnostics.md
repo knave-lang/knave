@@ -20,7 +20,9 @@ This guide covers every error the compiler prints. A diagnostic uses rustc's lay
 
 A warning does not stop the build: the compiler prints it and continues.
 
-**The CLI colors diagnostics only when standard error's color decision is to color.** [docs/language.md: Colors](language.md#colors) states the decision.
+**A diagnostic about a folder labels the folder, not a file.** Its location is the folder's path with a trailing `/`, as `--> src/`, with no line, column, excerpt or label text, and `knave lint <path>` prints it when the folder is the path or lies under it.
+
+**The CLI colors diagnostics only when standard error's color decision is to color.** [docs/language/colors.md](language/colors.md) states the decision.
 
 **The CLI prints every diagnostic, in source order.** No flag and no output target limits the number.
 

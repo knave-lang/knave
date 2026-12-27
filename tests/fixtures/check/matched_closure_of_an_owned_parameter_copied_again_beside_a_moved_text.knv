@@ -1,0 +1,12 @@
+(defn announce (title)
+  (match (some (fn () title))
+    ((some current) (println (current)) (println (current)))
+    (none (println 0)))
+  (println (len (vec title title))))
+
+(defn main ()
+  (local name (str "Leaf"))
+  (local names (vec name))
+  (println name)
+  (println (len names))
+  (announce (str "Oak")))

@@ -3,8 +3,8 @@ use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
 use crate::types::{
-    CopyRules, ParameterCopy, ReturnedValues, TypedBinder, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf, TypedProgram,
+    CopyRules, ParameterCopy, ProgramDefinitions, ReturnedValues, TypedBinder, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 
 pub struct ReturnedClosureUses<'a> {
@@ -19,12 +19,7 @@ impl<'a> ReturnedClosureUses<'a> {
 
     pub fn check(&self) -> Diagnostics {
         let mut diagnostics = Diagnostics::default();
-        for definition in self
-            .program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-        {
+        for definition in ProgramDefinitions::new(self.program).judged() {
             if let TypedExprKind::Fn(lambda) = &definition.value.kind {
                 self.check_function(definition.binding, lambda, &mut diagnostics);
             }

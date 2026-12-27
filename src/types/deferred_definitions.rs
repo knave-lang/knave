@@ -44,6 +44,7 @@ mod tests {
 
     impl PreludeModuleFixture {
         const MODULE: &str = "
+            (use kernel trait)
             (trait named
               (name (fn ((ref self)) i64) (self) 1)
               (rank (fn ((ref self)) i64)))

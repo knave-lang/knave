@@ -1,0 +1,15 @@
+(defn first-year ((years (ref (vec i64))))
+  (let (first (fn ((items (ref (vec i64))))
+                (at items 0)))
+    (first years)))
+
+(defn newest-is-first ((years (ref (vec i64))))
+  (local newest (vec 2025))
+  (let (first (fn ((items (ref (vec i64))))
+                (at items 0)))
+    (= (first years) (first (ref newest)))))
+
+(defn main ()
+  (local years (vec 2019 2021))
+  (println (first-year (ref years))
+           (newest-is-first (ref years))))

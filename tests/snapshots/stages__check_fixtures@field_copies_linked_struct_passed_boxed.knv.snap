@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_linked_struct_passed_boxed.knv
+---
+error[L0401]: mismatched types
+  --> check/field_copies_linked_struct_passed_boxed.knv:12:29
+   |
+12 |     ((some next) (show-ages next))
+   |                             ^^^^ expected `cat`, found `(box cat)`
+   |
+   = note: `show-ages` is called with `cat` and `dog`
+   = note: run `knave doc L0401` for an explanation

@@ -8,7 +8,7 @@ use super::ty::{GenericId, GenericParam, Type};
 use crate::core::{BindingArena, BindingId, CopyTrait};
 use crate::source::Span;
 
-#[derive(Clone, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct InferredCopies {
     parameters: FxHashMap<BindingId, Span>,
 }

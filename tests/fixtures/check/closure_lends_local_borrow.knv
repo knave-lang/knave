@@ -2,15 +2,23 @@
   (local years (vec 2019 2021 2024))
   (local year-at
     (fn (index) (at years index)))
+  (local fallback-years (vec 1999))
+  (local fallback-name (str "none"))
   (local first
     (fn ((items (ref (vec i64))))
-      (at items 0)))
+      (if (empty? items)
+        (at fallback-years 0)
+        (at items 0))))
   (local pick
     (fn ((items (ref (vec i64))) (index int))
-      (at items index)))
+      (if (empty? items)
+        (at fallback-years 0)
+        (at items index))))
   (local longer
     (fn ((a (ref str)) (b (ref str)))
-      (if (> (len a) (len b)) a b)))
+      (if (> (len a) (len b))
+        a
+        (if (= a b) b (as-str fallback-name)))))
   (local fallback
     (fn ((key (ref str)))
       (local built (vec 2019 2021))

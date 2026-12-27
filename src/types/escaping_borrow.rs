@@ -60,3 +60,70 @@ impl<'p> EscapingBorrow<'p> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::EscapingBorrow;
+    use crate::core::BindingId;
+    use crate::types::fields::{FieldReader, FieldTraitPlan};
+    use crate::types::inferred_at::InferredAt;
+    use crate::types::read_kind::ReadKind;
+    use crate::types::ty::Type;
+    use crate::types::typed_program_fixture::TypedProgramFixture;
+
+    struct EscapeFixture {
+        typed: TypedProgramFixture,
+    }
+
+    impl EscapeFixture {
+        const SOURCE: &str = "(defn passed-on (value) value) (defn main ())";
+        const FIELD_TRAIT: BindingId = BindingId::from_index(0);
+
+        fn new() -> Self {
+            Self {
+                typed: TypedProgramFixture::new(Self::SOURCE),
+            }
+        }
+
+        fn escapes(&self, read: Type) -> bool {
+            let plan = FieldTraitPlan {
+                read,
+                kind: ReadKind::StoredBorrow,
+                implementors: Vec::new(),
+            };
+            EscapingBorrow::new(self.typed.program()).escapes(&self.reader(), &plan)
+        }
+
+        fn reader(&self) -> FieldReader {
+            let definition = self.typed.definition("passed-on");
+            let returned = definition.scheme.params[0].id;
+            FieldReader {
+                binding: definition.binding,
+                owner: returned,
+                read: Type::Generic(returned),
+                field: "text".into(),
+                trait_binding: Self::FIELD_TRAIT,
+                inferred_at: InferredAt::default(),
+            }
+        }
+
+        fn option_of(&self, value: Type) -> Type {
+            let rust_types = self.typed.program().declarations.types().rust_types();
+            let option = rust_types
+                .option_binding()
+                .expect("the prelude declares `option`");
+            Type::Named(option, vec![value])
+        }
+    }
+
+    #[test]
+    fn a_stored_borrow_that_the_reader_returns_escapes() {
+        assert!(EscapeFixture::new().escapes(Type::str_ref()));
+    }
+
+    #[test]
+    fn a_borrow_inside_a_returned_option_escapes() {
+        let fixture = EscapeFixture::new();
+        assert!(fixture.escapes(fixture.option_of(Type::str_ref())));
+    }
+}

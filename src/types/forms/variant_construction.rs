@@ -129,6 +129,7 @@ mod tests {
     use crate::core::{
         Binder, BindingId, BindingKind, Block, BodyItem, ClosureKind, Expr, ExprKind, FieldLabel,
         FieldSpelling, Lambda, LambdaOrigin, Leaf, Literal, PrimitiveType, StructExpr, VariantInfo,
+        WritingModule,
     };
     use crate::diagnostic::{Diagnostic, DiagnosticCode};
     use crate::types::expectation::Expectation;
@@ -207,6 +208,7 @@ mod tests {
                 name: Self::FIELD.into(),
                 span: FormFixtures::span(),
                 spelling: FieldSpelling::Keyword,
+                written_in: WritingModule::default(),
             }
         }
 
@@ -256,6 +258,14 @@ mod tests {
     }
 
     impl ExpectedChildTyping for VariantFixture {
+        fn type_child_guided_by(
+            &mut self,
+            _child: &Expr,
+            _expectation: &Expectation,
+        ) -> Result<TypedExpr, Diagnostic> {
+            unreachable!("a variant fits each payload")
+        }
+
         fn type_child_against(
             &mut self,
             _child: &Expr,

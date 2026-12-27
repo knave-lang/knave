@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (deftype mark (rust "std::cell::Cell<i64>"))
 
 (struct person (name string) (age u32))

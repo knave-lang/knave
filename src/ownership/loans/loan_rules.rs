@@ -2,17 +2,18 @@ use super::borrow_holding_types::BorrowHoldingTypes;
 use super::stored_references::StoredReferences;
 use super::type_memo::TypeMemo;
 use crate::ownership::call_ties::CallTies;
+use crate::ownership::instantiated_copies::InstantiatedCopies;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
 use crate::ownership::update_bases::UpdateBases;
-use crate::types::{CopyRules, Type, TypedProgram};
+use crate::types::{Type, TypedProgram};
 
 pub struct LoanRules<'p> {
     program: &'p TypedProgram,
     ties: Box<dyn CallTies + 'p>,
     kept: Box<dyn KeptBorrows + 'p>,
     one_lifetime: OneLifetimeStructs<'p>,
-    copy: CopyRules<'p>,
+    copy: InstantiatedCopies<'p>,
     moved: TypeMemo,
     borrow_holding: BorrowHoldingTypes<'p>,
 }
@@ -28,7 +29,7 @@ impl<'p> LoanRules<'p> {
             ties: Box::new(ties),
             kept: Box::new(kept),
             one_lifetime: OneLifetimeStructs::new(program),
-            copy: CopyRules::new(&program.declarations, &program.generics),
+            copy: InstantiatedCopies::new(program),
             moved: TypeMemo::default(),
             borrow_holding: BorrowHoldingTypes::new(program),
         }
@@ -47,7 +48,10 @@ impl<'p> LoanRules<'p> {
     }
 
     pub fn update_bases(&self) -> UpdateBases<'_> {
-        UpdateBases::new(self.program.declarations.types().structs(), &self.copy)
+        UpdateBases::new(
+            self.program.declarations.types().structs(),
+            self.copy.rules(),
+        )
     }
 
     pub fn stored_references(&self) -> StoredReferences<'_> {

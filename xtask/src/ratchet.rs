@@ -16,7 +16,7 @@ impl Unit {
         Self { one, many }
     }
 
-    fn count(&self, count: usize) -> String {
+    pub fn count(&self, count: usize) -> String {
         let noun = if count == 1 { self.one } else { self.many };
         format!("{count} {noun}")
     }

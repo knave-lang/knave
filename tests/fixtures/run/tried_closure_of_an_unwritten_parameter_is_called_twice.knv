@@ -1,0 +1,9 @@
+(defn tried (n)
+  (let (held (some (fn () n))
+        g (try held))
+    (some (len (vec (g) (g))))))
+
+(defn main ()
+  (match (tried 4)
+    ((some k) (println k))
+    (none (println 0))))

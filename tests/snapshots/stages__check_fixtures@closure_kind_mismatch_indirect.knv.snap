@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/closure_kind_mismatch_indirect.knv
 ---
 error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
@@ -22,3 +22,18 @@ error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
   |
   = help: clone the closure's captures, or borrow them instead
   = note: run `knave doc L0509` for an explanation
+
+error[L0523]: the branches give functions of different types
+ --> check/closure_kind_mismatch_indirect.knv:7:8
+  |
+7 | /        (if true
+8 | |          (fn (ignored) other)
+  | |          -------------------- this closure captures `other`
+9 | |          (fn (ignored) other))))
+  | |__________--------------------^ one value cannot have the types of both functions
+  |            |
+  |            this closure captures `other`
+  |
+  = note: a closure that captures a value has a type of its own
+  = help: make the choice inside one closure, so that the branches give results instead of functions
+  = note: run `knave doc L0523` for an explanation

@@ -15,11 +15,7 @@ impl ChangingFunctionNames {
     pub fn check(program: &TypedProgram) -> Diagnostics {
         let trait_methods = MethodDefinitions::of(program);
         let mut warnings = Diagnostics::default();
-        for definition in program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-        {
+        for definition in ProgramDefinitions::new(program).judged() {
             if trait_methods.contains(definition.binding) {
                 continue;
             }

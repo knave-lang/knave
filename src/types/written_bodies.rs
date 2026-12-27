@@ -41,6 +41,7 @@ mod tests {
 
     impl WrittenFixture {
         const PROGRAM: &str = "
+            (use kernel trait)
             (trait tagged
               (tag (fn ((ref self)) i64) 1)
               (rank (fn ((ref self)) i64)))

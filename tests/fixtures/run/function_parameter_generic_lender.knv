@@ -1,0 +1,347 @@
+(defstruct (checker a)
+  :test (fn (a) bool))
+
+(defstruct suite
+  :only (checker (ref str)))
+
+(defstruct (wrapper a)
+  :inner (checker a))
+
+(defenum (rule a)
+  always
+  (when-true (fn (a) bool)))
+
+(defstruct (shelf a)
+  :items (vec a))
+
+(type blank? (fn ((ref str)) bool))
+
+(defn blank? (text) (empty? text))
+
+(type use-checker
+  (where (b)
+    (fn ((fn ((ref (checker (ref str)))) b)
+         (ref (checker (ref str))))
+      b)))
+
+(defn use-checker (action tests) (action tests))
+
+(type run-checker
+  (fn ((ref (checker (ref str)))) int))
+
+(defn run-checker (tests)
+  (if ((:test tests) "x") 1 2))
+
+(type run-through
+  (fn ((ref (checker (ref str)))) int))
+
+(defn run-through (tests) (use-checker run-checker tests))
+
+(type use-suite
+  (where (b)
+    (fn ((fn ((ref suite)) b) (ref suite))
+      b)))
+
+(defn use-suite (action tests) (action tests))
+
+(type run-suite (fn ((ref suite)) int))
+
+(defn run-suite (tests)
+  (if ((:test (:only tests)) "") 3 4))
+
+(type use-wrapper
+  (where (b)
+    (fn ((fn ((ref (wrapper (ref str)))) b)
+         (ref (wrapper (ref str))))
+      b)))
+
+(defn use-wrapper (action tests) (action tests))
+
+(type run-wrapper
+  (fn ((ref (wrapper (ref str)))) int))
+
+(defn run-wrapper (tests)
+  (if ((:test (:inner tests)) "x") 5 6))
+
+(type use-rule
+  (where (b)
+    (fn ((fn ((ref (rule (ref str)))) b)
+         (ref (rule (ref str))))
+      b)))
+
+(defn use-rule (action tests) (action tests))
+
+(type run-rule
+  (fn ((ref (rule (ref str)))) int))
+
+(defn run-rule (tests)
+  (match tests
+    (always 7)
+    ((when-true _) 8)))
+
+(type use-shelf
+  (where (b)
+    (fn ((fn ((ref (shelf (ref str)))) b)
+         (ref (shelf (ref str))))
+      b)))
+
+(defn use-shelf (action stored) (action stored))
+
+(type count-items
+  (fn ((ref (shelf (ref str)))) int))
+
+(defn count-items (stored)
+  (len (:items stored)))
+
+(defstruct (guarded a b)
+  :value a
+  :test (fn (b) bool))
+
+(defstruct (labeled a)
+  :guarded (guarded a int))
+
+(defstruct (tree a)
+  :value (ref a)
+  :children (ref (slice (tree a))))
+
+(defenum (choice a)
+  nothing
+  (one a))
+
+(type big? (fn (int) bool))
+
+(defn big? (number) (> number 10))
+
+(type use-guarded
+  (where (b)
+    (fn ((fn ((ref (guarded (ref str) int))) b)
+         (ref (guarded (ref str) int)))
+      b)))
+
+(defn use-guarded (action held) (action held))
+
+(type guarded-value
+  (fn ((ref (guarded (ref str) int)))
+    (ref str)))
+
+(defn guarded-value (held) (:value held))
+
+(type run-guarded
+  (fn ((ref (guarded (ref str) int)))
+    bool))
+
+(defn run-guarded (held)
+  ((:test held) 11))
+
+(type use-labeled
+  (where (b)
+    (fn ((fn ((ref (labeled (ref str)))) b)
+         (ref (labeled (ref str))))
+      b)))
+
+(defn use-labeled (action held) (action held))
+
+(type labeled-value
+  (fn ((ref (labeled (ref str))))
+    (ref str)))
+
+(defn labeled-value (held)
+  (:value (:guarded held)))
+
+(type run-labeled
+  (fn ((ref (labeled (ref str)))) bool))
+
+(defn run-labeled (held)
+  ((:test (:guarded held)) 9))
+
+(type use-tree
+  (where (b)
+    (fn ((fn ((ref (tree (ref str)))) b)
+         (ref (tree (ref str))))
+      b)))
+
+(defn use-tree (action root) (action root))
+
+(type tree-value
+  (fn ((ref (tree (ref str))))
+    (ref (ref str))))
+
+(defn tree-value (root) (:value root))
+
+(type count-children
+  (fn ((ref (tree (ref str)))) int))
+
+(defn count-children (root)
+  (len (:children root)))
+
+(type use-choice
+  (where (b)
+    (fn ((fn ((ref (choice (ref str)))) b)
+         (ref (choice (ref str))))
+      b)))
+
+(defn use-choice (action chosen) (action chosen))
+
+(type chosen-text
+  (fn ((ref (choice (ref str))))
+    (ref str)))
+
+(defn chosen-text (chosen)
+  (match chosen
+    (nothing "nothing")
+    ((one text) text)))
+
+(type chosen?
+  (fn ((ref (choice (ref str)))) bool))
+
+(defn chosen? (chosen)
+  (match chosen
+    (nothing false)
+    ((one _) true)))
+
+(defstruct (strict 'x)
+  :test (fn ((ref 'x str)) bool))
+
+(defenum (mode 'x)
+  idle
+  (tested (fn ((ref 'x str)) bool)))
+
+(type use-strict
+  (where (b)
+    (fn ((fn ((ref strict)) b) (ref strict))
+      b)))
+
+(defn use-strict (action tests) (action tests))
+
+(type run-strict
+  (fn ((ref strict)) int))
+
+(defn run-strict (tests)
+  (if ((:test tests) "x") 10 11))
+
+(type use-option
+  (where (b)
+    (fn ((fn ((ref (option strict))) b)
+         (ref (option strict)))
+      b)))
+
+(defn use-option (action tests) (action tests))
+
+(type present?
+  (fn ((ref (option strict))) bool))
+
+(defn present? (tests) (some? tests))
+
+(type use-mode
+  (where (b)
+    (fn ((fn ((ref mode)) b) (ref mode)) b)))
+
+(defn use-mode (action tests) (action tests))
+
+(type run-mode (fn ((ref mode)) int))
+
+(defn run-mode (tests)
+  (match tests (idle 12) ((tested _) 13)))
+
+(defstruct (optional a)
+  :test (option (fn (a) bool)))
+
+(type use-optional
+  (where (b)
+    (fn ((fn ((ref (optional (ref str)))) b)
+         (ref (optional (ref str))))
+      b)))
+
+(defn use-optional (action tests) (action tests))
+
+(type run-optional
+  (fn ((ref (optional (ref str)))) bool))
+
+(defn run-optional (tests)
+  (some? (:test tests)))
+
+(defenum change
+  (append (mut (vec (ref str))))
+  stop)
+
+(type use-change
+  (where (b)
+    (fn ((fn (change (ref str)) b)
+         change
+         (ref str))
+      b)))
+
+(defn use-change (action change text) (action change text))
+
+(type run-change!
+  (fn (change (ref str)) int))
+
+(defn run-change! (change text)
+  (match change
+    ((append names) (push! names "x") (len text))
+    (stop 0)))
+
+(type change-local! (fn (change) int))
+
+(defn change-local! (change)
+  (let (short (str "short"))
+    (use-change run-change! change (as-str short))))
+
+(type rule-passes?
+  (fn ((rule (ref str))) bool))
+
+(defn rule-passes? (tests)
+  (match tests
+    (always true)
+    ((when-true test) (test ""))))
+
+(type mode-passes? (fn (mode) bool))
+
+(defn mode-passes? (tests)
+  (match tests
+    (idle true)
+    ((tested test) (test "x"))))
+
+(defn main ()
+  (println (rule-passes? rule/always))
+  (println (rule-passes? (rule/when-true blank?)))
+  (println (mode-passes? mode/idle))
+  (println (mode-passes? (mode/tested blank?)))
+  (println (change-local! change/stop))
+  (let (chosen (the (choice (ref str)) choice/nothing))
+    (println (use-choice chosen-text (ref chosen))))
+  (let (tests (->optional (some blank?)))
+    (println (use-optional run-optional (ref tests))))
+  (let (names (vec "a"))
+    (println (change-local! (change/append (mut names)))))
+  (let (tests (->strict blank?))
+    (println (use-strict run-strict (ref tests))))
+  (let (tests (some (->strict blank?)))
+    (println (use-option present? (ref tests))))
+  (let (tests (mode/tested blank?))
+    (println (use-mode run-mode (ref tests))))
+  (let (tests (->checker blank?))
+    (println (use-checker run-checker (ref tests)))
+    (println (run-through (ref tests))))
+  (let (tests (->suite (->checker blank?)))
+    (println (use-suite run-suite (ref tests))))
+  (let (tests (->wrapper (->checker blank?)))
+    (println (use-wrapper run-wrapper (ref tests))))
+  (let (tests (rule/when-true blank?))
+    (println (use-rule run-rule (ref tests))))
+  (let (stored (->shelf (vec "a" "b")))
+    (println (use-shelf count-items (ref stored))))
+  (let (held (->guarded "guarded" big?))
+    (println (use-guarded guarded-value (ref held)))
+    (println (use-guarded run-guarded (ref held))))
+  (let (held (->labeled (->guarded "labeled" big?)))
+    (println (use-labeled labeled-value (ref held)))
+    (println (use-labeled run-labeled (ref held))))
+  (let (text "tree"
+        none-below (the (vec (tree (ref str))) (vec))
+        root (->tree (ref text) (ref none-below)))
+    (println (use-tree tree-value (ref root)))
+    (println (use-tree count-children (ref root))))
+  (let (chosen (choice/one "one"))
+    (println (use-choice chosen-text (ref chosen)))
+    (println (use-choice chosen? (ref chosen)))))

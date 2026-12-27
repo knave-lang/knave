@@ -1,0 +1,9 @@
+(defrule describe
+  ((0) "zero")
+  (("one") "the text one")
+  ((other) other))
+
+(defn main ()
+  (println (describe 0))
+  (println (describe "one"))
+  (println (describe "three")))

@@ -1,17 +1,19 @@
 use std::rc::Rc;
 
 use super::{
-    AnnotationLowering, Body, BodyTyping, ClosureResultViewing, CopyDemands, ExpectedFunction,
-    ExpressionForm, FunctionFrames, LocalScope, Obligations, ShallowResolution, TypeFitting,
-    Unknowns,
+    AnnotationLowering, Body, BodyTyping, ClosureArguments, ClosureResultViewing, CopyDemands,
+    ExpectedFunction, ExpressionForm, FunctionFrames, LocalScope, Obligations, ShallowResolution,
+    TypeFitting, Unknowns,
 };
 use crate::core::{Binder, Lambda};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::access::FormContext;
 use crate::types::bounds::{BoundOrigin, BoundOrigins};
 use crate::types::expectation::Expectation;
 use crate::types::function_frame::FunctionFrame;
-use crate::types::inferred_span::InferredSpan;
+use crate::types::function_shape::FunctionShape;
+use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
 use crate::types::problems::MismatchContext;
 use crate::types::result_span::ResultSpan;
 use crate::types::returned_call::ReturnedCall;
@@ -49,7 +51,7 @@ where
         + Unknowns
         + CopyDemands
         + ShallowResolution
-        + AsMut<InferredSpan>,
+        + InferredSpanHolder,
 {
     fn type_against(
         &self,
@@ -109,7 +111,7 @@ impl ClosureLiteral<'_> {
         result: &Type,
     ) -> Result<TypedBlock, Diagnostic>
     where
-        C: BodyTyping + TypeFitting + FunctionFrames + ClosureResultViewing + AsMut<InferredSpan>,
+        C: BodyTyping + TypeFitting + FunctionFrames + ClosureResultViewing + InferredSpanHolder,
     {
         let frame = FunctionFrame::new(
             Self::parameter_types(params),
@@ -212,269 +214,32 @@ where
     }
 }
 
+impl<C: FormContext> ClosureArguments for C {
+    fn type_closure_argument(
+        &mut self,
+        lambda: &Lambda,
+        span: Span,
+        parameter: &FunctionShape,
+    ) -> Result<TypedExpr, Diagnostic> {
+        let expectation = ExpectedFunction {
+            parameters: &parameter.parameters,
+            result: &parameter.result,
+            context: MismatchContext::Plain,
+            written: true,
+        };
+        ClosureLiteral::new(lambda, span, Some(expectation)).type_against(self, None)
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
-    use super::ClosureLiteral;
-    use crate::core::{
-        Binder, BindingId, Block, BodyItem, Expr, Lambda, LambdaOrigin, Literal, PrimitiveType,
-        TypeExpr, TypeExprKind,
-    };
-    use crate::diagnostic::Diagnostic;
-    use crate::source::Span;
+    use crate::core::PrimitiveType;
     use crate::types::ClosureKind;
-    use crate::types::bounds::BoundOrigins;
-    use crate::types::expectation::Expectation;
+    use crate::types::forms::closure_fixture::ClosureFixture;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{
-        AnnotationLowering, ChildTyping, ClosureResultViewing, CopyDemands, ExpectedChildTyping,
-        ExpectedFunction, ExpressionForm, FunctionFrames, LocalScope, Obligations,
-        ShallowResolution, TypeFitting, Unknowns,
-    };
-    use crate::types::function_frame::FunctionFrame;
-    use crate::types::inferred_span::InferredSpan;
-    use crate::types::problems::MismatchContext;
-    use crate::types::recur_target::RecurTarget;
-    use crate::types::ty::{Type, TypeVar};
-    use crate::types::typed::{
-        TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda,
-    };
-
-    struct Fit {
-        expected: Type,
-        found: Type,
-        span: Span,
-        signature: bool,
-    }
-
-    #[derive(Default)]
-    struct ClosureFixture {
-        unknowns: usize,
-        copied: Option<BindingId>,
-        copies: Vec<Type>,
-        bound: Vec<(BindingId, Type)>,
-        fits: Vec<Fit>,
-        frames: Vec<RecurTarget>,
-        tail: Option<(Type, Option<Span>)>,
-        views: Vec<(Type, Type)>,
-        solved: Option<(Type, Type)>,
-        inferring: InferredSpan,
-    }
-
-    impl ClosureFixture {
-        const FIRST: BindingId = BindingId::from_index(0);
-        const SECOND: BindingId = BindingId::from_index(1);
-        const CLOSURE_AT: usize = 10;
-        const TAIL_AT: usize = 20;
-
-        fn type_closure(
-            &mut self,
-            params: Vec<Binder>,
-            expected: Option<ExpectedFunction>,
-        ) -> TypedExpr {
-            let lambda = Self::lambda(params);
-            ClosureLiteral::new(&lambda, FormFixtures::span_at(Self::CLOSURE_AT), expected)
-                .type_against(self, None)
-                .unwrap_or_else(|_| panic!("the fixture fits every type"))
-        }
-
-        fn lambda(params: Vec<Binder>) -> Lambda {
-            let tail = FormFixtures::leaf_at(Literal::String(Rc::from("x")), Self::TAIL_AT);
-            Lambda {
-                params,
-                body: Block {
-                    items: vec![BodyItem::Expr(tail)],
-                },
-                body_size: 1,
-                origin: LambdaOrigin::Written,
-            }
-        }
-
-        fn parameter(binding: BindingId, annotation: Option<PrimitiveType>) -> Binder {
-            let annotation = annotation.map(|primitive| {
-                TypeExpr::new(TypeExprKind::Primitive(primitive), FormFixtures::span())
-            });
-            Binder {
-                binding,
-                annotation,
-                span: FormFixtures::span(),
-            }
-        }
-
-        fn unannotated() -> Vec<Binder> {
-            vec![
-                Self::parameter(Self::FIRST, None),
-                Self::parameter(Self::SECOND, None),
-            ]
-        }
-
-        fn signature() -> MismatchContext {
-            MismatchContext::Signature {
-                signature: FormFixtures::span(),
-            }
-        }
-
-        fn expecting<'a>(
-            parameters: &'a [Type],
-            result: &'a Type,
-            written: bool,
-        ) -> ExpectedFunction<'a> {
-            ExpectedFunction {
-                parameters,
-                result,
-                context: Self::signature(),
-                written,
-            }
-        }
-
-        fn unknown(index: usize) -> Type {
-            Type::Var(TypeVar::new(index))
-        }
-
-        fn text() -> Type {
-            Type::Primitive(PrimitiveType::Str)
-        }
-
-        fn number() -> Type {
-            Type::Primitive(PrimitiveType::I64)
-        }
-
-        fn lambda_of(typed: &TypedExpr) -> &TypedLambda {
-            let TypedExprKind::Fn(lambda) = &typed.kind else {
-                panic!("a closure types as a function")
-            };
-            lambda
-        }
-
-        fn parameter_types(typed: &TypedExpr) -> Vec<Type> {
-            let params = &Self::lambda_of(typed).params;
-            params.iter().map(|param| param.ty.clone()).collect()
-        }
-
-        fn binder(typed: &TypedExpr) -> &TypedBinder {
-            &Self::lambda_of(typed).params[0]
-        }
-
-        fn result_fit(&self) -> &Fit {
-            self.fits.last().expect("the closure fits its result")
-        }
-    }
-
-    impl ChildTyping for ClosureFixture {
-        fn type_child(&mut self, _child: &Expr) -> Result<TypedExpr, Diagnostic> {
-            panic!("the closure body has only its tail")
-        }
-    }
-
-    impl ExpectedChildTyping for ClosureFixture {
-        fn type_child_against(
-            &mut self,
-            child: &Expr,
-            expectation: Expectation,
-        ) -> Result<TypedExpr, Diagnostic> {
-            self.tail = Some((expectation.expected.clone(), self.inferring.innermost()));
-            let mut typed = FormFixtures::typed_leaf(Literal::Bool(true), Self::text());
-            typed.span = child.span();
-            Ok(typed)
-        }
-    }
-
-    impl AnnotationLowering for ClosureFixture {
-        fn lower_annotation(&mut self, annotation: &TypeExpr) -> Result<Type, Diagnostic> {
-            let TypeExprKind::Primitive(primitive) = annotation.kind() else {
-                panic!("the fixture lowers primitives only")
-            };
-            Ok(Type::Primitive(*primitive))
-        }
-    }
-
-    impl LocalScope for ClosureFixture {
-        fn bind_local(&mut self, binding: BindingId, ty: Type) {
-            self.bound.push((binding, ty));
-        }
-    }
-
-    impl TypeFitting for ClosureFixture {
-        fn fit(
-            &mut self,
-            expectation: Expectation,
-            found: &Type,
-            span: Span,
-        ) -> Result<(), Diagnostic> {
-            self.fits.push(Fit {
-                expected: expectation.expected.clone(),
-                found: found.clone(),
-                span,
-                signature: matches!(expectation.context, MismatchContext::Signature { .. }),
-            });
-            Ok(())
-        }
-    }
-
-    impl FunctionFrames for ClosureFixture {
-        fn within_frame<T>(
-            &mut self,
-            frame: FunctionFrame,
-            body: impl FnOnce(&mut Self) -> T,
-        ) -> T {
-            self.frames.push(frame.recur_target().clone());
-            body(self)
-        }
-
-        fn is_inside_function(&self) -> bool {
-            !self.frames.is_empty()
-        }
-    }
-
-    impl ClosureResultViewing for ClosureFixture {
-        fn view_closure_result(
-            &mut self,
-            mut body: TypedBlock,
-            result: &Type,
-            found: &Type,
-        ) -> Result<TypedBlock, Diagnostic> {
-            self.views.push((result.clone(), found.clone()));
-            if let Some(TypedBodyItem::Expr(last)) = body.items.last_mut() {
-                last.ty = Type::shared(found.clone());
-            }
-            Ok(body)
-        }
-    }
-
-    impl Obligations for ClosureFixture {
-        fn require_copy(&mut self, value: &Type, _origins: BoundOrigins) {
-            self.copies.push(value.clone());
-        }
-    }
-
-    impl Unknowns for ClosureFixture {
-        fn fresh(&mut self) -> Type {
-            self.unknowns += 1;
-            Self::unknown(self.unknowns)
-        }
-    }
-
-    impl CopyDemands for ClosureFixture {
-        fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
-            (self.copied == Some(binding)).then(FormFixtures::span)
-        }
-    }
-
-    impl ShallowResolution for ClosureFixture {
-        fn shallow(&self, value: &Type) -> Type {
-            match &self.solved {
-                Some((unknown, solution)) if unknown == value => solution.clone(),
-                _ => value.clone(),
-            }
-        }
-    }
-
-    impl AsMut<InferredSpan> for ClosureFixture {
-        fn as_mut(&mut self) -> &mut InferredSpan {
-            &mut self.inferring
-        }
-    }
+    use crate::types::ty::Type;
+    use crate::types::typed::{TypedBinder, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda};
+    use crate::types::{TypedProgram, TypedSource};
 
     #[test]
     fn an_unexpected_closure_takes_unknown_parameters_and_result() {
@@ -676,5 +441,54 @@ mod tests {
                 Type::shared(ClosureFixture::text())
             )
         );
+    }
+
+    struct ClosureArgumentSource {
+        program: TypedProgram,
+    }
+
+    impl ClosureArgumentSource {
+        const PASSED_CLOSURE: &str = "(type apply (fn ((fn ((ref i64)) i64) (ref i64)) i64))
+(defn apply (f n) (f n))
+
+(defn main ()
+  (local n 4)
+  (println (apply (fn (m) (+ m 1)) (ref n))))";
+
+        fn new() -> Self {
+            Self {
+                program: TypedSource::expand(Self::PASSED_CLOSURE).typed(),
+            }
+        }
+
+        fn parameter(&self, name: &str) -> &TypedBinder {
+            self.program
+                .entry_module()
+                .definitions
+                .iter()
+                .flat_map(|definition| Self::closures_within(&definition.value))
+                .flat_map(|closure| &closure.params)
+                .find(|parameter| self.program.bindings.get(parameter.binding).name() == name)
+                .unwrap_or_else(|| panic!("a closure takes the parameter `{name}`"))
+        }
+
+        fn closures_within(value: &TypedExpr) -> Vec<&TypedLambda> {
+            let nested = value.children().into_iter().flat_map(Self::closures_within);
+            match &value.kind {
+                TypedExprKind::Fn(lambda) => {
+                    std::iter::once(lambda.as_ref()).chain(nested).collect()
+                }
+                _ => nested.collect(),
+            }
+        }
+    }
+
+    #[test]
+    fn a_closure_argument_parameter_is_written_by_the_callee_signature() {
+        let source = ClosureArgumentSource::new();
+
+        let parameter = source.parameter("m");
+
+        assert!(parameter.annotated);
     }
 }

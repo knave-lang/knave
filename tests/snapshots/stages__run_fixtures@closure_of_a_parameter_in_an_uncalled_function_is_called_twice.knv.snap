@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_of_a_parameter_in_an_uncalled_function_is_called_twice.knv
+---
+1

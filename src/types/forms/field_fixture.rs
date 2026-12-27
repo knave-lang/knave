@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use crate::core::{BindingArena, BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal};
+use crate::core::{
+    BindingArena, BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, WritingModule,
+};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::declarations::Declarations;
@@ -16,6 +18,7 @@ use crate::types::open_read_facts::OpenReadFacts;
 use crate::types::read_kind::ReadKind;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
+use crate::types::typed_program_fixture::TypedProgramFixture;
 use crate::types::unifier::{LiteralKind, Unifier};
 
 pub(in crate::types) struct FieldFixture {
@@ -57,6 +60,14 @@ impl FieldFixture {
         }
     }
 
+    pub(in crate::types) fn open_beside(source: &str) -> Self {
+        let mut typed = TypedProgramFixture::new(source);
+        Self {
+            declarations: std::mem::take(&mut typed.program_mut().declarations),
+            ..Self::open()
+        }
+    }
+
     pub(in crate::types) fn point() -> Type {
         Type::Named(Self::POINT, vec![Type::bool()])
     }
@@ -70,6 +81,7 @@ impl FieldFixture {
             name: Rc::from("x"),
             span: FormFixtures::span(),
             spelling: FieldSpelling::Keyword,
+            written_in: WritingModule::default(),
         }
     }
 

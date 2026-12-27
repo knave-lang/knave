@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/holder_of_a_closure_is_matched_out_of_a_pair.knv
+---
+1
+2
+a
+3
+7
+4

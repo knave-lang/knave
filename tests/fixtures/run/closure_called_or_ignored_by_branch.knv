@@ -1,0 +1,10 @@
+(defn drop-it (c) (str "dropped"))
+
+(defn both (n q)
+  (if (= n 0) (q) (drop-it q)))
+
+(defn main ()
+  (local s (str "s"))
+  (local t (str "t"))
+  (println (both 0 (fn () s)))
+  (println (both 1 (fn () t))))

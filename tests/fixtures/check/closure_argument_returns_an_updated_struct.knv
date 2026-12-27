@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (defstruct car
   :make str
   :year int)

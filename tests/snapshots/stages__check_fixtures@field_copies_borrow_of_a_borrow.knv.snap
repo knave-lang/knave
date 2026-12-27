@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_borrow_of_a_borrow.knv
+---
+error[L0401]: mismatched types
+  --> check/field_copies_borrow_of_a_borrow.knv:14:13
+   |
+14 |   (tag film (ref text)))
+   |             ^^^^^^^^^^ expected `(own str)`, found `(ref (own str))`
+   |
+   = note: run `knave doc L0401` for an explanation

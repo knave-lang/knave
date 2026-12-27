@@ -1,12 +1,19 @@
-use crate::core::BindingId;
+mod key_traits;
+
+use std::rc::Rc;
+
+use key_traits::KeyTraits;
+
+use crate::core::{BindingArena, BindingId};
 use crate::expand::Program;
 use crate::modules::EmbeddedModules;
 use crate::types::collection_kind::CollectionKind;
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 pub struct PreludeMaps {
     sorted: Option<BindingId>,
     hashed: Option<BindingId>,
+    key_traits: Rc<KeyTraits>,
 }
 
 impl PreludeMaps {
@@ -18,6 +25,7 @@ impl PreludeMaps {
         Self {
             sorted: export(Self::SORTED_MAP),
             hashed: export(Self::HASH_MAP),
+            key_traits: Rc::new(KeyTraits::of(program)),
         }
     }
 
@@ -26,6 +34,7 @@ impl PreludeMaps {
         Self {
             sorted: Some(sorted),
             hashed: Some(hashed),
+            key_traits: Rc::default(),
         }
     }
 
@@ -37,6 +46,14 @@ impl PreludeMaps {
         } else {
             None
         }
+    }
+
+    pub fn key_traits(
+        &self,
+        kind: CollectionKind,
+        bindings: &BindingArena,
+    ) -> Option<Rc<[BindingId]>> {
+        self.key_traits.of_map(kind, bindings)
     }
 
     pub fn bindings(&self) -> impl Iterator<Item = BindingId> {
@@ -62,7 +79,7 @@ mod tests {
 
         fn kind(&self, name: &str) -> Option<CollectionKind> {
             let binding = self.declarations.rust_type_named(name);
-            self.declarations.types().rust_types().map_kind(binding)
+            self.declarations.types().rust_types().maps().kind(binding)
         }
     }
 

@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct (twin a)
         (left (vec a))
         (right (vec a)))

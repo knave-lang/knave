@@ -1,0 +1,23 @@
+(defstruct user
+  :name str)
+
+(defstruct product
+  :name i32)
+
+(defstruct (boxed a)
+  :title a)
+
+(defstruct film
+  :title str)
+
+(defn shown (x) (str (:name x)))
+
+(defn title-of (b) (str (:title b)))
+
+(defn main ()
+  (println (shown (->user "a"))
+           " "
+           (shown (->product 1)))
+  (println (title-of (->boxed 5))
+           " "
+           (title-of (->boxed "t"))))

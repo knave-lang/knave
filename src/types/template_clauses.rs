@@ -62,3 +62,17 @@ impl TemplateClauses {
             .map(|(_, template)| template)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::TemplateClauses;
+    use crate::core::BindingId;
+
+    #[test]
+    fn only_a_binding_with_clauses_is_listed() {
+        let mut clauses = TemplateClauses::default();
+        clauses.add(BindingId::from_index(0), Vec::new());
+        assert!(clauses.lists(BindingId::from_index(0)));
+        assert!(!clauses.lists(BindingId::from_index(1)));
+    }
+}

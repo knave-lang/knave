@@ -3,6 +3,7 @@ use super::error_explanation::ErrorExplanation;
 use super::error_reach::ErrorReach;
 use super::shared_definitions::SharedDefinitions;
 use super::type_variables::TypeVariables;
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 
@@ -19,6 +20,13 @@ impl<'d> RoundErrors<'d> {
     ) -> Option<Self> {
         let reach = ErrorReach::of(diagnostics, program, shared.dependencies())?;
         Some(Self { reach, shared })
+    }
+
+    pub(super) fn including(self, failed: &[BindingId]) -> Self {
+        Self {
+            reach: self.reach.including(failed),
+            ..self
+        }
     }
 
     pub(super) fn explanation<'e>(

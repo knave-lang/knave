@@ -84,3 +84,60 @@ impl WrittenReferences {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ResultBorrowSource;
+    use crate::core::{BindingId, ReferenceKind, TypeExpr, TypeExprKind};
+    use crate::types::written_type_fixture::WrittenTypeFixture;
+
+    struct SignatureFixture;
+
+    impl SignatureFixture {
+        const TEXT: BindingId = BindingId::from_index(0);
+
+        fn elided() -> TypeExpr {
+            WrittenTypeFixture::reference(ReferenceKind::Shared, WrittenTypeFixture::integer())
+        }
+
+        fn named() -> TypeExpr {
+            let referent = Box::new(WrittenTypeFixture::integer());
+            WrittenTypeFixture::expression(TypeExprKind::Reference(
+                ReferenceKind::Shared,
+                Some(Self::TEXT),
+                referent,
+            ))
+        }
+
+        fn is_refused(written: &TypeExpr) -> bool {
+            ResultBorrowSource::of(written)
+                .expect("the signature is a function type")
+                .check()
+                .is_err()
+        }
+    }
+
+    #[test]
+    fn a_result_borrow_beside_two_elided_borrows_names_no_source() {
+        let parameters = vec![SignatureFixture::elided(), SignatureFixture::elided()];
+        let written = WrittenTypeFixture::function(parameters, SignatureFixture::elided());
+        assert!(SignatureFixture::is_refused(&written));
+    }
+
+    #[test]
+    fn a_result_borrow_beside_two_named_borrows_names_no_source() {
+        let parameters = vec![SignatureFixture::named(), SignatureFixture::named()];
+        let written = WrittenTypeFixture::function(parameters, SignatureFixture::elided());
+        assert!(SignatureFixture::is_refused(&written));
+    }
+
+    #[test]
+    fn a_signature_under_a_where_is_checked_too() {
+        let parameters = vec![SignatureFixture::elided(), SignatureFixture::elided()];
+        let function = WrittenTypeFixture::function(parameters, SignatureFixture::elided());
+        let bounded = TypeExprKind::Where(Vec::new(), Box::new(function));
+        assert!(SignatureFixture::is_refused(
+            &WrittenTypeFixture::expression(bounded)
+        ));
+    }
+}

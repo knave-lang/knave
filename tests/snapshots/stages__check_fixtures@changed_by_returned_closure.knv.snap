@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/changed_by_returned_closure.knv
 ---
 error[L0517]: a returned closure cannot use `start`, which `counter!` changes
@@ -23,6 +23,21 @@ error[L0517]: a returned closure cannot use `x`, which `ticker!` changes
    = help: copy it first with `(let (value x) ...)` and use `value` in the closure
    = note: run `knave doc L0517` for an explanation
 
+error[L0523]: the branches give functions of different types
+  --> check/changed_by_returned_closure.knv:18:3
+   |
+18 | /   (if up
+19 | |     (fn () (set! x (+ x 1)) x)
+   | |     -------------------------- this closure captures `x`
+20 | |     (fn () 0)))
+   | |_____---------^ one value cannot have the types of both functions
+   |       |
+   |       this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
 error[L0517]: a returned closure cannot use `x`, which `chooser!` changes
   --> check/changed_by_returned_closure.knv:19:18
    |
@@ -33,6 +48,21 @@ error[L0517]: a returned closure cannot use `x`, which `chooser!` changes
    = help: copy it first with `(let (value x) ...)` and use `value` in the closure
    = note: run `knave doc L0517` for an explanation
 
+error[L0523]: the branches give functions of different types
+  --> check/changed_by_returned_closure.knv:23:3
+   |
+23 | /   (if up
+24 | |     (fn () 0)
+   | |     --------- this closure captures nothing
+25 | |     (fn () (set! x (+ x 1)) x)))
+   | |_____--------------------------^ one value cannot have the types of both functions
+   |       |
+   |       this closure captures `x`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
 error[L0517]: a returned closure cannot use `x`, which `skipper!` changes
   --> check/changed_by_returned_closure.knv:25:18
    |
@@ -42,6 +72,21 @@ error[L0517]: a returned closure cannot use `x`, which `skipper!` changes
    = note: `x` borrows the caller's value as `mut`, and the closure would keep that borrow for as long as it lives
    = help: copy it first with `(let (value x) ...)` and use `value` in the closure
    = note: run `knave doc L0517` for an explanation
+
+error[L0523]: the arms give functions of different types
+  --> check/changed_by_returned_closure.knv:28:3
+   |
+28 | /   (match step
+29 | |     ((some by) (fn () (set! x (+ x by)) x))
+   | |                --------------------------- this closure captures `x`
+30 | |     (none (fn () 0))))
+   | |___________---------_^ one value cannot have the types of both functions
+   |             |
+   |             this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
 
 error[L0517]: a returned closure cannot use `x`, which `matcher!` changes
   --> check/changed_by_returned_closure.knv:29:29

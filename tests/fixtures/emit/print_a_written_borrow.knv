@@ -1,0 +1,4 @@
+(defn main ()
+  (local count 4)
+  (println (ref count))
+  (println "count: " (ref count)))

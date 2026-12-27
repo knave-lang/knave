@@ -1,0 +1,10 @@
+(defn same (f) f)
+
+(defn work (f)
+  (let (a (fn () (f))
+        b (fn () (f))
+        x (+ (a) (b)))
+    (+ x ((same f)))))
+
+(defn main ()
+  (println (work (fn () 1))))

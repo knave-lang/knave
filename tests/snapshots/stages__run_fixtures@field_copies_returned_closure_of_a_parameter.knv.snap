@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_returned_closure_of_a_parameter.knv
+---
+1
+1
+3
+2
+2
+4

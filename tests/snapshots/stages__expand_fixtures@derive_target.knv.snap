@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/expand/derive_target.knv
 ---
 error[L0237]: `string` cannot have a `derive` here
@@ -9,5 +9,5 @@ error[L0237]: `string` cannot have a `derive` here
 1 | (derive string clone)
   |         ^^^^^^ not a struct of this module
   |
-  = help: a `derive` must sit in the module whose `struct` it describes
+  = help: a `derive` must sit in the module that defines its type
   = note: run `knave doc L0237` for an explanation

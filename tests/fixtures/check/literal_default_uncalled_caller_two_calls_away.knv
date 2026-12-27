@@ -1,0 +1,9 @@
+(defn total (x) (+ x 1))
+
+(defn near (x) (total x))
+
+(defn far (x) (+ 300 (near x)))
+
+(defn main ()
+  (println (total (the u8 7)))
+  (println (total (the u16 5))))

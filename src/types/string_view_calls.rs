@@ -1,4 +1,6 @@
-use super::forms::{FunctionFrames, StringViewRules, TextViewing};
+use super::forms::{
+    BorrowedStringViews, ClosureResultViewing, FunctionFrames, StringViewRules, TextViewing,
+};
 use super::ty::Type;
 use super::typed::{TypedArgument, TypedBlock, TypedBodyItem};
 use crate::diagnostic::Diagnostic;
@@ -48,6 +50,27 @@ where
             argument.value = self.context.viewed_text(argument.value.clone())?;
         }
         Ok(())
+    }
+}
+
+impl<C: FunctionFrames + StringViewRules + TextViewing> ClosureResultViewing for C {
+    fn view_closure_result(
+        &mut self,
+        body: TypedBlock,
+        result: &Type,
+        found: &Type,
+    ) -> Result<TypedBlock, Diagnostic> {
+        StringViewCalls::new(self).view_closure_result(body, result, found)
+    }
+}
+
+impl<C: FunctionFrames + StringViewRules + TextViewing> BorrowedStringViews for C {
+    fn view_borrowed_strings_beside_views(
+        &mut self,
+        positions: impl Iterator<Item = usize> + Clone,
+        arguments: &mut [TypedArgument],
+    ) -> Result<(), Diagnostic> {
+        StringViewCalls::new(self).view_borrowed_strings_beside_views(positions, arguments)
     }
 }
 

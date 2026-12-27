@@ -72,7 +72,9 @@ impl TypedArgument {
 
 #[cfg(test)]
 mod tests {
-    use crate::core::{BindingId, FieldLabel, FieldSpelling, Literal, PrimitiveType};
+    use crate::core::{
+        BindingId, FieldLabel, FieldSpelling, Literal, PrimitiveType, WritingModule,
+    };
     use crate::source::{SourceId, Span};
     use crate::types::{
         Borrow, ParamMode, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
@@ -111,6 +113,7 @@ mod tests {
                 name: "label".into(),
                 span: Self::span(),
                 spelling: FieldSpelling::Keyword,
+                written_in: WritingModule::default(),
             };
             let read = TypedStructExpr::Field(Box::new(owner), label);
             Self::typed(
@@ -219,5 +222,14 @@ mod tests {
     fn a_collapse_onto_a_mutable_reference_strips_nothing() {
         let mutable_text = Type::shared(Type::mutable(Type::str_ref()));
         assert_eq!(ArgumentFixture::collapsed(mutable_text, 1), None);
+    }
+
+    #[test]
+    fn a_value_borrowed_for_a_reference_to_it_passes_no_reference() {
+        let argument = TypedArgument {
+            value: ArgumentFixture::literal(Type::bool()),
+            borrow: Borrow::Shared,
+        };
+        assert!(!argument.passes_reference_as_is(&Type::shared(Type::bool())));
     }
 }

@@ -1,0 +1,22 @@
+(use hidden_qualified_links/shape oval)
+
+(export hidden-by-a-private-case linked-bare
+        linked-through-another-module)
+
+(defenum hidden_qualified_links/shape
+  (circle f64)
+  (oval f64)
+  (square f64))
+
+(defn hidden-by-a-private-case ()
+  "Suggests nothing for [circle], [hidden_qualified_links/shape/circle],
+  [circl], or [hidden_qualified_links/shape/circl]."
+  1)
+
+(defn linked-bare ()
+  "Suggests the imported name for [ovall]."
+  1)
+
+(defn linked-through-another-module ()
+  "Suggests the path of the module that exports it again for [square]."
+  1)

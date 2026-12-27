@@ -57,9 +57,9 @@
       (string "write the `" enum-name
               "` values you need by hand, as the items of a `vec`")
       (template (:code cases-with-fields
-                       :label "this enum has a case with fields"
-                       :earlier (unquote (written-name enum-name definition))
-                       :earlier-label "this case carries fields")))))
+                 :label "this enum has a case with fields"
+                 :earlier (unquote (written-name enum-name definition))
+                 :earlier-label "this case carries fields")))))
 
 (def written-name
   (fn (enum-name definition)

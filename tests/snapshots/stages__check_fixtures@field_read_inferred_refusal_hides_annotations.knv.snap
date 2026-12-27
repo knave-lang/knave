@@ -4,10 +4,10 @@ expression: report
 input_file: tests/fixtures/check/field_read_inferred_refusal_hides_annotations.knv
 ---
 error[L0407]: type annotations needed
- --> check/field_read_inferred_refusal_hides_annotations.knv:7:30
+ --> check/field_read_inferred_refusal_hides_annotations.knv:8:11
   |
-7 | (defn first-item (x) (first (:items x)))
-  |                              ^^^^^^ this read of `:items` infers a `has` bound
+8 |   (first (:items (at xs 0))))
+  |           ^^^^^^ this read of `:items` infers a `has` bound
   |
   = note: the structs that reach this function read `:items` as different types: `book` as `(ref (vec int))`, `sack` as `(ref (vec str))`
   = help: write one function for each struct, or declare the field with one type in every struct

@@ -1,0 +1,26 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defn origin-at (x y) (->point :x y :y x))
+
+(defn logged (x)
+  (println x)
+  x)
+
+(defn from-logged (x)
+  (->point :x (logged x) :y 0))
+
+(defn announced (x)
+  (println x)
+  (->point :x x :y 0))
+
+(defn main ()
+  (->point 1 2)
+  (->point :x 1 :y 2)
+  (origin-at 1 2)
+  ((rust "{0} + {1}" (fn (int int) int))
+   1 2)
+  (from-logged 1)
+  (announced 1)
+  (println 1))

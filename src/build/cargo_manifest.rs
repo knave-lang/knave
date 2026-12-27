@@ -94,6 +94,10 @@ impl<'p> CargoManifest<'p> {
         self.kind.shape().source
     }
 
+    pub fn target_name(&self) -> &str {
+        &self.target_name
+    }
+
     pub fn names_target(&self, name: &str) -> bool {
         self.target_name == name
     }

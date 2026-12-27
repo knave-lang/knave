@@ -1,0 +1,7 @@
+(export circle oval square)
+
+(defn circle () 1)
+
+(defn oval () 2)
+
+(defn square () 3)

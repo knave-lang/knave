@@ -1,3 +1,5 @@
+(use kernel trait)
+
 (defstruct (s0 a)
   :v a)
 

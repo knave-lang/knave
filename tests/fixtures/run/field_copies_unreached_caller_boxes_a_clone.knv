@@ -1,0 +1,16 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct dog
+  :v int)
+
+(defn show-v (x) (str (:v x)))
+
+(defn unused (y)
+  (show-v (->box (clone (:v y)))))
+
+(defn top (v) (show-v (->box v)))
+
+(defn main ()
+  (println (top (str "b")) (top 1))
+  (println (show-v (->dog 1))))

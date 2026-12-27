@@ -239,6 +239,20 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
    = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
+error[L0523]: the branches give functions of different types
+  --> check/closure_argument_returns_what_a_called_closure_returns.knv:87:34
+   |
+87 |                      (let (kept ((if (> (len name) 2) called other)))
+   |                                  ^^^^^^^^^^^^^^^^^^^^^------^-----^
+   |                                  |                    |      |
+   |                                  |                    |      this closure captures nothing
+   |                                  |                    this closure captures `text`
+   |                                  one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
   --> check/closure_argument_returns_what_a_called_closure_returns.knv:95:20
    |

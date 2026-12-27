@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_changing_name.knv
+---
+warning[L0804]: `log-age` changes an argument, so its name should end with `!`
+ --> check/field_copies_changing_name.knv:7:7
+  |
+7 | (defn log-age (lines x)
+  |       ^^^^^^^ this function changes an argument
+  |
+  = help: rename it `log-age!`
+  = note: run `knave doc L0804` for an explanation
+
+(derive cat clone copy partial-eq eq hash show)
+(derive drone clone copy partial-eq eq hash show)
+(type ->cat (fn (int) cat))
+(type ->drone (fn (u8) drone))
+(type log-age (where ((a (has :age b)) (b display)) (fn ((mut (vec str)) (ref a)) unit)))
+(type main (fn () unit))

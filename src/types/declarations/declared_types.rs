@@ -68,6 +68,7 @@ mod tests {
     use crate::types::view_coercion::ViewCoercion;
 
     const SOURCE: &str = "
+        (use kernel enum struct)
         (struct reading (value i64))
         (enum level low high)
         (defn readings ((items (vec i64))) items)

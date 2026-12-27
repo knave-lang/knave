@@ -65,7 +65,7 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn is_move_closure(&self) -> bool {
-        self.lambda.facts.is_move
+        self.lambda.facts.is_move()
     }
 
     fn copied_uses(&self) -> Vec<CaptureUse> {

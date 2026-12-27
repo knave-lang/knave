@@ -1,0 +1,19 @@
+(defstruct (boxed a)
+  :title a)
+
+(defstruct (crate-of a)
+  :title a)
+
+(defstruct film
+  :title int)
+
+(defn same-title (x y)
+  (= (:title x) (:title y)))
+
+(defn both (v)
+  (same-title (->boxed v) (->crate-of v)))
+
+(defn main ()
+  (println (both 1) (both "x"))
+  (println (same-title (->film 4) (->crate-of 5)))
+  (println (same-title (->film 4) (->film 4))))

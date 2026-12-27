@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/function_lines.knv
+---
+warning[L0816]: `sixteen-lines` spans 16 lines
+ --> lint/function_lines.knv:1:7
+  |
+1 | (defn sixteen-lines ()
+  |       ^^^^^^^^^^^^^ a function spans at most 15 lines
+  |
+  = help: move a part of it into a function of its own
+  = note: run `knave doc L0816` for an explanation

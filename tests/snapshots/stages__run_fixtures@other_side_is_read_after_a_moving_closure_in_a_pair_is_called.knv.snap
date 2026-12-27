@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/other_side_is_read_after_a_moving_closure_in_a_pair_is_called.knv
+---
+a
+5
+2
+3
+3
+3

@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::bound_links::BoundLinks;
 use super::bounds::{BoundOrigins, HeldBound};
@@ -62,8 +62,8 @@ impl OpenAnnotations {
         &mut self.reads
     }
 
-    pub(super) fn take_requested(&mut self) -> FxHashSet<Rc<str>> {
-        self.reads.take_requested()
+    pub(super) fn open_read_count(&self) -> usize {
+        self.reads.opened_count() + self.held.len()
     }
 
     pub(super) fn end_round(
@@ -96,5 +96,21 @@ impl OpenAnnotations {
             missing.retire_explained(&errors.explanation(&links, variables));
         }
         UnsettledReads::new(variables, &links, opened).report(missing)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::OpenAnnotations;
+    use crate::types::bounds::BoundOrigins;
+    use crate::types::fields::FieldBoundProblems;
+    use crate::types::macros::MacroCallSites;
+
+    #[test]
+    fn a_held_read_counts_as_open() {
+        let mut annotations = OpenAnnotations::default();
+        let problems = FieldBoundProblems::new("has", "a", MacroCallSites::span(0));
+        annotations.hold(problems, "_".to_string(), BoundOrigins::none());
+        assert_eq!(annotations.open_read_count(), 1);
     }
 }

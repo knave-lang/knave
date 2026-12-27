@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_failing_struct_named_once.knv
+---
+error[L0401]: mismatched types
+  --> check/field_copies_failing_struct_named_once.knv:16:11
+   |
+16 |   (double (:name x)))
+   |           ^^^^^^^^^ expected `u8`, found `int`
+   |
+   = note: `show-both` is called with `badge`, whose `:name` reads as `int`, and with `medal`, whose `:name` reads as `str`
+   = note: run `knave doc L0401` for an explanation

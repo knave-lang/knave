@@ -1,0 +1,21 @@
+use super::{PlaceWrites, SyntheticCall, SyntheticCalls};
+use crate::diagnostic::Diagnostic;
+use crate::types::typed::{AssignmentPath, TypedAssignment, TypedExpr, TypedExprKind};
+
+impl<C: SyntheticCalls> PlaceWrites for C {
+    fn type_place_write(
+        &mut self,
+        call: SyntheticCall<'_>,
+        path: AssignmentPath,
+    ) -> Result<TypedExpr, Diagnostic> {
+        let written = self.type_synthetic_call(call)?;
+        let TypedExprKind::Call(template, arguments) = written.kind else {
+            unreachable!("a synthetic call types as a call")
+        };
+        Ok(TypedExpr {
+            kind: TypedExprKind::Assign(Box::new(TypedAssignment::new(path, *template, arguments))),
+            ty: written.ty,
+            span: written.span,
+        })
+    }
+}

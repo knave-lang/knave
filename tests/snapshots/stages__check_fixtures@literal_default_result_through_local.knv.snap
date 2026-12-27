@@ -10,5 +10,5 @@ error[L0401]: mismatched types
   |                 ^^^^^^^^^^^ expected `int`, found `i32`
   |
   = note: the result of `zero` defaulted to `int`, because uses of `zero` take its result as `int` and as `i32`
-  = help: give `zero` one result type with a `type` signature, such as `(type zero (fn () int))`, and use that type at every call
+  = help: give `zero` one result type with a `type` signature, and use that type at every call
   = note: run `knave doc L0401` for an explanation

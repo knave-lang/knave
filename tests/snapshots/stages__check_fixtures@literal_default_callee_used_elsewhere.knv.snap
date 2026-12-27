@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_callee_used_elsewhere.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_callee_used_elsewhere.knv:6:19
+  |
+6 |   (println (total (the u16 5)))
+  |                   ^^^^^^^^^^^ expected `int`, found `u16`
+  |
+  = note: `x` defaulted to `int`, because `total` is called with `u16` and with `u32`
+  = help: give `total` one parameter type with a `type` signature, and pass that type at every use
+  = note: run `knave doc L0401` for an explanation

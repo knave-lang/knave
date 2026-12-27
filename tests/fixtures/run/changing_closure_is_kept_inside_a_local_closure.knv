@@ -1,0 +1,6 @@
+(defn main ()
+  (local v (vec 1))
+  (let (wrapped (fn (f)
+                  (let (inner (fn () (f)))
+                    (len (vec inner)))))
+    (println (wrapped (fn () (push! v 2) (len v))))))

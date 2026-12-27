@@ -2,7 +2,7 @@
   :name str)
 
 (defn sort-users (:key (fn ((ref user)) (ref str))
-                       :label str)
+                  :label str)
   (local ana (->user "ana"))
   (println label ": " (key (ref ana))))
 

@@ -54,6 +54,7 @@ impl LoadOrder {
 mod tests {
     use super::LoadOrder;
     use crate::core::{CoreModule, ModuleId, ModulePath};
+    use crate::source::SourceId;
 
     struct LoadedModules;
 
@@ -69,7 +70,8 @@ mod tests {
         }
 
         fn module(id: usize) -> CoreModule {
-            CoreModule::embedded(ModuleId::new(id), ModulePath::new("prelude/held"))
+            let path = ModulePath::new("prelude/held");
+            CoreModule::embedded(ModuleId::new(id), path, SourceId::default())
         }
 
         fn ids(modules: &[CoreModule]) -> Vec<usize> {

@@ -1,0 +1,19 @@
+(deftrait labeled
+  (rust "std::string::ToString")
+  (method to-string
+    (fn ((ref self)) string))
+  int)
+
+(defstruct pear
+  :size int)
+
+(impl labeled pear
+  (to-string (p) (str "pear " (:size p))))
+
+(type label-of (fn ((ref pear)) string))
+
+(defn label-of (pear)
+  (to-string (ref pear)))
+
+(defn main ()
+  (println (label-of (->pear :size 4))))

@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_missing_field_behind_two_reads.knv
+---
+error[L0408]: `owl` has no field `:v`
+  --> check/field_copies_missing_field_behind_two_reads.knv:22:6
+   |
+10 | (defn a (x) (:v x))
+   |              -- this read of `:v` infers a `has` bound
+...
+22 |   (f (->owl 3))
+   |      ^^^^^^^^^ this has no field `:v`
+   |
+   = note: run `knave doc L0408` for an explanation
+
+error[L0410]: `int` has no fields
+  --> check/field_copies_missing_field_behind_two_reads.knv:23:4
+   |
+10 | (defn a (x) (:v x))
+   |              -- this read of `:v` infers a `has` bound
+...
+23 |   (f 3))
+   |    ^ only structs have fields
+   |
+   = note: run `knave doc L0410` for an explanation

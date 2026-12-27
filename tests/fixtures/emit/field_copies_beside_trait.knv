@@ -1,0 +1,32 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age int)
+
+(defstruct book
+  :age string)
+
+(defn age-of (x) (:age x))
+
+(type ages
+  (fn ((ref (vec cat))) (vec int)))
+
+(defn ages (cs)
+  (collect (map (iter cs) age-of)))
+
+(defn show-age (x)
+  (str "age " (:age x)))
+
+(defn g (x) (show-age x))
+
+(defn litter ()
+  (vec (->cat 3) (->cat 4)))
+
+(defn main ()
+  (println (age-of (->cat 1)))
+  (println (age-of (->dog 2)))
+  (println (len (ages (litter))))
+  (println (show-age (->book (str "old"))))
+  (println (show-age (->cat 5)))
+  (println (g (->cat 6))))

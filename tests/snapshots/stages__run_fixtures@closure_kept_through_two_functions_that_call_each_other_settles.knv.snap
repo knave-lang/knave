@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_kept_through_two_functions_that_call_each_other_settles.knv
+---
+28

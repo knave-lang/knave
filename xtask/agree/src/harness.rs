@@ -12,9 +12,11 @@ use crate::finding_probe::FindingProbe;
 use crate::job_slots::JobSlots;
 use crate::judgement::Judgement;
 use crate::knave_compiler::KnaveCompiler;
+use crate::needless_type_probe::NeedlessTypeProbe;
 use crate::oracle::Oracle;
 use crate::reducer::Reducer;
 use crate::subject_program::SubjectProgram;
+use crate::withheld_needless_type::WithheldNeedlessType;
 
 pub struct Harness {
     backends: Vec<Box<dyn Backend>>,
@@ -30,11 +32,13 @@ impl Harness {
             backends: vec![
                 Box::new(Checker::new(compiler.clone())),
                 Box::new(CheckerWithoutOwnership::new(compiler.clone())),
-                Box::new(CompiledDebug::new(compiler)),
+                Box::new(CompiledDebug::new(compiler.clone())),
+                Box::new(NeedlessTypeProbe::new(compiler)),
             ],
             oracles: vec![
                 Box::new(CheckAcceptsRustcRejects),
                 Box::new(FalseOwnershipError),
+                Box::new(WithheldNeedlessType),
             ],
             slots: JobSlots::new(jobs),
             jobs: jobs.max(1),
@@ -133,7 +137,11 @@ mod tests {
             .expect("no names");
         assert_eq!(
             harness.oracle_names(),
-            ["CheckAcceptsRustcRejects", "FalseOwnershipError"]
+            [
+                "CheckAcceptsRustcRejects",
+                "FalseOwnershipError",
+                "WithheldNeedlessType"
+            ]
         );
         assert_eq!(harness.jobs(), HarnessFixture::JOBS);
     }
@@ -154,7 +162,7 @@ mod tests {
         assert_eq!(
             refusal.as_deref(),
             Some(
-                "no oracle is named `Telepathy`; the oracles are CheckAcceptsRustcRejects, FalseOwnershipError"
+                "no oracle is named `Telepathy`; the oracles are CheckAcceptsRustcRejects, FalseOwnershipError, WithheldNeedlessType"
             )
         );
     }

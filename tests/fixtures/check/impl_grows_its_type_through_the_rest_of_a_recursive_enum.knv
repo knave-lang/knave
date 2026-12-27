@@ -1,3 +1,5 @@
+(use kernel trait)
+
 (defenum (chain a)
   (link a (chain a))
   end)

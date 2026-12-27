@@ -1,0 +1,58 @@
+(def first-and-literal
+  (rust "{{ let p = {0}; (p.0, \"template\") }}"
+    (where ('a 'b)
+      (fn ((pair (ref 'a str) (ref 'b str)))
+        (pair (ref 'a str) (ref 'a str))))))
+
+(def left-of
+  (rust "{{ let _ = {1}; {0} }}"
+    (where (a) (fn (a a) a))))
+
+(def call-with-first
+  (rust "{1}({0}.0)"
+    (where ((a copy) b c)
+      (fn ((pair a b) (fn (a) c)) c))))
+
+(type tagged
+  (where (a) (fn (a) (pair a (ref str)))))
+
+(defn tagged (text) (pair text "tag"))
+
+(defn print-and-push! ((texts (mut (vec (ref str))))
+                       (text (ref str)))
+  (println text)
+  (push! texts "pushed"))
+
+(defn from-a-template ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (same (second (first-and-literal (pair (as-str own) (as-str own))))))
+
+(defn from-a-template-that-drops-an-argument ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (same (left-of "kept" (as-str own))))
+
+(defn from-a-call-in-a-template ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (call-with-first (pair "given" (as-str own)) same))
+
+(defn from-a-function-that-adds-a-literal ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (same (second (tagged (as-str own)))))
+
+(defn from-a-vec-beside-a-printed-text ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (local texts (vec "first"))
+  (print-and-push! (mut texts) (as-str own))
+  (same (at texts 1)))
+
+(defn main ()
+  (println (from-a-template))
+  (println (from-a-template-that-drops-an-argument))
+  (println (from-a-call-in-a-template))
+  (println (from-a-function-that-adds-a-literal))
+  (println (from-a-vec-beside-a-printed-text)))

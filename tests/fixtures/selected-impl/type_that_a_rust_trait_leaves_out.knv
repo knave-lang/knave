@@ -1,0 +1,8 @@
+(deftrait blank
+  (rust "Default")
+  (method default (fn () self))
+  int)
+
+(defn main ()
+  (println (the int (default)))
+  (println (the bool (default))))

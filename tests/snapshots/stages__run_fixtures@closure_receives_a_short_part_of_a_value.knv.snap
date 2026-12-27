@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_receives_a_short_part_of_a_value.knv
+---
+nn
+n
+1
+lit
+lit
+n
+n
+n
+n
+n
+n3
+n

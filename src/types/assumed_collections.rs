@@ -36,6 +36,11 @@ impl AssumedCollections {
         self.assumptions.get(&(function, position)).copied()
     }
 
+    pub fn forget(&mut self, function: BindingId) {
+        self.assumptions
+            .retain(|(assumed, _), _| *assumed != function);
+    }
+
     fn parameter_of(target: &TypedExpr) -> Option<BindingId> {
         match &target.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => Some(*binding),

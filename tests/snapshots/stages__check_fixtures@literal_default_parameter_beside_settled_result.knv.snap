@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_parameter_beside_settled_result.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_parameter_beside_settled_result.knv:5:18
+  |
+5 |   (println (size (the i32 5)))
+  |                  ^^^^^^^^^^^ expected `int`, found `i32`
+  |
+  = note: `x` defaulted to `int`, because `size` is called with `int` and with `i32`
+  = help: give `size` one parameter type with a `type` signature, and pass that type at every use
+  = note: run `knave doc L0401` for an explanation

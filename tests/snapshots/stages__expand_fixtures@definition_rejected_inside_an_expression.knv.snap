@@ -4,136 +4,136 @@ expression: report
 input_file: tests/fixtures/expand/definition_rejected_inside_an_expression.knv
 ---
 error[L0208]: `defn` can only appear at module level
- --> expand/definition_rejected_inside_an_expression.knv:2:12
+ --> expand/definition_rejected_inside_an_expression.knv:4:12
   |
-2 |   (if true (defn helper () 1) 0)
+4 |   (if true (defn helper () 1) 0)
   |            ^^^^^^^^^^^^^^^^^^ not allowed inside an expression
   |
   = help: use `let` to bind a name inside a body
   = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `def` can only appear at module level
- --> expand/definition_rejected_inside_an_expression.knv:6:26
+ --> expand/definition_rejected_inside_an_expression.knv:8:26
   |
-6 |   (local chosen (if true (def limit 3) 0))
+8 |   (local chosen (if true (def limit 3) 0))
   |                          ^^^^^^^^^^^^^ not allowed inside an expression
   |
   = help: use `let` to bind a name inside a body
   = note: run `knave doc L0208` for an explanation
 
 error[L0201]: cannot find `later` in this scope
-  --> expand/definition_rejected_inside_an_expression.knv:10:13
+  --> expand/definition_rejected_inside_an_expression.knv:12:13
    |
-10 |   (println (later))
+12 |   (println (later))
    |             ^^^^^ not found in this scope
    |
    = note: run `knave doc L0201` for an explanation
 
 error[L0208]: `defn` can only appear at module level
-  --> expand/definition_rejected_inside_an_expression.knv:11:12
+  --> expand/definition_rejected_inside_an_expression.knv:13:12
    |
-11 |   (if true (defn later () 1) 0))
+13 |   (if true (defn later () 1) 0))
    |            ^^^^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `defn` can only appear at module level
-  --> expand/definition_rejected_inside_an_expression.knv:16:16
+  --> expand/definition_rejected_inside_an_expression.knv:18:16
    |
-16 |       (if true (defn made () 1) 0)
+18 |       (if true (defn made () 1) 0)
    |                ^^^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0201]: cannot find `made` in this scope
-  --> expand/definition_rejected_inside_an_expression.knv:18:4
+  --> expand/definition_rejected_inside_an_expression.knv:20:4
    |
-18 |   (made))
+20 |   (made))
    |    ^^^^ not found in this scope
    |
 help: a name with a similar spelling exists
    |
-18 -   (made))
-18 +   (make))
+20 -   (made))
+20 +   (make))
    |
    = note: run `knave doc L0201` for an explanation
 
 error[L0208]: `defn` can only appear at module level
-  --> expand/definition_rejected_inside_an_expression.knv:22:5
+  --> expand/definition_rejected_inside_an_expression.knv:24:5
    |
-22 |     (defn twice () 1)
+24 |     (defn twice () 1)
    |     ^^^^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `defn` can only appear at module level
-  --> expand/definition_rejected_inside_an_expression.knv:23:5
+  --> expand/definition_rejected_inside_an_expression.knv:25:5
    |
-23 |     (defn twice () 2))
+25 |     (defn twice () 2))
    |     ^^^^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `def` can only appear at module level
-  --> expand/definition_rejected_inside_an_expression.knv:27:26
+  --> expand/definition_rejected_inside_an_expression.knv:29:26
    |
-27 |   (local shared (if true (def shared 1) 0))
+29 |   (local shared (if true (def shared 1) 0))
    |                          ^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `defn` can only appear at module level
-  --> expand/definition_rejected_inside_an_expression.knv:31:14
+  --> expand/definition_rejected_inside_an_expression.knv:33:14
    |
-31 |   (when true (defn block-only () 1))
+33 |   (when true (defn block-only () 1))
    |              ^^^^^^^^^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0201]: cannot find `block-only` in this scope
-  --> expand/definition_rejected_inside_an_expression.knv:32:4
+  --> expand/definition_rejected_inside_an_expression.knv:34:4
    |
-32 |   (block-only))
+34 |   (block-only))
    |    ^^^^^^^^^^ not found in this scope
    |
    = note: run `knave doc L0201` for an explanation
 
 error[L0208]: `def` can only appear at module level
-  --> expand/definition_rejected_inside_an_expression.knv:34:27
+  --> expand/definition_rejected_inside_an_expression.knv:36:27
    |
-34 | (defn unnamed () (if true (def) 0))
+36 | (defn unnamed () (if true (def) 0))
    |                           ^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `struct` can only appear at module level
-  --> expand/definition_rejected_inside_an_expression.knv:37:12
+  --> expand/definition_rejected_inside_an_expression.knv:39:12
    |
-37 |   (if true (struct shape) 0))
+39 |   (if true (struct shape) 0))
    |            ^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = note: run `knave doc L0208` for an explanation
 
 error[L0208]: `def` can only appear at module level
-  --> expand/definition_rejected_inside_an_expression.knv:39:31
+  --> expand/definition_rejected_inside_an_expression.knv:41:31
    |
-39 | (def top-level-value (if true (def hidden 1) 0))
+41 | (def top-level-value (if true (def hidden 1) 0))
    |                               ^^^^^^^^^^^^^^ not allowed inside an expression
    |
    = help: use `let` to bind a name inside a body
    = note: run `knave doc L0208` for an explanation
 
 error[L0201]: cannot find `hidden` in this scope
-  --> expand/definition_rejected_inside_an_expression.knv:41:26
+  --> expand/definition_rejected_inside_an_expression.knv:43:26
    |
-41 | (defn after-top-level () hidden)
+43 | (defn after-top-level () hidden)
    |                          ^^^^^^ not found in this scope
    |
    = note: run `knave doc L0201` for an explanation

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_closure_matches_a_text_beside_a_closure_in_a_pair.knv
+---
+abc
+def

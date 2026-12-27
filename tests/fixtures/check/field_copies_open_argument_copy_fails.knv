@@ -1,0 +1,17 @@
+(defstruct (duo a b)
+  :x a
+  :y b)
+
+(defstruct pair
+  :x int
+  :y string)
+
+(defn show-x (d) (str (:x d)))
+
+(defn both (v)
+  (show-x (->duo (vec v) (some v))))
+
+(defn main ()
+  (println (both 1))
+  (println (both "s"))
+  (println (show-x (->pair 3 (str "d")))))

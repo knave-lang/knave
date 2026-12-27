@@ -1,0 +1,39 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/loop_without_recur_of_its_own.knv
+---
+warning[L0819]: this `loop` never calls `recur`
+ --> lint/loop_without_recur_of_its_own.knv:2:3
+  |
+2 | /   (loop (n limit)
+3 | |     (println n)
+4 | |     (loop (m n)
+5 | |       (if (> m 0) (recur (- m 1)) m))))
+  | |______________________________________^ runs its body once
+  |
+  = help: call `recur` to run the body again, or write `let` in place of `loop`
+  = note: run `knave doc L0819` for an explanation
+
+warning[L0819]: this `loop` never calls `recur`
+  --> lint/loop_without_recur_of_its_own.knv:8:3
+   |
+ 8 | /   (loop (n limit)
+ 9 | |     (let (down (fn ((m int))
+10 | |                  (if (> m 0) (recur (- m 1)) m)))
+11 | |       (down n))))
+   | |________________^ runs its body once
+   |
+   = help: call `recur` to run the body again, or write `let` in place of `loop`
+   = note: run `knave doc L0819` for an explanation
+
+warning[L0819]: this `loop` never calls `recur`
+  --> lint/loop_without_recur_of_its_own.knv:14:3
+   |
+14 | /   (loop (n start
+15 | |          doubled (* n 2))
+16 | |     (+ n doubled)))
+   | |__________________^ runs its body once
+   |
+   = help: call `recur` to run the body again, or write `let` in place of `loop`
+   = note: run `knave doc L0819` for an explanation

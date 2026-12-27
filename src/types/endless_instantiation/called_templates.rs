@@ -43,7 +43,7 @@ impl<'p> CalledTemplates<'p> {
     where
         'p: 'e,
     {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &function.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &function.kind else {
             return function;
         };
         let definition = self.implementations.definition(*binding);
@@ -53,7 +53,7 @@ impl<'p> CalledTemplates<'p> {
     fn is_method(&self, function: &TypedExpr) -> bool {
         matches!(
             &function.kind,
-            TypedExprKind::Leaf(TypedLeaf::Global(binding))
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _))
                 if self.implementations.declared_method(*binding).is_some()
         )
     }

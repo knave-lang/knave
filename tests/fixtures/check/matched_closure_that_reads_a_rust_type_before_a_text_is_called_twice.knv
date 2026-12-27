@@ -1,0 +1,12 @@
+(deftype delay (rust "std::time::Duration"))
+
+(def pause
+  (rust "std::time::Duration::from_secs(3)" (fn () delay)))
+
+(defn main ()
+  (local held (pair (pause) (str "abc")))
+  (match (some (fn ()
+                 (+ (len (vec (first held)))
+                    (len (vec (second held))))))
+    ((some count) (println (+ (count) (count))))
+    (none (println 0))))

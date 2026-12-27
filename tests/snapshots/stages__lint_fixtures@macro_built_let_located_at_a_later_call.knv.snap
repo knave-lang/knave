@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/macro_built_let_located_at_a_later_call.knv
+---
+

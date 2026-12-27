@@ -34,6 +34,6 @@ impl<'p> SourceWalk<'p> {
             return Err(file.report_unnamable());
         }
         self.taken.refuse(&files, terminal)?;
-        Ok(files.into_iter().map(TreeFile::into_module).collect())
+        Ok(files.iter().map(|file| file.module().to_string()).collect())
     }
 }

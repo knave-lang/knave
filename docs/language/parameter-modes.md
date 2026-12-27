@@ -154,7 +154,11 @@ Each read of a parameter that the rule makes `mut` copies the value out, as `*x`
 
 A `match` copies the parameter out too, as `match *x`, when every binder of its arms is Copy and an arm binds the whole value or uses the parameter, so `(match p (old (set! p q) (println old)))` prints the old value.
 
-A `match` that binds the whole of a changed parameter that is not Copy borrows it, as `&*x`, and so does a `match` on a `do` that ends in one.
+A `match` that binds the whole of a changed parameter that is not Copy borrows it, as `&*x`.
+
+So does a `match` on a `do`, an `if` or another `match` when each of its ends is a changed parameter or a borrowed one, as in `(match (if c p p) (whole (look whole)))`.
+
+If one end is another value, such as `q` in `(match (if c p q) ...)` where the function owns `q`, the form moves the parameter, and a later `set!` of the parameter is `L0501`.
 
 A `set!` of the parameter while such a binder is still used is `L0518`.
 

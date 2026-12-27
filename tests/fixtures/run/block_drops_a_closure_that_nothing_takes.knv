@@ -86,6 +86,14 @@
     (fn () (g)))
   (println n))
 
+(defn over-a-returned-closure-in-a-block ((n string))
+  (let (k 2)
+    (let (m 3)
+      (let (g (same (fn () (+ (len n) m))))
+        (fn () (g))))
+    (println k))
+  (println n))
+
 (defn over-a-returned-closure-in-an-arm ((n string))
   (match (some 3)
     ((some j)
@@ -125,6 +133,7 @@
   (statement-of-a-value (str "value"))
   (beside-a-returned-closure (str "beside"))
   (over-a-returned-closure (str "over"))
+  (over-a-returned-closure-in-a-block (str "over in a block"))
   (over-a-returned-closure-in-an-arm (str "over in an arm"))
   (over-a-returned-closure-in-a-closure (str "over in a closure"))
   (argument-that-a-template-leaves-out (str "template")))

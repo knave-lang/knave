@@ -32,7 +32,7 @@ impl Expander<'_> {
         Ok(TypeExpr::new(kind, span))
     }
 
-    fn lower_type_name(&self, symbol: &Symbol, span: Span) -> Result<TypeExprKind, Diagnostic> {
+    fn lower_type_name(&mut self, symbol: &Symbol, span: Span) -> Result<TypeExprKind, Diagnostic> {
         let binding = self.resolve_use(symbol, Namespace::Type, span)?;
         self.lower_type_binding(binding, symbol.name(), span)
     }
@@ -99,7 +99,7 @@ impl Expander<'_> {
     }
 
     fn type_constructor<'f>(
-        &self,
+        &mut self,
         form: &Form,
         items: &'f [Form],
     ) -> Result<(&'f Form, BindingId), Diagnostic> {

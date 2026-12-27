@@ -1,5 +1,5 @@
 use super::bounds::{BoundOrigin, BoundOrigins};
-use super::obligation_queue::{Obligation, ObligationSite};
+use super::obligations::{Obligation, ObligationSite};
 use super::ty::{Bound, Type};
 use super::unifier::Unifier;
 use crate::core::BindingId;

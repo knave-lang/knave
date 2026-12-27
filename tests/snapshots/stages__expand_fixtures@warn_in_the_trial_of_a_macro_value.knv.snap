@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/warn_in_the_trial_of_a_macro_value.knv
+---
+(def van "blue van")

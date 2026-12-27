@@ -1,0 +1,75 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/foreign_names_clash.knv
+---
+error[L0301]: `add` is stated twice
+  --> expand/foreign_names_clash.knv:19:56
+   |
+19 | (foreign-names total "add up prices" :common-lisp (add add))
+   |                                                    --- ^^^ stated again here
+   |                                                    |
+   |                                                    stated here first
+   |
+   = help: state each name of a language once, and give the names that languages share for one term the same purpose, `:help` and `:given`
+   = note: run `knave doc L0301` for an explanation
+
+error[L0301]: `fsum` is stated twice
+  --> expand/foreign_names_clash.knv:21:33
+   |
+12 |   :python (fsum)
+   |            ---- stated here first
+...
+21 | (foreign-names sum-all :python (fsum))
+   |                                 ^^^^ stated again here
+   |
+   = help: state each name of a language once, and give the names that languages share for one term the same purpose, `:help` and `:given`
+   = note: run `knave doc L0301` for an explanation
+
+error[L0301]: `fsum` is stated twice
+  --> expand/foreign_names_clash.knv:23:51
+   |
+12 |   :python (fsum)
+   |            ---- stated here first
+...
+23 | (foreign-names total :help "write `total`" :rust (fsum))
+   |                                                   ^^^^ stated again here
+   |
+   = help: state each name of a language once, and give the names that languages share for one term the same purpose, `:help` and `:given`
+   = note: run `knave doc L0301` for an explanation
+
+error[L0301]: `fsum` is stated twice
+  --> expand/foreign_names_clash.knv:28:10
+   |
+12 |   :python (fsum)
+   |            ---- stated here first
+...
+28 |   :rust (fsum))
+   |          ^^^^ stated again here
+   |
+   = help: state each name of a language once, and give the names that languages share for one term the same purpose, `:help` and `:given`
+   = note: run `knave doc L0301` for an explanation
+
+error[L0301]: `grid` is stated twice
+  --> expand/foreign_names_clash.knv:32:50
+   |
+30 | (foreign-names (type cell) :rust (grid))
+   |                                   ---- stated here first
+31 |
+32 | (foreign-names (type cell) "hold a row" :python (grid))
+   |                                                  ^^^^ stated again here
+   |
+   = help: state each name of a language once, and give the names that languages share for one term the same purpose, `:help` and `:given`
+   = note: run `knave doc L0301` for an explanation
+
+error[L0301]: `matrix` is stated twice
+  --> expand/foreign_names_clash.knv:40:12
+   |
+36 | (foreign-names cell "hold a row" :clojure (matrix))
+   |                                            ------ stated here first
+...
+40 |   :python (matrix))
+   |            ^^^^^^ stated again here
+   |
+   = help: state each name of a language once, and give the names that languages share for one term the same purpose, `:help` and `:given`
+   = note: run `knave doc L0301` for an explanation

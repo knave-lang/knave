@@ -3,11 +3,11 @@ mod compared_names;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use super::Expander;
 use super::expansion_limit::ExpansionLimit;
 use super::failed_definition::DeclaredName;
 use super::macro_call_lookup::MacroCallLookup;
 use super::problems::ExpandProblems;
+use super::{Expander, macro_trial::MacroTrial};
 use crate::core::{BindingId, BindingKind, Declaration, ModuleDefinitions, ModulePath, Namespace};
 use crate::diagnostic::Diagnostic;
 use crate::interpret::{
@@ -136,7 +136,7 @@ impl ModuleQueries for Expander<'_> {
 
 impl DefinitionQueries for Expander<'_> {
     fn definition_symbol(
-        &self,
+        &mut self,
         term: &Symbol,
         name: String,
         span: Span,
@@ -152,7 +152,7 @@ impl DefinitionQueries for Expander<'_> {
         Symbol::with_scopes(name, scopes)
     }
 
-    fn definition_call(&self, term: &Symbol, span: Span) -> Result<Option<Form>, Diagnostic> {
+    fn definition_call(&mut self, term: &Symbol, span: Span) -> Result<Option<Form>, Diagnostic> {
         let binding = self.bound_term(term, span)?;
         Ok(self.defining_call(binding))
     }
@@ -209,10 +209,10 @@ impl ExpansionCallbacks for Expander<'_> {
             }
             return Ok(None);
         };
-        match self.discarded_expansion(binding, call) {
+        match MacroTrial::new(self, binding).discarded_expansion(call) {
             Ok(expansion) => Ok(Some(expansion.handed_to(&mut self.running_calls))),
             Err(failure) if ExpansionLimit::stopped(&failure) => {
-                self.form_budgets.current().exhaust_if_passed(&failure);
+                self.form_budgets.current_mut().exhaust_if_passed(&failure);
                 Err(failure)
             }
             Err(_) => Ok(None),
@@ -325,7 +325,7 @@ impl Expander<'_> {
         self.modules.get(prelude).scopes().set()
     }
 
-    fn bound_term(&self, term: &Symbol, span: Span) -> Result<BindingId, Diagnostic> {
+    fn bound_term(&mut self, term: &Symbol, span: Span) -> Result<BindingId, Diagnostic> {
         self.term_binding(term)
             .ok_or_else(|| self.unbound(term, Namespace::Value, span))
     }

@@ -2,8 +2,10 @@ use rustc_hash::FxHashMap;
 
 use super::function_slot::FunctionSlot;
 use super::hidden_parts::HiddenParts;
+use super::known_function::KnownFunction;
 use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotSource, TypeReach};
+use super::slot_place::SlotPlace;
 use super::slot_signature::SlotSignature;
 use super::slot_type::SlotType;
 use super::slot_view::SlotView;
@@ -34,10 +36,10 @@ impl<'s> SlotShapes<'s> {
     }
 
     pub(super) fn function(&mut self, held: SlotType, signature: Option<SlotSignature>) -> Type {
-        let slot = self.slots.add(FunctionSlot {
-            signature: signature.map(SlotSignature::into_type),
-            ..FunctionSlot::default()
-        });
+        let slot = self.slots.add(FunctionSlot::new(
+            SlotPlace::Single,
+            signature.map(KnownFunction::from).unwrap_or_default(),
+        ));
         (self.slots).enter(slot, SlotSource::Known(held), TypeReach::Open);
         Type::Var(slot)
     }
@@ -46,14 +48,12 @@ impl<'s> SlotShapes<'s> {
         let Type::Var(slot) = holder else {
             return holder;
         };
-        let value = FunctionSlot {
-            written_at: Some(WrittenValue::of(written)),
-            holder: Some(slot),
-            signature: self.slots.get(slot).signature.clone(),
-            origin: self.slots.get(slot).origin.clone(),
-            ..FunctionSlot::default()
+        let place = SlotPlace::Read {
+            written: WrittenValue::of(written),
+            holder: slot,
         };
-        let value = self.slots.add(value);
+        let known = self.slots.get(slot).known().before_a_call();
+        let value = self.slots.add(FunctionSlot::new(place, known));
         (self.slots).enter(value, SlotSource::Slot(slot), TypeReach::Open);
         Type::Var(value)
     }
@@ -74,21 +74,16 @@ impl<'s> SlotShapes<'s> {
         let Type::Var(slot) = called else {
             return None;
         };
-        let known = self.slots.get(*slot).signature.as_ref();
+        let known = self.slots.get(*slot).known().signature();
         let (parameters, result) = SlotSignature::parts_of(known?)?;
-        Some(SlotSignature {
-            parameters: parameters.to_vec(),
-            result: result.clone(),
-        })
+        Some(SlotSignature::new(parameters.to_vec(), result.clone()))
     }
 
     fn open_signature(&mut self, call: &PassedCall, result: &Type) -> SlotSignature {
-        SlotSignature {
-            parameters: (call.arguments.iter())
-                .map(|argument| self.open(&argument.value.ty))
-                .collect(),
-            result: self.open(result),
-        }
+        let parameters = (call.arguments.iter())
+            .map(|argument| self.open(&argument.value.ty))
+            .collect();
+        SlotSignature::new(parameters, self.open(result))
     }
 
     pub(super) fn signature(
@@ -108,12 +103,10 @@ impl<'s> SlotShapes<'s> {
                 (generic, shape)
             })
             .collect();
-        let signature = SlotSignature {
-            parameters: (parameters.iter())
-                .map(|parameter| self.parameter(parameter, &bound))
-                .collect(),
-            result: self.written(result, &bound, hidden.result),
-        };
+        let parameters = (parameters.iter())
+            .map(|parameter| self.parameter(parameter, &bound))
+            .collect();
+        let signature = SlotSignature::new(parameters, self.written(result, &bound, hidden.result));
         if hidden.result != SlotType::Pointer {
             self.keep_origin(&signature, &hidden.parameters);
         }
@@ -122,11 +115,13 @@ impl<'s> SlotShapes<'s> {
 
     fn keep_origin(&mut self, signature: &SlotSignature, hidden_params: &[usize]) {
         let arguments: Vec<Type> = (hidden_params.iter())
-            .map(|position| signature.parameters[*position].clone())
+            .map(|position| signature.parameters()[*position].clone())
             .collect();
-        for slot in SlotView::slots_in(&signature.result) {
+        for slot in SlotView::slots_in(signature.result()) {
             let slot = self.slots.get_mut(slot);
-            slot.origin = (!slot.entries.is_empty()).then(|| arguments.clone());
+            if !slot.entries().is_empty() {
+                slot.learn(KnownFunction::returned_for(arguments.clone()));
+            }
         }
     }
 
@@ -134,16 +129,13 @@ impl<'s> SlotShapes<'s> {
         let Type::Function(_, parameters, result) = ty else {
             return self.written(ty, bound, SlotType::Pointer);
         };
-        let signature = SlotSignature {
-            parameters: (parameters.iter())
-                .map(|part| self.written(part, bound, SlotType::Pointer))
-                .collect(),
-            result: self.written(result, bound, SlotType::Captured),
-        };
-        Type::Var(self.slots.add(FunctionSlot {
-            signature: Some(signature.into_type()),
-            ..FunctionSlot::of_any_function()
-        }))
+        let parameters = (parameters.iter())
+            .map(|part| self.written(part, bound, SlotType::Pointer))
+            .collect();
+        let signature =
+            SlotSignature::new(parameters, self.written(result, bound, SlotType::Captured));
+        let known = KnownFunction::from(signature);
+        Type::Var((self.slots).add(FunctionSlot::new(SlotPlace::Choice, known)))
     }
 
     fn written(&mut self, ty: &Type, bound: &FxHashMap<GenericId, Type>, held: SlotType) -> Type {
@@ -197,7 +189,7 @@ mod tests {
 
         fn is_filled(&self, shape: &Type) -> bool {
             match shape {
-                Type::Var(slot) => !self.slots.get(*slot).entries.is_empty(),
+                Type::Var(slot) => !self.slots.get(*slot).entries().is_empty(),
                 _ => panic!("the shape is a slot"),
             }
         }
@@ -207,16 +199,16 @@ mod tests {
     fn a_callee_behind_two_borrows_keeps_its_signature() {
         let mut fixture = CallFixture::new();
         let signature = fixture.signature_through(|ty| Type::shared(Type::mutable(ty)));
-        assert_eq!(signature.parameters.len(), 1);
-        assert!(fixture.is_filled(&signature.result));
+        assert_eq!(signature.parameters().len(), 1);
+        assert!(fixture.is_filled(signature.result()));
     }
 
     #[test]
     fn a_callee_of_an_unknown_signature_takes_open_slots() {
         let mut fixture = CallFixture::new();
         let signature = fixture.signature_through(|_| Type::unit());
-        assert_eq!(signature.parameters.len(), 1);
-        assert!(!fixture.is_filled(&signature.parameters[0]));
-        assert!(!fixture.is_filled(&signature.result));
+        assert_eq!(signature.parameters().len(), 1);
+        assert!(!fixture.is_filled(&signature.parameters()[0]));
+        assert!(!fixture.is_filled(signature.result()));
     }
 }

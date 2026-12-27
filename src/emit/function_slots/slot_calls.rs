@@ -1,3 +1,4 @@
+use super::known_function::KnownFunction;
 use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotEntry, SlotSource};
 use crate::types::TypeVar;
@@ -13,16 +14,16 @@ impl<'s> SlotCalls<'s> {
 
     pub(super) fn mark(&mut self, called: TypeVar) {
         let slot = self.slots.get_mut(called);
-        if slot.is_called {
+        if slot.known().is_called() {
             return;
         }
-        slot.is_called = true;
+        slot.learn(KnownFunction::called());
         if let [
             SlotEntry {
                 source: SlotSource::Slot(value),
                 ..
             },
-        ] = slot.entries[..]
+        ] = *slot.entries().all()
         {
             self.mark(value);
         }

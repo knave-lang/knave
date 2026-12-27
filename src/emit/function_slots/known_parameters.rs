@@ -27,7 +27,7 @@ impl<'s> KnownParameters<'_, 's> {
     }
 
     fn has_known_parameters(&self, slot: &FunctionSlot) -> bool {
-        let parameters = slot.signature.as_ref().and_then(Type::parameters);
+        let parameters = slot.known().signature().and_then(Type::parameters);
         (parameters.unwrap_or_default().iter()).all(|parameter| match parameter {
             Type::Var(parameter) => self.is_known(*parameter),
             _ => true,
@@ -43,6 +43,6 @@ impl<'s> KnownParameters<'_, 's> {
     }
 
     fn begins_settled(&self, slot: &FunctionSlot) -> bool {
-        (slot.entries.first()).is_none_or(|entry| self.held.is_settled(entry))
+        (slot.entries().first()).is_none_or(|entry| self.held.is_settled(&entry))
     }
 }

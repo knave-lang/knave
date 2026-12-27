@@ -37,7 +37,7 @@ impl MatchedFunction {
         adjustments: &ParameterAdjustments,
     ) -> FunctionFit {
         let parameters = expected.parameters().unwrap_or_default();
-        match adjustments.of_each(parameters, &function.parts().parameters) {
+        match adjustments.of_each(parameters, function.parts().parameters()) {
             Err(parameter) => FunctionFit::Mismatch(parameter),
             Ok(each) if function.needs_wrapper(expected, &each) => FunctionFit::Wrapped(each),
             Ok(_) => FunctionFit::Exact,
@@ -73,11 +73,11 @@ impl MatchedFunction {
         let mut prepared = FunctionValueWrapper::new(bindings).prepare(
             parameters,
             parts.value(span),
-            parts.binding,
+            parts.binding(),
         );
         for (argument, adjustment) in prepared.arguments.iter_mut().zip(adjustments) {
             argument.borrow = adjustment.borrow();
         }
-        prepared.finish(result, &parts.result)
+        prepared.finish(result, parts.result())
     }
 }

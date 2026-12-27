@@ -18,8 +18,8 @@ impl<'s> ClosureOrigin<'s> {
         let SlotSource::Slot(value) = entry.source else {
             return true;
         };
-        (self.slots.get(value).holder).is_none_or(|holder| {
-            (self.slots.get(holder).entries.iter())
+        (self.slots.get(value).place().holder()).is_none_or(|holder| {
+            (self.slots.get(holder).entries().all().iter())
                 .all(|entry| matches!(entry.source, SlotSource::Known(_)))
         })
     }

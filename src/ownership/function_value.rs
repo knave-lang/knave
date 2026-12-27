@@ -2,17 +2,27 @@ use super::parameter_adjustments::Adjustment;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::{
-    ClosureKind, ImplSelection, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    ClosureKind, ImplSelection, NamedFunction, Type, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram,
 };
 
 pub(super) struct FunctionParts {
-    pub(super) binding: BindingId,
-    pub(super) selected: Option<ImplSelection>,
-    pub(super) parameters: Vec<Type>,
-    pub(super) result: Type,
+    binding: BindingId,
+    selected: Option<ImplSelection>,
+    parameters: Vec<Type>,
+    result: Type,
 }
 
 impl FunctionParts {
+    pub(super) fn new(named: NamedFunction, parameters: Vec<Type>, result: Type) -> Self {
+        Self {
+            binding: named.binding,
+            selected: named.selected,
+            parameters,
+            result,
+        }
+    }
+
     fn without_written_lifetimes(self) -> Self {
         Self {
             binding: self.binding,
@@ -22,6 +32,18 @@ impl FunctionParts {
                 .collect(),
             result: self.result.without_written_lifetimes(),
         }
+    }
+
+    pub(super) fn binding(&self) -> BindingId {
+        self.binding
+    }
+
+    pub(super) fn parameters(&self) -> &[Type] {
+        &self.parameters
+    }
+
+    pub(super) fn result(&self) -> &Type {
+        &self.result
     }
 
     pub(super) fn ty(&self) -> Type {

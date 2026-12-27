@@ -42,10 +42,10 @@ impl<'m> LostChange<'m> {
         let expected_parameters = self.matched.expected().parameters().unwrap_or_default();
         let (expected, found) = SpelledApart::new(display).pair(
             &expected_parameters[self.position],
-            &self.function().parameters[self.position],
+            &self.function().parameters()[self.position],
         );
         let problem = ChangingFunctionValue {
-            function: bindings.get(self.function().binding).name(),
+            function: bindings.get(self.function().binding()).name(),
             param: bindings.get(self.changed.param).name(),
             expected,
             found,
@@ -67,9 +67,9 @@ impl<'m> LostChange<'m> {
     }
 
     fn with_parameter_by_value(&self) -> Type {
-        let mut parameters = self.function().parameters.clone();
+        let mut parameters = self.function().parameters().to_vec();
         parameters[self.position] = parameters[self.position].referent().clone();
-        let result = Box::new(self.function().result.clone());
+        let result = Box::new(self.function().result().clone());
         Type::Function(ClosureKind::Fn, parameters, result)
     }
 }

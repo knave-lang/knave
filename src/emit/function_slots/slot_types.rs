@@ -1,5 +1,6 @@
 mod called_locals;
 
+use super::empty_let::EmptyLet;
 use super::function_slot::FunctionSlot;
 use super::function_sources::FunctionSources;
 use super::held_types::HeldTypes;
@@ -53,9 +54,9 @@ impl<'s> SlotTypes<'s> {
     fn sites_for(&self, slot: &FunctionSlot, held: &HeldTypes) -> WrittenSites {
         let mut sites = WrittenSites::default();
         let untyped = UntypedEntries::new(self.slots, held);
-        let empty_lets = (slot.empty_lets.iter())
-            .filter(|empty| !slot.takes_any && untyped.need_a_let_type(empty));
-        sites.add_lets(empty_lets.map(|empty| empty.local));
+        let empty_lets = (slot.entries().empty_lets().iter())
+            .filter(|empty| !slot.place().takes_any() && untyped.need_a_let_type(empty));
+        sites.add_lets(empty_lets.map(EmptyLet::local));
         sites.extend(CalledLocals::new(self.slots, held).fixed_before(slot));
         for entry in untyped.of(slot) {
             sites.extend(self.sites_of(entry, held));

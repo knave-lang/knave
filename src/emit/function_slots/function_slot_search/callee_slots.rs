@@ -153,12 +153,11 @@ impl<'a> CalleeSlots<'a> {
 
     fn pointer_signature(pointer: &Type, shapes: &mut SlotShapes<'_>) -> Option<SlotSignature> {
         let (parameters, result) = SlotSignature::parts_of(pointer)?;
-        Some(SlotSignature {
-            parameters: (parameters.iter())
-                .map(|parameter| shapes.holding(parameter, SlotType::Pointer))
-                .collect(),
-            result: shapes.holding(result, SlotType::Pointer),
-        })
+        let parameters = (parameters.iter())
+            .map(|parameter| shapes.holding(parameter, SlotType::Pointer))
+            .collect();
+        let result = shapes.holding(result, SlotType::Pointer);
+        Some(SlotSignature::new(parameters, result))
     }
 
     pub(super) fn lists_its_arguments(&self, callee: &TypedExpr) -> bool {

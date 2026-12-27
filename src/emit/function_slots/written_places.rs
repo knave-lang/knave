@@ -1,5 +1,5 @@
-use super::empty_let::EmptyLet;
 use super::slot_arena::SlotArena;
+use super::slot_entries::SlotEntries;
 use super::slot_entry::{SlotSource, TypeReach};
 use super::slot_type::SlotType;
 use super::slot_view::SlotView;
@@ -36,13 +36,13 @@ impl<'s> WrittenPlaces<'s> {
             return;
         };
         for slot in self.empty_slots(shape) {
-            (self.slots.get_mut(slot).empty_lets).push(EmptyLet::of(local));
+            (self.slots.get_mut(slot)).enter(SlotEntries::of_empty_let(local));
         }
     }
 
     fn empty_slots(&self, shape: &Type) -> Vec<TypeVar> {
         (SlotView::slots_in(shape).into_iter())
-            .filter(|slot| self.slots.get(*slot).entries.is_empty())
+            .filter(|slot| self.slots.get(*slot).entries().is_empty())
             .collect()
     }
 }

@@ -57,7 +57,7 @@ impl<'s> HeldTypes<'s> {
 
     fn mark_empty_slots(&mut self) {
         for (id, slot) in self.slots.all() {
-            if slot.entries.is_empty() {
+            if slot.entries().is_empty() {
                 self.held.entry(id).or_insert(SlotType::Unknown);
             }
         }
@@ -67,7 +67,7 @@ impl<'s> HeldTypes<'s> {
         if self.is_typed_by_a_let(slot) {
             return Some(SlotType::Pointer);
         }
-        (slot.entries.iter())
+        (slot.entries().all().iter())
             .filter_map(|entry| {
                 self.settled_function(id, entry)
                     .or_else(|| self.entered(entry))
@@ -87,12 +87,12 @@ impl<'s> HeldTypes<'s> {
     }
 
     fn is_typed_by_a_let(&self, slot: &FunctionSlot) -> bool {
-        (slot.empty_lets.iter()).any(|empty| self.sites.has_let(empty.local))
+        (slot.entries().empty_lets().iter()).any(|empty| self.sites.has_let(empty.local()))
     }
 
     pub(super) fn shared_results(&self) -> Vec<BindingId> {
         (self.slots.all())
-            .flat_map(|(id, slot)| (slot.entries.iter()).map(move |entry| (id, entry)))
+            .flat_map(|(id, slot)| (slot.entries().all().iter()).map(move |entry| (id, entry)))
             .filter_map(|(id, entry)| self.shared_result(id, entry))
             .collect()
     }

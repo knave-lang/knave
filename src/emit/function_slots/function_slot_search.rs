@@ -7,11 +7,11 @@ mod slot_search;
 
 use super::declared_slots::DeclaredSlots;
 use super::found_slots::FoundSlots;
-use super::function_slot::FunctionSlot;
 use super::hidden_parts::HiddenParts;
 use super::slot_calls::SlotCalls;
 use super::slot_entry::TypeReach;
 use super::slot_flows::SlotFlows;
+use super::slot_place::SlotPlace;
 use super::slot_shapes::SlotShapes;
 use super::slot_signature::SlotSignature;
 use super::slot_type::SlotType;
@@ -173,12 +173,13 @@ impl<'a> FunctionSlotSearch<'a> {
 
     fn closure(&mut self, lambda: &TypedLambda, expr: &TypedExpr, reach: TypeReach) -> Type {
         let reach = reach.of_the_result_of(lambda);
-        let Some(SlotSignature { parameters, .. }) =
-            self.shapes()
-                .signature(&expr.ty, &expr.ty, &HiddenParts::default())
+        let Some(signature) = self
+            .shapes()
+            .signature(&expr.ty, &expr.ty, &HiddenParts::default())
         else {
             unreachable!("a closure has a function type");
         };
+        let parameters = signature.parameters().to_vec();
         self.bind_params(lambda, &parameters);
         let tail = self.looping(parameters.clone(), &lambda.body, reach);
         let result = self.returned(&expr.ty, &tail, reach);
@@ -186,7 +187,7 @@ impl<'a> FunctionSlotSearch<'a> {
         let held = self.callees.held_by_closure(expr, self.unnamed);
         let holder = self
             .shapes()
-            .function(held, Some(SlotSignature { parameters, result }));
+            .function(held, Some(SlotSignature::new(parameters, result)));
         self.shapes().value(holder, expr)
     }
 
@@ -233,9 +234,7 @@ impl<'a> FunctionSlotSearch<'a> {
                     .collect()
             }
         };
-        let merged = self
-            .flows()
-            .merged(FunctionSlot::of_any_function(), values, reach);
+        let merged = self.flows().merged(SlotPlace::Choice, values, reach);
         merged.unwrap_or_else(|| self.shapes().open(&expr.ty))
     }
 

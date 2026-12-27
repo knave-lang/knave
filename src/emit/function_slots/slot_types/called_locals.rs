@@ -29,7 +29,7 @@ impl<'h, 's> CalledLocals<'h, 's> {
 
     pub(super) fn fixed_before(&self, slot: &FunctionSlot) -> WrittenSites {
         let mut sites = WrittenSites::default();
-        for entry in &slot.entries {
+        for entry in slot.entries().all() {
             if let SlotSource::Slot(value) = entry.source
                 && self.is_fixed_before(value)
             {
@@ -65,11 +65,12 @@ impl<'h, 's> CalledLocals<'h, 's> {
     }
 
     fn begins_settled(&self, parameter: TypeVar) -> bool {
-        (self.slots.get(parameter).entries.first()).is_some_and(|entry| self.held.is_settled(entry))
+        (self.slots.get(parameter).entries().first())
+            .is_some_and(|entry| self.held.is_settled(&entry))
     }
 
     fn function_parameters(&self, value: TypeVar) -> impl Iterator<Item = TypeVar> {
-        let signature = self.slots.get(value).signature.as_ref();
+        let signature = self.slots.get(value).known().signature();
         let parameters = signature.and_then(Type::parameters).unwrap_or_default();
         parameters.iter().filter_map(|parameter| match parameter {
             Type::Var(parameter) => Some(*parameter),
@@ -87,7 +88,7 @@ impl<'h, 's> CalledLocals<'h, 's> {
         if !visited.insert(self.slots.find(value)) {
             return Vec::new();
         }
-        (self.slots.get(value).entries.iter())
+        (self.slots.get(value).entries().all().iter())
             .filter(|entry| !self.held.is_settled(entry))
             .flat_map(|entry| self.locals_through(entry, visited))
             .collect()

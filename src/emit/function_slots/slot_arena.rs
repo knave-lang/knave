@@ -1,20 +1,23 @@
 use super::function_slot::FunctionSlot;
+use super::slot_entries::SlotEntries;
 use super::slot_entry::{SlotEntry, SlotSource, TypeReach};
 use crate::types::TypeVar;
 
 #[derive(Default)]
 pub(in crate::emit) struct SlotArena {
     slots: Vec<FunctionSlot>,
+    joined: Vec<Option<TypeVar>>,
 }
 
 impl SlotArena {
     pub(super) fn add(&mut self, slot: FunctionSlot) -> TypeVar {
         self.slots.push(slot);
+        self.joined.push(None);
         TypeVar::new(self.slots.len() - 1)
     }
 
     pub(super) fn enter(&mut self, slot: TypeVar, source: SlotSource, reach: TypeReach) {
-        self.get_mut(slot).enter(SlotEntry { source, reach });
+        (self.get_mut(slot)).enter(SlotEntries::of(SlotEntry { source, reach }));
     }
 
     pub(super) fn join(&mut self, kept: TypeVar, joined: TypeVar) {
@@ -23,14 +26,12 @@ impl SlotArena {
             return;
         }
         let slot = std::mem::take(self.get_mut(joined));
-        self.get_mut(joined).joined = Some(kept);
+        self.joined[joined.index()] = Some(kept);
         self.get_mut(kept).absorb(slot);
     }
 
     pub(super) fn find(&self, slot: TypeVar) -> TypeVar {
-        self.slots[slot.index()]
-            .joined
-            .map_or(slot, |joined| self.find(joined))
+        self.joined[slot.index()].map_or(slot, |joined| self.find(joined))
     }
 
     pub(super) fn get(&self, slot: TypeVar) -> &FunctionSlot {

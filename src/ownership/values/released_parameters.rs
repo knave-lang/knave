@@ -74,9 +74,9 @@ impl ReleasedParameters {
         program: &TypedProgram,
     ) -> bool {
         Pipelines::new(program.declarations.types().rust_types())
-            .may_hold_a_closure(&function.result)
-            && (function.parameters.iter().enumerate()).any(|(position, parameter)| {
-                program.type_holds_borrow(parameter) && !self.releases(function.binding, position)
+            .may_hold_a_closure(function.result())
+            && (function.parameters().iter().enumerate()).any(|(position, parameter)| {
+                program.type_holds_borrow(parameter) && !self.releases(function.binding(), position)
             })
     }
 

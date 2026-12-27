@@ -18,10 +18,10 @@ impl<'h, 's> UntypedEntries<'h, 's> {
     }
 
     pub(super) fn of<'e>(&self, slot: &'e FunctionSlot) -> Vec<&'e SlotEntry> {
-        if slot.takes_any {
+        if slot.place().takes_any() {
             self.lending_closures_in(slot)
         } else {
-            (slot.entries.iter())
+            (slot.entries().all().iter())
                 .filter(|entry| !self.held.is_settled(entry))
                 .collect()
         }
@@ -29,8 +29,8 @@ impl<'h, 's> UntypedEntries<'h, 's> {
 
     fn lending_closures_in<'e>(&self, slot: &'e FunctionSlot) -> Vec<&'e SlotEntry> {
         let origin = ClosureOrigin::new(self.slots);
-        let is_typed_by_the_first = slot.is_list && self.begins_typed(slot);
-        (slot.entries.iter().enumerate())
+        let is_typed_by_the_first = slot.place().is_list() && self.begins_typed(slot);
+        (slot.entries().all().iter().enumerate())
             .filter(|(position, entry)| {
                 let takes_the_first_type = *position > 0 && origin.is_written_at(entry);
                 !(is_typed_by_the_first && takes_the_first_type)
@@ -41,13 +41,13 @@ impl<'h, 's> UntypedEntries<'h, 's> {
     }
 
     fn begins_typed(&self, slot: &FunctionSlot) -> bool {
-        (slot.entries.first()).is_some_and(|entry| {
-            self.held.is_settled(entry) || self.held.is_a_lending_closure(entry)
+        (slot.entries().first()).is_some_and(|entry| {
+            self.held.is_settled(&entry) || self.held.is_a_lending_closure(&entry)
         })
     }
 
     pub(super) fn need_a_let_type(&self, empty: &EmptyLet) -> bool {
-        (empty.first_entry).is_some_and(|entry| {
+        (empty.first_entry()).is_some_and(|entry| {
             !self.held.is_settled(&entry)
                 || self.begins_in_a_ring(entry)
                 || self.choose_a_lending_closure(entry)
@@ -61,7 +61,7 @@ impl<'h, 's> UntypedEntries<'h, 's> {
             if !read.insert(self.slots.find(value)) {
                 return true;
             }
-            first = self.slots.get(value).entries.first().copied();
+            first = self.slots.get(value).entries().first();
         }
         false
     }
@@ -83,8 +83,8 @@ impl<'h, 's> UntypedEntries<'h, 's> {
     }
 
     fn branches_of(&self, slot: &FunctionSlot) -> Vec<SlotEntry> {
-        if slot.takes_any {
-            slot.entries.clone()
+        if slot.place().takes_any() {
+            slot.entries().all().to_vec()
         } else {
             Vec::new()
         }

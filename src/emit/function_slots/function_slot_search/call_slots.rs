@@ -1,8 +1,8 @@
 use super::callee_slots::CalleeSlots;
 use super::part_slots::PartSlots;
 use super::slot_search::SlotSearch;
-use crate::emit::function_slots::function_slot::FunctionSlot;
 use crate::emit::function_slots::slot_entry::TypeReach;
+use crate::emit::function_slots::slot_place::SlotPlace;
 use crate::emit::function_slots::slot_signature::SlotSignature;
 use crate::types::{PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind};
 
@@ -19,14 +19,11 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
 
     pub(super) fn call(&mut self, call: &PassedCall, expr: &TypedExpr, reach: TypeReach) -> Type {
         let signature = self.called_signature(call, &expr.ty);
-        match (
-            &signature.parameters[..],
-            self.lets_rustc_find_the_type(call),
-        ) {
+        match (signature.parameters(), self.lets_rustc_find_the_type(call)) {
             ([element @ Type::Var(_), ..], true) => self.listed(element, call.arguments, reach),
             _ => self.passed(&signature, call, reach),
         }
-        self.search.shapes().value(signature.result, expr)
+        self.search.shapes().value(signature.result().clone(), expr)
     }
 
     fn lets_rustc_find_the_type(&self, call: &PassedCall) -> bool {
@@ -51,7 +48,7 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
             .map(|argument| self.search.expr(&argument.value, reach))
             .collect();
         let mut flows = self.search.flows();
-        if let Some(listed) = flows.merged(FunctionSlot::of_elements(), values, reach) {
+        if let Some(listed) = flows.merged(SlotPlace::List, values, reach) {
             flows.flow(&listed, element, reach);
         }
     }
@@ -59,12 +56,12 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
     fn passed(&mut self, signature: &SlotSignature, call: &PassedCall, reach: TypeReach) {
         let holders = self.callees.holders();
         for (position, (parameter, argument)) in
-            (signature.parameters.iter().zip(call.arguments)).enumerate()
+            (signature.parameters().iter().zip(call.arguments)).enumerate()
         {
             if holders.borrows_as_slice(parameter, &argument.value.ty) {
                 self.borrowed_as_slice(&argument.value, parameter);
             } else {
-                let is_returned = (self.search.flows()).shares_slot(parameter, &signature.result);
+                let is_returned = (self.search.flows()).shares_slot(parameter, signature.result());
                 let reach = match reach {
                     _ if self.callees.hides_type(call.callee, position) => TypeReach::Open,
                     _ if is_returned => reach,
@@ -84,7 +81,7 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
         if self.callees.lists_its_arguments(call.callee) {
             PartSlots::new(self.search)
         } else {
-            PartSlots::of_arguments(self.search, &signature.result)
+            PartSlots::of_arguments(self.search, signature.result())
         }
     }
 

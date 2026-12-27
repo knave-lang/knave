@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::empty_let::EmptyLet;
 use super::function_slot::FunctionSlot;
 use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotEntry, SlotSource, TypeReach};
@@ -26,7 +27,7 @@ impl<'s> FunctionSources<'s> {
             (TypeReach::Open | TypeReach::OpaqueResult, SlotSource::Slot(value)) => {
                 sites.extend(self.sites_behind(value));
                 if sites.is_empty() {
-                    sites.add_value(self.slots.get(value).written_at.clone());
+                    sites.add_value(self.slots.get(value).place().written_at().cloned());
                 }
             }
             _ => {}
@@ -38,7 +39,7 @@ impl<'s> FunctionSources<'s> {
         let mut sites = WrittenSites::default();
         if self.visited.insert(self.slots.find(value)) {
             let slot = self.slots.get(value);
-            sites.add_lets(slot.empty_lets.iter().map(|empty| empty.local));
+            sites.add_lets(slot.entries().empty_lets().iter().map(EmptyLet::local));
             for entry in Self::typed_entries(slot) {
                 sites.extend(self.sites_of(entry));
             }
@@ -61,7 +62,7 @@ impl<'s> FunctionSources<'s> {
     fn closure_sites_behind(&mut self, value: TypeVar) -> WrittenSites {
         let mut sites = WrittenSites::default();
         if self.visited.insert(self.slots.find(value)) {
-            for entry in &self.slots.get(value).entries {
+            for entry in self.slots.get(value).entries().all() {
                 sites.extend(self.sites_of_the_closure(entry));
             }
         }
@@ -73,7 +74,7 @@ impl<'s> FunctionSources<'s> {
         match reach {
             TypeReach::Let(local) => sites.add_lets([local]),
             TypeReach::Open | TypeReach::OpaqueResult | TypeReach::Assigned => {
-                sites.add_value(self.slots.get(value).written_at.clone());
+                sites.add_value(self.slots.get(value).place().written_at().cloned());
             }
             TypeReach::AfterSibling | TypeReach::Written => {}
         }
@@ -85,18 +86,18 @@ impl<'s> FunctionSources<'s> {
             return false;
         }
         let slot = self.slots.get(value);
-        slot.is_called
-            || (slot.entries.iter()).any(|entry| match entry.source {
+        slot.known().is_called()
+            || (slot.entries().all().iter()).any(|entry| match entry.source {
                 SlotSource::Slot(value) => self.are_called_behind(value),
                 SlotSource::Known(_) => false,
             })
     }
 
     fn typed_entries(slot: &FunctionSlot) -> &[SlotEntry] {
-        if slot.takes_any {
-            slot.entries.get(..1).unwrap_or_default()
+        if slot.place().takes_any() {
+            slot.entries().all().get(..1).unwrap_or_default()
         } else {
-            &slot.entries
+            slot.entries().all()
         }
     }
 }

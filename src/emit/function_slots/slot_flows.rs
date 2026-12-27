@@ -1,7 +1,9 @@
 use super::function_slot::FunctionSlot;
+use super::known_function::KnownFunction;
 use super::part_reach::PartReach;
 use super::slot_arena::SlotArena;
 use super::slot_entry::{SlotSource, TypeReach};
+use super::slot_place::SlotPlace;
 use super::slot_signature::SlotSignature;
 use super::slot_view::SlotView;
 use crate::types::{Type, TypeVar};
@@ -27,18 +29,13 @@ impl<'s> SlotFlows<'s> {
         self.equate_origins(value, slot);
         let slot = self.held_in(slot);
         (self.slots).enter(slot, SlotSource::Slot(value), reach);
-        let FunctionSlot {
-            signature, origin, ..
-        } = self.slots.get(value);
-        let (signature, origin) = (signature.clone(), origin.clone());
-        let slot = self.slots.get_mut(slot);
-        slot.signature = slot.signature.take().or(signature);
-        slot.origin = slot.origin.take().or(origin);
+        let known = self.slots.get(value).known().before_a_call();
+        self.slots.get_mut(slot).learn(known);
     }
 
     fn held_in(&self, slot: TypeVar) -> TypeVar {
         let slot = self.slots.find(slot);
-        (self.slots.get(slot).holder).map_or(slot, |holder| self.held_in(holder))
+        (self.slots.get(slot).place().holder()).map_or(slot, |holder| self.held_in(holder))
     }
 
     pub(super) fn equate(&mut self, left: &Type, right: &Type) {
@@ -55,8 +52,8 @@ impl<'s> SlotFlows<'s> {
 
     fn equate_signatures(&mut self, left: TypeVar, right: TypeVar) {
         let signatures = (
-            self.slots.get(left).signature.clone(),
-            self.slots.get(right).signature.clone(),
+            self.slots.get(left).known().signature().cloned(),
+            self.slots.get(right).known().signature().cloned(),
         );
         if let (Some(left), Some(right)) = signatures {
             self.equate_parts(&left, &right);
@@ -65,8 +62,8 @@ impl<'s> SlotFlows<'s> {
 
     fn equate_origins(&mut self, left: TypeVar, right: TypeVar) {
         let origins = (
-            self.slots.get(left).origin.clone(),
-            self.slots.get(right).origin.clone(),
+            self.slots.get(left).known().origin().map(<[Type]>::to_vec),
+            self.slots.get(right).known().origin().map(<[Type]>::to_vec),
         );
         if let (Some(left), Some(right)) = origins {
             for (left, right) in left.iter().zip(&right) {
@@ -77,8 +74,9 @@ impl<'s> SlotFlows<'s> {
 
     fn share_argument(&mut self, left: &Type, right: &Type) {
         if let (Type::Var(left), Type::Var(right)) = (left, right) {
-            self.slots.join(*left, *right);
-            self.slots.get_mut(*left).takes_any = false;
+            let shared = self.slots.add(FunctionSlot::default());
+            self.slots.join(shared, *left);
+            self.slots.join(shared, *right);
         }
     }
 
@@ -90,7 +88,7 @@ impl<'s> SlotFlows<'s> {
 
     pub(super) fn merged(
         &mut self,
-        slot: FunctionSlot,
+        place: SlotPlace,
         values: Vec<Type>,
         reach: TypeReach,
     ) -> Option<Type> {
@@ -100,7 +98,8 @@ impl<'s> SlotFlows<'s> {
             values.for_each(|value| self.equate(&first, &value));
             return Some(first);
         };
-        let merged = Type::Var(self.slots.add(slot));
+        let merged =
+            Type::Var((self.slots).add(FunctionSlot::new(place, KnownFunction::default())));
         self.flow(&first, &merged, reach);
         values.for_each(|value| self.flow(&value, &merged, reach));
         Some(merged)
@@ -136,8 +135,8 @@ impl<'s> SlotFlows<'s> {
         let slots = SlotView::slots_in(shape);
         !slots.is_empty()
             && (slots.into_iter()).all(|slot| {
-                let slot = self.slots.get(slot);
-                !slot.entries.is_empty() || !slot.empty_lets.is_empty()
+                let entries = self.slots.get(slot).entries();
+                !entries.is_empty() || !entries.empty_lets().is_empty()
             })
     }
 
@@ -145,7 +144,7 @@ impl<'s> SlotFlows<'s> {
         let Type::Var(slot) = function else {
             return false;
         };
-        let signature = self.slots.get(*slot).signature.as_ref();
+        let signature = self.slots.get(*slot).known().signature();
         (signature.and_then(SlotSignature::parts_of))
             .is_some_and(|(_, result)| self.holds_begun(result))
     }

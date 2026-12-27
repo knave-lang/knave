@@ -22,24 +22,18 @@ impl<'a> FunctionValues<'a> {
 
     pub(super) fn recognize(&self, value: &TypedExpr) -> Option<FunctionValue> {
         let named = value.function_value()?;
-        let binding = named.binding;
         let Type::Function(_, used, result) = named.ty else {
             return None;
         };
+        let result = result.as_ref().clone();
         if self.is_template(value) {
-            return Some(FunctionValue::Template(FunctionParts {
-                binding,
-                selected: named.selected,
-                parameters: used.clone(),
-                result: result.as_ref().clone(),
-            }));
+            let parts = FunctionParts::new(named, used.clone(), result);
+            return Some(FunctionValue::Template(parts));
         }
-        Some(FunctionValue::Named(FunctionParts {
-            binding,
-            selected: named.selected,
-            parameters: self.used_params(binding, used)?,
-            result: result.as_ref().clone(),
-        }))
+        let parameters = self.used_params(named.binding, used)?;
+        Some(FunctionValue::Named(FunctionParts::new(
+            named, parameters, result,
+        )))
     }
 
     fn is_template(&self, value: &TypedExpr) -> bool {

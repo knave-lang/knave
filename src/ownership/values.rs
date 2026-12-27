@@ -296,7 +296,7 @@ impl<'a> FunctionValueModes<'a> {
                 false
             }
             FunctionFit::Wrapped(adjustments) => {
-                match (self.copied_reads).lost_change(matched.parts().binding, adjustments) {
+                match (self.copied_reads).lost_change(matched.parts().binding(), adjustments) {
                     Some(lost) => self.changing_value(value, LostChange::new(&matched, lost, site)),
                     None => *value = matched.wrapped(adjustments, self.bindings, value.span),
                 }
@@ -336,7 +336,7 @@ impl<'a> FunctionValueModes<'a> {
                 .may_leave_a_borrow_in_the_result_of(parts, self.program)
             || self
                 .copied_reads
-                .lost_change(parts.binding, adjustments)
+                .lost_change(parts.binding(), adjustments)
                 .is_some()
     }
 

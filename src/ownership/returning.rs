@@ -17,7 +17,7 @@ impl<'p> Returning<'p> {
 
     pub fn reads_a_change_of(&self, closure: &TypedLambda, made: Span) -> bool {
         match self {
-            // TODO rm-081d: report a function's read of a local that its returned closure changes.
+            // TODO rm-4023: report a function's read of a local that its returned closure changes.
             Self::Function(_) => false,
             Self::Closure(lambda) => LaterChangeReads::of(lambda).reads_a_change_of(closure, made),
         }

@@ -124,10 +124,10 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
 
 impl Reached {
     fn bound_to(self, binder: &TypedBinder) -> SlotLinks {
-        if self.behind_a_reference && binder.ty.is_reference() {
-            self.links.borrowed()
-        } else {
-            self.links.read()
+        match (self.behind_a_reference, binder.ty.is_reference()) {
+            (false, _) => self.links.reference(),
+            (true, true) => self.links.borrowed(),
+            (true, false) => self.links.read(),
         }
     }
 
@@ -140,7 +140,7 @@ impl Reached {
 
     fn part(&self, moves: &PartMoves) -> Self {
         Self {
-            links: self.links.clone().part(moves.read()),
+            links: (self.links.clone()).part_bound_by_a_pattern(moves.read()),
             behind_a_reference: self.behind_a_reference,
         }
     }

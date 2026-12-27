@@ -22,6 +22,7 @@ impl SlotMove {
     pub const BENEATH_THE_TOP: Self = Self::subtree(Slot::REFERENT, Slot::REFERENT);
     pub const OUT_OF_THE_FIRST_ARGUMENT: Self = Self::subtree(Slot::FIRST_ARGUMENT, Slot::TOP);
     pub const TOP_ONLY: Self = Self::landing(Slot::TOP, Slot::TOP);
+    pub const ONTO_THE_TOP: Self = Self::landing(Slot::ANYWHERE, Slot::TOP);
     pub const ANYWHERE: Self = Self::landing(Slot::ANYWHERE, Slot::ANYWHERE);
 
     pub const fn subtree(from: Slot, target: Slot) -> Self {

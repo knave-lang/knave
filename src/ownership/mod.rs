@@ -164,6 +164,7 @@ mod promoted_divisions;
 mod reach_search;
 mod reachable_changes;
 mod received;
+mod recorded_regions;
 mod reference_param_at_value;
 mod refusals;
 mod refused_ownership;
@@ -234,7 +235,6 @@ use borrowing_lambdas::BorrowingLambdas;
 use callee_parameters::CalleeParameters;
 use checks::OwnershipNeeds;
 use closure_arguments::ClosureArguments;
-use closure_forms::ClosureFormChoice;
 use closure_marking::ClosureMarking;
 use closure_results::ClosureResults;
 use copied_parameters::CopiedParameters;
@@ -281,12 +281,9 @@ pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
+use recorded_regions::RecordedRegions;
 pub use refused_ownership::RefusedOwnership;
-use regions::RegionAnalysis;
-pub use signatures::{
-    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
-    TraitMethodElisions,
-};
+pub use signatures::{MethodSignature, OpaqueBorrows, SharedLifetimes};
 pub use subtree::Subtree;
 pub use text::TextDecisions;
 use text::TextRewrite;
@@ -311,15 +308,7 @@ impl OwnershipChecker {
     }
 
     pub fn record_regions(program: &mut TypedProgram) {
-        let definitions = DefinitionTable::of(program);
-        let reaches = ReachSearch::of_main_and_user_definitions(program, &definitions);
-        let analysis = RegionAnalysis::new(program, &definitions, &reaches.from_user_definitions);
-        let regions = analysis.regions();
-        let lending = analysis.lending_closures();
-        program.ownership.reach = reaches.main;
-        program.ownership.regions = regions;
-        let forms = ClosureFormChoice::of(program, &lending);
-        program.ownership.regions.record_closure_forms(forms);
+        RecordedRegions::write(program);
     }
 
     fn findings(

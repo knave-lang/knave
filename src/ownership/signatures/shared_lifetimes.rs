@@ -1,8 +1,11 @@
-use super::method_lifetimes::MethodLifetimes;
+use rustc_hash::FxHashSet;
+
 use super::method_signature::MethodSignature;
 use super::signature_borrows::SignatureBorrows;
+use crate::core::BindingId;
 use crate::types::{
-    ParameterRole, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedProgram,
+    MethodLifetimes, ParameterRole, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedProgram,
 };
 
 pub struct SharedLifetimes<'a> {
@@ -27,6 +30,27 @@ impl<'a> SharedLifetimes<'a> {
         lifetimes.shares_lifetime()
             || (method.receiver.is_none()
                 && self.is_named_by_signature(method.ty, &method.definition.value))
+    }
+
+    pub fn parameters_of_method(
+        &self,
+        lambda: &TypedLambda,
+        lifetimes: &MethodLifetimes,
+    ) -> FxHashSet<BindingId> {
+        if !lifetimes.shares_lifetime() {
+            return self
+                .program
+                .ownership
+                .regions
+                .of(ParameterRole::FlowsToResult, lambda);
+        }
+        lambda
+            .params
+            .iter()
+            .enumerate()
+            .filter(|(position, _)| lifetimes.takes_shared_lifetime(*position))
+            .map(|(_, param)| param.binding)
+            .collect()
     }
 
     fn is_named_by_signature(&self, signature: &Type, value: &TypedExpr) -> bool {

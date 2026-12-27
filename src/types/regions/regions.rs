@@ -1,10 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::closures::ClosureForms;
-use super::passing::ParameterRole;
-use super::passing::Parameterized;
-use super::stored_flows::StoredFlows;
 use crate::core::BindingId;
+use crate::types::closures::ClosureForms;
+use crate::types::passing::{ParameterRole, Parameterized};
+use crate::types::stored_flows::StoredFlows;
 
 #[derive(Default)]
 pub struct Regions {

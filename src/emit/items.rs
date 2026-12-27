@@ -34,14 +34,11 @@ use super::untied_borrows::{ShownMethod, UntiedBorrows};
 use super::written_generics::WrittenGenerics;
 use crate::core::{BindingId, ModuleId, StructDerives};
 use crate::diagnostic::Diagnostic;
-use crate::ownership::{
-    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
-    TraitMethodElisions,
-};
+use crate::ownership::{MethodSignature, OpaqueBorrows, SharedLifetimes};
 use crate::source::Span;
 use crate::types::{
-    Bound, GenericId, GenericParam, Lifetime, ParameterRole, Pipelines, ReceiverKind,
-    RestoredGeneric, ResultRegions, Scheme, Type, TypedAssociatedType, TypedBinder,
+    Bound, GenericId, GenericParam, Lifetime, MethodLifetimes, ParameterRole, Pipelines,
+    ReceiverKind, RestoredGeneric, ResultRegions, Scheme, Type, TypedAssociatedType, TypedBinder,
     TypedConversion, TypedDefinition, TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda,
     TypedProgram, TypedTraitMethod, VariantDefinition,
 };
@@ -64,7 +61,6 @@ pub struct ItemEmitter<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
     types: EmittedTypes<'a>,
-    trait_method_elisions: TraitMethodElisions,
     generic_callees: GenericCallees<'a>,
     structural_impls: StructuralImpls<'a>,
     module_index: ModuleIndex<'a>,
@@ -82,7 +78,6 @@ impl<'a> ItemEmitter<'a> {
             program,
             plan,
             types,
-            trait_method_elisions: TraitMethodElisions::new(program),
             generic_callees: GenericCallees::new(plan),
             structural_impls: StructuralImpls::new(program, plan, types),
             module_index: ModuleIndex::new(program),
@@ -330,7 +325,7 @@ impl<'a> ItemEmitter<'a> {
         };
         let self_generic = Self::self_generic(&definition.scheme);
         let bound = Self::sized_self_bound(method, &definition.scheme.body, self_generic);
-        let lifetimes = self.method_elisions().lifetimes(method.binding);
+        let lifetimes = self.program.ownership.method_lifetimes.of(method.binding);
         let method_signature = MethodSignature {
             definition,
             ty: &definition.value.ty,
@@ -614,7 +609,7 @@ impl<'a> ItemEmitter<'a> {
         let TypedExprKind::Fn(lambda) = &definition.value.kind else {
             unreachable!("an implementation method is a function")
         };
-        let lifetimes = self.method_elisions().lifetimes(binding);
+        let lifetimes = self.program.ownership.method_lifetimes.of(binding);
         let signature = self.signature_naming_self(binding, &definition.value.ty, implemented);
         let method_signature = MethodSignature {
             definition,
@@ -636,7 +631,7 @@ impl<'a> ItemEmitter<'a> {
         let types = emitter.types();
         let scope = self.lifetime_scope(&definition.scheme.lifetimes, inferred.as_deref());
         let used = self.used_written_lifetimes(&definition.value);
-        let flowing = self.method_elisions().shared_parameters(lambda, &lifetimes);
+        let flowing = SharedLifetimes::new(self.program).parameters_of_method(lambda, &lifetimes);
         let mut params = Vec::new();
         if let Some(kind) = receiver {
             let first = &lambda.params[0];
@@ -813,10 +808,6 @@ impl<'a> ItemEmitter<'a> {
         } else {
             scope.naming_signature_lifetimes(fresh)
         }
-    }
-
-    fn method_elisions(&self) -> MethodElisions<'_, 'a> {
-        MethodElisions::new(self.program, self.plan, &self.trait_method_elisions)
     }
 
     fn method_parameter_scope(

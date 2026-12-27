@@ -5,7 +5,7 @@ use super::field_copies::FieldCopies;
 use super::lambda_facts::LambdaFacts;
 use super::passing::{ParameterModes, StoredLenders};
 use super::program_reach::ProgramReach;
-use super::regions::Regions;
+use super::regions::{Regions, TraitMethodLifetimes};
 use super::single_instantiations::SingleInstantiations;
 use crate::core::BindingId;
 
@@ -16,6 +16,7 @@ pub struct OwnershipFacts {
     pub lambdas: LambdaFacts,
     pub reach: ProgramReach,
     pub regions: Regions,
+    pub method_lifetimes: TraitMethodLifetimes,
     pub single_instantiations: SingleInstantiations,
     pub constants: ConstantIntegers,
     pub field_copies: FieldCopies,

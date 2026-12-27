@@ -1,0 +1,93 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defstruct view
+  :text (ref str)
+  :n int)
+
+(defstruct frame
+  :corner point
+  :tag int)
+
+(deftrait shown
+  (shown (fn ((ref self)) (ref str))))
+
+(impl shown view (shown (o) (:text o)))
+
+(defn x-of ((p (ref point)))
+  (ref (:x p)))
+
+(defn same ((o (ref (option int)))) o)
+
+(defn point-or ((o (option (ref point))))
+  (unwrap-or o
+             (ref (->point :x (the int 0) :y 0))))
+
+(defn origin-x ()
+  (x-of (->point :x (the int 0) :y 0)))
+
+(defn origin ()
+  (ref (->point :x (the int 1) :y 0)))
+
+(defn written ()
+  (same (some (the int 2))))
+
+(defn bound ()
+  (same (some (let (v 3) v))))
+
+(defn bound-in-a-written-borrow ()
+  (ref (some (let (v 4) v))))
+
+(defn bound-alone ()
+  (ref (do (local year 2019) year)))
+
+(defn bound-twice ()
+  (same (some (let (v (the int 5)) v))))
+
+(defn after-an-effect ()
+  (same (some (do (println "counting") (the int 6)))))
+
+(defn nested ()
+  (x-of (ref (:corner (->frame :corner (->point :x (the int 7) :y 0) :tag 1)))))
+
+(defn divided ()
+  (same (some (/ 17 (the int 2)))))
+
+(defn divided-by-minus-one ()
+  (same (some (/ (the int 9) (let (d -1) d)))))
+
+(defn label ()
+  (shown (->view :text (the (ref str) "lit") :n 1)))
+
+(defn in-a-branch (c)
+  (if c
+    (x-of (->point :x (the int 10) :y 0))
+    (x-of (->point :x 11 :y 0))))
+
+(defn in-an-arm (n)
+  (match n
+    (0 (x-of (->point :x (the int 12) :y 0)))
+    (_ (x-of (->point :x 13 :y 0)))))
+
+(defn stored ()
+  (vec (x-of (->point :x (the int 14) :y 0))
+       (x-of (->point :x 15 :y 0))))
+
+(defn main ()
+  (println (origin-x))
+  (println (:x (origin)))
+  (println (:x (point-or none)))
+  (println (unwrap-or (deref (written)) 0))
+  (println (unwrap-or (deref (bound)) 0))
+  (println (unwrap-or (deref (bound-in-a-written-borrow)) 0))
+  (println (bound-alone))
+  (println (unwrap-or (deref (bound-twice)) 0))
+  (println (unwrap-or (deref (after-an-effect)) 0))
+  (println (nested))
+  (println (unwrap-or (deref (divided)) 0))
+  (println (unwrap-or (deref (divided-by-minus-one)) 0))
+  (println (label))
+  (println (in-a-branch true))
+  (println (in-an-arm 0))
+  (println (at (stored) 0)))

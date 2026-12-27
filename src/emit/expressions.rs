@@ -56,7 +56,7 @@ use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unnamed_closures::UnnamedClosures;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
-use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
+use super::{bound_value::BoundValue, wrapped_call::WrappedCall};
 use crate::core::{
     BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
     PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
@@ -1617,7 +1617,7 @@ impl<'a> ExpressionEmitter<'a> {
             } else {
                 0
             };
-            let context = BoundLiteral::template_argument_context(&argument.value, context);
+            let context = context.of_template_argument(&argument.value);
             emitter.argument_at_depth(argument, context, roles[position], levels)
         };
         let positions = 0..arguments.len();

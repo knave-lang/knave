@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_borrow_of_literals_that_blocks_hold.knv
+---
+0
+1
+0
+2
+3
+4
+2019
+5
+counting
+6
+7
+8
+-9
+lit
+10
+12
+14

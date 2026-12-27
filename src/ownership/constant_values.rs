@@ -3,8 +3,8 @@ use std::ops::RangeInclusive;
 use crate::core::{ArithmeticOperation, BindingId, Literal, OperatorShape};
 use crate::reader::NumberValue;
 use crate::types::{
-    ClauseChoice, LiteralPrimitives, ProgramDefinitions, Type, TypedArgument, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram,
+    BoundLiteral, ClauseChoice, LiteralPrimitives, ProgramDefinitions, Type, TypedArgument,
+    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -42,7 +42,7 @@ impl<'p> ConstantValues<'p> {
     }
 
     fn literal_integer(operand: &TypedExpr) -> Option<i128> {
-        match &operand.kind {
+        match &BoundLiteral::or_itself(operand).kind {
             TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Number(number))) => {
                 match number.value() {
                     NumberValue::Integer(value) => Some(*value),

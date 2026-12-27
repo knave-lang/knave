@@ -1,0 +1,64 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_borrow_of_values_that_blocks_compute.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_values_that_blocks_compute.knv:13:3
+   |
+13 |   (x-of (->point :x (the int (+ 1 2)) :y 0)))
+   |   ^^^^^^-----------------------------------^
+   |   |     |
+   |   |     this temporary value is dropped when the function returns
+   |   this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_values_that_blocks_compute.knv:16:3
+   |
+16 |   (x-of (->point :x (the int two) :y 0)))
+   |   ^^^^^^-------------------------------^
+   |   |     |
+   |   |     this temporary value is dropped when the function returns
+   |   this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_values_that_blocks_compute.knv:19:3
+   |
+19 |   (same (some (let (v (+ 1 2)) v))))
+   |   ^^^^^^--------------------------^
+   |   |     |
+   |   |     this temporary value is dropped when the function returns
+   |   this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_values_that_blocks_compute.knv:22:3
+   |
+22 |   (same (some (/ 7 (the int 0)))))
+   |   ^^^^^^------------------------^
+   |   |     |
+   |   |     this temporary value is dropped when the function returns
+   |   this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrow_of_values_that_blocks_compute.knv:25:3
+   |
+25 |   (same (some (/ 7 (the int (+ 1 1))))))
+   |   ^^^^^^------------------------------^
+   |   |     |
+   |   |     this temporary value is dropped when the function returns
+   |   this borrows a temporary value
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

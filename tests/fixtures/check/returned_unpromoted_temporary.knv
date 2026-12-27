@@ -29,7 +29,7 @@
   (ref (+ (if flag 2019 2021) 1)))
 
 (defn counted-year ()
-  (ref (do (local year 2019) year)))
+  (ref (do (local year (+ 2018 1)) year)))
 
 (defn later () (ref (+ (base-year) 1)))
 

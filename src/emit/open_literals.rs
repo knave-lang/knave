@@ -1,6 +1,5 @@
 use rustc_hash::FxHashSet;
 
-use super::bound_literal::BoundLiteral;
 use super::declared_payloads::DeclaredPayloads;
 use super::generic_callees::GenericCallees;
 use super::generic_positions::GenericPositions;
@@ -12,8 +11,8 @@ use crate::core::{BindingId, Conversion, FieldLabel, Literal};
 use crate::reader::Number;
 use crate::source::Span;
 use crate::types::{
-    PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram, TypedStructExpr,
+    BoundLiteral, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Default)]

@@ -389,7 +389,7 @@ pub use closures::{
 };
 pub use collection::Collection;
 pub use collection_kind::CollectionKind;
-pub use constants::{ConstantAnswers, ConstantDefinitions};
+pub use constants::{BoundLiteral, ConstantAnswers, ConstantDefinitions};
 pub use copied_out::CopiedOut;
 pub use copy::{CopyRules, InferredCopies};
 pub use declarations::{Declarations, DeclaredTypes, TraitDeclarations, TypeDeclarations};

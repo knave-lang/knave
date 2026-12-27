@@ -5,8 +5,8 @@ use super::promoted_definitions::PromotedDefinitions;
 use super::promoted_divisions::{Division, DivisionOperand, PromotedDivisions};
 use crate::core::{ParsedTemplate, PromotedCalls, TemplateExpression};
 use crate::types::{
-    ClauseChoice, PassedCall, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram, TypedStructExpr,
+    BoundLiteral, ClauseChoice, PassedCall, Type, TypedArgument, TypedControl, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -53,6 +53,7 @@ impl<'p> PromotedConstants<'p> {
     }
 
     pub fn is_promoted(&self, value: &TypedExpr) -> bool {
+        let value = BoundLiteral::or_itself(value);
         match &value.kind {
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(value) => {
                 self.promotes_operation(callee, arguments, &value.ty)

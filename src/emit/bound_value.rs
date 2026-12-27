@@ -1,7 +1,6 @@
-use super::bound_literal::BoundLiteral;
 use super::plan::EmitPlan;
 use super::written_type_call::WrittenTypeCall;
-use crate::types::{TypedExpr, TypedProgram};
+use crate::types::{BoundLiteral, TypedExpr, TypedProgram};
 
 pub(super) struct BoundValue<'p> {
     written_type_calls: WrittenTypeCall<'p>,

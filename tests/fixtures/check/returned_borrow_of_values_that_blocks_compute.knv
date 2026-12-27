@@ -1,0 +1,32 @@
+(def two 2)
+
+(defstruct point
+  :x int
+  :y int)
+
+(defn x-of ((p (ref point)))
+  (ref (:x p)))
+
+(defn same ((o (ref (option int)))) o)
+
+(defn summed ()
+  (x-of (->point :x (the int (+ 1 2)) :y 0)))
+
+(defn defined ()
+  (x-of (->point :x (the int two) :y 0)))
+
+(defn bound ()
+  (same (some (let (v (+ 1 2)) v))))
+
+(defn divided-by-zero ()
+  (same (some (/ 7 (the int 0)))))
+
+(defn divided-by-a-sum ()
+  (same (some (/ 7 (the int (+ 1 1))))))
+
+(defn main ()
+  (println (summed))
+  (println (defined))
+  (println (unwrap-or (deref (bound)) 0))
+  (println (unwrap-or (deref (divided-by-zero)) 0))
+  (println (unwrap-or (deref (divided-by-a-sum)) 0)))

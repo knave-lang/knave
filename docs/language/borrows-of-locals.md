@@ -14,6 +14,8 @@ Rust promotes a borrow of a constant expression to `'static` instead, so a borro
 
 A constant is a literal, a top-level `def` whose value is a constant and that emits as a Rust `const` or as its template, so not one that calls a function and not one that emits as a `LazyLock` static, such as `(def base (do 2019))`, a template over constants, a case or a struct of constants, or a block whose last form is a constant.
 
+A block that only binds a literal and gives it back, such as `(the int 0)` or `(let (v 3) v)`, emits as the literal alone, so it is a literal here and as a divisor, while `(the int (+ 1 2))` emits a block with a local and is not a constant.
+
 A template is a constant unless its text calls a function, a method, a macro or a value, such as a closure written in parentheses, uses `&&` or `||`, which Rust runs as branches, or holds a block, an `if`, a `match`, a closure or an assignment.
 
 So `(rust "if true {{ 1 }} else {{ 2 }}" i64)` and `(rust "{{ 1 }}" i64)` are the error when borrowed.

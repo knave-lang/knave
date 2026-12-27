@@ -1,0 +1,14 @@
+(defstruct order
+  :id int
+  :lines (vec int))
+
+(def past-the-end (+ (the i8 127) 1))
+
+(defn lines-of (o) (:lines o))
+
+(defn fresh-lines ()
+  (lines-of (->order :id 7 :lines (vec 3 4))))
+
+(defn main ()
+  (println past-the-end)
+  (println (len (fresh-lines))))

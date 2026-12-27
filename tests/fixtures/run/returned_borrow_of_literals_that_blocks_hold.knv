@@ -57,6 +57,9 @@
 (defn divided-by-minus-one ()
   (same (some (/ (the int 9) (let (d -1) d)))))
 
+(defn divided-by-a-negation ()
+  (same (some (/ 21 (- (the int 2))))))
+
 (defn label ()
   (shown (->view :text (the (ref str) "lit") :n 1)))
 
@@ -87,6 +90,7 @@
   (println (nested))
   (println (unwrap-or (deref (divided)) 0))
   (println (unwrap-or (deref (divided-by-minus-one)) 0))
+  (println (unwrap-or (deref (divided-by-a-negation)) 0))
   (println (label))
   (println (in-a-branch true))
   (println (in-an-arm 0))

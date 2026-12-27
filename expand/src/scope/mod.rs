@@ -42,7 +42,7 @@ mod use_recording;
 mod visible_names;
 
 pub use binding_table::BindingTable;
-pub(crate) use binding_table::RecordedUses;
+pub(crate) use binding_table::{RecordedUses, RecordingMark};
 #[cfg(test)]
 pub(crate) use imported_counts::ImportedCounts;
 pub(crate) use introduction_scopes::IntroductionScopes;

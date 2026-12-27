@@ -1,4 +1,5 @@
 mod recorded_uses;
+mod recording_mark;
 
 use std::collections::hash_map;
 use std::ops::Range;
@@ -22,6 +23,7 @@ use super::visible_names::VisibleNames;
 use crate::core::{BindingId, ModuleId, Namespace};
 use crate::reader::Symbol;
 pub(crate) use recorded_uses::RecordedUses;
+pub(crate) use recording_mark::RecordingMark;
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct BindingTable {

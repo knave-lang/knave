@@ -13,8 +13,4 @@ impl<'t> RecordedUses<'t> {
     pub(crate) fn pause(self) {
         self.table.uses = UseRecording::Ignored;
     }
-
-    pub(crate) fn resume(self) {
-        self.table.uses = UseRecording::Recorded;
-    }
 }

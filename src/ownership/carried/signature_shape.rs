@@ -36,6 +36,17 @@ impl<'p> SignatureShape<'p> {
         matches!(*self.result, Type::Generic(_))
     }
 
+    pub fn names_the_result_in(&self, position: usize) -> bool {
+        self.parameters[position].contains(&self.result)
+    }
+
+    pub fn shares_a_generic_with_the_result(&self, position: usize) -> bool {
+        let mut mentioned = CarriedSources::default();
+        mentioned.add_mentioned(&self.parameters[position]);
+        mentioned.lifetimes.clear();
+        mentioned.are_mentioned_by(&self.result)
+    }
+
     pub fn returned_parameters(&self) -> Option<Vec<usize>> {
         let Type::Generic(returned) = *self.result else {
             return None;

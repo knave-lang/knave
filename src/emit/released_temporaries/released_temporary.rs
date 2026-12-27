@@ -65,7 +65,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         let is_spared = self.spared == SparedTemporaries::Plain && self.drops_plainly(temporary);
         if is_spared
             || self.is_an_item(temporary)
-            || ExpectedType::new(self.rules).misses_the_reference_of(path)
+            || ExpectedType::new(self.rules).conflicts_with(path)
         {
             BorrowEnd::BeyondTheValue
         } else {

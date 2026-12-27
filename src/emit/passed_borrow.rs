@@ -17,10 +17,6 @@ impl<'a> PassedBorrow<'a> {
         }
     }
 
-    pub fn is_read_through(&self) -> bool {
-        self.dereferenced_layers() > 0
-    }
-
     fn dereferenced_layers(&self) -> usize {
         match self.argument.borrow {
             Borrow::Deref(layers) => layers,

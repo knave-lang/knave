@@ -25,3 +25,15 @@ used body 1
 drop body 1
 used grouped
 drop grouped
+two generic calls true
+receiver true
+two borrows true
+borrowed by a text true
+no other argument true
+unread owned argument true
+unread argument true
+used copied field
+drop copied field
+argument of the same lifetime true
+used unsafe text
+drop unsafe text

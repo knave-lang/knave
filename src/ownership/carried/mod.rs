@@ -20,5 +20,4 @@ pub use carried_iterators::CarriedIterators;
 pub use carried_type::CarriedType;
 pub use followed_argument::FollowedArgument;
 pub use passed_functions::{FunctionFlow, PassedFunctions, UnknownFunctions};
-pub use signature_shape::SignatureShape;
 pub use trait_method_signatures::TraitMethodSignatures;

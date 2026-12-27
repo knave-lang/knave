@@ -80,6 +80,31 @@
 
 (defn held-by (guard) guard)
 
+(def borrowed-again
+  (rust "std::convert::identity(&{0})"
+    (where (a) (fn (a) (ref a)))))
+
+(def item-of
+  (rust "{0}.as_ref().unwrap()"
+    (where ('o a)
+      (fn ((ref 'o (option a))) (ref 'o a)))))
+
+(type second-of
+  (where ('l a b)
+    (fn ((ref a) (ref 'l b)) (ref 'l b))))
+
+(defn second-of (unused value) value)
+
+(type beside
+  (where ('l a b)
+    (fn ((ref 'l a) (ref 'l b)) (ref 'l b))))
+
+(defn beside (unused value) value)
+
+(def unsafely
+  (rust "unsafe {{ std::convert::identity({0}) }}"
+    (where (a) (fn (a) a))))
+
 (type show (fn (cell cell) unit))
 
 (defn show (c d)
@@ -126,6 +151,42 @@
       (println "used " t))
     (let (t (name-of (same (ref (grouped (same (->loud :name (str
                                                                "grouped"))))))))
+      (println "used " t))
+    (loop (_ (held-by (same (same (ref (peek (lock-it c)))))))
+      (println "two generic calls " (free? c)))
+    (loop (_ (held-by (unwrap (some (ref (peek (lock-it c)))))))
+      (println "receiver " (free? c)))
+    (loop (_ (held-by (same (ref (ref (peek (lock-it c)))))))
+      (println "two borrows " (free? c)))
+    (loop (_ (held-by (borrowed-again (ref (peek (lock-it c))))))
+      (println "borrowed by a text " (free? c)))
+    (loop (_ (held-by (same (ref (item-of (ref (some (lock-it c))))))))
+      (println "no other argument " (free? c)))
+    (let (g (lock-it d))
+      (let (k (peek g))
+        (loop (_ (held-by (second-of (ref (moved (lock-it c)))
+                                     (ref k))))
+          (println "unread owned argument " (free? c)))))
+    (let (g (lock-it d))
+      (let (k (peek g))
+        (loop (_ (held-by (second-of (ref (peek (lock-it c)))
+                                     (ref k))))
+          (println "unread argument " (free? c)))))
+    (let (t (name-of (same (ref (do
+                                  (touch c)
+                                  (ref (first (do
+                                                (local v
+                                                  (pair (peek (->loud :name (str
+                                                                              "copied field")))
+                                                        1))
+                                                v))))))))
+      (println "used " t))
+    (let (g (lock-it d))
+      (let (k (peek g))
+        (loop (_ (held-by (beside (ref (peek (lock-it c)))
+                                  (ref k))))
+          (println "argument of the same lifetime " (free? c)))))
+    (let (t (name-of (same (ref (unsafely (peek (->loud :name (str "unsafe text"))))))))
       (println "used " t))))
 
 (defn main ()

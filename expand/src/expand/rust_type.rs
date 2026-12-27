@@ -1,11 +1,13 @@
 mod drop_clause;
 mod drop_clause_problems;
+mod marked_head;
 mod print_format_clause;
 mod stated_clauses;
 
 use std::rc::Rc;
 
 use self::drop_clause::DropClause;
+use self::marked_head::MarkedHead;
 use self::stated_clauses::StatedClauses;
 use super::Expander;
 use super::conversion_problems::ConversionProblems;
@@ -37,8 +39,8 @@ impl Expander<'_> {
         let items = stated.items();
         self.reject_misplaced_where(&shape, items)?;
         let body = vec![items[2].clone()];
-        let (head, unsized_parameters) = Self::mark_unsized_parameters(&items[1]);
-        let parameterized = self.lower_head(&shape, &head, body)?;
+        let head = MarkedHead::read(&shape, &items[1])?;
+        let parameterized = self.lower_head(&shape, head.unmarked(), body)?;
         if let Some(binder) = parameterized.binders.iter().find(|binder| binder.lifetime) {
             return Err(NamespaceProblems::wrong_namespace(
                 self.tables.bindings.get(binder.variable).name(),
@@ -61,7 +63,7 @@ impl Expander<'_> {
             kind: ItemKind::RustType(RustTypeDeclaration {
                 binding,
                 binders: parameterized.binders,
-                unsized_parameters,
+                marks: head.into_marks(),
                 template: Rc::new(template),
                 clauses,
                 format: stated.format(),
@@ -71,32 +73,6 @@ impl Expander<'_> {
             hidden: false,
         });
         Ok(())
-    }
-
-    fn mark_unsized_parameters(head: &Form) -> (Form, Vec<usize>) {
-        let Some([name, parameters @ ..]) = head.as_list() else {
-            return (head.clone(), Vec::new());
-        };
-        let mut unsized_parameters = Vec::new();
-        let mut parts = vec![name.clone()];
-        for (position, parameter) in parameters.iter().enumerate() {
-            match parameter.as_list() {
-                Some([variable, word]) if Self::is_unsized_word(word) => {
-                    unsized_parameters.push(position);
-                    parts.push(variable.clone());
-                }
-                _ => parts.push(parameter.clone()),
-            }
-        }
-        (
-            Form::new(FormKind::List(parts), head.span()),
-            unsized_parameters,
-        )
-    }
-
-    fn is_unsized_word(form: &Form) -> bool {
-        form.as_symbol()
-            .is_some_and(|symbol| symbol.name() == TypeBinder::UNSIZED)
     }
 
     fn reject_misplaced_where(&self, shape: &Shape<'_>, items: &[Form]) -> Result<(), Diagnostic> {

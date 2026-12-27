@@ -8,8 +8,8 @@ use crate::types::access::BindingAccess;
 use crate::types::collection::Collection;
 use crate::types::declarations::{Declarations, DeclaredTypes};
 use crate::types::forms::{
-    BoxCoercion, BoxedTypes, CollectionLookups, CopyValues, IteratorShapes, MapKeyTraits,
-    MissingTraitReports, OptionShapes, PairParts, PairShapes, PipelineShapes, ReferentCollections,
+    BoxCoercion, BoxedTypes, CollectionLookups, CopyValues, IteratorItems, IteratorShapes,
+    MapKeyTraits, MissingTraitReports, OptionShapes, PairParts, PairShapes, ReferentCollections,
     ShallowResolution, SliceShapes, StructBases, StructDeclarations, TraitSatisfaction, TrySources,
     VectorShapes,
 };
@@ -50,9 +50,9 @@ impl<C: DeclarationAccess> SliceShapes for C {
     }
 }
 
-impl<C: DeclarationAccess> PipelineShapes for C {
-    fn is_pipeline(&self, ty: &Type) -> bool {
-        self.prelude_types().is_pipeline(ty)
+impl<C: DeclarationAccess> IteratorItems for C {
+    fn iterator_item<'t>(&self, ty: &'t Type) -> Option<&'t Type> {
+        self.prelude_types().iterator_item(ty)
     }
 }
 

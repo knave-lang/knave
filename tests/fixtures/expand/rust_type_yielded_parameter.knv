@@ -1,0 +1,5 @@
+(deftype (lines (item yielded))
+  (rust "impl Iterator<Item = {0}>"))
+
+(deftype (tagged tag (item yielded))
+  (rust "impl Tagged<{0}, Item = {1}>"))

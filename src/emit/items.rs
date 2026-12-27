@@ -381,7 +381,7 @@ impl<'a> ItemEmitter<'a> {
                     result,
                     self_generic,
                     &types,
-                    ResultPosition::new(self.program).of_method(parameters, inferred.as_deref()),
+                    ResultPosition::new(self.program).of_lending(parameters, inferred.as_deref()),
                     &scope,
                 )
             )
@@ -680,7 +680,7 @@ impl<'a> ItemEmitter<'a> {
                 .map(|(param, ty)| emitter.bind_shown_parameter(param, ty)),
         );
         let position =
-            ResultPosition::new(self.program).of_method(shown_parameters, inferred.as_deref());
+            ResultPosition::new(self.program).of_lending(shown_parameters, inferred.as_deref());
         let result = if RustTypes::is_unit(shown_result) {
             String::new()
         } else {

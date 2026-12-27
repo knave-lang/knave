@@ -1,6 +1,6 @@
 use super::type_position::TypePosition;
 use crate::ownership::SharedLifetimes;
-use crate::types::{ResultRegions, Type, TypedDefinition, TypedLambda, TypedProgram};
+use crate::types::{ResultRegions, Type, TypedDefinition, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub(super) struct ResultPosition<'a> {
@@ -17,26 +17,26 @@ impl<'a> ResultPosition<'a> {
         definition: &TypedDefinition,
         lifetime: Option<&str>,
     ) -> TypePosition {
-        let lends = (definition.value.lambda_value())
-            .is_some_and(|lambda| self.lends(lambda, &definition.value.ty));
-        if lends || lifetime.is_some() {
-            TypePosition::Signature
-        } else {
-            TypePosition::StaticResult
-        }
+        self.of_lending(self.lending_parameters(definition), lifetime)
     }
 
-    fn lends(&self, lambda: &TypedLambda, function: &Type) -> bool {
-        let parameters = function.parameters().unwrap_or_default();
-        (ResultRegions::of(&self.program.ownership.regions, lambda).lending_positions())
-            .into_iter()
+    fn lending_parameters<'d>(&self, definition: &'d TypedDefinition) -> Vec<&'d Type> {
+        let parameters = definition.value.ty.parameters().unwrap_or_default();
+        (definition.value.lambda_value().into_iter())
+            .flat_map(|lambda| {
+                ResultRegions::of(&self.program.ownership.regions, lambda).lending_positions()
+            })
             .filter_map(|position| parameters.get(position))
-            .any(|parameter| self.program.type_holds_borrow(parameter))
+            .collect()
     }
 
-    pub(super) fn of_method(&self, parameters: &[Type], lifetime: Option<&str>) -> TypePosition {
+    pub(super) fn of_lending<'t>(
+        &self,
+        parameters: impl IntoIterator<Item = &'t Type>,
+        lifetime: Option<&str>,
+    ) -> TypePosition {
         let holds_borrow =
-            (parameters.iter()).any(|parameter| self.program.type_holds_borrow(parameter));
+            (parameters.into_iter()).any(|parameter| self.program.type_holds_borrow(parameter));
         if holds_borrow || lifetime.is_some() {
             TypePosition::Signature
         } else {

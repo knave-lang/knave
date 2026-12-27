@@ -8,6 +8,7 @@ pub struct ConflictingArguments<'a> {
     parameters: &'a [Type],
     arguments: &'a [TypedArgument],
     receiver: ReceiverLoan,
+    lend_mutably: bool,
 }
 
 impl<'a> ConflictingArguments<'a> {
@@ -19,15 +20,20 @@ impl<'a> ConflictingArguments<'a> {
         PassedCall { callee, arguments }: PassedCall<'a>,
         receiver: ReceiverLoan,
     ) -> Self {
+        let parameters = callee.ty.parameters().unwrap_or_default();
+        let lend_mutably = (arguments.iter().enumerate()).any(|(position, argument)| {
+            ChangedRoot::takes_mutably(argument, parameters.get(position))
+        });
         Self {
-            parameters: callee.ty.parameters().unwrap_or_default(),
+            parameters,
             arguments,
             receiver,
+            lend_mutably,
         }
     }
 
     pub(super) fn last_beside_a_loan(&self) -> Option<usize> {
-        if !self.lend_mutably() {
+        if !self.lend_mutably {
             return None;
         }
         self.last_mentioning_a_lent_place()
@@ -35,7 +41,7 @@ impl<'a> ConflictingArguments<'a> {
     }
 
     pub fn last_behind_a_loan(&self) -> Option<usize> {
-        if !self.lend_mutably() {
+        if !self.lend_mutably {
             return None;
         }
         self.last_reading_a_place_lent_before()
@@ -60,10 +66,6 @@ impl<'a> ConflictingArguments<'a> {
 
     pub fn takes_mutably(&self, position: usize) -> bool {
         ChangedRoot::takes_mutably(&self.arguments[position], self.parameters.get(position))
-    }
-
-    fn lend_mutably(&self) -> bool {
-        (0..self.arguments.len()).any(|position| self.takes_mutably(position))
     }
 
     fn stays_in_the_call(&self, position: usize) -> bool {

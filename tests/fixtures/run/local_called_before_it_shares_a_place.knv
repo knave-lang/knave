@@ -1,3 +1,7 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
 (defn once ((give (fn (int) int)))
   (give 1))
 
@@ -80,6 +84,17 @@
     (println (held next-one))
     (println (run previous-one))))
 
+(defn called-before-its-holder-changes (early)
+  (let (spot (if early (->shelf twice 0) (->shelf twice 1))
+        held once)
+    (match spot
+      ((shelf :item item :size _) (println (item previous-one))))
+    (set! spot (->shelf twice 2))
+    (println (held next-one))
+    (match spot
+      ((shelf :item item :size _) (set! held item)))
+    (println (held next-one))))
+
 (defn main ()
   (through-set)
   (through-a-branch true)
@@ -89,4 +104,5 @@
   (through-a-branch-of-a-loop true)
   (through-the-start-of-a-loop)
   (called-by-another-name)
-  (called-after-it-shares-a-place))
+  (called-after-it-shares-a-place)
+  (called-before-its-holder-changes true))

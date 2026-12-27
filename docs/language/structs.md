@@ -105,7 +105,7 @@ A call that passes a struct that stores the field as a borrow, such as `:name st
 
 - It changes the field while it holds a borrow of the same value that it still uses.
 - It changes the field in a call whose closure must run before a later argument that reads the same value, and the call cannot keep that order.
-- It changes the field in an expression that makes a value whose destructor may run, as [Order beside a changed field](arguments.md#order-beside-a-changed-field) says.
+- It changes the field in an expression that makes a value whose destructor may run, as [Order beside a changed field](arguments.md#order-beside-a-changed-field) says. With no destructor, only a template's unreturned value counts.
 - It changes the field, and the field's type holds a borrow, as a struct with a `:name str` field does.
 - It changes the field of a value that it takes by `ref`.
 - It moves a value that is not Copy.

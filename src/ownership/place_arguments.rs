@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::borrowed_field_problems::BorrowedFieldProblems;
 use super::borrowed_fields::BorrowedFields;
+use super::change_obstacle::ChangeObstacle;
 use super::change_site::ChangeSite;
 use super::functions::{FunctionInfo, FunctionTable};
 use super::problems::OwnershipProblems;
@@ -84,10 +85,10 @@ impl<'a> PlaceArguments<'a> {
         for ((slot, param), argument) in info.params.iter().zip(params).zip(arguments) {
             if slot.inferable
                 && matches!(param, Type::Mut(..))
-                && !self.can_change(argument)
                 && !Self::is_written_as_a_function_value(callee, argument)
+                && let Some(obstacle) = self.obstacle_to_change(argument)
             {
-                let refused = self.copy_argument(&argument.value);
+                let refused = self.refused_change(&argument.value, &obstacle);
                 diagnostics.push(match self.change_site(function, info, slot.binding) {
                     Some(change) => change.label(refused),
                     None => refused,
@@ -96,16 +97,26 @@ impl<'a> PlaceArguments<'a> {
         }
     }
 
-    fn can_change(&self, argument: &TypedArgument) -> bool {
+    fn obstacle_to_change(&self, argument: &TypedArgument) -> Option<ChangeObstacle> {
         let value = &argument.value;
-        !self.is_behind_a_shared_borrow(argument)
-            && (value.is_place() || matches!(value.kind, TypedExprKind::Borrow(..)))
+        let is_place = value.is_place() || matches!(value.kind, TypedExprKind::Borrow(..));
+        let is_borrowed = matches!(value.ty, Type::Ref(..));
+        let is_behind_a_borrow = self.borrowed_fields().include(value);
+        let is_shared = is_behind_a_borrow || is_borrowed && argument.borrow != Borrow::Mutable;
+        match value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Literal(_)) => Some(ChangeObstacle::Copy),
+            _ if is_place && !is_shared => None,
+            _ if is_borrowed => Some(ChangeObstacle::SharedBorrow),
+            _ if is_behind_a_borrow => Some(ChangeObstacle::BorrowedField),
+            TypedExprKind::Leaf(TypedLeaf::Global(definition, _)) => {
+                Some(ChangeObstacle::Definition(definition))
+            }
+            _ => Some(ChangeObstacle::Copy),
+        }
     }
 
-    fn is_behind_a_shared_borrow(&self, argument: &TypedArgument) -> bool {
-        let value = &argument.value;
-        let is_borrowed = matches!(value.ty, Type::Ref(..)) && argument.borrow != Borrow::Mutable;
-        is_borrowed || BorrowedFields::new(self.program.declarations.types()).include(value)
+    fn borrowed_fields(&self) -> BorrowedFields<'_> {
+        BorrowedFields::new(self.program.declarations.types())
     }
 
     fn is_written_as_a_function_value(callee: &TypedExpr, argument: &TypedArgument) -> bool {
@@ -122,19 +133,18 @@ impl<'a> PlaceArguments<'a> {
         WholeValueChanges::site(&info.lambda, param).map(|span| ChangeSite::new(name.into(), span))
     }
 
-    fn copy_argument(&self, value: &TypedExpr) -> Diagnostic {
-        let borrowed = BorrowedFields::new(self.program.declarations.types());
-        if borrowed.include(value) && !matches!(value.ty, Type::Ref(..)) {
-            return BorrowedFieldProblems::changed_by_a_call(value.span);
+    fn refused_change(&self, value: &TypedExpr, obstacle: &ChangeObstacle) -> Diagnostic {
+        match obstacle {
+            ChangeObstacle::BorrowedField => BorrowedFieldProblems::changed_by_a_call(value.span),
+            ChangeObstacle::SharedBorrow => {
+                OwnershipProblems::inferred_mut_of_shared_borrow(value.span)
+            }
+            ChangeObstacle::Definition(definition) => self.changed_definition(value, *definition),
+            ChangeObstacle::Copy => OwnershipProblems::inferred_mut_of_copy(value.span),
         }
-        if matches!(value.ty, Type::Ref(..))
-            && !matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Literal(_)))
-        {
-            return OwnershipProblems::inferred_mut_of_shared_borrow(value.span);
-        }
-        let TypedExprKind::Leaf(TypedLeaf::Global(definition, _)) = value.kind else {
-            return OwnershipProblems::inferred_mut_of_copy(value.span);
-        };
+    }
+
+    fn changed_definition(&self, value: &TypedExpr, definition: BindingId) -> Diagnostic {
         let name = self.program.bindings.get(definition).name();
         if self.copy.is_copy(&value.ty) {
             OwnershipProblems::inferred_mut_of_copy_definition(value.span, name)

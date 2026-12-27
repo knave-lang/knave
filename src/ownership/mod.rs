@@ -24,6 +24,7 @@ mod captured_reads;
 mod captured_use;
 mod captured_use_problems;
 mod carried_closures;
+mod change_obstacle;
 mod change_site;
 mod changed_copies;
 mod changed_locals;

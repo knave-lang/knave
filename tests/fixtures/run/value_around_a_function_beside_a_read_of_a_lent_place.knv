@@ -1,0 +1,65 @@
+(type fill!
+  (fn ((mut (vec int))
+       (option (fn (int) int))
+       int)
+    int))
+
+(defn fill! (xs change x)
+  (push! xs
+         (match change ((some f) (f x)) (none x)))
+  (len xs))
+
+(type fill-each!
+  (fn ((mut (vec int))
+       (vec (fn (int) int))
+       int)
+    int))
+
+(defn fill-each! (xs changes x)
+  (push! xs (+ x (len changes)))
+  (len xs))
+
+(type inc (fn (int) int))
+
+(defn inc (x) (+ x 1))
+
+(defn main ()
+  (local xs (vec 1 2))
+  (println (fill! (mut xs) (some inc) (len xs)))
+  (println (fill! (mut xs)
+                  (if (> (len xs) 2)
+                    (some (fn (x) (* x 2)))
+                    none)
+                  (len xs)))
+  (println (fill-each! (mut xs)
+                       (vec inc inc)
+                       (len xs)))
+  (println (fill-each! (mut xs)
+                       (vec inc (fn (x) (* x 3)))
+                       (len xs)))
+  (local add!
+    (fn ((ys (mut (vec int)))
+         (change (option (fn (int) int)))
+         (x int))
+      (push! ys
+             (match change ((some f) (f x)) (none x)))
+      (len ys)))
+  (println (add! (mut xs) (some inc) (len xs)))
+  (local triple (fn ((x int)) (* x 3)))
+  (local named (the (fn (int) int) inc))
+  (local chosen
+    (if (> (len xs) 2)
+      inc
+      (fn ((x int)) (* x 2))))
+  (println (fill! (mut xs) (some triple) (len xs)))
+  (println (fill! (mut xs) (some named) (len xs)))
+  (println (fill! (mut xs) (some chosen) (len xs)))
+  (println (fill-each! (mut xs)
+                       (vec triple triple)
+                       (len xs)))
+  (println (at xs 7)
+           (at xs 8)
+           (at xs 9)
+           (at xs 10))
+  (println (at xs 2) (at xs 3) (at xs 4))
+  (println (at xs 5) (at xs 6)))

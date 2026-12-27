@@ -1,3 +1,4 @@
+use super::given_function::GivenFunction;
 use crate::types::{OpaqueTypes, PassedCall, Type, TypedExprKind, TypedProgram};
 
 pub(super) struct LendingArguments<'a> {
@@ -23,10 +24,11 @@ impl<'a> LendingArguments<'a> {
     }
 
     fn is_computed(&self, position: usize) -> bool {
-        !matches!(
-            self.call.arguments[position].value.kind,
-            TypedExprKind::Leaf(_)
-        )
+        let value = &self.call.arguments[position].value;
+        !matches!(value.kind, TypedExprKind::Leaf(_))
+            && GivenFunction::new(self.program)
+                .after_statements(value)
+                .is_none()
     }
 
     fn result_may_lend(&self) -> bool {

@@ -504,7 +504,8 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn matching(&mut self, matched: &TypedMatch) -> Code {
         if let Some(arm) = self.sole_sure_arm(matched) {
-            return self.sure_arm(&matched.value, arm);
+            let statements = self.sure_arm_contents(&matched.value, arm);
+            return Code::block(Fragment::braced(statements));
         }
         let value = self.expr(&matched.value).into_head();
         let mut fragments = vec![Fragment::Text("match ".to_string())];
@@ -541,25 +542,29 @@ impl<'a> ExpressionEmitter<'a> {
         TypedPattern::sole_sure_arm(matched, self.program)
     }
 
-    fn sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Code {
-        let statements = self.sure_arm_contents(value, arm);
-        Code::block(Fragment::braced(statements))
+    fn sure_arm_contents(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
+        self.locals.enter();
+        let (mut statements, prologue) = self.sure_arm_binding(value, &arm.pattern);
+        let body = self.block_contents(&arm.body);
+        statements.extend(Self::with_prologue(body, &prologue));
+        self.locals.leave();
+        statements
     }
 
-    fn sure_arm_contents(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
+    fn sure_arm_binding(
+        &mut self,
+        value: &TypedExpr,
+        pattern: &TypedPattern,
+    ) -> (Vec<Fragment>, Vec<Prologue>) {
         let place = PatternPlace::of(&value.ty);
         let value = self.expr(value);
-        self.locals.enter();
-        let PatternEmission { code, prologue, .. } = self.pattern(&arm.pattern, place);
+        let PatternEmission { code, prologue, .. } = self.pattern(pattern, place);
         let mut statements = vec![Fragment::Newline, Fragment::Text("let ".to_string())];
         statements.extend(code.fragments);
         statements.push(Fragment::Text(" = ".to_string()));
         statements.extend(value.fragments);
         statements.push(Fragment::Text(";".to_string()));
-        let body = self.block_contents(&arm.body);
-        statements.extend(Self::with_prologue(body, &prologue));
-        self.locals.leave();
-        statements
+        (statements, prologue)
     }
 
     fn arm_head(
@@ -1438,7 +1443,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn function_call(&mut self, call: PassedCall, early: &EarlyArguments) -> Code {
         let mut arguments = PlainArguments::new(self, call.callee);
-        let bindings = ArgumentBindings::of(early, call.arguments, &mut arguments);
+        let bindings = ArgumentBindings::of(early, call, &mut arguments);
         bindings.around(|passed| self.call_code(call.callee, passed))
     }
 

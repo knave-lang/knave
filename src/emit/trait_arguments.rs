@@ -3,6 +3,7 @@ use super::argument_role::ArgumentRole;
 use super::argument_writer::ArgumentWriter;
 use super::call_arguments::CallArguments;
 use super::fragment::Code;
+use super::function_holder::FunctionHolder;
 use super::prefixed_code::PrefixedCode;
 use super::receiver_place::ReceiverPlace;
 use super::trait_call_form::TraitCallForm;
@@ -39,6 +40,14 @@ impl CallArguments for TraitArguments<'_, '_> {
             TraitCallForm::Method(_) | TraitCallForm::OwnedPath => self.passed_whole(argument),
             TraitCallForm::BorrowedPath(kind, receiver) => self.borrowed(argument, kind, receiver),
             TraitCallForm::LayeredPath(receiver) => self.layered(argument, receiver),
+        }
+    }
+
+    fn holder_type(&mut self, position: usize, holder: &FunctionHolder) -> Option<String> {
+        match self.form {
+            TraitCallForm::Function => self.writer.holder_type(holder),
+            _ if position > 0 => self.writer.holder_type(holder),
+            _ => None,
         }
     }
 }

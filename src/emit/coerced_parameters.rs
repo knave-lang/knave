@@ -35,12 +35,18 @@ impl<'a> CoercedParameters<'a> {
     }
 
     pub(super) fn declares_concrete_parameter(&self, callee: &TypedExpr, position: usize) -> bool {
+        (self.declared_parameter(callee, position)).is_some_and(Type::is_concrete)
+    }
+
+    pub(super) fn declares_a_function(&self, callee: &TypedExpr, position: usize) -> bool {
+        (self.declared_parameter(callee, position)).is_none_or(Type::holds_function)
+    }
+
+    fn declared_parameter(&self, callee: &TypedExpr, position: usize) -> Option<&'a Type> {
         let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = &callee.kind else {
-            return false;
+            return None;
         };
-        self.plan
-            .definition(*function)
-            .and_then(|definition| definition.scheme.body.parameters()?.get(position))
-            .is_some_and(Type::is_concrete)
+        let definition = self.plan.definition(*function)?;
+        definition.scheme.body.parameters()?.get(position)
     }
 }

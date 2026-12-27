@@ -37,7 +37,7 @@ impl<'w, 'a> TraitCall<'w, 'a> {
         let callee = self.callee(form, call.arguments);
         let early = EarlyArguments::of_trait_call(program, call, form.receiver_loan());
         let mut arguments = TraitArguments::new(program, self.writer, form);
-        ArgumentBindings::of(&early, call.arguments, &mut arguments).around(|passed| match form {
+        ArgumentBindings::of(&early, call, &mut arguments).around(|passed| match form {
             TraitCallForm::Method(_) => Self::method_call(callee, passed),
             _ => ArgumentList::of(passed).after(callee),
         })

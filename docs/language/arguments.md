@@ -54,7 +54,7 @@ A temporary that one of those arguments lends gets its own `let` in the block, a
 
 A `match` binds the arguments in place of the block when the method's result may borrow from a computed argument, or when a computed argument is an iterator or a function, because a `match` keeps their temporaries until the statement ends.
 
-A function literal stays in the call, and so does a local or a field passed as `mut`, such as `(mut xs)`.
+A local or a field passed as `mut`, such as `(mut xs)`, stays in the call.
 
 A template that writes `{0}` before a method may take its receiver by value, so its indexed element keeps the borrow: `"{0}.into_iter().count()"` on `(at rows 0)` emits `(&rows[0]).into_iter().count()`.
 
@@ -216,9 +216,23 @@ It also runs before the call when it uses a place that an earlier argument lends
 
 It stays in the call when a later argument that runs before the call uses a place that its result borrows.
 
-A function literal stays in the call beside such an argument, because a `let` would take it away from the type that its parameter gives it: `(view! (mut ys) (fn (x) (trim x)) (grown! (mut xs) (len ys)))` emits `let call_argument_2 = ..;` before `view(&mut ys, |x: &str| x.trim(), call_argument_2)`.
+In a call of a function or a closure, an argument that is not `mut` gets a `let` in three cases, together with each such argument before it:
 
-In a call of a function or a closure, a literal gets a `let` only when a later argument that is not `mut` uses the lent place, as in `(fill! (mut xs) (fn (x) (+ x 1)) (len xs))`.
+- A later argument that is not `mut`, or the argument itself, uses the place that a `mut` argument lends, as in `(fill! (mut xs) (fn (x) (+ x 1)) (len xs))`.
+- A later argument changes a `mut` parameter that the call passes on, as in `(view-count! s (fn (x) (+ x 1)) (grown! xs (bump! s)))`.
+- A later argument, or the argument itself, uses the closure that is called, and the closure changes what it captures, as in `(add! 1 (fn (x) (+ x 1)) (add! 2 inc 3))`.
+
+In every other case, an argument that names or writes a function stays in the call, because a `let` would take it away from the type that its parameter gives it: `(view! (mut ys) trim (grown! (mut xs) (len ys)))` emits `let call_argument_2 = ..;` before `view(&mut ys, |argument_0: &str| argument_0.trim(), call_argument_2)`.
+
+A trait method call always keeps such an argument in the call.
+
+A `do` that ends in such a function runs its other forms before the call: `(see! xs (do (println (len xs)) trim) (len xs))` prints first, and then binds the last argument.
+
+An argument that builds a value around a function gets a `let` with the type of its parameter: `(fill! (mut xs) (some (fn (x) (+ x 1))) (len xs))` emits `let call_argument_1: Option<fn(i64) -> i64> = Some(|x: i64| x + 1);`.
+
+Where a trait method call binds its arguments with a `match`, `std::convert::identity` gives that type, as in `std::convert::identity::<(fn(i64) -> i64, &Vec<i64>)>((inc, other))`.
+
+In a call of a function or a closure, that `let` has no type when Rust finds the type alone, as in `(fill-each! (mut xs) (vec inc (fn (x) (* x 2))) (len xs))`.
 
 Two fields of one struct are two places, so `(f! (mut (:a s)) (grown! (mut (:b s)) 1))` emits `f(&mut s.a, grown(&mut s.b, 1))`, with no `let`.
 

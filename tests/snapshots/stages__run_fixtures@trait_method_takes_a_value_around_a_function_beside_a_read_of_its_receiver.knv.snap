@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_takes_a_value_around_a_function_beside_a_read_of_its_receiver.knv
+---
+5
+7
+9
+11
+13
+15
+17
+19
+223
+5779

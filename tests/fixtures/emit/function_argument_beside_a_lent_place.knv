@@ -1,0 +1,190 @@
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs x)
+  (push! xs x)
+  xs)
+
+(type view!
+  (fn ((mut (vec int))
+       (fn ((ref str)) (ref str))
+       (mut (vec int)))
+    int))
+
+(defn view! (ys shorten xs)
+  (push! ys (len (shorten " abc ")))
+  (len xs))
+
+(type name-stays-in-the-call! (fn () int))
+
+(defn name-stays-in-the-call! ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (view! (mut ys)
+         trim
+         (grown! (mut xs) (len ys))))
+
+(type fill!
+  (fn ((mut (vec int))
+       (option (fn (int) int))
+       int)
+    int))
+
+(defn fill! (xs change x)
+  (push! xs
+         (match change ((some f) (f x)) (none x)))
+  (len xs))
+
+(type value-gets-its-type! (fn () int))
+
+(defn value-gets-its-type! ()
+  (local xs (vec 1))
+  (fill! (mut xs)
+         (some (fn (x) (+ x 1)))
+         (len xs)))
+
+(type inc (fn (int) int))
+
+(defn inc (x) (+ x 1))
+
+(type fill-each!
+  (fn ((mut (vec int))
+       (vec (fn (int) int))
+       int)
+    int))
+
+(defn fill-each! (xs changes x)
+  (push! xs (+ x (len changes)))
+  (len xs))
+
+(type two-functions-settle-one-type! (fn () int))
+
+(defn two-functions-settle-one-type! ()
+  (local xs (vec 1))
+  (fill-each! (mut xs)
+              (vec inc (fn (x) (* x 2)))
+              (len xs)))
+
+(type keep!
+  (where (a)
+    (fn ((mut (vec int)) (option a) int)
+      int)))
+
+(defn keep! (xs kept x)
+  (push! xs x)
+  (len xs))
+
+(type local-holds-the-function! (fn () int))
+
+(defn local-holds-the-function! ()
+  (local xs (vec 1))
+  (local add-two (fn ((x int)) (+ x 2)))
+  (local chosen
+    (if (> (len xs) 2) inc add-two))
+  (fill! (mut xs) (some add-two) (len xs))
+  (fill! (mut xs) (some chosen) (len xs)))
+
+(type type-parameter-takes-the-closure! (fn (int) int))
+
+(defn type-parameter-takes-the-closure! (more)
+  (local xs (vec 1))
+  (keep! (mut xs)
+         (some (fn ((x int)) (+ x more)))
+         (len xs)))
+
+(type bump! (fn ((mut (vec int))) int))
+
+(defn bump! (xs)
+  (push! xs 1)
+  (len xs))
+
+(type view-count!
+  (fn ((mut (vec int))
+       (fn (int) int)
+       (mut (vec int)))
+    int))
+
+(defn view-count! (ys change xs)
+  (push! ys (change 1))
+  (len xs))
+
+(type pass-on!
+  (fn ((mut (vec int)) (mut (vec int)))
+    int))
+
+(defn pass-on! (s xs)
+  (view-count! s
+               (fn (x) (+ x 1))
+               (grown! xs (bump! s))))
+
+(type calls-a-changing-closure! (fn () int))
+
+(defn calls-a-changing-closure! ()
+  (local total 0)
+  (local add!
+    (fn ((x int)
+         (change (fn (int) int))
+         (y int))
+      (set! total (+ total (change x) y))
+      total))
+  (add! 1 (fn (x) (+ x 1)) (add! 2 inc 3)))
+
+(deftrait viewed
+  (see!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int))
+
+  (hold!
+    (fn ((mut self)
+         (pair (fn (int) int) int)
+         int)
+      int))
+
+  (longest!
+    (fn ((mut self)
+         (pair (fn (int) int) (ref (vec int)))
+         int)
+      (mut (vec int)))))
+
+(impl viewed (vec int)
+  (see! (xs shorten n)
+    (push! xs (len (shorten " abc ")))
+    n)
+
+  (hold! (xs held n)
+    (match held
+      ((pair f x) (push! xs (f x))))
+    n)
+
+  (longest! (xs held n)
+    (push! xs n)
+    xs))
+
+(type trait-calls!
+  (fn ((ref (vec int))) int))
+
+(defn trait-calls! (other)
+  (local xs (vec 1))
+  (see! xs trim (len xs))
+  (see! xs
+        (do (println (len xs)) trim)
+        (len xs))
+  (hold! xs
+         (pair (fn (x) (+ x 1)) (len xs))
+         (len xs))
+  (len (longest! xs (pair inc other) (len xs))))
+
+(defn main ()
+  (println (name-stays-in-the-call!))
+  (println (value-gets-its-type!))
+  (println (two-functions-settle-one-type!))
+  (println (local-holds-the-function!))
+  (println (type-parameter-takes-the-closure! 2))
+  (local s (vec 1))
+  (local xs (vec 2))
+  (println (pass-on! (mut s) (mut xs)))
+  (println (calls-a-changing-closure!))
+  (println (trait-calls! (ref xs))))

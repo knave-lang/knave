@@ -34,6 +34,7 @@ mod conflict_wording;
 mod control_flow_graph;
 mod copied_out_of;
 mod crossed_layers;
+mod declared_call;
 mod declared_lifetimes;
 mod declared_part;
 mod declared_parts;

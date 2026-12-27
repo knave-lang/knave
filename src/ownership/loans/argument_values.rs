@@ -31,10 +31,10 @@ impl<'w> ArgumentValues<'w> {
             held: Vec::new(),
         };
         for argument in &self.arguments {
-            let walked = if argument.passing.takes_the_place() {
-                walk.place_root(argument.passed.value, evaluated.end)
+            let walked = if argument.passing().takes_the_place() {
+                walk.place_root(argument.passed().value(), evaluated.end)
             } else {
-                walk.expr(argument.passed.value, evaluated.end)
+                walk.expr(argument.passed().value(), evaluated.end)
             };
             evaluated.end = walked.end;
             evaluated.held.push(walked.held);
@@ -47,8 +47,8 @@ impl<'w> ArgumentValues<'w> {
             .iter()
             .zip(evaluated)
             .map(|(argument, held)| {
-                let evaluated = PassedArgument::new(argument.passed, held, self.rules);
-                let held = argument.passing.held(evaluated, changes);
+                let evaluated = PassedArgument::new(argument.passed(), held, self.rules);
+                let held = argument.passing().held(evaluated, changes);
                 self.copied(argument, held, changes)
             })
             .collect()
@@ -63,8 +63,9 @@ impl<'w> ArgumentValues<'w> {
             .iter()
             .zip(evaluated)
             .map(|(argument, held)| {
-                let left = Self::after_removal(argument.passed.removed_references, held, changes);
-                argument.passed.marked_when_copied(left)
+                let left =
+                    Self::after_removal(argument.passed().removed_references(), held, changes);
+                argument.passed().marked_when_copied(left)
             })
             .collect()
     }
@@ -77,7 +78,7 @@ impl<'w> ArgumentValues<'w> {
         if references == 0 {
             held
         } else {
-            ChangedHoldings::new(held, changes).by(RemovedReferences { references })
+            ChangedHoldings::new(held, changes).by(RemovedReferences::of(references))
         }
     }
 
@@ -87,7 +88,7 @@ impl<'w> ArgumentValues<'w> {
         held: Holdings,
         changes: &mut LayerChanges<'_>,
     ) -> Holdings {
-        match CopiedOutOf::possibly(argument.passed.copied_references) {
+        match CopiedOutOf::possibly(argument.passed().copied_references()) {
             Some(copied) => self.rules.copied_out_of(copied, held, changes),
             None => held,
         }
@@ -98,9 +99,9 @@ impl<'w> ArgumentValues<'w> {
             .iter()
             .zip(held)
             .map(|(argument, held)| {
-                let held = PassedArgument::new(argument.passed, held, self.rules);
-                let passed = argument.passing.pass(held, lender);
-                lender.receive(&passed, argument.passed.value.span);
+                let held = PassedArgument::new(argument.passed(), held, self.rules);
+                let passed = argument.passing().pass(held, lender);
+                lender.receive(&passed, argument.passed().value().span);
                 passed
             })
             .collect()

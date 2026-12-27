@@ -6,11 +6,19 @@ use crate::types::TypedExpr;
 
 #[derive(Clone, Copy)]
 pub struct BorrowedValue<'w> {
-    pub kind: ReferenceKind,
-    pub value: &'w TypedExpr,
+    kind: ReferenceKind,
+    value: &'w TypedExpr,
 }
 
-impl BorrowedValue<'_> {
+impl<'w> BorrowedValue<'w> {
+    pub fn new(kind: ReferenceKind, value: &'w TypedExpr) -> Self {
+        Self { kind, value }
+    }
+
+    pub fn value(&self) -> &'w TypedExpr {
+        self.value
+    }
+
     pub fn lending(&self) -> Option<Lending> {
         let place = LoanPlace::of(self.value)?;
         Some(Lending::new(

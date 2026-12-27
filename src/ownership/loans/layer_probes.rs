@@ -6,10 +6,14 @@ use super::probed_value::ProbedValue;
 use super::recorded_loan::RecordedLoan;
 
 pub struct LayerProbes {
-    pub value: ProbedValue,
+    value: ProbedValue,
 }
 
 impl LayerProbes {
+    pub fn of(value: ProbedValue) -> Self {
+        Self { value }
+    }
+
     pub fn held(&self, lender: &mut Lender<'_, '_>) -> Holdings {
         (0..LoanDepth::LAYERS)
             .rev()

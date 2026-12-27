@@ -31,10 +31,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
             let mut lender = self.walk.builder().lender(bound);
             lender.move_out(place, scrutinee.span);
         }
-        let matched = MatchedValue {
-            ty: &scrutinee.ty,
-            held: &value.held,
-        };
+        let matched = MatchedValue::new(&scrutinee.ty, &value.held);
         let changes = self.walk.builder().changes();
         for (binder, held) in self.holding.bound(&arm.pattern, matched, changes) {
             self.walk.builder().define(bound, binder, &held);

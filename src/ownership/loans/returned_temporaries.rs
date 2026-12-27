@@ -7,14 +7,21 @@ use super::layer_marks::LayerMarks;
 use super::walk_rules::WalkRules;
 use super::written_borrows::WrittenBorrows;
 use crate::ownership::unpromoted_values::UnpromotedValues;
-use crate::types::Type;
+use crate::types::{Type, TypedProgram};
 
 pub struct ReturnedTemporaries<'c> {
-    pub rules: WalkRules<'c>,
-    pub unpromoted: UnpromotedValues<'c>,
+    rules: WalkRules<'c>,
+    unpromoted: UnpromotedValues<'c>,
 }
 
-impl ReturnedTemporaries<'_> {
+impl<'c> ReturnedTemporaries<'c> {
+    pub fn new(program: &'c TypedProgram) -> Self {
+        Self {
+            rules: WalkRules::of_temporaries(program),
+            unpromoted: UnpromotedValues::new(program),
+        }
+    }
+
     pub fn of(&self, body: &CheckedBody<'_>, recorded: &BodyFacts<'_>) -> Vec<EscapedTemporary> {
         let temporaries = body.dropped_temporaries(self.unpromoted);
         let drops_a_temporary =

@@ -28,15 +28,15 @@ impl HoldingRules for HoldingsByShape {
         borrowed: BorrowedValue<'w>,
         at: PointId,
     ) -> Walked {
-        let root = walk.place_root(borrowed.value, at);
-        let held = self.lent(borrowed.value, root.held, walk.builder().changes());
-        let owner = FieldReads::new(walk.builder().changes()).owner(borrowed.value);
+        let root = walk.place_root(borrowed.value(), at);
+        let held = self.lent(borrowed.value(), root.held, walk.builder().changes());
+        let owner = FieldReads::new(walk.builder().changes()).owner(borrowed.value());
         let read = Walked::holding(root.end, held);
         let lent = match borrowed.lending() {
             Some(lending) => walk.lend_after(read, lending),
             None => {
                 let lender = walk.builder().lender(read.end);
-                read.beside_a_loan_of(borrowed.value, lender)
+                read.beside_a_loan_of(borrowed.value(), lender)
             }
         };
         lent.borrowed_from(owner)
@@ -139,7 +139,7 @@ impl ArgumentRules for HoldingsByShape {
         held: Holdings,
         changes: &mut LayerChanges<'_>,
     ) -> Holdings {
-        ChangedHoldings::new(held, changes).by(CollapsedOntoOneReference { references })
+        ChangedHoldings::new(held, changes).by(CollapsedOntoOneReference::of(references))
     }
 
     fn copied_out_of(

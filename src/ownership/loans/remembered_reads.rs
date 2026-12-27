@@ -15,7 +15,7 @@ pub struct RememberedReads {
 
 impl RememberedReads {
     pub fn of(&self, closure: KnownClosure<'_>, read: impl FnOnce() -> ItemReads) -> ItemReads {
-        let key = (ptr::from_ref(closure.lambda), closure.sharing);
+        let key = (ptr::from_ref(closure.lambda()), closure.sharing());
         if let Some(known) = self.reads.borrow().get(&key) {
             return known.clone();
         }

@@ -28,11 +28,11 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         at: PointId,
     ) -> Walked {
         let entered = Self {
-            sharing: closure.sharing,
+            sharing: closure.sharing(),
             ..self
         };
         let kept = closure.kept_whole(entered.walk.rules().ties().of_results());
-        let body = entered.repeated(closure.lambda, arguments, at);
+        let body = entered.repeated(closure.lambda(), arguments, at);
         Walked::holding(body.end, body.held.merged(kept))
     }
 

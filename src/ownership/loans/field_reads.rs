@@ -42,7 +42,7 @@ impl<'c, 'w> FieldReads<'c, 'w> {
             CrossedLayers::from(path.layers_left_by_a_borrow()).dropped_from(held)
         } else {
             let source = self.owner(field).when_borrowed();
-            ChangedHoldings::new(held.within(), self.changes).by(ItemsFrom { source })
+            ChangedHoldings::new(held.within(), self.changes).by(ItemsFrom::of(source))
         }
     }
 
@@ -66,13 +66,7 @@ impl<'c, 'w> FieldReads<'c, 'w> {
         match &path.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
                 let read = self.along(owner, root);
-                self.read(
-                    path,
-                    MatchedValue {
-                        ty: &owner.ty,
-                        held: &read,
-                    },
-                )
+                self.read(path, MatchedValue::new(&owner.ty, &read))
             }
             _ => root,
         }
@@ -85,14 +79,13 @@ impl<'c, 'w> FieldReads<'c, 'w> {
         let references = FieldReferences::new(self.program());
         match references.part_read_by(field) {
             Some(part) => {
-                let change = ReadFrom {
-                    part,
-                    absent_references: references.absent_from(field),
-                    unplaced: UnplacedLoans::new(self.program()).reach_a_part_of(owner.ty),
-                };
-                ChangedHoldings::new(owner.held.clone(), self.changes).by(change)
+                let unplaced = UnplacedLoans::new(self.program());
+                let change = ReadFrom::value(part)
+                    .without_references(references.absent_from(field))
+                    .marking_unplaced_loans(unplaced.reach_a_part_of(owner.ty()));
+                ChangedHoldings::new(owner.held().clone(), self.changes).by(change)
             }
-            None => owner.held.clone(),
+            None => owner.held().clone(),
         }
     }
 }

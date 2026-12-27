@@ -43,8 +43,10 @@ impl LoanSource {
     pub fn conflict_positions(&self) -> Vec<String> {
         let names = LoanNames::new(&self.program.bindings, &self.sources);
         let unlabeled = LabeledSpans::of(&Diagnostics::default());
-        let conflicts = LoanConflicts::of(&self.program).check(&unlabeled);
-        ((&conflicts.problems.into_diagnostics()).into_iter())
+        let (problems, _) = LoanConflicts::of(&self.program)
+            .check(&unlabeled)
+            .into_parts();
+        ((&problems.into_diagnostics()).into_iter())
             .map(|conflict| names.position(conflict.primary().span()).to_string())
             .collect()
     }

@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use super::call_site::CallSite;
 use super::callback_items::CallbackItems;
+use super::declared_call::DeclaredCall;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::item_reads::ItemReads;
@@ -10,7 +11,7 @@ use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::result_holder::ResultHolder;
 use super::returned::Returned;
-use super::returned_from::{PassedPart, ReturnedFrom, UnnamedLoans};
+use super::returned_from::ReturnedFrom;
 use super::returned_holdings::ReturnedHoldings;
 use crate::types::{PositionTie, TemplateTies, Type, TypedExpr};
 
@@ -96,15 +97,13 @@ impl<'c, 'w> CallResult<'c, 'w> {
             .of_results()
             .declared_type(self.site.callee())?;
         function.parameters()?.get(position)?;
-        Some(ReturnedFrom {
+        let call = DeclaredCall {
             function: Rc::new(function),
             position,
             argument: self.site.parameter(position)?,
             result: self.site.result()?,
-            passed: PassedPart::Held,
-            unnamed: UnnamedLoans::Kept,
-            holder,
-        })
+        };
+        Some(ReturnedFrom::new(call, holder))
     }
 
     fn result_holder(&self) -> ResultHolder {

@@ -32,7 +32,7 @@ impl StoredItems {
 
 impl LayerChange for StoredItems {
     fn change(&self, layer: LoanLayer, _shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
-        let source = match (self, LayerMarks::from(layer).source) {
+        let source = match (self, LayerMarks::from(layer).source()) {
             (_, ItemSource::UnnamedField | ItemSource::BorrowedTemporary)
             | (Self::BehindAFieldRead, _) => ItemSource::StoredReference,
             (Self::BehindAReference, _) => ItemSource::Unknown,
@@ -73,7 +73,7 @@ mod tests {
         for unnamed in [ItemSource::UnnamedField, ItemSource::BorrowedTemporary] {
             let stored = StoredItems::BehindAReference.change(LoanLayer::TOP & unnamed, &shapes);
             let sources: Vec<ItemSource> = (stored.into_iter())
-                .map(|layer| LayerMarks::from(layer).source)
+                .map(|layer| LayerMarks::from(layer).source())
                 .collect();
             assert_eq!(sources, [ItemSource::StoredReference]);
         }

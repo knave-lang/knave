@@ -3,10 +3,10 @@ use crate::types::{Borrow, Type, TypedArgument, TypedExpr};
 
 #[derive(Clone, Copy)]
 pub struct PassedValue<'w> {
-    pub value: &'w TypedExpr,
-    pub collapsed_references: usize,
-    pub copied_references: Option<usize>,
-    pub removed_references: usize,
+    value: &'w TypedExpr,
+    collapsed_references: usize,
+    copied_references: Option<usize>,
+    removed_references: usize,
 }
 
 impl<'w> PassedValue<'w> {
@@ -42,6 +42,22 @@ impl<'w> PassedValue<'w> {
             }
             _ => Some(0),
         }
+    }
+
+    pub fn value(&self) -> &'w TypedExpr {
+        self.value
+    }
+
+    pub fn collapsed_references(&self) -> usize {
+        self.collapsed_references
+    }
+
+    pub fn copied_references(&self) -> Option<usize> {
+        self.copied_references
+    }
+
+    pub fn removed_references(&self) -> usize {
+        self.removed_references
     }
 
     pub fn marked_when_copied(&self, held: Holdings) -> Holdings {

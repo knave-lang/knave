@@ -71,19 +71,22 @@ impl<'p> LoanShapes<'p> {
     }
 
     pub fn of_part(&self, part: DeclaredPart<'p>, owner: &DeclaredShape) -> LoanShape {
-        let parameters = self.parts().type_parameters(part.owner).unwrap_or_default();
+        let parameters = self
+            .parts()
+            .type_parameters(part.owner())
+            .unwrap_or_default();
         let generics = parameters
             .iter()
             .map(|parameter| parameter.id)
             .zip(owner.arguments.iter().cloned());
-        let elided = self.parts().lifetimes(part.owner).elided();
+        let elided = self.parts().lifetimes(part.owner()).elided();
         let lent = LentPositions::of_lifetimes(owner.lent, elided).with_generics(generics);
-        self.of_type(part.ty, &lent)
+        self.of_type(part.ty(), &lent)
     }
 
     pub fn shape_of(&self, layer: LoanLayer) -> Option<Rc<LoanShape>> {
         let shaped = layer.shape()?;
-        Some(Rc::clone(&self.shapes.borrow()[shaped.shape.index()]))
+        Some(Rc::clone(&self.shapes.borrow()[shaped.shape().index()]))
     }
 
     pub fn layer_of(&self, shape: LoanShape) -> Option<LoanLayer> {

@@ -82,16 +82,16 @@ impl HoldingRules for HoldingsByDepth<'_> {
         borrowed: BorrowedValue<'w>,
         at: PointId,
     ) -> Walked {
-        let read = walk.place_root(borrowed.value, at);
+        let read = walk.place_root(borrowed.value(), at);
         let held = self
             .stored_references()
-            .held_by_a_borrow_of(borrowed.value, read.held);
+            .held_by_a_borrow_of(borrowed.value(), read.held);
         let read = Walked::holding(read.end, held);
         match borrowed.lending() {
             Some(lending) => walk.lend_after(read, lending),
             None => {
                 let lender = walk.builder().lender(read.end);
-                read.beside_a_loan_of(borrowed.value, lender)
+                read.beside_a_loan_of(borrowed.value(), lender)
             }
         }
     }
@@ -156,7 +156,7 @@ impl HoldingRules for HoldingsByDepth<'_> {
             .binders()
             .into_iter()
             .map(|binder| {
-                let held = stored.held_by_part(&binder.ty, matched.ty, matched.held);
+                let held = stored.held_by_part(&binder.ty, matched.ty(), matched.held());
                 (binder, held.into_owned())
             })
             .collect()

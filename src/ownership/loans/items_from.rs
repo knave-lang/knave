@@ -4,7 +4,13 @@ use super::loan_layer::LoanLayer;
 use super::loan_shapes::LoanShapes;
 
 pub struct ItemsFrom {
-    pub source: ItemSource,
+    source: ItemSource,
+}
+
+impl ItemsFrom {
+    pub fn of(source: ItemSource) -> Self {
+        Self { source }
+    }
 }
 
 impl LayerChange for ItemsFrom {

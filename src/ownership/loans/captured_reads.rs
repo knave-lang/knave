@@ -98,14 +98,14 @@ mod tests {
 
         fn read_by(&self, name: &str) -> CapturedReads {
             let read = self.source.bound(name);
-            CapturedReads::of_place(CapturedPlace {
-                lending: Lending::new(
+            CapturedReads::of_place(CapturedPlace::new(
+                Lending::new(
                     LoanPlace::of(read).expect("a local is a place"),
                     <dyn LoanKind>::of(ReferenceKind::Shared),
                     read.span,
                 ),
-                depth: LoanDepth::TOP,
-            })
+                LoanDepth::TOP,
+            ))
         }
 
         fn loans_held_by(&self, reads: &CapturedReads) -> usize {

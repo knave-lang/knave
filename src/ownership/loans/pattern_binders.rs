@@ -38,7 +38,7 @@ impl<'c, 'w> PatternBinders<'c, 'w> {
         let parts = self.changes.shapes().parts();
         match &pattern.kind {
             TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => {}
-            TypedPatternKind::Bind(binder) => self.bound.push((binder, matched.held.clone())),
+            TypedPatternKind::Bind(binder) => self.bound.push((binder, matched.held().clone())),
             TypedPatternKind::Variant(variant, patterns) => {
                 self.bind_parts(patterns, &parts.of_variant(*variant), matched);
             }
@@ -55,20 +55,14 @@ impl<'c, 'w> PatternBinders<'c, 'w> {
         matched: MatchedValue<'_>,
     ) {
         let shapes = self.changes.shapes();
-        let unplaced = UnplacedLoans::new(shapes.program()).reach_a_part_of(matched.ty);
+        let unplaced = UnplacedLoans::new(shapes.program()).reach_a_part_of(matched.ty());
         for (pattern, part) in patterns.iter().zip(parts) {
-            let change = ReadFrom {
-                part: *part,
-                absent_references: 0,
-                unplaced,
-            };
-            let read = ChangedHoldings::new(matched.held.clone(), self.changes).by(change);
-            let parameters = shapes.parts().type_parameters(part.owner);
+            let change = ReadFrom::value(*part).marking_unplaced_loans(unplaced);
+            let read = ChangedHoldings::new(matched.held().clone(), self.changes).by(change);
+            let parameters = shapes.parts().type_parameters(part.owner());
             let parameters = parameters.unwrap_or_default();
-            let read = MatchedValue {
-                ty: &part.type_within(matched.ty, parameters),
-                held: &read,
-            };
+            let part_type = part.type_within(matched.ty(), parameters);
+            let read = MatchedValue::new(&part_type, &read);
             self.bind(pattern, read);
         }
     }

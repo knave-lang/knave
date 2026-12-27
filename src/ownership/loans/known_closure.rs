@@ -6,12 +6,35 @@ use crate::types::{Type, TypedLambda};
 
 #[derive(Clone, Copy)]
 pub struct KnownClosure<'w> {
-    pub lambda: &'w TypedLambda,
-    pub ty: &'w Type,
-    pub sharing: LifetimeSharing,
+    lambda: &'w TypedLambda,
+    ty: &'w Type,
+    sharing: LifetimeSharing,
 }
 
-impl KnownClosure<'_> {
+impl<'w> KnownClosure<'w> {
+    pub fn called_where_built(lambda: &'w TypedLambda, ty: &'w Type) -> Self {
+        Self {
+            lambda,
+            ty,
+            sharing: LifetimeSharing::Separate,
+        }
+    }
+
+    pub fn called_by_name(self) -> Self {
+        Self {
+            sharing: LifetimeSharing::Shared,
+            ..self
+        }
+    }
+
+    pub fn lambda(&self) -> &'w TypedLambda {
+        self.lambda
+    }
+
+    pub fn sharing(&self) -> LifetimeSharing {
+        self.sharing
+    }
+
     pub fn kept_whole(&self, ties: &ResultTies<'_>) -> Holdings {
         match self.sharing {
             LifetimeSharing::Separate => Holdings::default(),

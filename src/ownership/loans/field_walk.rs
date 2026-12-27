@@ -59,10 +59,7 @@ impl<'c, 'w> FieldWalk<'c, 'w> {
     }
 
     fn lent(&mut self, field: &'w TypedExpr, read: Walked) -> Walked {
-        let borrowed = BorrowedValue {
-            kind: ReferenceKind::Shared,
-            value: field,
-        };
+        let borrowed = BorrowedValue::new(ReferenceKind::Shared, field);
         match borrowed.lending() {
             Some(lending) => self.walk.lend_after(read, lending),
             None => {

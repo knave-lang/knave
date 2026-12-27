@@ -12,21 +12,28 @@ use super::walk_rules::WalkRules;
 use crate::types::TypedProgram;
 
 pub struct FunctionCheck<'c> {
-    pub program: &'c TypedProgram,
-    pub places: WalkRules<'c>,
-    pub temporaries: ReturnedTemporaries<'c>,
-    pub labeled: &'c LabeledSpans,
+    program: &'c TypedProgram,
+    places: WalkRules<'c>,
+    temporaries: ReturnedTemporaries<'c>,
+    labeled: &'c LabeledSpans,
 }
 
-impl FunctionCheck<'_> {
+impl<'c> FunctionCheck<'c> {
+    pub fn new(program: &'c TypedProgram, labeled: &'c LabeledSpans) -> Self {
+        Self {
+            program,
+            places: WalkRules::of_places(program),
+            temporaries: ReturnedTemporaries::new(program),
+            labeled,
+        }
+    }
+
     pub fn check(&self, body: &CheckedBody<'_>, report: &mut LoanReport) {
         let facts = BodyWalk::new(&self.places).walk(body.lambda());
-        report.problems.extend(self.conflicts(&facts));
+        report.add_problems(self.conflicts(&facts));
         let escaping = EscapingLoans::new(&facts, body.owned_values());
-        report.problems.extend(escaping.problems(self.labeled));
-        report
-            .escaped_temporaries
-            .extend(self.temporaries.of(body, &facts));
+        report.add_problems(escaping.problems(self.labeled));
+        report.add_escaped_temporaries(self.temporaries.of(body, &facts));
         for closure in facts.closures() {
             self.check(&body.closure(closure.lambda()), report);
         }

@@ -11,8 +11,14 @@ use super::outliving_lifetimes::OutlivingLifetimes;
 use crate::types::{GenericId, Lifetime, Type};
 
 pub struct StoredIn<'w> {
-    pub part: DeclaredPart<'w>,
-    pub value: &'w Type,
+    part: DeclaredPart<'w>,
+    value: &'w Type,
+}
+
+impl<'w> StoredIn<'w> {
+    pub fn new(part: DeclaredPart<'w>, value: &'w Type) -> Self {
+        Self { part, value }
+    }
 }
 
 impl LayerChange for StoredIn<'_> {
@@ -23,15 +29,15 @@ impl LayerChange for StoredIn<'_> {
 
 impl StoredIn<'_> {
     fn stored(&self, layer: LoanLayer, shapes: &LoanShapes<'_>) -> Option<Vec<LoanLayer>> {
-        let owner = self.part.owner;
+        let owner = self.part.owner();
         let elided = shapes.parts().lifetimes(owner).elided();
         let parts = shapes.parts().of_owner(owner);
         let outliving = OutlivingLifetimes::eliding(elided, shapes.parts())
-            .within(parts.iter().map(|part| part.ty));
+            .within(parts.iter().map(|part| part.ty()));
         let mut stored = Vec::new();
         for shape in LocatedShapes::new(shapes).of(layer, self.value)? {
             let absorbed =
-                AbsorbedLoans::eliding(elided, shapes.parts()).of(self.part.ty, &shape)?;
+                AbsorbedLoans::eliding(elided, shapes.parts()).of(self.part.ty(), &shape)?;
             let lifetimes = absorbed
                 .lifetimes_kept_by(&outliving)
                 .into_iter()
@@ -53,10 +59,10 @@ impl StoredIn<'_> {
     fn holding_lifetime(&self, lifetime: Lifetime, shapes: &LoanShapes<'_>) -> DeclaredShape {
         let parameters = shapes
             .parts()
-            .type_parameters(self.part.owner)
+            .type_parameters(self.part.owner())
             .unwrap_or_default();
         DeclaredShape {
-            owner: self.part.owner,
+            owner: self.part.owner(),
             lent: LentLifetimes::Only(lifetime),
             arguments: vec![LoanShape::Free; parameters.len()],
         }
@@ -70,7 +76,7 @@ impl StoredIn<'_> {
     ) -> DeclaredShape {
         let parameters = shapes
             .parts()
-            .type_parameters(self.part.owner)
+            .type_parameters(self.part.owner())
             .unwrap_or_default();
         let arguments = parameters
             .iter()
@@ -83,7 +89,7 @@ impl StoredIn<'_> {
             })
             .collect();
         DeclaredShape {
-            owner: self.part.owner,
+            owner: self.part.owner(),
             lent: LentLifetimes::None,
             arguments,
         }

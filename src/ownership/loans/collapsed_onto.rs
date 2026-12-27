@@ -3,7 +3,13 @@ use super::loan_layer::LoanLayer;
 use super::loan_shapes::LoanShapes;
 
 pub struct CollapsedOntoOneReference {
-    pub references: usize,
+    references: usize,
+}
+
+impl CollapsedOntoOneReference {
+    pub fn of(references: usize) -> Self {
+        Self { references }
+    }
 }
 
 impl LayerChange for CollapsedOntoOneReference {

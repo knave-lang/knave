@@ -5,7 +5,13 @@ use super::loan_shapes::LoanShapes;
 use super::read_from::ReadFrom;
 
 pub struct LeftByUpdate<'w> {
-    pub parts: Vec<DeclaredPart<'w>>,
+    parts: Vec<DeclaredPart<'w>>,
+}
+
+impl<'w> LeftByUpdate<'w> {
+    pub fn of(parts: Vec<DeclaredPart<'w>>) -> Self {
+        Self { parts }
+    }
 }
 
 impl LayerChange for LeftByUpdate<'_> {

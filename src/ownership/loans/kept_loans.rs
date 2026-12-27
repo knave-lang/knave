@@ -1,6 +1,5 @@
 use super::capture_sets::CaptureSets;
 use super::certainty::Certainty;
-use super::held_through::HeldThrough;
 use super::kept_captures::KeptCaptures;
 use super::layer_marks::LayerMarks;
 use super::loan_id::LoanId;
@@ -26,7 +25,7 @@ impl KeptLoans {
 
     pub fn mark(self, layer: LoanLayer, loan: LoanId) -> LoanLayer {
         let marked = layer & self.marks;
-        let is_captured = LayerMarks::from(marked).through == HeldThrough::CallbackCapture;
+        let is_captured = LayerMarks::from(marked).come_from_a_capture();
         if self.of_a_lost_item && (is_captured || loan.lends_a_temporary()) {
             marked & Certainty::InOneOfSeveralParts
         } else {
@@ -35,7 +34,7 @@ impl KeptLoans {
     }
 
     pub fn narrowed(self, kept: KeptCaptures) -> Option<Self> {
-        self.marks.until.outlasts(kept).then_some(Self {
+        self.marks.outlast(kept).then_some(Self {
             captures: self.captures.narrowed(kept),
             ..self
         })
@@ -56,7 +55,7 @@ impl KeptLoans {
     }
 
     pub fn include(self, layer: LoanLayer, loan: LoanId, captures: &CaptureSets) -> bool {
-        LayerMarks::from(layer).until.outlasts(self.captures) && captures.keeps(self.captures, loan)
+        LayerMarks::from(layer).outlast(self.captures) && captures.keeps(self.captures, loan)
     }
 }
 

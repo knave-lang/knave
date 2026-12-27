@@ -135,7 +135,7 @@ impl<'p> ResultTies<'p> {
             return Self::without_partial_ties(lambda, written, lent);
         }
         match self.lent_to_the_tail(lambda) {
-            Some(lent) => Self::without_partial_ties(lambda, lent.result, lent.positions()),
+            Some(lent) => Self::without_partial_ties(lambda, lent.result(), lent.positions()),
             None => TemplateTies::new(&[], &[]),
         }
     }
@@ -146,11 +146,7 @@ impl<'p> ResultTies<'p> {
     }
 
     fn lent_to<'l>(&'l self, lambda: &'l TypedLambda, result: &'l Type) -> LentParameters<'l> {
-        LentParameters {
-            program: self.program,
-            lambda,
-            result,
-        }
+        LentParameters::new(self.program, lambda, result)
     }
 
     fn beneath_stored_lenders(

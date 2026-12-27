@@ -4,15 +4,16 @@ use super::certainty::Certainty;
 use super::held_through::HeldThrough;
 use super::held_until::HeldUntil;
 use super::item_source::ItemSource;
+use super::kept_captures::KeptCaptures;
 use super::outer_reference::OuterReference;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct LayerMarks {
-    pub certainty: Certainty,
-    pub until: HeldUntil,
-    pub through: HeldThrough,
-    pub source: ItemSource,
-    pub outer: OuterReference,
+    certainty: Certainty,
+    until: HeldUntil,
+    through: HeldThrough,
+    source: ItemSource,
+    outer: OuterReference,
 }
 
 impl LayerMarks {
@@ -31,6 +32,18 @@ impl LayerMarks {
     pub fn return_a_temporary(self) -> bool {
         self.outer == OuterReference::Kept
             && (self.certainty == Certainty::Certain || self.source.is_named())
+    }
+
+    pub fn outlast(self, kept: KeptCaptures) -> bool {
+        self.until.outlasts(kept)
+    }
+
+    pub fn come_from_a_capture(self) -> bool {
+        self.through == HeldThrough::CallbackCapture
+    }
+
+    pub fn source(self) -> ItemSource {
+        self.source
     }
 
     pub fn of_a_moved_item(self) -> Self {

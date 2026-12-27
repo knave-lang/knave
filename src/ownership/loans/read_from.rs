@@ -6,9 +6,9 @@ use super::loan_shape::LoanShape;
 use super::loan_shapes::LoanShapes;
 
 pub struct ReadFrom<'w> {
-    pub part: DeclaredPart<'w>,
-    pub absent_references: usize,
-    pub unplaced: LayerMarks,
+    part: DeclaredPart<'w>,
+    absent_references: usize,
+    unplaced: LayerMarks,
 }
 
 impl<'w> ReadFrom<'w> {
@@ -18,6 +18,17 @@ impl<'w> ReadFrom<'w> {
             absent_references: 0,
             unplaced: LayerMarks::NONE,
         }
+    }
+
+    pub fn without_references(self, absent_references: usize) -> Self {
+        Self {
+            absent_references,
+            ..self
+        }
+    }
+
+    pub fn marking_unplaced_loans(self, unplaced: LayerMarks) -> Self {
+        Self { unplaced, ..self }
     }
 }
 
@@ -50,7 +61,7 @@ impl ReadFrom<'_> {
                 let read = self.read_out_of(referent, shapes)?;
                 Some(LoanShape::reference(*loan, read))
             }
-            LoanShape::Declared(declared) if declared.owner == self.part.owner => {
+            LoanShape::Declared(declared) if declared.owner == self.part.owner() => {
                 Some(shapes.of_part(self.part, declared))
             }
             LoanShape::Free | LoanShape::Declared(_) | LoanShape::Contained(_) => None,

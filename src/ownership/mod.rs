@@ -410,8 +410,9 @@ impl OwnershipChecker {
         }
         diagnostics.extend(moves.refusals);
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
-        local_borrows.extend_with_escapes(&loans.problems);
-        diagnostics.extend(loans.problems.into_diagnostics());
+        let (loan_problems, escaped_temporaries) = loans.into_parts();
+        local_borrows.extend_with_escapes(&loan_problems);
+        diagnostics.extend(loan_problems.into_diagnostics());
         let argument_problems = ClosureArguments::of(program, &definitions).check();
         postponed.extend(argument_problems.into_iter().collect());
         let parts = BuiltParts::new(program, &definitions);
@@ -423,7 +424,7 @@ impl OwnershipChecker {
             moves.inferred_copies,
             moves.part_moves,
         )
-        .with_escaped_temporaries(loans.escaped_temporaries)
+        .with_escaped_temporaries(escaped_temporaries)
         .with_kept_values(KeptTemporaries::new(tables).check_beside(local_borrows))
         .with_postponed(postponed.distinct())
         .with_warnings(ChangingFunctionNames::check(program).distinct())

@@ -36,7 +36,7 @@ impl<'p> UnplacedLoans<'p> {
             .filter(|argument| self.program.type_holds_borrow(argument))
             .count();
         let parts = DeclaredParts::new(self.program);
-        let written_lifetimes = parts.lifetimes(owner).written.len();
+        let written_lifetimes = parts.lifetimes(owner).count();
         match written_lifetimes + borrowing_arguments {
             0 => false,
             1 => written_lifetimes == 0 && parts.hides_a_lifetime(owner),
@@ -50,6 +50,8 @@ mod tests {
     use super::UnplacedLoans;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::certainty::Certainty;
+    use crate::ownership::loans::item_source::ItemSource;
+    use crate::ownership::loans::layer_marks::LayerMarks;
     use crate::types::Type;
 
     struct OwnerFixture;
@@ -68,12 +70,10 @@ mod tests {
             ))
         }
 
-        fn reached(owner: &str) -> Certainty {
+        fn reached(owner: &str) -> LayerMarks {
             let source = Self::source(owner);
             let owner: &Type = &source.bound("owner").ty;
-            UnplacedLoans::new(source.program())
-                .reach_a_part_of(owner)
-                .certainty
+            UnplacedLoans::new(source.program()).reach_a_part_of(owner)
         }
     }
 
@@ -99,17 +99,15 @@ mod tests {
 
     #[test]
     fn a_part_possibly_holds_a_loan_that_another_part_may_hold() {
+        let in_one_part =
+            LayerMarks::from(Certainty::InOneOfSeveralParts) & ItemSource::SingleValue.into();
         for owner in [
             r#"(pair "a" "b")"#,
             r#"(ref (pair "a" "b"))"#,
             r#"(new apart (x "a") (y "b"))"#,
             r#"(new labeled (label "a") (value "b"))"#,
         ] {
-            assert_eq!(
-                OwnerFixture::reached(owner),
-                Certainty::InOneOfSeveralParts,
-                "{owner}"
-            );
+            assert_eq!(OwnerFixture::reached(owner), in_one_part, "{owner}");
         }
     }
 
@@ -122,7 +120,7 @@ mod tests {
             r#"(new labeled (label "a") (value 1))"#,
             "1",
         ] {
-            assert_eq!(OwnerFixture::reached(owner), Certainty::Certain, "{owner}");
+            assert_eq!(OwnerFixture::reached(owner), LayerMarks::NONE, "{owner}");
         }
     }
 }

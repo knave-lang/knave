@@ -105,16 +105,16 @@ impl<'w> PassedArgument<'w> {
     }
 
     fn lent(self, changes: &mut LayerChanges<'_>) -> Holdings {
-        self.rules.lent(self.passed.value, self.held, changes)
+        self.rules.lent(self.passed.value(), self.held, changes)
     }
 
     fn moved(self, changes: &mut LayerChanges<'_>) -> Holdings {
-        self.rules.moved(self.passed.value, self.held, changes)
+        self.rules.moved(self.passed.value(), self.held, changes)
     }
 
     fn collapsed(self, changes: &mut LayerChanges<'_>) -> Holdings {
         self.rules
-            .collapsed(self.passed.collapsed_references, self.held, changes)
+            .collapsed(self.passed.collapsed_references(), self.held, changes)
     }
 }
 
@@ -132,12 +132,14 @@ impl Passing for Lends {
         argument: PassedArgument<'w>,
         lender: &mut Lender<'_, 'w>,
     ) -> PassedHoldings {
-        let lent = match LoanPlace::of(argument.passed.value) {
-            Some(place) => lender.lend(Lending::new(place, self.kind, argument.passed.value.span)),
-            None => TemporaryLoan::of(argument.passed.value).held_by(lender),
+        let lent = match LoanPlace::of(argument.passed.value()) {
+            Some(place) => {
+                lender.lend(Lending::new(place, self.kind, argument.passed.value().span))
+            }
+            None => TemporaryLoan::of(argument.passed.value()).held_by(lender),
         };
         let lent = argument.passed.marked_when_copied(lent);
-        let owner = ItemOwner::of(argument.passed.value);
+        let owner = ItemOwner::of(argument.passed.value());
         let borrowed = |held| HoldingsMarker::from(held).mark_borrowed_from(owner);
         PassedHoldings::lending(borrowed(argument.held), borrowed(lent))
             .read_through(owner.when_read())
@@ -158,8 +160,8 @@ impl Passing for Moves {
         argument: PassedArgument<'w>,
         lender: &mut Lender<'_, 'w>,
     ) -> PassedHoldings {
-        if let Some(place) = LoanPlace::of(argument.passed.value) {
-            lender.move_out(place, argument.passed.value.span);
+        if let Some(place) = LoanPlace::of(argument.passed.value()) {
+            lender.move_out(place, argument.passed.value().span);
         }
         PassedHoldings::from(argument.held)
     }
@@ -197,7 +199,7 @@ impl Passing for Holds {
         argument: PassedArgument<'w>,
         _lender: &mut Lender<'_, 'w>,
     ) -> PassedHoldings {
-        let source = ItemOwner::of(argument.passed.value).when_read();
+        let source = ItemOwner::of(argument.passed.value()).when_read();
         PassedHoldings::from(argument.held).read_through(source)
     }
 }
@@ -293,8 +295,8 @@ mod tests {
             let mut loans = LoanTable::default();
             let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
             let held = Holdings::from(HeldValue::of(self.source.binder("v").binding));
-            let passed = adjusted.passing.pass(
-                PassedArgument::new(adjusted.passed, held, &HoldingsByShape),
+            let passed = adjusted.passing().pass(
+                PassedArgument::new(adjusted.passed(), held, &HoldingsByShape),
                 &mut lender,
             );
             passed.values().next().is_some()
@@ -312,8 +314,8 @@ mod tests {
             let mut loans = LoanTable::default();
             let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
             let held = Holdings::default();
-            let lent = adjusted.passing.pass(
-                PassedArgument::new(adjusted.passed, held, &HoldingsByShape),
+            let lent = adjusted.passing().pass(
+                PassedArgument::new(adjusted.passed(), held, &HoldingsByShape),
                 &mut lender,
             );
             (lent.separated().lent.loans())
@@ -329,8 +331,8 @@ mod tests {
             let passed = {
                 let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
                 let held = Holdings::from(HeldValue::of(Self::binding_of(&argument)));
-                adjusted.passing.pass(
-                    PassedArgument::new(adjusted.passed, held, &HoldingsByShape),
+                adjusted.passing().pass(
+                    PassedArgument::new(adjusted.passed(), held, &HoldingsByShape),
                     &mut lender,
                 )
             };
@@ -353,7 +355,7 @@ mod tests {
                 })
                 .collect();
             Outcome {
-                takes_the_place: adjusted.passing.takes_the_place(),
+                takes_the_place: adjusted.passing().takes_the_place(),
                 accesses,
                 passes_a_loan: passed.loans().next().is_some(),
                 passes_its_own_holdings: passed.values().next().is_some(),

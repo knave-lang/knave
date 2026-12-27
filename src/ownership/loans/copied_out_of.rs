@@ -4,7 +4,7 @@ use super::loan_shapes::LoanShapes;
 use super::outer_reference::OuterReference;
 
 pub struct CopiedOutOf {
-    pub references: usize,
+    references: usize,
 }
 
 impl CopiedOutOf {

@@ -6,9 +6,8 @@ use super::kept_captures::KeptCaptures;
 use super::layer_changes::LayerChanges;
 use super::passed_holdings::PassedHoldings;
 use super::possibly_kept::PossiblyKept;
-use super::result_holder::ResultHolder;
 use super::returned::Returned;
-use super::returned_from::{PassedPart, ReturnedFrom, UnnamedLoans};
+use super::returned_from::ReturnedFrom;
 use super::separated_holdings::SeparatedHoldings;
 use crate::types::PositionTie;
 
@@ -58,16 +57,9 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
     ) -> Holdings {
         let SeparatedHoldings { held, lent, source } = passed.separated();
         if tie == PositionTie::HeldBeneath {
-            let beneath = ReturnedFrom {
-                unnamed: UnnamedLoans::KeptBeneath,
-                ..returned
-            };
-            self.changed(held, source, beneath)
+            self.changed(held, source, returned.from_beneath_the_argument())
         } else {
-            let returned_loan = ReturnedFrom {
-                passed: PassedPart::Lent,
-                ..returned.clone()
-            };
+            let returned_loan = returned.clone().of_the_loan_that_the_call_takes();
             let held = self.changed(held, source, returned);
             held.merged(self.changed(lent, source, returned_loan))
         }
@@ -91,9 +83,10 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
         if passed == Holdings::default() {
             return passed;
         }
-        match returned.holder {
-            ResultHolder::Iterator => self.iterated(passed, source, returned),
-            ResultHolder::Value | ResultHolder::Items => self.moved(passed, returned),
+        if returned.is_held_by_an_iterator() {
+            self.iterated(passed, source, returned)
+        } else {
+            self.moved(passed, returned)
         }
     }
 
@@ -104,17 +97,13 @@ impl<'c, 'w> ReturnedHoldings<'c, 'w> {
         returned: ReturnedFrom<'w>,
     ) -> Holdings {
         let held_by_items = passed.clone().narrowed(KeptCaptures::Nothing);
-        let returned_items = ReturnedFrom {
-            holder: ResultHolder::Items,
-            ..returned.clone()
-        };
-        let items = self.moved(held_by_items, returned_items);
+        let items = self.moved(held_by_items, returned.clone().into_the_items());
         let held = HoldingsMarker::from(self.moved(passed, returned)).mark_held_until_read();
         held.merged(self.read_from(source, items))
     }
 
     fn read_from(&mut self, source: ItemSource, items: Holdings) -> Holdings {
-        ChangedHoldings::new(items, self.changes).by(ItemsFrom { source })
+        ChangedHoldings::new(items, self.changes).by(ItemsFrom::of(source))
     }
 
     fn moved(&mut self, passed: Holdings, returned: ReturnedFrom<'w>) -> Holdings {

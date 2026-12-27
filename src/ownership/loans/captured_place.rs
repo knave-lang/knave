@@ -8,11 +8,15 @@ use super::recorded_loan::RecordedLoan;
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct CapturedPlace {
-    pub lending: Lending,
-    pub depth: LoanDepth,
+    lending: Lending,
+    depth: LoanDepth,
 }
 
 impl CapturedPlace {
+    pub fn new(lending: Lending, depth: LoanDepth) -> Self {
+        Self { lending, depth }
+    }
+
     pub fn held(&self, point: PointId, lender: &mut Lender<'_, '_>) -> Holdings {
         let held = lender.hold(RecordedLoan::Place(Loan::new(self.lending.clone(), point)));
         (0..self.depth.index()).fold(held, |held, _| held.within())
@@ -40,14 +44,14 @@ mod tests {
         let source =
             LambdaSource::new("(defn main ()\n  (local n 1)\n  (local m n)\n  (println m))");
         let read = source.bound("m");
-        let captured = CapturedPlace {
-            lending: Lending::new(
+        let captured = CapturedPlace::new(
+            Lending::new(
                 LoanPlace::of(read).expect("a local is a place"),
                 <dyn LoanKind>::of(ReferenceKind::Shared),
                 read.span,
             ),
-            depth: LoanDepth::at(1),
-        };
+            LoanDepth::at(1),
+        );
         let mut graph = ControlFlowGraph::default();
         let mut loans = LoanTable::default();
         let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);

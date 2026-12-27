@@ -4,7 +4,13 @@ use super::loan_shapes::LoanShapes;
 use super::outer_reference::OuterReference;
 
 pub struct RemovedReferences {
-    pub references: usize,
+    references: usize,
+}
+
+impl RemovedReferences {
+    pub fn of(references: usize) -> Self {
+        Self { references }
+    }
 }
 
 impl LayerChange for RemovedReferences {
@@ -32,7 +38,7 @@ mod tests {
         let program = TypedSource::expand("(defn main () (println 1))").typed();
         let shapes = LoanShapes::new(&program);
         let within = LoanLayer::from(LoanDepth::at(1));
-        let left = |references, layer| RemovedReferences { references }.change(layer, &shapes);
+        let left = |references, layer| RemovedReferences::of(references).change(layer, &shapes);
         let copied_away = OuterReference::CopiedAway;
         assert_eq!(left(0, LoanLayer::TOP), [LoanLayer::TOP]);
         assert_eq!(left(1, LoanLayer::TOP), [LoanLayer::TOP & copied_away]);

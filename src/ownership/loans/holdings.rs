@@ -49,7 +49,7 @@ impl Holdings {
 
     fn loans_kept(loans: LoanLayers, captures: &CaptureSets, kept: KeptCaptures) -> LoanLayers {
         let outlasts = |(layer, loan): &(LoanLayer, LoanId)| {
-            LayerMarks::from(*layer).until.outlasts(kept) && captures.keeps(kept, *loan)
+            LayerMarks::from(*layer).outlast(kept) && captures.keeps(kept, *loan)
         };
         if loans.loans().all(|held| outlasts(&held)) {
             return loans;

@@ -16,7 +16,7 @@ pub struct LoanLayer {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ShapedLayer {
-    pub shape: ShapeId,
+    shape: ShapeId,
     offset: i8,
 }
 
@@ -26,6 +26,10 @@ pub struct CollapsedLayer {
 }
 
 impl ShapedLayer {
+    pub fn shape(self) -> ShapeId {
+        self.shape
+    }
+
     pub fn offset(self) -> isize {
         isize::from(self.offset)
     }

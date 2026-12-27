@@ -44,10 +44,7 @@ impl<'c, 'w> PartWalk<'c, 'w> {
     ) -> Walked {
         values.fold(Walked::at(at), |stored, (value, part)| {
             let next = self.walk.expr(value, stored.end);
-            let change = StoredIn {
-                part,
-                value: &value.ty,
-            };
+            let change = StoredIn::new(part, &value.ty);
             let items = self.read_later(value, next.held);
             let held = ChangedHoldings::new(items, self.walk.builder().changes()).by(change);
             Walked::holding(next.end, stored.held.merged(held))
@@ -84,6 +81,6 @@ impl<'c, 'w> PartWalk<'c, 'w> {
             .filter(|(field, _)| !is_replaced(field))
             .map(|(_, part)| part)
             .collect();
-        ChangedHoldings::new(held, self.walk.builder().changes()).by(LeftByUpdate { parts })
+        ChangedHoldings::new(held, self.walk.builder().changes()).by(LeftByUpdate::of(parts))
     }
 }

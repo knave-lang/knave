@@ -23,7 +23,7 @@ impl<'p> DeclaredParts<'p> {
                 self.structure(owner)?.field(&field.name)?
             }
         };
-        Some(DeclaredPart { owner, ty })
+        Some(DeclaredPart::new(owner, ty))
     }
 
     pub fn of_variant(&self, variant: BindingId) -> Vec<DeclaredPart<'p>> {
@@ -35,7 +35,7 @@ impl<'p> DeclaredParts<'p> {
             .case(variant)
             .into_iter()
             .flat_map(|(_, case)| case.payload_types())
-            .map(|ty| DeclaredPart { owner, ty })
+            .map(|ty| DeclaredPart::new(owner, ty))
             .collect()
     }
 
@@ -44,7 +44,7 @@ impl<'p> DeclaredParts<'p> {
             .enumeration(owner)
             .into_iter()
             .flat_map(EnumDefinition::payload_types)
-            .map(|ty| DeclaredPart { owner, ty });
+            .map(|ty| DeclaredPart::new(owner, ty));
         self.of_structure(owner)
             .into_iter()
             .chain(payloads)
@@ -55,7 +55,7 @@ impl<'p> DeclaredParts<'p> {
         self.structure(owner)
             .into_iter()
             .flat_map(|definition| &definition.fields)
-            .map(|(_, ty)| DeclaredPart { owner, ty })
+            .map(|(_, ty)| DeclaredPart::new(owner, ty))
             .collect()
     }
 
@@ -67,9 +67,7 @@ impl<'p> DeclaredParts<'p> {
                 self.enumeration(owner)
                     .map(|definition| definition.lifetimes.as_slice())
             });
-        DeclaredLifetimes {
-            written: written.unwrap_or_default(),
-        }
+        DeclaredLifetimes::new(written.unwrap_or_default())
     }
 
     pub fn type_parameters(&self, owner: BindingId) -> Option<&'p [GenericParam]> {

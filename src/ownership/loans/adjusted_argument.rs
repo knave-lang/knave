@@ -5,8 +5,8 @@ use crate::types::{Type, TypedArgument};
 
 #[derive(Clone, Copy)]
 pub struct AdjustedArgument<'w> {
-    pub passed: PassedValue<'w>,
-    pub passing: &'static dyn Passing,
+    passed: PassedValue<'w>,
+    passing: &'static dyn Passing,
 }
 
 impl<'w> AdjustedArgument<'w> {
@@ -19,5 +19,13 @@ impl<'w> AdjustedArgument<'w> {
             passed: PassedValue::of(argument, parameter),
             passing: <dyn Passing>::of(argument, parameter, rules),
         }
+    }
+
+    pub fn passed(&self) -> PassedValue<'w> {
+        self.passed
+    }
+
+    pub fn passing(&self) -> &'static dyn Passing {
+        self.passing
     }
 }

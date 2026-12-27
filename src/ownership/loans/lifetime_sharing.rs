@@ -26,7 +26,7 @@ impl LifetimeSharing {
         match self {
             Self::Separate => passed,
             Self::Shared => {
-                ChangedHoldings::new(passed, changes).by(LentAtEveryLayer { ty: &parameter.ty })
+                ChangedHoldings::new(passed, changes).by(LentAtEveryLayer::of(&parameter.ty))
             }
         }
     }

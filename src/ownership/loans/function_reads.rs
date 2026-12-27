@@ -40,10 +40,7 @@ impl<'w> FunctionReads<'w> {
     fn returned_by(&self, callback: &'w TypedExpr, parameters: usize) -> ItemReads {
         let site = CallSite::new(callback, &[], self.rules);
         let mut builder = BodyBuilder::from(self.rules.shapes());
-        let probes = LayerProbes {
-            value: ProbedValue::Item,
-        }
-        .held(&mut builder.lender(PointId::ENTRY));
+        let probes = LayerProbes::of(ProbedValue::Item).held(&mut builder.lender(PointId::ENTRY));
         let passed = (0..parameters)
             .map(|_| PassedHoldings::from(probes.clone()))
             .collect();

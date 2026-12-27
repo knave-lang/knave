@@ -6,7 +6,13 @@ use super::loan_shapes::LoanShapes;
 use crate::types::{Lifetime, Type};
 
 pub struct LentAtEveryLayer<'w> {
-    pub ty: &'w Type,
+    ty: &'w Type,
+}
+
+impl<'w> LentAtEveryLayer<'w> {
+    pub fn of(ty: &'w Type) -> Self {
+        Self { ty }
+    }
 }
 
 impl LayerChange for LentAtEveryLayer<'_> {

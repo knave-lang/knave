@@ -50,7 +50,7 @@ impl FromIterator<ItemMove> for ItemMoves {
 
 impl LayerChange for ItemMoves {
     fn change(&self, layer: LoanLayer, _shapes: &LoanShapes<'_>) -> Vec<LoanLayer> {
-        let source = LayerMarks::from(layer).source.through_a_callback();
+        let source = LayerMarks::from(layer).source().through_a_callback();
         let marks: BTreeSet<LayerMarks> = self.moves.iter().map(|item| item.marks).collect();
         (marks.into_iter())
             .flat_map(|marks| {

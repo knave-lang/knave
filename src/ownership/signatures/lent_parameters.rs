@@ -6,12 +6,24 @@ use crate::types::{
 };
 
 pub struct LentParameters<'p> {
-    pub program: &'p TypedProgram,
-    pub lambda: &'p TypedLambda,
-    pub result: &'p Type,
+    program: &'p TypedProgram,
+    lambda: &'p TypedLambda,
+    result: &'p Type,
 }
 
 impl<'p> LentParameters<'p> {
+    pub fn new(program: &'p TypedProgram, lambda: &'p TypedLambda, result: &'p Type) -> Self {
+        Self {
+            program,
+            lambda,
+            result,
+        }
+    }
+
+    pub fn result(&self) -> &'p Type {
+        self.result
+    }
+
     pub fn positions(&self) -> Vec<usize> {
         let recorded = self.of_the_record();
         if recorded.is_empty() {

@@ -60,10 +60,10 @@ impl ItemReads {
                 Self::of_probed(probed.value, ItemMoves::from_iter([moved]))
             }
             RecordedLoan::Place(loan) if callback.captures(loan.lending().lent().root()) => {
-                Self::capturing(CapturedReads::of_place(CapturedPlace {
-                    lending: loan.lending().clone(),
-                    depth: escaped.depth,
-                }))
+                Self::capturing(CapturedReads::of_place(CapturedPlace::new(
+                    loan.lending().clone(),
+                    escaped.depth,
+                )))
             }
             RecordedLoan::Place(_) | RecordedLoan::Temporary(_) => Self::default(),
         }

@@ -37,10 +37,8 @@ impl<'w> BodyBuilder<'w> {
 
     pub fn probe_captures(&mut self, returned: &Holdings) {
         for captured in self.regions.sources().captured(returned) {
-            let probes = LayerProbes {
-                value: ProbedValue::Capture(captured),
-            }
-            .held(&mut self.lender(PointId::ENTRY));
+            let probes = LayerProbes::of(ProbedValue::Capture(captured))
+                .held(&mut self.lender(PointId::ENTRY));
             self.regions.hold(captured, &probes);
         }
     }

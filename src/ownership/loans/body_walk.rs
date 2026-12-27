@@ -84,8 +84,7 @@ impl<'w> BodyWalk<'w> {
         match &expr.kind {
             TypedExprKind::Leaf(_) | TypedExprKind::Fn(_) => self.value(expr, at),
             TypedExprKind::Borrow(kind, value) => {
-                let kind = *kind;
-                let borrowed = BorrowedValue { kind, value };
+                let borrowed = BorrowedValue::new(*kind, value);
                 self.holding.borrowed(self, borrowed, at)
             }
             TypedExprKind::Deref(reference) => self.dereferenced(reference, at),
@@ -175,7 +174,7 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn closure_reads(&self, closure: KnownClosure<'w>) -> ItemReads {
-        let lambda = closure.lambda;
+        let lambda = closure.lambda();
         let result = lambda.body.tail().map(|tail| &tail.ty);
         if !result.is_some_and(|result| self.rules.borrow_holding_types().include(result)) {
             return ItemReads::default();
@@ -187,13 +186,13 @@ impl<'w> BodyWalk<'w> {
             remembered_reads: Rc::clone(&self.remembered_reads),
             ..Self::holding(self.rules, self.holding)
         };
-        let probes = LayerProbes {
-            value: ProbedValue::Item,
-        }
-        .held(&mut walk.builder.lender(PointId::ENTRY));
+        let probes =
+            LayerProbes::of(ProbedValue::Item).held(&mut walk.builder.lender(PointId::ENTRY));
         for parameter in &lambda.params {
             let changes = walk.builder.changes();
-            let item = closure.sharing.received(probes.clone(), parameter, changes);
+            let item = closure
+                .sharing()
+                .received(probes.clone(), parameter, changes);
             walk.builder.define(PointId::ENTRY, parameter, &item);
         }
         let kept = closure.kept_whole(self.rules.ties().of_results());

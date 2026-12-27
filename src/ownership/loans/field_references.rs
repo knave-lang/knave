@@ -57,7 +57,7 @@ impl<'p> FieldReferences<'p> {
             .filter(|(_, ty)| holds_a_borrow(&found.definition.instantiated(ty, found.arguments)))
             .map(|(field, ty)| {
                 let owner = found.binding;
-                (field.as_ref(), DeclaredPart { owner, ty })
+                (field.as_ref(), DeclaredPart::new(owner, ty))
             })
             .collect()
     }

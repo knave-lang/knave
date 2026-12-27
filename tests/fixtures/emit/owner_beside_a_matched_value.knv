@@ -40,6 +40,14 @@
                 (first-letter (unwrap (first (:words s)))))))
   (println "after"))
 
+(defn before-the-owner ()
+  (local out (vec "start"))
+  (push! out
+         (longer (match (vec "lit")
+                   (v (first-letter (unwrap (first v)))))
+                 (as-str (str "owned"))))
+  (println (len out) (at out 1)))
+
 (defn main ()
   (local out (vec "start"))
   (push! out
@@ -47,6 +55,7 @@
                  (match (vec "lit")
                    (v (first-letter (unwrap (first v)))))))
   (println (len out) (at out 1))
+  (before-the-owner)
   (inside-the-owner)
   (beside-a-temporary-of-the-value)
   (with-a-temporary-of-the-value))

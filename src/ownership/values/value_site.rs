@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::super::constructor_fields::ConstructorFields;
 use crate::core::BindingId;
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{CalledFunction, TypedExpr};
 
 #[derive(Clone)]
 pub(super) enum ValueSite {
@@ -17,11 +17,8 @@ impl ValueSite {
         callee: &TypedExpr,
         position: usize,
     ) -> Self {
-        match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
-                (constructors.stored_at(function, position)).map_or(Self::Argument, Self::Field)
-            }
-            _ => Self::Argument,
-        }
+        CalledFunction::global(callee)
+            .and_then(|function| constructors.stored_at(function, position))
+            .map_or(Self::Argument, Self::Field)
     }
 }

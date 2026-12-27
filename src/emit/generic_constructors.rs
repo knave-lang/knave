@@ -5,7 +5,7 @@ use super::pinned_constructor::PinnedConstructor;
 use super::plan::EmitPlan;
 use crate::core::BindingId;
 use crate::ownership::Subtree;
-use crate::types::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::{CalledFunction, TypedDefinition, TypedExpr, TypedProgram};
 
 pub(super) struct GenericConstructors<'p> {
     program: &'p TypedProgram,
@@ -69,11 +69,8 @@ impl<'p> GenericConstructors<'p> {
     }
 
     fn constructs(&self, value: &TypedExpr) -> bool {
-        (Subtree::of(value).into_iter()).any(|part| match part.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
-                self.pinned.contains_key(&function)
-            }
-            _ => false,
-        })
+        (Subtree::of(value).into_iter())
+            .filter_map(CalledFunction::global)
+            .any(|function| self.pinned.contains_key(&function))
     }
 }

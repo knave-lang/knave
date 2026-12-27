@@ -60,6 +60,7 @@ mod tests {
     use crate::types::problems::TypeProblems;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::typed::{TypedExprKind, TypedStructExpr};
+    use crate::types::unifier::LiteralKind;
 
     #[test]
     fn an_update_of_a_struct_keeps_its_type_and_moves_its_base() {
@@ -111,6 +112,17 @@ mod tests {
         fixture.candidates = Vec::new();
         let similar = Some(Rc::from(StructFixture::SIMILAR));
         let expected = FieldOwnerProblems::undeclared(&StructFixture::label("x", 0), similar);
+        assert_eq!(
+            StructFixture::refusal(fixture.update(&["x"])),
+            Some(format!("{expected:?}"))
+        );
+    }
+
+    #[test]
+    fn a_base_that_is_an_open_literal_has_no_fields() {
+        let mut fixture = StructFixture::of(Type::Var(TypeVar::new(0)));
+        fixture.literal = Some(LiteralKind::Integer);
+        let expected = TypeProblems::no_fields("int", FormFixtures::span());
         assert_eq!(
             StructFixture::refusal(fixture.update(&["x"])),
             Some(format!("{expected:?}"))

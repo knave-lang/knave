@@ -140,7 +140,9 @@ From the first index step or map key on, every step updates one place, because R
 
 A field step after an index needs the struct that owns the field.
 
-If the element's type is open, the one struct with that field decides it, a field that no struct declares is `L0408`, and a field that several structs declare is `L0407`.
+If the element is a number literal whose type is open, the step is `L0410`.
+
+If the element's type is open otherwise, the one struct with that field decides it, a field that no struct declares is `L0408`, and a field that several structs declare is `L0407`.
 
 A step that enters a struct behind a shared borrow is `L0410`, because the path changes the struct in place: the vector or the field that holds the struct must own it or hold a `mut` of it.
 

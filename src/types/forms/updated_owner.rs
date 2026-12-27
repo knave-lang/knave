@@ -35,7 +35,10 @@ impl<'e> UpdatedOwner<'e> {
             Type::Named(binding, arguments) if context.is_struct(binding) => {
                 Ok((binding, arguments))
             }
-            open @ Type::Var(_) => self.owner_of_fields(context, &open),
+            Type::Var(var) => match context.literal_kind(var) {
+                Some(literal) => Err(FieldOwnerProblems::literal_owner(literal, span)),
+                None => self.owner_of_fields(context, &Type::Var(var)),
+            },
             Type::Ref(_, inner) | Type::Mut(_, inner) if context.names_struct(&inner) => {
                 Err((self.refuse_borrowed)(&context.show(&inner), span))
             }

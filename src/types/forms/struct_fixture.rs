@@ -10,15 +10,17 @@ use crate::types::fields::FieldRead;
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     Bindings, ChildTyping, DeclaredFieldReads, ExpectedChildTyping, ExpressionForm, FieldMoves,
-    PlainTypeDisplays, ShallowResolution, StructConstruction, StructDeclarations, StructUpdate,
-    TypeArguments, TypeFitting, UpdateBounds,
+    LiteralKinds, PlainTypeDisplays, ShallowResolution, StructConstruction, StructDeclarations,
+    StructUpdate, TypeArguments, TypeFitting, UpdateBounds,
 };
 use crate::types::problems::TypeProblems;
-use crate::types::ty::Type;
+use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
+use crate::types::unifier::LiteralKind;
 
 pub(in crate::types) struct StructFixture {
     pub(in crate::types) base: Type,
+    pub(in crate::types) literal: Option<LiteralKind>,
     pub(in crate::types) candidates: Vec<BindingId>,
     pub(in crate::types) moved: usize,
     pub(in crate::types) expected: Vec<Type>,
@@ -35,6 +37,7 @@ impl StructFixture {
     pub(in crate::types) fn of(base: Type) -> Self {
         Self {
             base,
+            literal: None,
             candidates: vec![Self::POINT],
             moved: 0,
             expected: Vec::new(),
@@ -181,6 +184,12 @@ impl FieldMoves for StructFixture {
     fn moved_base(&mut self, base: TypedExpr) -> TypedExpr {
         self.moved += 1;
         base
+    }
+}
+
+impl LiteralKinds for StructFixture {
+    fn literal_kind(&self, _var: TypeVar) -> Option<LiteralKind> {
+        self.literal
     }
 }
 

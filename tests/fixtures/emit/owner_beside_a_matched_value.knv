@@ -21,6 +21,25 @@
                                   " inside"))))
   (println "after"))
 
+(defstruct (shelf a b)
+  :counts a
+  :words b)
+
+(defn beside-a-temporary-of-the-value ()
+  (println (longer (match (->shelf :counts (ref (vec 1))
+                                   :words (vec "lit"))
+                     (s (println (len (:counts s)))
+                        (first-letter (unwrap (first (:words s))))))
+                   (as-str (str "owned"))))
+  (println "after"))
+
+(defn with-a-temporary-of-the-value ()
+  (println (match (->shelf :counts (ref (vec 1))
+                           :words (vec "lit"))
+             (s (println (len (:counts s)))
+                (first-letter (unwrap (first (:words s)))))))
+  (println "after"))
+
 (defn main ()
   (local out (vec "start"))
   (push! out
@@ -28,4 +47,6 @@
                  (match (vec "lit")
                    (v (first-letter (unwrap (first v)))))))
   (println (len out) (at out 1))
-  (inside-the-owner))
+  (inside-the-owner)
+  (beside-a-temporary-of-the-value)
+  (with-a-temporary-of-the-value))

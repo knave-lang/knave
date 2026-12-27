@@ -18,7 +18,7 @@ use crate::core::BindingId;
 use crate::types::owners::BuiltParts;
 use crate::types::{
     CopyRules, ParamMode, ParameterModes, PositionTie, ReturnedValues, Type, TypedBinder,
-    TypedBlock, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub struct LentTemporary<'p> {
@@ -86,10 +86,6 @@ impl<'p> LentTemporary<'p> {
         } else {
             KeptValue::LeftBlockLocal
         }
-    }
-
-    pub fn function_locals<'e>(&self, body: &'e TypedBlock) -> BoundLocals<'_, 'p, 'e> {
-        BoundLocals::in_body(body, self.parts)
     }
 
     pub fn lent_from_function(

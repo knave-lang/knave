@@ -1,3 +1,7 @@
+mod function_locals;
+
+pub use function_locals::FunctionLocals;
+
 use rustc_hash::FxHashMap;
 
 use super::changed_locals::ChangedLocals;

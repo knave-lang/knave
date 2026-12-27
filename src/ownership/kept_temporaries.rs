@@ -1,4 +1,4 @@
-use super::bound_locals::BoundLocals;
+use super::bound_locals::FunctionLocals;
 use super::call_result_sources::CallResultSources;
 use super::kept_call::KeptCall;
 use super::kept_temporary_problems::{KeptBorrow, KeptTemporary, KeptTemporaryProblems};
@@ -85,7 +85,7 @@ impl<'p> KeptTemporaries<'p> {
     fn returned_tail_before_its_statements(
         &mut self,
         lambda: &'p TypedLambda,
-        scope_of: impl for<'o> FnOnce(&'o BoundLocals<'o, 'p, 'p>) -> ResultScope<'o, 'p>,
+        scope_of: impl for<'o> FnOnce(&'o FunctionLocals<'o, 'p, 'p>) -> ResultScope<'o, 'p>,
     ) {
         let kept = self.returned_tail(lambda, scope_of);
         self.kept_values.extend(kept);
@@ -95,12 +95,12 @@ impl<'p> KeptTemporaries<'p> {
     fn returned_tail(
         &self,
         lambda: &'p TypedLambda,
-        scope_of: impl for<'o> FnOnce(&'o BoundLocals<'o, 'p, 'p>) -> ResultScope<'o, 'p>,
+        scope_of: impl for<'o> FnOnce(&'o FunctionLocals<'o, 'p, 'p>) -> ResultScope<'o, 'p>,
     ) -> Vec<KeptByArgument<'p>> {
         let Some(tail) = lambda.body.tail() else {
             return Vec::new();
         };
-        let locals = self.temporaries.function_locals(&lambda.body);
+        let locals = FunctionLocals::new(&lambda.body, self.parts);
         self.outliving(tail, scope_of(&locals))
     }
 

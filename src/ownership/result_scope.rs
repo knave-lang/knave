@@ -1,4 +1,4 @@
-use super::bound_locals::BoundLocals;
+use super::bound_locals::{BoundLocals, FunctionLocals};
 use super::kept_call::KeptCall;
 use super::kept_temporary_problems::{KeptUntil, KeptValue, WrittenParameterUse};
 use super::owned_parameters::OwnedParameters;
@@ -8,8 +8,8 @@ use crate::types::{TypedBinder, TypedExpr, TypedLambda};
 #[derive(Clone, Copy)]
 pub enum ResultScope<'o, 'p> {
     Statement,
-    ReturnedByFunction(&'p TypedLambda, &'o BoundLocals<'o, 'p, 'p>),
-    ReturnedByClosure(&'p TypedLambda, &'o BoundLocals<'o, 'p, 'p>),
+    ReturnedByFunction(&'p TypedLambda, &'o FunctionLocals<'o, 'p, 'p>),
+    ReturnedByClosure(&'p TypedLambda, &'o FunctionLocals<'o, 'p, 'p>),
 }
 
 impl<'o, 'p> ResultScope<'o, 'p> {
@@ -31,7 +31,7 @@ impl<'o, 'p> ResultScope<'o, 'p> {
         match self {
             Self::Statement => None,
             Self::ReturnedByFunction(_, locals) | Self::ReturnedByClosure(_, locals) => {
-                Some(locals)
+                Some(locals.bound())
             }
         }
     }

@@ -13,7 +13,7 @@ impl<'p> LoanFacts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            rules: WalkRules::of(program),
+            rules: WalkRules::of_places(program),
         }
     }
 
@@ -76,6 +76,30 @@ mod tests {
         assert_eq!(
             source.line_of("change `v`"),
             "4:10 change `v`: `v` lent at 3:16, held by `r`"
+        );
+    }
+
+    #[test]
+    fn reports_the_loan_of_the_check_that_mapped_items_keep() {
+        let source = LoanSource::new(
+            "(defn main ()\n  (let (v (vec \"a\")\n        r (the (vec (ref str)) (collect (map v (fn (x) (deref x))))))\n    (push! v \"c\")\n    (println (len r) (len v))))",
+        );
+        assert_eq!(source.conflict_positions(), ["4:12"]);
+        assert_eq!(
+            source.line_of("change `v`"),
+            "4:12 change `v`: `v` lent at 3:46, held by `r`"
+        );
+    }
+
+    #[test]
+    fn reports_the_loan_of_the_check_that_a_closure_takes() {
+        let source = LoanSource::new(
+            "(defn main ()\n  (local v (vec 1 2))\n  (local keep (fn (x) x))\n  (local r (keep (at v 0)))\n  (push! v 4)\n  (println r))",
+        );
+        assert_eq!(source.conflict_positions(), ["5:10"]);
+        assert_eq!(
+            source.line_of("change `v`"),
+            "5:10 change `v`: `v` lent at 4:22, held by `r`"
         );
     }
 

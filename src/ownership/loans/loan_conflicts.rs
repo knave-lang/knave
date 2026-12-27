@@ -1,13 +1,9 @@
-use super::certain_holdings::CertainHoldings;
 use super::checked_body::CheckedBody;
-use super::every_borrow_kept::EveryBorrowKept;
-use super::every_tie::EveryTie;
 use super::function_check::FunctionCheck;
 use super::labeled_spans::LabeledSpans;
 use super::loan_report::LoanReport;
 use super::returned_temporaries::ReturnedTemporaries;
 use super::walk_rules::WalkRules;
-use crate::ownership::result_ties::ResultTies;
 use crate::ownership::unpromoted_values::UnpromotedValues;
 use crate::types::{ProgramDefinitions, TypedExprKind, TypedLambda, TypedProgram};
 
@@ -21,14 +17,11 @@ impl<'p> LoanConflicts<'p> {
     }
 
     pub fn check(&self, labeled: &LabeledSpans) -> LoanReport {
-        let results = ResultTies::new(self.program);
-        let ties = EveryTie::new(&results);
-        let holdings = CertainHoldings::new(self.program, &ties, &EveryBorrowKept);
         let check = FunctionCheck {
             program: self.program,
-            places: WalkRules::holding(self.program, holdings),
+            places: WalkRules::of_places(self.program),
             temporaries: ReturnedTemporaries {
-                rules: WalkRules::of(self.program),
+                rules: WalkRules::of_temporaries(self.program),
                 unpromoted: UnpromotedValues::new(self.program),
             },
             labeled,

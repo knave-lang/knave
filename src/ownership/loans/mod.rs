@@ -149,6 +149,8 @@ mod stored_parts;
 mod stored_references;
 mod struct_update;
 mod temporary_loan;
+#[cfg(test)]
+mod temporary_source;
 mod type_memo;
 mod unplaced_loans;
 mod value_origins;

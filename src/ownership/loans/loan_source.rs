@@ -1,8 +1,11 @@
 use super::body_facts::BodyFacts;
 use super::body_walk::BodyWalk;
+use super::labeled_spans::LabeledSpans;
+use super::loan_conflicts::LoanConflicts;
 use super::loan_facts::LoanFacts;
 use super::loan_names::LoanNames;
 use super::walk_rules::WalkRules;
+use crate::diagnostic::Diagnostics;
 use crate::ownership::OwnershipChecker;
 use crate::source::SourceMap;
 use crate::types::{InstantiationReport, TypedLambda, TypedProgram, TypedSource};
@@ -37,10 +40,28 @@ impl LoanSource {
             .to_string()
     }
 
-    pub fn read_main<R>(&self, read: impl FnOnce(&BodyFacts<'_>, &LoanNames<'_>) -> R) -> R {
-        let rules = WalkRules::of(&self.program);
+    pub fn conflict_positions(&self) -> Vec<String> {
         let names = LoanNames::new(&self.program.bindings, &self.sources);
-        read(&BodyWalk::new(&rules).walk(self.main()), &names)
+        let unlabeled = LabeledSpans::of(&Diagnostics::default());
+        let conflicts = LoanConflicts::of(&self.program).check(&unlabeled);
+        ((&conflicts.problems.into_diagnostics()).into_iter())
+            .map(|conflict| names.position(conflict.primary().span()).to_string())
+            .collect()
+    }
+
+    pub fn read_main<R>(&self, read: impl FnOnce(&BodyFacts<'_>, &LoanNames<'_>) -> R) -> R {
+        let names = LoanNames::new(&self.program.bindings, &self.sources);
+        self.walk_main(&WalkRules::of_places(&self.program), |facts| {
+            read(facts, &names)
+        })
+    }
+
+    pub fn program(&self) -> &TypedProgram {
+        &self.program
+    }
+
+    pub fn walk_main<R>(&self, rules: &WalkRules<'_>, read: impl FnOnce(&BodyFacts<'_>) -> R) -> R {
+        read(&BodyWalk::new(rules).walk(self.main()))
     }
 
     fn main(&self) -> &TypedLambda {

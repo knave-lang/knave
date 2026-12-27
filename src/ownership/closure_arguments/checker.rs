@@ -53,7 +53,7 @@ impl<'p> ClosureArguments<'p> {
         let kept = SurelyKeptBorrows::new(self.program, self.definitions);
         let rules = WalkRules::holding(
             self.program,
-            CertainHoldings::new(self.program, &ties, &kept),
+            CertainHoldings::new(self.program, &ties, kept),
         );
         let results = ClosureResults::new(&rules, &ties, &lets);
         let lasting = LastingParameters::new(self.program, self.definitions, &lets);

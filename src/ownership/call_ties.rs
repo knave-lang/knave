@@ -6,3 +6,13 @@ pub trait CallTies {
 
     fn closures_traced_through(&self, callee: &TypedExpr) -> Vec<BindingId>;
 }
+
+impl<T: CallTies + ?Sized> CallTies for &T {
+    fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
+        (**self).of(call)
+    }
+
+    fn closures_traced_through(&self, callee: &TypedExpr) -> Vec<BindingId> {
+        (**self).closures_traced_through(callee)
+    }
+}

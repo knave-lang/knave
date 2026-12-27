@@ -26,27 +26,27 @@ use crate::types::{PassedCall, PositionTie, TypedBinder, TypedExpr, TypedPattern
 
 pub struct CertainHoldings<'p> {
     program: &'p TypedProgram,
-    ties: &'p dyn CallTies,
-    kept: &'p dyn KeptBorrows,
+    ties: Box<dyn CallTies + 'p>,
+    kept: Box<dyn KeptBorrows + 'p>,
     one_lifetime: OneLifetimeStructs<'p>,
 }
 
 impl<'p> CertainHoldings<'p> {
     pub fn new(
         program: &'p TypedProgram,
-        ties: &'p dyn CallTies,
-        kept: &'p dyn KeptBorrows,
+        ties: impl CallTies + 'p,
+        kept: impl KeptBorrows + 'p,
     ) -> Self {
         Self {
             program,
-            ties,
-            kept,
+            ties: Box::new(ties),
+            kept: Box::new(kept),
             one_lifetime: OneLifetimeStructs::new(program),
         }
     }
 
     fn stored_references(&self) -> StoredReferences<'_> {
-        StoredReferences::new(self.program, self.kept, &self.one_lifetime)
+        StoredReferences::new(self.program, self.kept.as_ref(), &self.one_lifetime)
     }
 
     fn updated<'w>(
@@ -57,7 +57,7 @@ impl<'p> CertainHoldings<'p> {
     ) -> Walked {
         let read = walk.expr(update.base(), at);
         let written = walk.sequence(update.written().collect(), read.end);
-        if update.keeps_borrows_of_its_base(walk.rules(), self.kept) {
+        if update.keeps_borrows_of_its_base(walk.rules(), self.kept.as_ref()) {
             Walked::holding(written.end, read.held.merged(written.held))
         } else {
             written

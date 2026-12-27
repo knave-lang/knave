@@ -81,11 +81,11 @@ impl<'b> ValueOrigins<'b> {
 #[cfg(test)]
 mod tests {
     use crate::ownership::loans::borrow_origin::BorrowOrigin;
-    use crate::ownership::loans::loan_source::LoanSource;
+    use crate::ownership::loans::temporary_source::TemporarySource;
 
     #[test]
     fn an_outer_callback_reads_no_capture_that_one_of_several_parts_holds() {
-        let source = LoanSource::new(
+        let source = TemporarySource::new(
             r#"(defn main ()
               (let (own (str "a"))
                 (collect (map (vec 0) (fn (_)
@@ -93,7 +93,22 @@ mod tests {
                                      (fn (p) (second p)))
                                 (fn (q) true))))))))"#,
         );
-        source.read_main(|facts, _| {
+        source.read_main(|facts| {
+            let lent = facts.origins().escapes();
+            assert!(lent.iter().all(|(_, loan)| loan.of_place().is_none()));
+        });
+    }
+
+    #[test]
+    fn collected_items_hold_no_local_of_their_callback() {
+        let source = TemporarySource::new(
+            r#"(defn main ()
+              (let (words (vec "a"))
+                (the (vec (ref str))
+                     (collect (map words (fn (word)
+                       (let (own (str word "!")) (as-str own))))))))"#,
+        );
+        source.read_main(|facts| {
             let lent = facts.origins().escapes();
             assert!(lent.iter().all(|(_, loan)| loan.of_place().is_none()));
         });
@@ -101,13 +116,13 @@ mod tests {
 
     #[test]
     fn a_result_has_no_origin_in_a_capture_that_one_of_several_parts_holds() {
-        let source = LoanSource::new(
+        let source = TemporarySource::new(
             r#"(defn main ()
               (let (own (str "a"))
                 (collect (map (map (vec 0) (fn (i) (pair (as-str own) "x")))
                               (fn (p) (second p))))))"#,
         );
-        source.read_main(|facts, _| {
+        source.read_main(|facts| {
             let origins = facts.origins();
             let lends_a_place = |origin: &BorrowOrigin| matches!(origin, BorrowOrigin::Lent(..));
             assert!(

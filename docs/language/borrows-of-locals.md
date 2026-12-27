@@ -72,7 +72,11 @@ With `(defstruct (box a) :in a)` and `(defn in-of (b) (:in b))`, the uncalled fu
 
 The function `(defn f (s) (in-of (->box s)))`, whose part has an open type, passes on its own and with `(f 4)`, and is the error with `(f (str 4))`.
 
-A `ref` that the program writes is the exception: the uncalled function `(defn f (s) (ref (:in (->box s))))` is the error whatever the type of the part, because no call can turn that borrow into a copy.
+In a module with no `main`, each function without type parameters counts as called, because a library crate emits it.
+
+So with `(defn boxed (s) (->box s))`, a library that holds `(defn count-of ((s (vec int))) (len (in-of (boxed s))))` and `(defn flag () (in-of (boxed true)))` is the error at `(boxed true)`, although each function runs in a program that calls only that one: in the library, `in-of` returns a borrow for both.
+
+A `ref` that the program writes is an exception: the uncalled function `(defn f (s) (ref (:in (->box s))))` is the error whatever the type of the part, because no call can turn that borrow into a copy.
 
 Another error that only a call of an uncalled function can cause is not reported beside such a borrow, and the borrow is not reported when a type error of that kind stops the check before it judges the borrow.
 

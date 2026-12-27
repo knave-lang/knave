@@ -12,6 +12,22 @@ use crate::support::shelf_library::{
 use crate::support::snapshots::assert_snapshot;
 use crate::support::written_lib::WrittenLib;
 
+const LIBRARY_SHARING_A_FIELD_READ: &str = "(export count-of flag)
+
+(defstruct (box a)
+  :in a
+  :k int)
+
+(defn in-of (b) (:in b))
+
+(defn boxed (s) (->box :in s :k 1))
+
+(defn count-of ((s (vec int)))
+  (len (in-of (boxed s))))
+
+(defn flag () (in-of (boxed true)))
+";
+
 #[test]
 fn check_and_lint_pass_in_a_library_project_that_type_checks() {
     let sandbox = LibraryProject::of("library_project_passes", SHELF_LIBRARY);
@@ -23,6 +39,16 @@ fn check_and_lint_pass_in_a_library_project_that_type_checks() {
 fn check_reports_a_type_error_in_a_library_project() {
     let check = LibraryProject::of("library_project_type_error", MISTYPED_SHELF_LIBRARY)
         .compiler(&["check"]);
+    assert_snapshot!(check.assert_exit_code(1).stderr());
+}
+
+#[test]
+fn check_reports_a_borrow_of_a_temporary_that_a_library_emits() {
+    let check = LibraryProject::of(
+        "library_project_borrow_of_a_temporary",
+        LIBRARY_SHARING_A_FIELD_READ,
+    )
+    .compiler(&["check"]);
     assert_snapshot!(check.assert_exit_code(1).stderr());
 }
 

@@ -20,6 +20,7 @@ impl DroppedValue {
             | Self::ClosureParameter(span) => *span,
         }
     }
+
     pub fn is_block_local(&self) -> bool {
         matches!(self, Self::BlockLocal(_))
     }

@@ -108,7 +108,7 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
 A returned borrow of a local value is an error, `L0510`, because the local is dropped when the function returns.
 
-A local of a nested block, such as a `let` local or a `match` binder, is labeled as dropped at the end of its block.
+A local of a nested block, such as a `let` local, a `local` inside a `loop` or a `match` binder, is labeled as dropped at the end of its block.
 
 The check covers every function and closure.
 

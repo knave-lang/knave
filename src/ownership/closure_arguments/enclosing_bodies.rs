@@ -32,8 +32,14 @@ impl EnclosingBody<'_> {
     }
 
     fn dropped(&self, declared: &DeclaredTypes<'_>, binding: BindingId) -> Option<DroppedValue> {
-        OwnedValues::new(self.lambda, ParameterOwner::Function)
-            .unless_held_as_view(binding, declared)
+        OwnedValues::new(self.lambda, self.owner()).unless_held_as_view(binding, declared)
+    }
+
+    fn owner(&self) -> ParameterOwner {
+        match self.entry {
+            BodyEntry::Loop => ParameterOwner::Loop,
+            _ => ParameterOwner::Function,
+        }
     }
 
     fn shares_the_facts_around_it(&self) -> bool {

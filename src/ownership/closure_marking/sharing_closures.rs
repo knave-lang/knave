@@ -88,7 +88,6 @@ mod tests {
             (def beside (rust "{1}" (where (a) (fn ((ref str) (fn () a)) (thunk a)))))
             (defstruct car :make string :year int)
             (defstruct sign :make string :year int)
-            (defstruct seen :size (thunk int) :view (ref str))
             (impl destructor sign (drop (self) (println "drop sign")))
             (defstruct tag :view (ref str))
             (impl destructor tag (drop (self) (println "drop tag")))
@@ -98,11 +97,11 @@ mod tests {
         fn moves(parameters: &str, body: &str) -> Vec<bool> {
             let declarations = Self::DECLARATIONS;
             let mut source = LambdaSource::new(&format!(
-                "{declarations}\n(defn main () (local make (fn ({parameters}) {body})) (println 1))"
+                "{declarations}\n(defn make ({parameters}) {body})\n(defn main () (println 1))"
             ));
             OwnershipChecker::waived(source.program_mut(), &InstantiationReport::default());
             let mut moves = Vec::new();
-            for expr in source.lambda("make").body.expressions() {
+            for expr in source.function("make").body.expressions() {
                 Self::collect_moves(expr, &mut moves);
             }
             moves
@@ -189,7 +188,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) view (as-str name)) (->seen :view view :size (delay (fn () (len name)))))"
+                "(let (name (str word) view (as-str name)) (pair view (delay (fn () (len name)))))"
             ),
             [false]
         );
@@ -390,6 +389,39 @@ mod tests {
                 "(let (name (str word) kept (measured name) early (kept) size (delay (fn () (len name)))) (println early) size)"
             ),
             [false]
+        );
+    }
+
+    #[test]
+    fn a_borrow_made_and_returned_after_the_closure_leaves_it_a_move() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) size (delay (fn () (len name)))) (pair (as-str name) size))"
+            ),
+            [true]
+        );
+    }
+
+    #[test]
+    fn a_vector_that_the_closure_changes_and_a_later_read_keep_it_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "",
+                "(let (items (vec 1) next (count-up (fn () (push! items 2) (len items)))) (println (len items)) next)"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_vector_that_the_closure_changes_and_an_earlier_closure_borrows_keeps_it_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "",
+                "(let (items (vec 1) seen (delay (fn () (len items))) next (count-up (fn () (push! items 2) (len items)))) (println (peek seen)) next)"
+            ),
+            [false, false]
         );
     }
 }

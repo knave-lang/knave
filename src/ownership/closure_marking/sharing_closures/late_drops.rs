@@ -17,7 +17,7 @@ impl<'a> LateDrops<'a> {
     }
 
     pub fn in_body(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
-        (lambda.body.let_bindings().into_iter())
+        (lambda.body.let_bindings())
             .filter(|(binder, _)| self.may_use_borrows(&binder.ty))
             .map(|(binder, _)| binder.binding)
             .collect()

@@ -36,14 +36,12 @@ impl<'a> CaptureTaking<'a> {
 
     fn moved_by(&self, captured: &CaptureUse<'_>) -> Option<LoanPlace> {
         let holders = self.holders_along(&captured.read.field_place()?);
-        let reached = (holders.iter())
-            .position(Type::is_reference)
-            .unwrap_or(holders.len() - 1);
-        if self.copy.is_copy(&holders[reached]) {
+        let (taken, around) = holders.split_last()?;
+        if self.copy.is_copy(taken) {
             return None;
         }
-        let undivided = (holders[..reached].iter()).position(|holder| self.is_undivided(holder));
-        let taken_depth = undivided.unwrap_or(reached);
+        let undivided = around.iter().position(|holder| self.is_undivided(holder));
+        let taken_depth = undivided.unwrap_or(around.len());
         Some(captured.place.clone().holder_at(taken_depth))
     }
 

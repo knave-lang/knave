@@ -35,6 +35,17 @@ impl LambdaSource {
         }
     }
 
+    pub fn function(&self, name: &str) -> &TypedLambda {
+        self.program
+            .modules
+            .iter()
+            .filter(|module| module.id == self.program.entry)
+            .flat_map(|module| &module.definitions)
+            .filter(|definition| self.name(definition.binding) == name)
+            .find_map(|definition| definition.value.lambda_value())
+            .unwrap_or_else(|| panic!("the source defines the function `{name}`"))
+    }
+
     pub fn binder(&self, name: &str) -> &TypedBinder {
         self.let_bound(name).0
     }

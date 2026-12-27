@@ -61,7 +61,6 @@ impl<'b> SharedCaptures<'b> {
         }
         let after = self.points_after(closure, |point| point == lent_at);
         self.beside.returned.contains(&loan)
-            || after.iter().any(|facts| facts.received().contains(&loan))
             || self.beside.holders.holders(loan).any(|holder| {
                 captured.contains(&holder)
                     || after.iter().any(|facts| Self::uses(facts, holder))

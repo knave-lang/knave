@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
-use crate::core::Namespace;
+use crate::core::{BindingId, Namespace};
+use crate::expand::bindings::Bindings;
 use crate::mangle::NameMangler;
 use crate::reader::{Form, FormKind, Symbol};
 
@@ -10,10 +11,16 @@ pub(super) enum ForeignAdvice {
     Help(Rc<str>),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Spelling {
+    Stated,
+    SameIdentifier,
+}
+
 pub(super) struct ForeignEntry {
-    pub(super) term: Symbol,
-    pub(super) language: Rc<str>,
-    pub(super) advice: ForeignAdvice,
+    term: Symbol,
+    language: Rc<str>,
+    advice: ForeignAdvice,
     name: Symbol,
     names_a_type: bool,
     reads_as_identifier: bool,
@@ -47,16 +54,30 @@ impl ForeignEntry {
         })
     }
 
+    pub(super) fn term_name(&self) -> Rc<str> {
+        self.term.shared_name()
+    }
+
+    pub(super) fn language(&self) -> Rc<str> {
+        Rc::clone(&self.language)
+    }
+
+    pub(super) fn advice(&self) -> &ForeignAdvice {
+        &self.advice
+    }
+
     pub(super) fn stated_name(&self) -> Rc<str> {
         self.name.shared_name()
     }
 
-    pub(super) fn is_spelled(&self, written: &str) -> bool {
-        self.name.name() == Self::separated(written)
-    }
-
-    pub(super) fn is_written_as(&self, written: &str) -> bool {
-        self.is_spelled(written) || self.reads_as_identifier_of(written)
+    pub(super) fn written_as(&self, written: &str) -> Option<Spelling> {
+        if self.name.name() == Self::separated(written) {
+            Some(Spelling::Stated)
+        } else if self.reads_as_identifier_of(written) {
+            Some(Spelling::SameIdentifier)
+        } else {
+            None
+        }
     }
 
     fn reads_as_identifier_of(&self, written: &str) -> bool {
@@ -66,12 +87,30 @@ impl ForeignEntry {
             && NameMangler::value(stated) == NameMangler::value(&Self::separated(written))
     }
 
-    pub(super) fn term_namespaces(&self) -> &'static [Namespace] {
+    pub(super) fn term_visible_from(
+        &self,
+        unknown: &Symbol,
+        namespace: Namespace,
+        bindings: Bindings<'_>,
+    ) -> Option<BindingId> {
+        let stated = self
+            .term_namespaces()
+            .iter()
+            .find_map(|namespace| bindings.resolve(&self.term, *namespace))?;
+        let visible = bindings.resolve(&self.term_beside(unknown), namespace)?;
+        (visible == stated).then_some(stated)
+    }
+
+    fn term_namespaces(&self) -> &'static [Namespace] {
         if self.names_a_type {
             &[Namespace::Type]
         } else {
             &[Namespace::Value, Namespace::Type]
         }
+    }
+
+    fn term_beside(&self, unknown: &Symbol) -> Symbol {
+        Symbol::with_scopes(self.term_name(), unknown.scopes().clone())
     }
 
     fn separated(name: &str) -> String {
@@ -131,22 +170,29 @@ mod tests {
     fn a_name_that_reads_as_an_identifier_matches_each_spelling_of_it() {
         let entry = NoteFixture::named("tern-wing", "identifier");
         let matches =
-            ["tern-wing", "tern_wing", "tern_wing!"].map(|written| entry.is_written_as(written));
-        assert_eq!(matches, [true; 3]);
+            ["tern-wing", "tern_wing", "tern_wing!"].map(|written| entry.written_as(written));
+        assert_eq!(
+            matches,
+            [
+                Some(Spelling::Stated),
+                Some(Spelling::Stated),
+                Some(Spelling::SameIdentifier)
+            ]
+        );
     }
 
     #[test]
     fn a_name_that_reads_by_spelling_matches_no_added_mark() {
         let entry = NoteFixture::named("tern-wing", "spelling");
-        let matches = ["tern_wing", "tern_wing!"].map(|written| entry.is_written_as(written));
-        assert_eq!(matches, [true, false]);
+        let matches = ["tern_wing", "tern_wing!"].map(|written| entry.written_as(written));
+        assert_eq!(matches, [Some(Spelling::Stated), None]);
     }
 
     #[test]
     fn an_operator_matches_only_its_own_spelling() {
         let entry = NoteFixture::named("^", "identifier");
-        let matches = ["^", "caret"].map(|written| entry.is_written_as(written));
-        assert_eq!(matches, [true, false]);
+        let matches = ["^", "caret"].map(|written| entry.written_as(written));
+        assert_eq!(matches, [Some(Spelling::Stated), None]);
     }
 
     #[test]

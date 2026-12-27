@@ -13,12 +13,12 @@ pub(in crate::expand::names) struct ForeignTerm {
 }
 
 impl ForeignTerm {
-    pub(super) fn of(entry: ForeignEntry) -> Self {
+    pub(super) fn of(entry: &ForeignEntry) -> Self {
         Self {
-            name: entry.term.shared_name(),
+            name: entry.term_name(),
             foreign_name: entry.stated_name(),
-            advice: entry.advice,
-            languages: vec![entry.language],
+            advice: entry.advice().clone(),
+            languages: vec![entry.language()],
         }
     }
 

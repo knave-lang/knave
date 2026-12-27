@@ -4,7 +4,7 @@ In Rust, each named function and each closure has a type of its own.
 
 A place is a `let`, a vector or map element, a field, an enum payload, a branch or a loop binding.
 
-If a second function without captures reaches the place of a first function, the compiler writes the `fn` type once, so that both fit. The rule holds except for the shapes under [What the rule does not cover](#what-the-rule-does-not-cover). The second function reaches the place through `set!`, `push!`, a sibling element, field or argument, a branch or a loop.
+If a second function without captures reaches the place of a first function, the compiler writes the `fn` type once, so that both fit. [What the rule does not cover](#what-the-rule-does-not-cover) lists the known exceptions. The second function reaches the place through `set!`, `push!`, a sibling element, field or argument, a branch or a loop.
 
 The examples use `(defn seven () 7)`, `(defn eight () 8)` and `(defn nine () 9)`.
 
@@ -88,7 +88,7 @@ With `(let (held (->shelf seven 0)) (set! (:item held) eight) ...)`, the constru
 
 ## Where no type goes
 
-A `let`, a vector or an argument that a `fn` pointer enters first, such as the value of a `def`, gets no type: `(let (action chosen) (set! action seven) ...)` with `(def chosen (if c seven eight))` emits `let mut action = *CHOSEN;`.
+A `let`, a vector or an argument that a `fn` pointer enters first, such as the value of a `def`, gets no type: `(let (action chosen) (set! action seven) ...)` with `(def chosen (if c seven eight))` emits `let mut action = *CHOSEN;`. [What the rule does not cover](#what-the-rule-does-not-cover) names the exception.
 
 A place that only one function reaches gets no type, except in these cases:
 
@@ -123,6 +123,12 @@ rustc also reports a second function in these cases:
 - **A function read from a field or an element**, beside a second function in a `vec`, a `hash-map` or a positional constructor, because the emitted Rust borrows the read function: `(let (x (->shelf seven 1)) (vec (:item x) eight))`. A `push!` of the second function to that `vec` fails too.
 - **The result of a `defn` that returns a function or a holder of one**, as in `(let (slot (pick)) (set! slot (some eight)))` with `(defn pick () (some seven))`, because `pick` returns `Option<impl Fn() -> i64>`.
 - **A named function that changes a parameter with no written type, beside a function that does not**, in a branch or an arm, as in `(some (if c raised! same))` with `(defn raised! (n) (set! n (+ n 1)) n)`, because only the first takes a mutable borrow.
+- **Two functions after an empty holder in a recursive enum**, because the cast at the first does not reach the second through the added `Box`:
+  - The value goes to a `match`, a `vec`, a `hash-map`, a holder, an enum payload or an `assoc`, as in `(match (chain/link none (chain/link (some seven) (chain/link (some eight) chain/end))) ...)`.
+  - The program compiles where a `let` binds the value, or where a `defn` takes or returns it.
+- **A plain function after a `fn` pointer, each in a holder, in one new value**, because the place gets no type. With the `chosen` of [Where no type goes](#where-no-type-goes), the value is one of these:
+  - a choice that goes inside an empty holder, as in `(let (held (vec)) (push! held (if c (some chosen) (some seven))) ...)`
+  - an enum case that replaces the same case with empty holders, as in `(let (held (row/two none none)) (set! held (row/two (some chosen) (some eight))) ...)`
 - **Two functions that each return a closure or an iterator**, as in `(vec mk mk2)` with `(defn mk () (fn () 3))` and `(defn mk2 () (fn () 4))`, because each result has a type of its own. The same holds for a closure whose result is an iterator, a closure that captures, or the result of a call such as `(mk)`.
 
 rustc also reports these functions with no second function beside them:
@@ -142,6 +148,9 @@ rustc also reports these functions with no second function beside them:
 - **The result of a `defn` that returns a function or a holder of one, in a place whose type the compiler writes**, because `(defn made () (some seven))` returns `Option<impl Fn() -> i64>` and the place takes `Option<fn() -> i64>`:
   - The place is a parameter of another `defn`, an argument of a positional constructor, a loop binding or a `def`, as in `(shown (made))` with `(defn shown (value) (some? value))`, and `(def stored (made))`.
   - A `defn` that returns the function itself, as `(defn give () seven)`, has the same limit, as in `(->shelf (some (give)) 1)` and `(loop (held (give) turns 0) (if (= turns 1) turns (recur held (+ turns 1))))`. A `defn` that takes the function bare compiles, as in `(call-it (give))` with `(defn call-it (value) (value))`.
+- **A function parameter of a `defn`, in a place whose type the compiler writes**, when every call passes functions, because the parameter is an `impl Fn`:
+  - The place is a loop binding, or a holder that goes to another `defn` or to a positional constructor, as in `(defn pass-on (f) (shown (some f)))` and `(->shelf (some f) 1)`.
+  - Both take the bare parameter, as in `(call-it f)`.
 - **A closure parameter whose type holds a function and a borrow**, as in `(fn ((held (pair (fn () int) (ref str)))) (second held))`, because the emitted parameter names an `impl Fn` type, which Rust does not allow in a closure.
 - **A closure that returns a closure, in a holder in the result of a `defn`**, as in `(defn kept () (some (fn () (fn () 2))))`, because the emitted result names a `fn` type that the inner closure does not take. The holder is also a positional constructor that keeps its type parameter, as in `(->crew (fn () (fn () 2)) (vec))` with `(defstruct (crew a) :lead a :others (vec a))`.
 

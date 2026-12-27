@@ -3,7 +3,7 @@ use super::updated_owner::UpdatedOwner;
 use super::{FieldStepTyping, FieldSteps};
 use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
-use crate::types::problems::TypeProblems;
+use crate::types::problems::{PathProblems, TypeProblems};
 use crate::types::ty::Type;
 
 struct FieldStep<'e> {
@@ -28,7 +28,7 @@ impl FieldStep<'_> {
     ) -> Result<EnteredField, Diagnostic> {
         let owner = context.shallow(owner);
         let labels = [self.label];
-        let updated = UpdatedOwner::new(&labels, self.label.span);
+        let updated = UpdatedOwner::new(&labels, self.label.span, PathProblems::borrowed_struct);
         let (binding, arguments) = updated.resolve(context, &owner, self.label.span)?;
         let fields = context.instantiated_fields(binding, &arguments);
         match (fields.into_iter()).find(|(name, _)| *name == self.label.name) {

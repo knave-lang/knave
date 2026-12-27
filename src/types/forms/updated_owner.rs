@@ -4,17 +4,25 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
 use crate::types::fields::FieldOwnerProblems;
-use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 
 pub(super) struct UpdatedOwner<'e> {
     fields: &'e [&'e FieldLabel],
     update: Span,
+    refuse_borrowed: fn(&str, Span) -> Diagnostic,
 }
 
 impl<'e> UpdatedOwner<'e> {
-    pub(super) fn new(fields: &'e [&'e FieldLabel], update: Span) -> Self {
-        Self { fields, update }
+    pub(super) fn new(
+        fields: &'e [&'e FieldLabel],
+        update: Span,
+        refuse_borrowed: fn(&str, Span) -> Diagnostic,
+    ) -> Self {
+        Self {
+            fields,
+            update,
+            refuse_borrowed,
+        }
     }
 
     pub(super) fn resolve<C: StructUpdateTyping>(
@@ -28,9 +36,9 @@ impl<'e> UpdatedOwner<'e> {
                 Ok((binding, arguments))
             }
             open @ Type::Var(_) => self.owner_of_fields(context, &open),
-            Type::Ref(_, inner) | Type::Mut(_, inner) if context.names_struct(&inner) => Err(
-                TypeProblems::borrowed_update_base(&context.show(&inner), span),
-            ),
+            Type::Ref(_, inner) | Type::Mut(_, inner) if context.names_struct(&inner) => {
+                Err((self.refuse_borrowed)(&context.show(&inner), span))
+            }
             other => Err(context.unbound_update(&other, span)),
         }
     }

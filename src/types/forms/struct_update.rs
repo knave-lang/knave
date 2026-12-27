@@ -5,6 +5,7 @@ use crate::core::{Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
+use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedStructExpr};
 
@@ -33,7 +34,7 @@ impl<C: StructUpdateTyping> ExpressionForm<C> for StructUpdate<'_> {
         let base = context.type_child(self.base)?;
         let base = context.moved_base(base);
         let labels: Vec<_> = self.fields.iter().map(|(label, _)| label).collect();
-        let owner = UpdatedOwner::new(&labels, self.span);
+        let owner = UpdatedOwner::new(&labels, self.span, TypeProblems::borrowed_update_base);
         let (binding, arguments) = owner.resolve(context, &base.ty, base.span)?;
         let fields = StructFields::declared_by(context, binding, &arguments);
         let typed_fields = fields.type_values(context, self.fields)?;

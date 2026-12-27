@@ -13,4 +13,18 @@ impl PathProblems {
         .with_label(Label::new(key, "this key names a value of a map"))
         .with_help("read the value at the key, change it, and store it at the key")
     }
+
+    pub fn borrowed_struct(name: &str, step: Span) -> Diagnostic {
+        Diagnostic::error(
+            DiagnosticCode::NO_FIELDS,
+            format!("cannot change a field of a borrowed `{name}`"),
+            Label::new(
+                step,
+                format!("the path reaches this field through a shared borrow of a `{name}`"),
+            ),
+        )
+        .with_help(format!(
+            "a path changes the `{name}` in place, so what holds it, such as a vector, must own it or hold a `(mut {name})`"
+        ))
+    }
 }

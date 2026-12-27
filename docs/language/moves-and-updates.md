@@ -142,6 +142,8 @@ A field step after an index needs the struct that owns the field.
 
 If the element's type is open, the one struct with that field decides it, a field that no struct declares is `L0408`, and a field that several structs declare is `L0407`.
 
+A step that enters a struct behind a shared borrow is `L0410`, because the path changes the struct in place: the vector or the field that holds the struct must own it or hold a `mut` of it.
+
 A `has` bound does not let a step change the field of a generic element.
 
 A collection update whose last key has no value is an error, and when its keys look like `(field value)` groups, the help shows the keyword form.

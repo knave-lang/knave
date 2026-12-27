@@ -1,0 +1,11 @@
+(defn copier (items)
+  (fn () (clone items)))
+
+(defn mk ()
+  (let (kept 3
+        lent (ref kept)
+        other (str "elm")
+        shown (ref other))
+    (pair (copier lent) (fn () (len shown)))))
+
+(defn main () (println "Leaf"))

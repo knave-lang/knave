@@ -13,6 +13,7 @@ pub(super) struct TemplateCallOrder<'a> {
 impl<'a> TemplateCallOrder<'a> {
     const AUTOREF_PLACES: [char; 2] = ['.', '['];
     const ASSIGNMENTS: [&'static str; 6] = ["=", "+=", "-=", "*=", "/=", "%="];
+    const ASSIGNMENT: char = '=';
     const EQUALITY: &'static str = "==";
     const COMPARISONS: [&'static str; 4] = ["==", "!=", "<=", ">="];
 
@@ -68,15 +69,29 @@ impl<'a> TemplateCallOrder<'a> {
     }
 
     fn overtaken_by_an_assigned_value(&self, template: &ParsedTemplate) -> Vec<usize> {
+        if !template.text().contains(Self::ASSIGNMENT) {
+            return Vec::new();
+        }
+        let ordered = self.pairs_that_show_their_order();
+        if ordered.is_empty() {
+            return Vec::new();
+        }
         let assignments = AssignedArguments::all_in(&template.operation());
-        let positions = 0..self.arguments.len();
-        (positions.clone())
-            .filter(|earlier| self.lent_root(*earlier).is_none())
-            .filter(|earlier| {
-                (positions.clone())
-                    .filter(|value| (assignments.iter()).any(|it| it.overtakes(*earlier, *value)))
-                    .any(|value| self.shows_the_order_of(*earlier, value))
+        ordered
+            .into_iter()
+            .filter(|&(earlier, later)| {
+                (assignments.iter()).any(|assignment| assignment.overtakes(earlier, later))
             })
+            .map(|(earlier, _)| earlier)
+            .collect()
+    }
+
+    fn pairs_that_show_their_order(&self) -> Vec<(usize, usize)> {
+        let count = self.arguments.len();
+        (0..count)
+            .filter(|earlier| self.lent_root(*earlier).is_none())
+            .flat_map(|earlier| (earlier + 1..count).map(move |later| (earlier, later)))
+            .filter(|&(earlier, later)| self.shows_the_order_of(earlier, later))
             .collect()
     }
 

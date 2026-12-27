@@ -28,6 +28,7 @@ impl<'e, 'x> MacroCodeTrial<'e, 'x> {
             return false;
         };
         let saved = StateBeforeTrial::of(self.expander);
+        self.expander.name_context.enter_trial();
         let runs = self.runs_without_argument_errors(form);
         saved.restore(self.expander);
         runs

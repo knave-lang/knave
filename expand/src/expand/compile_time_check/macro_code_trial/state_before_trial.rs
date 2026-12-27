@@ -29,7 +29,7 @@ impl StateBeforeTrial {
             notes: expander.tables.module_notes.log().checkpoint(),
             step_limit: budget.steps().limit(),
             budget,
-            name_context: std::mem::replace(&mut expander.name_context, NameContext::of_trial()),
+            name_context: expander.name_context.clone(),
             globals: expander.tables.globals.clone(),
             macros: expander.tables.macros.clone(),
         }

@@ -112,20 +112,20 @@ impl Expander<'_> {
             .bindings()
             .resolve(symbol, Namespace::Type)
             .map(|_| symbol);
-        self.name_context.type_note.noted(unbound, type_name)
+        self.name_context.noted_once(unbound, type_name)
     }
 
     fn without_type_note<T>(&mut self, lower: impl FnOnce(&mut Self) -> T) -> T {
-        let outer = std::mem::replace(&mut self.name_context.type_note, TypeNote::shown());
+        let outer = self.name_context.replace_type_note(TypeNote::shown());
         let lowered = lower(self);
-        self.name_context.type_note = outer;
+        self.name_context.replace_type_note(outer);
         lowered
     }
 
     pub(super) fn with_fresh_type_note<T>(&mut self, lower: impl FnOnce(&mut Self) -> T) -> T {
-        let outer = std::mem::take(&mut self.name_context.type_note);
+        let outer = self.name_context.replace_type_note(TypeNote::default());
         let lowered = lower(self);
-        self.name_context.type_note = outer;
+        self.name_context.replace_type_note(outer);
         lowered
     }
 
@@ -209,7 +209,7 @@ impl Expander<'_> {
     }
 
     fn lower_callee(&mut self, call: &Form, head: &Form) -> Result<Expr, Diagnostic> {
-        self.name_context.latest_call.record(call, self.phase);
+        self.name_context.record_call(call, self.phase);
         if self.names_struct(head) {
             return self.without_type_note(|expander| expander.lower_recovered(head));
         }

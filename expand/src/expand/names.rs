@@ -219,7 +219,7 @@ impl Expander<'_> {
         namespace: Namespace,
         span: Span,
     ) -> Diagnostic {
-        if self.name_context.latest_call.is_on_trial() {
+        if self.name_context.is_on_trial() {
             return ExpandProblems::unbound(symbol.name(), namespace, span, None);
         }
         let mut terms =

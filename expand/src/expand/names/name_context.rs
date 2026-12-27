@@ -1,22 +1,52 @@
 use super::written_use::WrittenUse;
+use crate::diagnostic::Diagnostic;
 use crate::expand::type_note::TypeNote;
 use crate::reader::{Form, FormKind, Symbol};
 use crate::scope::Phase;
 use crate::source::Span;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(in crate::expand) struct NameContext {
-    pub(in crate::expand) type_note: TypeNote,
-    pub(in crate::expand) latest_call: LatestCall,
+    type_note: TypeNote,
+    latest_call: LatestCall,
     latest_body_item: Option<Form>,
+    lowering: LoweringPurpose,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum LoweringPurpose {
+    #[default]
+    Program,
+    Trial,
 }
 
 impl NameContext {
-    pub(in crate::expand) fn of_trial() -> Self {
-        Self {
-            type_note: TypeNote::default(),
-            latest_call: LatestCall::OnTrial,
-            latest_body_item: None,
+    pub(in crate::expand) fn enter_trial(&mut self) {
+        *self = Self {
+            lowering: LoweringPurpose::Trial,
+            ..Self::default()
+        };
+    }
+
+    pub(in crate::expand) fn is_on_trial(&self) -> bool {
+        self.lowering == LoweringPurpose::Trial
+    }
+
+    pub(in crate::expand) fn noted_once(
+        &mut self,
+        unbound: Diagnostic,
+        type_name: Option<&Symbol>,
+    ) -> Diagnostic {
+        self.type_note.noted(unbound, type_name)
+    }
+
+    pub(in crate::expand) fn replace_type_note(&mut self, note: TypeNote) -> TypeNote {
+        std::mem::replace(&mut self.type_note, note)
+    }
+
+    pub(in crate::expand) fn record_call(&mut self, call: &Form, phase: Phase) {
+        if phase == Phase::CompileTime {
+            self.latest_call = LatestCall::InMacroCode(call.clone());
         }
     }
 
@@ -42,25 +72,14 @@ impl NameContext {
     }
 }
 
-#[derive(Default)]
-pub(in crate::expand) enum LatestCall {
+#[derive(Clone, Default)]
+enum LatestCall {
     #[default]
     Unrecorded,
     InMacroCode(Form),
-    OnTrial,
 }
 
 impl LatestCall {
-    pub(in crate::expand) fn record(&mut self, call: &Form, phase: Phase) {
-        if phase == Phase::CompileTime && !self.is_on_trial() {
-            *self = Self::InMacroCode(call.clone());
-        }
-    }
-
-    pub(in crate::expand) fn is_on_trial(&self) -> bool {
-        matches!(self, Self::OnTrial)
-    }
-
     fn form_naming(&self, unknown: &Symbol, span: Span) -> Form {
         self.calling(unknown)
             .unwrap_or_else(|| Form::new(FormKind::Symbol(unknown.clone()), span))
@@ -77,7 +96,7 @@ impl LatestCall {
 
 #[cfg(test)]
 mod tests {
-    use super::LatestCall;
+    use super::NameContext;
     use crate::reader::{Form, FormKind, Symbol};
     use crate::scope::Phase;
     use crate::source::{SourceId, Span};
@@ -95,41 +114,37 @@ mod tests {
             Form::new(FormKind::List(vec![head]), span)
         }
 
-        fn records(mut latest_call: LatestCall, phase: Phase) -> bool {
-            latest_call.record(&Self::calling("fsum"), phase);
-            let named = latest_call.form_naming(&Symbol::new("fsum"), Self::span());
-            named.as_list().is_some()
+        fn form_naming(name: &str, phase: Phase) -> Form {
+            let mut context = NameContext::default();
+            context.record_call(&Self::calling("fsum"), phase);
+            let written = context.use_of(&Symbol::new(name), Self::span());
+            written.form().clone()
         }
     }
 
     #[test]
     fn a_call_in_macro_code_is_found_by_the_name_it_calls() {
-        assert!(CallFixture::records(
-            LatestCall::Unrecorded,
-            Phase::CompileTime
-        ));
+        let form = CallFixture::form_naming("fsum", Phase::CompileTime);
+        assert!(form.as_list().is_some());
     }
 
     #[test]
     fn a_call_in_the_program_is_not_recorded() {
-        assert!(!CallFixture::records(
-            LatestCall::Unrecorded,
-            Phase::Runtime
-        ));
-    }
-
-    #[test]
-    fn a_call_on_trial_is_not_recorded() {
-        assert!(!CallFixture::records(
-            LatestCall::OnTrial,
-            Phase::CompileTime
-        ));
+        let form = CallFixture::form_naming("fsum", Phase::Runtime);
+        assert!(form.as_symbol().is_some());
     }
 
     #[test]
     fn another_name_finds_no_call() {
-        let latest_call = LatestCall::InMacroCode(CallFixture::calling("fsum"));
-        let named = latest_call.form_naming(&Symbol::new("x"), CallFixture::span());
-        assert_eq!(named.as_symbol(), Some(&Symbol::new("x")));
+        let form = CallFixture::form_naming("x", Phase::CompileTime);
+        assert_eq!(form.as_symbol(), Some(&Symbol::new("x")));
+    }
+
+    #[test]
+    fn a_context_is_on_trial_only_after_it_enters_one() {
+        let mut context = NameContext::default();
+        assert!(!context.is_on_trial());
+        context.enter_trial();
+        assert!(context.is_on_trial());
     }
 }

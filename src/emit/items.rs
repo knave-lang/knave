@@ -83,7 +83,7 @@ impl<'a> ItemEmitter<'a> {
             plan,
             types,
             trait_method_elisions: TraitMethodElisions::new(program),
-            generic_callees: GenericCallees::new(plan),
+            generic_callees: GenericCallees::new(program, plan),
             structural_impls: StructuralImpls::new(program, plan, types),
             module_index: ModuleIndex::new(program),
             problems: Vec::new(),

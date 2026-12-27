@@ -39,6 +39,7 @@ use super::prefixed_code::PrefixedCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::prologue::Prologue;
+use super::result_only_functions::ResultOnlyParameters;
 use super::result_parameters::ResultParameters;
 use super::stored_functions::StoredFunctions;
 use super::template::Template;
@@ -1299,7 +1300,17 @@ impl<'a> ExpressionEmitter<'a> {
             let types = self.definition_type_arguments(binding, ty);
             return self.rust_value(&template, ty, types, span);
         }
-        self.global_paths().value(binding)
+        let path = self.global_paths().value(binding);
+        let Some(function_types) = self.expected_types.open_instantiation(span) else {
+            return path;
+        };
+        let types = self.definition_type_arguments(binding, ty);
+        ResultOnlyParameters::of(self.program, self.plan, binding)
+            .and_then(|parameters| parameters.written(&types, function_types))
+            .map_or_else(
+                || path.clone(),
+                |arguments| Code::atom(format!("{}::<{arguments}>", path.text())),
+            )
     }
 
     fn trait_paths(&self) -> TraitPaths<'a> {

@@ -46,6 +46,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [moves-and-updates](language/moves-and-updates.md) | moves, field reads, `set!`, `assoc` and `update` |
 | [parameter-modes](language/parameter-modes.md) | whether an unwritten parameter is copied, borrowed, changed or owned, and which types are Copy |
 | [arguments](language/arguments.md) | how a call passes each argument, and in which order |
+| [template argument order](language/template-argument-order.md) | which arguments a Rust template call evaluates before its text |
 | [adjustment](language/adjustment.md) | the borrow, dereference or copy where a value meets an expected type, and bare text |
 | [try](language/try.md) | `try`, `let-try`, `try->` and error conversion |
 | [match](language/match.md) | patterns, arms and `let-match` |

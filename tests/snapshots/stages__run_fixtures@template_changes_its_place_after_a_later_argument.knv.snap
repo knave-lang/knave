@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_changes_its_place_after_a_later_argument.knv
+---
+9
+(vec 1 2)
+9
+(vec 1 2)

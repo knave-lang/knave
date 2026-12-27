@@ -1,4 +1,6 @@
+mod argument_effects;
 mod borrowed_functions;
+mod call_arguments;
 mod call_form;
 mod conflicting_arguments;
 mod definition_locals;

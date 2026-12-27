@@ -11,6 +11,10 @@ impl PlaceholderOrder {
         }
     }
 
+    pub fn binds_arguments(&self, places: &[bool]) -> bool {
+        self.repeats_or_reorders_arguments() && !places.contains(&true)
+    }
+
     pub fn repeats_or_reorders_arguments(&self) -> bool {
         (self.positions.windows(2)).any(|pair| pair[0] >= pair[1])
     }

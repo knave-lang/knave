@@ -206,34 +206,10 @@ A Rust template that calls a method on its `mut` argument lets a later argument 
 
 A later argument that changes the place runs first, with each computed argument before it, so `(push! v (grow! v))` emits `{ let call_argument_1 = grow(&mut v); v.push(call_argument_1) }`.
 
+An argument that the text of the template may skip, repeat or delay is never bound first, so it runs only when the text reaches it.
+
+The later argument runs first even when the template is done with its `mut` argument by then, so `{0}.pop().unwrap_or({1})` given `(grow! v)` pops what `grow!` pushed, as a function with the same type does.
+
 A template that passes its `mut` argument in another way, such as `Vec::push({0}, {1})`, evaluates first a later argument that only reads the place too.
 
-Rust evaluates the assigned value of a template such as `{0}[{1}] = {2}` before the place, so an earlier argument in the place is bound first in each of two cases, and the assigned value stays in the call:
-
-- The value and the earlier argument use a local that either of them changes.
-- The value and the earlier argument can each have an effect that a program observes: a changed value, output, input or a panic.
-
-So `(put-at! v (said 0) (said 7))` emits `{ let call_argument_1 = said(0); v[crate::rt::index(call_argument_1)] = said(7) }`, and `(put-at! v 0 (len v))` emits one line with no temporary.
-
-A literal, a read of a local or a field, a comparison of numbers and arithmetic on floats have no such effect. Integer arithmetic can panic, and a call of any other function counts as an effect.
-
-An argument that the template may skip or repeat is never bound first for an assigned value, because binding it would run it once in every case.
-
-An assignment binds no argument first when the template may skip or repeat it, which is so in each of these cases:
-
-- The assignment stands in a branch of an `if` or a `match`, after `&&` or `||`, in a closure or in a loop. `if true {{ {0}[{index 1}] = {2} }}` is such a text.
-- A `return`, a `break`, a `continue`, a `?` or an unknown macro stands before the assignment, outside a closure.
-
-An exit in the assigned value or after the assignment changes nothing, so `{0}[{1}] = Some({2})?` and `{{ {0}[{1}] = {2}; return; }}` bind the argument of the place first.
-
-A known macro is `vec!` or a macro that prints, formats or writes. A macro that Rust replaces with a literal, such as `line!`, is known too. Every other macro, such as `assert!`, is unknown.
-
-The compiler does not read every Rust text. An example is a `let` with a written type. An unread text that holds a `=` binds each earlier argument that has an effect or shares a changed local with a later one, unless the text holds one of these marks:
-
-- `if`, `else`, `match`, `for`, `while`, `loop`, `async`, `return`, `break` or `continue`
-- `?`, `&&`, `||` or the bar that opens a closure
-- a macro other than `vec!` and those that print, format or write
-
-A `set!` of an element binds an operand of its place first only for a shared local.
-
-A template whose result borrows from an argument that would run first keeps every argument in the call, because a local of the block would end before the result.
+[Template argument order](template-argument-order.md) says which arguments a template call evaluates before its text.

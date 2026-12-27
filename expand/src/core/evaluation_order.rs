@@ -9,6 +9,7 @@ use super::unread_template::UnreadTemplate;
 
 #[derive(Default)]
 pub struct EvaluationOrder {
+    mentioned: Vec<usize>,
     running: Vec<usize>,
     assignments: Vec<AssignedArguments>,
 }
@@ -19,17 +20,23 @@ impl EvaluationOrder {
         let unread = UnreadTemplate::new(lexemes.in_order());
         let mentioned = unread.arguments();
         match TemplateParser::parse_with_exits(lexemes.in_order()) {
-            Ok(expression) => EvaluationWalk::new(&mentioned).through(&expression),
+            Ok(expression) => EvaluationWalk::new(mentioned).through(&expression),
             Err(_) if unread.may_skip_an_argument() => Self::default(),
             Err(_) => Self {
                 assignments: vec![AssignedArguments::anywhere_in(&mentioned)],
-                running: mentioned,
+                running: mentioned.clone(),
+                mentioned,
             },
         }
     }
 
-    pub fn always_runs(&self, argument: usize) -> bool {
-        self.running.contains(&argument)
+    pub fn runs_once(&self, argument: usize) -> bool {
+        let mentions = (self.mentioned.iter()).filter(|mentioned| **mentioned == argument);
+        self.running.contains(&argument) && mentions.count() == 1
+    }
+
+    pub fn names(&self, argument: usize) -> bool {
+        self.mentioned.contains(&argument)
     }
 
     pub fn overtakes(&self, earlier: usize, later: usize) -> bool {
@@ -37,17 +44,18 @@ impl EvaluationOrder {
     }
 }
 
-struct EvaluationWalk<'m> {
-    mentioned: &'m [usize],
+struct EvaluationWalk {
     order: EvaluationOrder,
     may_have_left: bool,
 }
 
-impl<'m> EvaluationWalk<'m> {
-    fn new(mentioned: &'m [usize]) -> Self {
+impl EvaluationWalk {
+    fn new(mentioned: Vec<usize>) -> Self {
         Self {
-            mentioned,
-            order: EvaluationOrder::default(),
+            order: EvaluationOrder {
+                mentioned,
+                ..EvaluationOrder::default()
+            },
             may_have_left: false,
         }
     }
@@ -64,12 +72,25 @@ impl<'m> EvaluationWalk<'m> {
         if let TemplateExpression::Placeholder(position) = expression {
             self.order.running.push(*position);
         }
-        let assignment = AssignedArguments::of(expression, self.mentioned);
+        match expression {
+            TemplateExpression::Assignment(_, place, value) => self.visit_assignment(place, value),
+            _ => self.visit_parts(expression),
+        }
+        let assignment = AssignedArguments::of(expression, &self.order.mentioned);
         self.order.assignments.extend(assignment);
+        self.may_have_left |= EarlyExit::may_leave_the_template(expression);
+    }
+
+    fn visit_assignment(&mut self, place: &TemplateExpression, value: &TemplateExpression) {
+        self.visit(value);
+        self.may_have_left = false;
+        self.visit(place);
+    }
+
+    fn visit_parts(&mut self, expression: &TemplateExpression) {
         for part in RunningArguments::parts_that_always_run(expression) {
             self.visit(part);
         }
-        self.may_have_left |= EarlyExit::may_leave_the_template(expression);
     }
 }
 
@@ -98,7 +119,7 @@ mod tests {
         fn running(text: &str) -> Vec<usize> {
             let order = Self::order(text);
             (Self::POSITIONS)
-                .filter(|position| order.always_runs(*position))
+                .filter(|position| order.runs_once(*position))
                 .collect()
         }
     }
@@ -176,13 +197,19 @@ mod tests {
     }
 
     #[test]
-    fn an_argument_always_runs_outside_a_branch_and_before_a_possible_exit() {
+    fn an_argument_runs_once_outside_a_branch_and_before_a_possible_exit() {
         for (text, running) in [
             ("{{ log({1}); {0}[{2}] = {3}; }}", vec![0, 1, 2, 3]),
             ("{{ if {0} {{ log({1}) }}; {2} }}", vec![0, 2]),
             ("{{ {0}[{1}] = {2}; check!(); {3} }}", vec![0, 1, 2]),
             ("{0} + return", vec![0]),
+            ("{0}[{1}] = Some({2})?", vec![0, 1, 2]),
+            ("{{ {0}[{1}] = check!({2}); {3} }}", vec![0, 1]),
+            ("{{ {0}[Some({1})?] = {2}; {3} }}", vec![0, 1, 2]),
             ("for _ in 0..{0} {{ {1} }}", vec![]),
+            ("{0} + {1} * {0}", vec![1]),
+            ("{{ log({1}); if {0} {{ log({1}) }} }}", vec![0]),
+            ("{{ let sum: i64 = {0} + {1}; sum + {0} }}", vec![1]),
         ] {
             assert_eq!(OrderFixture::running(text), running, "{text}");
         }

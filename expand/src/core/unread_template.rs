@@ -9,7 +9,7 @@ pub(super) struct UnreadTemplate<'l, 't> {
 }
 
 impl<'l, 't> UnreadTemplate<'l, 't> {
-    const BRANCHING_WORDS: [Lexeme<'static>; 7] = [
+    const SKIPPING_WORDS: [Lexeme<'static>; 8] = [
         Lexeme::Word("if"),
         Lexeme::Word("else"),
         Lexeme::Word("match"),
@@ -17,6 +17,7 @@ impl<'l, 't> UnreadTemplate<'l, 't> {
         Lexeme::Word("while"),
         Lexeme::Word("loop"),
         Lexeme::Word("async"),
+        Lexeme::Word("fn"),
     ];
     const BAR: Lexeme<'static> = Lexeme::Symbol('|');
     const SHORT_CIRCUITS: [[Lexeme<'static>; 2]; 2] =
@@ -46,7 +47,7 @@ impl<'l, 't> UnreadTemplate<'l, 't> {
 
     fn holds_a_word_that_skips(&self) -> bool {
         self.lexemes.iter().any(|lexeme| {
-            Self::BRANCHING_WORDS.contains(lexeme)
+            Self::SKIPPING_WORDS.contains(lexeme)
                 || TemplateExits::WORDS.contains(lexeme)
                 || *lexeme == TemplateExits::PROPAGATION
         })
@@ -119,6 +120,7 @@ mod tests {
             "while a { }",
             "loop { }",
             "async { a }",
+            "fn f() { a }",
             "return a",
             "break",
             "continue",

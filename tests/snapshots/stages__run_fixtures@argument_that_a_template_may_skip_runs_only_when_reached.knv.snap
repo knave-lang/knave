@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/argument_that_a_template_may_skip_runs_only_when_reached.knv
+---
+grow
+3
+9
+false
+(vec 1 2)
+grow
+3
+9
+false
+(vec 1 2)
+say1
+1
+grow
+1
+false
+(vec 9)
+say1
+1
+grow
+1
+false
+(vec 9)

@@ -1,14 +1,16 @@
-use super::observable_effects::ObservableEffects;
+use super::argument_effects::ArgumentEffects;
+use super::call_arguments::CallArguments;
 use super::template_text::TemplateText;
-use crate::core::{BindingId, EvaluationOrder, ParsedTemplate, RustTemplate, TextOrigin};
-use crate::ownership::ChangedLocals;
-use crate::types::{ChangedRoot, PassedCall, Type, TypedArgument, TypedExprKind, TypedProgram};
+use crate::core::{
+    BindingId, EvaluationOrder, ParsedTemplate, PlaceholderOrder, RustTemplate, TextOrigin,
+};
+use crate::types::{OwnedPlace, PassedCall, TypedProgram};
 
 pub(super) struct TemplateCallOrder<'a> {
     template: &'a RustTemplate,
-    effects: ObservableEffects<'a>,
-    parameters: &'a [Type],
-    arguments: &'a [TypedArgument],
+    call: PassedCall<'a>,
+    arguments: CallArguments<'a>,
+    effects: ArgumentEffects<'a>,
 }
 
 impl<'a> TemplateCallOrder<'a> {
@@ -17,133 +19,61 @@ impl<'a> TemplateCallOrder<'a> {
     pub(super) fn of(
         program: &'a TypedProgram,
         template: &'a RustTemplate,
-        PassedCall { callee, arguments }: PassedCall<'a>,
+        call: PassedCall<'a>,
     ) -> Self {
         Self {
             template,
-            effects: ObservableEffects::new(program),
-            parameters: callee.ty.parameters().unwrap_or_default(),
-            arguments,
+            call,
+            arguments: CallArguments::of(call),
+            effects: ArgumentEffects::of(program, call.arguments),
         }
     }
 
     pub(super) fn bound_early(&self) -> Vec<usize> {
-        let lent = self.lent_roots();
-        if (lent.is_empty() && !self.is_written()) || !self.runs_code_beside(&lent) {
+        let lent = self.arguments.lent_roots();
+        if (lent.is_empty() && !self.is_written()) || !self.evaluates_code() {
             return Vec::new();
         }
         let parsed = ParsedTemplate::parse(&self.template.template)
             .expect("the expansion stage checked the template");
-        let before_a_value = self.early_for_an_assigned_value(&parsed);
-        let in_conflict = self.last_in_conflict(&TemplateText::new(parsed.pieces()), &lent);
-        (0..self.arguments.len())
-            .filter(|position| {
-                before_a_value.contains(position)
-                    || in_conflict.is_some_and(|last| self.acts_by(*position, last))
-            })
-            .filter(|position| self.lent_root(*position).is_none())
-            .collect()
-    }
-
-    fn lent_roots(&self) -> Vec<(usize, BindingId)> {
-        (0..self.arguments.len())
-            .filter_map(|position| Some((position, self.lent_root(position)?)))
-            .collect()
-    }
-
-    fn runs_code_beside(&self, lent: &[(usize, BindingId)]) -> bool {
-        (0..self.arguments.len()).any(|position| {
-            self.runs_code(position) && lent.iter().all(|&(lent_at, _)| lent_at != position)
-        })
+        if self.saves_each_argument(&parsed) {
+            return Vec::new();
+        }
+        let in_conflict = self.in_conflict(&TemplateText::new(parsed.pieces()), &lent);
+        let ordered = self.ordered_around_an_assignment(&parsed);
+        if in_conflict.is_empty() && ordered.is_empty() {
+            return Vec::new();
+        }
+        self.early_for(&in_conflict, &ordered, &EvaluationOrder::of(&parsed))
     }
 
     fn is_written(&self) -> bool {
         self.template.origin == TextOrigin::Written
     }
 
-    fn early_for_an_assigned_value(&self, template: &ParsedTemplate) -> Vec<usize> {
-        if !template.text().contains(Self::ASSIGNMENT) {
-            return Vec::new();
-        }
-        let ordered = self.pairs_that_show_their_order();
-        if ordered.is_empty() {
-            return Vec::new();
-        }
-        let order = EvaluationOrder::of(template);
-        let overtaken: Vec<usize> = (ordered.into_iter())
-            .filter(|&(earlier, later)| order.overtakes(earlier, later))
-            .map(|(earlier, _)| earlier)
-            .collect();
-        let Some(&last) = overtaken.last() else {
-            return Vec::new();
-        };
-        (0..=last)
-            .filter(|position| {
-                overtaken.contains(position)
-                    || order.always_runs(*position) && self.acts_by(*position, last)
+    fn evaluates_code(&self) -> bool {
+        (self.arguments.evaluated().into_iter()).any(|position| self.arguments.runs_code(position))
+    }
+
+    fn saves_each_argument(&self, template: &ParsedTemplate) -> bool {
+        let arguments = self.call.arguments.iter().enumerate();
+        let places: Vec<bool> = arguments
+            .map(|(position, argument)| {
+                OwnedPlace::is_dereferenced_by(template, position, argument)
             })
-            .collect()
+            .collect();
+        PlaceholderOrder::of(template).binds_arguments(&places)
     }
 
-    fn pairs_that_show_their_order(&self) -> Vec<(usize, usize)> {
-        let count = self.arguments.len();
-        (0..count)
-            .filter(|earlier| self.lent_root(*earlier).is_none())
-            .flat_map(|earlier| (earlier + 1..count).map(move |later| (earlier, later)))
-            .filter(|&(earlier, later)| self.shows_the_order_of(earlier, later))
-            .collect()
-    }
-
-    fn shows_the_order_of(&self, earlier: usize, later: usize) -> bool {
-        self.interfere(earlier, later)
-            || (self.is_written()
-                && [earlier, later]
-                    .iter()
-                    .all(|position| self.has_an_effect(*position)))
-    }
-
-    fn has_an_effect(&self, position: usize) -> bool {
-        self.effects.may_happen_in(&self.arguments[position].value)
-    }
-
-    fn interfere(&self, earlier: usize, later: usize) -> bool {
-        let [earlier, later] = [earlier, later].map(|position| &self.arguments[position].value);
-        ChangedLocals::in_value(earlier).are_mentioned_by(later)
-            || ChangedLocals::in_value(later).are_mentioned_by(earlier)
-    }
-
-    fn last_in_conflict(&self, text: &TemplateText, lent: &[(usize, BindingId)]) -> Option<usize> {
-        (0..self.arguments.len()).rfind(|later| {
-            self.runs_code(*later)
-                && !text.assigns_argument(*later)
-                && lent.iter().any(|&(lent_at, root)| {
+    fn in_conflict(&self, text: &TemplateText, lent: &[(usize, BindingId)]) -> Vec<usize> {
+        (self.arguments.evaluated().into_iter())
+            .filter(|later| self.arguments.runs_code(*later) && !text.assigns_argument(*later))
+            .filter(|later| {
+                lent.iter().any(|&(lent_at, root)| {
                     lent_at < *later && self.conflicts(text, (lent_at, root), *later)
                 })
-        })
-    }
-
-    fn lent_root(&self, position: usize) -> Option<BindingId> {
-        let parameter = self.parameters.get(position);
-        ChangedRoot::place_changed_by(&self.arguments[position], parameter)?.place_root()
-    }
-
-    fn runs_code(&self, position: usize) -> bool {
-        let value = &self.arguments[position].value;
-        !matches!(value.kind, TypedExprKind::Leaf(_) | TypedExprKind::Fn(_))
-            && value.place_root().is_none()
-    }
-
-    fn acts_by(&self, position: usize, last: usize) -> bool {
-        position <= last && (self.runs_code(position) || self.changes_by(position, last))
-    }
-
-    fn changes_by(&self, position: usize, last: usize) -> bool {
-        let place = self.arguments[position].value.place_root();
-        place.is_some_and(|root| (position + 1..=last).any(|later| self.changes(later, root)))
-    }
-
-    fn changes(&self, position: usize, root: BindingId) -> bool {
-        ChangedLocals::in_value(&self.arguments[position].value).contains(root)
+            })
+            .collect()
     }
 
     fn conflicts(
@@ -153,10 +83,70 @@ impl<'a> TemplateCallOrder<'a> {
         later: usize,
     ) -> bool {
         if text.autorefs_argument(lent_at) {
-            self.changes(later, root)
+            self.arguments.changes(later, root)
         } else {
-            self.arguments[later].value.mentions_local(root)
+            self.arguments.mentions(later, root)
         }
+    }
+
+    fn ordered_around_an_assignment(&self, template: &ParsedTemplate) -> Vec<(usize, usize)> {
+        if !template.text().contains(Self::ASSIGNMENT) {
+            return Vec::new();
+        }
+        let count = self.call.arguments.len();
+        (self.arguments.evaluated().into_iter())
+            .flat_map(|earlier| (earlier + 1..count).map(move |later| (earlier, later)))
+            .filter(|&(earlier, later)| self.keeps_the_order_of(earlier, later))
+            .collect()
+    }
+
+    fn keeps_the_order_of(&self, earlier: usize, later: usize) -> bool {
+        if self.is_written() {
+            self.effects.show_the_order_of(earlier, later)
+        } else {
+            self.effects.interfere(earlier, later)
+        }
+    }
+
+    fn early_for(
+        &self,
+        in_conflict: &[usize],
+        ordered: &[(usize, usize)],
+        order: &EvaluationOrder,
+    ) -> Vec<usize> {
+        let movable = self.movable(order);
+        let overtaken: Vec<usize> = (ordered.iter())
+            .filter(|(earlier, later)| order.overtakes(*earlier, *later))
+            .map(|(earlier, _)| *earlier)
+            .collect();
+        let last = (in_conflict.iter().chain(&overtaken))
+            .filter(|position| movable.contains(position))
+            .max();
+        (movable.iter().copied())
+            .filter(|position| {
+                overtaken.contains(position)
+                    || last.is_some_and(|last| self.arguments.acts_by(*position, *last))
+            })
+            .collect()
+    }
+
+    fn movable(&self, order: &EvaluationOrder) -> Vec<usize> {
+        let mut staying = Vec::new();
+        let mut movable = Vec::new();
+        let named =
+            (self.arguments.evaluated().into_iter()).filter(|position| order.names(*position));
+        for position in named {
+            if order.runs_once(position) && !self.passes_one_of(&staying, position) {
+                movable.push(position);
+            } else {
+                staying.push(position);
+            }
+        }
+        movable
+    }
+
+    fn passes_one_of(&self, staying: &[usize], position: usize) -> bool {
+        (staying.iter()).any(|earlier| self.effects.show_the_order_of(*earlier, position))
     }
 }
 
@@ -219,8 +209,8 @@ mod tests {
 
     #[test]
     fn an_index_that_changes_the_indexed_place_runs_early() {
-        let early = OrderFixture::bound_early(OrderFixture::CHANGED_LATER, "{0}[{2}] = {1}");
-        assert_eq!(early, [1, 2]);
+        let early = OrderFixture::bound_early(OrderFixture::CHANGED_LATER, "{0}[{2}] = 1");
+        assert_eq!(early, [2]);
     }
 
     #[test]
@@ -258,13 +248,45 @@ mod tests {
     }
 
     #[test]
-    fn an_argument_that_the_template_may_skip_stays_in_the_call() {
-        let call = "(grow! (same! (mut v)) (more! (mut w)) (more! (mut w)))";
-        for (template, bound) in [
-            ("{{ log({0}); v[{1}] = {2}; }}", vec![0, 1]),
-            ("{{ if a {{ log({0}) }}; v[{1}] = {2}; }}", vec![1]),
+    fn an_argument_that_the_template_may_skip_or_repeat_stays_in_the_call() {
+        for template in [
+            "{0}.is_empty() && {1} > {2}",
+            "{0}.pop().unwrap_or_else(|| {2})",
+            "if {0}.is_empty() {{ {1} }} else {{ {2} }}",
+            "{{ let kept: bool = {0}.is_empty(); if kept {{ {2} }} }}",
+            "for _ in 0..2 {{ {0}.push({2}) }}",
         ] {
-            assert_eq!(OrderFixture::bound_early(call, template), bound);
+            let early =
+                OrderFixture::bound_early(OrderFixture::CHANGED_BY_ITS_LAST_ARGUMENT, template);
+            assert!(early.is_empty(), "{template}");
+        }
+    }
+
+    #[test]
+    fn an_argument_never_passes_an_effect_that_stays_in_the_text() {
+        let template = "{0}.push_or(|| {1}, {2})";
+        for (call, bound) in [
+            (OrderFixture::CHANGED_BY_ITS_LAST_ARGUMENT, vec![2]),
+            ("(grow! (mut v) (more! (mut w)) (more! (mut v)))", vec![]),
+            (OrderFixture::CHANGED_BESIDE_ITS_VALUE, vec![]),
+        ] {
+            assert_eq!(OrderFixture::bound_early(call, template), bound, "{call}");
+        }
+    }
+
+    #[test]
+    fn a_template_whose_arguments_the_emitter_saves_binds_none_early() {
+        for (template, bound) in [
+            ("{0}.insert({1}, {2})", vec![1, 2]),
+            ("{{ {0}.clear(); {0}.insert({1}, {2}); }}", vec![]),
+            ("{0}.insert({2}, {1})", vec![]),
+            ("{{ *{0} = w; {1}.insert({2}); *{0} = w; }}", vec![1, 2]),
+            ("{{ {0}[0] = 1; {0}[{1}] = {2}; }}", vec![]),
+            ("{{ *{0}[0] = 1; *{0}[{1}] = {2}; }}", vec![]),
+            ("*{0}.at({2}, {1})", vec![]),
+        ] {
+            let early = OrderFixture::bound_early(OrderFixture::CHANGED_LATER, template);
+            assert_eq!(early, bound, "{template}");
         }
     }
 
@@ -282,10 +304,17 @@ mod tests {
     }
 
     #[test]
+    fn the_emitter_saves_the_arguments_beside_a_dereferenced_reference() {
+        let template = "{{ *{0} = w; {1}.insert({2}); *{0} = w; }}";
+        let early = OrderFixture::bound_early("(grow! r 0 (more! r))", template);
+        assert!(early.is_empty());
+    }
+
+    #[test]
     fn a_compared_value_is_not_an_assigned_one() {
         for template in ["{0}.len() == {2}", "{0}.len() <= {2}"] {
             let early = OrderFixture::bound_early(OrderFixture::CHANGED_LATER, template);
-            assert_eq!(early, [1, 2], "{template}");
+            assert_eq!(early, [2], "{template}");
         }
     }
 

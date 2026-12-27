@@ -68,9 +68,9 @@ use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
     Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
-    LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type,
-    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
+    LentPlaces, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay,
+    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
@@ -1888,17 +1888,13 @@ impl<'a> ExpressionEmitter<'a> {
             role
         } else if parsed.indexes(position) {
             ArgumentRole::IndexReceiver
-        } else if Self::is_mut_place(parsed, position, argument) {
+        } else if parsed.dereferences_place(position, argument) {
             ArgumentRole::MutPlace
         } else if parsed.borrows(position) {
             ArgumentRole::Borrowed
         } else {
             ArgumentRole::Ordinary
         }
-    }
-
-    fn is_mut_place(parsed: &Template, position: usize, argument: &TypedArgument) -> bool {
-        parsed.dereferences(position) && OwnedPlace::of(argument).is_some()
     }
 
     fn argument(

@@ -53,7 +53,7 @@ mod tests {
 
     #[test]
     fn a_loan_moves_along_each_link_that_starts_at_its_slot() {
-        let loan = LoanId::new(1);
+        let loan = LoanId::Lent(1);
         let held: SlottedLoans = [(Slot::TOP, loan)].into_iter().collect();
         let within = Slot::REFERENT;
         let both = SlotLinks::from_iter([SlotMove::STAY, SlotMove::INTO_A_REFERENCE]);

@@ -258,9 +258,9 @@ mod tests {
     }
 
     impl PassingFixture {
-        const OUTER: LoanId = LoanId::new(0);
-        const INNER: LoanId = LoanId::new(1);
-        const INNERMOST: LoanId = LoanId::new(2);
+        const OUTER: LoanId = LoanId::Lent(0);
+        const INNER: LoanId = LoanId::Lent(1);
+        const INNERMOST: LoanId = LoanId::Lent(2);
 
         fn loans_behind(layers: usize, passed: &Type) -> Vec<LoanId> {
             let held = [Self::INNER, Self::OUTER].into_iter().fold(

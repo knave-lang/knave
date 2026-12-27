@@ -147,26 +147,26 @@ mod tests {
             RegionFixture::value(2),
             &Holdings::from(HeldValue::of(RegionFixture::value(1))),
         );
-        regions.flow_into(RegionFixture::value(1), &Holdings::from(LoanId::new(0)));
+        regions.flow_into(RegionFixture::value(1), &Holdings::from(LoanId::Lent(0)));
         let resolved = regions.resolved();
-        assert_eq!(RegionFixture::loans_of(&resolved, 3), [LoanId::new(0)]);
+        assert_eq!(RegionFixture::loans_of(&resolved, 3), [LoanId::Lent(0)]);
     }
 
     #[test]
     fn the_loans_of_holdings_join_their_own_loans_and_their_values_regions() {
         let mut regions = ValueRegions::default();
-        regions.flow_into(RegionFixture::value(1), &Holdings::from(LoanId::new(0)));
+        regions.flow_into(RegionFixture::value(1), &Holdings::from(LoanId::Lent(0)));
         let held = Holdings::from(HeldValue::of(RegionFixture::value(1)))
-            .merged(Holdings::from(LoanId::new(4)));
+            .merged(Holdings::from(LoanId::Lent(4)));
         let loans: Vec<LoanId> = regions.resolved().of_holdings(&held).into_iter().collect();
-        assert_eq!(loans, [LoanId::new(0), LoanId::new(4)]);
+        assert_eq!(loans, [LoanId::Lent(0), LoanId::Lent(4)]);
     }
 
     #[test]
     fn the_result_of_a_closure_holds_no_loan_of_the_closure_itself() {
         let mut regions = ValueRegions::default();
         let closure = RegionFixture::value(1);
-        regions.flow_into(closure, &Holdings::from(LoanId::new(0)));
+        regions.flow_into(closure, &Holdings::from(LoanId::Lent(0)));
         let result = Holdings::from(HeldRole::CallResult.of(closure));
         assert!(regions.resolved().of_holdings(&result).is_empty());
     }
@@ -175,21 +175,21 @@ mod tests {
     fn a_value_that_holds_itself_deeper_settles_and_keeps_its_loan() {
         let mut regions = ValueRegions::default();
         let value = RegionFixture::value(1);
-        regions.flow_into(value, &Holdings::from(LoanId::new(0)));
+        regions.flow_into(value, &Holdings::from(LoanId::Lent(0)));
         regions.flow_into(
             value,
             &Holdings::from(HeldValue::of(value)).moved(&SlotMove::INTO_A_REFERENCE.into()),
         );
         assert_eq!(
             RegionFixture::loans_of(&regions.resolved(), 1),
-            [LoanId::new(0)]
+            [LoanId::Lent(0)]
         );
     }
 
     #[test]
     fn the_longest_path_keeps_its_loans_under_any_referent() {
         let mut regions = ValueRegions::default();
-        let buried = (0..=SlotPath::LONGEST).fold(Holdings::from(LoanId::new(0)), |held, _| {
+        let buried = (0..=SlotPath::LONGEST).fold(Holdings::from(LoanId::Lent(0)), |held, _| {
             held.moved(&SlotMove::INTO_A_REFERENCE.into())
         });
         regions.flow_into(RegionFixture::value(1), &buried);
@@ -198,7 +198,7 @@ mod tests {
             |held, _| held.moved(&SlotMove::TO_THE_REFERENT.into()),
         );
         let loans: Vec<LoanId> = regions.resolved().of_holdings(&read).into_iter().collect();
-        assert_eq!(loans, [LoanId::new(0)]);
+        assert_eq!(loans, [LoanId::Lent(0)]);
     }
 
     #[test]
@@ -208,10 +208,10 @@ mod tests {
         regions.flow_into(
             maker,
             &Holdings::from(CaptureLoans {
-                result_captures: Holdings::from(LoanId::new(0)),
-                others: Holdings::from(LoanId::new(1)),
+                result_captures: Holdings::from(LoanId::Lent(0)),
+                others: Holdings::from(LoanId::Lent(1)),
             })
-            .merged(Holdings::from(LoanId::new(2))),
+            .merged(Holdings::from(LoanId::Lent(2))),
         );
         let resolved = regions.resolved();
         let loans_through = |held: HeldValue| -> Vec<LoanId> {
@@ -223,15 +223,15 @@ mod tests {
         let kept = HeldValue::of(maker);
         assert_eq!(
             loans_through(kept),
-            [LoanId::new(0), LoanId::new(1), LoanId::new(2)]
+            [LoanId::Lent(0), LoanId::Lent(1), LoanId::Lent(2)]
         );
         assert_eq!(
             loans_through(kept.narrowed(KeptCaptures::ResultCaptures)),
-            [LoanId::new(0), LoanId::new(2)]
+            [LoanId::Lent(0), LoanId::Lent(2)]
         );
         assert_eq!(
             loans_through(kept.narrowed(KeptCaptures::Nothing)),
-            [LoanId::new(2)]
+            [LoanId::Lent(2)]
         );
     }
 }

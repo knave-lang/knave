@@ -1,3 +1,4 @@
+use super::body_record::BodyRecord;
 use super::control_flow_graph::ControlFlowGraph;
 use super::finished_body::FinishedBody;
 use super::held_value::HeldValue;
@@ -19,7 +20,7 @@ pub struct BodyBuilder<'w> {
     loans: LoanTable,
     regions: ValueRegions,
     loops: LoopHeads<'w>,
-    losses: Losses,
+    losses: Losses<'w>,
 }
 
 impl<'w> BodyBuilder<'w> {
@@ -58,22 +59,19 @@ impl<'w> BodyBuilder<'w> {
         LoopScope::new(&mut self.graph, &mut self.loops)
     }
 
-    pub fn losses(&mut self) -> &mut Losses {
+    pub fn losses(&mut self) -> &mut Losses<'w> {
         &mut self.losses
     }
 }
 
 impl<'w> From<BodyBuilder<'w>> for FinishedBody<'w> {
     fn from(built: BodyBuilder<'w>) -> Self {
-        Self {
-            graph: built.graph,
+        let record = BodyRecord {
             loans: built.loans,
             regions: built.regions.resolved(),
-            losses: built.losses,
-            restored: Vec::new(),
-            returned: Holdings::default(),
-            closures: Vec::new(),
-        }
+            ..BodyRecord::default()
+        };
+        Self::new(built.graph, record, built.losses)
     }
 }
 

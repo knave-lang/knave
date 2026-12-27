@@ -144,15 +144,15 @@ mod tests {
     #[test]
     fn a_loan_is_the_top_layer_and_a_value_keeps_its_own_layers() {
         let value = BindingId::from_index(2);
-        let merged = Holdings::from(LoanId::new(1)).merged(Holdings::from(HeldValue::of(value)));
-        assert_eq!(HoldingsFixture::layer(&merged, 0), [LoanId::new(1)]);
+        let merged = Holdings::from(LoanId::Lent(1)).merged(Holdings::from(HeldValue::of(value)));
+        assert_eq!(HoldingsFixture::layer(&merged, 0), [LoanId::Lent(1)]);
         assert_eq!(HoldingsFixture::values(&merged), [HeldValue::of(value)]);
     }
 
     #[test]
     fn the_referent_drops_the_top_layer() {
         let value = BindingId::from_index(2);
-        let referent = Holdings::from(LoanId::new(1))
+        let referent = Holdings::from(LoanId::Lent(1))
             .merged(Holdings::from(HeldValue::of(value)))
             .moved(&SlotMove::TO_THE_REFERENT.into());
         assert_eq!(referent.loans().count(), 0);
@@ -166,12 +166,12 @@ mod tests {
 
     #[test]
     fn each_reference_a_loan_is_held_within_keeps_it_one_layer_deeper() {
-        let twice = Holdings::from(LoanId::new(1))
+        let twice = Holdings::from(LoanId::Lent(1))
             .moved(&SlotMove::INTO_A_REFERENCE.into())
-            .merged(Holdings::from(LoanId::new(2)))
+            .merged(Holdings::from(LoanId::Lent(2)))
             .moved(&SlotMove::INTO_A_REFERENCE.into());
-        assert_eq!(HoldingsFixture::layer(&twice, 1), [LoanId::new(2)]);
-        assert_eq!(HoldingsFixture::layer(&twice, 2), [LoanId::new(1)]);
+        assert_eq!(HoldingsFixture::layer(&twice, 1), [LoanId::Lent(2)]);
+        assert_eq!(HoldingsFixture::layer(&twice, 2), [LoanId::Lent(1)]);
         assert_eq!(
             HoldingsFixture::layer(
                 &twice
@@ -179,7 +179,7 @@ mod tests {
                     .moved(&SlotMove::TO_THE_REFERENT.into()),
                 0
             ),
-            [LoanId::new(1)]
+            [LoanId::Lent(1)]
         );
     }
 
@@ -188,12 +188,12 @@ mod tests {
         let value = BindingId::from_index(2);
         let held = Holdings::from(CaptureLoans {
             result_captures: Holdings::default(),
-            others: Holdings::from(LoanId::new(1)),
+            others: Holdings::from(LoanId::Lent(1)),
         })
-        .merged(Holdings::from(LoanId::new(3)))
+        .merged(Holdings::from(LoanId::Lent(3)))
         .merged(Holdings::from(HeldValue::of(value)))
         .narrowed(KeptCaptures::Nothing);
-        assert_eq!(HoldingsFixture::layer(&held, 0), [LoanId::new(3)]);
+        assert_eq!(HoldingsFixture::layer(&held, 0), [LoanId::Lent(3)]);
         assert_eq!(
             HoldingsFixture::values(&held),
             [HeldValue::of(value).narrowed(KeptCaptures::Nothing)]
@@ -204,19 +204,19 @@ mod tests {
     fn narrowing_to_a_result_drops_the_capture_loans_no_returned_closure_keeps() {
         let value = BindingId::from_index(2);
         let held = Holdings::from(CaptureLoans {
-            result_captures: Holdings::from(LoanId::new(1)),
-            others: Holdings::from(LoanId::new(2)),
+            result_captures: Holdings::from(LoanId::Lent(1)),
+            others: Holdings::from(LoanId::Lent(2)),
         })
-        .merged(Holdings::from(LoanId::new(3)))
+        .merged(Holdings::from(LoanId::Lent(3)))
         .merged(Holdings::from(HeldValue::of(value)))
         .narrowed(KeptCaptures::ResultCaptures);
         assert_eq!(
             HoldingsFixture::layer(&held, 0),
-            [LoanId::new(1), LoanId::new(3)]
+            [LoanId::Lent(1), LoanId::Lent(3)]
         );
         assert_eq!(
             HoldingsFixture::layer(&held.clone().narrowed(KeptCaptures::Nothing), 0),
-            [LoanId::new(3)]
+            [LoanId::Lent(3)]
         );
         assert_eq!(
             HoldingsFixture::values(&held),

@@ -48,7 +48,7 @@ impl<'w> BodyWalk<'w> {
     }
 
     pub fn walk(self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
-        BodyFacts::from(self.finished(lambda))
+        self.finished(lambda).facts()
     }
 
     pub fn finished(mut self, lambda: &'w TypedLambda) -> FinishedBody<'w> {
@@ -71,15 +71,11 @@ impl<'w> BodyWalk<'w> {
             .filter(|(position, _)| *position != closure)
             .map(|(_, (passed, links))| passed.all().moved(links))
             .fold(Holdings::default(), Holdings::merged);
-        BodyFacts::from(self.returning(beside))
+        self.returning(beside).facts()
     }
 
     fn returning(self, returned: Holdings) -> FinishedBody<'w> {
-        FinishedBody {
-            returned,
-            closures: self.closures,
-            ..FinishedBody::from(self.builder)
-        }
+        FinishedBody::from(self.builder).returning(returned, self.closures)
     }
 
     fn links_to_an_item(&self, site: &CallSite<'w>, position: usize, item: &Type) -> SlotLinks {

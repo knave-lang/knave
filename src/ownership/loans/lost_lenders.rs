@@ -1,8 +1,9 @@
 use rustc_hash::FxHashSet;
 
-use super::finished_body::FinishedBody;
+use super::body_record::BodyRecord;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
+use super::losses::Losses;
 use crate::core::BindingId;
 
 pub struct LostLenders {
@@ -10,35 +11,41 @@ pub struct LostLenders {
 }
 
 impl LostLenders {
-    pub fn is_empty(&self) -> bool {
-        self.lenders.is_empty()
+    pub fn among(record: &BodyRecord<'_>, losses: &Losses<'_>) -> Self {
+        let mut lenders = FxHashSet::default();
+        let mut found: Vec<BindingId> = (losses.unfollowed.iter())
+            .chain(Self::given_to_lending_closures(record, losses))
+            .flat_map(|held| Self::lenders_of(held, record))
+            .collect();
+        while let Some(lender) = found.pop() {
+            if lenders.insert(lender) {
+                found.extend(Self::lenders_of(
+                    &Holdings::from(HeldValue::of(lender)),
+                    record,
+                ));
+            }
+        }
+        Self { lenders }
     }
 
-    fn given_to_lending_closures<'b>(
-        body: &'b FinishedBody<'_>,
-    ) -> impl Iterator<Item = &'b Holdings> {
-        (body.losses.given_to_closures.iter())
-            .filter(|passed| !body.regions.of_holdings(&passed.closures).is_empty())
-            .map(|passed| &passed.given)
+    pub fn is_empty(&self) -> bool {
+        self.lenders.is_empty()
     }
 
     pub fn include(&self, lender: BindingId) -> bool {
         self.lenders.contains(&lender)
     }
-}
 
-impl From<&FinishedBody<'_>> for LostLenders {
-    fn from(body: &FinishedBody<'_>) -> Self {
-        let mut lenders = FxHashSet::default();
-        let mut found: Vec<BindingId> = (body.losses.unfollowed.iter())
-            .chain(Self::given_to_lending_closures(body))
-            .flat_map(|held| body.lenders_of(held))
-            .collect();
-        while let Some(lender) = found.pop() {
-            if lenders.insert(lender) {
-                found.extend(body.lenders_of(&Holdings::from(HeldValue::of(lender))));
-            }
-        }
-        Self { lenders }
+    fn given_to_lending_closures<'b>(
+        record: &'b BodyRecord<'_>,
+        losses: &'b Losses<'_>,
+    ) -> impl Iterator<Item = &'b Holdings> {
+        (losses.given_to_closures.iter())
+            .filter(|passed| !record.regions.of_holdings(&passed.closures).is_empty())
+            .map(|passed| &passed.given)
+    }
+
+    fn lenders_of(held: &Holdings, record: &BodyRecord<'_>) -> impl Iterator<Item = BindingId> {
+        (record.regions.of_holdings(held).into_iter()).map(|loan| record.loans.lender_of(loan))
     }
 }

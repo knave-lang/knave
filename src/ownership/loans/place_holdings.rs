@@ -74,8 +74,8 @@ mod tests {
     struct PlaceFixture;
 
     impl PlaceFixture {
-        const OUTER: LoanId = LoanId::new(0);
-        const INNER: LoanId = LoanId::new(1);
+        const OUTER: LoanId = LoanId::Lent(0);
+        const INNER: LoanId = LoanId::Lent(1);
 
         fn behind_a_reference() -> PlaceHoldings {
             let reference = Holdings::from(Self::INNER)

@@ -13,6 +13,14 @@ pub struct Lending {
     span: Span,
 }
 
+impl PartialEq for Lending {
+    fn eq(&self, other: &Self) -> bool {
+        self.place == other.place
+            && self.kind.is_exclusive() == other.kind.is_exclusive()
+            && self.span == other.span
+    }
+}
+
 impl Lending {
     pub fn new(place: LoanPlace, kind: &'static dyn LoanKind, span: Span) -> Self {
         Self { place, kind, span }

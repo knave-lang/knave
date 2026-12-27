@@ -4,7 +4,7 @@ use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
-use super::losses::GivenToClosures;
+use super::losses::{GivenToClosures, Received};
 use super::lost_borrows::LostBorrows;
 use super::lost_slots::LostSlots;
 use super::passed_flows::PassedFlows;
@@ -69,6 +69,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let received = (passed.iter())
             .map(|passed| passed.received().into_owned())
             .fold(Holdings::default(), Holdings::merged);
+        let callee = self.site.callee();
         let losses = self.walk.builder().losses();
         if !stored.is_empty() {
             let stored_borrows = received.clone().merged(called.clone());
@@ -80,7 +81,11 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         }
         losses.stored_into.extend(stored);
         if receives_a_lost_borrow {
-            losses.received.push((point, received));
+            losses.received.push(Received {
+                callee,
+                point,
+                held: received,
+            });
         }
     }
 

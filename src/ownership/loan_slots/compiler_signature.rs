@@ -14,23 +14,7 @@ impl CompilerSignature {
         } = Signature::of_template(function)?;
         let first = parameters.first()?;
         let read = SyntheticTemplate::named(template)?.read();
-        let (parameters, result) = match read {
-            TemplateRead::WholeMap => Self::updating(first),
-            TemplateRead::ItemOfAnOption => Self::copying_out(first),
-            TemplateRead::EachItem => Self::reading(first, result, |parts| {
-                Self::iterated(Self::argument(result)?, parts)
-            }),
-            TemplateRead::EachItemCopied => {
-                Self::reading(first, result, |parts| parts.first().cloned())
-            }
-            TemplateRead::EachKey => Self::reading(first, result, |parts| {
-                parts.first().cloned().map(Self::shared)
-            }),
-            TemplateRead::LastArgument => Self::reading(first, result, |parts| {
-                parts.last().cloned().map(Self::shared)
-            }),
-            TemplateRead::Nothing => None,
-        }?;
+        let (parameters, result) = Self::lent_by(read, first, result)?;
         Some(Self {
             parameters,
             result,
@@ -50,6 +34,26 @@ impl CompilerSignature {
         position > 0 && self.read.lends_only_its_collection()
     }
 
+    fn lent_by(read: TemplateRead, first: &Type, result: &Type) -> Option<(Vec<Type>, Type)> {
+        match read {
+            TemplateRead::WholeMap => Self::updating(first),
+            TemplateRead::ItemOfAnOption => Self::copying_out(first),
+            TemplateRead::EachItem => {
+                Self::reading(first, result, |parts| Self::iterated(result, parts))
+            }
+            TemplateRead::EachItemCopied => {
+                Self::reading(first, result, |parts| parts.first().cloned())
+            }
+            TemplateRead::EachKey => Self::reading(first, result, |parts| {
+                parts.first().cloned().map(Self::shared)
+            }),
+            TemplateRead::LastArgument => Self::reading(first, result, |parts| {
+                parts.last().cloned().map(Self::shared)
+            }),
+            TemplateRead::Nothing => None,
+        }
+    }
+
     fn reading(
         collection: &Type,
         result: &Type,
@@ -63,8 +67,8 @@ impl CompilerSignature {
         Some((vec![Self::shared(held)], given))
     }
 
-    fn iterated(item: &Type, parts: &[Type]) -> Option<Type> {
-        match (item, parts) {
+    fn iterated(result: &Type, parts: &[Type]) -> Option<Type> {
+        match (Self::argument(result)?, parts) {
             (Type::Ref(..), [part]) => Some(Self::shared(part.clone())),
             (Type::Named(entry, sides), [_, _]) if sides.len() == parts.len() => {
                 let sides = parts.iter().cloned().map(Self::shared).collect();

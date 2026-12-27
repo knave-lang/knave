@@ -174,7 +174,7 @@ struct OwnedParameterSearch<'w, 'b, 'p, 'e, 'o> {
 
 impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
     fn copies(&self, parameter: &TypedBinder, value: &TypedExpr) -> bool {
-        ParametersByCopy::new(self.lent.program).include(parameter)
+        ParametersByCopy::new(self.lent.program).include_without_a_borrow(parameter)
             && self.matched_parameter(value).is_some()
     }
 

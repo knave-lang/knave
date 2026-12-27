@@ -19,16 +19,18 @@ impl<'p> ParametersByCopy<'p> {
             modes.mode(parameter.binding),
             Some(ParamMode::Copy | ParamMode::Ref)
         );
-        only_read && self.pin_to_copy(&parameter.ty)
+        only_read && (self.pinned(parameter)).is_some_and(|pinned| self.copy.is_small_copy(pinned))
     }
 
-    fn pin_to_copy(&self, parameter: &Type) -> bool {
-        let Type::Generic(generic) = parameter.referent() else {
-            return false;
+    pub fn include_without_a_borrow(&self, parameter: &TypedBinder) -> bool {
+        self.include(parameter)
+            && (self.pinned(parameter)).is_some_and(|pinned| !pinned.is_reference())
+    }
+
+    fn pinned(&self, parameter: &TypedBinder) -> Option<&'p Type> {
+        let Type::Generic(generic) = parameter.ty.referent() else {
+            return None;
         };
-        let instantiations = &self.program.ownership.single_instantiations;
-        instantiations
-            .type_of(*generic)
-            .is_some_and(|pinned| self.copy.is_small_copy(pinned))
+        (self.program.ownership.single_instantiations).type_of(*generic)
     }
 }

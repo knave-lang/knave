@@ -169,13 +169,14 @@ mod tests {
             }
             let program = source.typed();
             let mut unsettled: Vec<String> = program
-                .template_borrows
+                .templates
+                .borrows
                 .registered()
                 .filter(|(_, template)| template.ties().is_none())
                 .map(|(binding, _)| program.bindings.get(*binding).name().to_string())
                 .collect();
             unsettled.sort_unstable();
-            let registered = program.template_borrows.registered().count();
+            let registered = program.templates.borrows.registered().count();
             (templates.len(), registered, unsettled)
         }
     }
@@ -208,7 +209,7 @@ mod tests {
                (println (+ (len hashed) (len sorted) (len none)) shown))",
         )
         .typed();
-        let written: Vec<_> = program.template_borrows.inline().written().collect();
+        let written: Vec<_> = program.templates.borrows.inline().written().collect();
         let unsettled: Vec<&str> = written
             .iter()
             .filter(|(_, template)| template.ties().is_none())

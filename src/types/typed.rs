@@ -9,8 +9,7 @@ use super::fields::{FieldOrder, FieldPlace};
 use super::named_functions::{NamedFunction, WrappedFunction};
 use super::ownership_facts::OwnershipFacts;
 use super::runs::CheckWork;
-use super::template_clauses::TemplateClauses;
-use super::templates::TemplateBorrows;
+use super::template_records::TemplateRecords;
 pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_conversion::TypedConversion;
@@ -256,7 +255,8 @@ pub struct TypedProgram {
     pub entry: ModuleId,
     pub entry_function: Option<BindingId>,
     pub bindings: BindingArena,
-    pub forms: super::access::RecordedForms,
+    pub macros: super::macros::MacroFacts,
+    pub coercions: super::coercions::Coercions,
     pub declarations: Declarations,
     pub structural_uses: StructuralUses,
     pub conversions: Vec<TypedConversion>,
@@ -264,8 +264,7 @@ pub struct TypedProgram {
     pub generics: FxHashMap<GenericId, GenericParam>,
     pub implied_bounds: FxHashMap<GenericId, Vec<Bound>>,
     pub associated_generics: FxHashMap<GenericId, Rc<str>>,
-    pub template_borrows: TemplateBorrows,
-    pub template_clauses: TemplateClauses,
+    pub templates: TemplateRecords,
     pub pending_mode_checks: Vec<PendingModeCheck>,
     pub ownership: OwnershipFacts,
     pub literal_generics: FxHashMap<GenericId, LiteralKind>,

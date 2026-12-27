@@ -365,12 +365,7 @@ mod tests {
             };
             let span = MacroCallSites::span(read);
             self.checker.session().record_macro_field_read(&label, span);
-            self.checker
-                .records
-                .forms
-                .macros
-                .field_reader(span)
-                .cloned()
+            self.checker.records.macros.field_reader(span).cloned()
         }
     }
 

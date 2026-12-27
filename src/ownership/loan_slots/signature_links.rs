@@ -345,7 +345,7 @@ mod tests {
         }
 
         fn function(&self) -> &Type {
-            let templates = self.source.program().template_borrows.inline();
+            let templates = self.source.program().templates.borrows.inline();
             match &self.source.bound("f").kind {
                 TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
                     let [scheme] = templates.signatures(template) else {

@@ -33,7 +33,8 @@ impl CallTies for ResultTies<'_> {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
             None => self
                 .program
-                .template_borrows
+                .templates
+                .borrows
                 .read_template(call.callee, None, |_, ties| ties.cloned()),
         }
     }

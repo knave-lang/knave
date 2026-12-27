@@ -37,6 +37,7 @@ mod clause_choice;
 mod clone_rules;
 mod closure_carriage;
 mod closures;
+mod coercions;
 mod collected_facts;
 #[cfg(test)]
 mod collected_program_fixture;
@@ -293,6 +294,7 @@ mod tail_recurrence;
 mod template_author;
 mod template_clauses;
 mod template_read;
+mod template_records;
 mod template_signature;
 mod template_spelling;
 mod template_ties;
@@ -391,6 +393,7 @@ pub use clone_rules::CloneRules;
 pub use closures::{
     CaptureMode, ClosureAnnotations, ClosureFacts, ClosureForms, RecordedClosures, TiedClosure,
 };
+pub use coercions::Coercions;
 pub use collection::Collection;
 pub use collection_kind::CollectionKind;
 pub use copied_out::CopiedOut;
@@ -462,8 +465,8 @@ pub use structural_uses::{StructuralUse, StructuralUses};
 pub use synthetic_template::SyntheticTemplate;
 pub use tail_calls::TailCalls;
 pub use tail_recurrence::TailRecurrence;
-pub use template_clauses::TemplateClauses;
 pub use template_read::TemplateRead;
+pub use template_records::TemplateRecords;
 pub use template_ties::TemplateTies;
 pub use templates::{TemplateBorrows, TemplateName};
 pub use text_views::{TextViewRow, TextViews};

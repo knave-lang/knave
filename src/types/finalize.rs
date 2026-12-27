@@ -186,7 +186,7 @@ impl<'c> Finalizer<'c> {
     fn report_index_problems(&mut self, expr: &TypedExpr) {
         let problems = self
             .sources
-            .index_checks(&self.state.records.template_borrows)
+            .index_checks(&self.state.records.templates.borrows)
             .problems(expr);
         self.state.reports.diagnostics.extend(problems);
     }

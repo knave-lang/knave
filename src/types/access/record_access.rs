@@ -36,10 +36,7 @@ impl<C: RecordAccess> TypeTextRecords for C {
 impl<C: RecordAccess + FactAccess> MacroFieldReads for C {
     fn record_macro_field_read(&mut self, label: &FieldLabel, span: Span) {
         if let (None, Some(name)) = (self.macro_name(label.span), self.macro_name(span)) {
-            self.records_mut()
-                .forms
-                .macros
-                .record_field_reader(span, name);
+            self.records_mut().macros.record_field_reader(span, name);
         }
     }
 }
@@ -48,7 +45,7 @@ impl<C: RecordAccess + FactAccess + SubstitutionAccess> ExpectedBorrows for C {
     fn fit_borrow(&mut self, value: TypedExpr, expected: &Type) -> TypedExpr {
         let fitted =
             ExpectedBorrow::new(self.passing_tables(), self.unifier()).fit(value, expected);
-        (self.records_mut().forms).record_coerced_local(fitted.coerced_local());
+        (self.records_mut().coercions).record_local(fitted.coerced_local());
         fitted.into_value()
     }
 }
@@ -69,10 +66,7 @@ impl<C: RecordAccess + FactAccess + GenericAccess + ReportAccess> TemplateScheme
         let origins = &self.collected().call_origins;
         let is_of_the_prelude = origins.is_introduced_by_the_prelude(span);
         if !is_of_the_prelude {
-            self.records_mut()
-                .forms
-                .macros
-                .record_program_template(span);
+            self.records_mut().macros.record_program_template(span);
         }
     }
 }
@@ -83,7 +77,7 @@ impl<C: RecordAccess + FactAccess + SubstitutionAccess> SharedPassingRules for C
         group: &'g SharedGroup,
         callee: Option<&'g TypedExpr>,
     ) -> SharedVariableGroup<'g> {
-        let callee = CalleeBorrows::new(callee, &self.records().template_borrows);
+        let callee = CalleeBorrows::new(callee, &self.records().templates.borrows);
         let call = SharedCall { group, callee };
         SharedVariableGroup::new(call, self.passing_tables(), self.unifier())
     }
@@ -92,7 +86,7 @@ impl<C: RecordAccess + FactAccess + SubstitutionAccess> SharedPassingRules for C
         &'g self,
         callee: Option<&'g TypedExpr>,
     ) -> SharedMemberPassing<'g> {
-        let callee = CalleeBorrows::new(callee, &self.records().template_borrows);
+        let callee = CalleeBorrows::new(callee, &self.records().templates.borrows);
         SharedMemberPassing::new(self.place_types(), self.unifier(), callee)
     }
 }

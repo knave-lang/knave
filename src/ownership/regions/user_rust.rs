@@ -44,7 +44,7 @@ impl<'p> UserRust<'p> {
     pub(super) fn defines_template(&self, function: &TypedExpr) -> bool {
         match function.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
-                self.program.template_borrows.is_template(function)
+                self.program.templates.borrows.is_template(function)
                     && self.writes(binding)
                     && !self.declares_method(binding)
             }
@@ -65,7 +65,7 @@ impl<'p> UserRust<'p> {
 
     pub(super) fn writes_template(&self, function: &TypedExpr) -> bool {
         matches!(function.kind, TypedExprKind::Leaf(TypedLeaf::Rust(_)))
-            && (self.program.forms.macros).is_template_of_the_program(function.span)
+            && (self.program.macros).is_template_of_the_program(function.span)
     }
 
     fn writes(&self, binding: BindingId) -> bool {

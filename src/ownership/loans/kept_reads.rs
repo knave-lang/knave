@@ -66,7 +66,7 @@ impl<'p> KeptReads<'p> {
 
     fn depths_of_coerced_locals(&self) -> &FxHashMap<BindingId, usize> {
         self.depths_of_coerced_locals.get_or_init(|| {
-            let coerced = self.program.forms.coerced_locals();
+            let coerced = self.program.coercions.locals();
             if coerced.is_empty() {
                 return FxHashMap::default();
             }

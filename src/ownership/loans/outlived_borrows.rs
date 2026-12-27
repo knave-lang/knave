@@ -75,7 +75,7 @@ impl<'r> OutlivedBorrows<'r> {
     }
 
     fn only_arranges_arguments(&self, callee: &TypedExpr) -> bool {
-        let templates = &self.rules.fields().parts().program().template_borrows;
+        let templates = &self.rules.fields().parts().program().templates.borrows;
         templates.read_template(callee, false, |template, _| {
             ArgumentArrangement::of(template).is_the_whole_template()
         })

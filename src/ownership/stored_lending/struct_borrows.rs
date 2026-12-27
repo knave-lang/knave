@@ -170,7 +170,7 @@ impl<'a> StructBorrows<'a> {
     fn ties(&self, callee: &TypedExpr) -> CalleeTies<'a> {
         CalleeTies {
             lenders: self.lenders,
-            template: (self.program.template_borrows)
+            template: (self.program.templates.borrows)
                 .read_template(callee, None, |_, ties| ties.cloned()),
         }
     }

@@ -56,7 +56,7 @@ impl<'p> CallResultSources<'p> {
         let Some(call) = PassedCall::of(call) else {
             return Vec::new();
         };
-        let templates = &self.program.template_borrows;
+        let templates = &self.program.templates.borrows;
         templates.read_template(call.callee, Vec::new(), |template, ties| {
             let drops = EarlyDrops::of(template);
             (call.arguments.iter().enumerate())

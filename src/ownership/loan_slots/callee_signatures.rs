@@ -127,7 +127,7 @@ impl<'p> CalleeSignatures<'p> {
     fn declared_types(&self, callee: &TypedExpr) -> Vec<&'p Type> {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                let templates = self.program.template_borrows.inline();
+                let templates = self.program.templates.borrows.inline();
                 let signatures = templates.signatures(template).iter();
                 signatures.map(|scheme| &scheme.body).collect()
             }

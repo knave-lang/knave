@@ -67,7 +67,7 @@ impl<'a> FunctionValueModes<'a> {
             structs: program.declarations.types().structs(),
             copied_reads,
             constructor_fields,
-            function_values: FunctionValues::new(function_params, &program.template_borrows),
+            function_values: FunctionValues::new(function_params, &program.templates.borrows),
             adjustments,
             diagnostics: Vec::new(),
         };

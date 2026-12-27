@@ -94,7 +94,7 @@ impl OpenLiteralSearch<'_> {
 
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument], context: TypeContext) {
         self.expr(callee, context);
-        let conversions = self.program.template_borrows.conversions(callee);
+        let conversions = self.program.templates.borrows.conversions(callee);
         let conversions = conversions.as_deref();
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {

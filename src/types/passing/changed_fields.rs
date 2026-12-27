@@ -49,7 +49,7 @@ where
     fn type_behind_a_borrowed_read(&self, value: &TypedExpr) -> Option<Type> {
         matches!(self.context.shallow(&value.ty), Type::Ref(..))
             .then(|| self.context.changed_type(value))
-            .filter(|field| !field.is_reference())
+            .filter(|changed| !self.context.shallow(changed).is_reference())
     }
 
     fn is_changed_at(&self, position: usize) -> bool {

@@ -1,8 +1,8 @@
-(defn print-either! (place next changes)
+(defn print-either! (place next first second)
   (set! place next)
-  (prn (if changes (if (= changes true) place place) place)))
+  (prn (if first (if second place place) place)))
 
 (defn main ()
   (let (name (str "old"))
-    (print-either! name (str "new") true)
+    (print-either! name (str "new") true false)
     (prn name)))

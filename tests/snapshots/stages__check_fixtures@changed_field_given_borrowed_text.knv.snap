@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/changed_field_given_borrowed_text.knv
+---
+error[L0503]: `each-name` is a reference to text, but `put!` owns `value`
+  --> check/changed_field_given_borrowed_text.knv:13:28
+   |
+ 4 | (defn put! (place value) (set! place value))
+   |                                      ----- `put!` owns `value` because of this use
+...
+13 |         (put! (:item name) each-name)))
+   |                            ^^^^^^^^^ this needs owned text
+   |
+   = help: make owned text with `(str each-name)`
+   = note: run `knave doc L0503` for an explanation

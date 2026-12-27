@@ -1,0 +1,14 @@
+(defstruct (tin a)
+  :item a)
+
+(defn put! (place value) (set! place value))
+
+(defn main ()
+  (let (count 1
+        name (->tin (str "old"))
+        names (vec (str "new")))
+    (put! count 2)
+    (for-each (iter names)
+      (fn (each-name)
+        (put! (:item name) each-name)))
+    (prn count name)))

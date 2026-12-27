@@ -3,13 +3,13 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/emit/changed_text_printed_from_a_nested_block.knv
 ---
-fn print_either(place: &mut String, next: String, changes: bool) {
+fn print_either(place: &mut String, next: String, first: bool, second: bool) {
     *place = next;
     println!(
         "{}",
         crate::rt::Shown(
-            &(if changes {
-                if changes == true { &*place } else { &*place }
+            &(if first {
+                if second { &*place } else { &*place }
             } else {
                 &*place
             })
@@ -21,7 +21,7 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     let mut name = "old".to_string();
-    print_either(&mut name, "new".to_string(), true);
+    print_either(&mut name, "new".to_string(), true, false);
     println!("{}", crate::rt::Shown(&name))
 }
 
@@ -422,4 +422,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/changed_text_printed_from_a_nested_block.knv"]; const ENCODED: &'static str = r"'$#).#%,'##15#%2'##(5#%&''#5<#&/'$#7>#&>'##BF$#&F$###7F$#&;'##I$P$#&L$'##Z$a$#&R$'##4C%#&7'%#4;#&Y$'$'12#&+'$(0,#&+'$,()#&&'$/$%#$$'(#7H$#)1'$#(4#*)'##:>#*7'##5>#*7'##@Q$#*<'##S$W$#*H$'##(X$#*('$#I$M$#+-'##H$M$#+-'##(O$#+('$)$%#($"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/changed_text_printed_from_a_nested_block.knv"]; const ENCODED: &'static str = r"'$#).#%,'##15#%2'##(5#%&''#5:#&/'$#7=#&9'##@G$#&@'##Q$X$#&F$'##4Z$#&5'%#4;#&M$'$'12#&+'$(0,#&+'$,()#&&'$/$%#$$'(#7H$#)1'$#(4#*)'##:>#*7'##5>#*7'##@Q$#*<'##S$W$#*H$'##Y$^$#*M$'##(_$#*('$#I$M$#+-'##H$M$#+-'##(O$#+('$)$%#($"; }

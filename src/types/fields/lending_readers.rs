@@ -1,11 +1,11 @@
 use super::field_reader::FieldReader;
 use super::reader_places::ReaderPlaces;
-use crate::core::ReferenceKind;
+use crate::types::changed_root::ChangedRoot;
 use crate::types::copy::CopyRules;
 use crate::types::modes::{CalledDefinitions, CopiedParameters, FunctionTable, ModeInference};
 use crate::types::passing::{ParameterModes, PassedCall};
 use crate::types::program_definitions::ProgramDefinitions;
-use crate::types::typed::{TypedExpr, TypedExprKind, TypedProgram};
+use crate::types::typed::{TypedExpr, TypedProgram};
 
 pub(in crate::types) struct LendingReaders<'p> {
     program: &'p TypedProgram,
@@ -45,15 +45,9 @@ impl<'p> LendingReaders<'p> {
     }
 
     fn places_lent_by(expr: &TypedExpr) -> impl Iterator<Item = &TypedExpr> {
-        let borrowed = match &expr.kind {
-            TypedExprKind::Borrow(ReferenceKind::Mutable, place) => Some(place.as_ref()),
-            _ => None,
-        };
         let passed = PassedCall::of(expr)
             .into_iter()
             .flat_map(|call| call.arguments);
-        borrowed
-            .into_iter()
-            .chain(passed.map(|argument| &argument.value))
+        (ChangedRoot::written_loan(expr).into_iter()).chain(passed.map(|argument| &argument.value))
     }
 }

@@ -1,9 +1,8 @@
-use crate::core::ReferenceKind;
 use crate::types::changed_root::ChangedRoot;
 use crate::types::definition_table::DefinitionTable;
 use crate::types::passing::{ArgumentBorrow, ParameterModes, PassedCall};
 use crate::types::ty::Type;
-use crate::types::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
+use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
 
 #[derive(Clone, Copy)]
 pub struct ChangedArguments<'m> {
@@ -16,9 +15,9 @@ impl<'m> ChangedArguments<'m> {
     }
 
     pub fn places_changed_by<'e>(&self, expr: &'e TypedExpr) -> Vec<&'e TypedExpr> {
-        match &expr.kind {
-            TypedExprKind::Borrow(ReferenceKind::Mutable, place) => vec![place],
-            _ => (PassedCall::of(expr).into_iter())
+        match ChangedRoot::written_loan(expr) {
+            Some(place) => vec![place],
+            None => (PassedCall::of(expr).into_iter())
                 .flat_map(|call| self.of(call))
                 .map(|(_, place)| place)
                 .collect(),

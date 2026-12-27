@@ -9,6 +9,7 @@ use super::holder_shapes::HolderShapes;
 use super::lambda_results::LambdaResults;
 use super::local_shapes::LocalShapes;
 use super::parameter_shapes::ParameterShapes;
+use super::passed_shapes::PassedShapes;
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::regions::UserRust;
 use crate::types::{
@@ -211,7 +212,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
             ClosureShape::Function(ClosureIdentity::Literal(literal)) => {
                 self.lambda_results.of(literal.closure())
             }
-            called => self.called.result_of(callee, &called, &passed),
+            called => (self.called).result_of(&called, &PassedShapes::new(call_arguments, passed)),
         }
     }
 

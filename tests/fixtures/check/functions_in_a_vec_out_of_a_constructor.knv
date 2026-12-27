@@ -1,0 +1,100 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (menu a)
+  :entries (vec a)
+  :size int)
+
+(defstruct (atlas a)
+  :item a
+  :size int)
+
+(defstruct (drawer a)
+  :item a
+  :size int)
+
+(defstruct (chest a)
+  :item a
+  :size int)
+
+(defstruct (rack a)
+  :item a
+  :size int)
+
+(defstruct (crew a)
+  :lead a
+  :others (vec a))
+
+(defstruct (ship a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn raised! (n)
+  (set! n (+ n 1))
+  n)
+
+(defn itself (value) value)
+
+(defn give () (->shelf (vec seven) 1))
+
+(defn give-menu ()
+  (->menu (vec seven) 1))
+
+(defn give-atlas ()
+  (->atlas (hash-map 1 seven) 1))
+
+(defn give-drawer ()
+  (->drawer (some (vec seven)) 1))
+
+(defn main ()
+  (let (early (> (len "ab") 1)
+        year 1989)
+    (println (:size (if early
+                      (give)
+                      (->shelf (vec eight) 1))))
+    (println (:size (if early
+                      (->shelf (vec eight) 1)
+                      (give))))
+    (println (:size (if early
+                      (give)
+                      (->shelf (vec seven) 1))))
+    (println (:size (match early
+                      (true (give))
+                      (false (->shelf (vec eight) 1)))))
+    (println (:size (if early
+                      (give-menu)
+                      (->menu (vec eight) 1))))
+    (println (:size (if early
+                      (give-atlas)
+                      (->atlas (hash-map 1 eight) 1))))
+    (println (:size (if early
+                      (give-drawer)
+                      (->drawer (some (vec eight)) 1))))
+    (println (:size (if early
+                      (itself (->chest (vec seven) 1))
+                      (->chest (vec eight) 1))))
+    (println (:size (if early
+                      (give)
+                      (->shelf (rust "Vec::<fn() -> i64>::new()"
+                                 (vec (fn () int)))
+                               1))))
+    (println (:size (if early
+                      (give-atlas)
+                      (->atlas (rust "std::collections::HashMap::<_, fn() -> i64>::new()"
+                                 (where (key) (hash-map key (fn () int))))
+                               1))))
+    (match (->rack (rust "std::convert::identity"
+                     (where (value) (fn (value) value)))
+                   1)
+      ((rack :item item :size _)
+       (println ((if early item raised!) 1))))
+    (println (len (:lead (if early
+                           (match (->ship (->crew (vec (fn () year)) (vec))
+                                          1)
+                             ((ship :item item :size _) item))
+                           (->crew (vec (fn () year)) (vec))))))))

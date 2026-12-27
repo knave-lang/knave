@@ -1,5 +1,6 @@
 use super::closure_shape::ClosureShape;
 use super::declared_shapes::DeclaredShapes;
+use super::passed_shapes::PassedShapes;
 use super::stored_functions::StoredFunctions;
 use crate::ownership::slots::DeclaredSlots;
 use crate::types::{StoringConstructor, Type};
@@ -26,12 +27,12 @@ impl<'c, 'p, 'd> ConstructorCall<'c, 'p, 'd> {
     pub fn built(
         &self,
         slots: &DeclaredSlots<'_>,
-        passed: &[ClosureShape<'p>],
+        passed: &PassedShapes<'_, 'p>,
     ) -> ClosureShape<'p> {
         let owner = self.constructor.owner();
         let mut held: Vec<_> = (self.constructor.stored_positions())
             .filter_map(|(label, position)| {
-                let stored = self.stored(position, passed.get(position)?)?;
+                let stored = self.stored(position, passed)?;
                 Some((slots.field_position(owner, label)?, stored))
             })
             .collect();
@@ -41,13 +42,16 @@ impl<'c, 'p, 'd> ConstructorCall<'c, 'p, 'd> {
         })
     }
 
-    fn stored(&self, position: usize, shape: &ClosureShape<'p>) -> Option<ClosureShape<'p>> {
+    fn stored(&self, position: usize, passed: &PassedShapes<'_, 'p>) -> Option<ClosureShape<'p>> {
         let parameter = self.parameters.get(position)?;
-        Some(if parameter.holds_function() {
-            self.functions.kept(shape, parameter)
-        } else {
-            shape.clone()
-        })
+        let (argument, shape) = passed.at(position)?;
+        Some(
+            if parameter.holds_function() && self.functions.may_enter_in(argument) {
+                self.functions.kept(shape, parameter)
+            } else {
+                shape.clone()
+            },
+        )
     }
 
     fn has_a_type_of_its_own(shape: &ClosureShape<'p>) -> bool {

@@ -48,6 +48,8 @@ In these cases, Rust cannot join the function that comes out of the struct with 
 - one of the two functions changes a parameter that has no written type, such as `(defn raise! (n) (set! n (+ n 1)))`, because it takes a mutable borrow
 - one of the two functions is read from a field with a written function type, because it is a `fn` pointer already
 
+The check does not know which functions a `vec` or a `hash-map` holds. So if a constructor takes one that is not empty, the function that comes out counts as one with a type of its own, and `(if flag (give) (->shelf (vec eight) 0))` with `(defn give () (->shelf (vec seven) 0))` is `L0523`. An empty one, such as `(vec)` or `none`, holds no function, so `(if flag (give) (->shelf (vec) 0))` compiles.
+
 A named function that changes a `string`, a `vec` or a struct can still join, because the compiler passes it inside a closure.
 
 A closure that returns a borrow of its parameter, such as `(fn ((text (ref str))) text)`, can join too.

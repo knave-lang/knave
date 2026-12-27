@@ -1,0 +1,63 @@
+(defenum (crate a) (packed a int))
+
+(defstruct (menu a)
+  :entries (vec a)
+  :size int)
+
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (rack a)
+  :item a
+  :size int)
+
+(defstruct (tray a)
+  :item a
+  :size int)
+
+(defstruct (stack a)
+  :item a
+  :size int)
+
+(defstruct (options a)
+  :first (option a)
+  :last (option a))
+
+(defn seven () 7)
+
+(defn full-menu ()
+  (->menu (vec seven) 1))
+
+(defn full-shelf ()
+  (->shelf (some seven) 1))
+
+(defn full-rack ()
+  (->rack (some (vec seven)) 1))
+
+(defn full-tray ()
+  (->tray (hash-map 1 seven) 1))
+
+(defn full-stack ()
+  (->stack (crate/packed (some seven) 4) 1))
+
+(defn full-options ()
+  (->options (some seven) none))
+
+(defn main ()
+  (let (early (> (len "ab") 1))
+    (println (len (:entries (if early (full-menu) (->menu (vec) 0)))))
+    (println (len (:entries (match early
+                              (true (->menu (vec) 0))
+                              (false (full-menu))))))
+    (println (some? (:item (if early (full-shelf) (->shelf none 0)))))
+    (println (some? (:item (if early
+                             (full-rack)
+                             (->rack (some (vec)) 0)))))
+    (println (len (:item (if early
+                           (full-tray)
+                           (->tray (hash-map) 0)))))
+    (println (:size (if early
+                      (full-stack)
+                      (->stack (crate/packed none 5) 0))))
+    (println (some? (:first (if early (full-options) (->options none none)))))))

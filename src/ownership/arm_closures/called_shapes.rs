@@ -6,6 +6,7 @@ use super::constructor_call::ConstructorCall;
 use super::enclosing_function::EnclosingFunction;
 use super::instantiated_call::InstantiatedCall;
 use super::parameter_shapes::ParameterShapes;
+use super::passed_shapes::PassedShapes;
 use super::returned_closure::ReturnedClosure;
 use super::shape_bindings::ShapeBindings;
 use super::stored_functions::StoredFunctions;
@@ -14,9 +15,7 @@ use crate::core::BindingId;
 use crate::ownership::closure_results::ClosureResults;
 use crate::ownership::regions::UserRust;
 use crate::ownership::slots::DeclaredSlots;
-use crate::types::{
-    StoringConstructor, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
-};
+use crate::types::{StoringConstructor, Type, TypedDefinition, TypedExprKind, TypedLeaf};
 
 pub struct CalledShapes<'p, 'd> {
     results: ClosureResults<'d>,
@@ -56,25 +55,29 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
 
     pub fn result_of(
         &self,
-        callee: &TypedExpr,
         called: &ClosureShape<'p>,
-        passed: &[ClosureShape<'p>],
+        passed: &PassedShapes<'_, 'p>,
     ) -> ClosureShape<'p> {
         match called.function() {
             Some(
                 ClosureIdentity::NamedFunction(function)
                 | ClosureIdentity::ChangingFunction(function),
-            ) if self.enclosing.is_reached_by(*function, &callee.ty) => ClosureShape::Unknown,
+            ) if self
+                .enclosing
+                .is_reached_by(*function, passed.callee_type()) =>
+            {
+                ClosureShape::Unknown
+            }
             Some(
                 ClosureIdentity::NamedFunction(function)
                 | ClosureIdentity::ChangingFunction(function),
             ) => (self.results)
                 .definition(*function)
                 .map_or(ClosureShape::Unknown, |definition| {
-                    self.result_of_definition(definition, &callee.ty, passed)
+                    self.result_of_definition(definition, passed)
                 }),
             Some(function) if function.gives_its_written_result() => {
-                Self::written_result(&callee.ty)
+                Self::written_result(passed.callee_type())
             }
             _ => ClosureShape::Unknown,
         }
@@ -90,13 +93,12 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
     fn result_of_definition(
         &self,
         definition: &TypedDefinition,
-        instantiated: &Type,
-        passed: &[ClosureShape<'p>],
+        passed: &PassedShapes<'_, 'p>,
     ) -> ClosureShape<'p> {
         let Some((parameters, result)) = self.signature_written_in_knave(definition) else {
             return ClosureShape::Unknown;
         };
-        let returned = ClosureShape::Function(self.returned(definition, instantiated, passed));
+        let returned = ClosureShape::Function(self.returned(definition, passed));
         if self.results.is_made_by(definition.binding) {
             return returned;
         }
@@ -104,15 +106,15 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
             return ClosureShape::Unknown;
         }
         if let TypedExprKind::Leaf(TypedLeaf::Rust(_)) = definition.value.kind {
-            return TemplateCall::new(&definition.scheme.body, passed).result();
+            return TemplateCall::new(&definition.scheme.body, passed.shapes()).result();
         }
         if let Some(constructor) = StoringConstructor::of(definition) {
-            let stored = StoredFunctions::new(self.results.program(), returned);
+            let stored = StoredFunctions::new(self.results, returned);
             return ConstructorCall::new(constructor, parameters, stored)
                 .built(&DeclaredSlots::new(self.results.program()), passed);
         }
         let mut bindings = ShapeBindings::new(returned);
-        for (parameter, shape) in parameters.iter().zip(passed) {
+        for (parameter, shape) in parameters.iter().zip(passed.shapes()) {
             bindings.bind(parameter, shape);
         }
         bindings.instantiate(result)
@@ -142,16 +144,16 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
     fn returned(
         &self,
         definition: &TypedDefinition,
-        instantiated: &Type,
-        passed: &[ClosureShape<'p>],
+        passed: &PassedShapes<'_, 'p>,
     ) -> ClosureIdentity<'p> {
-        let functions = passed.iter().enumerate().map(|(position, shape)| {
+        let functions = passed.shapes().iter().enumerate().map(|(position, shape)| {
             let function = shape.function().cloned();
             function.filter(|_| self.keeps_type_of(definition, position))
         });
         ClosureIdentity::Returned(Rc::new(ReturnedClosure::new(
             definition.binding,
-            InstantiatedCall::new(definition, instantiated).type_arguments(self.user_rust()),
+            InstantiatedCall::new(definition, passed.callee_type())
+                .type_arguments(self.user_rust()),
             functions.collect(),
         )))
     }

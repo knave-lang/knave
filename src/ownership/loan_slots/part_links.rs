@@ -88,17 +88,9 @@ impl<'p> PartLinks<'p> {
         if let Some(known) = self.known.borrow().get(&part) {
             return Rc::clone(known);
         }
-        let links = Rc::new(self.moves_or_in_place(find));
+        let links = Rc::new(find().unwrap_or_else(PartMoves::everywhere));
         self.known.borrow_mut().insert(part, Rc::clone(&links));
         links
-    }
-
-    fn moves_or_in_place(&self, find: impl FnOnce() -> Option<PartMoves>) -> PartMoves {
-        if self.slots.detail().tells_parts_apart() {
-            find().unwrap_or_else(PartMoves::everywhere)
-        } else {
-            PartMoves::in_place()
-        }
     }
 }
 

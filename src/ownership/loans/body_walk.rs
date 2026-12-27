@@ -88,7 +88,8 @@ impl<'w> BodyWalk<'w> {
             result: item,
             elided: ElidedLifetimes::MatchByDepth,
         };
-        SignatureLinks::new(&signature, self.rules.fields().parts().slots()).parameter_links(0)
+        SignatureLinks::new(&signature, self.rules.values().fields().parts().slots())
+            .parameter_links(0)
     }
 
     fn end_of(&mut self, expr: &'w TypedExpr, at: PointId) -> PointId {
@@ -174,7 +175,7 @@ impl<'w> BodyWalk<'w> {
 
     fn field_read(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = PlaceWalk::new(self).walk(expr, at);
-        let fields = self.rules.fields();
+        let fields = self.rules.values().fields();
         let held = if self.reborrows(expr, &walked.held) {
             walked.held.reference()
         } else {
@@ -194,7 +195,9 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn reborrows(&self, read: &TypedExpr, held: &PlaceHoldings) -> bool {
-        read.ty.is_reference() && !held.is_empty() && !self.rules.fields().copies_a_reference(read)
+        read.ty.is_reference()
+            && !held.is_empty()
+            && !self.rules.values().fields().copies_a_reference(read)
     }
 
     fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {
@@ -245,9 +248,8 @@ impl<'w> LambdaBodies<'w> for BodyWalk<'w> {
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         if self.rules.borrow_holding_types().include(&expr.ty) {
-            let detail = self.rules.fields().parts().slots().detail();
-            let coerced = self.rules.kept_reads().layers_coerced_away(expr);
-            let layers = detail.layers_coerced_away(coerced);
+            let coerced_away = self.rules.kept_reads().layers_coerced_away(expr);
+            let layers = self.rules.values().layers_followed(coerced_away);
             self.expr_holding(expr, at).beneath(layers)
         } else {
             Walked::at(self.end_of(expr, at))

@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use super::body_entry::BodyEntry;
 use super::certain_ties::CertainTies;
 use super::closure_results::ClosureResults;
@@ -10,8 +12,8 @@ use super::problems::ClosureArgumentProblems;
 use super::surely_kept_borrows::SurelyKeptBorrows;
 use super::tying_functions::TyingFunctions;
 use crate::diagnostic::Diagnostic;
-use crate::ownership::loan_slots::FieldReads;
-use crate::ownership::loans::LoanRules;
+use crate::ownership::loans::{DividedValues, KeptReads, LoanRules};
+use crate::ownership::result_ties::ResultTies;
 use crate::types::{
     DefinitionTable, PassedCall, Pipelines, ProgramDefinitions, TypedDefinition, TypedExpr,
     TypedExprKind, TypedProgram,
@@ -50,11 +52,12 @@ impl<'p> ClosureArguments<'p> {
         let items = IteratedItems::new(Pipelines::new(
             self.program.declarations.types().rust_types(),
         ));
-        let ties = CertainTies::new(self.program, items, &lets);
+        let ties = Rc::new(ResultTies::new(self.program));
+        let kept = SurelyKeptBorrows::new(self.program, self.definitions);
         let rules = LoanRules::new(
-            FieldReads::new(self.program),
-            ties,
-            SurelyKeptBorrows::new(self.program, self.definitions),
+            DividedValues::new(Rc::clone(&ties)),
+            CertainTies::new(ties, items, &lets),
+            KeptReads::new(self.program, kept),
         );
         let results = ClosureResults::new(&rules, &lets);
         let lasting = LastingParameters::new(self.program, self.definitions, &lets);

@@ -1,7 +1,7 @@
 use std::cell::LazyCell;
 
-use super::part_links::PartLinks;
 use super::part_moves::PartMoves;
+use super::part_source::{PartSource, TracedPart};
 use super::place_links::PlaceLinks;
 use super::slot_links::SlotLinks;
 use crate::core::{BindingId, ReferenceKind};
@@ -11,7 +11,7 @@ use crate::types::{EnumCases, Type, TypedBinder, TypedPattern, TypedPatternKind,
 pub struct PatternLinks<'r, 'p> {
     program: &'p TypedProgram,
     cases: EnumCases<'p>,
-    parts: &'r PartLinks<'p>,
+    parts: &'r dyn PartSource,
 }
 
 type BoundLinks<'w> = Vec<(&'w TypedBinder, SlotLinks)>;
@@ -27,8 +27,7 @@ struct Matched {
 }
 
 impl<'r, 'p> PatternLinks<'r, 'p> {
-    pub fn new(parts: &'r PartLinks<'p>) -> Self {
-        let program = parts.program();
+    pub fn new(program: &'p TypedProgram, parts: &'r dyn PartSource) -> Self {
         Self {
             program,
             cases: EnumCases::new(program.declarations.types(), &program.bindings),
@@ -66,7 +65,8 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
                 self.bound_parts(
                     parts,
                     |position| {
-                        (matched.reached).part(&self.parts.variant_moves(*variant, position))
+                        (matched.reached)
+                            .part(&self.parts.moves_of(TracedPart::Payload(*variant, position)))
                     },
                     |position| payload.get(position).cloned(),
                 )
@@ -76,7 +76,8 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
                 self.bound_parts(
                     parts,
                     |position| {
-                        (matched.reached).part(&self.parts.field_moves_at(*structure, position))
+                        (matched.reached)
+                            .part(&self.parts.moves_of(TracedPart::Field(*structure, position)))
                     },
                     |position| self.field_type(&matched, *structure, position),
                 )

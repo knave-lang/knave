@@ -1,7 +1,5 @@
-use super::slot::Slot;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
-use super::slot_step::SlotStep;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct PartMoves {
@@ -16,11 +14,6 @@ impl PartMoves {
 
     pub fn in_place() -> Self {
         Self::from(SlotLinks::from(SlotMove::STAY))
-    }
-
-    pub fn out_of_the_first_argument() -> Self {
-        let argument = Slot::TOP.step(SlotStep::Argument(0));
-        Self::from(SlotLinks::from(SlotMove::subtree(argument, Slot::TOP)))
     }
 
     pub fn built(&self) -> &SlotLinks {

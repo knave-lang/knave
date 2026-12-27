@@ -24,6 +24,10 @@ impl<'p> KeptReads<'p> {
         }
     }
 
+    pub fn program(&self) -> &'p TypedProgram {
+        self.program
+    }
+
     pub fn part_keeps_every_borrow(&self, part: &Type, whole: &Type) -> bool {
         self.kept.part_keeps_every_borrow(part, whole)
     }

@@ -90,7 +90,7 @@ impl<'c> CallResult<'c> {
     fn links(&self, position: usize, flows: Option<&PassedFlows<'_>>) -> Rc<SlotLinks> {
         match flows {
             Some(flows) => Rc::new(flows.links(position)),
-            None => self.rules.ties().links(self.call.callee, position),
+            None => self.rules.values().call_links(self.call.callee, position),
         }
     }
 

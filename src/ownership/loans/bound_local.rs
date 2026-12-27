@@ -21,7 +21,13 @@ impl<'w> BoundLocal<'w> {
     }
 
     fn is_written_with_its_type(&self, rules: &LoanRules<'_>) -> bool {
-        let types = rules.fields().parts().program().declarations.types();
+        let types = rules
+            .values()
+            .fields()
+            .parts()
+            .program()
+            .declarations
+            .types();
         (self.binder.with_written_type(self.value))
             .shows_its_type(OpaqueTypes::new(types.rust_types()))
     }

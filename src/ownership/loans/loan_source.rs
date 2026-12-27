@@ -1,11 +1,14 @@
+use std::rc::Rc;
+
 use super::body_facts::BodyFacts;
 use super::body_walk::BodyWalk;
+use super::divided_values::DividedValues;
+use super::kept_reads::KeptReads;
 use super::loan_facts::LoanFacts;
 use super::loan_names::LoanNames;
 use super::loan_rules::LoanRules;
 use crate::ownership::OwnershipChecker;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
-use crate::ownership::loan_slots::FieldReads;
 use crate::ownership::result_ties::ResultTies;
 use crate::source::SourceMap;
 use crate::types::{InstantiationReport, TypedLambda, TypedProgram, TypedSource};
@@ -40,13 +43,18 @@ impl LoanSource {
     }
 
     pub fn read_main<R>(&self, read: impl FnOnce(&BodyFacts<'_>, &LoanNames<'_>) -> R) -> R {
-        let rules = LoanRules::new(
-            FieldReads::new(&self.program),
-            ResultTies::new(&self.program),
-            EveryBorrowKept,
-        );
+        let rules = Self::rules(&self.program);
         let names = LoanNames::new(&self.program.bindings, &self.sources);
         read(&BodyWalk::new(&rules).walk(self.main()), &names)
+    }
+
+    pub fn rules(program: &TypedProgram) -> LoanRules<'_> {
+        let ties = Rc::new(ResultTies::new(program));
+        LoanRules::new(
+            DividedValues::new(Rc::clone(&ties)),
+            ties,
+            KeptReads::new(program, EveryBorrowKept),
+        )
     }
 
     fn main(&self) -> &TypedLambda {

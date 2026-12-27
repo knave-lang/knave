@@ -2,7 +2,6 @@ use std::iter;
 
 use super::hidden_calls::HiddenCalls;
 use super::outlived_moves::OutlivedMoves;
-use super::part_detail::PartDetail;
 use super::slot::Slot;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
@@ -16,7 +15,6 @@ pub struct TypeSlots<'p> {
     program: &'p TypedProgram,
     pipelines: Pipelines<'p>,
     declared: DeclaredTypes<'p>,
-    detail: PartDetail,
 }
 
 impl<'p> TypeSlots<'p> {
@@ -25,19 +23,7 @@ impl<'p> TypeSlots<'p> {
             program,
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
             declared: DeclaredTypes::new(program.declarations.types()),
-            detail: PartDetail::Apart,
         }
-    }
-
-    pub fn undivided(program: &'p TypedProgram) -> Self {
-        Self {
-            detail: PartDetail::Whole,
-            ..Self::new(program)
-        }
-    }
-
-    pub fn detail(&self) -> PartDetail {
-        self.detail
     }
 
     pub fn given_to_hidden_calls<'t>(&self, parameters: &[&'t Type]) -> Vec<SlotOrigin<'t>> {
@@ -56,9 +42,6 @@ impl<'p> TypeSlots<'p> {
     }
 
     pub fn outlived_by_references(&self, ty: &Type) -> SlotLinks {
-        if !self.detail.tells_parts_apart() {
-            return SlotMove::STAY.into();
-        }
         let slots = self.of(ty);
         let outlived = OutlivedMoves::new(&slots);
         iter::once(SlotMove::STAY)
@@ -71,7 +54,7 @@ impl<'p> TypeSlots<'p> {
             SlotOrigin::Lifetime(_) | SlotOrigin::Generic(_) => true,
             SlotOrigin::Function(_) | SlotOrigin::Captures => false,
         };
-        self.detail.tells_parts_apart() && self.of(ty).iter().all(shows_its_borrow)
+        self.of(ty).iter().all(shows_its_borrow)
     }
 
     fn collect<'t>(&self, ty: &'t Type, slot: Slot, slots: &mut Vec<TypeSlot<'t>>) {

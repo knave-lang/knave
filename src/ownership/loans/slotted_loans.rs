@@ -12,10 +12,6 @@ impl SlottedLoans {
         self.loans.insert((slot, loan));
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.loans.is_empty()
-    }
-
     pub fn holds(&self, slot: Slot, loan: LoanId) -> bool {
         self.loans.contains(&(slot, loan))
     }
@@ -64,6 +60,6 @@ mod tests {
         let moved = held.moved(&both);
         assert!(moved.holds(Slot::TOP, loan) && moved.holds(within, loan));
         let referent = held.moved(&SlotLinks::from_iter([SlotMove::TO_THE_REFERENT]));
-        assert!(referent.is_empty());
+        assert!(referent.loans().next().is_none());
     }
 }

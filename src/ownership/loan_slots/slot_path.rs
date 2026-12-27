@@ -15,6 +15,7 @@ impl SlotPath {
     const LENGTH_BITS: u32 = 4;
     pub const TOP: Self = Self::of(0, 0);
     pub const REFERENT: Self = Self::of(SlotStep::REFERENT, 1);
+    pub const FIRST_ARGUMENT: Self = Self::of(SlotStep::FIRST_ARGUMENT, 1);
     pub const LONGEST: u32 = (u64::BITS - Self::LENGTH_BITS) / SlotStep::BITS;
 
     const fn of(steps: u64, length: u32) -> Self {

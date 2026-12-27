@@ -1,6 +1,6 @@
 use super::bound_locals::TakenPart;
 use super::loan_slots::{
-    AddedReference, FieldReads, PartMoves, PatternLinks, SlotMove, WantedSlots,
+    AddedReference, FieldReads, PartSource, PatternLinks, SlotMove, TracedPart, WantedSlots,
 };
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
@@ -40,7 +40,7 @@ impl<'p> HeldParts<'p> {
             TypedExprKind::Try { value, .. } => {
                 vec![(
                     value,
-                    wanted.reaching(PartMoves::out_of_the_first_argument().built()),
+                    wanted.reaching(&SlotMove::OUT_OF_THE_FIRST_ARGUMENT.into()),
                 )]
             }
             _ => Self::of_the_children(holder),
@@ -56,7 +56,7 @@ impl<'p> HeldParts<'p> {
         let TypedExprKind::Leaf(TypedLeaf::Local(binder)) = binder.kind else {
             return WantedSlots::all();
         };
-        let patterns = PatternLinks::new(self.fields.parts());
+        let patterns = PatternLinks::new(self.fields.parts().program(), &self.fields);
         wanted.reaching(&patterns.to_binder(taken, binder))
     }
 
@@ -71,7 +71,7 @@ impl<'p> HeldParts<'p> {
             .enumerate()
             .map(|(written, payload)| {
                 let field = order.field_of(written);
-                let moves = self.fields.parts().variant_moves(variant, field);
+                let moves = self.fields.moves_of(TracedPart::Payload(variant, field));
                 (payload, wanted.reaching(moves.built()))
             })
             .collect()
@@ -88,7 +88,7 @@ impl<'p> HeldParts<'p> {
             AddedReference::ToTheField => wanted.of_the_referent(),
             AddedReference::ToACopy => wanted.reaching(&SlotMove::INTO_A_REFERENCE.into()),
         };
-        let moves = self.fields.field_moves(&owner.ty, label);
+        let moves = self.fields.moves_of(TracedPart::FieldOf(&owner.ty, label));
         stored
             .reaching(moves.read())
             .behind_references(self.fields.stored_references(owner).len())
@@ -111,7 +111,7 @@ impl<'p> HeldParts<'p> {
         fields
             .iter()
             .map(|(label, value)| {
-                let moves = self.fields.parts().field_moves(structure, &label.name);
+                let moves = (self.fields).moves_of(TracedPart::NamedField(structure, &label.name));
                 (value, wanted.reaching(moves.built()))
             })
             .collect()

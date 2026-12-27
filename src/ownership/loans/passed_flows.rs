@@ -77,7 +77,8 @@ impl<'c> PassedFlows<'c> {
         else {
             return None;
         };
-        let links = (0..parameters.len()).map(|position| rules.ties().links(function, position));
+        let links =
+            (0..parameters.len()).map(|position| rules.values().call_links(function, position));
         Some(FunctionLinks::new(links.collect()))
     }
 
@@ -95,7 +96,10 @@ impl<'c> PassedFlows<'c> {
     }
 
     fn links_from(&self, source: FlowSource) -> SlotLinks {
-        (self.rules.ties()).links_through(self.callee, source, &self.functions)
+        match self.rules.values().ties_through_functions() {
+            Some(ties) => ties.links_through(self.callee, source, &self.functions),
+            None => SlotMove::STAY.into(),
+        }
     }
 
     pub fn captured(&self, lender: &mut Lender<'_>) -> Holdings {
@@ -112,12 +116,10 @@ impl<'c> PassedFlows<'c> {
 #[cfg(test)]
 mod tests {
     use super::PassedFlows;
-    use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loan_slots::{FieldReads, Slot, SlotStep};
+    use crate::ownership::loan_slots::{Slot, SlotStep};
     use crate::ownership::loans::body_walk::BodyWalk;
-    use crate::ownership::loans::loan_rules::LoanRules;
-    use crate::ownership::result_ties::ResultTies;
+    use crate::ownership::loans::loan_source::LoanSource;
     use crate::types::PassedCall;
 
     struct NamedFunctionFixture {
@@ -150,11 +152,7 @@ mod tests {
 
         fn slots_given(&self, half: usize) -> Vec<Slot> {
             let program = self.source.program();
-            let rules = LoanRules::new(
-                FieldReads::new(program),
-                ResultTies::new(program),
-                EveryBorrowKept,
-            );
+            let rules = LoanSource::rules(program);
             let call = PassedCall::of(self.source.bound("both")).expect("the value is a call");
             let flows = PassedFlows::of(call, &BodyWalk::new(&rules))
                 .expect("the call passes a named function");

@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use super::loan_rules::LoanRules;
 use crate::core::{BindingId, FieldLabel};
-use crate::ownership::loan_slots::SlotLinks;
+use crate::ownership::loan_slots::{SlotLinks, TracedPart};
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct StructUpdate<'w> {
@@ -49,7 +49,8 @@ impl<'w> StructUpdate<'w> {
 
     pub fn links_of_the_kept_fields(&self, rules: &LoanRules<'_>) -> SlotLinks {
         (self.unlisted_borrows(rules).iter())
-            .map(|(name, _)| rules.fields().parts().field_moves(self.structure, name))
+            .map(|(name, _)| TracedPart::NamedField(self.structure, name))
+            .map(|field| rules.values().moves_of(field))
             .map(|moves| moves.read().then(moves.built()))
             .fold(SlotLinks::default(), SlotLinks::merged)
     }

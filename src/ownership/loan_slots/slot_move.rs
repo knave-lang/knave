@@ -20,6 +20,7 @@ impl SlotMove {
     pub const INTO_A_REFERENCE: Self = Self::subtree(Slot::TOP, Slot::REFERENT);
     pub const TO_THE_REFERENT: Self = Self::subtree(Slot::REFERENT, Slot::TOP);
     pub const BENEATH_THE_TOP: Self = Self::subtree(Slot::REFERENT, Slot::REFERENT);
+    pub const OUT_OF_THE_FIRST_ARGUMENT: Self = Self::subtree(Slot::FIRST_ARGUMENT, Slot::TOP);
     pub const TOP_ONLY: Self = Self::landing(Slot::TOP, Slot::TOP);
     pub const ANYWHERE: Self = Self::landing(Slot::ANYWHERE, Slot::ANYWHERE);
 
@@ -78,8 +79,12 @@ impl SlotMove {
 
     fn narrowed_then(self, narrower: SlotPath, next: Self) -> Self {
         match self.from.path().join(narrower) {
+            JoinedPath::Whole(path) if next.from.is_exact() => Self {
+                from: Slot::exact(path),
+                ..next
+            },
             JoinedPath::Whole(path) => Self {
-                from: next.from.at(path),
+                from: Slot::beneath(path),
                 ..next
             },
             JoinedPath::CutShort(path) => Self::scattered(Slot::beneath(path), next.to),

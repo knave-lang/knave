@@ -17,11 +17,10 @@ impl<'w> FittedPassing<'w> {
         parameter: Option<&Type>,
         rules: &LoanRules<'_>,
     ) -> Self {
-        let detail = rules.fields().parts().slots().detail();
         Self {
             argument,
             passing: <dyn Passing>::of(argument, parameter, rules),
-            layers_taken_off: detail.layers_taken_off(argument, parameter),
+            layers_taken_off: rules.values().layers_taken_off(argument, parameter),
         }
     }
 

@@ -21,7 +21,9 @@ pub struct ClosureFlow<'w> {
 
 impl<'w> ClosureFlow<'w> {
     pub fn of(lambda: &'w TypedLambda, bodies: &dyn LambdaBodies<'w>) -> Option<Self> {
-        let slots = bodies.rules().fields().parts().slots();
+        let values = bodies.rules().values();
+        values.ties_through_functions()?;
+        let slots = values.fields().parts().slots();
         if !slots.show_every_borrow(&lambda.body.tail()?.ty) {
             return None;
         }
@@ -84,12 +86,10 @@ impl<'w> ClosureFlow<'w> {
 #[cfg(test)]
 mod tests {
     use super::ClosureFlow;
-    use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
-    use crate::ownership::loan_slots::{FieldReads, Slot, SlotStep};
+    use crate::ownership::loan_slots::{Slot, SlotStep};
     use crate::ownership::loans::body_walk::BodyWalk;
-    use crate::ownership::loans::loan_rules::LoanRules;
-    use crate::ownership::result_ties::ResultTies;
+    use crate::ownership::loans::loan_source::LoanSource;
 
     struct FlowFixture;
 
@@ -103,11 +103,7 @@ mod tests {
                 "(defn main ()\n  (local f (fn ((p (pair (ref str) (ref str)))) {body}))\n  (f (pair \"a\" \"b\")))"
             ));
             let program = source.program();
-            let rules = LoanRules::new(
-                FieldReads::new(program),
-                ResultTies::new(program),
-                EveryBorrowKept,
-            );
+            let rules = LoanSource::rules(program);
             let flow = ClosureFlow::of(source.lambda("f"), &BodyWalk::new(&rules))?;
             let links = flow.links().of_parameter(0);
             Some(links.carry(Self::half(half)).collect())

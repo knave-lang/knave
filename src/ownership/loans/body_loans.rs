@@ -3,18 +3,18 @@ use std::rc::Rc;
 
 use super::body_facts::BodyFacts;
 use super::body_walk::BodyWalk;
+use super::divided_values::DividedValues;
 use super::finished_body::FinishedBody;
+use super::kept_reads::KeptReads;
 use super::loan_rules::LoanRules;
 use super::lost_lenders::LostLenders;
 use super::undivided_body::UndividedBody;
-use super::undivided_ties::UndividedTies;
+use super::whole_values::WholeValues;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
-use crate::ownership::loan_slots::{FieldReads, PartLinks, TypeSlots};
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{TypedLambda, TypedProgram};
 
 pub struct BodyLoans<'p> {
-    program: &'p TypedProgram,
     ties: Rc<ResultTies<'p>>,
     divided: LoanRules<'p>,
     undivided: OnceCell<LoanRules<'p>>,
@@ -24,8 +24,11 @@ impl<'p> BodyLoans<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         let ties = Rc::new(ResultTies::new(program));
         Self {
-            program,
-            divided: LoanRules::new(FieldReads::new(program), Rc::clone(&ties), EveryBorrowKept),
+            divided: LoanRules::new(
+                DividedValues::new(Rc::clone(&ties)),
+                Rc::clone(&ties),
+                KeptReads::new(program, EveryBorrowKept),
+            ),
             ties,
             undivided: OnceCell::new(),
         }
@@ -44,10 +47,12 @@ impl<'p> BodyLoans<'p> {
     }
 
     fn undivided<'w>(&'w self, lambda: &'w TypedLambda) -> FinishedBody<'w> {
-        let rules: &LoanRules<'_> = self.undivided.get_or_init(|| {
-            let ties = UndividedTies::from(Rc::clone(&self.ties));
-            let parts = PartLinks::new(self.program, TypeSlots::undivided(self.program));
-            LoanRules::new(FieldReads::from(parts), ties, EveryBorrowKept)
+        let rules = self.undivided.get_or_init(|| {
+            LoanRules::new(
+                WholeValues::new(Rc::clone(&self.ties)),
+                Rc::clone(&self.ties),
+                KeptReads::new(self.ties.program(), EveryBorrowKept),
+            )
         });
         BodyWalk::new(rules).finished(lambda)
     }

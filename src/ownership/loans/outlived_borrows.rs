@@ -56,7 +56,7 @@ impl<'r> OutlivedBorrows<'r> {
 
     pub fn links_in(&self, ty: &Type) -> SlotLinks {
         if self.nests_a_borrow(ty) {
-            (self.rules.fields().parts().slots()).outlived_by_references(ty)
+            self.rules.values().outlived_by_references(ty)
         } else {
             SlotMove::STAY.into()
         }
@@ -75,7 +75,14 @@ impl<'r> OutlivedBorrows<'r> {
     }
 
     fn only_arranges_arguments(&self, callee: &TypedExpr) -> bool {
-        let templates = &self.rules.fields().parts().program().templates.borrows;
+        let templates = &self
+            .rules
+            .values()
+            .fields()
+            .parts()
+            .program()
+            .templates
+            .borrows;
         templates.read_template(callee, false, |template, _| {
             ArgumentArrangement::of(template).is_the_whole_template()
         })

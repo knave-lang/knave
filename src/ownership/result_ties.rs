@@ -6,7 +6,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::call_ties::CallTies;
 use super::kept_by_result::KeptByResult;
 use super::loan_slots::{
-    CalleeSignatures, FlowSource, FunctionResult, PassedFunctions, SlotLinks, TemplateLinks,
+    CalleeSignatures, FlowSource, FunctionResult, PassedFunctions, SlotLinks, SlotMove,
+    TemplateLinks,
 };
 use super::signature_ties::SignatureTies;
 use crate::core::BindingId;
@@ -39,29 +40,6 @@ impl CallTies for ResultTies<'_> {
         }
     }
 
-    fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
-                self.function_links((*function, position), callee)
-            }
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.has_written_type() => {
-                let parameter = (Rc::clone(&template.template), position);
-                let find = || self.callees.links(callee, position);
-                (self.links_by_template).remembered(parameter, &callee.ty, find)
-            }
-            _ => Rc::new(self.callees.links(callee, position)),
-        }
-    }
-
-    fn links_through(
-        &self,
-        callee: &TypedExpr,
-        source: FlowSource,
-        passed: &PassedFunctions,
-    ) -> SlotLinks {
-        self.callees.links_through(callee, source, passed)
-    }
-
     fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
         self.callees.leave_out(callee, position)
     }
@@ -83,14 +61,45 @@ impl<'p> ResultTies<'p> {
         }
     }
 
+    pub fn program(&self) -> &'p TypedProgram {
+        self.program
+    }
+
     pub fn signature(&self, callee: &TypedExpr) -> Option<(SignatureTies, &'p Type)> {
         let (definition, lambda) = self.callees.function(callee)?;
         let ties = SignatureTies::of(self.program, definition, lambda);
         Some((ties, &definition.value.ty))
     }
 
-    pub fn function_ties_only_part_of(&self, callee: &TypedExpr, position: usize) -> bool {
-        (self.callees).function_ties_only_part_of(callee, position)
+    pub fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
+                self.function_links((*function, position), callee)
+            }
+            TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.has_written_type() => {
+                let parameter = (Rc::clone(&template.template), position);
+                let find = || self.callees.links(callee, position);
+                (self.links_by_template).remembered(parameter, &callee.ty, find)
+            }
+            _ => Rc::new(self.callees.links(callee, position)),
+        }
+    }
+
+    pub fn links_through(
+        &self,
+        callee: &TypedExpr,
+        source: FlowSource,
+        passed: &PassedFunctions,
+    ) -> SlotLinks {
+        self.callees.links_through(callee, source, passed)
+    }
+
+    pub fn links_to_a_part(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
+        if self.callees.function_ties_only_part_of(callee, position) {
+            self.links(callee, position)
+        } else {
+            Rc::new(SlotMove::STAY.into())
+        }
     }
 
     fn function_links(&self, parameter: (BindingId, usize), callee: &TypedExpr) -> Rc<SlotLinks> {

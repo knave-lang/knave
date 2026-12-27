@@ -4,6 +4,7 @@ use std::rc::Rc;
 use super::added_reference::AddedReference;
 use super::part_links::PartLinks;
 use super::part_moves::PartMoves;
+use super::part_source::{PartSource, TracedPart};
 use super::slot::Slot;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
@@ -18,19 +19,26 @@ pub struct FieldReads<'p> {
     stored: StoredParts<'p>,
 }
 
-impl<'p> From<PartLinks<'p>> for FieldReads<'p> {
-    fn from(parts: PartLinks<'p>) -> Self {
-        let types = parts.program().declarations.types();
-        Self {
-            parts,
-            stored: StoredParts::new(types),
+impl PartSource for FieldReads<'_> {
+    fn moves_of(&self, part: TracedPart<'_>) -> Rc<PartMoves> {
+        match part {
+            TracedPart::Payload(variant, field) => self.parts.variant_moves(variant, field),
+            TracedPart::Field(structure, position) => {
+                self.parts.field_moves_at(structure, position)
+            }
+            TracedPart::NamedField(structure, name) => self.parts.field_moves(structure, name),
+            TracedPart::FieldOf(owner, label) => self.field_moves(owner, label),
+            TracedPart::BuiltAlong(links) => Rc::new(PartMoves::from(links)),
         }
     }
 }
 
 impl<'p> FieldReads<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
-        Self::from(PartLinks::new(program, TypeSlots::new(program)))
+        Self {
+            parts: PartLinks::new(program, TypeSlots::new(program)),
+            stored: StoredParts::new(program.declarations.types()),
+        }
     }
 
     pub fn parts(&self) -> &PartLinks<'p> {
@@ -50,8 +58,7 @@ impl<'p> FieldReads<'p> {
     pub fn added_reference(&self, read: &TypedExpr) -> AddedReference {
         match &read.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                let added = (self.stored).reference_added_by(&read.ty, (&owner.ty, label));
-                self.parts.slots().detail().reference_shown(added)
+                (self.stored).reference_added_by(&read.ty, (&owner.ty, label))
             }
             _ => AddedReference::None,
         }
@@ -86,10 +93,7 @@ impl<'p> FieldReads<'p> {
         }
     }
 
-    pub fn field_moves(&self, owner: &Type, label: &FieldLabel) -> Rc<PartMoves> {
-        if !self.parts.slots().detail().tells_parts_apart() {
-            return Rc::new(PartMoves::in_place());
-        }
+    fn field_moves(&self, owner: &Type, label: &FieldLabel) -> Rc<PartMoves> {
         if let FieldSpelling::Pair(position) = label.spelling {
             return Rc::new(PartMoves::from(Self::into_argument(position.index())));
         }

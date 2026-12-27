@@ -48,9 +48,9 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
             }
             return;
         }
-        for (binder, links) in
-            PatternLinks::new(self.walk.rules().fields().parts()).of(pattern, matched)
-        {
+        let values = self.walk.rules().values();
+        let patterns = PatternLinks::new(values.fields().parts().program(), values);
+        for (binder, links) in patterns.of(pattern, matched) {
             let kept = self.walk.rules().kept_reads();
             let bound = if kept.part_keeps_every_borrow(&binder.ty, matched) {
                 held.clone().moved(&links)

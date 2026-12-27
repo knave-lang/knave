@@ -1,11 +1,9 @@
-use std::rc::Rc;
-
 use super::expression_walk::ExpressionWalk;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::{BindingId, FieldLabel};
-use crate::ownership::loan_slots::{PartLinks, PartMoves, Slot, SlotLinks, SlotMove, SlotStep};
+use crate::ownership::loan_slots::{Slot, SlotLinks, SlotMove, SlotStep, TracedPart};
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct BuiltValueWalk<'c, 'w> {
@@ -31,17 +29,17 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
                     .iter()
                     .enumerate()
                     .fold(start, |walked, (written, payload)| {
-                        self.part(walked, payload, |parts| {
-                            parts.variant_moves(*variant, order.field_of(written))
-                        })
+                        let field = order.field_of(written);
+                        self.part(walked, payload, TracedPart::Payload(*variant, field))
                     })
             }
             TypedExprKind::Assoc(collection, keys, item) => {
                 self.updated(collection, (keys, item), at)
             }
-            TypedExprKind::Try { value, .. } => self.part(start, value, |_| {
-                Rc::new(PartMoves::out_of_the_first_argument())
-            }),
+            TypedExprKind::Try { value, .. } => {
+                let item = SlotMove::OUT_OF_THE_FIRST_ARGUMENT.into();
+                self.part(start, value, TracedPart::BuiltAlong(item))
+            }
             _ => built
                 .children()
                 .into_iter()
@@ -68,9 +66,11 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
         start: Walked,
     ) -> Walked {
         fields.iter().fold(start, |walked, (label, value)| {
-            self.part(walked, value, |parts| {
-                parts.field_moves(structure, &label.name)
-            })
+            self.part(
+                walked,
+                value,
+                TracedPart::NamedField(structure, &label.name),
+            )
         })
     }
 
@@ -85,9 +85,8 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
         let keyed = keys
             .iter()
             .fold(moved, |walked, key| self.scattered(walked, key));
-        self.part(keyed, item, |_| {
-            Rc::new(Self::into_item(&collection.ty, keys.len()).into())
-        })
+        let into_item = Self::into_item(&collection.ty, keys.len());
+        self.part(keyed, item, TracedPart::BuiltAlong(into_item))
     }
 
     fn into_item(collection: &Type, keys: usize) -> SlotLinks {
@@ -107,25 +106,19 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
     }
 
     fn scattered(&mut self, walked: Walked, value: &'w TypedExpr) -> Walked {
-        self.part(walked, value, |_| Rc::new(PartMoves::everywhere()))
+        self.part(
+            walked,
+            value,
+            TracedPart::BuiltAlong(SlotLinks::everywhere()),
+        )
     }
 
-    fn part(
-        &mut self,
-        walked: Walked,
-        value: &'w TypedExpr,
-        moves: impl FnOnce(&PartLinks) -> Rc<PartMoves>,
-    ) -> Walked {
+    fn part(&mut self, walked: Walked, value: &'w TypedExpr, part: TracedPart<'_>) -> Walked {
         let next = self.walk.expr(value, walked.end);
         if next.held.is_empty() {
             return Walked::holding(next.end, walked.held);
         }
-        let parts = self.walk.rules().fields().parts();
-        let moves = if parts.slots().detail().tells_parts_apart() {
-            moves(parts)
-        } else {
-            Rc::new(PartMoves::in_place())
-        };
+        let moves = self.walk.rules().values().moves_of(part);
         let built = walked.held.merged(next.held.moved(moves.built()));
         Walked::holding(next.end, built)
     }

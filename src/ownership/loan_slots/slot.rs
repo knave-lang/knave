@@ -16,6 +16,7 @@ pub struct Slot {
 impl Slot {
     pub const TOP: Self = Self::exact(SlotPath::TOP);
     pub const REFERENT: Self = Self::exact(SlotPath::REFERENT);
+    pub const FIRST_ARGUMENT: Self = Self::exact(SlotPath::FIRST_ARGUMENT);
     pub const ANYWHERE: Self = Self::beneath(SlotPath::TOP);
 
     pub const fn exact(path: SlotPath) -> Self {
@@ -34,10 +35,6 @@ impl Slot {
 
     pub const fn path(self) -> SlotPath {
         self.path
-    }
-
-    pub const fn at(self, path: SlotPath) -> Self {
-        Self { path, ..self }
     }
 
     pub const fn is_exact(self) -> bool {

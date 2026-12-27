@@ -8,7 +8,6 @@ use super::variable_ties::VariableTies;
 use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_by_result::KeptByResult;
-use crate::ownership::loan_slots::{FlowSource, PassedFunctions, SlotLinks};
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
 use crate::types::{
@@ -16,7 +15,7 @@ use crate::types::{
 };
 
 pub struct CertainTies<'p> {
-    ties: ResultTies<'p>,
+    ties: Rc<ResultTies<'p>>,
     of_templates: TemplateCallTies<'p>,
     items: IteratedItems<'p>,
     program: &'p TypedProgram,
@@ -25,12 +24,13 @@ pub struct CertainTies<'p> {
 
 impl<'p> CertainTies<'p> {
     pub fn new(
-        program: &'p TypedProgram,
+        ties: Rc<ResultTies<'p>>,
         items: IteratedItems<'p>,
         lets: &'p LetValues<'p>,
     ) -> Self {
+        let program = ties.program();
         Self {
-            ties: ResultTies::new(program),
+            ties,
             of_templates: TemplateCallTies::new(program, lets),
             items,
             program,
@@ -45,19 +45,6 @@ impl CallTies for CertainTies<'_> {
             .then(|| self.ties.of(call))
             .flatten()
             .map(|ties| self.whole_ties(call, ties))
-    }
-
-    fn links(&self, callee: &TypedExpr, position: usize) -> Rc<SlotLinks> {
-        self.ties.links(callee, position)
-    }
-
-    fn links_through(
-        &self,
-        callee: &TypedExpr,
-        source: FlowSource,
-        passed: &PassedFunctions,
-    ) -> SlotLinks {
-        self.ties.links_through(callee, source, passed)
     }
 
     fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {

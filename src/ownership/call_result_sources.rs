@@ -1,6 +1,8 @@
+use std::rc::Rc;
+
 use super::every_borrow_kept::EveryBorrowKept;
-use super::loan_slots::{FieldReads, WantedSlots};
-use super::loans::{BodyWalk, LoanRules, PassedFlows};
+use super::loan_slots::WantedSlots;
+use super::loans::{BodyWalk, DividedValues, KeptReads, LoanRules, PassedFlows};
 use super::result_source::{KeptArgument, ResultSource};
 use super::result_ties::ResultTies;
 use crate::core::EarlyDrops;
@@ -13,12 +15,13 @@ pub struct CallResultSources<'p> {
 
 impl<'p> CallResultSources<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
+        let ties = Rc::new(ResultTies::new(program));
         Self {
             program,
             rules: LoanRules::new(
-                FieldReads::new(program),
-                ResultTies::new(program),
-                EveryBorrowKept,
+                DividedValues::new(Rc::clone(&ties)),
+                ties,
+                KeptReads::new(program, EveryBorrowKept),
             ),
         }
     }
@@ -38,7 +41,7 @@ impl<'p> CallResultSources<'p> {
                 let tie = ties.tie_at(position)?;
                 let wanted = match &flows {
                     Some(flows) => wanted.reaching(&flows.links(position)),
-                    None => wanted.reaching(&self.rules.ties().links(call.callee, position)),
+                    None => wanted.reaching(&self.rules.values().call_links(call.callee, position)),
                 };
                 (!wanted.is_empty()).then(|| {
                     let kept = KeptArgument::new(argument, call.parameter(position), wanted);

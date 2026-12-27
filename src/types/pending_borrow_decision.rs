@@ -46,22 +46,40 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
                 .map(|()| Borrow::Deref(levels));
         }
         if self.becomes_a_changed_field(&parameter) {
-            let referent = argument.innermost_referent();
-            self.rules().fit(&parameter, referent, pending.span)?;
-            return Ok(self.copy_through_borrow(&parameter, &argument, pending.span));
+            return self.copy_into_changed_field(&parameter, &argument, pending.span);
         }
-        if Self::borrows_open_parameter_type(&parameter, &argument) {
-            return Ok(self.copy_through_borrow(&parameter, &argument, pending.span));
+        self.pass(&parameter, &argument, pending)
+    }
+
+    fn copy_into_changed_field(
+        &mut self,
+        parameter: &Type,
+        argument: &Type,
+        copied: Span,
+    ) -> Result<Borrow, Diagnostic> {
+        self.rules()
+            .fit(parameter, argument.innermost_referent(), copied)?;
+        Ok(self.copy_through_borrow(parameter, argument, copied))
+    }
+
+    fn pass(
+        &mut self,
+        parameter: &Type,
+        argument: &Type,
+        pending: &PendingBorrow,
+    ) -> Result<Borrow, Diagnostic> {
+        if Self::borrows_open_parameter_type(parameter, argument) {
+            return Ok(self.copy_through_borrow(parameter, argument, pending.span));
         }
-        match self.view_for_unknown_referent(&parameter, &argument) {
+        match self.view_for_unknown_referent(parameter, argument) {
             Some(view) => {
                 let passed = PassedTypes {
-                    parameter: &parameter,
-                    argument: &argument,
+                    parameter,
+                    argument,
                 };
                 self.pass_as_view(&view, &passed, pending.span)
             }
-            None => self.rules().pass_types(&parameter, &argument, pending.span),
+            None => self.rules().pass_types(parameter, argument, pending.span),
         }
     }
 

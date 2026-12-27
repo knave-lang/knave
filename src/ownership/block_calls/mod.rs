@@ -10,6 +10,7 @@ mod receiver_loan;
 mod reused_locals;
 mod tail_loop;
 mod trait_method_callee;
+mod used_place;
 
 pub use borrowed_functions::BorrowedFunctions;
 pub use call_form::CallForm;

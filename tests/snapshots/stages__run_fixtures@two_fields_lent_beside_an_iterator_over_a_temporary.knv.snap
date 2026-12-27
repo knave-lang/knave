@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/two_fields_lent_beside_an_iterator_over_a_temporary.knv
+---
+6
+2
+4

@@ -1,8 +1,10 @@
+use super::held_loan::HeldLoan;
 use super::held_loans::HeldLoans;
 use super::receiver_loan::ReceiverLoan;
-use crate::core::BindingId;
+use super::used_place::UsedPlace;
+use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::ChangedLocals;
-use crate::types::{ChangedRoot, PassedCall, Type, TypedArgument, WrittenBorrows};
+use crate::types::{ChangedRoot, PassedCall, Type, TypedArgument, TypedExpr, WrittenBorrows};
 
 pub struct ConflictingArguments<'a> {
     parameters: &'a [Type],
@@ -36,16 +38,20 @@ impl<'a> ConflictingArguments<'a> {
         if !self.lend_mutably {
             return None;
         }
-        self.last_mentioning_a_lent_place()
-            .max(self.last_changing_a_passed_on_place())
+        self.last_mentioning_a_lent_root()
+            .max(self.last_changing_a_passed_on_root())
     }
 
-    pub fn last_behind_a_loan(&self) -> Option<usize> {
+    pub fn behind_a_loan(&self) -> Vec<usize> {
         if !self.lend_mutably {
-            return None;
+            return Vec::new();
         }
-        self.last_reading_a_place_lent_before()
-            .max(self.last_changing_a_passed_on_place())
+        let loans: Vec<_> = (0..self.arguments.len())
+            .filter_map(|position| Some((position, self.loan_held_from(position)?)))
+            .collect();
+        (0..self.arguments.len())
+            .filter(|position| self.breaks_an_earlier_loan(*position, &loans))
+            .collect()
     }
 
     pub fn movable(&self) -> impl Iterator<Item = usize> + '_ {
@@ -68,8 +74,16 @@ impl<'a> ConflictingArguments<'a> {
         ChangedRoot::takes_mutably(&self.arguments[position], self.parameters.get(position))
     }
 
+    fn breaks_an_earlier_loan(&self, position: usize, loans: &[(usize, HeldLoan)]) -> bool {
+        let value = &self.arguments[position].value;
+        self.changed_place(position).is_none()
+            && (loans.iter())
+                .take_while(|(lent_at, _)| *lent_at < position)
+                .any(|(_, loan)| loan.is_broken_by(value))
+    }
+
     fn stays_in_the_call(&self, position: usize) -> bool {
-        self.changed_root(position).is_some() || self.is_place_lent_after_the_arguments(position)
+        self.changed_place(position).is_some() || self.is_place_lent_after_the_arguments(position)
     }
 
     fn is_place_lent_after_the_arguments(&self, position: usize) -> bool {
@@ -79,9 +93,29 @@ impl<'a> ConflictingArguments<'a> {
                 .is_some()
     }
 
-    fn changed_root(&self, position: usize) -> Option<BindingId> {
+    fn changed_place(&self, position: usize) -> Option<&'a TypedExpr> {
         let parameter = self.parameters.get(position);
-        ChangedRoot::place_changed_by(&self.arguments[position], parameter)?.place_root()
+        ChangedRoot::place_changed_by(&self.arguments[position], parameter)
+            .filter(|place| place.is_place())
+    }
+
+    fn loan_held_from(&self, position: usize) -> Option<HeldLoan<'a>> {
+        let place = UsedPlace::of(self.changed_place(position)?)?;
+        Some(if self.is_started_by_the_call(position) {
+            HeldLoan::started_by_the_call(place)
+        } else {
+            HeldLoan::new(place, ReferenceKind::Mutable)
+        })
+    }
+
+    fn is_started_by_the_call(&self, position: usize) -> bool {
+        match self.loan_of(position) {
+            ReceiverLoan::AfterTheArguments => true,
+            ReceiverLoan::BeforeTheArguments => false,
+            ReceiverLoan::AsAnyArgument => {
+                ChangedRoot::of_new_loan(&self.arguments[position]).is_none()
+            }
+        }
     }
 
     fn loan_of(&self, position: usize) -> ReceiverLoan {
@@ -92,7 +126,7 @@ impl<'a> ConflictingArguments<'a> {
         }
     }
 
-    fn last_mentioning_a_lent_place(&self) -> Option<usize> {
+    fn last_mentioning_a_lent_root(&self) -> Option<usize> {
         let lent: Vec<BindingId> = self
             .arguments
             .iter()
@@ -106,18 +140,8 @@ impl<'a> ConflictingArguments<'a> {
         })
     }
 
-    fn last_reading_a_place_lent_before(&self) -> Option<usize> {
-        let lent = self.places_lent(Self::root_lent_before_later_arguments);
-        (0..self.arguments.len()).rposition(|position| {
-            self.changed_root(position).is_none()
-                && lent.iter().any(|&(lent_at, binding)| {
-                    lent_at < position && self.arguments[position].value.mentions_local(binding)
-                })
-        })
-    }
-
-    fn last_changing_a_passed_on_place(&self) -> Option<usize> {
-        let passed_on = self.places_lent(Self::root_passed_on_mutably);
+    fn last_changing_a_passed_on_root(&self) -> Option<usize> {
+        let passed_on = self.roots_passed_on_mutably();
         let &(first_passed_at, _) = passed_on.first()?;
         let later = first_passed_at + 1;
         let last_after =
@@ -133,30 +157,15 @@ impl<'a> ConflictingArguments<'a> {
         Some(later + last_after)
     }
 
-    fn places_lent(
-        &self,
-        root_lent_at: impl Fn(&Self, usize) -> Option<BindingId>,
-    ) -> Vec<(usize, BindingId)> {
-        (0..self.arguments.len())
-            .filter_map(|position| Some((position, root_lent_at(self, position)?)))
-            .collect()
-    }
-
-    fn root_lent_before_later_arguments(&self, position: usize) -> Option<BindingId> {
-        match self.loan_of(position) {
-            ReceiverLoan::AsAnyArgument => ChangedRoot::of_new_loan(&self.arguments[position]),
-            ReceiverLoan::AfterTheArguments => None,
-            ReceiverLoan::BeforeTheArguments => self.changed_root(position),
-        }
-    }
-
-    fn root_passed_on_mutably(&self, position: usize) -> Option<BindingId> {
-        match self.loan_of(position) {
-            ReceiverLoan::AfterTheArguments => self.changed_root(position),
-            ReceiverLoan::AsAnyArgument | ReceiverLoan::BeforeTheArguments => {
+    fn roots_passed_on_mutably(&self) -> Vec<(usize, BindingId)> {
+        (self.arguments.iter().enumerate())
+            .filter_map(|(position, argument)| {
                 let parameter = self.parameters.get(position);
-                ChangedRoot::of_mutable_reborrow(&self.arguments[position], parameter)
-            }
-        }
+                Some((
+                    position,
+                    ChangedRoot::of_mutable_reborrow(argument, parameter)?,
+                ))
+            })
+            .collect()
     }
 }

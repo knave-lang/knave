@@ -1,0 +1,35 @@
+(defstruct shelf
+  :left (vec int)
+  :right (vec int))
+
+(type numbers (fn () (vec int)))
+
+(defn numbers () (vec 1 2 3))
+
+(type sized!
+  (where ('a)
+    (fn ((mut 'a (vec int)) (ref 'a (vec int)))
+      (mut 'a (vec int)))))
+
+(defn sized! (xs ys)
+  (push! xs (len ys))
+  xs)
+
+(type second!
+  (where ('a)
+    (fn ((mut 'a (vec int)) (mut 'a (vec int)))
+      (mut 'a (vec int)))))
+
+(defn second! (xs ys)
+  (push! xs 1)
+  (push! ys 1)
+  ys)
+
+(defn main ()
+  (local s
+    (->shelf :left (vec 1) :right (vec 1 2)))
+  (println (len (second! (mut (:left s))
+                         (sized! (mut (:right s))
+                                 (ref (numbers))))))
+  (println (len (:left s)))
+  (println (len (:right s))))

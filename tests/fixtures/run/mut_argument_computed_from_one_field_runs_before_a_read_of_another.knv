@@ -1,0 +1,48 @@
+(defstruct shelf
+  :left (vec int)
+  :right (vec int))
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs x)
+  (println "grow")
+  (push! xs x)
+  xs)
+
+(type size (fn ((ref (vec int))) int))
+
+(defn size (xs)
+  (println "read")
+  (len xs))
+
+(type total (fn ((ref shelf)) int))
+
+(defn total (s)
+  (println "total")
+  (+ (len (:left s)) (len (:right s))))
+
+(type fill-both!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill-both! (xs ys x)
+  (println "fill")
+  (push! xs x)
+  (push! ys x)
+  x)
+
+(defn main ()
+  (local s
+    (->shelf :left (vec 1) :right (vec 1 2)))
+  (local xs (vec 1 2 3))
+  (println (fill-both! (mut xs)
+                       (grown! (mut (:left s)) 1)
+                       (+ (size xs) (size (:right s)))))
+  (println (fill-both! (mut (:right s))
+                       (grown! (mut (:left s)) 1)
+                       (size (:right s))))
+  (println (len (:left s)))
+  (println (len (:right s)))
+  (println (len xs)))

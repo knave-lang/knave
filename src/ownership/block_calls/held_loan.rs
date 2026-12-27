@@ -1,21 +1,28 @@
-use crate::core::{BindingId, ReferenceKind};
-use crate::ownership::ChangedLocals;
+use super::used_place::UsedPlace;
+use crate::core::ReferenceKind;
 use crate::types::TypedExpr;
 
-#[derive(Clone, Copy)]
-pub(super) struct HeldLoan {
-    root: BindingId,
-    kind: ReferenceKind,
+pub(super) struct HeldLoan<'e> {
+    place: UsedPlace<'e>,
+    allows_reads: bool,
 }
 
-impl HeldLoan {
-    pub(super) fn new(root: BindingId, kind: ReferenceKind) -> Self {
-        Self { root, kind }
+impl<'e> HeldLoan<'e> {
+    pub(super) fn new(place: UsedPlace<'e>, kind: ReferenceKind) -> Self {
+        Self {
+            place,
+            allows_reads: kind == ReferenceKind::Shared,
+        }
+    }
+
+    pub(super) fn started_by_the_call(place: UsedPlace<'e>) -> Self {
+        Self {
+            place,
+            allows_reads: true,
+        }
     }
 
     pub(super) fn is_broken_by(&self, value: &TypedExpr) -> bool {
-        value.mentions_local(self.root)
-            && (self.kind == ReferenceKind::Mutable
-                || ChangedLocals::in_value(value).contains(self.root))
+        self.place.is_used_by(value) && (!self.allows_reads || self.place.is_changed_by(value))
     }
 }

@@ -210,7 +210,13 @@ A call that mutably borrows a variable evaluates its other arguments first.
 
 A borrow has no side effect, so the observable order stays the same.
 
-A computed `mut` argument, such as `(grown! (mut xs) 1)`, is one of those other arguments, unless a later one uses a place that its result borrows: `(f! (mut ys) (grown! (mut xs) 1) (size ys))` runs `grown!` before `size`.
+A computed `mut` argument, such as `(grown! (mut xs) 1)`, runs before the call too when a later argument does: `(f! (mut ys) (grown! (mut xs) 1) (size ys))` runs `grown!` before `size`.
+
+It also runs before the call when it uses a place that an earlier argument lends as `mut`, as in `(f! (mut ys) (grown! (mut xs) (len ys)))`.
+
+It stays in the call when a later argument that runs before the call uses a place that its result borrows.
+
+Two fields of one struct are two places, so `(f! (mut (:a s)) (grown! (mut (:b s)) 1))` emits `f(&mut s.a, grown(&mut s.b, 1))`, with no `let`.
 
 A call that passes a `mut` parameter on to a `mut` parameter evaluates first each later argument that passes the same parameter to a `mut` parameter, so `(f! s (bump! s))` emits `let call_argument_1 = bump(s);` before `f(s, call_argument_1)`.
 

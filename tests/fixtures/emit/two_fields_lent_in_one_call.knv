@@ -1,0 +1,119 @@
+(defstruct shelf
+  :left (vec int)
+  :right (vec int))
+
+(defstruct room
+  :first shelf
+  :second shelf)
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs x)
+  (push! xs x)
+  xs)
+
+(type fill-both!
+  (fn ((mut (vec int))
+       (fn ((ref str)) (ref str))
+       (mut (vec int)))
+    int))
+
+(defn fill-both! (xs shorten ys)
+  (push! xs (len (shorten " abc ")))
+  (push! ys 1)
+  (+ (len xs) (len ys)))
+
+(type fill!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill! (xs ys x)
+  (push! xs x)
+  (push! ys x)
+  x)
+
+(deftrait stacked
+  (stack!
+    (fn ((ref self)
+         (mut (vec int))
+         (mut (vec int))
+         int)
+      int)))
+
+(impl stacked shelf
+  (stack! (_s xs ys x)
+    (push! xs x)
+    (push! ys x)
+    x))
+
+(type plain-call!
+  (fn ((mut shelf)) int))
+
+(defn plain-call! (s)
+  (fill-both! (mut (:left s))
+              (fn (text) (trim text))
+              (grown! (mut (:right s)) 1)))
+
+(type nested-fields!
+  (fn ((mut room)) int))
+
+(defn nested-fields! (r)
+  (fill-both! (mut (:left (:first r)))
+              (fn (text) (trim text))
+              (grown! (mut (:left (:second r))) 1)))
+
+(type closure-call!
+  (fn ((mut shelf)) int))
+
+(defn closure-call! (s)
+  (local fill-here!
+    (fn ((xs (mut (vec int)))
+         (ys (mut (vec int))))
+      (push! xs 1)
+      (push! ys 1)
+      (len xs)))
+  (fill-here! (mut (:left s))
+              (grown! (mut (:right s)) 1)))
+
+(type trait-call!
+  (fn ((ref shelf) (mut shelf)) int))
+
+(defn trait-call! (receiver s)
+  (stack! receiver
+          (mut (:left s))
+          (grown! (mut (:right s)) 1)
+          2))
+
+(type later-read!
+  (fn ((mut shelf)) int))
+
+(defn later-read! (s)
+  (fill! (mut (:left s))
+         (grown! (mut (:right s)) 1)
+         (len (:left s))))
+
+(type same-field!
+  (fn ((mut shelf)) int))
+
+(defn same-field! (s)
+  (fill! (mut (:left s))
+         (grown! (mut (:right s))
+                 (len (:left s)))
+         2))
+
+(defn main ()
+  (local s
+    (->shelf :left (vec 1) :right (vec 1 2)))
+  (local t
+    (->shelf :left (vec) :right (vec)))
+  (local r
+    (->room :first (->shelf :left (vec) :right (vec))
+            :second (->shelf :left (vec) :right (vec))))
+  (println (plain-call! (mut s)))
+  (println (nested-fields! (mut r)))
+  (println (closure-call! (mut s)))
+  (println (trait-call! (ref t) (mut s)))
+  (println (later-read! (mut s)))
+  (println (same-field! (mut s))))

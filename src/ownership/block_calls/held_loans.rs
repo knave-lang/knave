@@ -1,6 +1,7 @@
 use std::cell::OnceCell;
 
 use super::held_loan::HeldLoan;
+use super::used_place::UsedPlace;
 use crate::core::ReferenceKind;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
@@ -19,13 +20,13 @@ impl<'p> HeldLoans<'p> {
         }
     }
 
-    pub(super) fn of_mutable_value(&self, value: &TypedExpr) -> Vec<HeldLoan> {
+    pub(super) fn of_mutable_value<'e>(&self, value: &'e TypedExpr) -> Vec<HeldLoan<'e>> {
         self.held_by(value, ReferenceKind::Mutable)
     }
 
-    fn held_by(&self, value: &TypedExpr, kind: ReferenceKind) -> Vec<HeldLoan> {
-        if let Some(root) = value.place_root() {
-            return vec![HeldLoan::new(root, kind)];
+    fn held_by<'e>(&self, value: &'e TypedExpr, kind: ReferenceKind) -> Vec<HeldLoan<'e>> {
+        if let Some(place) = UsedPlace::of(value) {
+            return vec![HeldLoan::new(place, kind)];
         }
         (self.sources(value, kind).into_iter())
             .flat_map(|(source, kind)| self.held_by(source, kind))

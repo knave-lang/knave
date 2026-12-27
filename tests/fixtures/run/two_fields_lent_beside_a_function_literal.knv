@@ -1,0 +1,31 @@
+(defstruct shelf
+  :left (vec int)
+  :right (vec int))
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs x)
+  (push! xs x)
+  xs)
+
+(type fill-both!
+  (fn ((mut (vec int))
+       (fn ((ref str)) (ref str))
+       (mut (vec int)))
+    int))
+
+(defn fill-both! (xs shorten ys)
+  (push! xs (len (shorten " abc ")))
+  (push! ys 1)
+  (+ (len xs) (len ys)))
+
+(defn main ()
+  (local s
+    (->shelf :left (vec 1) :right (vec 1 2)))
+  (println (fill-both! (mut (:left s))
+                       (fn (text) (trim text))
+                       (grown! (mut (:right s)) 1)))
+  (println (len (:left s)))
+  (println (len (:right s))))

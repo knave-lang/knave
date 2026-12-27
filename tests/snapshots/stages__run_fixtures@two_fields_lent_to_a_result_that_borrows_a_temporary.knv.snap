@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/two_fields_lent_to_a_result_that_borrows_a_temporary.knv
+---
+4
+2
+4

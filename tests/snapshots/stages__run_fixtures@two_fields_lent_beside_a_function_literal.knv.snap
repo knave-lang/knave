@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/two_fields_lent_beside_a_function_literal.knv
+---
+6
+2
+4

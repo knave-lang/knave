@@ -61,7 +61,7 @@ impl<'r> FieldReadSettlement<'r> {
         if !tally.errors.is_empty() {
             return Err(tally.errors);
         }
-        tally.settlements.apply_to(program);
+        tally.settlements.apply_to(program, self.report);
         tally.record_plans(&mut program.declarations);
         Ok(())
     }
@@ -214,7 +214,7 @@ impl Tally {
             return Err(refusal);
         }
         if !reader.inferred_at.is_inferred() && shape.copies_owner(&plan) {
-            self.settlements.require_copy(reader.owner);
+            self.settlements.require_copy(reader.binding, reader.owner);
         }
         self.join(reader.trait_binding, plan)
     }

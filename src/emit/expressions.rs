@@ -1433,18 +1433,22 @@ impl<'a> ExpressionEmitter<'a> {
             CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
             CallForm::BlockOfArguments(early) => {
                 self.locals.enter();
-                let code = self.function_call(call, &EarlyArguments::of_plain_call(early));
+                let early = EarlyArguments::of_plain_call(early);
+                let mut written = PlainArguments::new(self, callee);
+                let bindings = ArgumentBindings::of(&early, call, &mut written);
+                let code = bindings.around(|passed| self.call_code(callee, passed));
                 self.locals.leave();
                 code
             }
-            CallForm::Plain => self.function_call(call, &EarlyArguments::none()),
+            CallForm::Plain => self.function_call(call),
         }
     }
 
-    fn function_call(&mut self, call: PassedCall, early: &EarlyArguments) -> Code {
-        let mut arguments = PlainArguments::new(self, call.callee);
-        let bindings = ArgumentBindings::of(early, call, &mut arguments);
-        bindings.around(|passed| self.call_code(call.callee, passed))
+    fn function_call(&mut self, call: PassedCall) -> Code {
+        let passed = (call.arguments.iter().enumerate())
+            .map(|(position, argument)| self.call_argument(call.callee, position, argument))
+            .collect();
+        self.call_code(call.callee, passed)
     }
 
     fn rust_call(

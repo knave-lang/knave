@@ -1,0 +1,13 @@
+(defn shower (value)
+  (fn () (println value)))
+
+(defn sizer (items) (fn () (len items)))
+
+(defn mk (n)
+  (let (kept (str n))
+    (pair (shower kept) (sizer kept))))
+
+(defn main ()
+  (let-match ((pair first second) (mk 1))
+    (first)
+    (println (second))))

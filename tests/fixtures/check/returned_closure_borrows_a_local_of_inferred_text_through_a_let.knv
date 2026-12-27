@@ -1,0 +1,11 @@
+(defn copier (items)
+  (fn () (clone items)))
+
+(defn mk (name)
+  (let (show (fn (shown)
+               (let (kept shown
+                     made (copier kept))
+                 made)))
+    (show name)))
+
+(defn main () (println ((mk "Leaf"))))

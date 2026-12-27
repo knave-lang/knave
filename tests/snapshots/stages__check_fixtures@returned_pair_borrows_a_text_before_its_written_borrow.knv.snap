@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_pair_borrows_a_text_before_its_written_borrow.knv
+---
+error[L0510]: cannot return a borrow of a local value
+  --> check/returned_pair_borrows_a_text_before_its_written_borrow.knv:11:18
+   |
+ 9 |                (let (kept shown
+   |                      ---- this local is dropped when the function returns
+10 |                      lent (ref kept))
+11 |                  (pair (copier kept) (shower lent)))))
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: capture the value instead of passing it to the closure, so it outlives the closure's result
+   = note: run `knave doc L0510` for an explanation

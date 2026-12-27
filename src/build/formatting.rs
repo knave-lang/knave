@@ -6,6 +6,7 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use super::interrupt_signal::InterruptSignal;
+use super::stack_limit::StackLimit;
 use super::token_alignment::TokenAlignment;
 use crate::emit::{EmittedCrate, FormattingWork};
 use crate::language::Language;
@@ -121,7 +122,7 @@ impl Rustfmt {
     }
 
     fn spawn() -> Result<Child, FormattingError> {
-        Command::new(Self::PROGRAM)
+        StackLimit::raise_to_hard_limit(&mut Command::new(Self::PROGRAM))
             .args(Self::ARGUMENTS)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

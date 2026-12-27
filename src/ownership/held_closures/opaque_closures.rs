@@ -3,8 +3,7 @@ use rustc_hash::FxHashSet;
 use crate::core::BindingId;
 use crate::ownership::owned_functions::OwnedFunctions;
 use crate::types::{
-    Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule,
-    TypedProgram,
+    ClosureMaker, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedModule, TypedProgram,
 };
 
 pub(in crate::ownership) struct OpaqueClosures {
@@ -24,7 +23,7 @@ impl OpaqueClosures {
             .collect();
         let mut found = Self {
             makers: (functions.iter())
-                .filter(|(definition, _)| Self::makes_a_closure(definition))
+                .filter(|(definition, _)| ClosureMaker::has_type(&definition.scheme.body))
                 .map(|(definition, _)| definition.binding)
                 .collect(),
             bindings: FxHashSet::default(),
@@ -41,11 +40,6 @@ impl OpaqueClosures {
 
     pub(in crate::ownership) fn into_bindings(self) -> FxHashSet<BindingId> {
         self.bindings
-    }
-
-    fn makes_a_closure(definition: &TypedDefinition) -> bool {
-        matches!(&definition.scheme.body, Type::Function(_, _, result)
-            if matches!(**result, Type::Function(..)))
     }
 
     fn collect_made_in(&mut self, function: &TypedLambda) {

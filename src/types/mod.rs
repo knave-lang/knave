@@ -388,7 +388,7 @@ pub use changed_root::ChangedRoot;
 pub use clause_choice::ClauseChoice;
 pub use clone_rules::CloneRules;
 pub use closures::{
-    CaptureMode, CapturesOfResults, ClosureAnnotations, ClosureFacts, ClosureForms,
+    CaptureMode, CapturesOfResults, ClosureAnnotations, ClosureFacts, ClosureForms, ClosureMaker,
     RecordedClosures, TiedClosure,
 };
 pub use collection::Collection;

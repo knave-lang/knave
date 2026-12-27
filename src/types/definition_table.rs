@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::called_function::CalledFunction;
+use super::declarations::TraitDeclarations;
 use super::definition_entry::DefinitionEntry;
 use super::typed::{
     TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
@@ -77,5 +78,13 @@ impl<'p> DefinitionTable<'p> {
 impl TypedDefinition {
     pub fn with_lambda(&self) -> Option<(&Self, &TypedLambda)> {
         Some((self, self.value.lambda_value()?))
+    }
+
+    pub fn is_trait_method(&self, traits: &TraitDeclarations) -> bool {
+        traits.methods().get(&self.binding).is_some()
+    }
+
+    pub fn is_written_in_knave(&self, traits: &TraitDeclarations) -> bool {
+        self.value.lambda_value().is_some() || self.is_trait_method(traits)
     }
 }

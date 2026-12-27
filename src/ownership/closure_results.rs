@@ -1,8 +1,8 @@
 use super::signatures::HiddenResults;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, GenericId, Pipelines, SchemeBindings, Type, TypedDefinition, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram,
+    ClosureMaker, DefinitionTable, GenericId, Pipelines, SchemeBindings, Type, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -49,21 +49,13 @@ impl<'a> ClosureResults<'a> {
     }
 
     fn returns_a_closure(&self, definition: &TypedDefinition) -> bool {
-        self.is_written_in_knave(definition)
-            && Self::result_of(definition)
-                .is_some_and(|result| matches!(result, Type::Function(..)))
+        definition.is_written_in_knave(self.program.declarations.traits())
+            && ClosureMaker::has_type(&definition.scheme.body)
     }
 
     fn hides_a_value_in_its_result(&self, definition: &TypedDefinition) -> bool {
         self.hidden
             .is_some_and(|results| results.closures_from(definition).hidden().is_some())
-    }
-
-    fn is_written_in_knave(&self, definition: &TypedDefinition) -> bool {
-        definition.value.lambda_value().is_some()
-            || (self.program.declarations.traits().methods())
-                .get(&definition.binding)
-                .is_some()
     }
 
     pub fn kept_by(&self, callee: &TypedExpr) -> Option<KeptClosures<'a>> {

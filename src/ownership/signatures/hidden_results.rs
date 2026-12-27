@@ -30,9 +30,7 @@ impl<'a> HiddenResults<'a> {
     }
 
     pub fn closures_from(&self, definition: &TypedDefinition) -> ResultClosures {
-        let is_written_in_knave =
-            definition.value.lambda_value().is_some() || self.is_trait_method(definition);
-        if !is_written_in_knave {
+        if !definition.is_written_in_knave(self.program.declarations.traits()) {
             return ResultClosures::FromArguments;
         }
         match self.hidden_by(definition) {
@@ -64,8 +62,9 @@ impl<'a> HiddenResults<'a> {
     }
 
     fn position(&self, definition: &TypedDefinition, parameters: &[Type]) -> TypePosition {
+        let traits = self.program.declarations.traits();
         match definition.value.lambda_value() {
-            _ if self.is_trait_method(definition) => {
+            _ if definition.is_trait_method(traits) => {
                 self.position_of_method(definition, parameters)
             }
             Some(lambda) => {
@@ -89,10 +88,5 @@ impl<'a> HiddenResults<'a> {
         };
         let lifetimes = methods.lifetimes(definition.binding);
         ResultPositions::new(self.program).of_method(&method, &lifetimes, parameters)
-    }
-
-    fn is_trait_method(&self, definition: &TypedDefinition) -> bool {
-        let methods = self.program.declarations.traits().methods();
-        methods.get(&definition.binding).is_some()
     }
 }

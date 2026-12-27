@@ -7,7 +7,8 @@ use super::held_closures::CallSignatures;
 use super::subtree::Subtree;
 use crate::core::BindingId;
 use crate::types::{
-    PassedCall, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedModule,
+    ClosureMaker, PassedCall, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedModule,
 };
 
 pub(super) struct ClosureUseSearch<'a> {
@@ -56,8 +57,7 @@ impl<'a> ClosureUseSearch<'a> {
             self.alias_origins.extend(aliases.origins());
         }
         for call in expressions.into_iter().filter_map(PassedCall::of) {
-            if matches!(&call.callee.ty, Type::Function(_, _, result) if matches!(**result, Type::Function(..)))
-            {
+            if ClosureMaker::has_type(&call.callee.ty) {
                 self.uses.record_receiver(definition);
             }
             if let Some(called) = Self::local(call.callee, &aliases) {

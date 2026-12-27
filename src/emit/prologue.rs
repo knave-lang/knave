@@ -9,12 +9,19 @@ pub(super) enum Prologue {
     Destructure {
         statement: String,
     },
+    Assign {
+        name: String,
+        matched: String,
+        statement: String,
+    },
 }
 
 impl Prologue {
     pub(super) fn statement(&self) -> &str {
         match self {
-            Prologue::Peel { statement, .. } | Prologue::Destructure { statement } => statement,
+            Prologue::Peel { statement, .. }
+            | Prologue::Destructure { statement }
+            | Prologue::Assign { statement, .. } => statement,
         }
     }
 

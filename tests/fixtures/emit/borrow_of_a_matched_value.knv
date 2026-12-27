@@ -1,0 +1,33 @@
+(defenum shape
+  (named string)
+  blank)
+
+(defn label (s)
+  (match s
+    ((named n) (as-str n))
+    (blank "blank")))
+
+(defn main ()
+  (println (label (shape/named (str "bob"))))
+  (println (match (str "whole")
+             (text (as-str text))))
+  (println (match (some (str "payload"))
+             ((some text) (as-str text))
+             (none "none")))
+  (local part
+    (let-match ((pair _ b) (pair 1 (str "part")))
+      (as-str b)))
+  (println part)
+  (println (+ 1
+              (do
+                (local text
+                  (match (str "inner") (y (as-str y))))
+                (len text))))
+  (println (match (str "ends in its arm")
+             (text (println text) "literal")))
+  (loop (i 0)
+    (if (< i
+           (len (match (str "a") (text (as-str text)))))
+      (recur (+ i 1))
+      (println (match (str "last")
+                 (text (as-str text)))))))

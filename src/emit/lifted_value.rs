@@ -1,9 +1,10 @@
 use std::borrow::Cow;
 
 use super::emitted_value::EmittedValue;
-use super::fragment::Fragment;
+use super::fragment::{Code, Fragment};
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::lifted_temporary::LiftedTemporary;
+use super::preceded_code::PrecededCode;
 
 pub struct LiftedValue<'v, T: EmittedValue> {
     temporaries: Vec<LiftedTemporary>,
@@ -24,6 +25,19 @@ impl<'v, T: EmittedValue> LiftedValue<'v, T> {
             .iter()
             .flat_map(|temporary| temporary.statement(emitter))
             .collect()
+    }
+
+    pub fn precede(&self, statements: Vec<Fragment>, code: Code) -> PrecededCode {
+        let preceded = PrecededCode::new(statements, code);
+        if self.value.precedes_other_statements() && self.declares_locals() {
+            PrecededCode::plain(preceded.into_body())
+        } else {
+            preceded
+        }
+    }
+
+    fn declares_locals(&self) -> bool {
+        (self.temporaries.iter()).any(|temporary| temporary.local().is_some())
     }
 
     pub fn lifts_nothing(&self) -> bool {

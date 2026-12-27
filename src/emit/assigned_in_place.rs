@@ -66,6 +66,10 @@ impl LiftPlacement for AssignedInPlace {
         TemporaryScope::Statement
     }
 
+    fn position(&self) -> &TreePosition {
+        &self.site
+    }
+
     fn take(&self, root: &mut TypedExpr, name: String) -> LiftedTemporary {
         let node = self.site.node_mut(root);
         let placeholder = RustLeaf::new(name.as_str()).typed(node.ty.clone(), node.span);
@@ -139,6 +143,10 @@ mod tests {
 
         fn local_binding(&mut self, _binder: &TypedBinder) -> String {
             unreachable!("a lent argument lifts no local")
+        }
+
+        fn kept_binder(&mut self, _binder: &TypedBinder) -> String {
+            unreachable!("a lent argument keeps no binder")
         }
     }
 

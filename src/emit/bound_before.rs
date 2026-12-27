@@ -19,6 +19,10 @@ impl LiftPlacement for BoundBefore {
         TemporaryScope::Binding
     }
 
+    fn position(&self) -> &TreePosition {
+        &self.owner
+    }
+
     fn take(&self, root: &mut TypedExpr, name: String) -> LiftedTemporary {
         let node = self.owner.node_mut(root);
         let named = RustLeaf::new(name.as_str()).typed(node.ty.clone(), node.span);

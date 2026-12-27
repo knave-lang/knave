@@ -406,7 +406,7 @@ impl<'a> ItemEmitter<'a> {
         let mut emitter = (self.expressions(module, &definition.value)).with_names(names);
         emitter.prepare_tail_loop(method.declaration(), &lambda);
         if method.receiver.is_some() {
-            emitter.locals.bind_receiver(lambda.params[0].binding);
+            emitter.locals.bind_exact(lambda.params[0].binding, "self");
         }
         rendered.extend(lambda.params.iter().skip(first).zip(&parameter_types).map(
             |(param, ty)| {
@@ -640,7 +640,7 @@ impl<'a> ItemEmitter<'a> {
         let mut params = Vec::new();
         if let Some(kind) = receiver {
             let first = &lambda.params[0];
-            emitter.locals.bind_receiver(first.binding);
+            emitter.locals.bind_exact(first.binding, "self");
             let receiver_scope = self.parameter_scope(
                 first,
                 &definition.scheme.lifetimes,
@@ -873,7 +873,7 @@ impl<'a> ItemEmitter<'a> {
         let result_capture =
             ResultCapture::parameters_beside_opaque_result(&types, &definition.value.ty, &scope)
                 .map(|parameters| self.result_capture(lambda, parameters, &result_regions));
-        let lenders = &self.program.ownership.stored_lenders;
+        let lenders = &self.program.ownership.lasting_lenders.parameters;
         let outer_references = OuterReferences::of_store_targets(&result_regions)
             .with_lenders(lenders, definition.binding, &lambda.params)
             .sharing_reassigned(&result_regions, &opaque_lifetimes);

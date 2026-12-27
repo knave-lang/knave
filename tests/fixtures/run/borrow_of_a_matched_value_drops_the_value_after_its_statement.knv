@@ -1,0 +1,28 @@
+(defstruct noisy
+  :name string)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop " (:name self))))
+
+(defn named ((name (ref str)))
+  (->noisy :name (str name)))
+
+(defn name-of ((n (ref noisy)))
+  (as-str (:name n)))
+
+(defn main ()
+  (println (match (named "field")
+             (n (as-str (:name n)))))
+  (println (match (named "call") (n (name-of n))))
+  (println (match (some (named "branch"))
+             ((some n) (if true (name-of n) "none"))
+             (none "none")))
+  (println (match (named "nested")
+             (n (match 1 (1 (name-of n)) (_ "other")))))
+  (println (len (match (vec (named "element"))
+                  (v (name-of (at v 0))))))
+  (println (:name (match (named "whole") (n (ref n)))))
+  (local kept
+    (match (named "local") (n (name-of n))))
+  (println kept))

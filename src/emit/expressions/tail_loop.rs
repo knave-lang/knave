@@ -2,6 +2,7 @@ use super::compound_operators::CompoundOperators;
 use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
 use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
+use crate::emit::kept_binders::KeptBinders;
 use crate::emit::type_context::TypeContext;
 use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{
@@ -60,11 +61,13 @@ impl ExpressionEmitter<'_> {
         {
             return None;
         }
+        if KeptBinders::new(self.program, self.plan).any_in(&matched.value) {
+            return None;
+        }
         let arm = &matched.arms[repeating];
-        let place = PatternPlace::of(&matched.value.ty);
         let value = self.expr(&matched.value).into_head();
         self.locals.enter();
-        let pattern = self.pattern(&arm.pattern, place);
+        let pattern = self.pattern(&arm.pattern, PatternPlace::of(&matched.value.ty));
         if !pattern.guards.is_empty() || !pattern.prologue.is_empty() {
             self.locals.leave();
             return None;
@@ -143,6 +146,8 @@ impl ExpressionEmitter<'_> {
             return fragments;
         };
         let mut fragments = self.leading_statements(leading);
+        let kept = KeptBinders::new(self.program, self.plan).of(tail, self.locals.declared());
+        fragments.extend(kept.into_iter().flat_map(|binder| binder.declaration(self)));
         fragments.extend(self.loop_tail(tail));
         fragments
     }
@@ -204,14 +209,9 @@ impl ExpressionEmitter<'_> {
         let place = PatternPlace::of(&value.ty);
         let value = self.expr(value);
         self.locals.enter();
-        let pattern = self.pattern(&arm.pattern, place);
-        let mut fragments = vec![Fragment::Text("let ".to_string())];
-        fragments.extend(pattern.code.fragments);
-        fragments.push(Fragment::Text(" = ".to_string()));
-        fragments.extend(value.fragments);
-        fragments.push(Fragment::Text(";".to_string()));
+        let (mut fragments, prologue) = self.pattern(&arm.pattern, place).bound_to(value);
         let body = self.loop_block(&arm.body);
-        fragments.extend(Self::with_prologue(body, &pattern.prologue));
+        fragments.extend(Self::with_prologue(body, &prologue));
         self.locals.leave();
         fragments
     }

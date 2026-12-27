@@ -8,6 +8,7 @@ use super::atomic_code::AtomicCode;
 use super::body_names::BodyNames;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
+use super::declared_binder::DeclaredBinder;
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
@@ -122,6 +123,11 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
         let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
         let mutability = Self::mutability(self.definition_locals.is_mutable(binder.binding));
         format!("{mutability}{name}{annotation}")
+    }
+
+    fn kept_binder(&mut self, binder: &TypedBinder) -> String {
+        self.locals.declared().declare(binder.binding);
+        self.local_binding(binder)
     }
 }
 
@@ -566,12 +572,9 @@ impl<'a> ExpressionEmitter<'a> {
         let place = PatternPlace::of(&value.ty);
         let value = self.expr(value);
         self.locals.enter();
-        let PatternEmission { code, prologue, .. } = self.pattern(&arm.pattern, place);
-        let mut statements = vec![Fragment::Newline, Fragment::Text("let ".to_string())];
-        statements.extend(code.fragments);
-        statements.push(Fragment::Text(" = ".to_string()));
-        statements.extend(value.fragments);
-        statements.push(Fragment::Text(";".to_string()));
+        let (binding, prologue) = self.pattern(&arm.pattern, place).bound_to(value);
+        let mut statements = vec![Fragment::Newline];
+        statements.extend(binding);
         let body = self.block_contents(&arm.body);
         statements.extend(Self::with_prologue(body, &prologue));
         self.locals.leave();
@@ -712,13 +715,9 @@ impl<'a> ExpressionEmitter<'a> {
         match &pattern.kind {
             TypedPatternKind::Wildcard => PatternShape::plain(Code::atom("_")),
             TypedPatternKind::Bind(binder) => {
-                let name = self.pattern_binding(binder);
-                PatternShape {
-                    guard: Code::atom("_"),
-                    binding: Code::atom(name.clone()),
-                    destructure: Code::atom(name),
-                    guards: Vec::new(),
-                    prologue: Vec::new(),
+                match DeclaredBinder::of(binder.binding, &mut self.locals) {
+                    Some(declared) => declared.shape(),
+                    None => PatternShape::bound(Code::atom(self.pattern_binding(binder))),
                 }
             }
             TypedPatternKind::Variant(binding, _) => {
@@ -737,10 +736,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn pattern_binding(&mut self, binder: &TypedBinder) -> String {
-        let name = self.locals.bind(
-            binder.binding,
-            self.program.bindings.get(binder.binding).name(),
-        );
+        let name = self.bind_name(binder);
         if self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
             format!("mut {name}")
         } else {
@@ -761,10 +757,10 @@ impl<'a> ExpressionEmitter<'a> {
         binder: &TypedBinder,
         place: PatternPlace<'_>,
     ) -> PatternShape {
-        let name = self.locals.bind(
-            binder.binding,
-            self.program.bindings.get(binder.binding).name(),
-        );
+        if let Some(declared) = DeclaredBinder::of(binder.binding, &mut self.locals) {
+            return declared.boxed_shape(place);
+        }
+        let name = self.bind_name(binder);
         let expression = place.hidden(&name).unboxed();
         let peeled =
             match self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
@@ -772,15 +768,12 @@ impl<'a> ExpressionEmitter<'a> {
                 false => name.clone(),
             };
         PatternShape {
-            guard: Code::atom("_"),
-            binding: Code::atom(name.clone()),
-            destructure: Code::atom(name.clone()),
-            guards: Vec::new(),
             prologue: vec![Prologue::Peel {
                 binding: binder.binding,
                 statement: format!("let {peeled} = {expression};"),
                 expression,
             }],
+            ..PatternShape::bound(Code::atom(name))
         }
     }
 
@@ -1276,10 +1269,14 @@ impl<'a> ExpressionEmitter<'a> {
         value: &T,
         emit: impl FnOnce(&mut Self, &T) -> Code,
     ) -> PrecededCode {
+        let declared = self.locals.declared().clone();
         let mut names = |base: &str| self.locals.temporary(base);
-        let lifted = LentTemporaries::new(self.program, self.plan, &mut names).lift(value);
+        let lifted = LentTemporaries::new(self.program, self.plan, &mut names)
+            .after_declaring(declared)
+            .lift(value);
         let statements = lifted.statements(self);
-        PrecededCode::new(statements, emit(self, lifted.value()))
+        let code = emit(self, lifted.value());
+        lifted.precede(statements, code)
     }
 
     fn let_value(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {

@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/matched_value_with_a_destructor_drops_with_its_arm.knv
+---
+drop copied
+l
+drop paired
+mate
+drop mapped
+2
+drop guard of 1
+drop guard of 2
+2
+end

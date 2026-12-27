@@ -1,3 +1,4 @@
+use super::arm_exit::ArmExit;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::call_site::CallSite;
@@ -210,7 +211,10 @@ impl<'w> BodyWalk<'w> {
                     let held = stored.held_by_part(&binder.ty, &matched.value.ty, &value.held);
                     self.builder.define(bound, binder, &held);
                 }
-                self.block(&arm.body, bound)
+                let left = self.block(&arm.body, bound);
+                let exit = ArmExit::new(arm, &matched.value, left.held.clone());
+                self.builder.leave_arm(exit);
+                left
             })
             .collect();
         self.joined(arms)

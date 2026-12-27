@@ -86,6 +86,22 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A `local` in any other block whose value holds a borrow, or in a `match` arm, is on the way to that value.
 
+  A name that a `match` arm binds, and whose value a borrow leaves the arm with, is declared before the statement that uses the borrow, whether or not that statement binds a name.
+
+  The arm assigns it where the pattern binds it, so `(println (match (str "tt") (y (as-str y))))` emits `let y; println!("{}", { y = "tt".to_string(); y.as_str() });`.
+
+  When the pattern binds the name inside a case or a struct, the pattern binds `y_2` and the arm starts with `y = y_2;`.
+
+  A statement that declares such a name and has forms after it goes into its own block, so the value drops at the end of the statement and not at the end of the function.
+
+  A loop declares the name at the start of each turn.
+
+  A name whose value may run a destructor is declared further out only when the arm certainly lends the value: through a `ref`, a field read or a call that ties its result to a parameter that holds no other borrow.
+
+  So the destructor of a value still runs at the end of its arm when the arm gives out a borrow that the value only held, such as an element of its `(vec str)`.
+
+  A pattern on a reference binds references, so no name inside it is declared further out.
+
   Only the first form of a block binds before the `let`, because a later form can read the block's earlier locals, so the value of a named call that reorders its arguments, such as `(cut :size 2 :text (as-str (:title (make-page "ab"))))`, binds before the `let` that holds the call, and a value after another local of the block is assigned in place.
 
   A template that binds its arguments and whose result holds a borrow keeps each such argument value the same way, in an `owner` declared before the statement that holds the call, whether or not that statement binds a name, so `(println (longer (as-str (announced "aa")) (as-str (announced "b"))))` declares `owner` and `owner_2` before the `println!`.

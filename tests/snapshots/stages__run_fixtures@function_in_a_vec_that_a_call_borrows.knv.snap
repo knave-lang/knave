@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_in_a_vec_that_a_call_borrows.knv
+---
+2
+2
+2
+1
+1
+1
+1
+1
+1
+3
+2
+1
+1

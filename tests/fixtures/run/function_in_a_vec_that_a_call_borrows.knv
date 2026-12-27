@@ -1,0 +1,105 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (two a)
+  :first a
+  :last a)
+
+(defenum (crate a)
+  (packed a)
+  empty)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn count-options (x)
+  (println (len x)))
+
+(defn options ()
+  (count-options (vec (some seven) (some eight))))
+
+(defn count-closures (x)
+  (println (len x)))
+
+(defn closures ()
+  (count-closures (vec (some (fn () 1)) (some (fn () 2)))))
+
+(defn count-branches (x)
+  (println (len x)))
+
+(defn branches ()
+  (count-branches (vec seven (if (= 1 1) eight seven))))
+
+(defn count-one (x) (println (len x)))
+
+(defn one-function ()
+  (count-one (vec seven)))
+
+(defn count-shelves (x)
+  (println (len x)))
+
+(defn shelves ()
+  (count-shelves (vec (->shelf seven 1))))
+
+(defn count-crates (x)
+  (println (len x)))
+
+(defn crates ()
+  (count-crates (vec (crate/packed seven))))
+
+(defn count-pairs (x) (println (len x)))
+
+(defn pairs ()
+  (count-pairs (vec (pair seven 1))))
+
+(defn count-twos (x) (println (len x)))
+
+(defn twos ()
+  (count-twos (vec (->two seven eight))))
+
+(defn count-vecs (x) (println (len x)))
+
+(defn vecs ()
+  (count-vecs (vec (vec seven))))
+
+(defn count-more (x more)
+  (println (+ more (len x))))
+
+(defn beside-another-parameter ()
+  (count-more (vec (some seven) (some eight))
+              1))
+
+(defn count-written ((x (ref (vec (option (fn () int))))))
+  (println (len x)))
+
+(defn a-written-vec ()
+  (count-written (vec (some seven) (some eight))))
+
+(defn count-slice ((x (ref (slice (fn () int)))))
+  (println (len x)))
+
+(defn a-written-slice ()
+  (count-slice (vec seven)))
+
+(defn count-chosen (x)
+  (println (len x)))
+
+(defn a-vec-in-a-branch ()
+  (count-chosen (if (= 1 1) (vec seven) (vec eight))))
+
+(defn main ()
+  (options)
+  (closures)
+  (branches)
+  (one-function)
+  (shelves)
+  (crates)
+  (pairs)
+  (twos)
+  (vecs)
+  (beside-another-parameter)
+  (a-written-vec)
+  (a-written-slice)
+  (a-vec-in-a-branch))

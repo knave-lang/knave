@@ -1,0 +1,34 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def chosen
+  (if (> (seven) 3) seven eight))
+
+(defn count-options (options)
+  (println (len options)))
+
+(defn count-functions (functions)
+  (println (len functions)))
+
+(defn at-the-first-holder (size)
+  (count-options (if (> size 1)
+                   (vec (some seven) (some eight))
+                   (vec))))
+
+(defn at-the-only-function (size)
+  (count-functions (if (> size 1) (vec seven) (vec))))
+
+(defn nowhere-for-bare-names (size)
+  (count-functions (if (> size 1) (vec seven eight) (vec))))
+
+(defn nowhere-after-a-pointer (size)
+  (count-options (if (> size 1)
+                   (vec (some chosen) (some seven))
+                   (vec))))
+
+(defn main ()
+  (at-the-first-holder 2)
+  (at-the-only-function 2)
+  (nowhere-for-bare-names 2)
+  (nowhere-after-a-pointer 2))

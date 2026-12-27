@@ -58,21 +58,39 @@ impl<'s, 'a, S: SlotSearch<'a>> CallSlots<'s, 'a, S> {
     }
 
     fn passed(&mut self, signature: &SlotSignature, call: &PassedCall, reach: TypeReach) {
-        let is_list = self.callees.lists_its_arguments(call.callee);
-        let parameters = signature.parameters.iter().zip(call.arguments);
-        for (position, (parameter, argument)) in parameters.enumerate() {
-            let is_returned = (self.search.flows()).shares_slot(parameter, &signature.result);
-            let reach = match reach {
-                _ if self.callees.hides_type(call.callee, position) => TypeReach::Open,
-                _ if is_returned => reach,
-                _ => TypeReach::Open,
-            };
-            let mut parts = if is_list {
-                PartSlots::new(self.search)
+        let holders = self.callees.holders();
+        for (position, (parameter, argument)) in
+            (signature.parameters.iter().zip(call.arguments)).enumerate()
+        {
+            if holders.borrows_as_slice(parameter, argument) {
+                self.borrowed_as_slice(&argument.value, parameter);
             } else {
-                PartSlots::of_arguments(self.search, &signature.result)
-            };
-            parts.one(&argument.value, parameter, reach);
+                let is_returned = (self.search.flows()).shares_slot(parameter, &signature.result);
+                let reach = match reach {
+                    _ if self.callees.hides_type(call.callee, position) => TypeReach::Open,
+                    _ if is_returned => reach,
+                    _ => TypeReach::Open,
+                };
+                self.parts(call, signature)
+                    .one(&argument.value, parameter, reach);
+            }
         }
+    }
+
+    fn parts<'p>(
+        &'p mut self,
+        call: &PassedCall,
+        signature: &'p SlotSignature,
+    ) -> PartSlots<'p, S> {
+        if self.callees.lists_its_arguments(call.callee) {
+            PartSlots::new(self.search)
+        } else {
+            PartSlots::of_arguments(self.search, &signature.result)
+        }
+    }
+
+    fn borrowed_as_slice(&mut self, vector: &TypedExpr, parameter: &Type) {
+        let shape = self.search.expr(vector, TypeReach::Open);
+        (self.search.flows()).flow(&shape, parameter, TypeReach::Open);
     }
 }

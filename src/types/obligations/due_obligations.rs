@@ -20,14 +20,10 @@ impl<'u> DueObligations<'u> {
 
     pub(in crate::types) fn take(self, pass: ObligationPass) -> Vec<Obligation> {
         let mut queue = std::mem::take(self.unifier.obligations());
-        let is_due = |waiting: &mut WaitingObligation| match pass {
+        let mut due = queue.take_waiting(|waiting| match pass {
             ObligationPass::Deferring => self.has_changed(waiting),
             ObligationPass::Final => true,
-        };
-        let mut due: Vec<Obligation> = (queue.of_checked_components())
-            .extract_if(.., is_due)
-            .map(|waiting| waiting.obligation)
-            .collect();
+        });
         due.extend(queue.take());
         self.restore(queue);
         due
@@ -62,12 +58,7 @@ impl<'u> DueObligations<'u> {
 
     pub(in crate::types) fn set_aside(self) {
         let mut queue = std::mem::take(self.unifier.obligations());
-        let left = queue.take().into_iter();
-        let waiting = left.map(|obligation| WaitingObligation {
-            open: self.open_variables(&obligation),
-            obligation,
-        });
-        queue.of_checked_components().extend(waiting);
+        queue.set_undecided_aside(|obligation| self.open_variables(obligation));
         self.restore(queue);
     }
 

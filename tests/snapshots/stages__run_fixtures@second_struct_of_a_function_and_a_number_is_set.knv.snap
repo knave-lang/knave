@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_struct_of_a_function_and_a_number_is_set.knv
+---
+true
+true
+true
+true
+true
+true
+true

@@ -9,12 +9,12 @@ use super::written_value::WrittenValue;
 use crate::emit::declared_callee::DeclaredCallee;
 use crate::emit::emitted_node::EmittedNode;
 use crate::emit::plan::EmitPlan;
-use crate::types::{PassedCall, Type, TypedBinder, TypedExpr, TypedProgram};
+use crate::types::{PassedCall, Type, TypedBinder, TypedDefinition, TypedExpr, TypedProgram};
 
 struct SearchedDefinition<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
-    value: &'a TypedExpr,
+    definition: &'a TypedDefinition,
 }
 
 impl SearchedDefinition<'_> {
@@ -36,7 +36,7 @@ impl SearchedDefinition<'_> {
     }
 
     fn written_sites(&self) -> WrittenSites {
-        let slots = FunctionSlotSearch::of(self.program, self.plan, self.value);
+        let slots = FunctionSlotSearch::of(self.program, self.plan, self.definition);
         SlotTypes::written_for(&slots)
     }
 }
@@ -52,13 +52,13 @@ impl<'a> SharedFunctions<'a> {
     pub(in crate::emit) fn of(
         program: &'a TypedProgram,
         plan: &'a EmitPlan<'a>,
-        value: &'a TypedExpr,
+        definition: &'a TypedDefinition,
     ) -> Self {
         Self {
             definition: Some(SearchedDefinition {
                 program,
                 plan,
-                value,
+                definition,
             }),
             written: OnceCell::new(),
             only_called: FxHashSet::default(),

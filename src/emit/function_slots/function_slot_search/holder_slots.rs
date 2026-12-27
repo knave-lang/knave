@@ -1,6 +1,7 @@
 use super::part_slots::PartSlots;
 use super::slot_search::SlotSearch;
 use crate::core::FieldLabel;
+use crate::emit::function_slots::declared_slots::DeclaredSlots;
 use crate::emit::function_slots::slot_entry::TypeReach;
 use crate::emit::function_slots::slot_view::SlotView;
 use crate::types::{DeclaredHolders, Type, TypedExpr, TypedExprKind, TypedStructExpr};
@@ -20,11 +21,10 @@ impl<'s, 'a, S: SlotSearch<'a>> HolderSlots<'s, 'a, S> {
         match &expr.kind {
             TypedExprKind::Variant(variant, payloads, order) => {
                 let holder = self.search.shapes().open(&expr.ty);
-                let declared =
-                    (self.holders.payloads(*variant)).map(|declared| declared.of_holder(&holder));
+                let declared = DeclaredSlots::new(self.search.shapes())
+                    .of(self.holders.payloads(*variant), &holder);
                 let payloads = order.in_field_order(payloads).into_iter();
-                PartSlots::new(self.search)
-                    .all(payloads.zip(declared.into_iter().flatten()), reach);
+                PartSlots::new(self.search).all(payloads.zip(declared), reach);
                 Some(holder)
             }
             TypedExprKind::Struct(built) => Some(self.structure(built, expr, reach)),
@@ -79,11 +79,14 @@ impl<'s, 'a, S: SlotSearch<'a>> HolderSlots<'s, 'a, S> {
         self.search.shapes().value(field, expr)
     }
 
-    fn field_of(&self, label: &FieldLabel, holder: &Type) -> Option<Type> {
+    fn field_of(&mut self, label: &FieldLabel, holder: &Type) -> Option<Type> {
         let Type::Named(owner, _) = holder.referent() else {
             return None;
         };
-        (self.holders.field(*owner, label)?.of_holder(holder)).pop()
+        let declared = self.holders.field(*owner, label);
+        DeclaredSlots::new(self.search.shapes())
+            .of(declared, holder)
+            .pop()
     }
 
     fn put<'e>(

@@ -122,6 +122,7 @@ mod prologue;
 mod receiver_role;
 mod result_capture;
 mod result_parameters;
+mod result_position;
 mod runtime;
 mod runtime_callee;
 mod runtime_function;

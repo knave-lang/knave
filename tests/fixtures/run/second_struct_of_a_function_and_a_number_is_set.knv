@@ -1,0 +1,98 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (tagged a b)
+  :action a
+  :label b)
+
+(defstruct (marked a b)
+  :action a
+  :label b)
+
+(defstruct (signed a b)
+  :action a
+  :label b)
+
+(defstruct (stamped a b)
+  :action a
+  :label b)
+
+(defstruct (sealed a b)
+  :action a
+  :label b)
+
+(defstruct (ranked a b)
+  :action a
+  :label b)
+
+(defstruct (priced a b)
+  :action a
+  :label b)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn beside-a-number ()
+  (let (held none)
+    (set! held (some (->tagged seven 1)))
+    (set! held (some (->tagged eight 2)))
+    (println (some? held))))
+
+(defn closures ()
+  (let (held none)
+    (set! held
+          (some (->marked (fn () 7) 1)))
+    (set! held
+          (some (->marked (fn () 8) 2)))
+    (println (some? held))))
+
+(defn holders ()
+  (let (held none)
+    (set! held
+          (some (->signed (some seven) 1)))
+    (set! held
+          (some (->signed (some eight) 2)))
+    (println (some? held))))
+
+(defn lists ()
+  (let (held none)
+    (set! held
+          (some (->stamped (vec seven) 1)))
+    (set! held
+          (some (->stamped (vec eight) 2)))
+    (println (some? held))))
+
+(defn beside-an-option ()
+  (let (held none)
+    (set! held
+          (some (->sealed seven (some 1))))
+    (set! held
+          (some (->sealed eight (some 2))))
+    (println (some? held))))
+
+(defn beside-a-list ()
+  (let (held none)
+    (set! held
+          (some (->ranked seven (vec 1))))
+    (set! held
+          (some (->ranked eight (vec 2))))
+    (println (some? held))))
+
+(defn beside-a-struct ()
+  (let (held none)
+    (set! held
+          (some (->priced seven (->shelf 1 2))))
+    (set! held
+          (some (->priced eight (->shelf 3 4))))
+    (println (some? held))))
+
+(defn main ()
+  (beside-a-number)
+  (closures)
+  (holders)
+  (lists)
+  (beside-an-option)
+  (beside-a-list)
+  (beside-a-struct))

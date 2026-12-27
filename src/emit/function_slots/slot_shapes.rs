@@ -80,7 +80,14 @@ impl<'s> SlotShapes<'s> {
             return None;
         };
         let bound = (GenericBinding::of(declared, used).into_bound().into_iter())
-            .map(|(generic, ty)| (generic, self.open(&ty)))
+            .map(|(generic, ty)| {
+                let shape = if hidden.written_generics.contains(&generic) {
+                    self.holding(&ty, SlotType::Pointer)
+                } else {
+                    self.open(&ty)
+                };
+                (generic, shape)
+            })
             .collect();
         let signature = SlotSignature {
             parameters: (parameters.iter())
@@ -88,7 +95,9 @@ impl<'s> SlotShapes<'s> {
                 .collect(),
             result: self.written(result, &bound, hidden.result),
         };
-        self.keep_origin(&signature, &hidden.parameters);
+        if hidden.result != SlotType::Pointer {
+            self.keep_origin(&signature, &hidden.parameters);
+        }
         Some(signature)
     }
 

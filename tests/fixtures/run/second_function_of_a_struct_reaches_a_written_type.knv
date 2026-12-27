@@ -1,0 +1,60 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (rack a)
+  :item a
+  :size int)
+
+(defenum crate
+  (packed (rack (fn () int)))
+  empty)
+
+(defstruct (tray a)
+  :item a
+  :size int)
+
+(defenum box
+  (full (tray (fn () int)))
+  hollow)
+
+(defstruct (stack a)
+  :item a
+  :size int)
+
+(defstruct cart
+  :load (stack (fn () int))
+  :wheels int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn listed ()
+  (let ((held (vec (shelf (fn () int)))) (vec))
+    (push! held (->shelf seven 1))
+    (push! held (->shelf eight 1))
+    (println (len held))))
+
+(defn chosen ()
+  (match (if (= 1 1)
+           (crate/packed (->rack seven 1))
+           (crate/packed (->rack eight 1)))
+    ((crate/packed held) (println (:size held)))
+    (crate/empty (println 0))))
+
+(defn packed ()
+  (match (box/full (->tray seven 2))
+    ((box/full held) (println (:size held)))
+    (box/hollow (println 0))))
+
+(defn stored ()
+  (let (cart (->cart (->stack seven 3) 4))
+    (set! (:load cart) (->stack eight 5))
+    (println (:size (:load cart)))))
+
+(defn main ()
+  (listed)
+  (chosen)
+  (packed)
+  (stored))

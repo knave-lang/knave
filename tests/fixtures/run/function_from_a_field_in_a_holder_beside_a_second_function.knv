@@ -1,0 +1,29 @@
+(defstruct counter
+  :next (fn () int))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn beside-a-name ()
+  (let (counter (->counter seven))
+    (println (some? (if (= 1 1)
+                      (some (:next counter))
+                      (some eight))))))
+
+(defn beside-a-closure ()
+  (let (counter (->counter seven))
+    (println (some? (if (= 1 1)
+                      (some (:next counter))
+                      (some (fn () 4)))))))
+
+(defn in-an-arm ()
+  (let (counter (->counter seven))
+    (println (some? (match (= 1 1)
+                      (true (some (:next counter)))
+                      (false (some eight)))))))
+
+(defn main ()
+  (beside-a-name)
+  (beside-a-closure)
+  (in-an-arm))

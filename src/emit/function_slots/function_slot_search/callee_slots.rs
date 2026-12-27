@@ -6,10 +6,12 @@ use crate::emit::function_slots::slot_signature::SlotSignature;
 use crate::emit::function_slots::slot_type::SlotType;
 use crate::emit::global_paths::GlobalPaths;
 use crate::emit::plan::EmitPlan;
+use crate::emit::result_position::ResultPosition;
 use crate::emit::stored_functions::StoredFunctions;
 use crate::ownership::Subtree;
 use crate::types::{
-    DeclaredHolders, OpaqueTypes, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    DeclaredHolders, GenericId, OpaqueTypes, Type, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -56,10 +58,44 @@ impl<'a> CalleeSlots<'a> {
         })
     }
 
-    fn hidden_parts(&self, function: BindingId) -> HiddenParts {
+    fn hidden_parts(&self, callee: &TypedExpr, function: BindingId) -> HiddenParts {
         HiddenParts {
             parameters: self.hidden_params(function),
-            result: SlotType::Returned(function),
+            result: self.held_by_result(function),
+            written_generics: self.generics_written_by_template(callee, function),
+        }
+    }
+
+    fn generics_written_by_template(
+        &self,
+        callee: &TypedExpr,
+        function: BindingId,
+    ) -> Vec<GenericId> {
+        let params = (self.plan.definition(function))
+            .map(|definition| definition.scheme.params.as_slice())
+            .unwrap_or_default();
+        (params.iter())
+            .filter(|param| self.writes_type(callee, &param.name))
+            .map(|param| param.id)
+            .collect()
+    }
+
+    fn writes_type(&self, callee: &TypedExpr, generic: &str) -> bool {
+        (self.program.template_borrows).read_template(callee, false, |template, _| {
+            (template.pieces().iter())
+                .any(|piece| matches!(piece, Piece::TypePlaceholder { name } if name == generic))
+        })
+    }
+
+    fn held_by_result(&self, function: BindingId) -> SlotType {
+        let results = ResultPosition::new(self.program);
+        let writes_functions = (self.plan.definition(function))
+            .and_then(|definition| results.result_with_written_functions(definition))
+            .is_some();
+        if writes_functions {
+            SlotType::Pointer
+        } else {
+            SlotType::Returned(function)
         }
     }
 
@@ -105,7 +141,9 @@ impl<'a> CalleeSlots<'a> {
             {
                 return Self::pointer_signature(&callee.ty, &mut shapes);
             }
-            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => self.hidden_parts(function),
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
+                self.hidden_parts(callee, function)
+            }
             _ => HiddenParts::default(),
         };
         let declared = DeclaredCallee::of(self.program, self.plan, callee)?;

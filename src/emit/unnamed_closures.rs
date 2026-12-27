@@ -6,8 +6,8 @@ use super::let_binder::LetBinder;
 use super::plan::EmitPlan;
 use super::written_closures::WrittenClosures;
 use crate::types::{
-    TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
-    TypedProgram,
+    Type, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedMatch, TypedProgram,
 };
 
 pub(super) struct UnnamedClosures<'a> {
@@ -47,6 +47,11 @@ impl<'a> UnnamedClosures<'a> {
                 .in_type(&binder.ty),
             ..binder
         }
+    }
+
+    pub(super) fn written_type(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Option<Type> {
+        let binder = self.annotated(binder, value);
+        (LetAnnotation::new(self.program).is_emitted(&binder)).then_some(binder.ty)
     }
 
     fn record_locals(&mut self, value: &TypedExpr) {

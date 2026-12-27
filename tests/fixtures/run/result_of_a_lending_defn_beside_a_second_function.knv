@@ -1,0 +1,17 @@
+(defstruct (note a)
+  :held a
+  :text (ref str))
+
+(defn noted ((text (ref str)))
+  (->note (some seven) text))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn chosen ()
+  (println (:text (if (= 1 1)
+                    (noted "abc")
+                    (->note (some eight) "d")))))
+
+(defn main () (chosen))

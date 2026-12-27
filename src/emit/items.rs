@@ -26,6 +26,7 @@ use super::outer_references::OuterReferences;
 use super::parameter_showings::ParameterShowings;
 use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
+use super::result_position::ResultPosition;
 use super::runtime::RuntimeModule;
 use super::structural_impls::StructuralImpls;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
@@ -380,7 +381,7 @@ impl<'a> ItemEmitter<'a> {
                     result,
                     self_generic,
                     &types,
-                    self.result_position(parameters, inferred.as_deref()),
+                    ResultPosition::new(self.program).of_method(parameters, inferred.as_deref()),
                     &scope,
                 )
             )
@@ -403,7 +404,7 @@ impl<'a> ItemEmitter<'a> {
         };
         let lambda = std::rc::Rc::clone(lambda);
         let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
-        let mut emitter = (self.expressions(module, &definition.value)).with_names(names);
+        let mut emitter = (self.expressions(module, definition)).with_names(names);
         emitter.prepare_tail_loop(method.declaration(), &lambda);
         if method.receiver.is_some() {
             emitter.locals.bind_receiver(lambda.params[0].binding);
@@ -631,7 +632,7 @@ impl<'a> ItemEmitter<'a> {
         reserved.extend(reserved_lifetime.map(str::to_string));
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(reserved));
         let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
-        let mut emitter = (self.expressions(module, &definition.value)).with_names(names);
+        let mut emitter = (self.expressions(module, definition)).with_names(names);
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
         let scope = self.lifetime_scope(&definition.scheme.lifetimes, inferred.as_deref());
@@ -678,7 +679,8 @@ impl<'a> ItemEmitter<'a> {
             (typed_parameters.iter().skip(first).zip(&parameter_types))
                 .map(|(param, ty)| emitter.bind_shown_parameter(param, ty)),
         );
-        let position = self.result_position(shown_parameters, inferred.as_deref());
+        let position =
+            ResultPosition::new(self.program).of_method(shown_parameters, inferred.as_deref());
         let result = if RustTypes::is_unit(shown_result) {
             String::new()
         } else {
@@ -859,7 +861,7 @@ impl<'a> ItemEmitter<'a> {
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
         ));
         let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
-        let mut emitter = (self.expressions(info.module, &definition.value)).with_names(names);
+        let mut emitter = (self.expressions(info.module, definition)).with_names(names);
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
         let scope =
@@ -907,9 +909,8 @@ impl<'a> ItemEmitter<'a> {
             .map(|(param, ty)| emitter.bind_shown_parameter(param, ty))
             .collect();
         let result = match &definition.value.ty {
-            Type::Function(_, parameters, result) if !RustTypes::is_unit(result) => {
-                let lending = self.lending_parameters(lambda, parameters);
-                let position = self.result_position(&lending, inferred.as_deref());
+            Type::Function(_, _, result) if !RustTypes::is_unit(result) => {
+                let position = ResultPosition::new(self.program).of_definition(definition);
                 format!(" -> {}", types.show_in(result, position, &scope))
             }
             _ => String::new(),
@@ -956,7 +957,7 @@ impl<'a> ItemEmitter<'a> {
         info: &ItemInfo,
         is_lazy: bool,
     ) -> Vec<Fragment> {
-        let mut emitter = self.expressions(info.module, &definition.value);
+        let mut emitter = self.expressions(info.module, definition);
         let value_type = emitter
             .types()
             .show(&definition.scheme.body, TypePosition::Value);
@@ -1161,14 +1162,6 @@ impl<'a> ItemEmitter<'a> {
         format!("<{}>", names.join(", "))
     }
 
-    fn lending_parameters(&self, lambda: &TypedLambda, parameters: &[Type]) -> Vec<Type> {
-        ResultRegions::of(&self.program.ownership.regions, lambda)
-            .lending_positions()
-            .into_iter()
-            .filter_map(|position| parameters.get(position).cloned())
-            .collect()
-    }
-
     fn result_capture<'l>(
         &self,
         lambda: &'l TypedLambda,
@@ -1185,18 +1178,6 @@ impl<'a> ItemEmitter<'a> {
             parameters_beside_opaque_result,
         );
         ResultCapture::of(unlent, &regions.kept(), plan)
-    }
-
-    fn result_position(&self, parameters: &[Type], inferred: Option<&str>) -> TypePosition {
-        let holds_borrow = parameters
-            .iter()
-            .any(|parameter| self.program.type_holds_borrow(parameter));
-        let shares_lifetime = inferred.is_some();
-        if holds_borrow || shares_lifetime {
-            TypePosition::Signature
-        } else {
-            TypePosition::StaticResult
-        }
     }
 
     fn function_lifetime(
@@ -1324,7 +1305,11 @@ impl<'a> ItemEmitter<'a> {
         }
     }
 
-    fn expressions<'v>(&self, module: ModuleId, value: &'v TypedExpr) -> ExpressionEmitter<'v>
+    fn expressions<'v>(
+        &self,
+        module: ModuleId,
+        definition: &'v TypedDefinition,
+    ) -> ExpressionEmitter<'v>
     where
         'a: 'v,
     {
@@ -1336,11 +1321,11 @@ impl<'a> ItemEmitter<'a> {
             .map(|item| item.name.clone());
         let locals = LocalNames::new(reserved);
         ExpressionEmitter::new(self.program, self.plan, self.types, module, locals)
-            .within(value)
+            .within(&definition.value)
             .with_expected_types(ExpectedTypes::of(
                 self.program,
                 &self.generic_callees,
-                value,
+                definition,
             ))
     }
 

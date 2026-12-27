@@ -1,4 +1,5 @@
 mod closure_origin;
+mod declared_slots;
 mod empty_let;
 mod function_slot;
 mod function_slot_search;
@@ -17,6 +18,7 @@ mod slot_type;
 mod slot_types;
 mod slot_view;
 mod untyped_entries;
+mod written_places;
 mod written_sites;
 mod written_value;
 

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_of_a_struct_reaches_a_written_type.knv
+---
+2
+1
+2
+5

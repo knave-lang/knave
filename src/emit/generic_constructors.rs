@@ -62,7 +62,7 @@ impl<'p> GenericConstructors<'p> {
         Self::reached(self.plan)
             .filter(|definition| self.constructs(&definition.value))
             .flat_map(|definition| {
-                let slots = FunctionSlotSearch::of(self.program, self.plan, &definition.value);
+                let slots = FunctionSlotSearch::of(self.program, self.plan, definition);
                 SlotTypes::shared_results(&slots)
             })
             .collect()

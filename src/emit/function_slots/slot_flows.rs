@@ -1,4 +1,3 @@
-use super::empty_let::EmptyLet;
 use super::function_slot::FunctionSlot;
 use super::part_reach::PartReach;
 use super::slot_arena::SlotArena;
@@ -106,21 +105,6 @@ impl<'s> SlotFlows<'s> {
         Some(merged)
     }
 
-    pub(super) fn bind_let(&mut self, shape: &Type, reach: TypeReach) {
-        let TypeReach::Let(local) = reach else {
-            return;
-        };
-        for slot in self.empty_slots(shape) {
-            (self.slots.get_mut(slot).empty_lets).push(EmptyLet::of(local));
-        }
-    }
-
-    fn empty_slots(&self, shape: &Type) -> Vec<TypeVar> {
-        (SlotView::slots_in(shape).into_iter())
-            .filter(|slot| self.slots.get(*slot).entries.is_empty())
-            .collect()
-    }
-
     pub(super) fn part_reach(&self, declared: &Type, reach: TypeReach) -> PartReach {
         let entry = if self.holds_begun(declared) {
             TypeReach::AfterSibling
@@ -136,10 +120,12 @@ impl<'s> SlotFlows<'s> {
     }
 
     fn holds_begun(&self, shape: &Type) -> bool {
-        (SlotView::slots_in(shape).into_iter()).any(|slot| {
-            let slot = self.slots.get(slot);
-            !slot.entries.is_empty() || !slot.empty_lets.is_empty()
-        })
+        let slots = SlotView::slots_in(shape);
+        !slots.is_empty()
+            && (slots.into_iter()).all(|slot| {
+                let slot = self.slots.get(slot);
+                !slot.entries.is_empty() || !slot.empty_lets.is_empty()
+            })
     }
 
     fn returns_begun(&self, function: &Type) -> bool {

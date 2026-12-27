@@ -5,7 +5,7 @@ use super::slice_coercions::SliceCoercions;
 use super::type_context::TypeContext;
 use crate::core::RustTemplate;
 use crate::source::Span;
-use crate::types::{PassedCall, TypedBinder, TypedExpr, TypedProgram};
+use crate::types::{PassedCall, TypedBinder, TypedDefinition, TypedExpr, TypedProgram};
 
 #[derive(Default)]
 pub(super) struct ExpectedTypes<'a> {
@@ -18,14 +18,14 @@ impl<'a> ExpectedTypes<'a> {
     pub(super) fn of<'c>(
         program: &'a TypedProgram,
         callees: &GenericCallees<'c>,
-        item: &'a TypedExpr,
+        item: &'a TypedDefinition,
     ) -> Self
     where
         'c: 'a,
     {
         Self {
-            open_literals: OpenLiterals::of(program, callees, item),
-            slice_coercions: Some(SliceCoercions::of(program, callees.plan(), item)),
+            open_literals: OpenLiterals::of(program, callees, &item.value),
+            slice_coercions: Some(SliceCoercions::of(program, callees.plan(), &item.value)),
             shared_functions: SharedFunctions::of(program, callees.plan(), item),
         }
     }

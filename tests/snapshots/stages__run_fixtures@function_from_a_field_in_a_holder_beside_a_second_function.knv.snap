@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_from_a_field_in_a_holder_beside_a_second_function.knv
+---
+true
+true
+true

@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/one_struct_of_a_function_and_a_number_is_pushed.knv
+---
+1
+1
+1
+1
+1
+1
+1

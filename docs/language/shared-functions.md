@@ -58,6 +58,8 @@ The constructor keeps its type parameter in these cases:
 - two fields share the type parameter, and the call passes a function itself to one of them: `(->duo seven eight)` with `(defstruct (duo a) :first a :last a)` emits `fn make_duo<A>(first: A, last: A) -> Duo<A>`
 - a second function shares a place with a function in the result of the constructor
 - a written `fn` type reaches that result, as in a `def`: `(def stored (->shelf seven 1))` emits a static of type `Shelf<fn() -> i64>` and `fn make_shelf<A>(item: A, size: i64) -> Shelf<A>`
+- the struct goes into a field or a payload declared with a `fn` type
+- the struct goes into a `let` whose type the compiler writes for another reason, such as an `int` beside the function: `(let (held (vec)) (push! held (->tagged seven 1)) ...)` with `(defstruct (tagged a b) :action a :label b)`
 - a parameter holds a borrow, or takes a named function that returns one, because rustc would then see an `impl Fn` parameter and an `fn` result: `(->labeled seven "a")` with `(defstruct (labeled a b) :item a :label b)`
 
 If the call passes only holders of functions to the fields that share the type parameter, and no other case applies, the parameters take the `fn` type:
@@ -94,17 +96,13 @@ With `(println (:size (->shelf next-one 2)))` earlier in the program and `(defn 
 
 A closure that captures has no `fn` type, so rustc reports a second function beside it, also in two fields of one constructed struct, as in `(->options (some seven) (some (fn () n)))`. rustc also reports such a closure alone in a place whose type the compiler writes, as in `(->shelf (some (fn () n)) 1)`.
 
-A `defn` that borrows a parameter and returns a function in a holder writes the `fn` type of that function in its result, such as `Option<fn() -> i64>`. rustc reports such a `defn` in two cases:
-
-- the function is a closure that captures, as in `(defn later (badge) (some (fn () (:size badge))))`
-- a positional constructor makes the holder, as in `(defn boxed (badge) (println (:size badge)) (->shelf (some (fn () 3)) 1))`
+A `defn` that borrows a parameter and returns a function in a holder writes the `fn` type of that function in its result, such as `Option<fn() -> i64>`. rustc reports such a `defn` when the function is a closure that captures, as in `(defn later (badge) (some (fn () (:size badge))))`.
 
 rustc also reports a second function in these cases:
 
 - **A function parameter of a `defn` beside any other function**, when every call passes functions, because each such parameter is an `impl Fn` of its own. The other function is a second parameter, a named function or a closure: `(defn both (x y) (vec x y))` fails for `(both seven eight)` and for `(both seven seven)`.
 - **A named function that `recur` passes to a function parameter of a `defn`**, and a function parameter that a `defn` adds to a `vec` parameter with `push!`, for the same reason.
 - **A function read from a field or an element**, beside a second function in a `vec`, a `hash-map` or a positional constructor, because the emitted Rust borrows the read function: `(let (x (->shelf seven 1)) (vec (:item x) eight))`. A `push!` of the second function to that `vec` fails too.
-- **A function read from a field with a written function type, in a holder in a branch or an arm**, beside a holder of a second function, as in `(if c (some (:next counter)) (some eight))` with `(defstruct counter :next (fn () int))`, because the field gives a `fn` pointer and the second function takes no cast.
 - **The result of a `defn` that returns a function or a holder of one**, as in `(let (slot (pick)) (set! slot (some eight)))` with `(defn pick () (some seven))`, because `pick` returns `Option<impl Fn() -> i64>`.
 - **A named function that changes a parameter with no written type, beside a function that does not**, in a branch or an arm, as in `(some (if c raised! same))` with `(defn raised! (n) (set! n (+ n 1)) n)`, because only the first takes a mutable borrow.
 - **Two functions that each return a closure or an iterator**, as in `(vec mk mk2)` with `(defn mk () (fn () 3))` and `(defn mk2 () (fn () 4))`, because each result has a type of its own. The same holds for a closure whose result is an iterator, a closure that captures, or the result of a call such as `(mk)`.

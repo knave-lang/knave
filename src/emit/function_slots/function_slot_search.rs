@@ -5,21 +5,23 @@ mod local_slots;
 mod part_slots;
 mod slot_search;
 
+use super::declared_slots::DeclaredSlots;
 use super::function_slot::FunctionSlot;
 use super::hidden_parts::HiddenParts;
 use super::slot_arena::SlotArena;
 use super::slot_calls::SlotCalls;
-use super::slot_entry::{SlotSource, TypeReach};
+use super::slot_entry::TypeReach;
 use super::slot_flows::SlotFlows;
 use super::slot_shapes::SlotShapes;
 use super::slot_signature::SlotSignature;
 use super::slot_type::SlotType;
-use super::slot_view::SlotView;
+use super::written_places::WrittenPlaces;
 use crate::core::BindingId;
 use crate::emit::plan::EmitPlan;
+use crate::emit::result_position::ResultPosition;
 use crate::types::{
     PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
 use call_slots::CallSlots;
 use callee_slots::CalleeSlots;
@@ -29,6 +31,7 @@ use slot_search::SlotSearch;
 
 pub(in crate::emit) struct FunctionSlotSearch<'a> {
     callees: CalleeSlots<'a>,
+    results: ResultPosition<'a>,
     slots: SlotArena,
     locals: LocalSlots<'a>,
     loops: Vec<Vec<Type>>,
@@ -39,12 +42,13 @@ impl<'a> FunctionSlotSearch<'a> {
     pub(in crate::emit) fn of(
         program: &'a TypedProgram,
         plan: &'a EmitPlan<'a>,
-        definition: &TypedExpr,
+        definition: &'a TypedDefinition,
     ) -> SlotArena {
         let mut search = Self {
             callees: CalleeSlots::new(program, plan),
+            results: ResultPosition::new(program),
             slots: SlotArena::default(),
-            locals: LocalSlots::new(program),
+            locals: LocalSlots::new(program, plan, &definition.value),
             loops: Vec::new(),
             unnamed: 0,
         };
@@ -52,22 +56,31 @@ impl<'a> FunctionSlotSearch<'a> {
         search.slots
     }
 
-    fn definition(&mut self, definition: &TypedExpr) {
-        let TypedExprKind::Fn(lambda) = &definition.kind else {
-            self.stored(definition);
+    fn definition(&mut self, definition: &TypedDefinition) {
+        let TypedExprKind::Fn(lambda) = &definition.value.kind else {
+            self.stored(&definition.value);
             return;
         };
         let parameters: Vec<Type> = (lambda.params.iter())
             .map(|param| self.shapes().holding(&param.ty, SlotType::Captured))
             .collect();
         self.bind_params(lambda, &parameters);
-        self.looping(parameters, &lambda.body, TypeReach::Open);
+        if let Some(written) = self.results.result_with_written_functions(definition) {
+            let result = self.looping(parameters, &lambda.body, TypeReach::Written);
+            self.store(&result, written);
+        } else {
+            self.looping(parameters, &lambda.body, TypeReach::Open);
+        }
     }
 
     fn stored(&mut self, definition: &TypedExpr) {
         let value = self.expr(definition, TypeReach::Written);
-        let place = self.shapes().holding(&definition.ty, SlotType::Pointer);
-        self.flows().flow(&value, &place, TypeReach::Written);
+        self.store(&value, &definition.ty);
+    }
+
+    fn store(&mut self, value: &Type, written: &Type) {
+        let place = self.shapes().holding(written, SlotType::Pointer);
+        self.flows().flow(value, &place, TypeReach::Written);
     }
 
     fn call(&mut self, call: &PassedCall, expr: &TypedExpr, reach: TypeReach) -> Type {
@@ -88,16 +101,13 @@ impl<'a> FunctionSlotSearch<'a> {
             .map(|param| self.shapes().open(&param.ty))
             .collect();
         self.bind_params(lambda, &parameters);
-        self.write_types(&parameters);
+        self.places().write_parameters(lambda, &parameters);
         self.start_loop(&values, &parameters, TypeReach::Written);
         self.looping(parameters, &lambda.body, reach)
     }
 
-    fn write_types(&mut self, bindings: &[Type]) {
-        for slot in bindings.iter().flat_map(SlotView::slots_in) {
-            let pointer = SlotSource::Known(SlotType::Pointer);
-            self.slots.enter(slot, pointer, TypeReach::Written);
-        }
+    fn places(&mut self) -> WrittenPlaces<'_> {
+        WrittenPlaces::new(&mut self.slots)
     }
 
     fn values(&mut self, arguments: &[TypedArgument], reach: TypeReach) -> Vec<Type> {
@@ -161,7 +171,7 @@ impl<'a> FunctionSlotSearch<'a> {
     }
 
     fn closure(&mut self, lambda: &TypedLambda, expr: &TypedExpr, reach: TypeReach) -> Type {
-        let reach = reach.of_a_result();
+        let reach = reach.of_the_result_of(lambda);
         let Some(SlotSignature { parameters, .. }) =
             self.shapes()
                 .signature(&expr.ty, &expr.ty, &HiddenParts::default())
@@ -184,6 +194,9 @@ impl<'a> FunctionSlotSearch<'a> {
             unreachable!("a closure has a function type");
         };
         let result = self.shapes().open(declared);
+        if reach == TypeReach::Written {
+            self.places().write(&result, declared);
+        }
         self.flows().flow(tail, &result, reach);
         result
     }
@@ -212,7 +225,8 @@ impl<'a> FunctionSlotSearch<'a> {
                 let shape = self.expr(&matched.value, TypeReach::Open);
                 (matched.arms.iter())
                     .map(|arm| {
-                        self.locals.bind_pattern(&arm.pattern, &shape);
+                        let mut slots = DeclaredSlots::new(SlotShapes::new(&mut self.slots));
+                        self.locals.bind_pattern(&arm.pattern, &shape, &mut slots);
                         self.block(&arm.body, reach)
                     })
                     .collect()
@@ -245,8 +259,11 @@ impl<'a> FunctionSlotSearch<'a> {
         let reach = self.locals.let_reach(binder);
         let shape = self.expr(value.let_block_value().unwrap_or(value), reach);
         let slot = self.shapes().open(&binder.ty);
+        if let Some(written) = self.locals.written_type(binder, value) {
+            self.places().write(&slot, &written);
+        }
         self.flows().flow(&shape, &slot, reach);
-        self.flows().bind_let(&slot, reach);
+        self.places().bind_let(&slot, reach);
         self.locals.bind(binder, &slot);
     }
 }

@@ -1,0 +1,33 @@
+(defstruct (rack a)
+  :item a
+  :count int)
+
+(defstruct (shelf a)
+  :item a
+  :count int)
+
+(defstruct (tray a)
+  :item a
+  :count int)
+
+(defstruct badge
+  :marks (vec int))
+
+(defn seven () 7)
+
+(defn holder-of-a-closure (badge)
+  (println (len (:marks badge)))
+  (->rack (some (fn () 3)) 1))
+
+(defn holder-of-a-name (badge)
+  (println (len (:marks badge)))
+  (->shelf (some seven) 2))
+
+(defn closure (badge)
+  (println (len (:marks badge)))
+  (->tray (fn () 3) 3))
+
+(defn main ()
+  (println (:count (holder-of-a-closure (->badge (vec 1)))))
+  (println (:count (holder-of-a-name (->badge (vec 1 2)))))
+  (println (:count (closure (->badge (vec 1 2 3))))))

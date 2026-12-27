@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/struct_of_a_second_function_and_a_number_is_chosen.knv
+---
+1
+1
+1
+1
+1
+1
+1

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/lending_defn_returns_a_constructed_struct_of_a_function.knv
+---
+1
+1
+2
+2
+3
+3

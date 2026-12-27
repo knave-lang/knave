@@ -1,6 +1,6 @@
 use super::slot_type::SlotType;
 use crate::core::BindingId;
-use crate::types::TypeVar;
+use crate::types::{TypeVar, TypedLambda};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum TypeReach {
@@ -12,8 +12,9 @@ pub(super) enum TypeReach {
 }
 
 impl TypeReach {
-    pub(super) fn of_a_result(self) -> Self {
+    pub(super) fn of_the_result_of(self, closure: &TypedLambda) -> Self {
         match self {
+            _ if closure.body.contains_try() => Self::Written,
             Self::AfterSibling => Self::AfterSibling,
             _ => Self::Open,
         }

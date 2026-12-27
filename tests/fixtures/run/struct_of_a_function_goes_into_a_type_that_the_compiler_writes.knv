@@ -1,0 +1,30 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defstruct (rack a)
+  :item a
+  :size int)
+
+(def empty-vec
+  (rust "Vec::<{item}>::new()"
+    (where (item) (fn () (vec item)))))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn tried ()
+  (let (attempt (fn ()
+                  (let (size (try (some 1)))
+                    (some (->shelf seven size)))))
+    (println (some? (attempt)))))
+
+(defn templated ()
+  (let (held (empty-vec))
+    (push! held (->rack seven 1))
+    (println (len held))))
+
+(defn main ()
+  (tried)
+  (templated))

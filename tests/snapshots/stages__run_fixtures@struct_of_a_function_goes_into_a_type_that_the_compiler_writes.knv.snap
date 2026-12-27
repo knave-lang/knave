@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/struct_of_a_function_goes_into_a_type_that_the_compiler_writes.knv
+---
+true
+1

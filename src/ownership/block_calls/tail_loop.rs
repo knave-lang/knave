@@ -1,11 +1,11 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::types::{TailCalls, Type, TypedArgument, TypedExpr, TypedLambda};
+use crate::types::{TailCalls, Type, TypedArgument, TypedBinder, TypedExpr, TypedLambda};
 
 pub struct TailLoop {
     function: Option<BindingId>,
-    params: Vec<BindingId>,
+    params: Vec<TypedBinder>,
     borrowed_mutably: FxHashSet<BindingId>,
     reassigned: FxHashSet<BindingId>,
 }
@@ -20,7 +20,6 @@ impl TailLoop {
     }
 
     fn prepare(function: Option<BindingId>, lambda: &TypedLambda) -> Option<Self> {
-        let params: Vec<BindingId> = lambda.params.iter().map(|param| param.binding).collect();
         let calls = TailCalls::of(function, lambda);
         if calls.arguments().is_empty() {
             return None;
@@ -33,7 +32,7 @@ impl TailLoop {
             .collect();
         let mut tail_loop = Self {
             function,
-            params,
+            params: lambda.params.clone(),
             borrowed_mutably,
             reassigned: FxHashSet::default(),
         };
@@ -45,13 +44,12 @@ impl TailLoop {
         calls
             .iter()
             .flat_map(|arguments| {
-                self.params
-                    .iter()
+                self.parameters()
                     .zip(arguments.iter())
                     .filter(|(param, argument)| {
-                        !argument.passes_local(**param) && !self.writes_through(**param, argument)
+                        !argument.passes_local(*param) && !self.writes_through(*param, argument)
                     })
-                    .map(|(param, _)| *param)
+                    .map(|(param, _)| param)
             })
             .collect()
     }
@@ -60,8 +58,12 @@ impl TailLoop {
         self.borrowed_mutably.contains(&param) && !argument.value.ty.is_reference()
     }
 
-    pub fn parameters(&self) -> &[BindingId] {
-        &self.params
+    pub fn parameters(&self) -> impl Iterator<Item = BindingId> {
+        self.params.iter().map(|param| param.binding)
+    }
+
+    pub fn parameter(&self, binding: BindingId) -> Option<&TypedBinder> {
+        (self.params.iter()).find(|param| param.binding == binding)
     }
 
     pub fn reassigns(&self, param: BindingId) -> bool {

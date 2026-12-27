@@ -117,8 +117,7 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
     }
 
     fn local_binding(&mut self, binder: &TypedBinder) -> String {
-        let source_name = self.program.bindings.get(binder.binding).name();
-        let name = self.locals.bind(binder.binding, source_name);
+        let name = self.bind_name(binder);
         let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
         let mutability = Self::mutability(self.definition_locals.is_mutable(binder.binding));
         format!("{mutability}{name}{annotation}")
@@ -293,16 +292,12 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn bind_name(&mut self, param: &TypedBinder) -> String {
-        self.locals.bind(
-            param.binding,
-            self.program.bindings.get(param.binding).name(),
-        )
+        (self.locals).bind(param.binding, self.program.bindings.get(param.binding))
     }
 
     fn is_reassigned(&self, param: &TypedBinder) -> bool {
-        self.tail_loop
-            .as_ref()
-            .is_some_and(|tail_loop| tail_loop.reassigns(param.binding))
+        !self.program.bindings.get(param.binding).is_wildcard()
+            && (self.tail_loop.as_ref()).is_some_and(|tail_loop| tail_loop.reassigns(param.binding))
     }
 
     fn mutability(mutable: bool) -> &'static str {
@@ -737,10 +732,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn pattern_binding(&mut self, binder: &TypedBinder) -> String {
-        let name = self.locals.bind(
-            binder.binding,
-            self.program.bindings.get(binder.binding).name(),
-        );
+        let name = self.bind_name(binder);
         if self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
             format!("mut {name}")
         } else {
@@ -761,10 +753,7 @@ impl<'a> ExpressionEmitter<'a> {
         binder: &TypedBinder,
         place: PatternPlace<'_>,
     ) -> PatternShape {
-        let name = self.locals.bind(
-            binder.binding,
-            self.program.bindings.get(binder.binding).name(),
-        );
+        let name = self.bind_name(binder);
         let expression = place.hidden(&name).unboxed();
         let peeled =
             match self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
@@ -2035,10 +2024,7 @@ impl<'a> ExpressionEmitter<'a> {
             .iter()
             .map(|param| {
                 if inferred {
-                    self.locals.bind(
-                        param.binding,
-                        self.program.bindings.get(param.binding).name(),
-                    )
+                    self.bind_name(param)
                 } else {
                     bind(self, param)
                 }

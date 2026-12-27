@@ -1,0 +1,19 @@
+(defn beside-a-parameter ((_ int) (s string))
+  (local _ (len s))
+  (local _ s)
+  (let (_ (str "inner")) (println 1)))
+
+(defn called-again (_ n)
+  (if (< n 1) 0 (called-again 1 (- n 1))))
+
+(defn only-the-wildcard-changes ()
+  (local i 0)
+  (loop (_ 5)
+    (if (< i 2)
+      (do (set! i (+ i 1)) (recur i))
+      i)))
+
+(defn main ()
+  (beside-a-parameter 1 (str "a"))
+  (println (called-again 1 2))
+  (println (only-the-wildcard-changes)))

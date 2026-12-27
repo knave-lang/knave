@@ -1,0 +1,11 @@
+(defstruct noisy
+  :name string)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop " (:name self))))
+
+(defn main ()
+  (local _ 1)
+  (local _ (->noisy :name (str "a")))
+  (println "end"))

@@ -2,10 +2,12 @@ use super::compound_operators::CompoundOperators;
 use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
 use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
+use crate::emit::let_statement::LetStatement;
 use crate::emit::tuple_assignment::TupleAssignment;
 use crate::emit::type_context::TypeContext;
 use crate::emit::while_let::WhileLet;
 use crate::emit::written_generics::WrittenGenerics;
+use crate::ownership::TailLoop;
 use crate::types::{
     Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLeaf, TypedMatch,
@@ -30,7 +32,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn while_let_loop(&mut self, block: &TypedBlock) -> Option<Vec<Fragment>> {
-        if !self.tail_loop.as_ref()?.parameters().is_empty() {
+        if self.tail_loop.as_ref()?.parameters().next().is_some() {
             return None;
         }
         let matched = Self::body_match(block)?;
@@ -270,13 +272,8 @@ impl ExpressionEmitter<'_> {
     }
 
     fn next_iteration(&mut self, arguments: &[TypedArgument]) -> Vec<Fragment> {
-        let params = self
-            .tail_loop
-            .as_ref()
-            .map(|tail_loop| tail_loop.parameters().to_vec())
-            .unwrap_or_default();
-        let changed: Vec<(BindingId, &TypedArgument)> = params
-            .into_iter()
+        let changed: Vec<(BindingId, &TypedArgument)> = (self.tail_loop.iter())
+            .flat_map(TailLoop::parameters)
             .zip(arguments)
             .filter(|(param, argument)| !argument.passes_local(*param))
             .collect();
@@ -291,6 +288,9 @@ impl ExpressionEmitter<'_> {
     }
 
     fn single_assignment(&mut self, param: BindingId, argument: &TypedArgument) -> Vec<Fragment> {
+        if let Some(discard) = self.discard(param, argument) {
+            return [vec![Fragment::Newline], discard.fragments()].concat();
+        }
         let name = self.assignment_target(param, argument);
         let compound = self.compound_operand(param, argument);
         let (operator, value) = compound.unwrap_or(("", argument));
@@ -309,7 +309,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn assignment_target(&self, param: BindingId, argument: &TypedArgument) -> String {
-        let name = self.parameter_name(param);
+        let name = self.locals.get(param).unwrap_or("_").to_string();
         if self.writes_through(param, argument) {
             format!("*{name}")
         } else {
@@ -335,13 +335,25 @@ impl ExpressionEmitter<'_> {
         let mut assignment = TupleAssignment::default();
         for (param, argument) in changed {
             let target = self.assignment_target(*param, argument);
-            assignment.assign(target, self.next_value(*param, argument).fragments);
+            let value = match self.discard(*param, argument) {
+                Some(discard) => Fragment::braced_statement(discard.fragments()),
+                None => self.next_value(*param, argument).fragments,
+            };
+            assignment.assign(target, value);
         }
         assignment.fragments()
     }
 
-    fn parameter_name(&self, param: BindingId) -> String {
-        self.locals.get(param).unwrap_or("_").to_string()
+    fn discard(&mut self, param: BindingId, argument: &TypedArgument) -> Option<LetStatement> {
+        if !self.program.bindings.get(param).is_wildcard() {
+            return None;
+        }
+        let param = self.tail_loop.as_ref()?.parameter(param)?.clone();
+        let binding = self.bind_value_parameter(&param);
+        Some(LetStatement::new(
+            binding,
+            self.next_value(param.binding, argument),
+        ))
     }
 
     fn compound_operand<'e>(

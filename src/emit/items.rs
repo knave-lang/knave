@@ -414,10 +414,9 @@ impl<'a> ItemEmitter<'a> {
         }
         rendered.extend(lambda.params.iter().skip(first).zip(&parameter_types).map(
             |(param, ty)| {
-                let name = emitter.locals.bind(
-                    param.binding,
-                    self.program.bindings.get(param.binding).name(),
-                );
+                let name = emitter
+                    .locals
+                    .bind(param.binding, self.program.bindings.get(param.binding));
                 format!("{name}: {ty}")
             },
         ));

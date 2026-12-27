@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/wildcard_parameter_takes_a_new_value_at_each_turn.knv
+---
+1
+2
+2
+2
+1
+2
+2
+2
+2
+1
+0

@@ -1,7 +1,7 @@
 use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::core::BindingId;
+use crate::core::{BindingId, BindingInfo};
 
 pub struct LocalNames {
     used: FxHashSet<String>,
@@ -35,20 +35,15 @@ impl LocalNames {
         }
     }
 
-    pub fn bind(&mut self, binding: BindingId, name: &str) -> String {
-        let base = NameMangler::local(name);
-        let mut candidate = base.clone();
-        let mut suffix = Self::FIRST_SUFFIX;
-        while self.used.contains(&candidate) {
-            candidate = format!("{base}_{suffix}");
-            suffix += 1;
-        }
-        self.used.insert(candidate.clone());
-        if let Some(scope) = self.scopes.last_mut() {
-            scope.push(candidate.clone());
-        }
-        self.assigned.insert(binding, candidate.clone());
-        candidate
+    pub fn bind(&mut self, binding: BindingId, info: &BindingInfo) -> String {
+        let base = NameMangler::local(info.name());
+        let local = if info.is_wildcard() {
+            base
+        } else {
+            self.temporary(&base)
+        };
+        self.assigned.insert(binding, local.clone());
+        local
     }
 
     pub fn bind_exact(&mut self, binding: BindingId, name: &str) {

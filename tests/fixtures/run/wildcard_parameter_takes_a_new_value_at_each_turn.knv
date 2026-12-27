@@ -1,0 +1,45 @@
+(defn shown (n)
+  (println n)
+  n)
+
+(defn beside-a-wildcard ()
+  (local _ 1)
+  (loop (i 0
+         _ (vec 1))
+    (if (< i 2)
+      (recur (shown (+ i 1)) (vec))
+      i)))
+
+(defn without-a-value ()
+  (local _ 1)
+  (loop (i 0
+         _ (some 1))
+    (if (< i 2) (recur (+ i 1) none) i)))
+
+(defn only-the-wildcard ()
+  (local _ 1)
+  (local i 0)
+  (loop (_ 5)
+    (if (< i 2)
+      (do (set! i (+ i 1)) (recur (shown i)))
+      i)))
+
+(defn borrowed ()
+  (local _ 1)
+  (local a 1)
+  (local b 2)
+  (loop (i 0
+         _ (mut a))
+    (if (< i 2) (recur (+ i 1) (mut b)) i)))
+
+(defn called-again (_ n)
+  (if (< n 1)
+    0
+    (called-again (shown n) (- n 1))))
+
+(defn main ()
+  (println (beside-a-wildcard))
+  (println (without-a-value))
+  (println (only-the-wildcard))
+  (println (borrowed))
+  (println (called-again 1 2)))

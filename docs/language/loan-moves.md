@@ -10,7 +10,7 @@ The value of a block, an `if` or a `match` arm moves out of its place unless its
 
 A `let` or a `loop` that binds a name moves the value, even if nothing reads the name.
 
-A binding of `_` moves nothing out of a place, as in `(let (_ s) ...)`, because the emitted `let _ = s` leaves `s` where it is. `_` holds no other value either, so in `(local _ (same (fn () (len s))))` the closure drops at once and `s` is free after it.
+A binding of `_` moves nothing out of a place, as in `(let (_ s) ...)`, because the emitted `let _ = s` leaves `s` where it is. `_` holds no other value either, so in `(local _ (same (fn () (len s))))` the closure drops at once and `s` is free after it. The rule is the same for each `_` of a scope.
 
 ## Tail calls
 

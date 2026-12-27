@@ -1,0 +1,66 @@
+(defn same (f) f)
+
+(defn over (v)
+  (map (iter v) (fn (x) (+ x 1))))
+
+(defn size (s)
+  (local taken s)
+  (len taken))
+
+(defn left-by-a-local ()
+  (local s (str "a"))
+  (local g (fn () (len s)))
+  (local _ (println 0))
+  (local _ s)
+  (println (g)))
+
+(defn left-by-a-let ()
+  (local s (str "ab"))
+  (local g (fn () (len s)))
+  (let (_ 2
+        _ s)
+    (println 1))
+  (println (g)))
+
+(defn left-beside-a-parameter ((_ int) (s string))
+  (local r (ref s))
+  (local _ s)
+  (println (len r)))
+
+(defn left-by-a-loop ()
+  (local s (str "abcd"))
+  (local g (fn () (len s)))
+  (local _ 1)
+  (println (loop (i 1
+                  _ s)
+             i))
+  (println (g)))
+
+(defn part-left ()
+  (local p (pair (str "abcde") 1))
+  (local g (fn () (len (first p))))
+  (local _ 1)
+  (local _ (first p))
+  (println (g)))
+
+(defn closure-dropped-at-once ()
+  (local s (str "abcdef"))
+  (local _ 1)
+  (local _ (same (fn () (len s))))
+  (println (size s)))
+
+(defn iterator-dropped-at-once ()
+  (local v (vec 1))
+  (local _ 1)
+  (local _ (over v))
+  (push! v 1)
+  (println (len v)))
+
+(defn main ()
+  (left-by-a-local)
+  (left-by-a-let)
+  (left-beside-a-parameter 1 (str "abc"))
+  (left-by-a-loop)
+  (part-left)
+  (closure-dropped-at-once)
+  (iterator-dropped-at-once))

@@ -129,6 +129,8 @@ A call to the enclosing function in tail position already compiles to a Rust `lo
 
   A new value for a parameter that a `set!` made `mut` writes through, so the caller sees the final value: `(recur (+ x 1))` emits `*x += 1; continue;`, and a self tail call does the same.
 
+  A new value for a parameter named `_` drops at once, so `(recur i)` for it emits `let _: i64 = i; continue;`.
+
   Another such parameter as the new value writes its value, not its borrow, so `(recur b a)` emits `(*a, *b) = (*b, *a);`.
 
   A new value is a read: a parameter that `recur` passes as another's new value, as `(recur rounds (- rounds 1))` does, stays by value.

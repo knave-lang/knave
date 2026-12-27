@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_wildcard_drops_its_value_at_once.knv
+---
+drop a
+end

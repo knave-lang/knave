@@ -138,7 +138,7 @@ impl<'t> TemplateParser<'_, 't> {
             self.index(value)
         } else if self.tokens.eat(TemplateExits::PROPAGATION) {
             self.may_leave = true;
-            Ok(TemplateExpression::Exit(Some(Box::new(value))))
+            Ok(TemplateExpression::Exit(vec![value]))
         } else {
             return Ok(value);
         };

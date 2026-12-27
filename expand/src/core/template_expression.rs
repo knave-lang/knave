@@ -67,13 +67,14 @@ impl<'t> TemplateExpression<'t> {
             Self::Call(head, rest) | Self::MethodCall(head, rest) => {
                 std::iter::once(head.as_ref()).chain(rest).collect()
             }
-            Self::Block(items) | Self::Tuple(items) | Self::Array(items) => items.iter().collect(),
+            Self::Block(items) | Self::Tuple(items) | Self::Array(items) | Self::Exit(items) => {
+                items.iter().collect()
+            }
             Self::If(condition, then, otherwise) => [condition, then]
                 .into_iter()
                 .chain(otherwise)
                 .map(AsRef::as_ref)
                 .collect(),
-            Self::Exit(carried) => carried.iter().map(AsRef::as_ref).collect(),
             Self::Match(scrutinee, arms) => {
                 std::iter::once(scrutinee.as_ref()).chain(arms).collect()
             }

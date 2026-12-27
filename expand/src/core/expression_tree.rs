@@ -32,5 +32,5 @@ pub enum TemplateExpression<'t> {
     Let(Box<Self>),
     If(Box<Self>, Box<Self>, Option<Box<Self>>),
     Match(Box<Self>, Vec<Self>),
-    Exit(Option<Box<Self>>),
+    Exit(Vec<Self>),
 }

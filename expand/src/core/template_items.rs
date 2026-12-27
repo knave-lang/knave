@@ -27,11 +27,33 @@ impl<'t> TemplateItems<'t> {
         }
         let item = reader.expression()?;
         if reader.tokens().eat(Self::REPETITION) {
-            let count = reader.expression()?;
-            reader.tokens().expect(close)?;
-            return Ok(Self::Repeated { item, count });
+            return Self::repeated(reader, item, close);
         }
-        let mut items = vec![item];
+        Self::listed_after(reader, item, close)
+    }
+
+    fn repeated<'l>(
+        reader: &mut impl BranchReader<'l, 't>,
+        item: TemplateExpression<'t>,
+        close: Lexeme,
+    ) -> Result<Self, Unsupported>
+    where
+        't: 'l,
+    {
+        let count = reader.expression()?;
+        reader.tokens().expect(close)?;
+        Ok(Self::Repeated { item, count })
+    }
+
+    fn listed_after<'l>(
+        reader: &mut impl BranchReader<'l, 't>,
+        first: TemplateExpression<'t>,
+        close: Lexeme,
+    ) -> Result<Self, Unsupported>
+    where
+        't: 'l,
+    {
+        let mut items = vec![first];
         if reader.tokens().eat(Self::SEPARATOR) {
             items.extend(Self::listed(reader, close)?);
         } else {

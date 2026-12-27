@@ -26,9 +26,9 @@ impl TemplateExits {
         reader.tokens().advance(1);
         let ends = (reader.tokens().peek(0)).is_none_or(|lexeme| Self::ENDS.contains(&lexeme));
         let carried = if ends {
-            None
+            Vec::new()
         } else {
-            Some(Box::new(reader.expression()?))
+            vec![reader.expression()?]
         };
         Ok(TemplateExpression::Exit(carried))
     }

@@ -1,0 +1,46 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def delay
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct noisy
+  :name string)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop " (:name self))))
+
+(defn ran-at-once (word)
+  (let (kept (->noisy :name (str word))
+        size (run-once (fn () (len (:name kept)))))
+    (println "after")
+    size))
+
+(defn ran-at-once-over-two (word)
+  (let (first-kept (->noisy :name (str word))
+        second-kept (->noisy :name (str "second"))
+        size (run-once (fn ()
+                         (+ (len (:name first-kept))
+                            (len (:name second-kept))))))
+    (println "after")
+    size))
+
+(defn held-by-the-template (word)
+  (let (kept (->noisy :name (str word))
+        size (delay (fn () (len (:name kept)))))
+    (println "after")
+    size))
+
+(defn main ()
+  (println (force (ran-at-once "abc")))
+  (println (force (ran-at-once-over-two "first")))
+  (println (force (held-by-the-template "abcd"))))

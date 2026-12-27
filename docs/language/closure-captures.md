@@ -25,6 +25,10 @@ A closure that a call takes reaches the call's result when the result's type is 
 
 The compiler reads this from the types and not from the template. So a template that calls the closure at once and returns an opaque value counts as one that keeps it.
 
+A value with a destructor that such a closure takes drops when the closure does, in the order in which the closure holds its captures. When the template calls the closure at once, the value drops before the forms after that call run.
+
+A `yielded` mark on the type, or a use of the value after the closure is made, changes when that value drops only as the rules above say.
+
 In `(fn (x) (fn (y) (+ x y bonus)))`, the inner closure is `move`, and copies `bonus` when it is made.
 
 A closure that a function returns, or that its returned closure calls, takes each capture that is not Copy when it is made, so no later use can read that capture.

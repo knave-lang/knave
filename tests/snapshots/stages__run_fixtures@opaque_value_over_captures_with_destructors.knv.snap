@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/opaque_value_over_captures_with_destructors.knv
+---
+drop abc
+after
+3
+drop first
+drop second
+after
+11
+after
+4
+drop abcd

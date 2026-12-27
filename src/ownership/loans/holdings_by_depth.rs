@@ -87,13 +87,7 @@ impl HoldingRules for HoldingsByDepth<'_> {
             .stored_references()
             .held_by_a_borrow_of(borrowed.value(), read.held);
         let read = Walked::holding(read.end, held);
-        match borrowed.lending() {
-            Some(lending) => walk.lend_after(read, lending),
-            None => {
-                let lender = walk.builder().lender(read.end);
-                read.beside_a_loan_of(borrowed.value(), lender)
-            }
-        }
+        walk.lend_borrowed(borrowed, read)
     }
 
     fn dereferenced(

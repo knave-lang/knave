@@ -8,15 +8,31 @@ use crate::types::TypedExpr;
 pub struct BorrowedValue<'w> {
     kind: ReferenceKind,
     value: &'w TypedExpr,
+    temporary: &'w TypedExpr,
 }
 
 impl<'w> BorrowedValue<'w> {
     pub fn new(kind: ReferenceKind, value: &'w TypedExpr) -> Self {
-        Self { kind, value }
+        Self {
+            kind,
+            value,
+            temporary: value,
+        }
+    }
+
+    pub fn shared_field(field: &'w TypedExpr) -> Self {
+        Self {
+            temporary: LoanPlace::field_nearest_the_root(field),
+            ..Self::new(ReferenceKind::Shared, field)
+        }
     }
 
     pub fn value(&self) -> &'w TypedExpr {
         self.value
+    }
+
+    pub fn temporary(&self) -> &'w TypedExpr {
+        self.temporary
     }
 
     pub fn lending(&self) -> Option<Lending> {

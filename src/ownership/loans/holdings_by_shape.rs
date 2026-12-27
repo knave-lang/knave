@@ -32,14 +32,7 @@ impl HoldingRules for HoldingsByShape {
         let held = self.lent(borrowed.value(), root.held, walk.builder().changes());
         let owner = FieldReads::new(walk.builder().changes()).owner(borrowed.value());
         let read = Walked::holding(root.end, held);
-        let lent = match borrowed.lending() {
-            Some(lending) => walk.lend_after(read, lending),
-            None => {
-                let lender = walk.builder().lender(read.end);
-                read.beside_a_loan_of(borrowed.value(), lender)
-            }
-        };
-        lent.borrowed_from(owner)
+        walk.lend_borrowed(borrowed, read).borrowed_from(owner)
     }
 
     fn dereferenced(

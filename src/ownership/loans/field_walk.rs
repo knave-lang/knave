@@ -8,7 +8,6 @@ use super::place_reading::PlaceReading;
 use super::point_id::PointId;
 use super::possibly_kept::PossiblyKept;
 use super::walked::Walked;
-use crate::core::ReferenceKind;
 use crate::types::TypedExpr;
 
 pub struct FieldWalk<'c, 'w> {
@@ -59,14 +58,11 @@ impl<'c, 'w> FieldWalk<'c, 'w> {
     }
 
     fn lent(&mut self, field: &'w TypedExpr, read: Walked) -> Walked {
-        let borrowed = BorrowedValue::new(ReferenceKind::Shared, field);
-        match borrowed.lending() {
-            Some(lending) => self.walk.lend_after(read, lending),
-            None => {
-                let lender = self.walk.builder().lender(read.end);
-                read.beside_a_loan_of(LoanPlace::field_nearest_the_root(field), lender)
-                    .borrowed_from(ItemOwner::of_borrowed(field))
-            }
+        let borrowed = BorrowedValue::shared_field(field);
+        let lent = self.walk.lend_borrowed(borrowed, read);
+        match LoanPlace::of(field) {
+            Some(_) => lent,
+            None => lent.borrowed_from(ItemOwner::of_borrowed(field)),
         }
     }
 }

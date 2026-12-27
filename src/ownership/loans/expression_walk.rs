@@ -1,5 +1,6 @@
 use super::argument_rules::ArgumentRules;
 use super::body_builder::BodyBuilder;
+use super::borrowed_value::BorrowedValue;
 use super::called_holdings::CalledHoldings;
 use super::holdings::Holdings;
 use super::item_reads::ItemReads;
@@ -37,6 +38,16 @@ pub trait ExpressionWalk<'w> {
             let next = self.expr(value, walked.end);
             Walked::holding(next.end, walked.held.merged(next.held))
         })
+    }
+
+    fn lend_borrowed(&mut self, borrowed: BorrowedValue<'w>, read: Walked) -> Walked {
+        match borrowed.lending() {
+            Some(lending) => self.lend_after(read, lending),
+            None => {
+                let lender = self.builder().lender(read.end);
+                read.beside_a_loan_of(borrowed.temporary(), lender)
+            }
+        }
     }
 
     fn lend_after(&mut self, read: Walked, lending: Lending) -> Walked {

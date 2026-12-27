@@ -59,6 +59,10 @@ impl CallTies for ResultTies<'_> {
         self.callees.links_through(callee, source, passed)
     }
 
+    fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.callees.leave_out(callee, position)
+    }
+
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         KeptByResult::Arguments(self.opaque_result_captures(callee))
     }

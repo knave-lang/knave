@@ -10,6 +10,8 @@ The loans of no value show a borrow that one of these takes:
 - a closure that changes a place it captures, when that place can hold a borrow
 - a call that passes a borrow to such a closure, or beside one, as `(add (second p))` does for `(local add (fn (item) (push! v item)))`
 
+An argument is not lost when the callee's signature, written or inferred, leaves it out of the result. The result holds no borrow of `b` after a call of `(type shown (where ('a 'b) (fn ((ref 'a str) (ref 'b str)) (ref 'a str))))`, nor of the key after `(get m key)`.
+
 ## Where a borrow is lost
 
 The borrow is then lost in the call's result, in the place stored into or in the captured place, and in every value that takes from one of them through a branch, a `loop`, a built value or another call.

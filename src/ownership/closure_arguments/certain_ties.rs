@@ -60,6 +60,10 @@ impl CallTies for CertainTies<'_> {
         self.ties.links_through(callee, source, passed)
     }
 
+    fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.ties.leave_out(callee, position)
+    }
+
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         KeptByResult::ResultsOf(self.closures_traced_through(callee))
     }

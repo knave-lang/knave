@@ -16,6 +16,8 @@ pub trait CallTies {
         passed: &PassedFunctions,
     ) -> SlotLinks;
 
+    fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool;
+
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult;
 }
 
@@ -35,6 +37,10 @@ impl<T: CallTies> CallTies for Rc<T> {
         passed: &PassedFunctions,
     ) -> SlotLinks {
         self.as_ref().links_through(callee, source, passed)
+    }
+
+    fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.as_ref().leave_out(callee, position)
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {

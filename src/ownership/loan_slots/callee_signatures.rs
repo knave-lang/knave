@@ -30,6 +30,15 @@ impl<'p> CalleeSignatures<'p> {
         self.merged_links(callee, |signature| signature.parameter_links(position))
     }
 
+    pub fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
+        if let Some(known) = self.compiler_signature(callee) {
+            return self.resolved(&known.signature()).leave_out(position);
+        }
+        let signatures = self.signatures(callee);
+        !signatures.is_empty()
+            && (signatures.iter()).all(|signature| self.resolved(signature).leave_out(position))
+    }
+
     pub fn links_through(
         &self,
         callee: &TypedExpr,

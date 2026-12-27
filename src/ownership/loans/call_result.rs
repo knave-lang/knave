@@ -80,7 +80,9 @@ impl<'c> CallResult<'c> {
     }
 
     fn may_lose(&self, position: usize, flows: Option<&PassedFlows<'_>>) -> bool {
-        self.tie_at(position).is_none() && !flows.is_some_and(|flows| flows.show(position))
+        self.tie_at(position).is_none()
+            && !flows.is_some_and(|flows| flows.show(position))
+            && !self.rules.ties().leave_out(self.call.callee, position)
     }
 
     fn held_by_result(&self, position: usize, passed: PassedHoldings) -> Option<Holdings> {

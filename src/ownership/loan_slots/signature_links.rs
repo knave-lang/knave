@@ -103,6 +103,28 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
         }
     }
 
+    pub fn leave_out(&self, position: usize) -> bool {
+        self.parameters.get(position).is_some_and(|parameter| {
+            let sources = self.slots.of(parameter);
+            !(sources.iter()).any(|source| self.may_reach_the_result(source))
+        })
+    }
+
+    fn may_reach_the_result(&self, source: &TypeSlot<'t>) -> bool {
+        (self.result.iter()).any(|target| {
+            if self.share_an_inferred_lifetime(source, target) {
+                self.may_be_turned(source, target)
+            } else {
+                self.link(source, target).is_some()
+            }
+        })
+    }
+
+    fn share_an_inferred_lifetime(&self, source: &TypeSlot<'t>, target: &TypeSlot<'t>) -> bool {
+        let elided = SlotOrigin::Lifetime(Lifetime::Elided);
+        self.elided == ElidedLifetimes::AreOne && [source.origin, target.origin] == [elided; 2]
+    }
+
     fn add_links_between(
         &self,
         source: &TypeSlot<'t>,
@@ -150,10 +172,12 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
                 Some(Self::subtree(source, target))
             }
             _ if self.known.is_some() => None,
-            _ => (self.functions())
-                .may_turn(source.origin, target.origin, self.slots)
-                .then(|| Self::scattered(source, target)),
+            _ => (self.may_be_turned(source, target)).then(|| Self::scattered(source, target)),
         }
+    }
+
+    fn may_be_turned(&self, source: &TypeSlot<'t>, target: &TypeSlot<'t>) -> bool {
+        (self.functions()).may_turn(source.origin, target.origin, self.slots)
     }
 
     fn functions(&self) -> &FunctionFlows<'t> {
@@ -229,6 +253,32 @@ mod tests {
 
         fn function(parameters: Vec<Type>, result: Type) -> Type {
             Type::Function(ClosureKind::Fn, parameters, Box::new(result))
+        }
+
+        fn lent_for(lifetime: u32) -> Type {
+            let written = Lifetime::Written(BindingId::from_index(lifetime));
+            Type::Ref(written, Box::new(Self::text()))
+        }
+
+        fn left_out(&self, elided: ElidedLifetimes) -> Vec<usize> {
+            self.positions(elided, |links, position| links.leave_out(position))
+        }
+
+        fn positions(
+            &self,
+            elided: ElidedLifetimes,
+            include: impl Fn(&SignatureLinks<'_, '_>, usize) -> bool,
+        ) -> Vec<usize> {
+            let source = LambdaSource::new("(defn main ())");
+            let signature = Signature {
+                parameters: self.parameters.iter().collect(),
+                result: &self.result,
+                elided,
+            };
+            let links = SignatureLinks::new(&signature, TypeSlots::new(source.program()));
+            (0..=self.parameters.len())
+                .filter(|position| include(&links, *position))
+                .collect()
         }
 
         fn paths_from(&self, half: SlotStep) -> Vec<SlotPath> {
@@ -370,6 +420,41 @@ mod tests {
         );
         assert_eq!(unlinked.carried_from(0, &[]), [Slot::ANYWHERE]);
         assert_eq!(unlinked.carried_from(2, &[]), [Slot::ANYWHERE]);
+    }
+
+    #[test]
+    fn a_result_leaves_out_an_argument_whose_lifetime_it_does_not_name() {
+        let signature = BuiltSignature {
+            parameters: vec![BuiltSignature::lent_for(1), BuiltSignature::lent_for(2)],
+            result: BuiltSignature::lent_for(1),
+        };
+        assert_eq!(signature.left_out(ElidedLifetimes::MatchByDepth), [1]);
+    }
+
+    #[test]
+    fn an_unwritten_lifetime_is_left_out_only_where_it_is_inferred() {
+        let signature = BuiltSignature {
+            parameters: vec![BuiltSignature::borrow(BuiltSignature::text())],
+            result: BuiltSignature::borrow(BuiltSignature::text()),
+        };
+        let written = signature.left_out(ElidedLifetimes::MatchByDepth);
+        assert_eq!(signature.left_out(ElidedLifetimes::AreOne), [0]);
+        assert!(written.is_empty());
+    }
+
+    #[test]
+    fn a_result_takes_an_argument_through_a_type_variable_or_a_function() {
+        let [taken, given, beside, unused] = BuiltSignature::generics();
+        let signature = BuiltSignature {
+            parameters: vec![
+                BuiltSignature::holding(vec![given.clone(), beside]),
+                taken.clone(),
+                BuiltSignature::function(vec![taken], given.clone()),
+                unused,
+            ],
+            result: given,
+        };
+        assert_eq!(signature.left_out(ElidedLifetimes::AreOne), [3]);
     }
 
     #[test]

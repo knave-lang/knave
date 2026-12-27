@@ -34,6 +34,10 @@ impl CallTies for UndividedTies<'_> {
         SlotMove::STAY.into()
     }
 
+    fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.ties.leave_out(callee, position)
+    }
+
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         self.ties.kept_by_the_result_of(callee)
     }

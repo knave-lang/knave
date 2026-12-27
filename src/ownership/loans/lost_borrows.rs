@@ -34,14 +34,16 @@ impl<'c> LostBorrows<'c> {
     fn parameters_are_followed(&self) -> bool {
         self.call.callee.ty.parameters().is_some_and(|parameters| {
             (parameters.iter().enumerate()).all(|(position, parameter)| {
-                self.ties_what_it_holds(position, parameter)
+                self.shows_where_it_goes(position, parameter)
                     && self.shows_what_it_gives(position, parameter)
             })
         })
     }
 
-    fn ties_what_it_holds(&self, position: usize, parameter: &Type) -> bool {
-        !self.rules.borrow_holding_types().include(parameter) || self.is_tied(position)
+    fn shows_where_it_goes(&self, position: usize, parameter: &Type) -> bool {
+        !self.rules.borrow_holding_types().include(parameter)
+            || self.is_tied(position)
+            || (self.rules.ties()).leave_out(self.call.callee, position)
     }
 
     fn is_tied(&self, position: usize) -> bool {

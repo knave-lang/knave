@@ -62,7 +62,7 @@ impl<'u> ObligationScheduler<'u> {
     ) -> FxHashSet<TypeVar> {
         let mut links = BoundLinks::of(self.unifier);
         for obligation in undecided {
-            links.tie(&self.free_variables(obligation).into_iter().collect());
+            links.link_without_reads(&self.free_variables(obligation).into_iter().collect());
         }
         links.reached_from(open.into_iter().collect())
     }

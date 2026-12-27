@@ -37,12 +37,12 @@ impl<'b> ResultFlows<'b> {
     }
 
     pub fn values(&self) -> Option<Vec<HeldValue>> {
-        let mut found: Vec<HeldValue> = self.returned.values().collect();
+        let mut found: Vec<HeldValue> = self.returned.known().values().collect();
         let mut next = 0;
         while let Some(value) = found.get(next).copied() {
             next += 1;
             for source in self.regions.sources(value.binding()) {
-                let held = source.moved(value.into());
+                let held = source.moved(value.placement());
                 if let Some(held) = held.filter(|held| !found.contains(held)) {
                     found.push(held);
                 }

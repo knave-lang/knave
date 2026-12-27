@@ -23,8 +23,8 @@ impl ValueRegions {
         self.sources
             .entry(binding)
             .or_default()
-            .extend(held.values());
-        self.captures.extend(held.captures());
+            .extend(held.known().values());
+        self.captures.extend(held.known().captures());
     }
 
     pub fn resolved(mut self) -> Self {
@@ -53,7 +53,7 @@ impl ValueRegions {
 
     pub fn slotted<'h>(&'h self, held: &'h Holdings) -> impl Iterator<Item = (Slot, LoanId)> + 'h {
         held.loans()
-            .chain(held.values().flat_map(|value| self.placed(value)))
+            .chain(held.known().values().flat_map(|value| self.placed(value)))
     }
 
     fn slots_of(&self, binding: BindingId) -> impl Iterator<Item = (Slot, LoanId)> + '_ {
@@ -69,7 +69,7 @@ impl ValueRegions {
             .into_iter()
             .flat_map(|binding| self.slots_of(binding))
             .filter(move |(_, loan)| self.captures.keeps(value.kept_captures(), *loan))
-            .filter_map(move |(slot, loan)| Some((value.placed(slot)?, loan)))
+            .filter_map(move |(slot, loan)| Some((value.placement().carry(slot)?, loan)))
     }
 
     fn grow(&mut self) -> bool {

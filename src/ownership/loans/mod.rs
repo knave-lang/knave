@@ -31,6 +31,7 @@ mod holdings;
 mod indexed_points;
 mod kept_captures;
 mod kept_reads;
+mod known_holdings;
 mod labeled_spans;
 mod lambda_bodies;
 mod lender;

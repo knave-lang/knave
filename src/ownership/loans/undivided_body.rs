@@ -3,8 +3,9 @@ use rustc_hash::FxHashMap;
 use super::finished_body::FinishedBody;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
+use super::lending::Lending;
+use super::lent_place::LentPlace;
 use super::loan_id::LoanId;
-use super::loan_kind::LoanKind;
 use super::lost_lenders::LostLenders;
 use super::lost_slots::LostSlots;
 use super::lost_values::LostValues;
@@ -56,8 +57,9 @@ impl<'w> UndividedBody<'w> {
         targets
             .flat_map(|target| body.regions.of_holdings(target))
             .map(|loan| body.loans.loan(loan).lending())
-            .filter(|lending| AsRef::<dyn LoanKind>::as_ref(lending).is_exclusive())
-            .map(|lending| lending.lent().root())
+            .map(Lending::lent)
+            .filter(LentPlace::is_exclusive)
+            .map(|lent| lent.root())
     }
 
     fn received_at(&self, point: PointId) -> Holdings {

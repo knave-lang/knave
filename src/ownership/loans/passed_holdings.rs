@@ -1,7 +1,6 @@
 use std::borrow::Cow;
 
 use super::holdings::Holdings;
-use super::lost_slots::LostSlots;
 use crate::ownership::loan_slots::SlotMove;
 
 pub struct PassedHoldings {
@@ -26,8 +25,7 @@ impl PassedHoldings {
     }
 
     pub fn hold_a_lost_borrow(&self) -> bool {
-        let (held, lent): (&LostSlots, &LostSlots) = (self.held.as_ref(), self.lent.as_ref());
-        !(held.is_empty() && lent.is_empty())
+        !(self.held.lost().is_empty() && self.lent.lost().is_empty())
     }
 
     pub fn beneath(self) -> Holdings {
@@ -49,7 +47,8 @@ impl PassedHoldings {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{Holdings, PassedHoldings};
+    use crate::ownership::loans::lost_slots::LostSlots;
 
     #[test]
     fn a_borrow_lost_in_the_value_or_in_its_loan_is_held() {

@@ -22,8 +22,11 @@ impl LostValues {
     }
 
     pub fn reach(&self, held: &Holdings) -> bool {
-        let lost: &LostSlots = held.as_ref();
-        !lost.is_empty() || held.values().any(|value| !self.placed(value).is_empty())
+        !held.lost().is_empty()
+            || held
+                .known()
+                .values()
+                .any(|value| !self.placed(value).is_empty())
     }
 
     fn spread(&mut self, regions: &ValueRegions) -> bool {
@@ -44,7 +47,7 @@ impl LostValues {
 
     fn placed(&self, value: HeldValue) -> LostSlots {
         match self.slots.get(&value.binding()) {
-            Some(lost) if value.role() == HeldRole::Value => lost.moved(&value.into()),
+            Some(lost) if value.role() == HeldRole::Value => lost.moved(&value.placement().into()),
             _ => LostSlots::default(),
         }
     }

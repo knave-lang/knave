@@ -1,6 +1,6 @@
 use super::kept_captures::KeptCaptures;
 use crate::core::BindingId;
-use crate::ownership::loan_slots::{Slot, SlotLinks, SlotMove};
+use crate::ownership::loan_slots::SlotMove;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum HeldRole {
@@ -24,18 +24,6 @@ impl HeldRole {
             placement: SlotMove::STAY,
             kept_captures: KeptCaptures::All,
         }
-    }
-}
-
-impl From<HeldValue> for SlotMove {
-    fn from(value: HeldValue) -> Self {
-        value.placement
-    }
-}
-
-impl From<HeldValue> for SlotLinks {
-    fn from(value: HeldValue) -> Self {
-        value.placement.into()
     }
 }
 
@@ -70,8 +58,8 @@ impl HeldValue {
         })
     }
 
-    pub fn placed(&self, slot: Slot) -> Option<Slot> {
-        self.placement.carry(slot)
+    pub fn placement(&self) -> SlotMove {
+        self.placement
     }
 }
 
@@ -87,8 +75,17 @@ mod tests {
         let within = Slot::REFERENT;
         let held = value.moved(SlotMove::INTO_A_REFERENCE);
         let read = value.moved(SlotMove::TO_THE_REFERENT);
-        assert_eq!(held.and_then(|held| held.placed(Slot::TOP)), Some(within));
-        assert_eq!(read.and_then(|read| read.placed(within)), Some(Slot::TOP));
-        assert_eq!(read.and_then(|read| read.placed(Slot::TOP)), None);
+        assert_eq!(
+            held.and_then(|held| held.placement().carry(Slot::TOP)),
+            Some(within)
+        );
+        assert_eq!(
+            read.and_then(|read| read.placement().carry(within)),
+            Some(Slot::TOP)
+        );
+        assert_eq!(
+            read.and_then(|read| read.placement().carry(Slot::TOP)),
+            None
+        );
     }
 }

@@ -1,19 +1,14 @@
-use std::iter;
-
 use super::capture_sets::CaptureSets;
 use super::held_value::HeldValue;
 use super::kept_captures::KeptCaptures;
+use super::known_holdings::KnownHoldings;
 use super::loan_id::LoanId;
 use super::lost_slots::LostSlots;
-use super::slotted_loans::SlottedLoans;
-use super::sorted_set::SortedSet;
 use crate::ownership::loan_slots::{Slot, SlotLinks, SlotMove};
 
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct Holdings {
-    loans: SlottedLoans,
-    captures: CaptureSets,
-    values: SortedSet<HeldValue>,
+    known: KnownHoldings,
     lost: LostSlots,
 }
 
@@ -24,46 +19,25 @@ pub struct CaptureLoans {
 
 impl Holdings {
     pub fn narrowed(self, kept: KeptCaptures) -> Self {
-        if self.captures.is_empty() && self.values.is_empty() {
-            return self;
-        }
-        let Self {
-            loans,
-            captures,
-            values,
-            lost,
-        } = self;
         Self {
-            loans: Self::loans_kept(loans, &captures, kept),
-            captures: captures.narrowed(kept),
-            values: values.iter().map(|value| value.narrowed(kept)).collect(),
-            lost,
+            known: self.known.narrowed(kept),
+            ..self
         }
-    }
-
-    fn loans_kept(loans: SlottedLoans, captures: &CaptureSets, kept: KeptCaptures) -> SlottedLoans {
-        if captures.is_empty() {
-            return loans;
-        }
-        loans
-            .loans()
-            .filter(|(_, loan)| captures.keeps(kept, *loan))
-            .collect()
     }
 
     pub fn merged(mut self, other: Self) -> Self {
-        if self.is_empty() && self.captures.is_empty() {
+        if self.is_empty() && self.known.captures().is_empty() {
             return other;
         }
-        self.loans.extend(other.loans.loans());
-        self.captures.extend(&other.captures);
-        self.values.extend(other.values.iter());
+        self.known.extend(&other.known);
         self.lost.extend(&other.lost);
         self
     }
 
     pub fn is_empty(&self) -> bool {
-        self.loans.is_empty() && self.values.is_empty() && self.lost.is_empty()
+        self.loans().next().is_none()
+            && self.known.values().next().is_none()
+            && self.lost.is_empty()
     }
 
     pub fn moved(self, links: &SlotLinks) -> Self {
@@ -71,34 +45,28 @@ impl Holdings {
             return self;
         }
         Self {
-            loans: self.loans.moved(links),
-            captures: self.captures,
-            values: self
-                .values
-                .iter()
-                .flat_map(|value| links.moves().filter_map(move |link| value.moved(link)))
-                .collect(),
+            known: self.known.moved(links),
             lost: self.lost.moved(links),
         }
     }
 
-    pub fn captures(&self) -> &CaptureSets {
-        &self.captures
-    }
-
     pub fn loans(&self) -> impl Iterator<Item = (Slot, LoanId)> + '_ {
-        self.loans.loans()
+        self.known.loans()
     }
 
-    pub fn values(&self) -> impl Iterator<Item = HeldValue> + '_ {
-        self.values.iter()
+    pub fn known(&self) -> &KnownHoldings {
+        &self.known
+    }
+
+    pub fn lost(&self) -> &LostSlots {
+        &self.lost
     }
 }
 
 impl From<HeldValue> for Holdings {
     fn from(value: HeldValue) -> Self {
         Self {
-            values: iter::once(value).collect(),
+            known: value.into(),
             ..Self::default()
         }
     }
@@ -113,12 +81,6 @@ impl From<LostSlots> for Holdings {
     }
 }
 
-impl AsRef<LostSlots> for Holdings {
-    fn as_ref(&self) -> &LostSlots {
-        &self.lost
-    }
-}
-
 impl From<CaptureLoans> for Holdings {
     fn from(loans: CaptureLoans) -> Self {
         let result_captures = loans
@@ -129,7 +91,7 @@ impl From<CaptureLoans> for Holdings {
         let held = loans.result_captures.merged(loans.others);
         let all = held.loans().map(|(_, loan)| loan).collect();
         Self {
-            captures: CaptureSets::new(all, result_captures),
+            known: (held.known).captured_by(CaptureSets::new(all, result_captures)),
             ..held
         }
     }
@@ -144,7 +106,7 @@ impl From<LoanId> for Holdings {
 impl From<(Slot, LoanId)> for Holdings {
     fn from(slotted: (Slot, LoanId)) -> Self {
         Self {
-            loans: iter::once(slotted).collect(),
+            known: slotted.into(),
             ..Self::default()
         }
     }
@@ -175,7 +137,7 @@ mod tests {
         }
 
         fn values(holdings: &Holdings) -> Vec<HeldValue> {
-            holdings.values().collect()
+            holdings.known().values().collect()
         }
     }
 

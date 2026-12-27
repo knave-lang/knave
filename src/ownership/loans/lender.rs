@@ -51,7 +51,7 @@ impl<'l> Lender<'l> {
         let point = self.point;
         self.graph
             .receive(point, passed.loans().map(|(_, loan)| loan));
-        for value in passed.values() {
+        for value in passed.known().values() {
             self.graph.using(point, value.binding(), span);
         }
     }

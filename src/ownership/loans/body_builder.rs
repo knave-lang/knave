@@ -7,7 +7,6 @@ use super::loan_table::LoanTable;
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::losses::Losses;
-use super::lost_slots::LostSlots;
 use super::point_id::PointId;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
@@ -37,7 +36,7 @@ impl<'w> BodyBuilder<'w> {
     pub fn define(&mut self, point: PointId, binder: &TypedBinder, held: &Holdings) {
         self.graph.define(point, binder.binding);
         self.regions.flow_into(binder.binding, held);
-        let lost: &LostSlots = held.as_ref();
+        let lost = held.lost();
         if !lost.is_empty() {
             (self.losses.defined.entry(binder.binding).or_default()).extend(lost);
         }

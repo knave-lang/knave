@@ -15,7 +15,7 @@ impl HeldPath {
         self.0
             .iter()
             .rev()
-            .try_fold(slot, |slot, value| value.placed(slot))
+            .try_fold(slot, |slot, value| value.placement().carry(slot))
             .is_some()
     }
 }

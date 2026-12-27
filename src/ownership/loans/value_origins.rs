@@ -33,7 +33,7 @@ impl<'b> ValueOrigins<'b> {
 
     pub fn of_result(&self) -> Vec<BorrowOrigin> {
         let mut origins = self.lent(self.returned);
-        origins.extend(self.returned.values().map(BorrowOrigin::Held));
+        origins.extend(self.returned.known().values().map(BorrowOrigin::Held));
         origins
     }
 

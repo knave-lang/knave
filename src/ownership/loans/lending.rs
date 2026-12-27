@@ -19,7 +19,7 @@ impl Lending {
     }
 
     pub fn lent(&self) -> LentPlace<'_> {
-        LentPlace::new(&self.place, self.span)
+        LentPlace::new(&self.place, self.kind, self.span)
     }
 
     pub fn excluding(&self, access: &PlaceAccess) -> Option<&'static dyn Access> {
@@ -45,11 +45,5 @@ impl Lending {
             self.place.named(names.bindings()),
             names.position(self.span)
         )
-    }
-}
-
-impl AsRef<dyn LoanKind> for Lending {
-    fn as_ref(&self) -> &(dyn LoanKind + 'static) {
-        self.kind
     }
 }

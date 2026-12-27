@@ -10,7 +10,7 @@ use super::lender::Lender;
 use super::lending::Lending;
 use crate::core::BindingId;
 use crate::ownership::definitions::LocalDefinitions;
-use crate::ownership::loan_slots::{FunctionLinks, Slot, SlotLinks, SlotMove};
+use crate::ownership::loan_slots::{FunctionLinks, Slot, SlotLinks};
 use crate::types::TypedLambda;
 
 pub struct ClosureFlow<'w> {
@@ -65,7 +65,7 @@ impl<'w> ClosureFlow<'w> {
     fn links_from(&self, parameter: BindingId) -> SlotLinks {
         (self.values.iter())
             .filter(|value| value.binding() == parameter)
-            .map(|value| SlotMove::from(*value))
+            .map(HeldValue::placement)
             .collect()
     }
 

@@ -4,7 +4,6 @@ use super::holdings::Holdings;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::losses::Losses;
-use super::lost_slots::LostSlots;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 
@@ -24,8 +23,7 @@ impl FinishedBody<'_> {
     }
 
     pub fn may_lose_a_loan(&self) -> bool {
-        let lost: &LostSlots = self.returned.as_ref();
-        !(lost.is_empty()
+        !(self.returned.lost().is_empty()
             && self.losses.defined.is_empty()
             && self.losses.stored_into.is_empty()
             && self.losses.received.is_empty())

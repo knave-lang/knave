@@ -31,15 +31,14 @@ impl<'a> CapturedMove<'a> {
             let mut body = lambda.body.expressions();
             body.find_map(|expr| self.field_read_at(expr, span))
         });
-        Some(match moved_part {
-            Some(place) => CapturedPlace {
-                place,
-                is_moved_unless_called: false,
-            },
-            None => CapturedPlace {
-                place: MovedPlace::whole(self.bindings.get(capture).name()),
-                is_moved_unless_called: is_moved_unless_called(capture),
-            },
+        if let Some(part) = moved_part {
+            return Some(CapturedPlace::new(part));
+        }
+        let whole = CapturedPlace::new(MovedPlace::whole(self.bindings.get(capture).name()));
+        Some(if is_moved_unless_called(capture) {
+            whole.moved_unless_called()
+        } else {
+            whole
         })
     }
 

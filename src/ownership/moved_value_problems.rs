@@ -77,11 +77,10 @@ impl MovedValueProblems {
     }
 
     pub fn captured_move_help(capture: Option<&CapturedPlace>) -> String {
-        let Some(captured) = capture else {
+        let Some(place) = capture else {
             return "clone the closure's captures, or borrow them instead".to_string();
         };
-        let place = &captured.place;
-        if captured.is_moved_unless_called {
+        if place.is_moved_unless_called() {
             return format!(
                 "pass a closure that calls `{0}` in place of `{0}`",
                 place.written()

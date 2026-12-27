@@ -75,15 +75,7 @@ impl ExpressionEmitter<'_> {
         }
         let body = self.repeating_body(arm);
         self.locals.leave();
-        let pattern = pattern.code;
-        Some(
-            WhileLet {
-                pattern,
-                value,
-                body,
-            }
-            .fragments(),
-        )
+        Some(WhileLet::new(pattern.code, value, body).fragments())
     }
 
     fn repeating_arm(&self, matched: &TypedMatch) -> Option<usize> {

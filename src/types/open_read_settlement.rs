@@ -77,7 +77,9 @@ impl<'p> OpenReadSettlement<'p> {
     }
 
     fn round(&self, mut typed: Box<TypedProgram>) -> CheckRound {
-        match self.settle(&mut typed) {
+        let readers = FieldReaders::of(&typed);
+        Self::record_parameter_modes(&mut typed, &readers);
+        match self.settle(&typed, &readers) {
             OpenReadOutcome::Grown(growth) => CheckRound::Grown(growth, typed.checking),
             OpenReadOutcome::Unsettled(verdicts) => match verdicts.into_failure() {
                 Some(SettlementFailure::Refused(failure) | SettlementFailure::Waiting(failure)) => {
@@ -89,17 +91,21 @@ impl<'p> OpenReadSettlement<'p> {
     }
 
     fn after_failure(&self, mut typed: Box<TypedProgram>, failure: RoundFailure) -> CheckRound {
-        match self.settle(&mut typed) {
+        let readers = FieldReaders::of(&typed);
+        Self::record_parameter_modes(&mut typed, &readers);
+        match self.settle(&typed, &readers) {
             OpenReadOutcome::Grown(growth) => CheckRound::Grown(growth, typed.checking),
             OpenReadOutcome::Unsettled(verdicts) => CheckRound::Failed(failure.ended(verdicts)),
         }
     }
 
-    fn settle(&self, typed: &mut TypedProgram) -> OpenReadOutcome {
-        let readers = FieldReaders::of(typed);
-        typed.ownership.parameter_modes = LendingReaders::new(typed).parameter_modes(&readers);
-        let changes_a_field = ChangingReaders::any_among(typed, &readers);
-        if changes_a_field && let Some(refused) = self.refused_changes(typed, &readers) {
+    fn record_parameter_modes(typed: &mut TypedProgram, readers: &[FieldReader]) {
+        typed.ownership.parameter_modes = LendingReaders::new(typed).parameter_modes(readers);
+    }
+
+    fn settle(&self, typed: &TypedProgram, readers: &[FieldReader]) -> OpenReadOutcome {
+        let changes_a_field = ChangingReaders::any_among(typed, readers);
+        if changes_a_field && let Some(refused) = self.refused_changes(typed, readers) {
             return OpenReadOutcome::Unsettled(refused);
         }
         self.settle_readers(typed, &FieldReaders::of_reached(typed))

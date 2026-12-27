@@ -98,7 +98,7 @@ where
                 .fit(Expectation::plain(changed), &also_changed, value.span)
                 .map(|()| Borrow::Mutable);
         }
-        if let Some(copied) = fields.type_copied_from(value, changed) {
+        if let Some(copied) = fields.type_copied_from(value) {
             return self.copy_through_borrow(changed, &copied, value.span);
         }
         if let Some(copied) = self.context.pending_referent(&value.ty) {

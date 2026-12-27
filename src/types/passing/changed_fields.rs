@@ -1,7 +1,7 @@
 use super::shared_group::SharedGroup;
 use crate::types::forms::{ChangedParameters, PlaceReads, ShallowResolution, UnknownResolution};
 use crate::types::ty::Type;
-use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
+use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(in crate::types) struct ChangedFields<'c, 'e, C> {
     context: &'c C,
@@ -31,39 +31,25 @@ where
         position: usize,
         value: &TypedExpr,
     ) -> Option<Type> {
-        (Self::reads_a_field(value) && self.is_changed_at(position))
+        (value.is_place() && self.is_changed_at(position))
             .then(|| self.type_behind_a_borrowed_read(value))
             .flatten()
     }
 
-    pub(in crate::types) fn type_copied_from(
-        &self,
-        value: &TypedExpr,
-        changed: &Type,
-    ) -> Option<Type> {
+    pub(in crate::types) fn type_copied_from(&self, value: &TypedExpr) -> Option<Type> {
         let Type::Ref(_, referent) = self.context.resolve(&value.ty) else {
             return None;
         };
-        let is_open = matches!(*referent, Type::Var(_));
-        if is_open || *referent == self.context.resolve(changed) {
+        if matches!(*referent, Type::Var(_)) {
             return Some(*referent);
         }
         self.type_behind_a_borrowed_read(value)
     }
 
     fn type_behind_a_borrowed_read(&self, value: &TypedExpr) -> Option<Type> {
-        if !Self::reads_a_field(value) || !matches!(self.context.shallow(&value.ty), Type::Ref(..))
-        {
-            return None;
-        }
-        Some(self.context.changed_type(value)).filter(|field| !field.is_reference())
-    }
-
-    fn reads_a_field(value: &TypedExpr) -> bool {
-        matches!(
-            value.kind,
-            TypedExprKind::Struct(TypedStructExpr::Field(..))
-        ) && value.is_place()
+        matches!(self.context.shallow(&value.ty), Type::Ref(..))
+            .then(|| self.context.changed_type(value))
+            .filter(|field| !field.is_reference())
     }
 
     fn is_changed_at(&self, position: usize) -> bool {

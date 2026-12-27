@@ -34,6 +34,8 @@ So `(defn clamp (low high) (local floor (fn () low)) (if (> low high) high (floo
 
 A call's `mut` borrow of a local or a field begins after its other arguments are read, so `(push! v (len v))` is allowed. Every other borrow that an argument holds, and that its parameter's type takes, lasts from that argument to the call, as [Call order](arguments.md#call-order) says.
 
+The borrow in a `loop` start begins at that start, and `recur` uses each borrow that it passes on, as it uses a borrow that a `local` before the loop holds. So `(loop (items (ref v) count (grow! v)) (if (> count 5) count (recur items (+ count 1))))` is `L0518` at `v` in `(grow! v)`.
+
 A closure that is not `move` and is kept in a value lends each place it uses and does not move, as `mut` when it changes the place, as Rust captures it: in `(local show (fn () base))`, `base` cannot change while `show` is still used, and a closure that reads `(:make c)` leaves `(:year c)` free to change.
 
 The closure value keeps those loans wherever it goes, through a `local` alias, a branch of an `if` or a value that holds it, such as `(some (fn () base))`, and a call's result keeps them only when it can hold a closure, such as the iterator `filter` returns, `(defn same (f) f)` or `(defn wrap (f) (fn () (f)))`.

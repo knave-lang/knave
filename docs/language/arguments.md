@@ -176,6 +176,8 @@ A field that is read through a shared borrow is an error, because the call canno
 
 Another field passed beside a changed field is copied out, as `(:item other)` is in `(put! (:item tin) (:item other))`, so its type needs `copy`.
 
+A local closure that passes its parameter beside the changed field takes the same copy: `(let (fill (fn (item) (put! (:item tin) item))) (fill (:item other)))` copies `(:item other)` out.
+
 A copy, such as a call's result, is an error, because changing the copy changes nothing.
 
 At a written `mut` parameter the error is `L0419`, from the type stage.

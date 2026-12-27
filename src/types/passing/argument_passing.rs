@@ -84,7 +84,8 @@ impl<'a> ArgumentPassing<'a> {
         &mut self,
         pending: &PendingBorrow,
     ) -> Result<Borrow, Diagnostic> {
-        PendingBorrowDecision::new(self.tables, self.unifier).decide(pending)
+        let changed_fields = &self.deferred.borrows.changed_fields;
+        PendingBorrowDecision::new(self.tables, self.unifier, changed_fields).decide(pending)
     }
 
     fn layers_beside_held_view(

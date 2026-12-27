@@ -1,6 +1,7 @@
 use super::borrow_rules::BorrowRules;
 use super::bounds::{BoundOrigin, BoundOrigins};
 use super::copy_requirement::CopyRequirement;
+use super::passing::ChangedFieldTypes;
 use super::passing::PassedTypes;
 use super::passing::PassingFacts;
 use super::passing::PassingTables;
@@ -14,11 +15,20 @@ use crate::types::typed::Borrow;
 pub(super) struct PendingBorrowDecision<'s, 'a> {
     tables: PassingTables<'a>,
     unifier: &'s mut Unifier,
+    changed_fields: &'s ChangedFieldTypes,
 }
 
 impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
-    pub(super) fn new(tables: PassingTables<'a>, unifier: &'s mut Unifier) -> Self {
-        Self { tables, unifier }
+    pub(super) fn new(
+        tables: PassingTables<'a>,
+        unifier: &'s mut Unifier,
+        changed_fields: &'s ChangedFieldTypes,
+    ) -> Self {
+        Self {
+            tables,
+            unifier,
+            changed_fields,
+        }
     }
 
     pub(super) fn decide(&mut self, pending: &PendingBorrow) -> Result<Borrow, Diagnostic> {
@@ -34,6 +44,11 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
                 .rules()
                 .fit(&parameter, &referent, pending.span)
                 .map(|()| Borrow::Deref(levels));
+        }
+        if self.becomes_a_changed_field(&parameter) {
+            let referent = argument.innermost_referent();
+            self.rules().fit(&parameter, referent, pending.span)?;
+            return Ok(self.copy_through_borrow(&parameter, &argument, pending.span));
         }
         if Self::borrows_open_parameter_type(&parameter, &argument) {
             return Ok(self.copy_through_borrow(&parameter, &argument, pending.span));
@@ -84,6 +99,10 @@ impl<'s, 'a> PendingBorrowDecision<'s, 'a> {
             }
             _ => None,
         }
+    }
+
+    fn becomes_a_changed_field(&self, parameter: &Type) -> bool {
+        matches!(parameter, Type::Var(var) if self.changed_fields.include(*var, self.unifier))
     }
 
     fn borrows_open_parameter_type(parameter: &Type, argument: &Type) -> bool {
@@ -184,6 +203,39 @@ mod tests {
                 .iter()
                 .any(|bound| bound.binding == copy)
         );
+    }
+
+    #[test]
+    fn the_type_of_a_changed_field_takes_a_copy_of_the_referent() {
+        let mut fixture = PassingFixture::new();
+        let parameter = fixture.unifier().fresh();
+        fixture.note_changed_field(&parameter);
+        let referent = fixture.unifier().fresh();
+        let argument = Type::shared(referent.clone());
+        let decided = fixture
+            .argument_passing()
+            .decide(&PassingFixture::pending_borrow(&parameter, argument));
+        assert_eq!(decided.expect("the borrow is decided"), Borrow::Deref(1));
+        let unifier = fixture.unifier();
+        assert_eq!(unifier.resolve(&parameter), unifier.resolve(&referent));
+    }
+
+    #[test]
+    fn a_type_that_no_changed_field_has_takes_the_borrow() {
+        let mut fixture = PassingFixture::new();
+        let changed = fixture.unifier().fresh();
+        fixture.note_changed_field(&changed);
+        let parameter = fixture.unifier().fresh();
+        let argument = Type::shared(fixture.unifier().fresh());
+        let decided = fixture
+            .argument_passing()
+            .decide(&PassingFixture::pending_borrow(
+                &parameter,
+                argument.clone(),
+            ));
+        assert_eq!(decided.expect("the borrow is decided"), Borrow::None);
+        let unifier = fixture.unifier();
+        assert_eq!(unifier.resolve(&parameter), unifier.resolve(&argument));
     }
 
     #[test]

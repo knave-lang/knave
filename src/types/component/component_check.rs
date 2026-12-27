@@ -146,7 +146,9 @@ where
                 Borrow::None
             })
         };
-        DecidedBorrows::new(pending.iter().map(decide).enumerate().collect())
+        let decided = pending.iter().map(decide).enumerate().collect();
+        session.deferred_mut().borrows.changed_fields.clear();
+        DecidedBorrows::new(decided)
     }
 
     fn borrow_viewed_result(&mut self, member: &mut InferredMember) {

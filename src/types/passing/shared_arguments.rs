@@ -72,6 +72,7 @@ where
         group: &SharedGroup,
         arguments: &mut [TypedArgument],
     ) -> Result<(), Diagnostic> {
+        self.context.note_changed_field(changed);
         for member in group.members() {
             let span = arguments[member.positions[0]].value.span;
             self.context

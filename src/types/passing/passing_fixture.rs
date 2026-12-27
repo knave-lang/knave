@@ -170,6 +170,10 @@ impl PassingFixture {
         &mut self.unifier
     }
 
+    pub(in crate::types) fn note_changed_field(&mut self, changed: &Type) {
+        self.deferred.borrows.changed_fields.note(changed);
+    }
+
     pub(in crate::types) fn deferred(&self) -> &DeferredDecisions {
         &self.deferred
     }

@@ -56,6 +56,10 @@ impl<C: DeferralAccess + SubstitutionAccess> PendingBorrows for C {
             .map(|pending| self.unifier().resolve(&pending.argument))
             .map(|argument| argument.innermost_referent().clone())
     }
+
+    fn note_changed_field(&mut self, changed: &Type) {
+        (self.deferred_mut().borrows.changed_fields).note(changed);
+    }
 }
 
 impl<C: DeferralAccess> OpenWrites for C {

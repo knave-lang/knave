@@ -198,6 +198,10 @@ impl PendingBorrows for ArgumentListFixture {
     fn pending_referent(&self, _value: &Type) -> Option<Type> {
         unreachable!("the fixture shares no type variable")
     }
+
+    fn note_changed_field(&mut self, _changed: &Type) {
+        unreachable!("the fixture shares no type variable")
+    }
 }
 
 impl Obligations for ArgumentListFixture {

@@ -379,7 +379,7 @@ mod tests {
             );
             let passing = <dyn Passing>::of(&argument, &Self::receiver(None), &rules);
             let mut flow = BodyFlow::default();
-            let copied = CopiedClosures::default();
+            let copied = CopiedClosures::new(&rules);
             let mut lender = Lender::new(&mut flow, &copied, PointId::ENTRY);
             let held = Holdings::from(HeldValue::of(self.source.binder("v").binding));
             let passed = passing.pass(
@@ -398,7 +398,7 @@ mod tests {
             );
             let passing = <dyn Passing>::of(&argument, &Self::receiver(parameter), &rules);
             let mut flow = BodyFlow::default();
-            let copied = CopiedClosures::default();
+            let copied = CopiedClosures::new(&rules);
             let passed = {
                 let mut lender = Lender::new(&mut flow, &copied, PointId::ENTRY);
                 let held = Holdings::from(HeldValue::of(Self::binding_of(&argument)));

@@ -13,6 +13,7 @@ use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::moved_part::MovedPart;
+use super::opaque_results::OpaqueResults;
 use super::path_end::PathEnd;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
@@ -30,6 +31,7 @@ pub struct BodyWalk<'w> {
     rules: &'w LoanRules<'w>,
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
+    opaque_results: OpaqueResults,
     repeated: Option<RepeatedFunction<'w>>,
 }
 
@@ -37,8 +39,9 @@ impl<'w> BodyWalk<'w> {
     pub fn new(rules: &'w LoanRules<'w>) -> Self {
         Self {
             rules,
-            builder: BodyBuilder::default(),
+            builder: BodyBuilder::from(rules),
             closures: Vec::new(),
+            opaque_results: OpaqueResults::default(),
             repeated: None,
         }
     }
@@ -51,9 +54,10 @@ impl<'w> BodyWalk<'w> {
     }
 
     pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
-        (self.builder.closures().copied()).bind_parameters(&lambda.params);
+        (self.builder.closures().copied).bind_parameters(&lambda.params);
         let tail = self.block(&lambda.body, ValueTarget::Value, PointId::ENTRY);
-        self.builder.into_facts(tail.held, self.closures)
+        self.builder
+            .into_facts(tail.held, self.closures, self.opaque_results)
     }
 
     pub fn walk_beside(mut self, call: PassedCall<'w>, closure: usize) -> BodyFacts<'w> {
@@ -65,7 +69,8 @@ impl<'w> BodyWalk<'w> {
             .filter(|(position, _)| *position != closure)
             .map(|(_, passed)| passed.all())
             .fold(Holdings::default(), Holdings::merged);
-        self.builder.into_facts(beside, self.closures)
+        self.builder
+            .into_facts(beside, self.closures, self.opaque_results)
     }
 
     fn read_without_moving_for(
@@ -263,6 +268,10 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
 
     fn builder(&mut self) -> &mut BodyBuilder<'w> {
         &mut self.builder
+    }
+
+    fn opaque_results(&mut self) -> &mut OpaqueResults {
+        &mut self.opaque_results
     }
 }
 #[cfg(test)]

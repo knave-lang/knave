@@ -42,7 +42,7 @@ impl<'w> ClosureCaptures<'w> {
         } = ClosureParts::of(self.lambda, self.rules);
         let result_captures = &self.lambda.facts.captures_of_results().all;
         let (mut kept, mut others): (Vec<_>, Vec<_>) = self
-            .with_settled_holdings(lent, builder.closures().copied())
+            .with_settled_holdings(lent, &builder.closures().copied)
             .partition(|part| result_captures.contains(&part.place.root()));
         others.extend(self.replaced_by_copies(&mut kept));
         let mut lender = builder.lender(point);
@@ -59,7 +59,7 @@ impl<'w> ClosureCaptures<'w> {
     fn with_settled_holdings<'l>(
         &self,
         parts: Vec<ReachedPart<'l>>,
-        copied: &CopiedClosures,
+        copied: &CopiedClosures<'_>,
     ) -> impl Iterator<Item = ReachedPart<'l>> {
         (parts.into_iter()).map(|part| match part.holding {
             CaptureHolding::OwnedUnlessCopied if self.owns(&part, copied) => {
@@ -70,7 +70,7 @@ impl<'w> ClosureCaptures<'w> {
         })
     }
 
-    fn owns(&self, part: &ReachedPart<'_>, copied: &CopiedClosures) -> bool {
+    fn owns(&self, part: &ReachedPart<'_>, copied: &CopiedClosures<'_>) -> bool {
         self.rules.type_moves().moving(&part.captured) == Some(Moving::WithItsClosures)
             && !copied.contain(part.place.root())
     }

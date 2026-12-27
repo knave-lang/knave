@@ -113,10 +113,10 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         let builder = self.walk.builder();
         builder.scopes().define(bound.end, binder, &bound.held);
         let closures = builder.closures();
-        closures.copied().bind(binder.binding, value, rules);
-        closures.bind_once(binder, value);
+        closures.copied.bind(binder.binding, value);
+        closures.called_once.bind(binder, value);
         if !bound.holds_nothing()
-            && let Some(hidden) = closures.bind_hidden(binder.binding, value, rules)
+            && let Some(hidden) = closures.hiding.bind(binder.binding, value)
             && (rules.borrow_holding_types()).can_keep_a_closure(&binder.ty)
         {
             let holder = OpaqueHolder::new(binder.binding, hidden);
@@ -143,13 +143,14 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
         if rules.value_uses().by(self.target) != OperandUse::Untouched {
             return Some(LeavingValue::Used(held));
         }
-        let closures = self.walk.builder().closures();
-        (block
+        let hiding = &self.walk.builder().closures().hiding;
+        let hides_a_value = block
             .tail()
-            .and_then(|value| closures.hidden_in(value, rules)))
-        .map(|_| LeavingValue::Dropped {
+            .and_then(|value| hiding.hidden_in(value))
+            .is_some();
+        hides_a_value.then(|| LeavingValue::Dropped {
             held,
-            hidden: closures.results().held().clone(),
+            hidden: self.walk.opaque_results().held().clone(),
         })
     }
 

@@ -11,12 +11,12 @@ use crate::source::Span;
 
 pub struct Lender<'l> {
     flow: &'l mut BodyFlow,
-    copied: &'l CopiedClosures,
+    copied: &'l CopiedClosures<'l>,
     point: PointId,
 }
 
 impl<'l> Lender<'l> {
-    pub fn new(flow: &'l mut BodyFlow, copied: &'l CopiedClosures, point: PointId) -> Self {
+    pub fn new(flow: &'l mut BodyFlow, copied: &'l CopiedClosures<'l>, point: PointId) -> Self {
         Self {
             flow,
             copied,

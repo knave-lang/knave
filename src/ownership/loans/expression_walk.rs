@@ -1,5 +1,6 @@
 use super::body_builder::BodyBuilder;
 use super::loan_rules::LoanRules;
+use super::opaque_results::OpaqueResults;
 use super::point_id::PointId;
 use super::value_target::ValueTarget;
 use super::walked::Walked;
@@ -19,6 +20,8 @@ pub trait ExpressionWalk<'w> {
     fn rules(&self) -> &'w LoanRules<'w>;
 
     fn builder(&mut self) -> &mut BodyBuilder<'w>;
+
+    fn opaque_results(&mut self) -> &mut OpaqueResults;
 
     fn place_root(&mut self, place: &'w TypedExpr, at: PointId) -> Walked {
         match &place.kind {

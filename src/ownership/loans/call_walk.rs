@@ -47,11 +47,11 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     fn called(&mut self, at: PointId) -> Walked {
         let (called, passed) = self.passed(at);
         for lent in self.site.arguments_lent_to_the_result(&passed) {
-            (self.walk.builder().closures().results()).lend_by_a_call(lent.all());
+            self.walk.opaque_results().lend_by_a_call(lent.all());
         }
         let made = Walked::holding(called.end, self.site.result_holdings(called.held, passed));
         if !made.holds_nothing() && self.result_hides_a_value() {
-            (self.walk.builder().closures().results()).hold(&made.held);
+            self.walk.opaque_results().hold(&made.held);
         }
         made
     }
@@ -106,7 +106,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let callee = self.site.callee();
         let builder = self.walk.builder();
         if let Some(place) = LoanPlace::of(callee)
-            && builder.closures().is_called_once(callee)
+            && builder.closures().called_once.include(callee)
         {
             builder.lender(point).move_out(MovedPart {
                 place,

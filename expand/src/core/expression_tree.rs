@@ -1,5 +1,6 @@
 use super::expression_operators::{BinaryOperator, UnaryOperator};
 use super::macro_operands::MacroOperands;
+use super::template_tokens::Unsupported;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TemplateLiteral<'t> {
@@ -21,7 +22,7 @@ pub enum TemplateExpression<'t> {
     MethodCall(Box<Self>, Vec<Self>),
     Field(Box<Self>),
     Index(Box<Self>, Box<Self>),
-    Macro(Vec<&'t str>, MacroOperands),
+    Macro(Vec<&'t str>, Result<Vec<Self>, Unsupported>, MacroOperands),
     Block(Vec<Self>),
     Closure(Box<Self>),
     Group(Box<Self>),

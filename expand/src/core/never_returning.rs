@@ -18,7 +18,7 @@ impl NeverReturning {
 
     fn is(expression: &TemplateExpression) -> bool {
         match expression {
-            TemplateExpression::Macro(path, _) => Self::is_macro(path),
+            TemplateExpression::Macro(path, ..) => Self::is_macro(path),
             TemplateExpression::Call(callee, _) => Self::is_exit(callee.unwrapped()),
             TemplateExpression::Group(inside) => Self::is(inside),
             TemplateExpression::Block(statements) => statements.iter().any(Self::is),

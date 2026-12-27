@@ -1,0 +1,34 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/rust_type_mark_errors.knv
+---
+error[L0201]: cannot find type `yeilded` in this scope
+ --> expand/rust_type_mark_errors.knv:1:23
+  |
+1 | (deftype (lines (item yeilded))
+  |                       ^^^^^^^ not found in this scope
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find type `unsizd` in this scope
+ --> expand/rust_type_mark_errors.knv:4:24
+  |
+4 | (deftype (shared (item unsizd))
+  |                        ^^^^^^ not found in this scope
+  |
+help: a name with a similar spelling exists
+  |
+4 - (deftype (shared (item unsizd))
+4 + (deftype (shared (item usize))
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0210]: malformed `deftype`
+ --> expand/rust_type_mark_errors.knv:7:33
+  |
+7 | (deftype (paired (left yielded) (right yielded))
+  |                                 ^^^^^^^^^^^^^^^ this does not fit the shape of `deftype`
+  |
+  = help: mark one parameter `yielded`, because an iterator yields one type of item
+  = note: run `knave doc L0210` for an explanation

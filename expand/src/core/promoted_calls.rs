@@ -55,7 +55,7 @@ impl PromotedCalls {
                 TemplateExpression::Path(segments) => Self::function(segments),
                 _ => None,
             },
-            TemplateExpression::Macro(path, _) => Self::literal_macro(path),
+            TemplateExpression::Macro(path, ..) => Self::literal_macro(path),
             _ => None,
         }
     }

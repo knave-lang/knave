@@ -4,6 +4,7 @@ use super::lexeme::Lexeme;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Unsupported;
 
+#[derive(Clone)]
 pub(super) struct TemplateTokens<'l, 't> {
     lexemes: &'l [Lexeme<'t>],
     position: usize,

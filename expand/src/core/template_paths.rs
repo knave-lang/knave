@@ -1,11 +1,10 @@
 use super::lexeme::Lexeme;
-use super::macro_operands::MacroOperands;
 use super::template_tokens::{TemplateTokens, Unsupported};
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum NamedValue<'t> {
     Path(Vec<&'t str>),
-    Macro(Vec<&'t str>, MacroOperands),
+    Macro(Vec<&'t str>),
 }
 
 pub(super) struct TemplatePaths;
@@ -34,8 +33,7 @@ impl TemplatePaths {
             return Ok(NamedValue::Path(segments));
         }
         tokens.advance(1);
-        let operands = MacroOperands::in_group(tokens.take_group()?);
-        Ok(NamedValue::Macro(segments, operands))
+        Ok(NamedValue::Macro(segments))
     }
 
     pub fn cast_target<'t>(
@@ -147,7 +145,6 @@ impl TemplatePaths {
 mod tests {
     use super::{NamedValue, TemplatePaths};
     use crate::core::lexeme::Lexeme;
-    use crate::core::macro_operands::MacroOperands;
     use crate::core::template_lexer::TemplateLexer;
     use crate::core::template_tokens::{TemplateTokens, Unsupported};
 
@@ -191,7 +188,7 @@ mod tests {
     }
 
     #[test]
-    fn reads_a_path_a_qualified_path_or_a_macro() {
+    fn reads_a_path_or_a_qualified_path() {
         for (text, value) in [
             ("i64::MAX", NamedValue::Path(vec!["i64", "MAX"])),
             ("None::<i64>", NamedValue::Path(vec!["None"])),
@@ -203,16 +200,23 @@ mod tests {
                 "std::mem::size_of::<i64>",
                 NamedValue::Path(vec!["std", "mem", "size_of"]),
             ),
-            (
-                "std::cfg!(unix)",
-                NamedValue::Macro(vec!["std", "cfg"], MacroOperands::default()),
-            ),
         ] {
             let lexemes = TemplateLexer::default().lex(text);
             let mut tokens = TemplateTokens::new(&lexemes);
             assert_eq!(TemplatePaths::named_value(&mut tokens), Ok(value), "{text}");
             assert_eq!(tokens.peek(0), None, "{text}");
         }
+    }
+
+    #[test]
+    fn stops_at_the_arguments_of_a_macro() {
+        let lexemes = TemplateLexer::default().lex("std::cfg!(unix)");
+        let mut tokens = TemplateTokens::new(&lexemes);
+        assert_eq!(
+            TemplatePaths::named_value(&mut tokens),
+            Ok(NamedValue::Macro(vec!["std", "cfg"]))
+        );
+        assert_eq!(tokens.peek(0), Some(Lexeme::Symbol('(')));
     }
 
     #[test]

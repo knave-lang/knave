@@ -90,7 +90,7 @@ impl OperandSearch {
                 OperandUse::Borrowed => OperandUse::PossiblyTaken,
                 used => used,
             },
-            TemplateExpression::Macro(path, operands) => self.in_macro(path, operands),
+            TemplateExpression::Macro(path, _, operands) => self.in_macro(path, operands),
             _ => (expression.children().into_iter())
                 .map(|child| self.value(child))
                 .max()

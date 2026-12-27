@@ -1,8 +1,10 @@
+use super::early_exit::EarlyExit;
 use super::expression_operators::BinaryOperator;
 use super::lexeme::Lexeme;
 use super::operator_shape::OperatorShape;
 use super::piece::Piece;
 use super::promoted_calls::PromotedCalls;
+use super::running_arguments::RunningArguments;
 use super::template_expression::TemplateExpression;
 use super::template_lexer::TemplateLexer;
 use super::template_tokens::Unsupported;
@@ -10,6 +12,7 @@ use super::template_tokens::Unsupported;
 pub struct TemplateOperation<'t> {
     expression: Result<TemplateExpression<'t>, Unsupported>,
     quotes_an_argument: bool,
+    may_exit_early: bool,
 }
 
 impl<'t> TemplateOperation<'t> {
@@ -34,8 +37,10 @@ impl<'t> TemplateOperation<'t> {
                 Piece::FormatPlaceholder { .. } => Vec::new(),
             })
             .collect();
+        let expression = TemplateExpression::parse(&lexemes);
         Self {
-            expression: TemplateExpression::parse(&lexemes),
+            may_exit_early: EarlyExit::may_happen_in(&expression),
+            expression,
             quotes_an_argument,
         }
     }
@@ -50,10 +55,6 @@ impl<'t> TemplateOperation<'t> {
 
     pub fn expression(&self) -> Result<&TemplateExpression<'t>, Unsupported> {
         self.expression.as_ref().map_err(|unsupported| *unsupported)
-    }
-
-    pub fn is_path(&self) -> bool {
-        matches!(self.expression, Ok(TemplateExpression::Path(_)))
     }
 
     pub fn calls(&self) -> bool {
@@ -72,6 +73,17 @@ impl<'t> TemplateOperation<'t> {
 
     pub fn shape(&self) -> Option<OperatorShape> {
         self.expression.as_ref().ok().and_then(OperatorShape::of)
+    }
+
+    pub fn running_arguments(&self) -> RunningArguments {
+        match &self.expression {
+            Ok(expression) if !self.may_exit_early => RunningArguments::of(expression),
+            _ => RunningArguments::default(),
+        }
+    }
+
+    pub fn may_exit_early(&self) -> bool {
+        self.may_exit_early
     }
 
     fn may_write(expression: &TemplateExpression) -> bool {

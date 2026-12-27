@@ -1,0 +1,8 @@
+(deftype (lines (item yeilded))
+  (rust "impl Iterator<Item = {0}>"))
+
+(deftype (shared (item unsizd))
+  (rust "std::rc::Rc<{0}>"))
+
+(deftype (paired (left yielded) (right yielded))
+  (rust "impl Paired<{0}, {1}>"))

@@ -1,12 +1,15 @@
 use super::expression_operators::{BinaryOperator, OperatorToken, UnaryOperator};
 use super::expression_tree::{TemplateExpression, TemplateLiteral};
 use super::lexeme::Lexeme;
+use super::macro_arguments::MacroArguments;
+use super::macro_operands::MacroOperands;
 use super::template_branches::{BranchReader, BranchStarts, TemplateBranches};
 use super::template_paths::{NamedValue, TemplatePaths};
 use super::template_tokens::{TemplateTokens, Unsupported};
 
 type Parsed<'t> = Result<TemplateExpression<'t>, Unsupported>;
 
+#[derive(Clone)]
 pub(super) struct TemplateParser<'l, 't> {
     tokens: TemplateTokens<'l, 't>,
 }
@@ -206,7 +209,11 @@ impl<'t> TemplateParser<'_, 't> {
     fn named(&mut self) -> Parsed<'t> {
         Ok(match TemplatePaths::named_value(&mut self.tokens)? {
             NamedValue::Path(segments) => TemplateExpression::Path(segments),
-            NamedValue::Macro(path, operands) => TemplateExpression::Macro(path, operands),
+            NamedValue::Macro(path) => {
+                let arguments = MacroArguments::of(&path, self.clone());
+                let operands = MacroOperands::in_group(self.tokens.take_group()?);
+                TemplateExpression::Macro(path, arguments, operands)
+            }
         })
     }
 

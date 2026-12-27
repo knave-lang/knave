@@ -1,5 +1,6 @@
 use super::operand_use::OperandUse;
 use super::template::ParsedTemplate;
+use super::template_expression::TemplateExpression;
 
 pub struct OperandUses {
     written: Vec<OperandUse>,
@@ -9,12 +10,19 @@ pub struct OperandUses {
 impl OperandUses {
     pub fn of(template: &ParsedTemplate) -> Self {
         let written = OperandUse::of_each(template);
-        let unwritten = if template.operation().is_path() {
+        let unwritten = if Self::is_path(template) {
             OperandUse::Taken
         } else {
             OperandUse::Untouched
         };
         Self { written, unwritten }
+    }
+
+    fn is_path(template: &ParsedTemplate) -> bool {
+        matches!(
+            template.operation().expression(),
+            Ok(TemplateExpression::Path(_))
+        )
     }
 
     pub fn at(&self, position: usize) -> OperandUse {

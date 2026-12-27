@@ -58,6 +58,10 @@ impl<'p> EffectSearch<'p> {
         }
         let changed = self.changed.places_changed_by(expr).into_iter();
         (self.effects.changed).extend(changed.flat_map(PlaceOrigins::of));
+        self.follow_parts_of(expr);
+    }
+
+    fn follow_parts_of(&mut self, expr: &TypedExpr) {
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.follow_leaf(expr, leaf),
             TypedExprKind::Fn(lambda) => self.follow_body(lambda),
@@ -72,14 +76,8 @@ impl<'p> EffectSearch<'p> {
             TypedExprKind::Borrow(_, place) | TypedExprKind::Deref(place) => {
                 self.follow_borrowed(place);
             }
-            TypedExprKind::Try { value, .. } => {
-                self.effects.leaves = true;
-                self.effects.shows = true;
-                self.follow(value);
-            }
-            TypedExprKind::Recur(_) | TypedExprKind::Assoc(..) => {
-                self.effects.shows = true;
-                self.follow_all(expr.children());
+            TypedExprKind::Try { .. } | TypedExprKind::Recur(_) | TypedExprKind::Assoc(..) => {
+                self.follow_shown(expr);
             }
             TypedExprKind::Infer(_)
             | TypedExprKind::Control(_)
@@ -87,6 +85,14 @@ impl<'p> EffectSearch<'p> {
             | TypedExprKind::Variant(..)
             | TypedExprKind::TraitObject(..) => self.follow_all(expr.children()),
         }
+    }
+
+    fn follow_shown(&mut self, expr: &TypedExpr) {
+        self.effects.shows = true;
+        if let TypedExprKind::Try { .. } = expr.kind {
+            self.effects.leaves = true;
+        }
+        self.follow_all(expr.children());
     }
 
     fn show_drop_of(&mut self, expr: &TypedExpr) {

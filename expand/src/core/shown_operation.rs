@@ -30,27 +30,27 @@ impl<'o, 't> ShownOperation<'o, 't> {
     }
 
     fn is_silent(expression: &TemplateExpression) -> bool {
+        Self::is_silent_itself(expression) && Self::has_silent_parts(expression)
+    }
+
+    fn is_silent_itself(expression: &TemplateExpression) -> bool {
         match expression {
-            TemplateExpression::Placeholder(_) | TemplateExpression::Literal(_) => true,
-            TemplateExpression::Path(segments) => Self::is_a_silent_constant(segments),
-            TemplateExpression::Binary(operator, ..) => {
-                operator.never_stops() && Self::has_silent_parts(expression)
-            }
-            TemplateExpression::Unary(operator, value) => {
-                *operator != UnaryOperator::Negate && Self::is_silent(value)
-            }
-            TemplateExpression::Call(_, arguments) => {
-                PromotedCalls::value(expression).is_some() && arguments.iter().all(Self::is_silent)
-            }
-            TemplateExpression::Macro(..) => PromotedCalls::value(expression).is_some(),
-            TemplateExpression::Reference { .. }
+            TemplateExpression::Placeholder(_)
+            | TemplateExpression::Literal(_)
+            | TemplateExpression::Reference { .. }
             | TemplateExpression::Cast(..)
             | TemplateExpression::Field(_)
             | TemplateExpression::Group(_)
             | TemplateExpression::Tuple(_)
             | TemplateExpression::Array(_)
             | TemplateExpression::Block(_)
-            | TemplateExpression::If(..) => Self::has_silent_parts(expression),
+            | TemplateExpression::If(..) => true,
+            TemplateExpression::Path(segments) => Self::is_a_silent_constant(segments),
+            TemplateExpression::Binary(operator, ..) => operator.never_stops(),
+            TemplateExpression::Unary(operator, _) => *operator != UnaryOperator::Negate,
+            TemplateExpression::Call(..) | TemplateExpression::Macro(..) => {
+                PromotedCalls::value(expression).is_some()
+            }
             TemplateExpression::MethodCall(..)
             | TemplateExpression::Index(..)
             | TemplateExpression::Closure(_)
@@ -61,7 +61,10 @@ impl<'o, 't> ShownOperation<'o, 't> {
     }
 
     fn has_silent_parts(expression: &TemplateExpression) -> bool {
-        expression.children().into_iter().all(Self::is_silent)
+        match expression {
+            TemplateExpression::Call(_, arguments) => arguments.iter().all(Self::is_silent),
+            _ => expression.children().into_iter().all(Self::is_silent),
+        }
     }
 
     fn is_a_silent_constant(segments: &[&str]) -> bool {

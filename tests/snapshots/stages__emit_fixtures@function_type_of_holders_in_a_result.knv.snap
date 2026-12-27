@@ -9,6 +9,12 @@ enum Chain<A> {
     End,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Crate<A> {
+    Packed(A, A),
+    Empty,
+}
+
 fn seven() -> i64 {
     7
 }
@@ -31,13 +37,21 @@ fn of_the_first_element_in_a_result() -> Vec<Option<impl Fn() -> i64>> {
     vec![Some(seven as fn() -> i64), Some(eight)]
 }
 
+fn of_the_first_function_beside_a_branch() -> Crate<impl Fn() -> i64> {
+    Crate::Packed(
+        seven as fn() -> i64,
+        if seven() > 7 { eight } else { seven },
+    )
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     println!(
-        "{}{}",
+        "{}{}{}",
         crate::rt::length(vec![of_each_option_in_a_result()].len()),
-        crate::rt::length(of_the_first_element_in_a_result().len())
+        crate::rt::length(of_the_first_element_in_a_result().len()),
+        crate::rt::length(vec![of_the_first_function_beside_a_branch()].len())
     )
 }
 
@@ -216,4 +230,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_of_holders_in_a_result.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#-.#%,'##0=#%.'(#()#(3'$%$%#($'&#()#*3'$%$%#*$''#1E$#-8'##,F$#-2'%#5I$#.D$'##0J$#.>'$#9C$#.K$'$&5-#.2'$)()#-&'$+$%#,$'&#2F$#11'##-G$#1+'##N$S$#1>'##I$T$#18'##(U$#1&'$%$%#0$'*#C$]$#4:'##C$_$#49'##>`$#44'##,G%#4/'$#>^$#55'##>`$#54'$$,(#5/'#'()#4&'$+$%#3$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_of_holders_in_a_result.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#-.#%,'##0=#%.'(#$1#(.'$#/0#).'##23#)0'(#()#,3'$%$%#,$'&#()#.3'$%$%#.$''#1E$#18'##,F$#12'%#5I$#2D$'##0J$#2>'$#9C$#2K$'$&5-#22'$)()#1&'$+$%#0$'&#2F$#51'##-G$#5+'##N$S$#5>'##I$T$#58'##(U$#5&'$%$%#4$''#,@#84'$#/4#9<'##/6#9;'##9:#9C$###/:#98'##=B#9F$'##L$Q$#9L$'$$,(#94'#&()#8&'$($%#7$'*#C$]$#<:'##C$_$#<9'##>`$#<4'##,G%#</'$#>^$#=5'##>`$#=4'##,G%#=/'$#C$H%#>:'##C$J%#>9'##>K%#>4'$$,(#>/'#(()#<&'$,$%#;$"; }

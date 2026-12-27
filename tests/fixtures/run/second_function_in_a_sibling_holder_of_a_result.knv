@@ -6,6 +6,11 @@
   (link a (chain a))
   end)
 
+(defstruct (rota a)
+  :lead a
+  :morning (option a)
+  :evening (option a))
+
 (defn seven () 7)
 
 (defn eight () 8)
@@ -29,6 +34,19 @@
   (chain/link (some seven)
               (chain/link (some eight) chain/end)))
 
+(defn constructed ()
+  (->rota seven (some eight) (some nine)))
+
+(defn same ((text (ref str))) text)
+
+(defn lending-closure-first ()
+  (crate/packed (some (fn ((text (ref str))) text))
+                (some same)))
+
+(defn lending-closure-last ()
+  (crate/packed (some same)
+                (some (fn ((text (ref str))) text))))
+
 (defn main ()
   (match (options)
     ((crate/packed _ f) (println ((unwrap f))))
@@ -41,4 +59,13 @@
     (crate/empty (println 0)))
   (match (chained)
     ((chain/link _ (chain/link f _)) (println ((unwrap f))))
-    (_ (println 0))))
+    (_ (println 0)))
+  (match (constructed)
+    ((rota :lead _ :morning _ :evening f)
+     (println ((unwrap f)))))
+  (match (lending-closure-first)
+    ((crate/packed f _) (println ((unwrap f) "first")))
+    (crate/empty (println 0)))
+  (match (lending-closure-last)
+    ((crate/packed _ f) (println ((unwrap f) "last")))
+    (crate/empty (println 0))))

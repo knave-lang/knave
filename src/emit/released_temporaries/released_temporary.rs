@@ -51,26 +51,31 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         let Some(temporary) = path.last() else {
             return BorrowEnd::BeyondTheValue;
         };
-        if self.lasts_as_long_as_its_owner(path) {
-            return BorrowEnd::BeyondTheValue;
-        }
-        if self.is_an_item(temporary)
-            && ExtendedOwner::new(self.rules).is_in_a_called_closure(&path[..path.len() - 1])
-        {
+        if self.lasts_as_long_as_its_owner(path) || self.is_an_item_of_a_called_closure(path) {
             return BorrowEnd::BeyondTheValue;
         }
         if self.leaves_lasting_values_in_place() && self.outlasts_its_borrow(temporary, path) {
             return BorrowEnd::InPlace;
         }
-        let is_spared = self.spared == SparedTemporaries::Plain && self.drops_plainly(temporary);
-        if is_spared
-            || self.is_an_item(temporary)
-            || ExpectedType::new(self.rules).conflicts_with(path)
-        {
+        if self.needs_no_following(temporary, path) {
             BorrowEnd::BeyondTheValue
         } else {
             self.followed_end(path)
         }
+    }
+
+    fn is_an_item_of_a_called_closure(self, path: &[&TypedExpr]) -> bool {
+        path.split_last().is_some_and(|(temporary, outside)| {
+            self.is_an_item(temporary)
+                && ExtendedOwner::new(self.rules).is_in_a_called_closure(outside)
+        })
+    }
+
+    fn needs_no_following(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
+        let is_spared = self.spared == SparedTemporaries::Plain && self.drops_plainly(temporary);
+        is_spared
+            || self.is_an_item(temporary)
+            || ExpectedType::new(self.rules).conflicts_with(path)
     }
 
     fn lasts_as_long_as_its_owner(self, path: &[&TypedExpr]) -> bool {

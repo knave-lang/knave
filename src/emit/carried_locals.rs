@@ -97,6 +97,10 @@ impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
         if !place_use.lends(expr) && !held.may_hold(&expr.ty) {
             return CarriedType::Free;
         }
+        self.of_the_form(expr, place_use)
+    }
+
+    fn of_the_form(&self, expr: &TypedExpr, place_use: PlaceUse) -> CarriedType {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.held.read_at(*local, expr),
             TypedExprKind::Leaf(_) | TypedExprKind::Recur(_) => CarriedType::Free,

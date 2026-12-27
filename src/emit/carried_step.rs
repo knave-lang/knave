@@ -27,16 +27,25 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
         child: &TypedExpr,
         carried: CarriedType,
     ) -> CarriedType {
-        let step = match &parent.kind {
+        let carried = (self.step(parent, child, carried)).unwrap_or(CarriedType::Whole);
+        if self.place_use.lends(parent) {
+            carried
+        } else {
+            self.held_by(&parent.ty, carried)
+        }
+    }
+
+    fn step(
+        self,
+        parent: &TypedExpr,
+        child: &TypedExpr,
+        carried: CarriedType,
+    ) -> Option<CarriedType> {
+        match &parent.kind {
             TypedExprKind::Control(_) | TypedExprKind::Infer(_) | TypedExprKind::Fn(_) => {
                 Some(carried)
             }
-            TypedExprKind::Borrow(_, place)
-                if !carried.is_free() && PlaceUse::is_a_field(place) =>
-            {
-                Some(carried)
-            }
-            TypedExprKind::Borrow(..) => Some(carried.borrowed()),
+            TypedExprKind::Borrow(_, place) => Some(Self::borrowed_from(place, carried)),
             TypedExprKind::Deref(_) => Some(carried.dereferenced()),
             TypedExprKind::Variant(variant, values, order) => {
                 self.fields()
@@ -49,12 +58,14 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
                 self.read((owner, label), &parent.ty, carried)
             }
             _ => self.call(parent, child, carried),
-        };
-        let carried = step.unwrap_or(CarriedType::Whole);
-        if self.place_use.lends(parent) {
+        }
+    }
+
+    fn borrowed_from(place: &TypedExpr, carried: CarriedType) -> CarriedType {
+        if !carried.is_free() && PlaceUse::is_a_field(place) {
             carried
         } else {
-            self.held_by(&parent.ty, carried)
+            carried.borrowed()
         }
     }
 
@@ -79,18 +90,10 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
         if let TypedExprKind::Borrow(_, place) = &owner.kind {
             return self.read((place, label), read_type, carried.dereferenced());
         }
-        let carried = if self.reads_a_place(owner) {
-            carried.dereferenced()
-        } else {
-            carried
-        };
-        let lends_the_field =
-            self.place_use == PlaceUse::Borrowed || self.lends((owner, label), read_type);
-        let lends_the_whole_owner = lends_the_field
-            && (carried.is_free()
-                || matches!(carried, CarriedType::Reference(_))
-                || (self.known.rules().held_borrows())
-                    .drop_may_read(&owner.ty, CarriedIterators::of(&carried).drop()));
+        let carried = self.read_from(owner, carried);
+        let lends_the_whole_owner = (self.place_use == PlaceUse::Borrowed
+            || self.lends((owner, label), read_type))
+            && self.may_lend_whole(&owner.ty, &carried);
         let field = self.fields().read(owner, label, carried)?;
         let lends_a_held_part =
             !field.is_free() && self.adds_a_reference((owner, label), read_type);
@@ -99,6 +102,21 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
         } else {
             field
         })
+    }
+
+    fn read_from(self, owner: &TypedExpr, carried: CarriedType) -> CarriedType {
+        if self.reads_a_place(owner) {
+            carried.dereferenced()
+        } else {
+            carried
+        }
+    }
+
+    fn may_lend_whole(self, owner: &Type, carried: &CarriedType) -> bool {
+        carried.is_free()
+            || matches!(carried, CarriedType::Reference(_))
+            || (self.known.rules().held_borrows())
+                .drop_may_read(owner, CarriedIterators::of(carried).drop())
     }
 
     fn lends(self, (owner, label): (&TypedExpr, &FieldLabel), read_type: &Type) -> bool {

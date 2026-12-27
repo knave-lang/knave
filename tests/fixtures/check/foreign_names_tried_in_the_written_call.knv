@@ -21,7 +21,7 @@
 (defmacro size-of (kind value)
   (if (keyword? kind)
     (template (len (unquote value)))
-    (fail kind "`size-of` needs a keyword first")))
+    (fail "`size-of` needs a keyword first" kind)))
 
 (foreign-names size-of "read a size" :python (sizeof))
 
@@ -35,7 +35,7 @@
 (defmacro kept-by (kind value)
   (if (keyword? kind)
     value
-    (fail kind "`kept-by` needs a keyword first")))
+    (fail "`kept-by` needs a keyword first" kind)))
 
 (foreign-names kept-by "keep a value" :python (keep))
 

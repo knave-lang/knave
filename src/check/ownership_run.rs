@@ -92,7 +92,10 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         let unfinished = (self.skipping).filter(|run| run.has_a_run_after(typed, &instantiations));
         typed.ownership.only_learns = unfinished.is_some();
         let ownership = match (Self::verdict(typed, &instantiations), unfinished) {
-            (_, Some(run)) if !run.is_first => OwnershipVerdict::default(),
+            (_, Some(run)) if !run.is_first => OwnershipVerdict {
+                is_skipped: true,
+                ..OwnershipVerdict::default()
+            },
             (verdict, _) => verdict?,
         };
         Ok((ownership, instantiations))

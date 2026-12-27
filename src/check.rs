@@ -225,8 +225,10 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                     .program
                     .warnings
                     .extend(self.program.warnings.clone());
-                self.carried =
-                    std::mem::take(&mut self.carried).followed_by(checked.ownership.take_errors());
+                if !checked.ownership.is_skipped {
+                    self.carried = std::mem::take(&mut self.carried)
+                        .followed_by(checked.ownership.take_errors());
+                }
                 Ok(checked)
             }
             Err(mut refused) => {
@@ -251,7 +253,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
     fn typed_and_owned(&self, inherited: InheritedRules) -> Result<CheckedProgram, RefusedCheck> {
         let full = OwnershipRun::<Gate>::new(self.program, &self.graph);
-        if std::env::var_os("KNAVE_FULL_FIRST_RUN").is_none() {
+        if self.skips_a_check() {
             let skipped = SkippedRun {
                 pinned: &self.pinning,
                 keeps_literals_open: inherited.keep_literals_open(),
@@ -261,6 +263,14 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                 .or_else(|_| self.typed_and_owned_by(&full, inherited))
         } else {
             self.typed_and_owned_by(&full, inherited)
+        }
+    }
+
+    fn skips_a_check(&self) -> bool {
+        match std::env::var("KNAVE_CHECK_OPTION").as_deref() {
+            Ok("today") => false,
+            Ok("a") => self.inferred_expressions > 0,
+            _ => true,
         }
     }
 

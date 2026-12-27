@@ -9,6 +9,7 @@ pub struct OwnershipVerdict {
     pub postponed: Diagnostics,
     pub part_moves: PartMoveReports,
     pub in_unreached_functions: Diagnostics,
+    pub is_skipped: bool,
 }
 
 pub struct OwnershipErrors {

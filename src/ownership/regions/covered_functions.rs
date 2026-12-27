@@ -24,9 +24,11 @@ impl<'a> CoveredFunctions<'a> {
     }
 
     pub(super) fn lambda(&self, function: BindingId) -> Option<&'a TypedLambda> {
+        self.definition(function)?.value.lambda_value()
+    }
+
+    pub(super) fn definition(&self, function: BindingId) -> Option<&'a TypedDefinition> {
         (self.definitions.definition(function))
-            .filter(|definition| self.covered.contains(&definition.binding))?
-            .value
-            .lambda_value()
+            .filter(|definition| self.covered.contains(&definition.binding))
     }
 }

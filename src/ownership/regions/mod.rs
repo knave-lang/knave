@@ -20,6 +20,7 @@ mod elision_search;
 mod escaping_borrows;
 mod function_lending;
 mod function_uses;
+mod generic_returns;
 mod generic_stores;
 mod held_references;
 mod iterator_callees;

@@ -18,6 +18,12 @@ A parameter that a callee stores into takes one lifetime for every borrow in its
 
 The parameter's own reference takes the shared lifetime too when a borrow of the parameter or of a part that the parameter owns leaves the function, as `(ref place)` does.
 
+A call of a generic function counts as such a borrow when the type of the parameter that takes it holds a type parameter that the result holds too.
+
+With `(defn hold (item) (some item))` called at two types, `(hold place)` returns the borrow of `place`.
+
+A type parameter of the result also stands for each type parameter that a function parameter or a bound turns into it.
+
 A stored value that borrows from no parameter, such as a struct of literals, adds no lifetime.
 
 A tail call or `recur` that passes one parameter's borrow as another parameter's next value stores it in that parameter, so both parameters take the shared lifetime in their whole types, because the loop assigns one to the other.

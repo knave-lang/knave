@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::covered_functions::CoveredFunctions;
+use super::generic_returns::GenericReturns;
 use super::generic_stores::GenericStores;
 use super::parameter_ties::ParameterTies;
 use super::reference_walk::ReferenceWalk;
@@ -84,6 +85,25 @@ impl<'a> TiedParameters<'a> {
     fn parameter(&self, function: BindingId, position: usize) -> Option<&'a TypedBinder> {
         self.functions.lambda(function)?.params.get(position)
     }
+
+    fn shares_the_result(&self, function: BindingId, parameter: &TypedBinder) -> bool {
+        (self.functions.lambda(function)).is_some_and(|lambda| {
+            let sharing = ResultRegions::of(self.regions, lambda).sharing();
+            sharing.contains(&parameter.binding)
+        })
+    }
+
+    fn returns_the_generic_part(&self, function: BindingId, parameter: &TypedBinder) -> bool {
+        (self.functions.definition(function)).is_some_and(|definition| {
+            GenericReturns::of(self.program, definition).include(&parameter.ty)
+        })
+    }
+
+    fn returns_only_the_referent(&self, function: BindingId, parameter: &TypedBinder) -> bool {
+        parameter.ty.is_reference()
+            && !self.shares_the_result(function, parameter)
+            && self.returns_the_generic_part(function, parameter)
+    }
 }
 
 impl ParameterTies for TiedParameters<'_> {
@@ -96,15 +116,17 @@ impl ParameterTies for TiedParameters<'_> {
     }
 
     fn may_return(&self, function: BindingId, position: usize) -> bool {
-        self.functions.lambda(function).is_none_or(|lambda| {
-            let sharing = ResultRegions::of(self.regions, lambda).sharing();
-            sharing.contains(&lambda.params[position].binding)
+        (self.parameter(function, position)).is_none_or(|parameter| {
+            self.shares_the_result(function, parameter)
+                || self.returns_the_generic_part(function, parameter)
         })
     }
 
     fn lends_content_alone(&self, function: BindingId, position: usize) -> bool {
-        self.parameter(function, position)
-            .is_some_and(|parameter| self.lending_content_alone.contains(&parameter.binding))
+        self.parameter(function, position).is_some_and(|parameter| {
+            self.lending_content_alone.contains(&parameter.binding)
+                || self.returns_only_the_referent(function, parameter)
+        })
     }
 
     fn stores_of(&self, function: BindingId) -> Vec<Store> {
@@ -552,5 +574,43 @@ mod tests {
                (let (lend (fn () (ref place))) (lend)))",
         );
         assert!(ties.lending_content_alone("probe!").is_empty());
+    }
+
+    #[test]
+    fn a_generic_callee_that_returns_its_argument_lends_the_parameter() {
+        let ties = TiesFixture::of(
+            "(defn hold (item) (some item))
+             (type show (fn ((ref (option (ref str)))) (option (ref (option (ref str))))))
+             (defn show (held) (hold held))
+             (defn probe! (place next _) (set! place next) (prn (hold 1) (show place)))",
+        );
+        assert!(ties.lending_content_alone("show").is_empty());
+    }
+
+    #[test]
+    fn a_generic_callee_that_returns_none_of_its_argument_lends_only_the_held_text() {
+        let ties = TiesFixture::of(
+            "(type text-of (fn ((ref (option (ref str)))) (ref str)))
+             (defn text-of (held) (match held ((some text) text) (none \"none\")))
+             (defn beside (item count) (prn item) count)
+             (defn probe! (place (next (option (ref str))) _)
+               (set! place next)
+               (prn (beside 1 1) (beside true 1))
+               (pair (beside (ref place) 1) (text-of place)))",
+        );
+        assert_eq!(ties.lending_content_alone("probe!"), ["place"]);
+    }
+
+    #[test]
+    fn a_generic_callee_that_clones_its_argument_lends_only_the_held_text() {
+        let ties = TiesFixture::of(
+            "(type copy-of (where ((a clone)) (fn ((ref a)) a)))
+             (defn copy-of (item) (clone item))
+             (defn probe! (place (next (option (ref str))) _)
+               (set! place next)
+               (prn (copy-of 1))
+               (copy-of place))",
+        );
+        assert_eq!(ties.lending_content_alone("probe!"), ["place"]);
     }
 }

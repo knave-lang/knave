@@ -1,0 +1,96 @@
+(defstruct (tin a)
+  :item a)
+
+(defstruct (duo a b)
+  :one a
+  :two b)
+
+(defn put! (place next) (set! place next))
+
+(defn hold (item) (some item))
+
+(defn shelve (item) (vec item))
+
+(defn twin (item) (pair item 1))
+
+(defn use-with (change item) (change item))
+
+(type show-held
+  (fn ((ref (option (ref str))))
+    (option (ref (option (ref str))))))
+
+(defn show-held (place) (hold place))
+
+(type show-twin
+  (fn ((ref (vec (ref str))))
+    (pair (ref (vec (ref str))) int)))
+
+(defn show-twin (place) (twin place))
+
+(type show-used
+  (fn ((ref (option (ref str))))
+    (option (ref (option (ref str))))))
+
+(defn show-used (place)
+  (use-with (fn (item) (some item)) place))
+
+(defn set-tin! (tin next)
+  (set! (:item tin) next)
+  (->tin (:item tin)))
+
+(defn put-tin! (tin next)
+  (put! (:item tin) next)
+  (->tin (:item tin)))
+
+(defn replace-tin! (tin next)
+  (set! tin (->tin next))
+  (->tin (:item tin)))
+
+(defn set-hold! (tin next)
+  (set! (:item tin) next)
+  (hold (:item tin)))
+
+(defn set-shelve! (tin next)
+  (set! (:item tin) next)
+  (shelve (:item tin)))
+
+(defn set-twin! (tin next)
+  (set! (:item tin) next)
+  (twin (:item tin)))
+
+(defn set-duo! (tin next)
+  (set! (:item tin) next)
+  (->duo (:item tin) 1))
+
+(defn show-callees-at-int ()
+  (prn (hold 1) (shelve 1) (twin 1))
+  (prn (use-with (fn (item) (+ item 1)) 1))
+  (prn (->duo 1 2)))
+
+(defn show-readers ()
+  (local text (some "a"))
+  (local texts (vec "a"))
+  (prn (show-held text) (show-used text) text)
+  (prn (show-twin texts) texts))
+
+(defn show-changes ()
+  (local next (some "b"))
+  (let (tin (->tin (some "a")))
+    (prn (set-tin! tin next)))
+  (let (tin (->tin (some "a")))
+    (prn (put-tin! tin next)))
+  (let (tin (->tin (some "a")))
+    (prn (replace-tin! tin next)))
+  (let (tin (->tin (some "a")))
+    (prn (set-hold! tin next)))
+  (let (tin (->tin (some "a")))
+    (prn (set-shelve! tin next)))
+  (let (tin (->tin (some "a")))
+    (prn (set-twin! tin next)))
+  (let (tin (->tin (some "a")))
+    (prn (set-duo! tin next))))
+
+(defn main ()
+  (show-callees-at-int)
+  (show-readers)
+  (show-changes))

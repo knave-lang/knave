@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/parameter_returned_through_a_generic_call.knv
+---
+(some 1) (vec 1) (pair 1 1)
+2
+(->duo :one 1 :two 2)
+(some (some "a")) (some (some "a")) (some "a")
+(pair (vec "a") 1) (vec "a")
+(->tin :item (some "b"))
+(->tin :item (some "b"))
+(->tin :item (some "b"))
+(some (some "b"))
+(vec (some "b"))
+(pair (some "b") 1)
+(->duo :one (some "b") :two 1)

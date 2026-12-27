@@ -86,6 +86,7 @@ mod tests {
             (defstruct plain :of noisy :title string)
             (defn name-of ((n (ref string))) (as-str n))
             (defn owner-name ((n (ref noisy))) (as-str (:name n)))
+            (defn renamed! ((n (mut noisy))) (set! (:name n) (str \"b\")) (as-str (:name n)))
             (defn cut (s) (subs s 0 1))
             (defn longer ((left (ref str)) (right (ref str))) (if (> (len left) 1) left right))";
 
@@ -154,5 +155,12 @@ mod tests {
     fn a_name_inside_a_pattern_on_a_reference_is_not_kept() {
         let whole = "(let-match ((pair a _) (ref (pair (str \"a\") 1))) (as-str a))";
         assert!(!NoisyArm::keeps_a_value("1", whole));
+    }
+
+    #[test]
+    fn a_reference_that_an_arm_passes_to_a_call_is_not_kept() {
+        assert!(!NoisyArm::keeps_its_value(
+            "(match (mut n) (m (renamed! m)))"
+        ));
     }
 }

@@ -107,3 +107,21 @@ impl LocalNames {
             .map(|(binding, name)| (*binding, name.as_str()))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::LocalNames;
+    use crate::core::BindingId;
+
+    #[test]
+    fn forgets_the_declarations_of_a_scope_that_it_leaves() {
+        let (outer, inner) = (BindingId::from_index(1), BindingId::from_index(2));
+        let mut locals = LocalNames::new([]);
+        locals.declared().declare(outer);
+        locals.enter();
+        locals.declared().declare(inner);
+        locals.leave();
+        assert!(locals.declared().include(outer));
+        assert!(!locals.declared().include(inner));
+    }
+}

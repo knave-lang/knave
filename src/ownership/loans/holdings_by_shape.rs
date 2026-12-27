@@ -20,9 +20,9 @@ use super::point_id::PointId;
 use super::walked::Walked;
 use crate::types::{TypedBinder, TypedExpr, TypedExprKind, TypedPattern, TypedStructExpr};
 
-pub struct PossibleHoldings;
+pub struct HoldingsByShape;
 
-impl HoldingRules for PossibleHoldings {
+impl HoldingRules for HoldingsByShape {
     fn borrowed<'w>(
         &self,
         walk: &mut dyn ExpressionWalk<'w>,
@@ -125,7 +125,7 @@ impl HoldingRules for PossibleHoldings {
     }
 }
 
-impl ArgumentRules for PossibleHoldings {
+impl ArgumentRules for HoldingsByShape {
     fn lent(&self, value: &TypedExpr, held: Holdings, changes: &mut LayerChanges<'_>) -> Holdings {
         FieldReads::new(changes).borrowed(value, held)
     }

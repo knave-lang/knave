@@ -24,14 +24,14 @@ use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
 use crate::types::{PassedCall, PositionTie, TypedBinder, TypedExpr, TypedPattern, TypedProgram};
 
-pub struct CertainHoldings<'p> {
+pub struct HoldingsByDepth<'p> {
     program: &'p TypedProgram,
     ties: Box<dyn CallTies + 'p>,
     kept: Box<dyn KeptBorrows + 'p>,
     one_lifetime: OneLifetimeStructs<'p>,
 }
 
-impl<'p> CertainHoldings<'p> {
+impl<'p> HoldingsByDepth<'p> {
     pub fn new(
         program: &'p TypedProgram,
         ties: impl CallTies + 'p,
@@ -75,7 +75,7 @@ impl<'p> CertainHoldings<'p> {
     }
 }
 
-impl HoldingRules for CertainHoldings<'_> {
+impl HoldingRules for HoldingsByDepth<'_> {
     fn borrowed<'w>(
         &self,
         walk: &mut dyn ExpressionWalk<'w>,
@@ -203,7 +203,7 @@ impl HoldingRules for CertainHoldings<'_> {
     }
 }
 
-impl ArgumentRules for CertainHoldings<'_> {
+impl ArgumentRules for HoldingsByDepth<'_> {
     fn lent(&self, value: &TypedExpr, held: Holdings, _changes: &mut LayerChanges<'_>) -> Holdings {
         self.stored_references().held_by_a_borrow_of(value, held)
     }

@@ -229,13 +229,13 @@ mod tests {
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
+    use crate::ownership::loans::holdings_by_shape::HoldingsByShape;
     use crate::ownership::loans::layer_marks::LayerMarks;
     use crate::ownership::loans::lender::Lender;
     use crate::ownership::loans::loan_names::LoanNames;
     use crate::ownership::loans::loan_rules::LoanRules;
     use crate::ownership::loans::loan_table::LoanTable;
     use crate::ownership::loans::point_id::PointId;
-    use crate::ownership::loans::possible_holdings::PossibleHoldings;
     use crate::source::SourceMap;
     use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -294,7 +294,7 @@ mod tests {
             let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
             let held = Holdings::from(HeldValue::of(self.source.binder("v").binding));
             let passed = adjusted.passing.pass(
-                PassedArgument::new(adjusted.passed, held, &PossibleHoldings),
+                PassedArgument::new(adjusted.passed, held, &HoldingsByShape),
                 &mut lender,
             );
             passed.values().next().is_some()
@@ -313,7 +313,7 @@ mod tests {
             let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
             let held = Holdings::default();
             let lent = adjusted.passing.pass(
-                PassedArgument::new(adjusted.passed, held, &PossibleHoldings),
+                PassedArgument::new(adjusted.passed, held, &HoldingsByShape),
                 &mut lender,
             );
             (lent.into_parts().lent.loans())
@@ -330,7 +330,7 @@ mod tests {
                 let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
                 let held = Holdings::from(HeldValue::of(Self::binding_of(&argument)));
                 adjusted.passing.pass(
-                    PassedArgument::new(adjusted.passed, held, &PossibleHoldings),
+                    PassedArgument::new(adjusted.passed, held, &HoldingsByShape),
                     &mut lender,
                 )
             };

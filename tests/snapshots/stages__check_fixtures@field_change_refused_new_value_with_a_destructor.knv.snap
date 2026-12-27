@@ -74,7 +74,7 @@ error[L0427]: this function changes `:items` through a `has` bound in an express
     |
 123 |   (dedup! (:items x))
     |            ------ this read goes through the `has` bound
-124 |   (set! (at (:items x) (rem (show (:age x)) 1))
+124 |   (set! (at (:items x) (rem (show (:age x)) 2))
 125 |         (:id (->guard 6))))
     |              ^^^^^^^^^^^ dropping this value may run a destructor
     |

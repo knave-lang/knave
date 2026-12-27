@@ -25,15 +25,6 @@
   (println "lent")
   (:id g))
 
-(deftrait raised
-  (raise-by!
-    (fn ((mut self) int int) unit)))
-
-(impl raised int
-  (raise-by! (self first second)
-    (println "raise" first second)
-    (set! self (+ first second))))
-
 (def push-both!
   (rust "{0}.extend([{1}, {2}])"
     (fn ((mut (vec int)) int int) unit)))
@@ -43,7 +34,7 @@
     (fn ((mut (vec int)) int int) int)))
 
 (def push-and-say!
-  (rust "{{ {0}.extend([{1}, {2}]); println!(\"pushed\") }}"
+  (rust "{0}.extend({{ let pair = [{1}, {2}]; println!(\"pushed\"); pair }})"
     (fn ((mut (vec int)) int int) unit)))
 
 (def boxed-id
@@ -52,6 +43,15 @@
 (def cloned-id
   (rust "{0}.clone().id"
     (fn ((ref guard)) int)))
+
+(deftrait raised
+  (raise-by!
+    (fn ((mut self) int int) unit)))
+
+(impl raised int
+  (raise-by! (self first second)
+    (println "raise" first second)
+    (set! self (+ first second))))
 
 (defn push-read-id! (x)
   (push-both! (:items x)
@@ -86,7 +86,7 @@
 
 (defn store-read-id! (x)
   (dedup! (:items x))
-  (set! (at (:items x) (rem (show (:age x)) 1))
+  (set! (at (:items x) (rem (show (:age x)) 2))
         (:id (->guard 6))))
 
 (defn store-at-lent-id! (x)
@@ -94,7 +94,7 @@
   (set! (at (:items x)
             (rem (+ (guard-id (ref (->guard 7)))
                     (show (:age x)))
-                 1))
+                 2))
         7))
 
 (defn main ()

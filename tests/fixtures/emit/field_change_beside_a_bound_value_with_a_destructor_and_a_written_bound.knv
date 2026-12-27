@@ -25,15 +25,6 @@
   (println "lent")
   (:id g))
 
-(deftrait raised
-  (raise-by!
-    (fn ((mut self) int int) unit)))
-
-(impl raised int
-  (raise-by! (self first second)
-    (println "raise" first second)
-    (set! self (+ first second))))
-
 (def push-both!
   (rust "{0}.extend([{1}, {2}])"
     (fn ((mut (vec int)) int int) unit)))
@@ -43,7 +34,7 @@
     (fn ((mut (vec int)) int int) int)))
 
 (def push-and-say!
-  (rust "{{ {0}.extend([{1}, {2}]); println!(\"pushed\") }}"
+  (rust "{0}.extend({{ let pair = [{1}, {2}]; println!(\"pushed\"); pair }})"
     (fn ((mut (vec int)) int int) unit)))
 
 (def boxed-id

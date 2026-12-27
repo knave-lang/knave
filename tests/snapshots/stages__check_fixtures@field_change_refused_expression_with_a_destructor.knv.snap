@@ -4,57 +4,57 @@ expression: report
 input_file: tests/fixtures/check/field_change_refused_expression_with_a_destructor.knv
 ---
 error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
-  --> check/field_change_refused_expression_with_a_destructor.knv:72:29
+  --> check/field_change_refused_expression_with_a_destructor.knv:63:29
    |
-71 |   (show (push-counted! (:items x)
+62 |   (show (push-counted! (:items x)
    |                         ------ this read goes through the `has` bound
-72 |                        (:id (->guard 1))
+63 |                        (:id (->guard 1))
    |                             ^^^^^^^^^^^ dropping this value may run a destructor
    |
    = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
    = note: run `knave doc L0427` for an explanation
 
 error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
-  --> check/field_change_refused_expression_with_a_destructor.knv:83:23
+  --> check/field_change_refused_expression_with_a_destructor.knv:74:23
    |
-82 |   (push-and-say! (:items x)
+73 |   (push-and-say! (:items x)
    |                   ------ this read goes through the `has` bound
-83 |                  (:id (->guard 2))
+74 |                  (:id (->guard 2))
    |                       ^^^^^^^^^^^ dropping this value may run a destructor
    |
    = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
    = note: run `knave doc L0427` for an explanation
 
 error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
-  --> check/field_change_refused_expression_with_a_destructor.knv:93:28
+  --> check/field_change_refused_expression_with_a_destructor.knv:84:28
    |
-92 |   (push-both! (:items x)
+83 |   (push-both! (:items x)
    |                ------ this read goes through the `has` bound
-93 |               (match (some (->guard 3))
+84 |               (match (some (->guard 3))
    |                            ^^^^^^^^^^^ dropping this value may run a destructor
    |
    = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
    = note: run `knave doc L0427` for an explanation
 
 error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
-   --> check/field_change_refused_expression_with_a_destructor.knv:105:16
-    |
-104 |   (push-both! (:items x)
-    |                ------ this read goes through the `has` bound
-105 |               ((keeper (->guard 4)))
-    |                ^^^^^^^^^^^^^^^^^^^^ dropping this value may run a destructor
-    |
-    = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
-    = note: run `knave doc L0427` for an explanation
+  --> check/field_change_refused_expression_with_a_destructor.knv:96:16
+   |
+95 |   (push-both! (:items x)
+   |                ------ this read goes through the `has` bound
+96 |               ((keeper (->guard 4)))
+   |                ^^^^^^^^^^^^^^^^^^^^ dropping this value may run a destructor
+   |
+   = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct
+   = note: run `knave doc L0427` for an explanation
 
 error[L0427]: this function changes `:items` through a `has` bound in an expression that makes a value whose destructor may run
-   --> check/field_change_refused_expression_with_a_destructor.knv:114:15
+   --> check/field_change_refused_expression_with_a_destructor.knv:105:15
     |
-114 |     (println (+ (push-and-make! (:items x)
+105 |     (println (+ (push-and-make! (:items x)
     |                 ^                ------ this read goes through the `has` bound
     |  _______________|
     | |
-115 | |                               (show (:age x)))
+106 | |                               (show (:age x)))
     | |______________________________________________^ dropping this value may run a destructor
     |
     = help: bind that value with `let` before the call, or name the struct in the signature, or write one function for each struct

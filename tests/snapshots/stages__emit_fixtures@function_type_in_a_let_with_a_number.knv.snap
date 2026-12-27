@@ -48,6 +48,12 @@ fn through_assoc() {
     println!("{}{}", new.size, new.item.1)
 }
 
+fn behind_a_borrow() {
+    let held = vec![seven, eight];
+    let lent: (&Vec<fn() -> i64>, i64) = (&held, 1);
+    println!("{}{}", crate::rt::length(lent.0.len()), lent.1)
+}
+
 fn nowhere_for_one_function() {
     let held = Some(seven);
     let numbered: (Option<_>, i64) = (held, 1);
@@ -59,6 +65,7 @@ fn main() {
     crate::rt::PanicReport::install();
     in_a_recursive_case();
     through_assoc();
+    behind_a_borrow();
     nowhere_for_one_function()
 }
 
@@ -79,6 +86,22 @@ mod rt {
     pub fn restore_default_sigpipe() {}
 
     pub struct PanicReport;
+
+    #[inline]
+    #[track_caller]
+    pub fn length(value: usize) -> i64 {
+        match i64::try_from(value) {
+            Ok(length) => length,
+            Err(_) => too_long(value),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn too_long(value: usize) -> ! {
+        panic!("length does not fit in int: {value}")
+    }
 
     mod panic_hook {
         pub struct PanicSpanEncoding;
@@ -221,4 +244,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_in_a_let_with_a_number.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#-.#%,'##0=#%.'(#$3#(0'$#./#),'$#.1#*,''#04#)&'##6:#*&'##(<#($'$%$%#($'&#()#,3'$%$%#,$'&#()#.3'$%$%#.$'&#N$S$#1='##U$V$#1C$###M$W$#17'%#,6#2='$#BG$#3O$'##I$J$#3U$###AK$#3I$'##V$`$#3X$'##5b$#3='$&N$)#21'$#.2#4/'$#P$S$#5E$'##AT$#5<'$#I$N$#6>'##:O$#65'$&()#4('$-$%#0$'&#M$W$#90'##Y$^$#9?'##`$a$#9E$###X$b$#99'##D%E%#9H$'##M$F%#90'%#3G$#:G$'##I$J$#:M$###2K$#:A'$#.1#:7'$&M$)#:0'$#9A#;1'##C$M$#<1'##(N$#;('$*$%#8$'&#8=#?7'##3>#?1'$#J$N$#@;'##P$Q$#@@###I$R$#@5'$#7A#A1'##(B#A('$'$%#>$'(#(;#D$''##(=#D$&'$#(5#E$''##(7#E$&'$#(@#F$''##(B#F$&'$)$%#C$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_type_in_a_let_with_a_number.knv"]; const ENCODED: &'static str = r"'$#$1#$.'$#-.#%,'##0=#%.'(#$3#(0'$#./#),'$#.1#*,''#04#)&'##6:#*&'##(<#($'$%$%#($'&#()#,3'$%$%#,$'&#()#.3'$%$%#.$'&#N$S$#1='##U$V$#1C$###M$W$#17'%#,6#2='$#BG$#3O$'##I$J$#3U$###AK$#3I$'##V$`$#3X$'##5b$#3='$&N$)#21'$#.2#4/'$#P$S$#5E$'##AT$#5<'$#I$N$#6>'##:O$#65'$&()#4('$-$%#0$'&#M$W$#90'##Y$^$#9?'##`$a$#9E$###X$b$#99'##D%E%#9H$'##M$F%#90'%#3G$#:G$'##I$J$#:M$###2K$#:A'$#.1#:7'$&M$)#:0'$#9A#;1'##C$M$#<1'##(N$#;('$*$%#8$'&#8=#?6'##?D$#?<'##3E$#?1'$#N$S$#@7'##U$V$#@B###M$W$#@1'$#K$Q$#A6'##9X$#A1'##Z$`$#B1'##(a$#A('$'$%#>$'&#8=#E$7'##3>#E$1'$#J$N$#F$;'##P$Q$#F$@###I$R$#F$5'$#7A#G$1'##(B#G$('$'$%#D$$'(#(;#J$''##(=#J$&'$#(5#K$''##(7#K$&'$#(7#L$''##(9#L$&'$#(@#M$''##(B#M$&'$*$%#I$$"; }

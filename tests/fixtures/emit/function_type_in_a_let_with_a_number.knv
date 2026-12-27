@@ -24,6 +24,12 @@
     (println (:size new)
              (second (:item new)))))
 
+(defn behind-a-borrow ()
+  (let (held (vec seven eight)
+        lent (pair (ref held) 1))
+    (println (len (first lent))
+             (second lent))))
+
 (defn nowhere-for-one-function ()
   (let (held (some seven)
         numbered (pair held 1))
@@ -32,4 +38,5 @@
 (defn main ()
   (in-a-recursive-case)
   (through-assoc)
+  (behind-a-borrow)
   (nowhere-for-one-function))

@@ -1,0 +1,14 @@
+(defstruct bag
+  :items (vec int))
+
+(def add2!
+  (rust "{{ Vec::extend({0}, [{1}, {2}]) }}"
+    (fn ((mut (vec int)) int int) unit)))
+
+(defn main ()
+  (local v (vec 1))
+  (add2! v 1 (len v))
+  (prn v)
+  (local b (->bag (vec 1)))
+  (add2! (:items b) 1 (len (:items b)))
+  (prn (:items b)))

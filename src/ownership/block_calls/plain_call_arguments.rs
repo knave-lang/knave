@@ -22,7 +22,8 @@ impl<'a> PlainCallArguments<'a> {
 
     pub(super) fn bound_early(&self, held: &HeldLoans) -> Vec<usize> {
         let taken = self.taken_beside_a_loan();
-        let last = (taken.last().copied()).max(self.last_loan_that_rust_refuses());
+        let conflicting = self.conflicts.behind_a_loan();
+        let last = taken.last().max(conflicting.last()).copied();
         let in_order = Self::up_to(last, self.conflicts.movable());
         if self.conflicts.break_a_held_loan(&in_order, held) {
             taken
@@ -35,11 +36,6 @@ impl<'a> PlainCallArguments<'a> {
         let taken = (0..self.call.arguments.len())
             .filter(|position| !self.conflicts.takes_mutably(*position));
         Self::up_to(self.last_beside_a_loan(), taken)
-    }
-
-    fn last_loan_that_rust_refuses(&self) -> Option<usize> {
-        (self.conflicts.behind_a_loan().into_iter())
-            .rfind(|position| self.conflicts.takes_mutably(*position))
     }
 
     fn up_to(last: Option<usize>, positions: impl Iterator<Item = usize>) -> Vec<usize> {

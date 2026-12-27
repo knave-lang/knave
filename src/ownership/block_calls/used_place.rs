@@ -101,12 +101,23 @@ mod tests {
               (local start-of-a-borrow (:start (ref l)))
               (local sum-of-start (+ (:x (:start l)) 1))
               (local whole l)
+              (local other 1)
+              (local sum-of-end (+ (:x (:end l)) other))
               1)
             (type read-through-bounds (where ((t (has :x int) (has :y int))) (fn ((ref t)) int)))
             (defn read-through-bounds (p)
               (local bound-x (:x p))
               (local bound-y (:y p))
               (+ bound-x bound-y))
+            (defstruct shelf :left (vec int) :right (vec int))
+            (type grow! (fn ((mut (vec int))) int))
+            (defn grow! (xs) (push! xs 1) 1)
+            (type change-fields! (fn ((mut shelf)) int))
+            (defn change-fields! (s)
+              (local left (:left s))
+              (local grown-left (+ 1 (grow! (mut (:left s)))))
+              (local grown-right (+ (len (:left s)) (grow! (mut (:right s)))))
+              (+ grown-left grown-right))
             (defn main ()
               (println (read-through-bounds (ref (->point :x 1 :y 2))))
               (println (read-through-bounds (ref (->size :x 1 :y 2)))))";
@@ -115,6 +126,12 @@ mod tests {
             Self {
                 source: LambdaSource::new(Self::SOURCE),
             }
+        }
+
+        fn is_changed(&self, place: &str, value: &str) -> bool {
+            UsedPlace::of(self.source.bound(place))
+                .expect("the local is bound to a place")
+                .is_changed_by(self.source.bound(value))
         }
 
         fn uses(&self, place: &str, value: &str) -> bool {
@@ -130,6 +147,7 @@ mod tests {
         assert!(!places.uses("start", "end"));
         assert!(!places.uses("start-x", "start-y"));
         assert!(!places.uses("end", "sum-of-start"));
+        assert!(!places.uses("start", "sum-of-end"));
     }
 
     #[test]
@@ -157,5 +175,12 @@ mod tests {
     #[test]
     fn two_fields_read_through_a_bound_use_the_whole_value() {
         assert!(PlacesFixture::new().uses("bound-x", "bound-y"));
+    }
+
+    #[test]
+    fn a_change_of_one_field_leaves_the_other_unchanged() {
+        let places = PlacesFixture::new();
+        assert!(places.is_changed("left", "grown-left"));
+        assert!(!places.is_changed("left", "grown-right"));
     }
 }

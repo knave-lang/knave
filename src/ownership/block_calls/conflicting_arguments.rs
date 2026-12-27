@@ -76,10 +76,9 @@ impl<'a> ConflictingArguments<'a> {
 
     fn breaks_an_earlier_loan(&self, position: usize, loans: &[(usize, HeldLoan)]) -> bool {
         let value = &self.arguments[position].value;
-        self.changed_place(position).is_none()
-            && (loans.iter())
-                .take_while(|(lent_at, _)| *lent_at < position)
-                .any(|(_, loan)| loan.is_broken_by(value))
+        (loans.iter())
+            .take_while(|(lent_at, _)| *lent_at < position)
+            .any(|(_, loan)| loan.is_broken_by(value))
     }
 
     fn stays_in_the_call(&self, position: usize) -> bool {

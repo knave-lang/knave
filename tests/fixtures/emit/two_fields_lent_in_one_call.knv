@@ -103,6 +103,14 @@
                  (len (:left s)))
          2))
 
+(type other-field-read!
+  (fn ((mut shelf) (mut (vec int))) int))
+
+(defn other-field-read! (s xs)
+  (fill! (mut (:left s))
+         (grown! xs 1)
+         (len (:right s))))
+
 (defn main ()
   (local s
     (->shelf :left (vec 1) :right (vec 1 2)))
@@ -116,4 +124,6 @@
   (println (closure-call! (mut s)))
   (println (trait-call! (ref t) (mut s)))
   (println (later-read! (mut s)))
+  (local xs (vec 1))
+  (println (other-field-read! (mut s) (mut xs)))
   (println (same-field! (mut s))))

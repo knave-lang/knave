@@ -21,7 +21,9 @@
   (local n 1)
   (push-sum! (:items x)
              (fn () (set! n (+ n 1)) n)
-             (do (set! n (* n 5)) (len (:items x)))))
+             (do
+               (set! n (* n 5))
+               (+ n (len (:items x))))))
 
 (defn push-after-a-read! (x)
   (local extras (vec 1 2))

@@ -47,10 +47,9 @@ impl FieldStep<'_> {
         context: &mut C,
         owner: &Type,
     ) -> Result<EnteredField, Diagnostic> {
-        let owner = context.shallow(owner);
         let labels = [self.label];
         let updated = UpdatedOwner::new(&labels, self.label.span, self.refuse_borrowed);
-        let (binding, arguments) = updated.resolve(context, &owner, self.label.span)?;
+        let (binding, arguments) = updated.resolve(context, owner, self.label.span)?;
         let fields = context.instantiated_fields(binding, &arguments);
         match (fields.into_iter()).find(|(name, _)| *name == self.label.name) {
             Some((_, ty)) => Ok(EnteredField { owner: binding, ty }),

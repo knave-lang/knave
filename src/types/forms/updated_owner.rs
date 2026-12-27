@@ -32,7 +32,7 @@ impl<'e> UpdatedOwner<'e> {
         owner: &Type,
         span: Span,
     ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
-        match context.shallow(owner) {
+        match context.resolve(owner) {
             Type::Named(binding, arguments) if context.is_struct(binding) => {
                 Ok((binding, arguments))
             }
@@ -48,18 +48,18 @@ impl<'e> UpdatedOwner<'e> {
     }
 
     fn borrowed_struct<C: StructUpdateTyping>(context: &C, owner: &Type) -> Option<BorrowedStruct> {
-        let (access, reached) = Self::behind_borrows(context, owner);
-        (context.names_struct(&reached))
-            .then(|| BorrowedStruct::new(context.show(&reached), context.show(owner), access))
+        let (access, reached) = Self::behind_borrows(owner);
+        (context.names_struct(reached))
+            .then(|| BorrowedStruct::new(context.show(reached), context.show(owner), access))
     }
 
-    fn behind_borrows<C: StructUpdateTyping>(context: &C, ty: &Type) -> (ReferenceKind, Type) {
-        match context.shallow(ty) {
+    fn behind_borrows(ty: &Type) -> (ReferenceKind, &Type) {
+        match ty {
             Type::Ref(_, inner) => {
-                let (_, reached) = Self::behind_borrows(context, &inner);
+                let (_, reached) = Self::behind_borrows(inner);
                 (ReferenceKind::Shared, reached)
             }
-            Type::Mut(_, inner) => Self::behind_borrows(context, &inner),
+            Type::Mut(_, inner) => Self::behind_borrows(inner),
             reached => (ReferenceKind::Mutable, reached),
         }
     }

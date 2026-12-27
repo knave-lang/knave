@@ -10,8 +10,8 @@ use crate::types::fields::FieldRead;
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     Bindings, ChildTyping, DeclaredFieldReads, ExpectedChildTyping, ExpressionForm, FieldMoves,
-    LiteralKinds, PlainTypeDisplays, ShallowResolution, StructConstruction, StructDeclarations,
-    StructUpdate, TypeArguments, TypeFitting, UpdateBounds,
+    LiteralKinds, PlainTypeDisplays, StructConstruction, StructDeclarations, StructUpdate,
+    TypeArguments, TypeFitting, UnknownResolution, UpdateBounds,
 };
 use crate::types::problems::{BorrowedStruct, PathProblems, TypeProblems};
 use crate::types::ty::{Type, TypeVar};
@@ -199,8 +199,8 @@ impl LiteralKinds for StructFixture {
     }
 }
 
-impl ShallowResolution for StructFixture {
-    fn shallow(&self, value: &Type) -> Type {
+impl UnknownResolution for StructFixture {
+    fn resolve(&self, value: &Type) -> Type {
         value.clone()
     }
 }

@@ -45,7 +45,7 @@ impl<'p> TypeSlots<'p> {
         (parameters.iter())
             .flat_map(|parameter| calls.arguments_in(parameter))
             .flat_map(|argument| self.of(argument))
-            .map(|slot| slot.origin)
+            .map(|slot| slot.origin())
             .collect()
     }
 
@@ -62,12 +62,12 @@ impl<'p> TypeSlots<'p> {
         let slots = self.of(ty);
         let outlived = OutlivedMoves::new(&slots);
         iter::once(SlotMove::STAY)
-            .chain(outlived.onto_each_reference(&|reference| reference.slot))
+            .chain(outlived.onto_each_reference(&|reference| reference.slot()))
             .collect()
     }
 
     pub fn show_every_borrow(&self, ty: &Type) -> bool {
-        let shows_its_borrow = |held: &TypeSlot<'_>| match held.origin {
+        let shows_its_borrow = |held: &TypeSlot<'_>| match held.origin() {
             SlotOrigin::Lifetime(_) | SlotOrigin::Generic(_) => true,
             SlotOrigin::Function(_) | SlotOrigin::Captures => false,
         };
@@ -76,10 +76,7 @@ impl<'p> TypeSlots<'p> {
 
     fn collect<'t>(&self, ty: &'t Type, slot: Slot, slots: &mut Vec<TypeSlot<'t>>) {
         if self.declared.is_held_as_view(ty) {
-            slots.push(TypeSlot {
-                slot,
-                origin: SlotOrigin::Lifetime(Lifetime::Elided),
-            });
+            slots.push(TypeSlot::new(slot, SlotOrigin::Lifetime(Lifetime::Elided)));
         }
         self.collect_behind(ty, slot, slots);
     }
@@ -99,10 +96,10 @@ impl<'p> TypeSlots<'p> {
             }
             Type::Ref(lifetime, referent) | Type::Mut(lifetime, referent) => {
                 let origin = SlotOrigin::Lifetime(*lifetime);
-                slots.push(TypeSlot { slot, origin });
+                slots.push(TypeSlot::new(slot, origin));
                 self.collect_behind(referent, slot.step(SlotStep::Referent), slots);
             }
-            _ => slots.extend(Self::unlayered(ty).map(|origin| TypeSlot { slot, origin })),
+            _ => slots.extend(Self::unlayered(ty).map(|origin| TypeSlot::new(slot, origin))),
         }
     }
 
@@ -125,10 +122,7 @@ impl<'p> TypeSlots<'p> {
     fn own_slots<'t>(&self, ty: &Type, binding: BindingId, slot: Slot) -> Vec<TypeSlot<'t>> {
         let unnamed = slot.step(SlotStep::Unnamed);
         if self.pipelines.is_pipeline(ty) {
-            return vec![TypeSlot {
-                slot: unnamed,
-                origin: SlotOrigin::Captures,
-            }];
+            return vec![TypeSlot::new(unnamed, SlotOrigin::Captures)];
         }
         if !self.program.has_lifetime_parameter(binding) {
             return Vec::new();
@@ -136,10 +130,7 @@ impl<'p> TypeSlots<'p> {
         (0..self.written_lifetimes(binding))
             .map(|index| slot.step(SlotStep::Lifetime(index)))
             .chain([unnamed])
-            .map(|slot| TypeSlot {
-                slot,
-                origin: SlotOrigin::Lifetime(Lifetime::Elided),
-            })
+            .map(|slot| TypeSlot::new(slot, SlotOrigin::Lifetime(Lifetime::Elided)))
             .collect()
     }
 
@@ -174,7 +165,7 @@ mod tests {
         let of_the_box: Vec<Slot> = slots
             .of(&source.bound("boxed").ty)
             .iter()
-            .map(|held| held.slot)
+            .map(|held| held.slot())
             .collect();
         let payload = Slot::TOP.step(SlotStep::Argument(0));
         assert!(source.program().is_box(&source.bound("boxed").ty));

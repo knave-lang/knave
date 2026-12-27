@@ -27,10 +27,10 @@ impl<'t> FunctionFlow<'t> {
         self.given.push(origin);
         if let SlotOrigin::Function(Type::Function(_, parameters, result)) = origin {
             for slot in slots.of(result) {
-                self.give(slot.origin, slots);
+                self.give(slot.origin(), slots);
             }
             for slot in parameters.iter().flat_map(|parameter| slots.of(parameter)) {
-                self.take(slot.origin, slots);
+                self.take(slot.origin(), slots);
             }
         }
     }

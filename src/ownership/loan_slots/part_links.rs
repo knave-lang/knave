@@ -107,15 +107,15 @@ impl Holder<'_> {
         let links: SlotLinks = part.iter().map(|held| self.link(held)).collect();
         let outlived = OutlivedMoves::new(part);
         PartMoves::from(links).building_also(
-            outlived.onto_each_reference(&|reference| self.slot_of(reference.origin)),
+            outlived.onto_each_reference(&|reference| self.slot_of(reference.origin())),
         )
     }
 
     fn link(&self, held: &TypeSlot) -> SlotMove {
-        let target = self.slot_of(held.origin);
-        match held.origin {
+        let target = self.slot_of(held.origin());
+        match held.origin() {
             SlotOrigin::Lifetime(_) | SlotOrigin::Generic(_) => {
-                held.origin.moved(held.slot, target)
+                held.origin().moved(held.slot(), target)
             }
             _ => SlotMove::scattered(held.region(), target.path()),
         }

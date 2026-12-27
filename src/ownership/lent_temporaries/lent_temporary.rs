@@ -55,12 +55,9 @@ impl<'p> LentTemporary<'p> {
         scope: &ArgumentScope<'_, 'p, 'e>,
         result: ResultScope,
     ) -> Option<LentValue<'e>> {
-        let walk = ArgumentWalk {
-            lenders: &self.lenders,
-            bound: scope.walked_locals(),
-            owned_parameters: &OwnedParameters::default(),
-            argument_locals: scope.argument_locals(),
-        };
+        let owned_parameters = OwnedParameters::default();
+        let locals = (scope.walked_locals(), scope.argument_locals());
+        let walk = ArgumentWalk::new(&self.lenders, &owned_parameters, locals);
         let reached = walk.first_temporary([scope.kept_by(parameter)])?;
         let kind = self.kind_of_kept(scope, result, reached.value());
         Some(LentValue::of(reached, kind))
@@ -96,12 +93,8 @@ impl<'p> LentTemporary<'p> {
     ) -> Option<LentValue<'p>> {
         let function_locals = result.function_locals()?;
         let owned_parameters = result.owned_parameters();
-        let walk = ArgumentWalk {
-            lenders: &self.lenders,
-            bound: function_locals,
-            owned_parameters: &owned_parameters,
-            argument_locals: scope.argument_locals(),
-        };
+        let locals = (function_locals, scope.argument_locals());
+        let walk = ArgumentWalk::new(&self.lenders, &owned_parameters, locals);
         let reached = walk.first_temporary([scope.kept_by(parameter)])?;
         let value = reached.value();
         let search = OwnedParameterSearch {

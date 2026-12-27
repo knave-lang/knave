@@ -52,7 +52,7 @@ impl<'t, 'p> FunctionFlows<'t, 'p> {
             return None;
         }
         let is_turned = !self.turns().links(source, target).is_empty();
-        is_turned.then(|| SlotMove::scattered(source.region(), target.slot.path()))
+        is_turned.then(|| source.scattered_over(target))
     }
 
     pub fn links_through_followed(

@@ -40,13 +40,10 @@ impl<'p> CallResultSources<'p> {
                     Some(flows) => wanted.reaching(&flows.links(position)),
                     None => wanted.reaching(&self.rules.ties().links(call.callee, position)),
                 };
-                let kept = KeptArgument {
-                    argument,
-                    parameter: call.parameter(position),
-                    wanted,
-                };
-                (!kept.wanted.is_empty())
-                    .then(|| ResultSource::kept_by_call(tie, kept, self.program))
+                (!wanted.is_empty()).then(|| {
+                    let kept = KeptArgument::new(argument, call.parameter(position), wanted);
+                    ResultSource::kept_by_call(tie, kept, self.program)
+                })
             })
             .collect();
         Some(sources)
@@ -62,11 +59,8 @@ impl<'p> CallResultSources<'p> {
             (call.arguments.iter().enumerate())
                 .filter(|(position, _)| drops.include_temporaries_of(*position))
                 .filter_map(|(position, argument)| {
-                    let kept = KeptArgument {
-                        argument,
-                        parameter: call.parameter(position),
-                        wanted: WantedSlots::all(),
-                    };
+                    let parameter = call.parameter(position);
+                    let kept = KeptArgument::new(argument, parameter, WantedSlots::all());
                     let tie = ties?.tie_at(position)?;
                     Some(ResultSource::kept_by_call(tie, kept, self.program))
                 })

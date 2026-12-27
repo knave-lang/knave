@@ -118,19 +118,23 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
 
     fn share_an_inferred_lifetime(&self, source: &TypeSlot<'t>, target: &TypeSlot<'t>) -> bool {
         let elided = SlotOrigin::Lifetime(Lifetime::Elided);
-        self.elided == ElidedLifetimes::AreOne && [source.origin, target.origin] == [elided; 2]
+        self.elided == ElidedLifetimes::AreOne && [source.origin(), target.origin()] == [elided; 2]
     }
 
     pub fn tie_only_part_of(&self, position: usize) -> bool {
         self.parameters.get(position).is_some_and(|parameter| {
             let parts = self.named_parts_of(parameter);
-            let is_tied = |part| self.result.iter().any(|kept| kept.origin == part);
+            let is_tied = |part| self.result.iter().any(|kept| kept.origin() == part);
             parts.iter().any(|part| *part != parts[0]) && !parts.into_iter().all(is_tied)
         })
     }
 
     fn named_parts_of(&self, parameter: &'t Type) -> Vec<SlotOrigin<'t>> {
-        let origins = self.slots.of(parameter).into_iter().map(|held| held.origin);
+        let origins = self
+            .slots
+            .of(parameter)
+            .into_iter()
+            .map(|held| held.origin());
         origins.filter(SlotOrigin::is_named).collect()
     }
 
@@ -145,46 +149,42 @@ impl<'t, 'p> SignatureLinks<'t, 'p> {
         };
         links.extend([link]);
         if Self::ends_on_a_reference(source, target) {
-            links.extend(OutlivedMoves::new(sources).from_beneath(source, target.slot));
+            links.extend(OutlivedMoves::new(sources).from_beneath(source, target.slot()));
         }
     }
 
     fn ends_on_a_reference(source: &TypeSlot, target: &TypeSlot) -> bool {
         matches!(
-            (source.origin, target.origin),
+            (source.origin(), target.origin()),
             (SlotOrigin::Lifetime(_), SlotOrigin::Lifetime(_))
         )
     }
 
     fn link(&self, source: &TypeSlot<'t>, target: &TypeSlot<'t>) -> Option<SlotMove> {
-        match (source.origin, target.origin) {
+        match (source.origin(), target.origin()) {
             (_, SlotOrigin::Captures | SlotOrigin::Function(_)) => {
-                Some(Self::scattered(source, target))
+                Some(source.scattered_over(target))
             }
             (SlotOrigin::Lifetime(held), SlotOrigin::Lifetime(kept))
                 if held == kept && self.may_be_one(source, target) =>
             {
-                Some(source.origin.moved(source.slot, target.slot))
+                Some(source.origin().moved(source.slot(), target.slot()))
             }
             (SlotOrigin::Generic(held), SlotOrigin::Generic(kept)) if held == kept => {
-                Some(source.origin.moved(source.slot, target.slot))
+                Some(source.origin().moved(source.slot(), target.slot()))
             }
             _ => self.functions.move_through_unknown(source, target),
         }
     }
 
     fn may_be_one(&self, source: &TypeSlot<'t>, target: &TypeSlot<'t>) -> bool {
-        let depth = source.slot.path().references();
+        let depth = source.slot().path().references();
         self.elided == ElidedLifetimes::AreOne
-            || source.origin != SlotOrigin::Lifetime(Lifetime::Elided)
-            || target.slot.path().references() == depth
+            || source.origin() != SlotOrigin::Lifetime(Lifetime::Elided)
+            || target.slot().path().references() == depth
             || !self.result.iter().any(|other| {
-                other.origin == source.origin && other.slot.path().references() == depth
+                other.origin() == source.origin() && other.slot().path().references() == depth
             })
-    }
-
-    fn scattered(source: &TypeSlot, target: &TypeSlot) -> SlotMove {
-        SlotMove::scattered(source.region(), target.slot.path())
     }
 }
 

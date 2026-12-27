@@ -10,16 +10,29 @@ use crate::types::{
 };
 
 pub struct ArgumentWalk<'w, 'b, 'p, 'e> {
-    pub lenders: &'w Lenders<'p>,
-    pub bound: &'w BoundLocals<'b, 'p, 'e>,
-    pub owned_parameters: &'w OwnedParameters,
-    pub argument_locals: &'w BoundLocals<'b, 'p, 'e>,
+    lenders: &'w Lenders<'p>,
+    bound: &'w BoundLocals<'b, 'p, 'e>,
+    owned_parameters: &'w OwnedParameters,
+    argument_locals: &'w BoundLocals<'b, 'p, 'e>,
 }
 
 type Follow<'w, 'b, 'p, 'e> =
     fn(&ArgumentWalk<'w, 'b, 'p, 'e>, &'e TypedExpr, &WantedSlots) -> Option<ReachedValue<'e>>;
 
 impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
+    pub fn new(
+        lenders: &'w Lenders<'p>,
+        owned_parameters: &'w OwnedParameters,
+        (bound, argument_locals): (&'w BoundLocals<'b, 'p, 'e>, &'w BoundLocals<'b, 'p, 'e>),
+    ) -> Self {
+        Self {
+            lenders,
+            bound,
+            owned_parameters,
+            argument_locals,
+        }
+    }
+
     fn lent_by(&self, argument: &'e TypedExpr, wanted: &WantedSlots) -> Option<ReachedValue<'e>> {
         if wanted.take_the_reference() {
             self.borrowed_whole(argument)
@@ -219,13 +232,10 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
 
     fn dropped_early_by(&self, call: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         let in_the_call = BoundLocals::in_value(call, self.lenders.parts);
-        let walk = ArgumentWalk {
-            lenders: self.lenders,
-            bound: &in_the_call,
-            owned_parameters: &OwnedParameters::default(),
-            argument_locals: &in_the_call,
-        };
-        walk.first_temporary(self.lenders.sources.dropped_early(call))
+        let owned_parameters = OwnedParameters::default();
+        let locals = (&in_the_call, &in_the_call);
+        ArgumentWalk::new(self.lenders, &owned_parameters, locals)
+            .first_temporary(self.lenders.sources.dropped_early(call))
     }
 
     pub fn first_temporary(

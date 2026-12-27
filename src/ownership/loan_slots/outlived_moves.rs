@@ -33,7 +33,7 @@ impl<'s, 't> OutlivedMoves<'s, 't> {
 
     fn references_above(&self, held: &'s TypeSlot<'t>) -> impl Iterator<Item = &'s TypeSlot<'t>> {
         self.slots.iter().filter(|reference| {
-            matches!(reference.origin, SlotOrigin::Lifetime(_)) && held.is_beneath(reference)
+            matches!(reference.origin(), SlotOrigin::Lifetime(_)) && held.is_beneath(reference)
         })
     }
 }
@@ -50,25 +50,20 @@ mod tests {
     }
 
     impl NestedFixture {
-        const HELD: TypeSlot<'static> = TypeSlot {
-            slot: Slot::REFERENT,
-            origin: Self::REFERENCE,
-        };
         const REFERENCE: SlotOrigin<'static> = SlotOrigin::Lifetime(Lifetime::Elided);
 
         fn beneath(outer: SlotOrigin<'static>) -> Self {
-            let outer = TypeSlot {
-                slot: Slot::TOP,
-                origin: outer,
-            };
             Self {
-                slots: [outer, Self::HELD],
+                slots: [
+                    TypeSlot::new(Slot::TOP, outer),
+                    TypeSlot::new(Slot::REFERENT, Self::REFERENCE),
+                ],
             }
         }
 
         fn onto_each_reference(&self) -> Vec<SlotMove> {
             (OutlivedMoves::new(&self.slots))
-                .onto_each_reference(&|reference| reference.slot)
+                .onto_each_reference(&|reference| reference.slot())
                 .collect()
         }
     }

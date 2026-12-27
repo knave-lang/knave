@@ -10,9 +10,9 @@ pub struct ResultSource<'e> {
 }
 
 pub struct KeptArgument<'e, 't> {
-    pub argument: &'e TypedArgument,
-    pub parameter: Option<&'t Type>,
-    pub wanted: WantedSlots,
+    argument: &'e TypedArgument,
+    parameter: Option<&'t Type>,
+    wanted: WantedSlots,
 }
 
 impl<'e> ResultSource<'e> {
@@ -60,7 +60,19 @@ impl<'e> ResultSource<'e> {
     }
 }
 
-impl KeptArgument<'_, '_> {
+impl<'e, 't> KeptArgument<'e, 't> {
+    pub fn new(
+        argument: &'e TypedArgument,
+        parameter: Option<&'t Type>,
+        wanted: WantedSlots,
+    ) -> Self {
+        Self {
+            argument,
+            parameter,
+            wanted,
+        }
+    }
+
     fn wanted_under(&self, tie: PositionTie) -> WantedSlots {
         match self.argument.borrow {
             Borrow::Shared | Borrow::Mutable if tie != PositionTie::Lent => {

@@ -28,11 +28,27 @@ impl SlotOrigin<'_> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TypeSlot<'t> {
-    pub slot: Slot,
-    pub origin: SlotOrigin<'t>,
+    slot: Slot,
+    origin: SlotOrigin<'t>,
 }
 
-impl TypeSlot<'_> {
+impl<'t> TypeSlot<'t> {
+    pub fn new(slot: Slot, origin: SlotOrigin<'t>) -> Self {
+        Self { slot, origin }
+    }
+
+    pub fn slot(&self) -> Slot {
+        self.slot
+    }
+
+    pub fn origin(&self) -> SlotOrigin<'t> {
+        self.origin
+    }
+
+    pub fn scattered_over(&self, target: &Self) -> SlotMove {
+        SlotMove::scattered(self.region(), target.slot.path())
+    }
+
     pub fn is_beneath(&self, reference: &Self) -> bool {
         self.slot != reference.slot
             && self
@@ -65,10 +81,7 @@ mod tests {
         }
 
         fn at_the_top(origin: SlotOrigin<'static>) -> TypeSlot<'static> {
-            TypeSlot {
-                slot: Slot::TOP,
-                origin,
-            }
+            TypeSlot::new(Slot::TOP, origin)
         }
     }
 

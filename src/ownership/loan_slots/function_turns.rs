@@ -56,8 +56,8 @@ impl<'t> FunctionTurns<'t> {
                     let left = entered.then(&Self::leaving(given).into());
                     left.moves()
                         .map(|link| Turn {
-                            taken: taken.origin,
-                            given: (given.origin, link),
+                            taken: taken.origin(),
+                            given: (given.origin(), link),
                         })
                         .collect::<Vec<_>>()
                 }));
@@ -68,8 +68,10 @@ impl<'t> FunctionTurns<'t> {
 
     fn turns_of_unknown(parameter: &'t Type, slots: TypeSlots<'_>) -> Vec<Turn<'t>> {
         (slots.of(parameter).into_iter())
-            .filter(|slot| matches!(slot.origin, SlotOrigin::Function(_)))
-            .flat_map(|slot| Self::every_turn(slot.origin, &FunctionFlow::of(slot.origin, slots)))
+            .filter(|slot| matches!(slot.origin(), SlotOrigin::Function(_)))
+            .flat_map(|slot| {
+                Self::every_turn(slot.origin(), &FunctionFlow::of(slot.origin(), slots))
+            })
             .collect()
     }
 
@@ -88,15 +90,15 @@ impl<'t> FunctionTurns<'t> {
     }
 
     pub fn links(&self, source: &TypeSlot<'t>, target: &TypeSlot<'t>) -> SlotLinks {
-        let region = Slot::beneath(source.slot.path());
-        let start = vec![(source.origin, Self::leaving(source))];
+        let region = Slot::beneath(source.slot().path());
+        let start = vec![(source.origin(), Self::leaving(source))];
         self.turned_into(target, (region, start))
     }
 
     pub fn links_from_a_result(&self, given: &[TypeSlot<'t>], target: &TypeSlot<'t>) -> SlotLinks {
         let start: Vec<Reached<'t>> = (given.iter())
-            .filter(|slot| slot.origin != SlotOrigin::Lifetime(Lifetime::Elided))
-            .map(|slot| (slot.origin, Self::leaving(slot)))
+            .filter(|slot| slot.origin() != SlotOrigin::Lifetime(Lifetime::Elided))
+            .map(|slot| (slot.origin(), Self::leaving(slot)))
             .collect();
         let kept = Self::arriving_at(target, &start);
         kept.merged(self.turned_into(target, (Slot::ANYWHERE, start)))
@@ -110,7 +112,7 @@ impl<'t> FunctionTurns<'t> {
         let given = start.len();
         let reached = self.reached_from(start, region);
         if (reached.iter()).any(|(origin, _)| self.given_to_hidden_calls.contains(origin)) {
-            return SlotMove::scattered(region, target.slot.path()).into();
+            return SlotMove::scattered(region, target.slot().path()).into();
         }
         Self::arriving_at(target, &reached[given..])
     }
@@ -134,17 +136,17 @@ impl<'t> FunctionTurns<'t> {
 
     fn arriving_at(target: &TypeSlot<'t>, reached: &[Reached<'t>]) -> SlotLinks {
         (reached.iter())
-            .filter(|(origin, _)| *origin == target.origin)
+            .filter(|(origin, _)| *origin == target.origin())
             .filter_map(|(_, link)| link.then(Self::entering(target)))
             .collect()
     }
 
     fn leaving(slot: &TypeSlot) -> SlotMove {
-        slot.origin.moved(slot.slot, Slot::TOP)
+        slot.origin().moved(slot.slot(), Slot::TOP)
     }
 
     fn entering(slot: &TypeSlot) -> SlotMove {
-        slot.origin.moved(Slot::TOP, slot.slot)
+        slot.origin().moved(Slot::TOP, slot.slot())
     }
 }
 

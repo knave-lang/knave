@@ -34,11 +34,21 @@ impl<'a> ConflictingArguments<'a> {
 
     pub(super) fn last(&self, mutable_locals: &FxHashSet<BindingId>) -> Option<usize> {
         self.last_mentioning_a_mutable_callee(mutable_locals)
-            .max(self.last_mentioning_a_lent_place())
+            .max(self.last_beside_a_loan())
+    }
+
+    fn last_beside_a_loan(&self) -> Option<usize> {
+        if !self.lend_mutably() {
+            return None;
+        }
+        self.last_mentioning_a_lent_place()
             .max(self.last_behind_a_loan())
     }
 
     pub fn last_behind_a_loan(&self) -> Option<usize> {
+        if !self.lend_mutably() {
+            return None;
+        }
         self.last_reading_a_place_lent_before()
             .max(self.last_changing_a_passed_on_place())
     }
@@ -49,6 +59,10 @@ impl<'a> ConflictingArguments<'a> {
 
     pub fn takes_mutably(&self, position: usize) -> bool {
         ChangedRoot::takes_mutably(&self.arguments[position], self.parameters.get(position))
+    }
+
+    fn lend_mutably(&self) -> bool {
+        (0..self.arguments.len()).any(|position| self.takes_mutably(position))
     }
 
     fn stays_in_the_call(&self, position: usize) -> bool {

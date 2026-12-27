@@ -23,7 +23,7 @@ impl ArgumentBindings {
         let mut bindings = Self {
             scope: early.scope(),
             bindings: Vec::new(),
-            passed: Vec::new(),
+            passed: Vec::with_capacity(arguments.len()),
         };
         for (position, argument) in arguments.iter().enumerate() {
             if early.include(position) {

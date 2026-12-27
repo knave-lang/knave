@@ -465,4 +465,20 @@ mod tests {
         );
         assert!(ties.lending_content_alone("probe!").is_empty());
     }
+
+    #[test]
+    fn a_borrow_that_a_loop_starts_with_and_stores_lends_the_parameter() {
+        let ties = TiesFixture::of(
+            "(type text-of (fn ((ref (option (ref str)))) (ref str)))
+             (defn text-of (held) (match held ((some text) text) (none \"none\")))
+             (defn probe! (place next _)
+               (set! place next)
+               (let (kept (vec))
+                 (loop (n 0 held (some (ref place)))
+                   (push! kept held)
+                   (if (> n 3) n (recur (+ n 1) held)))
+                 (pair kept (text-of place))))",
+        );
+        assert!(ties.lending_content_alone("probe!").is_empty());
+    }
 }

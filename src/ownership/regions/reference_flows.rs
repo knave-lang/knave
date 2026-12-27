@@ -67,7 +67,7 @@ impl<'r> ReferenceFlows<'r> {
     }
 
     pub(super) fn of(&self, expr: &TypedExpr) -> FxHashSet<BindingId> {
-        if !self.program.type_holds_borrow(&expr.ty) && !expr.ty.holds_function() {
+        if !self.program.type_holds_borrow(&expr.ty) {
             return FxHashSet::default();
         }
         match &expr.kind {

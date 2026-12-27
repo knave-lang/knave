@@ -67,12 +67,14 @@ impl<'r> ReferenceWalk<'r> {
     }
 
     fn value(&mut self, expr: &TypedExpr) {
-        if let TypedExprKind::Recur(next_values) = &expr.kind {
-            self.assign(self.closures.last().cloned(), next_values);
+        if let (TypedExprKind::Recur(next_values), Some(parameters)) =
+            (&expr.kind, self.closures.last().cloned())
+        {
+            self.assign(&parameters, next_values);
         }
         if let Some(call) = PassedCall::of(expr) {
             if let TypedExprKind::Fn(lambda) = &call.callee.kind {
-                self.assign(Some(Self::parameters(lambda)), call.arguments);
+                self.assign(&Self::parameters(lambda), call.arguments);
             }
             self.flows.store_arguments(call);
         }
@@ -81,13 +83,10 @@ impl<'r> ReferenceWalk<'r> {
         }
     }
 
-    fn assign(&mut self, closure: Option<Vec<BindingId>>, values: &[TypedArgument]) {
-        for (position, argument) in values.iter().enumerate() {
+    fn assign(&mut self, parameters: &[BindingId], values: &[TypedArgument]) {
+        for (parameter, argument) in parameters.iter().zip(values) {
             let references = self.flows.of(&argument.value);
-            match &closure {
-                Some(parameters) => (self.flows.held_mut()).hold(parameters[position], references),
-                None => self.flows.held_mut().let_leave(references),
-            }
+            self.flows.held_mut().hold(*parameter, references);
         }
     }
 

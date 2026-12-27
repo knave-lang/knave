@@ -3,7 +3,7 @@ use super::held_loans::HeldLoans;
 use super::lent_loans::LentLoans;
 use super::loan_types::LoanTypes;
 use crate::core::{BindingId, ReferenceKind};
-use crate::types::argument_order::ChangedArguments;
+use crate::types::call_order::ChangedArguments;
 use crate::types::passing::PassedCall;
 use crate::types::typed::{
     TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,

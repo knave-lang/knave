@@ -17,6 +17,9 @@ impl<'e> ChangingCall<'e> {
         template: &str,
         changes: ChangedArguments<'_>,
     ) -> Option<Self> {
+        if !call.arguments.iter().any(Self::names_a_getter) {
+            return None;
+        }
         let changed = changes.of(call);
         let lent: Vec<(usize, BindingId)> = (changed.iter())
             .filter(|(_, place)| Self::calls_a_getter(place))
@@ -41,6 +44,10 @@ impl<'e> ChangingCall<'e> {
             last_read,
             assigned_value,
         })
+    }
+
+    fn names_a_getter(argument: &TypedArgument) -> bool {
+        Self::calls_a_getter(ChangedArguments::place_of(argument))
     }
 
     pub fn calls_a_getter(place: &TypedExpr) -> bool {

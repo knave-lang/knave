@@ -8,7 +8,7 @@ use super::lent_loans::LentLoans;
 use super::loan_spread::LoanSpread;
 use super::loan_types::LoanTypes;
 use crate::core::{BindingId, ReferenceKind};
-use crate::types::argument_order::ChangedArguments;
+use crate::types::call_order::ChangedArguments;
 use crate::types::passing::PassedCall;
 use crate::types::typed::{
     TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,

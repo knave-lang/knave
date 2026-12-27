@@ -119,7 +119,7 @@ impl<'p> ArgumentOrder<'p> {
 #[cfg(test)]
 mod tests {
     use super::ArgumentOrder;
-    use crate::types::argument_order::ChangingCall;
+    use crate::types::call_order::ChangingCall;
     use crate::types::{PassedCall, TypedProgramFixture};
 
     struct OwnerFixture;

@@ -1,7 +1,7 @@
 use super::field_changes::FieldChanges;
 use super::field_reader::FieldReader;
 use crate::source::Span;
-use crate::types::argument_order::ArgumentOrder;
+use crate::types::call_order::ArgumentOrder;
 use crate::types::passing::PassedCall;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};

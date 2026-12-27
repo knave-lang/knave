@@ -26,11 +26,14 @@ impl<'m> ChangedArguments<'m> {
     }
 
     pub fn of<'e>(&self, call: PassedCall<'e>) -> Vec<(usize, &'e TypedExpr)> {
-        let place = |value| ChangedRoot::written_loan(value).unwrap_or(value);
         (call.arguments.iter().enumerate())
             .filter(|(position, argument)| self.is_changed(call.callee, *position, argument))
-            .map(|(position, argument)| (position, place(&argument.value)))
+            .map(|(position, argument)| (position, Self::place_of(argument)))
             .collect()
+    }
+
+    pub(super) fn place_of(argument: &TypedArgument) -> &TypedExpr {
+        ChangedRoot::written_loan(&argument.value).unwrap_or(&argument.value)
     }
 
     fn is_changed(&self, callee: &TypedExpr, position: usize, argument: &TypedArgument) -> bool {

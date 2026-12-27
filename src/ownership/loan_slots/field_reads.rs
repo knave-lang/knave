@@ -87,7 +87,7 @@ impl<'p> FieldReads<'p> {
     }
 
     pub fn field_moves(&self, owner: &Type, label: &FieldLabel) -> Rc<PartMoves> {
-        if !self.parts.slots().tell_parts_apart() {
+        if !self.parts.slots().detail().tells_parts_apart() {
             return Rc::new(PartMoves::in_place());
         }
         if let FieldSpelling::Pair(position) = label.spelling {

@@ -36,10 +36,6 @@ impl<'p> TypeSlots<'p> {
         }
     }
 
-    pub fn tell_parts_apart(&self) -> bool {
-        self.detail == PartDetail::Apart
-    }
-
     pub fn detail(&self) -> PartDetail {
         self.detail
     }
@@ -60,7 +56,7 @@ impl<'p> TypeSlots<'p> {
     }
 
     pub fn outlived_by_references(&self, ty: &Type) -> SlotLinks {
-        if !self.tell_parts_apart() {
+        if !self.detail.tells_parts_apart() {
             return SlotMove::STAY.into();
         }
         let slots = self.of(ty);
@@ -76,7 +72,7 @@ impl<'p> TypeSlots<'p> {
             SlotOrigin::Lifetime(_) | SlotOrigin::Generic(_) => true,
             SlotOrigin::Function(_) | SlotOrigin::Captures => false,
         };
-        self.tell_parts_apart() && self.of(ty).iter().all(shows_its_borrow)
+        self.detail.tells_parts_apart() && self.of(ty).iter().all(shows_its_borrow)
     }
 
     fn collect<'t>(&self, ty: &'t Type, slot: Slot, slots: &mut Vec<TypeSlot<'t>>) {

@@ -8,7 +8,7 @@ pub enum PartDetail {
 }
 
 impl PartDetail {
-    pub fn shows_a_borrow_copied_through_a_reference(self) -> bool {
+    pub fn tells_parts_apart(self) -> bool {
         self == Self::Apart
     }
 

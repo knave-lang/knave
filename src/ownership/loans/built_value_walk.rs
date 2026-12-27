@@ -127,7 +127,7 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
             return Walked::holding(next.end, walked.held);
         }
         let parts = self.walk.rules().fields().parts();
-        let moves = if parts.slots().tell_parts_apart() {
+        let moves = if parts.slots().detail().tells_parts_apart() {
             moves(parts)
         } else {
             Rc::new(PartMoves::in_place())

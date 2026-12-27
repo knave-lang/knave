@@ -94,7 +94,7 @@ impl<'p> PartLinks<'p> {
     }
 
     fn moves_or_in_place(&self, find: impl FnOnce() -> Option<PartMoves>) -> PartMoves {
-        if self.slots.tell_parts_apart() {
+        if self.slots.detail().tells_parts_apart() {
             find().unwrap_or_else(PartMoves::everywhere)
         } else {
             PartMoves::in_place()

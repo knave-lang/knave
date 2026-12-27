@@ -1,11 +1,12 @@
 use super::compiler_signature::CompilerSignature;
 use super::function_links::{FlowSource, PassedFunctions};
+use super::function_result::FunctionResult;
 use super::signature_links::{ElidedLifetimes, Signature, SignatureLinks};
 use super::slot_links::SlotLinks;
 use super::type_slots::TypeSlots;
 use crate::types::{
-    DefinitionTable, Type, TypeLifetimes, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf, TypedProgram,
+    DefinitionTable, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedProgram,
 };
 
 pub struct CalleeSignatures<'p> {
@@ -118,7 +119,7 @@ impl<'p> CalleeSignatures<'p> {
                 .iter()
                 .map(|parameter| &parameter.ty)
                 .collect(),
-            result: Self::tying_result(definition, lambda)?,
+            result: FunctionResult::of(definition).tying(lambda)?,
             elided: ElidedLifetimes::AreOne,
         })
     }
@@ -136,21 +137,5 @@ impl<'p> CalleeSignatures<'p> {
                 .into_iter()
                 .collect(),
         }
-    }
-
-    pub fn tying_result<'d>(
-        definition: &'d TypedDefinition,
-        lambda: &'d TypedLambda,
-    ) -> Option<&'d Type> {
-        Self::written_result(definition).or_else(|| lambda.body.tail().map(|tail| &tail.ty))
-    }
-
-    pub fn written_result(definition: &TypedDefinition) -> Option<&Type> {
-        let Type::Function(_, _, result) = &definition.value.ty else {
-            return None;
-        };
-        TypeLifetimes::of(result)
-            .names_written()
-            .then_some(result.as_ref())
     }
 }

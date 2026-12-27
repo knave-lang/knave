@@ -5,7 +5,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::call_ties::CallTies;
 use super::kept_by_result::KeptByResult;
-use super::loan_slots::{CalleeSignatures, FlowSource, PassedFunctions, SlotLinks, TemplateLinks};
+use super::loan_slots::{
+    CalleeSignatures, FlowSource, FunctionResult, PassedFunctions, SlotLinks, TemplateLinks,
+};
 use super::signature_ties::SignatureTies;
 use crate::core::BindingId;
 use crate::types::{
@@ -146,11 +148,12 @@ impl<'p> ResultTies<'p> {
     }
 
     fn function_ties(&self, definition: &TypedDefinition, lambda: &TypedLambda) -> TemplateTies {
-        let Some(result) = CalleeSignatures::tying_result(definition, lambda) else {
+        let function_result = FunctionResult::of(definition);
+        let Some(result) = function_result.tying(lambda) else {
             return TemplateTies::default();
         };
         let mut lent = self.signature_lent(lambda, result);
-        if CalleeSignatures::written_result(definition).is_none() {
+        if function_result.written().is_none() {
             lent.extend(self.sharing_positions(lambda, result));
         }
         TemplateTies::new(&lent, &[])

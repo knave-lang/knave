@@ -44,7 +44,7 @@ impl<'e> PathWalk<'e> {
         let mut place = base;
         while let Some((step, later)) = self.rest.split_first() {
             self.rest = later;
-            if !self.access.is_empty() {
+            if !self.is_at_base() {
                 place.ty = Self::behind_mut(context.resolve(&place.ty));
             }
             place = match step {
@@ -56,6 +56,10 @@ impl<'e> PathWalk<'e> {
             access: AccessPath::new(self.access),
             item: place.ty,
         })
+    }
+
+    fn is_at_base(&self) -> bool {
+        self.access.is_empty()
     }
 
     fn behind_mut(ty: Type) -> Type {
@@ -71,7 +75,11 @@ impl<'e> PathWalk<'e> {
         label: &FieldLabel,
         owner: &PlaceType,
     ) -> Result<PlaceType, Diagnostic> {
-        let entered = context.enter_field(&owner.ty, label)?;
+        let entered = if self.is_at_base() {
+            context.enter_field_of_base(owner, label)?
+        } else {
+            context.enter_field(&owner.ty, label)?
+        };
         self.access
             .push(AccessStep::Field(entered.owner, label.clone()));
         Ok(PlaceType {
@@ -162,6 +170,7 @@ mod tests {
         element: Option<Type>,
         refuses_base: bool,
         fitted: Vec<Type>,
+        entered_base: Option<Type>,
         entered: Vec<Type>,
     }
 
@@ -183,6 +192,13 @@ mod tests {
                 span: FormFixtures::span(),
             };
             self.walk_path(steps, base)
+        }
+
+        fn entered_field(&self) -> EnteredField {
+            EnteredField {
+                owner: BindingId::from_index(0),
+                ty: self.field.clone().expect("the fixture declares a field"),
+            }
         }
 
         fn shape(walked: &WalkedPath) -> String {
@@ -220,16 +236,22 @@ mod tests {
     }
 
     impl FieldSteps for WalkFixture {
+        fn enter_field_of_base(
+            &mut self,
+            base: &PlaceType,
+            _label: &FieldLabel,
+        ) -> Result<EnteredField, Diagnostic> {
+            self.entered_base = Some(base.ty.clone());
+            Ok(self.entered_field())
+        }
+
         fn enter_field(
             &mut self,
             owner: &Type,
             _label: &FieldLabel,
         ) -> Result<EnteredField, Diagnostic> {
             self.entered.push(owner.clone());
-            Ok(EnteredField {
-                owner: BindingId::from_index(0),
-                ty: self.field.clone().expect("the fixture declares a field"),
-            })
+            Ok(self.entered_field())
         }
     }
 
@@ -365,7 +387,18 @@ mod tests {
         let steps = [WalkFixture::field_step(), WalkFixture::key()];
         let walked = fixture.walk(Type::bool(), &steps);
         assert!(walked.is_ok_and(|walked| WalkFixture::shape(&walked) == "fk"));
-        assert_eq!(fixture.entered, [Type::bool()]);
+        assert_eq!(fixture.entered_base, Some(Type::bool()));
+        assert!(fixture.entered.is_empty());
+    }
+
+    #[test]
+    fn a_field_step_enters_a_mut_base_as_it_is() {
+        let mut fixture = WalkFixture::with_field(Type::bool());
+        let base = Type::mutable(Type::unit());
+        let steps = [WalkFixture::field_step()];
+        let walked = fixture.walk(base.clone(), &steps);
+        assert!(walked.is_ok());
+        assert_eq!(fixture.entered_base, Some(base));
     }
 
     #[test]

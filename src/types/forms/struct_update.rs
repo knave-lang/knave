@@ -5,7 +5,7 @@ use crate::core::{Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
-use crate::types::problems::TypeProblems;
+use crate::types::problems::{BorrowedStruct, TypeProblems};
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedStructExpr};
 
@@ -34,7 +34,10 @@ impl<C: StructUpdateTyping> ExpressionForm<C> for StructUpdate<'_> {
         let base = context.type_child(self.base)?;
         let base = context.moved_base(base);
         let labels: Vec<_> = self.fields.iter().map(|(label, _)| label).collect();
-        let owner = UpdatedOwner::new(&labels, self.span, TypeProblems::borrowed_update_base);
+        let refuse_borrowed = |borrowed: &BorrowedStruct| {
+            TypeProblems::borrowed_update_base(borrowed.name(), base.span)
+        };
+        let owner = UpdatedOwner::new(&labels, self.span, &refuse_borrowed);
         let (binding, arguments) = owner.resolve(context, &base.ty, base.span)?;
         let fields = StructFields::declared_by(context, binding, &arguments);
         let typed_fields = fields.type_values(context, self.fields)?;
@@ -131,13 +134,15 @@ mod tests {
 
     #[test]
     fn a_borrowed_struct_base_is_refused() {
-        let mut fixture = StructFixture::of(Type::shared(StructFixture::point()));
         let expected =
             TypeProblems::borrowed_update_base(StructFixture::SHOWN, FormFixtures::span());
-        assert_eq!(
-            StructFixture::refusal(fixture.update(&["x"])),
-            Some(format!("{expected:?}"))
-        );
+        for borrow in [Type::shared, Type::mutable] {
+            let mut fixture = StructFixture::of(borrow(StructFixture::point()));
+            assert_eq!(
+                StructFixture::refusal(fixture.update(&["x"])),
+                Some(format!("{expected:?}"))
+            );
+        }
     }
 
     #[test]

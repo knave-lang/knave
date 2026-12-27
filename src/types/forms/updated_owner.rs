@@ -4,19 +4,20 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
 use crate::types::fields::FieldOwnerProblems;
+use crate::types::problems::BorrowedStruct;
 use crate::types::ty::Type;
 
 pub(super) struct UpdatedOwner<'e> {
     fields: &'e [&'e FieldLabel],
     update: Span,
-    refuse_borrowed: fn(&str, Span) -> Diagnostic,
+    refuse_borrowed: &'e dyn Fn(&BorrowedStruct) -> Diagnostic,
 }
 
 impl<'e> UpdatedOwner<'e> {
     pub(super) fn new(
         fields: &'e [&'e FieldLabel],
         update: Span,
-        refuse_borrowed: fn(&str, Span) -> Diagnostic,
+        refuse_borrowed: &'e dyn Fn(&BorrowedStruct) -> Diagnostic,
     ) -> Self {
         Self {
             fields,
@@ -39,8 +40,13 @@ impl<'e> UpdatedOwner<'e> {
                 Some(literal) => Err(FieldOwnerProblems::literal_owner(literal, span)),
                 None => self.owner_of_fields(context, &Type::Var(var)),
             },
-            Type::Ref(_, inner) | Type::Mut(_, inner) if context.names_struct(&inner) => {
-                Err((self.refuse_borrowed)(&context.show(&inner), span))
+            Type::Ref(_, inner) if context.names_struct(&inner) => {
+                let borrowed = BorrowedStruct::Shared(context.show(&inner));
+                Err((self.refuse_borrowed)(&borrowed))
+            }
+            Type::Mut(_, inner) if context.names_struct(&inner) => {
+                let borrowed = BorrowedStruct::Mutable(context.show(&inner));
+                Err((self.refuse_borrowed)(&borrowed))
             }
             other => Err(context.unbound_update(&other, span)),
         }

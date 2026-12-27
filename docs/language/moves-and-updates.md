@@ -146,6 +146,8 @@ If the element's type is open otherwise, the one struct with that field decides 
 
 A step that enters a struct behind a shared borrow is `L0410`, because the path changes the struct in place: the vector or the field that holds the struct must own it or hold a `mut` of it.
 
+A field step that starts the path of `assoc-at` on a borrowed base, `mut` included, is `L0410` too, because `assoc-at` moves its base and returns it.
+
 A `has` bound does not let a step change the field of a generic element.
 
 A collection update whose last key has no value is an error, and when its keys look like `(field value)` groups, the help shows the keyword form.

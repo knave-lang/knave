@@ -27,7 +27,7 @@ These forms are the compiler's complete vocabulary. Every other form is a macro 
 | `deref` | `(deref value)` | `*value` | value: expression. |
 | `quote` | `(quote form)` | none | form: data. |
 | `macro` | `(macro (form) body...)`, the value of a `def` | none | form: binder. body: expressions. |
-| `rust` | `(rust "template" type (target "template")...)` | the inlined template | type: type. clauses: a type or a trait's name, and a template. |
+| `rust` | `(rust "template" type (native name)? (target "template")...)` | the inlined template | type: type. native: the name of the template's native, which only the prelude writes, anywhere after the type. clauses: a type or a trait's name, and a template. |
 | `recur` | `(recur argument...)` | `loop` | arguments: expressions. |
 | `try` | `(try expression)` | `expression?` | expression: expression. |
 | `infer` | `(infer expression)` | a string literal | expression: expression, checked and never run. |
@@ -144,7 +144,7 @@ The prelude could write each template as a `rust` definition, but the compiler w
 
 `(text-view lent view "template")` states that a value of type `lent` is viewed as `view` by the template, which the compiler places as a call of `(rust "template" (fn (lent) view))`, so the loan rule reads the view's tie from that scheme.
 
-A `match` whose arms hold text literals views a scrutinee of owned or lent text through the row for `(ref (own str))`, `{0}.as_str()`.
+A `match` whose arms hold text literals views a scrutinee of owned or lent text through the row for `(ref (own str))`, `{&0}.as_str()`.
 
 A program holds one row for each lent type, and the prelude's row counts, so a second row for a type is `L0470`.
 

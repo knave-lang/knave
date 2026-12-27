@@ -9,4 +9,5 @@ pub enum ParameterRole {
     StoredValue,
     StoredTarget,
     LendsContentAlone,
+    SharesFunctionArgument,
 }

@@ -1,0 +1,19 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct cat
+  :v string)
+
+(defstruct dog
+  :v int)
+
+(defn show-v (x) (str (:v x)))
+
+(defn show-with (x y)
+  (str (:v x) " " (show-v (->box y))))
+
+(defn main ()
+  (println (show-with (->cat (str "a")) 1))
+  (println (show-with (->dog 1) "t"))
+  (println (show-with (->dog 1) 3))
+  (println (show-v (->cat (str "c")))))

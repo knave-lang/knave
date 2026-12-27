@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/box_missing_unboxable_trait.knv
 ---
 error[L0404]: `(box circle)` does not implement `shape`
-  --> check/box_missing_unboxable_trait.knv:11:22
+  --> check/box_missing_unboxable_trait.knv:13:22
    |
-11 |   (println (measured (box (new circle (radius 1.0))))))
+13 |   (println (measured (box (new circle (radius 1.0))))))
    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this needs `shape`
    |
    = note: `shape` is implemented for: circle

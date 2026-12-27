@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_iterators_pushed_as_written.knv
+---
+n
+2
+n
+2
+2
+2
+3

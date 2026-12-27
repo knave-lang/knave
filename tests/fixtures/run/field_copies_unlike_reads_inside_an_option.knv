@@ -1,0 +1,28 @@
+(type text-length (fn ((ref str)) int))
+
+(defn text-length (text) (len text))
+
+(defstruct cat
+  :v (option str))
+
+(defstruct dog
+  :v (option string))
+
+(defn copy-of (x)
+  (match (:v x)
+    ((some s) (println (str (clone s) "!")))
+    (none (println "none"))))
+
+(defn length-of (x)
+  (match (:v x)
+    ((some s) (text-length s))
+    (none 0)))
+
+(defn f (x)
+  (copy-of x)
+  (println (length-of x)))
+
+(defn main ()
+  (println (infer f))
+  (f (->cat (some "ana")))
+  (f (->dog (some (str "bo")))))

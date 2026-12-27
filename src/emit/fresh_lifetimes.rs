@@ -3,6 +3,7 @@ use std::cell::RefCell;
 pub struct FreshLifetimes {
     reserved: Vec<String>,
     issued: RefCell<Vec<String>>,
+    upcoming: RefCell<Vec<String>>,
 }
 
 impl FreshLifetimes {
@@ -11,16 +12,33 @@ impl FreshLifetimes {
     pub fn new(reserved: Vec<String>) -> Self {
         Self {
             reserved,
-            issued: RefCell::new(Vec::new()),
+            issued: RefCell::default(),
+            upcoming: RefCell::default(),
         }
     }
 
     pub fn issue(&self) -> String {
-        let mut used = self.reserved.clone();
-        used.extend(self.issued.borrow().iter().cloned());
-        let name = Self::unused_name(&used);
+        let name = Self::unused_name(&[self.reserved.clone(), self.issued()].concat());
         self.issued.borrow_mut().push(name.clone());
         name
+    }
+
+    pub fn taken(&self) -> Vec<String> {
+        [
+            self.reserved.as_slice(),
+            &self.issued.borrow(),
+            &self.upcoming.borrow(),
+        ]
+        .concat()
+    }
+
+    pub fn make_upcoming_from(&self, position: usize) {
+        let upcoming = self.issued.borrow_mut().split_off(position);
+        self.upcoming.replace(upcoming);
+    }
+
+    pub fn issued_count(&self) -> usize {
+        self.issued.borrow().len()
     }
 
     pub fn issued(&self) -> Vec<String> {

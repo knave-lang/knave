@@ -5,7 +5,10 @@
 
 (export and cond not or unless when)
 
-(def not (rust "!{0}" (fn (bool) bool)))
+(def not
+  (rust "!{0}"
+    (fn (bool) bool)
+    (native not)))
 
 (defrule when
   ((test body ...) (if test (do body ...) (do))))

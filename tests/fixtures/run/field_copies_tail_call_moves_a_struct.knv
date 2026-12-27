@@ -1,0 +1,43 @@
+(defstruct cat
+  :tag str
+  :n int)
+
+(defstruct dog
+  :tag str
+  :n u8)
+
+(defn swap (x y k)
+  (if (= k 0)
+    (str (:tag x) (:n y))
+    (swap y x (- k 1))))
+
+(defn swap-again (x y k)
+  (if (= k 0)
+    (str (:tag x) (:n y))
+    (recur y x (- k 1))))
+
+(defn repeat (x y k)
+  (if (= k 0)
+    (str (:tag x) (:n y))
+    (repeat y y (- k 1))))
+
+(defn best (x top k)
+  (println (:n top))
+  (if (= k 0)
+    (:tag top)
+    (best x x (- k 1))))
+
+(defn best-of-two ()
+  (local x (->cat "e" 5))
+  (local top (->cat "f" 6))
+  (best x top 1))
+
+(defn main ()
+  (println (swap (->cat "a" 1) (->cat "b" 2) 3))
+  (println (swap (->dog "c" 3) (->dog "d" 4) 3))
+  (println (swap-again (->cat "a" 1) (->cat "b" 2) 3))
+  (println (swap-again (->dog "c" 3) (->dog "d" 4) 3))
+  (println (repeat (->cat "a" 1) (->cat "b" 2) 3))
+  (println (repeat (->dog "c" 3) (->dog "d" 4) 3))
+  (println (best-of-two))
+  (println (best (->dog "c" 3) (->dog "d" 4) 1)))

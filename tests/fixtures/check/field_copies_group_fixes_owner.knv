@@ -1,0 +1,19 @@
+(defstruct cat
+  :age int)
+
+(defstruct user
+  :age str)
+
+(defn a-age (x n)
+  (if (= n 0)
+    (str (:age x))
+    (b-age (->cat 1) (- n 1))))
+
+(defn b-age (x n)
+  (if (= n 0)
+    (str (:age x))
+    (a-age x (- n 1))))
+
+(defn main ()
+  (println (a-age (->cat 2) 1))
+  (println (a-age (->user "old") 1)))

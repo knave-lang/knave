@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_body_uses_an_associated_type.knv
+---
+1
+2

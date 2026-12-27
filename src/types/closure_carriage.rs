@@ -57,7 +57,8 @@ mod tests {
     impl CarriageFixture {
         fn carries(signature: &str, argument: &str) -> bool {
             let source = format!(
-                "(rust-trait callable \"Send\" (fn () int))
+                "(use kernel rust-trait)
+                 (rust-trait callable \"Send\" (fn () int))
                  (defn main ()
                    (local held (vec 1))
                    ((rust \"template {{0}}\" {signature}) {argument}))"

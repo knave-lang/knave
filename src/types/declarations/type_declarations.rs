@@ -73,6 +73,7 @@ mod tests {
 
     impl BoxFixture {
         const SOURCE: &str = "
+            (use kernel enum trait)
             (enum chain end (link u32 chain))
             (trait drawn (draw (fn ((ref self)) i64)))
             (defn main () (do))";

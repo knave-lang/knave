@@ -1,3 +1,5 @@
+(use kernel set-at!)
+
 (defn main ()
   (local m (sorted-map "a" 1))
   (set-at! m "a" "b" 2))

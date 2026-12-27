@@ -1,0 +1,17 @@
+(defstruct user
+  :name str)
+
+(defstruct product
+  :name i32)
+
+(defn labeled (x label)
+  (str (:name x) " " label))
+
+(defn user-labeled (label)
+  (labeled (->user "a") label))
+
+(defn main ()
+  (println (labeled (->user "b") 5))
+  (println (labeled (->product 2) 6))
+  (println (user-labeled true))
+  (println (user-labeled "t")))

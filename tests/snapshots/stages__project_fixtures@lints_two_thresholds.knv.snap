@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/project/lints_two_thresholds.knv
+---
+error[L0709]: a lint entry gives two thresholds
+ --> project/lints_two_thresholds.knv:1:52
+  |
+1 | (defproject browser (lints (folder-modules warn 20 30)))
+  |                                                 -- ^^ a second threshold
+  |                                                 |
+  |                                                 the first threshold
+  |
+  = help: keep one threshold for each lint
+  = note: run `knave doc L0709` for an explanation

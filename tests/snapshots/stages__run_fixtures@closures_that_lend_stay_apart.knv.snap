@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closures_that_lend_stay_apart.knv
+---
+5
+3
+a,b
+3
+a,b
+4
+a,b
+parts2
+3
+own
+Leaf
+2
+1

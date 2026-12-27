@@ -1,0 +1,13 @@
+(defn note! ((sizes (mut (vec int)))
+             (items (ref (vec i64))))
+  (push! sizes (len items)))
+
+(defn main ()
+  (local years (vec 2019 2021))
+  (local sizes (vec 0))
+  (local noted
+    (fn ((items (ref (vec i64)))
+         (sizes (mut (vec int))))
+      (note! sizes items)
+      (at items 0)))
+  (println (noted years sizes) (len sizes)))

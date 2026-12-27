@@ -1,3 +1,5 @@
+(use kernel enum)
+
 (enum a (rust) one)
 
 (enum b (rust "Thing" extra) one)

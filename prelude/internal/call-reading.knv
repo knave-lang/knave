@@ -39,7 +39,7 @@
       unpaired
       (labeled-call-help (signature-names signature))
       (template (:code partly-labeled-call
-                       :label (unquote (unpaired-label unpaired)))))))
+                 :label (unquote (unpaired-label unpaired)))))))
 
 (def labeled-call-help
   (fn (names)

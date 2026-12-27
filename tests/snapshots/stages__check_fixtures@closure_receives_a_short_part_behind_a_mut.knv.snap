@@ -1,0 +1,44 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_receives_a_short_part_behind_a_mut.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/closure_receives_a_short_part_behind_a_mut.knv:7:19
+  |
+4 |   (local own (str "own"))
+  |          --- this local is dropped when the function returns
+...
+7 |     (pair (as-str own) (as-str own)))
+  |                   ^^^ this borrows a local value
+  |
+  = help: return an owned value with `(clone ...)`, or borrow from a parameter
+  = note: run `knave doc L0510` for an explanation
+
+error[L0518]: `own` changes while `kept` still borrows it
+  --> check/closure_receives_a_short_part_behind_a_mut.knv:18:10
+   |
+15 |     (pair (as-str own) (as-str own)))
+   |                   --- `kept` borrows `own` here
+...
+18 |   (push! own "x")
+   |          ^^^ `own` changes here
+19 |   (println kept own))
+   |            ---- `kept` is used here, after the change
+   |
+   = help: finish using `kept` before changing `own`, or copy what you need out of `own` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `own` moves while `kept` still borrows it
+  --> check/closure_receives_a_short_part_behind_a_mut.knv:28:8
+   |
+25 |     (pair (as-str own) (as-str own)))
+   |                   --- `kept` borrows `own` here
+...
+28 |   (eat own)
+   |        ^^^ `own` moves here
+29 |   (println kept))
+   |            ---- `kept` is used here, after the move
+   |
+   = help: finish using `kept` before moving `own`, or copy what you need out of `own` first
+   = note: run `knave doc L0519` for an explanation

@@ -15,7 +15,7 @@ These names break a rule:
 
 - `(str ...)` builds a `string`, an exception to rule 4.
 - `inc` and `dec` abbreviate *increment* and *decrement*, as `str` abbreviates *string*, an exception to spelling a name out. Each is a short name that programs write often, and `inc` and `dec` are Clojure's names.
-- `struct`, `enum`, `trait`, `rust-type` and `rust-trait` define a name without `def`, an exception to rule 6. They are kernel forms, and the prelude's `defstruct`, `defenum`, `deftrait` and `deftype` expand to them.
+- `struct`, `enum`, `trait`, `rust-type` and `rust-trait` define a name without `def`, an exception to rule 6. They are kernel forms that the prelude does not re-export, and its `defstruct`, `defenum`, `deftrait` and `deftype` expand to them.
 - A crate's name in `project.knv` stays as crates.io writes it, as `tokio_util` or `Inflector`, an exception to rule 1. The name is Cargo's: it binds nothing in a program.
 - `int` and `i64` name one type, and so do `float` and `f64`, an exception to rule 5. `int` and `float` are the names that print, and `i64` and `f64` are the spellings where the width is the point.
 - `then-some` and `then-ok` break rule 5 until one `then` replaces them, which needs type-checker work that [issue #280](https://github.com/knave-lang/knave/issues/280) tracks.

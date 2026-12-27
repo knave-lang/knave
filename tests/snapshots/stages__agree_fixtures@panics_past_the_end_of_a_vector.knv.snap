@@ -6,3 +6,4 @@ input_file: tests/fixtures/agree/panics_past_the_end_of_a_vector.knv
 Checker: accepted
 CheckerWithoutOwnership: accepted
 CompiledDebug: ran: Panic { first_line: "thread 'main' panicked at panics_past_the_end_of_a_vector.knv:4:12:", message: "index out of bounds: the len is 0 but the index is 0" }, stdout "", stderr "reading\n"
+NeedlessTypeProbe: accepted

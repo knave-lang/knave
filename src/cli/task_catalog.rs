@@ -53,7 +53,7 @@ impl TaskCatalog {
         terminal: &mut Terminal,
         export_arguments: &str,
     ) -> Result<Self, ExitStatus> {
-        let modules = Self::tree_arguments(&tree.module_paths()?);
+        let modules = Self::tree_arguments(&*tree.modules()?);
         let exported_tasks = Self::exported_task_names(tree)?;
         let mut catalog = Self {
             request: EvaluationRequest {
@@ -104,9 +104,9 @@ impl TaskCatalog {
 
     fn tree_arguments(tree: &TreeModules) -> Vec<String> {
         let modules = tree
-            .modules
+            .files
             .iter()
-            .map(|module| StringLiteral::quoted(module));
+            .map(|file| StringLiteral::quoted(file.module()));
         let hidden = tree
             .hidden_folders
             .iter()

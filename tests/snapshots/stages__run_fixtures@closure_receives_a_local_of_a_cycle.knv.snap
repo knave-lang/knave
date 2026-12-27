@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_receives_a_local_of_a_cycle.knv
+---
+own
+lit
+own
+lit
+own
+ownlit

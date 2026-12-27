@@ -80,7 +80,7 @@ mod tests {
                 value: Self::leaf(TypedLeaf::Local(self.binding(local, BindingKind::Local))),
                 borrow: Borrow::None,
             };
-            let callee = Box::new(Self::leaf(TypedLeaf::Global(reader)));
+            let callee = Box::new(Self::leaf(TypedLeaf::Global(reader, None)));
             Self::unit_expression(TypedExprKind::Call(callee, vec![argument]))
         }
 

@@ -1,4 +1,4 @@
-use super::argument_role::ArgumentRole;
+use super::member::Member;
 use super::slice_place::SlicePlace;
 use crate::core::{ParsedTemplate, Piece};
 
@@ -25,7 +25,7 @@ impl ArgumentPlace {
             return SlicePlace::Inferred;
         };
         let member = member.trim_start();
-        match ArgumentRole::method_name(member) {
+        match Member::new(member).method_name() {
             Some(name) if Self::BORROWING_METHODS.contains(&name) => SlicePlace::BorrowingReceiver,
             _ => SlicePlace::Inferred,
         }

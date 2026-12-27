@@ -1,0 +1,19 @@
+(defstruct film
+  :title string)
+
+(defstruct book
+  :title int)
+
+(defstruct car
+  :make str
+  :year int)
+
+(defn show (x)
+  (println (:title x))
+  (let (name (str "Leaf")
+        year (fn (make) (:year (make))))
+    (year (fn () (->car (ref name) 2019)))))
+
+(defn main ()
+  (println (show (->film (str "a"))))
+  (println (show (->book 1))))

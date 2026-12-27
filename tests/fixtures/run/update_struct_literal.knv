@@ -1,3 +1,5 @@
+(use kernel new)
+
 (defstruct spare
   :size u16
   :label str)

@@ -4,7 +4,7 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct StoredFlows {
     pub values: FxHashSet<BindingId>,
     pub targets: FxHashSet<BindingId>,

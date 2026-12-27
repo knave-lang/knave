@@ -1,4 +1,5 @@
 use super::changes::InPlaceChanges;
+use super::copied_parameters::CopiedParameters;
 use super::functions::{FunctionInfo, FunctionTable, ParamMode, ParamSlot};
 use super::inferred_modes::InferredModes;
 use super::known_copies::KnownCopies;
@@ -9,14 +10,20 @@ use crate::types::{InferredCopies, Type, TypedProgram};
 pub(super) struct ChangedCopies<'p> {
     program: &'p TypedProgram,
     functions: &'p FunctionTable,
+    copied: &'p CopiedParameters,
     copies: KnownCopies<'p>,
 }
 
 impl<'p> ChangedCopies<'p> {
-    pub(super) fn new(program: &'p TypedProgram, functions: &'p FunctionTable) -> Self {
+    pub(super) fn new(
+        program: &'p TypedProgram,
+        functions: &'p FunctionTable,
+        copied: &'p CopiedParameters,
+    ) -> Self {
         Self {
             program,
             functions,
+            copied,
             copies: KnownCopies::of(program),
         }
     }
@@ -34,7 +41,7 @@ impl<'p> ChangedCopies<'p> {
     }
 
     fn inference(&self) -> ModeInference<'p> {
-        ModeInference::new(self.functions, KnownCopies::of(self.program))
+        ModeInference::new(self.functions, KnownCopies::of(self.program), self.copied)
     }
 
     fn lost_changes(&self, inference: &ModeInference, inferred: &InferredModes) -> InferredCopies {

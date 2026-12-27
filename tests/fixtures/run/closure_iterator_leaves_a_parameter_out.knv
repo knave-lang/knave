@@ -1,0 +1,82 @@
+(defstruct car
+  :make str
+  :year i64)
+
+(defn grow-beside-parts! ((names (ref str)) years)
+  (local parts
+    (fn ((s (ref str)) (items (ref (vec _))))
+      (println (len items))
+      (split s ",")))
+  (local walk (parts names years))
+  (push! years (at years 0))
+  (println (count walk) (len years)))
+
+(type count-beside-sizes
+  (where (a) (fn ((ref (vec a))) int)))
+
+(defn count-beside-sizes (values)
+  (local sizes (vec 1))
+  (local walk-of
+    (fn ((items (ref (vec _)))
+         (sizes (ref (vec i64))))
+      (println (len sizes))
+      (iter items)))
+  (local walk (walk-of values sizes))
+  (push! sizes 2)
+  (println (len sizes))
+  (count walk))
+
+(defn main ()
+  (local years (vec 1 2))
+  (local parts
+    (fn ((s (ref str)) (items (ref (vec i64))))
+      (println (len items))
+      (split s ",")))
+  (local walk (parts "a,b" years))
+  (push! years 3)
+  (println (count walk) (len years))
+  (local label (str "label"))
+  (local parts-beside
+    (fn ((s (ref str)) (note (ref str)))
+      (println note)
+      (split s ",")))
+  (local walk-beside (parts-beside "a,b,c" (as-str label)))
+  (local moved label)
+  (println (count walk-beside) moved)
+  (local parts-after-a-callback
+    (fn ((s (ref str)) (items (ref (vec i64))))
+      (local largest
+        (max (filter (iter items)
+               (fn (item) (< (deref item) (len items))))))
+      (println (unwrap-or largest (at items 0)))
+      (split s ",")))
+  (local walk-after (parts-after-a-callback "a" years))
+  (push! years 4)
+  (println (count walk-after) (len years))
+  (local parts-of-a-make
+    (fn ((s (ref str)) make)
+      (split (if (empty? s) s (:make (make)))
+             ",")))
+  (local walk-of-a-make
+    (parts-of-a-make "a"
+      (fn () (->car "b,c" (at years 0)))))
+  (push! years 5)
+  (println (count walk-of-a-make) (len years))
+  (local weights (vec 1.5))
+  (grow-beside-parts! "a,b" weights)
+  (println (count-beside-sizes years))
+  (local next-years
+    (fn ((items (ref (vec i64)))
+         (note (ref str)))
+      (println note)
+      (map (iter items)
+        (fn (item) (+ (deref item) 1)))))
+  (local own-note (str "own"))
+  (local walk-next (next-years years (as-str own-note)))
+  (local moved-note own-note)
+  (println (count walk-next) moved-note)
+  (local parts-with-a-number
+    (fn ((s (ref str)) (number i64))
+      (println number)
+      (split s ",")))
+  (println (count (parts-with-a-number (as-str moved-note) 7))))

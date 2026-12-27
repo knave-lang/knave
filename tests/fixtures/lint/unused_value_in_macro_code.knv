@@ -1,0 +1,7 @@
+(def shown
+  (macro (form) (first-kept form)))
+
+(def first-kept
+  (fn (form) (quote unused) (quote 4)))
+
+(defn main () (println (shown 3)))

@@ -80,6 +80,12 @@ A `loop` binder owns its value, so for a `loop` binder that the parameter moves 
 
 When the result's own type shows the borrow of a parameter or a local of the returning function or closure, as `(fn (xs) (first-of xs))` or `(fn (xs) (let (ys xs) (first-of ys)))` for a `first-of` whose closure returns a reference, the return is an `L0510` instead, and no `L0520` repeats it.
 
+The same holds for each other argument that keeps the value, as `(as-str k)` in `(pair (viewer k) (sizer (as-str k)))` for a `viewer` whose closure returns a reference, in either order of the calls. The `L0510` then prints the help of the `L0520` it replaces.
+
+An argument that holds two values, as `(vec (as-str k) (as-str (str n)))`, keeps the `L0520` of the value that no `L0510` reports.
+
+A type error inside an argument that an `L0520` reports shows once the `L0520` is fixed.
+
 A reference into a place, as `(as-str s)` or `(at names 0)`, borrows no temporary.
 
 A reference into a temporary, as `(as-str (str "ana"))` or `(at (vec 1 2) 0)`, is checked as the temporary it points into, through each call whose result borrows from an argument, and so is a borrow held inside an owned argument, as `(vec (as-str (str "a")))`.
@@ -171,6 +177,32 @@ So does a closure's parameter without a written type whose type is such a parame
 A `deref` of a borrow whose referent type is open requires `copy` the same way.
 
 A caller that passes a type without `copy` gets `L0404` at its argument, with a label at the use that copies it again or at the `deref` and a help that suggests `(clone ...)`.
+
+A parameter whose field the body reads through an inferred `has` bound gets no `copy` when a struct that reaches it is not Copy, and the second use is `L0501`. A generic struct is not Copy there, whatever its type arguments.
+
+A closure that takes such a parameter follows the same rule, whether the function writes the closure in place, picks it in a block or a branch, matches or reads it out of a value, or gets it from a call.
+
+A call of a Rust template or a trait method, such as `unwrap`, gives the closures of each argument whose declared type names the type variable of the part that is read. So the second part of `(pair f g)` is only `g`, and `(unwrap-or f g)` can be either, because both arguments share one type variable.
+
+The closure's second call is `L0501`, and passing it where it is called many times is `L0509`.
+
+The rule does not find a closure that comes from one of these places:
+
+- a parameter of the function, or a field of one
+- a `set!`, a `push!` or another change that stores the closure in a value later
+- a call of a function value that returns the closure
+- a chain of calls that is still not followed to its end after 1000 calls
+
+When the structs' field types differ, the function has one copy for each struct, and the second use of such a closure is checked in each copy alone.
+
+When another struct that reaches the function is Copy, the `L0501` or the `L0509` labels the first call that passes the first such struct in source order, and its notes name the struct and each function that passes the value on, as `` `b` is not Copy because `f` is called with `pet` `` and `` `g` passes `x` to `f` ``.
+
+The label and the notes come with a second use of the parameter itself. They also come with a closure that meets both of these conditions:
+
+- The closure is the direct, block or branch value of its `local` or of the argument that passes it.
+- Each value that the closure took is such a parameter or another closure that meets both conditions.
+
+Any other closure, such as one behind an alias, a pattern or a call, gets the error without the label and the notes.
 
 A written signature is exact: if it declares the parameter without `copy`, the second use is an error that suggests `(a copy)`.
 

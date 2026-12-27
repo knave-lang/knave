@@ -88,7 +88,7 @@ impl ChangedParameters {
 
     fn positions_changed_by(&self, callee: &TypedExpr) -> Option<&FxHashSet<usize>> {
         match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => self.functions.get(&function),
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => self.functions.get(&function),
             _ => None,
         }
     }

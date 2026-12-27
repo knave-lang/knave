@@ -15,12 +15,12 @@ use super::held_closures::{
     KnownKinds, ParameterKinds,
 };
 use super::instantiated_copies::InstantiatedCopies;
+use super::kind_mismatch::{KindMismatch, KindMismatches};
 use super::kind_sources::KindSources;
 use super::lambda_address::LambdaAddress;
 use super::parameter_passes::ParameterPasses;
 use super::parameter_uses::ParameterUses;
 use super::problems::OwnershipProblems;
-use super::read_usage::ReadUsage;
 use super::received::Received;
 use super::required_kinds::RequiredKinds;
 use super::subtree::Subtree;
@@ -31,10 +31,10 @@ use crate::core::{BindingArena, BindingId, FieldLabel, ReferenceKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, ClosureKind, DeclaredHolders, FieldPlace, PassedCall, Pipelines, TemplateBorrows, Type,
-    TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule, TypedPattern,
-    TypedStructExpr,
+    Borrow, ClosureKind, DeclaredHolders, FieldPlace, PassedCall, Pipelines, ReadUsage,
+    TemplateBorrows, Type, TypeDeclarations, TypedArgument, TypedBlock, TypedBodyItem,
+    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    TypedModule, TypedPattern, TypedStructExpr,
 };
 
 struct LocalClosure {
@@ -55,7 +55,7 @@ impl LocalClosure {
 
 pub struct KindReport {
     pub mutable_bindings: FxHashSet<BindingId>,
-    pub diagnostics: Vec<Diagnostic>,
+    pub mismatches: Vec<KindMismatch>,
 }
 
 pub struct ClosureKinds<'a> {
@@ -113,12 +113,12 @@ impl<'a> ClosureKinds<'a> {
                 break;
             }
         }
-        let diagnostics = self.check_calls(modules);
+        let mismatches = self.check_calls(modules);
         let mutable_bindings = self.called_mutable_bindings(modules);
         self.patch_types(modules);
         KindReport {
             mutable_bindings,
-            diagnostics,
+            mismatches,
         }
     }
 
@@ -1095,7 +1095,7 @@ impl<'a> ClosureKinds<'a> {
                 .and_then(|params| params.get(position))
                 .map(|param| self.kind_of(*param))
                 .unwrap_or(ClosureKind::Fn),
-            TypedExprKind::Leaf(TypedLeaf::Global(_)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(_, _)) => {
                 match self.function_parameters.target(callee, position) {
                     Some(target) => self.kind_of(target),
                     None => self.signatures.parameter_kind(callee, position),
@@ -1110,31 +1110,29 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn check_calls(&self, modules: &[TypedModule]) -> Vec<Diagnostic> {
-        let mut diagnostics = Vec::new();
-        for definition in modules.iter().flat_map(|module| &module.definitions) {
-            self.check_expression(&definition.value, &mut diagnostics);
-        }
-        diagnostics
+    fn check_calls(&self, modules: &[TypedModule]) -> Vec<KindMismatch> {
+        KindMismatches::in_each(modules, |value, mismatches| {
+            self.check_expression(value, mismatches);
+        })
     }
 
-    fn check_expression(&self, expr: &TypedExpr, diagnostics: &mut Vec<Diagnostic>) {
+    fn check_expression(&self, expr: &TypedExpr, mismatches: &mut KindMismatches) {
         match &expr.kind {
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
-                self.check_call(callee, arguments, diagnostics);
-                self.check_expression(callee, diagnostics);
+                self.check_call(callee, arguments, mismatches);
+                self.check_expression(callee, mismatches);
                 for argument in arguments {
-                    self.check_expression(&argument.value, diagnostics);
+                    self.check_expression(&argument.value, mismatches);
                 }
             }
             TypedExprKind::Fn(lambda) => {
                 for child in lambda.body.expressions() {
-                    self.check_expression(child, diagnostics);
+                    self.check_expression(child, mismatches);
                 }
             }
             _ => {
                 for child in expr.children() {
-                    self.check_expression(child, diagnostics);
+                    self.check_expression(child, mismatches);
                 }
             }
         }
@@ -1144,7 +1142,7 @@ impl<'a> ClosureKinds<'a> {
         &self,
         callee: &TypedExpr,
         arguments: &[TypedArgument],
-        diagnostics: &mut Vec<Diagnostic>,
+        mismatches: &mut KindMismatches,
     ) {
         for (position, argument) in arguments.iter().enumerate() {
             if !Self::is_function(&argument.value.ty)
@@ -1155,7 +1153,7 @@ impl<'a> ClosureKinds<'a> {
             let required = self.expected_kind(callee, position);
             let actual = self.values().kinds(&argument.value).named();
             if !actual.meets(required) {
-                self.report_mismatch(callee, argument, actual, required, diagnostics);
+                self.report_mismatch(callee, argument, actual, required, mismatches);
             }
         }
     }
@@ -1166,7 +1164,7 @@ impl<'a> ClosureKinds<'a> {
         argument: &TypedArgument,
         actual: ClosureKind,
         required: ClosureKind,
-        diagnostics: &mut Vec<Diagnostic>,
+        mismatches: &mut KindMismatches,
     ) {
         let capture = self.values().capture(&argument.value);
         let callee_name = self.callee_name(callee);
@@ -1184,7 +1182,7 @@ impl<'a> ClosureKinds<'a> {
             ),
             None => self.capture_mismatch(argument, capture, actual, required, callee_name),
         };
-        diagnostics.push(diagnostic);
+        mismatches.add(&argument.value, diagnostic);
     }
 
     fn capture_mismatch(
@@ -1268,7 +1266,7 @@ impl<'a> ClosureKinds<'a> {
 
     fn callee_name(&self, callee: &TypedExpr) -> Option<String> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding))
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _))
             | TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 Some(self.bindings.get(*binding).name().to_string())
             }
@@ -1431,10 +1429,31 @@ mod tests {
                 (local again announce)
                 (again)))
               (repeat))";
+        const HELD_CLOSURES: &str = "
+            (defn main ()
+              (local hold (fn ()
+                (local held (some (fn () 1)))
+                (match held ((some _) 1) (none 0))))
+              (local open (fn ()
+                (match (some (fn () 1))
+                  ((some run) (run))
+                  (none 0))))
+              (+ (hold) (open)))";
+        const ALIASED_CLOSURE: &str = "
+            (defn main ()
+              (local start (fn ()
+                (local twice (fn (action) (action) (action)))
+                (local again twice)
+                (again (fn () (println 1)))))
+              (start))";
 
         fn new() -> Self {
+            Self::of(Self::NESTED_CLOSURES)
+        }
+
+        fn of(text: &str) -> Self {
             Self {
-                source: LambdaSource::new(Self::NESTED_CLOSURES),
+                source: LambdaSource::new(text),
             }
         }
 
@@ -1445,6 +1464,10 @@ mod tests {
 
         fn analyze(&self, kinds: &mut ClosureKinds, name: &str) -> CaptureReport {
             kinds.analyze_lambda(self.source.lambda(name))
+        }
+
+        fn parameters(&self, kinds: &ClosureKinds, name: &str) -> Option<Vec<BindingId>> {
+            kinds.value_parameters_of(self.source.bound(name))
         }
 
         fn has_reusable_report(&self, kinds: &ClosureKinds, name: &str) -> bool {
@@ -1487,6 +1510,32 @@ mod tests {
         let mut kinds = fixture.kinds();
         fixture.analyze(&mut kinds, "repeat");
         assert!(!fixture.has_reusable_report(&kinds, "repeat"));
+    }
+
+    #[test]
+    fn a_lambda_that_binds_a_holder_of_a_function_has_no_reusable_report() {
+        let fixture = KindsFixture::of(KindsFixture::HELD_CLOSURES);
+        let mut kinds = fixture.kinds();
+        fixture.analyze(&mut kinds, "hold");
+        assert!(!fixture.has_reusable_report(&kinds, "hold"));
+    }
+
+    #[test]
+    fn a_lambda_whose_pattern_binds_a_function_has_no_reusable_report() {
+        let fixture = KindsFixture::of(KindsFixture::HELD_CLOSURES);
+        let mut kinds = fixture.kinds();
+        fixture.analyze(&mut kinds, "open");
+        assert!(!fixture.has_reusable_report(&kinds, "open"));
+    }
+
+    #[test]
+    fn an_alias_of_a_closure_has_the_parameters_of_the_closure() {
+        let fixture = KindsFixture::of(KindsFixture::ALIASED_CLOSURE);
+        let mut kinds = fixture.kinds();
+        fixture.analyze(&mut kinds, "start");
+        let parameters = fixture.parameters(&kinds, "twice");
+        assert!(parameters.is_some());
+        assert_eq!(fixture.parameters(&kinds, "again"), parameters);
     }
 
     #[test]

@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_parameter_open_result_stored_lender.knv
+---
+1
+1
+false
+long
+1
+1
+1
+1
+false
+4
+long
+4
+both
+4
+long
+14
+long
+long

@@ -1,0 +1,88 @@
+(use kernel new)
+
+(defstruct (held a)
+  :item a
+  :count int)
+
+(defn this-year () 2019)
+
+(defn set-later-in-the-loop (flag year)
+  (let (make (fn () year))
+    (local kept none)
+    (loop (round 0)
+      (match kept
+        ((some chosen)
+         (println ((if flag chosen (fn () (+ year round))))))
+        (none (println 0)))
+      (set! kept (some make))
+      (if (< round 2)
+        (recur (+ round 1))
+        (println "end")))))
+
+(defn set-through-another-local (flag year)
+  (local kept none)
+  (local spare none)
+  (loop (round 0)
+    (match kept
+      ((some chosen)
+       (println ((match year (2019 chosen) (_ this-year)))))
+      (none (println 0)))
+    (set! kept spare)
+    (set! spare (some (fn () year)))
+    (if (< round 2)
+      (recur (+ round 1))
+      (println "end"))))
+
+(defn set-beside-a-known-part (flag year)
+  (local kept (pair none this-year))
+  (loop (round 0)
+    (match kept
+      ((pair (some chosen) _)
+       (println ((if flag chosen (fn () (+ year round))))))
+      (_ (println 0)))
+    (set! kept (pair none this-year))
+    (set! kept (pair (some this-year) this-year))
+    (if (< round 2)
+      (recur (+ round 1))
+      (println "end"))))
+
+(defn set-one-part (flag year)
+  (local kept (pair 1 (pair none 2)))
+  (set! (first (second kept))
+        (some this-year))
+  (match kept
+    ((pair _ (pair (some chosen) _))
+     (println ((if flag chosen (fn () year)))))
+    (_ (println 0))))
+
+(defn set-one-field (flag year)
+  (local kept
+    (new held (:item none) (:count 1)))
+  (set! (:item kept) (some this-year))
+  (match kept
+    ((held (some chosen) _)
+     (println ((if flag chosen (fn () year)))))
+    (_ (println 0))))
+
+(defn passed-by-recur (flag year)
+  (loop (kept none
+         round 0)
+    (match kept
+      ((some chosen)
+       (println ((if flag chosen (fn () (+ year round))))))
+      (none (println 0)))
+    (loop (inner 0)
+      (if (< inner 1)
+        (recur (+ inner 1))
+        (println inner)))
+    (if (< round 2)
+      (recur (some this-year) (+ round 1))
+      (println "end"))))
+
+(defn main ()
+  (set-later-in-the-loop true 2019)
+  (set-through-another-local true 2019)
+  (set-beside-a-known-part true 2019)
+  (set-one-part true 2019)
+  (set-one-field true 2019)
+  (passed-by-recur true 2019))

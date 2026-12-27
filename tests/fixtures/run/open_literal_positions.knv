@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (struct (holder a) (value a))
 
 (defn main ()

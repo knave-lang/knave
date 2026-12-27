@@ -1,0 +1,36 @@
+(defenum shape (square :side int))
+
+(defstruct point
+  :x int)
+
+(defn values (x p)
+  x "text"
+  (fn () 1)
+  (:x p)
+  (assoc p :x 2)
+  (deref (ref x))
+  (some 1)
+  (shape/square :side 1)
+  (= x 1)
+  (not true)
+  (inc x)
+  (infer x)
+  (+ x 1))
+
+(type map-values
+  (fn ((hash-map _ _)) _))
+
+(defn map-values (m)
+  (ref m)
+  (mut m)
+  (get m 1)
+  (assoc m 1 2)
+  0)
+
+(defn in-an-arm (n)
+  (match n (0 (+ n 1) 1) (_ 2)))
+
+(defn main ()
+  (println (values 1 (->point 1)))
+  (println (map-values (hash-map 1 2)))
+  (println (in-an-arm 0)))

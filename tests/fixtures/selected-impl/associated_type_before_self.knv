@@ -1,0 +1,11 @@
+(deftrait odd
+  (rust "crate::Odd")
+  (method odd-of
+    (fn ((parse-error self) self) int))
+  int bool)
+
+(type oddness (fn (parse-int-error int) int))
+
+(defn oddness (problem n) (odd-of problem n))
+
+(defn main () (println 1))

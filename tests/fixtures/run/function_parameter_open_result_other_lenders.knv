@@ -1,0 +1,182 @@
+(defstruct editor
+  :names (mut (vec (ref str))))
+
+(type length (fn ((ref str)) int))
+
+(defn length (text) (len text))
+
+(type count-names
+  (fn ((vec (ref str))) int))
+
+(defn count-names (names) (len names))
+
+(type measure-pushed
+  (where (b)
+    (fn ((fn ((vec (ref str))) b) (ref str))
+      b)))
+
+(defn measure-pushed (measure make)
+  (let (names (vec "x"))
+    (push! names make)
+    (measure names)))
+
+(type measure-pushed-local
+  (where (b)
+    (fn ((fn ((vec (ref str))) b)) b)))
+
+(defn measure-pushed-local (measure)
+  (let (text (str "local")
+        names (vec "x"))
+    (push! names (as-str text))
+    (measure names)))
+
+(type measure-replaced
+  (where (b)
+    (fn ((fn ((vec (ref str))) b) (ref str))
+      b)))
+
+(defn measure-replaced (measure other)
+  (let (names (vec "x"))
+    (set! names (vec other other))
+    (measure names)))
+
+(type measure-changed-alias
+  (where (b)
+    (fn ((fn ((option (ref str))) b)
+         (option (ref str)))
+      b)))
+
+(defn measure-changed-alias (measure given)
+  (let (text (str "other")
+        kept given)
+    (when (none? kept)
+      (set! kept (some (as-str text))))
+    (measure kept)))
+
+(type is-some
+  (fn ((option (ref str))) bool))
+
+(defn is-some (text) (some? text))
+
+(type measure-captured
+  (where (b)
+    (fn ((fn ((ref str)) b) (ref str)) b)))
+
+(defn measure-captured (measure make)
+  (let (get (fn () make)) (measure (get))))
+
+(type measure-captured-local
+  (where (b) (fn ((fn ((ref str)) b)) b)))
+
+(defn measure-captured-local (measure)
+  (let (text (str "local")
+        get (fn () (as-str text)))
+    (measure (get))))
+
+(type measure-given
+  (where (b)
+    (fn ((fn ((ref str)) b) (fn () (ref str)))
+      b)))
+
+(defn measure-given (measure get)
+  (measure (get)))
+
+(type name (fn () (ref str)))
+
+(defn name () "abc")
+
+(type edit
+  (where (b)
+    (fn ((fn (editor (ref str)) b)
+         editor
+         (ref str))
+      b)))
+
+(defn edit (change names text) (change names text))
+
+(type add-name!
+  (fn (editor (ref str)) int))
+
+(defn add-name! (names text)
+  (push! (:names names) "x")
+  (len text))
+
+(type edit-local! (fn (editor) int))
+
+(defn edit-local! (names)
+  (let (short (str "short"))
+    (edit add-name! names (as-str short))))
+
+(type measure-value
+  (where (b)
+    (fn ((fn ((ref str)) b) (ref str)) b)))
+
+(defn measure-value (measure make) (measure make))
+
+(type act-on-local
+  (fn ((fn ((fn ((ref str)) int) (ref str))
+         int))
+    int))
+
+(defn act-on-local (action)
+  (let (text (str "local"))
+    (action length (as-str text))))
+
+(type measure-each
+  (where (b)
+    (fn ((fn ((ref str)) b) (ref str) int)
+      (iterator b))))
+
+(defn measure-each (measure text count)
+  (map (range 0 count)
+    (fn (_) (measure text))))
+
+(type apply-to
+  (where (a b)
+    (fn ((fn ((ref a)) b) (ref a)) b)))
+
+(defn apply-to (measure value) (measure value))
+
+(type string-length
+  (fn ((ref string)) int))
+
+(defn string-length (text) (len text))
+
+(type measure-lent-local
+  (where (b)
+    (fn ((fn ((ref string)) b)) b)))
+
+(defn measure-lent-local (measure)
+  (let (text (str "lent"))
+    (apply-to measure text)))
+
+(type label-beside
+  (where (b c)
+    (fn ((fn ((ref str)) (pair b (ref str)))
+         (fn ((ref str)) c)
+         (ref str))
+      (pair b (ref str)))))
+
+(defn label-beside (label measure text)
+  (measure text)
+  (label "label"))
+
+(type label-of
+  (fn ((ref str)) (pair int (ref str))))
+
+(defn label-of (text) (pair 1 text))
+
+(defn main ()
+  (println (measure-pushed count-names "Leaf"))
+  (println (measure-pushed-local count-names))
+  (println (measure-replaced count-names "other"))
+  (println (measure-changed-alias is-some none))
+  (println (measure-captured length "Leaf"))
+  (println (measure-captured-local length))
+  (println (measure-given length name))
+  (let (names (vec "a"))
+    (println (edit-local! (->editor (mut names)))))
+  (println (act-on-local measure-value))
+  (println (len (collect (measure-each length "each" 2))))
+  (println (measure-lent-local string-length))
+  (println (second (label-beside label-of length "short"))))

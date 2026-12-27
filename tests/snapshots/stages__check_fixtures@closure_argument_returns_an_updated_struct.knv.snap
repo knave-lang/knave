@@ -4,58 +4,58 @@ expression: report
 input_file: tests/fixtures/check/closure_argument_returns_an_updated_struct.knv
 ---
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `show`
-  --> check/closure_argument_returns_an_updated_struct.knv:14:20
+  --> check/closure_argument_returns_an_updated_struct.knv:16:20
    |
-11 |   (let (name (str "Leaf")
+13 |   (let (name (str "Leaf")
    |         ---- this local is dropped when the function returns
-12 |         car (->car (as-str name) 2019)
-13 |         show (fn (make) (:year (make))))
+14 |         car (->car (as-str name) 2019)
+15 |         show (fn (make) (:year (make))))
    |                   ---- `show` needs a closure whose result outlives the function that calls it
-14 |     (println (show (fn () (assoc car :year 2020))))))
+16 |     (println (show (fn () (assoc car :year 2020))))))
    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
    = help: define `show` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
-  --> check/closure_argument_returns_an_updated_struct.knv:20:20
+  --> check/closure_argument_returns_an_updated_struct.knv:22:20
    |
-17 |   (let (name (str "Leaf")
+19 |   (let (name (str "Leaf")
    |         ---- this local is dropped when the function returns
-18 |         makes (->pair-of-makes (as-str name) (as-str name) 2019)
-19 |         size (fn (make) (len (make))))
+20 |         makes (->pair-of-makes (as-str name) (as-str name) 2019)
+21 |         size (fn (make) (len (make))))
    |                   ---- `size` needs a closure whose result outlives the function that calls it
-20 |     (println (size (fn () (:old (assoc makes :new "Zoe")))))))
+22 |     (println (size (fn () (:old (assoc makes :new "Zoe")))))))
    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
    = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
-  --> check/closure_argument_returns_an_updated_struct.knv:26:20
+  --> check/closure_argument_returns_an_updated_struct.knv:28:20
    |
-23 |     (let (name (str "Leaf")
+25 |     (let (name (str "Leaf")
    |           ---- this local is dropped when the function returns
-24 |           car (->car "Zoe" 2019)
-25 |           size (fn (make) (len (make))))
+26 |           car (->car "Zoe" 2019)
+27 |           size (fn (make) (len (make))))
    |                     ---- `size` needs a closure whose result outlives the function that calls it
-26 |       (println (size (fn ()
+28 |       (println (size (fn ()
    |  ____________________^
-27 | |                      (:make (assoc car :make (as-str name))))))))
+29 | |                      (:make (assoc car :make (as-str name))))))))
    | |_____________________________________________________________^ this closure returns a borrow of a local value
    |
    = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `show`
-  --> check/closure_argument_returns_an_updated_struct.knv:41:20
+  --> check/closure_argument_returns_an_updated_struct.knv:43:20
    |
-35 |   (let (name (str "Leaf")
+37 |   (let (name (str "Leaf")
    |         ---- this local is dropped when the function returns
 ...
-40 |         show (fn (dated) (:year (dated))))
+42 |         show (fn (dated) (:year (dated))))
    |                   ----- `show` needs a closure whose result outlives the function that calls it
-41 |     (println (show (fn () (assoc makes :year 2020))))))
+43 |     (println (show (fn () (assoc makes :year 2020))))))
    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
    = help: define `show` with `defn`, where the closure's result can borrow from a captured value

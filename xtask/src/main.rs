@@ -45,6 +45,7 @@ mod repeated_limit;
 mod revision_tree;
 mod rise_approvals;
 mod rules_file;
+mod scaling;
 mod source_file;
 mod source_format;
 mod source_format_paths;
@@ -79,6 +80,7 @@ use prepush::PrepushTask;
 use production_lines::ProductionLineCensus;
 use ratchet_gate::RatchetGate;
 use release::{NextReleaseTask, ReleaseNotesTask, SetVersionTask};
+use scaling::ScalingTask;
 use test_lines::TestLineCensus;
 use test_shard::TestShard;
 
@@ -120,6 +122,10 @@ enum Task {
         about = "Measure the compiler's front end under callgrind, or compare two measurements"
     )]
     Bench(BenchTask),
+    #[command(
+        about = "Fail when a stage of the compiler, or its allocations, grows faster than linear on programs generated at three sizes. Uses the compilers that the last `bench measure` built"
+    )]
+    Scaling(ScalingTask),
     #[command(
         about = "Print the tag that follows the latest release, bumped by the pull requests' labels"
     )]
@@ -217,6 +223,7 @@ impl Task {
             Task::Prepush(prepush) => prepush.run(workspace_root),
             Task::CrapForecast(forecast) => forecast.run(workspace_root),
             Task::Bench(task) => task.run(workspace_root),
+            Task::Scaling(scaling) => scaling.run(workspace_root),
             Task::NextRelease(release) => release.run(),
             Task::SetVersion(version) => version.run(workspace_root),
             Task::ReleaseNotes(notes) => notes.run(),

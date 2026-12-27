@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/set_at_map_two_keys.knv
 ---
 error[L0402]: this function takes 1 argument but 2 were given
- --> check/set_at_map_two_keys.knv:3:3
+ --> check/set_at_map_two_keys.knv:5:3
   |
-3 |   (set-at! m "a" "b" 2))
+5 |   (set-at! m "a" "b" 2))
   |   ^^^^^^^^^^^^^^^^^^^^^ expected 1 argument
   |
   = note: run `knave doc L0402` for an explanation

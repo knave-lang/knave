@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_disagreeing_readers.knv
+---
+1
+2
+age old
+age new

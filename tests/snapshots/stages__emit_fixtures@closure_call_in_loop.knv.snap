@@ -211,4 +211,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_call_in_loop.knv"]; const ENCODED: &'static str = r"'$#$3#+-'$#/5#+=',#7=#?:###7D$#?4'$#26#@/'%#4;#A<'##=A#AD$'##<A#AD$'##4B#A;'$#4:#AO$'##?C$#AV$###4D$#AJ$'+5$%#=$'(#Y$^$#F$?'##T$_$#F$:'##E$a$#F$('$#T$^$#G$F$'##E$`$#G$4'$#(.#H$''##/:#H$-'##<G$#H$:'##E%I%#I$<'##V$J%#I$3'##I$J%#I$('##(K%#H$&'$)$%#D$$'.#,6#0/'##<A#0E$###,B#0('$%()#/&'%#,6#26###,<#20'$%()#2&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/closure_call_in_loop.knv"]; const ENCODED: &'static str = r"'$#$3#--'$#/5#-=',#7=#A:###7D$#A4'$#26#B/'%#4;#C$<'##=A#C$D$'##<A#C$D$'##4B#C$;'$#4:#C$O$'##?C$#C$V$###4D$#C$J$'+5$%#?$'(#Y$^$#H$?'##T$_$#H$:'##E$a$#H$('$#T$^$#I$F$'##E$`$#I$4'$#(.#J$''##/:#J$-'##<G$#J$:'##E%I%#K$<'##V$J%#K$3'##I$J%#K$('##(K%#J$&'$)$%#F$$'.#,6#2/'##<A#2E$###,B#2('$%()#1&'%#,6#46###,<#40'$%()#4&"; }

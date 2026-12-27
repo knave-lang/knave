@@ -4,22 +4,8 @@ use std::iter::Copied;
 use std::ops::Range;
 use std::{slice, vec};
 
+use super::numbered_scope::Scope;
 use super::scope_chain::{ChainPrefix, SharedScopes};
-
-#[derive(
-    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
-)]
-pub struct Scope(u32);
-
-impl Scope {
-    pub(super) fn numbered(position: usize) -> Self {
-        Self(u32::try_from(position).expect("a program makes fewer than 2^32 scopes"))
-    }
-
-    pub(super) fn position(self) -> usize {
-        usize::try_from(self.0).expect("a scope number fits in usize")
-    }
-}
 
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct ScopeSet {
@@ -152,8 +138,7 @@ impl ScopeSet {
         self.own().last().copied()
     }
 
-    pub(super) fn plain_iter(&self) -> impl Iterator<Item = Scope> {
-        debug_assert!(self.is_plain());
+    pub(super) fn iter_outside_chains(&self) -> impl Iterator<Item = Scope> {
         self.own().iter().copied()
     }
 
@@ -281,7 +266,7 @@ impl Default for SortedScopes {
     fn default() -> Self {
         Self::Inline {
             length: 0,
-            scopes: [Scope(0); Self::INLINE_CAPACITY],
+            scopes: [Scope::FIRST; Self::INLINE_CAPACITY],
         }
     }
 }
@@ -376,7 +361,7 @@ impl SortedScopes {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::scope::{ScopeChain, ScopeKind};
+    use crate::scope::{LocalScope, ScopeChain, ScopeKind};
 
     struct Scopes {
         allocator: crate::scope::Scopes,
@@ -402,11 +387,10 @@ mod tests {
 
         fn chain_of(&mut self, count: usize) -> (ScopeChain, Vec<Scope>) {
             let chain = ScopeChain::default();
-            let scopes: Vec<Scope> = (0..count)
-                .map(|_| self.allocator.fresh(ScopeKind::Local))
-                .collect();
-            scopes.iter().for_each(|scope| chain.push(*scope));
-            (chain, scopes)
+            let locals: Vec<LocalScope> =
+                (0..count).map(|_| self.allocator.fresh_local()).collect();
+            locals.iter().for_each(|local| chain.push(*local));
+            (chain, locals.into_iter().map(Scope::from).collect())
         }
 
         fn shared_set_of(&mut self, count: usize) -> (ScopeSet, Vec<Scope>) {
@@ -532,7 +516,7 @@ mod tests {
         let (chain, held) = scopes.chain_of(3);
         let mut set = ScopeSet::default();
         set.add_prefix(&Scopes::prefix_of(&chain));
-        chain.push(scopes.allocator.fresh(ScopeKind::Local));
+        chain.push(scopes.allocator.fresh_local());
         assert_eq!(set.iter().collect::<Vec<_>>(), held);
     }
 
@@ -567,7 +551,7 @@ mod tests {
         let (chain, _) = scopes.chain_of(Scopes::SHARED_LENGTH);
         let mut shorter = ScopeSet::default();
         shorter.add_prefix(&Scopes::prefix_of(&chain));
-        chain.push(scopes.allocator.fresh(ScopeKind::Local));
+        chain.push(scopes.allocator.fresh_local());
         let mut longer = ScopeSet::default();
         longer.add_prefix(&Scopes::prefix_of(&chain));
         assert!(shorter.is_subset_of(&longer));
@@ -587,10 +571,9 @@ mod tests {
     fn a_scope_between_a_prefixs_scopes_is_not_in_the_set() {
         let mut scopes = Scopes::new();
         let chain = ScopeChain::default();
-        chain.push(scopes.allocator.fresh(ScopeKind::Local));
+        chain.push(scopes.allocator.fresh_local());
         let between = scopes.allocator.fresh(ScopeKind::Local);
-        (1..Scopes::SHARED_LENGTH)
-            .for_each(|_| chain.push(scopes.allocator.fresh(ScopeKind::Local)));
+        (1..Scopes::SHARED_LENGTH).for_each(|_| chain.push(scopes.allocator.fresh_local()));
         let mut set = ScopeSet::default();
         set.add_prefix(&Scopes::prefix_of(&chain));
         assert!(!set.contains(between));

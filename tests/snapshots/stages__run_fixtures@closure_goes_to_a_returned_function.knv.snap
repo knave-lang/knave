@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_goes_to_a_returned_function.knv
+---
+error[E0308]: mismatched types
+ --> run/closure_goes_to_a_returned_function.knv:9:47
+  |
+9 |   (println ((visitor) (pair "a" (as-str own)) same)))
+  |                                               ^^^^ one type is more general than the other
+  |
+  = note: expected fn pointer `for<'a> fn(&'a _) -> &'a _`
+             found fn pointer `fn(&_) -> &_`
+  = note: reported by rustc while compiling the generated Rust

@@ -17,8 +17,8 @@ impl TreeFile {
         Self { module, path }
     }
 
-    pub fn into_module(self) -> String {
-        self.module
+    pub fn module(&self) -> &str {
+        &self.module
     }
 
     pub fn is_unnamable(&self) -> bool {

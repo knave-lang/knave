@@ -105,6 +105,7 @@ mod tests {
     use crate::types::traits::TraitHelpFixture;
 
     const SOURCE: &str = "
+        (use kernel enum)
         (enum rank low high)
         (enum value (number f64))
         (derive value debug)

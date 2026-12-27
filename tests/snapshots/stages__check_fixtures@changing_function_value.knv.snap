@@ -1,39 +1,39 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/changing_function_value.knv
 ---
 error[L0515]: `bump!` changes its argument, but this call passes it a copy
-  --> check/changing_function_value.knv:10:15
+  --> check/changing_function_value.knv:12:15
    |
- 4 | (defn bump! (x) (set! x (+ x 1)))
+ 6 | (defn bump! (x) (set! x (+ x 1)))
    |                 ---------------- this would change only the copy
 ...
-10 |   (take-value bump! total)
+12 |   (take-value bump! total)
    |               ^^^^^ this parameter expects `int`, and `bump!` takes `(mut int)`
    |
    = help: to change a copy on purpose, write `(type bump! (fn (int) unit))`, or wrap the body in `(let (x x) ...)`
    = note: run `knave doc L0515` for an explanation
 
 error[L0515]: `bump!` changes its argument, but the field `apply` passes it a copy
-  --> check/changing_function_value.knv:11:33
+  --> check/changing_function_value.knv:13:33
    |
- 4 | (defn bump! (x) (set! x (+ x 1)))
+ 6 | (defn bump! (x) (set! x (+ x 1)))
    |                 ---------------- this would change only the copy
 ...
-11 |   (local next (new step (:apply bump!)))
+13 |   (local next (new step (:apply bump!)))
    |                                 ^^^^^ the function in `apply` expects `int`, and `bump!` takes `(mut int)`
    |
    = help: to change a copy on purpose, write `(type bump! (fn (int) unit))`, or wrap the body in `(let (x x) ...)`
    = note: run `knave doc L0515` for an explanation
 
 error[L0515]: `bump!` changes its argument, but the field `apply` passes it a copy
-  --> check/changing_function_value.knv:13:24
+  --> check/changing_function_value.knv:15:24
    |
- 4 | (defn bump! (x) (set! x (+ x 1)))
+ 6 | (defn bump! (x) (set! x (+ x 1)))
    |                 ---------------- this would change only the copy
 ...
-13 |   (local again (->step bump!))
+15 |   (local again (->step bump!))
    |                        ^^^^^ the function in `apply` expects `int`, and `bump!` takes `(mut int)`
    |
    = help: to change a copy on purpose, write `(type bump! (fn (int) unit))`, or wrap the body in `(let (x x) ...)`

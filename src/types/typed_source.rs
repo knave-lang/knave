@@ -91,6 +91,7 @@ impl TypedSource {
     pub fn check(&self, graph: &DefinitionGraph) -> TypedProgram {
         CheckRun::new(&self.program, graph, RunRules::default())
             .check::<DroppedInlineSchemes>(&LearnedFacts::default())
+            .map_err(|refused| refused.diagnostics)
             .expect("the source checks")
             .program
     }

@@ -95,7 +95,7 @@ impl<'p, 'd, D: DefinitionLookup<'p>> ConstantDefinitions<'p, 'd, D> {
     }
 
     fn called_template(&self, callee: &TypedExpr) -> Option<Rc<RustTemplate>> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = callee.kind else {
             return None;
         };
         let definition = self.definition(binding)?;
@@ -108,7 +108,9 @@ impl<'p, 'd, D: DefinitionLookup<'p>> ConstantDefinitions<'p, 'd, D> {
     fn evaluate_leaf(&self, leaf: &TypedLeaf) -> Result<bool, Unsettled> {
         match leaf {
             TypedLeaf::Literal(_) => Ok(true),
-            TypedLeaf::Global(binding) => self.answers.answer(*binding).ok_or(Unsettled(*binding)),
+            TypedLeaf::Global(binding, _) => {
+                self.answers.answer(*binding).ok_or(Unsettled(*binding))
+            }
             TypedLeaf::Rust(template) => Ok(Self::is_operator_template(&template.template)),
             TypedLeaf::Local(_) => Ok(false),
         }

@@ -32,7 +32,7 @@ impl<'p> CalleeDefinitions<'p> {
                 template,
                 binding: None,
             },
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.of_definition(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => self.of_definition(*binding),
             _ => CalleeDefinition::Unknown,
         }
     }

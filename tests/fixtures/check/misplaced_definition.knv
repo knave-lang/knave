@@ -1,3 +1,5 @@
+(use kernel struct)
+
 (defn used-once ()
   (defn double (x) (* x 2))
   (double 1))

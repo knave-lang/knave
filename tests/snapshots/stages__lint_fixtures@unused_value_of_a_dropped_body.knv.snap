@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/unused_value_of_a_dropped_body.knv
+---
+warning[L0818]: this value is never used
+ --> lint/unused_value_of_a_dropped_body.knv:2:26
+  |
+2 |   (let (y 1) (println y) (+ x y))
+  |                          ^^^^^^^ computed here and dropped
+  |
+  = help: remove it, or use it in the form that needs it
+  = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+ --> lint/unused_value_of_a_dropped_body.knv:3:11
+  |
+3 |   (do (do (- x 1)))
+  |           ^^^^^^^ computed here and dropped
+  |
+  = help: remove it, or use it in the form that needs it
+  = note: run `knave doc L0818` for an explanation

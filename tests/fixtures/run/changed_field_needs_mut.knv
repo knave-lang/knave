@@ -1,3 +1,5 @@
+(use kernel field)
+
 (def bump
   (rust "*{0} += 1" (fn ((mut i64)) unit)))
 

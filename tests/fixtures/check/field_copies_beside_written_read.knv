@@ -1,0 +1,19 @@
+(defstruct user
+  :name str)
+
+(defstruct product
+  :name i32)
+
+(defn shown (x) (str (:name x)))
+
+(type name-of
+  (where ((a (has :name r)) r)
+    (fn ((ref a)) r)))
+
+(defn name-of (x) (:name x))
+
+(defn main ()
+  (println (shown (->user "a"))
+           (shown (->product 1)))
+  (println (name-of (->user "a")))
+  (println (name-of (->product 1))))

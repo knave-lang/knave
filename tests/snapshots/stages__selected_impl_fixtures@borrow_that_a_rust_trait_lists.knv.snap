@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/borrow_that_a_rust_trait_lists.knv
+---
+13:4 type-id: impl of Rust

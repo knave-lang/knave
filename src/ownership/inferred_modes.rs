@@ -1,5 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::copied_parameters::CopiedParameters;
 use super::functions::ParamMode;
 use super::usage::Usage;
 use crate::core::BindingId;
@@ -32,7 +33,7 @@ impl InferredModes {
         self.possibly_changed.contains(&parameter)
     }
 
-    pub fn raise(&mut self, usage: Usage) -> bool {
+    pub fn raise(&mut self, usage: Usage, copied: &CopiedParameters) -> bool {
         self.possibly_changed.extend(usage.changing_uses.keys());
         let mut changed = false;
         for (parameter, needed) in usage.required {
@@ -41,12 +42,23 @@ impl InferredModes {
             if stronger == current {
                 continue;
             }
-            self.modes.insert(parameter, stronger);
             changed = true;
-            if stronger == ParamMode::Own {
-                self.first_owning_uses
-                    .insert(parameter, usage.owning_uses[&parameter]);
+            for shared in copied.sharing(parameter) {
+                self.modes.insert(shared, stronger);
+                if stronger == ParamMode::Own {
+                    let owning_use = usage.owning_uses[&parameter];
+                    self.first_owning_uses.insert(shared, owning_use);
+                }
             }
+        }
+        changed
+    }
+
+    pub fn own(&mut self, parameters: Vec<(BindingId, Span)>) -> bool {
+        let changed = !parameters.is_empty();
+        for (parameter, owning_use) in parameters {
+            self.modes.insert(parameter, ParamMode::Own);
+            self.first_owning_uses.insert(parameter, owning_use);
         }
         changed
     }

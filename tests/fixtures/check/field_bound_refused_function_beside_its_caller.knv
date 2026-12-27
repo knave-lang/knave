@@ -1,0 +1,21 @@
+(defstruct user
+  :name (fn ((fn (int) int)) int))
+
+(defstruct animal
+  :name (fn (int) int))
+
+(type hello
+  (where ((a (has :name r)) r)
+    (fn ((ref a)) unit)))
+
+(defn hello (x)
+  (let (greeting (:name x))
+    (println "hello")))
+
+(defn double (n) (* n 2))
+
+(defn at-one (f) (f 1))
+
+(defn main ()
+  (hello (->user at-one))
+  (hello (->animal double)))

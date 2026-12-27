@@ -7,7 +7,6 @@ mod autoborrowed_receiver;
 mod binder_origin;
 mod binder_renames;
 mod binding;
-mod bound_field;
 mod builtin;
 mod clause_comparison;
 mod clause_passing;
@@ -18,6 +17,7 @@ mod declaration;
 mod deferred_arguments;
 mod deferred_placeholders;
 mod drop_trait;
+mod effect_free_operator;
 mod expr;
 mod expression_operators;
 mod expression_tree;
@@ -38,6 +38,7 @@ mod module_id;
 mod module_path;
 mod named_types;
 mod namespace;
+mod native;
 mod number_literal;
 mod operator_shape;
 mod owned_text_literal;
@@ -49,6 +50,7 @@ mod passing_relaxation;
 mod path_part;
 mod piece;
 mod piece_literals;
+mod placeholder_order;
 mod primitive;
 mod primitive_names;
 mod print_format;
@@ -56,23 +58,28 @@ mod printer;
 mod promoted_calls;
 mod qualified_name;
 mod references;
+mod rust_clause;
 mod rust_drop;
+mod rust_template;
 mod saved_bindings;
 mod saved_value;
 mod structural;
 mod template;
 mod template_braces;
 mod template_branches;
+mod template_code;
 mod template_expression;
 mod template_lexer;
 mod template_operation;
 mod template_parser;
 mod template_paths;
+mod template_temporaries;
 mod template_tokens;
 mod text_origin;
 mod text_view;
 mod types;
 mod unnamed_part_path;
+mod writing_module;
 mod written_types;
 
 pub use access::Access;
@@ -85,7 +92,6 @@ pub use binder_renames::BinderRenames;
 pub use binding::{
     BindingArena, BindingId, BindingInfo, BindingKind, ModuleDefinitions, VariantInfo,
 };
-pub use bound_field::BoundField;
 pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;
 pub use clause_passing::ClausePassing;
@@ -98,10 +104,10 @@ pub use declaration::Declaration;
 pub use deferred_arguments::DeferredArguments;
 pub use deferred_placeholders::DeferredPlaceholders;
 pub use drop_trait::DropTrait;
+pub use effect_free_operator::EffectFreeOperator;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
-    Pattern, PatternArguments, PatternKind, PatternPart, Push, RustClause, RustTemplate,
-    StructExpr,
+    Pattern, PatternArguments, PatternKind, PatternPart, Push, StructExpr,
 };
 pub use expression_operators::{BinaryOperator, UnaryOperator};
 pub use field_label::{FieldLabel, FieldSpelling};
@@ -126,11 +132,12 @@ pub use module::{
     RustTypeDeclaration, TraitAssociatedType, TraitMethod, TraitRelations, VariantDeclaration,
     VariantPayload,
 };
-use module_exports::ModuleExports;
+pub(crate) use module_exports::ModuleExports;
 pub use module_id::ModuleId;
 pub use module_path::ModulePath;
 pub use named_types::NamedTypes;
 pub use namespace::Namespace;
+pub use native::Native;
 pub use number_literal::NumberLiteral;
 pub use operator_shape::OperatorShape;
 pub use owned_text_literal::OwnedTextLiteral;
@@ -140,6 +147,7 @@ pub use passing_allowance::PassingAllowance;
 pub use passing_difference::{PassingAspect, PassingDifference};
 pub use piece::Piece;
 pub use piece_literals::PieceLiterals;
+pub use placeholder_order::PlaceholderOrder;
 pub use primitive::PrimitiveType;
 pub use primitive_names::PrimitiveNames;
 pub use print_format::PrintFormat;
@@ -147,7 +155,9 @@ pub use printer::CorePrinter;
 pub use promoted_calls::{PromotedCalls, PromotedValue};
 pub use qualified_name::QualifiedName;
 pub use references::References;
+pub use rust_clause::RustClause;
 pub use rust_drop::RustDrop;
+pub use rust_template::RustTemplate;
 pub use saved_bindings::{BindingTables, SavedBindings};
 pub use saved_value::SavedValue;
 pub use structural::{
@@ -156,6 +166,7 @@ pub use structural::{
 };
 pub use template::{MalformedPlaceholder, ParsedTemplate};
 pub use template_braces::TemplateBraces;
+pub use template_code::TemplateCode;
 pub use template_expression::{TemplateExpression, TemplateLiteral};
 pub use template_operation::TemplateOperation;
 pub use template_tokens::Unsupported;
@@ -163,4 +174,5 @@ pub use text_origin::TextOrigin;
 pub use text_view::TextView;
 pub use types::{ClosureKind, TypeBinder, TypeBound, TypeExpr, TypeExprKind};
 pub use unnamed_part_path::UnnamedPartPath;
+pub use writing_module::WritingModule;
 pub use written_types::WrittenTypes;

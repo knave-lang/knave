@@ -69,6 +69,7 @@ mod tests {
     use crate::ownership::lambda_address::LambdaAddress;
     use crate::ownership::lambda_nesting::LambdaNesting;
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::types::CaptureMode;
     use rustc_hash::FxHashSet;
 
     struct WalkFixture {
@@ -99,8 +100,10 @@ mod tests {
         fn writes_a_move(mut self, marked: FxHashSet<LambdaAddress>, name: &str) -> bool {
             let nesting = LambdaNesting::of(self.source.program());
             let walk = MarkedLambdaWalk::new(marked, &nesting);
-            walk.write(self.source.program_mut(), |_, facts| facts.is_move = true);
-            self.source.lambda(name).facts.is_move
+            walk.write(self.source.program_mut(), |_, facts| {
+                facts.capture_mode = CaptureMode::ByMove
+            });
+            self.source.lambda(name).facts.is_move()
         }
     }
 

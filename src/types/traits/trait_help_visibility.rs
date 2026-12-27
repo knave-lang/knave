@@ -74,6 +74,7 @@ mod tests {
     use crate::types::{Bound, Type};
 
     const SOURCE: &str = "
+        (use kernel rust-trait trait)
         (defstruct score :points i64)
         (trait shown (show (fn ((ref self)) usize)))
         (trait marked)

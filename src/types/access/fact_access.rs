@@ -12,6 +12,7 @@ use crate::types::collection_assumption::CollectionAssumption;
 use crate::types::copy::copying_use::CopyingUse;
 use crate::types::copy_requirement::CopyRequirement;
 use crate::types::expected_borrow::ExpectedBorrow;
+use crate::types::field_copies::CopyContext;
 use crate::types::forms::{
     BorrowedItemsExplanations, CalleeParameterFacts, ChangedArguments, ChangedParameters,
     CollectionAssumptions, CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues, ExpectedBorrows,
@@ -33,6 +34,7 @@ use crate::types::unifier::Unifier;
 
 pub(in crate::types) trait FactAccess {
     fn collected(&self) -> &CollectedFacts;
+    fn copies_mut(&mut self) -> &mut CopyContext;
     fn literals_beside_unifier(&mut self) -> (&mut LiteralState, &Unifier);
     fn arities_beside_unifier(&mut self) -> (&TypeArities, &mut Unifier);
     fn passing_tables(&self) -> PassingTables<'_>;
@@ -49,6 +51,10 @@ impl<C: FactAccess> MacroOriginLookups for C {
 impl<C: FactAccess> CalleeParameterFacts for C {
     fn written_at(&self, function: BindingId, position: usize) -> bool {
         (self.collected().checking_facts.written_parameters).written_at(function, position)
+    }
+
+    fn lent_to<'t>(&self, function: BindingId, lent: &'t Type) -> &'t Type {
+        self.collected().copies.copied.lent_to(function, lent)
     }
 
     fn written_parameter_count(&self, function: BindingId) -> usize {

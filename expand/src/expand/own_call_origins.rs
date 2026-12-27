@@ -30,7 +30,7 @@ impl OwnCallOrigins {
         self.enclosing_index.take();
         self.origins
             .entry(call_site)
-            .and_modify(|outer| outer.through_prelude |= origin.through_prelude)
+            .and_modify(|outer| outer.join(&origin))
             .or_insert(origin);
     }
 

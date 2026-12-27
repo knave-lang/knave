@@ -1,3 +1,5 @@
+(use kernel enum field new struct)
+
 (defstruct car
   :make str
   :year int)

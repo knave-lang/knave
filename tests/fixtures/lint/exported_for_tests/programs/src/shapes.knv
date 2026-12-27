@@ -1,3 +1,5 @@
+(use kernel trait)
+
 (export implement-sizes size-of sized)
 
 (trait sized (size-of (fn (self) i64)))

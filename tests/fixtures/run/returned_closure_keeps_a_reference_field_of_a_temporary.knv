@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (defn greeter (name)
   (fn () (println (str "hi " name))))
 

@@ -6,17 +6,17 @@ use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{PendingModeCheck, TypedProgram};
 
-pub(super) struct WrittenModes<'p> {
-    program: &'p TypedProgram,
-    functions: &'p FunctionTable,
-    modes: &'p FxHashMap<BindingId, ParamMode>,
+pub struct WrittenModes<'a> {
+    program: &'a TypedProgram,
+    functions: &'a FunctionTable,
+    modes: &'a FxHashMap<BindingId, ParamMode>,
 }
 
-impl<'p> WrittenModes<'p> {
-    pub(super) fn new(
-        program: &'p TypedProgram,
-        functions: &'p FunctionTable,
-        modes: &'p FxHashMap<BindingId, ParamMode>,
+impl<'a> WrittenModes<'a> {
+    pub fn new(
+        program: &'a TypedProgram,
+        functions: &'a FunctionTable,
+        modes: &'a FxHashMap<BindingId, ParamMode>,
     ) -> Self {
         Self {
             program,
@@ -25,22 +25,22 @@ impl<'p> WrittenModes<'p> {
         }
     }
 
-    pub(super) fn check(&self) -> Diagnostics {
+    pub fn check(&self) -> Diagnostics {
         (self.program.pending_mode_checks.iter())
-            .filter_map(|written| self.mismatch(written))
+            .filter_map(|check| self.mismatch(check))
             .collect()
     }
 
-    fn mismatch(&self, written: &PendingModeCheck) -> Option<Diagnostic> {
-        let function = self.functions.get(written.callee)?;
-        let parameter = function.params.get(written.position)?.binding;
+    fn mismatch(&self, check: &PendingModeCheck) -> Option<Diagnostic> {
+        let function = self.functions.get(check.callee)?;
+        let parameter = function.params.get(check.position)?.binding;
         let mode = (self.modes.get(&parameter).copied()).unwrap_or(ParamMode::Own);
-        (!mode.accepts(written.kind)).then(|| {
+        (!mode.accepts(check.kind)).then(|| {
             OwnershipProblems::written_mode_mismatch(
                 self.program.bindings.get(parameter).name(),
-                written.kind,
+                check.kind,
                 mode,
-                written.span,
+                check.span,
             )
         })
     }

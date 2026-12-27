@@ -13,11 +13,13 @@ mod held_panic;
 mod language_rules;
 mod lint_fixture;
 mod noting_program;
+mod program_report;
 mod project_example;
 mod read_back_agreement;
 mod rebuilt_folder;
 mod reference_index;
 mod reference_page;
+mod report_snapshots;
 mod reports;
 mod run_folder;
 mod saved_prelude;
@@ -45,10 +47,7 @@ use knave::emit::{EmittedCrate, RustEmitter};
 use knave::expand::{Expander, PreludeState, Program};
 use knave::format::{FormatFailure, FormattedSource};
 use knave::modules::ModuleSources;
-use knave::ownership::{
-    EnforcedOwnership, LoanFacts, OwnershipGate, TextDecisions, TextReportOwnership,
-    WaivedOwnership,
-};
+use knave::ownership::EnforcedOwnership;
 use knave::project::{Project, ProjectReader};
 use knave::reader::Reader;
 use knave::source::{SourceId, SourceMap, Span};
@@ -67,10 +66,12 @@ pub use headers::HeaderAgreement;
 pub use language_rules::{GuidePage, LanguageRules};
 pub use lint_fixture::LintFixture;
 pub use noting_program::NotingProgram;
+pub use program_report::ProgramReport;
 pub use read_back_agreement::ReadBackAgreement;
 pub use rebuilt_folder::RebuiltFolder;
 pub use reference_index::ReferenceIndex;
 pub use reference_page::{PreludePages, ReferencePage};
+pub(crate) use report_snapshots::assert_report_snapshots;
 pub use reports::FixtureReports;
 pub use run_folder::RunFolder;
 pub use saved_prelude::SavedPreludeAgreement;
@@ -228,31 +229,6 @@ impl Fixture {
                 self.render(&program.warnings),
                 program.entry_signatures()
             ),
-            Err(diagnostics) => self.render(&diagnostics),
-        }
-    }
-
-    pub fn loan_report(self) -> String {
-        self.waived_report::<WaivedOwnership>(|program, sources| {
-            LoanFacts::of(program).report(sources)
-        })
-    }
-
-    pub fn text_report(self) -> String {
-        self.waived_report::<TextReportOwnership>(|program, sources| {
-            TextDecisions::of(program).report(sources)
-        })
-    }
-
-    fn waived_report<Gate: OwnershipGate>(
-        mut self,
-        report: impl FnOnce(&TypedProgram, &SourceMap) -> String,
-    ) -> String {
-        let checked = self
-            .expand()
-            .and_then(|program| ProgramChecker::check::<Gate>(&program));
-        match checked {
-            Ok(program) => report(&program, &self.sources),
             Err(diagnostics) => self.render(&diagnostics),
         }
     }

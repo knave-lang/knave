@@ -1,0 +1,17 @@
+(defstruct film
+  :title string)
+
+(defstruct book
+  :title int)
+
+(defn title-of (x) (:title x))
+
+(type shout (fn ((ref str)) string))
+
+(defn shout (s) (str s "!"))
+
+(defn main ()
+  (let (f (->film (str "a"))
+        g (->book 4))
+    (println (shout (title-of f)))
+    (println (title-of g))))

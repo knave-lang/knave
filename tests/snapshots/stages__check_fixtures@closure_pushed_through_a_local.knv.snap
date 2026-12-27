@@ -1,0 +1,34 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_pushed_through_a_local.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `plain`
+ --> check/closure_pushed_through_a_local.knv:9:19
+  |
+2 |   (local line (str "x,y"))
+  |          ---- this local is dropped when the function returns
+...
+6 |   (local plain (fn ((s (ref str))) s))
+  |                     ------------- `plain` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+9 |   (println (plain (as-str line)))
+  |                   ^^^^^^^^^^^^^ this borrows a local value
+  |
+  = help: define `plain` with `defn`, where its result can borrow from its argument
+  = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `whole`
+  --> check/closure_pushed_through_a_local.knv:14:19
+   |
+ 2 |   (local line (str "x,y"))
+   |          ---- this local is dropped when the function returns
+...
+10 |   (local whole (fn ((s (ref str))) s))
+   |                     ------------- `whole` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+14 |   (println (whole (as-str line))))
+   |                   ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `whole` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

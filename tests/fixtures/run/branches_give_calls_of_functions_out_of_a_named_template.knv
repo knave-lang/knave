@@ -1,0 +1,37 @@
+(def twin
+  (rust "({0}, {1})"
+    (where (a) (fn (a a) (pair a a)))))
+
+(def both
+  (rust "({0}, {1})"
+    (where (a b) (fn (a b) (pair a b)))))
+
+(def latter
+  (rust "{1}" (where (a) (fn (a a) a))))
+
+(def former
+  (rust "{0}" (where (a) (fn (a a) a))))
+
+(defn maker (k) (fn () k))
+
+(defstruct builder
+  :build (fn (int) (fn () int)))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        held (->builder (fn (_k) (fn () 7)))
+        ahead (twin maker (:build held))
+        behind (twin (:build held) maker)
+        apart (both maker (:build held)))
+    (println ((if flag ((first ahead) 1) (maker 2))))
+    (println ((if flag ((second behind) 1) (maker 2))))
+    (println ((if flag
+                ((latter (:build held) maker) 1)
+                (maker 2))))
+    (println ((if flag
+                ((former maker (:build held)) 1)
+                (maker 2))))
+    (println ((match year
+                (2019 ((first apart) 1))
+                (_ (maker 2)))))))

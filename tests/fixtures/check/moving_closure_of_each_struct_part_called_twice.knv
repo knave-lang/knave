@@ -1,3 +1,5 @@
+(use kernel new)
+
 (defstruct (shelf a b)
   :left a
   :right b)

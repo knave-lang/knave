@@ -1,0 +1,66 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_from_nested_branches.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_nested_branches.knv:9:12
+   |
+ 9 |       (match (if flag
+   |  ____________^
+10 | |              (if early none (some make))
+   | |              --------------------------- this closure captures `year`
+11 | |              (some (fn () 1)))
+   | |____________________---------_^ one value cannot have the types of both functions
+   |                      |
+   |                      this closure captures nothing
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_nested_branches.knv:14:12
+   |
+14 |       (match (if flag
+   |  ____________^
+15 | |              (if early none (some (adder 2)))
+   | |              -------------------------------- `adder` returns this closure with a type of its own
+16 | |              (some (fn () 1)))
+   | |____________________---------_^ one value cannot have the types of both functions
+   |                      |
+   |                      this closure captures nothing
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_nested_branches.knv:19:15
+   |
+19 |       (println ((if flag
+   |  _______________^
+20 | |                 (let (count 1) (adder count))
+   | |                                ------------- `adder` returns this closure with a type of its own
+21 | |                 (fn () 2))))
+   | |_________________---------^ one value cannot have the types of both functions
+   |                   |
+   |                   this closure captures nothing
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_nested_branches.knv:22:15
+   |
+22 |     (println ((if flag made (fn () 2))))))
+   |               ^^^^^^^^^----^---------^
+   |               |        |    |
+   |               |        |    this closure captures nothing
+   |               |        `adder` returns this closure with a type of its own
+   |               one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

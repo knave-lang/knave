@@ -1,0 +1,25 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct (duo a b)
+  :v a
+  :w b)
+
+(defstruct (tag t)
+  :k int
+  :v t)
+
+(defn less (x y) (< (:v x) (:v y)))
+
+(defn mid (x y)
+  (less (->box (clone (:v x))) y))
+
+(defn top (v w)
+  (mid (->duo v 1) (->box (clone w))))
+
+(defn unused (z)
+  (less (->tag 1 1) (->duo z 1)))
+
+(defn main ()
+  (println (top 1 2))
+  (println (mid (->box 1) (->box 1))))

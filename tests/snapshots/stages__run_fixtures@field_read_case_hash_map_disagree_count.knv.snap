@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_read_case_hash_map_disagree_count.knv
+---
+1
+2

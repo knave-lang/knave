@@ -1,19 +1,25 @@
+use std::rc::Rc;
+
 use super::check_work::CheckWork;
 use super::learned_facts::LearnedFacts;
 use crate::types::bounds::ImplBoundSeeds;
-use crate::types::check_round::RoundGrowth;
+use crate::types::check_round::{EndedRound, RoundGrowth};
+use crate::types::field_copies::CopyPlan;
+use crate::types::graph::DefinitionGraph;
 
 #[derive(Default)]
 pub(in crate::types) struct RoundFacts {
     learned: LearnedFacts,
     seeds: ImplBoundSeeds,
     checking: CheckWork,
+    copies: Rc<CopyPlan>,
 }
 
 impl RoundFacts {
-    pub(in crate::types) fn starting_from(learned: LearnedFacts) -> Self {
+    pub(in crate::types) fn starting_from(learned: LearnedFacts, copies: Rc<CopyPlan>) -> Self {
         Self {
             learned,
+            copies,
             ..Self::default()
         }
     }
@@ -22,12 +28,18 @@ impl RoundFacts {
         &self.learned
     }
 
-    pub(in crate::types) fn into_learned(self) -> LearnedFacts {
-        self.learned
+    pub(super) fn find_unreached_once(&mut self, round: &EndedRound, graph: &DefinitionGraph) {
+        if let Some(typed) = round.typed() {
+            self.learned.unreached_mut().find_once_in(typed, graph);
+        }
     }
 
     pub(in crate::types) fn seeds(&self) -> &ImplBoundSeeds {
         &self.seeds
+    }
+
+    pub(in crate::types) fn copies(&self) -> &Rc<CopyPlan> {
+        &self.copies
     }
 
     pub(in crate::types) fn checking(&self) -> CheckWork {
@@ -44,8 +56,9 @@ impl RoundFacts {
                 );
                 self.seeds = seeds;
             }
-            RoundGrowth::VectorBases(found) => self.learned.add_vector_bases(found),
-            RoundGrowth::SettledReads(reads) => self.learned.settle_reads(reads),
+            RoundGrowth::VectorBases(found) => self.learned.sites_mut().add_vector_bases(found),
+            RoundGrowth::SettledReads(reads) => self.learned.sites_mut().settle_reads(reads),
+            RoundGrowth::Copies(plan) => self.copies = plan,
         }
     }
 }
@@ -80,6 +93,7 @@ mod tests {
         assert!(
             facts
                 .learned()
+                .sites()
                 .vector_bases()
                 .contains(&RoundFactsFixture::base())
         );

@@ -85,7 +85,7 @@ pub struct KeptTemporary<'n> {
     pub parameter_span: Span,
     pub kept_borrow: KeptBorrow,
     pub kept_until: KeptUntil,
-    pub kept_kind: KeptValue,
+    pub kept_kind: &'n KeptValue,
 }
 
 pub struct DeferredTemporary<'n> {

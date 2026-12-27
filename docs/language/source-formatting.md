@@ -37,13 +37,13 @@ A `use` keeps its module path and first name on its first line, and an `export` 
 Any other call aligns its arguments under the first argument, or puts every argument on its own line 2 columns in when that takes fewer lines or the aligned layout does not fit, with two exceptions:
 
 - An atom too long to fit, with the parentheses that close after it, even 2 columns past its list's `(` counts as fitting when the formatter compares the layouts.
-- A list whose head is not a symbol lines up its forms under its head.
+- A list whose head is a keyword or is not a symbol lines up its forms under its head, whatever the number of forms. The formatter reads no header shape for it.
 
 A call whose last argument is a `fn` literal and that has an argument before it keeps its head and its earlier arguments on its first line and puts the `fn` on the next line, 2 columns in, when each earlier argument lays out on one line, no comment or kept blank line falls among them, and that first line fits in the width; otherwise it lays out as any other call.
 
 A `fn` that is a keyword's value stays beside its keyword.
 
-A keyword and the form after it share a line.
+A keyword and the form after it share a line, also when the keyword is the list's head.
 
 In a list that breaks, a run of two or more atoms in a row fills lines up to the fill width in the same way, unless the head's shape carries `:one-per-line`.
 

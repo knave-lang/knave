@@ -1,0 +1,104 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_from_calls.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_calls.knv:34:15
+   |
+34 |     (println ((if flag (adder 1) (doubler 1))))
+   |               ^^^^^^^^^---------^-----------^
+   |               |        |         |
+   |               |        |         `doubler` returns this closure with a type of its own
+   |               |        `adder` returns this closure with a type of its own
+   |               one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_calls.knv:35:6
+   |
+35 |     ((if flag (shown 1) (shown "a")))
+   |      ^^^^^^^^^---------^-----------^
+   |      |        |         |
+   |      |        |         `shown` returns this closure with a type of its own
+   |      |        `shown` returns this closure with a type of its own
+   |      one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_calls.knv:36:15
+   |
+36 |       (println ((if flag
+   |  _______________^
+37 | |                 (wrapped (fn (x) (+ x year)))
+   | |                 ----------------------------- `wrapped` returns this closure with a type of its own
+38 | |                 (wrapped (fn (x) (- x year))))
+   | |_________________-----------------------------^ one value cannot have the types of both functions
+   |                   |
+   |                   `wrapped` returns this closure with a type of its own
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_calls.knv:40:15
+   |
+40 |     (println ((if flag (make built) (fn () 2))))
+   |               ^^^^^^^^^------------^---------^
+   |               |        |            |
+   |               |        |            this closure captures nothing
+   |               |        `make` returns this closure with a type of its own
+   |               one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_calls.knv:41:15
+   |
+41 |     (println ((if flag (later 1) (fn () 2))))
+   |               ^^^^^^^^^---------^---------^
+   |               |        |         |
+   |               |        |         this closure captures nothing
+   |               |        this closure captures `year`
+   |               one value cannot have the types of both functions
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_calls.knv:42:12
+   |
+42 |     (match (if flag (maybe-named) (some next-year))
+   |            ^^^^^^^^^-------------^----------------^
+   |            |        |             |
+   |            |        |             this is a plain function
+   |            |        `maybe-named` returns this closure with a type of its own
+   |            one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_calls.knv:45:12
+   |
+45 |     (match (if flag (maybe-shift 1) (maybe-named))
+   |            ^^^^^^^^^---------------^-------------^
+   |            |        |               |
+   |            |        |               `maybe-named` returns this closure with a type of its own
+   |            |        `maybe-shift` returns this closure with a type of its own
+   |            one value cannot have the types of both functions
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

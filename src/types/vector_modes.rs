@@ -13,7 +13,7 @@ use super::vector_parameters::VectorParameters;
 use crate::core::BindingId;
 use crate::source::Span;
 
-#[derive(Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct VectorModes {
     functions: FxHashMap<BindingId, Vec<ParamMode>>,
 }
@@ -41,7 +41,7 @@ impl VectorModes {
     }
 
     pub(super) fn changes_argument_at(&self, callee: &TypedExpr, position: usize) -> bool {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return false;
         };
         self.modes_of(function).get(position) == Some(&ParamMode::Mut)
@@ -75,6 +75,10 @@ impl VectorModes {
 
     fn modes_of(&self, function: BindingId) -> Vec<ParamMode> {
         self.functions.get(&function).cloned().unwrap_or_default()
+    }
+
+    pub(super) fn forget(&mut self, function: BindingId) {
+        self.functions.remove(&function);
     }
 }
 

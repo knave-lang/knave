@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_receives_a_part_behind_a_mut.knv
+---
+ada
+adaownx
+own
+ada

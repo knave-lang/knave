@@ -1,0 +1,17 @@
+(use qualified_links/geometry shape shape/circle)
+
+(export plan)
+
+(defn plan ()
+  "Goes out of scope to [qualified_links/geometry/area/size],
+  [qualified_links/geometry/shape/size], [qualified_links/geometry/shape],
+  [prelude/types/option] and [prelude/number//].
+
+  Reaches the home page through [qualified_links/again/size].
+
+  Takes the case in scope for [shape/circle], the longest module path for
+  [qualified_links/geometry/shape/circle], and the only module that fits for
+  [qualified_links/geometry/shape/square].
+
+  Names this page in [qualified_links/plan/plan], and stays in scope for [/]."
+  1)

@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/branches_give_functions_out_of_a_rust_template.knv
+---
+2019
+2019
+2020
+2020
+5
+5

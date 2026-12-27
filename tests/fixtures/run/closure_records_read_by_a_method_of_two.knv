@@ -1,0 +1,24 @@
+(deftrait comparer
+  (same-noun?
+    (fn ((ref self)
+         (fn ((fn ((ref str) (ref str)) (ref str)))
+           (ref str))
+         (fn ((fn ((ref str) (ref str)) (ref str)))
+           (ref str)))
+      bool)))
+
+(defstruct plain
+  :size int)
+
+(impl comparer plain
+  (same-noun? (self first second)
+    (= (first (fn (_name noun) noun))
+       (second (fn (_name noun) noun)))))
+
+(defn definition (name noun)
+  (fn (read) (read name noun)))
+
+(defn main ()
+  (println (same-noun? (->plain :size 1)
+                       (definition "a" "b")
+                       (definition "c" "b"))))

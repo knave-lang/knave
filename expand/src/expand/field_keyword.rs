@@ -1,14 +1,17 @@
+mod field_labels;
+
 use std::rc::Rc;
 
 use super::Expander;
 use super::problems::ExpandProblems;
 use crate::core::{
-    Binder, BindingInfo, BindingKind, Block, BodyItem, Expr, ExprKind, FieldLabel, FieldSpelling,
-    Keyword, Lambda, LambdaOrigin, Leaf, StructExpr,
+    Binder, BindingInfo, BindingKind, Block, BodyItem, Expr, ExprKind, FieldLabel, Keyword, Lambda,
+    LambdaOrigin, Leaf, StructExpr,
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::Form;
 use crate::source::Span;
+use field_labels::FieldLabels;
 
 impl Expander<'_> {
     const FIELD_READER_PARAMETER: &'static str = "value";
@@ -16,25 +19,24 @@ impl Expander<'_> {
     pub(super) fn lower_field_keyword_call(
         &mut self,
         form: &Form,
-        field_name: &str,
+        label: FieldLabel,
     ) -> Result<Expr, Diagnostic> {
         let items = form.as_list().unwrap_or_default();
-        let [keyword, value] = items else {
+        let [_, value] = items else {
             return Err(Self::field_keyword_arity(form, items));
         };
         let value = self.lower_recovered(value)?;
-        let label = Self::keyword_label(field_name, keyword.span());
         Ok(Self::field_read(value, label, form.span()))
     }
 
-    pub(super) fn lower_field_reader(&mut self, field_name: &str, span: Span) -> ExprKind {
+    pub(super) fn lower_field_reader(&mut self, label: FieldLabel) -> ExprKind {
+        let span = label.span;
         let parameter = self.tables.bindings.add(BindingInfo::new(
             Self::FIELD_READER_PARAMETER.into(),
             BindingKind::Local,
             Some(span),
         ));
         let value = Expr::new(ExprKind::Leaf(Leaf::Var(parameter)), span);
-        let label = Self::keyword_label(field_name, span);
         let read = Self::field_read(value, label.clone(), span);
         let parameters = vec![Binder {
             binding: parameter,
@@ -69,12 +71,8 @@ impl Expander<'_> {
         }
     }
 
-    pub(super) fn keyword_label(field_name: &str, span: Span) -> FieldLabel {
-        FieldLabel {
-            name: field_name.into(),
-            span,
-            spelling: FieldSpelling::Keyword,
-        }
+    pub(super) fn field_labels(&self) -> FieldLabels<'_> {
+        FieldLabels::new(&self.modules, self.current_module)
     }
 
     fn field_read(value: Expr, label: FieldLabel, span: Span) -> Expr {

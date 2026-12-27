@@ -5,6 +5,7 @@ use std::path::Path;
 
 use super::header::ResultHeader;
 use super::measurement::Measurement;
+use super::method_description::MethodDescription;
 use super::table::{GroupedCount, MarkdownTable};
 use crate::failure::TaskFailure;
 
@@ -188,12 +189,7 @@ impl ResultSet {
 
 impl fmt::Display for ResultSet {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            formatter,
-            "{}\n{}",
-            self.report_table(),
-            Measurement::method()
-        )
+        write!(formatter, "{}\n{}", self.report_table(), MethodDescription)
     }
 }
 

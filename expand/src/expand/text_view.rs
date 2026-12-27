@@ -37,6 +37,7 @@ impl<'e, 'x, 'f> TextViewForm<'e, 'x, 'f> {
             template: shape.string(template)?.into(),
             type_expr: scheme,
             clauses: Vec::new(),
+            native: None,
             origin: TemplateOrigin::new(self.expander).in_module(),
         });
         core.items.push(Item {

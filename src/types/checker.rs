@@ -1,5 +1,9 @@
 mod collection_capabilities;
 mod component_context;
+mod copy_check_context;
+mod definition_context;
+pub(super) mod probe_round;
+mod program_owners;
 mod rust_scheme_context;
 pub(super) mod typing_session;
 
@@ -9,13 +13,12 @@ use super::TypedDefinition;
 use super::access::DeferralAccess;
 use super::body_scope::BodyScope;
 use super::bounds::ImplBounds;
-use super::check_round::{CheckRound, RoundGrowth};
+use super::check_round::{CheckRound, EndedRound, RoundGrowth};
 use super::checked_program_assembly::CheckedProgramAssembly;
-use super::checked_program_owners::CheckedProgramOwners;
 use super::chooser_bounds::ChooserBounds;
 use super::clause_check::ClauseCheck;
 use super::collected_facts::CollectedFacts;
-use super::component::ComponentCheck;
+use super::component::{DefinitionChecks, NoProbes};
 use super::declaration_collection::DeclarationCollection;
 use super::declarations::Declarations;
 use super::declarations::DeclaredTraits;
@@ -24,24 +27,24 @@ use super::declarations::TraitDeclarationCollector;
 use super::declarations::TypeDeclarationCollector;
 use super::deferred_decisions::DeferredDecisions;
 use super::definition_facts::DefinitionFacts;
-use super::definition_order::DefinitionOrder;
 use super::definition_outcomes::DefinitionOutcomes;
 use super::definition_signatures::DefinitionSignatures;
 use super::display::TypeDisplay;
+use super::field_copies::CopyCheck;
 use super::fields::StructFieldTraits;
 use super::finalize::Finalizer;
 use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
 use super::fixed_types::FixedTypes;
 use super::generic_registry::GenericRegistry;
-use super::graph::{Definition, DefinitionGraph};
+use super::graph::DefinitionGraph;
 use super::group_recording::GroupRecording;
-use super::impl_absorption::ImplAbsorption;
-use super::impl_position::ImplPosition;
 use super::implementation_check::ImplementationCheck;
 use super::implementation_collector::ImplementationCollector;
+use super::impls::{ImplAbsorption, ImplPosition};
 use super::obligation_discharge::ObligationDischarge;
 use super::obligations::ObligationPass;
+use super::open_collections::UnsettledCollections;
 use super::passing::PassingTables;
 use super::program_end_checks::ProgramEndChecks;
 use super::program_end_sources::ProgramEndSources;
@@ -90,44 +93,6 @@ impl TypeChecker {
             records: TypingRecords::new(Inline::template_borrows()),
             reports: Reports::default(),
         }
-    }
-
-    fn check_definitions(
-        &mut self,
-        entry_function: Option<BindingId>,
-        graph: &DefinitionGraph,
-        absorption: &mut ImplAbsorption,
-    ) -> FxHashMap<BindingId, TypedDefinition> {
-        let dependencies = graph.dependencies();
-        let unchecked = dependencies.unchecked(entry_function.as_slice());
-        self.schemes.order = DefinitionOrder::new(unchecked, entry_function);
-        let by_binding: FxHashMap<BindingId, &Definition> = graph
-            .definitions()
-            .iter()
-            .map(|definition| (definition.binding, definition))
-            .collect();
-        let mut typed = FxHashMap::default();
-        for component in graph.components() {
-            let members: Vec<&Definition> = component
-                .iter()
-                .filter(|binding| !self.schemes.order.is_unchecked(**binding))
-                .map(|binding| by_binding[binding])
-                .collect();
-            let bindings: Vec<BindingId> = members.iter().map(|member| member.binding).collect();
-            let outcomes = &mut self.schemes.outcomes;
-            if outcomes.fail_when_blocked(dependencies, &bindings) {
-                continue;
-            }
-            let reported_before = self.reports.diagnostics.len();
-            typed.extend(ComponentCheck::new(self, &members).check());
-            let reported_errors = self.reports.diagnostics.len() - reported_before;
-            self.schemes
-                .outcomes
-                .finish_group(dependencies, &bindings, reported_errors);
-            let finished = absorption.finish_methods(&bindings);
-            self.absorb_impls(&finished, &typed, absorption);
-        }
-        typed
     }
 
     fn absorb_impls(
@@ -208,7 +173,7 @@ impl TypeChecker {
     }
 
     fn trait_collector(&mut self) -> TraitDeclarationCollector<'_> {
-        TraitDeclarationCollector::new(self.written_types())
+        TraitDeclarationCollector::new(self.written_type_parts())
     }
 
     pub(super) fn written_schemes(&mut self) -> DefinitionSignatures<'_> {
@@ -314,51 +279,48 @@ impl TypeChecker {
         program: &crate::expand::Program,
         graph: &DefinitionGraph,
         facts: &RoundFacts,
-    ) -> CheckRound {
-        self.schemes.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
-        let prelude = &mut self.collected.checking_facts.prelude_definitions;
-        prelude.record_prelude(&program.modules, &program.pending_definitions);
-        DeclarationCollection::new(&mut self).collect(&program.modules, graph);
-        self.impl_bounds().seed(facts.seeds());
-        let mut round = ImplAbsorption::new(self.declarations.traits().impls());
-        let mut definitions = self.check_definitions(program.entry.function, graph, &mut round);
+    ) -> EndedRound {
+        let mut round = self.collect_program(program, graph, facts);
+        let mut definitions = DefinitionChecks::new(&mut self, graph, &mut NoProbes)
+            .check(program.entry.function, &mut round);
         self.finalizer()
             .definitions(graph.order(), &mut definitions);
         self.absorb_impls(&round.every_impl(), &definitions, &mut round);
         if let Some(grown) = round.into_rerun() {
-            return CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);
+            let grown = CheckRound::Grown(RoundGrowth::ImplBounds(grown), self.records.checking);
+            return EndedRound::new(grown, UnsettledCollections::default());
         }
         ObligationDischarge::new(&mut self.session()).discharge_obligations(ObligationPass::Final);
+        let mut copies = CopyCheck::new(&mut self).finish(graph);
         self.report_written_projections();
         let shared = SharedDefinitions::new(&self.schemes.schemes, graph.dependencies());
-        let errors = RoundErrors::of(&self.reports.diagnostics, program, shared);
+        let errors = RoundErrors::of(&self.reports.diagnostics, program, shared)
+            .map(|errors| errors.including(copies.failed()));
         let open = (self.deferred.open_annotations).end_round(&self.unifier, errors.as_ref());
-        FixedTypes::new(&self.unifier).rewrite_fixed(&open, &mut definitions, &mut self.records);
+        let fixed = FixedTypes::new(&self.unifier, &self.declarations);
+        fixed.rewrite_fixed(&open, &mut definitions, &mut self.records);
         self.program_end_checks().check(program, &definitions);
         let unsettled = self.session().open_collections().unsettled();
-        let typed_modules = program
-            .modules
-            .iter()
+        let typed_modules = (program.modules.iter())
             .map(|module| TypedModuleBuilder::build(module, &mut definitions))
+            .map(|module| copies.place_in(module))
             .collect();
-        let assembly = self.into_program_assembly();
-        match assembly.assemble(typed_modules, program, open) {
-            CheckRound::Checked(typed) => unsettled.round(Ok(*typed), program, graph),
-            failed => failed,
-        }
+        let assembly = CheckedProgramAssembly::new(self.into(), copies.into_field_copies());
+        EndedRound::new(assembly.assemble(typed_modules, program, open), unsettled)
     }
 
-    fn into_program_assembly(self) -> CheckedProgramAssembly {
-        CheckedProgramAssembly::new(CheckedProgramOwners {
-            bindings: self.bindings,
-            declarations: self.declarations,
-            collected: self.collected,
-            generics: self.generics,
-            implied_bounds: self.schemes.implied_bounds,
-            deferred: self.deferred,
-            records: self.records,
-            reports: self.reports,
-        })
+    fn collect_program(
+        &mut self,
+        program: &crate::expand::Program,
+        graph: &DefinitionGraph,
+        facts: &RoundFacts,
+    ) -> ImplAbsorption {
+        self.schemes.outcomes = DefinitionOutcomes::new(graph.reach().unreached());
+        let prelude = &mut self.collected.checking_facts.prelude_definitions;
+        prelude.record_prelude(&program.modules, &program.pending_definitions);
+        DeclarationCollection::new(self).collect(&program.modules, graph);
+        self.impl_bounds().seed(facts.seeds());
+        ImplAbsorption::new(self.declarations.traits().impls())
     }
 }
 
@@ -367,14 +329,14 @@ mod tests {
     use std::rc::Rc;
 
     use super::TypeChecker;
-    use crate::core::{BindingArena, FieldLabel, FieldSpelling};
+    use crate::core::{BindingArena, FieldLabel, FieldSpelling, WritingModule};
     use crate::diagnostic::DiagnosticCode;
     use crate::types::DroppedInlineSchemes;
     use crate::types::collected_program_fixture::CollectedProgramFixture;
+    use crate::types::component::{DefinitionChecks, NoProbes};
     use crate::types::forms::MacroFieldReads;
-    use crate::types::impl_absorption::ImplAbsorption;
-    use crate::types::macro_call_sites::MacroCallSites;
-    use crate::types::macro_origins::MacroOrigins;
+    use crate::types::impls::ImplAbsorption;
+    use crate::types::macros::{MacroCallSites, MacroOrigins};
 
     struct FieldReadFixture {
         checker: TypeChecker,
@@ -399,10 +361,11 @@ mod tests {
                 name: Rc::from("name"),
                 span: MacroCallSites::span(label),
                 spelling: FieldSpelling::Keyword,
+                written_in: WritingModule::default(),
             };
             let span = MacroCallSites::span(read);
             self.checker.session().record_macro_field_read(&label, span);
-            self.checker.records.macro_field_reads.get(&span).cloned()
+            self.checker.records.macros.field_reader(span).cloned()
         }
     }
 
@@ -441,7 +404,7 @@ mod tests {
         );
         let (checker, graph) = fixture.checker_and_graph();
         let mut absorption = ImplAbsorption::new(checker.declarations.traits().impls());
-        checker.check_definitions(None, &graph, &mut absorption);
+        DefinitionChecks::new(checker, &graph, &mut NoProbes).check(None, &mut absorption);
         let follows =
             ["before", "broken", "after"].map(|name| fixture.follows_reported_error(name));
         assert_eq!(follows, [false, true, false]);

@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_borrow_from_an_inner_struct.knv
+---
+1
+w
+2
+v
+1
+w
+2
+v

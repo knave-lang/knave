@@ -2,7 +2,9 @@ use std::rc::Rc;
 
 use crate::core::{BindingId, BindingKind, FieldLabel, VariantInfo};
 use crate::source::Span;
-use crate::types::{Type, TypedProgram, VariantDefinition, VariantPayload};
+use crate::types::{
+    GenericParam, StructDefinition, Type, TypedProgram, VariantDefinition, VariantPayload,
+};
 
 pub struct DeclaredSlot<'d> {
     pub owner: BindingId,
@@ -10,6 +12,12 @@ pub struct DeclaredSlot<'d> {
     pub declared: &'d Type,
     pub span: Span,
     pub function_span: Span,
+}
+
+pub struct SlotTypes<'d> {
+    pub owner: BindingId,
+    pub params: &'d [GenericParam],
+    pub types: Vec<&'d Type>,
 }
 
 pub struct DeclaredSlots<'p> {
@@ -22,11 +30,8 @@ impl<'p> DeclaredSlots<'p> {
     }
 
     pub fn field(&self, owner: BindingId, label: &FieldLabel) -> Option<DeclaredSlot<'p>> {
-        let definition = self.program.declarations.types().structs().get(owner)?;
-        let index = definition
-            .fields
-            .iter()
-            .position(|(name, _)| name.as_ref() == label.name.as_ref())?;
+        let definition = self.structure(owner)?;
+        let index = self.field_position(owner, label)?;
         let (name, declared) = &definition.fields[index];
         Some(DeclaredSlot {
             owner,
@@ -34,6 +39,29 @@ impl<'p> DeclaredSlots<'p> {
             declared,
             span: *definition.field_spans.get(index)?,
             function_span: *definition.function_spans.get(index)?,
+        })
+    }
+
+    pub fn field_position(&self, owner: BindingId, label: &FieldLabel) -> Option<usize> {
+        let definition = self.structure(owner)?;
+        (definition.fields.iter()).position(|(name, _)| *name == label.name)
+    }
+
+    pub fn of_struct(&self, owner: BindingId) -> Option<SlotTypes<'p>> {
+        let definition = self.structure(owner)?;
+        Some(SlotTypes {
+            owner,
+            params: &definition.params,
+            types: definition.fields.iter().map(|(_, field)| field).collect(),
+        })
+    }
+
+    pub fn of_variant(&self, variant: BindingId) -> Option<SlotTypes<'p>> {
+        let (owner, definition) = self.variant(variant)?;
+        Some(SlotTypes {
+            owner,
+            params: &self.program.declarations.types().enums().get(owner)?.params,
+            types: definition.payload_types(),
         })
     }
 
@@ -54,6 +82,10 @@ impl<'p> DeclaredSlots<'p> {
             return None;
         };
         fields.get(position).map(|(label, _)| label)
+    }
+
+    fn structure(&self, owner: BindingId) -> Option<&'p StructDefinition> {
+        self.program.declarations.types().structs().get(owner)
     }
 
     fn variant(&self, variant: BindingId) -> Option<(BindingId, &'p VariantDefinition)> {

@@ -1,0 +1,27 @@
+(use kernel new)
+
+(defstruct (crate t)
+  :item t
+  :label str)
+
+(defstruct (barrel t)
+  :item t
+  :label i32)
+
+(defn show-label (x) (str (:label x)))
+
+(type double (fn (int) int))
+
+(defn double (n) (* n 2))
+
+(defn main ()
+  (local count 1)
+  (local items (vec 1))
+  (println (show-label (->crate double "function")))
+  (println (show-label (->crate (vec 1 2) "vector")))
+  (println (show-label (new barrel
+                         (:item (ref count))
+                         (:label 4))))
+  (println (show-label (new barrel
+                         (:item (mut items))
+                         (:label 5)))))

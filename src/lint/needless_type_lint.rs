@@ -6,6 +6,7 @@ use super::linted_program::LintedProgram;
 use super::module_alone_search::ModuleAloneSearch;
 use super::needless_type_trial::{ByValueRewrites, NeedlessTypeTrial};
 use super::needless_type_warnings::NeedlessTypeWarnings;
+use super::probed_refusals::ProbedRefusals;
 use super::program_position::ProgramPosition;
 use super::program_run::ProgramRun;
 use super::removal::Removal;
@@ -34,6 +35,7 @@ impl<'r, Run: ProgramRun> NeedlessTypeLint<'r, Run> {
             return Diagnostics::default();
         }
         let keyed = self.keyed(programs);
+        let keyed = ProbedRefusals::of(&*self.run, programs, &keyed).left_out_of(keyed);
         let agreed = AgreedRemovals::settle(self, programs, &keyed);
         let mut warnings = Diagnostics::default();
         for (linted, warned) in programs.iter().zip(agreed.warned_once()) {
@@ -131,6 +133,17 @@ mod tests {
 (defn twice (x) (* 2 x))
 
 (defn main () (println (twice 4)))
+";
+
+    const TWICE_AND_READ: &str = "(type twice (fn (int) int))
+
+(defn twice (x) (* 2 x))
+
+(type read-0 (fn (int) int))
+
+(defn read-0 (x) (* 3 x))
+
+(defn main () (println (read-0 (twice 4))))
 ";
 
     const DISTANCE: &str = "(defstruct point :x int :y int)
@@ -266,6 +279,22 @@ mod tests {
         let (titles, checks) =
             TrialLintFixture::expand(TWICE).type_warning_titles_in_two_programs(TWICE, run);
         assert_eq!((titles.len(), checks), (0, 2));
+    }
+
+    #[test]
+    fn declarations_whose_bodies_fail_alone_run_no_trial() {
+        let (titles, checks) = TrialLintFixture::failing_alone(20)
+            .type_warning_titles_at(None, ScriptedRun::emitting(Emission::Unchanged));
+        assert_eq!((titles.len(), checks), (0, 0));
+    }
+
+    #[test]
+    fn a_declaration_whose_body_fails_alone_in_one_program_gets_no_trial_in_the_other() {
+        let run = ScriptedRun::emitting(Emission::Unchanged);
+        let (titles, checks) = TrialLintFixture::failing_alone(1)
+            .type_warning_titles_in_two_programs(TWICE_AND_READ, run);
+        assert_eq!(titles, ["`twice` does not need its `type` declaration"]);
+        assert_eq!(checks, 1);
     }
 
     #[test]

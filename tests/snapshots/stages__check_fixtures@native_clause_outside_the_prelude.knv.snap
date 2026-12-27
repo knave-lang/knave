@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/native_clause_outside_the_prelude.knv
+---
+error[L0265]: only the prelude can name the native of a `rust` form
+ --> check/native_clause_outside_the_prelude.knv:4:5
+  |
+4 |     (native twice)))
+  |     ^^^^^^^^^^^^^^ this clause names a native
+  |
+  = help: remove `(native twice)`: the template alone states what the form does
+  = note: run `knave doc L0265` for an explanation
+
+error[L0265]: only the prelude can name the native of a `rust` form
+ --> check/native_clause_outside_the_prelude.knv:9:5
+  |
+9 |     (native larger)
+  |     ^^^^^^^^^^^^^^^ this clause names a native
+  |
+  = help: remove `(native larger)`: the template alone states what the form does
+  = note: run `knave doc L0265` for an explanation
+
+error[L0265]: only the prelude can name the native of a `rust` form
+  --> check/native_clause_outside_the_prelude.knv:18:24
+   |
+18 | (defn main () (println (thrice 4)))
+   |                        ^^^^^^^^^^ this clause names a native
+   |
+   = help: remove `(native thrice)`: the template alone states what the form does
+   = note: run `knave doc L0265` for an explanation

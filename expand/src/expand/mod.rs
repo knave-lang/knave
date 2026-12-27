@@ -78,6 +78,8 @@ mod own_call_origins;
 mod own_introductions;
 #[cfg(test)]
 mod prelude_drop_audit;
+#[cfg(test)]
+mod prelude_native_audit;
 mod prelude_state;
 mod problem_mark;
 mod problem_report;
@@ -170,8 +172,8 @@ use recorded_inputs::RecordedInputs;
 pub use recorded_inputs::{BoundName, LoadedModule};
 use recovered_errors::RecoveredErrors;
 pub use result_printer::{GeneratedFunction, ResultPrinter};
-pub use saved_definitions::PendingDefinitions;
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
+pub use saved_definitions::{DefinitionValues, ExportedDefinitions, PendingDefinitions};
 pub use saved_prelude::{RuleEntries, RuleEntry, RuleGlobal, SavedPrelude, SavedRules};
 use saved_values::SavedValues;
 pub use session::ExpansionSession;

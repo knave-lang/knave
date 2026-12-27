@@ -3,7 +3,7 @@ use crate::source::Span;
 use crate::types::copy::copying_use::CopyingUse;
 use crate::types::inferred_read::InferredRead;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BoundOrigin {
     BorrowCopied(Span),
     Copied(CopyingUse),
@@ -27,6 +27,10 @@ impl BoundOrigin {
             Self::Copied(copying) => Some(copying.span()),
             _ => None,
         }
+    }
+
+    pub fn is_inferred_read(&self) -> bool {
+        matches!(self, Self::InferredRead(_))
     }
 
     pub fn encloses(&self, fault: Span) -> bool {
@@ -54,8 +58,12 @@ impl BoundOrigins {
         self.0.push(origin);
     }
 
-    pub fn inherit(&mut self, required: &BoundOrigins) {
-        self.0.extend(required.0.iter().copied());
+    pub fn inherit<'o>(&mut self, origins: impl IntoIterator<Item = &'o BoundOrigin>) {
+        for origin in origins {
+            if !self.0.contains(origin) {
+                self.0.push(*origin);
+            }
+        }
     }
 
     pub fn needed_in_impl_body(&self) -> Option<Span> {
@@ -65,15 +73,32 @@ impl BoundOrigins {
         })
     }
 
-    pub fn generalize(&mut self) {
+    pub fn replace_reads(&mut self, replaced: impl Fn(InferredRead) -> InferredRead) {
         for origin in &mut self.0 {
             if let BoundOrigin::InferredRead(read) = *origin {
-                *origin = BoundOrigin::InferredRead(read.generalized());
+                *origin = BoundOrigin::InferredRead(replaced(read));
             }
         }
     }
 
     pub fn as_slice(&self) -> &[BoundOrigin] {
         &self.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BoundOrigin, BoundOrigins};
+    use crate::source::{SourceId, Span};
+    use crate::types::inferred_read::InferredRead;
+
+    #[test]
+    fn a_read_inherited_twice_stays_one_origin() {
+        let read = InferredRead::open(Span::new(SourceId::new(0), 0..1));
+        let required = BoundOrigins::of(BoundOrigin::InferredRead(read));
+        let mut origins = BoundOrigins::none();
+        origins.inherit(required.as_slice());
+        origins.inherit(required.as_slice());
+        assert_eq!(origins.as_slice(), required.as_slice());
     }
 }

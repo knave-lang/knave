@@ -5,13 +5,18 @@ use crate::types::{Type, TypedBinder, TypedExpr, TypedLambda, TypedProgram};
 
 pub struct BorrowingLambdas<'p> {
     program: &'p TypedProgram,
+    escaping: &'p FxHashSet<BindingId>,
     borrowed_parameters: FxHashMap<BindingId, FxHashSet<BindingId>>,
 }
 
 impl<'p> BorrowingLambdas<'p> {
-    pub fn in_program(program: &'p TypedProgram) -> FxHashMap<BindingId, FxHashSet<BindingId>> {
+    pub fn in_program(
+        program: &'p TypedProgram,
+        escaping: &'p FxHashSet<BindingId>,
+    ) -> FxHashMap<BindingId, FxHashSet<BindingId>> {
         let mut found = Self {
             program,
+            escaping,
             borrowed_parameters: FxHashMap::default(),
         };
         program
@@ -27,13 +32,7 @@ impl<'p> BorrowingLambdas<'p> {
         let Some(lambda) = value.lambda_value() else {
             return;
         };
-        if binder.annotated
-            || self
-                .program
-                .ownership
-                .escaping_lambdas
-                .contains(&binder.binding)
-        {
+        if binder.annotated || self.escaping.contains(&binder.binding) {
             return;
         }
         let borrowed = self.borrowed_parameters_of(lambda);

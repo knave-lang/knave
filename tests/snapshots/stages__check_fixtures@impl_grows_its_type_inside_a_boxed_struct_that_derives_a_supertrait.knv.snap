@@ -4,11 +4,11 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_inside_a_boxed_struct_that_derives_a_supertrait.knv
 ---
 error[L0473]: this call needs `show` for infinitely many types
- --> check/impl_grows_its_type_inside_a_boxed_struct_that_derives_a_supertrait.knv:9:25
-  |
-9 |     (write-form (pr-str (->tag (:value self)))
-  |                         ^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
-  |
-  = note: `show` is compiled once for each type it is used with: `(tag (ref int))`, then `(tag (ref (ref int)))`, and so on without end
-  = help: keep the type the same each time, such as with a `clone` of the value in place of a borrow of it
-  = note: run `knave doc L0473` for an explanation
+  --> check/impl_grows_its_type_inside_a_boxed_struct_that_derives_a_supertrait.knv:11:25
+   |
+11 |     (write-form (pr-str (->tag (:value self)))
+   |                         ^^^^^^^^^^^^^^^^^^^^^ the type grows each time this code runs
+   |
+   = note: `show` is compiled once for each type it is used with: `(tag (ref int))`, then `(tag (ref (ref int)))`, and so on without end
+   = help: keep the type the same each time, such as with a `clone` of the value in place of a borrow of it
+   = note: run `knave doc L0473` for an explanation

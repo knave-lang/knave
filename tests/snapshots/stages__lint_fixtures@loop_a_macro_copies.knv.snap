@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/loop_a_macro_copies.knv
+---
+warning[L0819]: this `loop` never calls `recur`
+ --> lint/loop_a_macro_copies.knv:5:19
+  |
+5 |   (println (twice (loop (n 1) (+ n 1)))))
+  |                   ^^^^^^^^^^^^^^^^^^^^ runs its body once
+  |
+  = help: call `recur` to run the body again, or write `let` in place of `loop`
+  = note: run `knave doc L0819` for an explanation

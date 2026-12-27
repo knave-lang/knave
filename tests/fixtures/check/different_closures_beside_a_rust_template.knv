@@ -1,0 +1,6 @@
+(defn main ()
+  (let (year 2019)
+    (println ((if (> year 2000)
+                (rust "{0} * 2" (fn (int) int))
+                (fn (by) (+ by year)))
+              1))))

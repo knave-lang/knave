@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_borrowed_owner.knv
+---
+ana
+ana
+1
+1
+ana
+2

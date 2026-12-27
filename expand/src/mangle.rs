@@ -1,4 +1,5 @@
 use crate::rust_prelude::RustPrelude;
+use crate::value_name::ValueName;
 
 pub struct NameMangler;
 
@@ -38,17 +39,6 @@ impl NameMangler {
     const ARROW_START: char = '-';
     const ARROW_END: char = '>';
     const ARROW_WORD: &str = "to";
-    const STRICT_KEYWORDS: [&str; 35] = [
-        "as", "async", "await", "break", "const", "continue", "dyn", "else", "enum", "extern",
-        "false", "fn", "for", "gen", "if", "impl", "in", "let", "loop", "match", "mod", "move",
-        "mut", "pub", "ref", "return", "static", "struct", "trait", "true", "type", "unsafe",
-        "use", "where", "while",
-    ];
-    const RESERVED_KEYWORDS: [&str; 13] = [
-        "abstract", "become", "box", "do", "final", "macro", "override", "priv", "try", "typeof",
-        "unsized", "virtual", "yield",
-    ];
-    const NON_RAW_KEYWORDS: [&str; 4] = ["self", "Self", "super", "crate"];
     const PRELUDE_SUFFIX: char = '2';
 
     pub fn local(name: &str) -> String {
@@ -60,7 +50,11 @@ impl NameMangler {
     }
 
     pub fn value(name: &str) -> String {
-        Self::guard_keyword(Self::snake(Self::without_change_suffix(name)))
+        Self::value_name(name).guarded()
+    }
+
+    pub fn value_name(name: &str) -> ValueName {
+        ValueName::new(Self::snake(Self::without_change_suffix(name)))
     }
 
     fn without_change_suffix(name: &str) -> &str {
@@ -79,9 +73,9 @@ impl NameMangler {
         let mangled = Self::lifetime_body(body);
         let reserved = mangled == "_"
             || mangled == "static"
-            || Self::NON_RAW_KEYWORDS.contains(&mangled.as_str())
-            || Self::STRICT_KEYWORDS.contains(&mangled.as_str())
-            || Self::RESERVED_KEYWORDS.contains(&mangled.as_str());
+            || ValueName::NON_RAW_KEYWORDS.contains(&mangled.as_str())
+            || ValueName::STRICT_KEYWORDS.contains(&mangled.as_str())
+            || ValueName::RESERVED_KEYWORDS.contains(&mangled.as_str());
         if reserved {
             format!("'{mangled}_")
         } else {
@@ -210,18 +204,6 @@ impl NameMangler {
         }
     }
 
-    fn guard_keyword(name: String) -> String {
-        if Self::NON_RAW_KEYWORDS.contains(&name.as_str()) {
-            format!("{name}_")
-        } else if Self::STRICT_KEYWORDS.contains(&name.as_str())
-            || Self::RESERVED_KEYWORDS.contains(&name.as_str())
-        {
-            format!("r#{name}")
-        } else {
-            name
-        }
-    }
-
     fn capitalized(word: &str) -> String {
         let mut characters = word.chars();
         match characters.next() {
@@ -236,6 +218,7 @@ mod tests {
     use rustc_hash::FxHashSet;
 
     use super::NameMangler;
+    use crate::value_name::ValueName;
 
     #[test]
     fn kebab_names_become_snake_case() {
@@ -340,13 +323,13 @@ mod tests {
 
     #[test]
     fn keywords_become_raw_identifiers() {
-        for keyword in NameMangler::STRICT_KEYWORDS
+        for keyword in ValueName::STRICT_KEYWORDS
             .into_iter()
-            .chain(NameMangler::RESERVED_KEYWORDS)
+            .chain(ValueName::RESERVED_KEYWORDS)
         {
             assert_eq!(NameMangler::value(keyword), format!("r#{keyword}"));
         }
-        for keyword in NameMangler::NON_RAW_KEYWORDS {
+        for keyword in ValueName::NON_RAW_KEYWORDS {
             assert_eq!(NameMangler::value(keyword), format!("{keyword}_"));
         }
     }

@@ -1,0 +1,9 @@
+(use modules/shapes origin)
+
+(export shown)
+
+(defn shown ()
+  "Returns one, unlike [modules/shapes/origin]."
+  1)
+
+(defn main () (println (shown)))

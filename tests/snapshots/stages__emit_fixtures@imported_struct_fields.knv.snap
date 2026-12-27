@@ -206,4 +206,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/imported_struct_fields.knv", "emit/garage/cars.knv"]; const ENCODED: &'static str = r"'&#3P$#'2'##Q$Y$#'9'##[$a$#'B'##C%G%#'I$'##I%M%#'N$'##3N%#'2'%#29#*0'$#3:#+1'$#26#,0'$#9>#-5'$(4)#)('%#26#.F$'$#.3#.:'$&4)#.3'$#=F$#//'##H$R$#1/'##T$^$#3/'##(_$#/&'$2$%#&$')#,>$$/'$#:A$%,'$#;B$&-'$#:=$','$#AE$$(1'-#48$%&'$#49$&&'$#48$'&'$#4?$(&'$(01$$$'$/,-$$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/imported_struct_fields.knv", "emit/garage/cars.knv"]; const ENCODED: &'static str = r"'&#3P$#(2'##Q$Y$#(9'##[$a$#(B'##C%G%#(I$'##I%M%#(N$'##3N%#(2'%#29#+0'$#3:#,1'$#26#-0'$#9>#.5'$(4)#*('%#26#/F$'$#.3#/:'$&4)#/3'$#=F$#0/'##H$R$#2/'##T$^$#4/'##(_$#0&'$2$%#'$')#,>$$/'$#:A$%,'$#;B$&-'$#:=$','$#AE$$(1'-#48$%&'$#49$&&'$#48$'&'$#4?$(&'$(01$$$'$/,-$$$"; }

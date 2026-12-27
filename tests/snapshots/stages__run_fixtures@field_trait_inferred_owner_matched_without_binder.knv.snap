@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_trait_inferred_owner_matched_without_binder.knv
+---
+emma
+1
+4
+heat
+1
+4

@@ -1,0 +1,17 @@
+(deftype type-name (rust "std::any::TypeId"))
+
+(deftrait keepable
+  (rust "std::any::Any")
+  (method type-id
+    (fn ((ref self)) type-name))
+  (ref str))
+
+(type name-of
+  (fn ((ref str)) type-name))
+
+(defn name-of (text)
+  (type-id (ref text)))
+
+(defn main ()
+  (local _name (name-of "pear"))
+  (println "named"))

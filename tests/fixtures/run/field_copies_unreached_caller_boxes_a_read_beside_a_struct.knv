@@ -1,0 +1,19 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct dog
+  :v int)
+
+(defstruct cat
+  :v string)
+
+(defn r9 (x y) (< (:v x) (:v y)))
+
+(defn g0 (q)
+  (r9 q (->box (clone (:v q)))))
+
+(defn unused (y)
+  (r9 (->dog 1) (->box (:v y))))
+
+(defn main ()
+  (println (g0 (->cat (str "a")))))

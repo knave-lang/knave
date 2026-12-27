@@ -56,9 +56,9 @@
       (first (rest (rest form)))
       "remove the second `leaf`"
       (template (:code repeated-parameter
-                       :earlier (unquote (first (rest form)))
-                       :label "given again here"
-                       :earlier-label "first given here")))))
+                 :earlier (unquote (first (rest form)))
+                 :label "given again here"
+                 :earlier-label "first given here")))))
 
 (def earlier-unlabelled
   (macro (form)
@@ -66,7 +66,7 @@
       (first (rest (rest form)))
       "remove the second `leaf`"
       (template (:code repeated-parameter
-                       :earlier (unquote (first (rest form))))))))
+                 :earlier (unquote (first (rest form))))))))
 
 (def stray-earlier-label
   (macro (form)

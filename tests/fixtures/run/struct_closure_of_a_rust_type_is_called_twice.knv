@@ -1,3 +1,5 @@
+(use kernel new)
+
 (defstruct (holder t)
   :held t
   :size int)

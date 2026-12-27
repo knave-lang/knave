@@ -1,0 +1,13 @@
+(defn viewer (text)
+  (fn () (as-str text)))
+
+(defn sizer (items) (fn () (len items)))
+
+(defn mk (n)
+  (let (kept (str n))
+    (pair (viewer kept)
+          (sizer (as-str kept)))))
+
+(defn main ()
+  (let-match ((pair first second) (mk 1))
+    (println (first) (second))))

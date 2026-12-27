@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_library_passes_a_nested_open_struct.knv
+---
+(derive boxed clone copy partial-eq eq hash show)
+(derive dog clone copy partial-eq eq hash show)
+(derive nest clone copy partial-eq eq hash show)
+(derive wrap clone copy partial-eq eq hash show)
+(type ->boxed (where (a) (fn (a) (boxed a))))
+(type ->dog (fn (int) dog))
+(type ->nest (fn (dog) nest))
+(type ->wrap (where (a) (fn (a) (wrap a))))
+(type read-size (where ((a (has :in b)) (b (has :size c)) (c display)) (fn ((ref a)) str)))
+(type unused (where ((a display)) (fn (a) str)))

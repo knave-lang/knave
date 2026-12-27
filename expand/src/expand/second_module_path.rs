@@ -1,7 +1,7 @@
 use super::module_load_site::ModuleLoadSite;
 use super::module_path_problems::ModulePathProblems;
 use super::text_module_record::TextModuleRecord;
-use crate::source::SourceMap;
+use crate::source::{SourceKind, SourceMap};
 
 pub(super) struct SecondModulePath {
     first: ModuleLoadSite,
@@ -38,7 +38,7 @@ impl SecondModulePath {
     }
 
     fn is_generated(site: &ModuleLoadSite, sources: &SourceMap) -> bool {
-        sources.file(site.span.source()).is_generated()
+        sources.file(site.span.source()).kind() == SourceKind::Generated
     }
 
     fn parts_a_library_from_generated_code(&self, sources: &SourceMap) -> bool {

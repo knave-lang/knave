@@ -1,0 +1,21 @@
+(defstruct book
+  :title string)
+
+(defstruct film
+  :title string)
+
+(type title-len
+  (where ((a (has :title string)))
+    (fn ((ref a)) int)))
+
+(defn title-len (x) (len (:title x)))
+
+(defn shelve (y w)
+  (println (= y w))
+  (title-len (ref y)))
+
+(defn main ()
+  (println (shelve (->book (str "dune"))
+                   (->book (str "emma"))))
+  (println (shelve (->film (str "jaws"))
+                   (->film (str "jaws")))))

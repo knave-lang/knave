@@ -1,0 +1,58 @@
+(defstruct counter
+  :next (fn () int))
+
+(defn this-year () 2019)
+
+(defn last-year () 2018)
+
+(defn beside-a-closure (flag year maybe)
+  (match maybe
+    ((some make) (println ((if flag make (fn () year)))))
+    (none (println 0))))
+
+(defn in-a-match (year maybe)
+  (match maybe
+    ((some make)
+     (println ((match year
+                 (2019 make)
+                 (_ (fn () year))))))
+    (none (println 0))))
+
+(defn beside-a-named-function (flag both)
+  (match both
+    ((pair make _) (println ((if flag last-year make))))))
+
+(defn beside-a-written-type (flag tried
+                                  (other (option (fn () int))))
+  (match tried
+    ((ok make)
+     (match other
+       ((some made) (println ((if flag make made))))
+       (none (println 0))))
+    ((err message) (println message))))
+
+(defn in-a-block (flag maybe)
+  (match (do maybe)
+    ((some make) (println ((if flag make this-year))))
+    (none (println 0))))
+
+(defn out-of-two (flag left right)
+  (match (if flag left right)
+    ((some make) (println ((if flag make this-year))))
+    (none (println 0))))
+
+(defn out-of-a-changed-struct! (flag counted)
+  (match counted
+    ((counter make) (println ((if flag make this-year)))))
+  (set! counted (->counter last-year)))
+
+(defn main ()
+  (let (counted (->counter last-year)
+        (tried (result (fn () int) string)) (ok this-year))
+    (beside-a-closure true 2019 (some this-year))
+    (in-a-match 2019 (some this-year))
+    (beside-a-named-function true (pair this-year 1))
+    (beside-a-written-type true tried (some last-year))
+    (in-a-block true (some last-year))
+    (out-of-two true (some last-year) (some this-year))
+    (out-of-a-changed-struct! true counted)))

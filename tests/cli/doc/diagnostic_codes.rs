@@ -65,7 +65,7 @@ fn doc_finds_a_lint_rule_by_its_name() {
     let sandbox = Sandbox::admitted("doc_rule_name");
     let doc = sandbox.compiler(&["doc", "--color", "never", "unused-binding"]);
     let page = doc.assert_exit_code(0).stdout();
-    assert_eq!(page.lines().next(), Some("(unused-binding table)"));
+    assert_eq!(page.lines().next(), Some("(unused-binding table binder)"));
 }
 
 #[test]
@@ -76,7 +76,7 @@ fn doc_explains_each_lint_rule_s_code_and_finds_it_by_its_name() {
     assert!(page.starts_with("L0806: unused parameter\n\nReports a function parameter"));
     let name_page = sandbox.compiler(&["doc", "--color", "never", "unused-parameter"]);
     let page = name_page.assert_exit_code(0).stdout();
-    assert_eq!(page.lines().next(), Some("(unused-parameter table)"));
+    assert_eq!(page.lines().next(), Some("(unused-parameter table binder)"));
 }
 
 #[test]
@@ -84,7 +84,7 @@ fn doc_types_finds_a_lint_rule_by_its_name() {
     let sandbox = Sandbox::admitted("doc_types_rule_name");
     let doc = sandbox.compiler(&["doc", "--color", "never", "--types", "unused-binding"]);
     let page = doc.assert_exit_code(0).stdout();
-    assert_eq!(page.lines().next(), Some("(unused-binding table)"));
+    assert_eq!(page.lines().next(), Some("(unused-binding table binder)"));
 }
 
 #[test]

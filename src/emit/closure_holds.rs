@@ -141,7 +141,7 @@ impl<'a> ClosureHolds<'a> {
 
     fn signature(&self, callee: &TypedExpr) -> Option<&Type> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 Some(&self.plan.definition(*function)?.scheme.body)
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {

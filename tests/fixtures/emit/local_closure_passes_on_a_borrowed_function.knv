@@ -1,0 +1,7 @@
+(defn main ()
+  (local same (fn ((s (ref str))) s))
+  (local show
+    (fn (g) (println (g "Leaf"))))
+  (local pass-on (fn (g) (show g)))
+  (pass-on same)
+  (println (same "Ariya")))

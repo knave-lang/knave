@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (deftrait container
   (type item)
   (size (fn ((ref self)) int))

@@ -126,6 +126,7 @@ mod tests {
     use crate::types::traits::TraitHelpFixture;
 
     const SOURCE: &str = "
+        (use kernel trait)
         (defstruct score :points i64 :name string)
         (defstruct ticket :id u32)
         (derive ticket debug)

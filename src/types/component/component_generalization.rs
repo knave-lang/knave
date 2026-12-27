@@ -5,7 +5,7 @@ use crate::source::Span;
 use crate::types::discharge_context::DischargeContext;
 use crate::types::discharge_rechecks::DischargeRechecks;
 use crate::types::forms::{TypeUnification, UnknownResolution};
-use crate::types::generalization_context::GeneralizationContext;
+use crate::types::generalization::GeneralizationContext;
 use crate::types::generalized_parameters::GeneralizedParameters;
 use crate::types::obligation_discharge::ObligationDischarge;
 use crate::types::obligations::ObligationPass;
@@ -37,16 +37,42 @@ where
             return;
         };
         let span = first.span;
-        let vars = self.component_vars(members);
-        self.context.variable_linking().link(&vars, span);
+        let vars = self.linked_vars(members, span);
         self.settle_entry_success(members, span);
         let pinnable = self.context.pinnable_variables().of(members);
         let rules = self.context.generalization_rules(pinnable);
         let parameters = GeneralizedParameters::new(members, &vars);
         ObligationDischarge::new(self.context).report_open_items(&parameters);
+        let becomes_generic = !vars.is_empty();
         self.context
             .generalization(span)
             .generalize(vars, start, &rules);
+        self.discharge_deferring();
+        while becomes_generic && self.context.obligations().holds_untried() {
+            self.discharge_deferring();
+        }
+    }
+
+    fn linked_vars(&mut self, members: &[(BindingId, &TypedExpr)], span: Span) -> Vec<TypeVar> {
+        let vars = self.settled_vars(members);
+        self.context.variable_linking().link(&vars, span);
+        if self.context.variable_linking().share_reads(&vars, span) {
+            self.discharge_deferring();
+            return self.linked_vars(members, span);
+        }
+        vars
+    }
+
+    fn settled_vars(&mut self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {
+        let mut vars = self.component_vars(members);
+        while !vars.is_empty() && self.context.obligations().holds_untried() {
+            self.discharge_deferring();
+            vars = self.component_vars(members);
+        }
+        vars
+    }
+
+    fn discharge_deferring(&mut self) {
         ObligationDischarge::new(self.context).discharge_obligations(ObligationPass::Deferring);
     }
 

@@ -1,14 +1,6 @@
 use super::DiagnosticCode;
+use super::written_explanations::written_explanations;
 use crate::language::Language;
-
-macro_rules! written_explanations {
-    ($($code:literal,)*) => {
-        impl Explanation {
-            const WRITTEN: &[(&str, &str)] =
-                &[$(($code, include_str!(concat!("explanations/", $code, ".md")))),*];
-        }
-    };
-}
 
 written_explanations! {
     "L0101",
@@ -83,6 +75,7 @@ written_explanations! {
     "L0262",
     "L0263",
     "L0264",
+    "L0265",
     "L0301",
     "L0302",
     "L0303",
@@ -252,6 +245,7 @@ written_explanations! {
     "L0520",
     "L0521",
     "L0522",
+    "L0523",
     "L0601",
     "L0602",
     "L0603",
@@ -294,6 +288,7 @@ written_explanations! {
     "L0735",
     "L0736",
     "L0737",
+    "L0738",
     "L0803",
     "L0804",
     "L0805",
@@ -312,7 +307,7 @@ impl Explanation {
     const DISPLAY_WORD_SEPARATOR: &str = " ";
 
     pub fn of_code(code: &str) -> Option<Self> {
-        Self::all().find(|explanation| explanation.code.as_str() == code)
+        DiagnosticCode::named_by_text(code).map(|(constant, code)| Self { code, constant })
     }
 
     pub fn pointer_to(code: &DiagnosticCode) -> Option<String> {
@@ -343,10 +338,8 @@ impl Explanation {
     }
 
     pub fn text(&self) -> Option<&'static str> {
-        Self::WRITTEN
-            .iter()
-            .find(|(code, _)| *code == self.code.as_str())
-            .map(|(_, text)| *text)
+        (Self::WRITTEN.iter())
+            .find_map(|(code, text)| (*code == self.code.as_str()).then_some(*text))
     }
 }
 
@@ -366,6 +359,17 @@ mod tests {
     fn every_written_explanation_names_a_code_of_the_table() {
         for (code, _) in Explanation::WRITTEN {
             assert!(Explanation::of_code(code).is_some(), "{code} is not a code");
+        }
+    }
+
+    #[test]
+    fn every_code_of_the_table_is_found() {
+        for explanation in Explanation::all() {
+            let code = explanation.code().as_str();
+            let found = Explanation::of_code(code).unwrap_or_else(|| {
+                panic!("{code} is out of order in `diagnostic_codes!`, which lists codes in ascending order")
+            });
+            assert_eq!(found.code(), explanation.code());
         }
     }
 

@@ -1,3 +1,5 @@
+(use kernel new struct trait)
+
 (trait container
   (type item)
   (peek (fn ((ref self)) item)))

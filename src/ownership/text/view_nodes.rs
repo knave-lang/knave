@@ -52,7 +52,7 @@ struct CalleeKey(BindingId);
 impl CalleeKey {
     fn of(callee: &TypedExpr) -> Option<Self> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(Self(*binding)),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => Some(Self(*binding)),
             _ => None,
         }
     }
@@ -143,7 +143,7 @@ mod tests {
     }
 
     impl ViewFixture {
-        const VIEW: &str = "{0}.as_str()";
+        const VIEW: &str = "{&0}.as_str()";
         const PAYLOAD_VIEW: &str = "{0}.map(String::as_str)";
 
         fn new(source: &str) -> Self {

@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_open_argument_infers_bound.knv
+---
+(where ((a (has :v c)) (b display) (c display)) (fn ((ref a) b) str))
+c1
+3s
+1

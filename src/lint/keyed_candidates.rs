@@ -1,3 +1,5 @@
+use rustc_hash::FxHashSet;
+
 use super::declaration_key::DeclarationKey;
 use super::program_run::ProgramRun;
 use super::trial_candidate::TrialCandidate;
@@ -30,6 +32,12 @@ impl<Candidate: TrialCandidate> KeyedCandidates<Candidate> {
 
     pub fn iter(&self) -> impl Iterator<Item = &(Candidate, DeclarationKey)> {
         self.keyed.iter()
+    }
+
+    pub fn without(self, refused: &FxHashSet<DeclarationKey>) -> Self {
+        let mut keyed = self.keyed;
+        keyed.retain(|(_, key)| !refused.contains(key));
+        Self { keyed }
     }
 
     pub fn bound_to(&self, bindings: &[BindingId]) -> Vec<&Candidate> {

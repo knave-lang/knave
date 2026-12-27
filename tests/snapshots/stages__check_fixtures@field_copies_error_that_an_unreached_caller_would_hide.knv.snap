@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_error_that_an_unreached_caller_would_hide.knv
+---
+error[L0401]: mismatched types
+  --> check/field_copies_error_that_an_unreached_caller_would_hide.knv:14:23
+   |
+14 |   (show-mark (->tag 1 (:size x))))
+   |                       ^^^^^^^^^ expected `(ref (ref str))`, found `(ref str)`
+   |
+   = note: run `knave doc L0401` for an explanation

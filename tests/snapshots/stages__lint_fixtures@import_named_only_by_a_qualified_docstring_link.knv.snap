@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/import_named_only_by_a_qualified_docstring_link.knv
+---
+warning[L0808]: nothing this `use` brings in is used
+ --> lint/import_named_only_by_a_qualified_docstring_link.knv:1:1
+  |
+1 | (use modules/shapes origin)
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ nothing this brings in is used
+  |
+  = help: remove the `use`
+  = note: run `knave doc L0808` for an explanation

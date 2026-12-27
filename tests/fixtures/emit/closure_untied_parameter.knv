@@ -1,0 +1,19 @@
+(def fallback-years (vec 1999))
+
+(defn main ()
+  (local spare (vec 1998))
+  (local through-inlined
+    (fn ((items (ref (vec i64))))
+      (if (empty? items)
+        ((fn (kept) kept) (at spare 0))
+        (at items 0))))
+  (local through-inner
+    (fn ((items (ref (vec i64))))
+      (unwrap-or (max (map (iter items)
+                        (fn (item)
+                          (if (> (deref item) 0)
+                            (at spare 0)
+                            item))))
+                 (at items 0))))
+  (println (through-inlined fallback-years))
+  (println (through-inner fallback-years)))

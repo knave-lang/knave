@@ -12,7 +12,7 @@ pub(super) struct CalleeTies<'c> {
 impl<'c> CalleeTies<'c> {
     pub(super) fn of(ties: &'c dyn ParameterTies, callee: &'c TypedExpr) -> Self {
         let known_function = match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) if ties.know(function) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) if ties.know(function) => {
                 Some(function)
             }
             _ => None,

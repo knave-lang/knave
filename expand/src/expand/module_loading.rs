@@ -24,7 +24,7 @@ use crate::modules::ReservedModulePaths;
 use crate::modules::{LocatedModule, ModuleScopes, ModuleSource, ModuleSources};
 use crate::reader::{Form, Reader, Symbol};
 use crate::scope::{Phase, ScopeKind, ScopeSet};
-use crate::source::{SourceId, Span};
+use crate::source::{SourceId, SourceKind, Span};
 use crate::stack::DeepRecursion;
 
 impl Expander<'_> {
@@ -260,16 +260,13 @@ impl Expander<'_> {
         let Some(shadow) = self.module_sources.hidden_source_module(owner, written) else {
             return;
         };
-        if !self.written_by_user(span) || self.reported_hidden_modules.contains(&shadow.hidden) {
+        let in_generated_source = self.sources.file(span.source()).kind() == SourceKind::Generated;
+        if in_generated_source || self.reported_hidden_modules.contains(&shadow.hidden) {
             return;
         }
         let warning = ExpandProblems::test_module_hides_source_module(&shadow, span);
         self.problems.report_warning(warning);
         self.reported_hidden_modules.push(shadow.hidden);
-    }
-
-    fn written_by_user(&self, span: Span) -> bool {
-        !self.sources.file(span.source()).is_generated()
     }
 
     fn importing_from_prelude(&self) -> bool {

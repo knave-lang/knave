@@ -1,0 +1,72 @@
+(defstruct (both a b)
+  :a a
+  :b b)
+
+(type paired
+  (where ((a copy) (b copy))
+    (fn (a b) (pair a b))))
+
+(defn paired (left right) (pair left right))
+
+(type push-one!
+  (where (a) (fn ((mut (vec a)) a) unit)))
+
+(defn push-one! (texts text) (push! texts text))
+
+(type called-with
+  (where (a b) (fn (a (fn (a) b)) b)))
+
+(defn called-with (given change) (change given))
+
+(defn print-tried ((own (ref str)))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (local tried
+    (the (option (pair (ref str) (ref str)))
+         (some (pair "tried" own))))
+  (println (left (try tried)))
+  (some 1))
+
+(defn main ()
+  (local own (str "n"))
+  (local from-a-function
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (from-a-function (paired "function" (as-str own))))
+  (local from-a-match
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (match (some (pair "match" (as-str own)))
+    ((some parts) (println (from-a-match parts)))
+    (none (println "none")))
+  (local from-beside-a-number
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (from-beside-a-number (first (pair (pair "number" (as-str own)) 1))))
+  (local from-a-field
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (from-a-field (:a (->both (pair "field" (as-str own)) 1))))
+  (local from-an-item
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (local items
+    (vec (pair "item" (as-str own))))
+  (println (from-an-item (deref (at items 0))))
+  (local from-a-store
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (local stored (vec (pair "store" "b")))
+  (push-one! (mut stored)
+             (pair "b" (as-str own)))
+  (println (from-a-store (deref (at stored 0))))
+  (local from-an-update
+    (fn ((parts (both (ref str) (ref str))))
+      (:a parts)))
+  (println (from-an-update (assoc (->both "update" "b") :b (as-str own))))
+  (local from-a-callback
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (called-with (pair "callback" (as-str own)) from-a-callback))
+  (println (some? (print-tried (as-str own)))))

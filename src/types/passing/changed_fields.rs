@@ -69,7 +69,7 @@ where
     fn is_changed_at(&self, position: usize) -> bool {
         matches!(
             self.callee.map(|callee| &callee.kind),
-            Some(TypedExprKind::Leaf(TypedLeaf::Global(function)))
+            Some(TypedExprKind::Leaf(TypedLeaf::Global(function, _)))
                 if self.context.changes_parameter_at(*function, position)
         )
     }

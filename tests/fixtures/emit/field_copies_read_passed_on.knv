@@ -1,0 +1,21 @@
+(defstruct owner-a
+  :name str)
+
+(defstruct owner-b
+  :name i32)
+
+(defstruct cat
+  :owner owner-a)
+
+(defstruct dog
+  :owner owner-b)
+
+(defn name-of (o) (str (:name o)))
+
+(defn owner-name (x)
+  (name-of (:owner x)))
+
+(defn main ()
+  (println (owner-name (->cat (->owner-a "ana"))))
+  (println (name-of (->owner-a "z")))
+  (println (owner-name (->dog (->owner-b 3)))))

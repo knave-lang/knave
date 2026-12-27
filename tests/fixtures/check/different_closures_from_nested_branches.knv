@@ -1,0 +1,22 @@
+(defn adder (n) (fn () (+ n 1)))
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        early (< year 1990)
+        make (fn () year)
+        made (adder 1))
+    (match (if flag
+             (if early none (some make))
+             (some (fn () 1)))
+      ((some f) (println (f)))
+      (none (println 0)))
+    (match (if flag
+             (if early none (some (adder 2)))
+             (some (fn () 1)))
+      ((some f) (println (f)))
+      (none (println 0)))
+    (println ((if flag
+                (let (count 1) (adder count))
+                (fn () 2))))
+    (println ((if flag made (fn () 2))))))

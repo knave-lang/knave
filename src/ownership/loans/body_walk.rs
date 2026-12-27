@@ -57,7 +57,7 @@ impl<'w> BodyWalk<'w> {
         closure: usize,
         item: &Type,
     ) -> BodyFacts<'w> {
-        let site = CallSite::new(call.callee, call.arguments, self.rules);
+        let site = CallSite::new(call);
         let links: Vec<SlotLinks> = (0..call.arguments.len())
             .map(|position| self.links_to_an_item(&site, position, item))
             .collect();
@@ -78,6 +78,14 @@ impl<'w> BodyWalk<'w> {
         SignatureLinks::new(&signature, self.rules.fields().parts().slots()).parameter_links(0)
     }
 
+    fn end_of(&mut self, expr: &'w TypedExpr, at: PointId) -> PointId {
+        let site = PassedCall::of(expr).map(CallSite::new);
+        match site.filter(|site| site.repeated_lambda().is_none()) {
+            Some(site) => CallWalk::new(self, site).passed(at).0.end,
+            None => self.expr_holding(expr, at).end,
+        }
+    }
+
     fn expr_holding(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
             TypedExprKind::Leaf(_) | TypedExprKind::Fn(_) => self.value(expr, at),
@@ -94,9 +102,7 @@ impl<'w> BodyWalk<'w> {
 
     fn computed(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
-            _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
-                self.call(CallSite::new(callee, arguments, self.rules()), at)
-            }
+            _ if let Some(call) = PassedCall::of(expr) => self.call(CallSite::new(call), at),
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
             TypedExprKind::Control(control) => self.control(control, at),
             _ => BuiltValueWalk::new(self).walk(expr, at),
@@ -225,11 +231,11 @@ impl<'w> LambdaBodies<'w> for BodyWalk<'w> {
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        let walked = self.expr_holding(expr, at);
         if self.rules.borrow_holding_types().include(&expr.ty) {
-            walked.beneath(self.rules.kept_reads().layers_coerced_away(expr))
+            let layers = self.rules.kept_reads().layers_coerced_away(expr);
+            self.expr_holding(expr, at).beneath(layers)
         } else {
-            Walked::at(walked.end)
+            Walked::at(self.end_of(expr, at))
         }
     }
 

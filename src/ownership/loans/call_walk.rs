@@ -1,4 +1,5 @@
 use super::argument_values::ArgumentValues;
+use super::call_result::CallResult;
 use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
@@ -8,7 +9,6 @@ use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::walked::Walked;
-use crate::types::PassedCall;
 
 pub struct CallWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -22,10 +22,10 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     pub fn walk(mut self, at: PointId) -> Walked {
         let (called, passed) = self.passed(at);
-        let tied = self.site.tied_call();
-        let flows = tied.and_then(|call| PassedFlows::of(call, &*self.walk));
+        let result = CallResult::of(self.site.call(), self.walk.rules());
+        let flows = (result.tied_call()).and_then(|call| PassedFlows::of(call, &*self.walk));
         let lost = self.lost_borrow(&called.held, flows.as_ref());
-        let kept = (self.site).result_holdings((called.held, passed), flows.as_ref());
+        let kept = result.holdings((called.held, passed), flows.as_ref());
         let captured = flows.map_or_else(Holdings::default, |flows| {
             flows.captured(&mut self.walk.builder().lender(called.end))
         });
@@ -38,11 +38,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         if held.is_empty() {
             return Holdings::default();
         }
-        let call = PassedCall {
-            callee: self.site.callee(),
-            arguments: self.site.arguments(),
-        };
-        if LostBorrows::new(self.walk.rules(), call, flows).may_happen_beside(called) {
+        if LostBorrows::new(self.walk.rules(), self.site.call(), flows).may_happen_beside(called) {
             held.clone()
         } else {
             Holdings::default()

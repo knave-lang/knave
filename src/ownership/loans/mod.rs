@@ -9,6 +9,7 @@ mod borrow_holding_types;
 mod borrow_origin;
 mod bound_local;
 mod built_value_walk;
+mod call_result;
 mod call_site;
 mod call_walk;
 mod capture_sets;

@@ -17,7 +17,6 @@ use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
 use super::{Declarations, ImplSelection, StructuralUses, arm_coverage::ArmCoverage};
-use super::{pasted_type::PastedType, type_paster::TypePaster};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
     ModuleId, ModulePath, ReferenceKind, RustTemplate,
@@ -518,10 +517,6 @@ impl TypedProgram {
         let definition = (self.modules.iter().flat_map(|module| &module.definitions))
             .find(|definition| answers(definition.binding))?;
         self.signature_line(&self.type_display().with_text(text), definition)
-    }
-
-    pub fn pasted_type(&self, pasted: &Type) -> PastedType {
-        TypePaster::paste(&self.type_display(), pasted)
     }
 
     fn signature_line(

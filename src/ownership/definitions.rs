@@ -1,3 +1,7 @@
+mod definition_ranges;
+
+pub(super) use definition_ranges::{DefinitionRange, DefinitionRanges};
+
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};

@@ -1,17 +1,13 @@
-use std::rc::Rc;
-
-use rustc_hash::FxHashSet;
-
-use super::definitions::LocalDefinitions;
+use super::definitions::{DefinitionRange, DefinitionRanges};
 use crate::core::BindingId;
 use crate::types::{FieldPlace, TypedAssignment, TypedLambda, WholeWrite};
 
-pub(super) struct EnclosingLocals(Option<Rc<FxHashSet<BindingId>>>);
+pub(super) struct EnclosingLocals(Option<DefinitionRange>);
 
 #[derive(Default)]
 pub(super) struct DeferredClosureLocals {
-    definitions: LocalDefinitions,
-    innermost: Option<Rc<FxHashSet<BindingId>>>,
+    definitions: DefinitionRanges,
+    innermost: Option<DefinitionRange>,
 }
 
 impl DeferredClosureLocals {
@@ -33,6 +29,6 @@ impl DeferredClosureLocals {
     }
 
     pub(super) fn owns(&self, local: BindingId) -> bool {
-        (self.innermost.as_ref()).is_none_or(|own| own.contains(&local))
+        (self.innermost.as_ref()).is_none_or(|own| own.contains(local))
     }
 }

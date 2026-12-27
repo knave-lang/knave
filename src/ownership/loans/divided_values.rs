@@ -45,6 +45,10 @@ impl ValueDetail for DividedValues<'_> {
         ExtraLayers::of(argument, parameter).count()
     }
 
+    fn onto_the_shown_type(&self, hidden_references: usize) -> SlotLinks {
+        SlotLinks::out_of_references(hidden_references)
+    }
+
     fn follows_a_copy(&self, copied: &Type, holding: &BorrowHoldingTypes<'_>) -> bool {
         holding.include(copied)
     }

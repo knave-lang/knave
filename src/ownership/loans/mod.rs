@@ -86,6 +86,7 @@ mod slotted_loans;
 mod sorted_set;
 mod stored_borrows;
 mod struct_update;
+mod taken_parameter;
 mod type_memo;
 mod value_detail;
 mod value_origins;

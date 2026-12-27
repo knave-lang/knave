@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use super::holdings::Holdings;
-use crate::ownership::loan_slots::SlotMove;
+use crate::ownership::loan_slots::{SlotLinks, SlotMove};
 
 pub struct PassedHoldings {
     held: Holdings,
@@ -18,6 +18,13 @@ impl PassedHoldings {
 
     pub fn lending(self, lent: Holdings) -> Self {
         Self { lent, ..self }
+    }
+
+    pub fn moved(self, links: &SlotLinks) -> Self {
+        Self {
+            held: self.held.moved(links),
+            lent: self.lent.moved(links),
+        }
     }
 
     pub fn is_empty(&self) -> bool {

@@ -14,6 +14,8 @@ pub trait ValueDetail: PartSource {
 
     fn layers_taken_off(&self, argument: &TypedArgument, parameter: Option<&Type>) -> usize;
 
+    fn onto_the_shown_type(&self, hidden_references: usize) -> SlotLinks;
+
     fn follows_a_copy(&self, copied: &Type, holding: &BorrowHoldingTypes<'_>) -> bool;
 
     fn outlived_by_references(&self, ty: &Type) -> SlotLinks;

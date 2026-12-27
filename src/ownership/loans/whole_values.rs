@@ -48,6 +48,10 @@ impl ValueDetail for WholeValues<'_> {
         (argument.layers_collapsed_onto_a_shared_reference()).unwrap_or_default()
     }
 
+    fn onto_the_shown_type(&self, _hidden_references: usize) -> SlotLinks {
+        SlotMove::STAY.into()
+    }
+
     fn follows_a_copy(&self, _copied: &Type, _holding: &BorrowHoldingTypes<'_>) -> bool {
         false
     }

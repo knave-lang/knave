@@ -48,7 +48,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let passings = arguments
             .iter()
             .zip(parameters)
-            .map(|(argument, parameter)| FittedPassing::new(argument, Some(&parameter.ty), rules))
+            .map(|(argument, parameter)| FittedPassing::new(argument, &parameter.into(), rules))
             .collect();
         let values = ArgumentValues::new(passings);
         let evaluated = values.evaluate(self.walk, at);

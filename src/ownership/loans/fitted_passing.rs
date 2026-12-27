@@ -3,24 +3,32 @@ use super::lender::Lender;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
 use super::place_holdings::PlaceHoldings;
-use crate::types::{Type, TypedArgument};
+use super::taken_parameter::TakenParameter;
+use crate::ownership::loan_slots::SlotLinks;
+use crate::types::TypedArgument;
 
 pub struct FittedPassing<'w> {
     argument: &'w TypedArgument,
     passing: &'static dyn Passing,
     layers_taken_off: usize,
+    onto_the_parameter: SlotLinks,
 }
 
 impl<'w> FittedPassing<'w> {
     pub fn new(
         argument: &'w TypedArgument,
-        parameter: Option<&Type>,
+        parameter: &TakenParameter<'_>,
         rules: &LoanRules<'_>,
     ) -> Self {
+        let passing = <dyn Passing>::of(argument, parameter.ty(), rules);
+        let layers_taken_off = rules.values().layers_taken_off(argument, parameter.ty());
+        let references = argument.value.ty.depth_of_references_and_muts();
+        let hidden = parameter.references_hidden(references.saturating_sub(layers_taken_off));
         Self {
             argument,
-            passing: <dyn Passing>::of(argument, parameter, rules),
-            layers_taken_off: rules.values().layers_taken_off(argument, parameter),
+            passing,
+            layers_taken_off,
+            onto_the_parameter: rules.values().onto_the_shown_type(hidden),
         }
     }
 
@@ -34,6 +42,6 @@ impl<'w> FittedPassing<'w> {
 
     pub fn pass(&self, held: PlaceHoldings, lender: &mut Lender<'_>) -> PassedHoldings {
         let argument = PassedArgument::new(self.argument, self.layers_taken_off, held);
-        self.passing.pass(argument, lender)
+        (self.passing.pass(argument, lender)).moved(&self.onto_the_parameter)
     }
 }

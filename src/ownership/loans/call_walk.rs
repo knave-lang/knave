@@ -11,6 +11,7 @@ use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::stored_borrows::StoredBorrows;
+use super::taken_parameter::TakenParameter;
 use super::walked::Walked;
 
 pub struct CallWalk<'c, 'w> {
@@ -92,13 +93,10 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
         let rules = self.walk.rules();
         let called = self.walk.expr(self.site.callee(), at);
-        let passings = self
-            .site
-            .arguments()
-            .iter()
-            .enumerate()
+        let passings = (self.site.arguments().iter().enumerate())
             .map(|(position, argument)| {
-                FittedPassing::new(argument, self.site.parameter(position), rules)
+                let parameter = TakenParameter::of_call(&self.site, position, rules);
+                FittedPassing::new(argument, &parameter, rules)
             })
             .collect();
         let values = ArgumentValues::new(passings);

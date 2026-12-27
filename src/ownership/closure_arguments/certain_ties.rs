@@ -51,6 +51,10 @@ impl CallTies for CertainTies<'_> {
         self.ties.leave_out(callee, position)
     }
 
+    fn references_declared(&self, callee: &TypedExpr, position: usize) -> usize {
+        self.ties.references_declared(callee, position)
+    }
+
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         KeptByResult::ResultsOf(self.closures_traced_through(callee))
     }

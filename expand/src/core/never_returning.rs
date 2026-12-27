@@ -120,8 +120,10 @@ mod tests {
     }
 
     #[test]
-    fn a_text_without_a_macro_or_an_exit_needs_no_reading() {
-        assert!(!NeverReturning::may_be_written_in("{0}.len() + 1"));
+    fn a_text_without_a_macro_that_panics_or_an_exit_needs_no_reading() {
+        for text in ["{0}.len() + 1", "vec![{0}]", "panic_count({0})"] {
+            assert!(!NeverReturning::may_be_written_in(text), "{text}");
+        }
     }
 
     #[test]

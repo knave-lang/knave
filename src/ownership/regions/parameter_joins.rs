@@ -5,8 +5,11 @@ use super::lambda_flows::FunctionFlows;
 use super::nested_aliases::NestedAliases;
 use super::region_rules::RegionRules;
 use super::store_sites::StoreSite;
+use super::storing_types::StoringTypes;
 use crate::core::BindingId;
-use crate::types::{StoredFlows, TailCalls, TypedArgument, TypedBinder, TypedExpr, TypedLambda};
+use crate::types::{
+    StoredFlows, TailCalls, Type, TypedArgument, TypedBinder, TypedExpr, TypedLambda,
+};
 
 pub(super) struct ParameterJoins<'r> {
     rules: &'r dyn RegionRules,
@@ -87,11 +90,31 @@ impl<'r> ParameterJoins<'r> {
 
     fn joined_by_store(&mut self, site: &StoreSite) -> StoredFlows {
         let values = self.body.bound(site.value);
-        let targets = if values.is_empty() {
-            FxHashSet::default()
-        } else {
-            self.body.bound(site.target)
-        };
-        StoredFlows { values, targets }
+        if values.is_empty() {
+            return StoredFlows::default();
+        }
+        let targets = self.body.bound(site.target);
+        match site.target.field_place() {
+            Some(place) if !self.reaches_the_caller(place.root_type) => Self::kept_in_the_function(
+                values,
+                targets.contains(&place.root).then_some(place.root),
+            ),
+            _ => StoredFlows { values, targets },
+        }
+    }
+
+    fn reaches_the_caller(&self, changed: &Type) -> bool {
+        StoringTypes::new(self.rules).include(changed)
+    }
+
+    fn kept_in_the_function(
+        mut values: FxHashSet<BindingId>,
+        changed_parameter: Option<BindingId>,
+    ) -> StoredFlows {
+        values.extend(changed_parameter);
+        StoredFlows {
+            values,
+            targets: FxHashSet::default(),
+        }
     }
 }

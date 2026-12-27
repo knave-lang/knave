@@ -4,6 +4,8 @@
 
 A parameter whose borrow the body stores into another parameter shares that parameter's lifetime, as a returned borrow shares the result's.
 
+A local that starts as a copy of a parameter is its own place, so a store into the local changes no parameter. In `(let (held next) (set! held place))`, `next` and `place` share one lifetime, because both reach `held`.
+
 A call stores an argument when the argument's parameter type appears inside the referent of a `mut` parameter of the callee, as `a` does in `push!`'s `(fn ((mut (vec a)) a) unit)`, or when the callee's body stores it.
 
 The stored parameter and every elided borrow inside the target's referent take the shared lifetime `'a`, and the target's own reference stays elided, so the caller can use the target again: `(defn add-car! (cars car) (push! cars car))` with a borrowed struct `car` emits `fn add_car<'a>(cars: &mut Vec<Car<'a>>, car: Car<'a>)`.

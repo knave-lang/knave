@@ -16,7 +16,7 @@ impl<'p> ParameterShapes<'p> {
         let ownership = &program.ownership;
         Self {
             stored: &ownership.stored_function_parameters,
-            borrowed: (ownership.borrowing_lambdas.values().flatten().copied()).collect(),
+            borrowed: (ownership.lambdas.borrowing.values().flatten().copied()).collect(),
         }
     }
 

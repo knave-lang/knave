@@ -31,7 +31,8 @@ impl<'p> BorrowingLambdas<'p> {
             || self
                 .program
                 .ownership
-                .escaping_lambdas
+                .lambdas
+                .escaping
                 .contains(&binder.binding)
         {
             return;

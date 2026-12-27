@@ -12,7 +12,12 @@ pub struct LiftPlan {
 impl LiftPlan {
     const OWNER: &'static str = "owner";
 
-    pub fn new(mut binders: Vec<KeptBinder>, lifts: Vec<Box<dyn LiftPlacement>>) -> Self {
+    pub fn of(binders: Vec<KeptBinder>, lifts: Vec<Box<dyn LiftPlacement>>) -> Option<Self> {
+        let lifts_something = !binders.is_empty() || !lifts.is_empty();
+        lifts_something.then(|| Self::new(binders, lifts))
+    }
+
+    fn new(mut binders: Vec<KeptBinder>, lifts: Vec<Box<dyn LiftPlacement>>) -> Self {
         let lenders: Vec<_> = (binders.iter_mut())
             .flat_map(KeptBinder::take_lenders)
             .collect();
@@ -32,10 +37,6 @@ impl LiftPlan {
             .position(|lift| position.is_evaluated_before(lift.position()))
             .unwrap_or(self.lifts.len());
         self.lifts.insert(next, Box::new(KeptLender::new(lender)));
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.binders.is_empty() && self.lifts.is_empty()
     }
 
     pub fn take(

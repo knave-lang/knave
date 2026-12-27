@@ -52,8 +52,8 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         } else {
             search.statement_lifts(expression)
         };
-        let plan = LiftPlan::new(self.kept_binders(expression), lifts);
-        if plan.is_empty() && kept_value.is_none() {
+        let plan = LiftPlan::of(self.kept_binders(expression), lifts);
+        if plan.is_none() && kept_value.is_none() {
             return LiftedValue::unlifted(value);
         }
         let mut rewritten = kept_value.unwrap_or_else(|| value.expression().clone());
@@ -61,15 +61,16 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         for declaration in declarations {
             temporaries.declare(declaration);
         }
-        plan.take(&mut rewritten, self.names, &mut temporaries);
+        if let Some(plan) = plan {
+            plan.take(&mut rewritten, self.names, &mut temporaries);
+        }
         LiftedValue::new(temporaries, Cow::Owned(value.with_expression(rewritten)))
     }
 
     pub fn lift_kept_binders(self, value: &TypedExpr) -> LiftedValue<'_, TypedExpr> {
-        let plan = LiftPlan::new(self.kept_binders(value), Vec::new());
-        if plan.is_empty() {
+        let Some(plan) = LiftPlan::of(self.kept_binders(value), Vec::new()) else {
             return LiftedValue::unlifted(value);
-        }
+        };
         let mut rewritten = value.clone();
         let mut temporaries = LiftedTemporaries::default();
         plan.take(&mut rewritten, self.names, &mut temporaries);

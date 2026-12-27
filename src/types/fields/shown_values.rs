@@ -1,20 +1,19 @@
+use super::program_drops::ProgramDrops;
 use super::program_templates::ProgramTemplates;
-use crate::core::RustDrop;
 use crate::types::call_order::ShownDrops;
-use crate::types::destructors::Destructors;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedControl, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
 
 pub(super) struct ShownValues<'p> {
-    program: &'p TypedProgram,
+    program_drops: &'p ProgramDrops<'p>,
     drops: ShownDrops<'p>,
     templates: ProgramTemplates<'p>,
 }
 
 impl<'p> ShownValues<'p> {
-    pub(super) fn new(program: &'p TypedProgram) -> Self {
+    pub(super) fn new(program: &'p TypedProgram, program_drops: &'p ProgramDrops<'p>) -> Self {
         Self {
-            program,
+            program_drops,
             drops: ShownDrops::new(program),
             templates: ProgramTemplates::new(program),
         }
@@ -29,27 +28,6 @@ impl<'p> ShownValues<'p> {
             .find_map(|part| self.first_held_by(part))
             .or_else(|| self.first_around(call, statement))
             .or_else(|| self.outlived_by_its_statement(call, statement))
-    }
-
-    fn program_may_show_a_drop(&self) -> bool {
-        self.implements_a_destructor() || self.declares_a_rust_type_with_an_unstated_drop()
-    }
-
-    fn implements_a_destructor(&self) -> bool {
-        let destructors = Destructors::new(self.program.declarations.traits());
-        destructors.implementations().next().is_some()
-    }
-
-    fn declares_a_rust_type_with_an_unstated_drop(&self) -> bool {
-        let bindings = &self.program.bindings;
-        let rust_types = self.program.declarations.types().rust_types();
-        (bindings.ids())
-            .filter(|binding| {
-                (rust_types.get(*binding))
-                    .is_some_and(|rust_type| rust_type.drop == RustDrop::Unstated)
-            })
-            .filter_map(|binding| bindings.get(binding).kind().defining_module())
-            .any(|module| !self.templates.is_a_prelude_module(module))
     }
 
     fn first_held_by<'e>(&self, expr: &'e TypedExpr) -> Option<&'e TypedExpr> {
@@ -92,7 +70,7 @@ impl<'p> ShownValues<'p> {
     }
 
     fn makes_a_shown_value(&self, expr: &TypedExpr) -> bool {
-        self.program_may_show_a_drop() && !Self::names_a_value(expr) && self.drops_what_shows(expr)
+        self.program_drops.may_show() && !Self::names_a_value(expr) && self.drops_what_shows(expr)
             || self.templates.make_an_unnamed_value(expr)
     }
 
@@ -117,6 +95,7 @@ impl<'p> ShownValues<'p> {
 #[cfg(test)]
 mod tests {
     use super::ShownValues;
+    use crate::types::fields::program_drops::ProgramDrops;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
     use crate::types::{PassedCall, TypedProgramFixture};
 
@@ -143,7 +122,7 @@ mod tests {
             let value = fixture.last_let_value("probe");
             let (statement, call) =
                 Self::change_in(program, value, value).expect("a changing call");
-            ShownValues::new(program)
+            ShownValues::new(program, &ProgramDrops::new(program))
                 .first_beside(call, statement)
                 .map(|value| source[value.span.range()].to_string())
         }

@@ -1,7 +1,8 @@
 use super::copy::CopyRules;
 use super::escaping_borrow::EscapingBorrow;
 use super::fields::{
-    FieldChanges, FieldReader, FieldTraitNames, FieldTraitPlan, OverlappingLoans, UnorderedCalls,
+    FieldChanges, FieldReader, FieldTraitNames, FieldTraitPlan, OverlappingLoans, ProgramDrops,
+    UnorderedCalls,
 };
 use super::owner_uses::OwnerUses;
 use super::ty::Type;
@@ -12,6 +13,7 @@ use crate::source::Span;
 pub(super) struct ReaderShape<'p> {
     program: &'p TypedProgram,
     copy: CopyRules<'p>,
+    drops: ProgramDrops<'p>,
 }
 
 impl<'p> ReaderShape<'p> {
@@ -19,7 +21,12 @@ impl<'p> ReaderShape<'p> {
         Self {
             program,
             copy: CopyRules::new(&program.declarations, &program.generics),
+            drops: ProgramDrops::new(program),
         }
+    }
+
+    pub(super) fn program(&self) -> &'p TypedProgram {
+        self.program
     }
 
     pub(super) fn refusal(
@@ -85,13 +92,17 @@ impl<'p> ReaderShape<'p> {
             Some(ChangeRefusal::SharedOwner)
         } else if OverlappingLoans::new(self.program, reader).within(value) {
             Some(ChangeRefusal::LendsWhileChanging)
-        } else if let Some(unordered) = UnorderedCalls::new(self.program, reader).first_in(value) {
+        } else if let Some(unordered) = self.unordered_calls(reader).first_in(value) {
             Some(unordered)
         } else if self.program.type_holds_borrow(reader.read.referent()) {
             Some(ChangeRefusal::BorrowingField)
         } else {
             None
         }
+    }
+
+    fn unordered_calls<'r>(&'r self, reader: &'r FieldReader) -> UnorderedCalls<'r> {
+        UnorderedCalls::new(self.program, reader, &self.drops)
     }
 
     fn is_part_of_a_shared_owner(place: &TypedExpr) -> bool {

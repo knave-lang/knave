@@ -13,23 +13,22 @@ use crate::types::fields::FieldReader;
 use crate::types::graph::DefinitionGraph;
 use crate::types::pinning::InstantiationReport;
 use crate::types::reader_shape::ReaderShape;
-use crate::types::typed::TypedProgram;
 
 pub(in crate::types) struct CopyingReaders<'r> {
     report: &'r InstantiationReport,
-    program: &'r TypedProgram,
+    shapes: &'r ReaderShape<'r>,
     groups: FxHashMap<BindingId, usize>,
 }
 
 impl<'r> CopyingReaders<'r> {
     pub(in crate::types) fn new(
         report: &'r InstantiationReport,
-        program: &'r TypedProgram,
+        shapes: &'r ReaderShape<'r>,
         graph: &DefinitionGraph,
     ) -> Self {
         Self {
             report,
-            program,
+            shapes,
             groups: graph.component_indexes(),
         }
     }
@@ -39,8 +38,8 @@ impl<'r> CopyingReaders<'r> {
         readers: &[FieldReader],
         is_pinned: impl Fn(&FieldReader) -> bool,
     ) -> CopyingDefinitions {
-        let pools =
-            PooledReads::new(self.report, self.program, readers).by_pool(readers, &self.groups);
+        let pools = PooledReads::new(self.report, self.shapes.program(), readers)
+            .by_pool(readers, &self.groups);
         let read_owners = ReadGenerics::read_from_another_owner(readers);
         let reads_of = |reader: &FieldReader| {
             if read_owners.contain(reader.owner) {
@@ -61,12 +60,11 @@ impl<'r> CopyingReaders<'r> {
             .collect();
         let open_reads = Self::spans(surveyed.iter().filter(|found| found.is_open()));
         let blocked = Self::blocked(&surveyed, &open_reads);
-        let shapes = ReaderShape::new(self.program);
         let differing: Vec<&SurveyedReader> = (surveyed.iter())
             .filter(|found| {
                 found.needs_a_copy_per_struct()
                     || found.disagrees_with(&surveyed)
-                    || found.cannot_share_its_change(&surveyed, &shapes)
+                    || found.cannot_share_its_change(&surveyed, self.shapes)
             })
             .collect();
         let starts = (differing.iter())

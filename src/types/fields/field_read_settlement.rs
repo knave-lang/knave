@@ -59,8 +59,9 @@ impl<'r> FieldReadSettlement<'r> {
             changing: ChangingReaders::of(self.report, program, &readers),
             ..Tally::default()
         };
+        let shapes = ReaderShape::new(program);
         for reader in readers {
-            self.count(program, reader, &mut tally);
+            self.count(&shapes, reader, &mut tally);
         }
         let inherited = std::mem::take(&mut tally.inherited);
         tally.errors.extend(inherited.admitted(self.report));
@@ -72,9 +73,10 @@ impl<'r> FieldReadSettlement<'r> {
         Ok(())
     }
 
-    fn count(&self, program: &TypedProgram, reader: FieldReader, tally: &mut Tally) {
+    fn count(&self, shapes: &ReaderShape, reader: FieldReader, tally: &mut Tally) {
+        let program = shapes.program();
         let planned = self.plan(program, &reader).and_then(|plan| match plan {
-            Some(plan) => tally.kept(program, &reader, plan),
+            Some(plan) => tally.kept(shapes, &reader, plan),
             None => Ok(()),
         });
         if let Err(refusal) = planned {
@@ -211,18 +213,17 @@ impl Tally {
 
     fn kept(
         &mut self,
-        program: &TypedProgram,
+        shapes: &ReaderShape,
         reader: &FieldReader,
         mut plan: FieldTraitPlan,
     ) -> Result<(), WrittenRefusal> {
         if self.changing.contain(reader) {
             plan.changes = FieldChangePlan::of(reader.owner, plan.implementors.clone());
         }
-        let shape = ReaderShape::new(program);
-        if let Some(refusal) = shape.refusal(reader, &plan) {
+        if let Some(refusal) = shapes.refusal(reader, &plan) {
             return Err(refusal);
         }
-        if !reader.inferred_at.is_inferred() && shape.copies_owner(&plan) {
+        if !reader.inferred_at.is_inferred() && shapes.copies_owner(&plan) {
             self.settlements.require_copy(reader.owner);
         }
         self.join(reader.trait_binding, plan)

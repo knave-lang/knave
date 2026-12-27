@@ -115,12 +115,13 @@ impl<'p> OpenReadSettlement<'p> {
         let open: Vec<FieldReader> = (readers.iter())
             .filter_map(|reader| self.unsettled(reader.clone()))
             .collect();
-        if open.is_empty() && !self.may_copy(typed, readers) {
+        let shapes = ReaderShape::new(typed);
+        if open.is_empty() && !self.may_copy(&shapes, readers) {
             return OpenReadOutcome::Unsettled(SettlementVerdicts::default());
         }
         let report = InstantiationReport::of(self.program, self.graph, typed);
         let pinned = PinnedOwners::new(&report, typed, self.graph).of(&open);
-        let definitions = CopyingReaders::new(&report, typed, self.graph).of(readers, |reader| {
+        let definitions = CopyingReaders::new(&report, &shapes, self.graph).of(readers, |reader| {
             pinned.contains_key(&PinnedOwners::key(reader))
         });
         let plan = CopyPlanner::new(&report, typed, definitions.copying())
@@ -169,13 +170,9 @@ impl<'p> OpenReadSettlement<'p> {
         verdicts.failure_kind().is_some().then_some(verdicts)
     }
 
-    fn may_copy(&self, typed: &TypedProgram, readers: &[FieldReader]) -> bool {
+    fn may_copy(&self, shapes: &ReaderShape, readers: &[FieldReader]) -> bool {
         !self.facts.copies().copies().is_empty()
-            || (readers.iter()).any(|reader| Self::must_copy(typed, reader))
-    }
-
-    fn must_copy(typed: &TypedProgram, reader: &FieldReader) -> bool {
-        ReaderShape::new(typed).change_refusal(reader).is_some()
+            || (readers.iter()).any(|reader| shapes.change_refusal(reader).is_some())
     }
 
     fn copied(&self, plan: CopyPlan, verdicts: SettlementVerdicts) -> OpenReadOutcome {

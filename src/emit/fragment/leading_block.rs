@@ -10,6 +10,7 @@ impl LeadingBlock {
     pub fn ends_a_statement(argument: &Code, template: &ParsedTemplate, position: usize) -> bool {
         let pieces = template.pieces();
         Self::leads(&pieces[..position])
+            && Self::opens(&argument.fragments)
             && matches!(pieces.get(position + 1), Some(Piece::Literal(next)) if Self::starts_anew(next))
             && Self::is_written_by(argument)
     }

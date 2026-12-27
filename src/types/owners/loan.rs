@@ -1,6 +1,6 @@
 use super::called_body::CalledBody;
 use super::temporary_scope::TemporaryScope;
-use crate::types::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
+use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind};
 
 pub enum Loan<'e> {
     Temporary(&'e TypedExpr),
@@ -22,11 +22,13 @@ impl<'e> Loan<'e> {
     }
 
     fn lends_temporary(argument: &TypedArgument) -> bool {
-        let ty = &argument.value.ty;
-        let is_a_borrow_already = ty.is_reference() || ty.is_held_as_view();
         argument.borrow == Borrow::Shared
-            && !is_a_borrow_already
             && Self::is_temporary(&argument.value)
+            && !Self::is_a_borrow_already(&argument.value.ty)
+    }
+
+    fn is_a_borrow_already(ty: &Type) -> bool {
+        ty.is_reference() || ty.is_held_as_view()
     }
 
     pub fn is_temporary(value: &TypedExpr) -> bool {

@@ -1,7 +1,9 @@
-use super::carried::CalledSignature;
-use super::signature_ties::SignatureTies;
-use super::signatures::{MethodElisions, MethodSignature, SharedLifetimes, TraitMethodElisions};
+use super::CalledSignature;
 use crate::core::BindingId;
+use crate::ownership::signature_ties::SignatureTies;
+use crate::ownership::signatures::{
+    MethodElisions, MethodSignature, SharedLifetimes, TraitMethodElisions,
+};
 use crate::types::{
     DefinitionLookup, ReceiverKind, TypedDefinition, TypedProgram, TypedTraitMethod,
 };

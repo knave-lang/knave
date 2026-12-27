@@ -12,6 +12,7 @@ mod passed_functions;
 mod signature_author;
 mod signature_link;
 mod signature_shape;
+mod trait_method_signatures;
 
 pub use called_signature::CalledSignature;
 pub use carried_definition::CarriedDefinition;
@@ -19,3 +20,4 @@ pub use carried_iterators::CarriedIterators;
 pub use carried_type::CarriedType;
 pub use followed_argument::FollowedArgument;
 pub use passed_functions::{FunctionFlow, PassedFunctions, UnknownFunctions};
+pub use trait_method_signatures::TraitMethodSignatures;

@@ -83,6 +83,7 @@ mod kept_passes;
 mod kept_temporaries;
 mod kept_temporary_problems;
 mod kept_values;
+mod kind_marking;
 mod kind_mismatch;
 mod kind_sources;
 mod kinds;
@@ -198,7 +199,6 @@ mod taken_whole;
 mod tested_parts;
 mod text;
 mod tied_parts;
-mod trait_method_signatures;
 mod trait_slices;
 mod typed_part;
 mod uncoerced_parameters;
@@ -232,7 +232,6 @@ use crate::types::{
 };
 use aliased_changes::AliasedChanges;
 use arm_closures::ArmClosures;
-use borrowing_lambdas::BorrowingLambdas;
 use callee_parameters::CalleeParameters;
 use checks::OwnershipNeeds;
 use closure_arguments::ClosureArguments;
@@ -244,13 +243,11 @@ use copied_reads::CopiedMutReads;
 use deferred_temporaries::DeferredTemporaries;
 use definition_moves::DefinitionMoves;
 use destructor_moves::DestructorMoves;
-use escaping_lambdas::EscapingLambdas;
 use functions::FunctionTable;
 use held_view_arguments::HeldViewArguments;
 use kept_temporaries::KeptTemporaries;
+use kind_marking::KindMarking;
 use kind_mismatch::KindMismatch;
-use kind_sources::KindSources;
-use kinds::ClosureKinds;
 use modes::ModeInference;
 use move_causes::MoveCauses;
 use move_reconciliation::{MoveReconciliation, ReconciledMoves};
@@ -275,7 +272,7 @@ pub use block_calls::{
 };
 pub use carried::{
     CalledSignature, CarriedDefinition, CarriedIterators, CarriedType, FollowedArgument,
-    FunctionFlow, PassedFunctions, UnknownFunctions,
+    FunctionFlow, PassedFunctions, TraitMethodSignatures, UnknownFunctions,
 };
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
@@ -297,7 +294,6 @@ pub use signatures::{
 pub use subtree::Subtree;
 pub use text::TextDecisions;
 use text::TextRewrite;
-pub use trait_method_signatures::TraitMethodSignatures;
 pub use update_order::StructUpdateOrder;
 pub use verdict::{OwnershipErrors, OwnershipVerdict};
 
@@ -377,18 +373,13 @@ impl OwnershipChecker {
         diagnostics.extend(StoredClosures::check(program).into_iter().collect());
         let destroyed = Destructors::new(program.declarations.traits()).types();
         ClosureMarking::new(&destroyed).after_sinking(program);
-        program.ownership.lambdas.escaping = EscapingLambdas::in_program(program);
-        program.ownership.lambdas.borrowing = BorrowingLambdas::in_program(program);
-        let mut modules = std::mem::take(&mut program.modules);
-        let kinds = ClosureKinds::new(KindSources::of(program, &modules));
-        let report = kinds.run(&mut modules);
-        program.modules = modules;
-        program.ownership.mutable_function_bindings = report.mutable_bindings;
+        ClosureMarking::record_lambda_sets(program);
+        let mismatches = KindMarking::mark(program);
         program.ownership.stored_lenders = StoredLending::of(program);
         Self::record_regions(program);
         let moving_owners = MovingOwners::new(instantiations, program);
-        let mismatches = KindMismatch::explain_standing(report.mismatches, program, &moving_owners);
-        diagnostics.extend(mismatches);
+        let standing = KindMismatch::explain_standing(mismatches, program, &moving_owners);
+        diagnostics.extend(standing);
         let mut postponed = ArmClosures::new(program, &diagnostics).check();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let definitions = DefinitionTable::of(program);

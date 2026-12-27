@@ -1,15 +1,36 @@
+use super::effect::Effect;
 use super::loan_place::LoanPlace;
 
 #[derive(Default)]
 pub(super) struct Effects {
-    pub(super) changed: Vec<LoanPlace>,
-    pub(super) copied: Vec<LoanPlace>,
-    pub(super) borrowed: Vec<LoanPlace>,
-    pub(super) shows: bool,
-    pub(super) leaves: bool,
+    changed: Vec<LoanPlace>,
+    copied: Vec<LoanPlace>,
+    borrowed: Vec<LoanPlace>,
+    shows: bool,
+    leaves: bool,
 }
 
 impl Effects {
+    pub(super) fn record(&mut self, effect: Effect) {
+        match effect {
+            Effect::Changes(place) => self.changed.push(place),
+            Effect::Copies(place) => self.copied.push(place),
+            Effect::Borrows(place) => self.borrowed.push(place),
+            Effect::Shows => self.shows = true,
+            Effect::Leaves => self.leaves = true,
+        }
+    }
+
+    pub(super) fn into_each(self) -> impl Iterator<Item = Effect> {
+        let shows = self.shows.then_some(Effect::Shows);
+        let leaves = self.leaves.then_some(Effect::Leaves);
+        (self.changed.into_iter().map(Effect::Changes))
+            .chain(self.copied.into_iter().map(Effect::Copies))
+            .chain(self.borrowed.into_iter().map(Effect::Borrows))
+            .chain(shows)
+            .chain(leaves)
+    }
+
     pub(super) fn change(&self, place: &LoanPlace) -> bool {
         self.changed.iter().any(|changed| changed.overlaps(place))
     }
@@ -40,5 +61,13 @@ impl Effects {
 
     fn is_cut_off_by(&self, other: &Self) -> bool {
         other.leaves && !self.changed.is_empty()
+    }
+}
+
+impl Extend<Effect> for Effects {
+    fn extend<E: IntoIterator<Item = Effect>>(&mut self, effects: E) {
+        for effect in effects {
+            self.record(effect);
+        }
     }
 }

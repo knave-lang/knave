@@ -2,6 +2,7 @@ mod argument_changes;
 mod argument_order;
 mod changed_arguments;
 mod changing_call;
+mod effect;
 mod effect_search;
 mod effects;
 mod loan_place;

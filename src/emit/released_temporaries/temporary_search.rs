@@ -177,6 +177,9 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     }
 
     fn borrowed_borrow(&mut self, inner: &'e TypedExpr) {
+        if self.found.holds(inner) {
+            return;
+        }
         if self.start.admits(&self.path) {
             return self.borrowed(inner);
         }
@@ -187,6 +190,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
             Some(BorrowEnd::InPlace) => self.operand(inner, TemporaryScope::Statement),
             Some(BorrowEnd::WithinForm(form)) => self.enclose(form),
             Some(BorrowEnd::BeyondTheValue) => {
+                self.found.hold(inner);
                 let in_place = AssignedInPlace::of_written_borrow(TreePosition::along(&self.path));
                 self.operand(inner, TemporaryScope::Statement);
                 self.found.lifts.push(Box::new(in_place));

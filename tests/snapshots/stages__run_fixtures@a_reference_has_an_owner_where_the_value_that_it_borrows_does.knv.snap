@@ -22,3 +22,5 @@ used read once
 drop read once
 used written three times
 drop written three times
+used in a block
+drop in a block

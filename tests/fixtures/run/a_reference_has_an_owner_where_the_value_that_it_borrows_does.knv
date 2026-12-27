@@ -118,6 +118,9 @@
       (println "used " t))
     (let (t (name-of (unwrap-or none
                                 (ref (ref (ref (->loud :name (str "written three times"))))))))
+      (println "used " t))
+    (let (t (name-of (twice (after 1
+                                   (ref (ref (ref (->loud :name (str "in a block")))))))))
       (println "used " t))))
 
 (defn main ()

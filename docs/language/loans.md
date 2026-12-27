@@ -10,6 +10,12 @@ The stored parameter and every elided borrow inside the target's referent take t
 
 A write below a `mut` element goes through two references, so `(set! (at (at lists 0) 0) name)` on a `(mut (vec (mut (vec (ref str)))))` parameter emits `lists: &mut [&mut Vec<&'a str>]`.
 
+A map key that a `set!` looks up is not stored, so a key parameter keeps its own reference elided, and the borrows inside that reference share the lifetime of the map's keys. With `tag` holding `:name str`, `(set! (at counts key) 2)` on a `(mut (hash-map (ref tag) int))` and a `(ref tag)` emits `fn count<'a>(counts: &mut HashMap<&'a Tag<'a>, i64>, key: &Tag<'a>)`.
+
+A `(ref str)` key holds no borrow inside its reference, so it shares nothing with the map.
+
+A key that the body also returns, stores or passes to the next turn of a loop, or that a call computes from the parameter, shares its whole type.
+
 A stored value that borrows from no parameter, such as a struct of literals, adds no lifetime.
 
 A tail call or `recur` that passes one parameter's borrow as another parameter's next value stores it in that parameter, so both parameters take the shared lifetime in their whole types, because the loop assigns one to the other.

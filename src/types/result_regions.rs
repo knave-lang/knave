@@ -26,6 +26,7 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
         self.union_of(&[
             ParameterRole::FlowsToResult,
             ParameterRole::StoredValue,
+            ParameterRole::LookedUpKey,
             ParameterRole::StoredTarget,
             ParameterRole::Reassigned,
         ])
@@ -36,10 +37,11 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
     }
 
     pub fn untied_references(&self) -> FxHashMap<BindingId, usize> {
-        (self.store_only_targets().into_iter())
+        let keys = (self.role(ParameterRole::LookedUpKey).into_iter()).map(|key| (key, 1));
+        let targets = (self.store_only_targets().into_iter())
             .map(|target| (target, self.regions.crossed_references(target)))
-            .filter(|(_, crossed)| *crossed > 0)
-            .collect()
+            .filter(|(_, crossed)| *crossed > 0);
+        keys.chain(targets).collect()
     }
 
     fn store_only_targets(&self) -> FxHashSet<BindingId> {
@@ -133,6 +135,7 @@ mod tests {
             (ParameterRole::FlowsToResult, vec![flowing]),
             (ParameterRole::StoredTarget, vec![stored, flowing]),
             (ParameterRole::StoredValue, vec![]),
+            (ParameterRole::LookedUpKey, vec![]),
             (ParameterRole::Reassigned, vec![]),
         ] {
             regions.record(role, &lambda, FxHashSet::from_iter(parameters));

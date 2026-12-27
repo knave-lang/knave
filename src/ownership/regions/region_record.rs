@@ -85,6 +85,8 @@ impl<'a> RegionRecord<'a> {
         self.regions
             .record(ParameterRole::StoredValue, lambda, stored.values);
         self.regions
+            .record(ParameterRole::LookedUpKey, lambda, stored.looked_up_keys);
+        self.regions
             .record(ParameterRole::StoredTarget, lambda, stored.targets);
         self.regions
             .record_crossed_references(stored.crossed_references);
@@ -153,7 +155,8 @@ mod tests {
                 ParameterRole::LeftOutOfResult => Some(ParameterRole::HigherRanked),
                 ParameterRole::HigherRanked => Some(ParameterRole::Reassigned),
                 ParameterRole::Reassigned => Some(ParameterRole::StoredValue),
-                ParameterRole::StoredValue => Some(ParameterRole::StoredTarget),
+                ParameterRole::StoredValue => Some(ParameterRole::LookedUpKey),
+                ParameterRole::LookedUpKey => Some(ParameterRole::StoredTarget),
                 ParameterRole::StoredTarget => Some(ParameterRole::SharesFunctionArgument),
                 ParameterRole::SharesFunctionArgument => None,
             }

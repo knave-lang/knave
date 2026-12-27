@@ -60,13 +60,24 @@ impl<'a> ResultBorrows<'a> {
         let stores = match self.callee_lambda(definition) {
             Some(lambda) if self.may_receive_store(lambda) => {
                 self.remembered_stores.settle(definition, || {
-                    DefinitionStores::new(self.stored_at_sites(lambda), lambda)
+                    DefinitionStores::new(self.stored_by(definition, lambda), lambda)
                 })
             }
             _ => Rc::clone(&self.no_stores),
         };
         self.remembered_stores.remember(definition, &stores);
         stores
+    }
+
+    fn stored_by(&self, definition: BindingId, lambda: &TypedLambda) -> StoredFlows {
+        let stored = self.stored_at_sites(lambda);
+        if stored.looked_up_keys.is_empty() {
+            return stored;
+        }
+        let function = self.analyse_function(definition, lambda);
+        stored
+            .tying_whole(&function.flows.flows)
+            .tying_whole(&function.reassigned_parameters)
     }
 
     fn stored_at_sites(&self, lambda: &TypedLambda) -> StoredFlows {

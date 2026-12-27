@@ -1,4 +1,4 @@
-use super::store::Store;
+use super::store::{Store, StoredPart};
 use crate::types::{Type, TypedProgram};
 
 pub(super) struct StoredArguments<'t> {
@@ -38,6 +38,7 @@ impl<'t> StoredArguments<'t> {
             .map(|(value, _)| Store {
                 target,
                 value,
+                part: StoredPart::Whole,
                 crossed_references: Self::REFERENCE_OF_THE_TARGET,
                 leading_references: Self::REFERENCE_OF_THE_TARGET,
             })

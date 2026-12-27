@@ -40,9 +40,13 @@ impl<'a> SharedLifetimes<'a> {
 
     fn stores_or_reassigns_a_borrow(&self, lambda: &TypedLambda) -> bool {
         let regions = &self.program.ownership.regions;
-        [ParameterRole::StoredValue, ParameterRole::Reassigned]
-            .into_iter()
-            .any(|role| !regions.of(role, lambda).is_empty())
+        [
+            ParameterRole::StoredValue,
+            ParameterRole::LookedUpKey,
+            ParameterRole::Reassigned,
+        ]
+        .into_iter()
+        .any(|role| !regions.of(role, lambda).is_empty())
     }
 
     fn result_flows_past_elision(&self, value: &TypedExpr) -> bool {

@@ -85,16 +85,19 @@ impl<'r> ParameterJoins<'r> {
     }
 
     fn joined_by_store(&mut self, site: &StoreSite) -> StoredFlows {
-        let values = self.body.bound(site.value);
-        if values.is_empty() {
+        let sources = self.body.bound(site.value);
+        if sources.is_empty() {
             return StoredFlows::default();
         }
         let targets = self.body.bound(site.target.expr());
         let crossed_references = (targets.iter())
             .map(|target| (*target, site.target.crossed_from(*target)))
             .collect();
+        let (looked_up_keys, values) =
+            (sources.into_iter()).partition(|source| site.looked_up_through == Some(*source));
         StoredFlows {
             values,
+            looked_up_keys,
             targets,
             crossed_references,
         }

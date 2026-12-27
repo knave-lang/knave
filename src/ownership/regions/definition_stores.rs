@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::crossed_references::CrossedReferences;
-use super::store::Store;
+use super::store::{Store, StoredPart};
 use crate::core::BindingId;
 use crate::types::{StoredFlows, TypedLambda};
 
@@ -18,7 +18,13 @@ impl DefinitionStores {
     }
 
     fn positions(flows: &StoredFlows, lambda: &TypedLambda) -> Vec<Store> {
-        let values = Self::marked(lambda, &flows.values);
+        let whole = Self::parts(lambda, &flows.values, StoredPart::Whole);
+        let keys = Self::parts(
+            lambda,
+            &flows.looked_up_keys,
+            StoredPart::BeneathItsReference,
+        );
+        let values: Vec<(usize, StoredPart)> = whole.chain(keys).collect();
         (lambda.params.iter().enumerate())
             .filter_map(|(target, param)| {
                 let crossed = flows.crossed_references.get(&param.binding)?;
@@ -26,10 +32,11 @@ impl DefinitionStores {
             })
             .flat_map(|(target, crossed_references, leading_references)| {
                 (values.iter())
-                    .filter(move |value| **value != target)
-                    .map(move |value| Store {
+                    .filter(move |(value, _)| *value != target)
+                    .map(move |(value, part)| Store {
                         target,
                         value: *value,
+                        part: *part,
                         crossed_references,
                         leading_references,
                     })
@@ -37,10 +44,13 @@ impl DefinitionStores {
             .collect()
     }
 
-    fn marked(lambda: &TypedLambda, bindings: &FxHashSet<BindingId>) -> Vec<usize> {
+    fn parts(
+        lambda: &TypedLambda,
+        bindings: &FxHashSet<BindingId>,
+        part: StoredPart,
+    ) -> impl Iterator<Item = (usize, StoredPart)> {
         (lambda.params.iter().enumerate())
             .filter(|(_, param)| bindings.contains(&param.binding))
-            .map(|(position, _)| position)
-            .collect()
+            .map(move |(position, _)| (position, part))
     }
 }

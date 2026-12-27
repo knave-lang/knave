@@ -1,0 +1,33 @@
+(defstruct film
+  :size int
+  :note string
+  :tag str)
+
+(defstruct card
+  :text str)
+
+(defn updated (x)
+  (:text (if (> (:size x) 5)
+           (->card (:tag x))
+           (update (->card "none")
+                   :text (fn (_) (as-str (:note x)))))))
+
+(defn film-updated ()
+  (local f (->film 1 (str "ana") "k"))
+  (updated f))
+
+(defn repeated (x)
+  (loop (n 0
+         last (->card (:tag x)))
+    (if (> n 2)
+      last
+      (recur (+ n 1)
+             (->card (as-str (:note x)))))))
+
+(defn film-repeated ()
+  (local f (->film 1 (str "ana") "k"))
+  (repeated f))
+
+(defn main ()
+  (prn (film-updated))
+  (prn (film-repeated)))

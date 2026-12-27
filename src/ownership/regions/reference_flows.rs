@@ -1,14 +1,15 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::callee_ties::CalleeTies;
+use super::held_references::HeldReferences;
 use super::matched_part::MatchedPart;
 use super::parameter_ties::ParameterTies;
 use super::stored_arguments::Store;
 use crate::core::BindingId;
 use crate::ownership::borrowed_fields::BorrowedFields;
 use crate::types::{
-    Borrow, PassedCall, Type, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
+    Borrow, PassedCall, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct ReferenceFlows<'r> {
@@ -16,101 +17,57 @@ pub(super) struct ReferenceFlows<'r> {
     ties: &'r dyn ParameterTies,
     parameters: &'r FxHashSet<BindingId>,
     owners: FxHashMap<BindingId, Type>,
-    held: FxHashMap<BindingId, FxHashSet<BindingId>>,
-    stored: FxHashSet<BindingId>,
+    held: HeldReferences,
 }
 
 impl<'r> ReferenceFlows<'r> {
-    pub(super) fn out_of(
-        ties: &'r dyn ParameterTies,
-        parameters: &'r FxHashSet<BindingId>,
-        lambda: &TypedLambda,
-    ) -> FxHashSet<BindingId> {
-        let mut flows = Self {
+    pub(super) fn new(ties: &'r dyn ParameterTies, parameters: &'r FxHashSet<BindingId>) -> Self {
+        Self {
             program: ties.program(),
             ties,
             parameters,
             owners: FxHashMap::default(),
-            held: FxHashMap::default(),
-            stored: FxHashSet::default(),
-        };
-        while flows.grow_from(&lambda.body) {}
-        let mut lent = (lambda.body.tail()).map_or_else(FxHashSet::default, |tail| flows.of(tail));
-        lent.extend(flows.stored);
-        lent
-    }
-
-    fn grow_from(&mut self, body: &TypedBlock) -> bool {
-        let known = self.size();
-        self.visit_block(body);
-        self.size() > known
-    }
-
-    fn size(&self) -> usize {
-        self.stored.len() + self.held.values().map(FxHashSet::len).sum::<usize>()
-    }
-
-    fn visit_block(&mut self, block: &TypedBlock) {
-        for item in &block.items {
-            match item {
-                TypedBodyItem::Let(binder, value) => {
-                    self.visit(value);
-                    let references = self.of(value);
-                    self.hold(binder.binding, references);
-                }
-                TypedBodyItem::Expr(expr) => self.visit(expr),
-            }
+            held: HeldReferences::default(),
         }
     }
 
-    fn visit(&mut self, expr: &TypedExpr) {
-        match &expr.kind {
-            TypedExprKind::Control(TypedControl::Block(block)) => self.visit_block(block),
-            TypedExprKind::Control(TypedControl::Match(matched)) => self.visit_match(matched),
-            _ => {
-                if let Some(call) = PassedCall::of(expr) {
-                    self.store_arguments(call);
-                }
-                for child in expr.children() {
-                    self.visit(child);
-                }
-            }
-        }
+    pub(super) fn held_mut(&mut self) -> &mut HeldReferences {
+        &mut self.held
     }
 
-    fn visit_match(&mut self, matched: &TypedMatch) {
-        self.visit(&matched.value);
+    pub(super) fn leaving(self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
+        let mut leaving = self.returned_by(lambda);
+        leaving.extend(self.held.into_leaving());
+        leaving
+    }
+
+    pub(super) fn bind_parts(&mut self, matched: &TypedMatch) {
         let references = self.of(&matched.value);
         let matches_a_parameter = self.is_part_of_a_parameter(&matched.value);
-        for arm in &matched.arms {
-            for binder in arm.pattern.binders() {
-                self.hold(binder.binding, references.clone());
-                if matches_a_parameter {
-                    self.owners.insert(binder.binding, matched.value.ty.clone());
-                }
+        for binder in (matched.arms.iter()).flat_map(|arm| arm.pattern.binders()) {
+            self.held.hold(binder.binding, references.clone());
+            if matches_a_parameter {
+                self.owners.insert(binder.binding, matched.value.ty.clone());
             }
-            self.visit_block(&arm.body);
         }
     }
 
-    fn store_arguments(&mut self, call: PassedCall<'_>) {
+    fn returned_by(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
+        (lambda.body.tail()).map_or_else(FxHashSet::default, |tail| self.of(tail))
+    }
+
+    pub(super) fn store_arguments(&mut self, call: PassedCall<'_>) {
         for Store { target, value } in self.callee_ties(call).stores() {
             let references = self.passed(call, value);
             match call.arguments[target].value.place_root() {
-                Some(root) if !self.parameters.contains(&root) => self.hold(root, references),
-                _ => self.stored.extend(references),
+                Some(root) if !self.parameters.contains(&root) => self.held.hold(root, references),
+                _ => self.held.let_leave(references),
             }
         }
     }
 
-    fn hold(&mut self, binding: BindingId, references: FxHashSet<BindingId>) {
-        if !references.is_empty() {
-            self.held.entry(binding).or_default().extend(references);
-        }
-    }
-
-    fn of(&self, expr: &TypedExpr) -> FxHashSet<BindingId> {
-        if !self.program.type_holds_borrow(&expr.ty) {
+    pub(super) fn of(&self, expr: &TypedExpr) -> FxHashSet<BindingId> {
+        if !self.program.type_holds_borrow(&expr.ty) && !expr.ty.holds_function() {
             return FxHashSet::default();
         }
         match &expr.kind {
@@ -118,8 +75,17 @@ impl<'r> ReferenceFlows<'r> {
             TypedExprKind::Deref(place) => self.copied(place),
             TypedExprKind::Borrow(_, place) => self.borrowed(place),
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.field(expr, owner),
+            TypedExprKind::Fn(_) => self.captured(expr),
             _ => self.computed(expr),
         }
+    }
+
+    fn captured(&self, closure: &TypedExpr) -> FxHashSet<BindingId> {
+        (self.parameters.iter().copied())
+            .chain(self.held.holders())
+            .filter(|local| closure.mentions_local(*local))
+            .flat_map(|local| self.local(local))
+            .collect()
     }
 
     fn computed(&self, expr: &TypedExpr) -> FxHashSet<BindingId> {
@@ -148,7 +114,7 @@ impl<'r> ReferenceFlows<'r> {
         if self.parameters.contains(&binding) {
             return FxHashSet::from_iter([binding]);
         }
-        self.held.get(&binding).cloned().unwrap_or_default()
+        self.held.held_by(binding)
     }
 
     fn copied(&self, place: &TypedExpr) -> FxHashSet<BindingId> {
@@ -183,7 +149,10 @@ impl<'r> ReferenceFlows<'r> {
 
     fn call(&self, call: PassedCall<'_>) -> FxHashSet<BindingId> {
         let ties = self.callee_ties(call);
-        let mut references = self.of(call.callee);
+        let mut references = match &call.callee.kind {
+            TypedExprKind::Fn(lambda) => self.returned_by(lambda),
+            _ => self.of(call.callee),
+        };
         for position in 0..call.arguments.len() {
             if ties.may_return(position) {
                 references.extend(self.passed(call, position));

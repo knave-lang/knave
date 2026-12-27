@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/computed_mut_argument_whose_place_a_later_argument_uses.knv
+---
+3
+6
+8
+3
+7
+5
+4

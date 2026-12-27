@@ -13,9 +13,8 @@ impl EarlyArguments {
         Self::new(Vec::new(), ArgumentScope::Block)
     }
 
-    pub(super) fn of_plain_call(call: PassedCall, last_conflict: usize) -> Self {
-        let movable = ConflictingArguments::of(call).movable().collect();
-        Self::new(Self::up_to(last_conflict, movable), ArgumentScope::Block)
+    pub(super) fn of_plain_call(positions: Vec<usize>) -> Self {
+        Self::new(positions, ArgumentScope::Block)
     }
 
     pub(super) fn of_trait_call(

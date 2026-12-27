@@ -1,0 +1,61 @@
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs x)
+  (push! xs x)
+  xs)
+
+(type sized!
+  (where ('a)
+    (fn ((mut 'a (vec int)) (ref 'a (vec int)))
+      (mut 'a (vec int)))))
+
+(defn sized! (xs ys)
+  (push! xs (len ys))
+  xs)
+
+(type fill-both!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill-both! (xs ys x)
+  (push! xs x)
+  (push! ys x)
+  x)
+
+(type fill-through
+  (fn ((fn ((mut (vec int)) int)
+         (mut (vec int))))
+    int))
+
+(defn fill-through (change!)
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (fill-both! (mut ys)
+              (change! (mut xs) 1)
+              (+ (len ys) (len xs))))
+
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (xs)
+  (push! xs 0)
+  (len xs))
+
+(defn main ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local zs (vec 1 2 3))
+  (println (fill-both! (mut ys)
+                       (grown! (mut xs) 1)
+                       (+ (len ys) (len xs))))
+  (println (fill-both! (grown! (mut xs) 1)
+                       (mut ys)
+                       (+ (len ys) (len xs))))
+  (println (fill-both! (mut ys)
+                       (sized! (mut xs) (ref zs))
+                       (+ (len ys) (grow! (mut zs)))))
+  (println (fill-through grown!))
+  (println (len xs))
+  (println (len ys))
+  (println (len zs)))

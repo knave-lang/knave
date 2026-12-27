@@ -5,6 +5,6 @@ pub enum CallForm<'e, T> {
     InlinedLiteral(&'e TypedLambda),
     TraitMethod(BindingId),
     Template(T),
-    BlockOfArguments { last: usize },
+    BlockOfArguments(Vec<usize>),
     Plain,
 }

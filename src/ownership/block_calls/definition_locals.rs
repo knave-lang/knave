@@ -2,8 +2,9 @@ use rustc_hash::FxHashSet;
 
 use super::borrowed_functions::BorrowedFunctions;
 use super::call_form::CallForm;
-use super::conflicting_arguments::ConflictingArguments;
+use super::held_loans::HeldLoans;
 use super::mutable_locals::MutableLocals;
+use super::plain_call_arguments::PlainCallArguments;
 use super::reused_locals::ReusedLocals;
 use super::trait_method_callee::TraitMethodCallee;
 use crate::core::BindingId;
@@ -14,6 +15,7 @@ pub struct DefinitionLocals<'p> {
     mutable: FxHashSet<BindingId>,
     borrowed_functions: BorrowedFunctions<'p>,
     reused: ReusedLocals,
+    held_loans: HeldLoans<'p>,
 }
 
 impl<'p> DefinitionLocals<'p> {
@@ -23,6 +25,7 @@ impl<'p> DefinitionLocals<'p> {
             mutable: FxHashSet::default(),
             borrowed_functions: BorrowedFunctions::none_in(program),
             reused: ReusedLocals::default(),
+            held_loans: HeldLoans::new(program),
         }
     }
 
@@ -39,6 +42,7 @@ impl<'p> DefinitionLocals<'p> {
             mutable: mutable.into_set(),
             borrowed_functions,
             reused,
+            held_loans: HeldLoans::new(program),
         }
     }
 
@@ -76,9 +80,11 @@ impl<'p> DefinitionLocals<'p> {
         if let Some(template) = template_of(call.callee) {
             return CallForm::Template(template);
         }
-        match ConflictingArguments::of(call).last(&self.mutable) {
-            Some(last) => CallForm::BlockOfArguments { last },
-            None => CallForm::Plain,
+        let early = PlainCallArguments::of(call, &self.mutable).bound_early(&self.held_loans);
+        if early.is_empty() {
+            CallForm::Plain
+        } else {
+            CallForm::BlockOfArguments(early)
         }
     }
 }

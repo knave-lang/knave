@@ -1,15 +1,10 @@
-use rustc_hash::FxHashSet;
-
+use super::held_loans::HeldLoans;
 use super::receiver_loan::ReceiverLoan;
 use crate::core::BindingId;
 use crate::ownership::ChangedLocals;
-use crate::types::{
-    ChangedRoot, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-    WrittenBorrows,
-};
+use crate::types::{ChangedRoot, PassedCall, Type, TypedArgument, WrittenBorrows};
 
 pub struct ConflictingArguments<'a> {
-    callee: &'a TypedExpr,
     parameters: &'a [Type],
     arguments: &'a [TypedArgument],
     receiver: ReceiverLoan,
@@ -25,24 +20,18 @@ impl<'a> ConflictingArguments<'a> {
         receiver: ReceiverLoan,
     ) -> Self {
         Self {
-            callee,
             parameters: callee.ty.parameters().unwrap_or_default(),
             arguments,
             receiver,
         }
     }
 
-    pub(super) fn last(&self, mutable_locals: &FxHashSet<BindingId>) -> Option<usize> {
-        self.last_mentioning_a_mutable_callee(mutable_locals)
-            .max(self.last_beside_a_loan())
-    }
-
-    fn last_beside_a_loan(&self) -> Option<usize> {
+    pub(super) fn last_beside_a_loan(&self) -> Option<usize> {
         if !self.lend_mutably() {
             return None;
         }
         self.last_mentioning_a_lent_place()
-            .max(self.last_behind_a_loan())
+            .max(self.last_changing_a_passed_on_place())
     }
 
     pub fn last_behind_a_loan(&self) -> Option<usize> {
@@ -55,6 +44,18 @@ impl<'a> ConflictingArguments<'a> {
 
     pub fn movable(&self) -> impl Iterator<Item = usize> + '_ {
         (0..self.arguments.len()).filter(|position| !self.stays_in_the_call(*position))
+    }
+
+    pub(super) fn break_a_held_loan(&self, early: &[usize], held: &HeldLoans) -> bool {
+        (early.iter().enumerate())
+            .filter(|(_, computed)| self.takes_mutably(**computed))
+            .any(|(order, computed)| {
+                let loans = held.of_mutable_value(&self.arguments[*computed].value);
+                early[order + 1..].iter().any(|later| {
+                    let later = &self.arguments[*later].value;
+                    loans.iter().any(|loan| loan.is_broken_by(later))
+                })
+            })
     }
 
     pub fn takes_mutably(&self, position: usize) -> bool {
@@ -87,19 +88,6 @@ impl<'a> ConflictingArguments<'a> {
         } else {
             ReceiverLoan::AsAnyArgument
         }
-    }
-
-    fn last_mentioning_a_mutable_callee(
-        &self,
-        mutable_locals: &FxHashSet<BindingId>,
-    ) -> Option<usize> {
-        let TypedExprKind::Leaf(TypedLeaf::Local(callee)) = self.callee.kind else {
-            return None;
-        };
-        if !mutable_locals.contains(&callee) {
-            return None;
-        }
-        (self.arguments.iter()).rposition(|argument| argument.value.mentions_local(callee))
     }
 
     fn last_mentioning_a_lent_place(&self) -> Option<usize> {

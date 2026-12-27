@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/computed_mut_argument_runs_before_a_later_argument.knv
+---
+grow
+read
+fill
+2
+grow
+read
+read
+fill
+6
+grow by a size
+read
+read
+fill
+7
+grow
+read
+read
+fill
+8
+9
+6

@@ -210,6 +210,8 @@ A call that mutably borrows a variable evaluates its other arguments first.
 
 A borrow has no side effect, so the observable order stays the same.
 
+A computed `mut` argument, such as `(grown! (mut xs) 1)`, is one of those other arguments, unless a later one uses a place that its result borrows: `(f! (mut ys) (grown! (mut xs) 1) (size ys))` runs `grown!` before `size`.
+
 A call that passes a `mut` parameter on to a `mut` parameter evaluates first each later argument that passes the same parameter to a `mut` parameter, so `(f! s (bump! s))` emits `let call_argument_1 = bump(s);` before `f(s, call_argument_1)`.
 
 A later argument that only reads the parameter stays in place, so `(f! s (len s))` emits `f(s, crate::rt::length(s.len()))`.

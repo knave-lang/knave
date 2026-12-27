@@ -1426,8 +1426,8 @@ impl<'a> ExpressionEmitter<'a> {
                 code
             }
             CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
-            CallForm::BlockOfArguments { last } => {
-                self.function_call(call, &EarlyArguments::of_plain_call(call, last))
+            CallForm::BlockOfArguments(early) => {
+                self.function_call(call, &EarlyArguments::of_plain_call(early))
             }
             CallForm::Plain => self.function_call(call, &EarlyArguments::none()),
         }

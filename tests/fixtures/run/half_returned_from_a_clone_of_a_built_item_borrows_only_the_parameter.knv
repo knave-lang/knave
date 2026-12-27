@@ -5,13 +5,13 @@
 
 (defn pick (s)
   (local w (pair "b" s))
-  (let-match ((pair _ half) (clone (ref (at (at (vec (vec (ref (:inner
-                                                                 (->boxed
-                                                                   :inner (deref
-                                                                            (ref
-                                                                              w)))))))
-                                                0)
-                                            0))))
+  (let-match ((pair _ half) (clone
+                              (ref (at (at (vec (vec (ref (:inner (->boxed
+                                                                    :inner (deref
+                                                                             (ref
+                                                                               w)))))))
+                                           0)
+                                       0))))
     half))
 
 (defn main () (println (pick "a")))

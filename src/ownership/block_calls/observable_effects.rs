@@ -132,6 +132,7 @@ mod tests {
             "(at v 0)",
             "start",
             "clock",
+            "(rust \"tick()\" int)",
             "(->bag 1)",
             "(shape/circle (said 1))",
             "(:size (->bag (said 1)))",

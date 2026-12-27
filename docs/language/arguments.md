@@ -206,6 +206,17 @@ A later argument that changes the place runs first, with each computed argument 
 
 A template that passes its `mut` argument in another way, such as `Vec::push({0}, {1})`, evaluates first a later argument that only reads the place too.
 
-The assigned value of a template such as `{0}[{1}] = {2}` stays in place, because Rust evaluates it before the place. When that value and an earlier argument use a local that either of them changes, the earlier argument is bound first.
+Rust evaluates the assigned value of a template such as `{0}[{1}] = {2}` before the place, so an earlier argument in the place is bound first in each of two cases, and the assigned value stays in the call:
+
+- The value and the earlier argument use a local that either of them changes.
+- The value and the earlier argument can each have an effect that a program observes: a changed value, output, input or a panic.
+
+So `(put-at! v (said 0) (said 7))` emits `{ let call_argument_1 = said(0); v[crate::rt::index(call_argument_1)] = said(7) }`, and `(put-at! v 0 (len v))` emits one line with no temporary.
+
+A literal, a read of a local or a field, a comparison of numbers and arithmetic on floats have no such effect. Integer arithmetic can panic, and a call of any other function counts as an effect.
+
+An assignment keeps its arguments in place when the template runs it only in a branch, a closure or a loop, or when the template holds a `return` or a `?`.
+
+A `set!` of an element binds an operand of its place first only for a shared local.
 
 A template whose result borrows from an argument that would run first keeps every argument in the call, because a local of the block would end before the result.

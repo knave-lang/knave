@@ -18,6 +18,16 @@ impl<'e, 't> EffectFreeOperator<'e, 't> {
         !self.expression.any(&Self::may_move)
     }
 
+    pub fn may_panic(&self) -> bool {
+        self.expression.any(&|part| match part {
+            TemplateExpression::Index(..) | TemplateExpression::Unary(UnaryOperator::Negate, _) => {
+                true
+            }
+            TemplateExpression::Binary(operator, ..) => operator.may_overflow(),
+            _ => false,
+        })
+    }
+
     pub fn uses_a_rust_trait(&self, matches: impl Fn(&str) -> bool) -> bool {
         self.expression
             .any(&|part| Self::rust_trait(part).is_some_and(&matches))
@@ -79,6 +89,11 @@ mod tests {
             Self::holds(text, |operator| operator.keeps_its_arguments())
         }
 
+        fn may_panic(text: &str) -> bool {
+            assert!(Self::is_effect_free(text), "{text}");
+            Self::holds(text, |operator| operator.may_panic())
+        }
+
         fn uses(text: &str, rust_trait: &str) -> bool {
             assert!(Self::is_effect_free(text), "{text}");
             Self::holds(text, |operator| {
@@ -117,6 +132,30 @@ mod tests {
             "{0}.0 == {1}.0",
         ] {
             assert!(OperatorFixture::keeps_its_arguments(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn finds_that_an_operator_can_panic() {
+        for text in [
+            "{0} + {1}",
+            "{0} - 1",
+            "{0} * {1}",
+            "{0} / {1}",
+            "{0} % 2 == 0",
+            "{0} << {1}",
+            "{0} >> {1}",
+            "-{0}",
+            "{0}[{1}] == 1",
+        ] {
+            assert!(OperatorFixture::may_panic(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn finds_that_an_operator_cannot_panic() {
+        for text in ["{0} == {1}", "{0} < 1", "!{0}", "{0} && {1}", "{0} & {1}"] {
+            assert!(!OperatorFixture::may_panic(text), "{text}");
         }
     }
 

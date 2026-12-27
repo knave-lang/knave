@@ -1,9 +1,11 @@
-use crate::core::{BindingId, ParsedTemplate, Piece};
+use super::observable_effects::ObservableEffects;
+use crate::core::{AssignedArguments, BindingId, ParsedTemplate, Piece, RustTemplate, TextOrigin};
 use crate::ownership::ChangedLocals;
-use crate::types::{ChangedRoot, PassedCall, Type, TypedArgument, TypedExprKind};
+use crate::types::{ChangedRoot, PassedCall, Type, TypedArgument, TypedExprKind, TypedProgram};
 
 pub(super) struct TemplateCallOrder<'a> {
-    template: &'a str,
+    template: &'a RustTemplate,
+    effects: ObservableEffects<'a>,
     parameters: &'a [Type],
     arguments: &'a [TypedArgument],
 }
@@ -14,9 +16,14 @@ impl<'a> TemplateCallOrder<'a> {
     const EQUALITY: &'static str = "==";
     const COMPARISONS: [&'static str; 4] = ["==", "!=", "<=", ">="];
 
-    pub(super) fn of(template: &'a str, PassedCall { callee, arguments }: PassedCall<'a>) -> Self {
+    pub(super) fn of(
+        program: &'a TypedProgram,
+        template: &'a RustTemplate,
+        PassedCall { callee, arguments }: PassedCall<'a>,
+    ) -> Self {
         Self {
             template,
+            effects: ObservableEffects::new(program),
             parameters: callee.ty.parameters().unwrap_or_default(),
             arguments,
         }
@@ -24,12 +31,12 @@ impl<'a> TemplateCallOrder<'a> {
 
     pub(super) fn bound_early(&self) -> Vec<usize> {
         let lent = self.lent_roots();
-        if lent.is_empty() || !self.runs_code_beside(&lent) {
+        if (lent.is_empty() && !self.is_written()) || !self.runs_code_beside(&lent) {
             return Vec::new();
         }
-        let parsed =
-            ParsedTemplate::parse(self.template).expect("the expansion stage checked the template");
-        let overtaken = self.overtaken_by_an_assigned_value(parsed.pieces());
+        let parsed = ParsedTemplate::parse(&self.template.template)
+            .expect("the expansion stage checked the template");
+        let overtaken = self.overtaken_by_an_assigned_value(&parsed);
         let in_conflict = self.last_in_conflict(parsed.pieces(), &lent);
         let Some(last) = in_conflict.max(overtaken.last().copied()) else {
             return Vec::new();
@@ -56,16 +63,33 @@ impl<'a> TemplateCallOrder<'a> {
         })
     }
 
-    fn overtaken_by_an_assigned_value(&self, pieces: &[Piece]) -> Vec<usize> {
-        let assigned: Vec<usize> = (0..self.arguments.len())
-            .filter(|position| Self::is_assigned_value(pieces, *position))
-            .collect();
-        (0..self.arguments.len())
+    fn is_written(&self) -> bool {
+        self.template.origin == TextOrigin::Written
+    }
+
+    fn overtaken_by_an_assigned_value(&self, template: &ParsedTemplate) -> Vec<usize> {
+        let assignments = AssignedArguments::all_in(&template.operation());
+        let positions = 0..self.arguments.len();
+        (positions.clone())
             .filter(|earlier| self.lent_root(*earlier).is_none())
             .filter(|earlier| {
-                (assigned.iter()).any(|value| earlier < value && self.interfere(*earlier, *value))
+                (positions.clone())
+                    .filter(|value| (assignments.iter()).any(|it| it.overtakes(*earlier, *value)))
+                    .any(|value| self.shows_the_order_of(*earlier, value))
             })
             .collect()
+    }
+
+    fn shows_the_order_of(&self, earlier: usize, later: usize) -> bool {
+        self.interfere(earlier, later)
+            || (self.is_written()
+                && [earlier, later]
+                    .iter()
+                    .all(|position| self.has_an_effect(*position)))
+    }
+
+    fn has_an_effect(&self, position: usize) -> bool {
+        self.effects.may_happen_in(&self.arguments[position].value)
     }
 
     fn interfere(&self, earlier: usize, later: usize) -> bool {
@@ -161,6 +185,7 @@ impl<'a> TemplateCallOrder<'a> {
 #[cfg(test)]
 mod tests {
     use super::TemplateCallOrder;
+    use crate::core::{RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
     use crate::ownership::lambda_source::LambdaSource;
     use crate::types::PassedCall;
 
@@ -170,17 +195,26 @@ mod tests {
         const READ_LATER: &'static str = "(grow! (mut v) 0 (len v))";
         const READ_EARLIER: &'static str = "(grow! (mut w) (len v) (more! (mut v)))";
         const CHANGED_LATER: &'static str = "(grow! (mut v) (len w) (more! (mut v)))";
+        const CHANGED_BY_ITS_LAST_ARGUMENT: &'static str = "(grow! (mut v) 0 (more! (mut v)))";
+        const EFFECTS_IN_BOTH: &'static str = "(grow! (mut v) (more! (mut w)) (+ n 1))";
         const CHANGED_BESIDE_ITS_VALUE: &'static str =
             "(grow! (mut v) n (more-of! (mut v) (mut n)))";
         const CHANGED_BESIDE_ANOTHER_VALUE: &'static str = "(grow! (mut v) n (more! (mut v)))";
         const REBORROW_READ_LATER: &'static str = "(grow! r 0 (len r))";
 
         fn bound_early(call: &str, template: &str) -> Vec<usize> {
+            Self::bound_early_from(TextOrigin::Written, call, template)
+        }
+
+        fn bound_early_from(origin: TextOrigin, call: &str, template: &str) -> Vec<usize> {
             let source = LambdaSource::new(&format!(
-                "(type more! (fn ((mut (vec int))) int))\n(defn more! (v) (push! v 1) 1)\n(type more-of! (fn ((mut (vec int)) (mut int)) int))\n(defn more-of! (v n) (push! v 1) (set! n 2) 1)\n(def grow! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) int int) unit)))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local n 1)\n  (local r (mut v))\n  (local grown {call})\n  (println (len w) n))"
+                "(type more! (fn ((mut (vec int))) int))\n(defn more! (v) (push! v 1) 1)\n(type more-of! (fn ((mut (vec int)) (mut int)) int))\n(defn more-of! (v n) (push! v 1) (set! n 2) 1)\n(type same! (fn ((mut (vec int))) (mut (vec int))))\n(defn same! (v) v)\n(def grow! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) int int) unit)))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local n 1)\n  (local r (mut v))\n  (local grown {call})\n  (println (len w) n))"
             ));
-            let call = PassedCall::of(source.bound("grown")).expect("the value is a call");
-            TemplateCallOrder::of(template, call).bound_early()
+            let grown = source.bound("grown");
+            let call = PassedCall::of(grown).expect("the value is a call");
+            let hole = TypeExpr::new(TypeExprKind::Hole, grown.span);
+            let template = RustTemplate::without_clauses(template, hole, origin);
+            TemplateCallOrder::of(source.program(), &template, call).bound_early()
         }
     }
 
@@ -214,7 +248,8 @@ mod tests {
     #[test]
     fn an_assigned_value_may_change_the_place_it_is_assigned_to() {
         for template in ["{0}[{1}] = {2}", "{0}[{1}] += {2}", "*{0} = {2}"] {
-            let early = OrderFixture::bound_early(OrderFixture::CHANGED_LATER, template);
+            let early =
+                OrderFixture::bound_early(OrderFixture::CHANGED_BY_ITS_LAST_ARGUMENT, template);
             assert!(early.is_empty(), "{template}");
         }
     }
@@ -228,6 +263,32 @@ mod tests {
         ] {
             let early = OrderFixture::bound_early(call, "{0}[{1}] = {2}");
             assert_eq!(early, [1], "{call}");
+        }
+    }
+
+    #[test]
+    fn an_argument_with_an_effect_runs_before_an_assigned_value_with_one() {
+        let template = "{0}[{1}] = {2}";
+        for (call, bound) in [
+            (OrderFixture::EFFECTS_IN_BOTH, vec![1]),
+            ("(grow! (mut v) (more! (mut w)) 7)", vec![]),
+            ("(grow! (mut v) n (more! (mut w)))", vec![]),
+            ("(grow! (same! (mut v)) 0 (more! (mut w)))", vec![0]),
+        ] {
+            assert_eq!(OrderFixture::bound_early(call, template), bound, "{call}");
+        }
+    }
+
+    #[test]
+    fn a_template_of_the_compiler_binds_early_only_for_a_shared_local() {
+        let template = "{0}[{1}] = {2}";
+        for (call, bound) in [
+            (OrderFixture::EFFECTS_IN_BOTH, vec![]),
+            ("(grow! (mut v) (more! (mut w)) (len w))", vec![1]),
+            ("(grow! (same! (mut v)) (more! (mut w)) (len w))", vec![]),
+        ] {
+            let early = OrderFixture::bound_early_from(TextOrigin::Embedded, call, template);
+            assert_eq!(early, bound, "{call}");
         }
     }
 

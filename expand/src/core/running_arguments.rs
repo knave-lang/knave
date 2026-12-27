@@ -25,7 +25,7 @@ impl RunningArguments {
         }
     }
 
-    fn parts_that_always_run<'e, 't>(
+    pub(super) fn parts_that_always_run<'e, 't>(
         expression: &'e TemplateExpression<'t>,
     ) -> Vec<&'e TemplateExpression<'t>> {
         match expression {

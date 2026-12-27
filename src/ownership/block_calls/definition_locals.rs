@@ -90,7 +90,7 @@ impl<'p> DefinitionLocals<'p> {
         template: T,
         call: PassedCall<'e>,
     ) -> CallForm<'e, T> {
-        let early = TemplateCallOrder::of(&template.template, call).bound_early();
+        let early = TemplateCallOrder::of(self.program, &template, call).bound_early();
         if early.is_empty() || self.result_borrows_from(call.callee, &early) {
             CallForm::Template(template)
         } else {

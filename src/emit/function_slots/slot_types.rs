@@ -3,6 +3,7 @@ mod called_locals;
 use super::function_slot::FunctionSlot;
 use super::function_sources::FunctionSources;
 use super::held_types::HeldTypes;
+use super::known_parameters::KnownParameters;
 use super::slot_arena::SlotArena;
 use super::slot_entry::SlotEntry;
 use super::untyped_entries::UntypedEntries;
@@ -22,7 +23,7 @@ impl<'s> SlotTypes<'s> {
 
     pub(in crate::emit) fn shared_results(slots: &'s SlotArena) -> Vec<BindingId> {
         let types = Self::settled(slots);
-        HeldTypes::of(slots, &types.sites).shared_results()
+        KnownParameters::held_types(slots, &types.sites).shared_results()
     }
 
     fn settled(slots: &'s SlotArena) -> Self {
@@ -41,7 +42,7 @@ impl<'s> SlotTypes<'s> {
     }
 
     fn needed_sites(&self) -> WrittenSites {
-        let held = HeldTypes::of(self.slots, &self.sites);
+        let held = KnownParameters::held_types(self.slots, &self.sites);
         let mut sites = WrittenSites::default();
         for (_, slot) in (self.slots.all()).filter(|(id, _)| held.needs_type(*id)) {
             sites.extend(self.sites_for(slot, &held));

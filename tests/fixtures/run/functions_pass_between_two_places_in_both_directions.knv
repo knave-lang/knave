@@ -1,0 +1,60 @@
+(defn once ((number int)) (+ number 1))
+
+(defn twice ((number int)) (+ number 2))
+
+(def chosen (if (= 1 1) once twice))
+
+(defn pass-through-pop ()
+  (let (x (vec chosen)
+        y (vec chosen))
+    (push! x (unwrap (pop! y)))
+    (push! x once)
+    (push! y (unwrap (pop! x)))
+    (push! y twice)
+    (println (len x) (len y))))
+
+(defn pass-through-a-match ()
+  (let (x (vec chosen)
+        y (vec chosen))
+    (push! x
+           (match (pop! y)
+             ((some action) action)
+             (none chosen)))
+    (push! x once)
+    (push! y
+           (match (pop! x)
+             ((some action) action)
+             (none chosen)))
+    (push! y twice)
+    (println (len x) (len y))))
+
+(defn start-empty ()
+  (let (x (vec)
+        y (vec))
+    (when (> (len y) 0)
+      (push! x (unwrap (pop! y))))
+    (push! x once)
+    (push! y (unwrap (pop! x)))
+    (push! y twice)
+    (println (len x) (len y))))
+
+(defn start-empty-through-a-match ()
+  (let (x (vec)
+        y (vec))
+    (push! x
+           (match (pop! y)
+             ((some action) action)
+             (none chosen)))
+    (push! x once)
+    (push! y
+           (match (pop! x)
+             ((some action) action)
+             (none chosen)))
+    (push! y twice)
+    (println (len x) (len y))))
+
+(defn main ()
+  (pass-through-pop)
+  (pass-through-a-match)
+  (start-empty)
+  (start-empty-through-a-match))

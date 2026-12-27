@@ -7,87 +7,87 @@ use super::slot_entry::{SlotEntry, SlotSource, TypeReach};
 use super::slot_type::SlotType;
 use super::written_sites::WrittenSites;
 use crate::core::BindingId;
-use crate::types::{Type, TypeVar};
+use crate::types::TypeVar;
 
 pub(super) struct HeldTypes<'s> {
     slots: &'s SlotArena,
     sites: &'s WrittenSites,
-    held: FxHashMap<TypeVar, SlotType>,
     settled_functions: FxHashSet<TypeVar>,
+    held: FxHashMap<TypeVar, SlotType>,
 }
 
 impl<'s> HeldTypes<'s> {
-    pub(super) fn of(slots: &'s SlotArena, sites: &'s WrittenSites) -> Self {
+    pub(super) fn filled(
+        slots: &'s SlotArena,
+        sites: &'s WrittenSites,
+        settled_functions: FxHashSet<TypeVar>,
+    ) -> Self {
         let mut types = Self {
             slots,
             sites,
+            settled_functions,
             held: FxHashMap::default(),
-            settled_functions: FxHashSet::default(),
         };
-        types.fill();
-        types.settled_functions = types.functions_with_known_parameters();
-        types.held.clear();
-        types.fill();
+        types.raise_all();
+        types.mark_empty_slots();
+        types.raise_all();
         types
     }
 
-    fn fill(&mut self) {
-        while self.changes_one() {}
+    fn raise_all(&mut self) {
+        while self.raises_one() {}
     }
 
-    fn changes_one(&mut self) -> bool {
-        let mut changes = false;
+    fn raises_one(&mut self) -> bool {
+        let mut raises = false;
         for (id, slot) in self.slots.all() {
             if let Some(held) = self.joined(id, slot) {
-                changes |= self.held.insert(id, held) != Some(held);
+                raises |= self.raise(id, held);
             }
         }
-        changes
+        raises
+    }
+
+    fn raise(&mut self, id: TypeVar, held: SlotType) -> bool {
+        let known = self.held.get(&id).copied();
+        let raised = known.map_or(held, |known| known.joined(held));
+        self.held.insert(id, raised);
+        known != Some(raised)
+    }
+
+    fn mark_empty_slots(&mut self) {
+        for (id, slot) in self.slots.all() {
+            if slot.entries.is_empty() {
+                self.held.entry(id).or_insert(SlotType::Unknown);
+            }
+        }
     }
 
     fn joined(&self, id: TypeVar, slot: &FunctionSlot) -> Option<SlotType> {
         if self.is_typed_by_a_let(slot) {
             return Some(SlotType::Pointer);
         }
-        if slot.entries.is_empty() {
-            return Some(SlotType::Unknown);
-        }
-        let held = (slot.entries.iter())
-            .filter_map(|entry| self.entered(entry))
-            .reduce(SlotType::joined)?;
-        Some(match held {
-            SlotType::TakesFunction(function) if self.settled_functions.contains(&id) => {
-                SlotType::Named(function)
+        (slot.entries.iter())
+            .filter_map(|entry| {
+                self.settled_function(id, entry)
+                    .or_else(|| self.entered(entry))
+            })
+            .reduce(SlotType::joined)
+    }
+
+    fn settled_function(&self, id: TypeVar, entry: &SlotEntry) -> Option<SlotType> {
+        match entry.source {
+            SlotSource::Known(SlotType::TakesFunction(function))
+                if self.settled_functions.contains(&id) =>
+            {
+                Some(SlotType::Named(function))
             }
-            _ => held,
-        })
+            _ => None,
+        }
     }
 
     fn is_typed_by_a_let(&self, slot: &FunctionSlot) -> bool {
         (slot.empty_lets.iter()).any(|empty| self.sites.has_let(empty.local))
-    }
-
-    fn functions_with_known_parameters(&self) -> FxHashSet<TypeVar> {
-        (self.slots.all())
-            .filter(|(_, slot)| self.has_known_parameters(slot))
-            .map(|(id, _)| id)
-            .collect()
-    }
-
-    fn has_known_parameters(&self, slot: &FunctionSlot) -> bool {
-        let parameters = slot.signature.as_ref().and_then(Type::parameters);
-        (parameters.unwrap_or_default().iter()).all(|parameter| match parameter {
-            Type::Var(parameter) => self.is_known(*parameter),
-            _ => true,
-        })
-    }
-
-    fn is_known(&self, parameter: TypeVar) -> bool {
-        match self.get(parameter) {
-            Some(SlotType::Unknown) => false,
-            Some(SlotType::Pointer) => self.begins_settled(self.slots.get(parameter)),
-            _ => true,
-        }
     }
 
     pub(super) fn shared_results(&self) -> Vec<BindingId> {
@@ -107,12 +107,8 @@ impl<'s> HeldTypes<'s> {
     pub(super) fn needs_type(&self, slot: TypeVar) -> bool {
         matches!(
             self.get(slot),
-            Some(SlotType::Pointer | SlotType::TakesFunction(_))
+            Some(SlotType::Pointer | SlotType::TakesFunction(_) | SlotType::TakeFunctions)
         )
-    }
-
-    fn begins_settled(&self, slot: &FunctionSlot) -> bool {
-        (slot.entries.first()).is_none_or(|entry| self.is_settled(entry))
     }
 
     pub(super) fn is_a_lending_closure(&self, entry: &SlotEntry) -> bool {
@@ -156,5 +152,104 @@ impl<'s> HeldTypes<'s> {
 
     pub(super) fn get(&self, slot: TypeVar) -> Option<SlotType> {
         self.held.get(&self.slots.find(slot)).copied()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rustc_hash::{FxHashMap, FxHashSet};
+
+    use super::HeldTypes;
+    use crate::core::BindingId;
+    use crate::emit::function_slots::function_slot::FunctionSlot;
+    use crate::emit::function_slots::slot_arena::SlotArena;
+    use crate::emit::function_slots::slot_entry::{SlotSource, TypeReach};
+    use crate::emit::function_slots::slot_type::SlotType;
+    use crate::emit::function_slots::written_sites::WrittenSites;
+    use crate::types::TypeVar;
+
+    struct RingFixture {
+        slots: SlotArena,
+        sites: WrittenSites,
+        ring: [TypeVar; 3],
+    }
+
+    impl RingFixture {
+        const REACHES: [TypeReach; 3] = [
+            TypeReach::Open,
+            TypeReach::Assigned,
+            TypeReach::AfterSibling,
+        ];
+
+        fn new(held: [SlotType; 3]) -> Self {
+            let mut slots = SlotArena::default();
+            let ring = held.map(|_| slots.add(FunctionSlot::default()));
+            for (position, (held, reach)) in held.into_iter().zip(Self::REACHES).enumerate() {
+                let next = SlotSource::Slot(ring[(position + 1) % ring.len()]);
+                slots.enter(ring[position], next, reach);
+                slots.enter(ring[position], SlotSource::Known(held), TypeReach::Open);
+            }
+            Self {
+                slots,
+                sites: WrittenSites::default(),
+                ring,
+            }
+        }
+
+        fn of_every_triple() -> Vec<Self> {
+            let kinds = [
+                Self::function(1),
+                Self::function(2),
+                SlotType::Pointer,
+                SlotType::LendingClosure(1),
+                SlotType::Returned(BindingId::from_index(3)),
+            ];
+            (kinds.iter())
+                .flat_map(|first| kinds.iter().map(move |second| (*first, *second)))
+                .flat_map(|(first, second)| kinds.map(|third| Self::new([first, second, third])))
+                .collect()
+        }
+
+        fn unfilled(&self) -> HeldTypes<'_> {
+            HeldTypes {
+                slots: &self.slots,
+                sites: &self.sites,
+                settled_functions: FxHashSet::from_iter([self.ring[0]]),
+                held: FxHashMap::default(),
+            }
+        }
+
+        fn held(&self, types: &HeldTypes) -> [Option<SlotType>; 3] {
+            self.ring.map(|slot| types.get(slot))
+        }
+
+        fn moves_only_up(&self, types: &mut HeldTypes) -> bool {
+            let before = self.held(types);
+            let raises = types.raises_one();
+            for (before, after) in before.into_iter().zip(self.held(types)) {
+                let joined = before.map_or(after, |before| after.map(|after| before.joined(after)));
+                assert!(joined == after);
+            }
+            raises
+        }
+
+        fn function(position: u32) -> SlotType {
+            SlotType::TakesFunction(BindingId::from_index(position))
+        }
+    }
+
+    #[test]
+    fn a_step_never_moves_a_slot_down() {
+        for fixture in RingFixture::of_every_triple() {
+            let mut types = fixture.unfilled();
+            while fixture.moves_only_up(&mut types) {}
+        }
+    }
+
+    #[test]
+    fn functions_that_take_a_function_and_go_round_a_ring_need_a_type() {
+        let fixture = RingFixture::new([1, 2, 3].map(RingFixture::function));
+        let types = HeldTypes::filled(&fixture.slots, &fixture.sites, FxHashSet::default());
+        assert!(fixture.ring.iter().all(|slot| types.needs_type(*slot)));
     }
 }

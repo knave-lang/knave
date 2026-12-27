@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::found_slots::FoundSlots;
 use super::held_types::HeldTypes;
+use super::known_parameters::KnownParameters;
 use super::slot_type::SlotType;
 use super::written_sites::WrittenSites;
 use crate::core::BindingId;
@@ -19,7 +20,7 @@ impl LetPointers {
         if found.written_lets.is_empty() {
             return Self::default();
         }
-        let types = HeldTypes::of(&found.slots, sites);
+        let types = KnownParameters::held_types(&found.slots, sites);
         Self {
             held: (found.written_lets.iter())
                 .map(|(local, shape)| (*local, Self::pointers_of(shape, &types)))

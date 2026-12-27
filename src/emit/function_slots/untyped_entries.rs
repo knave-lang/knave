@@ -48,8 +48,22 @@ impl<'h, 's> UntypedEntries<'h, 's> {
 
     pub(super) fn need_a_let_type(&self, empty: &EmptyLet) -> bool {
         (empty.first_entry).is_some_and(|entry| {
-            !self.held.is_settled(&entry) || self.choose_a_lending_closure(entry)
+            !self.held.is_settled(&entry)
+                || self.begins_in_a_ring(entry)
+                || self.choose_a_lending_closure(entry)
         })
+    }
+
+    fn begins_in_a_ring(&self, entry: SlotEntry) -> bool {
+        let mut read = FxHashSet::default();
+        let mut first = Some(entry);
+        while let Some(SlotSource::Slot(value)) = first.map(|entry| entry.source) {
+            if !read.insert(self.slots.find(value)) {
+                return true;
+            }
+            first = self.slots.get(value).entries.first().copied();
+        }
+        false
     }
 
     fn choose_a_lending_closure(&self, entry: SlotEntry) -> bool {

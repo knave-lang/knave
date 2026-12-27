@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/functions_that_take_a_function_pass_between_two_places_in_both_directions.knv
+---
+22
+22
+02
+12

@@ -7,6 +7,7 @@ mod function_slot_search;
 mod function_sources;
 mod held_types;
 mod hidden_parts;
+mod known_parameters;
 mod let_pointers;
 mod part_reach;
 mod shared_functions;

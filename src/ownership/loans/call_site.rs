@@ -4,8 +4,10 @@ use super::held_value::HeldRole;
 use super::holdings::Holdings;
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
+use super::lost_slots::LostSlots;
 use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
+use super::sibling_holdings::SiblingHoldings;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::loan_slots::{SlotLinks, SlotMove};
 use crate::types::{
@@ -78,6 +80,7 @@ impl<'c> CallSite<'c> {
         let traced = (self.kept.traced_closures().iter())
             .map(|closure| Holdings::from(HeldRole::CallResult.of(*closure)))
             .fold(Holdings::default(), Holdings::merged);
+        let lost = self.lost_by_the_call(&called, &passed);
         let held = passed
             .into_iter()
             .enumerate()
@@ -85,12 +88,21 @@ impl<'c> CallSite<'c> {
                 let held = self.held_by_result(position, passed)?;
                 Some(held.moved(&self.links(position, flows)))
             })
-            .fold(traced, Holdings::merged);
+            .fold(traced.merged(lost), SiblingHoldings::merged);
         if self.result_keeps_closures {
             let captured = called.narrowed(KeptCaptures::ResultCaptures);
             held.merged(captured.moved(&SlotLinks::everywhere()))
         } else {
             held.narrowed(KeptCaptures::Nothing)
+        }
+    }
+
+    fn lost_by_the_call(&self, called: &Holdings, passed: &[PassedHoldings]) -> Holdings {
+        let is_followed = self.ties.is_some();
+        if is_followed || (called.is_empty() && passed.iter().all(PassedHoldings::is_empty)) {
+            Holdings::default()
+        } else {
+            Holdings::from(LostSlots::everywhere())
         }
     }
 

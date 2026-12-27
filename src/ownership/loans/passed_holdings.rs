@@ -20,6 +20,10 @@ impl PassedHoldings {
         Self { lent, ..self }
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.held.is_empty() && self.lent.is_empty()
+    }
+
     pub fn beneath(self) -> Holdings {
         self.held.moved(&SlotMove::BENEATH_THE_TOP.into())
     }

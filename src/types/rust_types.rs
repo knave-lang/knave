@@ -91,15 +91,11 @@ impl RustType {
 #[derive(Default)]
 pub struct RustTypeTable {
     types: BTreeMap<BindingId, RustType>,
-    yielded_positions: BTreeMap<BindingId, usize>,
     maps: PreludeMaps,
 }
 
 impl RustTypeTable {
     pub fn add(&mut self, binding: BindingId, rust_type: RustType) {
-        if let Some(position) = rust_type.marks.yielded_position() {
-            self.yielded_positions.insert(binding, position);
-        }
         self.types.insert(binding, rust_type);
     }
 
@@ -141,11 +137,14 @@ impl RustTypeTable {
     }
 
     pub fn iterator_binding(&self) -> Option<BindingId> {
-        self.yielded_positions.keys().next().copied()
+        self.types
+            .iter()
+            .find(|(_, rust_type)| rust_type.marks.yielded_position().is_some())
+            .map(|(binding, _)| *binding)
     }
 
     pub fn yielded_position(&self, binding: BindingId) -> Option<usize> {
-        self.yielded_positions.get(&binding).copied()
+        self.get(binding)?.marks.yielded_position()
     }
 
     pub fn pair_binding(&self) -> Option<BindingId> {
@@ -173,6 +172,7 @@ impl RustTypeTable {
 mod tests {
     use super::{RustType, RustTypeTable};
     use crate::core::{BindingId, ParameterMark};
+    use crate::types::TypedProgramFixture;
 
     struct TableFixture;
 
@@ -206,5 +206,15 @@ mod tests {
         let table = TableFixture::table_of(RustType::spelled(TableFixture::TEMPLATE));
         assert_eq!(table.yielded_position(TableFixture::BINDING), None);
         assert_eq!(table.iterator_binding(), None);
+    }
+    #[test]
+    fn the_prelude_iterator_is_the_iterator_beside_a_marked_program_type() {
+        let fixture = TypedProgramFixture::new(
+            r#"(deftype (lines (item yielded)) (rust "impl Iterator<Item = {0}>"))"#,
+        );
+        let program = fixture.program();
+        let iterator = program.declarations.types().rust_types().iterator_binding();
+        let name = iterator.map(|binding| program.bindings.get(binding).name());
+        assert_eq!(name, Some("iterator"));
     }
 }

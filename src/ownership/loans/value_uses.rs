@@ -17,7 +17,7 @@ impl<'p> ValueUses<'p> {
                 self.program.template_borrows.operand_use(callee, position)
             }
             ValueTarget::Binder(binding) if self.is_wildcard(binding) => OperandUse::Untouched,
-            ValueTarget::Binder(_) | ValueTarget::Value => OperandUse::Taken,
+            ValueTarget::Binder(_) | ValueTarget::Callee | ValueTarget::Value => OperandUse::Taken,
         }
     }
 

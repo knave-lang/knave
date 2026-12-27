@@ -22,14 +22,10 @@ impl<'a> HiddenResults<'a> {
     }
 
     pub fn hidden_by(&self, definition: &TypedDefinition) -> Option<HiddenValues> {
-        let Type::Function(_, parameters, result) = &definition.value.ty else {
+        let Type::Function(_, _, result) = &definition.value.ty else {
             return None;
         };
-        if !self.pipelines.may_hold_a_closure(result) {
-            return None;
-        }
-        self.pipelines
-            .hidden_in(result, self.position(definition, parameters))
+        self.hidden_in(result, definition)
     }
 
     pub fn closures_from(&self, definition: &TypedDefinition) -> ResultClosures {
@@ -40,8 +36,30 @@ impl<'a> HiddenResults<'a> {
         }
         match self.hidden_by(definition) {
             Some(hidden) => ResultClosures::Hidden(hidden),
+            None if self.may_hide_once_instantiated(definition) => {
+                ResultClosures::HiddenOnceInstantiated
+            }
             None => ResultClosures::Pointers,
         }
+    }
+
+    fn may_hide_once_instantiated(&self, definition: &TypedDefinition) -> bool {
+        let Type::Function(_, _, result) = &definition.value.ty else {
+            return false;
+        };
+        let instantiations = &self.program.ownership.single_instantiations;
+        let instantiated = instantiations.pinned(result);
+        instantiations.leaves_undecided(&instantiated)
+            || (instantiated != **result && self.hidden_in(&instantiated, definition).is_some())
+    }
+
+    fn hidden_in(&self, result: &Type, definition: &TypedDefinition) -> Option<HiddenValues> {
+        if !self.pipelines.may_hold_a_closure(result) {
+            return None;
+        }
+        let parameters = definition.value.ty.parameters()?;
+        self.pipelines
+            .hidden_in(result, self.position(definition, parameters))
     }
 
     fn position(&self, definition: &TypedDefinition, parameters: &[Type]) -> TypePosition {

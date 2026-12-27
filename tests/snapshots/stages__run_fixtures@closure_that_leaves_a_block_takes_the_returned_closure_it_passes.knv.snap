@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_leaves_a_block_takes_the_returned_closure_it_passes.knv
+---
+3
+a
+2
+4
+4
+ab
+2
+2
+5
+abc
+6
+abcd
+14
+9

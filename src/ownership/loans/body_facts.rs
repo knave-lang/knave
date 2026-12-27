@@ -200,6 +200,13 @@ impl<'b> LiveLoanFinder<'b> {
         self.values.is_used_after(point, value)
             || (!moment.access.kind().spares_opaque_results()
                 && self.held_by_opaque_results.contains(&loan)
+                && !self
+                    .loans
+                    .loan(loan)
+                    .lending()
+                    .lent()
+                    .origin()
+                    .is_owned_by_the_closure()
                 && self.values.is_dropped_after(point, value))
     }
 }

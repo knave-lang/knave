@@ -1,0 +1,17 @@
+(defn call1 (f) (f))
+
+(defn double (n) (* n 2))
+
+(defn passes-a-number ()
+  (local n (str "a"))
+  (println (call1 (let (b 2)
+                    (fn () (+ (len n) (double b)))))))
+
+(defn passes-a-number-beside-a-change ()
+  (local n 1)
+  (println (call1 (let (b 2)
+                    (fn () (set! n 4) (double b))))))
+
+(defn main ()
+  (passes-a-number)
+  (passes-a-number-beside-a-change))

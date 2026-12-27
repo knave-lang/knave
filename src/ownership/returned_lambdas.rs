@@ -46,6 +46,11 @@ impl ReturnedLambdas {
         self.copied.keys().copied()
     }
 
+    pub fn copy(&self, closure: &TypedLambda, capture: BindingId) -> bool {
+        (self.copied.get(&LambdaAddress::of(closure)))
+            .is_some_and(|copied| copied.contains(&capture))
+    }
+
     pub fn write(&self, lambda: LambdaAddress, facts: &mut ClosureFacts) {
         if let Some(copied) = self.copied.get(&lambda) {
             facts.capture_mode = CaptureMode::ByMove;

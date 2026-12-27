@@ -386,10 +386,10 @@ pub use changed_root::ChangedRoot;
 pub use clause_choice::ClauseChoice;
 pub use clone_rules::CloneRules;
 pub use closures::{
-    CaptureMode, ClosureAnnotations, ClosureFacts, ClosureForms, RecordedClosures, TiedClosure,
+    CaptureMode, CapturesOfResults, ClosureAnnotations, ClosureFacts, ClosureForms,
+    RecordedClosures, TiedClosure,
 };
 pub use collection::Collection;
-pub use collection_kind::CollectionKind;
 pub use constant_answers::ConstantAnswers;
 pub use constant_definitions::ConstantDefinitions;
 pub use copied_out::CopiedOut;

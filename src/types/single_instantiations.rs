@@ -21,6 +21,10 @@ impl SingleInstantiations {
         ty.substitute(&self.types)
     }
 
+    pub fn leaves_undecided(&self, ty: &Type) -> bool {
+        matches!(ty, Type::Generic(generic) if self.is_undecided(*generic))
+    }
+
     pub fn is_undecided(&self, generic: GenericId) -> bool {
         self.undecided.contains(&generic)
     }

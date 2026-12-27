@@ -50,7 +50,9 @@ A `local` that holds a closure or an iterator that a program function returned, 
 
 So after `(local show (same (fn () a)))`, a `(set! a 5)` in the same block is `L0518` even after the last call of `show`, while `(let (show (same (fn () a))) (show))` frees `a` when the `let` ends.
 
-With `(defn over (items) (iter items))`, a `(push! v 4)` in the same block as `(local it (over v))` is `L0518` for the same reason.
+The loan of a capture that the closure owns, because it copied it or its body moves it, ends at the closure's last use: after `(local show (same ((fn () (fn () a)))))`, a `(set! a 5)` after the last call of `show` runs.
+
+The check does not know a returned closure or iterator that the `local` takes from a `loop`, a closure called in place or a local closure. Its loans end at its last use, and rustc reports a later conflict.
 
 A function type inside the result's type, such as the one in `(option (fn (int) int))`, is an `impl Fn` only when no parameter lends the result a borrow and the result shares no lifetime with a parameter. Otherwise it is a `fn` pointer, which keeps no loan and needs no drop.
 

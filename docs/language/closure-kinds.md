@@ -96,6 +96,8 @@ A closure that passes a captured function parameter to a call, or a captured nam
 
 The name can take the returned closure as the value of a block or a `loop`, whatever names it has inside: with `(defn same (f) f)`, `(fn () (call2 held))` is `FnOnce` after `(local held (let (k (same (fn () n))) k))`.
 
+The compiler does not know a closure that a trait method returned, or one that a name bound to a block that gives a function returned, as `mk` in `(let (mk (do same)) (mk (fn () 2)))`. rustc reports a second use of such a closure.
+
 A closure that passes, stores or rebinds a captured closure that a `let` or a `local` binds follows the captures of that closure.
 
 When the captured closure takes a value that is not Copy, directly or through another closure that it takes, it moves, so the outer closure is `FnOnce`. When every value that it takes is Copy, Rust copies it, and the outer closure keeps its kind.

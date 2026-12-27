@@ -14,7 +14,7 @@ pub struct LoanTable {
 impl LoanTable {
     pub fn record(&mut self, lending: Lending, point: PointId) -> LoanId {
         let loan = LoanId::new(self.loans.len());
-        self.lends_a_capture |= lending.lent().is_captured();
+        self.lends_a_capture |= lending.lent().origin().is_captured();
         self.lends_as_mut |= lending.is_exclusive();
         self.loans.push(Loan::new(lending, point));
         loan

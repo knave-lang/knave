@@ -88,7 +88,7 @@ impl CopiedClosures {
 
     fn is_result_copied(&self, call: &PassedCall<'_>, rules: &LoanRules<'_>) -> bool {
         match rules.ties().closures_in_the_result_of(call.callee) {
-            ResultClosures::Hidden(_) => false,
+            ResultClosures::Hidden(_) | ResultClosures::HiddenOnceInstantiated => false,
             ResultClosures::Pointers => true,
             ResultClosures::FromArguments => {
                 let arguments = call.arguments.iter().map(|argument| &argument.value);

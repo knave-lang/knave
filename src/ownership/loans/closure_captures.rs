@@ -1,14 +1,20 @@
+use std::mem;
+
 use super::access::{Access, Borrowing, Capture, Copying};
 use super::body_builder::BodyBuilder;
+use super::capture_holding::CaptureHolding;
 use super::closure_parts::ClosureParts;
+use super::copied_closures::CopiedClosures;
 use super::held_value::HeldValue;
 use super::holdings::{CaptureLoans, Holdings};
 use super::lender::Lender;
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
+use super::loan_origin::LoanOrigin;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::moved_part::MovedPart;
+use super::moving::Moving;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::reached_part::ReachedPart;
@@ -34,9 +40,11 @@ impl<'w> ClosureCaptures<'w> {
             possibly_taken,
             ..
         } = ClosureParts::of(self.lambda, self.rules);
-        let result_captures = self.lambda.facts.result_captures();
-        let (kept, others): (Vec<_>, Vec<_>) =
-            (lent.into_iter()).partition(|part| result_captures.contains(&part.place.root()));
+        let result_captures = &self.lambda.facts.captures_of_results().all;
+        let (mut kept, mut others): (Vec<_>, Vec<_>) = self
+            .with_settled_holdings(lent, builder.closures().copied())
+            .partition(|part| result_captures.contains(&part.place.root()));
+        others.extend(self.replaced_by_copies(&mut kept));
         let mut lender = builder.lender(point);
         let loans = CaptureLoans {
             result_captures: self.lend_all(&mut lender, &kept),
@@ -46,6 +54,36 @@ impl<'w> ClosureCaptures<'w> {
         let possibly_held = self.taken_into(&mut lender, possibly_taken, &Borrowing);
         let held = held.merged(possibly_held);
         Walked::holding(point, Holdings::from(loans).merged(held))
+    }
+
+    fn with_settled_holdings<'l>(
+        &self,
+        parts: Vec<ReachedPart<'l>>,
+        copied: &CopiedClosures,
+    ) -> impl Iterator<Item = ReachedPart<'l>> {
+        (parts.into_iter()).map(|part| match part.holding {
+            CaptureHolding::OwnedUnlessCopied if self.owns(&part, copied) => {
+                part.held_as(CaptureHolding::Owned)
+            }
+            CaptureHolding::OwnedUnlessCopied => part.held_as(CaptureHolding::Borrowed),
+            CaptureHolding::Borrowed | CaptureHolding::Owned => part,
+        })
+    }
+
+    fn owns(&self, part: &ReachedPart<'_>, copied: &CopiedClosures) -> bool {
+        self.rules.move_rules().moving(&part.captured) == Some(Moving::WithItsClosures)
+            && !copied.contain(part.place.root())
+    }
+
+    fn replaced_by_copies<'l>(&self, kept: &mut [ReachedPart<'l>]) -> Vec<ReachedPart<'l>> {
+        let copied = &self.lambda.facts.captures_of_results().copied;
+        (kept.iter_mut())
+            .filter(|part| copied.contains(&part.place.root()))
+            .map(|part| {
+                let copy = part.clone().held_as(CaptureHolding::Owned);
+                mem::replace(part, copy)
+            })
+            .collect()
     }
 
     fn taken_into(
@@ -100,10 +138,20 @@ impl<'w> ClosureCaptures<'w> {
             if !lent.contains(&&part.place) {
                 lent.push(&part.place);
                 let kind = Self::strongest_kind(parts, &part.place);
-                lendings.push(Lending::new(part.place.clone(), kind, part.span).captured());
+                let lending = Lending::new(part.place.clone(), kind, part.span);
+                lendings.push(lending.lent_by(Self::origin(parts, &part.place)));
             }
         }
         lendings
+    }
+
+    fn origin(parts: &[ReachedPart<'_>], place: &LoanPlace) -> LoanOrigin {
+        let mut overlapping = parts.iter().filter(|part| part.place.overlaps(place));
+        if overlapping.any(|part| part.holding == CaptureHolding::Owned) {
+            LoanOrigin::OwnedCapture
+        } else {
+            LoanOrigin::Capture
+        }
     }
 
     fn strongest_kind(parts: &[ReachedPart<'_>], place: &LoanPlace) -> &'static dyn LoanKind {

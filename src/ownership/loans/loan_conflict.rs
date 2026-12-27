@@ -62,7 +62,9 @@ impl<'b> LoanConflict<'b> {
                 LoanHolder::Value(value) => {
                     NamedHolder::Value(bindings.get(value).name().to_string())
                 }
-                LoanHolder::Call if self.lending.lent().is_captured() => NamedHolder::ClosureInCall,
+                LoanHolder::Call if self.lending.lent().origin().is_captured() => {
+                    NamedHolder::ClosureInCall
+                }
                 LoanHolder::Call => NamedHolder::Call,
                 LoanHolder::Result => NamedHolder::Result,
             },

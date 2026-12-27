@@ -1,8 +1,10 @@
 use std::mem;
 
+use super::capture_holding::CaptureHolding;
 use super::capture_uses::{CaptureUse, CaptureUses};
 use super::loan_rules::LoanRules;
 use super::reached_part::{ReachedPart, ReachedParts};
+use super::value_target::ValueTarget;
 use crate::core::{BindingId, OperandUse};
 use crate::ownership::definitions::LocalDefinitions;
 use crate::types::{ClosureFacts, TypedLambda};
@@ -58,7 +60,9 @@ impl<'l> ClosureParts<'l> {
     ) {
         let Capturing { facts, taking } = capturing;
         if Self::is_lent(facts, used.place.root()) {
-            self.lent.extend(reached.borrowed());
+            let holding = Self::holding(capturing, used);
+            let lent = reached.borrowed().into_iter();
+            self.lent.extend(lent.map(|part| part.held_as(holding)));
         } else if facts.is_move() {
             self.taken.extend(reached.taken_when_made());
         } else if taking == OperandUse::Borrowed || !Self::is_moved_by(facts, used) {
@@ -67,6 +71,18 @@ impl<'l> ClosureParts<'l> {
             self.possibly_taken.extend(reached.taken_by_a_call());
         } else {
             self.taken.extend(reached.taken_by_a_call());
+        }
+    }
+
+    fn holding(capturing: Capturing<'_>, used: &CaptureUse<'l>) -> CaptureHolding {
+        if capturing.facts.is_move() {
+            CaptureHolding::Owned
+        } else if capturing.taking == OperandUse::Borrowed
+            || matches!(used.target, ValueTarget::Callee)
+        {
+            CaptureHolding::Borrowed
+        } else {
+            CaptureHolding::OwnedUnlessCopied
         }
     }
 

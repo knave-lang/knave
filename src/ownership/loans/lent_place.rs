@@ -23,8 +23,8 @@ impl<'l> LentPlace<'l> {
         Self { origin, ..self }
     }
 
-    pub fn is_captured(&self) -> bool {
-        self.origin == LoanOrigin::Capture
+    pub fn origin(&self) -> LoanOrigin {
+        self.origin
     }
 
     pub fn named(&self, bindings: &BindingArena) -> String {

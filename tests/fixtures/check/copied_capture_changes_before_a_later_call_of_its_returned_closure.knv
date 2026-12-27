@@ -1,0 +1,8 @@
+(defn same (f) f)
+
+(defn main ()
+  (local n 1)
+  (local g (same ((fn () (fn () n)))))
+  (println (g))
+  (set! n 7)
+  (println (g) n))

@@ -16,7 +16,7 @@ pub struct ClosureMarks {
 impl ClosureMarks {
     pub fn of(returned: &ReturnedClosures<'_>, program: &TypedProgram) -> Self {
         let moves = ReturnedLambdas::of(returned, program);
-        let result_captures = ResultCaptures::of(returned);
+        let result_captures = ResultCaptures::of(returned, &moves);
         let marked: FxHashSet<_> = moves.marked().chain(result_captures.marked()).collect();
         Self {
             walk: MarkedLambdaWalk::new(marked, returned.nesting()),

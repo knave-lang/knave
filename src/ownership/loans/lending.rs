@@ -24,11 +24,8 @@ impl Lending {
         }
     }
 
-    pub fn captured(self) -> Self {
-        Self {
-            origin: LoanOrigin::Capture,
-            ..self
-        }
+    pub fn lent_by(self, origin: LoanOrigin) -> Self {
+        Self { origin, ..self }
     }
 
     pub fn lent(&self) -> LentPlace<'_> {
@@ -37,7 +34,7 @@ impl Lending {
 
     pub fn excluding(&self, access: &PlaceAccess) -> Option<&'static dyn Access> {
         access.excluding(&self.place, self.kind).filter(|excluded| {
-            self.origin == LoanOrigin::Capture || !excluded.spares_written_borrows()
+            self.origin == LoanOrigin::Capture || !excluded.spares_all_but_borrowing_captures()
         })
     }
 

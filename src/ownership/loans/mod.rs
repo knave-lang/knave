@@ -10,6 +10,7 @@ mod borrow_holding_types;
 mod borrow_origin;
 mod call_site;
 mod call_walk;
+mod capture_holding;
 mod capture_sets;
 mod capture_uses;
 mod checked_body;

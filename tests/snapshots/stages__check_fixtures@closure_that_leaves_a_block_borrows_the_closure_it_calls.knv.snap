@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_leaves_a_block_borrows_the_closure_it_calls.knv
+---
+error[L0510]: `b` is dropped while a closure still borrows it
+ --> check/closure_that_leaves_a_block_borrows_the_closure_it_calls.knv:8:40
+  |
+7 |   (println (call1 (let (b (same (fn () 2)))
+  |                         - `b` is dropped at the end of its block
+8 |                     (fn () (+ (len n) (b))))))
+  |                                        ^ the closure borrows `b` here
+  |
+  = help: bind `b` before the block, or use the closure inside the block
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: `b` is dropped while a closure still borrows it
+  --> check/closure_that_leaves_a_block_borrows_the_closure_it_calls.knv:14:46
+   |
+13 |   (println (call1 (let (b (fn () 2))
+   |                         - `b` is dropped at the end of its block
+14 |                     (fn () (+ (len n) (call1 b))))))
+   |                                              ^ the closure borrows `b` here
+   |
+   = help: bind `b` before the block, or use the closure inside the block
+   = note: run `knave doc L0510` for an explanation

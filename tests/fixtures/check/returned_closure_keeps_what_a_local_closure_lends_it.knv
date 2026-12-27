@@ -1,0 +1,21 @@
+(defn same (f) f)
+
+(defn over-a-vector ()
+  (local v (vec 1))
+  (local make (fn () (fn () (len v))))
+  (local g (same (make)))
+  (println (g))
+  (push! v 2)
+  (println (len v)))
+
+(defn over-a-text ()
+  (local s (str "a"))
+  (local make (fn () (fn () (len s))))
+  (local g (same (make)))
+  (println (g))
+  (set! s (str "bc"))
+  (println (len s)))
+
+(defn main ()
+  (over-a-vector)
+  (over-a-text))

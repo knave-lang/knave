@@ -76,11 +76,15 @@ So `(let (v 2) (fn () (+ outer v)))` emits `move || outer + v`.
 
 When the closure leaves several nested blocks, the outermost block that it leaves decides which captures are its other captures, so `(let (a 1) (let (b 2) (fn () (+ a b))))` emits `move || a + b`.
 
+A function or a `loop` that the closure leaves inside the block does not change this: `(let (m 3) ((fn () (fn () m))))` emits the inner closure as `move || m`.
+
 A local that holds a reference to a reference does not make the closure `move`: in `(let (q (ref r)) (fn () (len (deref q))))`, the closure borrows what `r` refers to, and a `move` closure would keep the borrow of `r`.
 
-When it changes another capture, captures one that is not Copy, or changes a local that a later form of the block reads, it still borrows the block's local, which is `L0510`.
+When it changes another capture, captures one that is not Copy, or changes a local that a later form of the block reads, it still borrows the block's local, which is `L0510`, unless its body moves that local.
 
-A `move` closure still lends each outer Copy capture it copies for as long as the closure value lives, so a later `set!` of `bonus` while the inner closure is still used is `L0518`, as it is for a closure that borrows.
+A body moves a local that is not Copy when it passes the local by value. A closure that a program function returned is such a local, so `(let (b (same (fn () 2))) (fn () (+ (len n) (call1 b))))` takes `b` and borrows `n`, while a closure that only calls `b` borrows it.
+
+A `move` closure still lends each outer Copy capture it copies until the last use of the closure value, so a later `set!` of `bonus` while the inner closure is still used is `L0518`, as it is for a closure that borrows.
 
 A read through another closure is any other closure of the returning closure that captures the changed local, so that use is `L0518` rather than a read of a stale copy.
 

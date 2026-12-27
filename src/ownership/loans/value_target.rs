@@ -5,5 +5,6 @@ use crate::types::TypedExpr;
 pub enum ValueTarget<'l> {
     Operand(&'l TypedExpr, usize),
     Binder(BindingId),
+    Callee,
     Value,
 }

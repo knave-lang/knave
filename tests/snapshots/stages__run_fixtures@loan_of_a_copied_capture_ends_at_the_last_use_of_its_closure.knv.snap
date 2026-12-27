@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/loan_of_a_copied_capture_ends_at_the_last_use_of_its_closure.knv
+---
+1
+7
+2
+7
+3
+7
+6
+7
+5
+7
+6
+7

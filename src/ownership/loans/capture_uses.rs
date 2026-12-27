@@ -82,7 +82,7 @@ impl<'l> CaptureUses<'l> {
     }
 
     fn collect_call(&mut self, call: &PassedCall<'l>) {
-        self.collect(call.callee);
+        self.collect_for(ValueTarget::Callee, call.callee);
         let parameters = call.callee.ty.parameters().unwrap_or_default();
         for (position, argument) in call.arguments.iter().enumerate() {
             if ChangedRoot::takes_mutably(argument, parameters.get(position)) {

@@ -1,0 +1,66 @@
+(defstruct shop
+  :n int)
+
+(deftrait maker
+  (mk
+    (fn ((ref self) int) (fn () int))))
+
+(impl maker shop
+  (mk (self n) (fn () n)))
+
+(defn same (f) f)
+
+(defn call1 (f) (f))
+
+(defn beside-a-borrowed-text ()
+  (local n (str "a"))
+  (println (call1 (let (b (same (fn () 2)))
+                    (fn () (+ (len n) (call1 b))))))
+  (println n))
+
+(defn beside-a-change ()
+  (local n 1)
+  (println (call1 (let (b (same (fn () 2)))
+                    (fn () (set! n 4) (call1 b)))))
+  (println n))
+
+(defn from-a-do ()
+  (local n (str "ab"))
+  (println (call1 (do
+                    (local b (same (fn () 2)))
+                    (fn () (+ (len n) (call1 b))))))
+  (println n))
+
+(defn beside-a-push ()
+  (local v (vec 1))
+  (println (call1 (let (b (same (fn () 2)))
+                    (fn () (push! v 5) (call1 b)))))
+  (println (len v)))
+
+(defn through-an-inner-let ()
+  (local n (str "abc"))
+  (println (call1 (let (b (same (fn () 2)))
+                    (fn () (let (j b) (+ (len n) (j)))))))
+  (println n))
+
+(defn from-a-trait-method ()
+  (local c (->shop 1))
+  (local n (str "abcd"))
+  (println (call1 (let (b (mk c 2))
+                    (fn () (+ (len n) (call1 b))))))
+  (println n))
+
+(defn over-an-untyped-number (z)
+  (local n 1)
+  (println (call1 (let (b (same (fn () z)))
+                    (fn () (set! n 9) (+ n (call1 b))))))
+  (println n))
+
+(defn main ()
+  (beside-a-borrowed-text)
+  (beside-a-change)
+  (from-a-do)
+  (beside-a-push)
+  (through-an-inner-let)
+  (from-a-trait-method)
+  (over-an-untyped-number 5))

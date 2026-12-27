@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 use std::rc::Rc;
 
+use super::capture_holding::CaptureHolding;
 use super::capture_uses::CaptureUse;
 use super::loan_place::LoanPlace;
 use super::move_rules::MoveRules;
@@ -11,11 +12,19 @@ use crate::ownership::part_types::PartTypes;
 use crate::source::Span;
 use crate::types::{FieldPlace, Type};
 
+#[derive(Clone)]
 pub struct ReachedPart<'l> {
     pub place: LoanPlace,
     pub captured: Cow<'l, Type>,
     pub kind: ReferenceKind,
     pub span: Span,
+    pub holding: CaptureHolding,
+}
+
+impl ReachedPart<'_> {
+    pub fn held_as(self, holding: CaptureHolding) -> Self {
+        Self { holding, ..self }
+    }
 }
 
 struct CapturedValue<'l> {
@@ -130,6 +139,7 @@ impl<'r, 'l> ReachedParts<'r, 'l> {
             captured,
             kind: self.used.kind,
             span: self.used.read.span,
+            holding: CaptureHolding::Borrowed,
         }
     }
 }

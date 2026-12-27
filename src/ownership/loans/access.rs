@@ -4,7 +4,7 @@ use crate::diagnostic::Diagnostic;
 pub trait Access {
     fn verb(&self) -> &'static str;
     fn excludes_shared_loans(&self) -> bool;
-    fn spares_written_borrows(&self) -> bool {
+    fn spares_all_but_borrowing_captures(&self) -> bool {
         false
     }
     fn spares_opaque_results(&self) -> bool {
@@ -129,7 +129,7 @@ impl Access for Drop {
         true
     }
 
-    fn spares_written_borrows(&self) -> bool {
+    fn spares_all_but_borrowing_captures(&self) -> bool {
         true
     }
 

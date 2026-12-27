@@ -1,0 +1,21 @@
+(defn same (f) f)
+
+(defn call1 (f) (f))
+
+(defn through-a-function ()
+  (println (call1 (let (m 11) (same ((fn () (fn () m))))))))
+
+(defn inside-a-pair ()
+  (match (let (m 12)
+           (pair ((fn () (fn () m))) 1))
+    ((pair f n) (println (f) n))))
+
+(defn inside-an-option ()
+  (match (let (m 13) (some ((fn () (fn () m)))))
+    ((some f) (println (f)))
+    (none (println 0))))
+
+(defn main ()
+  (through-a-function)
+  (inside-a-pair)
+  (inside-an-option))

@@ -1,4 +1,5 @@
 use super::capture_mode::CaptureMode;
+use super::captures_of_results::CapturesOfResults;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::ClosureKind;
@@ -17,7 +18,7 @@ pub struct ClosureFacts {
 #[derive(Clone, Debug, Default)]
 pub struct CaptureFacts {
     pub copied: Vec<BindingId>,
-    pub result_captures: Vec<BindingId>,
+    pub of_results: CapturesOfResults,
 }
 
 impl ClosureFacts {
@@ -51,10 +52,11 @@ impl ClosureFacts {
             .map_or(&[], |captures| &captures.copied)
     }
 
-    pub fn result_captures(&self) -> &[BindingId] {
+    pub fn captures_of_results(&self) -> &CapturesOfResults {
+        static NONE: CapturesOfResults = CapturesOfResults::NONE;
         self.captures
             .as_deref()
-            .map_or(&[], |captures| &captures.result_captures)
+            .map_or(&NONE, |captures| &captures.of_results)
     }
 
     pub fn captures_mut(&mut self) -> &mut CaptureFacts {

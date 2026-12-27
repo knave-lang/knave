@@ -14,7 +14,6 @@ pub struct OwnershipFacts {
     pub parameter_modes: ParameterModes,
     pub stored_function_parameters: FxHashSet<BindingId>,
     pub lambdas: LambdaFacts,
-    pub mutable_function_bindings: FxHashSet<BindingId>,
     pub reach: ProgramReach,
     pub regions: Regions,
     pub single_instantiations: SingleInstantiations,

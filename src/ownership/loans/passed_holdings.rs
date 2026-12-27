@@ -46,3 +46,21 @@ impl PassedHoldings {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_borrow_lost_in_the_value_or_in_its_loan_is_held() {
+        let lost = || Holdings::from(LostSlots::everywhere());
+        let kept = PassedHoldings::kept;
+        assert!(kept(lost()).hold_a_lost_borrow());
+        assert!(
+            kept(Holdings::default())
+                .lending(lost())
+                .hold_a_lost_borrow()
+        );
+        assert!(!kept(Holdings::default()).hold_a_lost_borrow());
+    }
+}

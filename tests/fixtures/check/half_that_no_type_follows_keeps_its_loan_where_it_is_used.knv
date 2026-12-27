@@ -43,8 +43,23 @@
   (show (if (= (len x) 1) (first q) (snd q)) 1)
   (show (if (= (len x) 1) (first p) (snd p)) (do (set! y (str "z")) 1)))
 
+(type add!
+  (fn ((mut string) (ref str)) unit))
+
+(defn add! (target text) (push! target text))
+
+(defn passed-beside-its-lender ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (add! y
+        (if (= (len x) 1)
+          (first (pair (as-str x) (as-str y)))
+          (snd (pair (as-str x) (as-str y)))))
+  (println x y))
+
 (defn main ()
   (called-closure-captures-it)
   (matched-by-a-pattern)
   (passed-beside-a-change)
-  (passed-after-another))
+  (passed-after-another)
+  (passed-beside-its-lender))

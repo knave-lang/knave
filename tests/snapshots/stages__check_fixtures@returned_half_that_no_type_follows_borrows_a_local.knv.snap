@@ -24,3 +24,14 @@ error[L0510]: cannot return a borrow of a local value
    |
    = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/returned_half_that_no_type_follows_borrows_a_local.knv:29:28
+   |
+28 |   (local y (str "b"))
+   |          - this local is dropped when the function returns
+29 |   (local p (pair s (as-str y)))
+   |                            ^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

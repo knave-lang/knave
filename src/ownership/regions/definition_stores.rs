@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
-use super::stored_arguments::Store;
+use super::crossed_references::CrossedReferences;
+use super::store::Store;
 use crate::core::BindingId;
 use crate::types::{StoredFlows, TypedLambda};
 
@@ -18,25 +19,26 @@ impl DefinitionStores {
 
     fn positions(flows: &StoredFlows, lambda: &TypedLambda) -> Vec<Store> {
         let values = Self::marked(lambda, &flows.values);
-        Self::marked(lambda, &flows.targets)
-            .into_iter()
-            .flat_map(|target| {
-                values
-                    .iter()
+        (lambda.params.iter().enumerate())
+            .filter_map(|(target, param)| {
+                let crossed = flows.crossed_references.get(&param.binding)?;
+                Some((target, *crossed, CrossedReferences::leading(&param.ty)))
+            })
+            .flat_map(|(target, crossed_references, leading_references)| {
+                (values.iter())
                     .filter(move |value| **value != target)
                     .map(move |value| Store {
                         target,
                         value: *value,
+                        crossed_references,
+                        leading_references,
                     })
             })
             .collect()
     }
 
     fn marked(lambda: &TypedLambda, bindings: &FxHashSet<BindingId>) -> Vec<usize> {
-        lambda
-            .params
-            .iter()
-            .enumerate()
+        (lambda.params.iter().enumerate())
             .filter(|(_, param)| bindings.contains(&param.binding))
             .map(|(position, _)| position)
             .collect()

@@ -1,4 +1,4 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::passing::ParameterRole;
 use super::passing::Parameterized;
@@ -35,12 +35,16 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
         self.role(ParameterRole::Reassigned)
     }
 
-    pub fn store_only_targets(&self) -> FxHashSet<BindingId> {
-        let flows = self.role(ParameterRole::FlowsToResult);
-        self.role(ParameterRole::StoredTarget)
-            .difference(&flows)
-            .copied()
+    pub fn untied_references(&self) -> FxHashMap<BindingId, usize> {
+        (self.store_only_targets().into_iter())
+            .map(|target| (target, self.regions.crossed_references(target)))
+            .filter(|(_, crossed)| *crossed > 0)
             .collect()
+    }
+
+    fn store_only_targets(&self) -> FxHashSet<BindingId> {
+        let flows = self.role(ParameterRole::FlowsToResult);
+        &self.role(ParameterRole::StoredTarget) - &flows
     }
 
     pub fn lending_positions(&self) -> Vec<usize> {
@@ -64,7 +68,7 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
 
 #[cfg(test)]
 mod tests {
-    use rustc_hash::FxHashSet;
+    use rustc_hash::{FxHashMap, FxHashSet};
 
     use super::{ParameterRole, Parameterized, Regions, ResultRegions};
     use crate::core::BindingId;
@@ -135,8 +139,8 @@ mod tests {
         }
         let result = ResultRegions::of(&regions, &lambda);
         let sharing = lambda.positions_of(&result.sharing());
-        let store_only = lambda.positions_of(&result.store_only_targets());
+        let untied = result.untied_references();
         assert_eq!(sharing, FxHashSet::from_iter([1, 2]));
-        assert_eq!(store_only, FxHashSet::from_iter([1]));
+        assert_eq!(untied, FxHashMap::from_iter([(stored, 1)]));
     }
 }

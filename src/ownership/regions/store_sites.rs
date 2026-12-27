@@ -1,11 +1,13 @@
 use super::region_rules::RegionRules;
-use super::stored_arguments::{Store, StoredArguments};
+use super::store::Store;
+use super::store_target::StoreTarget;
+use super::stored_arguments::StoredArguments;
 use crate::types::{
     TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
 };
 
 pub(super) struct StoreSite<'e> {
-    pub target: &'e TypedExpr,
+    pub target: StoreTarget<'e>,
     pub value: &'e TypedExpr,
 }
 
@@ -38,7 +40,8 @@ impl<'r, 'e> StoreSites<'r, 'e> {
     }
 
     fn assignment(&mut self, assignment: &'e TypedAssignment) {
-        self.site(&assignment.place().value, &assignment.value().value);
+        let target = StoreTarget::assigned(assignment);
+        self.site(target, &assignment.value().value);
     }
 
     fn call(&mut self, callee: &TypedExpr, arguments: &'e [TypedArgument]) {
@@ -46,20 +49,35 @@ impl<'r, 'e> StoreSites<'r, 'e> {
             if let (Some(target), Some(value)) =
                 (arguments.get(store.target), arguments.get(store.value))
             {
-                self.site(&target.value, &value.value);
+                self.site(StoreTarget::passed(&target.value, &store), &value.value);
             }
         }
     }
 
     fn stores_of(&self, callee: &TypedExpr) -> Vec<Store> {
-        let mut stores = StoredArguments::of(&callee.ty).stores(self.rules.program());
-        if let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = callee.kind {
-            stores.extend(self.rules.stores_of(binding).positions.iter().cloned());
+        let mut stores = self.stores_in_the_body_of(callee);
+        let by_type = StoredArguments::of(&callee.ty).stores(self.rules.program());
+        for store in by_type {
+            if !stores
+                .iter()
+                .any(|known| known.joins_the_arguments_of(&store))
+            {
+                stores.push(store);
+            }
         }
         stores
     }
 
-    fn site(&mut self, target: &'e TypedExpr, value: &'e TypedExpr) {
+    fn stores_in_the_body_of(&self, callee: &TypedExpr) -> Vec<Store> {
+        match callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
+                self.rules.stores_of(binding).positions.clone()
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    fn site(&mut self, target: StoreTarget<'e>, value: &'e TypedExpr) {
         if self.rules.carries_borrow(&value.ty) {
             self.sites.push(StoreSite { target, value });
         }

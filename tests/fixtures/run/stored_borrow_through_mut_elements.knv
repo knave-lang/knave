@@ -1,0 +1,37 @@
+(defstruct team
+  :names (vec (ref str)))
+
+(defn rename! ((lists (mut (vec (mut (vec (ref str))))))
+               (name (ref str)))
+  (set! (at (at lists 0) 0) name))
+
+(defn rename-through! ((lists (mut (vec (mut (vec (ref str))))))
+                       (name (ref str)))
+  (rename! lists name))
+
+(defn rename-owned! ((lists (vec (mut (vec (ref str)))))
+                     (name (ref str)))
+  (rename! (mut lists) name)
+  (println (len lists)))
+
+(defn rename-team! ((teams (mut (vec (mut team))))
+                    (name (ref str)))
+  (set! (at (:names (at teams 0)) 0) name))
+
+(defn renamed ((names (vec (ref str)))
+               (name (ref str)))
+  (set! (at names 0) name)
+  (println (at names 0)))
+
+(defn main ()
+  (let (names (vec "ann")
+        team (->team (vec "ann")))
+    (let (lists (vec (mut names)))
+      (rename-through! (mut lists) "bob"))
+    (prn names)
+    (rename-owned! (vec (mut names)) "cy")
+    (prn names)
+    (let (teams (vec (mut team)))
+      (rename-team! (mut teams) "dan"))
+    (println (at (:names team) 0))
+    (renamed (vec "ann") "eve")))

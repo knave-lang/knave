@@ -86,6 +86,8 @@ impl<'a> RegionRecord<'a> {
             .record(ParameterRole::StoredValue, lambda, stored.values);
         self.regions
             .record(ParameterRole::StoredTarget, lambda, stored.targets);
+        self.regions
+            .record_crossed_references(stored.crossed_references);
     }
 
     fn lambda(&mut self, lambda: &TypedLambda, flows: LambdaFlows) {

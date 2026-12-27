@@ -3,12 +3,12 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::closures::ClosureForms;
 use super::passing::ParameterRole;
 use super::passing::Parameterized;
-use super::stored_flows::StoredFlows;
 use crate::core::BindingId;
 
 #[derive(Default)]
 pub struct Regions {
     parameters: FxHashMap<ParameterRole, FxHashSet<BindingId>>,
+    crossed_references: FxHashMap<BindingId, usize>,
     closure_forms: ClosureForms,
     #[cfg(debug_assertions)]
     analysed: FxHashMap<ParameterRole, FxHashSet<BindingId>>,
@@ -36,10 +36,6 @@ impl Regions {
             .collect()
     }
 
-    pub fn lending(&self, closure: &impl Parameterized) -> FxHashSet<BindingId> {
-        Self::kept(&self.closure_forms.lending, closure)
-    }
-
     pub fn record_closure_forms(&mut self, forms: ClosureForms) {
         self.closure_forms = forms;
     }
@@ -49,21 +45,18 @@ impl Regions {
     }
 
     pub fn tied(&self, closure: &impl Parameterized) -> FxHashSet<BindingId> {
-        Self::kept(&self.closure_forms.tied, closure)
-    }
-
-    fn kept(recorded: &FxHashSet<BindingId>, closure: &impl Parameterized) -> FxHashSet<BindingId> {
         closure
             .parameter_bindings()
-            .filter(|binding| recorded.contains(binding))
+            .filter(|binding| self.closure_forms.tied.contains(binding))
             .collect()
     }
 
-    pub fn stored(&self, lambda: &impl Parameterized) -> StoredFlows {
-        StoredFlows {
-            values: self.of(ParameterRole::StoredValue, lambda),
-            targets: self.of(ParameterRole::StoredTarget, lambda),
-        }
+    pub fn record_crossed_references(&mut self, crossed: FxHashMap<BindingId, usize>) {
+        self.crossed_references.extend(crossed);
+    }
+
+    pub fn crossed_references(&self, target: BindingId) -> usize {
+        self.crossed_references.get(&target).copied().unwrap_or(1)
     }
 
     #[cfg(debug_assertions)]

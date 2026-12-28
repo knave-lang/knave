@@ -184,10 +184,7 @@ impl<'h, 'p, 'e> LendingExpression<'h, 'p, 'e> {
     }
 
     fn lends_owner(self, owner: &'e TypedExpr) -> bool {
-        self.expr.ty.is_reference()
-            && !owner.ty.is_reference()
-            && !Self::borrows_a_temporary(owner)
-            && Loan::is_temporary(owner)
+        self.expr.ty.is_reference() && !owner.ty.is_reference() && Loan::is_temporary(owner)
     }
 
     fn borrows_a_temporary(value: &TypedExpr) -> bool {

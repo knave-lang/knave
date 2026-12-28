@@ -372,7 +372,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedExprKind::Control(TypedControl::Block(block)) => Some(self.block_contents(block)),
             TypedExprKind::Control(TypedControl::Match(matched)) => {
                 let arm = matched.sole_sure_arm(self.program)?;
-                Some(self.sure_arm_contents(&matched.value, arm))
+                Some(self.sure_arm_contents(matched, arm))
             }
             TypedExprKind::Call(callee, arguments) => TypedLambda::inlinable_literal(callee)
                 .map(|lambda| self.inline_call_contents(lambda, arguments)),
@@ -526,7 +526,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn matching(&mut self, matched: &TypedMatch) -> Code {
         if let Some(arm) = matched.sole_sure_arm(self.program) {
-            return self.sure_arm(&matched.value, arm);
+            return self.sure_arm(matched, arm);
         }
         let value = self.expr(&matched.value).into_head();
         let mut fragments = vec![Fragment::Text("match ".to_string())];
@@ -559,22 +559,33 @@ impl<'a> ExpressionEmitter<'a> {
         arms.push(Fragment::Text("_ => unreachable!(),".to_string()));
     }
 
-    fn sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Code {
-        let statements = self.sure_arm_contents(value, arm);
-        Code::block(Fragment::braced(statements))
+    fn sure_arm(&mut self, matched: &TypedMatch, arm: &TypedArm) -> Code {
+        Code::block(Fragment::braced(self.sure_arm_contents(matched, arm)))
     }
 
-    fn sure_arm_contents(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
-        let place = PatternPlace::of(&value.ty);
-        let value = self.expr(value);
+    fn sure_arm_contents(&mut self, matched: &TypedMatch, arm: &TypedArm) -> Vec<Fragment> {
+        let value = self.expr(&matched.value);
         self.locals.enter();
-        let (binding, prologue) = self.pattern(&arm.pattern, place).bound_to(value);
+        let (binding, prologue) = self.sure_binding(matched, arm, value);
         let mut statements = vec![Fragment::Newline];
         statements.extend(binding);
         let body = self.block_contents(&arm.body);
         statements.extend(Self::with_prologue(body, &prologue));
         self.locals.leave();
         statements
+    }
+
+    fn sure_binding(
+        &mut self,
+        matched: &TypedMatch,
+        arm: &TypedArm,
+        value: Code,
+    ) -> (Vec<Fragment>, Vec<Prologue>) {
+        let place = PatternPlace::of(&matched.value.ty);
+        match DeclaredBinder::of_sole_name(matched, &mut self.locals) {
+            Some(declared) => (declared.assigned(value), Vec::new()),
+            None => self.pattern(&arm.pattern, place).bound_to(value),
+        }
     }
 
     fn arm_head(
@@ -647,7 +658,7 @@ impl<'a> ExpressionEmitter<'a> {
             return None;
         };
         let arm = matched.sole_sure_arm(self.program)?;
-        let contents = self.sure_arm_contents(&matched.value, arm);
+        let contents = self.sure_arm_contents(matched, arm);
         Some(Fragment::braced(Self::with_prologue(contents, prologue)))
     }
 
@@ -712,7 +723,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedPatternKind::Wildcard => PatternShape::plain(Code::atom("_")),
             TypedPatternKind::Bind(binder) => {
                 match DeclaredBinder::of(binder.binding, &mut self.locals) {
-                    Some(declared) => declared.shape(),
+                    Some(declared) => declared.shape(&mut self.locals),
                     None => PatternShape::bound(Code::atom(self.pattern_binding(binder))),
                 }
             }
@@ -754,7 +765,7 @@ impl<'a> ExpressionEmitter<'a> {
         place: PatternPlace<'_>,
     ) -> PatternShape {
         if let Some(declared) = DeclaredBinder::of(binder.binding, &mut self.locals) {
-            return declared.boxed_shape(place);
+            return declared.boxed_shape(place, &mut self.locals);
         }
         let name = self.bind_name(binder);
         let expression = place.hidden(&name).unboxed();

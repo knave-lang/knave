@@ -10,8 +10,6 @@ pub(super) enum Prologue {
         statement: String,
     },
     Assign {
-        name: String,
-        matched: String,
         statement: String,
     },
 }
@@ -21,7 +19,7 @@ impl Prologue {
         match self {
             Prologue::Peel { statement, .. }
             | Prologue::Destructure { statement }
-            | Prologue::Assign { statement, .. } => statement,
+            | Prologue::Assign { statement } => statement,
         }
     }
 

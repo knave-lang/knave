@@ -177,7 +177,7 @@ impl ExpressionEmitter<'_> {
 
     fn loop_match(&mut self, matched: &TypedMatch) -> Vec<Fragment> {
         if let Some(arm) = matched.sole_sure_arm(self.program) {
-            return self.loop_sure_arm(&matched.value, arm);
+            return self.loop_sure_arm(matched, arm);
         }
         let value = self.expr(&matched.value).into_head();
         let mut fragments = vec![Fragment::Text("match ".to_string())];
@@ -204,11 +204,10 @@ impl ExpressionEmitter<'_> {
         fragments
     }
 
-    fn loop_sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
-        let place = PatternPlace::of(&value.ty);
-        let value = self.expr(value);
+    fn loop_sure_arm(&mut self, matched: &TypedMatch, arm: &TypedArm) -> Vec<Fragment> {
+        let value = self.expr(&matched.value);
         self.locals.enter();
-        let (mut fragments, prologue) = self.pattern(&arm.pattern, place).bound_to(value);
+        let (mut fragments, prologue) = self.sure_binding(matched, arm, value);
         let body = self.loop_block(&arm.body);
         fragments.extend(Self::with_prologue(body, &prologue));
         self.locals.leave();

@@ -23,12 +23,7 @@ impl<'p> ItemSources<'p> {
 
     pub fn layers_around_the_items_of(&self, iterator: &TypedExpr) -> Option<CrossedLayers> {
         let call = PassedCall::of(iterator)?;
-        self.definitions.called_template(call.callee)?;
-        let template = self.definitions.called_definition(call.callee);
-        let written = template.map_or(&call.callee.ty, |template| &template.scheme.body);
-        let Type::Function(_, parameters, result) = written else {
-            return None;
-        };
+        let (parameters, result) = self.signature_of(call.callee)?;
         let item = self.pipelines.yielded_item(result)?;
         let source = self.only_lender(call.arguments)?;
         if self.pipelines.yielded_item(&parameters[source]) == Some(item) {
@@ -40,6 +35,15 @@ impl<'p> ItemSources<'p> {
         LifetimeTies::lent_positions(parameters, item)?
             .contains(&source)
             .then(CrossedLayers::default)
+    }
+
+    fn signature_of<'t>(&'t self, callee: &'t TypedExpr) -> Option<(&'t [Type], &'t Type)> {
+        self.definitions.called_template(callee)?;
+        let template = self.definitions.called_definition(callee);
+        match template.map_or(&callee.ty, |template| &template.scheme.body) {
+            Type::Function(_, parameters, result) => Some((parameters, result)),
+            _ => None,
+        }
     }
 
     fn is_lent_a_container_of(item: &Type, parameter: &Type) -> bool {

@@ -1,10 +1,15 @@
 use rustc_hash::FxHashSet;
 
+use super::body_facts::BodyFacts;
+use super::body_findings::BodyFindings;
 use super::checked_body::CheckedBody;
 use super::escaping_loans::EscapingLoans;
+use super::kept_names::KeptNames;
 use super::labeled_spans::LabeledSpans;
-use super::loan_problems::{LoanProblem, LoanProblems};
+use super::loan_findings::LoanFindings;
+use super::loan_problems::LoanProblem;
 use super::loan_rules::LoanRules;
+use crate::core::BindingId;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{ProgramDefinitions, TypedExprKind, TypedProgram};
@@ -22,11 +27,11 @@ impl<'p> LoanConflicts<'p> {
         }
     }
 
-    pub fn check(&self, labeled: &LabeledSpans) -> LoanProblems {
-        LoanProblems::one_per_place(
-            self.user_functions()
-                .flat_map(|function| self.body_problems(&function, labeled)),
-        )
+    pub fn check(&self, labeled: &LabeledSpans) -> LoanFindings {
+        self.user_functions()
+            .map(|function| self.body_findings(&function, labeled))
+            .fold(BodyFindings::default(), BodyFindings::merged)
+            .into()
     }
 
     fn user_functions(&self) -> impl Iterator<Item = CheckedBody<'p>> + '_ {
@@ -40,7 +45,7 @@ impl<'p> LoanConflicts<'p> {
             })
     }
 
-    fn body_problems(&self, body: &CheckedBody<'p>, labeled: &LabeledSpans) -> Vec<LoanProblem> {
+    fn body_findings(&self, body: &CheckedBody<'p>, labeled: &LabeledSpans) -> BodyFindings {
         let facts = body.facts(&self.rules);
         let mut pairs = FxHashSet::default();
         let mut problems: Vec<LoanProblem> = facts
@@ -51,10 +56,20 @@ impl<'p> LoanConflicts<'p> {
             .map(|conflict| LoanProblem::conflict(conflict.diagnostic(&self.program.bindings)))
             .collect();
         problems.extend(EscapingLoans::new(&facts, body).problems(labeled));
-        for closure in facts.closures() {
-            let closure = CheckedBody::of_closure(closure.lambda());
-            problems.extend(self.body_problems(&closure, labeled));
-        }
-        problems
+        let findings = BodyFindings {
+            problems,
+            kept_arm_binders: self.kept_arm_binders(&facts),
+        };
+        (facts.closures().iter())
+            .map(|closure| self.body_findings(&CheckedBody::of_closure(closure.lambda()), labeled))
+            .fold(findings, BodyFindings::merged)
+    }
+
+    fn kept_arm_binders(&self, facts: &BodyFacts<'_>) -> FxHashSet<BindingId> {
+        let kept_names = KeptNames::from(&self.rules);
+        (facts.origins().outlived_arm_binders())
+            .filter(|outlived| kept_names.admit(outlived))
+            .map(|outlived| outlived.binding())
+            .collect()
     }
 }

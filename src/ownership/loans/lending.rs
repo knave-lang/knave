@@ -4,6 +4,7 @@ use super::loan_kind::LoanKind;
 use super::loan_names::LoanNames;
 use super::loan_origin::LoanOrigin;
 use super::loan_place::LoanPlace;
+use super::loan_terms::LoanTerms;
 use super::place_access::PlaceAccess;
 use crate::source::Span;
 
@@ -11,7 +12,7 @@ pub struct Lending {
     place: LoanPlace,
     kind: &'static dyn LoanKind,
     span: Span,
-    origin: LoanOrigin,
+    terms: LoanTerms,
 }
 
 impl Lending {
@@ -20,21 +21,22 @@ impl Lending {
             place,
             kind,
             span,
-            origin: LoanOrigin::WrittenBorrow,
+            terms: LoanTerms::default(),
         }
     }
 
-    pub fn lent_by(self, origin: LoanOrigin) -> Self {
-        Self { origin, ..self }
+    pub fn on(self, terms: LoanTerms) -> Self {
+        Self { terms, ..self }
     }
 
     pub fn lent(&self) -> LentPlace<'_> {
-        LentPlace::new(&self.place, self.span).lent_by(self.origin)
+        LentPlace::new(&self.place, self.terms, self.span)
     }
 
     pub fn excluding(&self, access: &PlaceAccess) -> Option<&'static dyn Access> {
         access.excluding(&self.place, self.kind).filter(|excluded| {
-            self.origin == LoanOrigin::Capture || !excluded.spares_all_but_borrowing_captures()
+            self.terms.origin == LoanOrigin::Capture
+                || !excluded.spares_all_but_borrowing_captures()
         })
     }
 

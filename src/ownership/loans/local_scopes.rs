@@ -1,6 +1,7 @@
 use super::body_flow::BodyFlow;
 use super::holdings::Holdings;
 use super::leaving_value::LeavingValue;
+use super::left_arms::LeftArms;
 use super::loan_id::LoanId;
 use super::opaque_holder::OpaqueHolder;
 use super::open_locals::OpenLocals;
@@ -8,14 +9,23 @@ use super::point_id::PointId;
 use crate::core::BindingId;
 use crate::types::TypedBinder;
 
-pub struct LocalScopes<'b> {
+pub struct LocalScopes<'b, 'w> {
     flow: &'b mut BodyFlow,
     open: &'b mut OpenLocals,
+    arms: &'b mut LeftArms<'w>,
 }
 
-impl<'b> LocalScopes<'b> {
-    pub fn new(flow: &'b mut BodyFlow, open: &'b mut OpenLocals) -> Self {
-        Self { flow, open }
+impl<'b, 'w> LocalScopes<'b, 'w> {
+    pub fn new(
+        flow: &'b mut BodyFlow,
+        open: &'b mut OpenLocals,
+        arms: &'b mut LeftArms<'w>,
+    ) -> Self {
+        Self { flow, open, arms }
+    }
+
+    pub fn arms(&mut self) -> &mut LeftArms<'w> {
+        self.arms
     }
 
     pub fn define(&mut self, point: PointId, binder: &TypedBinder, held: &Holdings) {
@@ -27,7 +37,7 @@ impl<'b> LocalScopes<'b> {
         self.open.open(holder);
     }
 
-    pub fn drop_holders_among<'w>(
+    pub fn drop_holders_among(
         &mut self,
         owned: impl Iterator<Item = &'w TypedBinder> + Clone,
         at: PointId,
@@ -50,10 +60,6 @@ impl<'b> LocalScopes<'b> {
             self.flow.graph.values().drop_at(end, *holder);
         }
         end
-    }
-
-    pub fn lend_a_capture(&self) -> bool {
-        self.flow.loans.lends_a_capture()
     }
 
     pub fn end(

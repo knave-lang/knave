@@ -13,6 +13,7 @@ use super::loan_kind::LoanKind;
 use super::loan_origin::LoanOrigin;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
+use super::loan_terms::LoanTerms;
 use super::moved_part::MovedPart;
 use super::moving::Moving;
 use super::place_access::PlaceAccess;
@@ -142,7 +143,10 @@ impl<'w> ClosureCaptures<'w> {
                 lent.push(part.place());
                 let kind = Self::strongest_kind(parts, part.place());
                 let lending = Lending::new(part.place().clone(), kind, part.span());
-                lendings.push(lending.lent_by(Self::origin(parts, part.place())));
+                lendings.push(lending.on(LoanTerms {
+                    origin: Self::origin(parts, part.place()),
+                    ..LoanTerms::default()
+                }));
             }
         }
         lendings

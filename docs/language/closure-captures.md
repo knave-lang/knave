@@ -80,7 +80,11 @@ A function or a `loop` that the closure leaves inside the block does not change 
 
 A local that holds a reference to a reference does not make the closure `move`: in `(let (q (ref r)) (fn () (len (deref q))))`, the closure borrows what `r` refers to, and a `move` closure would keep the borrow of `r`.
 
-When it changes another capture, captures one that is not Copy, or changes a local that a later form of the block reads, it still borrows the block's local, which is `L0510`, unless its body moves that local.
+A name that a `match` arm binds is the exception when the closure returns a borrow of it, because no closure can lend out what it owns: in `(local f (match (str "ab") (y (fn () (as-str y)))))`, the closure borrows `y`, which `docs/language/loans.md` keeps past the arm.
+
+This holds only when the closure captures no other local of the arm that is not Copy, and when `y` is a name that the arm can keep.
+
+When it changes another capture, captures one that is not Copy, or changes a local that a later form of the block reads, it still borrows the block's local, which is `L0510`, unless its body moves that local or a `match` arm binds it and keeps it past the arm.
 
 A body moves a local that is not Copy when it passes the local by value. A closure that a program function returned is such a local, so `(let (b (same (fn () 2))) (fn () (+ (len n) (call1 b))))` takes `b` and borrows `n`, while a closure that only calls `b` borrows it.
 

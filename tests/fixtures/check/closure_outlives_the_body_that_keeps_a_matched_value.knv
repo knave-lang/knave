@@ -1,0 +1,15 @@
+(defn main ()
+  (local name (str "Leaf"))
+  (local size
+    (loop (turn 0)
+      (if (< turn 1)
+        (recur (+ turn 1))
+        (match (str "cd")
+          (text (fn () (+ (len name) (len text))))))))
+  (println (size))
+  (local total
+    (match (str "ef")
+      (text (local extra (str "gh"))
+        (fn ()
+          (+ (len name) (len text) (len extra))))))
+  (println (total) name))

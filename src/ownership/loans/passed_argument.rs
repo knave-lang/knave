@@ -1,10 +1,14 @@
 use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
+use super::lending::Lending;
+use super::lent_extent::LentExtent;
+use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
+use super::loan_terms::LoanTerms;
 use super::passed_holdings::PassedHoldings;
 use super::stored_references::StoredReferences;
 use crate::source::Span;
-use crate::types::TypedArgument;
+use crate::types::{Borrow, TypedArgument};
 
 pub struct PassedArgument<'a> {
     argument: &'a TypedArgument,
@@ -25,12 +29,24 @@ impl<'a> PassedArgument<'a> {
         }
     }
 
-    pub fn place(&self) -> Option<LoanPlace> {
-        LoanPlace::of(&self.argument.value)
+    pub fn placed(&self) -> Option<(LoanPlace, Span)> {
+        let value = &self.argument.value;
+        LoanPlace::of(value).map(|place| (place, value.span))
     }
 
-    pub fn span(&self) -> Span {
-        self.argument.value.span
+    pub fn lending(&self, kind: &'static dyn LoanKind) -> Option<Lending> {
+        let (place, span) = self.placed()?;
+        Some(Lending::new(place, kind, span).on(LoanTerms {
+            extent: self.lent_extent(),
+            ..LoanTerms::default()
+        }))
+    }
+
+    fn lent_extent(&self) -> LentExtent {
+        match self.argument.borrow {
+            Borrow::Passthrough | Borrow::Reborrow => LentExtent::Referent,
+            _ => LentExtent::Place,
+        }
     }
 
     pub fn borrowed(self) -> PassedHoldings {

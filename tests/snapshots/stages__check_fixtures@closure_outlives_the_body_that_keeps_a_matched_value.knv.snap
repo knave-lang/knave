@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_outlives_the_body_that_keeps_a_matched_value.knv
+---
+error[L0510]: `text` is dropped while a closure still borrows it
+ --> check/closure_outlives_the_body_that_keeps_a_matched_value.knv:8:43
+  |
+8 |           (text (fn () (+ (len name) (len text))))))))
+  |            ----                           ^^^^ the closure borrows `text` here
+  |            |
+  |            `text` is dropped at the end of its block
+  |
+  = help: bind `text` before the block, or use the closure inside the block
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: `extra` is dropped while a closure still borrows it
+  --> check/closure_outlives_the_body_that_keeps_a_matched_value.knv:14:41
+   |
+12 |       (text (local extra (str "gh"))
+   |                    ----- `extra` is dropped at the end of its block
+13 |         (fn ()
+14 |           (+ (len name) (len text) (len extra))))))
+   |                                         ^^^^^ the closure borrows `extra` here
+   |
+   = help: bind `extra` before the block, or use the closure inside the block
+   = note: run `knave doc L0510` for an explanation

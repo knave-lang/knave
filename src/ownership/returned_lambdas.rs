@@ -1,17 +1,21 @@
 mod inner_block;
+mod lent_arm_names;
 mod lent_captures;
 
 use rustc_hash::FxHashMap;
 
 use super::definitions::LocalDefinitions;
 use super::lambda_address::LambdaAddress;
+use super::loans::{BorrowHoldingTypes, KeptNames};
 use super::outer_captures::OuterCaptures;
 use super::returned_closures::{ClosuresReturnedBy, ReturnedClosures};
 use crate::core::BindingId;
+use crate::types::owners::PlainDrop;
 use crate::types::{
     CaptureMode, ClosureFacts, CopyRules, ReturnedValues, TypedLambda, TypedProgram,
 };
 use inner_block::InnerBlock;
+use lent_arm_names::LentArmNames;
 use lent_captures::LentCaptures;
 
 pub struct ReturnedLambdas {
@@ -27,11 +31,16 @@ impl ReturnedLambdas {
         };
         let values = ReturnedValues::new(program);
         let lent = LentCaptures::new(&values, &copy);
+        let borrow_holding = BorrowHoldingTypes::new(program);
+        let plain_drop = PlainDrop::new(program);
+        let kept = KeptNames::new(program, &plain_drop, &borrow_holding);
+        let lent_names = LentArmNames::new(program, &copy, kept);
         for control in returned.nesting().controls_around_kept_closures() {
             for inner in InnerBlock::each_with_leaving_closures(control, &values) {
                 let owned = inner.owned(&mut definitions);
                 let taking = (inner.closures_over_its_locals())
-                    .filter(|closure| !lent.leave_a_call_of(closure));
+                    .filter(|closure| !lent.leave_a_call_of(closure))
+                    .filter(|closure| !lent_names.leave_a_call_of(closure, &inner));
                 lambdas.record_taking(taking, &OuterCaptures::new(&owned, &copy));
             }
         }

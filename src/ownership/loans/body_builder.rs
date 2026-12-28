@@ -1,3 +1,4 @@
+use super::body_exits::BodyExits;
 use super::body_facts::BodyFacts;
 use super::body_flow::BodyFlow;
 use super::closure::Closure;
@@ -6,6 +7,7 @@ use super::closures_called_once::ClosuresCalledOnce;
 use super::copied_closures::CopiedClosures;
 use super::hiding_locals::HidingLocals;
 use super::holdings::Holdings;
+use super::left_arms::LeftArms;
 use super::lender::Lender;
 use super::loan_rules::LoanRules;
 use super::local_scopes::LocalScopes;
@@ -21,6 +23,7 @@ pub struct BodyBuilder<'w> {
     loops: LoopHeads<'w>,
     closures: ClosureLocals<'w>,
     open_locals: OpenLocals,
+    arms: LeftArms<'w>,
 }
 
 impl<'w> From<&'w LoanRules<'w>> for BodyBuilder<'w> {
@@ -34,6 +37,7 @@ impl<'w> From<&'w LoanRules<'w>> for BodyBuilder<'w> {
                 called_once: ClosuresCalledOnce::default(),
             },
             open_locals: OpenLocals::default(),
+            arms: LeftArms::default(),
         }
     }
 }
@@ -51,8 +55,8 @@ impl<'w> BodyBuilder<'w> {
         OperandEvaluation::new(&mut self.flow)
     }
 
-    pub fn scopes(&mut self) -> LocalScopes<'_> {
-        LocalScopes::new(&mut self.flow, &mut self.open_locals)
+    pub fn scopes(&mut self) -> LocalScopes<'_, 'w> {
+        LocalScopes::new(&mut self.flow, &mut self.open_locals, &mut self.arms)
     }
 
     pub fn loops(&mut self) -> LoopScope<'_, 'w> {
@@ -75,7 +79,10 @@ impl<'w> BodyBuilder<'w> {
             regions,
         } = self.flow;
         BodyFacts::new(graph, loans, regions.into_regions())
-            .returning(returned)
+            .leaving_by(BodyExits {
+                returned,
+                arms: self.arms.into_exits(),
+            })
             .with_closures(closures, results)
     }
 }

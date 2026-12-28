@@ -2,10 +2,10 @@ use std::cell::LazyCell;
 use std::collections::BTreeSet;
 
 use super::access_facts::AccessFacts;
+use super::body_exits::BodyExits;
 use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
 use super::holders_by_loan::HoldersByLoan;
-use super::holdings::Holdings;
 use super::live_loan::LiveLoan;
 use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
@@ -40,7 +40,7 @@ pub struct BodyFacts<'w> {
     graph: LazyCell<PointGraph, Box<dyn FnOnce() -> PointGraph>>,
     loans: LoanTable,
     regions: ValueRegions,
-    returned: Holdings,
+    exits: BodyExits<'w>,
     closures: Vec<Closure<'w>>,
     opaque_results: OpaqueResults,
 }
@@ -51,14 +51,14 @@ impl<'w> BodyFacts<'w> {
             graph: LazyCell::new(Box::new(move || graph.finished())),
             loans,
             regions: regions.resolved(),
-            returned: Holdings::default(),
+            exits: BodyExits::default(),
             closures: Vec::new(),
             opaque_results: OpaqueResults::default(),
         }
     }
 
-    pub fn returning(self, returned: Holdings) -> Self {
-        Self { returned, ..self }
+    pub fn leaving_by(self, exits: BodyExits<'w>) -> Self {
+        Self { exits, ..self }
     }
 
     pub fn with_closures(self, closures: Vec<Closure<'w>>, opaque_results: OpaqueResults) -> Self {
@@ -79,7 +79,7 @@ impl<'w> BodyFacts<'w> {
     }
 
     pub fn origins(&self) -> ValueOrigins<'_> {
-        ValueOrigins::new(&self.loans, &self.regions, &self.returned)
+        ValueOrigins::new(&self.loans, &self.regions, &self.exits)
             .beside_calls_of(&self.opaque_results)
     }
 
@@ -99,7 +99,7 @@ impl<'w> BodyFacts<'w> {
     }
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
-        let returned = self.regions.of_holdings(&self.returned);
+        let returned = self.regions.of_holdings(&self.exits.returned);
         let holders = HoldersByLoan::of(&self.regions);
         LiveLoanFinder {
             loans: &self.loans,

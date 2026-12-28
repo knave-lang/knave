@@ -14,37 +14,26 @@ error[L0510]: `v` is dropped while a closure still borrows it
   = help: bind `v` before the block, or use the closure inside the block
   = note: run `knave doc L0510` for an explanation
 
-error[L0510]: `v` is dropped while a closure still borrows it
- --> check/closure_leaves_a_block_with_a_local_it_cannot_take.knv:9:40
+error[L0510]: `count` is dropped while a closure still borrows it
+ --> check/closure_leaves_a_block_with_a_local_it_cannot_take.knv:9:29
   |
-9 |       ((pair v _) (fn () (+ (len name) v)))))
-  |              -                         ^ the closure borrows `v` here
-  |              |
-  |              `v` is dropped at the end of its block
+8 |     (let (count 0
+  |           ----- `count` is dropped at the end of its block
+9 |           step (fn () (set! count (+ count 1)) count))
+  |                             ^^^^^ the closure borrows `count` here
   |
-  = help: bind `v` before the block, or use the closure inside the block
+  = help: bind `count` before the block, or use the closure inside the block
   = note: run `knave doc L0510` for an explanation
 
-error[L0510]: `count` is dropped while a closure still borrows it
-  --> check/closure_leaves_a_block_with_a_local_it_cannot_take.knv:13:29
-   |
-12 |     (let (count 0
-   |           ----- `count` is dropped at the end of its block
-13 |           step (fn () (set! count (+ count 1)) count))
-   |                             ^^^^^ the closure borrows `count` here
-   |
-   = help: bind `count` before the block, or use the closure inside the block
-   = note: run `knave doc L0510` for an explanation
-
 error[L0518]: `count` is borrowed while `step` still borrows it as `mut`
-  --> check/closure_leaves_a_block_with_a_local_it_cannot_take.knv:15:16
+  --> check/closure_leaves_a_block_with_a_local_it_cannot_take.knv:11:16
    |
-13 |           step (fn () (set! count (+ count 1)) count))
+ 9 |           step (fn () (set! count (+ count 1)) count))
    |                             ----- `step` borrows `count` here
-14 |       (step)
-15 |       (println count)
+10 |       (step)
+11 |       (println count)
    |                ^^^^^ `count` is borrowed here
-16 |       step))
+12 |       step))
    |       ---- `step` is used here, after this borrow
    |
    = help: finish using `step` before borrowing `count`

@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_leaves_an_arm_with_a_borrow_of_the_matched_value.knv
+---
+55
+Leaf
+two
+deep
+5
+7
+nested
+7
+6
+4
+4
+Oak4

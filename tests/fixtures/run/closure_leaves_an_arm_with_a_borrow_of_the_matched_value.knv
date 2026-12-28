@@ -1,0 +1,56 @@
+(defstruct page
+  :title string
+  :lines (vec string))
+
+(defn draft ()
+  (->page :title (str "Leaf")
+          :lines (vec (str "one") (str "two"))))
+
+(defn call (f) (f))
+
+(defn main ()
+  (local name (str "Oak"))
+  (local calls 0)
+  (local size
+    (match (str "ab")
+      (text (fn () (+ (len name) (len text))))))
+  (println (size) (size))
+  (local title
+    (match (draft)
+      (drafted (fn () (as-str (:title drafted))))))
+  (println (title))
+  (local shown
+    (match (draft)
+      (drafted (fn ()
+                 (if (= (len name) 1)
+                   "short"
+                   (as-str (at (:lines drafted) 1)))))))
+  (println (shown))
+  (local maker
+    (match (str "deep")
+      (text (fn () (fn () (as-str text))))))
+  (println ((maker)))
+  (local count
+    (match (pair (str "abc") 2)
+      ((pair text step)
+       (fn ()
+         (set! calls (+ calls step))
+         (+ calls (len text))))))
+  (println (count))
+  (println (count))
+  (local nested
+    (do
+      (println "nested")
+      (match (str "abcd")
+        (text (fn () (fn () (+ (len name) (len text))))))))
+  (println ((nested)))
+  (println (call (match (str "xyz")
+                   (text (fn () (+ (len name) (len text)))))))
+  (loop (turn 0)
+    (when (< turn 2)
+      (local measure
+        (match (str turn)
+          (text (fn () (+ (len name) (len text))))))
+      (println (measure))
+      (recur (+ turn 1))))
+  (println name calls))

@@ -1,4 +1,5 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
+use super::kept_names::KeptNames;
 use super::stored_references::StoredReferences;
 use super::type_moves::TypeMoves;
 use super::value_uses::ValueUses;
@@ -6,6 +7,7 @@ use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
 use crate::types::TypedProgram;
+use crate::types::owners::PlainDrop;
 
 pub struct LoanRules<'p> {
     program: &'p TypedProgram,
@@ -14,6 +16,7 @@ pub struct LoanRules<'p> {
     one_lifetime: OneLifetimeStructs<'p>,
     moves: TypeMoves<'p>,
     borrow_holding: BorrowHoldingTypes<'p>,
+    plain_drop: PlainDrop<'p>,
 }
 
 impl<'p> LoanRules<'p> {
@@ -29,6 +32,7 @@ impl<'p> LoanRules<'p> {
             one_lifetime: OneLifetimeStructs::new(program),
             moves: TypeMoves::new(program),
             borrow_holding: BorrowHoldingTypes::new(program),
+            plain_drop: PlainDrop::new(program),
         }
     }
 
@@ -54,5 +58,11 @@ impl<'p> LoanRules<'p> {
 
     pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {
         &self.borrow_holding
+    }
+}
+
+impl<'r> From<&'r LoanRules<'r>> for KeptNames<'r> {
+    fn from(rules: &'r LoanRules<'r>) -> Self {
+        Self::new(rules.program, &rules.plain_drop, &rules.borrow_holding)
     }
 }

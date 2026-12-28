@@ -1,7 +1,6 @@
 use super::access::{Access, Borrowing, Move, Possible};
 use super::holdings::Holdings;
 use super::lender::Lender;
-use super::lending::Lending;
 use super::loan_kind::{LoanKind, MutableLoan, SharedLoan};
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
@@ -181,8 +180,8 @@ impl Passing for Lends {
 
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
         let lent = argument
-            .place()
-            .map(|place| lender.lend(Lending::new(place, self.kind, argument.span())))
+            .lending(self.kind)
+            .map(|lending| lender.lend(lending))
             .unwrap_or_default();
         argument.borrowed().lending(lent)
     }
@@ -194,12 +193,12 @@ impl Passing for Moves {
     }
 
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
-        if let Some(place) = argument.place() {
+        if let Some((place, span)) = argument.placed() {
             lender.move_out(MovedPart {
                 place,
                 access: self.access,
                 moving: Moving::Always,
-                span: argument.span(),
+                span,
             });
         }
         PassedHoldings::kept(argument.copied())
@@ -212,8 +211,8 @@ impl Passing for Touches {
     }
 
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
-        if let Some(place) = argument.place() {
-            lender.access(PlaceAccess::new(place, self.access, argument.span()));
+        if let Some((place, span)) = argument.placed() {
+            lender.access(PlaceAccess::new(place, self.access, span));
         }
         PassedHoldings::kept(argument.copied())
     }

@@ -1,12 +1,19 @@
 use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::declared_locals::DeclaredLocals;
 use crate::core::{BindingId, BindingInfo};
 
 pub struct LocalNames {
     used: FxHashSet<String>,
     assigned: FxHashMap<BindingId, String>,
-    scopes: Vec<Vec<String>>,
+    declared: DeclaredLocals,
+    scopes: Vec<Scope>,
+}
+
+struct Scope {
+    names: Vec<String>,
+    declared_before: usize,
 }
 
 impl LocalNames {
@@ -21,18 +28,29 @@ impl LocalNames {
         Self {
             used,
             assigned: FxHashMap::default(),
+            declared: DeclaredLocals::default(),
             scopes: Vec::new(),
         }
     }
 
     pub fn enter(&mut self) {
-        self.scopes.push(Vec::new());
+        self.scopes.push(Scope {
+            names: Vec::new(),
+            declared_before: self.declared.count(),
+        });
     }
 
     pub fn leave(&mut self) {
-        for name in self.scopes.pop().unwrap_or_default() {
-            self.used.remove(&name);
+        if let Some(left) = self.scopes.pop() {
+            for name in &left.names {
+                self.used.remove(name);
+            }
+            self.declared.keep_first(left.declared_before);
         }
+    }
+
+    pub fn declared(&mut self) -> &mut DeclaredLocals {
+        &mut self.declared
     }
 
     pub fn bind(&mut self, binding: BindingId, info: &BindingInfo) -> String {
@@ -49,7 +67,7 @@ impl LocalNames {
     pub fn bind_exact(&mut self, binding: BindingId, name: &str) {
         self.used.insert(name.to_string());
         if let Some(scope) = self.scopes.last_mut() {
-            scope.push(name.to_string());
+            scope.names.push(name.to_string());
         }
         self.assigned.insert(binding, name.to_string());
     }
@@ -58,16 +76,6 @@ impl LocalNames {
         if let Some(name) = self.assigned.get(&existing).cloned() {
             self.assigned.insert(binding, name);
         }
-    }
-
-    pub fn bind_receiver(&mut self, binding: BindingId) -> String {
-        let name = "self".to_string();
-        self.used.insert(name.clone());
-        if let Some(scope) = self.scopes.last_mut() {
-            scope.push(name.clone());
-        }
-        self.assigned.insert(binding, name.clone());
-        name
     }
 
     pub fn temporary(&mut self, base: &str) -> String {
@@ -79,7 +87,7 @@ impl LocalNames {
         }
         self.used.insert(candidate.clone());
         if let Some(scope) = self.scopes.last_mut() {
-            scope.push(candidate.clone());
+            scope.names.push(candidate.clone());
         }
         candidate
     }
@@ -92,5 +100,23 @@ impl LocalNames {
         self.assigned
             .iter()
             .map(|(binding, name)| (*binding, name.as_str()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LocalNames;
+    use crate::core::BindingId;
+
+    #[test]
+    fn forgets_the_declarations_of_a_scope_that_it_leaves() {
+        let (outer, inner) = (BindingId::from_index(1), BindingId::from_index(2));
+        let mut locals = LocalNames::new([]);
+        locals.declared().declare(outer);
+        locals.enter();
+        locals.declared().declare(inner);
+        locals.leave();
+        assert!(locals.declared().include(outer));
+        assert!(!locals.declared().include(inner));
     }
 }

@@ -97,9 +97,9 @@ impl<'a> DefinitionRounds<'a> {
         let entered = self.entered.source();
         let buffered = self
             .candidate
-            .sources()
+            .spans()
             .into_iter()
-            .filter(|source| *source != entered)
+            .filter(|input| input.source() != entered)
             .collect();
         let name = self.entered.name().to_string();
         InputLocator::new(buffered, name, survey.loaders().to_vec())
@@ -190,7 +190,9 @@ impl LocatedDiagnostics {
         match (location, diagnostic.severity().is_error()) {
             (Location::Entered, true) => self.entered_errors.push(diagnostic.clone()),
             (Location::Entered, false) => self.entered_warnings.push(diagnostic.clone()),
-            (Location::Buffered(source), true) => self.add_buffered_error(source, diagnostic),
+            (Location::Buffered(input), true) => {
+                self.add_buffered_error(input.source(), diagnostic)
+            }
             (Location::Buffered(_), false) => {}
         }
     }

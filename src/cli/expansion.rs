@@ -57,7 +57,7 @@ impl<'a> Expansion<'a> {
             .iter()
             .map(|loaded| ModuleLoader {
                 file: self.sources.file(loaded.source).name().to_string(),
-                input: loaded.input.source(),
+                input: loaded.input,
             })
             .collect();
         SourcesSurvey::new(survey.program, survey.names, loaders)
@@ -328,7 +328,7 @@ mod tests {
         let loaders: Vec<(String, SourceId)> = survey
             .loaders()
             .iter()
-            .map(|loader| (loader.file.clone(), loader.input))
+            .map(|loader| (loader.file.clone(), loader.input.source()))
             .collect();
         assert_eq!(loaders, [(loaded.display().to_string(), module.sources[1])]);
         let (names, _) = survey.into_names_and_loaders();

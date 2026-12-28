@@ -278,7 +278,7 @@ impl PromptSession {
 
     fn locate_expression_errors(&self, expression: &str) {
         let locator = InputLocator::new(
-            self.buffer.sources(),
+            self.buffer.spans(),
             expression.to_string(),
             self.loaders.clone(),
         );

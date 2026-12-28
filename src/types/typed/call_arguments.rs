@@ -79,3 +79,50 @@ impl<'a, Argument> IntoIterator for &'a mut CallArguments<Argument> {
         self.arguments.iter_mut()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::CallArguments;
+    use crate::core::ModulePath;
+    use crate::expand::Expander;
+    use crate::modules::ModuleSources;
+    use crate::scope::Scope;
+    use crate::source::SourceMap;
+
+    struct WriterFixture {
+        enclosing: Scope,
+        own: Scope,
+    }
+
+    impl WriterFixture {
+        fn new() -> Self {
+            let mut sources = SourceMap::default();
+            let entry = sources.add("fixture.knv", "");
+            let modules = ModuleSources::new(".".into(), ".".into());
+            let expanded = Expander::new(&mut sources, modules)
+                .expand(ModulePath::new("fixture"), entry)
+                .expect("an empty module expands");
+            let mut scopes = expanded.scopes;
+            Self {
+                enclosing: scopes.fresh(),
+                own: scopes.fresh(),
+            }
+        }
+    }
+
+    #[test]
+    fn the_writer_of_the_enclosing_form_passes_the_arguments_of_a_compiler_made_call() {
+        let writers = WriterFixture::new();
+        let made = CallArguments::<()>::from(Vec::new());
+        let passing = made.passing_expansion(Some(writers.enclosing));
+        assert_eq!(passing, Some(writers.enclosing));
+    }
+
+    #[test]
+    fn the_writer_of_a_call_passes_its_arguments() {
+        let writers = WriterFixture::new();
+        let written = CallArguments::<()>::of_written_call(Vec::new(), Some(writers.own));
+        let passing = written.passing_expansion(Some(writers.enclosing));
+        assert_eq!(passing, Some(writers.own));
+    }
+}

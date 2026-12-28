@@ -65,7 +65,8 @@
     (local l
       (same (peek (ref (:r (->duo :l 1 :r (->loud :name (str "local" n))))))))
     (println "body" (as-str (:name l))))
-  (let (l (same (peek (ref (:r (->duo :l 1 :r (->loud :name (str "let" n))))))))
+  (let (l (same (peek (peek (ref (second
+                                   (pair 1 (->loud :name (str "let" n)))))))))
     (println "body" (as-str (:name l)))))
 
 (defn main ()

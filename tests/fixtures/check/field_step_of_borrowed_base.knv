@@ -1,0 +1,12 @@
+(use kernel assoc-at)
+
+(defstruct lot
+  :cars (vec int))
+
+(defn park-in-changed ((l (mut lot)))
+  (assoc-at l :cars 0 3))
+
+(defn park-in-shared ((l (ref lot)))
+  (assoc-at l :cars 0 3))
+
+(defn main () (do))

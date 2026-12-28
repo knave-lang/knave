@@ -1,10 +1,17 @@
+use super::looked_up_key::LookedUpKey;
 use super::region_rules::RegionRules;
-use super::stored_arguments::{Store, StoredArguments};
-use crate::types::{PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
+use super::store::{Store, StoredPart};
+use super::store_target::StoreTarget;
+use super::stored_arguments::StoredArguments;
+use crate::core::BindingId;
+use crate::types::{
+    AccessStep, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+};
 
 pub(super) struct StoreSite<'e> {
-    pub target: &'e TypedExpr,
+    pub target: StoreTarget<'e>,
     pub value: &'e TypedExpr,
+    pub looked_up_through: Option<BindingId>,
 }
 
 pub(super) struct StoreSites<'r, 'e> {
@@ -25,37 +32,80 @@ impl<'r, 'e> StoreSites<'r, 'e> {
     }
 
     fn expr(&mut self, expr: &'e TypedExpr) {
-        if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) {
-            self.call(callee, arguments);
+        match &expr.kind {
+            TypedExprKind::Assign(assignment) => self.assignment(assignment),
+            TypedExprKind::Call(callee, arguments) => self.call(callee, arguments),
+            _ => {}
         }
         for child in expr.children() {
             self.expr(child);
         }
     }
 
+    fn assignment(&mut self, assignment: &'e TypedAssignment) {
+        let target = StoreTarget::assigned(assignment);
+        self.stored_whole(target, &assignment.value().value);
+        for step in assignment.keyed_path().steps() {
+            if let AccessStep::MapKey(key) = step {
+                self.looked_up(target, &key.value);
+            }
+        }
+    }
+
     fn call(&mut self, callee: &TypedExpr, arguments: &'e [TypedArgument]) {
         for store in self.stores_of(callee) {
-            self.site(&store, arguments);
+            if let (Some(target), Some(value)) =
+                (arguments.get(store.target), arguments.get(store.value))
+            {
+                let target = StoreTarget::passed(&target.value, &store);
+                match store.part {
+                    StoredPart::Whole => self.stored_whole(target, &value.value),
+                    StoredPart::BeneathItsReference => self.looked_up(target, &value.value),
+                }
+            }
         }
     }
 
     fn stores_of(&self, callee: &TypedExpr) -> Vec<Store> {
-        let mut stores = StoredArguments::of(&callee.ty).stores(self.rules.program());
-        if let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = callee.kind {
-            stores.extend(self.rules.stores_of(binding).positions.iter().cloned());
+        let mut stores = self.stores_in_the_body_of(callee);
+        let by_type = StoredArguments::of(&callee.ty).stores(self.rules.program());
+        for store in by_type {
+            if !stores
+                .iter()
+                .any(|known| known.joins_the_arguments_of(&store))
+            {
+                stores.push(store);
+            }
         }
         stores
     }
 
-    fn site(&mut self, store: &Store, arguments: &'e [TypedArgument]) {
-        let (Some(target), Some(value)) = (arguments.get(store.target), arguments.get(store.value))
-        else {
-            return;
-        };
-        if self.rules.carries_borrow(&value.value.ty) {
+    fn stores_in_the_body_of(&self, callee: &TypedExpr) -> Vec<Store> {
+        match callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
+                self.rules.stores_of(binding).positions.clone()
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    fn stored_whole(&mut self, target: StoreTarget<'e>, value: &'e TypedExpr) {
+        if self.rules.carries_borrow(&value.ty) {
             self.sites.push(StoreSite {
-                target: &target.value,
-                value: &value.value,
+                target,
+                value,
+                looked_up_through: None,
+            });
+        }
+    }
+
+    fn looked_up(&mut self, target: StoreTarget<'e>, value: &'e TypedExpr) {
+        let key = LookedUpKey::new(value);
+        if key.holds_a_borrow_beneath_its_reference(self.rules) {
+            self.sites.push(StoreSite {
+                target,
+                value,
+                looked_up_through: key.reference_read_through(),
             });
         }
     }

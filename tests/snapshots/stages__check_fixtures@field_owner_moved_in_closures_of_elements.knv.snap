@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_in_closures_of_elements.knv
+---
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_of_elements.knv:23:45
+   |
+23 |     ((some (duo _ (some g))) (println (g)) (g))
+   |                                        -    ^ value used here after it moved
+   |                                        |
+   |                                        value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation

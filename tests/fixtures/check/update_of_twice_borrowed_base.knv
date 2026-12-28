@@ -1,0 +1,19 @@
+(use kernel assoc-at)
+
+(defstruct lot
+  :cars (vec int)
+  :size int)
+
+(defn park-through-two-changes ((l (mut (mut lot))))
+  (assoc-at l :cars 0 3))
+
+(defn park-through-shared ((l (ref (mut lot))))
+  (assoc-at l :cars 0 3))
+
+(defn resize-through-two-changes ((l (mut (mut lot))))
+  (assoc l :size 3))
+
+(defn resize-through-shared ((l (ref (mut lot))))
+  (assoc l :size 3))
+
+(defn main () (do))

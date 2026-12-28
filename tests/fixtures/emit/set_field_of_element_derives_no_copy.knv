@@ -1,0 +1,21 @@
+(defstruct changed
+  :x int)
+
+(defstruct changed-inner
+  :y int)
+
+(defstruct changed-outer
+  :in changed-inner)
+
+(defstruct updated
+  :x int)
+
+(defn main ()
+  (let (items (vec (->changed 1))
+        nested (vec (->changed-outer (->changed-inner 1)))
+        updates (vec (->updated 1)))
+    (set! (:x (at items 0)) 3)
+    (set! (:y (:in (at nested 0))) 3)
+    (prn items)
+    (prn nested)
+    (prn (assoc-in updates (0 :x) 3))))

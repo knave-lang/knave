@@ -1,0 +1,12 @@
+(defstruct theater
+  :seats (hash-map (pair str int) int))
+
+(defn reserve! (theater guests)
+  (set! (at (:seats theater) (pair "a" 1))
+        guests))
+
+(defn main ()
+  (local seats (hash-map (pair "b" 2) 20))
+  (set! (at seats (pair (as-str (str "b")) 2))
+        21)
+  (prn (len seats)))

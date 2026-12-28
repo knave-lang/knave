@@ -1,0 +1,9 @@
+(deftest one-is-one (assert (= 1 1)))
+
+(defmacro bad (x) (vector (assert x)))
+
+(bad 1)
+
+(deftest two-is-two (assert (= 2 2)))
+
+(defn main () (assert (= 3 3)))

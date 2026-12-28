@@ -1,0 +1,16 @@
+(defstruct cell
+  :n int)
+
+(def put!
+  (the (fn ((mut (vec cell)) string int) unit)
+       (rust "{0}[{index 1}].n = {2}" _)))
+
+(def add!
+  (the (fn ((mut (vec cell)) string int) unit)
+       (rust "{0}[{index 1}].n += {2}" _)))
+
+(defn main ()
+  (let (cells (vec (->cell 1)))
+    (put! (mut cells) (str "0") 2)
+    (add! (mut cells) (str "0") 2)
+    (println (len cells))))

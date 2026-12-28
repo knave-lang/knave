@@ -1,6 +1,10 @@
+mod registry_mark;
+
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
+
+pub use registry_mark::RegistryMark;
 
 use super::export_table::ExportTable;
 use super::module_scopes::ModuleScopes;
@@ -106,7 +110,9 @@ impl ModuleRegistry {
     }
 
     pub fn records(&self) -> impl Iterator<Item = &ModuleRecord> {
-        self.records.iter()
+        self.records
+            .iter()
+            .filter(|record| !record.status.is_undone())
     }
 
     pub fn get(&self, id: ModuleId) -> &ModuleRecord {

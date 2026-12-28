@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/foreign_names_return_and_for.knv
+---
+error[L0201]: cannot find `return` in this scope
+ --> check/foreign_names_return_and_for.knv:1:15
+  |
+1 | (defn one () (return 1))
+  |               ^^^^^^ not found in this scope
+  |
+  = help: knave has no `return`, which Rust, Python and JavaScript use: a body's last form is its value, so write the value last
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `for` in this scope
+ --> check/foreign_names_return_and_for.knv:4:4
+  |
+4 |   (for (range 0 3) (fn (i) (println i)))
+  |    ^^^ not found in this scope
+  |
+  = help: knave has no `for`, which Rust, Python and JavaScript use: `for-each` calls a function on each item, as in `(for-each (range 0 3) (fn (i) ...))`
+  = note: run `knave doc L0201` for an explanation

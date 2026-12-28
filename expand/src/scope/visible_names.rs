@@ -1,37 +1,24 @@
 use std::rc::Rc;
 
-use rustc_hash::FxHashMap;
-
 use super::ScopeSet;
 use super::largest_candidates::LargestCandidates;
 use super::name_entries::NameEntries;
 use super::name_entry::NameEntry;
 use super::name_key::NameKey;
 use super::phase::Phase;
-use super::prelude_names::PreludeNames;
 use super::qualified_entries::QualifiedEntries;
-use super::qualified_names::QualifiedNames;
+use super::table_names::TableNames;
 use crate::core::{BindingId, Namespace};
 use crate::reader::Symbol;
 
 pub struct VisibleNames<'t> {
-    entries: &'t FxHashMap<(Rc<str>, Namespace), NameEntries>,
-    prelude: &'t PreludeNames,
-    qualified_names: &'t QualifiedNames,
+    table: TableNames<'t>,
 }
 
 impl<'t> VisibleNames<'t> {
     #[inline(always)]
-    pub(super) fn new(
-        entries: &'t FxHashMap<(Rc<str>, Namespace), NameEntries>,
-        prelude: &'t PreludeNames,
-        qualified_names: &'t QualifiedNames,
-    ) -> Self {
-        Self {
-            entries,
-            prelude,
-            qualified_names,
-        }
+    pub(super) fn new(table: TableNames<'t>) -> Self {
+        Self { table }
     }
 
     pub fn name_bindings(
@@ -41,10 +28,11 @@ impl<'t> VisibleNames<'t> {
         phase: Phase,
     ) -> Vec<(Rc<str>, BindingId)> {
         let own = self
+            .table
             .entries
             .iter()
             .map(|((name, entry_namespace), entries)| (Rc::clone(name), *entry_namespace, entries));
-        own.chain(self.prelude.all())
+        own.chain(self.table.prelude.all())
             .filter(|(_, entry_namespace, _)| *entry_namespace == namespace)
             .flat_map(|(name, _, entries)| {
                 entries
@@ -62,11 +50,12 @@ impl<'t> VisibleNames<'t> {
         phase: Phase,
     ) -> Vec<BindingId> {
         let own = self
+            .table
             .entries
             .iter()
             .filter(|((_, entry_namespace), _)| *entry_namespace == namespace)
             .map(|(_, entries)| entries);
-        own.chain(self.prelude.all_of(namespace))
+        own.chain(self.table.prelude.all_of(namespace))
             .flat_map(|entries| entries.visible(scopes, phase))
             .map(|entry| entry.binding())
             .collect()
@@ -78,7 +67,10 @@ impl<'t> VisibleNames<'t> {
         namespace: Namespace,
         phase: Phase,
     ) -> QualifiedEntries<'t> {
-        QualifiedEntries::new(self.qualified_entries(last_segment, namespace, phase))
+        QualifiedEntries::new(
+            self.qualified_entries(last_segment, namespace, phase),
+            self.table.uses,
+        )
     }
 
     #[inline(always)]
@@ -88,7 +80,7 @@ impl<'t> VisibleNames<'t> {
         namespace: Namespace,
         phase: Phase,
     ) -> LargestCandidates<'t> {
-        let mut largest = LargestCandidates::default();
+        let mut largest = LargestCandidates::from(self.table.uses);
         let key = (symbol.shared_name(), namespace);
         self.visit_entries_named(symbol.scopes(), &key, &mut |entries| {
             entries.visit_visible(symbol.scopes(), phase, |entry| largest.consider(entry));
@@ -144,9 +136,11 @@ impl<'t> VisibleNames<'t> {
     ) -> Vec<&'t NameEntry> {
         let mut visible = Vec::new();
         let own = self
+            .table
             .qualified_names
             .ending_in(last_segment.shared_name(), namespace);
         let prelude = self
+            .table
             .prelude
             .qualified_ending_in(last_segment.shared_name(), namespace);
         for name in own.iter().chain(prelude) {
@@ -165,12 +159,14 @@ impl<'t> VisibleNames<'t> {
         key: &(Rc<str>, Namespace),
         visit: &mut impl FnMut(&'t NameEntries),
     ) {
-        if let Some(own) = self.entries.get(key) {
+        if let Some(own) = self.table.entries.get(key) {
             visit(own);
         }
         let (name, namespace) = key;
         let key = NameKey::new(name, *namespace);
-        self.prelude.visit_entries_seen_from(scopes, key, visit);
+        self.table
+            .prelude
+            .visit_entries_seen_from(scopes, key, visit);
     }
 }
 

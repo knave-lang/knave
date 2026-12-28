@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::copy_key::CopyKey;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
-use crate::types::obligation_queue::ObligationQueue;
+use crate::types::obligations::ObligationQueue;
 use crate::types::typed::TypedDefinition;
 
 pub(in crate::types) struct CopyFamily {

@@ -1,3 +1,9 @@
+mod plain_values;
+mod taken_arguments;
+mod visible_drops;
+
+use visible_drops::VisibleDrops;
+
 use super::given_function::GivenFunction;
 use crate::types::{OpaqueTypes, PassedCall, Type, TypedExprKind, TypedProgram};
 
@@ -14,6 +20,12 @@ impl<'a> LendingArguments<'a> {
     pub(super) fn need_a_match(&self, conflicting: &[usize], movable: &[usize]) -> bool {
         self.any(conflicting, |ty| self.hides_its_borrow(ty))
             || self.result_may_lend() && self.any(movable, |ty| self.may_lend(ty))
+            || self.drop_a_temporary_visibly(movable)
+    }
+
+    fn drop_a_temporary_visibly(&self, positions: &[usize]) -> bool {
+        let drops = VisibleDrops::new(self.program);
+        (positions.iter()).any(|position| drops.follow_argument(self.call, *position))
     }
 
     fn any(&self, positions: &[usize], holds: impl Fn(&Type) -> bool) -> bool {

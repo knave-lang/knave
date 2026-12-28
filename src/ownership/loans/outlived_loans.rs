@@ -1,10 +1,13 @@
 use std::cell::OnceCell;
 
+use rustc_hash::FxHashSet;
+
 use super::holdings::Holdings;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
 use super::point_graph::PointGraph;
+use super::point_id::PointId;
 use super::scope_ending::{DroppedStorage, ScopeEnding};
 use super::stored_values::{KeptBy, StoredValues};
 use super::value_regions::ValueRegions;
@@ -31,6 +34,7 @@ pub struct OutlivedLoans<'b> {
     regions: &'b ValueRegions,
     lent: OnceCell<LoansByRoot>,
     stored: OnceCell<StoredValues<'b>>,
+    reached: OnceCell<FxHashSet<PointId>>,
 }
 
 impl<'b> OutlivedLoans<'b> {
@@ -41,6 +45,7 @@ impl<'b> OutlivedLoans<'b> {
             regions,
             lent: OnceCell::new(),
             stored: OnceCell::new(),
+            reached: OnceCell::new(),
         }
     }
 
@@ -49,6 +54,7 @@ impl<'b> OutlivedLoans<'b> {
         lent.retain(|(loan, _)| !self.regions.hold(returned, *loan));
         lent.extend(Self::lent_by_temporaries(&ending.dropped));
         lent.into_iter()
+            .filter(|_| self.is_reached(ending.point))
             .filter_map(|(loan, lent)| {
                 let kept = self.kept_after(loan, ending)?;
                 Some(OutlivedLoan { lent, kept })
@@ -70,8 +76,9 @@ impl<'b> OutlivedLoans<'b> {
             .lent_from(local.binding)
             .iter()
             .filter_map(move |loan| {
-                let borrowed = self.loans.place(*loan)?.lending().lent().span();
-                Some((*loan, OutlivedStorage::Local { local, borrowed }))
+                let lent = self.loans.place(*loan)?.lending().lent();
+                let borrowed = lent.span();
+                (lent.needs(local)).then_some((*loan, OutlivedStorage::Local { local, borrowed }))
             })
     }
 
@@ -80,6 +87,12 @@ impl<'b> OutlivedLoans<'b> {
     ) -> impl Iterator<Item = (LoanId, OutlivedStorage<'b>)> {
         (dropped.temporaries.iter())
             .map(|temporary| (temporary.loan, OutlivedStorage::Temporary(temporary.value)))
+    }
+
+    fn is_reached(&self, point: PointId) -> bool {
+        (self.reached)
+            .get_or_init(|| self.graph.reachable_from(PointId::ENTRY))
+            .contains(&point)
     }
 
     fn kept_after(&self, loan: LoanId, ending: &ScopeEnding<'_>) -> Option<KeptBy> {

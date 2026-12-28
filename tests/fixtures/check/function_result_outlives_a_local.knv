@@ -1,3 +1,9 @@
+(defstruct guest
+  :name string)
+
+(impl destructor guest
+  (drop (self) (println (:name self))))
+
 (defn first-of ((names (ref (vec string))))
   (at names 0))
 
@@ -18,10 +24,17 @@
              (local own (str "Zoe"))
              (shown (as-str own)))))
 
-(defn value-of-an-arm ()
-  (println (match (some (str "Zoe"))
-             ((some own) (shown (as-str own)))
-             (none "nobody"))))
+(defn stored-by-an-arm ()
+  (local seen (vec "Ana"))
+  (push! seen
+         (match (some (str "Zoe"))
+           ((some own) (shown (as-str own)))
+           (none "nobody")))
+  (println (len seen)))
+
+(defn value-of-an-arm-with-a-destructor ()
+  (println (match (->guest :name (str "Zoe"))
+             (own (shown (as-str (:name own)))))))
 
 (defn second-parameter ()
   (local kept (some "Ana"))
@@ -49,7 +62,8 @@
 (defn main ()
   (stored-in-a-vector)
   (value-of-a-block)
-  (value-of-an-arm)
+  (stored-by-an-arm)
+  (value-of-an-arm-with-a-destructor)
   (second-parameter)
   (next-turn)
   (next-call "none" 2))

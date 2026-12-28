@@ -44,7 +44,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
             let extended = ExtendedTemporaries::of(&argument.value, self.walk.rules());
             self.scopes().note(ScopeNote::Extended(extended));
         }
-        self.scopes().enter(ScopeForm::Statement);
+        self.scopes().enter(ScopeForm::Operand);
         let started = self.bound(&lambda.params, arguments, at);
         self.scopes().leave(&started, LeftValue::Unused);
         for parameter in &lambda.params {
@@ -57,7 +57,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let Some(parameters) = self.walk.builder().loops().innermost_parameters() else {
             return Walked::at(at);
         };
-        self.scopes().enter(ScopeForm::Statement);
+        self.scopes().enter(ScopeForm::Operand);
         let assigned = self.bound(parameters, arguments, at);
         let left = Self::left_by_assigning(parameters, arguments);
         self.scopes().leave(&assigned, left);

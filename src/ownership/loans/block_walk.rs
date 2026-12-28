@@ -16,7 +16,8 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
     }
 
     pub fn walk(mut self, block: &'w TypedBlock, at: PointId) -> Walked {
-        self.scopes().enter(ScopeForm::Block(block));
+        let form = ScopeForm::of_block(block, self.walk.rules());
+        self.scopes().enter(form);
         let walked = self.items(block, at);
         self.scopes().leave(&walked, block.tail().into());
         walked

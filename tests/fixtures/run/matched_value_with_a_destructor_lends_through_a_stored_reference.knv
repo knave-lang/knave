@@ -1,0 +1,53 @@
+(defstruct source
+  :name string)
+
+(defstruct reader
+  :of (ref source)
+  :id string)
+
+(impl destructor reader
+  (drop (self)
+    (println "drop " (:id self))))
+
+(defstruct (two a b)
+  :left a
+  :right b)
+
+(defn text-of ((text (ref string)))
+  (as-str text))
+
+(defn beside-a-borrow-of-an-outer-local ((lent (ref source)))
+  (println (match 1
+             (_ (local inner (->source :name (str "inner")))
+                (match (->two :left (->reader :of lent :id (str "left"))
+                              :right (->reader :of (ref inner)
+                                               :id (str "right")))
+                  (w (ref (:name (:of (:left w))))))))))
+
+(defn named-by-a-local ((lent (ref source)))
+  (local name
+    (match (->reader :of lent :id (str "local"))
+      (r (ref (:name (:of r))))))
+  (println name))
+
+(defn part-of-a-pattern ((lent (ref source)))
+  (println (match (pair (->reader :of lent :id (str "first"))
+                        (->reader :of lent :id (str "second")))
+             ((pair _ r) (ref (:name (:of r)))))))
+
+(defn two-named-parts ((lent (ref source)))
+  (println (match (pair (->reader :of lent :id (str "p"))
+                        (->reader :of lent :id (str "q")))
+             ((pair p q) (ref (:name (:of q)))))))
+
+(defn main ()
+  (local s (->source :name (str "source")))
+  (println (match (->reader :of (ref s) :id (str "whole"))
+             (r (ref (:name (:of r))))))
+  (println (match (->reader :of (ref s) :id (str "tied"))
+             (r (text-of (ref (:name (:of r)))))))
+  (beside-a-borrow-of-an-outer-local (ref s))
+  (named-by-a-local (ref s))
+  (part-of-a-pattern (ref s))
+  (two-named-parts (ref s))
+  (println "end"))

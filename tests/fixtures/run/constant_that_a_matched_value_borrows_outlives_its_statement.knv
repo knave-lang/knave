@@ -1,0 +1,88 @@
+(def size 7)
+
+(defstruct (labeled a b)
+  :one a
+  :two b)
+
+(defn cut (s) (subs s 0 1))
+
+(defn lent ((n (ref int))) n)
+
+(defn show ((kept (ref (pair (ref int) (ref str)))))
+  (println (first kept) (second kept)))
+
+(defn pushed ()
+  (local out (vec (pair (ref 1) "start")))
+  (push! out
+         (match (pair (ref (+ 1 2)) (vec "pushed"))
+           (w (pair (first w) (cut (at (second w) 0))))))
+  (show (at out 1)))
+
+(defn set-in-a-local ()
+  (local kept (pair (ref 5) "start"))
+  (show (ref kept))
+  (set! kept
+        (match (pair (ref (* 2 3)) (vec "local"))
+          (w (pair (first w) (cut (at (second w) 0))))))
+  (show (ref kept)))
+
+(defn set-in-a-field ()
+  (local holder
+    (->labeled :one (pair (ref 5) "start") :two 1))
+  (show (ref (:one holder)))
+  (set! (:one holder)
+        (match (pair (ref (- 9 1)) (vec "field"))
+          (w (pair (first w) (cut (at (second w) 0))))))
+  (show (ref (:one holder))))
+
+(defn passed-to-the-next-turn ()
+  (loop (i 0
+         kept (pair (ref 5) "start"))
+    (if (< i 2)
+      (recur (+ i 1)
+             (match (pair (ref (+ 4 5)) (vec "turn"))
+               (w (pair (first w) (cut (at (second w) 0))))))
+      (show (ref kept)))))
+
+(defn pushed-by-a-closure ()
+  (local out (vec (pair (ref 1) "start")))
+  (for-each (iter (vec 1 2))
+    (fn (_)
+      (push! out
+             (match (pair (ref (+ 5 5)) (vec "each"))
+               (w (pair (first w) (cut (at (second w) 0))))))))
+  (show (at out 2)))
+
+(defn borrowed-twice ()
+  (local out
+    (vec (pair (ref (ref 1)) "start")))
+  (push! out
+         (match (pair (ref (ref (+ 5 6))) (vec "twice"))
+           (w (pair (first w) (cut (at (second w) 0))))))
+  (println (first (at out 1))
+           (second (at out 1))))
+
+(defn divided-definition ()
+  (local out (vec (pair (ref 1) "start")))
+  (push! out
+         (match (pair (ref (/ size 2))
+                      (vec "definition"))
+           (w (pair (first w) (cut (at (second w) 0))))))
+  (show (at out 1)))
+
+(defn lent-by-a-call ()
+  (local out (vec (pair (ref 1) "start")))
+  (push! out
+         (match (pair (lent (+ 6 7)) (vec "call"))
+           (w (pair (first w) (cut (at (second w) 0))))))
+  (show (at out 1)))
+
+(defn main ()
+  (pushed)
+  (set-in-a-local)
+  (set-in-a-field)
+  (passed-to-the-next-turn)
+  (pushed-by-a-closure)
+  (borrowed-twice)
+  (divided-definition)
+  (lent-by-a-call))

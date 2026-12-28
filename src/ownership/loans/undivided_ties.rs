@@ -1,15 +1,20 @@
+use super::exit_templates::ExitTemplates;
 use super::iterated_items::IteratedItems;
 use super::side_by_side_borrows::SideBySideBorrows;
+use super::template_places::TemplatePlaces;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::result_ties::ResultTies;
-use crate::types::{PassedCall, Pipelines, TemplateTies, Type, TypedExpr, TypedProgram};
+use crate::types::{
+    DefinitionTable, PassedCall, Pipelines, TemplateTies, Type, TypedExpr, TypedProgram,
+};
 
 pub struct UndividedTies<'p> {
     ties: ResultTies<'p>,
     borrows: SideBySideBorrows<'p>,
     items: IteratedItems<'p>,
+    definitions: DefinitionTable<'p>,
 }
 
 impl<'p> UndividedTies<'p> {
@@ -17,6 +22,7 @@ impl<'p> UndividedTies<'p> {
         Self {
             ties: ResultTies::new(program),
             borrows: SideBySideBorrows::new(program),
+            definitions: DefinitionTable::of(program),
             items: IteratedItems::new(Pipelines::new(program.declarations.types().rust_types())),
         }
     }
@@ -41,5 +47,9 @@ impl CallTies for UndividedTies<'_> {
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         self.ties.kept_by_the_result_of(callee)
+    }
+
+    fn may_return_from(&self, call: PassedCall<'_>) -> bool {
+        !ExitTemplates::new(TemplatePlaces::new(&self.definitions)).are_run_by(call)
     }
 }

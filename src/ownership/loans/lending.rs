@@ -1,4 +1,5 @@
 use super::access::Access;
+use super::lent_extent::LentExtent;
 use super::lent_place::LentPlace;
 use super::loan_kind::LoanKind;
 use super::loan_names::LoanNames;
@@ -10,15 +11,25 @@ pub struct Lending {
     place: LoanPlace,
     kind: &'static dyn LoanKind,
     span: Span,
+    extent: LentExtent,
 }
 
 impl Lending {
     pub fn new(place: LoanPlace, kind: &'static dyn LoanKind, span: Span) -> Self {
-        Self { place, kind, span }
+        Self {
+            place,
+            kind,
+            span,
+            extent: LentExtent::Place,
+        }
+    }
+
+    pub fn over(self, extent: LentExtent) -> Self {
+        Self { extent, ..self }
     }
 
     pub fn lent(&self) -> LentPlace<'_> {
-        LentPlace::new(&self.place, self.span)
+        LentPlace::new(&self.place, self.extent, self.span)
     }
 
     pub fn excluding(&self, access: &PlaceAccess) -> Option<&'static dyn Access> {
@@ -31,10 +42,6 @@ impl Lending {
 
     pub fn access(&self) -> PlaceAccess {
         PlaceAccess::new(self.place.clone(), self.kind.access(), self.span)
-    }
-
-    pub fn source_order(&self) -> (usize, usize) {
-        (self.span.source().index(), self.span.range().start)
     }
 
     pub fn written(&self, names: &LoanNames<'_>) -> String {

@@ -1,7 +1,7 @@
 use super::access_facts::AccessFacts;
+use super::body_exits::BodyExits;
 use super::closure::Closure;
 use super::holders_by_loan::HoldersByLoan;
-use super::holdings::Holdings;
 use super::live_loan::LiveLoan;
 use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
@@ -31,7 +31,7 @@ pub struct BodyFacts<'w> {
     graph: PointGraph,
     loans: LoanTable,
     regions: ValueRegions,
-    returned: Holdings,
+    exits: BodyExits<'w>,
     closures: Vec<Closure<'w>>,
     endings: Vec<ScopeEnding<'w>>,
 }
@@ -42,7 +42,7 @@ impl<'w> From<WalkedBody<'w>> for BodyFacts<'w> {
             graph: walked.graph,
             loans: walked.loans,
             regions: walked.regions.resolved(),
-            returned: walked.returned,
+            exits: walked.exits,
             closures: walked.closures,
             endings: walked.endings,
         }
@@ -60,7 +60,7 @@ impl<'w> BodyFacts<'w> {
     }
 
     pub fn origins(&self) -> ValueOrigins<'_> {
-        ValueOrigins::new(&self.loans, &self.regions, &self.returned)
+        ValueOrigins::new(&self.loans, &self.regions, &self.exits)
     }
 
     pub fn conflicts(&self) -> Vec<LoanConflict<'_>> {
@@ -73,7 +73,7 @@ impl<'w> BodyFacts<'w> {
     pub fn outlived_loans(&self) -> Vec<OutlivedLoan<'_>> {
         let outlived = OutlivedLoans::new(&self.graph, &self.loans, &self.regions);
         (self.endings.iter())
-            .flat_map(|ending| outlived.at(ending, &self.returned))
+            .flat_map(|ending| outlived.at(ending, &self.exits.returned))
             .collect()
     }
 
@@ -83,7 +83,7 @@ impl<'w> BodyFacts<'w> {
     }
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
-        let returned = self.regions.of_holdings(&self.returned);
+        let returned = self.regions.of_holdings(&self.exits.returned);
         let holders = HoldersByLoan::of(
             (self.regions.held()).filter(|(_, loan)| self.loans.place(*loan).is_some()),
         );

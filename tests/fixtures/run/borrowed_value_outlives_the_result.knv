@@ -14,6 +14,12 @@
 (defstruct tag
   :label (ref str))
 
+(defstruct visit
+  :of (ref duo)
+  :guest (ref str))
+
+(defn cut (text) (subs text 0 1))
+
 (defn shown ((name (ref str))) name)
 
 (defn first-of ((names (ref (vec string))))
@@ -190,6 +196,43 @@
   (match (->tag :label (ref (str "Ed")))
     ((tag label) (println label))))
 
+(defn arm-keeps-its-value-for-the-statement ()
+  (println (match (some (str "Zoe"))
+             ((some own) (shown (as-str own)))
+             (none "none")))
+  (local kept
+    (match (make-duo)
+      (both (shown (as-str (:left both))))))
+  (println kept))
+
+(defn borrow-beneath-a-dropped-owner ()
+  (local seen (vec "Ana"))
+  (do
+    (local names (vec "Zoe" "Bo"))
+    (push! seen (cut (at names 0)))
+    (push! seen
+           (cut (unwrap (first names)))))
+  (println (at seen 1) (at seen 2)))
+
+(defn borrow-through-a-stored-reference ()
+  (local both (make-duo))
+  (local seen (vec "Ana"))
+  (local shown-too
+    (fn ((name (ref str))) name))
+  (do
+    (local visit (->visit :of (ref both) :guest "Zoe"))
+    (push! seen
+           (as-str (:left (:of visit))))
+    (push! seen
+           (shown (:right (:of visit)))))
+  (println (at seen 1) (at seen 2))
+  (println (do
+             (local visit (->visit :of (ref both) :guest "Zoe"))
+             (shown-too (:guest visit)))
+           (do
+             (local visit (->visit :of (ref both) :guest "Zoe"))
+             (shown-too (as-str (:left (:of visit)))))))
+
 (defn main ()
   (while-the-local-lives)
   (holder-ends-with-the-block)
@@ -207,4 +250,7 @@
   (loop-keeps-a-part-of-a-first-value)
   (loop-passes-on-an-unread-value)
   (recur-stores-an-unread-borrow)
-  (sure-match-keeps-its-value))
+  (sure-match-keeps-its-value)
+  (arm-keeps-its-value-for-the-statement)
+  (borrow-beneath-a-dropped-owner)
+  (borrow-through-a-stored-reference))

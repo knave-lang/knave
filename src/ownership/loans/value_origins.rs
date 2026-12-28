@@ -1,5 +1,6 @@
 use std::cmp::Reverse;
 
+use super::body_exits::BodyExits;
 use super::borrow_origin::BorrowOrigin;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
@@ -7,35 +8,40 @@ use super::kept_captures::KeptCaptures;
 use super::lent_place::LentPlace;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
+use super::outlived_binder::OutlivedBinder;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 
 pub struct ValueOrigins<'b> {
     loans: &'b LoanTable,
     regions: &'b ValueRegions,
-    returned: &'b Holdings,
+    exits: &'b BodyExits<'b>,
 }
 
 impl<'b> ValueOrigins<'b> {
-    pub fn new(loans: &'b LoanTable, regions: &'b ValueRegions, returned: &'b Holdings) -> Self {
+    pub fn new(loans: &'b LoanTable, regions: &'b ValueRegions, exits: &'b BodyExits<'b>) -> Self {
         Self {
             loans,
             regions,
-            returned,
+            exits,
         }
     }
 
     pub fn returned_places(&self) -> Vec<LentPlace<'b>> {
         self.regions
-            .of_holdings(self.returned)
+            .of_holdings(&self.exits.returned)
             .into_iter()
             .filter_map(|loan| self.place(loan))
             .collect()
     }
 
+    pub fn outlived_arm_binders(&self) -> impl Iterator<Item = OutlivedBinder<'b>> + '_ {
+        (self.exits.arms.iter()).flat_map(|arm| arm.outlived_binders(self.regions, self.loans))
+    }
+
     pub fn of_result(&self) -> Vec<BorrowOrigin> {
-        let mut origins = self.lent(self.returned);
-        origins.extend(Self::widest_first(self.returned.values()).map(BorrowOrigin::Held));
+        let mut origins = self.lent(&self.exits.returned);
+        origins.extend(Self::widest_first(self.exits.returned.values()).map(BorrowOrigin::Held));
         origins
     }
 

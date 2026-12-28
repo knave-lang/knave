@@ -1,7 +1,8 @@
+use super::body_exits::BodyExits;
 use super::body_facts::BodyFacts;
 use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
-use super::drop_scopes::DropScopes;
+use super::drop_scopes::{DropScopes, LeftScopes};
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_table::LoanTable;
@@ -23,6 +24,15 @@ pub struct BodyBuilder<'w> {
     regions: ValueRegions,
     loops: LoopHeads<'w>,
     scopes: DropScopes<'w>,
+}
+
+impl<'w> From<DropScopes<'w>> for BodyBuilder<'w> {
+    fn from(scopes: DropScopes<'w>) -> Self {
+        Self {
+            scopes,
+            ..Self::default()
+        }
+    }
 }
 
 impl<'w> BodyBuilder<'w> {
@@ -55,13 +65,14 @@ impl<'w> BodyBuilder<'w> {
     }
 
     pub fn into_facts(self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
+        let LeftScopes { endings, arms } = self.scopes.into();
         BodyFacts::from(WalkedBody {
             graph: self.graph.finished(),
             loans: self.loans,
             regions: self.regions,
-            returned,
+            exits: BodyExits { returned, arms },
             closures,
-            endings: self.scopes.into_endings(),
+            endings,
         })
     }
 }

@@ -11,6 +11,17 @@ impl CrossedLayers {
         Self::from(ty.depth_of_references_and_muts())
     }
 
+    pub fn onto_the_innermost_shared_borrow(ty: &Type) -> Option<Self> {
+        let (Type::Ref(_, inner) | Type::Mut(_, inner)) = ty else {
+            return None;
+        };
+        if inner.is_reference() {
+            let beneath = Self::onto_the_innermost_shared_borrow(inner)?;
+            return Some(Self::from(beneath.count + 1));
+        }
+        matches!(ty, Type::Ref(..)).then(Self::default)
+    }
+
     pub fn dropped_from(self, held: Holdings) -> Holdings {
         (0..self.count).fold(held, |held, _| held.referent())
     }
@@ -60,5 +71,18 @@ mod tests {
             CrossedLayers::of(&Type::unit()).dropped_from(held.clone()),
             held
         );
+    }
+
+    #[test]
+    fn a_coercion_crosses_each_layer_around_the_innermost_shared_borrow() {
+        let crossed = |ty: Type| {
+            CrossedLayers::onto_the_innermost_shared_borrow(&ty).map(|layers| layers.count)
+        };
+        let shared = Type::shared(Type::unit());
+        assert_eq!(crossed(shared.clone()), Some(0));
+        assert_eq!(crossed(Type::shared(shared.clone())), Some(1));
+        assert_eq!(crossed(Type::mutable(Type::shared(shared))), Some(2));
+        assert_eq!(crossed(Type::shared(Type::mutable(Type::unit()))), None);
+        assert_eq!(crossed(Type::unit()), None);
     }
 }

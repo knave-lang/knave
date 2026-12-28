@@ -36,26 +36,35 @@ impl<'c, 'w> CallWalk<'c, 'w> {
     }
 
     pub fn walk(mut self, at: PointId) -> Walked {
+        let rules = self.walk.rules();
         let (called, passed) = self.passed(at);
         self.store(&passed, called.end);
         self.start_next_turn(&passed, called.end);
-        Walked::holding(called.end, self.site.result_holdings(called.held, passed))
+        if rules.traced().ties.may_return_from(self.site.call()) {
+            Walked::holding(called.end, self.site.result_holdings(called.held, passed))
+        } else {
+            Walked::at(self.walk.builder().join(&[]))
+        }
     }
 
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {
         let rules = self.walk.rules();
-        let called = self.walk.expr(self.site.callee(), at);
+        let called = self.walk.expr(self.site.call().callee, at);
         let passings = self
             .site
-            .arguments()
+            .call()
+            .arguments
             .iter()
             .enumerate()
             .map(|(position, argument)| {
                 <dyn Passing>::of(argument, self.site.parameter(position), rules)
             })
             .collect();
-        let values =
-            ArgumentValues::new(self.site.arguments(), passings, rules.stored_references());
+        let values = ArgumentValues::new(
+            self.site.call().arguments,
+            passings,
+            rules.stored_references(),
+        );
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, self.walk.builder(), point);

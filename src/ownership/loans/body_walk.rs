@@ -1,3 +1,5 @@
+use rustc_hash::FxHashSet;
+
 use super::argument_stores::{ArgumentStore, ArgumentStores};
 use super::block_walk::BlockWalk;
 use super::body_builder::BodyBuilder;
@@ -7,11 +9,12 @@ use super::call_walk::CallWalk;
 use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
 use super::control_walk::ControlWalk;
-use super::drop_scopes::ScopeForm;
+use super::drop_scopes::{DropScopes, ScopeForm};
 use super::expression_walk::ExpressionWalk;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::lending::Lending;
+use super::lent_extent::LentExtent;
 use super::lent_temporary::LentTemporary;
 use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
@@ -22,7 +25,7 @@ use super::next_turn::NextTurn;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
-use crate::core::ReferenceKind;
+use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
 use crate::types::{
     PassedCall, TypedBlock, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
@@ -46,6 +49,13 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
+    pub fn keeping(self, kept: FxHashSet<BindingId>) -> Self {
+        Self {
+            builder: BodyBuilder::from(DropScopes::keeping(kept)),
+            ..self
+        }
+    }
+
     pub fn walk_function(
         self,
         definition: &TypedDefinition,
@@ -59,7 +69,8 @@ impl<'w> BodyWalk<'w> {
     }
 
     pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
-        self.builder.scopes().enter(ScopeForm::Block(&lambda.body));
+        let form = ScopeForm::of_block(&lambda.body, self.rules);
+        self.builder.scopes().enter(form);
         let tail = BlockWalk::new(&mut self).items(&lambda.body, PointId::ENTRY);
         self.builder.into_facts(tail.held, self.closures)
     }
@@ -157,7 +168,7 @@ impl<'w> BodyWalk<'w> {
         let site = CallSite::new(call.callee, call.arguments, self.rules);
         let stores = stores.into_iter().collect();
         match site.repeated_lambda() {
-            Some(lambda) => LoopWalk::new(self).repeated(lambda, site.arguments(), at),
+            Some(lambda) => LoopWalk::new(self).repeated(lambda, call.arguments, at),
             None => {
                 let next_turn =
                     (self.next_turn.as_ref()).and_then(|next| next.values_from(call.arguments));
@@ -176,11 +187,8 @@ impl<'w> BodyWalk<'w> {
         } else {
             (self.rules().stored_references()).held_by_a_borrow_of(inner, read.held)
         };
-        match LoanPlace::of(inner) {
-            Some(place) => {
-                let lending = Lending::new(place, <dyn LoanKind>::of(kind), inner.span);
-                self.lend(Walked::holding(read.end, held), lending)
-            }
+        match self.lending(kind, inner) {
+            Some(lending) => self.lend(Walked::holding(read.end, held), lending),
             None => self.lend_temporary(Walked::holding(read.end, held), inner),
         }
     }
@@ -201,18 +209,25 @@ impl<'w> BodyWalk<'w> {
         let root = self.expr(LoanPlace::owner_at_the_root(owner), at);
         let stored = self.rules().stored_references();
         let read = Walked::holding(root.end, stored.held_by(expr, root.held));
-        match LoanPlace::of(expr).filter(|_| expr.ty.is_reference()) {
-            Some(place) if stored.are_read_through(expr) => self.read_after(read, place, expr.span),
-            Some(place) => {
-                let shared = <dyn LoanKind>::of(ReferenceKind::Shared);
-                let within = Walked::holding(read.end, read.held.within());
-                self.lend(within, Lending::new(place, shared, expr.span))
-            }
-            None if expr.ty.is_reference() && !stored.are_read_through(expr) => {
-                self.lend_temporary(read, owner)
-            }
-            None => read,
+        if !expr.ty.is_reference() {
+            return read;
         }
+        if stored.are_read_through(expr) {
+            return match LoanPlace::of(expr) {
+                Some(place) => self.read_after(read, place, expr.span),
+                None => read,
+            };
+        }
+        match self.lending(ReferenceKind::Shared, expr) {
+            Some(lending) => self.lend(Walked::holding(read.end, read.held.within()), lending),
+            None => self.lend_temporary(read, owner),
+        }
+    }
+
+    fn lending(&self, kind: ReferenceKind, lent: &TypedExpr) -> Option<Lending> {
+        let extent = LentExtent::of(lent, &self.rules.stored_references());
+        let lending = Lending::new(LoanPlace::of(lent)?, <dyn LoanKind>::of(kind), lent.span);
+        Some(lending.over(extent))
     }
 
     fn lend_temporary(&mut self, read: Walked, borrowed: &'w TypedExpr) -> Walked {

@@ -11,7 +11,7 @@ use crate::core::{BindingId, ParsedTemplate, PlaceholderOrder, RustTemplate};
 use crate::types::owners::LentLocals;
 use crate::types::{
     DefinitionTable, PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedMatch,
-    TypedPattern, TypedProgram,
+    TypedProgram,
 };
 
 pub struct DropRules<'p> {
@@ -43,7 +43,7 @@ impl<'p> DropRules<'p> {
     }
 
     pub fn binds_apart(&self, matched: &TypedMatch) -> bool {
-        TypedPattern::sole_sure_arm(matched, self.program).is_some()
+        matched.sole_sure_arm(self.program).is_some()
     }
 
     pub fn notes_of_a_local<'e>(&self, value: &'e TypedExpr) -> Vec<ScopeNote<'e>> {

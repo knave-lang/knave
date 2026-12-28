@@ -34,7 +34,7 @@ impl<'c, 'w> ControlWalk<'c, 'w> {
     }
 
     fn alone(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
-        self.scopes().enter(ScopeForm::Statement);
+        self.scopes().enter(ScopeForm::Operand);
         let walked = self.walk.expr(value, at);
         self.scopes().leave(&walked, LeftValue::Of(value));
         walked
@@ -48,32 +48,37 @@ impl<'c, 'w> ControlWalk<'c, 'w> {
         let arms: Vec<Walked> = matched
             .arms
             .iter()
-            .map(|arm| self.arm(arm, &matched.value, &value))
+            .map(|arm| self.arm(arm, matched, &value))
             .collect();
         self.joined(arms)
     }
 
-    fn arm(&mut self, arm: &'w TypedArm, scrutinee: &'w TypedExpr, value: &Walked) -> Walked {
-        self.scopes().enter(ScopeForm::Block(&arm.body));
-        let bound = self.bound(arm, scrutinee, value);
-        self.body(arm, bound)
+    fn arm(&mut self, arm: &'w TypedArm, matched: &'w TypedMatch, value: &Walked) -> Walked {
+        self.enter_arm(arm);
+        let bound = self.bound(arm, &matched.value, value);
+        self.body(arm, matched, bound)
+    }
+
+    fn enter_arm(&mut self, arm: &'w TypedArm) {
+        let form = ScopeForm::of_block(&arm.body, self.walk.rules());
+        self.scopes().enter(form);
     }
 
     fn bound_apart(&mut self, matched: &'w TypedMatch, at: PointId) -> Walked {
         let arm = &matched.arms[0];
-        self.scopes().enter(ScopeForm::Block(&arm.body));
+        self.enter_arm(arm);
         let extended = ExtendedTemporaries::of(&matched.value, self.walk.rules());
         self.scopes().note(ScopeNote::Extended(extended));
         self.scopes().enter(ScopeForm::Binding);
         let value = self.walk.expr(&matched.value, at);
         let bound = self.bound(arm, &matched.value, &value);
         self.scopes().leave(&Walked::at(bound), LeftValue::Unused);
-        self.body(arm, bound)
+        self.body(arm, matched, bound)
     }
 
-    fn body(&mut self, arm: &'w TypedArm, at: PointId) -> Walked {
+    fn body(&mut self, arm: &'w TypedArm, matched: &'w TypedMatch, at: PointId) -> Walked {
         let walked = BlockWalk::new(self.walk).items(&arm.body, at);
-        self.scopes().leave(&walked, arm.body.tail().into());
+        self.scopes().leave(&walked, LeftValue::OfArm(arm, matched));
         walked
     }
 

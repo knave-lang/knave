@@ -48,12 +48,11 @@ impl<'c> CallSite<'c> {
         }
     }
 
-    pub fn callee(&self) -> &'c TypedExpr {
-        self.callee
-    }
-
-    pub fn arguments(&self) -> &'c [TypedArgument] {
-        self.arguments
+    pub fn call(&self) -> PassedCall<'c> {
+        PassedCall {
+            callee: self.callee,
+            arguments: self.arguments,
+        }
     }
 
     pub fn parameter(&self, position: usize) -> Option<&'c Type> {

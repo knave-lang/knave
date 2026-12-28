@@ -31,10 +31,11 @@ impl LoanProblem {
 }
 
 impl LoanProblems {
-    pub fn one_per_place(found: impl Iterator<Item = LoanProblem>) -> Self {
+    pub fn one_per_place(found: impl IntoIterator<Item = LoanProblem>) -> Self {
         let mut reported_spans = FxHashSet::default();
         Self(
             found
+                .into_iter()
                 .filter(|problem| reported_spans.insert(problem.diagnostic.primary().span()))
                 .collect(),
         )

@@ -1,0 +1,49 @@
+# Outlived borrows
+
+## Values that a borrow outlives
+
+A borrow that is still in use after its value is dropped is an error, `L0525`. The value is a `local` of a block that ends, a `match` binder, or a temporary.
+
+The error follows the borrow through the result of a function or of a closure bound by a `local`, and names the parameter that the result borrows from.
+
+A temporary is dropped at the end of the statement, the condition or branch of an `if`, the `match` arm, the first values of a `loop` or the `recur` that builds it, unless an `owner` keeps it, as `docs/language/loans.md` says.
+
+A `loop` keeps a temporary that Rust extends to the `let` of a first value, as in each of these:
+
+- `(loop (name (ref (str "Zoe"))) ...)`
+- `(loop (left (:left (make-duo))) ...)`
+- `(loop (name (at (vec (str "Zoe")) 0)) ...)`
+
+A sole `match` arm that always matches emits a `let`, so a temporary of the matched value is dropped before the arm runs, as in `(match (shown (as-str (str "Zoe"))) (name ...))`, unless Rust extends it to that `let`, as in `(match (ref (str "Zoe")) (name ...))`.
+
+A name that a `match` arm binds is dropped at the end of its arm.
+
+When the emitted Rust declares that name before its statement, as `docs/language/loans.md` says, the name lives until the end of the statement or as long as the `local` that the statement binds. So `(println (match (str "tt") (y (shown (as-str y)))))` runs, and `(push! seen (match (str "tt") (y (shown (as-str y)))))` with a later `(len seen)` is an error.
+
+A `recur`, and a call that a function makes to itself as its last step, drops every `local` and every temporary of the turn it ends.
+
+## Borrows still in use
+
+The borrow is still in use in each of these cases:
+
+- the block, branch or arm gives the borrow to the code around it: `(println (if on (shown (as-str (str "Zoe"))) "none"))`
+- a `recur` that changes several values gives a borrow of a temporary to one of them, even one that the program never reads
+- a call that a function makes to itself as its last step gives the borrow to a parameter, even one that the function never reads
+- `push!`, `set!`, a `recur` or a call of a function stores the borrow in a value that the program reads later: `(do (local own (str "Zoe")) (push! seen (shown (as-str own))))` with a later `(len seen)`
+
+A borrow that a block gives to nothing, a borrow of a `local` in any other value that the program never reads again, and a borrow in a `local` that a later `set!` replaces before the next read are no error.
+
+Code after a call whose template is one `panic!`, `todo!`, `unimplemented!` or `unreachable!`, or one call of `std::process::exit` or `std::process::abort`, never runs, so no borrow there is an error.
+
+## Borrows that `check` does not follow
+
+rustc checks these borrows, and `check` does not follow them:
+
+- a borrow that a closure stores in a value it captures
+- a borrow that a function stores in its own parameter
+- a borrow stored through a `local` that holds a `mut` borrow
+- a borrow that `collect` puts in the vector it builds
+- a borrow that a struct in a `local` held before a `set!` replaced the struct, which rustc still counts
+- a borrow in a part, such as `(second both)`, of a value that holds several borrows side by side
+
+A closure in one of the cases that `docs/language/closure-results.md` lists needs a borrow that outlives the function, so its call gets `L0512` instead.

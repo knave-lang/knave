@@ -32,11 +32,8 @@ impl EarlyStep {
         Self::Match(vec![(Self::tuple(bindings), block)])
     }
 
-    pub(super) fn is_empty(&self) -> bool {
-        match self {
-            Self::Block(statements) => statements.is_empty(),
-            Self::Match(bound) => bound.is_empty(),
-        }
+    pub(super) fn binds_nothing(&self) -> bool {
+        matches!(self, Self::Match(bound) if bound.is_empty())
     }
 
     pub(super) fn joined(self, next: Self) -> Result<Self, (Self, Self)> {
@@ -83,5 +80,52 @@ impl EarlyStep {
             return parts.remove(0).into_head();
         }
         ArgumentList::of(parts).after(Code::atom(""))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::EarlyStep;
+    use crate::emit::fragment::{Code, Fragment};
+    use crate::emit::given_local::GivenLocal;
+
+    struct StepFixture;
+
+    impl StepFixture {
+        fn statement() -> Vec<Fragment> {
+            vec![Fragment::Text("open();".to_string())]
+        }
+
+        fn local(name: &str) -> GivenLocal {
+            GivenLocal {
+                binding: Code::atom(name),
+                value: Code::atom(name),
+            }
+        }
+
+        fn scrutinee_and_name(locals: Vec<GivenLocal>) -> (String, String) {
+            match EarlyStep::giving(Self::statement(), locals) {
+                EarlyStep::Match(mut bound) => {
+                    let (name, value) = bound.remove(0);
+                    let words: Vec<_> = value.text().split_whitespace().map(String::from).collect();
+                    (words.join(" "), name.text())
+                }
+                EarlyStep::Block(_) => panic!("a `match` gives the locals"),
+            }
+        }
+    }
+
+    #[test]
+    fn no_statements_bind_nothing() {
+        assert!(EarlyStep::giving(Vec::new(), Vec::new()).binds_nothing());
+        assert!(!EarlyStep::giving(StepFixture::statement(), Vec::new()).binds_nothing());
+    }
+
+    #[test]
+    fn statements_give_each_local_that_the_function_uses() {
+        let one = StepFixture::scrutinee_and_name(vec![StepFixture::local("r")]);
+        assert_eq!(one, ("{open(); r }".to_string(), "r".to_string()));
+        let none = StepFixture::scrutinee_and_name(Vec::new());
+        assert_eq!(none, ("{open(); }".to_string(), "()".to_string()));
     }
 }

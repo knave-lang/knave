@@ -64,7 +64,7 @@ impl ArgumentBindings {
     }
 
     fn run(&mut self, step: EarlyStep) {
-        if step.is_empty() {
+        if step.binds_nothing() {
             return;
         }
         let Some(last) = self.steps.pop() else {
@@ -78,5 +78,21 @@ impl ArgumentBindings {
 
     pub(super) fn around(self, call: impl FnOnce(Vec<Code>) -> Code) -> Code {
         (self.steps.into_iter()).rfold(call(self.passed), |call, step| step.before(call))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ArgumentBindings, Code, EarlyStep};
+    use crate::emit::fragment::Fragment;
+
+    #[test]
+    fn a_function_without_statements_adds_no_match_around_a_later_block() {
+        let mut bindings = ArgumentBindings::default();
+        bindings.run(EarlyStep::giving(Vec::new(), Vec::new()));
+        bindings.run(EarlyStep::Block(vec![Fragment::Text("open();".into())]));
+        let code = bindings.around(|_| Code::atom("call()")).text();
+        assert!(code.contains("open();"), "{code}");
+        assert!(!code.contains("match"), "{code}");
     }
 }

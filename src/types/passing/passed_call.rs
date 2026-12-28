@@ -25,4 +25,11 @@ impl<'e> PassedCall<'e> {
             _ => None,
         }
     }
+
+    pub fn lent_type(&self, position: usize) -> Option<&'e Type> {
+        match self.callee.ty.parameters()?.get(position)? {
+            Type::Mut(_, lent) => Some(lent),
+            _ => None,
+        }
+    }
 }

@@ -17,17 +17,10 @@ impl<'p> ReceiverCopies<'p> {
 
     pub(super) fn may_be_made_of(&self, lent: &Type) -> bool {
         match lent {
-            Type::Mut(_, place) => self.may_copy_out_of(place),
-            place => self.may_copy_out_of(place),
-        }
-    }
-
-    fn may_copy_out_of(&self, place: &Type) -> bool {
-        match place {
             Type::Named(owner, contents) if self.is_box(*owner) => {
-                contents.iter().any(|content| self.may_copy_out_of(content))
+                contents.iter().any(|content| self.may_be_made_of(content))
             }
-            _ => self.may_copy(place),
+            _ => self.may_copy(lent),
         }
     }
 
@@ -76,8 +69,6 @@ mod tests {
             "order",
             "(ref 'a (vec int))",
             "(box (ref 'a (vec int)))",
-            "(mut 'a (ref 'a (vec int)))",
-            "(mut 'a int)",
         ] {
             assert!(ReceiverFixture::may_copy(ty), "{ty}");
         }
@@ -94,7 +85,6 @@ mod tests {
             "(option string)",
             "(hash-map int int)",
             "bag",
-            "(mut 'a (vec int))",
         ] {
             assert!(!ReceiverFixture::may_copy(ty), "{ty}");
         }

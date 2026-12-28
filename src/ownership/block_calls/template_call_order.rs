@@ -5,7 +5,7 @@ use super::passed_value::PassedValue;
 use super::receiver_copies::ReceiverCopies;
 use crate::core::{BindingId, EarlyBoundText, ParsedTemplate, RustTemplate, TextOrigin};
 use crate::ownership::regions::BorrowFreeTypes;
-use crate::types::PassedCall;
+use crate::types::{PassedCall, TypedProgram};
 
 pub(super) struct TemplateCallOrder<'a> {
     template: &'a RustTemplate,
@@ -13,7 +13,7 @@ pub(super) struct TemplateCallOrder<'a> {
     arguments: CallArguments<'a>,
     effects: ArgumentEffects<'a>,
     borrow_free_types: BorrowFreeTypes<'a>,
-    receiver_copies: ReceiverCopies<'a>,
+    program: &'a TypedProgram,
 }
 
 impl<'a> TemplateCallOrder<'a> {
@@ -30,13 +30,13 @@ impl<'a> TemplateCallOrder<'a> {
             arguments: CallArguments::of(call),
             effects: ArgumentEffects::of(enclosing, call),
             borrow_free_types: BorrowFreeTypes::of(enclosing.program),
-            receiver_copies: ReceiverCopies::of(enclosing.program),
+            program: enclosing.program,
         }
     }
 
     pub(super) fn bound_early(&self) -> Vec<usize> {
         let lent = self.arguments.lent_roots();
-        if !self.uses_an_earlier_loan(&lent) && !self.may_overtake_an_effect() {
+        if lent.is_empty() || !self.uses_an_earlier_loan(&lent) && !self.may_overtake_an_effect() {
             return Vec::new();
         }
         self.text_on_a_lent_place(&lent)
@@ -69,7 +69,8 @@ impl<'a> TemplateCallOrder<'a> {
 
     fn may_copy_its_receiver(&self, text: &EarlyBoundText) -> bool {
         matches!(text, EarlyBoundText::MethodCall { receiver, .. }
-            if (self.receiver_copies).may_be_made_of(&self.call.arguments[*receiver].value.ty))
+            if (self.call.lent_type(*receiver))
+                .is_some_and(|lent| ReceiverCopies::of(self.program).may_be_made_of(lent)))
     }
 
     fn early_in(&self, text: &EarlyBoundText, lent: &[(usize, BindingId)]) -> Vec<usize> {

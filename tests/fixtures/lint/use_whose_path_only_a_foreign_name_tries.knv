@@ -1,0 +1,21 @@
+(use prelude/foreign foreign-names)
+(use modules/shapes origin)
+(use code expand-call list module-definitions)
+
+(defmacro names-beside (x)
+  (list (quote list)
+        (list (quote quote)
+              (module-definitions (quote modules/shapes)))
+        x))
+
+(foreign-names names-beside
+  "name the definitions"
+  :python (fsum))
+
+(defmacro bad (x) (fsum x))
+
+(defmacro kept ()
+  (expand-call (quote (bad 1)))
+  1)
+
+(defn main () (println (kept)))

@@ -1,7 +1,10 @@
+mod step_mark;
+
 use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::source::Span;
+pub use step_mark::StepMark;
 
 #[derive(Clone, Debug)]
 pub struct StepBudget {

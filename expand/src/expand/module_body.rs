@@ -492,14 +492,14 @@ impl Expander<'_> {
         Ok(Some(PendingItem::Impl(scope, form)))
     }
 
-    fn definition_head(&self, form: &Form) -> Result<KernelForm, Diagnostic> {
+    fn definition_head(&mut self, form: &Form) -> Result<KernelForm, Diagnostic> {
         let not_a_definition = || ExpandProblems::not_a_definition(form.span());
-        let head = form
-            .as_list()
-            .and_then(<[Form]>::first)
-            .ok_or_else(not_a_definition)?;
+        let Some([head, ..]) = form.as_list() else {
+            return Err(not_a_definition());
+        };
         let symbol = head.as_symbol().ok_or_else(not_a_definition)?;
-        match self.kind(self.resolve_use(symbol, Namespace::Value, head.span())?) {
+        let binding = self.resolve_use(symbol, Namespace::Value, head.span())?;
+        match self.kind(binding) {
             BindingKind::KernelForm(kernel) => Ok(kernel),
             _ => Err(not_a_definition()),
         }

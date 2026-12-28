@@ -93,6 +93,19 @@ pub enum PatternPart {
     Labeled(FieldLabel, Option<Pattern>),
 }
 
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct KeyedPath {
+    pub value: Box<Expr>,
+    pub steps: Vec<PathStep>,
+    pub item: Box<Expr>,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub enum PathStep {
+    Field(FieldLabel),
+    Key(Expr),
+}
+
 impl PatternArguments {
     pub fn patterns(&self) -> impl Iterator<Item = &Pattern> {
         self.parts.iter().filter_map(|part| match part {
@@ -283,43 +296,6 @@ impl StructExpr {
                 .collect(),
             StructExpr::Field(value, _) => vec![value],
         }
-    }
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub struct KeyedPath {
-    pub value: Box<Expr>,
-    pub keys: Vec<Expr>,
-    pub item: Box<Expr>,
-}
-
-impl KeyedPath {
-    pub fn from_arguments(value: Expr, mut keys_and_item: Vec<Expr>) -> Self {
-        let item = keys_and_item.remove(keys_and_item.len() - 1);
-        Self {
-            value: Box::new(value),
-            keys: keys_and_item,
-            item: Box::new(item),
-        }
-    }
-
-    pub fn arguments(&self) -> Vec<&Expr> {
-        std::iter::once(self.value.as_ref())
-            .chain(&self.keys)
-            .chain(std::iter::once(self.item.as_ref()))
-            .collect()
-    }
-
-    pub fn names_the_whole_place(&self) -> bool {
-        self.keys.is_empty()
-    }
-
-    pub fn keys_and_item(&self) -> Vec<Expr> {
-        self.keys
-            .iter()
-            .chain(std::iter::once(self.item.as_ref()))
-            .cloned()
-            .collect()
     }
 }
 

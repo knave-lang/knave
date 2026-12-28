@@ -1,4 +1,5 @@
 use super::Expander;
+use super::macro_trial::MacroTrial;
 use crate::core::{BindingId, BindingKind, Namespace};
 use crate::reader::{Form, FormKind, Symbol};
 use crate::scope::Resolution;
@@ -15,7 +16,9 @@ impl Expander<'_> {
         span: Span,
     ) -> Option<BindingId> {
         let (trial, left, right) = Self::trial_form(reference, span);
-        let output = self.discarded_expansion(binding, trial).ok()?;
+        let output = MacroTrial::new(self, binding)
+            .discarded_expansion(trial)
+            .ok()?;
         let function = self.output_function(output.form(), &left, &right)?;
         self.resolves_to(function, reference)
     }

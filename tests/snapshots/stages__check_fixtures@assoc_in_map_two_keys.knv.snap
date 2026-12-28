@@ -1,12 +1,15 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/assoc_in_map_two_keys.knv
 ---
-error[L0402]: this function takes 1 argument but 2 were given
- --> check/assoc_in_map_two_keys.knv:3:18
+error[L0479]: a map key must be the last step of a path
+ --> check/assoc_in_map_two_keys.knv:3:35
   |
 3 |   (local changed (assoc-in m ("a" "b") 2))
-  |                  ^^^^^^^^^^^^^^^^^^^^^^^^ expected 1 argument
+  |                               --- ^^^ this step follows a map key
+  |                               |
+  |                               this key names a value of a map
   |
-  = note: run `knave doc L0402` for an explanation
+  = help: read the value at the key, change it, and store it at the key
+  = note: run `knave doc L0479` for an explanation

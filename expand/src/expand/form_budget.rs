@@ -1,10 +1,14 @@
+mod allowance_mark;
+mod budget_mark;
+
 use super::expansion_limit::ExpansionLimit;
 use crate::diagnostic::Diagnostic;
 use crate::interpret::{ListConversion, PassedLimit, StepBudget, Value};
 use crate::reader::Form;
 use crate::scope::Scope;
+pub use allowance_mark::AllowanceMark;
+pub use budget_mark::BudgetMark;
 
-#[derive(Clone)]
 pub struct FormBudget {
     remaining: usize,
     steps: StepBudget,
@@ -176,15 +180,6 @@ mod tests {
         let empty_lists = vec![BudgetFixture::code_list(Vec::new()); FormBudget::EXPANSION_LIMIT];
         let list = BudgetFixture::code_list(empty_lists);
         assert!(!BudgetFixture::new().admits_value(&list));
-    }
-
-    #[test]
-    fn a_cloned_budget_spends_from_the_same_steps() {
-        let budget = FormBudget::full();
-        budget.steps().set_limit(1);
-        let restored = budget.clone();
-        assert!(restored.steps().spend().is_ok());
-        assert!(budget.steps().spend().is_err());
     }
 
     #[test]

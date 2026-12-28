@@ -1,0 +1,34 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/assoc_open_base_undeclared_field.knv
+---
+error[L0408]: no struct has a field `:widht`
+ --> check/assoc_open_base_undeclared_field.knv:8:30
+  |
+8 | (defn one-field (c) (assoc c :widht 3))
+  |                              ^^^^^^ unknown field
+  |
+help: a field with a similar name exists
+  |
+8 - (defn one-field (c) (assoc c :widht 3))
+8 + (defn one-field (c) (assoc c :width 3))
+  |
+  = note: run `knave doc L0408` for an explanation
+
+error[L0408]: no struct has a field `:height`
+  --> check/assoc_open_base_undeclared_field.knv:10:41
+   |
+10 | (defn second-field (c) (assoc c :year 3 :height 4))
+   |                                         ^^^^^^^ unknown field
+   |
+   = note: run `knave doc L0408` for an explanation
+
+error[L0407]: type annotations needed
+  --> check/assoc_open_base_undeclared_field.knv:12:42
+   |
+12 | (defn fields-of-two-structs (c) (assoc c :year 3 :width 4))
+   |                                          ^^^^^ cannot tell which struct's `year` this is
+   |
+   = help: name the struct in a signature, as in `(fn ((ref point)) _)`
+   = note: run `knave doc L0407` for an explanation

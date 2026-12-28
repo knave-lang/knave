@@ -176,9 +176,9 @@ impl<'p> ResultTies<'p> {
     fn sharing_while_borrowing(&self, lambda: &TypedLambda, result: &Type) -> FxHashSet<BindingId> {
         if self.program.type_holds_borrow(result) {
             let regions = ResultRegions::of(self.regions(), lambda);
-            let store_only = regions.store_only_targets();
+            let untied = regions.untied_references();
             let mut sharing = regions.sharing();
-            sharing.retain(|binding| !store_only.contains(binding));
+            sharing.retain(|binding| !untied.contains_key(binding));
             sharing
         } else {
             FxHashSet::default()

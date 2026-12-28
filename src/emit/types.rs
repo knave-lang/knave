@@ -87,10 +87,10 @@ impl LifetimeScope {
     }
 
     fn entering_reference(&self) -> Cow<'_, Self> {
-        if self.outer_reference.is_none() {
+        let Some(outer) = &self.outer_reference else {
             return Cow::Borrowed(self);
-        }
-        Cow::Owned(self.clone().with_outer_reference(None))
+        };
+        Cow::Owned(self.clone().with_outer_reference(outer.entered()))
     }
 
     pub fn eliding(mut self, binding: BindingId) -> Self {

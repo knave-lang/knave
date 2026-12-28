@@ -3,67 +3,45 @@ use std::ops::ControlFlow;
 
 use super::block_loans::BlockLoans;
 use super::called_body::CalledBody;
-use super::copied_borrows::CopiedBorrows;
 use super::loan::Loan;
 use super::temporary_scope::TemporaryScope;
-use super::written_borrow::WrittenBorrow;
 use crate::types::{
     PassedCall, TypedArgument, TypedControl, TypedExpr, TypedExprKind, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
-pub struct LendingExpression<'h, 'e> {
+pub struct LendingExpression<'e> {
     expr: &'e TypedExpr,
-    copied_borrows: Option<&'h dyn CopiedBorrows>,
 }
 
-impl<'h, 'e> LendingExpression<'h, 'e> {
+impl<'e> LendingExpression<'e> {
     pub fn new(expr: &'e TypedExpr) -> Self {
-        Self {
-            expr,
-            copied_borrows: None,
-        }
-    }
-
-    pub fn with_copied_borrows(expr: &'e TypedExpr, copied_borrows: &'h dyn CopiedBorrows) -> Self {
-        Self {
-            expr,
-            copied_borrows: Some(copied_borrows),
-        }
-    }
-
-    fn of(self, expr: &'e TypedExpr) -> Self {
-        Self { expr, ..self }
+        Self { expr }
     }
 
     pub fn may_lend(self) -> bool {
         !matches!(self.expr.kind, TypedExprKind::Leaf(_))
             && self
-                .try_each_loan(TemporaryScope::Statement, &mut |loan| {
-                    self.stop_at_a_loan(&loan)
-                })
+                .try_each_loan(TemporaryScope::Statement, &mut Self::stop_at_a_loan)
                 .is_break()
     }
 
-    fn loan_may_lend(self, loan: &Loan<'e>) -> bool {
+    fn loan_may_lend(loan: &Loan<'e>) -> bool {
         match loan {
             Loan::Temporary(_) => true,
-            Loan::Operand(operand, _) | Loan::Place(operand, _) => self.operand_may_lend(operand),
-            Loan::Copied { value, .. } => self.operand_may_lend(value),
-            Loan::Through(borrow) => self.loan_may_lend(&self.of(borrow).loan_through()),
+            Loan::Operand(operand, _) | Loan::Place(operand, _) => {
+                let operand = Self::new(operand);
+                operand.borrowed_temporary().is_some() || operand.may_lend()
+            }
+            Loan::Through(borrow) => Self::loan_may_lend(&Self::new(borrow).loan_through()),
             Loan::Called(called) => BlockLoans::of_called(*called)
-                .try_each(&mut |loan| self.stop_at_a_loan(&loan))
+                .try_each(&mut Self::stop_at_a_loan)
                 .is_break(),
         }
     }
 
-    fn operand_may_lend(self, operand: &'e TypedExpr) -> bool {
-        let temporary = WrittenBorrow::of(operand).and_then(WrittenBorrow::temporary);
-        temporary.is_some() || self.of(operand).may_lend()
-    }
-
-    fn stop_at_a_loan(self, loan: &Loan<'e>) -> ControlFlow<()> {
-        if self.loan_may_lend(loan) {
+    fn stop_at_a_loan(loan: Loan<'e>) -> ControlFlow<()> {
+        if Self::loan_may_lend(&loan) {
             ControlFlow::Break(())
         } else {
             ControlFlow::Continue(())
@@ -78,7 +56,18 @@ impl<'h, 'e> LendingExpression<'h, 'e> {
     }
 
     pub fn argument_lends_a_temporary(argument: &'e TypedArgument) -> bool {
-        Self::new(&argument.value).loan_may_lend(&Loan::of_argument(argument))
+        Self::loan_may_lend(&Loan::of_argument(argument))
+    }
+
+    pub fn borrowed_temporary(self) -> Option<&'e TypedExpr> {
+        match &self.expr.kind {
+            TypedExprKind::Borrow(_, value) if Loan::is_temporary(value) => Some(value),
+            _ => None,
+        }
+    }
+
+    pub fn borrows_a_borrow(self) -> bool {
+        matches!(&self.expr.kind, TypedExprKind::Borrow(_, value) if Self::is_borrow(value))
     }
 
     pub fn loan_through(self) -> Loan<'e> {
@@ -114,7 +103,6 @@ impl<'h, 'e> LendingExpression<'h, 'e> {
                 lend(Loan::Operand(value, TemporaryScope::Statement))
             }
             TypedExprKind::Control(control) => Self::control_loans(control, scope, lend),
-            TypedExprKind::Deref(reference) => self.copied_loans(reference, scope, lend),
             _ => ControlFlow::Continue(()),
         }
     }
@@ -175,25 +163,8 @@ impl<'h, 'e> LendingExpression<'h, 'e> {
         }
     }
 
-    fn copied_loans<B>(
-        self,
-        reference: &'e TypedExpr,
-        scope: TemporaryScope,
-        lend: &mut impl FnMut(Loan<'e>) -> ControlFlow<B>,
-    ) -> ControlFlow<B> {
-        if self.may_copy_a_borrow() {
-            lend(WrittenBorrow::copied_loan(reference, scope))
-        } else {
-            ControlFlow::Continue(())
-        }
-    }
-
-    fn may_copy_a_borrow(self) -> bool {
-        (self.copied_borrows).is_some_and(|borrows| borrows.may_copy_a_borrow(&self.expr.ty))
-    }
-
     fn read_loan(owner: &'e TypedExpr) -> Loan<'e> {
-        if WrittenBorrow::of(owner).is_some_and(WrittenBorrow::borrows_a_borrow) {
+        if Self::new(owner).borrows_a_borrow() {
             Loan::Through(owner)
         } else {
             Loan::Place(owner, TemporaryScope::Statement)
@@ -203,13 +174,16 @@ impl<'h, 'e> LendingExpression<'h, 'e> {
     fn lends_owner(self, owner: &'e TypedExpr) -> bool {
         self.expr.ty.is_reference() && !owner.ty.is_reference() && Loan::is_temporary(owner)
     }
+
+    fn is_borrow(value: &TypedExpr) -> bool {
+        matches!(value.kind, TypedExprKind::Borrow(..))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::LendingExpression;
     use crate::types::TypedProgramFixture;
-    use crate::types::owners::HeldBorrows;
 
     struct LendingFixture {
         program: TypedProgramFixture,
@@ -234,12 +208,6 @@ mod tests {
             (defn pick-label (tag) tag)
             (defn field-of-a-returned-reference (tag) (local t (first-letter (:text (pick-label tag)))) t)
             (defn block-local () (local t (do (local s (first-letter (as-str (announced \"a\")))) s)) t)
-            (def kept-text (rust \"keep({0})\" (where ('a) (fn ((ref 'a str)) (ref 'a (ref 'a str))))))
-            (defn copied-text () (local t (deref (kept-text (as-str (announced \"a\"))))) t)
-            (defn copied-written-borrow () (local t (deref (ref (as-str (announced \"a\"))))) t)
-            (defn copied-from-a-local (text) (local t (deref (ref (first-letter text)))) t)
-            (def kept-size (rust \"size({0})\" (fn ((ref str)) (ref int))))
-            (defn copied-number () (local n (deref (kept-size (as-str (announced \"a\"))))) n)
             (defn main ())";
 
         fn new() -> Self {
@@ -249,9 +217,13 @@ mod tests {
         }
 
         fn may_lend(&self, function: &str) -> bool {
-            let held = HeldBorrows::new(self.program.program());
-            LendingExpression::with_copied_borrows(self.program.last_let_value(function), &held)
-                .may_lend()
+            LendingExpression::new(self.program.last_let_value(function)).may_lend()
+        }
+
+        fn borrows_a_temporary(&self, function: &str) -> bool {
+            LendingExpression::new(self.program.last_let_value(function))
+                .borrowed_temporary()
+                .is_some()
         }
     }
 
@@ -291,6 +263,16 @@ mod tests {
     }
 
     #[test]
+    fn names_the_temporary_a_written_borrow_takes() {
+        assert!(LendingFixture::new().borrows_a_temporary("written-borrow"));
+    }
+
+    #[test]
+    fn a_match_is_not_itself_a_borrowed_temporary() {
+        assert!(!LendingFixture::new().borrows_a_temporary("scrutinee-borrow"));
+    }
+
+    #[test]
     fn a_field_read_through_a_returned_reference_lends_nothing() {
         assert!(!LendingFixture::new().may_lend("field-of-a-returned-reference"));
     }
@@ -298,25 +280,5 @@ mod tests {
     #[test]
     fn a_block_local_on_a_temporary_may_lend() {
         assert!(LendingFixture::new().may_lend("block-local"));
-    }
-
-    #[test]
-    fn a_borrow_copied_out_of_a_temporary_may_lend() {
-        let fixture = LendingFixture::new();
-        assert!(fixture.may_lend("copied-text"));
-        assert!(fixture.may_lend("copied-written-borrow"));
-        assert!(!fixture.may_lend("copied-from-a-local"));
-    }
-
-    #[test]
-    fn a_search_without_copied_borrows_ends_at_the_copy() {
-        let fixture = LendingFixture::new();
-        let copied = fixture.program.last_let_value("copied-text");
-        assert!(!LendingExpression::new(copied).may_lend());
-    }
-
-    #[test]
-    fn a_number_copied_out_of_a_temporary_lends_nothing() {
-        assert!(!LendingFixture::new().may_lend("copied-number"));
     }
 }

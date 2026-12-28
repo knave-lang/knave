@@ -28,9 +28,6 @@ impl<'r, 'p> ExtendedOwner<'r, 'p> {
         let Some((temporary, outside)) = path.split_last() else {
             return false;
         };
-        if Self::is_a_borrow(temporary) {
-            return self.each_extends(path);
-        }
         let values = if self.is_a_part(temporary) {
             path
         } else {
@@ -66,7 +63,6 @@ impl<'r, 'p> ExtendedOwner<'r, 'p> {
     fn extends(self, step: &[&TypedExpr]) -> bool {
         match &step[0].kind {
             TypedExprKind::Borrow(..)
-            | TypedExprKind::Deref(_)
             | TypedExprKind::Variant(..)
             | TypedExprKind::Struct(TypedStructExpr::New(..)) => true,
             TypedExprKind::Control(TypedControl::Block(block)) => {
@@ -78,51 +74,5 @@ impl<'r, 'p> ExtendedOwner<'r, 'p> {
 
     fn templates(self) -> CalledTemplates<'p> {
         CalledTemplates::new(self.rules.program(), self.rules.plan())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::ExtendedOwner;
-    use crate::emit::owner_rules::OwnerRules;
-    use crate::emit::test_program::TestProgram;
-
-    struct ExtensionFixture {
-        program: TestProgram,
-    }
-
-    impl ExtensionFixture {
-        const OWNER: &'static str = "(->counted :text \"a\" :sizes (vec 1 2))";
-        const SOURCE: &'static str = "
-            (defstruct counted :text (ref str) :sizes (vec int))
-            (type same (where (a) (fn ((ref a)) (ref a))))
-            (defn same (value) value)
-            (defn copied-item ()
-              (local x (deref (ref (at (:sizes (->counted :text \"a\" :sizes (vec 1 2))) 0)))) x)
-            (defn copied-field ()
-              (local x (deref (ref (ref (:text (->counted :text \"a\" :sizes (vec 1 2))))))) (len x))
-            (defn copied-out-of-a-call ()
-              (local x (deref (same (ref (at (:sizes (->counted :text \"a\" :sizes (vec 1 2))) 0))))) x)
-            (defn main ())";
-
-        fn extends_the_owner(function: &str) -> bool {
-            let program = TestProgram::checked(Self::SOURCE);
-            let fixture = Self { program };
-            let plan = fixture.program.plan();
-            let value = fixture.program.last_let_value(function);
-            let rules = OwnerRules::new(fixture.program.program(), &plan, value);
-            ExtendedOwner::new(&rules).ends(&fixture.program.path_to(value, Self::OWNER))
-        }
-    }
-
-    #[test]
-    fn a_copy_leaves_the_value_that_holds_its_part_in_place() {
-        assert!(ExtensionFixture::extends_the_owner("copied-item"));
-        assert!(ExtensionFixture::extends_the_owner("copied-field"));
-    }
-
-    #[test]
-    fn a_call_between_the_copy_and_the_part_ends_the_extension() {
-        assert!(!ExtensionFixture::extends_the_owner("copied-out-of-a-call"));
     }
 }

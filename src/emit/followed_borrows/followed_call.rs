@@ -98,7 +98,7 @@ impl<'r, 'e, 'p> FollowedCall<'r, 'e, 'p> {
     }
 
     fn passed(self, position: usize, carried: CarriedType) -> CarriedType {
-        PassedBorrow::of(self.flows.rules(), &self.call.arguments[position]).around(carried)
+        PassedBorrow::of(&self.call.arguments[position]).around(carried)
     }
 
     fn followed<'s>(

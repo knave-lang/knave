@@ -1,6 +1,5 @@
 use rustc_hash::FxHashSet;
 
-use super::copied_borrows::CopiedBorrows;
 use super::drop_structure::DropStructure;
 use super::iterator_drop::IteratorDrop;
 use crate::core::ClosureKind;
@@ -154,12 +153,6 @@ impl DropSearch<'_, '_> {
             || !DropStructure::is_judged(ty)
             || (structure.dropped_parts(ty))
                 .is_none_or(|parts| parts.iter().any(|part| self.reaches_borrow(part)))
-    }
-}
-
-impl CopiedBorrows for HeldBorrows<'_> {
-    fn may_copy_a_borrow(&self, copied: &Type) -> bool {
-        self.may_hold(copied)
     }
 }
 

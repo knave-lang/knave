@@ -7,11 +7,6 @@ pub enum Loan<'e> {
     Operand(&'e TypedExpr, TemporaryScope),
     Place(&'e TypedExpr, TemporaryScope),
     Through(&'e TypedExpr),
-    Copied {
-        reference: &'e TypedExpr,
-        value: &'e TypedExpr,
-        scope: TemporaryScope,
-    },
     Called(CalledBody<'e>),
 }
 

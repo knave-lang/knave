@@ -8,7 +8,7 @@ A name that borrows a temporary keeps it alive until the name is no longer used,
 
 Those forms are `let`, `local`, `let-match` and a `match` of one arm, a `loop` binder's start, and the argument of a closure called where it is written.
 
-You never need to bind a temporary first to make a borrow of it last, with five exceptions.
+You never need to bind a temporary first to make a borrow of it last, with six exceptions.
 
 The first exception is a call that stores a borrow of a temporary in another name and returns a value that holds no borrow.
 
@@ -29,6 +29,10 @@ So `(let (t (loop (i 0) (if (< i 1) (recur (+ i 1)) (as-str (str s "z"))))) (pri
 The fifth exception is a `rust` template that calls a method that may give a value, as described below, under a `deref`, or in a struct outside `let` and `local`.
 
 So with `(def copied (rust "{0}.clone()" (where ('l a) (fn ((ref 'l (ref 'l a))) (ref 'l a)))))`, a name of `(deref (ref (copied (ref (peek (lock-it c))))))` is a rustc error, E0716, and `(let (lock (lock-it c)) ...)` around the form fixes it.
+
+The sixth exception is a `deref` that copies a borrow out of a temporary.
+
+So `(let (t (deref (ref (as-str (str "zz"))))) (println t))` is a rustc error, E0716, and `(let (text (str "zz")) (let (t (deref (ref (as-str text)))) (println t)))` avoids it.
 
 A temporary that does something when dropped, such as a lock guard or a buffered file, is released at the end of the statement that builds it when nothing the form binds can still use it.
 
@@ -51,10 +55,6 @@ So reading `second` of `(pair (peek (lock-it c)) name)` releases the lock, and s
 A value that is built in place lives as long as a borrow that points into it, and then so does each temporary that any of its parts borrows.
 
 So `(as-str (:r (->duo :l (peek (lock-it c)) :r (str "zz"))))` keeps the lock while the text is in use, because the text is inside the struct that also borrows the lock.
-
-A `deref` that copies a borrow out of a temporary keeps what the borrow points into, as `(deref (ref (as-str (str "zz"))))` does.
-
-A `deref` that copies an item or a field out keeps only what that item or field borrows. So `(deref (ref (at (:r (->duo :l (peek (lock-it c)) :r (vec name))) 0)))` releases the lock when `name` is a `(ref str)`.
 
 A part that is a borrow of something else does not point into the value. So `(trim (:r (->duo :l (peek (lock-it c)) :r name)))` releases the lock when `name` is a `(ref str)`.
 

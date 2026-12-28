@@ -11,9 +11,7 @@ use crate::emit::short_form::ShortForm;
 use crate::emit::template::call_layout::TemplateCallLayout;
 use crate::emit::template_call_layouts::TemplateCallLayouts;
 use crate::emit::tree_position::TreePosition;
-use crate::types::owners::{
-    BlockLoans, CalledBody, LendingExpression, Loan, TemporaryScope, WrittenBorrow,
-};
+use crate::types::owners::{BlockLoans, CalledBody, LendingExpression, Loan, TemporaryScope};
 use crate::types::{PassedCall, TypedExpr, TypedExprKind};
 
 mod last_forms;
@@ -21,7 +19,6 @@ mod last_forms;
 use last_forms::LastForms;
 
 pub struct TemporarySearch<'r, 'p, 'e> {
-    rules: &'r OwnerRules<'p>,
     released: ReleasedTemporary<'r, 'p>,
     template_call_layouts: TemplateCallLayouts<'p>,
     statements: FormStatements<'r, 'p>,
@@ -37,7 +34,6 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     pub fn new(rules: &'r OwnerRules<'p>, names: BoundNames<'r, 'p>) -> Self {
         let plan = rules.plan();
         Self {
-            rules,
             released: ReleasedTemporary::new(rules, names),
             template_call_layouts: TemplateCallLayouts::new(plan),
             statements: FormStatements::new(rules),
@@ -50,7 +46,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
 
     pub fn of_bound_value(mut self, value: &'e TypedExpr) -> FoundTemporaries {
         self.path.push(value);
-        if LendingExpression::with_copied_borrows(value, self.rules).may_lend() {
+        if LendingExpression::new(value).may_lend() {
             self.visit(value, TemporaryScope::Binding);
         }
         self.blocks_within(value);
@@ -124,8 +120,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
 
     fn visit(&mut self, expr: &'e TypedExpr, scope: TemporaryScope) {
         if self.statements.may_lend(&self.path) {
-            LendingExpression::with_copied_borrows(expr, self.rules)
-                .for_each_loan(scope, |loan| self.take(loan));
+            LendingExpression::new(expr).for_each_loan(scope, |loan| self.take(loan));
         }
         if let (TypedExprKind::Control(control), TemporaryScope::Binding) = (&expr.kind, scope) {
             self.blocks_of_each(LastForms::of_control(control));
@@ -151,15 +146,6 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
                 self.take(LendingExpression::new(borrow).loan_through());
                 self.path.pop();
             }
-            Loan::Copied {
-                reference,
-                value,
-                scope,
-            } => {
-                self.path.push(reference);
-                self.operand(value, scope);
-                self.path.pop();
-            }
             Loan::Called(called) => self.called_body(called),
         }
     }
@@ -171,11 +157,13 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     }
 
     fn lift_from(&mut self, operand: &'e TypedExpr, scope: TemporaryScope) {
-        let borrow = WrittenBorrow::of(operand).filter(|_| scope == TemporaryScope::Statement);
-        match borrow.and_then(|borrow| Some((borrow, borrow.temporary()?))) {
-            Some((borrow, inner)) if borrow.borrows_a_borrow() => self.borrowed_borrow(inner),
-            Some((_, temporary)) => self.borrowed(temporary),
-            None => self.visit(operand, scope),
+        let lending = LendingExpression::new(operand);
+        match lending.borrowed_temporary() {
+            Some(inner) if scope == TemporaryScope::Statement && lending.borrows_a_borrow() => {
+                self.borrowed_borrow(inner)
+            }
+            Some(temporary) if scope == TemporaryScope::Statement => self.borrowed(temporary),
+            _ => self.visit(operand, scope),
         }
     }
 

@@ -1,9 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/a_call_that_takes_a_field_that_holds_a_borrow_keeps_the_temporary.knv
----
-let7false
-local7false
-match7false
-endtrue

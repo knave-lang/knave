@@ -11,7 +11,7 @@ use super::trait_call_writer::TraitCallWriter;
 use super::trait_method::TraitMethod;
 use super::trait_paths::TraitPaths;
 use super::trait_receiver::{PathReceiver, TraitReceiver};
-use crate::types::{PassedCall, TypedArgument, TypedProgram, WrittenBorrows};
+use crate::types::{PassedCall, Type, TypedArgument, TypedProgram, WrittenBorrows};
 
 pub(super) struct TraitCall<'w, 'a> {
     writer: &'w mut dyn TraitCallWriter,
@@ -50,7 +50,7 @@ impl<'w, 'a> TraitCall<'w, 'a> {
         let form = self.form(program, call.arguments);
         let early = EarlyArguments::of_trait_call(program, call, form.receiver_loan());
         if early.part_a_function_from_its_locals(program, call)
-            && !self.receiver(program).shares_its_name_with_a_known_method()
+            && self.may_leave_out_its_trait(program, call.arguments)
         {
             (
                 form.lending_a_changed_receiver_last(),
@@ -61,17 +61,25 @@ impl<'w, 'a> TraitCall<'w, 'a> {
         }
     }
 
+    fn may_leave_out_its_trait(&self, program: &TypedProgram, arguments: &[TypedArgument]) -> bool {
+        self.method.info().receiver.is_some()
+            && !(self.receiver(program)).must_name_its_trait(Self::implementor(arguments))
+    }
+
     fn form(&self, program: &TypedProgram, arguments: &[TypedArgument]) -> TraitCallForm {
         let Some(kind) = self.method.info().receiver else {
             return TraitCallForm::Function;
         };
-        let receiver = &arguments[0].value;
-        let implementor = ReceiverLayers::of(&receiver.ty).implementor();
+        let implementor = Self::implementor(arguments);
         let Some(path_receiver) = self.receiver(program).in_path_call(implementor) else {
             return TraitCallForm::Method(kind);
         };
-        let place = ReceiverPlace::of(program, self.writer, receiver);
+        let place = ReceiverPlace::of(program, self.writer, &arguments[0].value);
         TraitCallForm::naming_the_trait(kind, path_receiver, &place)
+    }
+
+    fn implementor(arguments: &[TypedArgument]) -> &Type {
+        ReceiverLayers::of(&arguments[0].value.ty).implementor()
     }
 
     fn receiver<'p>(&'p self, program: &'p TypedProgram) -> TraitReceiver<'p> {

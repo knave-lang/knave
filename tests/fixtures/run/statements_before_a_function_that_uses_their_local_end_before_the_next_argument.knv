@@ -11,11 +11,13 @@
     (push! xs (len (shorten " abc ")))
     (+ n (len xs))))
 
-(type size (fn ((ref (vec int))) int))
+(deftrait sized
+  (size (fn ((ref self)) int)))
 
-(defn size (xs)
-  (println "size")
-  (len xs))
+(impl sized (vec int)
+  (size (xs)
+    (println "size")
+    (len xs)))
 
 (defstruct guard
   :name string)
@@ -33,10 +35,10 @@
   :text (ref str))
 
 (type a-local-borrow
-  (fn ((ref str)) int))
+  (where ((a viewed sized))
+    (fn (a (ref str)) int)))
 
-(defn a-local-borrow (text)
-  (local xs (vec 1 2))
+(defn a-local-borrow (xs text)
   (see! xs
         (do
           (local g (named "guard"))
@@ -48,10 +50,10 @@
         (size xs)))
 
 (type a-matched-borrow
-  (fn ((ref str)) int))
+  (where ((a viewed sized))
+    (fn (a (ref str)) int)))
 
-(defn a-matched-borrow (text)
-  (local xs (vec 1 2))
+(defn a-matched-borrow (xs text)
   (see! xs
         (match (pair (named "matched") text)
           ((pair g r)
@@ -62,10 +64,10 @@
         (size xs)))
 
 (type a-borrow-beside-a-guard
-  (fn ((ref str)) int))
+  (where ((a viewed sized))
+    (fn (a (ref str)) int)))
 
-(defn a-borrow-beside-a-guard (text)
-  (local xs (vec 1 2))
+(defn a-borrow-beside-a-guard (xs text)
   (see! xs
         (do
           (local held (->view :guard (named "field") :text text))
@@ -77,6 +79,6 @@
 
 (defn main ()
   (local text (str "outer"))
-  (println (a-local-borrow (as-str text)))
-  (println (a-matched-borrow (as-str text)))
-  (println (a-borrow-beside-a-guard (as-str text))))
+  (println (a-local-borrow (vec 1 2) (as-str text)))
+  (println (a-matched-borrow (vec 1 2) (as-str text)))
+  (println (a-borrow-beside-a-guard (vec 1 2) (as-str text))))

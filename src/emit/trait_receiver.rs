@@ -43,14 +43,17 @@ impl<'p> TraitReceiver<'p> {
         types.boxed_object(element).is_some() && !self.is_implemented_for(element)
     }
 
-    fn another_method_may_run(&self, element: &Type) -> bool {
+    fn another_method_may_run(&self, implementor: &Type) -> bool {
+        matches!(implementor, Type::Generic(_)) || self.must_name_its_trait(implementor)
+    }
+
+    pub(super) fn must_name_its_trait(&self, implementor: &Type) -> bool {
         let rust_types = self.program.declarations.types().rust_types();
-        matches!(element, Type::Generic(_))
-            || RustDefinedTypes::new(rust_types).include(element)
+        RustDefinedTypes::new(rust_types).include(implementor)
             || self.shares_its_name_with_a_known_method()
     }
 
-    pub(super) fn shares_its_name_with_a_known_method(&self) -> bool {
+    fn shares_its_name_with_a_known_method(&self) -> bool {
         let rust_name = self.method.rust_name();
         RustPreludeMethods::include(rust_name)
             || (self.scope)

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_without_a_receiver_given_a_function_of_a_local.knv
+---
+5
+5

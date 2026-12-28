@@ -22,6 +22,12 @@
     (push! xs (len (shorten " abc ")))
     n))
 
+(deftrait counted
+  (count-of (fn ((ref self)) int)))
+
+(impl counted (vec int)
+  (count-of (xs) (len xs)))
+
 (type function-uses-no-local! (fn () int))
 
 (defn function-uses-no-local! ()
@@ -46,6 +52,20 @@
             (println (len prefix))
             (trim x)))
         (len xs)))
+
+(type parameter-has-no-method-of-that-name!
+  (where ((a viewed counted))
+    (fn (a (ref str)) int)))
+
+(defn parameter-has-no-method-of-that-name! (xs text)
+  (see! xs
+        (do
+          (local prefix text)
+          (println prefix)
+          (fn ((x (ref str)))
+            (println (len prefix))
+            (trim x)))
+        (count-of xs)))
 
 (type rust-has-the-name-of-the-method!
   (fn ((ref str)) int))
@@ -88,6 +108,7 @@
 (defn main ()
   (println (function-uses-no-local!))
   (println (function-uses-a-local! "a"))
+  (println (parameter-has-no-method-of-that-name! (vec 1) "a"))
   (println (rust-has-the-name-of-the-method! "a"))
   (println (function-is-alone!))
   (println (arm-opens-a-box! (chain/link 2 none)))

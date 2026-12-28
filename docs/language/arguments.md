@@ -224,15 +224,15 @@ In a call of a function or a closure, an argument that is not `mut` gets a `let`
 - A later argument changes a `mut` parameter that the call passes on, as in `(view-count! s (fn (x) (+ x 1)) (grown! xs (bump! s)))`.
 - A later argument, or the argument itself, uses the closure that is called, and the closure changes what it captures, as in `(add! 1 (fn (x) (+ x 1)) (add! 2 inc 3))`.
 
-In every other case, an argument that names or writes a function stays in the call, because a `let` would lose the type of its parameter: `(view! (mut ys) trim (grown! (mut xs) (len ys)))` emits `let call_argument_2 = ..;` before `view(&mut ys, |argument_0: &str| argument_0.trim(), call_argument_2)`.
+Otherwise, an argument that names or writes a function stays in the call, because a `let` would lose the type of its parameter: `(view! (mut ys) trim (grown! (mut xs) (len ys)))` emits `let call_argument_2 = ..;` before `view(&mut ys, |argument_0: &str| argument_0.trim(), call_argument_2)`.
 
-A trait method call always keeps such an argument in the call.
+A trait method call always keeps such an argument.
 
 A `do` or a sure `match` that ends in such a function first runs its other forms, in a block that drops their locals: `(see! xs (do (println (len xs)) trim) (len xs))` starts with `{ println!(..); }`.
 
-If a trait method call's function uses one of those locals, the `do` stays in the call, and a `(mut self)` method is called as `xs.see(..)`, lending `xs` last.
+If a trait method call's function uses one of those locals, all live until the call returns if the method has no receiver, the value's type comes from Rust, or Rust's prelude or another trait in scope has a method of that name.
 
-Where Rust's prelude or another trait in scope has a method of that name, the call still names its trait, and those locals live until it returns.
+Otherwise, the `do` stays in the call, and a `(mut self)` method is called as `x.see(..)`, lending `x` last.
 
 An argument that builds a value around a function gets a `let` with the type of its parameter: `(fill! (mut xs) (some (fn (x) (+ x 1))) (len xs))` emits `let call_argument_1: Option<fn(i64) -> i64> = Some(|x: i64| x + 1);`.
 

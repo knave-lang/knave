@@ -24,7 +24,7 @@ impl<'p> PassingCode<'p> {
         let private = &self.typed.declarations.types().private_structs;
         let macros = self.macro_modules(passed_by).iter().copied();
         (self.enclosing_module(passed_by).into_iter().chain(macros))
-            .any(|module| private.show(owner, field, module))
+            .any(|module| !private.hide_from(owner, field, Some(module)))
     }
 
     pub(super) fn changes_a_field(&self, reader: &FieldReader) -> bool {

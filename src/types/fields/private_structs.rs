@@ -25,13 +25,17 @@ impl PrivateStructs {
     }
 
     pub(in crate::types) fn hide(&self, binding: BindingId, label: &FieldLabel) -> bool {
-        let reader = label.written_in.id();
-        !reader.is_some_and(|reader| self.show(binding, &label.name, reader))
-            && self.by_binding.contains_key(&binding)
+        self.hide_from(binding, &label.name, label.written_in.id())
     }
 
-    pub(in crate::types) fn show(&self, binding: BindingId, field: &str, reader: ModuleId) -> bool {
-        (self.by_binding.get(&binding)).is_none_or(|module| module.shows(field, reader))
+    pub(in crate::types) fn hide_from(
+        &self,
+        binding: BindingId,
+        field: &str,
+        reader: Option<ModuleId>,
+    ) -> bool {
+        (self.by_binding.get(&binding))
+            .is_some_and(|module| !reader.is_some_and(|reader| module.shows(field, reader)))
     }
 
     pub(super) fn is_readable_outside_its_module(

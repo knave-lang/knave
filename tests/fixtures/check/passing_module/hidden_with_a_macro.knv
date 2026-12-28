@@ -1,6 +1,7 @@
-(export def-log log-own log-through origin)
+(export ->cell cell def-log def-logger log-own log-shown
+        log-through origin shown-name)
 
-(use passing_module/greet hello)
+(use passing_module/greet hello name-of)
 (use passing_module/log log)
 
 (defstruct point
@@ -17,3 +18,21 @@
 (defmacro def-log (name x)
   (template (defn (unquote name) ()
               (println (hello (unquote x))))))
+
+(defmacro def-logger (name)
+  (template (defmacro (unquote name) ()
+              (template (println (hello (origin)))))))
+
+(defstruct (cell a)
+  :value a)
+
+(deftrait shown-name
+  (shown-name
+    (fn ((ref self)) string)))
+
+(impl shown-name (cell a)
+  (shown-name (self)
+    (name-of (:value self))))
+
+(defmacro log-shown (x)
+  (template (println (shown-name (->cell (unquote x))))))

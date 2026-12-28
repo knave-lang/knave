@@ -1,5 +1,6 @@
 use rustc_hash::FxHashMap;
 
+use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::lost_slots::LostSlots;
 use super::point_id::PointId;
@@ -13,6 +14,16 @@ pub struct Losses<'w> {
     pub received: Vec<Received<'w>>,
     pub unfollowed: Vec<Holdings>,
     pub given_to_closures: Vec<GivenToClosures>,
+}
+
+impl Losses<'_> {
+    pub fn held_by(&self, local: BindingId) -> Holdings {
+        let held = Holdings::from(HeldValue::of(local));
+        match self.defined.get(&local) {
+            Some(lost) => held.merged(Holdings::from(lost.clone())),
+            None => held,
+        }
+    }
 }
 
 pub struct Received<'w> {

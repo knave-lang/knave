@@ -123,7 +123,7 @@ impl<'w> BodyWalk<'w> {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 let point = self.builder.read(at, *binding, expr.span);
-                Walked::holding(point, self.builder.held_by(*binding))
+                Walked::holding(point, self.builder.losses().held_by(*binding))
             }
             TypedExprKind::Fn(lambda) => {
                 self.closures.push(Closure::new(lambda, expr.span));

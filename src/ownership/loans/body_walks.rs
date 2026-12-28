@@ -19,7 +19,6 @@ impl<'w> BodyWalks<'w> {
 
     pub fn restored(self) -> BodyFacts<'w> {
         let lost = self.whole.lost_loans(&self.lenders, &self.divided);
-        let restored = self.divided.restoring(&lost);
-        restored.outlived_as_in(self.whole).facts()
+        self.divided.restoring(&lost).facts()
     }
 }

@@ -2,7 +2,6 @@ use super::arm_exits::ArmExits;
 use super::body_record::BodyRecord;
 use super::control_flow_graph::ControlFlowGraph;
 use super::finished_body::FinishedBody;
-use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_table::LoanTable;
@@ -42,14 +41,6 @@ impl<'w> BodyBuilder<'w> {
         let lost = held.lost();
         if !lost.is_empty() {
             (self.losses.defined.entry(binder.binding).or_default()).extend(lost);
-        }
-    }
-
-    pub fn held_by(&self, local: BindingId) -> Holdings {
-        let held = Holdings::from(HeldValue::of(local));
-        match self.losses.defined.get(&local) {
-            Some(lost) => held.merged(Holdings::from(lost.clone())),
-            None => held,
         }
     }
 

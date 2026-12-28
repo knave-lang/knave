@@ -40,13 +40,9 @@ impl<'p> BodyLoans<'p> {
 
     pub fn facts<'w>(&'w self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
         let body = BodyWalk::new(&self.divided).finished(lambda);
-        if !body.may_lose_a_loan() {
+        let Some(lenders) = body.lost_lenders() else {
             return body.facts();
-        }
-        let lenders = body.lost_lenders();
-        if lenders.is_empty() {
-            return body.facts();
-        }
+        };
         BodyWalks::new(body, self.whole(lambda), lenders).restored()
     }
 

@@ -15,7 +15,7 @@ impl LoanPartners {
         let partners = (from.ids())
             .filter_map(|loan| {
                 let lending = from.loan(loan).lending();
-                let candidates = unpaired.get_mut(&lending.source_order())?;
+                let candidates = unpaired.get_mut(&lending.lent().source_order())?;
                 let partner = (candidates.iter())
                     .position(|candidate| to.loan(*candidate).lending() == lending)?;
                 Some((loan, candidates.remove(partner)))

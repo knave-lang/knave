@@ -6,7 +6,6 @@ use super::loan_names::LoanNames;
 use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use crate::source::Span;
-use crate::types::TypedBinder;
 
 #[derive(Clone)]
 pub struct Lending {
@@ -38,12 +37,8 @@ impl Lending {
         Self { extent, ..self }
     }
 
-    pub fn needs(&self, local: &TypedBinder) -> bool {
-        self.extent == LentExtent::Place && self.place.is_part_of(local)
-    }
-
     pub fn lent(&self) -> LentPlace<'_> {
-        LentPlace::new(&self.place, self.kind, self.span)
+        LentPlace::new(&self.place, (self.kind, self.extent), self.span)
     }
 
     pub fn excluding(&self, access: &PlaceAccess) -> Option<&'static dyn Access> {
@@ -56,10 +51,6 @@ impl Lending {
 
     pub fn access(&self) -> PlaceAccess {
         PlaceAccess::new(self.place.clone(), self.kind.access(), self.span)
-    }
-
-    pub fn source_order(&self) -> (usize, usize) {
-        (self.span.source().index(), self.span.range().start)
     }
 
     pub fn written(&self, names: &LoanNames<'_>) -> String {

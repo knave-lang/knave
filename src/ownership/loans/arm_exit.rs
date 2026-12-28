@@ -1,5 +1,5 @@
 use super::holdings::Holdings;
-use super::lending::Lending;
+use super::lent_place::LentPlace;
 use super::loan_table::LoanTable;
 use super::outlived_binder::OutlivedBinder;
 use super::value_regions::ValueRegions;
@@ -30,11 +30,11 @@ impl<'w> ArmExit<'w> {
         loans: &LoanTable,
     ) -> Vec<OutlivedBinder<'w>> {
         let leaving = regions.of_holdings(&self.held);
-        let lent: Vec<&Lending> = (leaving.into_iter())
-            .map(|loan| loans.loan(loan).lending())
+        let lent: Vec<LentPlace<'_>> = (leaving.into_iter())
+            .map(|loan| loans.loan(loan).lending().lent())
             .collect();
         (self.stored_binders().into_iter())
-            .filter(|binder| lent.iter().any(|lending| lending.needs(binder)))
+            .filter(|binder| lent.iter().any(|place| place.needs(binder)))
             .map(|binder| OutlivedBinder::new(binder, self.matched))
             .collect()
     }

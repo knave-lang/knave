@@ -40,15 +40,17 @@ impl<'w> FinishedBody<'w> {
         BodyFacts::new(self.graph.finished(), self.record)
     }
 
-    pub fn may_lose_a_loan(&self) -> bool {
+    pub fn lost_lenders(&self) -> Option<LostLenders> {
+        self.may_lose_a_loan()
+            .then(|| LostLenders::among(&self.record, &self.losses))
+            .filter(|lenders| !lenders.is_empty())
+    }
+
+    fn may_lose_a_loan(&self) -> bool {
         !(self.record.returned.lost().is_empty()
             && self.losses.defined.is_empty()
             && self.losses.stored_into.is_empty()
             && self.losses.received.is_empty())
-    }
-
-    pub fn lost_lenders(&self) -> LostLenders {
-        LostLenders::among(&self.record, &self.losses)
     }
 
     pub fn lost_loans<'b>(
@@ -73,11 +75,6 @@ impl<'w> FinishedBody<'w> {
         for received in &self.losses.received {
             (self.graph).receive(received.point, lost.received_by(received.callee));
         }
-        self
-    }
-
-    pub fn outlived_as_in(mut self, whole: Self) -> Self {
-        self.record.outlived.extend(whole.record.outlived);
         self
     }
 
@@ -156,7 +153,7 @@ mod tests {
         }
 
         fn received(divided: FinishedBody<'_>, whole: &FinishedBody<'_>) -> Vec<(PointId, LoanId)> {
-            let lenders = divided.lost_lenders();
+            let lenders = divided.lost_lenders().expect("the walk loses a loan");
             let lost = whole.lost_loans(&lenders, &divided);
             let graph = divided.restoring(&lost).graph.finished();
             (graph.points())

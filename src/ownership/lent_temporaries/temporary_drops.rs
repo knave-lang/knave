@@ -32,18 +32,18 @@ impl BlockDrop {
 
 #[derive(Clone, Copy)]
 pub(super) enum WalkStep {
-    IntoABoundValue,
-    IntoAChosenValue,
-    IntoALoopResult,
-    IntoAReadPlace,
-    IntoACopiedValue,
+    BoundValue,
+    ChosenValue,
+    LoopResult,
+    ReadPlace,
+    CopiedValue,
 }
 
 impl WalkStep {
     pub(super) fn choosing_in(value: &TypedExpr) -> Self {
         match value.kind {
-            TypedExprKind::Call(..) => Self::IntoALoopResult,
-            _ => Self::IntoAChosenValue,
+            TypedExprKind::Call(..) => Self::LoopResult,
+            _ => Self::ChosenValue,
         }
     }
 }
@@ -56,7 +56,7 @@ impl TemporaryDrops {
 
     pub(super) fn beside(result: &Type, program: &TypedProgram) -> Self {
         if program.type_holds_borrow(result) {
-            Self::IN_ONE_TEMPLATE.after(WalkStep::IntoABoundValue)
+            Self::IN_ONE_TEMPLATE.after(WalkStep::BoundValue)
         } else {
             Self::IN_ONE_TEMPLATE
         }
@@ -64,20 +64,16 @@ impl TemporaryDrops {
 
     pub(super) fn after(self, step: WalkStep) -> Self {
         match step {
-            WalkStep::IntoABoundValue => Self {
+            WalkStep::BoundValue => Self {
                 in_templates: TemplateDrop::AfterTheResult,
                 in_blocks: self.in_blocks.of_a_bound_value(),
             },
-            WalkStep::IntoAChosenValue if self.in_blocks == BlockDrop::AfterABoundValueIsCopied => {
-                self
-            }
-            WalkStep::IntoAChosenValue | WalkStep::IntoALoopResult => {
+            WalkStep::ChosenValue if self.in_blocks == BlockDrop::AfterABoundValueIsCopied => self,
+            WalkStep::ChosenValue | WalkStep::LoopResult => {
                 self.unless_a_copy_is_read(BlockDrop::BeforeTheResult)
             }
-            WalkStep::IntoACopiedValue => {
-                self.unless_a_copy_is_read(BlockDrop::AfterAValueIsCopied)
-            }
-            WalkStep::IntoAReadPlace => Self {
+            WalkStep::CopiedValue => self.unless_a_copy_is_read(BlockDrop::AfterAValueIsCopied),
+            WalkStep::ReadPlace => Self {
                 in_blocks: BlockDrop::AfterACopyIsRead,
                 ..self
             },

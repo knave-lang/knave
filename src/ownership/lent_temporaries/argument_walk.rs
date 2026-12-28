@@ -132,7 +132,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         }
         if Self::is_read_from_a_place(value) {
             return self
-                .with_drops(self.drops.after(WalkStep::IntoACopiedValue))
+                .with_drops(self.drops.after(WalkStep::CopiedValue))
                 .first_held(value, wanted);
         }
         self.first_held(value, wanted)
@@ -168,7 +168,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         if let Some(found) = self.kept_by_a_call(reference, wanted) {
             return found;
         }
-        self.with_drops(self.drops.after(WalkStep::IntoAReadPlace))
+        self.with_drops(self.drops.after(WalkStep::ReadPlace))
             .first_held(reference, wanted)
     }
 
@@ -195,7 +195,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     ) -> Option<Option<ReachedValue<'e>>> {
         match self.bound.of(value)? {
             BoundLocal::Value(bound) => {
-                let initializer = self.with_drops(self.drops.after(WalkStep::IntoABoundValue));
+                let initializer = self.with_drops(self.drops.after(WalkStep::BoundValue));
                 Some(initializer.through_local((value, bound), wanted, same_mode))
             }
             BoundLocal::LoopBinder(binder, _) if self.type_holds_no_borrow(&binder.ty) => {
@@ -262,7 +262,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
                 self.lent_by(source.argument(), source.wanted())
             }
             PositionTie::Held if source.copies_the_argument_out() => self
-                .with_drops(self.drops.after(WalkStep::IntoACopiedValue))
+                .with_drops(self.drops.after(WalkStep::CopiedValue))
                 .held_in(source.argument(), source.wanted()),
             PositionTie::Held | PositionTie::HeldBeneath => {
                 self.held_in(source.argument(), source.wanted())

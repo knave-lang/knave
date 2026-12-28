@@ -8,6 +8,7 @@ use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
 use super::expression_walk::ExpressionWalk;
 use super::finished_body::FinishedBody;
+use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::lambda_bodies::LambdaBodies;
 use super::lending::Lending;
@@ -123,7 +124,7 @@ impl<'w> BodyWalk<'w> {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 let point = self.builder.read(at, *binding, expr.span);
-                Walked::holding(point, self.builder.losses().held_by(*binding))
+                Walked::holding(point, HeldValue::of(*binding).into())
             }
             TypedExprKind::Fn(lambda) => {
                 self.closures.push(Closure::new(lambda, expr.span));

@@ -39,6 +39,8 @@ impl PassedHoldings {
     pub fn received(&self) -> Cow<'_, Holdings> {
         if self.lent.is_empty() {
             Cow::Borrowed(&self.held)
+        } else if self.held.is_empty() {
+            Cow::Borrowed(&self.lent)
         } else {
             Cow::Owned(self.held.clone().merged(self.lent.clone()))
         }

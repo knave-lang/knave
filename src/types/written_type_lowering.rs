@@ -1,12 +1,12 @@
 use rustc_hash::FxHashMap;
 
 use super::copy::CopyRules;
-use super::declarations::Declarations;
-use super::declarations::GenericDeclarations;
+use super::declarations::{Declarations, GenericDeclarations};
+use super::display::NameDisplay;
 use super::fields::FieldOwnerProblems;
 use super::lowered_binders::LoweredBinders;
 use super::open_read::OpenRead;
-use super::problems::TypeProblems;
+use super::problems::{OwnerName, TypeProblems};
 use super::projection_check::ProjectionCheck;
 use super::trait_arguments::TraitArguments;
 use super::traits::TraitBoxing;
@@ -100,8 +100,7 @@ impl<'l> WrittenTypeLowering<'l> {
         let structs = &self.declarations.types().structs;
         match structs.with_field(&field.name).as_slice() {
             [owner] => {
-                let owner = self.bindings.get(*owner).name();
-                FieldOwnerProblems::unshared_written(field, owner)
+                FieldOwnerProblems::unshared_written(field, &OwnerName::of(self.bindings, *owner))
             }
             _ => FieldOwnerProblems::undeclared_written(field, structs.closest_field(&field.name)),
         }
@@ -191,7 +190,7 @@ impl<'l> WrittenTypeLowering<'l> {
             return Ok(());
         }
         Err(TypeProblems::wrong_type_argument_count(
-            self.bindings.get(binding).name(),
+            &NameDisplay::new(self.bindings).show(binding),
             expected,
             found,
             span,

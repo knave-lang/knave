@@ -1,0 +1,8 @@
+(use open_value_of_two_same_named_types/map origin three)
+
+(defstruct point
+  :y i64)
+
+(defn main ()
+  (local n (three (origin) (->point 1)))
+  (println "done"))

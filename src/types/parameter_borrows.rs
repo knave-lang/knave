@@ -30,7 +30,8 @@ impl ParameterBorrows {
             &program.bindings,
             &program.generics,
             &program.declarations,
-        );
+        )
+        .outside_messages();
         program
             .type_texts
             .rewritten(|text| text.with_parameter_borrows(&self.passed_parameters, &display))

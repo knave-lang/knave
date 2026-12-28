@@ -5,8 +5,9 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::binder_origin::BinderOrigin;
+use super::binding_id::BindingId;
 use super::saved_bindings::{BindingTables, SavedBindings};
-use super::{Builtin, KernelForm, KernelType, ModuleId};
+use super::{BindingOrigins, Builtin, KernelForm, KernelType, ModuleId};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct VariantInfo {
@@ -15,27 +16,6 @@ pub struct VariantInfo {
     pub arity: usize,
 }
 use crate::source::Span;
-
-#[derive(
-    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
-)]
-pub struct BindingId(u32);
-
-impl BindingId {
-    pub const fn from_index(index: u32) -> Self {
-        Self(index)
-    }
-
-    pub fn index(self) -> u32 {
-        self.0
-    }
-
-    fn at(index: usize) -> Self {
-        #[cfg(test)]
-        tests::MadeIds::count_one();
-        Self(u32::try_from(index).expect("fewer than 2^32 bindings"))
-    }
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum BindingKind {
@@ -120,8 +100,7 @@ pub struct BindingArena {
     #[serde(skip)]
     saved: Rc<SavedBindings>,
     infos: Vec<BindingInfo>,
-    origins: FxHashMap<BindingId, BinderOrigin>,
-    answering_macros: FxHashMap<BindingId, BindingId>,
+    origins: BindingOrigins,
     #[serde(skip)]
     definitions: RefCell<ModuleDefinitions>,
 }
@@ -154,17 +133,17 @@ impl BindingArena {
     }
 
     pub fn is_saved(&self, id: BindingId) -> bool {
-        (id.0 as usize) < self.saved.count()
+        (id.index() as usize) < self.saved.count()
     }
 
     #[cfg(test)]
     pub fn is_decoded(&self, id: BindingId) -> bool {
-        (id.0 as usize) >= self.saved.count() || self.saved.is_decoded(id.0 as usize)
+        (id.index() as usize) >= self.saved.count() || self.saved.is_decoded(id.index() as usize)
     }
 
     #[inline]
     pub fn get(&self, id: BindingId) -> &BindingInfo {
-        let index = id.0 as usize;
+        let index = id.index() as usize;
         match index.checked_sub(self.saved.count()) {
             Some(own) => &self.infos[own],
             None => self.saved.get(index),
@@ -172,11 +151,7 @@ impl BindingArena {
     }
 
     pub fn set_origin(&mut self, id: BindingId, origin: BinderOrigin) {
-        if origin == BinderOrigin::Written {
-            self.origins.remove(&id);
-        } else {
-            self.origins.insert(id, origin);
-        }
+        self.origins.set(id, origin);
         if origin.is_introduced() {
             let kind = self.get(id).kind();
             self.definitions.get_mut().forget(id, kind);
@@ -186,21 +161,17 @@ impl BindingArena {
         }
     }
 
-    pub fn origin(&self, id: BindingId) -> BinderOrigin {
-        self.origins.get(&id).copied().unwrap_or_default()
+    pub fn origins(&self) -> &BindingOrigins {
+        &self.origins
     }
 
-    pub fn record_answering_macro(&mut self, function: BindingId, answering: BindingId) {
-        self.answering_macros.insert(function, answering);
-    }
-
-    pub fn answering_macro(&self, function: BindingId) -> Option<BindingId> {
-        self.answering_macros.get(&function).copied()
+    pub fn origins_mut(&mut self) -> &mut BindingOrigins {
+        &mut self.origins
     }
 
     fn forget_local_origins(&mut self) {
         let mut origins = std::mem::take(&mut self.origins);
-        origins.retain(|id, _| self.get(*id).kind() != BindingKind::Local);
+        origins.forget_unless(|id| self.get(id).kind() != BindingKind::Local);
         self.origins = origins;
     }
 
@@ -262,7 +233,7 @@ impl ModuleDefinitions {
     }
 
     fn index(&mut self, bindings: &BindingArena, binding: BindingId) {
-        if bindings.origin(binding).is_introduced() {
+        if bindings.origins().of(binding).is_introduced() {
             return;
         }
         if let Some(module) = bindings.get(binding).kind().defining_module() {
@@ -272,7 +243,7 @@ impl ModuleDefinitions {
     }
 
     fn remember(&mut self, bindings: &BindingArena, binding: BindingId) {
-        if (binding.0 as usize) < self.indexed {
+        if (binding.index() as usize) < self.indexed {
             self.index(bindings, binding);
         }
     }
@@ -298,25 +269,9 @@ mod tests {
     use super::{
         BinderOrigin, BindingArena, BindingId, BindingInfo, BindingKind, ModuleDefinitions,
     };
+    use crate::core::made_ids::MadeIds;
     use crate::core::{Builtin, KernelForm, KernelType, KernelTypeForm, ModuleId};
-    use std::cell::Cell;
     use std::rc::Rc;
-
-    thread_local! {
-        static MADE_IDS: Cell<usize> = const { Cell::new(0) };
-    }
-
-    pub struct MadeIds;
-
-    impl MadeIds {
-        pub fn count_one() {
-            MADE_IDS.with(|made| made.set(made.get() + 1));
-        }
-
-        fn total() -> usize {
-            MADE_IDS.with(Cell::get)
-        }
-    }
 
     struct DefinitionsFixture {
         bindings: BindingArena,
@@ -390,19 +345,7 @@ mod tests {
     fn a_fresh_binding_was_written() {
         let mut fixture = DefinitionsFixture::new();
         let area = fixture.add("area", BindingKind::Global(DefinitionsFixture::shapes()));
-        assert_eq!(fixture.bindings.origin(area), BinderOrigin::Written);
-    }
-
-    #[test]
-    fn setting_a_binding_written_again_forgets_its_rarer_origin() {
-        let mut fixture = DefinitionsFixture::new();
-        let area = fixture.add("area", BindingKind::Global(DefinitionsFixture::shapes()));
-        fixture
-            .bindings
-            .set_origin(area, BinderOrigin::NamedByCompiler);
-        fixture.bindings.set_origin(area, BinderOrigin::Written);
-        assert_eq!(fixture.bindings.origin(area), BinderOrigin::Written);
-        assert!(fixture.bindings.origins.is_empty());
+        assert_eq!(fixture.bindings.origins().of(area), BinderOrigin::Written);
     }
 
     #[test]
@@ -417,8 +360,14 @@ mod tests {
             .bindings
             .set_origin(scratch, BinderOrigin::Introduced);
         fixture.bindings.take_saved();
-        assert_eq!(fixture.bindings.origin(helper), BinderOrigin::Introduced);
-        assert_eq!(fixture.bindings.origin(scratch), BinderOrigin::Written);
+        assert_eq!(
+            fixture.bindings.origins().of(helper),
+            BinderOrigin::Introduced
+        );
+        assert_eq!(
+            fixture.bindings.origins().of(scratch),
+            BinderOrigin::Written
+        );
     }
 
     #[test]

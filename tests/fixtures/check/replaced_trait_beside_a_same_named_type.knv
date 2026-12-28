@@ -1,0 +1,10 @@
+(use replaced_trait_beside_a_same_named_type/map origin)
+
+(defenum (point a)
+  empty
+  (full a))
+
+(show (point i64) (p) empty)
+
+(defn main ()
+  (prn (point/full (origin))))

@@ -19,8 +19,8 @@ use super::written_type_call::WrittenTypeCall;
 use crate::core::BindingId;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
-    PassedCall, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedProgram,
+    BorrowingTypes, PassedCall, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedProgram,
 };
 
 pub struct LentTemporaries<'p, 'n> {
@@ -90,7 +90,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         let is_emitted_alone = WrittenTypeCall::new(self.program, self.plan)
             .with_fixed_type(value)
             .is_some();
-        if is_emitted_alone || !self.program.type_holds_borrow(&value.ty) {
+        if is_emitted_alone || !BorrowingTypes::of(self.program).keeps_borrow(&value.ty) {
             return None;
         }
         let lent = LentLocals::of(self.program, block);
@@ -172,7 +172,7 @@ impl KeptBlock {
 }
 
 struct TemporarySearch<'p, 'e> {
-    program: &'p TypedProgram,
+    borrowing_types: BorrowingTypes<'p>,
     short_form: ShortForm<'p>,
     template_call_layouts: TemplateCallLayouts<'p>,
     written_type_calls: WrittenTypeCall<'p>,
@@ -185,7 +185,7 @@ struct TemporarySearch<'p, 'e> {
 impl<'p, 'e> TemporarySearch<'p, 'e> {
     fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
         Self {
-            program,
+            borrowing_types: BorrowingTypes::of(program),
             short_form: ShortForm::new(CalleeDefinitions::new(plan)),
             template_call_layouts: TemplateCallLayouts::new(plan),
             written_type_calls: WrittenTypeCall::new(program, plan),
@@ -256,7 +256,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn visit(&mut self, expr: &'e TypedExpr, scope: TemporaryScope) {
-        if self.program.type_holds_borrow(&expr.ty) {
+        if self.borrowing_types.keeps_borrow(&expr.ty) {
             LendingExpression::new(expr).for_each_loan(scope, |loan| self.take(loan));
         }
     }

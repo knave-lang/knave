@@ -14,6 +14,8 @@ An argument is never bound before an earlier one that stays in the text if the t
 
 A template that names an argument twice, or names its arguments out of order, binds none by these rules. The emitter saves all of its arguments in order in `template_argument_0`, `template_argument_1` and so on before the text. If the text names a local only as `*{0}`, the emitter saves nothing and these rules apply.
 
+If a bound argument borrows a temporary through an iterator, a slice or a `ref`, the temporary gets an `owner` local before it, so `(extend! v (vec (grow! v)))` emits `let owner = vec![grow(&mut v)];` and then `let call_argument_1 = owner.iter().copied();`.
+
 ## Assigned values
 
 Rust evaluates the assigned value of a template such as `{0}[{1}] = {2}` before the place, so an earlier argument in the place is bound first in each of two cases, and the assigned value stays in the call:

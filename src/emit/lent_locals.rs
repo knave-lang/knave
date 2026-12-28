@@ -3,11 +3,12 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::core::BindingId;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
-    TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    BorrowingTypes, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    TypedStructExpr,
 };
 
 pub struct LentLocals<'p, 'b> {
-    program: &'p TypedProgram,
+    borrowing_types: BorrowingTypes<'p>,
     values: FxHashMap<BindingId, &'b TypedExpr>,
     lent: FxHashSet<BindingId>,
 }
@@ -15,7 +16,7 @@ pub struct LentLocals<'p, 'b> {
 impl<'p, 'b> LentLocals<'p, 'b> {
     pub fn of(program: &'p TypedProgram, block: &'b TypedBlock) -> FxHashSet<BindingId> {
         let mut search = Self {
-            program,
+            borrowing_types: BorrowingTypes::of(program),
             values: Self::bound_values(block),
             lent: FxHashSet::default(),
         };
@@ -37,7 +38,7 @@ impl<'p, 'b> LentLocals<'p, 'b> {
     }
 
     fn flow(&mut self, expr: &'b TypedExpr) {
-        if !self.program.type_holds_borrow(&expr.ty) {
+        if !self.borrowing_types.keeps_borrow(&expr.ty) {
             return;
         }
         match &expr.kind {

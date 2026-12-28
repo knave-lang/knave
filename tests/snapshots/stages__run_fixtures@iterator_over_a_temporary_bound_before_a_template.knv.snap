@@ -1,0 +1,36 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/iterator_over_a_temporary_bound_before_a_template.knv
+---
+said0
+said4
+(vec 1 4 3)
+said0
+said4
+(vec 1 4 3)
+grow
+11
+grow
+11
+grow
+11
+grow
+11
+block
+grow
+11
+block
+grow
+11
+grow
+11
+grow
+10
+grow
+11
+(vec 1 2 3)
+grow
+(vec 1 2 3 9 4)
+grow
+(vec 1 2 3 9 4 9 6)

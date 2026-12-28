@@ -31,28 +31,19 @@ impl<'p> ItemSources<'p> {
         };
         let item = self.pipelines.yielded_item(result)?;
         let source = self.only_lender(call.arguments)?;
-        match &parameters[source] {
-            parameter if self.pipelines.yielded_item(parameter) == Some(item) => {
-                self.layers_around_the_items_of(&call.arguments[source].value)
-            }
-            Type::Ref(_, container) if container.parts() == [item] => {
-                Some(CrossedLayers::from(Self::REFERENCE_TO_THE_CONTAINER))
-            }
-            Type::Ref(..) if Self::lends_the_items(parameters, item, source) => {
-                Some(CrossedLayers::default())
-            }
-            _ => None,
+        if self.pipelines.yielded_item(&parameters[source]) == Some(item) {
+            return self.layers_around_the_items_of(&call.arguments[source].value);
         }
+        if Self::is_lent_a_container_of(item, &parameters[source]) {
+            return Some(CrossedLayers::from(Self::REFERENCE_TO_THE_CONTAINER));
+        }
+        LifetimeTies::lent_positions(parameters, item)?
+            .contains(&source)
+            .then(CrossedLayers::default)
     }
 
-    fn lends_the_items(parameters: &[Type], item: &Type, source: usize) -> bool {
-        let lends_its_parts = matches!(
-            (&parameters[source], item),
-            (Type::Ref(_, container), Type::Ref(_, part)) if container.parts() == [&**part]
-        );
-        lends_its_parts
-            || LifetimeTies::lent_positions(parameters, item)
-                .is_some_and(|lent| lent.contains(&source))
+    fn is_lent_a_container_of(item: &Type, parameter: &Type) -> bool {
+        matches!(parameter, Type::Ref(_, container) if container.parts() == [item])
     }
 
     fn only_lender(&self, arguments: &[TypedArgument]) -> Option<usize> {
@@ -66,7 +57,6 @@ impl<'p> ItemSources<'p> {
         let value = &argument.value;
         match &value.kind {
             TypedExprKind::Leaf(leaf) if !matches!(leaf, TypedLeaf::Local(_)) => false,
-            _ if matches!(value.ty, Type::Function(..)) => false,
             _ => {
                 matches!(argument.borrow, Borrow::Shared | Borrow::Mutable)
                     || self.program.type_holds_borrow(&value.ty)

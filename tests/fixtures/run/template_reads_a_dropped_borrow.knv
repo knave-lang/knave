@@ -20,6 +20,12 @@
     (fn ((mut (vec (ref str))) (ref str))
       string)))
 
+(def words-by-length
+  (rust "{1}.split(' ').take({0}.len())"
+    (where ('a 'b)
+      (fn ((ref 'a str) (ref 'b str))
+        (iterator (ref 'b str))))))
+
 (defn removes-an-item-of-a-local ()
   (local names (vec "Zoe" "Bo"))
   (do
@@ -70,6 +76,22 @@
     (extend! names (split "Zoe,Di" (as-str comma))))
   (println (len names) (at names 2)))
 
+(defn splits-a-lasting-text-by-a-dropped-pattern ()
+  (local own (str "Zoe,Di"))
+  (local names (vec "Bo"))
+  (do
+    (local comma (str ","))
+    (extend! names
+             (split (as-str own) (as-str comma))))
+  (println (len names) (at names 2)))
+
+(defn takes-words-by-a-dropped-text ()
+  (local names (vec "Bo"))
+  (do
+    (local own (str "ab"))
+    (extend! names (words-by-length (as-str own) "Zoe Di Al")))
+  (println (len names) (at names 2)))
+
 (defn main ()
   (removes-an-item-of-a-local)
   (removes-an-item-of-a-temporary)
@@ -77,4 +99,6 @@
   (searches-for-an-item)
   (joins-with-a-borrow)
   (copies-the-borrows-of-a-dropped-vector)
-  (splits-by-a-dropped-pattern))
+  (splits-by-a-dropped-pattern)
+  (splits-a-lasting-text-by-a-dropped-pattern)
+  (takes-words-by-a-dropped-text))

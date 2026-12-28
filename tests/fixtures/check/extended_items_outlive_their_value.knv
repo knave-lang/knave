@@ -44,6 +44,17 @@
                (fn (part) (not= (deref part) "Di")))))
   (println (len seen)))
 
+(defn parts-that-differ-from-a-local ()
+  (local seen (vec "Bo"))
+  (local other (str "Di"))
+  (do
+    (local own (str "Zoe,Di"))
+    (extend! seen
+             (filter (split (as-str own) ",")
+               (fn (part)
+                 (not= (deref part) (as-str other))))))
+  (println (len seen)))
+
 (defn borrows-of-the-items ()
   (local kept (vec (str "Bo")))
   (local seen (vec (at kept 0)))
@@ -71,6 +82,7 @@
   (result-of-a-closure)
   (parts-of-a-text)
   (kept-parts-of-a-text)
+  (parts-that-differ-from-a-local)
   (borrows-of-the-items)
   (option-of-a-local)
   (option-of-a-temporary))

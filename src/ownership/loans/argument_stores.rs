@@ -158,7 +158,7 @@ impl<'p> ArgumentStores<'p> {
         let Type::Named(_, arguments) = whole else {
             return false;
         };
-        (arguments.iter()).any(|part| part == item || Self::holds_by_value(part, item))
+        arguments.contains(item)
     }
 
     fn written(&self, definition: &TypedDefinition) -> Vec<StoredPosition> {

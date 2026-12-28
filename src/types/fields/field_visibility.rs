@@ -51,6 +51,15 @@ impl<'c> FieldVisibility<'c> {
         self.refusal(declarer, labels)
     }
 
+    pub(in crate::types) fn no_visible_declarer(
+        &self,
+        label: &FieldLabel,
+        undeclared: impl FnOnce(&FieldLabel, Option<Rc<str>>) -> Diagnostic,
+    ) -> Diagnostic {
+        (self.refusal_of_hidden_declarer(&[label]))
+            .unwrap_or_else(|| undeclared(label, self.closest_field(label)))
+    }
+
     pub(in crate::types) fn closest_field_of(
         &self,
         owner: BindingId,
@@ -61,7 +70,7 @@ impl<'c> FieldVisibility<'c> {
         SimilarName::closest(&label.name, &names)
     }
 
-    pub(in crate::types) fn closest_field(&self, label: &FieldLabel) -> Option<Rc<str>> {
+    fn closest_field(&self, label: &FieldLabel) -> Option<Rc<str>> {
         let names: Vec<Rc<str>> = (self.types.structs.iter())
             .flat_map(|(owner, definition)| self.seen_fields(owner, definition, label))
             .collect();

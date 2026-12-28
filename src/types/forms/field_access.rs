@@ -40,7 +40,7 @@ impl<'e> FieldAccess<'e> {
             return Err(private);
         }
         let Some(read) = context.declared_read(owner, &self.label.name, &arguments) else {
-            let similar = context.closest_field_of(owner, self.label);
+            let similar = (context.field_visibility()).closest_field_of(owner, self.label);
             let owner_name = context.binding_name(owner);
             return Err(TypeProblems::unknown_field(
                 &owner_name,
@@ -100,8 +100,7 @@ mod tests {
 
     #[test]
     fn an_undeclared_field_of_a_struct_names_its_closest_field() {
-        let mut fixture = FieldFixture::of(FieldFixture::point());
-        fixture.declares_the_field = false;
+        let mut fixture = FieldFixture::of_struct_without_the_field();
         let similar = Some(Rc::from(FieldFixture::SIMILAR));
         let expected =
             TypeProblems::unknown_field(FieldFixture::NAME, &FieldFixture::label(), similar);
@@ -120,7 +119,7 @@ mod tests {
 
     #[test]
     fn an_open_owner_of_a_field_no_struct_declares_is_refused() {
-        let mut fixture = FieldFixture::open();
+        let mut fixture = FieldFixture::open_beside(FieldFixture::WITHOUT_THE_FIELD);
         let similar = Some(Rc::from(FieldFixture::SIMILAR));
         let expected = FieldOwnerProblems::undeclared(&FieldFixture::label(), similar);
         assert_eq!(fixture.refusal(), Some(format!("{expected:?}")));
@@ -136,13 +135,13 @@ mod tests {
     #[test]
     fn a_read_of_an_unknown_value_takes_the_only_struct_with_the_field() {
         let mut fixture =
-            FieldFixture::open_beside("(export mark) (defstruct mark :x i64) (defn main ())");
+            FieldFixture::open_beside("(export mark) (defstruct mark :age i64) (defn main ())");
         assert_eq!(fixture.read_type(), Some(FieldFixture::declared()));
     }
 
     #[test]
     fn a_read_of_an_unknown_value_skips_a_struct_its_module_cannot_see() {
-        let mut fixture = FieldFixture::open_beside("(defstruct mark :x i64) (defn main ())");
+        let mut fixture = FieldFixture::open_beside("(defstruct mark :age i64) (defn main ())");
         let refusal = fixture.refusal();
         assert!(refusal.is_some_and(|refusal| refusal.contains("L0482")));
     }

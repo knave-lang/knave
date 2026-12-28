@@ -1,14 +1,12 @@
-use std::rc::Rc;
-
 use super::{BindingAccess, DeclarationAccess};
-use crate::core::{BindingId, FieldLabel, TypeExpr};
+use crate::core::{BindingId, TypeExpr};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::copy::CopyRules;
 use crate::types::declarations::GenericDeclarations;
 use crate::types::definition_signatures::DefinitionSignatures;
 use crate::types::fields::FieldRead;
-use crate::types::forms::{AnnotationLowering, DeclaredFieldReads, PrivateFields};
+use crate::types::forms::{AnnotationLowering, DeclaredFieldReads};
 use crate::types::generalization::{Generalization, ReadVariables, SchemeGenerics};
 use crate::types::generic_registry::GenericRegistry;
 use crate::types::open_read::OpenRead;
@@ -38,7 +36,7 @@ impl<C: GenericAccess + BindingAccess + DeclarationAccess> AnnotationLowering fo
     }
 }
 
-impl<C: GenericAccess + DeclarationAccess + PrivateFields> DeclaredFieldReads for C {
+impl<C: GenericAccess + DeclarationAccess> DeclaredFieldReads for C {
     fn declared_read(
         &self,
         owner: BindingId,
@@ -48,13 +46,5 @@ impl<C: GenericAccess + DeclarationAccess + PrivateFields> DeclaredFieldReads fo
         let copy_rules = CopyRules::new(self.declarations(), self.generics().params());
         let definition = self.declarations().types().structs.get(owner)?;
         OpenRead::new(copy_rules).instantiated(definition, field, arguments)
-    }
-
-    fn closest_field_of(&self, owner: BindingId, label: &FieldLabel) -> Option<Rc<str>> {
-        self.field_visibility().closest_field_of(owner, label)
-    }
-
-    fn closest_declared_field(&self, label: &FieldLabel) -> Option<Rc<str>> {
-        self.field_visibility().closest_field(label)
     }
 }

@@ -57,18 +57,8 @@ impl<'e> FieldOwner<'e> {
                 context.fit(Expectation::plain(&expected), owner, self.label.span)?;
                 Ok((pinned.binding(), arguments))
             }
-            None => Err(self.no_declaring_struct(context)),
+            None => Err((context.field_visibility())
+                .no_visible_declarer(self.label, FieldOwnerProblems::undeclared)),
         }
-    }
-
-    fn no_declaring_struct<C: FieldOwnerTyping>(&self, context: &C) -> Diagnostic {
-        (context.field_visibility())
-            .refusal_of_hidden_declarer(&[self.label])
-            .unwrap_or_else(|| {
-                FieldOwnerProblems::undeclared(
-                    self.label,
-                    context.closest_declared_field(self.label),
-                )
-            })
     }
 }

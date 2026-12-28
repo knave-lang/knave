@@ -36,7 +36,9 @@ impl FieldFixture {
     pub(in crate::types) const POINT: BindingId = BindingId::from_index(0);
     pub(in crate::types) const NAME: &str = "point";
     pub(in crate::types) const SHOWN: &str = "shown";
-    pub(in crate::types) const SIMILAR: &str = "y";
+    pub(in crate::types) const SIMILAR: &str = "ages";
+    pub(in crate::types) const WITHOUT_THE_FIELD: &str =
+        "(export mark) (defstruct mark :ages i64) (defn main ())";
 
     pub(in crate::types) fn of(owner: Type) -> Self {
         Self {
@@ -69,6 +71,21 @@ impl FieldFixture {
         }
     }
 
+    pub(in crate::types) fn of_struct_without_the_field() -> Self {
+        let fixture = Self::open_beside(Self::WITHOUT_THE_FIELD);
+        Self {
+            owner: Type::Named(fixture.struct_with(Self::SIMILAR), Vec::new()),
+            declares_the_field: false,
+            ..fixture
+        }
+    }
+
+    fn struct_with(&self, field: &str) -> BindingId {
+        (self.declarations.types().structs.iter())
+            .find_map(|(binding, declared)| declared.field(field).map(|_| binding))
+            .expect("the source declares the field")
+    }
+
     pub(in crate::types) fn point() -> Type {
         Type::Named(Self::POINT, vec![Type::bool()])
     }
@@ -79,7 +96,7 @@ impl FieldFixture {
 
     pub(in crate::types) fn label() -> FieldLabel {
         FieldLabel {
-            name: Rc::from("x"),
+            name: Rc::from("age"),
             span: FormFixtures::span(),
             spelling: FieldSpelling::Keyword,
             written_in: WritingModule::default(),
@@ -134,7 +151,7 @@ impl StructDeclarations for FieldFixture {
     }
 
     fn is_struct(&self, binding: BindingId) -> bool {
-        binding == Self::POINT
+        binding == Self::POINT || self.declarations.types().structs.get(binding).is_some()
     }
 
     fn names_struct(&self, _ty: &Type) -> bool {
@@ -196,14 +213,6 @@ impl DeclaredFieldReads for FieldFixture {
             read: Self::declared(),
             kind: ReadKind::Value,
         })
-    }
-
-    fn closest_field_of(&self, _owner: BindingId, _label: &FieldLabel) -> Option<Rc<str>> {
-        Some(Rc::from(Self::SIMILAR))
-    }
-
-    fn closest_declared_field(&self, _label: &FieldLabel) -> Option<Rc<str>> {
-        Some(Rc::from(Self::SIMILAR))
     }
 }
 

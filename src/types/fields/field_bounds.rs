@@ -65,17 +65,11 @@ impl<'c> FieldBounds<'c> {
             .seen()
             .as_slice()
         {
-            [] => self.no_declaring_struct(label),
+            [] => FieldVisibility::new(self.declarations, self.bindings)
+                .no_visible_declarer(label, FieldOwnerProblems::undeclared),
             [sole] => problems.sole_declarer_read(label, self.bindings.get(*sole).name(), span),
             _ => problems.unbound_read(label, span),
         }
-    }
-
-    fn no_declaring_struct(&self, label: &FieldLabel) -> Diagnostic {
-        let visibility = FieldVisibility::new(self.declarations, self.bindings);
-        (visibility.refusal_of_hidden_declarer(&[label])).unwrap_or_else(|| {
-            FieldOwnerProblems::undeclared(label, visibility.closest_field(label))
-        })
     }
 
     pub(in crate::types) fn unbound_update(

@@ -1,4 +1,4 @@
-use crate::core::{ParsedTemplate, TemplateExpression};
+use crate::core::{ParsedTemplate, TemplateExpression, TupleTemplate};
 
 pub(super) struct ConstructorTemplate<'t> {
     text: &'t str,
@@ -19,15 +19,11 @@ impl<'t> ConstructorTemplate<'t> {
     }
 
     fn constructs(expression: &TemplateExpression) -> bool {
-        match expression.unwrapped() {
-            TemplateExpression::Placeholder(_) => true,
-            TemplateExpression::Tuple(parts) => {
-                parts.iter().all(|part| part.placeholder().is_some())
-            }
-            other => other
+        expression.placeholder().is_some()
+            || TupleTemplate::places_only_arguments(expression)
+            || expression
                 .borrowed_items()
-                .is_some_and(Self::are_arguments_in_order),
-        }
+                .is_some_and(Self::are_arguments_in_order)
     }
 
     fn are_arguments_in_order(items: &[TemplateExpression]) -> bool {

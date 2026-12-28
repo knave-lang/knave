@@ -1,0 +1,81 @@
+(def greeting (rust "String::from(\"hey\")" string))
+
+(def lent-greeting
+  (rust "&String::from(\"hello\")" (ref string)))
+
+(def both-of
+  (rust "&[{0}, {1}]"
+    (where ('a)
+      (fn (int int) (ref 'a (slice int))))))
+
+(def listed
+  (rust "&vec![{0}]"
+    (where ('a)
+      (fn (int) (ref 'a (vec int))))))
+
+(def lent-twice
+  (rust "&&{0}"
+    (where ('a)
+      (fn (int) (ref 'a (ref 'a int))))))
+
+(def same
+  (rust "&{0}"
+    (where ('a)
+      (fn ((vec int)) (ref 'a (vec int))))))
+
+(defn cut (s) (subs s 0 1))
+
+(defn borrowed-definition ()
+  (println (match (pair (ref greeting) (vec "a"))
+             (w (println (len (first w))) (cut (at (second w) 0))))))
+
+(defn borrowing-definition ()
+  (println (match (pair lent-greeting (vec "b"))
+             (w (println (len (first w))) (cut (at (second w) 0))))))
+
+(defn array-of-the-arguments ((n int))
+  (println (match (pair (both-of n 3) (vec "c"))
+             (w (println (len (first w))) (cut (at (second w) 0))))))
+
+(defn vector-of-the-argument ((n int))
+  (println (match (pair (listed n) (vec "d"))
+             (w (println (len (first w))) (cut (at (second w) 0))))))
+
+(defn borrow-of-a-borrow ((n int))
+  (println (match (pair (lent-twice n) (vec "e"))
+             (w (println (deref (deref (first w))))
+                (cut (at (second w) 0))))))
+
+(defn temporary-as-the-argument ()
+  (println (match (pair (same (vec 1 2 3)) (vec "f"))
+             (w (println (len (first w))) (cut (at (second w) 0))))))
+
+(defn both-branches-of-an-if ((n int))
+  (println (match (pair (if (> n 3)
+                          (ref greeting)
+                          (ref greeting))
+                        (vec "g"))
+             (w (println (len (first w))) (cut (at (second w) 0))))))
+
+(defn end-of-a-block ()
+  (println (match (pair (do (println "block") (ref greeting))
+                        (vec "h"))
+             (w (println (len (first w))) (cut (at (second w) 0))))))
+
+(defn pushed ()
+  (local out (vec "start"))
+  (push! out
+         (match (pair (ref greeting) (vec "i"))
+           (w (println (len (first w))) (cut (at (second w) 0)))))
+  (println (len out) (at out 1)))
+
+(defn main ()
+  (borrowed-definition)
+  (borrowing-definition)
+  (array-of-the-arguments 4)
+  (vector-of-the-argument 4)
+  (borrow-of-a-borrow 4)
+  (temporary-as-the-argument)
+  (both-branches-of-an-if 4)
+  (end-of-a-block)
+  (pushed))

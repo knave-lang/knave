@@ -1,5 +1,6 @@
 use super::assigned_arguments::AssignedArguments;
 use super::early_exit::EarlyExit;
+use super::possible_arguments::PossibleArguments;
 use super::running_arguments::RunningArguments;
 use super::template::ParsedTemplate;
 use super::template_expression::TemplateExpression;
@@ -11,6 +12,7 @@ use super::unread_template::UnreadTemplate;
 pub struct EvaluationOrder {
     mentioned: Vec<usize>,
     running: Vec<usize>,
+    possible_uses: Vec<usize>,
     assignments: Vec<AssignedArguments>,
 }
 
@@ -26,6 +28,7 @@ impl EvaluationOrder {
                 assignments: vec![AssignedArguments::anywhere_in(&mentioned)],
                 running: mentioned.clone(),
                 mentioned,
+                ..Self::default()
             },
         }
     }
@@ -41,6 +44,11 @@ impl EvaluationOrder {
 
     pub fn overtakes(&self, earlier: usize, later: usize) -> bool {
         (self.assignments.iter()).any(|assignment| assignment.overtakes(earlier, later))
+    }
+
+    pub fn assigns_before_any_use(&self, place: usize, value: usize) -> bool {
+        let first_use = (self.possible_uses.iter()).find(|used| [place, value].contains(used));
+        first_use == Some(&value) && self.overtakes(place, value)
     }
 }
 
@@ -71,6 +79,7 @@ impl EvaluationWalk {
         }
         if let TemplateExpression::Placeholder(position) = expression {
             self.order.running.push(*position);
+            self.order.possible_uses.push(*position);
         }
         match expression {
             TemplateExpression::Assignment(_, place, value) => self.visit_assignment(place, value),
@@ -90,6 +99,10 @@ impl EvaluationWalk {
     fn visit_parts(&mut self, expression: &TemplateExpression) {
         for part in RunningArguments::parts_that_always_run(expression) {
             self.visit(part);
+        }
+        for part in RunningArguments::parts_that_may_not_run(expression) {
+            let uses = PossibleArguments::among(&self.order.mentioned).of(part);
+            self.order.possible_uses.extend(uses);
         }
     }
 }
@@ -193,6 +206,40 @@ mod tests {
             "for _ in 0..2 {{ {0}[{1}] = {2} }}",
         ] {
             assert!(OrderFixture::overtaken(text).is_empty(), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_value_is_assigned_before_any_use_of_the_place_it_is_assigned_to() {
+        for text in [
+            "{0}[0] = {1}",
+            "*{0} += {1}",
+            "{0}[0] = {1} + {0}.len()",
+            "{{ let one = 1; {0}[0] = {1}; {0}.push(2); }}",
+        ] {
+            assert!(
+                OrderFixture::order(text).assigns_before_any_use(0, 1),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_value_beside_an_earlier_use_or_another_place_is_not_assigned_first() {
+        for text in [
+            "{{ let last = {0}.pop(); let other = {1}; last.unwrap_or(other) }}",
+            "{0}.drain(..={index 1}).count()",
+            "{{ {0}.push(5); w[0] = {1}; }}",
+            "{{ *{0} += 1; *{0} = {1}; }}",
+            "{{ if go {{ {0}.push(5); }} {0}[0] = {1}; }}",
+            "{{ let grow = || {0}.push(5); {0}[0] = {1}; }}",
+            "{0}[0] = {0}.len() + {1}",
+            "{{ let one: usize = 1; {0}[one] = {1}; }}",
+        ] {
+            assert!(
+                !OrderFixture::order(text).assigns_before_any_use(0, 1),
+                "{text}"
+            );
         }
     }
 

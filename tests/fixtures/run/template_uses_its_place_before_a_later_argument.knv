@@ -1,0 +1,67 @@
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (items)
+  (println "grow")
+  (push! items 9)
+  (len items))
+
+(type grow-to-ten! (fn ((mut int)) int))
+
+(defn grow-to-ten! (number)
+  (set! number (* (deref number) 10))
+  5)
+
+(def last-or!
+  (rust "{{ let last = {0}.pop(); let other = {1}; last.unwrap_or(other) }}"
+    (fn ((mut (vec int)) int) int)))
+
+(def push-through!
+  (rust "{{ let r = {0}; let x = {1}; r.push(x); }}"
+    (fn ((mut (vec int)) int) unit)))
+
+(def drain-through!
+  (rust "{0}.drain(..={index 1}).count() as i64"
+    (fn ((mut (vec int)) int) int)))
+
+(def push-put!
+  (rust "{{ {0}.push(5); {1}[0] = {2}; }}"
+    (fn ((mut (vec int)) (mut (vec int)) int)
+      unit)))
+
+(def add-after-one!
+  (rust "{{ *{0} += 1; let old = *{0}; *{0} = {1} + old; }}"
+    (fn ((mut int) int) unit)))
+
+(def put-at!
+  (rust "{0}[{index 1}] = {2}"
+    (fn ((mut (vec int)) int int) unit)))
+
+(type use-parameters!
+  (fn ((mut (vec int)) (mut (vec int)))
+    unit))
+
+(defn use-parameters! (items others)
+  (println (last-or! items (grow! items)))
+  (println (drain-through! items (- (grow! items) 7)))
+  (push-put! items others (grow! items))
+  (put-at! items 0 (grow! items))
+  (push-through! items (grow! items)))
+
+(defn main ()
+  (local items (vec 1 2 3 4 5 6 7))
+  (println (last-or! items (grow! items)))
+  (prn items)
+  (push-through! items (grow! items))
+  (prn items)
+  (println (drain-through! items (- (grow! items) 9)))
+  (prn items)
+  (local others (vec 0))
+  (push-put! items others (grow! items))
+  (prn items others)
+  (put-at! items 0 (grow! items))
+  (prn items)
+  (local number 1)
+  (add-after-one! number (grow-to-ten! number))
+  (println number)
+  (use-parameters! items others)
+  (prn items others))

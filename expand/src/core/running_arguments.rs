@@ -39,6 +39,19 @@ impl RunningArguments {
             _ => expression.children(),
         }
     }
+
+    pub(super) fn parts_that_may_not_run<'e, 't>(
+        expression: &'e TemplateExpression<'t>,
+    ) -> Vec<&'e TemplateExpression<'t>> {
+        let always_run = Self::parts_that_always_run(expression);
+        (expression.children().into_iter())
+            .filter(|part| {
+                !always_run
+                    .iter()
+                    .any(|running| std::ptr::eq(*running, *part))
+            })
+            .collect()
+    }
 }
 
 #[cfg(test)]

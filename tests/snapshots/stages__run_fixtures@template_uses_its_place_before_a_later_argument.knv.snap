@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_uses_its_place_before_a_later_argument.knv
+---
+grow
+9
+(vec 1 2 3 4 5 6 7)
+grow
+(vec 1 2 3 4 5 6 7 9 8)
+grow
+2
+(vec 3 4 5 6 7 9 8 9)
+grow
+(vec 3 4 5 6 7 9 8 9 9 5) (vec 9)
+grow
+(vec 11 4 5 6 7 9 8 9 9 5 9)
+16
+grow
+9
+grow
+6
+grow
+grow
+grow
+(vec 9 9 9 5 9 9 9 5 9 9 10) (vec 7)

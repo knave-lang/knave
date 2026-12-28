@@ -8,6 +8,11 @@ fn said(item: i64) -> i64 {
     item
 }
 
+fn grow(items: &mut Vec<i64>) -> i64 {
+    items.push(9);
+    crate::rt::length(items.len())
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
@@ -15,6 +20,7 @@ fn main() {
     let n: i64 = 1;
     let x = 0.5;
     v[0] = crate::rt::length(v.len());
+    v[0] = grow(&mut v);
     v[crate::rt::index(n)] = said(7);
     v[crate::rt::index(said(2))] = 7;
     v[(x + 0.5) as usize] = said(8);
@@ -454,4 +460,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/assigned_value_with_no_earlier_effect_stays_in_place.knv"]; const ENCODED: &'static str = r"'$#:>#-5'##(?#-&'$#(,#.&'$&$%#,$'(#C$H$#14'##J$O$#16'##Q$V$#18'##>W$#1/'$#56#2/'$#03#3/'$#()#4/'##AB#48'##/I$#43%##(I$#4&'$#()#5/'##;<#51'##AE$#54'##F$G$#59'##AH$#53%##(H$#5&'$#()#6/'##;?#62'##@A#67'##;B#61'##G$H$#6:%##(H$#6&'$#()#72'##+,#77'##/2#79$##*3#74'##@D$#7?'##E$F$#7D$'##@G$#7>%##(G$#7&'%#BC$#84'##F$G$#86$##BG$#81'$#,-#8/'##?N$#81'##S$W$#8:'##X$Y$#8?'##S$Z$#89'$&()#8&'$#I$J$#9+'##H$J$#9+'##(L$#9&'$2$%#0$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/assigned_value_with_no_earlier_effect_stays_in_place.knv"]; const ENCODED: &'static str = r"'$#:>#-5'##(?#-&'$#(,#.&'$&$%#,$'&#(-#3-'##34#33###(5#3&'$#:?#4+'##(F$#4&'$&$%#2$'(#C$H$#74'##J$O$#76'##Q$V$#78'##>W$#7/'$#56#8/'$#03#9/'$#()#:/'##AB#:8'##/I$#:3%##(I$#:&'$#()#;/'##/3#;4'##9:#;:'##4:#;:'##/;#;3%##(;#;&'$#()#</'##;<#<1'##AE$#<4'##F$G$#<9'##AH$#<3%##(H$#<&'$#()#=/'##;?#=2'##@A#=7'##;B#=1'##G$H$#=:%##(H$#=&'$#()#>2'##+,#>7'##/2#>9$##*3#>4'##@D$#>?'##E$F$#>D$'##@G$#>>%##(G$#>&'%#BC$#?4'##F$G$#?6$##BG$#?1'$#,-#?/'##?N$#?1'##S$W$#?:'##X$Y$#??'##S$Z$#?9'$&()#?&'$#I$J$#@+'##H$J$#@+'##(L$#@&'$3$%#6$"; }

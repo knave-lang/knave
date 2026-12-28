@@ -8,26 +8,9 @@ impl<'t> TemplateText<'t> {
     const AUTOREF_PLACES: [char; 2] = ['.', '['];
     const ASSIGNMENTS: [&'static str; 6] = ["=", "+=", "-=", "*=", "/=", "%="];
     const EQUALITY: &'static str = "==";
-    const COMPARISONS: [&'static str; 4] = ["==", "!=", "<=", ">="];
 
     pub(super) fn new(pieces: &'t [Piece]) -> Self {
         Self { pieces }
-    }
-
-    pub(super) fn assigns_argument(&self, position: usize) -> bool {
-        self.pieces.windows(2).any(|pair| match pair {
-            [Piece::Literal(before), Piece::Placeholder { index, .. }] => {
-                *index == position && Self::ends_with_an_assignment(before.trim_end())
-            }
-            _ => false,
-        })
-    }
-
-    fn ends_with_an_assignment(before: &str) -> bool {
-        before.ends_with('=')
-            && !Self::COMPARISONS
-                .iter()
-                .any(|operator| before.ends_with(operator))
     }
 
     pub(super) fn autorefs_argument(&self, position: usize) -> bool {

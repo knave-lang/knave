@@ -80,13 +80,16 @@ impl<'a> TemplateCallOrder<'a> {
         PlaceholderOrder::of(template).binds_arguments(&places)
     }
 
-    fn in_conflict(&self, text: &TemplateText, lent: &[(usize, BindingId)]) -> Vec<usize> {
-        (0..self.call.arguments.len())
-            .filter(|later| self.arguments.runs_code(*later) && !text.assigns_argument(*later))
-            .filter(|later| {
-                lent.iter().any(|&(lent_at, root)| {
-                    lent_at < *later && self.conflicts(text, (lent_at, root), *later)
-                })
+    fn in_conflict(&self, text: &TemplateText, lent: &[(usize, BindingId)]) -> Vec<(usize, usize)> {
+        let count = self.call.arguments.len();
+        (lent.iter())
+            .flat_map(|&(lent_at, root)| {
+                (lent_at + 1..count)
+                    .filter(move |later| {
+                        self.arguments.runs_code(*later)
+                            && self.conflicts(text, (lent_at, root), *later)
+                    })
+                    .map(move |later| (lent_at, later))
             })
             .collect()
     }
@@ -126,7 +129,7 @@ impl<'a> TemplateCallOrder<'a> {
 
     fn early_for(
         &self,
-        in_conflict: &[usize],
+        in_conflict: &[(usize, usize)],
         ordered: &[(usize, usize)],
         order: &EvaluationOrder,
     ) -> Vec<usize> {
@@ -135,7 +138,10 @@ impl<'a> TemplateCallOrder<'a> {
             .filter(|(earlier, later)| order.overtakes(*earlier, *later))
             .map(|(earlier, _)| *earlier)
             .collect();
-        let last = (in_conflict.iter().chain(&overtaken))
+        let changing = (in_conflict.iter())
+            .filter(|(lent, later)| !order.assigns_before_any_use(*lent, *later))
+            .map(|(_, later)| later);
+        let last = (changing.chain(&overtaken))
             .filter(|position| movable.contains(position))
             .max();
         (movable.iter().copied())
@@ -234,6 +240,20 @@ mod tests {
             let early =
                 OrderFixture::bound_early(OrderFixture::CHANGED_BY_ITS_LAST_ARGUMENT, template);
             assert!(early.is_empty(), "{template}");
+        }
+    }
+
+    #[test]
+    fn a_value_that_follows_a_use_of_its_place_runs_early() {
+        for template in [
+            "{{ let last = {0}.pop(); let other = {2}; last.unwrap_or(other) }}",
+            "{0}.drain(..={2}).count()",
+            "{{ {0}.push(5); w[0] = {2}; }}",
+            "{{ {0}.push(5); let one: usize = {2}; }}",
+        ] {
+            let early =
+                OrderFixture::bound_early(OrderFixture::CHANGED_BY_ITS_LAST_ARGUMENT, template);
+            assert_eq!(early, [2], "{template}");
         }
     }
 

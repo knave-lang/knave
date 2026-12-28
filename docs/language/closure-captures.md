@@ -102,6 +102,10 @@ The type parameter of a function that the program calls at one type only is that
 
 Whether a call's result is an `impl FnOnce` is known only when the program has no other error. Beside another error, the compiler leaves out the `L0510` when a captured closure is the result of a call.
 
+A name inside an operand that a `rust` template never runs is no borrow, because the emitted Rust does not hold it. A template never runs an operand that it does not write, or that it writes only inside `stringify!`.
+
+With `(def skips (rust "1" (where (a) (fn (a) int))))`, the closure `(fn () (set! c (+ c 1)) (skips (do y)))` can leave the block of `y`, while `(+ (skips (do y)) y)` in its body is `L0510`.
+
 A closure leaves a block only when something takes the value of the block. A block in statement position drops the closure at once, so `(do (let (m 3) (fn () (+ (len n) m))) (println n))` runs, and so does a block that a `rust` template is passed and does not write.
 
 A returned closure has a drop, which Rust runs after it drops the locals of the block, so `(let (m 3) (same (fn () (+ (len n) m))))` is `L0510` even in statement position. So is a block bound to a name that nothing reads, or to `_`, because Rust counts the binding as a use.

@@ -1,9 +1,12 @@
 use std::mem;
+use std::rc::Rc;
 
 use super::capture_holding::CaptureHolding;
-use super::capture_uses::{CaptureUse, CaptureUses};
+use super::capture_use::CaptureUse;
+use super::capture_uses::CaptureUses;
 use super::loan_rules::LoanRules;
 use super::reached_part::{ReachedPart, ReachedParts};
+use super::unevaluated_operands::UnevaluatedOperands;
 use super::value_target::ValueTarget;
 use crate::core::{BindingId, OperandUse};
 use crate::ownership::definitions::LocalDefinitions;
@@ -28,7 +31,8 @@ impl<'l> ClosureParts<'l> {
         let facts = &closure.facts;
         let own = LocalDefinitions::default().of(closure);
         let mut parts = Self::default();
-        let captured = CaptureUses::in_body_of(closure).into_iter();
+        let unevaluated = UnevaluatedOperands::new(Rc::clone(&own), rules.value_uses().operands());
+        let captured = CaptureUses::outside(unevaluated, closure).into_iter();
         for used in captured.filter(|used| !own.contains(&used.place.root())) {
             let reached = ReachedParts::new(rules.type_moves(), &used);
             match rules.value_uses().by(used.target) {

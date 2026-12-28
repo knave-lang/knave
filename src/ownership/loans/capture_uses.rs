@@ -1,6 +1,8 @@
 use std::ptr;
 
+use super::capture_use::CaptureUse;
 use super::loan_place::LoanPlace;
+use super::unevaluated_operands::UnevaluatedOperands;
 use super::value_target::ValueTarget;
 use crate::core::ReferenceKind;
 use crate::ownership::captured_extent::CapturedExtent;
@@ -9,24 +11,31 @@ use crate::types::{
     TypedLambda,
 };
 
-pub struct CaptureUse<'l> {
-    pub place: LoanPlace,
-    pub kind: ReferenceKind,
-    pub read: &'l TypedExpr,
-    pub extent: CapturedExtent<'l>,
-    pub target: ValueTarget<'l>,
-}
-
 #[derive(Default)]
-pub struct CaptureUses<'l> {
+pub struct CaptureUses<'l, 'p> {
     uses: Vec<CaptureUse<'l>>,
+    unevaluated: Option<UnevaluatedOperands<'p>>,
 }
 
-impl<'l> CaptureUses<'l> {
+impl<'l, 'p> CaptureUses<'l, 'p> {
     pub fn in_body_of(lambda: &'l TypedLambda) -> Vec<CaptureUse<'l>> {
-        let mut found = Self::default();
-        found.collect_block(&lambda.body);
-        found.uses
+        Self::default().found_in(lambda)
+    }
+
+    pub fn outside(
+        unevaluated: UnevaluatedOperands<'p>,
+        lambda: &'l TypedLambda,
+    ) -> Vec<CaptureUse<'l>> {
+        let outside = Self {
+            unevaluated: Some(unevaluated),
+            ..Self::default()
+        };
+        outside.found_in(lambda)
+    }
+
+    fn found_in(mut self, lambda: &'l TypedLambda) -> Vec<CaptureUse<'l>> {
+        self.collect_block(&lambda.body);
+        self.uses
     }
 
     fn collect_block(&mut self, block: &'l TypedBlock) {
@@ -85,12 +94,28 @@ impl<'l> CaptureUses<'l> {
         self.collect_for(ValueTarget::Callee, call.callee);
         let parameters = call.callee.ty.parameters().unwrap_or_default();
         for (position, argument) in call.arguments.iter().enumerate() {
+            let target = Self::target_in(call.callee, position);
+            let found_before = self.uses.len();
             if ChangedRoot::takes_mutably(argument, parameters.get(position)) {
                 self.collect_changed(&argument.value);
             } else {
-                let target = Self::target_in(call.callee, position);
                 self.collect_for(target, &argument.value);
             }
+            self.forget_unevaluated(found_before, target, &argument.value);
+        }
+    }
+
+    fn forget_unevaluated(
+        &mut self,
+        found_before: usize,
+        target: ValueTarget<'l>,
+        value: &TypedExpr,
+    ) {
+        let found = &self.uses[found_before..];
+        if (self.unevaluated.as_ref())
+            .is_some_and(|operands| operands.hold_all_of(found, target, value))
+        {
+            self.uses.truncate(found_before);
         }
     }
 

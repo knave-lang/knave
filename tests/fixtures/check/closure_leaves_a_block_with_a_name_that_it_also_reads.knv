@@ -1,0 +1,12 @@
+(def skips
+  (rust "1" (where (a) (fn (a) int))))
+
+(defn main ()
+  (local c 0)
+  (local g
+    (let (y 7)
+      (fn ()
+        (set! c (+ c 1))
+        (+ (skips (do y)) y))))
+  (println (g))
+  (println c))

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_leaves_a_block_with_a_name_that_it_also_reads.knv
+---
+error[L0510]: `y` is dropped while a closure still borrows it
+  --> check/closure_leaves_a_block_with_a_name_that_it_also_reads.knv:10:27
+   |
+ 7 |     (let (y 7)
+   |           - `y` is dropped at the end of its block
+...
+10 |         (+ (skips (do y)) y))))
+   |                           ^ the closure borrows `y` here
+   |
+   = help: bind `y` before the block, or use the closure inside the block
+   = note: run `knave doc L0510` for an explanation

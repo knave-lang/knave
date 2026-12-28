@@ -1,0 +1,68 @@
+(def skips
+  (rust "1" (where (a) (fn (a) int))))
+
+(def quotes
+  (rust "stringify!({0}).len() as i64 * 0"
+    (where (a) (fn (a) int))))
+
+(defn in-a-do ()
+  (local c 0)
+  (local g
+    (let (y 7)
+      (fn () (set! c (+ c 1)) (skips (do y)))))
+  (println (g))
+  (println c))
+
+(defn after-a-println ()
+  (local c 0)
+  (local g
+    (let (y 7)
+      (fn ()
+        (set! c (+ c 1))
+        (skips (do (println "never") y)))))
+  (println (g))
+  (println c))
+
+(defn in-an-if (m)
+  (local c 0)
+  (local g
+    (let (y (fn () m))
+      (fn ()
+        (set! c (+ c 1))
+        (skips (if (> m 0) y y)))))
+  (println (g))
+  (println c))
+
+(defn in-a-let ()
+  (local c 0)
+  (local g
+    (let (y 7)
+      (fn ()
+        (set! c (+ c 1))
+        (skips (let (z y) z)))))
+  (println (g))
+  (println c))
+
+(defn inside-stringify ()
+  (local c 0)
+  (local g
+    (let (y 7)
+      (fn () (set! c (+ c 1)) (quotes (do y)))))
+  (println (g))
+  (println c))
+
+(defn as-a-mutable-borrow ()
+  (local c 0)
+  (local g
+    (let (y 7)
+      (fn () (set! c (+ c 1)) (skips (mut y)))))
+  (println (g))
+  (println c))
+
+(defn main ()
+  (in-a-do)
+  (after-a-println)
+  (in-an-if 1)
+  (in-a-let)
+  (inside-stringify)
+  (as-a-mutable-borrow))

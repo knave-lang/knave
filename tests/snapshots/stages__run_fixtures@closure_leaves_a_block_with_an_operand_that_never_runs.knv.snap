@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_leaves_a_block_with_an_operand_that_never_runs.knv
+---
+1
+1
+1
+1
+1
+1
+1
+1
+0
+1
+1
+1

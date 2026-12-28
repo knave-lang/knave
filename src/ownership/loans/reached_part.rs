@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::rc::Rc;
 
 use super::capture_holding::CaptureHolding;
-use super::capture_uses::CaptureUse;
+use super::capture_use::CaptureUse;
 use super::loan_place::LoanPlace;
 use super::type_moves::TypeMoves;
 use crate::core::ReferenceKind;

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/def_value_reads_a_borrow_before_it_ends.knv
+---
+33
+23

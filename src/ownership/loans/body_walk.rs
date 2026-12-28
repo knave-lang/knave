@@ -21,10 +21,10 @@ use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
-use super::moved_value::MovedValue;
 use super::next_turn::NextTurn;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
+use super::update_walk::UpdateWalk;
 use super::walked::Walked;
 use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
@@ -71,10 +71,22 @@ impl<'w> BodyWalk<'w> {
         .walk(lambda)
     }
 
-    pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
-        let form = ScopeForm::of_block(&lambda.body, self.rules);
+    pub fn walk(self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
+        self.walk_block(&lambda.body)
+    }
+
+    pub fn walk_value(mut self, value: &'w TypedExpr) -> BodyFacts<'w> {
+        if let TypedExprKind::Control(TypedControl::Block(block)) = &value.kind {
+            return self.walk_block(block);
+        }
+        let tail = self.expr(value, PointId::ENTRY);
+        self.builder.into_facts(tail.held, self.closures)
+    }
+
+    fn walk_block(mut self, block: &'w TypedBlock) -> BodyFacts<'w> {
+        let form = ScopeForm::of_block(block, self.rules);
         self.builder.scopes().enter(form);
-        let tail = BlockWalk::new(&mut self).items(&lambda.body, PointId::ENTRY);
+        let tail = BlockWalk::new(&mut self).items(block, PointId::ENTRY);
         self.builder.into_facts(tail.held, self.closures)
     }
 
@@ -115,37 +127,17 @@ impl<'w> BodyWalk<'w> {
                 let stores = self.rules.drops().stores_of(call);
                 self.storing_call(call, stores, at)
             }
-            _ if let Some(update) = StructUpdate::of(expr) => self.struct_updated(&update, at),
+            _ if let Some(update) = StructUpdate::of(expr) => {
+                UpdateWalk::new(self).of_struct(&update, at)
+            }
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
             TypedExprKind::Control(control) => ControlWalk::new(self).walk(control, at),
             TypedExprKind::Assoc(collection, path, item) => {
                 let written = path.keys().chain(std::iter::once(item.as_ref()));
-                self.updated(collection, written, at)
+                UpdateWalk::new(self).of_collection(collection, written, at)
             }
             _ => self.sequence(expr.children().into_iter(), at),
         }
-    }
-
-    fn struct_updated(&mut self, update: &StructUpdate<'w>, at: PointId) -> Walked {
-        let read = self.expr(update.base(), at);
-        let written = self.sequence(update.written(), read.end);
-        if update.keeps_borrows_of_its_base(self.rules) {
-            Walked::holding(written.end, read.held.merged(written.held))
-        } else {
-            written
-        }
-    }
-
-    fn updated(
-        &mut self,
-        collection: &'w TypedExpr,
-        written: impl Iterator<Item = &'w TypedExpr>,
-        at: PointId,
-    ) -> Walked {
-        let read = self.expr(collection, at);
-        let moved = MovedValue::new(collection).after(read, self);
-        let written = self.sequence(written, moved.end);
-        Walked::holding(written.end, moved.held.merged(written.held))
     }
 
     fn value(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
@@ -249,13 +241,6 @@ impl<'w> BodyWalk<'w> {
         let point = self.builder.join(&[read.end]);
         self.builder.lender(point).read(place, span);
         Walked::holding(point, read.held)
-    }
-
-    fn sequence(&mut self, values: impl Iterator<Item = &'w TypedExpr>, at: PointId) -> Walked {
-        values.fold(Walked::at(at), |walked, value| {
-            let next = self.expr(value, walked.end);
-            Walked::holding(next.end, walked.held.merged(next.held))
-        })
     }
 
     fn lend(&mut self, read: Walked, lending: Lending) -> Walked {

@@ -13,6 +13,16 @@ pub trait ExpressionWalk<'w> {
 
     fn builder(&mut self) -> &mut BodyBuilder<'w>;
 
+    fn sequence(&mut self, values: impl Iterator<Item = &'w TypedExpr>, at: PointId) -> Walked
+    where
+        Self: Sized,
+    {
+        values.fold(Walked::at(at), |walked, value| {
+            let next = self.expr(value, walked.end);
+            Walked::holding(next.end, walked.held.merged(next.held))
+        })
+    }
+
     fn place_root(&mut self, place: &'w TypedExpr, at: PointId) -> Walked {
         match &place.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.place_root(owner, at),

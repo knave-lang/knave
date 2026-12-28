@@ -6,6 +6,8 @@ A borrow that is still in use after its value is dropped is an error, `L0525`. T
 
 The error follows the borrow through the result of a function or of a closure bound by a `local`, and names the parameter that the result borrows from.
 
+`check` follows the borrows inside the value of a `def` as it follows those of a function. A `match` arm in the value of a `def` always drops the name that it binds at its end.
+
 A borrow that the function itself returns is `L0510` instead, where `docs/language/borrows-of-locals.md` says that `check` reports it.
 
 A temporary is dropped at the end of the statement, the condition or branch of an `if`, the `match` arm, the first values of a `loop` or the `recur` that builds it, unless an `owner` keeps it, as `docs/language/loans.md` says.
@@ -59,6 +61,7 @@ rustc checks these borrows, and `check` does not follow them:
 - a borrow that a function, or a closure bound by a `local`, stores in its own parameter, as `(local add (fn ((v (mut (vec (ref str)))) (x (ref str))) (push! v x)))` does
 - a borrow that a `rust` template stores in another way than the rule above, such as in a map, under `&`, in a closure of its text, or while it returns a value
 - a borrow in an iterator that `extend!` takes from a `map`, from a function of the program, from a `local`, or from a call with two borrowed arguments, such as `split` with a borrowed text and a borrowed pattern
+- a borrow that the value of a `def` itself keeps
 - a borrow stored through a `local` that holds a `mut` borrow
 - a borrow that `collect` puts in the vector it builds
 - a borrow that a struct in a `local` held before a `set!` replaced the struct, which rustc still counts

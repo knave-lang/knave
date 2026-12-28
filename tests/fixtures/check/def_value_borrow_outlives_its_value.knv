@@ -1,0 +1,60 @@
+(defn shown ((name (ref str))) name)
+
+(defn certain () (> (len "mm") 1))
+
+(def temporary-in-a-branch
+  (len (if (certain)
+         (shown (as-str (str "Zoe")))
+         "none")))
+
+(def temporary-in-an-arm
+  (len (match (some 1)
+         ((some _) (shown (as-str (str "Zoe"))))
+         (none "none"))))
+
+(def temporary-in-a-push
+  (do
+    (local seen (vec "Bo"))
+    (push! seen
+           (shown (as-str (str "Zoe"))))
+    (len seen)))
+
+(def temporary-in-a-recur
+  (loop (turn 0
+         last "none")
+    (if (< turn 2)
+      (recur (+ turn 1)
+             (shown (as-str (str turn))))
+      (len last))))
+
+(def local-of-a-block
+  (len (do
+         (local own (str "Zoe"))
+         (shown (as-str own)))))
+
+(def binder-of-an-arm
+  (len (match (str "Zoe")
+         (own (shown (as-str own))))))
+
+(def closure-over-a-local
+  (do
+    (local echo
+      (fn ((name (ref str))) name))
+    (local seen (vec "Bo"))
+    (do
+      (local own (str "Zoe"))
+      (push! seen (echo (as-str own))))
+    (len seen)))
+
+(def change-beside-a-borrow
+  (do
+    (local names (vec "Zoe"))
+    (local lent (ref names))
+    (push! names "Bo")
+    (len lent)))
+
+(defn main ()
+  (println temporary-in-a-branch temporary-in-an-arm)
+  (println temporary-in-a-push temporary-in-a-recur)
+  (println local-of-a-block binder-of-an-arm)
+  (println closure-over-a-local change-beside-a-borrow))

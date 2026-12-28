@@ -60,6 +60,12 @@ impl<'a> StatedPlaces<'a> {
             TypedExprKind::Fn(lambda) => self.lambda(lambda, place),
             TypedExprKind::Control(control) => self.control(control, place),
             TypedExprKind::Struct(structure) => self.structure(structure),
+            _ => self.parts(expr, place),
+        }
+    }
+
+    fn parts(&mut self, expr: &TypedExpr, place: Place) {
+        match &expr.kind {
             TypedExprKind::Variant(binding, payloads, order) => {
                 let declared = DeclaredPayloads::of_variant(self.callees.program(), *binding);
                 self.payloads(&declared, &order.in_field_order(payloads));
@@ -69,9 +75,7 @@ impl<'a> StatedPlaces<'a> {
                 self.expr(value, place);
             }
             TypedExprKind::Recur(arguments) => {
-                for argument in arguments {
-                    self.argument(argument, Place::Stated);
-                }
+                (arguments.iter()).for_each(|argument| self.argument(argument, Place::Stated))
             }
             _ if let Some(call) = PassedCall::of(expr) => self.call(expr, &call, place),
             _ => self.open(expr.children()),

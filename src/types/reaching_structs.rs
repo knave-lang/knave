@@ -104,7 +104,7 @@ impl<'r> ReachingStructs<'r> {
             match Unborrowed::of(given) {
                 Type::Named(owner, arguments) => self.structs.push((*owner, arguments.clone())),
                 Type::Generic(caller) => {
-                    let enclosing = impls.definition_over(*caller);
+                    let enclosing = self.report.generic_definitions().definition_over(*caller);
                     callers.extend(enclosing.map(|enclosing| (enclosing, *caller)));
                 }
                 _ => {}

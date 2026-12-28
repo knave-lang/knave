@@ -109,6 +109,7 @@ mod function_shape;
 mod function_uses;
 mod generalization;
 mod generalized_parameters;
+mod generic_definitions;
 mod generic_registry;
 mod given_holders;
 mod global_types;

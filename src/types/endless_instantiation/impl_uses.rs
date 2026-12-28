@@ -19,7 +19,7 @@ impl<'p> ImplUses<'p> {
             program,
             implementations,
             met: FxHashSet::default(),
-            arguments: ImplArguments::in_program(program),
+            arguments: ImplArguments::default(),
         }
     }
 

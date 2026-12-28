@@ -7,6 +7,7 @@ use crate::expand::Program;
 use crate::source::Span;
 use crate::types::endless_instantiation::{ImplArgumentSearch, ImplArguments};
 use crate::types::function_uses::{DefinitionUses, FunctionUses, UseKind, UseResolution, UseSite};
+use crate::types::generic_definitions::GenericDefinitions;
 use crate::types::graph::DefinitionGraph;
 use crate::types::instantiation_target::InstantiationTarget;
 use crate::types::program_definitions::ProgramDefinitions;
@@ -19,6 +20,7 @@ pub struct InstantiationReport {
     uses: DefinitionUses,
     substitutions: FxHashMap<BindingId, FxHashMap<GenericId, Type>>,
     impl_arguments: ImplArguments,
+    generic_definitions: GenericDefinitions,
 }
 
 impl InstantiationReport {
@@ -32,6 +34,7 @@ impl InstantiationReport {
             uses: DefinitionUses::new(entries),
             substitutions,
             impl_arguments: ImplArgumentSearch::new(typed).for_field_readers(),
+            generic_definitions: GenericDefinitions::of_reached(typed),
         }
     }
 
@@ -52,6 +55,10 @@ impl InstantiationReport {
 
     pub(in crate::types) fn impl_arguments(&self) -> &ImplArguments {
         &self.impl_arguments
+    }
+
+    pub(in crate::types) fn generic_definitions(&self) -> &GenericDefinitions {
+        &self.generic_definitions
     }
 
     fn entries(

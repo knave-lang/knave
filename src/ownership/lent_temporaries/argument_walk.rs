@@ -1,6 +1,5 @@
 use super::lenders::Lenders;
 use super::reached_value::ReachedValue;
-use crate::core::BindingId;
 use crate::ownership::bound_locals::{BoundLocal, BoundLocals};
 use crate::ownership::loan_slots::WantedSlots;
 use crate::ownership::owned_parameters::OwnedParameters;
@@ -14,6 +13,13 @@ pub struct ArgumentWalk<'w, 'b, 'p, 'e> {
     bound: &'w BoundLocals<'b, 'p, 'e>,
     owned_parameters: &'w OwnedParameters,
     argument_locals: &'w BoundLocals<'b, 'p, 'e>,
+    template_temporaries: TemplateTemporaries,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TemplateTemporaries {
+    DropEarly,
+    LiveInTheLet,
 }
 
 type Follow<'w, 'b, 'p, 'e> =
@@ -30,6 +36,14 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             bound,
             owned_parameters,
             argument_locals,
+            template_temporaries: TemplateTemporaries::DropEarly,
+        }
+    }
+
+    fn in_a_let(&self) -> Self {
+        Self {
+            template_temporaries: TemplateTemporaries::LiveInTheLet,
+            ..*self
         }
     }
 
@@ -96,21 +110,15 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             return false;
         }
         match initializer.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => !self.is_borrowed_parameter(binding),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
+                !self.lenders.borrow_parameter(binding)
+            }
             _ => true,
         }
     }
 
     fn may_be_a_borrow(ty: &Type) -> bool {
         ty.is_reference() || matches!(ty, Type::Generic(_))
-    }
-
-    fn is_borrowed_parameter(&self, binding: BindingId) -> bool {
-        self.lenders
-            .program
-            .ownership
-            .parameter_modes
-            .borrows(binding)
     }
 
     fn held_in(&self, value: &'e TypedExpr, wanted: &WantedSlots) -> Option<ReachedValue<'e>> {
@@ -184,7 +192,10 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         same_mode: Follow<'w, 'b, 'p, 'e>,
     ) -> Option<Option<ReachedValue<'e>>> {
         match self.bound.of(value)? {
-            BoundLocal::Value(bound) => Some(self.through_local((value, bound), wanted, same_mode)),
+            BoundLocal::Value(bound) => {
+                let initializer = self.in_a_let();
+                Some(initializer.through_local((value, bound), wanted, same_mode))
+            }
             BoundLocal::LoopBinder(binder, _) if self.type_holds_no_borrow(&binder.ty) => {
                 Some(None)
             }
@@ -228,6 +239,9 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     }
 
     fn dropped_early_by(&self, call: &'e TypedExpr) -> Option<ReachedValue<'e>> {
+        if self.template_temporaries == TemplateTemporaries::LiveInTheLet {
+            return None;
+        }
         let in_the_call = BoundLocals::in_value(call, self.lenders.parts);
         let owned_parameters = OwnedParameters::default();
         let locals = (&in_the_call, &in_the_call);

@@ -86,6 +86,8 @@ An argument that is a reference to the borrow that the result keeps is copied th
 
 A result that keeps the reference itself is an `L0520`, as when another call passes `hello` an `int`, which makes `hello` generic, or with `(defn greeter (name) (fn () name))`.
 
+A temporary that a template drops before it returns, such as `(ref (some (as-str y)))` in `(hash-map 1 (ref (some (as-str y))))`, is an `L0520` even when the result keeps only what lies beneath it, unless a `let` in the argument binds the template's value.
+
 A value that a local inside the argument owns, as `x` in `(let (x (str "ana")) (as-str x))`, is an `L0520` too, labeled as dropped at the end of its block.
 
 So is a value that a local of a block the result leaves owns, as `v` in `(if c (let (v (vec 1)) (sizer v)) ...)` or in a `match` arm's `let`, also when the block returns the result through a local, as `g` in `(let (v (vec 1) g (sizer v)) g)`, and when the local takes a value moved out of a place, as `ys` in `(let (ys xs) (sizer ys))`.

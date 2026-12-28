@@ -434,7 +434,7 @@ pub use passing::{
     ArgumentChange, ArgumentUsage, ParamMode, ParameterCopy, ParameterModes, ParameterRole,
     Parameterized, PassedCall, PassedCallMut, ReadUsage, StoredLenders,
 };
-pub use pasted_type::PastedType;
+pub use pasted_type::{PastedType, SuggestedType};
 pub use pattern_part_types::PatternPartTypes;
 pub use payload_position::PayloadPosition;
 pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics, UnreachedBodies};

@@ -14,5 +14,5 @@ error[L0510]: cannot return a borrow of a local value
 8 |   (->point :at (ref place)))
   |                ^^^^^^^^^^^ this borrows a local value
   |
-  = help: the field `at` of `borrowed_field_of_a_same_named_type/point` borrows its data, so give it the owned type `borrowed_field_of_a_same_named_type/map/point`
+  = help: the field `at` of `point` borrows its data, so give it the owned type `point`
   = note: run `knave doc L0510` for an explanation

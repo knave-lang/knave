@@ -10,9 +10,10 @@ use crate::types::fields::FieldRead;
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     Bindings, ChildTyping, DeclaredFieldReads, ExpectedChildTyping, ExpressionForm, FieldMoves,
-    LiteralKinds, PlainTypeDisplays, StructConstruction, StructDeclarations, StructUpdate,
-    TypeArguments, TypeFitting, UnknownResolution, UpdateBounds,
+    LiteralKinds, PastedTypes, PlainTypeDisplays, StructConstruction, StructDeclarations,
+    StructUpdate, TypeArguments, TypeFitting, UnknownResolution, UpdateBounds,
 };
+use crate::types::pasted_type::PastedType;
 use crate::types::problems::{BorrowedStruct, OwnerName, PathProblems, TypeProblems};
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
@@ -82,7 +83,12 @@ impl StructFixture {
     }
 
     pub(in crate::types) fn borrowed_base(access: ReferenceKind) -> String {
-        let borrowed = BorrowedStruct::new(Self::SHOWN.into(), Self::SHOWN.into(), access);
+        let borrowed = BorrowedStruct {
+            name: Self::SHOWN.into(),
+            written: PastedType::new(Self::SHOWN.into()),
+            shown: Self::SHOWN.into(),
+            access,
+        };
         let expected = PathProblems::borrowed_update_base(&borrowed, FormFixtures::span());
         format!("{expected:?}")
     }
@@ -222,6 +228,12 @@ impl TypeFitting for StructFixture {
     ) -> Result<(), Diagnostic> {
         self.fitted.push(expectation.expected.clone());
         Ok(())
+    }
+}
+
+impl PastedTypes for StructFixture {
+    fn pasted_as_code(&self, _ty: &Type) -> PastedType {
+        PastedType::new(Self::SHOWN.into())
     }
 }
 

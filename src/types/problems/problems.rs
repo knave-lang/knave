@@ -7,7 +7,7 @@ use crate::source::Span;
 use crate::types::implementor_list::ImplementorList;
 use crate::types::needed_trait::NeededTrait;
 use crate::types::parameter_call::ParameterCall;
-use crate::types::pasted_type::PastedType;
+use crate::types::pasted_type::{PastedType, SuggestedType};
 
 #[derive(Clone)]
 pub enum MismatchContext {
@@ -604,18 +604,18 @@ impl TypeProblems {
         )
     }
 
-    pub fn cannot_infer_value(open_type: &PastedType, span: Span) -> Diagnostic {
+    pub fn cannot_infer_value(open_type: &SuggestedType, span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::CANNOT_INFER,
             "type annotations needed",
             Label::new(
                 span,
-                format!("cannot infer the type `{open_type}` of this value"),
+                format!("cannot infer the type `{}` of this value", open_type.shown),
             ),
         )
         .with_suggestion(
             "write the type with `the`, and replace each `_` with a type",
-            Suggestion::wrapping(span, format!("(the {open_type} "), ")"),
+            Suggestion::wrapping(span, format!("(the {} ", open_type.written), ")"),
         )
     }
 
@@ -805,7 +805,7 @@ impl TypeProblems {
     pub fn selfless_method_call(
         trait_name: &str,
         method: &str,
-        replacement: &str,
+        replacement: &PastedType,
         call: Span,
         signature: Span,
     ) -> Diagnostic {

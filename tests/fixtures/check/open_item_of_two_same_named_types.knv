@@ -1,0 +1,18 @@
+(use open_item_of_two_same_named_types/map define-shelved
+                                           origins)
+
+(defstruct point
+  :y i64)
+
+(define-shelved shelved point)
+
+(def shelved?
+  (rust "{0}.shelved({1})"
+    (where ((shelf (shelved item)) item)
+      (fn (shelf item) bool))))
+
+(defn on-shelf? (item)
+  (shelved? (origins) (vec item)))
+
+(defn main ()
+  (println (on-shelf? (->point 2))))

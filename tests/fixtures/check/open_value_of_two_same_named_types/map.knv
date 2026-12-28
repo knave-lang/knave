@@ -1,0 +1,12 @@
+(export origin three)
+
+(defstruct point
+  :x i64)
+
+(defn origin () (->point 1))
+
+(type three
+  (where (a b c)
+    (fn (a b) (result (result a b) (vec c)))))
+
+(defn three (x y) (ok (ok x)))

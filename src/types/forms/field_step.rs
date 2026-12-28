@@ -32,7 +32,7 @@ impl<C: FieldStepTyping> FieldSteps for C {
         label: &FieldLabel,
     ) -> Result<EnteredField, Diagnostic> {
         let refuse_borrowed =
-            |borrowed: &BorrowedStruct| PathProblems::borrowed_inside(borrowed.name(), label.span);
+            |borrowed: &BorrowedStruct| PathProblems::borrowed_inside(borrowed, label.span);
         let step = FieldStep {
             label,
             refuse_borrowed: &refuse_borrowed,

@@ -157,7 +157,7 @@ impl<'p> ReturnedBorrows<'p> {
     fn owned(&self, declared: &Type) -> Option<PastedType> {
         let owned = self.owned_type(declared)?;
         let declares_borrow = declared.holds_reference() && !owned.holds_reference();
-        declares_borrow.then(|| TypePaster::paste(&self.display(), &owned))
+        declares_borrow.then(|| TypePaster::paste_as_code(&self.display(), &owned))
     }
 
     fn owned_type(&self, ty: &Type) -> Option<Type> {

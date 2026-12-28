@@ -85,14 +85,10 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     }
 
     fn follow_what_is_lent(&mut self, lent: &'p TypedExpr) {
-        if self.values.is_dropped(lent) || self.is_refused_by_its_type(lent) {
+        if self.values.is_dropped_by(self.form, lent) {
             self.temporaries.push(lent);
         }
         self.follow_one_borrow_path(lent);
-    }
-
-    fn is_refused_by_its_type(&self, lent: &TypedExpr) -> bool {
-        self.form == FunctionForm::OneTypeDefinition && self.values.is_typed_as_created(lent)
     }
 
     fn follow_one_borrow_path(&mut self, value: &'p TypedExpr) {

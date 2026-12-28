@@ -1,5 +1,6 @@
 use super::borrow_path::BorrowPath;
 use super::computed_values::ComputedValues;
+use super::returning_function::FunctionForm;
 use crate::core::PrimitiveType;
 use crate::types::{DefinitionTable, Pipelines, Type, TypedExpr, TypedProgram};
 
@@ -18,11 +19,16 @@ impl<'p> ReturnedValues<'p> {
         }
     }
 
+    pub fn is_dropped_by(&self, form: FunctionForm, lent: &'p TypedExpr) -> bool {
+        self.is_dropped(lent)
+            || form == FunctionForm::OneTypeDefinition && self.is_typed_as_created(lent)
+    }
+
     pub fn is_dropped(&self, lent: &'p TypedExpr) -> bool {
         !self.path.may_hold_a_borrow(&lent.ty) && self.computed.include(lent)
     }
 
-    pub fn is_typed_as_created(&self, lent: &TypedExpr) -> bool {
+    fn is_typed_as_created(&self, lent: &TypedExpr) -> bool {
         !self.path.may_hold_a_borrow(&lent.ty) && self.computed.include_by_type(lent)
     }
 

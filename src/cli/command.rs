@@ -10,6 +10,7 @@ use super::release_flag::ReleaseFlag;
 use super::terminal::Terminal;
 
 #[derive(Subcommand)]
+#[command(defer = true)]
 pub enum Command {
     #[command(flatten)]
     Inspection(InspectionCommand),

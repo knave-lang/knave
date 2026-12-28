@@ -24,4 +24,6 @@ An item read out of a temporary is copied whether or not the temporary holds an 
 
 A temporary in the head of a `match` that has several arms outlives the arms, so only a kept one is reported.
 
+A `loop` that is left with one constant only, as `(loop (i 0) (if (= i 1) "l" (recur (+ i 1))))`, is a constant and not a temporary. A `loop` with two exits is a temporary.
+
 A name that a pattern binds through a reference points into the matched value. It is an `L0520` when it leaves the block that drops that value inside a built value, as in `(some (let-match ((pair a _) (ref (pair (as-str y) 1))) a))`, or when the pattern matches a `deref` of a reference that a block lends. It is not checked when the matched value holds text from a parameter without a written type.

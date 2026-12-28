@@ -1,0 +1,118 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct (nest a)
+  :in a)
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop" (:name self))))
+
+(defstruct (ring a b)
+  :l a
+  :r b)
+
+(impl destructor (ring a b)
+  (drop (self) (println "ring")))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (value) value)
+
+(defstruct view
+  :guard (ref guard)
+  :size int)
+
+(type traced
+  (where (a) (fn (string a) a)))
+
+(defn traced (name value)
+  (println "builds" name)
+  value)
+
+(type through-a-call (fn (cell int) unit))
+
+(defn through-a-call (c n)
+  (let (t (peek (unwrap (some (:in (->nest :in (ref (:r (->duo :l (lock-it c)
+                                                               :r n)))))))))
+    (println "let" t
+             (held (peek (lock-it c)))))
+  (local kept
+    (peek (:in (->nest :in (ref (:r (->duo :l (peek (lock-it c)) :r n)))))))
+  (println "local" kept
+           (held (peek (lock-it c))))
+  (match (peek (unwrap (some (:in (->nest :in (ref (:r (->duo :l (lock-it c)
+                                                              :r n))))))))
+    (t (println "match" t (held (peek (lock-it c)))))))
+
+(type assigned-in-place (fn (cell int) unit))
+
+(defn assigned-in-place (c n)
+  (match (peek (at (vec (:in (->nest :in (ref (:r (->duo :l (lock-it c)
+                                                         :r n))))))
+                   0))
+    (t (println "item" t (held (peek (lock-it c))))))
+  (match (peek (unwrap (some (do
+                               (println "first")
+                               (:in (->nest :in (ref (:r (->duo :l (peek (traced
+                                                                           (str "l")
+                                                                           (lock-it
+                                                                             c)))
+                                                                :r n)))))))))
+    (t (println "block" t (held (peek (lock-it c)))))))
+
+(type part-of-a-value-with-a-destructor
+  (fn (cell int) unit))
+
+(defn part-of-a-value-with-a-destructor (c n)
+  (let (t (peek (:in (->nest :in (ref (:r (->ring :l (peek (lock-it c))
+                                                  :r n)))))))
+    (println "destructor" t (free? c)))
+  (let (t (peek (:in (->nest :in (ref (:name (->loud :name (str "text"))))))))
+    (println "text" t)))
+
+(type part-that-holds-a-borrow (fn (cell int) unit))
+
+(defn part-that-holds-a-borrow (c n)
+  (let (t (peek (:in (->nest :in (ref (:r (->duo :l (str "l")
+                                                 :r (->view :guard (peek (lock-it
+                                                                           c))
+                                                            :size n))))))))
+    (println "view"
+             (:size t)
+             (held (:guard t))
+             (free? c))))
+
+(defn main ()
+  (through-a-call (new-cell) 5)
+  (assigned-in-place (new-cell) 5)
+  (part-of-a-value-with-a-destructor (new-cell) 5)
+  (part-that-holds-a-borrow (new-cell) 5))

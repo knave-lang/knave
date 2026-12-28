@@ -21,6 +21,7 @@ mod coerced_parameters;
 mod constructed_types;
 mod constructor_template;
 mod converted_argument;
+mod copied_part;
 mod declared_binder;
 mod declared_locals;
 mod declared_payloads;

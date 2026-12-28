@@ -7,6 +7,10 @@ use crate::types::owners::TemporaryScope;
 pub trait LiftPlacement {
     fn inner_scope(&self) -> TemporaryScope;
 
+    fn value_scope(&self) -> TemporaryScope {
+        self.inner_scope()
+    }
+
     fn position(&self) -> &TreePosition;
 
     fn take(&self, root: &mut TypedExpr, name: String) -> LiftedTemporary;

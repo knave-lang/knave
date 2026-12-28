@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_plain_part_that_a_struct_borrows_releases_the_lock_beside_it.knv
+---
+let57
+local57
+match57
+item57
+first
+buildsl
+block57
+destructor5false
+ring
+texttext
+droptext
+view57false

@@ -1,5 +1,6 @@
 use super::borrow_end::BorrowEnd;
 use super::bound_names::BoundNames;
+use super::copied_parts::CopiedParts;
 use super::form_statements::FormStatements;
 use super::found_temporaries::FoundTemporaries;
 use super::released_temporary::ReleasedTemporary;
@@ -20,6 +21,7 @@ use last_forms::LastForms;
 
 pub struct TemporarySearch<'r, 'p, 'e> {
     released: ReleasedTemporary<'r, 'p>,
+    copied_parts: CopiedParts<'r, 'p>,
     template_call_layouts: TemplateCallLayouts<'p>,
     statements: FormStatements<'r, 'p>,
     path: Vec<&'e TypedExpr>,
@@ -35,6 +37,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         let plan = rules.plan();
         Self {
             released: ReleasedTemporary::new(rules, names),
+            copied_parts: CopiedParts::new(rules),
             template_call_layouts: TemplateCallLayouts::new(plan),
             statements: FormStatements::new(rules),
             path: Vec::new(),
@@ -241,13 +244,13 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
 
     fn lift_out(&mut self, temporary: &'e TypedExpr, in_place: AssignedInPlace) {
         self.found.hold(temporary);
-        let placement = self.start.placement(&self.path, in_place);
-        let inner_scope = placement.inner_scope();
+        let placement =
+            (self.copied_parts).placement(&self.path, self.start.placement(&self.path, in_place));
         let outer_start = self.start;
         let outer_value = self.released;
         self.released = outer_value.of_a_value_owned_from(self.path.len() - 1);
-        self.start = outer_start.of_the_last_node(&self.path, inner_scope);
-        self.visit(temporary, inner_scope);
+        self.start = outer_start.of_the_last_node(&self.path, placement.inner_scope());
+        self.visit(temporary, placement.value_scope());
         self.blocks_within(temporary);
         self.start = outer_start;
         self.released = outer_value;

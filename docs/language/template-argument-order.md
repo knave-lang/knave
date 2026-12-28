@@ -58,4 +58,13 @@ An argument whose type names a Rust type of the program, such as `(deftype pairs
 
 A later argument that only reads the place of a `mut` argument stays in the text, so it reads what an earlier statement of the text left there. With `{{ {0}.push(5); {1}[0] = {2}; }}`, `(len v)` as `{2}` counts the 5.
 
-A template whose result borrows from an argument that would run first keeps every argument in the call, because a local of the block would end before the result.
+A template keeps every argument in the call, in the order of the text, if its result borrows from an argument that would run first, because a local of the block would end before the result.
+
+The signature names such a borrow with a written lifetime. A result that is or holds an iterator, a function or a Rust type of the program can hide one, so the call also stays whole if such an argument is a value of the call, like `(vec (said 1) 2)` or `(clone v)`, and either condition holds:
+
+- Its parameter is a reference.
+- The text borrows it, as `{1}.iter()` and `&{1}` do.
+
+An argument that names a local still runs first.
+
+A text of such a template can borrow a temporary of its own, as `vec![0; {1}].iter()` does. If an argument runs first, rustc refuses the call with `E0716`, because the temporary ends with the block.

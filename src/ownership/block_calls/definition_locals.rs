@@ -6,6 +6,7 @@ use super::borrowed_functions::BorrowedFunctions;
 use super::call_form::CallForm;
 use super::conflicting_arguments::ConflictingArguments;
 use super::mutable_locals::MutableLocals;
+use super::result_borrows::ResultBorrows;
 use super::reused_locals::ReusedLocals;
 use super::template_call_order::TemplateCallOrder;
 use super::trait_method_callee::TraitMethodCallee;
@@ -91,20 +92,10 @@ impl<'p> DefinitionLocals<'p> {
         call: PassedCall<'e>,
     ) -> CallForm<'e, T> {
         let early = TemplateCallOrder::of(self.program, &template, call).bound_early();
-        if early.is_empty() || self.result_borrows_from(call.callee, &early) {
+        if early.is_empty() || ResultBorrows::of(self.program, &template, call).may_reach(&early) {
             CallForm::Template(template)
         } else {
             CallForm::TemplateAfterArguments { template, early }
         }
-    }
-
-    fn result_borrows_from(&self, callee: &TypedExpr, positions: &[usize]) -> bool {
-        self.program
-            .template_borrows
-            .read_template(callee, false, |_, ties| {
-                ties.is_some_and(|ties| {
-                    (positions.iter()).any(|position| ties.tie_at(*position).is_some())
-                })
-            })
     }
 }

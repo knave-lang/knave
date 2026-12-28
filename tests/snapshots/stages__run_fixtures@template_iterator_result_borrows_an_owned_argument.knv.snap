@@ -1,0 +1,38 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_iterator_result_borrows_an_owned_argument.knv
+---
+said1
+grow
+5
+grow
+10
+said1
+grow
+13
+said1
+grow
+3
+said1
+grow
+3
+(vec 9 9 9)
+grow
+14
+(vec 1)
+said1
+grow
+5
+grow
+10
+said1
+grow
+13
+said1
+grow
+3
+said1
+grow
+3
+(vec 9 9 9)

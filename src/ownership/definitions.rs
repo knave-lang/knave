@@ -22,10 +22,6 @@ impl LocalDefinitions {
         bindings
     }
 
-    pub fn forget(&mut self) {
-        self.collected.clear();
-    }
-
     fn collect(&mut self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
         let mut bindings = self.of_block(&lambda.body);
         bindings.extend(lambda.params.iter().map(|param| param.binding));
@@ -126,14 +122,5 @@ mod tests {
         let first = fixture.definitions_of("describe");
         let second = fixture.definitions_of("describe");
         assert!(Rc::ptr_eq(&first, &second));
-    }
-
-    #[test]
-    fn a_lambda_asked_for_after_forgetting_is_collected_again() {
-        let mut fixture = DefinitionFixture::new();
-        let first = fixture.definitions_of("describe");
-        fixture.definitions.forget();
-        let second = fixture.definitions_of("describe");
-        assert!(!Rc::ptr_eq(&first, &second));
     }
 }

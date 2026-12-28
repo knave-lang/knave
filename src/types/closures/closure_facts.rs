@@ -1,5 +1,6 @@
 use super::capture_mode::CaptureMode;
 use super::captures_of_results::CapturesOfResults;
+use super::first_captures::FirstCaptures;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::ClosureKind;
@@ -38,12 +39,9 @@ impl ClosureFacts {
     }
 
     pub fn capture_behind(&self, kind: ClosureKind) -> Option<BindingId> {
-        let capture = match kind {
-            ClosureKind::Fn => None,
-            ClosureKind::FnMut => self.changed_capture,
-            ClosureKind::FnOnce => self.first_moved_capture(),
-        };
-        capture.map(|(binding, _)| binding)
+        let changed = self.changed_capture.map(|(binding, _)| binding);
+        let moved = self.first_moved_capture().map(|(binding, _)| binding);
+        FirstCaptures::new(changed, moved).behind(kind)
     }
 
     pub fn copied_captures(&self) -> &[BindingId] {

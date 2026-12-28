@@ -1,9 +1,11 @@
 mod argument_effects;
+mod argument_moves;
 mod borrowed_functions;
 mod call_arguments;
 mod call_form;
 mod conflicting_arguments;
 mod definition_locals;
+mod enclosing_definition;
 mod mutable_locals;
 mod observable_effects;
 mod passed_value;

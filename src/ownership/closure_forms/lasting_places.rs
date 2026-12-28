@@ -18,7 +18,7 @@ impl<'e> LastingPlaces<'e> {
     pub(super) fn in_value(
         program: &'e TypedProgram,
         calls: &'e CallBorrows<'e>,
-        value: &TypedExpr,
+        value: &'e TypedExpr,
     ) -> Self {
         Self {
             program,

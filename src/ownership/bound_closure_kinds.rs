@@ -19,7 +19,8 @@ pub(super) struct BoundClosureKinds<'a> {
 }
 
 impl<'a> BoundClosureKinds<'a> {
-    pub(super) fn new(owned: OwnedBindings<'a>, passes: ClosurePasses<'a>) -> Self {
+    pub(super) fn new(owned: OwnedBindings<'a>) -> Self {
+        let passes = ClosurePasses::new(owned.results().program());
         Self {
             copied: FxHashSet::default(),
             once: FxHashSet::default(),

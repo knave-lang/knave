@@ -9,6 +9,7 @@ These rules bind an argument only if the call meets each of these conditions. Ev
 - The compiler is sure that the type of the result and the type of each argument that would run first hold no borrow, as [Limits](#limits) lists.
 - The text only passes on each argument that would run first, as an operand or as an argument of a call.
 - The signature ties the result to no argument that would run first, as a written lifetime or a type variable of both does.
+- No argument that would run first moves the local of the `mut` argument.
 
 A text does more than pass an argument on if it calls a method on it, reads its field, indexes it, calls it, borrows it with `&` or `&mut`, dereferences it, binds it with `ref` or writes to it with `write!`.
 
@@ -20,16 +21,18 @@ Such an argument stays in the call only if the text assigns it to a place that h
 
 When an argument is bound first, an earlier one is bound ahead of it in each of two cases:
 
-- The two use a local that either of them changes.
+- The two use a local that either of them changes or moves.
 - The two can each have an effect that a program observes, as [Assigned values](#assigned-values) lists.
 
 So `{0}.len() as i64 + {1} + {2}` with `(def start (said 1))`, `start` as `{1}` and `(grow! v)` as `{2}` runs `said` before `grow!`. A literal as `{1}` stays in the text.
+
+An argument moves a local if it moves the whole local or a part of it, at any depth, such as in a `local` of a `do`, in a branch or in a closure that takes the value. So `(sum! v (:size b) (eat! v b))` binds `(:size b)` ahead of a call that takes `b`. A use of a value that Rust copies moves nothing.
 
 If the text already holds a name such as `call_argument_1`, the emitter gives its local another one, such as `call_argument_1_2`.
 
 An argument is bound before the text of a template only if the text always runs it exactly once. An argument that the text may skip, repeat or delay runs where the text places it, so `(pick! v (said 1) (grow! v))` with `if {0}.is_empty() {{ {1} }} else {{ {2} }}` runs one of the two.
 
-An argument is never bound before an earlier one that stays in the text if the two share a changed local or can each have an effect that a program observes. With `{{ if {0} {{ log({1}) }} {2}[{index 3}] = {4}; }}` and three arguments that print, `{index 3}` stays in the text after `{1}`, and Rust runs `{4}` before it.
+An argument is never bound before an earlier one that stays in the text if the two share a local that either changes or moves, or can each have an effect that a program observes. With `{{ if {0} {{ log({1}) }} {2}[{index 3}] = {4}; }}` and three arguments that print, `{index 3}` stays in the text after `{1}`, and Rust runs `{4}` before it.
 
 A template that names an argument twice, or names its arguments out of order, binds none by these rules. The emitter saves all of its arguments in order in `template_argument_0`, `template_argument_1` and so on before the text. If the text names a local only as `*{0}`, the emitter saves nothing and these rules apply.
 
@@ -37,7 +40,7 @@ A template that names an argument twice, or names its arguments out of order, bi
 
 Rust evaluates the assigned value of a template such as `{0}[{1}] = {2}` before the place, so an earlier argument in the place is bound first in each of two cases, and the assigned value stays in the call:
 
-- The value and the earlier argument use a local that either of them changes.
+- The value and the earlier argument use a local that either of them changes or moves.
 - The value and the earlier argument can each have an effect that a program observes: a changed value, output, input or a panic.
 
 So `(put-at! v (said 0) (said 7))` emits `{ let call_argument_1 = said(0); v[crate::rt::index(call_argument_1)] = said(7) }`, and `(put-at! v 0 (len v))` emits one line with no temporary.
@@ -63,7 +66,7 @@ The compiler does not read every Rust text. An example is a `let` with a written
 - `?`, `&&`, `||` or the bar that opens a closure
 - a macro other than `vec!` and those that print, format or write
 
-An unread text without a mark runs each argument that it names. If it holds a `=`, it binds each earlier argument that has an effect or shares a changed local with a later one.
+An unread text without a mark runs each argument that it names. If it holds a `=`, it binds each earlier argument that has an effect or shares a changed or moved local with a later one.
 
 ## Limits
 
@@ -87,3 +90,4 @@ A call that fails a condition of [Calls that bind arguments](#calls-that-bind-ar
 - With `{0}[{1}.area() as usize] = {2}` and a boxed trait as `{1}`, Rust runs `{2}` first.
 - With `{0}.len() as i64 + {1}.pop().unwrap() + {2}`, `(grow! v)` as `{2}` runs after `{0}.len()`.
 - With `{0}.iter().copied().chain(std::iter::once({1}))`, whose result is an iterator, rustc refuses `(grow! v)` as `{1}` with `E0502`.
+- With `Vec::len({0}) as i64 + {1}`, a call as `{1}` that takes `v` itself runs after `Vec::len`.

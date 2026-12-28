@@ -2,7 +2,8 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 use crate::types::{
-    TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedModule, TypedProgram, TypedSource,
+    TypedBinder, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedModule, TypedProgram,
+    TypedSource,
 };
 
 pub struct LambdaSource {
@@ -47,15 +48,24 @@ impl LambdaSource {
         self.let_bound(name).1
     }
 
+    pub fn definition(&self, name: &str) -> &TypedExpr {
+        (self.entry_definitions())
+            .find(|definition| self.name(definition.binding) == name)
+            .map(|definition| &definition.value)
+            .unwrap_or_else(|| panic!("the source defines `{name}`"))
+    }
+
     fn let_bound(&self, name: &str) -> (&TypedBinder, &TypedExpr) {
-        self.program
-            .modules
-            .iter()
-            .filter(|module| module.id == self.program.entry)
-            .flat_map(|module| &module.definitions)
+        self.entry_definitions()
             .flat_map(|definition| definition.value.let_bindings())
             .find(|(binder, _)| self.name(binder.binding) == name)
             .unwrap_or_else(|| panic!("the source binds `{name}` with `local`"))
+    }
+
+    fn entry_definitions(&self) -> impl Iterator<Item = &TypedDefinition> {
+        (self.program.modules.iter())
+            .filter(|module| module.id == self.program.entry)
+            .flat_map(|module| &module.definitions)
     }
 
     fn name(&self, binding: BindingId) -> &str {

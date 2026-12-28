@@ -1,17 +1,21 @@
+use super::argument_moves::ArgumentMoves;
+use super::enclosing_definition::EnclosingDefinition;
 use super::observable_effects::ObservableEffects;
 use crate::ownership::ChangedLocals;
-use crate::types::{TypedArgument, TypedProgram};
+use crate::types::{PassedCall, TypedArgument};
 
 pub(super) struct ArgumentEffects<'a> {
     observable: ObservableEffects<'a>,
+    moves: ArgumentMoves<'a>,
     arguments: &'a [TypedArgument],
 }
 
 impl<'a> ArgumentEffects<'a> {
-    pub(super) fn of(program: &'a TypedProgram, arguments: &'a [TypedArgument]) -> Self {
+    pub(super) fn of(enclosing: EnclosingDefinition<'a>, call: PassedCall<'a>) -> Self {
         Self {
-            observable: ObservableEffects::new(program),
-            arguments,
+            observable: ObservableEffects::new(enclosing.program),
+            moves: ArgumentMoves::of(enclosing, call),
+            arguments: call.arguments,
         }
     }
 
@@ -24,9 +28,18 @@ impl<'a> ArgumentEffects<'a> {
     }
 
     pub(super) fn interfere(&self, earlier: usize, later: usize) -> bool {
-        let [earlier, later] = [earlier, later].map(|position| &self.arguments[position].value);
-        ChangedLocals::in_value(earlier).are_mentioned_by(later)
-            || ChangedLocals::in_value(later).are_mentioned_by(earlier)
+        self.changes_or_moves_a_local_of(earlier, later)
+            || self.changes_or_moves_a_local_of(later, earlier)
+    }
+
+    pub(super) fn move_a_local_of(&self, position: usize, used_by: usize) -> bool {
+        self.moves.take_a_local_of(position, used_by)
+    }
+
+    fn changes_or_moves_a_local_of(&self, position: usize, used_by: usize) -> bool {
+        let [value, user] = [position, used_by].map(|position| &self.arguments[position].value);
+        ChangedLocals::in_value(value).are_mentioned_by(user)
+            || self.move_a_local_of(position, used_by)
     }
 
     fn happen_in_both(&self, earlier: usize, later: usize) -> bool {

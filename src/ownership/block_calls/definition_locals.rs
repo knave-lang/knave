@@ -5,6 +5,7 @@ use rustc_hash::FxHashSet;
 use super::borrowed_functions::BorrowedFunctions;
 use super::call_form::CallForm;
 use super::conflicting_arguments::ConflictingArguments;
+use super::enclosing_definition::EnclosingDefinition;
 use super::mutable_locals::MutableLocals;
 use super::result_borrows::ResultBorrows;
 use super::reused_locals::ReusedLocals;
@@ -14,7 +15,7 @@ use crate::core::{BindingId, RustTemplate};
 use crate::types::{PassedCall, TypedBinder, TypedExpr, TypedLambda, TypedProgram};
 
 pub struct DefinitionLocals<'p> {
-    program: &'p TypedProgram,
+    enclosing: EnclosingDefinition<'p>,
     mutable: FxHashSet<BindingId>,
     borrowed_functions: BorrowedFunctions<'p>,
     reused: ReusedLocals,
@@ -23,14 +24,17 @@ pub struct DefinitionLocals<'p> {
 impl<'p> DefinitionLocals<'p> {
     pub fn none_in(program: &'p TypedProgram) -> Self {
         Self {
-            program,
+            enclosing: EnclosingDefinition {
+                program,
+                value: None,
+            },
             mutable: FxHashSet::default(),
             borrowed_functions: BorrowedFunctions::none_in(program),
             reused: ReusedLocals::default(),
         }
     }
 
-    pub fn of(program: &'p TypedProgram, definition: &TypedExpr) -> Self {
+    pub fn of(program: &'p TypedProgram, definition: &'p TypedExpr) -> Self {
         let borrowed_functions = BorrowedFunctions::of(program, definition);
         let reused = ReusedLocals::of(program, definition);
         let mut mutable = MutableLocals::of(definition);
@@ -39,7 +43,10 @@ impl<'p> DefinitionLocals<'p> {
         let changed = reused.changed_locals(|parameter| mutable.contains(parameter));
         mutable.extend(changed);
         Self {
-            program,
+            enclosing: EnclosingDefinition {
+                program,
+                value: Some(definition),
+            },
             mutable: mutable.into_set(),
             borrowed_functions,
             reused,
@@ -74,7 +81,7 @@ impl<'p> DefinitionLocals<'p> {
         if let Some(lambda) = TypedLambda::inlinable_literal(call.callee) {
             return CallForm::InlinedLiteral(lambda);
         }
-        if let Some(method) = TraitMethodCallee::method(self.program, call.callee) {
+        if let Some(method) = TraitMethodCallee::method(self.enclosing.program, call.callee) {
             return CallForm::TraitMethod(method);
         }
         if let Some(template) = template_of(call.callee) {
@@ -91,8 +98,8 @@ impl<'p> DefinitionLocals<'p> {
         template: T,
         call: PassedCall<'e>,
     ) -> CallForm<'e, T> {
-        let early = TemplateCallOrder::of(self.program, &template, call).bound_early();
-        if early.is_empty() || ResultBorrows::of(self.program, call).may_reach(&early) {
+        let early = TemplateCallOrder::of(self.enclosing, &template, call).bound_early();
+        if early.is_empty() || ResultBorrows::of(self.enclosing.program, call).may_reach(&early) {
             CallForm::Template(template)
         } else {
             CallForm::TemplateAfterArguments { template, early }

@@ -1,5 +1,6 @@
 use super::argument_effects::ArgumentEffects;
 use super::call_arguments::CallArguments;
+use super::enclosing_definition::EnclosingDefinition;
 use super::passed_value::PassedValue;
 use super::template_text::TemplateText;
 use crate::core::{
@@ -7,7 +8,7 @@ use crate::core::{
     TextOrigin,
 };
 use crate::ownership::regions::BorrowFreeTypes;
-use crate::types::{OwnedPlace, PassedCall, TypedProgram};
+use crate::types::{OwnedPlace, PassedCall};
 
 pub(super) struct TemplateCallOrder<'a> {
     template: &'a RustTemplate,
@@ -21,7 +22,7 @@ impl<'a> TemplateCallOrder<'a> {
     const ASSIGNMENT: char = '=';
 
     pub(super) fn of(
-        program: &'a TypedProgram,
+        enclosing: EnclosingDefinition<'a>,
         template: &'a RustTemplate,
         call: PassedCall<'a>,
     ) -> Self {
@@ -29,8 +30,8 @@ impl<'a> TemplateCallOrder<'a> {
             template,
             call,
             arguments: CallArguments::of(call),
-            effects: ArgumentEffects::of(program, call.arguments),
-            borrow_free_types: BorrowFreeTypes::of(program),
+            effects: ArgumentEffects::of(enclosing, call),
+            borrow_free_types: BorrowFreeTypes::of(enclosing.program),
         }
     }
 
@@ -47,7 +48,7 @@ impl<'a> TemplateCallOrder<'a> {
             return Vec::new();
         }
         let early = self.early_for(&in_conflict, &ordered, &EvaluationOrder::of(&parsed));
-        if self.may_all_be_bound(&early, &parsed) {
+        if self.may_all_be_bound(&early, &parsed) && !self.take_a_lent_local(&early, &lent) {
             early
         } else {
             Vec::new()
@@ -60,6 +61,12 @@ impl<'a> TemplateCallOrder<'a> {
             passed_on.contain(*position)
                 && (PassedValue::of(&self.call.arguments[*position]).ty())
                     .is_some_and(|ty| self.borrow_free_types.admit(ty))
+        })
+    }
+
+    fn take_a_lent_local(&self, early: &[usize], lent: &[(usize, BindingId)]) -> bool {
+        (lent.iter()).any(|(lent_at, _)| {
+            (early.iter()).any(|position| self.effects.move_a_local_of(*position, *lent_at))
         })
     }
 
@@ -197,7 +204,7 @@ impl<'a> TemplateCallOrder<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::TemplateCallOrder;
+    use super::{EnclosingDefinition, TemplateCallOrder};
     use crate::core::{RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
     use crate::ownership::lambda_source::LambdaSource;
     use crate::types::PassedCall;
@@ -221,13 +228,17 @@ mod tests {
 
         fn bound_early_from(origin: TextOrigin, call: &str, template: &str) -> Vec<usize> {
             let source = LambdaSource::new(&format!(
-                "(defstruct bag :size int)\n(def limit 3)\n(def start (+ limit 1))\n(type more! (fn ((mut (vec int))) int))\n(defn more! (v) (push! v 1) 1)\n(type more-of! (fn ((mut (vec int)) (mut int)) int))\n(defn more-of! (v n) (push! v 1) (set! n 2) 1)\n(type same! (fn ((mut (vec int))) (mut (vec int))))\n(defn same! (v) v)\n(def grow! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) int int) unit)))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local n 1)\n  (local b (->bag 1))\n  (local r (mut v))\n  (local grown {call})\n  (println (len w) n))"
+                "(defstruct bag :size int)\n(defstruct chest :size int :items (vec int))\n(def limit 3)\n(def start (+ limit 1))\n(type more! (fn ((mut (vec int))) int))\n(defn more! (v) (push! v 1) 1)\n(type more-of! (fn ((mut (vec int)) (mut int)) int))\n(defn more-of! (v n) (push! v 1) (set! n 2) 1)\n(type same! (fn ((mut (vec int))) (mut (vec int))))\n(defn same! (v) v)\n(type take! (fn ((mut (vec int)) chest) int))\n(defn take! (v c) (push! v 1) (:size c))\n(type sized (fn ((vec int)) int))\n(defn sized (v) (len v))\n(type adder (fn (chest) (fn (int) int)))\n(defn adder (c) (fn (n) (+ n (:size c))))\n(def apply! (rust \"{{0}}.insert({{1}}(1), {{2}})\" (fn ((mut (vec int)) (fn (int) int) int) unit)))\n(def grow! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) int int) unit)))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local n 1)\n  (local b (->bag 1))\n  (local c (->chest 1 (vec 1)))\n  (local p (pair (vec 1) 2))\n  (local copied (fn (x) (+ x n)))\n  (local moved (adder (->chest 1 (vec 1))))\n  (local r (mut v))\n  (local grown {call})\n  (println (len w) n))"
             ));
             let grown = source.bound("grown");
             let call = PassedCall::of(grown).expect("the value is a call");
             let hole = TypeExpr::new(TypeExprKind::Hole, grown.span);
             let template = RustTemplate::without_clauses(template, hole, origin);
-            TemplateCallOrder::of(source.program(), &template, call).bound_early()
+            let enclosing = EnclosingDefinition {
+                program: source.program(),
+                value: Some(source.definition("main")),
+            };
+            TemplateCallOrder::of(enclosing, &template, call).bound_early()
         }
     }
 
@@ -264,6 +275,75 @@ mod tests {
             let call = format!("(grow! (mut v) {value} (more! (mut v)))");
             let early = OrderFixture::bound_early(&call, "{0}.insert({1}, {2})");
             assert_eq!(early, bound, "{value}");
+        }
+    }
+
+    #[test]
+    fn an_argument_runs_before_a_later_one_that_moves_a_local_it_uses() {
+        for (value, moving) in [
+            ("(:size c)", "(take! (mut v) c)"),
+            ("(if (< (:size c) 2) n 3)", "(take! (mut v) c)"),
+            ("(:size c)", "(do (local d c) (push! v 1) (:size d))"),
+            ("(:size c)", "(if (< n 2) (take! (mut v) c) 3)"),
+            (
+                "(:size c)",
+                "(match (some c) ((some d) (take! (mut v) d)) (none 0))",
+            ),
+            ("(:size c)", "((fn () (take! (mut v) c)))"),
+            (
+                "(second p)",
+                "(do (local part (first p)) (push! v 1) (len part))",
+            ),
+        ] {
+            let call = format!("(grow! (mut v) {value} {moving})");
+            let early = OrderFixture::bound_early(&call, "{0}.insert({1}, {2})");
+            assert_eq!(early, [1, 2], "{call}");
+        }
+    }
+
+    #[test]
+    fn an_argument_stays_in_the_text_if_a_later_one_copies_or_reads_its_local() {
+        for (value, reading) in [
+            ("n", "(do (local m n) (push! v 1) m)"),
+            ("(:size c)", "(do (push! v 1) (:size c))"),
+            ("(:size c)", "(do (push! v 1) (len (:items c)))"),
+            ("(:size c)", "(take! (mut v) (->chest 1 (vec 1)))"),
+        ] {
+            let call = format!("(grow! (mut v) {value} {reading})");
+            let early = OrderFixture::bound_early(&call, "{0}.insert({1}, {2})");
+            assert_eq!(early, [2], "{call}");
+        }
+    }
+
+    #[test]
+    fn a_call_binds_none_early_if_one_moves_the_local_of_the_mut_argument() {
+        for (lent, moving) in [("v", "(sized v)"), ("(:items c)", "(take! (mut w) c)")] {
+            let call = format!("(grow! (mut {lent}) 0 {moving})");
+            let early = OrderFixture::bound_early(&call, "Vec::insert({0}, {1}, {2})");
+            assert!(early.is_empty(), "{call}");
+        }
+    }
+
+    #[test]
+    fn a_closure_that_rust_copies_is_not_moved() {
+        for (closure, bound) in [("copied", vec![2]), ("moved", vec![])] {
+            let call =
+                format!("(apply! (mut v) {closure} (do (local g {closure}) (push! v 1) (g 1)))");
+            let early = OrderFixture::bound_early(&call, "{0}.insert({1}(1), {2})");
+            assert_eq!(early, bound, "{call}");
+        }
+    }
+
+    #[test]
+    fn an_argument_runs_before_an_assigned_value_if_either_moves_a_local_of_both() {
+        for origin in [TextOrigin::Written, TextOrigin::Embedded] {
+            for call in [
+                "(grow! (mut v) (:size c) (take! (mut w) c))",
+                "(grow! (mut v) (take! (mut w) c) (:size c))",
+            ] {
+                let early = OrderFixture::bound_early_from(origin, call, "{0}[{1}] = {2}");
+                assert_eq!(early, [1], "{call}");
+            }
         }
     }
 

@@ -1,0 +1,179 @@
+(defstruct bag
+  :size int
+  :items (vec int))
+
+(type said (fn (int) int))
+
+(defn said (n)
+  (println "said" n)
+  n)
+
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (v)
+  (push! v 9)
+  (len v))
+
+(type eat!
+  (fn ((mut (vec int)) bag) int))
+
+(defn eat! (v b)
+  (push! v 9)
+  (:size b))
+
+(type own (fn (bag) int))
+
+(defn own (b)
+  (println "own")
+  (:size b))
+
+(type full (fn () bag))
+
+(defn full () (->bag 4 (vec 1)))
+
+(def sum!
+  (rust "{0}.len() as i64 + {1} + {2}"
+    (fn ((mut (vec int)) int int) int)))
+
+(def scaled-sum!
+  (rust "Vec::len({0}) as i64 * {1} + {2}"
+    (fn ((mut (vec int)) int int) int)))
+
+(def sum-of-three!
+  (rust "{0}.len() as i64 + {1} + {2} + {3}"
+    (fn ((mut (vec int)) int int int) int)))
+
+(type whole!
+  (fn ((mut (vec int)) bag) unit))
+
+(defn whole! (v b)
+  (println (sum! v (:size b) (eat! v b))))
+
+(type test!
+  (fn ((mut (vec int)) bag) unit))
+
+(defn test! (v b)
+  (println (sum! v
+                 (if (< (:size b) 5) 1 2)
+                 (eat! v b))))
+
+(type bound!
+  (fn ((mut (vec int)) bag) unit))
+
+(defn bound! (v b)
+  (println (sum! v
+                 (:size b)
+                 (do (local c b) (push! v 1) (:size c)))))
+
+(type branch!
+  (fn ((mut (vec int)) bag) unit))
+
+(defn branch! (v b)
+  (println (sum! v
+                 (:size b)
+                 (if (> (:size b) 0) (own b) (grow! v)))))
+
+(type matched!
+  (fn ((mut (vec int)) bag) unit))
+
+(defn matched! (v b)
+  (println (sum! v
+                 (:size b)
+                 (match (some b)
+                   ((some c) (eat! v c))
+                   (none 0)))))
+
+(type captured!
+  (fn ((mut (vec int)) bag) unit))
+
+(defn captured! (v b)
+  (println (sum! v (:size b) ((fn () (eat! v b))))))
+
+(type scaled!
+  (fn ((mut (vec int)) bag) unit))
+
+(defn scaled! (v b)
+  (println (scaled-sum! v (:size b) (eat! v b))))
+
+(type spaced!
+  (fn ((mut (vec int)) bag) unit))
+
+(defn spaced! (v b)
+  (println (sum-of-three! v
+                          (:size b)
+                          (said 1)
+                          (eat! v b))))
+
+(defn main ()
+  (local whole-items (vec 1))
+  (local whole-bag (full))
+  (println (sum! whole-items
+                 (:size whole-bag)
+                 (eat! whole-items whole-bag)))
+  (local lent-whole (vec 1))
+  (whole! (mut lent-whole) (full))
+  (prn whole-items lent-whole)
+  (local test-items (vec 1))
+  (local test-bag (full))
+  (println (sum! test-items
+                 (if (< (:size test-bag) 5) 1 2)
+                 (eat! test-items test-bag)))
+  (local lent-test (vec 1))
+  (test! (mut lent-test) (full))
+  (prn test-items lent-test)
+  (local bound-items (vec 1))
+  (local bound-bag (full))
+  (println (sum! bound-items
+                 (:size bound-bag)
+                 (do
+                   (local c bound-bag)
+                   (push! bound-items 1)
+                   (:size c))))
+  (local lent-bound (vec 1))
+  (bound! (mut lent-bound) (full))
+  (prn bound-items lent-bound)
+  (local branch-items (vec 1))
+  (local branch-bag (full))
+  (println (sum! branch-items
+                 (:size branch-bag)
+                 (if (> (:size branch-bag) 0)
+                   (own branch-bag)
+                   (grow! branch-items))))
+  (local lent-branch (vec 1))
+  (branch! (mut lent-branch) (full))
+  (prn branch-items lent-branch)
+  (local matched-items (vec 1))
+  (local matched-bag (full))
+  (println (sum! matched-items
+                 (:size matched-bag)
+                 (match (some matched-bag)
+                   ((some c) (eat! matched-items c))
+                   (none 0))))
+  (local lent-matched (vec 1))
+  (matched! (mut lent-matched) (full))
+  (prn matched-items lent-matched)
+  (local captured-items (vec 1))
+  (local captured-bag (full))
+  (println (sum! captured-items
+                 (:size captured-bag)
+                 ((fn () (eat! captured-items captured-bag)))))
+  (local lent-captured (vec 1))
+  (captured! (mut lent-captured) (full))
+  (prn captured-items lent-captured)
+  (local scaled-items (vec 1))
+  (local scaled-bag (full))
+  (println (scaled-sum! scaled-items
+                        (:size scaled-bag)
+                        (eat! scaled-items scaled-bag)))
+  (local lent-scaled (vec 1))
+  (scaled! (mut lent-scaled) (full))
+  (prn scaled-items lent-scaled)
+  (local spaced-items (vec 1))
+  (local spaced-bag (full))
+  (println (sum-of-three! spaced-items
+                          (:size spaced-bag)
+                          (said 1)
+                          (eat! spaced-items spaced-bag)))
+  (local lent-spaced (vec 1))
+  (spaced! (mut lent-spaced) (full))
+  (prn spaced-items lent-spaced))

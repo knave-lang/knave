@@ -1,0 +1,37 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/later_argument_moves_what_the_call_borrows.knv
+---
+error[L0519]: `v` moves while the call still borrows it
+  --> check/later_argument_moves_what_the_call_borrows.knv:29:34
+   |
+29 |   (println (counted v (own-items v)))
+   |                     -            ^ `v` moves here
+   |                     |
+   |                     the call borrows `v` here
+   |
+   = help: bind a `clone` of `v` to a local before the call, and pass the local
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `w` moves while the call still borrows it
+  --> check/later_argument_moves_what_the_call_borrows.knv:31:43
+   |
+31 |   (println (counted-in-knave w (own-items w)))
+   |                              -            ^ `w` moves here
+   |                              |
+   |                              the call borrows `w` here
+   |
+   = help: bind a `clone` of `w` to a local before the call, and pass the local
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `b` moves while the call still borrows it
+  --> check/later_argument_moves_what_the_call_borrows.knv:33:37
+   |
+33 |   (println (counted (:items b) (own b))))
+   |                     ----------      ^ `b` moves here
+   |                     |
+   |                     the call borrows `b.items` here
+   |
+   = help: bind a `clone` of `b.items` to a local before the call, and pass the local
+   = note: run `knave doc L0519` for an explanation

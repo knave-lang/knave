@@ -46,6 +46,7 @@ impl SharingFixture {
         (defstruct noted :view (ref str) :note string)
         (impl destructor noted (drop (self) (println "drop noted")))
         (defstruct two-noted :left noted :right noted)
+        (defenum noted-parts (both noted noted))
         (defn dispose (value) (gone value))
         (defn text-of ((text (ref string))) (as-str text))
         (defn read-cell ((number (ref (cell int)))) (read number))

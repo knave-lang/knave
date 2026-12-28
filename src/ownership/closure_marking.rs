@@ -1,4 +1,6 @@
 mod closure_marks;
+#[cfg(test)]
+mod holder_tests;
 mod sharing_closures;
 #[cfg(test)]
 mod sharing_fixture;

@@ -7,6 +7,9 @@ pub trait Access {
     fn takes_the_place(&self) -> bool {
         false
     }
+    fn fills_the_place(&self) -> bool {
+        false
+    }
     fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic;
 }
 
@@ -14,11 +17,17 @@ pub struct Change;
 
 pub struct Move;
 
+pub struct PossibleMove;
+
 pub struct Borrowing;
 
 impl Access for Change {
     fn verb(&self) -> &'static str {
         "change"
+    }
+
+    fn fills_the_place(&self) -> bool {
+        true
     }
 
     fn excludes_shared_loans(&self) -> bool {
@@ -45,6 +54,20 @@ impl Access for Move {
 
     fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic {
         wording.moved_while_lent()
+    }
+}
+
+impl Access for PossibleMove {
+    fn verb(&self) -> &'static str {
+        Move.verb()
+    }
+
+    fn excludes_shared_loans(&self) -> bool {
+        Move.excludes_shared_loans()
+    }
+
+    fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic {
+        Move.conflict(wording)
     }
 }
 

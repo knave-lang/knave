@@ -25,6 +25,7 @@ mod crossed_layers;
 mod discarded_arms;
 mod escaping_loans;
 mod expression_walk;
+mod filled_locals;
 mod held_value;
 mod hidden_borrows;
 mod holders_by_loan;

@@ -44,7 +44,7 @@ impl<'p> PointFacts<'p> {
         self.facts.accesses.at(self.point)
     }
 
-    pub fn successors(&self) -> impl Iterator<Item = PointId> + 'p {
+    pub fn successors(&self) -> impl Iterator<Item = PointId> + use<'p> {
         self.facts.successors.at(self.point).iter().copied()
     }
 }

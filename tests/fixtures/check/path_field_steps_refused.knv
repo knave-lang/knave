@@ -1,0 +1,24 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defstruct size
+  :x int
+  :height int)
+
+(defn unknown (points)
+  (assoc-in points (0 :width) 3))
+
+(defn undeclared! (points)
+  (set! (:depth (at points 0)) 3))
+
+(defn ambiguous! (points)
+  (set! (:x (at points 0)) 3))
+
+(defn settled-by-its-field! (points)
+  (set! (:y (at points 0)) 3))
+
+(defn main ()
+  (let (points (vec (->point 1 2)))
+    (settled-by-its-field! points)
+    (println (len points))))

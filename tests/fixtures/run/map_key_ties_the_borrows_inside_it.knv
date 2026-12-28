@@ -1,0 +1,66 @@
+(defstruct tag
+  :name str)
+
+(derive label eq hash show)
+
+(defstruct label
+  :name str)
+
+(defstruct counter
+  :counts (hash-map (ref tag) int))
+
+(defn count! ((counts (mut (hash-map (ref tag) int)))
+              (key (ref tag)))
+  (set! (at counts key) 2))
+
+(defn count-inferred! (counts key)
+  (set! (at counts key) 3))
+
+(defn count-names! ((counts (mut (hash-map (ref (vec (ref str))) int)))
+                    (key (ref (vec (ref str)))))
+  (set! (at counts key) 4))
+
+(defn count-in-field! ((counter (mut counter))
+                       (key (ref tag)))
+  (set! (at (:counts counter) key) 5))
+
+(defn replace! ((partners (mut (hash-map (ref tag) (ref tag))))
+                (key (ref tag))
+                (partner (ref tag)))
+  (set! (at partners key) partner))
+
+(defn count-in-vector! ((days (mut (vec (hash-map (ref tag) int))))
+                        (key (ref tag)))
+  (set! (at (at days 0) key) 6))
+
+(defn count-owned! ((counts (mut (hash-map label int)))
+                    (key (ref label)))
+  (set! (at counts key) 7))
+
+(defn main ()
+  (let (ann (->tag "ann")
+        bob (->tag "bob")
+        names (vec "ann" "bob")
+        counts (hash-map (ref ann) 1)
+        name-counts (hash-map (ref names) 1)
+        counter (->counter (hash-map (ref ann) 1))
+        partners (hash-map (ref ann) (ref ann))
+        days (vec (hash-map (ref ann) 1))
+        owned (hash-map (->label "ann") 1))
+    (count! (mut counts) (ref ann))
+    (prn counts)
+    (count-inferred! (mut counts) ann)
+    (prn counts)
+    (count-names! (mut name-counts) (ref names))
+    (prn name-counts)
+    (count-in-field! (mut counter) (ref ann))
+    (prn (:counts counter))
+    (replace! (mut partners)
+              (ref ann)
+              (ref bob))
+    (prn partners)
+    (count-in-vector! (mut days) (ref ann))
+    (prn days)
+    (count-owned! (mut owned)
+                  (ref (->label "ann")))
+    (prn owned)))

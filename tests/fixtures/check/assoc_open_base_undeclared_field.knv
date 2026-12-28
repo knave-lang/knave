@@ -1,0 +1,14 @@
+(defstruct car
+  :wheel int
+  :year int)
+
+(defstruct boat
+  :width int)
+
+(defn one-field (c) (assoc c :widht 3))
+
+(defn second-field (c) (assoc c :year 3 :height 4))
+
+(defn fields-of-two-structs (c) (assoc c :year 3 :width 4))
+
+(defn main () (do))

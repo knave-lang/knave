@@ -1,0 +1,16 @@
+(use kernel set-at!)
+
+(defn set-through-an-element! ()
+  (let (counts (vec 1 2))
+    (set! (at (at counts 0) 1) 9)))
+
+(defn assoc-in-an-element ()
+  (let (counts (vec 1 2))
+    (assoc-in counts (0 1) 9)))
+
+(defn set-at-an-element! ()
+  (let (counts (vec 1 2))
+    (set-at! counts 0 1 9)))
+
+(defn enter-a-number-at-the-third-key ((rows (vec (vec int))))
+  (assoc-in rows (3 4 5) 9))

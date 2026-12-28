@@ -2,10 +2,9 @@ use super::drop_point::DropPoint;
 use super::lenders::Lenders;
 use super::reached_value::ReachedValue;
 use super::walk_place::WalkPlace;
-use crate::ownership::bound_locals::{BoundLocal, BoundLocals};
-use crate::ownership::loan_slots::WantedSlots;
+use crate::ownership::bound_locals::BoundLocals;
 use crate::ownership::owned_parameters::OwnedParameters;
-use crate::types::{Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
 
 #[derive(Clone, Copy)]
 pub(super) struct LocalOwners<'w, 'b, 'p, 'e> {
@@ -41,60 +40,14 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
         }
     }
 
-    pub(super) fn kept_read(
+    pub(super) fn field_of_a_parameter(
         &self,
-        read: &'e TypedExpr,
-        wanted: &WantedSlots,
+        reference: &'e TypedExpr,
     ) -> Option<ReachedValue<'e>> {
-        (self.field_of_a_parameter(read)).or_else(|| self.unwritten_reference(read, wanted))
-    }
-
-    fn unwritten_reference(
-        &self,
-        read: &'e TypedExpr,
-        wanted: &WantedSlots,
-    ) -> Option<ReachedValue<'e>> {
-        let is_kept = self.place.looks_for_an_unwritten_reference()
-            && wanted.take_the_reference()
-            && (self.lenders.holders).is_typed_with_an_unwritten_reference(read);
-        is_kept.then(|| ReachedValue::of(read))
-    }
-
-    fn field_of_a_parameter(&self, reference: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         let TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) = &reference.kind else {
             return None;
         };
         (self.owned_parameter(owner)).map(|_| ReachedValue::of(reference))
-    }
-
-    pub(super) fn followed(&self, value: &TypedExpr) -> Option<BoundLocal<'e>> {
-        Some(match self.place.bound().of(value)? {
-            BoundLocal::LoopBinder(looped) if self.owns_its_value(looped.binder) => {
-                BoundLocal::Unresolved
-            }
-            BoundLocal::Untraced(taken) if !self.place.may_leave_a_pattern_on(taken.matched()) => {
-                BoundLocal::Unresolved
-            }
-            bound => bound,
-        })
-    }
-
-    fn owns_its_value(&self, binder: &TypedBinder) -> bool {
-        !self.lenders.program.type_holds_borrow(&binder.ty)
-    }
-
-    pub(super) fn parts_passed_on(
-        &self,
-        holder: &'e TypedExpr,
-        wanted: &WantedSlots,
-    ) -> impl Iterator<Item = (&'e TypedExpr, WantedSlots)> {
-        let parts = self.lenders.holders.of(holder, wanted);
-        (parts.into_iter().enumerate())
-            .filter(move |(position, (part, _))| {
-                let local = self.place.bound().of(part);
-                !local.is_some_and(|local| local.is_passed_again((holder, *position)))
-            })
-            .map(|(_, part)| part)
     }
 
     pub(super) fn owned_parameter(&self, value: &'e TypedExpr) -> Option<ReachedValue<'e>> {
@@ -143,7 +96,6 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
         let owner = match self.place {
             WalkPlace::CallWith { bound, .. } => bound.owner(value),
             WalkPlace::DropPoint(point) => point.locals().owner(value),
-            WalkPlace::UnwrittenReferences { .. } => None,
         };
         owner
             .filter(|initializer| self.holds_own_value(initializer))
@@ -162,7 +114,7 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
                 argument_locals,
             } => (bound.taken_by_binder(binder))
                 .filter(|_| argument_locals.taken_by_binder(binder).is_none()),
-            WalkPlace::DropPoint(_) | WalkPlace::UnwrittenReferences { .. } => None,
+            WalkPlace::DropPoint(_) => None,
         }
     }
 

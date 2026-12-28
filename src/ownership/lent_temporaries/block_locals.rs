@@ -1,42 +1,16 @@
-use std::cell::OnceCell;
-
 use super::lifted_lets::LiftedLets;
+use super::region_locals::RegionLocals;
 use crate::ownership::bound_locals::{BoundLocal, BoundLocals};
-use crate::types::owners::BuiltParts;
-use crate::types::{TypedBlock, TypedExpr};
+use crate::types::TypedExpr;
 
 pub(super) struct BlockLocals<'b, 'p, 'e> {
-    region: Region<'e>,
-    parts: &'b BuiltParts<'p>,
-    bound: OnceCell<BoundLocals<'b, 'p, 'e>>,
+    region: RegionLocals<'b, 'p, 'e>,
     lifted: LiftedLets,
 }
 
-enum Region<'e> {
-    Value(&'e TypedExpr),
-    Body(&'e TypedBlock),
-}
-
 impl<'b, 'p, 'e> BlockLocals<'b, 'p, 'e> {
-    pub(super) fn in_value(value: &'e TypedExpr, parts: &'b BuiltParts<'p>) -> Self {
-        Self::within(Region::Value(value), parts)
-    }
-
-    pub(super) fn in_body(body: &'e TypedBlock, parts: &'b BuiltParts<'p>) -> Self {
-        Self::within(Region::Body(body), parts)
-    }
-
-    fn within(region: Region<'e>, parts: &'b BuiltParts<'p>) -> Self {
-        Self {
-            region,
-            parts,
-            bound: OnceCell::new(),
-            lifted: LiftedLets::default(),
-        }
-    }
-
-    pub(super) fn lifting(self, lifted: LiftedLets) -> Self {
-        Self { lifted, ..self }
+    pub(super) fn new(region: RegionLocals<'b, 'p, 'e>, lifted: LiftedLets) -> Self {
+        Self { region, lifted }
     }
 
     pub(super) fn lift_no_let(&self) -> bool {
@@ -44,10 +18,7 @@ impl<'b, 'p, 'e> BlockLocals<'b, 'p, 'e> {
     }
 
     pub(super) fn bound(&self) -> &BoundLocals<'b, 'p, 'e> {
-        self.bound.get_or_init(|| match self.region {
-            Region::Value(value) => BoundLocals::in_value(value, self.parts),
-            Region::Body(body) => BoundLocals::in_body(body, self.parts),
-        })
+        self.region.bound()
     }
 
     pub(super) fn owner(&self, local: &TypedExpr) -> Option<&'e TypedExpr> {

@@ -5,6 +5,7 @@ use super::dropped_temporaries::DroppedTemporaries;
 use super::lenders::Lenders;
 use super::lifted_lets::LiftedLets;
 use super::passed::Passed;
+use super::region_locals::RegionLocals;
 use crate::ownership::bound_locals::TakenPart;
 use crate::ownership::loan_slots::{CoercedReferences, WantedSlots};
 use crate::types::{
@@ -17,6 +18,10 @@ pub(super) struct DropPoints<'w, 'p, 'e> {
 }
 
 impl<'w, 'p, 'e> DropPoints<'w, 'p, 'e> {
+    pub(super) fn new(lenders: &'w Lenders<'p>, scope: DropScope<'e>) -> Self {
+        Self { lenders, scope }
+    }
+
     pub(super) fn at_the_owner(&self, lifted: &'e TypedExpr) -> Vec<DropPoint<'w, 'p, 'e>> {
         let is_lifted = self.scope.lifts(lifted, self.lenders.program);
         let point = is_lifted.then(|| self.of_the_statement(lifted, WantedSlots::all()));
@@ -41,8 +46,10 @@ impl<'w, 'p, 'e> DropPoints<'w, 'p, 'e> {
     }
 
     fn of_the_statement(&self, value: &'e TypedExpr, wanted: WantedSlots) -> DropPoint<'w, 'p, 'e> {
-        let locals =
-            BlockLocals::in_value(value, self.lenders.parts).lifting(LiftedLets::of(value));
+        let locals = BlockLocals::new(
+            RegionLocals::in_value(value, self.lenders.parts),
+            LiftedLets::of(value),
+        );
         let temporaries = (self.scope).dropped_with_the_statement_of(value, self.lenders.program);
         DropPoint::new(locals, temporaries, vec![(value, wanted)])
     }
@@ -76,7 +83,10 @@ struct BlockEnd<'a, 'w, 'p, 'e> {
 
 impl<'w, 'p, 'e> BlockEnd<'_, 'w, 'p, 'e> {
     fn of(&self, block: &'e TypedExpr, lifted: LiftedLets) -> DropPoint<'w, 'p, 'e> {
-        let locals = BlockLocals::in_value(block, self.points.lenders.parts).lifting(lifted);
+        let locals = BlockLocals::new(
+            RegionLocals::in_value(block, self.points.lenders.parts),
+            lifted,
+        );
         let values = ReturnedValues::new(self.points.lenders.program).of_value(block);
         DropPoint::new(locals, self.dropped_temporaries(), self.leaving(values))
     }
@@ -88,7 +98,10 @@ impl<'w, 'p, 'e> BlockEnd<'_, 'w, 'p, 'e> {
     }
 
     fn of_the_arm(&self, body: &'e TypedBlock) -> DropPoint<'w, 'p, 'e> {
-        let locals = BlockLocals::in_body(body, self.points.lenders.parts);
+        let locals = BlockLocals::new(
+            RegionLocals::in_body(body, self.points.lenders.parts),
+            LiftedLets::default(),
+        );
         let mut values = Vec::new();
         ReturnedValues::new(self.points.lenders.program)
             .visit_values(body, |value| values.push(value));

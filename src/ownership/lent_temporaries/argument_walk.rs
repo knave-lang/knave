@@ -1,363 +1,184 @@
 use super::built_temporaries::BuiltTemporaries;
 use super::drop_point::DropPoint;
-use super::drop_points::DropPoints;
 use super::drop_scope::DropScope;
-use super::early_drop_searches::EarlyDropSearches;
 use super::lenders::Lenders;
 use super::local_owners::LocalOwners;
 use super::passed::Passed;
+use super::question::Question;
 use super::reached_value::ReachedValue;
-use super::read_back::ReadBack;
-use super::settled_questions::{Question, SettledQuestions};
-use crate::ownership::bound_locals::{BoundLocal, LoopBinder, TakenPart};
-use crate::ownership::loan_slots::{CoercedReferences, WantedSlots};
+use super::read::{Binding, BoundRead, Read};
+use super::reads::Reads;
+use super::walk_memory::WalkMemory;
+use crate::ownership::bound_locals::BoundLocals;
+use crate::ownership::owned_parameters::OwnedParameters;
 use crate::ownership::result_source::ResultSource;
-use crate::types::{PositionTie, TypedExpr, TypedExprKind};
+use crate::types::{TypedExpr, TypedExprKind};
 
 pub struct ArgumentWalk<'w, 'b, 'p, 'e> {
     lenders: &'w Lenders<'p>,
     owners: LocalOwners<'w, 'b, 'p, 'e>,
+    reads: Reads<'w, 'b, 'p, 'e>,
     temporaries: BuiltTemporaries<'w, 'b, 'p, 'e>,
     passed: Passed,
-    settled: &'w SettledQuestions,
-    early_drops: &'w EarlyDropSearches<'w, 'p>,
+    memory: &'w WalkMemory,
 }
-
-type Follow<'w, 'b, 'p, 'e> =
-    fn(&ArgumentWalk<'w, 'b, 'p, 'e>, &'e TypedExpr, &WantedSlots) -> Option<ReachedValue<'e>>;
 
 impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     pub(super) fn new(
         owners: LocalOwners<'w, 'b, 'p, 'e>,
         scope: DropScope<'e>,
-        (early_drops, settled): (&'w EarlyDropSearches<'w, 'p>, &'w SettledQuestions),
+        memory: &'w WalkMemory,
     ) -> Self {
         Self {
             lenders: owners.lenders,
             owners,
-            temporaries: BuiltTemporaries::new(owners.lenders, owners.place, scope),
+            reads: Reads::new(owners.lenders, owners.place, scope),
+            temporaries: BuiltTemporaries::new(owners.lenders, owners.place),
             passed: Passed::AS_IT_IS,
-            settled,
-            early_drops,
+            memory,
         }
-    }
-
-    fn within(&self, scope: DropScope<'e>) -> Self {
-        Self {
-            temporaries: self.temporaries.within(scope),
-            ..*self
-        }
-    }
-
-    pub(super) fn passing(&self, passed: Passed) -> Self {
-        Self { passed, ..*self }
-    }
-
-    fn reached_from(&self, value: &'e TypedExpr, wanted: &WantedSlots) -> Option<ReachedValue<'e>> {
-        if value.ty.is_reference() {
-            self.lent_by(value, wanted)
-        } else {
-            self.held_in(value, wanted)
-        }
-    }
-
-    fn lent_by(&self, argument: &'e TypedExpr, wanted: &WantedSlots) -> Option<ReachedValue<'e>> {
-        self.unless_settled(
-            Question::what_lends,
-            (argument, wanted),
-            Self::read_or_borrowed,
-        )
-    }
-
-    fn unless_settled(
-        &self,
-        question: fn(&TypedExpr, &WantedSlots) -> Question,
-        (value, wanted): (&'e TypedExpr, &WantedSlots),
-        follow: Follow<'w, 'b, 'p, 'e>,
-    ) -> Option<ReachedValue<'e>> {
-        if !self.owners.place.is_a_drop_point() {
-            return follow(self, value, wanted);
-        }
-        let question = question(value, wanted);
-        if self.settled.include(&question) {
-            return None;
-        }
-        let reached = follow(self, value, wanted);
-        if reached.is_none() && self.temporaries.settle_what_they_enclose() {
-            self.settled.settle(question);
-        }
-        reached
-    }
-
-    fn read_or_borrowed(
-        &self,
-        argument: &'e TypedExpr,
-        wanted: &WantedSlots,
-    ) -> Option<ReachedValue<'e>> {
-        if let Some(read) = self.lenders.holders.reborrowed_read(argument) {
-            let read_as = CoercedReferences::between(&read.ty, &argument.ty);
-            self.borrowed_through(read, &read_as.behind(wanted))
-        } else if wanted.take_the_reference() {
-            self.borrowed_whole(argument)
-        } else {
-            self.held_behind(argument, wanted)
-        }
-    }
-
-    fn held_behind(
-        &self,
-        argument: &'e TypedExpr,
-        wanted: &WantedSlots,
-    ) -> Option<ReachedValue<'e>> {
-        match &argument.kind {
-            TypedExprKind::Borrow(_, value) if value.ty == argument.ty => {
-                self.borrowed_through(value, wanted)
-            }
-            TypedExprKind::Borrow(_, value) => {
-                (self.passing(Passed::AS_IT_IS)).held_in(value, &wanted.of_the_referent())
-            }
-            _ if argument.ty.is_reference() => self.borrowed_through(argument, wanted),
-            _ => self.held_in(argument, &wanted.of_the_referent()),
-        }
-    }
-
-    fn borrowed_whole(&self, argument: &'e TypedExpr) -> Option<ReachedValue<'e>> {
-        let value = match &argument.kind {
-            TypedExprKind::Borrow(_, value) => value,
-            _ => argument,
-        };
-        if let Some(owned) = self.owners.borrowed_by(argument) {
-            return Some(owned);
-        }
-        let wanted = WantedSlots::all();
-        if let Some(found) = self.through_bound(value, &wanted, Self::lent_by) {
-            return found;
-        }
-        if value.ty.is_reference() {
-            return (self.borrowed_through(value, &wanted))
-                .or_else(|| self.temporaries.dropped_with_the_template(argument));
-        }
-        (self.owners.owned_parameter(value)).or_else(|| self.temporaries.dropped(value))
-    }
-
-    fn dropped_at(
-        &self,
-        points: impl FnOnce(DropPoints<'w, 'p, 'e>) -> Vec<DropPoint<'w, 'p, 'e>>,
-    ) -> Option<ReachedValue<'e>> {
-        let points = points(self.temporaries.drop_points()?);
-        points.iter().find_map(|point| {
-            (point.values().iter()).find_map(|(value, wanted)| {
-                let owners = LocalOwners::at_a_drop_point(point, self.lenders);
-                ArgumentWalk::new(
-                    owners,
-                    DropScope::LiftedFrom(value),
-                    (self.early_drops, self.settled),
-                )
-                .reached_from(value, wanted)
-            })
-        })
-    }
-
-    fn held_in(&self, value: &'e TypedExpr, wanted: &WantedSlots) -> Option<ReachedValue<'e>> {
-        if wanted.is_empty() {
-            return None;
-        }
-        if value.ty.is_reference() {
-            return self.borrowed_through(value, wanted);
-        }
-        if !self.lenders.program.type_holds_borrow(&value.ty) {
-            return None;
-        }
-        self.unless_settled(
-            Question::what_holds,
-            (value, wanted),
-            Self::held_among_parts,
-        )
-    }
-
-    fn held_among_parts(
-        &self,
-        value: &'e TypedExpr,
-        wanted: &WantedSlots,
-    ) -> Option<ReachedValue<'e>> {
-        if let Some(found) = self.through_bound(value, wanted, Self::held_in) {
-            return found;
-        }
-        if let Some(dropped) = self.dropped_at(|points| points.at_the_owner(value)) {
-            return Some(dropped);
-        }
-        if let Some(found) = self.kept_by_a_call(value, wanted) {
-            return found;
-        }
-        if let Some(chosen) = self.lenders.chosen_values(value) {
-            return self.first_chosen((value, chosen), wanted, Self::held_in);
-        }
-        self.first_held(value, wanted)
-    }
-
-    fn borrowed_through(
-        &self,
-        reference: &'e TypedExpr,
-        wanted: &WantedSlots,
-    ) -> Option<ReachedValue<'e>> {
-        if let Some(value) = ReadBack::of(reference) {
-            return self.borrowed_through(value, wanted);
-        }
-        if let Some(read) = self.owners.kept_read(reference, wanted) {
-            return Some(read);
-        }
-        if let Some(found) = self.through_bound(reference, wanted, Self::lent_by) {
-            return found;
-        }
-        if let TypedExprKind::Borrow(..) = reference.kind {
-            return self.lent_by(reference, wanted);
-        }
-        if let Some(chosen) = self.lenders.chosen_values(reference) {
-            return self.first_chosen((reference, chosen), wanted, Self::lent_by);
-        }
-        if let Some(found) = self.kept_by_a_call(reference, wanted) {
-            return found;
-        }
-        self.first_held(reference, wanted)
-    }
-
-    fn first_chosen(
-        &self,
-        (block, chosen): (&'e TypedExpr, Vec<&'e TypedExpr>),
-        wanted: &WantedSlots,
-        follow: Follow<'w, 'b, 'p, 'e>,
-    ) -> Option<ReachedValue<'e>> {
-        let dropped = self.dropped_at(|points| points.at_the_end_of(block, self.passed));
-        dropped.or_else(|| {
-            chosen.into_iter().find_map(|value| {
-                let coerced = CoercedReferences::between(&value.ty, &block.ty);
-                follow(self, value, &coerced.behind(wanted))
-            })
-        })
-    }
-
-    fn first_held(&self, holder: &'e TypedExpr, wanted: &WantedSlots) -> Option<ReachedValue<'e>> {
-        let part_walk = Self {
-            temporaries: self.temporaries.read_from(holder),
-            ..self.passing(Passed::AS_IT_IS)
-        };
-        (self.owners.parts_passed_on(holder, wanted))
-            .find_map(|(part, wanted)| part_walk.held_in(part, &wanted))
-    }
-
-    fn through_bound(
-        &self,
-        value: &'e TypedExpr,
-        wanted: &WantedSlots,
-        same_mode: Follow<'w, 'b, 'p, 'e>,
-    ) -> Option<Option<ReachedValue<'e>>> {
-        match self.owners.followed(value)? {
-            BoundLocal::Value(bound) => {
-                let initializer = self.within(DropScope::LiftedFrom(bound));
-                let bound = (value, bound, Passed::ToALet);
-                Some(initializer.through_statement(bound, wanted, same_mode))
-            }
-            BoundLocal::LoopBinder(LoopBinder { start, .. }) => {
-                let initializer = self.within(self.temporaries.scope.at_a_loop_start(start));
-                let bound = (value, start, Passed::AS_IT_IS);
-                Some(initializer.through_statement(bound, wanted, same_mode))
-            }
-            BoundLocal::Whole(_, taken)
-            | BoundLocal::PartOf(_, taken)
-            | BoundLocal::Untraced(taken) => Some(self.through_pattern((value, taken), wanted)),
-            BoundLocal::Unresolved => Some(None),
-        }
-    }
-
-    fn through_pattern(
-        &self,
-        (binder, taken): (&'e TypedExpr, TakenPart<'e>),
-        wanted: &WantedSlots,
-    ) -> Option<ReachedValue<'e>> {
-        let dropped = self.dropped_at(|points| points.at_the_head_of(taken, binder));
-        let wanted = self.lenders.holders.of_the_match(taken, binder, wanted);
-        let matched = (binder, taken.matched(), Passed::AS_IT_IS);
-        dropped.or_else(|| self.through_local(matched, &wanted, Self::held_in))
-    }
-
-    fn through_statement(
-        &self,
-        (local, bound, passed): (&'e TypedExpr, &'e TypedExpr, Passed),
-        wanted: &WantedSlots,
-        follow: Follow<'w, 'b, 'p, 'e>,
-    ) -> Option<ReachedValue<'e>> {
-        self.dropped_at(|points| points.at_the_statement_of(bound))
-            .or_else(|| self.through_local((local, bound, passed), wanted, follow))
-    }
-
-    fn through_local(
-        &self,
-        (local, bound, passed): (&'e TypedExpr, &'e TypedExpr, Passed),
-        wanted: &WantedSlots,
-        follow: Follow<'w, 'b, 'p, 'e>,
-    ) -> Option<ReachedValue<'e>> {
-        follow(&self.passing(passed), bound, wanted).map(|reached| reached.bound_to(local, bound))
-    }
-
-    fn kept_by_a_call(
-        &self,
-        call: &'e TypedExpr,
-        wanted: &WantedSlots,
-    ) -> Option<Option<ReachedValue<'e>>> {
-        let sources = self.lenders.sources.of(call, wanted)?;
-        let reached = (self.first_temporary(sources)).or_else(|| self.dropped_early_by(call));
-        Some(reached.map(|reached| reached.viewed_by(call)))
-    }
-
-    fn dropped_early_by(&self, call: &'e TypedExpr) -> Option<ReachedValue<'e>> {
-        let points = self.temporaries.drop_points()?;
-        if !points.scope.ends_before_the_result() {
-            return None;
-        }
-        self.early_drops.first_search_of(call)
     }
 
     pub(super) fn first_temporary(
         &self,
         sources: impl IntoIterator<Item = ResultSource<'e>>,
     ) -> Option<ReachedValue<'e>> {
-        sources.into_iter().find_map(|source| {
-            let passed = Passed::ByCoercion(source.coerced_references());
-            self.passing(passed).reached_through(&source)
+        (sources.into_iter()).find_map(|source| self.follow(Read::Source(source)))
+    }
+
+    fn follow(&self, read: Read<'e>) -> Option<ReachedValue<'e>> {
+        match Question::asked_by(&read) {
+            Some(question) if self.owners.place.is_a_drop_point() => {
+                self.answer_once(question, read)
+            }
+            _ => self.reached_by(read),
+        }
+    }
+
+    fn answer_once(&self, question: Question, read: Read<'e>) -> Option<ReachedValue<'e>> {
+        if self.memory.has_settled(&question) {
+            return None;
+        }
+        let reached = self.reached_by(read);
+        if reached.is_none() && self.temporaries.settle_what_they_enclose() {
+            self.memory.settle(question);
+        }
+        reached
+    }
+
+    fn reached_by(&self, read: Read<'e>) -> Option<ReachedValue<'e>> {
+        (self.dropped_at(&read)).or_else(|| self.reached_past(read))
+    }
+
+    fn reached_past(&self, read: Read<'e>) -> Option<ReachedValue<'e>> {
+        let past = self.past(&read);
+        let step = read.step();
+        (self.reads.after(read).into_iter())
+            .find_map(|next| past.follow(next))
+            .map(|reached| reached.past(step))
+    }
+
+    fn past(&self, read: &Read<'e>) -> Self {
+        Self {
+            reads: self.reads.past(read),
+            temporaries: self.temporaries.past(read),
+            passed: read.passing(self.passed),
+            ..*self
+        }
+    }
+
+    fn dropped_at(&self, read: &Read<'e>) -> Option<ReachedValue<'e>> {
+        match read {
+            Read::Source(source) => self.dropped_clone(source),
+            Read::Whole(argument) => self.owners.borrowed_by(argument),
+            Read::Borrowed(argument) => self.dropped_borrow(argument),
+            Read::Behind((reference, _)) => self.owners.field_of_a_parameter(reference),
+            Read::DroppedEarly(call) => self.dropped_early_by(call),
+            Read::Built(_) | Read::Bound(_) | Read::Chosen(..) => {
+                self.first_dropped_at(&self.drop_points_of(read))
+            }
+            Read::Lent(_)
+            | Read::Referent(_)
+            | Read::Held(_)
+            | Read::Call(..)
+            | Read::Parts(..) => None,
+        }
+    }
+
+    fn dropped_clone(&self, source: &ResultSource<'e>) -> Option<ReachedValue<'e>> {
+        #[cfg(test)]
+        tests::InnermostVisits::count(source.argument());
+        let clone = self.lenders.clones.lent_by(source)?;
+        self.temporaries.dropped(clone)
+    }
+
+    fn dropped_borrow(&self, argument: &'e TypedExpr) -> Option<ReachedValue<'e>> {
+        match &argument.kind {
+            TypedExprKind::Borrow(_, value) if value.ty.is_reference() => {
+                let is_dropped = value.ty != argument.ty && self.reads.end_with(value);
+                is_dropped
+                    .then(|| self.temporaries.dropped(value))
+                    .flatten()
+            }
+            TypedExprKind::Borrow(_, value) => self.dropped_value(value),
+            _ if argument.ty.is_reference() => None,
+            _ => self.dropped_value(argument),
+        }
+    }
+
+    fn dropped_value(&self, value: &'e TypedExpr) -> Option<ReachedValue<'e>> {
+        (self.owners.owned_parameter(value)).or_else(|| self.temporaries.dropped(value))
+    }
+
+    fn drop_points_of(&self, read: &Read<'e>) -> Vec<DropPoint<'w, 'p, 'e>> {
+        let Some(points) = self.reads.past(read).drop_points() else {
+            return Vec::new();
+        };
+        match read {
+            Read::Built((value, _)) => points.at_the_owner(value),
+            Read::Chosen(block, _) => points.at_the_end_of(block, self.passed),
+            Read::Bound(BoundRead {
+                binding: Binding::Pattern(taken),
+                local,
+                ..
+            }) => points.at_the_head_of(*taken, local),
+            Read::Bound(BoundRead { bound, .. }) => points.at_the_statement_of(bound),
+            _ => Vec::new(),
+        }
+    }
+
+    fn first_dropped_at(&self, points: &[DropPoint<'w, 'p, 'e>]) -> Option<ReachedValue<'e>> {
+        points.iter().find_map(|point| {
+            (point.values().iter()).find_map(|(value, wanted)| {
+                let owners = LocalOwners::at_a_drop_point(point, self.lenders);
+                ArgumentWalk::new(owners, DropScope::LiftedFrom(value), self.memory)
+                    .follow(Read::of(value, wanted.clone()))
+            })
         })
     }
 
-    pub(super) fn reached_through(&self, source: &ResultSource<'e>) -> Option<ReachedValue<'e>> {
-        #[cfg(test)]
-        tests::InnermostVisits::count(source.argument());
-        let clone = self.lenders.clones.lent_by(source);
-        if let Some(clone) = clone.and_then(|clone| self.temporaries.dropped(clone)) {
-            return Some(clone);
+    fn dropped_early_by(&self, call: &'e TypedExpr) -> Option<ReachedValue<'e>> {
+        let points = self.reads.drop_points()?;
+        if !points.scope.ends_before_the_result() {
+            return None;
         }
-        let outlived = source.lives_with_its_result() && self.temporaries.end_before_the_result();
-        let argument = source.argument();
-        match source.tie() {
-            PositionTie::Lent | PositionTie::LentOutermost => {
-                self.lent_by(argument, source.wanted())
-            }
-            PositionTie::Held | PositionTie::HeldBeneath if outlived => {
-                self.borrowed_with_its_parts(argument, source.wanted())
-            }
-            PositionTie::Held | PositionTie::HeldBeneath => self.held_in(argument, source.wanted()),
-        }
+        (self.memory).first_search_of(call, || {
+            let sources = self.lenders.sources.dropped_early(call);
+            (!sources.is_empty()).then(|| self.first_within(call, sources))?
+        })
     }
 
-    fn borrowed_with_its_parts(
+    fn first_within(
         &self,
-        argument: &'e TypedExpr,
-        wanted: &WantedSlots,
+        call: &'e TypedExpr,
+        sources: Vec<ResultSource<'e>>,
     ) -> Option<ReachedValue<'e>> {
-        let borrowed = self.borrowed_whole(argument);
-        if argument.ty.is_reference() {
-            borrowed
-        } else {
-            borrowed.or_else(|| self.held_in(argument, wanted))
-        }
+        let in_the_call = BoundLocals::in_value(call, self.lenders.parts);
+        let owned_parameters = OwnedParameters::default();
+        let locals = (&in_the_call, &in_the_call);
+        let owners = LocalOwners::of_a_call(self.lenders, &owned_parameters, locals);
+        ArgumentWalk::new(owners, DropScope::Call, &self.memory.within_a_call())
+            .first_temporary(sources)
     }
 }
 

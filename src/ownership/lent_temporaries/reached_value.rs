@@ -1,3 +1,4 @@
+use super::read::Step;
 use crate::core::BindingId;
 use crate::types::TypedExpr;
 
@@ -28,7 +29,15 @@ impl<'e> ReachedValue<'e> {
         self
     }
 
-    pub fn viewed_by(mut self, view: &'e TypedExpr) -> Self {
+    pub(super) fn past(self, step: Step<'e>) -> Self {
+        match step {
+            Step::Binding(local, bound) => self.bound_to(local, bound),
+            Step::View(view) => self.viewed_by(view),
+            Step::Same => self,
+        }
+    }
+
+    fn viewed_by(mut self, view: &'e TypedExpr) -> Self {
         self.views.push(view);
         self
     }

@@ -67,19 +67,41 @@ struct Report {
 
 impl MessageTexts for Report {
     fn hold_a_placed_name(&self) -> bool {
-        let mut labels = std::iter::once(&self.primary).chain(&self.secondary);
-        PlacedName::is_in(&self.title)
+        let Self {
+            severity: _,
+            code: _,
+            title,
+            primary,
+            secondary,
+            notes,
+            helps,
+            missing_name: _,
+            rule: _,
+        } = self;
+        let mut labels = std::iter::once(primary).chain(secondary);
+        PlacedName::is_in(title)
             || labels.any(MessageTexts::hold_a_placed_name)
-            || self.notes.iter().any(|note| PlacedName::is_in(note))
-            || self.helps.iter().any(MessageTexts::hold_a_placed_name)
+            || notes.iter().any(|note| PlacedName::is_in(note))
+            || helps.iter().any(MessageTexts::hold_a_placed_name)
     }
 
     fn texts_mut(&mut self) -> Vec<&mut String> {
-        let labels = std::iter::once(&mut self.primary).chain(&mut self.secondary);
-        std::iter::once(&mut self.title)
+        let Self {
+            severity: _,
+            code: _,
+            title,
+            primary,
+            secondary,
+            notes,
+            helps,
+            missing_name: _,
+            rule: _,
+        } = self;
+        let labels = std::iter::once(primary).chain(secondary);
+        std::iter::once(title)
             .chain(labels.flat_map(MessageTexts::texts_mut))
-            .chain(&mut self.notes)
-            .chain(self.helps.iter_mut().flat_map(MessageTexts::texts_mut))
+            .chain(notes)
+            .chain(helps.iter_mut().flat_map(MessageTexts::texts_mut))
             .collect()
     }
 }

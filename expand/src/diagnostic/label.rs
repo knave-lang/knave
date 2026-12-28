@@ -179,25 +179,77 @@ impl Help {
 
 impl MessageTexts for Label {
     fn hold_a_placed_name(&self) -> bool {
-        PlacedName::is_in(&self.message)
+        let Self {
+            span: _,
+            message,
+            mark: _,
+        } = self;
+        PlacedName::is_in(message)
     }
 
     fn texts_mut(&mut self) -> Vec<&mut String> {
-        vec![&mut self.message]
+        let Self {
+            span: _,
+            message,
+            mark: _,
+        } = self;
+        vec![message]
     }
 }
 
 impl MessageTexts for Help {
     fn hold_a_placed_name(&self) -> bool {
-        let mut edits = (self.suggestion.iter()).flat_map(|suggestion| &suggestion.edits);
-        PlacedName::is_in(&self.message) || edits.any(|edit| PlacedName::is_in(&edit.replacement))
+        let Self {
+            message,
+            suggestion,
+            quoted_form: _,
+            placeholder: _,
+            precedence: _,
+        } = self;
+        PlacedName::is_in(message) || suggestion.iter().any(MessageTexts::hold_a_placed_name)
     }
 
     fn texts_mut(&mut self) -> Vec<&mut String> {
-        let edits = (self.suggestion.iter_mut()).flat_map(|suggestion| &mut suggestion.edits);
-        std::iter::once(&mut self.message)
-            .chain(edits.map(|edit| &mut edit.replacement))
+        let Self {
+            message,
+            suggestion,
+            quoted_form: _,
+            placeholder: _,
+            precedence: _,
+        } = self;
+        std::iter::once(message)
+            .chain(suggestion.iter_mut().flat_map(MessageTexts::texts_mut))
             .collect()
+    }
+}
+
+impl MessageTexts for Suggestion {
+    fn hold_a_placed_name(&self) -> bool {
+        let Self { edits } = self;
+        edits.iter().any(MessageTexts::hold_a_placed_name)
+    }
+
+    fn texts_mut(&mut self) -> Vec<&mut String> {
+        let Self { edits } = self;
+        edits.iter_mut().flat_map(MessageTexts::texts_mut).collect()
+    }
+}
+
+impl MessageTexts for Edit {
+    fn hold_a_placed_name(&self) -> bool {
+        let Self {
+            span: _,
+            replacement,
+        } = self;
+        PlacedName::is_in(replacement)
+    }
+
+    fn texts_mut(&mut self) -> Vec<&mut String> {
+        let Self {
+            span: _,
+            replacement,
+        } = self;
+        vec![replacement]
     }
 }
 

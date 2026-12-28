@@ -32,11 +32,19 @@ impl<'p> VisibleDrops<'p> {
     }
 
     fn start_in(&self, value: &TypedExpr) -> bool {
-        if let Some(call) = PassedCall::of(value) {
-            return self.is_visible_temporary(call.callee)
-                || self.may_start_in_the_text_of(call.callee)
-                || (0..call.arguments.len()).any(|position| self.start_at(call, position));
-        }
+        PassedCall::of(value).map_or_else(
+            || self.start_in_a_form(value),
+            |call| self.start_in_a_call(call),
+        )
+    }
+
+    fn start_in_a_call(&self, call: PassedCall) -> bool {
+        self.is_visible_temporary(call.callee)
+            || self.may_start_in_the_text_of(call.callee)
+            || (0..call.arguments.len()).any(|position| self.start_at(call, position))
+    }
+
+    fn start_in_a_form(&self, value: &TypedExpr) -> bool {
         match &value.kind {
             TypedExprKind::Leaf(_) => {
                 !matches!(value.ty, Type::Function(..)) && self.may_start_in_the_text_of(value)

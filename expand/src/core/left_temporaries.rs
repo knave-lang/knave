@@ -11,36 +11,49 @@ impl LeftTemporaries {
     }
 
     fn passes_each_value_on(expression: &TemplateExpression) -> bool {
+        matches!(expression, TemplateExpression::Path(_))
+            || Self::is_a_place(expression)
+            || (Self::taken_by_value(expression))
+                .is_some_and(|taken| taken.into_iter().all(Self::passes_each_value_on))
+            || (Self::read_as_places(expression))
+                .is_some_and(|read| read.into_iter().all(Self::is_a_place))
+    }
+
+    fn taken_by_value<'e, 't>(
+        expression: &'e TemplateExpression<'t>,
+    ) -> Option<Vec<&'e TemplateExpression<'t>>> {
         match expression {
-            TemplateExpression::Placeholder(_)
-            | TemplateExpression::Literal(_)
-            | TemplateExpression::Path(_) => true,
-            TemplateExpression::Group(value)
-            | TemplateExpression::Cast(value, _)
-            | TemplateExpression::Unary(UnaryOperator::Negate | UnaryOperator::Not, value) => {
-                Self::passes_each_value_on(value)
+            TemplateExpression::Group(_)
+            | TemplateExpression::Cast(..)
+            | TemplateExpression::Tuple(_)
+            | TemplateExpression::Unary(UnaryOperator::Negate | UnaryOperator::Not, _) => {
+                Some(expression.children())
             }
-            TemplateExpression::Binary(operator, left, right) => {
-                let reads = if operator.takes_its_operands() {
-                    Self::passes_each_value_on
-                } else {
-                    Self::is_a_place
-                };
-                reads(left) && reads(right)
+            TemplateExpression::Binary(operator, ..) if operator.takes_its_operands() => {
+                Some(expression.children())
             }
-            TemplateExpression::Call(callee, arguments) => {
-                matches!(callee.unwrapped(), TemplateExpression::Path(_))
-                    && arguments.iter().all(Self::passes_each_value_on)
+            TemplateExpression::Call(callee, arguments)
+                if matches!(callee.unwrapped(), TemplateExpression::Path(_)) =>
+            {
+                Some(arguments.iter().collect())
             }
-            TemplateExpression::MethodCall(receiver, arguments) => {
-                Self::is_a_place(receiver) && arguments.iter().all(Self::is_a_place)
+            _ => None,
+        }
+    }
+
+    fn read_as_places<'e, 't>(
+        expression: &'e TemplateExpression<'t>,
+    ) -> Option<Vec<&'e TemplateExpression<'t>>> {
+        match expression {
+            TemplateExpression::Binary(..)
+            | TemplateExpression::MethodCall(..)
+            | TemplateExpression::Reference { .. } => Some(expression.children()),
+            TemplateExpression::Macro(path, Ok(arguments))
+                if MacroArguments::evaluates_each(path) =>
+            {
+                Some(arguments.iter().collect())
             }
-            TemplateExpression::Reference { value, .. } => Self::is_a_place(value),
-            TemplateExpression::Tuple(items) => items.iter().all(Self::passes_each_value_on),
-            TemplateExpression::Macro(path, Ok(arguments)) => {
-                MacroArguments::evaluates_each(path) && arguments.iter().all(Self::is_a_place)
-            }
-            _ => Self::is_a_place(expression),
+            _ => None,
         }
     }
 

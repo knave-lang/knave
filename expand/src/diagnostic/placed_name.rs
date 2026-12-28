@@ -20,6 +20,14 @@ impl<'t> PlacedName<'t> {
         }
     }
 
+    pub fn has_mark(text: &str) -> bool {
+        text.contains([
+            Self::OPENING_NONCHARACTER,
+            Self::DIVIDING_NONCHARACTER,
+            Self::CLOSING_NONCHARACTER,
+        ])
+    }
+
     pub(super) fn is_in(text: &str) -> bool {
         !text.is_ascii() && text.contains(Self::OPENING_NONCHARACTER)
     }
@@ -54,5 +62,27 @@ impl fmt::Display for PlacedName<'_> {
             self.name,
             Self::CLOSING_NONCHARACTER
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::PlacedName;
+
+    #[test]
+    fn a_text_with_any_one_mark_has_a_mark() {
+        let marks = [
+            PlacedName::OPENING_NONCHARACTER,
+            PlacedName::DIVIDING_NONCHARACTER,
+            PlacedName::CLOSING_NONCHARACTER,
+        ];
+        for mark in marks {
+            assert!(PlacedName::has_mark(&format!("map{mark}point")), "{mark:?}");
+        }
+    }
+
+    #[test]
+    fn a_text_without_marks_has_none() {
+        assert!(!PlacedName::has_mark("expected `map/point`, found `é`"));
     }
 }

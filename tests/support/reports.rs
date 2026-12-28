@@ -8,6 +8,7 @@ use std::thread;
 use std::time::Duration;
 
 use knave::cli::FrontEndStack;
+use knave::diagnostic::PlacedName;
 use knave_agree::LeftOutFixtures;
 use rustc_hash::FxHashMap;
 
@@ -22,7 +23,6 @@ pub struct FixtureReports {
 
 impl FixtureReports {
     const JOB_LIMIT: &str = "CARGO_BUILD_JOBS";
-    const TYPE_NAME_MARKS: [char; 3] = ['\u{FDD0}', '\u{FDD1}', '\u{FDD2}'];
     const FIXTURE_DEADLINE: Duration = Duration::from_secs(300);
 
     pub fn compute(
@@ -68,7 +68,7 @@ impl FixtureReports {
             path.display()
         );
         assert!(
-            !report.is_some_and(|report| report.contains(Self::TYPE_NAME_MARKS)),
+            !report.is_some_and(PlacedName::has_mark),
             "the report of {} holds a mark that `FinishedMessage` resolves",
             path.display()
         );

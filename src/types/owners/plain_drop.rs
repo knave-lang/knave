@@ -42,8 +42,7 @@ impl<'p> PlainDrop<'p> {
             Type::Named(..) => {
                 let already_reached = !reached.insert(ty.clone());
                 already_reached
-                    || !self.has_destructor(ty)
-                        && (self.copy.is_copy(ty) || self.drops_only_plain_parts(ty, reached))
+                    || !self.has_destructor(ty) && self.drops_only_plain_parts(ty, reached)
             }
         }
     }
@@ -78,12 +77,13 @@ impl<'p> PlainDrop<'p> {
             return Some(fields.map(|(_, field)| field).collect());
         }
         let rust_type = types.rust_types().get(*binding);
-        if rust_type.is_some_and(|rust_type| rust_type.drop == RustDrop::Unstated) {
-            return None;
-        }
+        let is_unstated = rust_type.is_some_and(|rust_type| rust_type.drop == RustDrop::Unstated);
         match types.enums().get(*binding) {
-            Some(definition) => Self::payload_types(definition, arguments),
-            None => rust_type.map(|_| arguments.clone()),
+            Some(definition) if !is_unstated => Self::payload_types(definition, arguments),
+            _ if self.copy.is_copy(ty) => Some(Vec::new()),
+            _ => rust_type
+                .filter(|_| !is_unstated)
+                .map(|_| arguments.clone()),
         }
     }
 
@@ -280,5 +280,15 @@ mod tests {
         let held = fixture.held_type();
         assert!(!plain_drop.is_plain(held));
         assert!(!plain_drop.is_plain(held));
+    }
+
+    #[test]
+    fn an_option_of_a_struct_with_a_destructor_and_a_copy_field_is_not_plain() {
+        assert!(!PlainFixture::holding("(option counter)").is_plain());
+    }
+
+    #[test]
+    fn a_copy_rust_type_is_plain_in_an_option() {
+        assert!(PlainFixture::holding("(option ticket)").is_plain());
     }
 }

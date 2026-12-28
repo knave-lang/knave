@@ -153,6 +153,19 @@ mod tests {
             (defn nested (name)
               (local t (do (local title (do (local page (make-page name)) (title-of (ref page)))) title))
               t)
+            (type limit int)
+            (def limit 5)
+            (defn holding-a-temporary (name)
+              (local t (do (local title (title-of (ref (make-page name)))) title)) t)
+            (type holding-a-constant (fn () (option int)))
+            (defn holding-a-constant ()
+              (local t (do (local size (ref limit)) size)) (some (deref t)))
+            (type holding-a-dereference (fn ((ref int)) (option int)))
+            (defn holding-a-dereference (n)
+              (local t (do (local size (ref (deref n))) size)) (some (deref t)))
+            (type holding-a-parameter (fn ((ref str)) (option int)))
+            (defn holding-a-parameter (name)
+              (local t (do (local title name) title)) (some (len t)))
             (defn main ())";
 
         fn new() -> Self {
@@ -174,6 +187,17 @@ mod tests {
                 .collect();
             names.sort_unstable();
             names
+        }
+
+        fn stands_behind_the_locals_of(&self, function: &str) -> bool {
+            let TypedExprKind::Control(TypedControl::Block(block)) =
+                &self.program.last_let_value(function).kind
+            else {
+                panic!("the local's value is a block");
+            };
+            let values = LentLocals::bound_values(block);
+            let used: Vec<_> = values.keys().copied().collect();
+            LentLocals::stand_behind(self.program.program(), values, &used)
         }
     }
 
@@ -235,5 +259,20 @@ mod tests {
     #[test]
     fn a_local_of_a_nested_block_is_not_lent_by_the_outer_block() {
         assert!(LentFixture::new().lent("nested").is_empty());
+    }
+
+    #[test]
+    fn a_local_or_a_temporary_stands_behind_what_borrows_it() {
+        let fixture = LentFixture::new();
+        assert!(fixture.stands_behind_the_locals_of("through"));
+        assert!(fixture.stands_behind_the_locals_of("holding-a-temporary"));
+    }
+
+    #[test]
+    fn nothing_stands_behind_a_borrow_of_a_place_outside() {
+        let fixture = LentFixture::new();
+        assert!(!fixture.stands_behind_the_locals_of("holding-a-constant"));
+        assert!(!fixture.stands_behind_the_locals_of("holding-a-dereference"));
+        assert!(!fixture.stands_behind_the_locals_of("holding-a-parameter"));
     }
 }

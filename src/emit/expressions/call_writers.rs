@@ -110,3 +110,64 @@ impl TraitCallWriter for ExpressionEmitter<'_> {
         format!("<{implementor} as {trait_path}>")
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::emit::RustEmitter;
+    use crate::ownership::OwnershipChecker;
+    use crate::source::{SourceId, Span};
+    use crate::types::{InstantiationReport, TypedSource};
+
+    struct GuardFixture;
+
+    impl GuardFixture {
+        const DECLARATIONS: &str = "
+            (defstruct guard :name string)
+            (impl destructor guard (drop (g) (println (:name g))))
+            (deftrait shaped (see! (fn ((mut self) (ref guard) (fn ((ref str)) (ref str)) int) int)))
+            (impl shaped (vec int) (see! (xs g f b) (+ (len (:name g)) b (len (f \"a\")))))
+            (type go (fn ((ref str)) int))
+            (defn main () (println (go \"a\")))";
+
+        fn emitted_call(function: &str) -> String {
+            let go = format!(
+                "{} (defn go (outer)
+                      (local xs (vec 1 2))
+                      (local seen (see! xs (ref (->guard :name (str \"g\"))) {function} (len xs)))
+                      seen)",
+                Self::DECLARATIONS
+            );
+            let mut program = TypedSource::expand(&go).typed();
+            OwnershipChecker::waived(&mut program, &InstantiationReport::default());
+            let code = RustEmitter::emit(&program, Span::new(SourceId::new(0), 0..0))
+                .unwrap_or_else(|_| panic!("the fixture emits"))
+                .code;
+            code.split_whitespace().collect::<Vec<_>>().join(" ")
+        }
+    }
+
+    #[test]
+    fn a_match_binds_the_arguments_beside_a_guard() {
+        let emitted = GuardFixture::emitted_call("trim");
+        let bound = "(call_argument_1, call_argument_3) => Shaped::see(";
+        assert!(emitted.contains(bound), "{emitted}");
+    }
+
+    #[test]
+    fn a_match_gives_a_function_the_local_it_uses() {
+        let emitted = GuardFixture::emitted_call(
+            "(do (local r outer) (println r) (fn ((s (ref str))) (println r) (trim s)))",
+        );
+        let bound = "(call_argument_1, r, call_argument_3) => Shaped::see(";
+        assert!(emitted.contains(bound), "{emitted}");
+    }
+
+    #[test]
+    fn a_match_does_not_give_a_local_that_stands_before_the_statement() {
+        let emitted = GuardFixture::emitted_call(
+            "(match (pair 1 outer) ((pair n r) (println n) (fn ((s (ref str))) (println r) (trim s))))",
+        );
+        let bound = "(call_argument_1, (), call_argument_3) => Shaped::see(";
+        assert!(emitted.contains(bound), "{emitted}");
+    }
+}

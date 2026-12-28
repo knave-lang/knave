@@ -1,0 +1,19 @@
+(defn tidy (s) (trim s))
+
+(defn of-a-bound-closure (n)
+  (let (tidied (fn (m) (tidy (as-str (str " a" m)))))
+    (tidied n)))
+
+(defn of-text-that-a-closure-creates ((s (ref str)))
+  (tidy (as-str (let (doubled (fn (t) (str t t)))
+                  (doubled s)))))
+
+(defn of-text-that-a-parameter-creates ((create (fn (int) string)))
+  (tidy (as-str (create 1))))
+
+(defn main ()
+  (let (tidied (fn (n) (tidy (as-str (str " a" n)))))
+    (println (tidied 1)))
+  (println (of-a-bound-closure 1))
+  (println (of-text-that-a-closure-creates "a"))
+  (println (of-text-that-a-parameter-creates (fn (n) (str n)))))

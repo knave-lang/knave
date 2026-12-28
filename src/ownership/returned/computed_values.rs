@@ -1,24 +1,52 @@
+use super::borrow_path::BorrowPath;
+use super::generic_flow::GenericFlow;
 use crate::core::{PromotedCalls, TemplateExpression, TemplateValue};
+use crate::ownership::block_calls::TraitMethodCallee;
 use crate::types::{
     ClauseChoice, DefinitionTable, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
     TypedProgram, TypedStructExpr,
 };
 
 pub struct ComputedValues<'p> {
-    definitions: DefinitionTable<'p>,
+    program: &'p TypedProgram,
+    definitions: &'p DefinitionTable<'p>,
     clauses: ClauseChoice<'p>,
 }
 
 impl<'p> ComputedValues<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
+    pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
         Self {
-            definitions: DefinitionTable::of(program),
+            program,
+            definitions,
             clauses: ClauseChoice::new(program),
         }
     }
 
-    pub fn include(&self, value: &TypedExpr) -> bool {
+    pub fn include(&self, value: &'p TypedExpr) -> bool {
+        match &value.kind {
+            TypedExprKind::Control(control) => {
+                (control.results().into_iter()).any(|result| self.include(result))
+            }
+            TypedExprKind::Call(callee, arguments)
+                if self.gives_back_a_reference(PassedCall { callee, arguments }) =>
+            {
+                false
+            }
+            TypedExprKind::Call(callee, _) if self.runs_a_function(callee) => true,
+            _ => self.include_by_type(value),
+        }
+    }
+
+    pub fn include_by_type(&self, value: &TypedExpr) -> bool {
         self.is_built(value) && self.is_computed(value)
+    }
+
+    fn gives_back_a_reference(&self, call: PassedCall<'p>) -> bool {
+        (self.definitions.called_definition(call.callee))
+            .and_then(|definition| GenericFlow::through(definition, BorrowPath::new(self.program)))
+            .is_some_and(|flow| {
+                (flow.given_back_whole(call).into_iter()).any(|value| value.ty.is_reference())
+            })
     }
 
     fn is_built(&self, value: &TypedExpr) -> bool {
@@ -76,7 +104,9 @@ impl<'p> ComputedValues<'p> {
     }
 
     fn runs_a_function(&self, callee: &TypedExpr) -> bool {
-        (self.definitions.called_definition(callee))
-            .is_some_and(|definition| definition.with_lambda().is_some())
+        matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Local(_)))
+            || TraitMethodCallee::method(self.program, callee).is_some()
+            || (self.definitions.called_definition(callee))
+                .is_some_and(|definition| definition.with_lambda().is_some())
     }
 }

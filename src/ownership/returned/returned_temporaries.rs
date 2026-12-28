@@ -1,27 +1,27 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
-use super::computed_values::ComputedValues;
-use crate::core::BindingId;
+use super::nested_lambdas::NestedLambdas;
+use super::returned_calls::ReturnedCalls;
+use super::returned_values::ReturnedValues;
+use super::returned_walk::ReturnedWalk;
+use super::returning_function::ReturningFunction;
 use crate::diagnostic::Diagnostics;
-use crate::ownership::call_ties::CallTies;
 use crate::ownership::dropped_value::DroppedValue;
+use crate::ownership::parameter_owner::ParameterOwner;
 use crate::ownership::problems::OwnershipProblems;
-use crate::ownership::result_ties::ResultTies;
-use crate::types::{
-    Borrow, PassedCall, ProgramDefinitions, Type, TypedArgument, TypedDefinition, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
-};
+use crate::source::Span;
+use crate::types::{DefinitionTable, ProgramDefinitions, TypedDefinition, TypedProgram};
 
 pub struct ReturnedTemporaries<'p> {
     program: &'p TypedProgram,
-    ties: ResultTies<'p>,
-    computed: ComputedValues<'p>,
-    bound: FxHashMap<BindingId, &'p TypedExpr>,
+    calls: ReturnedCalls<'p>,
+    values: ReturnedValues<'p>,
 }
 
 impl<'p> ReturnedTemporaries<'p> {
     pub fn check(mut program: TypedProgram) -> Result<TypedProgram, Diagnostics> {
-        let mut problems = ReturnedTemporaries::of(&program).problems();
+        let mut problems =
+            ReturnedTemporaries::of(&program, &DefinitionTable::of(&program)).problems();
         if problems.is_empty() {
             return Ok(program);
         }
@@ -29,134 +29,60 @@ impl<'p> ReturnedTemporaries<'p> {
         Err(problems)
     }
 
-    fn of(program: &'p TypedProgram) -> Self {
+    fn of(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
         Self {
             program,
-            ties: ResultTies::new(program),
-            computed: ComputedValues::new(program),
-            bound: ProgramDefinitions::new(program)
-                .judged_of_user()
-                .flat_map(|definition| definition.value.let_bindings())
-                .map(|(binder, bound)| (binder.binding, bound))
-                .collect(),
+            calls: ReturnedCalls::new(program, definitions),
+            values: ReturnedValues::new(program, definitions),
         }
     }
 
     fn problems(&self) -> Diagnostics {
+        let mut reported = FxHashSet::default();
         ProgramDefinitions::new(self.program)
             .judged_of_user()
-            .filter(|definition| self.is_emitted_at_one_type(definition))
-            .filter_map(TypedDefinition::with_lambda)
-            .filter_map(|(_, lambda)| lambda.body.tail())
-            .flat_map(|result| ReturnedWalk::of(self).temporaries_of(result))
-            .map(|temporary| DroppedValue::Temporary(temporary.span))
+            .filter(|definition| self.is_emitted(definition))
+            .flat_map(Self::functions_in)
+            .flat_map(|function| self.temporaries_returned_by(function))
+            .filter(|temporary| reported.insert(*temporary))
+            .map(DroppedValue::Temporary)
             .map(|dropped| OwnershipProblems::local_borrow(dropped.span(), &dropped))
             .collect()
     }
 
-    fn is_emitted_at_one_type(&self, definition: &TypedDefinition) -> bool {
-        definition.scheme.params.is_empty()
-            && !(self.program.ownership.reach.unreached).include(definition.binding)
+    fn is_emitted(&self, definition: &TypedDefinition) -> bool {
+        !(self.program.ownership.reach.unreached).include(definition.binding)
     }
 
-    fn dropped(&self, lent: &'p TypedExpr) -> Option<&'p TypedExpr> {
-        Some(lent).filter(|value| {
-            !self.program.type_holds_borrow(&value.ty)
-                && !Self::is_or_stores_a_text_view(&value.ty)
-                && self.computed.include(value)
-        })
+    fn functions_in(definition: &TypedDefinition) -> Vec<ReturningFunction<'_>> {
+        let closures = (NestedLambdas::inside(&definition.value)
+            .with_owners()
+            .into_iter())
+        .filter(|(_, owner)| !matches!(owner, ParameterOwner::Loop))
+        .map(|(closure, _)| ReturningFunction::closure(closure));
+        (ReturningFunction::of_definition(definition).into_iter())
+            .chain(closures)
+            .collect()
     }
 
-    fn is_or_stores_a_text_view(ty: &Type) -> bool {
-        ty.is_held_as_view() || ty.parts().into_iter().any(Self::is_or_stores_a_text_view)
-    }
-}
-
-struct ReturnedWalk<'w, 'p> {
-    returned: &'w ReturnedTemporaries<'p>,
-    followed: FxHashSet<BindingId>,
-    temporaries: Vec<&'p TypedExpr>,
-}
-
-impl<'w, 'p> ReturnedWalk<'w, 'p> {
-    fn of(returned: &'w ReturnedTemporaries<'p>) -> Self {
-        Self {
-            returned,
-            followed: FxHashSet::default(),
-            temporaries: Vec::new(),
-        }
-    }
-
-    fn temporaries_of(mut self, result: &'p TypedExpr) -> Vec<&'p TypedExpr> {
-        self.follow(result);
-        self.temporaries
-    }
-
-    fn follow(&mut self, value: &'p TypedExpr) {
-        if self.returned.program.type_holds_borrow(&value.ty) {
-            self.follow_a_borrower(value);
-        }
-    }
-
-    fn follow_a_borrower(&mut self, value: &'p TypedExpr) {
-        match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.follow_a_name(*binding),
-            TypedExprKind::Borrow(_, lent) => self.collect_if_dropped(lent),
-            TypedExprKind::Call(callee, arguments) => {
-                self.follow_a_call(PassedCall { callee, arguments });
-            }
-            TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
-                self.follow_each(fields.iter().map(|(_, field)| field));
-            }
-            TypedExprKind::Variant(_, payloads, _) => self.follow_each(payloads),
-            TypedExprKind::Control(control) => self.follow_each(control.results()),
-            _ => {}
-        }
-    }
-
-    fn follow_each(&mut self, values: impl IntoIterator<Item = &'p TypedExpr>) {
-        for value in values {
-            self.follow(value);
-        }
-    }
-
-    fn follow_a_name(&mut self, binding: BindingId) {
-        if self.followed.insert(binding) {
-            self.follow_each(self.returned.bound.get(&binding).copied());
-        }
-    }
-
-    fn follow_a_call(&mut self, call: PassedCall<'p>) {
-        let Some(ties) = self.returned.ties.of(call) else {
-            return;
-        };
-        for (position, argument) in call.arguments.iter().enumerate() {
-            if ties.tie_at(position).is_some() {
-                self.follow_an_argument(argument);
-            }
-        }
-    }
-
-    fn follow_an_argument(&mut self, argument: &'p TypedArgument) {
-        match argument.borrow {
-            Borrow::Shared => self.collect_if_dropped(&argument.value),
-            Borrow::None | Borrow::Passthrough if argument.value.ty.is_reference() => {
-                self.follow(&argument.value);
-            }
-            _ => {}
-        }
-    }
-
-    fn collect_if_dropped(&mut self, lent: &'p TypedExpr) {
-        self.temporaries.extend(self.returned.dropped(lent));
+    fn temporaries_returned_by(&self, function: ReturningFunction<'p>) -> Vec<Span> {
+        (function.lambda.body.tail().into_iter())
+            .filter(|result| self.values.may_return_a_borrow(result))
+            .flat_map(|result| {
+                ReturnedWalk::within(function, &self.calls, &self.values).temporaries_of(result)
+            })
+            .map(|temporary| temporary.span)
+            .collect()
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ReturnedTemporaries;
+    use super::{ReturnedTemporaries, ReturningFunction};
     use crate::ownership::OwnershipChecker;
-    use crate::types::{InstantiationReport, TypedProgram, TypedSource};
+    use crate::types::{
+        DefinitionTable, InstantiationReport, ProgramDefinitions, TypedProgram, TypedSource,
+    };
 
     struct ReturnedFixture;
 
@@ -180,11 +106,34 @@ mod tests {
               (let (a (tidy (as-str (str \"a\" n))) b (pick a a) c (pick b b) d (pick c c)) d))
             (defn main () (println (chosen 1)))";
 
+        const TEMPORARY_OF_A_CLOSURE_CALLED_TWICE: &str = "
+            (defn tidy (s) (trim s))
+            (defn chosen ((n int))
+              (let (made (fn (m) (tidy (as-str (str \"a\" m))))) (if (> n 1) (made 1) (made 2))))
+            (defn main () (println (chosen 1)))";
+
+        const TEMPORARY_OF_A_LOOP: &str = "
+            (defn tidy (s) (trim s))
+            (defn main ()
+              (println (loop (i 0) (if (> i 2) (tidy (as-str (str i))) (recur (+ i 1))))))";
+
         fn problem_count(source: &str) -> usize {
-            ReturnedTemporaries::of(&Self::owned(source))
+            let program = Self::owned(source);
+            ReturnedTemporaries::of(&program, &DefinitionTable::of(&program))
                 .problems()
                 .into_iter()
                 .count()
+        }
+
+        fn count_returned_by_definitions(source: &str) -> usize {
+            let program = Self::owned(source);
+            let definitions = DefinitionTable::of(&program);
+            let returned = ReturnedTemporaries::of(&program, &definitions);
+            ProgramDefinitions::new(&program)
+                .judged_of_user()
+                .filter_map(ReturningFunction::of_definition)
+                .map(|function| returned.temporaries_returned_by(function).len())
+                .sum()
         }
 
         fn owned(source: &str) -> TypedProgram {
@@ -201,14 +150,26 @@ mod tests {
     }
 
     #[test]
-    fn a_returned_temporary_of_a_function_of_any_type_is_left_to_rustc() {
+    fn a_returned_temporary_of_a_function_of_any_type_is_a_problem() {
         let source = ReturnedFixture::TEMPORARY_BESIDE_ANY_VALUE;
-        assert_eq!(ReturnedFixture::problem_count(source), 0);
+        assert_eq!(ReturnedFixture::problem_count(source), 1);
     }
 
     #[test]
     fn a_name_that_the_result_reads_many_times_is_followed_once() {
         let source = ReturnedFixture::TEMPORARY_READ_TWICE_BY_EACH_NAME;
-        assert_eq!(ReturnedFixture::problem_count(source), 1);
+        assert_eq!(ReturnedFixture::count_returned_by_definitions(source), 1);
+    }
+
+    #[test]
+    fn a_closure_that_the_result_calls_many_times_is_followed_once() {
+        let source = ReturnedFixture::TEMPORARY_OF_A_CLOSURE_CALLED_TWICE;
+        assert_eq!(ReturnedFixture::count_returned_by_definitions(source), 1);
+    }
+
+    #[test]
+    fn a_loop_returns_nothing_from_its_function() {
+        let source = ReturnedFixture::TEMPORARY_OF_A_LOOP;
+        assert_eq!(ReturnedFixture::problem_count(source), 0);
     }
 }

@@ -1,0 +1,88 @@
+(defn tidy (s) (trim s))
+
+(defn mapped-to-owned (v)
+  (collect (map v
+             (fn (n)
+               (str (tidy (as-str (str " a" n))))))))
+
+(defn mapped-to-literals ()
+  (collect (map (vec 1 2)
+             (fn (n) (if (> n 1) "many" "one")))))
+
+(defn mapped-to-borrows ((names (ref (vec string))))
+  (collect (map names (fn (x) (as-str x)))))
+
+(defn owned-items-by-a-bound-closure (n)
+  (let (read (fn ((y (ref string))) (str y)))
+    (collect (map (vec (str n)) (fn (x) (read x))))))
+
+(defn copies-of-a-captured-name (s)
+  (let (label (str s "t"))
+    (collect (map (vec 0 1) (fn (_) (str label))))))
+
+(defn split-by-created-text ((s (ref str)))
+  (the (vec (ref str))
+       (collect (split s (as-str (str ","))))))
+
+(defn filtered-by-created-text ((s (ref str)) (n int))
+  (the (vec (ref str))
+       (collect (filter (split s ",")
+                  (fn (part)
+                    (> (len (deref part))
+                       (len (as-str (str n)))))))))
+
+(defn owned-payload (n)
+  (map-some (some (as-str (str " a" n)))
+    (fn (s) (str (tidy s)))))
+
+(defn borrowed-payload ((s (ref str)))
+  (map-some (some s) tidy))
+
+(defn owned-chained-payload (n)
+  (then-some (some (as-str (str " a" n)))
+    (fn (s) (some (str (tidy s))))))
+
+(defn borrowed-chained-payload ((s (ref str)))
+  (then-some (some s)
+    (fn (t) (some (tidy t)))))
+
+(defn owned-from-the-start (n)
+  (reduce (vec 1 2) (str " a" n)
+    (fn (acc x) (str (tidy (as-str acc)) x))))
+
+(defn borrowed-from-the-start ((s (ref str)))
+  (reduce (vec "b" "c") s
+    (fn (acc _) (tidy acc))))
+
+(defn borrowed-reduced-item ((s (ref str)))
+  (reduce (vec s) "" (fn (_ x) (tidy x))))
+
+(defn borrowed-copied-items ((s (ref str)))
+  (the (vec (ref str))
+       (collect (copied (vec s "z")))))
+
+(defn main ()
+  (println (join (the (vec string)
+                      (mapped-to-owned (vec 1 2)))
+                 "-"))
+  (println (join (the (vec (ref str))
+                      (mapped-to-literals))
+                 "-"))
+  (local names (vec (str "f") (str "g")))
+  (println (join (the (vec (ref str))
+                      (mapped-to-borrows names))
+                 "-"))
+  (println (join (the (vec string) (owned-items-by-a-bound-closure "a"))
+                 "-"))
+  (println (join (the (vec string) (copies-of-a-captured-name "a"))
+                 "-"))
+  (println (join (split-by-created-text "d,e") "-"))
+  (println (join (filtered-by-created-text "d,ef" 1) "-"))
+  (println (unwrap (owned-payload 1)))
+  (println (unwrap (borrowed-payload " b ")))
+  (println (unwrap (owned-chained-payload 1)))
+  (println (unwrap (borrowed-chained-payload " b ")))
+  (println (owned-from-the-start 1))
+  (println (borrowed-from-the-start " b "))
+  (println (borrowed-reduced-item " b "))
+  (println (join (borrowed-copied-items "b") "-")))

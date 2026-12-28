@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_text_of_templates_that_outlives_the_function.knv
+---
+a1-a2
+one-many
+f-g
+a
+at-at
+d-e
+ef
+a1
+b
+a1
+b
+a112
+b
+b
+b-z

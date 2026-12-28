@@ -1,0 +1,103 @@
+(defstruct label
+  :name string
+  :size int)
+
+(defstruct noted
+  :in string
+  :text (ref str))
+
+(deftrait doubled
+  (double (fn ((ref self)) self)))
+
+(impl doubled string
+  (double (self) (str self self)))
+
+(defn tidy (s) (trim s))
+
+(defstruct (tagged a)
+  :name string
+  :tag a)
+
+(deftrait titled
+  (title (fn ((ref self)) (ref str))))
+
+(impl titled (tagged a)
+  (title (self)
+    (tidy (as-str (max (:name self) (:name self))))))
+
+(type copy-of
+  (where ((a clone)) (fn ((ref a)) a)))
+
+(defn copy-of (value) (clone value))
+
+(type copy-beside
+  (where ((a clone))
+    (fn ((ref a) (ref str))
+      (pair a (ref str)))))
+
+(defn copy-beside (value kept)
+  (pair (clone value) kept))
+
+(type copy-for
+  (where ((a clone) b)
+    (fn ((ref a) (fn (a) b)) b)))
+
+(defn copy-for (value use-copy)
+  (use-copy (clone value)))
+
+(type copy-at-or
+  (where ((a clone))
+    (fn ((ref (vec a)) int a) a)))
+
+(defn copy-at-or (values position fallback)
+  (if (< position (len values))
+    (clone (at values position))
+    fallback))
+
+(defn of-an-element (n)
+  (clone (at (vec (str "a" n)) 0)))
+
+(defn of-a-written-borrow (n)
+  (copy-of (ref (str "b" n))))
+
+(defn by-a-method (n)
+  (double (ref (str "c" n))))
+
+(defn beside-a-kept-text ((s (ref str)) (n int))
+  (copy-beside (ref (str "d" n)) s))
+
+(defn read-by-a-callback ((s (ref str)) (n int))
+  (copy-for (ref (str "e" n))
+    (fn (copy) (->noted :in copy :text s))))
+
+(defn or-a-created-default ((names (ref (vec string))) (n int))
+  (copy-at-or names n (str "none" n)))
+
+(defn larger-name-in-a-closure ((l (ref label)))
+  (collect (map (vec 1 2)
+             (fn (_)
+               (tidy (as-str (max (:name l) (:name l))))))))
+
+(defn keep-last (shown kept)
+  (println shown)
+  kept)
+
+(defn beside-a-borrow-that-ends ((s (ref str)) (n int))
+  (keep-last s (str "g" n)))
+
+(defn main ()
+  (println (of-an-element 1))
+  (println (of-a-written-borrow 2))
+  (println (by-a-method 3))
+  (println (first (beside-a-kept-text "s" 4)))
+  (println (:in (read-by-a-callback "s" 5)))
+  (println (beside-a-borrow-that-ends "s" 7))
+  (local names (vec (str "f")))
+  (println (or-a-created-default names 0)
+           (or-a-created-default names 1))
+  (local l (->label :name (str " h ") :size 1))
+  (println (join (the (vec (ref str))
+                      (larger-name-in-a-closure l))
+                 "-"))
+  (println (title (->tagged :name (str " i ") :tag 1)))
+  (println (title (->tagged :name (str " j ") :tag true))))

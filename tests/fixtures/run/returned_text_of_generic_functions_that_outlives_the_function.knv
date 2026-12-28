@@ -1,0 +1,60 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn tidy (s) (trim s))
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn call-back (make) (make))
+
+(type call
+  (fn ((fn (int) (ref str)) int)
+    (ref str)))
+
+(defn call (k n) (k n))
+
+(defn owned-in-a-generic-function (x n)
+  (do
+    (println x)
+    (str (tidy (as-str (str " a" n))))))
+
+(defn borrowed-in-a-generic-function (x (s (ref str)))
+  (do (println x) (tidy s)))
+
+(defn owned-through-a-callback (n)
+  (str (call (fn (_) " a") n)))
+
+(defn borrowed-through-a-callback ((s (ref str)))
+  (call (fn (_) s) 1))
+
+(defn owned-in-a-callback-in-a-callback (n)
+  (collect (map (vec (str n))
+             (fn (x) (call-back (fn () (str x)))))))
+
+(defn borrowed-in-a-callback-in-a-callback ((names (ref (vec string))))
+  (collect (map names
+             (fn (x) (call-back (fn () (as-str x)))))))
+
+(defn the-larger-text (c)
+  (larger (as-str (:make c)) "Kite"))
+
+(defn the-larger-owned-text ((c (ref car)))
+  (max (str (:make c)) (str "Bolt")))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (println (owned-in-a-generic-function 1 2))
+  (println (owned-in-a-generic-function "b" 3))
+  (println (borrowed-in-a-generic-function 1 " c "))
+  (println (borrowed-in-a-generic-function "b" " c "))
+  (println (owned-through-a-callback 1))
+  (println (borrowed-through-a-callback "d"))
+  (println (join (the (vec string) (owned-in-a-callback-in-a-callback "e"))
+                 "-"))
+  (local names (vec (str "f") (str "g")))
+  (println (join (the (vec (ref str))
+                      (borrowed-in-a-callback-in-a-callback names))
+                 "-"))
+  (println (the-larger-text c))
+  (println (the-larger-owned-text c)))

@@ -1,0 +1,99 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn tidy (s) (trim s))
+
+(defn larger (a b) (if (> a b) a b))
+
+(defn call-back (make) (make))
+
+(type call
+  (fn ((fn (int) (ref str)) int)
+    (ref str)))
+
+(defn call (k n) (k n))
+
+(defn in-a-generic-function (x n)
+  (do
+    (println x)
+    (tidy (as-str (str " a" n)))))
+
+(defn through-a-callback (n)
+  (call (fn (m) (tidy (as-str (str " a" m))))
+        n))
+
+(defn through-a-callback-in-a-callback (n)
+  (collect (map (vec (str n))
+             (fn (x) (call-back (fn () (as-str x)))))))
+
+(defn of-the-larger-text (c)
+  (larger (as-str (:make c))
+          (as-str (str "z"))))
+
+(defn of-the-larger-owned-text (c)
+  (max (:make c) (str "Bolt")))
+
+(defn of-the-bound-larger-owned-text (c)
+  (let (larger-make (max (:make c) (str "Bolt")))
+    larger-make))
+
+(defn of-a-larger-owned-text-that-a-branch-chooses (c)
+  (if (> (:year c) 2000)
+    (max (:make c) (str "Bolt"))
+    (max (:make c) (str "Kite"))))
+
+(defn of-the-largest-owned-text (c)
+  (max (max (:make c) (str "Bolt"))
+       (:make c)))
+
+(type read-with
+  (where (a b)
+    (fn ((fn ((ref a)) b) (ref a)) b)))
+
+(defn read-with (k x) (k x))
+
+(defn of-text-that-a-callback-gives-back ((s (ref str)))
+  (the (ref string)
+       (read-with (fn (text) text) (str s "t"))))
+
+(defn same (value) value)
+
+(defn of-items-given-back ((s (ref str)))
+  (same (vec (as-str (str s "q")) s)))
+
+(defstruct (boxed a)
+  :title a)
+
+(defn title-of (b) (:title b))
+
+(defn of-a-value-of-any-type (v)
+  (title-of (->boxed v)))
+
+(defn of-the-larger-of-two-borrowed-texts ((c (ref car)) (d (ref car)))
+  (tidy (as-str (max (:make c) (:make d)))))
+
+(defn of-the-larger-of-two-borrowed-texts-after-a-callback ((c (ref car))
+                                                            (d (ref car)))
+  (if (> (:year c) 2000)
+    (call (fn (_) "Kite") 1)
+    (tidy (as-str (max (:make c) (:make d))))))
+
+(defn main ()
+  (local c (->car :make (str "Leaf") :year 2020))
+  (println (in-a-generic-function 1 2))
+  (println (in-a-generic-function "b" 3))
+  (println (through-a-callback 1))
+  (println (len (the (vec (ref str))
+                     (through-a-callback-in-a-callback "a"))))
+  (println (of-the-larger-text c))
+  (println (of-the-larger-owned-text c))
+  (println (of-the-bound-larger-owned-text c))
+  (println (of-a-larger-owned-text-that-a-branch-chooses c))
+  (println (of-the-largest-owned-text c))
+  (println (of-text-that-a-callback-gives-back "a"))
+  (println (len (of-items-given-back "a")))
+  (println (of-a-value-of-any-type 1))
+  (println (of-a-value-of-any-type "a"))
+  (println (of-the-larger-of-two-borrowed-texts c c))
+  (println (of-the-larger-of-two-borrowed-texts-after-a-callback c c)))

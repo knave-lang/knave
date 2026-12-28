@@ -58,7 +58,25 @@ A program function's result borrows each argument whose parameter its result bor
 
 A temporary that a call borrows is the error too: with `(defn lines-of (o) (:lines o))`, a function that returns `(lines-of (->order :id 7 :lines (vec 3 4)))` is the error at the `->order`.
 
-The check follows such a borrow through the forms above and a `let`, in a top-level function with no type parameter that `main` reaches or that a file with no `main` holds.
+The check follows such a borrow through the forms above, a `let`, and a call of a closure, a trait method or a function with type parameters. It covers each function, method and closure that `main` reaches or that a file with no `main` holds.
+
+The check does not cover on its own a closure that the compiler emits as a Rust loop.
+
+A call of a closure or a trait method creates a temporary, so `(tidy (as-str (label-of tag)))` is the error when the method `label-of` returns owned text.
+
+A callback's result is part of the call's result when the callee's type says so. The result type of `map-some` names the type that its callback returns, so `(map-some value (fn (n) (tidy (as-str (str n)))))` is the error at the `str`.
+
+A callback's parameter holds what the callee's type says it reads. The first parameter of the callback of `reduce` holds the start, so `(reduce items (as-str (str n)) (fn (longest item) (tidy longest)))` is the error at the `str`.
+
+The check follows a value into a call only when the value's type holds one borrow, or borrows nested in each other, as `(vec (ref str))` does. A pair of texts holds two borrows side by side, and its type does not say which one the call returns.
+
+A type parameter carries a borrow out of a call only when the type that it stands for holds one. So `(clone (at (vec (str n)) 0))` runs, because `clone` takes a `(ref a)` and returns an `a`, which is a `string` here.
+
+An iterator borrows its items and can also borrow the text that only finds them. So `(collect (split s (as-str (str ","))))` runs, because its items borrow `s`.
+
+A function with type parameters that returns one of two texts, one borrowed and one created, is the error at the created text. `(max (:make c) (str "Bolt"))` is such a call when `c` is a borrowed parameter.
+
+`(max (:make c) (:make d))` has the type `string`, but the Rust that it emits is a reference to one of the two fields. In a function with no type parameter, `(tidy (as-str (max (:make c) (:make d))))` is the error, because the signature does not tie the result to `c` and `d`. In a closure or a function with type parameters, the check reports nothing.
 
 It reports only a temporary that Rust cannot promote, because a part of it is a local or runs code, and only one that holds no borrow, so `(text-of (->view :text name))` runs when `text-of` returns the `str` field.
 
@@ -72,13 +90,13 @@ Within a struct or a case, a template is a part that runs code when its text rea
 
 rustc still reports these returned borrows of a temporary:
 
-- one that passes through a closure, a trait method, a generic function or a callback (rm-8e19)
+- one of a field that a callback reads from its parameter, as `(fn (tag) (as-str (:name tag)))` does
 - one of a `let`-bound field, an `assoc` or a `try` (rm-f778), or of a constant that a block computes (rm-e878)
 - one of a field read straight off a call or a built struct (rm-42a4)
 - one inside a pair, a map or another stored value (rm-13d2), or of a struct that holds borrows (rm-bce6)
 - one of a field of a value that a template builds, as `{0}.clone().name` does (rm-63e4)
 - one that an iterator holds (rm-b87d)
-- one that a generic function returns at two types (rm-47ef), or that a block reads out of a vector (rm-358a)
+- one of a field of a generic struct that a function builds at two types (rm-47ef)
 
 A `ref` or an `as-str` written directly on a template that names a place, as in `(ref (head-of v))`, is a false `L0510` (rm-63e4).
 

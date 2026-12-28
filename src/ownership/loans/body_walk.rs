@@ -112,7 +112,7 @@ impl<'w> BodyWalk<'w> {
                 self.storing_call(call, ArgumentStores::of_assignment(assignment), at)
             }
             _ if let Some(call) = PassedCall::of(expr) => {
-                let stores = self.rules.drops().arguments().stores_of(call);
+                let stores = self.rules.drops().stores_of(call);
                 self.storing_call(call, stores, at)
             }
             _ if let Some(update) = StructUpdate::of(expr) => self.struct_updated(&update, at),
@@ -170,7 +170,7 @@ impl<'w> BodyWalk<'w> {
     ) -> Walked {
         let site = CallSite::new(call.callee, call.arguments, self.rules);
         let stores = stores.into_iter().collect();
-        for coerced in self.rules.drops().arguments().coerced_by(call) {
+        for coerced in self.rules.traced().ties.coerced_by(call) {
             self.coerced.add(coerced);
         }
         match site.repeated_lambda() {

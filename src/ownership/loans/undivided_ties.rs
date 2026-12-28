@@ -1,8 +1,9 @@
+use super::coerced_arguments::CoercedArguments;
 use super::exit_templates::ExitTemplates;
 use super::iterated_items::IteratedItems;
 use super::side_by_side_borrows::SideBySideBorrows;
 use super::template_places::TemplatePlaces;
-use crate::ownership::call_ties::CallTies;
+use crate::ownership::call_ties::{CallTies, CoercedValue};
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::result_ties::ResultTies;
@@ -47,6 +48,10 @@ impl CallTies for UndividedTies<'_> {
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         self.ties.kept_by_the_result_of(callee)
+    }
+
+    fn coerced_by<'e>(&self, call: PassedCall<'e>) -> Vec<CoercedValue<'e>> {
+        CoercedArguments::new(&self.definitions).taken_by(call)
     }
 
     fn may_return_from(&self, call: PassedCall<'_>) -> bool {

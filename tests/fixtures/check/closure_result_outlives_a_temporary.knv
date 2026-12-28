@@ -37,9 +37,22 @@
                       (shown (as-str (str "Zoe"))))
                last))))
 
+(defstruct held
+  :id int
+  :size int)
+
+(defn struct-in-a-branch ((n int))
+  (local two 2)
+  (local id-in
+    (fn ((h (ref held))) (ref (:id h))))
+  (println (if (> n 1)
+             (id-in (->held :id n :size 1))
+             (ref two))))
+
 (defn main ()
   (in-a-branch)
   (in-an-arm)
   (in-a-do)
   (in-a-push)
-  (in-a-recur))
+  (in-a-recur)
+  (struct-in-a-branch 2))

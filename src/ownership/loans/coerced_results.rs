@@ -3,13 +3,8 @@ use std::ptr;
 use rustc_hash::FxHashMap;
 
 use super::value_results::ValueResults;
-use crate::types::{Borrow, PassedCall, Type, TypedExpr, TypedExprKind};
-
-#[derive(Clone, Copy)]
-pub struct CoercedValue<'e> {
-    pub value: &'e TypedExpr,
-    pub layers: usize,
-}
+use crate::ownership::call_ties::CoercedValue;
+use crate::types::{Borrow, PassedCall, Type, TypedExpr};
 
 #[derive(Default)]
 pub struct CoercedResults {
@@ -38,10 +33,7 @@ impl CoercedResults {
 
     fn borrows_a_stored_view(value: &TypedExpr) -> bool {
         matches!(&value.ty, Type::Ref(_, viewed) if viewed.is_held_as_view())
-            && match &value.kind {
-                TypedExprKind::Borrow(_, lent) => lent.ty.is_held_as_view(),
-                _ => Self::reaches_into_a_lent_store(value),
-            }
+            && Self::reaches_into_a_lent_store(value)
     }
 
     fn reaches_into_a_lent_store(value: &TypedExpr) -> bool {
@@ -58,6 +50,6 @@ impl CoercedResults {
     }
 
     fn stores_a_view(ty: &Type) -> bool {
-        (ty.parts().into_iter()).any(|part| part.is_held_as_view() || Self::stores_a_view(part))
+        (ty.parts().into_iter()).any(|part| part.is_held_as_view())
     }
 }

@@ -350,6 +350,30 @@
              (id-of (->held :id ((fn () 8)) :size 1))
              (ref two))))
 
+(defn parameter-takes-text-of-a-dropped-vector ((show (fn ((ref str))
+                                                        (ref str)))
+                                                s)
+  (println (show (do (println "last") (at (vec s) 0)))))
+
+(defn text-read-through-a-borrowed-vector (s)
+  (println (tidy (do
+                   (local names (vec s))
+                   (local lent (ref names))
+                   (at lent 0)))))
+
+(defn closure-reads-a-struct-within-the-statement ((n int))
+  (local id-in
+    (fn ((h (ref held))) (ref (:id h))))
+  (println (id-in (->held :id n :size 1))))
+
+(defn closure-reads-a-struct-that-rust-promotes ((n int))
+  (local two 2)
+  (local id-in
+    (fn ((h (ref held))) (ref (:id h))))
+  (println (if (> n 1)
+             (id-in (->held :id 5 :size 1))
+             (ref two))))
+
 (defn main ()
   (while-the-local-lives)
   (holder-ends-with-the-block)
@@ -380,4 +404,8 @@
   (function-only-reads-a-dropped-local)
   (text-read-from-a-dropped-vector " Zoe " 2)
   (struct-that-rust-promotes 2)
-  (text-of-a-dropped-struct " Bo " 2))
+  (text-of-a-dropped-struct " Bo " 2)
+  (parameter-takes-text-of-a-dropped-vector shown " Cy ")
+  (text-read-through-a-borrowed-vector " Di ")
+  (closure-reads-a-struct-within-the-statement 7)
+  (closure-reads-a-struct-that-rust-promotes 2))

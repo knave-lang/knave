@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::argument_rules::ArgumentRules;
+use super::argument_stores::{ArgumentStore, ArgumentStores};
 use super::lasting_temporaries::LastingTemporaries;
 use super::scope_notes::ScopeNote;
 use super::template_places::TemplatePlaces;
@@ -29,8 +29,8 @@ impl<'p> DropRules<'p> {
         }
     }
 
-    pub fn arguments(&self) -> ArgumentRules<'_> {
-        ArgumentRules::new(self.program, &self.definitions)
+    pub fn stores_of(&self, call: PassedCall<'_>) -> Vec<ArgumentStore> {
+        ArgumentStores::new(self.program, &self.definitions).of_call(call)
     }
 
     pub fn called_function(&self, callee: &TypedExpr) -> Option<(BindingId, &TypedLambda)> {

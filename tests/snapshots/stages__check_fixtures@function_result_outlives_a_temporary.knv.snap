@@ -196,3 +196,35 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    |
    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+   --> check/function_result_outlives_a_temporary.knv:119:25
+    |
+119 |              (same (ref (if (> n 2) 1 3)))
+    |                    -----^^^^^^^^^^^^^^^^-
+    |                    |    |
+    |                    |    this temporary value is dropped before its borrow ends
+    |                    the result of `same` borrows from its parameter `n`
+    |
+    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+   --> check/function_result_outlives_a_temporary.knv:122:27
+    |
+122 |                (inner-id-of (->holder :inner (->held :id (if (> n 2) 1 3) :size 1)
+    |  ___________________________^
+123 | |                                     :size 1))
+    | |____________________________________________^ this temporary value is dropped before its borrow ends, and the result of `inner-id-of` borrows from its parameter `h`
+    |
+    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+   --> check/function_result_outlives_a_temporary.knv:126:28
+    |
+126 |              (listed-id-of (->listed :numbers (vec) :id 1))
+    |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `listed-id-of` borrows from its parameter `l`
+    |
+    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+    = note: run `knave doc L0525` for an explanation

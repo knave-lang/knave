@@ -1,3 +1,7 @@
+mod coerced_value;
+
+pub use coerced_value::CoercedValue;
+
 use super::kept_by_result::KeptByResult;
 use crate::types::{PassedCall, TemplateTies, TypedExpr};
 
@@ -8,5 +12,9 @@ pub trait CallTies {
 
     fn may_return_from(&self, _call: PassedCall<'_>) -> bool {
         true
+    }
+
+    fn coerced_by<'e>(&self, _call: PassedCall<'e>) -> Vec<CoercedValue<'e>> {
+        Vec::new()
     }
 }

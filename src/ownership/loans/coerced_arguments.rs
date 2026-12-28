@@ -1,4 +1,4 @@
-use super::coerced_results::CoercedValue;
+use crate::ownership::call_ties::CoercedValue;
 use crate::types::{DefinitionTable, PassedCall, Type, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct CoercedArguments<'p> {

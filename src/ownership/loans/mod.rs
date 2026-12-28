@@ -1,7 +1,6 @@
 mod access;
 mod access_facts;
 mod argument_passing;
-mod argument_rules;
 mod argument_stores;
 mod argument_values;
 mod arm_exit;

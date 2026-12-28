@@ -62,8 +62,7 @@ impl<'a> ResultBorrows<'a> {
         if self.borrowing_types.keeps_borrow(&value.ty) {
             return LendingExpression::new(value).may_lend();
         }
-        let is_lent = matches!(argument.borrow, Borrow::Shared | Borrow::Mutable)
-            || text.borrows_argument(position);
+        let is_lent = argument.borrow == Borrow::Shared || text.borrows_argument(position);
         is_lent && !value.is_place()
     }
 }
@@ -151,6 +150,7 @@ mod tests {
             ("(&mut {1}).drain(..)", true),
             ("{&1}.iter().copied()", true),
             ("Vec::into_iter({1})", false),
+            ("((&{0}).len(), Vec::into_iter({1})).1", false),
         ] {
             let fixture = ResultFixture {
                 parameter: "(vec int)",

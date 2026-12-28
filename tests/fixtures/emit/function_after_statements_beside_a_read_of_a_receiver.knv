@@ -5,6 +5,14 @@
          int)
       int)))
 
+(deftrait filled
+  (fill!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         (mut (vec int))
+         int)
+      int)))
+
 (impl viewed (vec int)
   (see! (xs shorten n)
     (push! xs (len (shorten " abc ")))
@@ -79,6 +87,26 @@
 (impl counted crate
   (count-of (c) (:weight c)))
 
+(impl filled crate
+  (fill! (c shorten xs n)
+    (push! xs (len (shorten " abc ")))
+    (+ n (:weight c))))
+
+(type struct-lends-another-place-that-is-read!
+  (fn (crate (ref str)) int))
+
+(defn struct-lends-another-place-that-is-read! (c text)
+  (local xs (vec 1))
+  (fill! c
+         (do
+           (local prefix text)
+           (println prefix)
+           (fn ((x (ref str)))
+             (println (len prefix))
+             (trim x)))
+         (mut xs)
+         (len xs)))
+
 (type struct-has-no-other-method-of-that-name!
   (fn (crate (ref str)) int))
 
@@ -135,6 +163,8 @@
   (println (function-uses-a-local! "a"))
   (println (receiver-is-a-type-parameter! (vec 1) "a"))
   (println (struct-has-no-other-method-of-that-name! (->crate :weight 1)
+                                                     "a"))
+  (println (struct-lends-another-place-that-is-read! (->crate :weight 1)
                                                      "a"))
   (println (rust-has-the-name-of-the-method! "a"))
   (println (function-is-alone!))

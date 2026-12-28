@@ -1,0 +1,12 @@
+(defstruct label
+  :x str)
+
+(defstruct sign
+  :x label)
+
+(defn first-x (places)
+  (prn (:x (at places 0))))
+
+(defn main ()
+  (first-x (vec (ref (->label "pear"))))
+  (first-x (vec (ref (->sign (->label "plum"))))))

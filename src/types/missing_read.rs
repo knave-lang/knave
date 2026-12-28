@@ -2,13 +2,12 @@ use rustc_hash::FxHashSet;
 
 use super::display::TypeDisplay;
 use super::passing::ParameterNames;
-use super::pasted_type::PastedType;
+use super::pasted_type::SuggestedType;
 use super::ty::Type;
-use super::type_paster::TypePaster;
 
 pub(super) enum MissingRead {
     Open(String),
-    Known(PastedType),
+    Known(SuggestedType),
 }
 
 impl MissingRead {
@@ -20,7 +19,7 @@ impl MissingRead {
                 Self::FIRST_OPEN_READ,
                 taken,
             )),
-            known => Self::Known(TypePaster::paste(display, known)),
+            known => Self::Known(SuggestedType::of(display, known)),
         }
     }
 }

@@ -189,7 +189,7 @@ impl ReadModule<'_> {
     fn introduced_definitions(&self) -> impl Iterator<Item = BindingId> {
         let bindings = &self.program.bindings;
         self.definitions()
-            .filter(|binding| bindings.origin(*binding).is_introduced())
+            .filter(|binding| bindings.origins().of(*binding).is_introduced())
     }
 
     fn exports(&self) -> impl Iterator<Item = BindingId> {

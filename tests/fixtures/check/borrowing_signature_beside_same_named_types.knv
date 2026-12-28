@@ -1,0 +1,19 @@
+(use borrowing_signature_beside_same_named_types/map latitude
+                                                     origin)
+
+(defstruct point
+  :x i64
+  :name string)
+
+(defn shifts (marks place)
+  (map (filter marks
+         (fn (mark)
+           (> (:x mark) (latitude place))))
+       :x))
+
+(defn main ()
+  (local marks
+    (vec (->point 1 (str "a"))))
+  (local place (origin))
+  (for-each (shifts marks place)
+    (fn (x) (println x))))

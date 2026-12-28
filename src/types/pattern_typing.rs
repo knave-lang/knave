@@ -13,7 +13,7 @@ use super::variant_arm_reference::VariantArmReference;
 use super::variant_candidates::VariantCandidates;
 use super::variant_payloads::VariantPayloads;
 use super::variant_target::VariantTarget;
-use super::{BoxedPayload, PayloadPosition};
+use super::{BoxedPayload, NameDisplay, PayloadPosition};
 use super::{pattern_fields::PatternFields, pattern_placement::PatternPlacement};
 use crate::core::{
     BindingId, BindingKind, Literal, Pattern, PatternArguments, PatternKind, PrimitiveType,
@@ -292,7 +292,7 @@ impl<'a> PatternTyping<'a> {
         let variant_name = self.variant_candidates().variant_name(binding).to_owned();
         let shape = self.tables.declarations.types().enums.variant_shape(info);
         let storage = shape.storage(&target.arguments, self.unifier);
-        let placed = placement.place(&variant_name, &shape.pattern_fields())?;
+        let placed = placement.place(&|| variant_name.clone(), &shape.pattern_fields())?;
         drop(shape);
         let payloads = PayloadPatterns {
             owner: info.owner,
@@ -327,7 +327,7 @@ impl<'a> PatternTyping<'a> {
         let names = fields.iter().map(|(name, _)| name.as_ref()).collect();
         let placement = PatternPlacement::new(written, span);
         let placed = placement.place(
-            self.tables.bindings.get(binding).name(),
+            &|| NameDisplay::new(self.tables.bindings).show(binding),
             &PatternFields::Named(names),
         )?;
         let typed = placed

@@ -479,28 +479,15 @@ impl TypedProgram {
 
     pub fn entry_signatures(&self) -> String {
         let display = self.type_display();
-        let structs = self
-            .entry_module()
-            .structs
-            .iter()
+        let entry = self.entry_module();
+        let structs = (entry.structs.iter())
             .filter_map(|binding| self.inferred_derive_line(*binding))
             .chain(
-                self.entry_module()
-                    .enums
-                    .iter()
-                    .filter_map(|binding| self.inferred_enum_derive_line(*binding)),
+                (entry.enums.iter()).filter_map(|binding| self.inferred_enum_derive_line(*binding)),
             )
-            .chain(
-                self.entry_module()
-                    .enums
-                    .iter()
-                    .filter_map(|binding| self.inferred_enum_box_line(*binding)),
-            )
+            .chain((entry.enums.iter()).filter_map(|binding| self.inferred_enum_box_line(*binding)))
             .collect::<String>();
-        let definitions: String = self
-            .entry_module()
-            .definitions
-            .iter()
+        let definitions: String = (entry.definitions.iter())
             .filter_map(|definition| self.signature_line(&display, definition))
             .map(|line| format!("{line}\n"))
             .collect();
@@ -509,7 +496,8 @@ impl TypedProgram {
 
     pub fn signature(&self, binding: BindingId, text: TextSpelling) -> Option<String> {
         let answers = |answering: BindingId| {
-            answering == binding || self.bindings.answering_macro(answering) == Some(binding)
+            answering == binding
+                || self.bindings.origins().answering_macro(answering) == Some(binding)
         };
         let definition = (self.modules.iter().flat_map(|module| &module.definitions))
             .find(|definition| answers(definition.binding))?;
@@ -533,13 +521,14 @@ impl TypedProgram {
 
     fn type_display(&self) -> TypeDisplay<'_> {
         TypeDisplay::of_declarations(&self.bindings, &self.generics, &self.declarations)
+            .outside_messages()
     }
 
     fn writable_name(&self, binding: BindingId) -> Option<&str> {
-        if !self.bindings.origin(binding).is_introduced() {
+        if !self.bindings.origins().of(binding).is_introduced() {
             return Some(self.bindings.get(binding).name());
         }
-        let answering = self.bindings.answering_macro(binding)?;
+        let answering = self.bindings.origins().answering_macro(binding)?;
         Some(self.bindings.get(answering).name())
     }
 

@@ -7,7 +7,7 @@ use super::moving_read::MovingRead;
 use super::taken_whole::TakenWhole;
 use super::undivided_value::UndividedValue;
 use crate::core::{BindingArena, BindingId};
-use crate::types::{FieldPlace, TypedExpr};
+use crate::types::{FieldPlace, NameDisplay, TypedExpr};
 
 pub struct MovedCapture<'l> {
     place: Rc<FieldPlace<'l>>,
@@ -48,7 +48,7 @@ impl<'l> MovedCapture<'l> {
         };
         TakenWhole {
             place: MovedPlace::of(&taken, bindings).owned(),
-            type_name: bindings.get(value.owner).name().into(),
+            type_name: NameDisplay::new(bindings).show(value.owner).into(),
         }
     }
 }

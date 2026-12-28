@@ -1,10 +1,9 @@
 use super::display::TypeDisplay;
-use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
 use rustc_hash::FxHashMap;
 
+use super::pasted_type::SuggestedType;
 use super::ty::{GenericId, Type, TypeVar};
-use super::type_paster::TypePaster;
 use super::typed::{
     TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
     TypedProgram,
@@ -72,7 +71,7 @@ impl<'a> MainResult<'a> {
                 .is_some()
     }
 
-    fn shown_open(&self, result: &Type) -> PastedType {
+    fn shown_open(&self, result: &Type) -> SuggestedType {
         let unknown = Type::Var(TypeVar::new(0));
         let unknowns: FxHashMap<GenericId, Type> = self
             .program
@@ -80,7 +79,7 @@ impl<'a> MainResult<'a> {
             .keys()
             .map(|generic| (*generic, unknown.clone()))
             .collect();
-        TypePaster::paste(&self.display(), &result.substitute(&unknowns))
+        SuggestedType::of(&self.display(), &result.substitute(&unknowns))
     }
 
     fn display(&self) -> TypeDisplay<'a> {

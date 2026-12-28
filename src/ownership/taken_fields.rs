@@ -1,12 +1,12 @@
 use std::rc::Rc;
 
-pub struct TakenFields<'n> {
+pub struct TakenFields {
     names: Vec<Rc<str>>,
-    owner: &'n str,
+    owner: String,
 }
 
-impl<'n> TakenFields<'n> {
-    pub fn new(names: &[Rc<str>], owner: &'n str) -> Self {
+impl TakenFields {
+    pub fn new(names: &[Rc<str>], owner: String) -> Self {
         Self {
             names: names.to_vec(),
             owner,
@@ -17,8 +17,8 @@ impl<'n> TakenFields<'n> {
         &self.names
     }
 
-    pub fn owner(&self) -> &'n str {
-        self.owner
+    pub fn owner(&self) -> &str {
+        &self.owner
     }
 
     pub fn add(&mut self, names: &[Rc<str>]) {

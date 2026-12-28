@@ -139,6 +139,7 @@ mod tests {
             "(deref (id-in (ref (made))))",
             "(match (id-of (ref (made))) (1 2) (_ 3))",
             "(match (some (made)) ((some g) (:id g)) (none 0))",
+            "(match (some (made)) ((some _) 1) (none 0))",
             "(try (checked (id-of (ref (made)))))",
             "(read-id (made))",
             "(borrowed-id (made))",

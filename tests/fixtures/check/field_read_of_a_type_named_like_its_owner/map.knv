@@ -1,0 +1,14 @@
+(export latitude-of)
+
+(defstruct point
+  :latitude f64)
+
+(type latitude-of
+  (where ((a (has :at (ref point))))
+    (fn ((ref a)) f64)))
+
+(defn latitude-of (placed)
+  (:latitude (:at placed)))
+
+(defstruct marker
+  :at point)

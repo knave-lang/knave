@@ -1,0 +1,6 @@
+(export marked)
+
+(defstruct point
+  :name i32)
+
+(defn marked () (->point :name 1))

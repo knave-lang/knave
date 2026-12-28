@@ -36,6 +36,7 @@ impl<'w, 'c> TypeTextWriter<'w, 'c> {
         let text: Rc<str> = self
             .sources
             .display(self.state.generics)
+            .outside_messages()
             .scheme(&scheme)
             .into();
         self.state.records.type_texts.record(

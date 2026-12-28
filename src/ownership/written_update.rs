@@ -2,9 +2,8 @@ use super::map_field::MapField;
 use super::taken_fields::TakenFields;
 use super::update_fix::UpdateFix;
 use super::update_move::UpdateMove;
-use crate::core::BindingArena;
 use crate::source::Span;
-use crate::types::TypedExpr;
+use crate::types::{NameDisplay, TypedExpr};
 
 pub struct WrittenUpdate<'p> {
     span: Span,
@@ -30,10 +29,10 @@ impl<'p> WrittenUpdate<'p> {
         &self.moves
     }
 
-    pub fn taken<'n>(&self, bindings: &'n BindingArena) -> Vec<TakenFields<'n>> {
-        let mut taken: Vec<TakenFields<'n>> = Vec::new();
+    pub fn taken(&self, names: NameDisplay<'_>) -> Vec<TakenFields> {
+        let mut taken: Vec<TakenFields> = Vec::new();
         for moved in &self.moves {
-            let owner = bindings.get(moved.owner).name();
+            let owner = names.show(moved.owner);
             match taken.iter_mut().find(|fields| fields.owner() == owner) {
                 Some(fields) => fields.add(&moved.names),
                 None => taken.push(TakenFields::new(&moved.names, owner)),

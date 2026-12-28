@@ -4,7 +4,7 @@ use crate::source::Span;
 
 pub struct BoundPart<'n> {
     pub name: &'n str,
-    pub owner: &'n str,
+    pub owner: String,
     pub span: Span,
     pub written_match: Option<Span>,
     pub borrow: PartBorrow,

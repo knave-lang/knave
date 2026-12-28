@@ -1,0 +1,8 @@
+(use selfless_method_of_two_same_named_types/map define-pick)
+
+(defstruct point
+  :y i64)
+
+(define-pick picked pick? point)
+
+(defn main () (println (pick? 1 2)))

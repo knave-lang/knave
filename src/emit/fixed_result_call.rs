@@ -7,7 +7,7 @@ use crate::core::{ParsedTemplate, TemplateExpression};
 pub(super) struct FixedResultCall;
 
 impl FixedResultCall {
-    const ARGUMENT: &'static str = "{0}";
+    const ARGUMENTS: [&'static str; 2] = ["{0}", "{&0}"];
     const FORMAT_MACRO: &'static str = "format!";
     const METHODS_WITH_ONE_RESULT_TYPE: [&'static str; 7] = [
         "as_str",
@@ -57,7 +57,7 @@ impl FixedResultCall {
     }
 
     fn is_receiver(text: &str) -> bool {
-        text == Self::ARGUMENT
+        Self::ARGUMENTS.contains(&text)
             || Self::is_string_literal(text)
             || Self::is_whole(text)
             || Self::path_callee(text).is_some_and(Self::is_runtime_item)
@@ -97,6 +97,7 @@ mod tests {
     fn a_method_with_one_result_type_is_fixed() {
         assert!(FixedResultCall::is_whole("{0}.len()"));
         assert!(FixedResultCall::is_whole("{0}.to_string()"));
+        assert!(FixedResultCall::is_whole("{&0}.as_str()"));
     }
 
     #[test]

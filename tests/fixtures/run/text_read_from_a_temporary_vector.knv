@@ -1,0 +1,11 @@
+(defn tidy (s) (trim s))
+
+(defn of-an-element (s)
+  (tidy (at (vec s) 0)))
+
+(defn of-an-element-of-a-block (s)
+  (tidy (do (println "counting") (at (vec s) 0))))
+
+(defn main ()
+  (println (of-an-element " a "))
+  (println (of-an-element-of-a-block " b ")))

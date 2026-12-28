@@ -4,9 +4,7 @@ use crate::diagnostic::Diagnostic;
 use crate::run::node::{Access, Assignment, Node, Store};
 use crate::run::problems::UninterpretedForm;
 use crate::source::Span;
-use crate::types::{
-    AssignmentPath, Borrow, Type, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind,
-};
+use crate::types::{Borrow, Type, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind};
 
 pub struct AccessLinker<'l> {
     expressions: &'l mut dyn ExpressionLinking,
@@ -58,7 +56,7 @@ impl<'l> AccessLinker<'l> {
     }
 
     fn assignment(&mut self, assignment: &TypedAssignment, span: Span) -> Result<Node, Diagnostic> {
-        if assignment.path != AssignmentPath::Whole {
+        if !assignment.path.is_the_whole_place() {
             return Err((self.expressions).refused(UninterpretedForm::COLLECTION_WRITE, span));
         }
         Ok(Node::Store(Store::Assign(Box::new(Assignment {

@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/foreign_names_beside_an_introduced_name.knv
+---
+error[L0201]: cannot find `helper` in this scope
+  --> check/foreign_names_beside_an_introduced_name.knv:10:11
+   |
+10 |   (quote (helper 1)))
+   |           ^^^^^^ not found in this scope
+...
+18 | (def-both good)
+   | --------------- in this macro call
+   |
+   = note: in this expansion of `def-both`
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `fsum` in this scope
+  --> check/foreign_names_beside_an_introduced_name.knv:14:45
+   |
+14 |               (defmacro (unquote name) (x) (fsum x))
+   |                                             ^^^^ not found in this scope
+...
+18 | (def-both good)
+   | --------------- in this macro call
+   |
+   = note: in this expansion of `def-both`
+   = note: run `knave doc L0201` for an explanation

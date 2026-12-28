@@ -1,0 +1,9 @@
+(defstruct p
+  :x int)
+
+(defn main ()
+  (let (q (->p 1)
+        v (vec q))
+    (set! (:x (at v 0)) 3)
+    (prn q)
+    (prn v)))

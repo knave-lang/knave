@@ -1,0 +1,3 @@
+(defn main ()
+  (println (match (str "a")
+             (y (local r (as-str y)) (match (str "c") (y (println y))) r))))

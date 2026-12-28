@@ -1,0 +1,12 @@
+(use changing_local_of_two_same_named_types/map origin)
+
+(defstruct point
+  :y i64)
+
+(defn both! (from marked)
+  (set! from (origin))
+  (println (:y marked)))
+
+(defn main ()
+  (local change both!)
+  (change (origin) (->point 1)))

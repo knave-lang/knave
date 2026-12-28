@@ -51,8 +51,7 @@ impl Arithmetic {
     }
 
     fn fits(exact: i128, primitive: PrimitiveType) -> bool {
-        (primitive.integer_range())
-            .is_some_and(|(minimum, maximum)| (minimum..=maximum).contains(&exact))
+        (primitive.integer_range()).is_some_and(|range| range.contains(&exact.into()))
     }
 
     fn overflow(&self) -> Panic {

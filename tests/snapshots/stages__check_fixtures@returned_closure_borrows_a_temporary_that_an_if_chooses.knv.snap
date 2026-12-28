@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_borrows_a_temporary_that_an_if_chooses.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+ --> check/returned_closure_borrows_a_temporary_that_an_if_chooses.knv:5:3
+  |
+5 | /   (copier (if short
+6 | |             (ref (str n))
+  | |                  ------- this temporary value is dropped when the function returns
+7 | |             (ref (str "none")))))
+  | |________________________________^ this borrows a temporary value
+  |
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+  = note: run `knave doc L0510` for an explanation

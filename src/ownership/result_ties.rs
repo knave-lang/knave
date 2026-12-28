@@ -127,7 +127,7 @@ impl<'p> ResultTies<'p> {
         let Type::Function(_, parameters, _) = &definition.value.ty else {
             return ties;
         };
-        let lenders = &self.program.ownership.stored_lenders;
+        let lenders = &self.program.ownership.lasting_lenders.parameters;
         let (stored, lent): (Vec<usize>, Vec<usize>) = (0..parameters.len())
             .filter(|position| ties.tie_at(*position).is_some())
             .partition(|position| lenders.include(definition.binding, *position));
@@ -175,9 +175,9 @@ impl<'p> ResultTies<'p> {
     fn sharing_while_borrowing(&self, lambda: &TypedLambda, result: &Type) -> FxHashSet<BindingId> {
         if self.program.type_holds_borrow(result) {
             let regions = ResultRegions::of(self.regions(), lambda);
-            let store_only = regions.store_only_targets();
+            let untied = regions.untied_references();
             let mut sharing = regions.sharing();
-            sharing.retain(|binding| !store_only.contains(binding));
+            sharing.retain(|binding| !untied.contains_key(binding));
             sharing
         } else {
             FxHashSet::default()

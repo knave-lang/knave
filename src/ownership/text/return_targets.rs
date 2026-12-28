@@ -1,4 +1,6 @@
 use super::slot_owner::SlotOwner;
+use super::text_program::TextProgram;
+use crate::core::BindingId;
 use crate::types::Type;
 
 #[derive(Clone)]
@@ -13,10 +15,20 @@ pub struct ReturnTargets {
 }
 
 impl ReturnTargets {
-    pub fn new(function: ReturnTarget) -> Self {
+    pub fn of(function: BindingId, program: &TextProgram<'_>) -> Self {
         Self {
-            function,
+            function: ReturnTarget {
+                owner: SlotOwner::Result(function),
+                ty: Self::result_type(function, program),
+            },
             closures: Vec::new(),
+        }
+    }
+
+    fn result_type(function: BindingId, program: &TextProgram<'_>) -> Type {
+        match (program.definition(function)).map(|definition| &definition.value.ty) {
+            Some(Type::Function(_, _, result)) => result.as_ref().clone(),
+            _ => Type::unit(),
         }
     }
 

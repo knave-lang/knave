@@ -148,8 +148,8 @@ mod tests {
     use crate::core::{
         AssociatedValue, BindingArena, BindingId, BindingInfo, BindingKind, CoreModule, Expr,
         ExprKind, FieldLabel, FieldSpelling, ImplAssociatedType, ImplementorRows, Item, ItemKind,
-        Leaf, ModuleId, ModulePath, ParsedTemplate, PrimitiveType, PrintFormat, References,
-        RustDrop, RustTraitAssociatedType, RustTraitDeclaration, RustTraitImplementor,
+        Leaf, ModuleId, ModulePath, ParameterMarks, ParsedTemplate, PrimitiveType, PrintFormat,
+        References, RustDrop, RustTraitAssociatedType, RustTraitDeclaration, RustTraitImplementor,
         RustTypeDeclaration, TraitMethod, TraitRelations, TypeBinder, TypeBound, TypeExpr,
         TypeExprKind, VariantDeclaration, VariantPayload, WritingModule,
     };
@@ -596,7 +596,7 @@ mod tests {
             ItemKind::RustType(RustTypeDeclaration {
                 binding: traits.binding("kept"),
                 binders: Vec::new(),
-                unsized_parameters: Vec::new(),
+                marks: ParameterMarks::default(),
                 template: DeclaredTraits::template(),
                 clauses: vec![clause],
                 format: PrintFormat::Display,

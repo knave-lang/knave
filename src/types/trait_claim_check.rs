@@ -1,3 +1,4 @@
+use super::display::NameDisplay;
 use super::passing::PassingTables;
 use super::problems::TraitClaimProblems;
 use super::program_type::ProgramType;
@@ -72,7 +73,7 @@ impl<'a> TraitClaimCheck<'a> {
         implementor: &TypeExpr,
         claimed: &ProgramType<'_>,
     ) -> Diagnostic {
-        let name = self.tables.bindings.get(claimed.binding()).name();
+        let name = &NameDisplay::new(self.tables.bindings).show(claimed.binding());
         if claimed.is_all_of(implementor) {
             problems.on_program_type(name, claimed.form(), claimed.span())
         } else {

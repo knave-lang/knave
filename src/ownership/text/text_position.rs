@@ -57,6 +57,10 @@ impl TextPositions {
         .unwrap_or(false)
     }
 
+    pub fn is_owned_text(ty: &Type) -> bool {
+        matches!(Self::of(ty).as_slice(), [position] if position.path.is_top() && position.written == Representation::Owned)
+    }
+
     fn visited(ty: &Type, functions: FunctionParts) -> Vec<TextPosition> {
         let mut positions = Vec::new();
         let ControlFlow::Continue(()) =

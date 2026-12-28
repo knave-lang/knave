@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::core::{BindingId, Expr, FieldLabel};
+use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::GenericAnswer;
@@ -8,8 +8,8 @@ use crate::types::access::BindingAccess;
 use crate::types::collection::Collection;
 use crate::types::declarations::{Declarations, DeclaredTypes};
 use crate::types::forms::{
-    BoxCoercion, BoxedTypes, CollectionLookups, CopyValues, IteratorShapes, MapKeyTraits,
-    MissingTraitReports, OptionShapes, PairParts, PairShapes, PipelineShapes, ReferentCollections,
+    BoxCoercion, BoxedTypes, CollectionLookups, CopyValues, IteratorItems, IteratorShapes,
+    MapKeyTraits, MissingTraitReports, OptionShapes, PairParts, PairShapes, ReferentCollections,
     ShallowResolution, SliceShapes, StructBases, StructDeclarations, TraitSatisfaction, TrySources,
     VectorShapes,
 };
@@ -50,9 +50,9 @@ impl<C: DeclarationAccess> SliceShapes for C {
     }
 }
 
-impl<C: DeclarationAccess> PipelineShapes for C {
-    fn is_pipeline(&self, ty: &Type) -> bool {
-        self.prelude_types().is_pipeline(ty)
+impl<C: DeclarationAccess> IteratorItems for C {
+    fn iterator_item<'t>(&self, ty: &'t Type) -> Option<&'t Type> {
+        self.prelude_types().iterator_item(ty)
     }
 }
 
@@ -154,11 +154,11 @@ impl<C: DeclarationAccess + ShallowResolution> StructDeclarations for C {
         matches!(self.shallow(ty), Type::Named(binding, _) if self.is_struct(binding))
     }
 
-    fn structs_with_fields(&self, fields: &[(FieldLabel, Expr)]) -> Vec<BindingId> {
+    fn structs_with_fields(&self, fields: &[&FieldLabel]) -> Vec<BindingId> {
         let declares_every_field = |definition: &StructDefinition| {
             fields
                 .iter()
-                .all(|(label, _)| definition.field(&label.name).is_some())
+                .all(|label| definition.field(&label.name).is_some())
         };
         (self.declarations().types().structs.iter())
             .filter(|(_, definition)| declares_every_field(definition))

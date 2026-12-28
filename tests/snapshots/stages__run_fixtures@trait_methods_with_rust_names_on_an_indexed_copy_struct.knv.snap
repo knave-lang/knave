@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_methods_with_rust_names_on_an_indexed_copy_struct.knv
+---
+42
+51

@@ -1,0 +1,13 @@
+(export define-shelved origins)
+
+(defstruct point
+  :x i64)
+
+(defn origins () (vec (->point 1)))
+
+(defmacro define-shelved (trait name)
+  (template (deftrait (unquote trait)
+              (rust "Shelved")
+              (with (vec point) (vec (unquote name)))
+
+              (with (vec point) (vec i64)))))

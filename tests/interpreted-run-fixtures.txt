@@ -58,6 +58,7 @@ compile_time_shared_lists
 constructor_macro
 copy_bounds
 copy_struct_field_behind_a_ref_field_as_an_update_base
+def_infers_its_own_type
 documentation_pages
 eprintln
 field_copies_argument_settled_in_copied_caller
@@ -294,6 +295,7 @@ tried_closure_that_matches_a_struct_is_called_twice
 tuple_enum
 two_files
 two_local_closures_that_call_a_parameter_are_ignored
+uncalled_borrow_of_a_temporary
 unread_standard_input
 update_open_base_takes_the_struct_with_every_field
 update_struct_literal

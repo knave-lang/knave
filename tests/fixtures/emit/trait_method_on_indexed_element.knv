@@ -1,0 +1,89 @@
+(use trait_method_on_indexed_element/scales scale)
+
+(deftrait measured
+  (size (fn ((ref self) int) int)))
+
+(defstruct crate
+  :weight int)
+
+(defenum parcel
+  small
+  (large int))
+
+(impl measured crate
+  (size (c extra) (+ extra (:weight c))))
+
+(impl measured parcel
+  (size (p extra)
+    (match p
+      (small extra)
+      ((large weight) (+ extra weight)))))
+
+(impl measured string
+  (size (text extra) (+ extra (len text))))
+
+(impl measured (vec int)
+  (size (row extra) (+ extra (len row))))
+
+(impl measured (option int)
+  (size (o extra) extra))
+
+(deftrait tagged
+  (tag (fn ((ref self)) int)))
+
+(impl tagged (box measured)
+  (tag (boxed) 9))
+
+(type first-size
+  (where ((a measured))
+    (fn ((ref (vec a))) int)))
+
+(defn first-size (items)
+  (size (at items 0) 1))
+
+(type first-lent-size
+  (fn ((ref (vec (ref string)))) int))
+
+(defn first-lent-size (lent)
+  (size (at lent 0) 1))
+
+(type first-boxed-size
+  (fn ((ref (vec (box measured)))) int))
+
+(defn first-boxed-size (boxes)
+  (size (at boxes 0) 1))
+
+(type parcels (fn () (vec parcel)))
+
+(defn parcels ()
+  (vec parcel/small (parcel/large 4)))
+
+(type names (fn () (vec string)))
+
+(defn names () (vec (str "ada")))
+
+(type weights (fn () (vec float)))
+
+(defn weights () (vec 1.5))
+
+(defn main ()
+  (local crates (vec (->crate :weight 3)))
+  (local mixed (parcels))
+  (local owned-names (names))
+  (local rows (vec (vec 1 2)))
+  (local choices (vec (some 1)))
+  (local boxes
+    (vec (the (box measured)
+              (box (->crate :weight 5)))))
+  (local lent-names (vec (at owned-names 0)))
+  (local scales (weights))
+  (println (size (at crates 0) 1))
+  (println (size (at mixed 1) 1))
+  (println (size (at owned-names 0) 1))
+  (println (size (at rows 0) 1))
+  (println (size (at choices 0) 1))
+  (println (first-size (ref crates)))
+  (println (first-lent-size (ref lent-names)))
+  (println (first-boxed-size (ref boxes)))
+  (println (tag (at boxes 0)))
+  (println (scale (at scales 0))))

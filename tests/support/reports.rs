@@ -8,6 +8,7 @@ use std::thread;
 use std::time::Duration;
 
 use knave::cli::FrontEndStack;
+use knave::diagnostic::PlacedName;
 use knave_agree::LeftOutFixtures;
 use rustc_hash::FxHashMap;
 
@@ -64,6 +65,11 @@ impl FixtureReports {
         assert!(
             report.is_some() || self.leaves_out(path),
             "no report for {}: the first glob pass listed it, and no left-out list names it",
+            path.display()
+        );
+        assert!(
+            !report.is_some_and(PlacedName::has_mark),
+            "the report of {} holds a mark that `FinishedMessage` resolves",
             path.display()
         );
         report

@@ -158,7 +158,7 @@ It expands `(doc-header <term>)` and `(doc-body <term>)` and prints the first fo
 
 **`knave doc <code>` prints the explanation of a diagnostic code, such as `knave doc L0501`.**
 
-A term spelled as a code of `expand/src/diagnostic/code.rs` names that code before any binding does, and any other term, such as `L0999`, is looked up as a term.
+A term spelled as a code of `expand/src/diagnostic/code.rs` or of a file of `expand/src/diagnostic/code/` names that code before any binding does, and any other term, such as `L0999`, is looked up as a term.
 
 The page is a header of the code and its name in words, as in `L0501: use after move`, a blank line, then the explanation, with exit 0.
 

@@ -7,35 +7,33 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
   --> check/closure_argument_returns_an_updated_struct.knv:16:20
    |
 13 |   (let (name (str "Leaf")
-   |         ---- this local is dropped when the function returns
+   |         ---- this local is dropped at the end of its block
 14 |         car (->car (as-str name) 2019)
 15 |         show (fn (make) (:year (make))))
    |                   ---- `show` needs a closure whose result outlives the function that calls it
 16 |     (println (show (fn () (assoc car :year 2020))))))
    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
-   = help: define `show` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
   --> check/closure_argument_returns_an_updated_struct.knv:22:20
    |
 19 |   (let (name (str "Leaf")
-   |         ---- this local is dropped when the function returns
+   |         ---- this local is dropped at the end of its block
 20 |         makes (->pair-of-makes (as-str name) (as-str name) 2019)
 21 |         size (fn (make) (len (make))))
    |                   ---- `size` needs a closure whose result outlives the function that calls it
 22 |     (println (size (fn () (:old (assoc makes :new "Zoe")))))))
    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
-   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
   --> check/closure_argument_returns_an_updated_struct.knv:28:20
    |
 25 |     (let (name (str "Leaf")
-   |           ---- this local is dropped when the function returns
+   |           ---- this local is dropped at the end of its block
 26 |           car (->car "Zoe" 2019)
 27 |           size (fn (make) (len (make))))
    |                     ---- `size` needs a closure whose result outlives the function that calls it
@@ -44,19 +42,17 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
 29 | |                      (:make (assoc car :make (as-str name))))))))
    | |_____________________________________________________________^ this closure returns a borrow of a local value
    |
-   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `show`
   --> check/closure_argument_returns_an_updated_struct.knv:43:20
    |
 37 |   (let (name (str "Leaf")
-   |         ---- this local is dropped when the function returns
+   |         ---- this local is dropped at the end of its block
 ...
 42 |         show (fn (dated) (:year (dated))))
    |                   ----- `show` needs a closure whose result outlives the function that calls it
 43 |     (println (show (fn () (assoc makes :year 2020))))))
    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
-   = help: define `show` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation

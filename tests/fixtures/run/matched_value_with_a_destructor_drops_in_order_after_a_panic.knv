@@ -1,0 +1,17 @@
+(def (fail-with (fn (string) unit))
+  (rust "panic!(\"{{}}\", {0})" (fn (string) unit)))
+
+(defstruct noisy
+  :name string)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop " (:name self))))
+
+(defn main ()
+  (println (match (pair (->noisy :name (str "first"))
+                        (->noisy :name (str "second")))
+             ((pair a b)
+              (println (:name a))
+              (fail-with (str "stop"))
+              (ref (:name b))))))

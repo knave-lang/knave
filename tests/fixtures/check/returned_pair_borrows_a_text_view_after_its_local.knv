@@ -1,0 +1,13 @@
+(defn copier (items)
+  (fn () (clone items)))
+
+(defn sizer (items) (fn () (len items)))
+
+(defn mk (n)
+  (let (kept (str n))
+    (pair (sizer kept)
+          (copier (as-str kept)))))
+
+(defn main ()
+  (let-match ((pair first second) (mk 1))
+    (println (first) (second))))

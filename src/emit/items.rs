@@ -30,25 +30,23 @@ use super::runtime::RuntimeModule;
 use super::structural_impls::StructuralImpls;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unlent_parameters::UnlentParameters;
-use super::untied_borrows::{ShownMethod, UntiedBorrows};
 use super::written_generics::WrittenGenerics;
 use crate::core::{BindingId, ModuleId, StructDerives};
 use crate::diagnostic::Diagnostic;
 use crate::ownership::{
-    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
-    TraitMethodElisions,
+    DeclaredSignature, DeclaredSignatures, MethodSignature, OpaqueBorrows, ResultTie,
+    SharedLifetimes,
 };
 use crate::source::Span;
 use crate::types::{
-    Bound, GenericId, GenericParam, Lifetime, ParameterRole, Pipelines, ReceiverKind,
-    RestoredGeneric, ResultRegions, Scheme, Type, TypedAssociatedType, TypedBinder,
-    TypedConversion, TypedDefinition, TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda,
-    TypedProgram, TypedTraitMethod, VariantDefinition,
+    Bound, GenericId, GenericParam, Lifetime, MethodLifetimes, ParameterRole, Pipelines,
+    ReceiverKind, ResultRegions, Type, TypedAssociatedType, TypedBinder, TypedConversion,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedImplMethod, TypedLambda, TypedProgram,
+    TypedTraitMethod, VariantDefinition,
 };
 
 struct ImplementedTrait<'l> {
     binding: BindingId,
-    implementor: &'l Type,
     implementor_lifetime: Option<&'l str>,
 }
 
@@ -64,7 +62,6 @@ pub struct ItemEmitter<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
     types: EmittedTypes<'a>,
-    trait_method_elisions: TraitMethodElisions,
     generic_callees: GenericCallees<'a>,
     structural_impls: StructuralImpls<'a>,
     module_index: ModuleIndex<'a>,
@@ -82,7 +79,6 @@ impl<'a> ItemEmitter<'a> {
             program,
             plan,
             types,
-            trait_method_elisions: TraitMethodElisions::new(program),
             generic_callees: GenericCallees::new(plan),
             structural_impls: StructuralImpls::new(program, plan, types),
             module_index: ModuleIndex::new(program),
@@ -328,15 +324,17 @@ impl<'a> ItemEmitter<'a> {
         let Type::Function(_, parameters, result) = &definition.scheme.body else {
             unreachable!("a trait method has a function type")
         };
-        let self_generic = Self::self_generic(&definition.scheme);
+        let self_generic = DeclaredSignature::self_generic_of(&definition.scheme);
         let bound = Self::sized_self_bound(method, &definition.scheme.body, self_generic);
-        let lifetimes = self.method_elisions().lifetimes(method.binding);
+        let lifetimes = self.program.ownership.method_lifetimes.of(method.binding);
         let method_signature = MethodSignature {
             definition,
             ty: &definition.value.ty,
             receiver: method.receiver,
         };
-        let inferred = self.method_lifetime(&method_signature, &lifetimes, None);
+        let result_tie =
+            SharedLifetimes::new(self.program).result_tie_of_method(&method_signature, &lifetimes);
+        let inferred = self.result_lifetime(result_tie, &definition.scheme.lifetimes, None);
         let scope = self.lifetime_scope(&definition.scheme.lifetimes, inferred.as_deref());
         let mut declared =
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes);
@@ -380,7 +378,7 @@ impl<'a> ItemEmitter<'a> {
                     result,
                     self_generic,
                     &types,
-                    self.result_position(parameters, inferred.as_deref()),
+                    TypePosition::of_result(result_tie),
                     &scope,
                 )
             )
@@ -402,12 +400,11 @@ impl<'a> ItemEmitter<'a> {
             unreachable!("a default method has a function value")
         };
         let lambda = std::rc::Rc::clone(lambda);
-        let mut emitter = self
-            .expressions(module, &definition.value)
-            .with_names(BodyNames::of_item(inferred.clone(), &opaque_lifetimes));
+        let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
+        let mut emitter = (self.expressions(module, &definition.value)).with_names(names);
         emitter.prepare_tail_loop(method.declaration(), &lambda);
         if method.receiver.is_some() {
-            emitter.locals.bind_receiver(lambda.params[0].binding);
+            emitter.locals.bind_exact(lambda.params[0].binding, "self");
         }
         rendered.extend(lambda.params.iter().skip(first).zip(&parameter_types).map(
             |(param, ty)| {
@@ -559,7 +556,6 @@ impl<'a> ItemEmitter<'a> {
             }
             let implemented = ImplementedTrait {
                 binding: trait_binding,
-                implementor: &implementor,
                 implementor_lifetime: lifetime.as_deref(),
             };
             for method in &methods {
@@ -577,13 +573,9 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn use_lines(&self, module: ModuleId) -> Vec<Fragment> {
-        let Some(uses) = self.plan.trait_uses(module) else {
-            return Vec::new();
-        };
-        let mut paths: Vec<String> = uses
-            .iter()
-            .filter(|binding| self.plan.trait_module(**binding) != Some(module))
-            .map(|binding| self.plan.trait_path(*binding, module))
+        let scope = self.plan.trait_scope(module);
+        let mut paths: Vec<String> = (scope.imported())
+            .map(|binding| self.plan.trait_path(binding, module))
             .collect();
         paths.sort();
         paths.dedup();
@@ -619,14 +611,17 @@ impl<'a> ItemEmitter<'a> {
         let TypedExprKind::Fn(lambda) = &definition.value.kind else {
             unreachable!("an implementation method is a function")
         };
-        let lifetimes = self.method_elisions().lifetimes(binding);
+        let lifetimes = self.program.ownership.method_lifetimes.of(binding);
         let signature = self.signature_naming_self(binding, &definition.value.ty, implemented);
         let method_signature = MethodSignature {
             definition,
             ty: &signature,
             receiver,
         };
-        let inferred = self.method_lifetime(&method_signature, &lifetimes, reserved_lifetime);
+        let result_tie =
+            SharedLifetimes::new(self.program).result_tie_of_method(&method_signature, &lifetimes);
+        let inferred =
+            self.result_lifetime(result_tie, &definition.scheme.lifetimes, reserved_lifetime);
         let Type::Function(_, shown_parameters, shown_result) = &signature else {
             unreachable!("an implementation method has a function type")
         };
@@ -635,18 +630,17 @@ impl<'a> ItemEmitter<'a> {
         let mut reserved = declared.clone();
         reserved.extend(reserved_lifetime.map(str::to_string));
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(reserved));
-        let mut emitter = self
-            .expressions(module, &definition.value)
-            .with_names(BodyNames::of_item(inferred.clone(), &opaque_lifetimes));
+        let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
+        let mut emitter = (self.expressions(module, &definition.value)).with_names(names);
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
         let scope = self.lifetime_scope(&definition.scheme.lifetimes, inferred.as_deref());
         let used = self.used_written_lifetimes(&definition.value);
-        let flowing = self.method_elisions().shared_parameters(lambda, &lifetimes);
+        let flowing = SharedLifetimes::new(self.program).parameters_of_method(lambda, &lifetimes);
         let mut params = Vec::new();
         if let Some(kind) = receiver {
             let first = &lambda.params[0];
-            emitter.locals.bind_receiver(first.binding);
+            emitter.locals.bind_exact(first.binding, "self");
             let receiver_scope = self.parameter_scope(
                 first,
                 &definition.scheme.lifetimes,
@@ -684,22 +678,12 @@ impl<'a> ItemEmitter<'a> {
             (typed_parameters.iter().skip(first).zip(&parameter_types))
                 .map(|(param, ty)| emitter.bind_shown_parameter(param, ty)),
         );
-        let position = self.result_position(shown_parameters, inferred.as_deref());
+        let position = TypePosition::of_result(result_tie);
         let result = if RustTypes::is_unit(shown_result) {
             String::new()
         } else {
             format!(" -> {}", types.show_in(shown_result, position, &scope))
         };
-        let shown = ShownMethod {
-            binding,
-            lambda,
-            parameters: shown_parameters,
-            result: shown_result,
-            signature: &signature,
-            static_result: position == TypePosition::StaticResult
-                && self.program.type_holds_borrow(shown_result),
-        };
-        self.report_untied_borrows(&shown, implemented);
         let body = emitter.function_body(&lambda.body);
         self.absorb(emitter);
         let name = NameMangler::value(self.program.bindings.get(binding).name());
@@ -719,61 +703,22 @@ impl<'a> ItemEmitter<'a> {
         )]
     }
 
-    fn report_untied_borrows(&mut self, method: &ShownMethod, implemented: &ImplementedTrait) {
-        let Some(untied) = self.untied_borrows(method, implemented) else {
-            return;
-        };
-        if let Some(problem) = untied.check(method) {
-            self.problems.push(problem);
-        }
-    }
-
-    fn untied_borrows<'s>(
-        &'s self,
-        method: &ShownMethod,
-        implemented: &'s ImplementedTrait,
-    ) -> Option<UntiedBorrows<'s>> {
-        let (_, self_generic) =
-            self.borrowing_implementor_signature(method.binding, implemented)?;
-        let untied = UntiedBorrows::new(self.program, implemented.implementor, self_generic);
-        untied.may_report(method).then_some(untied)
-    }
-
     fn signature_naming_self(
         &self,
         method: BindingId,
         signature: &Type,
         implemented: &ImplementedTrait,
     ) -> Type {
-        match self.borrowing_implementor_signature(method, implemented) {
-            Some((declared, generic)) => RestoredGeneric::new(generic).in_type(signature, declared),
-            None => signature.clone(),
-        }
-    }
-
-    fn borrowing_implementor_signature(
-        &self,
-        method: BindingId,
-        implemented: &ImplementedTrait,
-    ) -> Option<(&'a Type, GenericId)> {
         implemented
             .implementor_lifetime
-            .and_then(|_| self.declared_signature(implemented.binding, method))
-    }
-
-    fn declared_signature(
-        &self,
-        trait_binding: BindingId,
-        method: BindingId,
-    ) -> Option<(&'a Type, GenericId)> {
-        let name = self.program.bindings.get(method).name();
-        let declared = self.program.declared_trait_method(trait_binding, name)?;
-        let scheme = &self.plan.definition(declared.declaration())?.scheme;
-        Some((&scheme.body, Self::self_generic(scheme)?))
-    }
-
-    fn self_generic(trait_method: &Scheme) -> Option<GenericId> {
-        trait_method.params.first().map(|param| param.id)
+            .and_then(|_| {
+                DeclaredSignatures::new(self.program, self.plan)
+                    .in_trait(implemented.binding, method)
+            })
+            .map_or_else(
+                || signature.clone(),
+                |declared| declared.naming_self(signature),
+            )
     }
 
     fn result_main(&mut self, definition: &TypedDefinition, info: &ItemInfo) -> Vec<Fragment> {
@@ -821,10 +766,6 @@ impl<'a> ItemEmitter<'a> {
         }
     }
 
-    fn method_elisions(&self) -> MethodElisions<'_, 'a> {
-        MethodElisions::new(self.program, self.plan, &self.trait_method_elisions)
-    }
-
     fn method_parameter_scope(
         scope: &LifetimeScope,
         lifetimes: &MethodLifetimes,
@@ -860,13 +801,14 @@ impl<'a> ItemEmitter<'a> {
         };
         let used = self.used_written_lifetimes(&definition.value);
         let regions = &self.program.ownership.regions;
-        let inferred = self.function_lifetime(definition, lambda);
+        let result_tie =
+            SharedLifetimes::new(self.program).result_tie_of_function(definition, lambda);
+        let inferred = self.result_lifetime(result_tie, &definition.scheme.lifetimes, None);
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes),
         ));
-        let mut emitter = self
-            .expressions(info.module, &definition.value)
-            .with_names(BodyNames::of_item(inferred.clone(), &opaque_lifetimes));
+        let names = BodyNames::of_item(definition, inferred.clone(), &opaque_lifetimes);
+        let mut emitter = (self.expressions(info.module, &definition.value)).with_names(names);
         emitter.prepare_tail_loop(definition.binding, lambda);
         let types = emitter.types();
         let scope =
@@ -880,8 +822,8 @@ impl<'a> ItemEmitter<'a> {
         let result_capture =
             ResultCapture::parameters_beside_opaque_result(&types, &definition.value.ty, &scope)
                 .map(|parameters| self.result_capture(lambda, parameters, &result_regions));
-        let lenders = &self.program.ownership.stored_lenders;
-        let outer_references = OuterReferences::of_store_targets(&result_regions)
+        let lenders = &self.program.ownership.lasting_lenders.parameters;
+        let outer_references = OuterReferences::left_untied(&result_regions)
             .with_lenders(lenders, definition.binding, &lambda.params)
             .sharing_reassigned(&result_regions, &opaque_lifetimes);
         let parameter_types = ParameterShowings::new(&opaque_lifetimes, inferred.as_deref())
@@ -914,9 +856,8 @@ impl<'a> ItemEmitter<'a> {
             .map(|(param, ty)| emitter.bind_shown_parameter(param, ty))
             .collect();
         let result = match &definition.value.ty {
-            Type::Function(_, parameters, result) if !RustTypes::is_unit(result) => {
-                let lending = self.lending_parameters(lambda, parameters);
-                let position = self.result_position(&lending, inferred.as_deref());
+            Type::Function(_, _, result) if !RustTypes::is_unit(result) => {
+                let position = TypePosition::of_result(result_tie);
                 format!(" -> {}", types.show_in(result, position, &scope))
             }
             _ => String::new(),
@@ -1168,14 +1109,6 @@ impl<'a> ItemEmitter<'a> {
         format!("<{}>", names.join(", "))
     }
 
-    fn lending_parameters(&self, lambda: &TypedLambda, parameters: &[Type]) -> Vec<Type> {
-        ResultRegions::of(&self.program.ownership.regions, lambda)
-            .lending_positions()
-            .into_iter()
-            .filter_map(|position| parameters.get(position).cloned())
-            .collect()
-    }
-
     fn result_capture<'l>(
         &self,
         lambda: &'l TypedLambda,
@@ -1194,37 +1127,14 @@ impl<'a> ItemEmitter<'a> {
         ResultCapture::of(unlent, &regions.kept(), plan)
     }
 
-    fn result_position(&self, parameters: &[Type], inferred: Option<&str>) -> TypePosition {
-        let holds_borrow = parameters
-            .iter()
-            .any(|parameter| self.program.type_holds_borrow(parameter));
-        let shares_lifetime = inferred.is_some();
-        if holds_borrow || shares_lifetime {
-            TypePosition::Signature
-        } else {
-            TypePosition::StaticResult
-        }
-    }
-
-    fn function_lifetime(
+    fn result_lifetime(
         &self,
-        definition: &TypedDefinition,
-        lambda: &TypedLambda,
-    ) -> Option<String> {
-        SharedLifetimes::new(self.program)
-            .is_named_by_function(definition, lambda)
-            .then(|| self.unused_lifetime_avoiding(&definition.scheme.lifetimes, None))
-    }
-
-    fn method_lifetime(
-        &self,
-        method: &MethodSignature<'_>,
-        lifetimes: &MethodLifetimes,
+        tie: ResultTie,
+        written: &[BindingId],
         reserved: Option<&str>,
     ) -> Option<String> {
-        SharedLifetimes::new(self.program)
-            .is_named_by_method(method, lifetimes)
-            .then(|| self.unused_lifetime_avoiding(&method.definition.scheme.lifetimes, reserved))
+        tie.is_named()
+            .then(|| self.unused_lifetime_avoiding(written, reserved))
     }
 
     fn unused_lifetime_avoiding(&self, lifetimes: &[BindingId], reserved: Option<&str>) -> String {

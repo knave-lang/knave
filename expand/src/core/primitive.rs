@@ -1,4 +1,6 @@
-use super::PrimitiveNames;
+use std::ops::RangeInclusive;
+
+use super::{PrimitiveNames, WideInteger};
 
 #[derive(
     Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
@@ -28,7 +30,7 @@ pub enum PrimitiveType {
 struct PrimitiveRow {
     primitive: PrimitiveType,
     names: PrimitiveNames,
-    integer_range: Option<(i128, i128)>,
+    integer_range: Option<(i128, u128)>,
 }
 
 impl PrimitiveType {
@@ -61,62 +63,62 @@ impl PrimitiveType {
         PrimitiveRow {
             primitive: PrimitiveType::I8,
             names: PrimitiveNames::same("i8"),
-            integer_range: Some((i8::MIN as i128, i8::MAX as i128)),
+            integer_range: Some((i8::MIN as i128, i8::MAX as u128)),
         },
         PrimitiveRow {
             primitive: PrimitiveType::I16,
             names: PrimitiveNames::same("i16"),
-            integer_range: Some((i16::MIN as i128, i16::MAX as i128)),
+            integer_range: Some((i16::MIN as i128, i16::MAX as u128)),
         },
         PrimitiveRow {
             primitive: PrimitiveType::I32,
             names: PrimitiveNames::same("i32"),
-            integer_range: Some((i32::MIN as i128, i32::MAX as i128)),
+            integer_range: Some((i32::MIN as i128, i32::MAX as u128)),
         },
         PrimitiveRow {
             primitive: PrimitiveType::I64,
             names: PrimitiveNames::same("i64").shown_as("int"),
-            integer_range: Some((i64::MIN as i128, i64::MAX as i128)),
+            integer_range: Some((i64::MIN as i128, i64::MAX as u128)),
         },
         PrimitiveRow {
             primitive: PrimitiveType::I128,
             names: PrimitiveNames::same("i128"),
-            integer_range: Some((i128::MIN, i128::MAX)),
+            integer_range: Some((i128::MIN, i128::MAX as u128)),
         },
         PrimitiveRow {
             primitive: PrimitiveType::Isize,
             names: PrimitiveNames::same("isize"),
-            integer_range: Some((i64::MIN as i128, i64::MAX as i128)),
+            integer_range: Some((i64::MIN as i128, i64::MAX as u128)),
         },
         PrimitiveRow {
             primitive: PrimitiveType::U8,
             names: PrimitiveNames::same("u8"),
-            integer_range: Some((0, u8::MAX as i128)),
+            integer_range: Some((0, u8::MAX as u128)),
         },
         PrimitiveRow {
             primitive: PrimitiveType::U16,
             names: PrimitiveNames::same("u16"),
-            integer_range: Some((0, u16::MAX as i128)),
+            integer_range: Some((0, u16::MAX as u128)),
         },
         PrimitiveRow {
             primitive: PrimitiveType::U32,
             names: PrimitiveNames::same("u32"),
-            integer_range: Some((0, u32::MAX as i128)),
+            integer_range: Some((0, u32::MAX as u128)),
         },
         PrimitiveRow {
             primitive: PrimitiveType::U64,
             names: PrimitiveNames::same("u64"),
-            integer_range: Some((0, u64::MAX as i128)),
+            integer_range: Some((0, u64::MAX as u128)),
         },
         PrimitiveRow {
             primitive: PrimitiveType::U128,
             names: PrimitiveNames::same("u128"),
-            integer_range: Some((0, i128::MAX)),
+            integer_range: Some((0, u128::MAX)),
         },
         PrimitiveRow {
             primitive: PrimitiveType::Usize,
             names: PrimitiveNames::same("usize"),
-            integer_range: Some((0, u64::MAX as i128)),
+            integer_range: Some((0, u64::MAX as u128)),
         },
         PrimitiveRow {
             primitive: PrimitiveType::F32,
@@ -142,12 +144,13 @@ impl PrimitiveType {
         self.row().names
     }
 
-    pub fn integer_range(self) -> Option<(i128, i128)> {
-        self.row().integer_range
+    pub fn integer_range(self) -> Option<RangeInclusive<WideInteger>> {
+        let (minimum, maximum) = self.row().integer_range?;
+        Some(minimum.into()..=maximum.into())
     }
 
     pub fn is_integer(self) -> bool {
-        self.integer_range().is_some()
+        self.row().integer_range.is_some()
     }
 
     pub fn is_float(self) -> bool {

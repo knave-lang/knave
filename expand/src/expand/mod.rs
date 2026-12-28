@@ -412,7 +412,8 @@ impl<'s> Expander<'s> {
             TopLevelLookup::new(&self.tables.table, &self.modules, &self.tables.bindings);
         let shadowed_names = ShadowedNames::of(&modules, &top_level);
         let module_paths = modules.iter().map(|module| (module.id, &module.path));
-        *self.tables.bindings.as_mut() = ModulePaths::new(module_paths);
+        let origins = self.tables.bindings.origins_mut();
+        origins.set_module_paths(ModulePaths::new(module_paths));
         let mut program = Program {
             modules,
             entry: ProgramEntry {

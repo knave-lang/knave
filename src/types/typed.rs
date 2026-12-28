@@ -496,7 +496,8 @@ impl TypedProgram {
 
     pub fn signature(&self, binding: BindingId, text: TextSpelling) -> Option<String> {
         let answers = |answering: BindingId| {
-            answering == binding || self.bindings.answering_macro(answering) == Some(binding)
+            answering == binding
+                || self.bindings.origins().answering_macro(answering) == Some(binding)
         };
         let definition = (self.modules.iter().flat_map(|module| &module.definitions))
             .find(|definition| answers(definition.binding))?;
@@ -524,10 +525,10 @@ impl TypedProgram {
     }
 
     fn writable_name(&self, binding: BindingId) -> Option<&str> {
-        if !self.bindings.origin(binding).is_introduced() {
+        if !self.bindings.origins().of(binding).is_introduced() {
             return Some(self.bindings.get(binding).name());
         }
-        let answering = self.bindings.answering_macro(binding)?;
+        let answering = self.bindings.origins().answering_macro(binding)?;
         Some(self.bindings.get(answering).name())
     }
 

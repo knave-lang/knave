@@ -1,4 +1,4 @@
-use crate::core::{BindingArena, BindingId, BindingKind, ModulePath, ModulePaths, QualifiedName};
+use crate::core::{BindingArena, BindingId, BindingKind, ModulePath, QualifiedName};
 use crate::diagnostic::PlacedName;
 
 #[derive(Clone, Copy)]
@@ -50,8 +50,8 @@ impl<'a> NameDisplay<'a> {
     }
 
     fn module_of(&self, binding: BindingId) -> Option<&'a ModulePath> {
-        let paths: &ModulePaths = self.bindings.as_ref();
-        paths.path_of(self.bindings.get(binding).kind().defining_module()?)
+        let module = self.bindings.get(binding).kind().defining_module()?;
+        self.bindings.origins().module_path(module)
     }
 }
 
@@ -77,8 +77,10 @@ mod tests {
 
         fn new() -> Self {
             let mut bindings = BindingArena::default();
-            *bindings.as_mut() =
-                ModulePaths::new([(Self::module(), &Self::module_path())].into_iter());
+            let module_paths = [(Self::module(), &Self::module_path())];
+            bindings
+                .origins_mut()
+                .set_module_paths(ModulePaths::new(module_paths.into_iter()));
             let shape = Self::added(&mut bindings, "shape", BindingKind::Enum(Self::module()));
             let info = VariantInfo {
                 owner: shape,

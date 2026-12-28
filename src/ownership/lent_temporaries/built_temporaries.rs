@@ -35,6 +35,10 @@ impl<'w, 'b, 'p, 'e> BuiltTemporaries<'w, 'b, 'p, 'e> {
         }
     }
 
+    pub(super) fn end_at_a_drop_point(&self) -> bool {
+        self.place.is_a_drop_point()
+    }
+
     pub(super) fn settle_what_they_enclose(&self) -> bool {
         matches!(self.views, StoredViews::Lent)
             && matches!(self.text, TextReferences::Lent)

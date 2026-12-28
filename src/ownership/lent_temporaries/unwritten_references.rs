@@ -1,16 +1,14 @@
-use super::lenders::Lenders;
 use super::read::Read;
 use super::reads::Reads;
 use crate::ownership::result_source::ResultSource;
 
 pub(super) struct UnwrittenReferences<'w, 'b, 'p, 'e> {
-    lenders: &'w Lenders<'p>,
     reads: Reads<'w, 'b, 'p, 'e>,
 }
 
 impl<'w, 'b, 'p, 'e> UnwrittenReferences<'w, 'b, 'p, 'e> {
-    pub(super) fn new(lenders: &'w Lenders<'p>, reads: Reads<'w, 'b, 'p, 'e>) -> Self {
-        Self { lenders, reads }
+    pub(super) fn new(reads: Reads<'w, 'b, 'p, 'e>) -> Self {
+        Self { reads }
     }
 
     pub(super) fn count_from(&self, source: ResultSource<'e>) -> usize {
@@ -32,6 +30,6 @@ impl<'w, 'b, 'p, 'e> UnwrittenReferences<'w, 'b, 'p, 'e> {
     fn include(&self, read: &Read) -> bool {
         matches!(read, Read::Behind((reference, wanted))
             if wanted.take_the_reference()
-                && self.lenders.holders.is_typed_with_an_unwritten_reference(reference))
+                && self.reads.lenders().holders.is_typed_with_an_unwritten_reference(reference))
     }
 }

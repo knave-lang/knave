@@ -1,3 +1,4 @@
+use super::built_temporaries::BuiltTemporaries;
 use super::drop_points::DropPoints;
 use super::drop_scope::DropScope;
 use super::lenders::Lenders;
@@ -7,7 +8,7 @@ use super::walk_place::WalkPlace;
 use crate::ownership::bound_locals::{BoundLocal, LoopBinder, TakenPart};
 use crate::ownership::loan_slots::{CoercedReferences, WantedSlots};
 use crate::ownership::result_source::ResultSource;
-use crate::types::{PositionTie, TypedBinder, TypedExpr, TypedExprKind};
+use crate::types::{PositionTie, TypedExpr, TypedExprKind};
 
 #[derive(Clone, Copy)]
 pub(super) struct Reads<'w, 'b, 'p, 'e> {
@@ -27,6 +28,14 @@ impl<'w, 'b, 'p, 'e> Reads<'w, 'b, 'p, 'e> {
             place,
             scope,
         }
+    }
+
+    pub(super) fn lenders(&self) -> &'w Lenders<'p> {
+        self.lenders
+    }
+
+    pub(super) fn temporaries(&self) -> BuiltTemporaries<'w, 'b, 'p, 'e> {
+        BuiltTemporaries::new(self.lenders, self.place)
     }
 
     pub(super) fn past(self, read: &Read<'e>) -> Self {
@@ -116,7 +125,7 @@ impl<'w, 'b, 'p, 'e> Reads<'w, 'b, 'p, 'e> {
             _ => argument,
         };
         let part = (value, WantedSlots::all());
-        if let Some(followed) = self.followed(value) {
+        if let Some(followed) = self.place.followed(value, self.lenders.program) {
             return self
                 .of_the_binding(followed, part, Read::Lent)
                 .into_iter()
@@ -133,7 +142,7 @@ impl<'w, 'b, 'p, 'e> Reads<'w, 'b, 'p, 'e> {
         if let Some(value) = ReadBack::of(reference) {
             return Some(Read::Behind((value, wanted)));
         }
-        if let Some(followed) = self.followed(reference) {
+        if let Some(followed) = self.place.followed(reference, self.lenders.program) {
             return self.of_the_binding(followed, (reference, wanted), Read::Lent);
         }
         Some(match reference.kind {
@@ -152,7 +161,7 @@ impl<'w, 'b, 'p, 'e> Reads<'w, 'b, 'p, 'e> {
         if !self.lenders.program.type_holds_borrow(&value.ty) {
             return None;
         }
-        match self.followed(value) {
+        match self.place.followed(value, self.lenders.program) {
             Some(followed) => self.of_the_binding(followed, (value, wanted), Read::Held),
             None => Some(Read::Built((value, wanted))),
         }
@@ -181,22 +190,6 @@ impl<'w, 'b, 'p, 'e> Reads<'w, 'b, 'p, 'e> {
             })
             .map(|(_, part)| part)
             .collect()
-    }
-
-    fn followed(&self, value: &TypedExpr) -> Option<BoundLocal<'e>> {
-        Some(match self.place.bound().of(value)? {
-            BoundLocal::LoopBinder(looped) if self.owns_its_value(looped.binder) => {
-                BoundLocal::Unresolved
-            }
-            BoundLocal::Untraced(taken) if !self.place.may_leave_a_pattern_on(taken.matched()) => {
-                BoundLocal::Unresolved
-            }
-            bound => bound,
-        })
-    }
-
-    fn owns_its_value(&self, binder: &TypedBinder) -> bool {
-        !self.lenders.program.type_holds_borrow(&binder.ty)
     }
 
     fn of_the_binding(

@@ -64,9 +64,8 @@ impl<'p> LentTemporary<'p> {
         scope: &ArgumentScope<'_, 'p, 'e>,
         result: ResultScope,
     ) -> Option<LentValue<'e>> {
-        let owned_parameters = OwnedParameters::default();
         let locals = (scope.walked_locals(), scope.argument_locals());
-        let owners = LocalOwners::of_a_call(&self.lenders, &owned_parameters, locals);
+        let owners = LocalOwners::of_a_call(&self.lenders, locals);
         let reached =
             KeptArgument::new(owners, scope, parameter).temporary(&self.emitted_parameters)?;
         let kind = self.kind_of_kept(scope, result, reached.value());
@@ -108,7 +107,7 @@ impl<'p> LentTemporary<'p> {
         let function_locals = result.function_locals()?;
         let owned_parameters = result.owned_parameters();
         let locals = (function_locals, scope.argument_locals());
-        let owners = LocalOwners::of_a_call(&self.lenders, &owned_parameters, locals);
+        let owners = LocalOwners::of_a_function(&self.lenders, &owned_parameters, locals);
         let reached =
             KeptArgument::new(owners, scope, parameter).temporary(&self.emitted_parameters)?;
         let value = reached.value();

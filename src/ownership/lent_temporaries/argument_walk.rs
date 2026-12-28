@@ -10,7 +10,6 @@ use super::read::{Binding, BoundRead, Read};
 use super::reads::Reads;
 use super::walk_memory::WalkMemory;
 use crate::ownership::bound_locals::BoundLocals;
-use crate::ownership::owned_parameters::OwnedParameters;
 use crate::ownership::result_source::ResultSource;
 use crate::types::{TypedExpr, TypedExprKind};
 
@@ -29,11 +28,12 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         scope: DropScope<'e>,
         memory: &'w WalkMemory,
     ) -> Self {
+        let reads = owners.reads_in(scope);
         Self {
-            lenders: owners.lenders,
+            lenders: reads.lenders(),
             owners,
-            reads: Reads::new(owners.lenders, owners.place, scope),
-            temporaries: BuiltTemporaries::new(owners.lenders, owners.place),
+            reads,
+            temporaries: reads.temporaries(),
             passed: Passed::AS_IT_IS,
             memory,
         }
@@ -48,7 +48,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
 
     fn follow(&self, read: Read<'e>) -> Option<ReachedValue<'e>> {
         match Question::asked_by(&read) {
-            Some(question) if self.owners.place.is_a_drop_point() => {
+            Some(question) if self.temporaries.end_at_a_drop_point() => {
                 self.answer_once(question, read)
             }
             _ => self.reached_by(read),
@@ -159,7 +159,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
 
     fn dropped_early_by(&self, call: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         let points = self.reads.drop_points()?;
-        if !points.scope.ends_before_the_result() {
+        if !points.end_before_the_result() {
             return None;
         }
         (self.memory).first_search_of(call, || {
@@ -174,9 +174,8 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         sources: Vec<ResultSource<'e>>,
     ) -> Option<ReachedValue<'e>> {
         let in_the_call = BoundLocals::in_value(call, self.lenders.parts);
-        let owned_parameters = OwnedParameters::default();
         let locals = (&in_the_call, &in_the_call);
-        let owners = LocalOwners::of_a_call(self.lenders, &owned_parameters, locals);
+        let owners = LocalOwners::of_a_call(self.lenders, locals);
         ArgumentWalk::new(owners, DropScope::Call, &self.memory.within_a_call())
             .first_temporary(sources)
     }

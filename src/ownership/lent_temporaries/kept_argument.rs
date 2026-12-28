@@ -3,7 +3,6 @@ use super::argument_walk::ArgumentWalk;
 use super::emitted_parameters::EmittedParameters;
 use super::local_owners::LocalOwners;
 use super::reached_value::ReachedValue;
-use super::reads::Reads;
 use super::unwritten_references::UnwrittenReferences;
 use super::walk_memory::WalkMemory;
 use crate::ownership::result_source::ResultSource;
@@ -42,9 +41,8 @@ impl<'w, 'b, 'p, 'e> KeptArgument<'w, 'b, 'p, 'e> {
     }
 
     fn unwritten_references_among(&self, copied_through: usize) -> usize {
-        let lenders = self.owners.lenders;
-        let reads = Reads::new(lenders, self.owners.place, self.scope.drops());
-        UnwrittenReferences::new(lenders, reads).count_from(self.source(copied_through))
+        let reads = self.owners.reads_in(self.scope.drops());
+        UnwrittenReferences::new(reads).count_from(self.source(copied_through))
     }
 
     fn source(&self, copied_through: usize) -> ResultSource<'e> {

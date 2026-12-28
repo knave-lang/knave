@@ -13,13 +13,17 @@ use crate::types::{
 };
 
 pub(super) struct DropPoints<'w, 'p, 'e> {
-    pub lenders: &'w Lenders<'p>,
-    pub scope: DropScope<'e>,
+    lenders: &'w Lenders<'p>,
+    scope: DropScope<'e>,
 }
 
 impl<'w, 'p, 'e> DropPoints<'w, 'p, 'e> {
     pub(super) fn new(lenders: &'w Lenders<'p>, scope: DropScope<'e>) -> Self {
         Self { lenders, scope }
+    }
+
+    pub(super) fn end_before_the_result(&self) -> bool {
+        self.scope.ends_before_the_result()
     }
 
     pub(super) fn at_the_owner(&self, lifted: &'e TypedExpr) -> Vec<DropPoint<'w, 'p, 'e>> {

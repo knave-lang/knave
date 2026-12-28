@@ -1,6 +1,8 @@
 use super::drop_point::DropPoint;
+use super::drop_scope::DropScope;
 use super::lenders::Lenders;
 use super::reached_value::ReachedValue;
+use super::reads::Reads;
 use super::walk_place::WalkPlace;
 use crate::ownership::bound_locals::BoundLocals;
 use crate::ownership::owned_parameters::OwnedParameters;
@@ -8,24 +10,34 @@ use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
 
 #[derive(Clone, Copy)]
 pub(super) struct LocalOwners<'w, 'b, 'p, 'e> {
-    pub lenders: &'w Lenders<'p>,
-    pub parameters: Option<&'w OwnedParameters>,
-    pub place: WalkPlace<'w, 'b, 'p, 'e>,
+    lenders: &'w Lenders<'p>,
+    parameters: Option<&'w OwnedParameters>,
+    place: WalkPlace<'w, 'b, 'p, 'e>,
 }
 
 impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
     pub(super) fn of_a_call(
         lenders: &'w Lenders<'p>,
-        owned_parameters: &'w OwnedParameters,
         (bound, argument_locals): (&'w BoundLocals<'b, 'p, 'e>, &'w BoundLocals<'b, 'p, 'e>),
     ) -> Self {
         Self {
             lenders,
-            parameters: Some(owned_parameters),
+            parameters: None,
             place: WalkPlace::CallWith {
                 bound,
                 argument_locals,
             },
+        }
+    }
+
+    pub(super) fn of_a_function(
+        lenders: &'w Lenders<'p>,
+        owned_parameters: &'w OwnedParameters,
+        locals: (&'w BoundLocals<'b, 'p, 'e>, &'w BoundLocals<'b, 'p, 'e>),
+    ) -> Self {
+        Self {
+            parameters: Some(owned_parameters),
+            ..Self::of_a_call(lenders, locals)
         }
     }
 
@@ -38,6 +50,10 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
             parameters: None,
             place: WalkPlace::DropPoint(point),
         }
+    }
+
+    pub(super) fn reads_in(&self, scope: DropScope<'e>) -> Reads<'w, 'b, 'p, 'e> {
+        Reads::new(self.lenders, self.place, scope)
     }
 
     pub(super) fn field_of_a_parameter(

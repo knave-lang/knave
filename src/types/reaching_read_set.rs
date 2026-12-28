@@ -59,11 +59,13 @@ impl ReachingReadSet {
     pub(super) fn shown(&self, program: &TypedProgram) -> Vec<(String, String)> {
         let listed = self.listed_by_owner();
         let reads: Vec<&Type> = listed.iter().map(|(_, read)| *read).collect();
+        let owners = listed.iter().map(|(owner, _)| owner);
+        let printed: Vec<&Type> = owners.chain(reads.iter().copied()).collect();
         let display = SpelledApart::new(TypeDisplay::new(&program.bindings, &program.generics))
-            .spelling(&reads, |display, shown| display.show(shown));
+            .spelling_among(&printed, &reads);
         let mut shown: Vec<(String, String)> = Vec::new();
-        for (owner, read) in listed {
-            let line = (display.show(&owner), display.show(read));
+        for (owner, read) in &listed {
+            let line = (display.show(owner), display.show(read));
             if !shown.contains(&line) {
                 shown.push(line);
             }

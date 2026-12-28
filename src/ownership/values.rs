@@ -392,19 +392,19 @@ impl<'a> FunctionValueModes<'a> {
 
     fn changing_value(&mut self, value: &mut TypedExpr, lost: LostChange) -> bool {
         let by_value = Self::with_parameter_by_value(lost.actual, lost.position);
-        let display = TypeDisplay::new(self.bindings, self.generics);
         let Type::Function(_, actual_parameters, _) = lost.actual else {
             unreachable!("a function value has a function type")
         };
-        let (expected, found) = SpelledApart::new(display).pair(
-            &lost.expected_parameters[lost.position],
-            &actual_parameters[lost.position],
-        );
+        let expected = &lost.expected_parameters[lost.position];
+        let found = &actual_parameters[lost.position];
+        let printed = [expected, found, &by_value];
+        let display = SpelledApart::new(TypeDisplay::new(self.bindings, self.generics))
+            .spelling_among(&printed, &[expected, found]);
         let problem = ChangingFunctionValue {
             function: self.bindings.get(lost.function).name(),
             param: self.bindings.get(lost.changed.param).name(),
-            expected,
-            found,
+            expected: display.show(expected),
+            found: display.show(found),
             by_value: TypePaster::paste(&display, &by_value),
         };
         let diagnostic = match lost.site {

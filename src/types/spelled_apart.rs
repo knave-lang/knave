@@ -33,7 +33,26 @@ impl<'d> SpelledApart<'d> {
     where
         'd: 'c,
     {
-        let display = self.display.comparing(compared);
+        self.described_among(compared, compared, describe)
+    }
+
+    pub fn spelling_among<'c>(&self, printed: &'c [&'c Type], compared: &[&Type]) -> TypeDisplay<'c>
+    where
+        'd: 'c,
+    {
+        self.described_among(printed, compared, |display, shown| display.show(shown))
+    }
+
+    fn described_among<'c>(
+        &self,
+        printed: &'c [&'c Type],
+        compared: &[&Type],
+        describe: impl Fn(TypeDisplay<'c>, &Type) -> String,
+    ) -> TypeDisplay<'c>
+    where
+        'd: 'c,
+    {
+        let display = self.display.comparing(printed);
         let one_type: Vec<String> = (compared.iter())
             .map(|shown| describe(display, shown))
             .collect();

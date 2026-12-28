@@ -52,7 +52,7 @@ help: a function with a similar name exists
 
 **Print a type by its shown name.** A type the compiler prints, in a message, a label, a note, a help or a list of implementors, is `int` or `float`, never `i64` or `f64`. A name the user wrote prints as written: a message that quotes a written `i64` keeps `i64`. Relayed rustc text keeps Rust's spelling.
 
-**Tell apart two types that a message compares.** Print both types through `SpelledApart`. If the message always spells text by its representation, print both types through a `TypeDisplay::comparing` display instead. If two compared types from different modules share a name, each of the two displays writes each one's module path before the name, as in ``expected `map/point`, found `screen/point` ``. NEVER write the module path before a name that no other compared type shares.
+**Tell apart two types that a message compares.** Print both types through `SpelledApart`. If the message always spells text by its representation, print both types through a `TypeDisplay::comparing` display instead. If two compared types from different modules share a name, each of the two displays writes each one's module path before the name, as in ``expected `map/point`, found `screen/point` ``. If the message prints another type beside the compared types, such as the struct that a read belongs to, count that type among the types that can share a name: pass it to `SpelledApart::spelling_among` or to `TypeDisplay::comparing`. NEVER write the module path before a name that no other type of the message shares.
 
 **If a name does not resolve, show at most one suggestion.** The first of these rules that finds a name decides:
 

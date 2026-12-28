@@ -80,6 +80,7 @@ mod tests {
         const FUNCTION_PART: &str = "(defn keep (x) (some (fn () x)))";
         const KNOWN: &str = "(defn keep ((x int)) x)";
         const TEXT: &str = "(defn keep ((x str)) x)";
+        const OPEN_OWNED_TEXT: &str = "(defn keep (x)          x)";
         const OWNED_TEXT: &str = "(defn keep ((x string)) x)";
         const OPEN_BESIDE_OPEN: &str = "(defn keep (x       y) x y)";
         const KNOWN_BESIDE_OPEN: &str = "(defn keep ((x int) y) x y)";
@@ -234,7 +235,7 @@ mod tests {
     fn a_moved_value_stands_unless_the_learned_type_is_copied() {
         let stands = [
             (HeldFixture::OPEN, HeldFixture::KNOWN),
-            (HeldFixture::OPEN, HeldFixture::OWNED_TEXT),
+            (HeldFixture::OPEN_OWNED_TEXT, HeldFixture::OWNED_TEXT),
         ]
         .map(|(open, later)| HeldFixture::stands_after(open, HeldFixture::moved, later));
         assert_eq!(stands, [false, true]);

@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::emitted_types::EmittedTypes;
 use super::runtime_supertraits::RuntimeSupertraits;
-use super::types::RustTypes;
+use super::types::{RustTypes, SelfNames};
 use crate::types::{Bound, GenericId, GenericParam, Scheme, TraitTable, Type, TypedProgram};
 
 pub(super) struct WrittenGenerics<'t, 'a> {
@@ -119,7 +119,7 @@ impl<'t, 'a> WrittenGenerics<'t, 'a> {
     }
 
     fn redeclares_self(&self, param: &GenericParam) -> bool {
-        self.types.name_of(param) != RustTypes::generic_name(param)
+        self.types.name_of(param) != SelfNames::declared_name(param)
     }
 
     fn requires_sized(&self, param: &GenericParam) -> bool {

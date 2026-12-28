@@ -55,12 +55,12 @@ use super::trait_method::TraitMethod;
 use super::trait_paths::TraitPaths;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
-use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::types::{LifetimeScope, RustTypes, TypePaths, TypePosition};
 use super::unnamed_closures::UnnamedClosures;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
 use crate::core::{
-    BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
+    BinderRenames, BindingId, BindingKind, EnumRust, FieldLabel, Literal, ModuleId, ParsedTemplate,
     PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
 };
 use crate::diagnostic::Diagnostic;
@@ -241,7 +241,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     pub fn types(&self) -> RustTypes<'a> {
-        let types = RustTypes::new(self.program, self.plan, self.types, self.module);
+        let types = RustTypes::new(self.program, self.plan, self.module);
         self.names.apply_to(&types)
     }
 
@@ -864,7 +864,7 @@ impl<'a> ExpressionEmitter<'a> {
             .expect("a reached struct has a definition")
             .fields
             .clone();
-        let path = self.types().struct_path(binding);
+        let path = TypePaths::new(self.program, self.plan, self.module).of_type(binding);
         self.named_shape(path, &fields, parts)
     }
 
@@ -892,9 +892,7 @@ impl<'a> ExpressionEmitter<'a> {
         {
             return self.template_shape(&template, parts);
         }
-        let bare = definition.rust.as_ref().is_some_and(|rust| rust.bare);
-        let rust_path = definition.rust.as_ref().map(|rust| rust.path.clone());
-        let path = Self::variant_path(self.types().struct_path(owner), rust_path, &name, bare);
+        let path = self.variant_path(owner, definition.rust.as_ref(), &name);
         match &payload {
             VariantPayload::None => PatternShape::plain(Code::atom(path)),
             VariantPayload::Positional(_) => self.positional_shape(path, parts),
@@ -929,17 +927,16 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn variant_path(
-        owner_path: String,
-        rust_path: Option<std::rc::Rc<str>>,
-        name: &str,
-        bare: bool,
-    ) -> String {
-        if bare {
-            return NameMangler::variant_name(name);
+    fn variant_path(&self, owner: BindingId, rust: Option<&EnumRust>, name: &str) -> String {
+        let name = NameMangler::variant_name(name);
+        match rust {
+            Some(rust) if rust.bare => name,
+            Some(rust) => format!("{}::{name}", rust.path),
+            None => format!(
+                "{}::{name}",
+                TypePaths::new(self.program, self.plan, self.module).of_type(owner)
+            ),
         }
-        let owner = rust_path.map_or(owner_path, |path| path.to_string());
-        format!("{owner}::{}", NameMangler::variant_name(name))
     }
 
     fn positional_shape(&mut self, path: String, parts: &PatternParts<'_>) -> PatternShape {
@@ -1065,9 +1062,7 @@ impl<'a> ExpressionEmitter<'a> {
                 .collect();
             return self.fill_enum_template(&template, arguments);
         }
-        let bare = definition.rust.as_ref().is_some_and(|rust| rust.bare);
-        let rust_path = definition.rust.as_ref().map(|rust| rust.path.clone());
-        let path = Self::variant_path(self.types().struct_path(owner), rust_path, &name, bare);
+        let path = self.variant_path(owner, definition.rust.as_ref(), &name);
         match &payload {
             VariantPayload::None => Code::atom(path),
             VariantPayload::Positional(types) => self.positional_variant(path, types, arguments),
@@ -2259,7 +2254,7 @@ impl<'a> ExpressionEmitter<'a> {
         base: &TypedExpr,
         fields: &[(FieldLabel, TypedExpr)],
     ) -> Code {
-        let path = self.types().struct_path(binding);
+        let path = TypePaths::new(self.program, self.plan, self.module).of_type(binding);
         self.locals.enter();
         let base = self.update_base(base);
         let update = self.struct_update(path, fields, base.usage());
@@ -2313,7 +2308,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn construction(&mut self, binding: BindingId, fields: &[(FieldLabel, TypedExpr)]) -> Code {
-        let path = self.types().struct_path(binding);
+        let path = TypePaths::new(self.program, self.plan, self.module).of_type(binding);
         let mut parts = vec![Code::atom(format!("{path} {{ "))];
         for (position, (label, value)) in fields.iter().enumerate() {
             if position > 0 {

@@ -1,4 +1,4 @@
-use super::types::RustTypes;
+use super::types::SelfNames;
 use crate::types::GenericParam;
 
 #[derive(Clone, Copy, Default)]
@@ -12,6 +12,6 @@ impl<'a> TypeParameters<'a> {
     }
 
     pub(super) fn hide(self, rust_name: &str) -> bool {
-        (self.declared.iter()).any(|parameter| RustTypes::generic_name(parameter) == rust_name)
+        (self.declared.iter()).any(|parameter| SelfNames::declared_name(parameter) == rust_name)
     }
 }

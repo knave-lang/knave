@@ -1,10 +1,13 @@
+mod result_clause;
+mod self_names;
+mod type_paths;
+
 use std::borrow::Cow;
 use std::rc::Rc;
 
 use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::emitted_types::EmittedTypes;
 use super::field_trait_path::FieldTraitPath;
 use super::fresh_lifetimes::FreshLifetimes;
 use super::function_borrow::FunctionBorrow;
@@ -18,6 +21,9 @@ use crate::types::{
 };
 
 pub use super::type_position::TypePosition;
+pub(super) use result_clause::ResultClause;
+pub(super) use self_names::SelfNames;
+pub(super) use type_paths::TypePaths;
 
 #[derive(Default, Clone)]
 pub struct LifetimeScope {
@@ -126,18 +132,10 @@ impl LifetimeScope {
     }
 }
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-pub(super) enum SelfNames {
-    #[default]
-    Keyword,
-    Redeclared,
-}
-
 pub struct RustTypes<'a> {
     program: &'a TypedProgram,
     traits: &'a TraitTable,
-    plan: &'a EmitPlan<'a>,
-    types: EmittedTypes<'a>,
+    paths: TypePaths<'a>,
     module: ModuleId,
     self_names: SelfNames,
     lifetimes_in_scope: Option<Rc<FreshLifetimes>>,
@@ -147,20 +145,12 @@ impl<'a> RustTypes<'a> {
     pub const INFERRED: &'static str = "_";
     const ELIDED_LIFETIME_ARGUMENT: &'static str = "'_";
     const STATIC_LIFETIME: &'static str = "'static";
-    const SELF: &'static str = "Self";
-    const REDECLARED_SELF: &'static str = "Self_";
 
-    pub fn new(
-        program: &'a TypedProgram,
-        plan: &'a EmitPlan<'a>,
-        types: EmittedTypes<'a>,
-        module: ModuleId,
-    ) -> Self {
+    pub fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>, module: ModuleId) -> Self {
         Self {
             program,
             traits: program.declarations.traits().table(),
-            plan,
-            types,
+            paths: TypePaths::new(program, plan, module),
             module,
             self_names: SelfNames::Keyword,
             lifetimes_in_scope: None,
@@ -186,8 +176,7 @@ impl<'a> RustTypes<'a> {
 
     fn generic(&self, generic: GenericId) -> String {
         if let Some(name) = self.program.associated_generics.get(&generic) {
-            let name = NameMangler::type_name(name);
-            return format!("{}::{name}", self.self_name());
+            return self.self_names.associated(name);
         }
         self.program
             .generics
@@ -196,19 +185,7 @@ impl<'a> RustTypes<'a> {
     }
 
     pub(super) fn name_of(&self, param: &GenericParam) -> String {
-        let name = Self::generic_name(param);
-        if name == Self::SELF {
-            self.self_name().to_string()
-        } else {
-            name
-        }
-    }
-
-    fn self_name(&self) -> &'static str {
-        match self.self_names {
-            SelfNames::Keyword => Self::SELF,
-            SelfNames::Redeclared => Self::REDECLARED_SELF,
-        }
+        self.self_names.name_of(param)
     }
 
     pub fn show_in(&self, shown: &Type, position: TypePosition, scope: &LifetimeScope) -> String {
@@ -216,7 +193,7 @@ impl<'a> RustTypes<'a> {
             Type::Var(_) => "_".to_string(),
             Type::Generic(generic) => self.generic(*generic),
             Type::TraitObject(binding) => {
-                format!("dyn {}", self.plan.trait_path(*binding, self.module))
+                format!("dyn {}", self.paths.of_trait(*binding))
             }
             _ => self.composite(shown, position, scope),
         }
@@ -268,14 +245,6 @@ impl<'a> RustTypes<'a> {
         }
     }
 
-    pub fn is_unit(shown: &Type) -> bool {
-        *shown == Type::unit()
-    }
-
-    pub fn generic_name(param: &GenericParam) -> String {
-        NameMangler::type_name(&param.name)
-    }
-
     pub(super) fn trait_path(&self, bound: &Bound) -> Option<String> {
         let rust_trait = self.traits.get(bound.binding)?;
         if rust_trait.reads_field {
@@ -310,7 +279,7 @@ impl<'a> RustTypes<'a> {
         if self.traits.projections().is_projection(binding) {
             return self.projection(binding, arguments, position, scope);
         }
-        match self.types.rust_types().get(binding) {
+        match self.program.declarations.types().rust_types().get(binding) {
             Some(rust_type) => self.rust_type(rust_type, arguments, position, scope),
             None => {
                 let mut arguments: Vec<String> = arguments
@@ -321,7 +290,7 @@ impl<'a> RustTypes<'a> {
                 for _ in 0..lifetime_arguments {
                     arguments.insert(0, Self::lifetime_argument(position, scope));
                 }
-                Self::applied(self.struct_path(binding), &arguments)
+                Self::applied(self.paths.of_type(binding), &arguments)
             }
         }
     }
@@ -345,7 +314,7 @@ impl<'a> RustTypes<'a> {
         let trait_path = self
             .owner_bound(owner, associated.trait_binding)
             .and_then(|bound| self.trait_path(bound))
-            .unwrap_or_else(|| self.plan.trait_path(associated.trait_binding, self.module));
+            .unwrap_or_else(|| self.paths.of_trait(associated.trait_binding));
         format!(
             "<{} as {trait_path}>::{}",
             self.show_in(owner, position.inner(), scope),
@@ -421,7 +390,7 @@ impl<'a> RustTypes<'a> {
     }
 
     fn lifetime_parameter_count(&self, binding: BindingId) -> usize {
-        let types = self.types;
+        let types = self.program.declarations.types();
         let lifetimes = types
             .structs()
             .get(binding)
@@ -532,11 +501,9 @@ impl<'a> RustTypes<'a> {
             .iter()
             .map(|parameter| self.show_in(parameter, TypePosition::Value, scope))
             .collect();
-        let result = if Self::is_unit(result) {
-            String::new()
-        } else {
-            format!(" -> {}", self.show_in(result, TypePosition::Value, scope))
-        };
+        let result = ResultClause::of(result, |result| {
+            self.show_in(result, TypePosition::Value, scope)
+        });
         format!("({}){result}", parameters.join(", "))
     }
 
@@ -632,12 +599,5 @@ impl<'a> RustTypes<'a> {
         scope: &LifetimeScope,
     ) -> Option<String> {
         self.lifetime_name(reference.reference_lifetime()?, position, scope)
-    }
-
-    pub fn struct_path(&self, binding: BindingId) -> String {
-        match self.plan.item(binding) {
-            Some(_) => self.plan.path_to(binding, self.module),
-            None => NameMangler::type_name(self.program.bindings.get(binding).name()),
-        }
     }
 }

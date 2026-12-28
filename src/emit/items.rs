@@ -28,7 +28,7 @@ use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
 use super::runtime::RuntimeModule;
 use super::structural_impls::StructuralImpls;
-use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::types::{LifetimeScope, ResultClause, RustTypes, SelfNames, TypePosition};
 use super::unlent_parameters::UnlentParameters;
 use super::written_generics::WrittenGenerics;
 use crate::core::{BindingId, ModuleId, StructDerives};
@@ -154,7 +154,7 @@ impl<'a> ItemEmitter<'a> {
         items.extend(self.traits(module));
         items.extend(self.trait_impls(module));
         items.extend(self.structural_impls.of_module(module));
-        items.extend(FieldTraitItems::new(self.program, self.plan, self.types).of_module(module));
+        items.extend(FieldTraitItems::new(self.program, self.plan).of_module(module));
         items.extend(self.conversions(module));
         items
     }
@@ -196,7 +196,7 @@ impl<'a> ItemEmitter<'a> {
             .get(conversion.enum_binding)
             .expect("a conversion names an enum");
         let variant = &definition.variants[conversion.variant];
-        let types = RustTypes::new(self.program, self.plan, self.types, info.module);
+        let types = RustTypes::new(self.program, self.plan, info.module);
         let error = types.show(&conversion.error, TypePosition::Signature);
         let variant_name = NameMangler::variant_name(&variant.name);
         vec![
@@ -339,7 +339,7 @@ impl<'a> ItemEmitter<'a> {
         let mut declared =
             self.declared_lifetimes(inferred.as_deref(), &definition.scheme.lifetimes);
         let opaque_lifetimes = Rc::new(FreshLifetimes::new(declared.clone()));
-        let types = RustTypes::new(self.program, self.plan, self.types, self.program.entry)
+        let types = RustTypes::new(self.program, self.plan, self.program.entry)
             .avoiding_lifetimes(Some(Rc::clone(&opaque_lifetimes)));
         let mut rendered = Vec::new();
         if let Some(kind) = method.receiver {
@@ -369,20 +369,10 @@ impl<'a> ItemEmitter<'a> {
                     )
                 },
             );
-        let result = if RustTypes::is_unit(result) {
-            String::new()
-        } else {
-            format!(
-                " -> {}",
-                Self::show_self_type(
-                    result,
-                    self_generic,
-                    &types,
-                    TypePosition::of_result(result_tie),
-                    &scope,
-                )
-            )
-        };
+        let position = TypePosition::of_result(result_tie);
+        let result = ResultClause::of(result, |result| {
+            Self::show_self_type(result, self_generic, &types, position, &scope)
+        });
         let name = NameMangler::value(self.program.bindings.get(method.binding).name());
         declared.extend(opaque_lifetimes.issued());
         let generics = Self::with_lifetimes(&declared, String::new());
@@ -527,7 +517,7 @@ impl<'a> ItemEmitter<'a> {
                 .params
                 .clone();
             let (type_name, generics) = {
-                let types = RustTypes::new(self.program, self.plan, self.types, module);
+                let types = RustTypes::new(self.program, self.plan, module);
                 let scope = LifetimeScope::default().with_elided(lifetime.clone());
                 let type_name = types.show_in(&implementor, TypePosition::Signature, &scope);
                 let declared = WrittenGenerics::new(self.program, self.types, &types)
@@ -536,7 +526,7 @@ impl<'a> ItemEmitter<'a> {
                 (type_name, Self::with_lifetimes(&lifetimes, declared))
             };
             let associated_lines: Vec<String> = {
-                let types = RustTypes::new(self.program, self.plan, self.types, module);
+                let types = RustTypes::new(self.program, self.plan, module);
                 let scope = LifetimeScope::default().with_elided(lifetime.clone());
                 associated
                     .iter()
@@ -679,11 +669,9 @@ impl<'a> ItemEmitter<'a> {
                 .map(|(param, ty)| emitter.bind_shown_parameter(param, ty)),
         );
         let position = TypePosition::of_result(result_tie);
-        let result = if RustTypes::is_unit(shown_result) {
-            String::new()
-        } else {
-            format!(" -> {}", types.show_in(shown_result, position, &scope))
-        };
+        let result = ResultClause::of(shown_result, |result| {
+            types.show_in(result, position, &scope)
+        });
         let body = emitter.function_body(&lambda.body);
         self.absorb(emitter);
         let name = NameMangler::value(self.program.bindings.get(binding).name());
@@ -856,10 +844,9 @@ impl<'a> ItemEmitter<'a> {
             .map(|(param, ty)| emitter.bind_shown_parameter(param, ty))
             .collect();
         let result = match &definition.value.ty {
-            Type::Function(_, _, result) if !RustTypes::is_unit(result) => {
-                let position = TypePosition::of_result(result_tie);
-                format!(" -> {}", types.show_in(result, position, &scope))
-            }
+            Type::Function(_, _, result) => ResultClause::of(result, |result| {
+                types.show_in(result, TypePosition::of_result(result_tie), &scope)
+            }),
             _ => String::new(),
         };
         let literal_generics = LiteralGenerics::of(&definition.value);
@@ -932,7 +919,7 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn structure(&mut self, binding: BindingId, info: &ItemInfo) -> Vec<Fragment> {
-        let types = RustTypes::new(self.program, self.plan, self.types, info.module);
+        let types = RustTypes::new(self.program, self.plan, info.module);
         let visibility = info.visibility.keyword();
         let definition = self
             .types
@@ -981,7 +968,7 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn enumeration(&mut self, binding: BindingId, info: &ItemInfo) -> Vec<Fragment> {
-        let types = RustTypes::new(self.program, self.plan, self.types, info.module);
+        let types = RustTypes::new(self.program, self.plan, info.module);
         let visibility = info.visibility.keyword();
         let definition = self
             .types
@@ -1105,7 +1092,7 @@ impl<'a> ItemEmitter<'a> {
             return String::new();
         }
         let mut names = lifetimes.to_vec();
-        names.extend(params.iter().map(RustTypes::generic_name));
+        names.extend(params.iter().map(SelfNames::declared_name));
         format!("<{}>", names.join(", "))
     }
 

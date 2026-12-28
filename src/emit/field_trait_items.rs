@@ -1,4 +1,3 @@
-use super::emitted_types::EmittedTypes;
 use super::field_trait_path::FieldTraitPath;
 use super::fragment::Fragment;
 use super::item_lifetimes::ItemLifetimes;
@@ -11,7 +10,6 @@ use crate::types::{FieldGetterName, FieldTraitPlan, FieldTraits, Type, TypedProg
 pub struct FieldTraitItems<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
-    types: EmittedTypes<'a>,
 }
 
 struct FieldTrait<'p> {
@@ -24,12 +22,8 @@ struct FieldTrait<'p> {
 impl<'a> FieldTraitItems<'a> {
     const REFERENCES: [&'static str; 2] = ["&", "&mut "];
 
-    pub fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>, types: EmittedTypes<'a>) -> Self {
-        Self {
-            program,
-            plan,
-            types,
-        }
+    pub fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
+        Self { program, plan }
     }
 
     pub fn of_module(&self, module: ModuleId) -> Vec<Vec<Fragment>> {
@@ -56,7 +50,7 @@ impl<'a> FieldTraitItems<'a> {
     }
 
     fn implementations_in(&self, module: ModuleId, traits: &[FieldTrait]) -> Vec<Vec<Fragment>> {
-        let types = RustTypes::new(self.program, self.plan, self.types, module);
+        let types = RustTypes::new(self.program, self.plan, module);
         let mut implementations = Vec::new();
         for field_trait in traits {
             let local = (field_trait.plan.implementors.iter())
@@ -77,7 +71,7 @@ impl<'a> FieldTraitItems<'a> {
 
     fn trait_module(&self, traits: &[FieldTrait]) -> Vec<Fragment> {
         let rooted = FieldTraitPath::outside_every_module();
-        let types = RustTypes::new(self.program, self.plan, self.types, rooted);
+        let types = RustTypes::new(self.program, self.plan, rooted);
         let mut inner = vec![Fragment::Newline];
         let declarations = traits.iter().flat_map(|field_trait| {
             let declaration = self.declaration(&types, field_trait);

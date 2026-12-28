@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::lender_lifetimes::LenderLifetimes;
-use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::types::{LifetimeScope, RustTypes, SelfNames, TypePosition};
 use super::unlent_parameters::UnlentParameters;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
@@ -59,7 +59,7 @@ impl<'a> ResultCapture<'a> {
             return None;
         };
         let shown_result = types.show_in(result, TypePosition::Signature, scope);
-        let opaque = !RustTypes::is_unit(result) && shown_result.contains(Self::OPAQUE_TYPE);
+        let opaque = shown_result.contains(Self::OPAQUE_TYPE);
         opaque.then_some(parameters.as_slice())
     }
 
@@ -119,7 +119,7 @@ impl<'a> ResultCapture<'a> {
                 let captured: Vec<String> = lifetimes
                     .iter()
                     .cloned()
-                    .chain(generics.iter().map(RustTypes::generic_name))
+                    .chain(generics.iter().map(SelfNames::declared_name))
                     .collect();
                 Ok(format!(" + use<{}>", captured.join(", ")))
             }

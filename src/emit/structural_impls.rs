@@ -226,7 +226,7 @@ impl<'a> StructuralImpls<'a> {
         structural: &StructuralTrait,
         implemented: &ImplementedType,
     ) -> Vec<Fragment> {
-        let types = RustTypes::new(self.program, self.plan, self.types, implemented.module);
+        let types = RustTypes::new(self.program, self.plan, implemented.module);
         let trait_path = self.plan.trait_path(structural.binding, implemented.module);
         vec![
             Fragment::Text(format!(

@@ -92,7 +92,7 @@ mod tests {
                 parameter, result, ..
             } = self;
             let source = LambdaSource::new(&format!(
-                "(deftype pairs (rust \"std::slice::Iter<'_, i64>\"))\n(type same (fn ((ref (vec int))) (ref (vec int))))\n(defn same (v) v)\n(def made (rust \"unused\" (fn ((mut (vec int)) {parameter}) {result})))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local found (made w {argument})))"
+                "(deftype pairs (rust \"std::slice::Iter<'_, i64>\"))\n(type same (fn ((ref (vec int))) (ref (vec int))))\n(defn same (v) v)\n(def made (rust \"unused\" (where ('a) (fn ((mut (vec int)) {parameter}) {result}))))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local found (made w {argument})))"
             ));
             let found = source.bound("found");
             let call = PassedCall::of(found).expect("the value is a call");
@@ -138,6 +138,25 @@ mod tests {
     }
 
     #[test]
+    fn a_written_lifetime_reaches_a_place() {
+        let fixture = ResultFixture {
+            parameter: "(ref 'a (vec int))",
+            result: "(ref 'a (vec int))",
+            text: "{1}",
+        };
+        assert!(fixture.may_reach("v"));
+    }
+
+    #[test]
+    fn a_reference_parameter_lends_a_value_that_the_text_passes_on() {
+        let fixture = ResultFixture {
+            text: "<[_]>::iter({1}).copied()",
+            ..ResultFixture::LENT
+        };
+        assert!(fixture.may_reach("(vec 1)"));
+    }
+
+    #[test]
     fn a_reference_to_a_temporary_is_reached() {
         assert!(ResultFixture::LENT.may_reach("(same (vec 1))"));
     }
@@ -148,7 +167,7 @@ mod tests {
             ("{1}.iter().copied()", true),
             ("(&{1}).iter().copied()", true),
             ("(&mut {1}).drain(..)", true),
-            ("{&1}.iter().copied()", true),
+            ("<[_]>::iter({&1}).copied()", true),
             ("Vec::into_iter({1})", false),
             ("((&{0}).len(), Vec::into_iter({1})).1", false),
         ] {

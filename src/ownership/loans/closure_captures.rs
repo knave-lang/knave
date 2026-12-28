@@ -58,7 +58,11 @@ impl<'w> ClosureCaptures<'w> {
             if !lent.contains(&&captured.place) {
                 lent.push(&captured.place);
                 let kind = Self::strongest_kind(uses, &captured.place);
-                lendings.push(Lending::new(captured.place.clone(), kind, captured.span()));
+                lendings.push(Lending::new(
+                    captured.place.clone(),
+                    kind,
+                    captured.read.span,
+                ));
             }
         }
         lendings

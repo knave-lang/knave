@@ -96,6 +96,7 @@ mod value_regions;
 mod value_use;
 mod walked;
 
+pub use access::Borrowing;
 pub use body_facts::BodyFacts;
 pub use body_walk::BodyWalk;
 pub use borrow_holding_types::BorrowHoldingTypes;
@@ -111,6 +112,7 @@ pub use loan_facts::LoanFacts;
 pub use loan_place::LoanPlace;
 pub use loan_problems::LoanProblems;
 pub use loan_rules::LoanRules;
+pub use place_access::PlaceAccess;
 pub use shared_captures::SharedCaptures;
 pub use stored_loans::StoredLoans;
 pub use stored_parts::StoredParts;

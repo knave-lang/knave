@@ -2,7 +2,9 @@ use rustc_hash::FxHashSet;
 
 use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::definitions::LocalDefinitions;
-use crate::ownership::loans::{CaptureUse, CaptureUses, LoanPlace, TakenCaptures};
+use crate::ownership::loans::{
+    Borrowing, CaptureUse, CaptureUses, LoanPlace, PlaceAccess, TakenCaptures,
+};
 use crate::ownership::part_types::PartTypes;
 use crate::ownership::undecided_copies::UndecidedCopies;
 use crate::types::{
@@ -42,7 +44,7 @@ impl<'a> CaptureTaking<'a> {
             taken.roots.push(root);
             match self.moved_by(&captured) {
                 Some(place) => taken.places.push(place),
-                None => taken.copied.push(captured.as_a_copy()),
+                None => taken.copied.push(Self::copy_of(&captured)),
             }
             if Self::is_changed(&captured) {
                 taken.changed.push(root);
@@ -79,6 +81,10 @@ impl<'a> CaptureTaking<'a> {
         let undivided = around.iter().position(|holder| self.is_undivided(holder));
         let taken_depth = undivided.unwrap_or(around.len());
         Some(captured.place.clone().holder_at(taken_depth))
+    }
+
+    fn copy_of(captured: &CaptureUse<'_>) -> PlaceAccess {
+        PlaceAccess::new(captured.place.clone(), &Borrowing, captured.read.span)
     }
 
     fn holders_along(&self, place: &FieldPlace<'_>) -> Vec<Type> {

@@ -1,3 +1,4 @@
+use crate::ownership::value_kinds::ValueKind;
 use crate::types::{
     CopyRules, ExtraLayers, ParamMode, Type, TypedArgument, TypedBinder, TypedProgram,
 };
@@ -22,37 +23,45 @@ impl<'p> EmittedParameters<'p> {
     ) -> usize {
         let instantiations = &self.program.ownership.single_instantiations;
         let passed = instantiations.instantiated(&argument.value.ty);
-        let emitted = (instantiations.settle_references_of(&parameter.ty))
-            .then(|| self.emitted_type(parameter));
+        let emitted = self.emitted_type(parameter);
         ExtraLayers::of(argument, emitted.as_ref())
             .passing(&passed)
             .count_after_the_pin()
     }
 
-    fn emitted_type(&self, parameter: &TypedBinder) -> Type {
-        let instantiations = &self.program.ownership.single_instantiations;
-        let instantiated = instantiations.instantiated(&parameter.ty);
-        (self.type_after_the_pin(parameter, &instantiated))
-            .cloned()
-            .unwrap_or(instantiated)
+    pub(super) fn passes_by_copy(&self, parameter: &TypedBinder) -> bool {
+        self.is_lent_by_its_mode(parameter)
+            && !self.instantiated(parameter).referent().is_reference()
+            && (self.emitted_type(parameter)).is_some_and(|emitted| !emitted.is_reference())
     }
 
-    fn type_after_the_pin<'t>(
-        &self,
-        parameter: &TypedBinder,
-        instantiated: &'t Type,
-    ) -> Option<&'t Type> {
-        if !self.is_lent_by_its_mode(parameter) {
+    fn emitted_type(&self, parameter: &TypedBinder) -> Option<Type> {
+        let instantiations = &self.program.ownership.single_instantiations;
+        if !instantiations.settle_references_of(&parameter.ty) {
             return None;
         }
-        let pinned = instantiated.referent();
-        let Type::Ref(_, referent) = pinned else {
-            return None;
-        };
-        if self.copy.is_small_copy(referent) {
-            Some(referent)
+        let instantiated = self.instantiated(parameter);
+        Some(if self.is_lent_by_its_mode(parameter) {
+            self.lent_as(instantiated.referent())
         } else {
-            Some(pinned)
+            instantiated
+        })
+    }
+
+    fn instantiated(&self, parameter: &TypedBinder) -> Type {
+        let instantiations = &self.program.ownership.single_instantiations;
+        instantiations.instantiated(&parameter.ty)
+    }
+
+    fn lent_as(&self, pinned: &Type) -> Type {
+        let value = match pinned {
+            Type::Ref(_, referent) => referent,
+            _ => pinned,
+        };
+        if ValueKind::of(value, &self.copy).need(ParamMode::Ref) == ParamMode::Copy {
+            value.clone()
+        } else {
+            Type::shared(value.clone())
         }
     }
 

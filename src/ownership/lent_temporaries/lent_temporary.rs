@@ -17,8 +17,8 @@ use crate::ownership::promoted_constants::PromotedConstants;
 use crate::ownership::result_scope::ResultScope;
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    CopyRules, ParamMode, ParameterModes, SingleInstantiations, Type, TypedBinder, TypedBlock,
-    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    CopyRules, ParameterModes, TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram,
 };
 
 pub struct LentTemporary<'p> {
@@ -70,10 +70,6 @@ impl<'p> LentTemporary<'p> {
             KeptArgument::new(owners, scope, parameter).temporary(&self.emitted_parameters)?;
         let kind = self.kind_of_kept(scope, result, reached.value());
         Some(LentValue::of(reached, kind))
-    }
-
-    fn instantiations(&self) -> &SingleInstantiations {
-        &self.lenders.program.ownership.single_instantiations
     }
 
     fn kind_of_kept(
@@ -177,21 +173,8 @@ struct OwnedParameterSearch<'w, 'b, 'p, 'e, 'o> {
 
 impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
     fn copies(&self, parameter: &TypedBinder, value: &TypedExpr) -> bool {
-        self.passes_by_copy(parameter) && self.matched_parameter(value).is_some()
-    }
-
-    fn passes_by_copy(&self, parameter: &TypedBinder) -> bool {
-        let only_read = self.modes().mode(parameter.binding) == Some(ParamMode::Ref);
-        only_read && !parameter.annotated && self.pins_to_copy(&parameter.ty)
-    }
-
-    fn pins_to_copy(&self, parameter: &Type) -> bool {
-        let Type::Generic(generic) = parameter.referent() else {
-            return false;
-        };
-        (self.lent.instantiations())
-            .type_of(*generic)
-            .is_some_and(|pinned| !pinned.is_reference() && self.lent.copy.is_small_copy(pinned))
+        self.lent.emitted_parameters.passes_by_copy(parameter)
+            && self.matched_parameter(value).is_some()
     }
 
     fn kept_value(&self, callee_parameter: &TypedBinder, value: &TypedExpr) -> Option<KeptValue> {

@@ -1,8 +1,8 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
 use crate::core::TupleTemplate;
 use crate::types::{
-    Borrow, ClauseChoice, TypedArgument, TypedBlock, TypedControl, TypedExpr, TypedExprKind,
-    TypedMatch, TypedProgram, TypedStructExpr,
+    Borrow, ClauseChoice, TypedArgument, TypedExpr, TypedExprKind, TypedMatch, TypedProgram,
+    TypedStructExpr,
 };
 
 pub struct MatchedTemporaries<'r> {
@@ -35,7 +35,7 @@ impl<'r> MatchedTemporaries<'r> {
                 self.are_absent_from_each(fields.iter().map(|(_, part)| part))
             }
             TypedExprKind::Call(callee, arguments) => self.are_absent_from_tuple(callee, arguments),
-            TypedExprKind::Control(control) => self.are_absent_from_results_of(control),
+            TypedExprKind::Control(control) => self.are_absent_from_each(control.results()),
             _ => value.is_place(),
         }
     }
@@ -59,22 +59,6 @@ impl<'r> MatchedTemporaries<'r> {
             !matches!(argument.borrow, Borrow::Shared | Borrow::Mutable)
                 && self.are_absent_from(&argument.value)
         })
-    }
-
-    fn are_absent_from_results_of(&self, control: &TypedControl) -> bool {
-        match control {
-            TypedControl::Block(block) => self.are_absent_from_result_of(block),
-            TypedControl::If(_, then, otherwise) => {
-                self.are_absent_from(then) && self.are_absent_from(otherwise)
-            }
-            TypedControl::Match(matched) => {
-                (matched.arms.iter()).all(|arm| self.are_absent_from_result_of(&arm.body))
-            }
-        }
-    }
-
-    fn are_absent_from_result_of(&self, block: &TypedBlock) -> bool {
-        block.tail().is_none_or(|tail| self.are_absent_from(tail))
     }
 
     fn outlives_the_match(&self, lent: &TypedExpr) -> bool {

@@ -36,7 +36,7 @@ mod clause_check;
 mod clause_choice;
 mod clone_rules;
 mod closure_carriage;
-mod closures;
+pub mod closures;
 mod coercions;
 mod collected_facts;
 #[cfg(test)]

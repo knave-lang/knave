@@ -3,7 +3,7 @@ use rustc_hash::FxHashMap;
 use super::closure_passes::ClosurePasses;
 use super::closure_use_search::ClosureUseSearch;
 use super::function_parameters::FunctionParameters;
-use super::held_closures::CallSignatures;
+use super::held_closures::{BindingDepths, CallSignatures};
 use super::instantiated_copies::InstantiatedCopies;
 use super::parameter_passes::ParameterPasses;
 use crate::core::{BindingArena, BindingId};
@@ -21,6 +21,7 @@ pub struct KindSources<'a> {
     pub written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
     pub passes: ParameterPasses,
     pub closure_passes: ClosurePasses<'a>,
+    pub binding_depths: BindingDepths,
 }
 
 impl<'a> KindSources<'a> {
@@ -41,6 +42,7 @@ impl<'a> KindSources<'a> {
             written_parameter_kinds,
             passes,
             closure_passes: ClosurePasses::new(program).of_every_closure(modules),
+            binding_depths: BindingDepths::of(modules),
         }
     }
 

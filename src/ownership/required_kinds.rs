@@ -3,6 +3,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::carried_closures::CarriedClosures;
 use super::held_closures::{KindMap, ParameterKinds};
 use super::pass_graph::PassGraph;
+use super::takers::SettledKind;
 use crate::core::BindingId;
 use crate::types::ClosureKind;
 
@@ -28,12 +29,21 @@ impl RequiredKinds {
         required
     }
 
-    pub(super) fn require(&mut self, parameter: BindingId, kind: ClosureKind) {
+    pub(super) fn require_settled(&mut self, settled: FxHashMap<BindingId, SettledKind>) {
+        for (parameter, settled) in settled {
+            self.require(parameter, settled.kind());
+            if settled.is_kept() {
+                self.keep(parameter);
+            }
+        }
+    }
+
+    fn require(&mut self, parameter: BindingId, kind: ClosureKind) {
         let required = self.kinds.entry(parameter).or_insert(ClosureKind::Fn);
         *required = (*required).max(kind);
     }
 
-    pub(super) fn keep(&mut self, parameter: BindingId) {
+    fn keep(&mut self, parameter: BindingId) {
         self.kept.insert(parameter);
     }
 

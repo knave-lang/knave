@@ -120,6 +120,7 @@ mod plan;
 mod planned_definitions;
 mod planned_items;
 mod preceded_code;
+mod preceded_function;
 mod prefixed_code;
 mod print_formats;
 mod problems;

@@ -669,11 +669,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn with_prologue(body: Vec<Fragment>, prologue: &[Prologue]) -> Vec<Fragment> {
-        let mut fragments = Vec::new();
-        for entry in prologue {
-            fragments.push(Fragment::Newline);
-            fragments.push(Fragment::Text(entry.statement().to_string()));
-        }
+        let mut fragments: Vec<_> = prologue.iter().flat_map(Prologue::fragments).collect();
         if !fragments.is_empty() && !matches!(body.first(), Some(Fragment::Newline)) {
             fragments.push(Fragment::Newline);
         }

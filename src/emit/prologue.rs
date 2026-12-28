@@ -1,3 +1,4 @@
+use super::fragment::Fragment;
 use crate::core::BindingId;
 
 pub(super) enum Prologue {
@@ -12,7 +13,14 @@ pub(super) enum Prologue {
 }
 
 impl Prologue {
-    pub(super) fn statement(&self) -> &str {
+    pub(super) fn fragments(&self) -> [Fragment; 2] {
+        [
+            Fragment::Newline,
+            Fragment::Text(self.statement().to_string()),
+        ]
+    }
+
+    fn statement(&self) -> &str {
         match self {
             Prologue::Peel { statement, .. } | Prologue::Destructure { statement } => statement,
         }

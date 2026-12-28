@@ -1,6 +1,5 @@
-use crate::types::{
-    TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedPattern, TypedProgram,
-};
+use super::preceded_function::PrecededFunction;
+use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedProgram};
 
 pub(super) struct GivenFunction<'a> {
     program: &'a TypedProgram,
@@ -11,22 +10,13 @@ impl<'a> GivenFunction<'a> {
         Self { program }
     }
 
-    pub(super) fn after_statements<'e>(&self, value: &'e TypedExpr) -> Option<&'e TypedExpr> {
-        let given = self.tail(value)?;
-        self.after_statements(given)
-            .or_else(|| self.takes_its_type_from_the_call(given).then_some(given))
-    }
-
-    fn tail<'e>(&self, value: &'e TypedExpr) -> Option<&'e TypedExpr> {
-        match &value.kind {
-            TypedExprKind::Control(TypedControl::Block(block)) => block.tail(),
-            TypedExprKind::Control(TypedControl::Match(matched)) => {
-                TypedPattern::sole_sure_arm(matched, self.program)?
-                    .body
-                    .tail()
-            }
-            _ => None,
-        }
+    pub(super) fn after_statements<'e>(
+        &self,
+        value: &'e TypedExpr,
+    ) -> Option<PrecededFunction<'e>> {
+        let preceded = PrecededFunction::at_the_tail(value, self.program);
+        (preceded.follows_statements() && self.takes_its_type_from_the_call(preceded.function()))
+            .then_some(preceded)
     }
 
     pub(super) fn takes_its_type_from_the_call(&self, value: &TypedExpr) -> bool {

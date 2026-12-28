@@ -1,11 +1,15 @@
+use rustc_hash::FxHashSet;
+
 use super::lambda_address::LambdaAddress;
-use super::lambda_nesting::LambdaNesting;
+use super::lambda_nesting::{LambdaNesting, NestedLambda};
 use super::returning::Returning;
+use crate::core::BindingId;
 use crate::types::{ReturnedValues, TypedExpr, TypedLambda, TypedProgram};
 
 pub struct ClosuresReturnedBy<'p> {
     pub returning: Returning<'p>,
     pub closures: Vec<&'p TypedExpr>,
+    definition: BindingId,
     undecided: Vec<LambdaAddress>,
 }
 
@@ -16,11 +20,18 @@ pub struct ReturnedClosures<'p> {
 
 impl<'p> ReturnedClosures<'p> {
     pub fn in_program(program: &'p TypedProgram) -> Self {
-        let nesting = LambdaNesting::of(program);
+        Self::nested_in(LambdaNesting::of(program), program)
+    }
+
+    pub fn in_definitions(program: &'p TypedProgram, definitions: &FxHashSet<BindingId>) -> Self {
+        Self::nested_in(LambdaNesting::of_definitions(program, definitions), program)
+    }
+
+    fn nested_in(nesting: LambdaNesting<'p>, program: &'p TypedProgram) -> Self {
         let escaping = EscapingClosures::new(program);
         let each = nesting
             .lambdas()
-            .filter_map(|returning| escaping.from(returning))
+            .filter_map(|nested| escaping.from(nested))
             .collect();
         Self { nesting, each }
     }
@@ -33,10 +44,10 @@ impl<'p> ReturnedClosures<'p> {
         self.each.iter()
     }
 
-    pub fn are_decided(&self) -> bool {
-        self.each
-            .iter()
-            .all(|returned| returned.undecided.is_empty())
+    pub fn definitions(&self) -> FxHashSet<BindingId> {
+        (self.each.iter())
+            .map(|returned| returned.definition)
+            .collect()
     }
 
     pub fn functions_with_undecided_closures(&self) -> Vec<&'p TypedLambda> {
@@ -89,7 +100,8 @@ impl<'p> EscapingClosures<'p> {
         }
     }
 
-    fn from(&self, returning: Returning<'p>) -> Option<ClosuresReturnedBy<'p>> {
+    fn from(&self, nested: NestedLambda<'p>) -> Option<ClosuresReturnedBy<'p>> {
+        let returning = nested.returning;
         let closures = self.possible.closures(returning.lambda());
         if closures.is_empty() {
             return None;
@@ -102,6 +114,7 @@ impl<'p> EscapingClosures<'p> {
         Some(ClosuresReturnedBy {
             returning,
             closures,
+            definition: nested.definition,
             undecided,
         })
     }

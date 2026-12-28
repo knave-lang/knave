@@ -22,7 +22,7 @@ use sharing_closures::SharingClosures;
 
 pub(super) struct ClosureMarking<'d> {
     destroyed: &'d FxHashSet<BindingId>,
-    is_complete: bool,
+    returning_closures: FxHashSet<BindingId>,
 }
 
 impl<'d> ClosureMarking<'d> {
@@ -32,21 +32,14 @@ impl<'d> ClosureMarking<'d> {
             sunk.sink(program);
             returned = ReturnedClosures::in_program(program);
         }
-        let is_complete = returned.are_decided();
-        if is_complete {
-            ClosureMarks::of(&returned, program).write(program);
-        }
         Self {
             destroyed,
-            is_complete,
+            returning_closures: returned.definitions(),
         }
     }
 
     pub(super) fn decide(self, program: &mut TypedProgram) {
-        if self.is_complete {
-            return;
-        }
-        let returned = ReturnedClosures::in_program(program);
+        let returned = ReturnedClosures::in_definitions(program, &self.returning_closures);
         let functions = returned.functions_with_undecided_closures();
         let sharing = SharingClosures::within(&functions, program, self.destroyed);
         let moving = returned.without(program, |closure| sharing.include(closure));

@@ -2,30 +2,46 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::lambda_address::LambdaAddress;
 use super::returning::Returning;
-use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedProgram};
+use crate::core::BindingId;
+use crate::types::{TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LambdaNesting<'p> {
-    lambdas: Vec<Returning<'p>>,
+    lambdas: Vec<NestedLambda<'p>>,
     parents: FxHashMap<LambdaAddress, LambdaAddress>,
+}
+
+#[derive(Clone, Copy)]
+pub struct NestedLambda<'p> {
+    pub definition: BindingId,
+    pub returning: Returning<'p>,
 }
 
 impl<'p> LambdaNesting<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
+        Self::of_each(Self::definitions_of(program))
+    }
+
+    pub fn of_definitions(program: &'p TypedProgram, definitions: &FxHashSet<BindingId>) -> Self {
+        Self::of_each(
+            Self::definitions_of(program)
+                .filter(|definition| definitions.contains(&definition.binding)),
+        )
+    }
+
+    fn definitions_of(program: &'p TypedProgram) -> impl Iterator<Item = &'p TypedDefinition> {
+        (program.modules.iter()).flat_map(|module| &module.definitions)
+    }
+
+    fn of_each(definitions: impl Iterator<Item = &'p TypedDefinition>) -> Self {
         let mut nesting = Self {
             lambdas: Vec::new(),
             parents: FxHashMap::default(),
         };
-        for definition in program
-            .modules
-            .iter()
-            .flat_map(|module| &module.definitions)
-        {
-            nesting.collect_definition(&definition.value);
-        }
+        definitions.for_each(|definition| nesting.collect_definition(definition));
         nesting
     }
 
-    pub fn lambdas(&self) -> impl Iterator<Item = Returning<'p>> + '_ {
+    pub fn lambdas(&self) -> impl Iterator<Item = NestedLambda<'p>> + '_ {
         self.lambdas.iter().copied()
     }
 
@@ -35,7 +51,7 @@ impl<'p> LambdaNesting<'p> {
             outermost = *parent;
         }
         self.lambdas()
-            .map(|returning| returning.lambda())
+            .map(|nested| nested.returning.lambda())
             .find(|candidate| LambdaAddress::of(candidate) == outermost)
             .unwrap_or(lambda)
     }
@@ -53,31 +69,43 @@ impl<'p> LambdaNesting<'p> {
         ancestors
     }
 
-    fn collect_definition(&mut self, value: &'p TypedExpr) {
-        let function = match &value.kind {
+    fn collect_definition(&mut self, definition: &'p TypedDefinition) {
+        let function = match &definition.value.kind {
             TypedExprKind::Fn(function) => {
-                self.lambdas.push(Returning::Function(function));
+                self.add(definition, Returning::Function(function));
                 Some(LambdaAddress::of(function))
             }
             _ => None,
         };
-        for child in value.children() {
-            self.collect_closures(child, function);
+        for child in definition.value.children() {
+            self.collect_closures(definition, child, function);
         }
     }
 
-    fn collect_closures(&mut self, expr: &'p TypedExpr, enclosing: Option<LambdaAddress>) {
+    fn add(&mut self, definition: &TypedDefinition, returning: Returning<'p>) {
+        self.lambdas.push(NestedLambda {
+            definition: definition.binding,
+            returning,
+        });
+    }
+
+    fn collect_closures(
+        &mut self,
+        definition: &TypedDefinition,
+        expr: &'p TypedExpr,
+        enclosing: Option<LambdaAddress>,
+    ) {
         let mut innermost = enclosing;
         if let TypedExprKind::Fn(closure) = &expr.kind {
             let address = LambdaAddress::of(closure);
-            self.lambdas.push(Returning::Closure(closure));
+            self.add(definition, Returning::Closure(closure));
             if let Some(parent) = enclosing {
                 self.parents.insert(address, parent);
             }
             innermost = Some(address);
         }
         for child in expr.children() {
-            self.collect_closures(child, innermost);
+            self.collect_closures(definition, child, innermost);
         }
     }
 }

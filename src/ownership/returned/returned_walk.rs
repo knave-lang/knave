@@ -45,16 +45,19 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     }
 
     fn follow(&mut self, value: &'p TypedExpr) {
-        if self.values.holds_a_borrow(value) {
-            self.follow_a_borrower(value);
-        } else if self.values.may_return_a_borrow(value) {
-            self.follow_a_text(value);
+        if !self.values.may_return_a_borrow(value) {
+            return;
+        }
+        match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.follow_a_name(*binding),
+            TypedExprKind::Control(control) => self.follow_each(control.results()),
+            _ if self.values.holds_a_borrow(value) => self.follow_a_borrower(value),
+            _ => self.follow_a_text(value),
         }
     }
 
     fn follow_a_borrower(&mut self, value: &'p TypedExpr) {
         match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.follow_a_name(*binding),
             TypedExprKind::Borrow(_, lent) => self.follow_what_is_lent(lent),
             TypedExprKind::Deref(reference) => self.follow_one_borrow_path(reference),
             TypedExprKind::Call(callee, arguments) => {
@@ -64,7 +67,6 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
                 self.follow_each(fields.iter().map(|(_, field)| field));
             }
             TypedExprKind::Variant(_, payloads, _) => self.follow_each(payloads),
-            TypedExprKind::Control(control) => self.follow_each(control.results()),
             _ => {}
         }
     }
@@ -210,15 +212,8 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     }
 
     fn follow_a_text(&mut self, text: &'p TypedExpr) {
-        match &text.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.follow_a_name(*binding),
-            TypedExprKind::Control(control) => self.follow_each(control.results()),
-            TypedExprKind::Call(callee, arguments) => self.follow_chosen_texts(
-                &self
-                    .calls
-                    .given_back_whole(PassedCall { callee, arguments }),
-            ),
-            _ => {}
+        if let Some(call) = PassedCall::of(text) {
+            self.follow_chosen_texts(&self.calls.given_back_whole(call));
         }
     }
 

@@ -62,6 +62,15 @@ impl<'p> ResultTies<'p> {
         Some((ties, &definition.value.ty))
     }
 
+    pub fn of_a_closure_of_one_lifetime(&self, callee: &TypedExpr) -> Option<TemplateTies> {
+        let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = callee.kind else {
+            return None;
+        };
+        let forms = self.regions().closure_forms();
+        let lent = forms.one_lifetime_positions.get(&closure)?;
+        Some(TemplateTies::new(lent, &[]))
+    }
+
     fn closure_ties(&self, closure: BindingId) -> Option<TemplateTies> {
         let forms = self.regions().closure_forms();
         let lent = forms.lent_positions.get(&closure)?;

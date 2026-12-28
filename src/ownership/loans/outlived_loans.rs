@@ -3,6 +3,7 @@ use std::ptr;
 
 use rustc_hash::FxHashSet;
 
+use super::lasting_temporary::LastingTemporary;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
@@ -25,14 +26,14 @@ pub enum OutlivedStorage<'b> {
         local: &'b TypedBinder,
         borrowed: Span,
     },
-    Temporary(&'b TypedExpr),
+    Temporary(LastingTemporary<'b>),
 }
 
 impl OutlivedStorage<'_> {
     pub fn is_among(&self, temporaries: &[&TypedExpr]) -> bool {
         match self {
             Self::Local { .. } => false,
-            Self::Temporary(value) => (temporaries.iter()).any(|other| ptr::eq(*other, *value)),
+            Self::Temporary(lent) => (temporaries.iter()).any(|other| ptr::eq(*other, lent.value)),
         }
     }
 }
@@ -94,8 +95,12 @@ impl<'b> OutlivedLoans<'b> {
     fn lent_by_temporaries(
         dropped: &DroppedStorage<'b>,
     ) -> impl Iterator<Item = (LoanId, OutlivedStorage<'b>)> {
-        (dropped.temporaries.iter())
-            .map(|temporary| (temporary.loan, OutlivedStorage::Temporary(temporary.value)))
+        (dropped.temporaries.iter()).map(|temporary| {
+            (
+                temporary.loan,
+                OutlivedStorage::Temporary(temporary.temporary),
+            )
+        })
     }
 
     fn is_reached(&self, point: PointId) -> bool {

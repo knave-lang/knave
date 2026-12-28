@@ -60,7 +60,7 @@ impl<'p> LoanConflicts<'p> {
         } else {
             FxHashSet::default()
         };
-        if !facts.outlived_loans().is_empty() {
+        if !facts.outlived_loans().is_empty() || self.names_a_closure_of_one_lifetime(body) {
             problems.extend(self.outlived_borrows(body, &kept_arm_binders, labeled));
         }
         let findings = BodyFindings {
@@ -70,6 +70,13 @@ impl<'p> LoanConflicts<'p> {
         (facts.closures().iter())
             .map(|closure| self.body_findings(&body.closure(closure), labeled))
             .fold(findings, BodyFindings::merged)
+    }
+
+    fn names_a_closure_of_one_lifetime(&self, body: &CheckedBody<'_>) -> bool {
+        let forms = self.program.ownership.regions.closure_forms();
+        !forms.one_lifetime_positions.is_empty()
+            && (body.definition().value.let_bindings())
+                .any(|(name, _)| forms.one_lifetime_positions.contains_key(&name.binding))
     }
 
     fn kept_arm_binders(&self, facts: &BodyFacts<'_>) -> FxHashSet<BindingId> {

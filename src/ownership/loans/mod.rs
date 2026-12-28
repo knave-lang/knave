@@ -42,6 +42,7 @@ mod kept_captures;
 mod kept_names;
 mod labeled_spans;
 mod lasting_temporaries;
+mod lasting_temporary;
 mod layer_placement;
 mod lender;
 mod lending;

@@ -36,7 +36,8 @@ impl<'p> UndividedTies<'p> {
 
 impl CallTies for UndividedTies<'_> {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
-        let ties = self.ties.of(call)?;
+        let ties =
+            (self.ties.of(call)).or_else(|| self.ties.of_a_closure_of_one_lifetime(call.callee))?;
         let Type::Function(_, _, result) = &call.callee.ty else {
             return Some(ties);
         };

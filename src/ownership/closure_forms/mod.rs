@@ -42,7 +42,7 @@ mod value_position;
 mod verdict_search;
 mod written_signatures;
 
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::aliases::LetAliases;
 use super::named_closure::NamedClosure;
@@ -162,14 +162,25 @@ impl ClosureFormChoice<'_> {
     }
 
     fn record_name(forms: &mut ClosureForms, name: BindingId, closure: &TypedLambda) {
-        let lent: Vec<usize> = closure
+        let (lent, one_lifetime): (Vec<_>, Vec<_>) = closure
             .parameter_bindings()
             .enumerate()
-            .filter(|(_, parameter)| forms.tied.contains(parameter))
-            .map(|(position, _)| position)
-            .collect();
-        if !lent.is_empty() {
-            forms.lent_positions.insert(name, lent);
+            .filter(|(_, parameter)| forms.lending.contains(parameter))
+            .partition(|(_, parameter)| forms.tied.contains(parameter));
+        Self::record_positions(&mut forms.lent_positions, name, lent);
+        Self::record_positions(&mut forms.one_lifetime_positions, name, one_lifetime);
+    }
+
+    fn record_positions(
+        positions: &mut FxHashMap<BindingId, Vec<usize>>,
+        name: BindingId,
+        parameters: Vec<(usize, BindingId)>,
+    ) {
+        if !parameters.is_empty() {
+            let of_name = (parameters.into_iter())
+                .map(|(position, _)| position)
+                .collect();
+            positions.insert(name, of_name);
         }
     }
 }

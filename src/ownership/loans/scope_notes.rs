@@ -2,12 +2,13 @@ use std::ptr;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use super::value_results::ValueResults;
 use crate::core::BindingId;
 use crate::types::{TypedBlock, TypedExpr};
 
 pub enum ScopeNote<'n> {
-    Lasting(Vec<&'n TypedExpr>),
+    Lasting(Vec<LastingTemporary<'n>>),
     Discarded(&'n TypedExpr),
     Joined(&'n TypedBlock),
     Lent(&'n TypedBlock, FxHashSet<BindingId>),
@@ -19,19 +20,26 @@ pub enum BlockForm {
     Lent(FxHashSet<BindingId>),
 }
 
+#[derive(Clone, Copy)]
+pub struct LastingHome {
+    pub scope: usize,
+    pub storage: TemporaryStorage,
+}
+
 #[derive(Default)]
 pub struct ScopeNotes {
-    owners: FxHashMap<*const TypedExpr, usize>,
+    lasting: FxHashMap<*const TypedExpr, LastingHome>,
     forms: FxHashMap<*const TypedBlock, BlockForm>,
     discarded: FxHashSet<*const TypedExpr>,
 }
 
 impl ScopeNotes {
-    pub fn add(&mut self, note: ScopeNote<'_>, home: usize) {
+    pub fn add(&mut self, note: ScopeNote<'_>, scope: usize) {
         match note {
             ScopeNote::Lasting(temporaries) => {
-                for temporary in temporaries {
-                    self.owners.entry(temporary).or_insert(home);
+                for LastingTemporary { value, storage } in temporaries {
+                    let home = LastingHome { scope, storage };
+                    self.lasting.entry(value).or_insert(home);
                 }
             }
             ScopeNote::Discarded(value) => self.discard(value),
@@ -40,8 +48,8 @@ impl ScopeNotes {
         }
     }
 
-    pub fn owner_of(&self, temporary: &TypedExpr) -> Option<usize> {
-        self.owners.get(&ptr::from_ref(temporary)).copied()
+    pub fn home_of(&self, temporary: &TypedExpr) -> Option<LastingHome> {
+        self.lasting.get(&ptr::from_ref(temporary)).copied()
     }
 
     pub fn form_of(&self, block: &TypedBlock) -> Option<BlockForm> {

@@ -2,11 +2,12 @@ use rustc_hash::FxHashSet;
 
 use super::arm_exit::ArmExit;
 use super::holdings::Holdings;
+use super::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use super::loan_id::LoanId;
 use super::loan_rules::LoanRules;
 use super::point_id::PointId;
 use super::scope_ending::{DroppedStorage, HeldTemporary, ScopeEnding};
-use super::scope_notes::{BlockForm, ScopeNote, ScopeNotes};
+use super::scope_notes::{BlockForm, LastingHome, ScopeNote, ScopeNotes};
 use super::walked::Walked;
 use crate::core::BindingId;
 use crate::types::{TypedArm, TypedBinder, TypedBlock, TypedExpr, TypedMatch};
@@ -153,9 +154,16 @@ impl<'w> DropScopes<'w> {
     }
 
     pub fn hold(&mut self, value: &'w TypedExpr, loan: LoanId) {
-        let home = (self.notes.owner_of(value)).unwrap_or(self.innermost().homes.temporaries);
-        let held = HeldTemporary { value, loan };
-        self.open[home].dropped.temporaries.push(held);
+        let home = (self.notes.home_of(value)).unwrap_or(LastingHome {
+            scope: self.innermost().homes.temporaries,
+            storage: TemporaryStorage::Unnamed,
+        });
+        let temporary = LastingTemporary {
+            value,
+            storage: home.storage,
+        };
+        let held = HeldTemporary { temporary, loan };
+        self.open[home.scope].dropped.temporaries.push(held);
     }
 
     pub fn leave(&mut self, left: &Walked, value: LeftValue<'w>) {

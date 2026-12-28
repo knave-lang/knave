@@ -1,7 +1,8 @@
 use super::holdings::Holdings;
+use super::lasting_temporary::LastingTemporary;
 use super::loan_id::LoanId;
 use super::point_id::PointId;
-use crate::types::{TypedBinder, TypedExpr};
+use crate::types::TypedBinder;
 
 pub struct ScopeEnding<'w> {
     pub point: PointId,
@@ -17,7 +18,7 @@ pub struct DroppedStorage<'w> {
 
 #[derive(Clone, Copy)]
 pub struct HeldTemporary<'w> {
-    pub value: &'w TypedExpr,
+    pub temporary: LastingTemporary<'w>,
     pub loan: LoanId,
 }
 

@@ -1,5 +1,6 @@
 use super::body_facts::BodyFacts;
 use super::labeled_spans::LabeledSpans;
+use super::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use super::lending_parameter::LendingParameters;
 use super::loan_problems::LoanProblem;
 use super::loan_rules::LoanRules;
@@ -51,9 +52,9 @@ impl<'b> OutlivedBorrows<'b> {
                 let dropped = self.dropped_local(local)?;
                 (borrowed, dropped, Some(self.name(local.binding)))
             }
-            OutlivedStorage::Temporary(value) => {
-                let dropped = self.dropped_temporary(value)?;
-                (value.span, dropped, None)
+            OutlivedStorage::Temporary(temporary) => {
+                let dropped = self.dropped_temporary(temporary)?;
+                (temporary.value.span, dropped, None)
             }
         };
         Some(OutlivedBorrow {
@@ -79,15 +80,16 @@ impl<'b> OutlivedBorrows<'b> {
             .is_some()
     }
 
-    fn dropped_temporary(&self, value: &TypedExpr) -> Option<DroppedValue> {
-        self.is_dropped_as_a_temporary(value)
-            .then_some(DroppedValue::Temporary(value.span))
+    fn dropped_temporary(&self, temporary: LastingTemporary<'_>) -> Option<DroppedValue> {
+        let LastingTemporary { value, storage } = temporary;
+        let is_dropped = !self.rules.drops().places().are_named_by(value)
+            && (storage == TemporaryStorage::Owner || !self.may_be_promoted(value));
+        is_dropped.then_some(DroppedValue::Temporary(value.span))
     }
 
-    fn is_dropped_as_a_temporary(&self, value: &TypedExpr) -> bool {
-        !PromotedConstants::new(self.program).is_promoted(value)
-            && !self.rules.drops().places().are_named_by(value)
-            && !self.may_be_promoted_by_its_parts(value)
+    fn may_be_promoted(&self, value: &TypedExpr) -> bool {
+        PromotedConstants::new(self.program).is_promoted(value)
+            || self.may_be_promoted_by_its_parts(value)
     }
 
     fn may_be_promoted_by_its_parts(&self, value: &TypedExpr) -> bool {

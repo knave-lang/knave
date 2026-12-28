@@ -62,6 +62,7 @@ rustc checks these borrows, and `check` does not follow them:
 - a borrow that a `rust` template stores in another way than the rule above, such as in a map, under `&`, in a closure of its text, or while it returns a value
 - a borrow in an iterator that `extend!` takes from a `map`, from a function of the program, from a `local`, or from a call with two borrowed arguments, such as `split` with a borrowed text and a borrowed pattern
 - a borrow that the value of a `def` itself keeps
+- a borrow of a value built only from literals that a closure bound by a `local` gives to another `local`, as in `(local kept (id-in (->held :id 1)))`, when the block does not give `kept` to the code around it
 - a borrow stored through a `local` that holds a `mut` borrow
 - a borrow that `collect` puts in the vector it builds
 - a borrow that a struct in a `local` held before a `set!` replaced the struct, which rustc still counts

@@ -1,3 +1,4 @@
+use super::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use crate::core::{TemplateExpression, UnaryOperator};
@@ -6,11 +7,11 @@ use crate::types::{Borrow, PassedCall, TypedArgument, TypedExpr, TypedExprKind, 
 
 pub struct ExtendedTemporaries<'r, 'e> {
     rules: &'r LoanRules<'r>,
-    found: Vec<&'e TypedExpr>,
+    found: Vec<LastingTemporary<'e>>,
 }
 
 impl<'r, 'e> ExtendedTemporaries<'r, 'e> {
-    pub fn of(value: &'e TypedExpr, rules: &'r LoanRules<'r>) -> Vec<&'e TypedExpr> {
+    pub fn of(value: &'e TypedExpr, rules: &'r LoanRules<'r>) -> Vec<LastingTemporary<'e>> {
         let mut search = Self {
             rules,
             found: Vec::new(),
@@ -52,7 +53,10 @@ impl<'r, 'e> ExtendedTemporaries<'r, 'e> {
 
     fn place(&mut self, root: &'e TypedExpr) {
         if TemporaryValue::is_built_by(root) {
-            self.found.push(root);
+            self.found.push(LastingTemporary {
+                value: root,
+                storage: TemporaryStorage::Unnamed,
+            });
         }
         match &root.kind {
             TypedExprKind::Borrow(_, borrowed) => self.borrowed(borrowed),

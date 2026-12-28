@@ -7,6 +7,10 @@ pub(super) enum DroppedTemporaries<'p> {
 }
 
 impl DroppedTemporaries<'_> {
+    pub(super) fn are_all(&self) -> bool {
+        matches!(self, Self::All)
+    }
+
     pub(super) fn include(&self, temporary: &TypedExpr) -> bool {
         match self {
             Self::All => true,

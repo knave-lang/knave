@@ -2,7 +2,7 @@ use super::slot::Slot;
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct WantedSlots {
     slots: Vec<Slot>,
 }

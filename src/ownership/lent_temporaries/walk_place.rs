@@ -5,22 +5,38 @@ use crate::types::{TypedExpr, TypedExprKind};
 
 #[derive(Clone, Copy)]
 pub(super) enum WalkPlace<'w, 'b, 'p, 'e> {
-    CallWith(&'w BoundLocals<'b, 'p, 'e>),
+    CallWith {
+        bound: &'w BoundLocals<'b, 'p, 'e>,
+        argument_locals: &'w BoundLocals<'b, 'p, 'e>,
+    },
     DropPoint(&'w DropPoint<'b, 'p, 'e>),
-    UnwrittenReferences,
+    UnwrittenReferences {
+        bound: &'w BoundLocals<'b, 'p, 'e>,
+    },
 }
 
-impl WalkPlace<'_, '_, '_, '_> {
+impl<'w, 'b, 'p, 'e> WalkPlace<'w, 'b, 'p, 'e> {
+    pub(super) fn bound(self) -> &'w BoundLocals<'b, 'p, 'e> {
+        match self {
+            Self::CallWith { bound, .. } | Self::UnwrittenReferences { bound } => bound,
+            Self::DropPoint(point) => point.locals().bound(),
+        }
+    }
+
     pub(super) fn is_a_drop_point(self) -> bool {
         matches!(self, Self::DropPoint(_))
     }
 
+    pub(super) fn drops_all_that_it_encloses(self) -> bool {
+        matches!(self, Self::DropPoint(point) if point.drops_all_that_it_encloses())
+    }
+
     pub(super) fn has_drop_points(self) -> bool {
-        matches!(self, Self::CallWith(_))
+        matches!(self, Self::CallWith { .. })
     }
 
     pub(super) fn looks_for_an_unwritten_reference(self) -> bool {
-        matches!(self, Self::UnwrittenReferences)
+        matches!(self, Self::UnwrittenReferences { .. })
     }
 
     pub(super) fn may_leave_a_pattern_on(self, matched: &TypedExpr) -> bool {
@@ -30,9 +46,9 @@ impl WalkPlace<'_, '_, '_, '_> {
 
     pub(super) fn drops(self, temporary: &TypedExpr) -> bool {
         match self {
-            Self::CallWith(_) => true,
+            Self::CallWith { .. } => true,
             Self::DropPoint(point) => point.drops(temporary),
-            Self::UnwrittenReferences => false,
+            Self::UnwrittenReferences { .. } => false,
         }
     }
 }

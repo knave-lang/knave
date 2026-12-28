@@ -5,7 +5,7 @@ use super::dropped_temporaries::DroppedTemporaries;
 use super::lenders::Lenders;
 use super::lifted_lets::LiftedLets;
 use super::passed::Passed;
-use crate::ownership::bound_locals::{BoundLocals, TakenPart};
+use crate::ownership::bound_locals::TakenPart;
 use crate::ownership::loan_slots::{CoercedReferences, WantedSlots};
 use crate::types::{
     ReturnedValues, Type, TypedBlock, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
@@ -41,8 +41,8 @@ impl<'w, 'p, 'e> DropPoints<'w, 'p, 'e> {
     }
 
     fn of_the_statement(&self, value: &'e TypedExpr, wanted: WantedSlots) -> DropPoint<'w, 'p, 'e> {
-        let locals = BlockLocals::from(BoundLocals::in_value(value, self.lenders.parts))
-            .lifting(LiftedLets::of(value));
+        let locals =
+            BlockLocals::in_value(value, self.lenders.parts).lifting(LiftedLets::of(value));
         let temporaries = (self.scope).dropped_with_the_statement_of(value, self.lenders.program);
         DropPoint::new(locals, temporaries, vec![(value, wanted)])
     }
@@ -76,8 +76,7 @@ struct BlockEnd<'a, 'w, 'p, 'e> {
 
 impl<'w, 'p, 'e> BlockEnd<'_, 'w, 'p, 'e> {
     fn of(&self, block: &'e TypedExpr, lifted: LiftedLets) -> DropPoint<'w, 'p, 'e> {
-        let locals = BlockLocals::from(BoundLocals::in_value(block, self.points.lenders.parts))
-            .lifting(lifted);
+        let locals = BlockLocals::in_value(block, self.points.lenders.parts).lifting(lifted);
         let values = ReturnedValues::new(self.points.lenders.program).of_value(block);
         DropPoint::new(locals, self.dropped_temporaries(), self.leaving(values))
     }
@@ -89,7 +88,7 @@ impl<'w, 'p, 'e> BlockEnd<'_, 'w, 'p, 'e> {
     }
 
     fn of_the_arm(&self, body: &'e TypedBlock) -> DropPoint<'w, 'p, 'e> {
-        let locals = BlockLocals::from(BoundLocals::in_body(body, self.points.lenders.parts));
+        let locals = BlockLocals::in_body(body, self.points.lenders.parts);
         let mut values = Vec::new();
         ReturnedValues::new(self.points.lenders.program)
             .visit_values(body, |value| values.push(value));

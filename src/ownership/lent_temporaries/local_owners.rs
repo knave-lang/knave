@@ -10,7 +10,6 @@ use crate::types::{Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf, Typed
 #[derive(Clone, Copy)]
 pub(super) struct LocalOwners<'w, 'b, 'p, 'e> {
     pub lenders: &'w Lenders<'p>,
-    pub bound: &'w BoundLocals<'b, 'p, 'e>,
     pub parameters: Option<&'w OwnedParameters>,
     pub place: WalkPlace<'w, 'b, 'p, 'e>,
 }
@@ -23,9 +22,11 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
     ) -> Self {
         Self {
             lenders,
-            bound,
             parameters: Some(owned_parameters),
-            place: WalkPlace::CallWith(argument_locals),
+            place: WalkPlace::CallWith {
+                bound,
+                argument_locals,
+            },
         }
     }
 
@@ -35,7 +36,6 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
     ) -> Self {
         Self {
             lenders,
-            bound: point.locals().bound(),
             parameters: None,
             place: WalkPlace::DropPoint(point),
         }
@@ -68,7 +68,7 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
     }
 
     pub(super) fn followed(&self, value: &TypedExpr) -> Option<BoundLocal<'e>> {
-        Some(match self.bound.of(value)? {
+        Some(match self.place.bound().of(value)? {
             BoundLocal::LoopBinder(looped) if self.owns_its_value(looped.binder) => {
                 BoundLocal::Unresolved
             }
@@ -91,7 +91,7 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
         let parts = self.lenders.holders.of(holder, wanted);
         (parts.into_iter().enumerate())
             .filter(move |(position, (part, _))| {
-                let local = self.bound.of(part);
+                let local = self.place.bound().of(part);
                 !local.is_some_and(|local| local.is_passed_again((holder, *position)))
             })
             .map(|(_, part)| part)
@@ -141,9 +141,9 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
 
     fn initializer(&self, value: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         let owner = match self.place {
-            WalkPlace::CallWith(_) => self.bound.owner(value),
+            WalkPlace::CallWith { bound, .. } => bound.owner(value),
             WalkPlace::DropPoint(point) => point.locals().owner(value),
-            WalkPlace::UnwrittenReferences => None,
+            WalkPlace::UnwrittenReferences { .. } => None,
         };
         owner
             .filter(|initializer| self.holds_own_value(initializer))
@@ -157,9 +157,12 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
 
     fn taken_by(&self, binder: &TypedExpr) -> Option<&'e TypedExpr> {
         match self.place {
-            WalkPlace::CallWith(argument_locals) => (self.bound.taken_by_binder(binder))
+            WalkPlace::CallWith {
+                bound,
+                argument_locals,
+            } => (bound.taken_by_binder(binder))
                 .filter(|_| argument_locals.taken_by_binder(binder).is_none()),
-            WalkPlace::DropPoint(_) | WalkPlace::UnwrittenReferences => None,
+            WalkPlace::DropPoint(_) | WalkPlace::UnwrittenReferences { .. } => None,
         }
     }
 

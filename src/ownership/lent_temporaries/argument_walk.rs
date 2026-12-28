@@ -2,14 +2,15 @@ use super::built_temporaries::BuiltTemporaries;
 use super::drop_point::DropPoint;
 use super::drop_points::DropPoints;
 use super::drop_scope::DropScope;
+use super::early_drop_searches::EarlyDropSearches;
 use super::lenders::Lenders;
 use super::local_owners::LocalOwners;
 use super::passed::Passed;
 use super::reached_value::ReachedValue;
 use super::read_back::ReadBack;
-use crate::ownership::bound_locals::{BoundLocal, BoundLocals, LoopBinder, TakenPart};
+use super::settled_questions::{Question, SettledQuestions};
+use crate::ownership::bound_locals::{BoundLocal, LoopBinder, TakenPart};
 use crate::ownership::loan_slots::{CoercedReferences, WantedSlots};
-use crate::ownership::owned_parameters::OwnedParameters;
 use crate::ownership::result_source::ResultSource;
 use crate::types::{PositionTie, TypedExpr, TypedExprKind};
 
@@ -18,18 +19,26 @@ pub struct ArgumentWalk<'w, 'b, 'p, 'e> {
     owners: LocalOwners<'w, 'b, 'p, 'e>,
     temporaries: BuiltTemporaries<'w, 'b, 'p, 'e>,
     passed: Passed,
+    settled: &'w SettledQuestions,
+    early_drops: &'w EarlyDropSearches<'w, 'p>,
 }
 
 type Follow<'w, 'b, 'p, 'e> =
     fn(&ArgumentWalk<'w, 'b, 'p, 'e>, &'e TypedExpr, &WantedSlots) -> Option<ReachedValue<'e>>;
 
 impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
-    pub(super) fn among(owners: LocalOwners<'w, 'b, 'p, 'e>, scope: DropScope<'e>) -> Self {
+    pub(super) fn new(
+        owners: LocalOwners<'w, 'b, 'p, 'e>,
+        scope: DropScope<'e>,
+        (early_drops, settled): (&'w EarlyDropSearches<'w, 'p>, &'w SettledQuestions),
+    ) -> Self {
         Self {
             lenders: owners.lenders,
             owners,
             temporaries: BuiltTemporaries::new(owners.lenders, owners.place, scope),
             passed: Passed::AS_IT_IS,
+            settled,
+            early_drops,
         }
     }
 
@@ -53,6 +62,38 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     }
 
     fn lent_by(&self, argument: &'e TypedExpr, wanted: &WantedSlots) -> Option<ReachedValue<'e>> {
+        self.unless_settled(
+            Question::what_lends,
+            (argument, wanted),
+            Self::read_or_borrowed,
+        )
+    }
+
+    fn unless_settled(
+        &self,
+        question: fn(&TypedExpr, &WantedSlots) -> Question,
+        (value, wanted): (&'e TypedExpr, &WantedSlots),
+        follow: Follow<'w, 'b, 'p, 'e>,
+    ) -> Option<ReachedValue<'e>> {
+        if !self.owners.place.is_a_drop_point() {
+            return follow(self, value, wanted);
+        }
+        let question = question(value, wanted);
+        if self.settled.include(&question) {
+            return None;
+        }
+        let reached = follow(self, value, wanted);
+        if reached.is_none() && self.temporaries.settle_what_they_enclose() {
+            self.settled.settle(question);
+        }
+        reached
+    }
+
+    fn read_or_borrowed(
+        &self,
+        argument: &'e TypedExpr,
+        wanted: &WantedSlots,
+    ) -> Option<ReachedValue<'e>> {
         if let Some(read) = self.lenders.holders.reborrowed_read(argument) {
             let read_as = CoercedReferences::between(&read.ty, &argument.ty);
             self.borrowed_through(read, &read_as.behind(wanted))
@@ -107,8 +148,12 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         points.iter().find_map(|point| {
             (point.values().iter()).find_map(|(value, wanted)| {
                 let owners = LocalOwners::at_a_drop_point(point, self.lenders);
-                ArgumentWalk::among(owners, DropScope::LiftedFrom(value))
-                    .reached_from(value, wanted)
+                ArgumentWalk::new(
+                    owners,
+                    DropScope::LiftedFrom(value),
+                    (self.early_drops, self.settled),
+                )
+                .reached_from(value, wanted)
             })
         })
     }
@@ -123,6 +168,18 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         if !self.lenders.program.type_holds_borrow(&value.ty) {
             return None;
         }
+        self.unless_settled(
+            Question::what_holds,
+            (value, wanted),
+            Self::held_among_parts,
+        )
+    }
+
+    fn held_among_parts(
+        &self,
+        value: &'e TypedExpr,
+        wanted: &WantedSlots,
+    ) -> Option<ReachedValue<'e>> {
         if let Some(found) = self.through_bound(value, wanted, Self::held_in) {
             return found;
         }
@@ -257,12 +314,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         if !points.scope.ends_before_the_result() {
             return None;
         }
-        let in_the_call = BoundLocals::in_value(call, self.lenders.parts);
-        let owned_parameters = OwnedParameters::default();
-        let locals = (&in_the_call, &in_the_call);
-        let owners = LocalOwners::of_a_call(self.lenders, &owned_parameters, locals);
-        ArgumentWalk::among(owners, DropScope::Call)
-            .first_temporary(self.lenders.sources.dropped_early(call))
+        self.early_drops.first_search_of(call)
     }
 
     pub(super) fn first_temporary(
@@ -276,19 +328,114 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     }
 
     pub(super) fn reached_through(&self, source: &ResultSource<'e>) -> Option<ReachedValue<'e>> {
+        #[cfg(test)]
+        tests::InnermostVisits::count(source.argument());
         let clone = self.lenders.clones.lent_by(source);
         if let Some(clone) = clone.and_then(|clone| self.temporaries.dropped(clone)) {
             return Some(clone);
         }
         let outlived = source.lives_with_its_result() && self.temporaries.end_before_the_result();
-        let argument = outlived.then(|| self.borrowed_whole(source.argument()));
-        argument.flatten().or_else(|| match source.tie() {
+        let argument = source.argument();
+        match source.tie() {
             PositionTie::Lent | PositionTie::LentOutermost => {
-                self.lent_by(source.argument(), source.wanted())
+                self.lent_by(argument, source.wanted())
             }
-            PositionTie::Held | PositionTie::HeldBeneath => {
-                self.held_in(source.argument(), source.wanted())
+            PositionTie::Held | PositionTie::HeldBeneath if outlived => {
+                self.borrowed_with_its_parts(argument, source.wanted())
             }
-        })
+            PositionTie::Held | PositionTie::HeldBeneath => self.held_in(argument, source.wanted()),
+        }
+    }
+
+    fn borrowed_with_its_parts(
+        &self,
+        argument: &'e TypedExpr,
+        wanted: &WantedSlots,
+    ) -> Option<ReachedValue<'e>> {
+        let borrowed = self.borrowed_whole(argument);
+        if argument.ty.is_reference() {
+            borrowed
+        } else {
+            borrowed.or_else(|| self.held_in(argument, wanted))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use crate::ownership::OwnershipChecker;
+    use crate::types::{InstantiationReport, TypedExpr, TypedSource};
+
+    thread_local! {
+        static VISITS: Cell<usize> = const { Cell::new(0) };
+    }
+
+    pub struct InnermostVisits;
+
+    impl InnermostVisits {
+        pub fn count(argument: &TypedExpr) {
+            if argument.is_place() {
+                VISITS.with(|visits| visits.set(visits.get() + 1));
+            }
+        }
+
+        fn take() -> usize {
+            VISITS.with(Cell::take)
+        }
+    }
+
+    struct NestedCalls {
+        level: &'static str,
+    }
+
+    impl NestedCalls {
+        const DEPTH: usize = 6;
+
+        fn assert_that_visits_grow_with_depth(&self) {
+            let shallow = self.visits(Self::DEPTH);
+            assert!(shallow > 0);
+            let deep = self.visits(2 * Self::DEPTH);
+            assert!(deep <= 2 * shallow, "{shallow} visits grew to {deep}");
+        }
+
+        fn visits(&self, depth: usize) -> usize {
+            InnermostVisits::take();
+            let mut program = TypedSource::expand(&self.source(depth)).typed();
+            OwnershipChecker::check(&mut program, &InstantiationReport::default())
+                .expect("the argument lends no temporary");
+            InnermostVisits::take()
+        }
+
+        fn source(&self, depth: usize) -> String {
+            let innermost = "(as-str y)".to_string();
+            let argument = (0..depth).fold(innermost, |nested, _| self.level.replace('_', &nested));
+            format!(
+                "(type same (fn ((ref str)) (ref str)))
+                (defn same (text) text)
+                (defn hello (name) (fn () (println \"hi\" name)))
+                (defn main ()
+                  (local y (str \"b\"))
+                  (local f (hello {argument}))
+                  (f))"
+            )
+        }
+    }
+
+    #[test]
+    fn a_call_with_a_written_tie_follows_its_argument_once() {
+        NestedCalls { level: "(same _)" }.assert_that_visits_grow_with_depth();
+    }
+
+    #[test]
+    fn a_template_that_drops_its_argument_early_follows_it_once() {
+        NestedCalls { level: "(trim _)" }.assert_that_visits_grow_with_depth();
+    }
+
+    #[test]
+    fn an_if_between_calls_follows_each_choice_once() {
+        let level = "(same (if (= 1 1) _ \"k\"))";
+        NestedCalls { level }.assert_that_visits_grow_with_depth();
     }
 }

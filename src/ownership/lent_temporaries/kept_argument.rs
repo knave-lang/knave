@@ -1,8 +1,10 @@
 use super::argument_scope::ArgumentScope;
 use super::argument_walk::ArgumentWalk;
+use super::early_drop_searches::EarlyDropSearches;
 use super::emitted_parameters::EmittedParameters;
 use super::local_owners::LocalOwners;
 use super::reached_value::ReachedValue;
+use super::settled_questions::SettledQuestions;
 use super::walk_place::WalkPlace;
 use crate::ownership::result_source::ResultSource;
 use crate::types::TypedBinder;
@@ -35,19 +37,29 @@ impl<'w, 'b, 'p, 'e> KeptArgument<'w, 'b, 'p, 'e> {
     }
 
     fn temporary_beneath(&self, copied_through: usize) -> Option<ReachedValue<'e>> {
-        ArgumentWalk::among(self.owners, self.scope.drops())
+        self.first_among(self.owners, copied_through)
+    }
+
+    fn first_among(
+        &self,
+        owners: LocalOwners<'w, 'b, 'p, 'e>,
+        copied_through: usize,
+    ) -> Option<ReachedValue<'e>> {
+        let early_drops = EarlyDropSearches::new(owners.lenders);
+        let settled = SettledQuestions::default();
+        ArgumentWalk::new(owners, self.scope.drops(), (&early_drops, &settled))
             .first_temporary([self.source(copied_through)])
     }
 
     fn unwritten_references_among(&self, copied_through: usize) -> usize {
         let owners = LocalOwners {
             parameters: None,
-            place: WalkPlace::UnwrittenReferences,
+            place: WalkPlace::UnwrittenReferences {
+                bound: self.owners.place.bound(),
+            },
             ..self.owners
         };
-        let read = ArgumentWalk::among(owners, self.scope.drops())
-            .reached_through(&self.source(copied_through));
-        usize::from(read.is_some())
+        usize::from(self.first_among(owners, copied_through).is_some())
     }
 
     fn source(&self, copied_through: usize) -> ResultSource<'e> {

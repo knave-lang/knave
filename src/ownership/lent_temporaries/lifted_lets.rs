@@ -31,6 +31,10 @@ impl LiftedLets {
         }
     }
 
+    pub(super) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     pub(super) fn include(&self, local: &TypedExpr) -> bool {
         matches!(&local.kind, TypedExprKind::Leaf(TypedLeaf::Local(binding)) if self.0.contains(binding))
     }

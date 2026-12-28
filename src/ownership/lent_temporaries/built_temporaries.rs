@@ -70,6 +70,12 @@ impl<'w, 'b, 'p, 'e> BuiltTemporaries<'w, 'b, 'p, 'e> {
         self.place.is_a_drop_point() || self.scope.ends_before_the_result()
     }
 
+    pub(super) fn settle_what_they_enclose(&self) -> bool {
+        matches!(self.views, StoredViews::Lent)
+            && matches!(self.text, TextReferences::Lent)
+            && self.place.drops_all_that_it_encloses()
+    }
+
     pub(super) fn dropped(&self, value: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         let is_dropped = !self.views.are_copied_out_of(&value.ty)
             && !self.text.copy(&value.ty)

@@ -1,0 +1,5 @@
+(defn enter-a-borrowed-vector! ((rows (mut (vec (ref (vec int))))))
+  (set! (at (at rows 0) 1) 9))
+
+(defn enter-a-borrowed-map! ((counts (mut (vec (ref (sorted-map string int))))))
+  (set! (at (at counts 0) "a") 9))

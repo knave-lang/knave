@@ -1,3 +1,5 @@
+use rustc_hash::FxHashSet;
+
 use super::access::{
     BindingAccess, DeclarationAccess, DeferralAccess, FactAccess, FormContext, GenericAccess,
     RecordAccess, ReportAccess, SchemeAccess, SubstitutionAccess,
@@ -10,15 +12,15 @@ use super::fields::{FieldBoundProblems, FieldReadSelection};
 use super::forms::{KeyBorrowCheck, MissingTraitReports, TypeUnification, UnknownResolution};
 use super::generalized_parameters::GeneralizedParameters;
 use super::missing_read::MissingRead;
-use super::obligation_queue::ObligationQueue;
 use super::obligations::{
-    MissingTrait, MissingTraitExplanation, ObligationPass, OpenItemExplanation, SolverEvent,
+    MissingTrait, MissingTraitExplanation, ObligationPass, ObligationQueue, ObligationScheduler,
+    OpenItemExplanation, SolverEvent,
 };
 use super::problems::TypeProblems;
 use super::row_settlement::RowSettlement;
 use super::signature_names::SignatureNames;
 use super::structural::StructuralTraitPass;
-use super::ty::{Bound, GenericId, Type};
+use super::ty::{Bound, GenericId, Type, TypeVar};
 use super::unifier::DeferredEquality;
 use super::unproven_bound_sources::UnprovenBoundSources;
 use crate::diagnostic::Diagnostic;
@@ -37,9 +39,24 @@ where
     }
 
     pub(super) fn discharge_obligations(&mut self, pass: ObligationPass) {
+        self.recheck_deferred();
+        let events = self.context.solve_obligations(pass);
+        self.settle_events(events);
+    }
+
+    pub(super) fn discharge_linked(&mut self, open: FxHashSet<TypeVar>) {
+        self.recheck_deferred();
+        let events = self.context.solve_linked_obligations(open);
+        self.settle_events(events);
+    }
+
+    fn recheck_deferred(&mut self) {
         AssociatedValueCheck::new(self.context).recheck_deferred_equalities();
         self.context.recheck_key_borrows();
-        for event in self.context.solve_obligations(pass) {
+    }
+
+    fn settle_events(&mut self, events: Vec<SolverEvent>) {
+        for event in events {
             match event {
                 SolverEvent::MissingTrait {
                     bound,
@@ -159,8 +176,13 @@ where
         + SubstitutionAccess,
 {
     fn solve_obligations(&mut self, pass: ObligationPass) -> Vec<SolverEvent> {
-        let obligations = self.unifier_mut().obligations().take();
+        let obligations = ObligationScheduler::new(self.unifier_mut()).take_due(pass);
         self.obligation_solver(pass).discharge_all(obligations)
+    }
+
+    fn solve_linked_obligations(&mut self, open: FxHashSet<TypeVar>) -> Vec<SolverEvent> {
+        let obligations = ObligationScheduler::new(self.unifier_mut()).take_linked(open);
+        (self.obligation_solver(ObligationPass::Deferring)).discharge_all(obligations)
     }
 
     fn obligations(&mut self) -> &mut ObligationQueue {

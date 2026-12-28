@@ -4,7 +4,7 @@ use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::loan_slots::{Slot, SlotLinks, SlotMove, SlotStep, TracedPart};
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::types::{AccessPath, AccessStep, Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct BuiltValueWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -33,8 +33,8 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
                         self.part(walked, payload, TracedPart::Payload(*variant, field))
                     })
             }
-            TypedExprKind::Assoc(collection, keys, item) => {
-                self.updated(collection, (keys, item), at)
+            TypedExprKind::Assoc(collection, path, item) => {
+                self.updated(collection, (path, item), at)
             }
             TypedExprKind::Try { value, .. } => {
                 let item = SlotMove::OUT_OF_THE_FIRST_ARGUMENT.into();
@@ -77,23 +77,25 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
     fn updated(
         &mut self,
         collection: &'w TypedExpr,
-        (keys, item): (&'w [TypedExpr], &'w TypedExpr),
+        (path, item): (&'w AccessPath<TypedExpr>, &'w TypedExpr),
         at: PointId,
     ) -> Walked {
         let read = self.walk.expr(collection, at);
         let moved = self.walk.moved_after(read, collection);
-        let keyed = keys
-            .iter()
+        let keyed = path
+            .keys()
             .fold(moved, |walked, key| self.scattered(walked, key));
-        let into_item = Self::into_item(&collection.ty, keys.len());
+        let into_item = Self::into_item(&collection.ty, path);
         self.part(keyed, item, TracedPart::BuiltAlong(into_item))
     }
 
-    fn into_item(collection: &Type, keys: usize) -> SlotLinks {
+    fn into_item(collection: &Type, path: &AccessPath<TypedExpr>) -> SlotLinks {
         let mut item = Slot::TOP;
         let mut held = collection;
-        for _ in 0..keys {
-            let Type::Named(_, arguments) = held else {
+        for step in path.steps() {
+            let (AccessStep::Index(_) | AccessStep::MapKey(_), Type::Named(_, arguments)) =
+                (step, held)
+            else {
                 return SlotLinks::everywhere();
             };
             let Some((last, others)) = arguments.split_last() else {

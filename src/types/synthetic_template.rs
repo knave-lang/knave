@@ -1,9 +1,13 @@
+mod path_template;
 mod template_read;
 
 pub use template_read::TemplateRead;
 
+use path_template::PathTemplate;
+
+use super::fields::AccessPath;
 use super::template_ties::TemplateTies;
-use crate::core::{Conversion, RustTemplate};
+use crate::core::{RustTemplate, TextOrigin};
 
 pub struct SyntheticTemplate {
     text: &'static str,
@@ -29,7 +33,6 @@ impl SyntheticTemplate {
     pub const VALUES: Self = Self::borrowing("{&0}.values()", TemplateRead::LastArgument);
     pub const PUSH: Self = Self::untied("{0}.push({1})");
     pub const PUSH_TEXT: Self = Self::untied("{0}.push_str({1})");
-    pub const SET_AT_KEY: Self = Self::untied("*{0}.get_mut({1}).unwrap() = {2}");
     pub const ASSIGN: Self = Self::untied("*{0} = {1}");
     pub const MAP_UPDATE: Self = Self {
         text: "@map-update",
@@ -69,17 +72,12 @@ impl SyntheticTemplate {
         }
     }
 
-    pub fn set_at(depth: usize) -> String {
-        let indexes: String = (1..=depth)
-            .map(|index| format!("[{}]", Conversion::Index.placeholder(index)))
-            .collect();
-        format!("{{0}}{indexes} = {{{}}}", depth + 1)
+    pub fn set_at(path: &AccessPath<usize>) -> String {
+        PathTemplate::text(path)
     }
 
     pub fn builds(template: &RustTemplate) -> bool {
-        let text = &*template.template;
-        !template.has_written_type()
-            && (Self::named(text).is_some() || text == Self::set_at(text.matches('[').count()))
+        template.origin == TextOrigin::Embedded && !template.has_written_type()
     }
 
     pub fn stores_item(template: &RustTemplate) -> bool {
@@ -100,5 +98,36 @@ impl SyntheticTemplate {
 
     pub fn ties(&self) -> TemplateTies {
         TemplateTies::new(self.lifetime, self.held)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SyntheticTemplate;
+    use crate::core::{PrimitiveType, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
+    use crate::source::{SourceId, Span};
+
+    struct TemplateFixture;
+
+    impl TemplateFixture {
+        fn is_built(kind: TypeExprKind, origin: TextOrigin) -> bool {
+            let type_expr = TypeExpr::new(kind, Span::new(SourceId::new(0), 0..1));
+            let template = RustTemplate::without_clauses("{0}[{index 1}] = {2}", type_expr, origin);
+            SyntheticTemplate::builds(&template)
+        }
+    }
+
+    #[test]
+    fn the_compiler_builds_an_embedded_template_without_a_type() {
+        let written = TypeExprKind::Primitive(PrimitiveType::Bool);
+        assert!(TemplateFixture::is_built(
+            TypeExprKind::Hole,
+            TextOrigin::Embedded
+        ));
+        assert!(!TemplateFixture::is_built(
+            TypeExprKind::Hole,
+            TextOrigin::Written
+        ));
+        assert!(!TemplateFixture::is_built(written, TextOrigin::Embedded));
     }
 }

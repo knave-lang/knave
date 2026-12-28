@@ -18,7 +18,7 @@
       "id": 158108591386,
       "run_id": 51188545398,
       "run_attempt": 1,
-      "name": "cargo (macos-latest)",
+      "name": "cargo (macos-latest, rest)",
       "status": "completed",
       "conclusion": "success",
       "labels": [

@@ -98,9 +98,11 @@ A field vector is a place too, so `(set! (at (:items order) 0) 9)` emits `order.
 
 A map element assigns through `get_mut`, so `(set! (at m k) v)` borrows `k`, emits `*m.get_mut(&k).unwrap() = v` and panics on a missing key.
 
+A field of a vector element is a place for `set!`, so `(set! (:make (at (:bays g) 0)) "Nissan")` emits `g.bays[0].make = "Nissan"`.
+
 A target that is not a place is the same error as a `mut` argument.
 
-`set!` is a prelude macro over `set-at!`: an `at` target gives its indices as keys, and any other target gives none.
+`set!` is a prelude macro over `set-at!`: an `at` target, and a field read above an `at` form, give a path of keys and field keywords, and any other target gives none.
 
 ## Value updates
 
@@ -120,7 +122,11 @@ Rust itself could move it, which [RFC 0059](../../rfcs/0059-consistent-syntax.md
 
 `(assoc coll key value...)` consumes the collection and returns it changed, as `(assoc grid 1 alive)` emits `{ let mut grid = grid; grid[1] = alive; grid }`, and each further key and value pair updates the result of the one before.
 
-`(assoc-in value (step...) item)` walks a path of field keywords and indexes.
+`(assoc-in value (step...) item)` walks a path of field keywords, indexes and map keys.
+
+Field and index steps come in any order in a path and in a target of `set!`.
+
+A map key is the last step, and a step after it is `L0479`, because the key may be missing from the map and then the step has no value to change.
 
 A keyword step binds the changed field with `let` and updates the struct around it, so `(assoc-in line (:start :x) 3)` emits `{ let start = Point { x: 3, ..line.start }; Line { start, ..line } }`.
 
@@ -130,7 +136,21 @@ A base that is not a name binds with `let` first, so it runs once, and a field-r
 
 A chain of field reads rooted in a form that is not a name binds that form with `let` and reads the fields from it, so `(assoc-in (:badge (build)) (:at :x) 4)` emits `{ let base = build(); let at = Point { x: 4, ..base.badge.at }; Badge { at, ..base.badge } }`.
 
-A keyword may not follow an index step yet: it reports an error, because Rust cannot move an element out of a vector to update it.
+From the first index step or map key on, every step updates one place, because Rust cannot move an element out of a vector to update it. `(assoc-in garage (:bays 0 :make) "Nissan")` emits `{ let bays = { let mut value = garage.bays; value[0].make = "Nissan"; value }; Garage { bays, ..garage } }`.
+
+A field step after an index needs the struct that owns the field.
+
+If the element is a number literal whose type is open, the step is `L0410`.
+
+If the element's type is open otherwise, the one struct with that field decides it, a field that no struct declares is `L0408`, and a field that several structs declare is `L0407`.
+
+A step that enters a struct behind a shared borrow is `L0410`, because the path changes the struct in place: the vector or the field that holds the struct must own it or hold a `mut` of it.
+
+A field step that starts the path of `assoc-at` on a borrowed base, `mut` included, is `L0410` too, because `assoc-at` moves its base and returns it.
+
+An index into an element or a field that is no collection is `L0401` at that index, and so is a step into a collection behind a shared borrow.
+
+A `has` bound does not let a step change the field of a generic element.
 
 A collection update whose last key has no value is an error, and when its keys look like `(field value)` groups, the help shows the keyword form.
 

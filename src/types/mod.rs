@@ -145,6 +145,7 @@ mod lifetime_ties;
 mod link_sources;
 mod literal_defaults;
 mod literal_fit;
+mod literal_kind;
 mod literal_parameters;
 mod literal_primitives;
 mod literal_state;
@@ -169,7 +170,6 @@ mod named_functions;
 mod needed_trait;
 mod negative_index_literals;
 mod obligation_discharge;
-mod obligation_queue;
 mod obligations;
 mod occurs_check;
 mod opaque_positions;
@@ -407,8 +407,8 @@ pub use enum_table::EnumTable;
 pub use enums::{EnumDefinition, VariantDefinition, VariantPayload};
 pub use field_copies::{FieldCopies, JudgedDefinitions, PlacedCopies, PlacedCopy};
 pub use fields::{
-    FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement, FieldTraitPlan, FieldTraits,
-    WrittenRoot,
+    AccessPath, AccessStep, FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement,
+    FieldTraitPlan, FieldTraits, WrittenRoot,
 };
 pub use form_results::{FormResult, FormResults};
 pub use generalization::MentionedGenerics;
@@ -473,10 +473,10 @@ pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;
 pub use type_paster::TypePaster;
 pub use typed::{
-    AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
-    TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule,
-    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
+    Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument, TypedArm,
+    TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule, TypedPattern,
+    TypedPatternKind, TypedProgram, TypedStructExpr,
 };
 pub use typed_associated_type::TypedAssociatedType;
 pub use typed_conversion::TypedConversion;

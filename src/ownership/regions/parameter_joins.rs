@@ -85,12 +85,15 @@ impl<'r> ParameterJoins<'r> {
     }
 
     fn joined_by_store(&mut self, site: &StoreSite) -> StoredFlows {
-        let values = self.body.bound(site.value);
-        let targets = if values.is_empty() {
-            FxHashSet::default()
-        } else {
-            self.body.bound(site.target)
-        };
-        StoredFlows { values, targets }
+        let sources = self.body.bound(site.value);
+        if sources.is_empty() {
+            return StoredFlows::default();
+        }
+        let crossed_references_by_target = (self.body.bound(site.target.expr()).into_iter())
+            .map(|target| (target, site.target.crossed_from(target)))
+            .collect();
+        let (looked_up_keys, values) =
+            (sources.into_iter()).partition(|source| site.looked_up_through == Some(*source));
+        StoredFlows::new(values, looked_up_keys, crossed_references_by_target)
     }
 }

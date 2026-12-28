@@ -1,0 +1,10 @@
+(defstruct lot
+  :cars (vec int))
+
+(defn park! ((l (mut lot)))
+  (set! (at (:cars l) 0) 3))
+
+(defn main ()
+  (let (l (->lot (vec 1 2)))
+    (park! (mut l))
+    (prn l)))

@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::{
-    Borrow, PassedCall, Type, TypedAssignment, TypedExpr, TypedExprKind, TypedProgram,
+    AccessStep, Borrow, PassedCall, Type, TypedAssignment, TypedExpr, TypedExprKind, TypedProgram,
     TypedStructExpr, WholeWrite,
 };
 
@@ -36,6 +36,11 @@ impl InPlaceChanges {
         match &expr.kind {
             TypedExprKind::Assign(assignment) if WholeWrite::of(assignment).is_some() => {
                 Self::whole_write(assignment, changed);
+            }
+            TypedExprKind::Assign(assignment) => {
+                let steps = assignment.path.steps().iter();
+                changed.extend(steps.filter_map(AccessStep::field_owner));
+                Self::changing_expression(expr, changed);
             }
             _ => Self::changing_expression(expr, changed),
         }

@@ -108,6 +108,8 @@ mod tests {
             (def rest (rust "&{0}[1..]"
               (where ('a) (fn ((ref 'a (vec int))) (ref 'a (slice int))))))
             (def beside-one (rust "({&0}, 1)" (where ('a) (fn ((vec int)) (pair (ref 'a (vec int)) int)))))
+            (def lent-beside (rust "({0}, {1})"
+              (where ('a) (fn ((ref 'a (vec int)) int) (pair (ref 'a (vec int)) int)))))
             (defn name-of ((n (ref noisy))) (as-str (:name n)))
             (defn cut (s) (subs s 0 1))"#;
 
@@ -167,6 +169,7 @@ mod tests {
             "(pair (ref greeting) 1)",
             "(pair 1 (ref (vec 1)))",
             "(beside-one (vec 1))",
+            "(lent-beside (vec 1) 1)",
             "(assoc tag :title \"b\")",
         ] {
             assert!(!LentToAName::keeps_the_name(part), "{part}");

@@ -1,3 +1,5 @@
+mod typed_match;
+
 use std::rc::Rc;
 
 use super::Type;
@@ -5,8 +7,8 @@ use super::let_bindings::LetBindings;
 use super::passing::PassedCall;
 use super::sought_locals::SoughtLocals;
 use super::typed::{
-    LetValue, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
+    LetValue, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 use crate::core::BindingId;
 
@@ -330,14 +332,6 @@ impl TypedLambda {
             .iter_mut()
             .chain(self.body.binders_mut())
             .collect()
-    }
-}
-
-impl TypedMatch {
-    pub fn reachable_arms(&self) -> impl Iterator<Item = &TypedArm> {
-        let unreachable = &self.coverage.unreachable_positions;
-        let arms = self.arms.iter().enumerate();
-        arms.filter_map(|(position, arm)| (!unreachable.contains(&position)).then_some(arm))
     }
 }
 

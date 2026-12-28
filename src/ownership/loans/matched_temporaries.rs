@@ -1,6 +1,6 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
-use crate::types::{TypedExpr, TypedMatch, TypedPattern};
+use crate::types::{TypedExpr, TypedMatch};
 
 pub struct MatchedTemporaries<'r> {
     borrow_holding: &'r BorrowHoldingTypes<'r>,
@@ -12,7 +12,7 @@ impl<'r> MatchedTemporaries<'r> {
     }
 
     pub fn lend_to_the_name_of(&self, matched: &TypedMatch) -> bool {
-        TypedPattern::is_the_sole_name(matched) && self.lend_to(&matched.value)
+        matched.sole_name().is_some() && self.lend_to(&matched.value)
     }
 
     fn lend_to(&self, value: &TypedExpr) -> bool {

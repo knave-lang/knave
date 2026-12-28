@@ -36,7 +36,7 @@ impl<'w> ArmExit<'w> {
     }
 
     fn stored_binders(&self) -> Vec<&'w TypedBinder> {
-        let binds_the_whole = self.arm.pattern.is_name();
+        let binds_the_whole = self.arm.pattern.name().is_some();
         if binds_the_whole || !self.matched.value.ty.is_reference() {
             self.arm.pattern.binders()
         } else {

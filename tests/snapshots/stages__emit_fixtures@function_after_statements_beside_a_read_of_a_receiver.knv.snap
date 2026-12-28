@@ -57,22 +57,6 @@ struct Crate {
     weight: i64,
 }
 
-fn struct_lends_another_place_that_is_read(mut c: Crate, text: &str) -> i64 {
-    let mut xs: Vec<i64> = vec![1_i64];
-    c.fill(
-        {
-            let prefix = text;
-            println!("{}", prefix);
-            |x: &str| {
-                println!("{}", crate::rt::length(prefix.len()));
-                x.trim()
-            }
-        },
-        &mut xs,
-        crate::rt::length(xs.len()),
-    )
-}
-
 fn struct_has_no_other_method_of_that_name(mut c: Crate, text: &str) -> i64 {
     c.see(
         {
@@ -163,10 +147,6 @@ fn main() {
         "{}",
         struct_has_no_other_method_of_that_name(Crate { weight: 1 }, "a")
     );
-    println!(
-        "{}",
-        struct_lends_another_place_that_is_read(Crate { weight: 1 }, "a")
-    );
     println!("{}", rust_has_the_name_of_the_method("a"));
     println!("{}", function_is_alone());
     println!("{}", arm_opens_a_box(Chain::Link(2, Box::new(None))));
@@ -175,10 +155,6 @@ fn main() {
 
 trait Viewed {
     fn see<'a>(&mut self, _: impl Fn(&'a str) -> &'a str, _: i64) -> i64;
-}
-
-trait Filled {
-    fn fill<'a>(&mut self, _: impl Fn(&'a str) -> &'a str, _: &mut Vec<i64>, _: i64) -> i64;
 }
 
 trait Grown {
@@ -219,18 +195,6 @@ impl Viewed for Crate {
 impl Counted for Crate {
     fn count_of(&self) -> i64 {
         self.weight
-    }
-}
-
-impl Filled for Crate {
-    fn fill<'a>(
-        &mut self,
-        shorten: impl FnOnce(&'a str) -> &'a str,
-        xs: &mut Vec<i64>,
-        n: i64,
-    ) -> i64 {
-        xs.push(crate::rt::length(shorten(" abc ").len()));
-        n + self.weight
     }
 }
 
@@ -409,4 +373,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_after_statements_beside_a_read_of_a_receiver.knv"]; const ENCODED: &'static str = r"'$#D$I$#M$5'##?J$#M$0'&#R$T$#P$?'##@[$#P$:'$#?C$#Q$7'##0D$#Q$.'%#T$V$#S$1'##B]$#S$,'%#07#N$,'$#0T$#R$.'&.()#N$&'$1$%#L$$'&#D$I$#Y$5'##?J$#Y$0'%#9=#\$<'$#;A#]$7'##,B#]$.'$#T$V$#a$1'##B]$#a$,'%#07#Z$,'%#U$[$#_$>'##C$b$#_$9'##4C%#_$0'$#45#`$6###4<#`$0'$&01#^$.'&/()#Z$&'$2$%#X$$''#9=#J%<'$#;A#K%7'##,B#K%.'$#T$W$#O%6'##BX$#O%,'%#07#H%,'%#U$[$#M%>'##C$b$#M%9'##4C%#M%0'$#45#N%6###4<#N%0'$&01#L%.'&/()#H%&'$1$%#G%$'&#$0#Q%/'$#03#R%.''#D$I$#F&5'##?J$#F&0'$#()#G&-'%#=A#I&='$#?E$#J&8'##0F$#J&/'%#U$[$#L&?'##C$b$#L&:'##4C%#L&1'$#45#M&7###4<#M&1'$&01#K&/'$*,-#H&-'$#,3#N&-'$#>@#O&2'$$,(#O&-##.()#G&&'$1$%#E&$'&#()#U&,'%#=A#W&<'$#?E$#X&7'##0F$#X&.'%#U$[$#Z&>'##C$b$#Z&9'##4C%#Z&0'$#45#[&6###4<#[&0'$&01#Y&.'$*,-#V&,'$#,-#\&6#$$,(#\&,##-()#U&&'$/$%#T&$'&#D$I$#b&5'##?J$#b&0'%#9=#E'?'$#;A#F':'##,B#F'1'$#T$V$#J'4'##B]$#J'/'%#07#C'/'%#U$[$#H'A'##C$b$#H'<'##4C%#H'3'$#45#I'9###4<#I'3'$&01#G'1'&/()#C'&'$2$%#a&$'&#$.#L'-'$#-0#L'9'##2D$#L'=''#D$I$#Q'5'##?J$#Q'0'%#T$V$#R'>'##B]$#R'9'%#07#R','$#0T$#R'3'&*()#R'&'$-$%#P'$'&#D$I$#W'5'##?J$#W'0'&#K$P$#Y'3'%#AB#Z'L$'##D$H$#Z'U$###D$R$#Z'N$'##0S$#Z'C$'%#T$V$#['1'##B]$#[','%#07#X','$#0T$#Z'\$'&/()#X'&'$2$%#V'$'&#D$I$#`'5'##?J$#`'0'&#0A#b'0'$#BD$#b'G$'##0K$#b'B'$&B-#b','%#07#a','$#0T$#a'/'&-()#a'&'$0$%#_'$'(#7M$#E(0'##7O$#E(/'##(P$#E(&'$#7L$#F(0'##M$P$#F(G$'##7Q$#F(/'##(R$#F(&'$#7S$#G(0'##Y$^$#G(S$'##T$_$#G(N$'##a$D%#G(V$'##7E%#G(/'##(F%#G(&'&#,S$#H(0'##D%E%#H(J%'##T$G%#H(Y$'##I%L%#I(Y$'$$,(#H(/'#&()#H(&'&#,S$#J(0'##D%E%#J(J%'##T$G%#J(Y$'##I%L%#K(Y$'$$,(#J(/'#&()#J(&'$#7V$#L(0'##W$Z$#L(Q$'##7[$#L(/'##(\$#L(&'$#7H$#M(0'##7J$#M(/'##(K$#M(&'$#7F$#N(0'##S$T$#N(M$'##_$C%#N(O$'##G$E%#N(A'##7F%#N(/'##(G%#N(&'$#7P$#O(0'##7R$#O(/'##(S$#O(&'$5$%#D($'7#,0#5/'##H$O$#58'##P$W$#5@'##H$X$#57'##6_$#52###,`$#5('$#,-#6('$&()#4&'(#,0#A/'##H$O$#A8'##P$W$#A@'##H$X$#A7'##6_$#A2###,`$#A('$#,-#B('$&()#@&'(#>B#H$:'##,I$#H$5'$%()#H$&'(#,7#V%.'##L$S$#W%4'##T$[$#W%<'##L$\$#W%3'##:C%#W%.###,C%#V%('$#,-#X%('$&()#U%&'(#,7#[%4'$%()#[%&'-#,.#_%/'##F$M$#_%8'##N$U$#_%@'##F$V$#_%7'##4]$#_%2###,^$#_%('$#,-#`%+'##0;#`%-$##,;#`%('$+()#^%&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_after_statements_beside_a_read_of_a_receiver.knv"]; const ENCODED: &'static str = r"'$#D$I$#E$5'##?J$#E$0'&#R$T$#H$?'##@[$#H$:'$#?C$#I$7'##0D$#I$.'%#T$V$#K$1'##B]$#K$,'%#07#F$,'$#0T$#J$.'&.()#F$&'$1$%#D$$'&#D$I$#Q$5'##?J$#Q$0'%#9=#T$<'$#;A#U$7'##,B#U$.'$#T$V$#Y$1'##B]$#Y$,'%#07#R$,'%#U$[$#W$>'##C$b$#W$9'##4C%#W$0'$#45#X$6###4<#X$0'$&01#V$.'&/()#R$&'$2$%#P$$''#9=#b$<'$#;A#C%7'##,B#C%.'$#T$W$#G%6'##BX$#G%,'%#07#`$,'%#U$[$#E%>'##C$b$#E%9'##4C%#E%0'$#45#F%6###4<#F%0'$&01#D%.'&/()#`$&'$1$%#_$$'&#$0#I%/'$#03#J%.''#()#Y%,'%#=A#[%<'$#?E$#\%7'##0F$#\%.'%#U$[$#^%>'##C$b$#^%9'##4C%#^%0'$#45#_%6###4<#_%0'$&01#]%.'$*,-#Z%,'$#,-#`%6#$$,(#`%,##-()#Y%&'$/$%#X%$'&#D$I$#F&5'##?J$#F&0'%#9=#I&?'$#;A#J&:'##,B#J&1'$#T$V$#N&4'##B]$#N&/'%#07#G&/'%#U$[$#L&A'##C$b$#L&<'##4C%#L&3'$#45#M&9###4<#M&3'$&01#K&1'&/()#G&&'$2$%#E&$'&#$.#P&-'$#-0#P&9'##2D$#P&=''#D$I$#U&5'##?J$#U&0'%#T$V$#V&>'##B]$#V&9'%#07#V&,'$#0T$#V&3'&*()#V&&'$-$%#T&$'&#D$I$#[&5'##?J$#[&0'&#K$P$#]&3'%#AB#^&L$'##D$H$#^&U$###D$R$#^&N$'##0S$#^&C$'%#T$V$#_&1'##B]$#_&,'%#07#\&,'$#0T$#^&\$'&/()#\&&'$2$%#Z&$'&#D$I$#D'5'##?J$#D'0'&#0A#F'0'$#BD$#F'G$'##0K$#F'B'$&B-#F','%#07#E','$#0T$#E'/'&-()#E'&'$0$%#C'$'(#7M$#I'0'##7O$#I'/'##(P$#I'&'$#7L$#J'0'##M$P$#J'G$'##7Q$#J'/'##(R$#J'&'$#7S$#K'0'##Y$^$#K'S$'##T$_$#K'N$'##a$D%#K'V$'##7E%#K'/'##(F%#K'&'&#,S$#L'0'##D%E%#L'J%'##T$G%#L'Y$'##I%L%#M'Y$'$$,(#L'/'#&()#L'&'$#7V$#N'0'##W$Z$#N'Q$'##7[$#N'/'##(\$#N'&'$#7H$#O'0'##7J$#O'/'##(K$#O'&'$#7F$#P'0'##S$T$#P'M$'##_$C%#P'O$'##G$E%#P'A'##7F%#P'/'##(G%#P'&'$#7P$#Q'0'##7R$#Q'/'##(S$#Q'&'$1$%#H'$'3#,0#-/'##H$O$#-8'##P$W$#-@'##H$X$#-7'##6_$#-2###,`$#-('$#,-#.('$&()#,&'(#,0#9/'##H$O$#98'##P$W$#9@'##H$X$#97'##6_$#92###,`$#9('$#,-#:('$&()#8&'(#>B#@:'##,I$#@5'$%()#@&'(#,7#N%.'##L$S$#O%4'##T$[$#O%<'##L$\$#O%3'##:C%#O%.###,C%#N%('$#,-#P%('$&()#M%&'(#,7#S%4'$%()#S%&"; }

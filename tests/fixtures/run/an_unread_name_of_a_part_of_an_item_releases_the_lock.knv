@@ -1,0 +1,45 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct (nest a)
+  :in a)
+
+(type relock (fn ((ref cell)) i64))
+
+(defn relock (c)
+  (held (peek (lock-it c))))
+
+(type unread-parts (fn (cell) unit))
+
+(defn unread-parts (c)
+  (loop (t (unwrap (some (ref (:r (at (vec (->duo :l (lock-it c) :r 5)) 0))))))
+    (println "loop" (relock c)))
+  (match (pair (unwrap (some (ref (:r (at (vec (->duo :l (lock-it c) :r 5))
+                                          0)))))
+               1)
+    ((pair t k) (println "pair" k (relock c))))
+  (match (:in (->nest :in (ref (:r (at (vec (->duo :l (peek (lock-it c)) :r 5))
+                                       0)))))
+    (t (println "field" (relock c)))))
+
+(defn main () (unread-parts (new-cell)))

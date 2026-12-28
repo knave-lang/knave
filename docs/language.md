@@ -48,6 +48,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [lost-borrows](language/lost-borrows.md) | what a value lends after a call or a store that hides which borrow it takes, and the loans of a replaced field |
 | [moves-and-updates](language/moves-and-updates.md) | moves, field reads, `set!`, `assoc` and `update` |
 | [parameter-modes](language/parameter-modes.md) | whether an unwritten parameter is copied, borrowed, changed or owned, and which types are Copy |
+| [dropped-temporaries](language/dropped-temporaries.md) | which temporaries of an argument a closure result keeps, and which the argument drops before the call, `L0520` |
 | [arguments](language/arguments.md) | how a call passes each argument, and in which order |
 | [adjustment](language/adjustment.md) | the borrow, dereference or copy where a value meets an expected type, and bare text |
 | [try](language/try.md) | `try`, `let-try`, `try->` and error conversion |

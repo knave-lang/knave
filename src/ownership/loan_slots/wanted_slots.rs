@@ -34,6 +34,20 @@ impl WantedSlots {
             .any(|slot| slot.is_exact() && *slot != Slot::TOP)
     }
 
+    pub fn name_the_reference_alone(&self) -> bool {
+        self.slots.contains(&Slot::TOP) && !self.name_a_part_of_a_wanted_slot()
+    }
+
+    fn name_a_part_of_a_wanted_slot(&self) -> bool {
+        (self.slots.iter()).any(|part| {
+            part.is_exact() && (self.slots.iter()).any(|whole| Self::is_a_part_of(*part, *whole))
+        })
+    }
+
+    fn is_a_part_of(part: Slot, whole: Slot) -> bool {
+        !whole.is_exact() && part.path() != whole.path() && part.within(whole).is_some()
+    }
+
     pub fn reaching(&self, links: &SlotLinks) -> Self {
         let sources = links.reversed();
         Self {
@@ -43,11 +57,6 @@ impl WantedSlots {
                 .flat_map(|slot| sources.carry(*slot))
                 .collect(),
         }
-    }
-
-    pub fn behind_references(&self, references: usize) -> Self {
-        let read = SlotLinks::from(SlotMove::TO_THE_REFERENT);
-        (0..references).fold(self.clone(), |wanted, _| wanted.reaching(&read))
     }
 
     pub fn of_the_referent(&self) -> Self {

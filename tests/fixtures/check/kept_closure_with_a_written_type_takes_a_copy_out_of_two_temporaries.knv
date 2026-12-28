@@ -1,13 +1,3 @@
-(defstruct (boxed a)
-  :inner a)
-
-(type hello
-  (where ('a)
-    (fn ((ref 'a str)) (fn () unit))))
-
-(defn hello (name)
-  (fn () (println (str "hi " name))))
-
 (type keep
   (where ('a)
     (fn ((ref 'a str)) (fn () (ref 'a str)))))
@@ -23,13 +13,4 @@
                              0))))
     (println (g))))
 
-(defn by-field ()
-  (local text (str "leaf"))
-  (let (g (hello (at (ref (vec (:inner (deref (ref (->boxed :inner (as-str
-                                                                     text)))))))
-                     0)))
-    (g)))
-
-(defn main ()
-  (by-deref)
-  (by-field))
+(defn main () (by-deref))

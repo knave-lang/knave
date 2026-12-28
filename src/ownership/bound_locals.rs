@@ -11,7 +11,7 @@ use crate::types::{
 #[derive(Clone, Copy)]
 pub enum BoundLocal<'e> {
     Value(&'e TypedExpr),
-    LoopBinder(&'e TypedBinder, &'e TypedExpr),
+    LoopBinder(LoopBinder<'e>),
     Whole(&'e TypedExpr, TakenPart<'e>),
     PartOf(&'e TypedExpr, TakenPart<'e>),
     Unresolved,
@@ -21,6 +21,20 @@ pub enum BoundLocal<'e> {
 pub struct TakenPart<'e> {
     pub pattern: &'e TypedPattern,
     pub taken_from: &'e TypedMatch,
+}
+
+#[derive(Clone, Copy)]
+pub struct LoopBinder<'e> {
+    pub binder: &'e TypedBinder,
+    pub start: &'e TypedExpr,
+    pub position: usize,
+}
+
+impl BoundLocal<'_> {
+    pub fn is_passed_again(&self, (holder, position): (&TypedExpr, usize)) -> bool {
+        matches!(self, Self::LoopBinder(binder) if binder.position == position)
+            && matches!(holder.kind, TypedExprKind::Recur(_))
+    }
 }
 
 impl<'e> TakenPart<'e> {
@@ -201,12 +215,16 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
     }
 
     fn loop_binders(&mut self, body: &'e TypedLambda, arguments: &'e [TypedArgument]) {
-        for (parameter, argument) in body.params.iter().zip(arguments) {
+        for (position, (parameter, argument)) in body.params.iter().zip(arguments).enumerate() {
             self.taken_by_binders
                 .insert(parameter.binding, &argument.value);
             self.bind_local(
                 parameter.binding,
-                BoundLocal::LoopBinder(parameter, &argument.value),
+                BoundLocal::LoopBinder(LoopBinder {
+                    binder: parameter,
+                    start: &argument.value,
+                    position,
+                }),
             );
         }
         self.lets(&body.body);

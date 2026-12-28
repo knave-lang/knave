@@ -1,12 +1,13 @@
-use super::loan_slots::WantedSlots;
+use super::loan_slots::{CoercedReferences, WantedSlots};
 use crate::types::{
     Borrow, ExtraLayers, PositionTie, Type, TypedArgument, TypedExpr, TypedExprKind, TypedProgram,
 };
 
 pub struct ResultSource<'e> {
     tie: PositionTie,
+    lives_with_its_result: bool,
     argument: &'e TypedExpr,
-    borrow: Borrow,
+    coerced_references: CoercedReferences,
     wanted: WantedSlots,
 }
 
@@ -14,6 +15,13 @@ pub struct KeptArgument<'e, 't> {
     argument: &'e TypedArgument,
     parameter: Option<&'t Type>,
     wanted: WantedSlots,
+    coercion: Coercion,
+}
+
+#[derive(Clone, Copy)]
+enum Coercion {
+    ByRust,
+    Written,
 }
 
 impl<'e> ResultSource<'e> {
@@ -29,9 +37,10 @@ impl<'e> ResultSource<'e> {
         };
         Self {
             tie,
+            lives_with_its_result: false,
             argument: &argument.value,
-            borrow: argument.borrow,
-            wanted: WantedSlots::all().behind_references(references_copied_through),
+            coerced_references: Self::left_to_coerce(argument.borrow, references_copied_through),
+            wanted: CoercedReferences::from(references_copied_through).behind(&WantedSlots::all()),
         }
     }
 
@@ -43,6 +52,8 @@ impl<'e> ResultSource<'e> {
         let value = &kept.argument.value;
         let lends_itself =
             !program.type_holds_borrow(value.ty.referent()) || kept.lends_a_whole_temporary();
+        let lives_with_its_result =
+            tie == PositionTie::Lent && kept.wanted_under(tie).name_the_reference_alone();
         let tie = match tie {
             PositionTie::Lent if !lends_itself => PositionTie::Held,
             tie => tie,
@@ -50,21 +61,36 @@ impl<'e> ResultSource<'e> {
         Self {
             wanted: kept.wanted_under(tie),
             tie,
+            lives_with_its_result,
             argument: value,
-            borrow: kept.argument.borrow,
+            coerced_references: match kept.coercion {
+                Coercion::ByRust => Self::left_to_coerce(kept.argument.borrow, kept.extra_layers()),
+                Coercion::Written => CoercedReferences::NONE,
+            },
         }
+    }
+
+    fn left_to_coerce(borrow: Borrow, references: usize) -> CoercedReferences {
+        CoercedReferences::from(match borrow {
+            Borrow::Deref(written) => references.saturating_sub(written),
+            _ => references,
+        })
     }
 
     pub fn wanted(&self) -> &WantedSlots {
         &self.wanted
     }
 
+    pub fn lives_with_its_result(&self) -> bool {
+        self.lives_with_its_result
+    }
+
     pub fn tie(&self) -> PositionTie {
         self.tie
     }
 
-    pub fn copies_the_argument_out(&self) -> bool {
-        matches!(self.borrow, Borrow::Deref(_))
+    pub fn coerced_references(&self) -> CoercedReferences {
+        self.coerced_references
     }
 
     pub fn argument(&self) -> &'e TypedExpr {
@@ -82,6 +108,14 @@ impl<'e, 't> KeptArgument<'e, 't> {
             argument,
             parameter,
             wanted,
+            coercion: Coercion::ByRust,
+        }
+    }
+
+    pub fn written_in_a_template(self) -> Self {
+        Self {
+            coercion: Coercion::Written,
+            ..self
         }
     }
 
@@ -101,10 +135,11 @@ impl<'e, 't> KeptArgument<'e, 't> {
             Borrow::Shared | Borrow::Mutable if tie != PositionTie::Lent => {
                 self.wanted.of_the_referent()
             }
-            _ => {
-                let layers = ExtraLayers::of(self.argument, self.parameter).count();
-                self.wanted.behind_references(layers)
-            }
+            _ => CoercedReferences::from(self.extra_layers()).behind(&self.wanted),
         }
+    }
+
+    fn extra_layers(&self) -> usize {
+        ExtraLayers::of(self.argument, self.parameter).count()
     }
 }

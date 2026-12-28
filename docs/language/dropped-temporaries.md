@@ -1,0 +1,25 @@
+# Temporaries of an argument that a closure result keeps
+
+## What the result keeps
+
+An argument that is a reference to the borrow that the result keeps is copied through that reference, so only what lies beneath it is checked. The parameter keeps the references of its emitted Rust type, so a parameter without a written type that takes text keeps one, whether its caller's text has a written type or not.
+
+With `(defn hello (name) (fn () (println (str "hi " name))))`, `(hello (at (ref (vec (as-str y))) 0))` keeps only the borrow of `y`, and not the `vec`.
+
+A result that keeps the reference itself is an `L0520`, as when another call passes `hello` an `int`, which makes `hello` generic, or with `(defn greeter (name) (fn () name))`.
+
+## What the argument drops before the call
+
+A temporary that a template drops before it returns, such as `(ref (some (as-str y)))` in `(hash-map 1 (ref (some (as-str y))))`, is an `L0520` even when the result keeps only what lies beneath it, if the type of the result holds no borrow, as the closure of `hello`.
+
+If that type holds a borrow, or a `let` in the argument binds the template's value, a local owns the temporary for longer, and only a kept temporary is reported.
+
+A block of the argument, as a `let`, the body of a `loop`, a branch of an `if` or a `match` arm, drops its locals and its temporaries when it ends. A reference to one of them that leaves the block is an `L0520`, whatever the result keeps, only when the emitted value still is that reference, as `(ref v)` in `(hello (at (let (v (vec (as-str y))) (ref v)) 0))`.
+
+A block that gives the value beneath the reference copies it, so the temporary is not reported. The block reads the value out, as `(let (v (ref (pair 1 2))) (second v))`, or the parameter takes one reference less than the block's forms give, as in `(hello (if c (ref (as-str y)) (ref "a")))`.
+
+The value of a `let` in the argument, and the head of a `let-match`, drop their temporaries when they are bound, except those that Rust or an `owner` keeps for the local. A local that still holds a reference to a dropped one is an `L0520`.
+
+An item read out of a temporary is copied whether or not the temporary holds an item of another one, so `(hello (unwrap (deref (ref (some (:inner (->boxed :inner (as-str y))))))))` keeps only the borrow of `y`.
+
+A temporary in the head of a `match` that has several arms outlives the arms, so only a kept one is reported.

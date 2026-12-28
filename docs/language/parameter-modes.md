@@ -82,23 +82,7 @@ A reference into a place, as `(as-str s)` or `(at names 0)`, borrows no temporar
 
 A reference into a temporary, as `(as-str (str "ana"))` or `(at (vec 1 2) 0)`, is checked as the temporary it points into, through each call whose result borrows from an argument, and so is a borrow held inside an owned argument, as `(vec (as-str (str "a")))`.
 
-An argument that is a reference to the borrow that the result keeps is copied through that reference, so only what lies beneath it is checked. The parameter keeps the references of its emitted Rust type, so a parameter without a written type that takes text keeps one, whether its caller's text has a written type or not.
-
-With `(defn hello (name) (fn () (println (str "hi " name))))`, `(hello (at (ref (vec (as-str y))) 0))` keeps only the borrow of `y`, and not the `vec`.
-
-A result that keeps the reference itself is an `L0520`, as when another call passes `hello` an `int`, which makes `hello` generic, or with `(defn greeter (name) (fn () name))`.
-
-A temporary that a template drops before it returns, such as `(ref (some (as-str y)))` in `(hash-map 1 (ref (some (as-str y))))`, is an `L0520` even when the result keeps only what lies beneath it, if the type of the result holds no borrow, as the closure of `hello`.
-
-If that type holds a borrow, or a `let` in the argument binds the template's value, a local owns the temporary for longer, and only a kept temporary is reported.
-
-A reference to a temporary that leaves a block of the argument, as the tail of a `loop`, an `if`, a `let` or a `match` arm, points into a value that the block drops. It is an `L0520`, also when the result keeps only what lies beneath the reference.
-
-A block that reads the value out before it ends, as `(let (v (ref (pair 1 2))) (second v))`, copies it, so the temporary is not reported.
-
-An item that is itself read out of a second temporary is not copied through the first one. `(hello (unwrap (deref (ref (some (:inner (->boxed :inner (as-str y))))))))` is an `L0520` at `(some ...)`.
-
-A temporary in the head of a `match` that has several arms outlives the arms, so only a kept one is reported.
+[dropped-temporaries.md](dropped-temporaries.md) says when the result keeps only what lies beneath a temporary, and which temporaries an argument drops before the call.
 
 A value that a local inside the argument owns, as `x` in `(let (x (str "ana")) (as-str x))`, is an `L0520` too, labeled as dropped at the end of its block.
 
@@ -111,6 +95,8 @@ For a local that takes a value moved out of a place that outlives the result, a 
 Any other place is a local of the block or, when a function or a closure returns the result, a local of that function.
 
 For a returned result, a borrow of a local of the returning function that owns its value is an `L0520` too, at the argument, labeled as dropped when the function returns, whatever the local was bound to: `name` in `(let (name (str "ana")) (greeter name))`, or in `(let (name moved) (greeter name))` for an owned parameter `moved`.
+
+The same holds for a result that a `local` binds before the function or the closure returns it, as `g` in `(local g (hello (as-str y)))`.
 
 A local bound to a borrow, such as a borrowed parameter, or to a value of a type parameter's type, which may be a borrow, is not reported.
 

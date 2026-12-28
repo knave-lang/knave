@@ -1,6 +1,7 @@
 use super::bound_locals::TakenPart;
 use super::loan_slots::{
-    AddedReference, FieldReads, PartSource, PatternLinks, SlotMove, TracedPart, WantedSlots,
+    AddedReference, CoercedReferences, DeclaredParts, FieldReads, PartSource, PatternLinks,
+    SlotMove, TracedPart, WantedSlots,
 };
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
@@ -9,6 +10,7 @@ use crate::types::{
 
 pub struct HeldParts<'p> {
     fields: FieldReads<'p>,
+    built: DeclaredParts<'p>,
 }
 
 type WantedPart<'e> = (&'e TypedExpr, WantedSlots);
@@ -17,6 +19,7 @@ impl<'p> HeldParts<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             fields: FieldReads::new(program),
+            built: DeclaredParts::new(program),
         }
     }
 
@@ -36,7 +39,10 @@ impl<'p> HeldParts<'p> {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
                 vec![(owner, self.of_the_owner((owner, label), holder, wanted))]
             }
-            TypedExprKind::Deref(reference) => vec![(reference, wanted.behind_references(1))],
+            TypedExprKind::Deref(reference) => {
+                let read = CoercedReferences::read_through(reference, holder);
+                vec![(reference, read.behind(wanted))]
+            }
             TypedExprKind::Try { value, .. } => {
                 vec![(
                     value,
@@ -72,7 +78,10 @@ impl<'p> HeldParts<'p> {
             .map(|(written, payload)| {
                 let field = order.field_of(written);
                 let moves = self.fields.moves_of(TracedPart::Payload(variant, field));
-                (payload, wanted.reaching(moves.built()))
+                let coerced = self
+                    .built
+                    .coerced_into_the_payload((variant, field), payload);
+                (payload, coerced.behind(&wanted.reaching(moves.built())))
             })
             .collect()
     }
@@ -89,9 +98,8 @@ impl<'p> HeldParts<'p> {
             AddedReference::ToACopy => wanted.reaching(&SlotMove::INTO_A_REFERENCE.into()),
         };
         let moves = self.fields.moves_of(TracedPart::FieldOf(&owner.ty, label));
-        stored
-            .reaching(moves.read())
-            .behind_references(self.fields.stored_references(owner).len())
+        let stored_references = self.fields.stored_references(owner).len();
+        CoercedReferences::from(stored_references).behind(&stored.reaching(moves.read()))
     }
 
     fn of_the_children(holder: &TypedExpr) -> Vec<WantedPart<'_>> {
@@ -112,7 +120,10 @@ impl<'p> HeldParts<'p> {
             .iter()
             .map(|(label, value)| {
                 let moves = (self.fields).moves_of(TracedPart::NamedField(structure, &label.name));
-                (value, wanted.reaching(moves.built()))
+                let coerced = self
+                    .built
+                    .coerced_into_the_field((structure, &label.name), value);
+                (value, coerced.behind(&wanted.reaching(moves.built())))
             })
             .collect()
     }

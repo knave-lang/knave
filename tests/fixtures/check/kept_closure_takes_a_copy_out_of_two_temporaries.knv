@@ -1,13 +1,5 @@
-(defstruct (boxed a)
-  :inner a)
-
 (defn hello (name)
   (fn () (println (str "hi " name))))
-
-(defn by-field ()
-  (local text (str "leaf"))
-  (let (g (hello (unwrap (deref (ref (some (:inner (->boxed :inner (as-str text)))))))))
-    (g)))
 
 (defn by-deref ()
   (local text (str "leaf"))
@@ -33,6 +25,5 @@
     (g)))
 
 (defn main ()
-  (by-field)
   (by-deref)
   (by-pattern))

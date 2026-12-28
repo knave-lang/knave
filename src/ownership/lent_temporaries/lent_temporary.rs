@@ -1,9 +1,9 @@
 use super::argument_scope::ArgumentScope;
 use super::argument_walk::ArgumentWalk;
+use super::drop_scope::DropScope;
 use super::emitted_parameters::EmittedParameters;
 use super::lenders::Lenders;
 use super::lent_value::LentValue;
-use super::temporary_drops::TemporaryDrops;
 use crate::core::BindingId;
 use crate::ownership::bound_locals::{BoundLocal, BoundLocals};
 use crate::ownership::call_result_sources::CallResultSources;
@@ -50,7 +50,8 @@ impl<'p> LentTemporary<'p> {
         result: ResultScope,
     ) -> ArgumentScope<'_, 'p, 'e> {
         let outliving = result.outliving_value_to_walk(call);
-        let drops = TemporaryDrops::beside(&call.call.ty, self.lenders.program);
+        let argument = &call.argument.value;
+        let drops = DropScope::of_an_argument(argument, call.call, self.lenders.program);
         ArgumentScope::new((call.argument, drops), outliving, self.lenders.parts)
     }
 
@@ -63,7 +64,7 @@ impl<'p> LentTemporary<'p> {
         let owned_parameters = OwnedParameters::default();
         let locals = (scope.walked_locals(), scope.argument_locals());
         let walk =
-            ArgumentWalk::new(&self.lenders, &owned_parameters, locals).with_drops(scope.drops());
+            ArgumentWalk::new(&self.lenders, &owned_parameters, locals).within(scope.drops());
         let reached = walk.first_temporary([scope.kept_by(parameter, &self.emitted_parameters)])?;
         let kind = self.kind_of_kept(scope, result, reached.value());
         Some(LentValue::of(reached, kind))
@@ -105,7 +106,7 @@ impl<'p> LentTemporary<'p> {
         let owned_parameters = result.owned_parameters();
         let locals = (function_locals, scope.argument_locals());
         let walk =
-            ArgumentWalk::new(&self.lenders, &owned_parameters, locals).with_drops(scope.drops());
+            ArgumentWalk::new(&self.lenders, &owned_parameters, locals).within(scope.drops());
         let reached = walk.first_temporary([scope.kept_by(parameter, &self.emitted_parameters)])?;
         let value = reached.value();
         let search = OwnedParameterSearch {
@@ -151,7 +152,8 @@ impl<'p> LentTemporary<'p> {
 
     fn moved_from<'e>(bound: &BoundLocals<'_, '_, 'e>, place: &TypedExpr) -> Option<&'e TypedExpr> {
         match bound.of(place) {
-            Some(BoundLocal::LoopBinder(_, start) | BoundLocal::Whole(start, _)) => Some(start),
+            Some(BoundLocal::LoopBinder(binder)) => Some(binder.start),
+            Some(BoundLocal::Whole(start, _)) => Some(start),
             _ => bound.owner(place),
         }
     }

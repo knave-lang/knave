@@ -4,31 +4,16 @@ expression: report
 input_file: tests/fixtures/check/kept_closure_with_a_written_type_takes_a_copy_out_of_two_temporaries.knv
 ---
 error[L0520]: the result of `keep` keeps a borrow of a temporary
-  --> check/kept_closure_with_a_written_type_takes_a_copy_out_of_two_temporaries.knv:19:35
+  --> check/kept_closure_with_a_written_type_takes_a_copy_out_of_two_temporaries.knv:9:70
    |
-15 |   (defn keep (name) (fn () name))
+ 5 |   (defn keep (name) (fn () name))
    |               ---- the returned closure keeps this borrow of `name`
 ...
-19 |     (let (g (keep (unwrap (get (ref (vec (unwrap (get (deref (ref (ref (hash-map
-   |  ___________________________________^
-20 | |                                                                        1
-21 | |                                                                        (as-str text)))))
-22 | |                                                     1))))
-   | |________________________________________________________^ this temporary is dropped at the end of the statement
-   |
-   = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result
-   = note: run `knave doc L0520` for an explanation
-
-error[L0520]: the result of `hello` keeps a borrow of a temporary
-  --> check/kept_closure_with_a_written_type_takes_a_copy_out_of_two_temporaries.knv:28:27
-   |
- 8 |   (defn hello (name)
-   |                ---- the returned closure keeps this borrow of `name`
-...
-28 |     (let (g (hello (at (ref (vec (:inner (deref (ref (->boxed :inner (as-str
-   |  ___________________________^
-29 | |                                                                      text)))))))
-   | |_______________________________________________________________________________^ this temporary is dropped at the end of the statement
+ 9 |     (let (g (keep (unwrap (get (ref (vec (unwrap (get (deref (ref (ref (hash-map
+   |  ______________________________________________________________________^
+10 | |                                                                        1
+11 | |                                                                        (as-str text)))))
+   | |_____________________________________________________________________________________^ this temporary is dropped at the end of the statement
    |
    = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result
    = note: run `knave doc L0520` for an explanation

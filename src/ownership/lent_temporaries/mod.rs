@@ -1,14 +1,22 @@
 mod argument_scope;
 mod argument_walk;
-mod copied_items;
+mod block_locals;
+mod built_temporaries;
+mod drop_point;
+mod drop_points;
+mod drop_scope;
 mod dropped_temporaries;
 mod emitted_parameters;
 mod lenders;
 mod lent_temporary;
 mod lent_value;
+mod lifted_lets;
 mod local_owners;
+mod passed;
 mod reached_value;
-mod temporary_drops;
+mod read_back;
+mod stored_views;
+mod walk_place;
 
 pub use lent_temporary::LentTemporary;
 pub use lent_value::LentValue;

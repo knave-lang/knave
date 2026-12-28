@@ -2,8 +2,8 @@ use crate::core::BindingId;
 use crate::ownership::call_result_sources::CallResultSources;
 use crate::ownership::held_parts::HeldParts;
 use crate::ownership::promoted_constants::PromotedConstants;
-use crate::types::owners::BuiltParts;
-use crate::types::{Type, TypedExpr, TypedProgram};
+use crate::types::owners::{BuiltParts, LetBlockLiteral};
+use crate::types::{ReturnedValues, TypedExpr, TypedProgram};
 
 pub struct Lenders<'p> {
     pub program: &'p TypedProgram,
@@ -15,11 +15,12 @@ pub struct Lenders<'p> {
 
 impl Lenders<'_> {
     pub fn build_a_temporary(&self, value: &TypedExpr) -> bool {
-        !value.is_place() && !self.constants.is_promoted(value)
+        let emitted = LetBlockLiteral::of(value).unwrap_or(value);
+        !value.is_place() && !self.constants.is_promoted(emitted)
     }
 
-    pub fn store_a_view(&self, holder: &Type) -> bool {
-        matches!(holder, Type::Named(_, items) if items.iter().any(Type::is_held_as_view))
+    pub fn chosen_values<'e>(&self, value: &'e TypedExpr) -> Option<Vec<&'e TypedExpr>> {
+        ReturnedValues::new(self.program).chosen_values(value)
     }
 
     pub fn borrow_parameter(&self, binding: BindingId) -> bool {

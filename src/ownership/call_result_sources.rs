@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::every_borrow_kept::EveryBorrowKept;
-use super::loan_slots::WantedSlots;
+use super::loan_slots::{CoercedReferences, WantedSlots};
 use super::loans::{BodyWalk, DividedValues, KeptReads, LoanRules, PassedFlows};
 use super::result_source::{KeptArgument, ResultSource};
 use super::result_ties::ResultTies;
@@ -31,9 +31,14 @@ impl<'p> CallResultSources<'p> {
         call: &'e TypedExpr,
         wanted: &WantedSlots,
     ) -> Option<Vec<ResultSource<'e>>> {
+        let read_as = &call.ty;
         let call = PassedCall::of(call)?;
         let ties = self.rules.ties().of(call)?;
+        let result = call.callee.ty.function_result().unwrap_or(read_as);
+        let wanted = &CoercedReferences::between(result, read_as).behind(wanted);
         let flows = PassedFlows::of(call, &BodyWalk::new(&self.rules));
+        let templates = &self.program.templates.borrows;
+        let is_a_template = templates.read_template(call.callee, false, |_, _| true);
         let sources = (call.arguments)
             .iter()
             .enumerate()
@@ -45,6 +50,11 @@ impl<'p> CallResultSources<'p> {
                 };
                 (!wanted.is_empty()).then(|| {
                     let kept = KeptArgument::new(argument, call.parameter(position), wanted);
+                    let kept = if is_a_template {
+                        kept.written_in_a_template()
+                    } else {
+                        kept
+                    };
                     ResultSource::kept_by_call(tie, kept, self.program)
                 })
             })

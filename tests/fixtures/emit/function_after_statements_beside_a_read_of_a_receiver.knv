@@ -31,7 +31,7 @@
           (local prefix text)
           (println prefix)
           (fn ((x (ref str)))
-            (println prefix)
+            (println (len prefix))
             (trim x)))
         (len xs)))
 

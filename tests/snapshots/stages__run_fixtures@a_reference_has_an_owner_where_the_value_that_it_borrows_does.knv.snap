@@ -10,6 +10,7 @@ a pattern true2
 an owned value true
 a borrow of an owned value true
 a reference of the expected type true
+a shared lifetime alone true
 a reference in a let false
 a borrow of a borrow in a let false
 a written borrow in a let true

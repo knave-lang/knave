@@ -63,6 +63,13 @@
 
 (defn twice (value) value)
 
+(type guard-twice
+  (where ('l)
+    (fn ((ref 'l (ref 'l guard)))
+      (ref 'l (ref 'l guard)))))
+
+(defn guard-twice (value) value)
+
 (type outer-of
   (where ('l a)
     (fn ((ref 'l (ref 'l a))) (ref 'l a))))
@@ -98,7 +105,9 @@
     (let (_ (held-by (ref (moved (lock-it c)))))
       (println "a borrow of an owned value " (free? c)))
     (let (_ (same (ref (peek (lock-it c)))))
-      (println "a reference of the expected type " (free? c)))))
+      (println "a reference of the expected type " (free? c)))
+    (let (_ (held-by (guard-twice (ref (peek (lock-it c))))))
+      (println "a shared lifetime alone " (free? c)))))
 
 (type kept (fn (cell) unit))
 

@@ -135,7 +135,6 @@ impl<'b> From<&'b BodyFacts<'_>> for StoredLoans<'b> {
         Self {
             graph: &facts.graph,
             loans: &facts.loans,
-            closures_made: facts.closures.iter().map(Closure::made_at).collect(),
             regions: facts.regions.clone(),
             returned: &facts.exits.returned,
         }

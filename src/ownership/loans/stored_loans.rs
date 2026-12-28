@@ -7,7 +7,6 @@ use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::loans_beside_closures::LoansBesideClosures;
 use super::point_graph::PointGraph;
-use super::point_id::PointId;
 use super::receiving_call::ReceivingCall;
 use super::storing_locals::StoringLocals;
 use super::value_regions::ValueRegions;
@@ -16,7 +15,6 @@ use crate::core::BindingId;
 pub struct StoredLoans<'b> {
     pub graph: &'b PointGraph,
     pub loans: &'b LoanTable,
-    pub closures_made: Vec<PointId>,
     pub regions: ValueRegions,
     pub returned: &'b Holdings,
 }
@@ -48,15 +46,8 @@ impl<'b> StoredLoans<'b> {
     }
 
     fn stored(&self, storing: &StoringLocals) -> Vec<(BindingId, LoanId)> {
-        let of_calls = self
-            .loans
-            .receipts()
-            .calls()
-            .iter()
-            .map(|call| self.received_by(call));
-        let of_closures = self.closures_made.iter().map(|made| self.made_at(*made));
-        (of_calls.chain(of_closures))
-            .flat_map(|met| self.stored_among(&met, storing))
+        (self.loans.receipts().calls().iter())
+            .flat_map(|call| self.stored_among(&self.received_by(call), storing))
             .collect()
     }
 
@@ -77,12 +68,6 @@ impl<'b> StoredLoans<'b> {
 
     fn lender_of(&self, loan: LoanId) -> BindingId {
         self.loans.loan(loan).lending().lent().root()
-    }
-
-    fn made_at(&self, point: PointId) -> BTreeSet<LoanId> {
-        (self.loans.ids())
-            .filter(|loan| self.loans.loan(*loan).made_at() == point)
-            .collect()
     }
 
     fn received_by(&self, call: &ReceivingCall) -> BTreeSet<LoanId> {

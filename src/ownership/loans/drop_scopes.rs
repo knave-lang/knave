@@ -169,26 +169,28 @@ impl<'w> DropScopes<'w> {
         if scope.dropped.is_empty() && !matches!(value, LeftValue::OfArm(..)) {
             return;
         }
-        let is_used = match value {
+        let carried = if self.uses(&value) {
+            left.held.clone()
+        } else {
+            Holdings::default()
+        };
+        if let LeftValue::OfArm(arm, matched) = value
+            && carried != Holdings::default()
+        {
+            (self.left.arms).push(ArmExit::new(arm, matched, carried.clone()));
+        }
+        self.end(left.end, scope.dropped, carried);
+    }
+
+    fn uses(&self, value: &LeftValue<'_>) -> bool {
+        match value {
             LeftValue::Unused => false,
             LeftValue::Of(value) => !self.notes.discards(value),
             LeftValue::OfArm(arm, _) => {
                 !(arm.body.tail()).is_some_and(|tail| self.notes.discards(tail))
             }
             LeftValue::Assigned => true,
-        };
-        let carried = if is_used {
-            left.held.clone()
-        } else {
-            Holdings::default()
-        };
-        if let LeftValue::OfArm(arm, matched) = value
-            && !left.holds_nothing()
-            && is_used
-        {
-            (self.left.arms).push(ArmExit::new(arm, matched, carried.clone()));
         }
-        self.end(left.end, scope.dropped, carried);
     }
 
     pub fn end_open(&mut self, ended: EndedScopes, left: &Walked) {

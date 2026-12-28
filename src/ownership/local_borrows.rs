@@ -70,16 +70,25 @@ impl<'e> LocalBorrows<'e> {
             TypedExprKind::Call(callee, arguments) if expr.ty.holds_reference() => {
                 self.borrowing_call(expr.span, callee, arguments)
             }
-            TypedExprKind::Struct(TypedStructExpr::Field(..)) if expr.ty.is_reference() => {
-                (self.lent_by_the_owner_of(expr)).map(|lent| LocalBorrow::new(expr.span, lent))
-            }
-            TypedExprKind::Struct(TypedStructExpr::New(owner, fields)) => {
-                self.borrowing_field(*owner, fields)
-            }
+            TypedExprKind::Struct(structure) => self.borrowing_struct(expr, structure),
             TypedExprKind::Variant(variant, payloads, order) => {
                 self.borrowing_payload(*variant, payloads, order)
             }
             TypedExprKind::Control(control) => self.returned_from(control),
+            _ => None,
+        }
+    }
+
+    fn borrowing_struct(
+        &self,
+        expr: &'e TypedExpr,
+        structure: &'e TypedStructExpr,
+    ) -> Option<LocalBorrow<'e>> {
+        match structure {
+            TypedStructExpr::Field(..) if expr.ty.is_reference() => {
+                (self.lent_by_the_owner_of(expr)).map(|lent| LocalBorrow::new(expr.span, lent))
+            }
+            TypedStructExpr::New(owner, fields) => self.borrowing_field(*owner, fields),
             _ => None,
         }
     }
@@ -186,7 +195,7 @@ impl<'e> LocalBorrows<'e> {
         };
         let dropped = match borrowed.place_root() {
             Some(root) => owned.of(root),
-            None => Self::temporary(borrowed, constants),
+            None => constants.dropped_temporary(borrowed),
         }?;
         Some(DroppedBorrow { dropped, borrowed })
     }
@@ -216,10 +225,6 @@ impl<'e> LocalBorrows<'e> {
 
     fn block_yields_borrowed_parameter(&self, block: &TypedBlock) -> bool {
         Self::tail_of(block).is_some_and(|tail| self.yields_borrowed_parameter(tail))
-    }
-
-    fn temporary(borrowed: &TypedExpr, constants: PromotedConstants) -> Option<DroppedValue> {
-        constants.dropped_temporary(borrowed)
     }
 
     fn lent_reference(&self, binding: BindingId) -> Option<DroppedValue> {

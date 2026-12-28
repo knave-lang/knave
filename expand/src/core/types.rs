@@ -1,4 +1,4 @@
-use super::{BindingId, BoundField, PrimitiveType, ReferenceKind};
+use super::{BindingId, FieldLabel, PrimitiveType, ReferenceKind};
 use crate::source::Span;
 
 #[derive(
@@ -82,15 +82,11 @@ pub struct TypeBinder {
     pub lifetime: bool,
 }
 
-impl TypeBinder {
-    pub const UNSIZED: &'static str = "unsized";
-}
-
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct TypeBound {
     pub binding: BindingId,
     pub argument: Option<TypeExpr>,
-    pub field: Option<BoundField>,
+    pub field: Option<FieldLabel>,
 }
 
 impl TypeBound {

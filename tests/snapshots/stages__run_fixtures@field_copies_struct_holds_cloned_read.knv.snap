@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_struct_holds_cloned_read.knv
+---
+a1
+b2
+c3
+d

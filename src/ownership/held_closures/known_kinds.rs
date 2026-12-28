@@ -3,6 +3,7 @@ use super::held_types::HeldTypes;
 use super::kind_maps::KindMaps;
 use super::parameter_kinds::ParameterKinds;
 
+#[derive(Default)]
 pub(in crate::ownership) struct KnownKinds {
     parameters: ParameterKinds,
     bindings: BoundKinds,
@@ -18,6 +19,10 @@ impl KnownKinds {
             held: maps.held.clone(),
             results: maps.results.clone(),
         }
+    }
+
+    pub(in crate::ownership) fn held(&self) -> &HeldTypes {
+        &self.held
     }
 
     pub(in crate::ownership) fn agrees_with(&self, maps: KindMaps<'_>) -> bool {

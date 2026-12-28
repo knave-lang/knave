@@ -1,6 +1,6 @@
 use super::growth_finding::GrowthFinding;
 use super::growth_policy::GrowthPolicy;
-use super::measurement::Measurement;
+use super::method_description::MethodDescription;
 use super::missing_subject::MissingSubject;
 
 #[derive(Clone, Copy)]
@@ -40,7 +40,7 @@ impl BaselineRole {
 
     pub fn explanation(self) -> String {
         match self {
-            Self::Gated => format!("\n{}\n\n{}", Self::criterion(), Measurement::method()),
+            Self::Gated => format!("\n{}\n\n{}", Self::criterion(), MethodDescription),
             Self::Informational => String::new(),
         }
     }

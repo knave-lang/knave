@@ -1,0 +1,21 @@
+(defstruct (duo a b)
+  :v a
+  :w b)
+
+(defstruct (tag t)
+  :k int
+  :v t)
+
+(defn next (x) (+ (:v x) 1))
+
+(defn next-of-pair (x)
+  (next (->duo (:v x) (:v x))))
+
+(defn relay (x) (next-of-pair x))
+
+(defn next-of-both (v)
+  (relay (->duo v v)))
+
+(defn main ()
+  (println (next-of-both 2))
+  (println (next-of-pair (->tag 1 7))))

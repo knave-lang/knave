@@ -10,13 +10,13 @@ use super::place_read::PlaceRead;
 use super::problems::OwnershipProblems;
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
 use crate::source::Span;
-use crate::types::PastedType;
+use crate::types::SuggestedType;
 
 pub struct MacroFieldRead<'n> {
     pub macro_name: Rc<str>,
     pub field: Rc<str>,
     pub field_span: Span,
-    pub field_type: PastedType,
+    pub field_type: SuggestedType,
     pub used: FieldReadUse<'n>,
 }
 
@@ -81,7 +81,8 @@ impl NeedsOwnershipProblems {
         let MacroFieldRead {
             macro_name, field, ..
         } = read;
-        let borrowed = format!("(ref {})", read.field_type);
+        let shown = format!("(ref {})", read.field_type.shown);
+        let written = format!("(ref {})", read.field_type.written);
         Diagnostic::error(
             DiagnosticCode::NEEDS_OWNERSHIP,
             Self::BORROWED_ARGUMENT_TITLE,
@@ -91,8 +92,8 @@ impl NeedsOwnershipProblems {
             ),
         )
         .with_help(format!(
-            "`{macro_name}` passes `:{field}` as a `{borrowed}`; {}",
-            Self::borrowed_field_fix(read, &borrowed)
+            "`{macro_name}` passes `:{field}` as a `{shown}`; {}",
+            Self::borrowed_field_fix(read, &written)
         ))
     }
 

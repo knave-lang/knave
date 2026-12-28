@@ -14,7 +14,7 @@ pub(super) struct Instance {
 
 impl Instance {
     pub(super) fn of(definition: &TypedDefinition, instantiated: &Type) -> Self {
-        let bindings = SchemeBindings::new(definition).by_generic(instantiated);
+        let bindings = SchemeBindings::new(&definition.scheme).by_generic(instantiated);
         let params = definition.scheme.params.iter();
         let arguments = params.map(|param| {
             let bound = bindings.get(&param.id);

@@ -7,15 +7,13 @@ use super::recur_check::RecurCheck;
 use super::rest_of_body::RestOfBody;
 use super::rust_form::RustForm;
 use super::shape::Shape;
-use super::try_check::TryCheck;
-use super::type_note::TypeNote;
-use super::{Expander, MacroCallLookup, binder_form::BinderForm};
+use super::{Expander, MacroCallLookup, binder_form::BinderForm, type_note::TypeNote};
 use super::{context::DefinitionContext, namespace_problems::NamespaceProblems};
+use super::{macro_trial::MacroTrial, try_check::TryCheck};
 use crate::core::{
     Arm, Binder, BindingId, BindingKind, Block, Control, ControlForm, Expr, ExprKind,
-    ExpressionForm, FieldLabel, FieldSpelling, KernelForm, Keyword, Lambda, Leaf, LeafForm,
-    Literal, Namespace, Pattern, PatternArguments, PatternKind, PatternPart, ReferenceKind,
-    StructExpr, StructForm, VariantInfo,
+    ExpressionForm, FieldLabel, KernelForm, Lambda, Leaf, LeafForm, Literal, Namespace, Pattern,
+    PatternArguments, PatternKind, PatternPart, ReferenceKind, StructExpr, StructForm, VariantInfo,
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind, Symbol};
@@ -86,14 +84,6 @@ impl Expander<'_> {
         Ok(Lambda::new(params, body))
     }
 
-    pub(super) fn field_label(&self, shape: &Shape, form: &Form) -> Result<FieldLabel, Diagnostic> {
-        Ok(FieldLabel {
-            name: shape.symbol(form)?.shared_name(),
-            span: form.span(),
-            spelling: FieldSpelling::Bare,
-        })
-    }
-
     pub(super) fn kernel_head(&self, form: &Form) -> Option<KernelForm> {
         let head = form.as_list()?.first()?.as_symbol()?;
         let lookup = self.bindings().lookup(head, Namespace::Value);
@@ -105,8 +95,8 @@ impl Expander<'_> {
 
     fn lower_symbol(&mut self, symbol: &Symbol, form: &Form) -> Result<Expr, Diagnostic> {
         let span = form.span();
-        if let Some(field_name) = Keyword::field_name(symbol.name()) {
-            return Ok(Expr::new(self.lower_field_reader(field_name, span), span));
+        if let Some(label) = self.field_labels().keyword(form) {
+            return Ok(Expr::new(self.lower_field_reader(label), span));
         }
         let binding = self
             .resolve_use(symbol, Namespace::Value, span)
@@ -122,20 +112,20 @@ impl Expander<'_> {
             .bindings()
             .resolve(symbol, Namespace::Type)
             .map(|_| symbol);
-        self.type_note.noted(unbound, type_name)
+        self.name_context.noted_once(unbound, type_name)
     }
 
     fn without_type_note<T>(&mut self, lower: impl FnOnce(&mut Self) -> T) -> T {
-        let outer = std::mem::replace(&mut self.type_note, TypeNote::shown());
+        let outer = self.name_context.replace_type_note(TypeNote::shown());
         let lowered = lower(self);
-        self.type_note = outer;
+        self.name_context.replace_type_note(outer);
         lowered
     }
 
     pub(super) fn with_fresh_type_note<T>(&mut self, lower: impl FnOnce(&mut Self) -> T) -> T {
-        let outer = std::mem::take(&mut self.type_note);
+        let outer = self.name_context.replace_type_note(TypeNote::default());
         let lowered = lower(self);
-        self.type_note = outer;
+        self.name_context.replace_type_note(outer);
         lowered
     }
 
@@ -152,7 +142,7 @@ impl Expander<'_> {
         symbol: &Symbol,
         form: &Form,
     ) -> Result<Expr, Diagnostic> {
-        match self.value_expansion(binding, form.clone())? {
+        match MacroTrial::new(self, binding).value_expansion(form.clone())? {
             Some(expanded) => self.lower_expansion(&expanded),
             None => Err(self.macro_as_value(binding, symbol, form.span())),
         }
@@ -190,11 +180,8 @@ impl Expander<'_> {
         let Some(head) = items.first() else {
             return Err(ExpandProblems::empty_call(form.span()));
         };
-        if let Some(field_name) = head
-            .as_symbol()
-            .and_then(|symbol| Keyword::field_name(symbol.name()))
-        {
-            return self.lower_field_keyword_call(form, field_name);
+        if let Some(label) = self.field_labels().keyword(head) {
+            return self.lower_field_keyword_call(form, label);
         }
         if let Some(kernel) = self.kernel_head(form) {
             return self.lower_kernel(kernel, form);
@@ -213,7 +200,7 @@ impl Expander<'_> {
         if let Some(failed) = self.failed_macro_use(form) {
             return Ok(failed);
         }
-        let callee = self.lower_callee(&items[0])?;
+        let callee = self.lower_callee(form, &items[0])?;
         let arguments = self.lower_arguments(&items[1..])?;
         Ok(Expr::new(
             ExprKind::Call(Box::new(callee), arguments),
@@ -221,7 +208,8 @@ impl Expander<'_> {
         ))
     }
 
-    fn lower_callee(&mut self, head: &Form) -> Result<Expr, Diagnostic> {
+    fn lower_callee(&mut self, call: &Form, head: &Form) -> Result<Expr, Diagnostic> {
+        self.name_context.record_call(call, self.phase);
         if self.names_struct(head) {
             return self.without_type_note(|expander| expander.lower_recovered(head));
         }
@@ -251,7 +239,9 @@ impl Expander<'_> {
     }
 
     fn reads_labels(&self, binding: BindingId, arguments: &[Form]) -> bool {
-        arguments.iter().any(|form| Self::field_of(form).is_some())
+        arguments
+            .iter()
+            .any(|form| Self::written_field_keyword(form).is_some())
             && (self.tables.variant_fields.contains_key(&binding)
                 || self.mislabels_payload(binding, arguments))
     }
@@ -263,7 +253,8 @@ impl Expander<'_> {
         );
         wrong_count
             && arguments.chunks(Self::LABEL_AND_VALUE).all(|pair| {
-                pair.len() == Self::LABEL_AND_VALUE && Self::field_of(&pair[0]).is_some()
+                pair.len() == Self::LABEL_AND_VALUE
+                    && Self::written_field_keyword(&pair[0]).is_some()
             })
     }
 
@@ -289,12 +280,9 @@ impl Expander<'_> {
         head: &Form,
         pair: &[Form],
     ) -> Result<(FieldLabel, Expr), Diagnostic> {
-        let field = Self::field_of(&pair[0]);
-        match (field, pair.get(1)) {
-            (Some(field), Some(value)) => Ok((
-                Self::keyword_label(field, pair[0].span()),
-                self.lower_recovered(value)?,
-            )),
+        let label = self.field_labels().keyword(&pair[0]);
+        match (label, pair.get(1)) {
+            (Some(label), Some(value)) => Ok((label, self.lower_recovered(value)?)),
             (Some(_), None) => Err(ExpandProblems::label_without_value(
                 head,
                 &self.tables.variant_fields[&binding],
@@ -306,10 +294,6 @@ impl Expander<'_> {
                 pair[0].span(),
             )),
         }
-    }
-
-    fn field_of(form: &Form) -> Option<&str> {
-        Keyword::field_name(form.as_symbol()?.name())
     }
 
     fn lower_arguments(&mut self, arguments: &[Form]) -> Result<Vec<Expr>, Diagnostic> {
@@ -578,19 +562,9 @@ impl Expander<'_> {
             return Err(shape.malformed(field));
         };
         Ok((
-            self.initializer_label(shape, label)?,
+            self.field_labels().keyword_or_bare(shape, label)?,
             self.lower_recovered(value)?,
         ))
-    }
-
-    fn initializer_label(&self, shape: &Shape, label: &Form) -> Result<FieldLabel, Diagnostic> {
-        match label
-            .as_symbol()
-            .and_then(|symbol| Keyword::field_name(symbol.name()))
-        {
-            Some(field_name) => Ok(Self::keyword_label(field_name, label.span())),
-            None => self.field_label(shape, label),
-        }
     }
 
     fn lower_field_access(&mut self, shape: &Shape) -> Result<ExprKind, Diagnostic> {
@@ -598,7 +572,7 @@ impl Expander<'_> {
         let value = self.lower_recovered(&items[1])?;
         Ok(ExprKind::Struct(StructExpr::Field(
             Box::new(value),
-            self.field_label(shape, &items[2])?,
+            self.field_labels().bare(shape, &items[2])?,
         )))
     }
 
@@ -772,8 +746,8 @@ impl Expander<'_> {
         let mut parts = Vec::with_capacity(forms.len());
         let mut remaining = forms;
         while let Some((form, rest)) = remaining.split_first() {
-            let (part, after) = match Self::written_field_keyword(form) {
-                Some(field_name) => self.lower_labeled_part(form, field_name, rest)?,
+            let (part, after) = match self.field_labels().keyword(form) {
+                Some(label) => self.lower_labeled_part(label, rest)?,
                 None => (PatternPart::Positional(self.lower_pattern(form)?), rest),
             };
             parts.push(part);
@@ -784,11 +758,9 @@ impl Expander<'_> {
 
     fn lower_labeled_part<'f>(
         &mut self,
-        keyword: &Form,
-        field_name: &str,
+        label: FieldLabel,
         rest: &'f [Form],
     ) -> Result<(PatternPart, &'f [Form]), Diagnostic> {
-        let label = Self::keyword_label(field_name, keyword.span());
         match rest.split_first() {
             Some((pattern, after)) if Self::written_field_keyword(pattern).is_none() => {
                 let pattern = self.lower_pattern(pattern)?;

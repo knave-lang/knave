@@ -36,7 +36,7 @@ mod clause_check;
 mod clause_choice;
 mod clone_rules;
 mod closure_carriage;
-mod closures;
+pub mod closures;
 mod collected_facts;
 #[cfg(test)]
 mod collected_program_fixture;
@@ -49,8 +49,7 @@ mod collection_item;
 mod collection_kind;
 mod component;
 mod conditionally_checked;
-mod constant_answers;
-mod constant_definitions;
+pub mod constants;
 mod constructed_types;
 mod contained_types;
 mod copied_out;
@@ -120,14 +119,11 @@ mod held_generics;
 mod held_types_walk;
 mod held_unknowns;
 mod held_view_borrow;
-mod impl_absorption;
-mod impl_item;
-mod impl_overlap;
-mod impl_position;
 mod implementation_check;
 mod implementation_collector;
 mod implementation_verdict;
 mod implementor_list;
+mod impls;
 mod index_checks;
 mod inferred_at;
 mod inferred_read;
@@ -141,12 +137,14 @@ mod instantiation;
 mod instantiation_target;
 mod key_borrow;
 mod labeled_fields;
+mod lambda_facts;
 mod lent_places;
 mod let_bindings;
 mod lifetime_ties;
 mod link_sources;
 mod literal_defaults;
 mod literal_fit;
+mod literal_kind;
 mod literal_parameters;
 mod literal_primitives;
 mod literal_state;
@@ -167,10 +165,10 @@ mod missing_read;
 mod mode_demands;
 mod mode_walk;
 mod mut_borrows;
+mod named_functions;
 mod needed_trait;
 mod negative_index_literals;
 mod obligation_discharge;
-mod obligation_queue;
 mod obligations;
 mod occurs_check;
 mod opaque_positions;
@@ -282,6 +280,7 @@ mod spelled_apart;
 mod stored_flows;
 mod string_view_calls;
 mod string_views;
+mod strongly_connected;
 mod struct_trait_help;
 mod structs;
 mod structural;
@@ -347,6 +346,7 @@ mod unlowered_variant;
 mod unproven_bound_sources;
 mod unsettled_reads;
 mod unsized_arguments;
+mod value_cycles;
 mod variable_linking;
 mod variant_arm_reference;
 mod variant_candidates;
@@ -360,7 +360,6 @@ mod vector_parameters;
 mod view_coercion;
 mod walk;
 mod whole_write;
-mod wrapper;
 mod written_argument;
 mod written_bodies;
 mod written_borrows;
@@ -388,11 +387,11 @@ pub use called_function::CalledFunction;
 pub use changed_root::ChangedRoot;
 pub use clause_choice::ClauseChoice;
 pub use clone_rules::CloneRules;
-pub use closures::{ClosureAnnotations, ClosureFacts, ClosureForms, RecordedClosures, TiedClosure};
+pub use closures::{
+    CaptureMode, ClosureAnnotations, ClosureFacts, ClosureForms, RecordedClosures, TiedClosure,
+};
 pub use collection::Collection;
 pub use collection_kind::CollectionKind;
-pub use constant_answers::ConstantAnswers;
-pub use constant_definitions::ConstantDefinitions;
 pub use copied_out::CopiedOut;
 pub use copy::{CopyRules, InferredCopies};
 pub use declarations::{Declarations, DeclaredTypes, TraitDeclarations, TypeDeclarations};
@@ -401,20 +400,21 @@ pub use definition_entry::DefinitionEntry;
 pub use definition_lookup::DefinitionLookup;
 pub use definition_table::DefinitionTable;
 pub use destructors::Destructors;
-pub use display::{TextSpelling, TypeDisplay};
+pub use display::{NameDisplay, TextSpelling, TypeDisplay};
 pub use endless_instantiation::EndlessInstantiationCheck;
 pub use enum_table::EnumTable;
 pub use enums::{EnumDefinition, VariantDefinition, VariantPayload};
 pub use field_copies::{FieldCopies, JudgedDefinitions, PlacedCopies, PlacedCopy};
 pub use fields::{
-    FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement, FieldTraitPlan, FieldTraits,
-    WrittenRoot,
+    AccessPath, AccessStep, FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement,
+    FieldTraitPlan, FieldTraits, WrittenRoot,
 };
 pub use form_results::{FormResult, FormResults};
 pub use generalization::MentionedGenerics;
 pub use graph::DefinitionGraph;
 pub use held_generics::{CheckedParameters, HeldGenerics};
 pub use held_view_borrow::{HeldViewBorrow, PassedReference};
+pub use impls::{ImplPosition, ImplSelection};
 pub use inherited_rules::InheritedRules;
 pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes};
 pub use lent_places::LentPlaces;
@@ -425,18 +425,19 @@ pub use map_type::MapType;
 pub use mode_demands::ModeDemands;
 pub use mode_walk::ModeWalk;
 pub use mut_borrows::MutBorrows;
+pub use named_functions::{FunctionValueWrapper, NamedFunction, WrappedFunction};
 pub use obligations::Implementor;
 pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;
 pub use parameter_borrows::ParameterBorrows;
 pub use passing::{
-    ArgumentChange, ParamMode, ParameterCopy, ParameterModes, ParameterRole, Parameterized,
-    PassedCall, PassedCallMut, StoredLenders,
+    ArgumentChange, ArgumentUsage, ParamMode, ParameterCopy, ParameterModes, ParameterRole,
+    Parameterized, PassedCall, PassedCallMut, ReadUsage, StoredLenders,
 };
-pub use pasted_type::PastedType;
+pub use pasted_type::{PastedType, SuggestedType};
 pub use pattern_part_types::PatternPartTypes;
 pub use payload_position::PayloadPosition;
-pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics};
+pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics, UnreachedBodies};
 pub use pipelines::Pipelines;
 pub use position_tie::PositionTie;
 pub use program_definitions::ProgramDefinitions;
@@ -444,12 +445,12 @@ pub use program_reach::ProgramReach;
 pub use projection::{AssociatedType, ProjectionTable};
 pub use read_kind::ReadKind;
 pub use receiver_kind::ReceiverKind;
-pub use regions::Regions;
+pub use regions::{MethodLifetimes, Regions, TraitMethodLifetimes};
 pub use result_regions::ResultRegions;
 pub use returned_values::ReturnedValues;
-pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RunRules};
+pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, RunRules};
 pub use rust_leaf::RustLeaf;
-pub use rust_types::{OpaqueTypes, RustType, RustTypeTable};
+pub use rust_types::{OpaqueTypes, RustDefinedTypes, RustType, RustTypeTable};
 pub use scheme_bindings::SchemeBindings;
 pub use single_instantiations::SingleInstantiations;
 pub use sought_locals::SoughtLocals;
@@ -472,10 +473,10 @@ pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;
 pub use type_paster::TypePaster;
 pub use typed::{
-    AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
-    TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule,
-    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, WrappedFunction,
+    Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument, TypedArm,
+    TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule, TypedPattern,
+    TypedPatternKind, TypedProgram, TypedStructExpr,
 };
 pub use typed_associated_type::TypedAssociatedType;
 pub use typed_conversion::TypedConversion;
@@ -490,5 +491,4 @@ pub use typed_trait_method::TypedTraitMethod;
 pub use unborrowed::Unborrowed;
 pub use view_coercion::ViewCoercion;
 pub use whole_write::WholeWrite;
-pub use wrapper::{FunctionValueWrapper, PreparedFunctionValue};
 pub use written_borrows::WrittenBorrows;

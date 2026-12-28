@@ -1,0 +1,10 @@
+(export define-view origin)
+
+(defstruct point
+  :x i64)
+
+(defn origin () (->point 0))
+
+(defmacro define-view (name)
+  (template (defstruct (unquote name)
+              :at (ref point))))

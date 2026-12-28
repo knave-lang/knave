@@ -89,7 +89,7 @@ impl<'r> TracedUses<'r> {
             return false;
         }
         match &function.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(name)) => self.known.include(function, *name),
+            TypedExprKind::Leaf(TypedLeaf::Global(name, _)) => self.known.include(function, *name),
             TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {
                 !UserRust::of(self.rules.program()).writes_template(function)
             }
@@ -111,7 +111,7 @@ impl<'r> TracedUses<'r> {
         let bound = self.known.resolve(captured);
         match &bound.kind {
             TypedExprKind::Fn(used) => self.lending.may_tie(used.as_ref()),
-            TypedExprKind::Leaf(TypedLeaf::Global(name)) => self.known.include(bound, *name),
+            TypedExprKind::Leaf(TypedLeaf::Global(name, _)) => self.known.include(bound, *name),
             _ => false,
         }
     }

@@ -12,6 +12,10 @@ pub trait EmittedValue: Clone {
     fn is_deferred(&self) -> bool {
         false
     }
+
+    fn precedes_other_statements(&self) -> bool {
+        false
+    }
 }
 
 impl EmittedValue for TypedExpr {

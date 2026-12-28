@@ -7,7 +7,7 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
   --> check/closure_argument_returns_a_borrow_behind_a_stored_reference.knv:18:20
    |
 11 |   (let (label "Leaf"
-   |         ----- this local is dropped when the function returns
+   |         ----- this local is dropped at the end of its block
 ...
 16 |         size (fn (make) (len (make)))
    |                   ---- `size` needs a closure whose result outlives the function that calls it
@@ -15,14 +15,13 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
 18 |     (println (size (fn () (deref (:label tag)))))
    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
-   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
   --> check/closure_argument_returns_a_borrow_behind_a_stored_reference.knv:19:20
    |
 11 |   (let (label "Leaf"
-   |         ----- this local is dropped when the function returns
+   |         ----- this local is dropped at the end of its block
 ...
 16 |         size (fn (make) (len (make)))
    |                   ---- `size` needs a closure whose result outlives the function that calls it
@@ -30,14 +29,13 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
 19 |     (println (size (fn () (deref (:label shared)))))
    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
-   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `count-of`
   --> check/closure_argument_returns_a_borrow_behind_a_stored_reference.knv:20:24
    |
 14 |         garage (->garage (vec "Leaf"))
-   |         ------ this local is dropped when the function returns
+   |         ------ this local is dropped at the end of its block
 ...
 17 |         count-of (fn (makes) (len (makes))))
    |                       ----- `count-of` needs a closure whose result outlives the function that calls it
@@ -45,14 +43,13 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `c
 20 |     (println (count-of (fn () (clone (:makes (:garage lot))))))
    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
-   = help: define `count-of` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
   --> check/closure_argument_returns_a_borrow_behind_a_stored_reference.knv:21:20
    |
 14 |           garage (->garage (vec "Leaf"))
-   |           ------ this local is dropped when the function returns
+   |           ------ this local is dropped at the end of its block
 15 |           lot (->lot (ref garage))
 16 |           size (fn (make) (len (make)))
    |                     ---- `size` needs a closure whose result outlives the function that calls it
@@ -62,5 +59,4 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
 22 | |                      (deref (at (:makes (:garage lot)) 0)))))))
    | |___________________________________________________________^ this closure returns a borrow of a local value
    |
-   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation

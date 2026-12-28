@@ -1,23 +1,25 @@
 mod drop_clause;
 mod drop_clause_problems;
+mod marked_head;
+mod marked_head_problems;
 mod print_format_clause;
 mod stated_clauses;
-mod word_clause;
-mod word_clauses;
 
 use std::rc::Rc;
 
 use self::drop_clause::DropClause;
+use self::marked_head::MarkedHead;
 use self::stated_clauses::StatedClauses;
 use super::Expander;
 use super::conversion_problems::ConversionProblems;
 use super::namespace_problems::NamespaceProblems;
 use super::problems::{ExpandProblems, ParameterExample};
 use super::shape::Shape;
+use super::type_parameters::Parameterized;
 use super::type_placeholder_problems::TypePlaceholderProblems;
 use crate::core::{
-    BindingId, CoreModule, DefinitionForm, EnumRust, Item, ItemKind, ParsedTemplate, Piece,
-    RustTypeDeclaration, TemplateBraces, TypeBinder, TypeExpr,
+    BindingId, CoreModule, DefinitionForm, EnumRust, Item, ItemKind, ParameterMarks,
+    ParsedTemplate, Piece, RustTypeDeclaration, TemplateBraces, TypeBinder, TypeExpr,
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind};
@@ -39,15 +41,7 @@ impl Expander<'_> {
         let items = stated.items();
         self.reject_misplaced_where(&shape, items)?;
         let body = vec![items[2].clone()];
-        let (head, unsized_parameters) = Self::mark_unsized_parameters(&items[1]);
-        let parameterized = self.lower_head(&shape, &head, body)?;
-        if let Some(binder) = parameterized.binders.iter().find(|binder| binder.lifetime) {
-            return Err(NamespaceProblems::wrong_namespace(
-                self.tables.bindings.get(binder.variable).name(),
-                "a type parameter",
-                binder.span,
-            ));
-        }
+        let (parameterized, marks) = self.lower_marked_head(&shape, &items[1], body)?;
         let template_form = &parameterized.body[0];
         let template = Self::type_template(&shape, template_form)?;
         Self::check_type_placeholders(
@@ -63,7 +57,7 @@ impl Expander<'_> {
             kind: ItemKind::RustType(RustTypeDeclaration {
                 binding,
                 binders: parameterized.binders,
-                unsized_parameters,
+                marks,
                 template: Rc::new(template),
                 clauses,
                 format: stated.format(),
@@ -75,30 +69,27 @@ impl Expander<'_> {
         Ok(())
     }
 
-    fn mark_unsized_parameters(head: &Form) -> (Form, Vec<usize>) {
-        let Some([name, parameters @ ..]) = head.as_list() else {
-            return (head.clone(), Vec::new());
-        };
-        let mut unsized_parameters = Vec::new();
-        let mut parts = vec![name.clone()];
-        for (position, parameter) in parameters.iter().enumerate() {
-            match parameter.as_list() {
-                Some([variable, word]) if Self::is_unsized_word(word) => {
-                    unsized_parameters.push(position);
-                    parts.push(variable.clone());
-                }
-                _ => parts.push(parameter.clone()),
-            }
-        }
-        (
-            Form::new(FormKind::List(parts), head.span()),
-            unsized_parameters,
-        )
+    fn lower_marked_head(
+        &mut self,
+        shape: &Shape<'_>,
+        head: &Form,
+        body: Vec<Form>,
+    ) -> Result<(Parameterized, ParameterMarks), Diagnostic> {
+        let head = MarkedHead::read(shape, head)?;
+        let parameterized = self.lower_head(shape, head.unmarked(), body)?;
+        self.reject_lifetime_parameter(&parameterized.binders)?;
+        Ok((parameterized, head.into_marks()))
     }
 
-    fn is_unsized_word(form: &Form) -> bool {
-        form.as_symbol()
-            .is_some_and(|symbol| symbol.name() == TypeBinder::UNSIZED)
+    fn reject_lifetime_parameter(&self, binders: &[TypeBinder]) -> Result<(), Diagnostic> {
+        match binders.iter().find(|binder| binder.lifetime) {
+            Some(binder) => Err(NamespaceProblems::wrong_namespace(
+                self.tables.bindings.get(binder.variable).name(),
+                "a type parameter",
+                binder.span,
+            )),
+            None => Ok(()),
+        }
     }
 
     fn reject_misplaced_where(&self, shape: &Shape<'_>, items: &[Form]) -> Result<(), Diagnostic> {

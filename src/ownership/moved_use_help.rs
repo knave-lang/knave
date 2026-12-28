@@ -56,7 +56,7 @@ impl<'h> MovedUseHelp<'h> {
         let Some(Type::Generic(generic)) = place.pair_part_type() else {
             return None;
         };
-        if !self.parameters.contains(place.root) {
+        if !self.parameters.is_written(place.root) {
             return None;
         }
         let parameter = self.generics.get(generic)?;

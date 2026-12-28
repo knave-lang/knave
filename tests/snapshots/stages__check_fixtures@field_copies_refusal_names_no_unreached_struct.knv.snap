@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_refusal_names_no_unreached_struct.knv
+---
+error[L0401]: mismatched types
+  --> check/field_copies_refusal_names_no_unreached_struct.knv:10:34
+   |
+10 | (defn heavier (x) (+ (:weight x) 1))
+   |                                  ^ expected `str`, found an integer
+   |
+   = note: `heavier` is called with `crate`, whose `:weight` reads as `str`
+   = note: run `knave doc L0401` for an explanation

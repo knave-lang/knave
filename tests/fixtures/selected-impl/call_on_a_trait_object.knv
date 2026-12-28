@@ -1,0 +1,21 @@
+(deftrait shape
+  (area (fn ((ref self)) int)))
+
+(defstruct square
+  :side int)
+
+(impl shape square
+  (area (s) (* (:side s) (:side s))))
+
+(type boxed-area (fn ((box shape)) int))
+
+(defn boxed-area (item) (area item))
+
+(type borrowed-area
+  (fn ((ref (box shape))) int))
+
+(defn borrowed-area (item) (area item))
+
+(defn main ()
+  (println (boxed-area (box (->square :side 2))))
+  (println (borrowed-area (box (->square :side 3)))))

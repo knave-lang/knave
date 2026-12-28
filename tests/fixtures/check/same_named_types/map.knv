@@ -1,0 +1,13 @@
+(export latitude latitudes summit)
+
+(defstruct point
+  :latitude f64
+  :longitude f64)
+
+(defn summit () (->point :latitude 45.8 :longitude 6.9))
+
+(defn latitude ((place (ref point)))
+  (:latitude place))
+
+(defn latitudes ((places (ref (vec point))))
+  (len places))

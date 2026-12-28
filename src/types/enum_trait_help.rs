@@ -58,7 +58,6 @@ impl TraitHelp for EnumTraitHelp<'_, '_> {
 
     fn with_order_help(&self, diagnostic: Diagnostic) -> Diagnostic {
         let mut diagnostic = self.with_derive_label(diagnostic);
-        let enum_name = self.name(self.binding).to_string();
         let trait_name = self.needed_name();
         if self.definition.written_derive.is_none() {
             diagnostic =
@@ -71,13 +70,13 @@ impl TraitHelp for EnumTraitHelp<'_, '_> {
         match blocking {
             Some((variant, field_type)) => {
                 diagnostic.with_note(TypeProblems::order_blocked_enum_note(
-                    &enum_name,
+                    &self.shown_type(self.binding),
                     &variant,
                     &self.sources.display.show(&field_type),
                     trait_name,
                 ))
             }
-            None => diagnostic.with_help(self.order_help(&enum_name)),
+            None => diagnostic.with_help(self.order_help(self.name(self.binding))),
         }
     }
 
@@ -86,7 +85,7 @@ impl TraitHelp for EnumTraitHelp<'_, '_> {
         match self.block_on_needed(&self.definition.blocked) {
             Some((blocked, variant, payload)) => {
                 diagnostic.with_note(TypeProblems::blocked_enum_derive_note(
-                    self.name(self.binding),
+                    &self.shown_type(self.binding),
                     self.name(*blocked),
                     variant,
                     &self.sources.display.show(payload),

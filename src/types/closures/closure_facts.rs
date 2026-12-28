@@ -1,3 +1,5 @@
+use super::capture_mode::CaptureMode;
+use super::first_captures::FirstCaptures;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::ClosureKind;
@@ -7,7 +9,7 @@ pub struct ClosureFacts {
     pub moved_captures: Vec<(BindingId, Span)>,
     pub kind_when_taken: ClosureKind,
     pub changed_capture: Option<(BindingId, Span)>,
-    pub is_move: bool,
+    pub capture_mode: CaptureMode,
     captures: Option<Box<CaptureFacts>>,
 }
 
@@ -18,17 +20,25 @@ pub struct CaptureFacts {
 }
 
 impl ClosureFacts {
+    pub fn is_move(&self) -> bool {
+        self.capture_mode == CaptureMode::ByMove
+    }
+
     pub fn first_moved_capture(&self) -> Option<(BindingId, Span)> {
         self.moved_captures.first().copied()
     }
 
+    pub fn moved_capture_bindings(&self) -> Vec<BindingId> {
+        self.moved_captures
+            .iter()
+            .map(|(binding, _)| *binding)
+            .collect()
+    }
+
     pub fn capture_behind(&self, kind: ClosureKind) -> Option<BindingId> {
-        let capture = match kind {
-            ClosureKind::Fn => None,
-            ClosureKind::FnMut => self.changed_capture,
-            ClosureKind::FnOnce => self.first_moved_capture(),
-        };
-        capture.map(|(binding, _)| binding)
+        let changed = self.changed_capture.map(|(binding, _)| binding);
+        let moved = self.first_moved_capture().map(|(binding, _)| binding);
+        FirstCaptures::new(changed, moved).behind(kind)
     }
 
     pub fn copied_captures(&self) -> &[BindingId] {

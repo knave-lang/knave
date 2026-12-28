@@ -1,0 +1,92 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_in_closures_out_of_templates.knv
+---
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_templates.knv:20:4
+   |
+19 |   (println (g))
+   |             - value moved here
+20 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_templates.knv:27:4
+   |
+26 |   (println (g))
+   |             - value moved here
+27 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_templates.knv:35:4
+   |
+34 |   (println (g))
+   |             - value moved here
+35 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_templates.knv:42:4
+   |
+41 |   (println (g))
+   |             - value moved here
+42 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_templates.knv:49:4
+   |
+48 |   (println (g))
+   |             - value moved here
+49 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_templates.knv:55:30
+   |
+55 |     ((some g) (println (g)) (g))
+   |                         -    ^ value used here after it moved
+   |                         |
+   |                         value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_templates.knv:64:4
+   |
+63 |   (println (g))
+   |             - value moved here
+64 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_in_closures_out_of_templates.knv:70:4
+   |
+69 |   (println (g))
+   |             - value moved here
+70 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation

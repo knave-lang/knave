@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/method_passed_as_a_value.knv
+---
+9:39 area: impl shape int
+10:47 area: impl shape string

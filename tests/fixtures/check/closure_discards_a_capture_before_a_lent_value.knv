@@ -1,0 +1,5 @@
+(defn main ()
+  (local cars (vec "Leaf" "Micra"))
+  (local count
+    (fn () (len (do cars (vec 1)))))
+  (println (+ (count) (count))))

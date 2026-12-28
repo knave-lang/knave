@@ -150,7 +150,7 @@ impl<'d, D: ModeDemands> ModeWalk<'d, D> {
 
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
         let modes = match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 self.demands.callee_modes(*function)
             }
             _ => {

@@ -20,8 +20,22 @@ impl InheritedRules {
         Self {
             literal_defaults: LiteralDefaults::of(instantiations, typed),
             literal_parameters: LiteralParameters::Default,
-            copies: typed.ownership.field_copies.plan(),
+            ..Self::default()
         }
+    }
+
+    pub fn of_copies_in(typed: &TypedProgram) -> Self {
+        Self {
+            copies: typed.ownership.field_copies.plan(),
+            ..Self::default()
+        }
+    }
+
+    pub fn joined_by_copies_of(&self, known: &Self) -> Option<Self> {
+        (known.copies.extends(&self.copies)).then(|| Self {
+            copies: Rc::clone(&known.copies),
+            ..self.clone()
+        })
     }
 
     pub(super) fn copies(&self) -> Rc<CopyPlan> {

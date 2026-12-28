@@ -115,6 +115,8 @@ A lint's `L08xx` code says that it is a lint, not which stage reports it, though
 | `L0815` | `module-lines` | A module whose file holds more than 150 lines, labeled at the start of the form that `L0805` labels for a module. |
 | `L0816` | `function-lines` | A `defn` that spans more than 15 lines, labeled at its name. |
 | `L0817` | `folder-modules` | A folder of a project that directly holds more `.knv` files than the threshold, 15 by default. Off unless the `lints` section writes `(folder-modules warn)` or `deny`. |
+| `L0818` | `unused-value` | A form before the last one of a body that only computes a value, labeled at the form. |
+| `L0819` | `loop-without-recur` | A `loop` whose body never calls `recur`, labeled at the `loop`. |
 
 `L0801`: A parameter of a `fn` applied where it is written, as the head of a call, is such a binding, so both shapes of `loop` report here.
 
@@ -255,3 +257,5 @@ A project cannot change the limits of the size rules, but its `lints` section se
 `L0817`: It still runs while a program of the project fails, because the count reads no program, and reports nothing when a folder of the project cannot be walked.
 
 `L0817`: A file linted outside a project has no folders to count.
+
+[Lints of a body](body-lints.md) holds the rules of `L0818` and `L0819`.

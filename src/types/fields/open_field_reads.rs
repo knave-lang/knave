@@ -4,7 +4,7 @@ use crate::types::bounds::BoundOrigin;
 use crate::types::declarations::Declarations;
 use crate::types::inferred_read::InferredRead;
 use crate::types::open_read_facts::{OpenReadFacts, OpenedRead};
-use crate::types::settled_read::SettledRead;
+use crate::types::settled_read::{PinnedStruct, SettledRead};
 use crate::types::ty::{Bound, Type, TypeVar};
 use crate::types::unifier::Unifier;
 
@@ -34,15 +34,15 @@ impl<'c> OpenFieldReads<'c> {
         Some(self.open(owner, binding, label))
     }
 
-    pub(in crate::types) fn only_owner(&self, label: &FieldLabel) -> Option<BindingId> {
+    pub(in crate::types) fn only_owner(&self, label: &FieldLabel) -> Option<PinnedStruct> {
         self.pinned_owner(label.span)
             .or_else(|| self.sole_declarer(label))
     }
 
-    fn sole_declarer(&self, label: &FieldLabel) -> Option<BindingId> {
+    fn sole_declarer(&self, label: &FieldLabel) -> Option<PinnedStruct> {
         let structs = &self.declarations.types().structs;
         match structs.with_field(&label.name).as_slice() {
-            [declarer] => Some(*declarer),
+            [declarer] => Some(PinnedStruct::by_value(*declarer)),
             _ => None,
         }
     }
@@ -60,7 +60,7 @@ impl<'c> OpenFieldReads<'c> {
         self.unifier.literal_kind(owner).is_none() && !pinned
     }
 
-    fn pinned_owner(&self, read: Span) -> Option<BindingId> {
+    fn pinned_owner(&self, read: Span) -> Option<PinnedStruct> {
         match self.reads.settled(read)? {
             SettledRead::Owner(owner) => Some(*owner),
             SettledRead::Read(_) => None,

@@ -45,6 +45,7 @@ mod repeated_limit;
 mod revision_tree;
 mod rise_approvals;
 mod rules_file;
+mod scaling;
 mod source_file;
 mod source_format;
 mod source_format_paths;
@@ -56,6 +57,7 @@ mod test_lines;
 mod test_modules;
 mod test_selection;
 mod test_shard;
+mod test_shards_task;
 mod test_sources;
 mod test_timings;
 mod verdict;
@@ -79,8 +81,10 @@ use prepush::PrepushTask;
 use production_lines::ProductionLineCensus;
 use ratchet_gate::RatchetGate;
 use release::{NextReleaseTask, ReleaseNotesTask, SetVersionTask};
+use scaling::ScalingTask;
 use test_lines::TestLineCensus;
 use test_shard::TestShard;
+use test_shards_task::TestShardsTask;
 
 #[derive(Parser)]
 #[command(about = "Development tasks for this repository")]
@@ -99,6 +103,10 @@ enum Task {
         about = "Run the tests with coverage, then check the coverage floor, the CRAP limit, the README badge and the emitted Rust's lints, and refuse a loosened quality limit without its `Limit-Raised:` trailer"
     )]
     Coverage(CoverageTask),
+    #[command(
+        about = "Run shards of the tests without coverage. The `macOS checks` workflow runs it"
+    )]
+    TestShards(TestShardsTask),
     #[command(
         about = "Check that no Rust file over the production line limit or the test line limit and no file of the language rules over a word or line limit is new or grew since the base, unless a `Rise-Accepted:` trailer names its limit and subject, and that no quality limit is loosened without a `Limit-Raised:` trailer"
     )]
@@ -120,6 +128,10 @@ enum Task {
         about = "Measure the compiler's front end under callgrind, or compare two measurements"
     )]
     Bench(BenchTask),
+    #[command(
+        about = "Fail when a stage of the compiler, or its allocations, grows faster than linear on programs generated at three sizes. Uses the compilers that the last `bench measure` built"
+    )]
+    Scaling(ScalingTask),
     #[command(
         about = "Print the tag that follows the latest release, bumped by the pull requests' labels"
     )]
@@ -208,6 +220,9 @@ impl Task {
         match self {
             Task::Agree(agree) => agree.run(workspace_root),
             Task::Coverage(coverage) => coverage.run(workspace_root),
+            Task::TestShards(shards) => shards
+                .run(workspace_root)
+                .unwrap_or_else(|failure| failure.report()),
             Task::FileSizes(sizes) => sizes
                 .check_file_sizes(workspace_root)
                 .unwrap_or_else(|failure| failure.report()),
@@ -217,6 +232,7 @@ impl Task {
             Task::Prepush(prepush) => prepush.run(workspace_root),
             Task::CrapForecast(forecast) => forecast.run(workspace_root),
             Task::Bench(task) => task.run(workspace_root),
+            Task::Scaling(scaling) => scaling.run(workspace_root),
             Task::NextRelease(release) => release.run(),
             Task::SetVersion(version) => version.run(workspace_root),
             Task::ReleaseNotes(notes) => notes.run(),
@@ -359,6 +375,18 @@ mod tests {
                 shard: TestShard::Rest
             })
         ));
+    }
+
+    #[test]
+    fn test_shards_takes_several_shards() {
+        let parsed = Tasks::try_parse_from(["xtask", "test-shards", "check", "emit"])
+            .expect("the command line parses");
+        assert!(matches!(parsed.task, Task::TestShards(_)));
+    }
+
+    #[test]
+    fn test_shards_refuses_to_run_no_shard() {
+        assert!(Tasks::try_parse_from(["xtask", "test-shards"]).is_err());
     }
 
     #[test]

@@ -10,7 +10,7 @@
 (def not (rust "!{0}" (fn (bool) bool)))
 ```
 
-A `rust` template names a type parameter of its `where` by name, as `{target}` in `"{0}.parse::<{target}>()"`. The emitter fills it with the Rust type that the binder takes at that call. The name must be a binder of the template's `where`; a name with no matching binder is an error.
+A `rust` template names a type parameter of its `where` by name, as `{target}` in `"{&0}.parse::<{target}>()"`. The emitter fills it with the Rust type that the binder takes at that call. The name must be a binder of the template's `where`; a name with no matching binder is an error.
 
 `{name target}` takes the name of that type as diagnostics print it, as a `&str` expression, so a template passes it to a runtime function that writes the type in a message.
 
@@ -50,6 +50,10 @@ A call reads the bounds in written order, and a call whose argument is the resul
 
 Such a call accepts a bound that waits for the parameter even when a later bound settles it, so the order of the bounds can decide whether the clause reports.
 
+While a value in the definition has no known type, the compiler reads again each open bound that can lead to that type, so it can then report a bound that the call would otherwise accept.
+
+A definition elsewhere in the program never decides what a call accepts, unless it settles a type that the call left open.
+
 A bound with no row for the clause's type still reports.
 
 A row whose requirements lead back to the same bound on the same type does not meet that bound, so a clause that only such a row supports reports it.
@@ -72,7 +76,7 @@ A shared reference passes as a copy of itself, so a `(ref T)` parameter may be a
 
 A clause may also write `{N}` where the template writes `&{&N}`, which borrows the argument again, when the argument is a `(ref T)` parameter or a parameter whose type in the clause, read from the clause's target and the traits of the `where`, is a shared reference.
 
-`contains?` writes `{0}.contains(&{&1})`, and its `str` and `string` clauses write `{0}.contains({1})`, because the `contains` trait makes the part a `(ref str)` there, so `(contains? "pear" "ea")` emits `"pear".contains("ea")`.
+`contains?` writes `{&0}.contains(&{&1})`, and its `str` and `string` clauses write `{&0}.contains({1})`, because the `contains` trait makes the part a `(ref str)` there, so `(contains? "pear" "ea")` emits `"pear".contains("ea")`.
 
 A clause that names a trait cannot drop the borrow of a parameter that is not a `(ref T)`, because the part has no one type there.
 
@@ -114,6 +118,45 @@ A template with clauses is bound by a `def`, because only a `def`'s calls give t
 
 Clauses belong to the `rust` kernel form because a macro sees forms and not types, so only the compiler can choose a template by the type that a binder takes at a call. A runtime trait chooses by type too, but its call and its implementations stay in every program that calls it.
 
+## Natives
+
+A `rust` form may name its native in one `(native name)` clause, anywhere after its type:
+
+```lisp
+(def add
+  (rust "{0} + {1}"
+    (where ((n number)) (fn (n n) n))
+    (native add)))
+```
+
+The native is the operation that the interpreter of [RFC 0063](../../rfcs/0063-interpreter.md) will run in place of the template, and the core `RustTemplate` holds its name.
+
+The clause belongs to the kernel form because a prelude macro builds many templates at the call, so no definition's name can stand for them.
+
+The clause changes no Rust that a template emits.
+
+`knave expand` does not print the clause, because a program that holds the printed form could not write it.
+
+Every `rust` form of the prelude and every template that a prelude macro builds has the clause, which the test `every_prelude_template_names_its_native` checks.
+
+Templates that do one operation share its name, as the empty and the filled `vec` do.
+
+A template that calls a function and a template that gives the function as a value share the name too, as the two templates of `count` do, because their arguments tell them apart.
+
+A `text-view` template has no native, because its kernel form has no place for one.
+
+Only a module that the compiler embeds in the prelude writes the clause: a clause that a program or its macro writes is `L0265`, in a program's own module under `prelude/` too.
+
+The module that wrote the word `native` decides, so a program's macro can still move a clause that it takes from the expansion of a prelude call.
+
+For the same reason, the compiler accepts a clause whose word `native` a program's macro builds with `module-symbol` from a prelude module.
+
+A second clause is `L0210` in the prelude.
+
+A form with a clause that a program wrote is `L0265`, however many clauses it has.
+
+In `(native "template")` the second part is a string, so the clause is an ordinary one whose target is a type named `native`.
+
 ## Template rules
 
 | Template rule | Effect |
@@ -130,7 +173,7 @@ Clauses belong to the `rust` kernel form because a macro sees forms and not type
 | Loans | A template's result holds the loans of the arguments its written lifetimes tie to it, and of the arguments whose type parameters it shares. |
 | Unsized | A type parameter used only behind references is declared `?Sized` exactly when a reached instantiation is unsized, so a caller that passes `str` can fill it. |
 
-Placeholders: `{&0}` takes an argument that Rust borrows by itself, as a format macro or a comparison operator does.
+Placeholders: `{&0}` takes an argument that Rust borrows by itself, as a format macro, a comparison operator or a [method that takes `&self`](arguments.md#call-sites) does.
 
 Placeholders: No `&` is written before it, and the call does not move it.
 

@@ -1,5 +1,5 @@
 use std::cell::OnceCell;
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 use std::rc::Rc;
 
 use super::name_entries::NameEntries;
@@ -123,12 +123,24 @@ impl SavedNames {
         }
     }
 
+    #[cfg(test)]
     pub(super) fn all(&self) -> impl Iterator<Item = (Rc<str>, Namespace, &NameEntries)> {
         (0..self.decoded.len()).flat_map(|position| {
             let (name, namespace) = self.keys.key(position);
             let name: Rc<str> = Rc::from(name);
             (self.decoded(position).all()).map(move |group| (Rc::clone(&name), namespace, group))
         })
+    }
+
+    pub(super) fn named_within(
+        &self,
+        scopes: &ScopeSet,
+        namespace: Namespace,
+        lengths: RangeInclusive<usize>,
+    ) -> impl Iterator<Item = &'static str> {
+        let seen = scopes.may_hold_scope_in(&self.prelude_scopes);
+        let names = seen.then(|| self.keys.named_within(namespace, lengths));
+        names.into_iter().flatten()
     }
 
     pub(super) fn all_of(&self, namespace: Namespace) -> impl Iterator<Item = &NameEntries> {
@@ -174,6 +186,7 @@ mod tests {
     struct SavedNamesFixture {
         first: Scope,
         second: Scope,
+        outside: Scope,
         prelude_scopes: Range<Scope>,
     }
 
@@ -185,10 +198,12 @@ mod tests {
                 scopes.fresh(ScopeKind::Local),
                 scopes.fresh(ScopeKind::Local),
             );
+            let prelude_scopes = start..scopes.next_scope();
             Self {
                 first,
                 second,
-                prelude_scopes: start..scopes.next_scope(),
+                outside: scopes.fresh(ScopeKind::Local),
+                prelude_scopes,
             }
         }
 
@@ -248,6 +263,28 @@ mod tests {
         assert_eq!(saved.all_of(Namespace::Value).count(), 1);
         assert_eq!(saved.all_of(Namespace::Type).count(), 1);
         assert_eq!(saved.all().count(), 2);
+    }
+
+    #[test]
+    fn the_names_within_a_length_range_are_listed_under_a_prelude_scope() {
+        let fixture = SavedNamesFixture::new();
+        let saved = fixture.saved(&[("map", Namespace::Value), ("filter", Namespace::Value)]);
+        let scopes = ScopeSet::of(&[fixture.first]);
+        let named: Vec<&str> = saved
+            .named_within(&scopes, Namespace::Value, 3..=3)
+            .collect();
+        assert_eq!(named, ["map"]);
+    }
+
+    #[test]
+    fn scopes_outside_the_prelude_list_no_saved_name() {
+        let fixture = SavedNamesFixture::new();
+        let saved = fixture.saved(&[("map", Namespace::Value)]);
+        let scopes = ScopeSet::of(&[fixture.outside]);
+        assert_eq!(
+            saved.named_within(&scopes, Namespace::Value, 0..=9).count(),
+            0
+        );
     }
 
     #[test]

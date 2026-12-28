@@ -228,7 +228,7 @@ impl<'a> ShrinkSelection<'a> {
 
     fn argument_use(&self, callee: &TypedExpr, position: usize, shrink: &Shrink) -> ArgumentUse {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 self.global_argument_use(*function, position, shrink)
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(_)) => {
@@ -440,7 +440,7 @@ impl<'a, 'b> BodyUses<'a, 'b> {
         for (position, argument) in arguments.iter().enumerate() {
             self.argument(callee, position, &argument.value);
         }
-        if !matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(_))) {
+        if !matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(_, _))) {
             self.expr(callee);
         }
     }

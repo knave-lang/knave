@@ -1,0 +1,25 @@
+(defstruct crate
+  :weight int)
+
+(deftrait graded
+  (grade! (fn (self) int)))
+
+(impl graded crate (grade! (_crate) 999))
+
+(deftrait item
+  (grade (fn ((ref self)) int)))
+
+(impl item crate
+  (grade (c) (:weight c)))
+
+(type first-grade
+  (where (item)
+    (fn ((ref (vec crate)) (ref item)) int)))
+
+(defn first-grade (crates _item)
+  (grade (at crates 0)))
+
+(defn main ()
+  (println (first-grade (ref (vec (->crate :weight 5)))
+                        (ref 1)))
+  (println (grade! (->crate :weight 5))))

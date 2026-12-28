@@ -75,7 +75,7 @@ impl<'a> LocalBorrowCalls<'a> {
             {
                 self.callees.insert(binding);
             }
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.pass(binding, arguments),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => self.pass(binding, arguments),
             _ => {}
         }
     }
@@ -113,7 +113,7 @@ impl<'a> LocalBorrowCalls<'a> {
 
     fn outlives_body(&self, expr: &TypedExpr) -> bool {
         match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Literal(_) | TypedLeaf::Global(_)) => true,
+            TypedExprKind::Leaf(TypedLeaf::Literal(_) | TypedLeaf::Global(_, _)) => true,
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.outliving.contains(binding),
             _ if let Some(PassedCall { arguments, .. }) = PassedCall::of(expr) => {
                 self.arguments_outlive_body(arguments)

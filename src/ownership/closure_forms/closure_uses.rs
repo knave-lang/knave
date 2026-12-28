@@ -135,7 +135,8 @@ impl<'c, 'e> ClosureUses<'c, 'e> {
         }
         if !matches!(
             call.callee.kind,
-            TypedExprKind::Fn(_) | TypedExprKind::Leaf(TypedLeaf::Global(_) | TypedLeaf::Rust(_))
+            TypedExprKind::Fn(_)
+                | TypedExprKind::Leaf(TypedLeaf::Global(_, _) | TypedLeaf::Rust(_))
         ) {
             self.uses.push(LendingClosureUse::HeldFunctionCalled(call));
         }

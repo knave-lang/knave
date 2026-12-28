@@ -76,7 +76,7 @@ impl<'p> IteratorCallees<'p> {
 
     pub(super) fn include(&self, callee: &TypedExpr) -> bool {
         match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(name)) => self.include_method(name),
+            TypedExprKind::Leaf(TypedLeaf::Global(name, _)) => self.include_method(name),
             TypedExprKind::Leaf(TypedLeaf::Rust(_)) => !self.user_rust().writes_template(callee),
             _ => false,
         }

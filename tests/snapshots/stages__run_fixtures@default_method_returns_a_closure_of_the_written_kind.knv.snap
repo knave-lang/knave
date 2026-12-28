@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/default_method_returns_a_closure_of_the_written_kind.knv
+---
+toolsaw

@@ -69,7 +69,7 @@ impl<'a> PlaceArguments<'a> {
     }
 
     fn call(&self, callee: &TypedExpr, arguments: &[TypedArgument], diagnostics: &mut Diagnostics) {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return;
         };
         let (Some(info), Some(params)) = (
@@ -109,7 +109,7 @@ impl<'a> PlaceArguments<'a> {
         if matches!(value.ty, Type::Ref(..)) {
             return OwnershipProblems::inferred_mut_of_shared_borrow(value.span, change);
         }
-        let TypedExprKind::Leaf(TypedLeaf::Global(definition)) = value.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(definition, _)) = value.kind else {
             return OwnershipProblems::inferred_mut_of_copy(value.span, change);
         };
         let name = self.program.bindings.get(definition).name();

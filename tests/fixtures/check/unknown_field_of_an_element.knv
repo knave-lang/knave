@@ -1,0 +1,8 @@
+(defstruct car
+  :make string
+  :year int)
+
+(defn main ()
+  (let (cars (vec (->car (str "Honda") 2019)))
+    (set! (:yeer (at cars 0)) 2020)
+    (println (len cars))))

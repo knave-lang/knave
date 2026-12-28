@@ -1,6 +1,7 @@
 use super::borrowed_items_sources::BorrowedItemsSources;
 use super::display::TypeDisplay;
 use super::pasted_type::PastedType;
+use super::pipelines::Pipelines;
 use super::problems::TypeProblems;
 use super::rust_types::RustTypeTable;
 use super::ty::Type;
@@ -90,7 +91,7 @@ impl<'a> BorrowedItemsHelp<'a> {
 
     fn called_function(callee: &TypedExpr) -> Option<BindingId> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(*binding),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => Some(*binding),
             _ => None,
         }
     }
@@ -105,56 +106,48 @@ impl<'a> BorrowedItemsHelp<'a> {
         let Type::Function(kind, mut parameters, result) = self.unifier.resolve(&callee.ty) else {
             return None;
         };
-        let item = self.owned_iterator_item(parameters.get(position)?)?;
+        let parameter = parameters.get(position)?;
+        let item = self.owned_iterator_item(parameter)?.clone();
         if !self.yields_borrowed(found, &item) {
             return None;
         }
-        let borrowed = self.iterator_of(Type::shared(item.clone()))?;
-        self.borrow_owned_items(function, &mut parameters, &item, &borrowed);
+        self.borrow_owned_items(function, &mut parameters, &item);
         let signature = Type::Function(kind, parameters, result);
-        Some(TypePaster::paste(&self.display, &signature))
+        Some(TypePaster::paste_as_code(&self.display, &signature))
     }
 
-    fn borrow_owned_items(
-        &self,
-        function: BindingId,
-        parameters: &mut [Type],
-        item: &Type,
-        borrowed: &Type,
-    ) {
+    fn borrow_owned_items(&self, function: BindingId, parameters: &mut [Type], item: &Type) {
         for (position, parameter) in parameters.iter_mut().enumerate() {
             if !self.written_parameters.written_at(function, position)
-                && self.owned_iterator_item(parameter).as_ref() == Some(item)
+                && self.owned_iterator_item(parameter) == Some(item)
             {
-                *parameter = borrowed.clone();
+                self.borrow_yielded_item(parameter);
             }
         }
     }
 
-    fn owned_iterator_item(&self, parameter: &Type) -> Option<Type> {
-        let Type::Named(binding, arguments) = parameter else {
-            return None;
+    fn borrow_yielded_item(&self, iterator: &mut Type) {
+        let Type::Named(binding, arguments) = iterator else {
+            return;
         };
-        match arguments.as_slice() {
-            [item] if self.rust_types.is_iterator(*binding) && !item.is_reference() => {
-                Some(item.clone())
-            }
-            _ => None,
+        let yielded = self.rust_types.yielded_position(*binding);
+        if let Some(item) = yielded.and_then(|position| arguments.get_mut(position)) {
+            *item = Type::shared(item.clone());
         }
+    }
+
+    fn owned_iterator_item<'t>(&self, parameter: &'t Type) -> Option<&'t Type> {
+        self.yielded_item(parameter)
+            .filter(|item| !item.is_reference())
     }
 
     fn yields_borrowed(&self, found: &Type, item: &Type) -> bool {
-        match self.unifier.resolve(found) {
-            Type::Named(binding, arguments) if self.rust_types.is_iterator(binding) => {
-                matches!(arguments.as_slice(), [Type::Ref(_, borrowed)] if **borrowed == *item)
-            }
-            _ => false,
-        }
+        let found = self.unifier.resolve(found);
+        matches!(self.yielded_item(&found), Some(Type::Ref(_, borrowed)) if **borrowed == *item)
     }
 
-    fn iterator_of(&self, item: Type) -> Option<Type> {
-        let iterator = self.rust_types.iterator_binding()?;
-        Some(Type::Named(iterator, vec![item]))
+    fn yielded_item<'t>(&self, ty: &'t Type) -> Option<&'t Type> {
+        Pipelines::new(self.rust_types).yielded_item(ty)
     }
 }
 
@@ -174,9 +167,13 @@ mod tests {
     }
 
     impl ItemsFixture {
+        const PROGRAM: &'static str = r#"
+            (deftype (tagged tag (item yielded)) (rust "impl Tagged<{0}, Item = {1}>"))
+            (defn main ())"#;
+
         fn new() -> Self {
             Self {
-                declared: DeclarationsFixture::new("(defn main ())"),
+                declared: DeclarationsFixture::new(Self::PROGRAM),
                 written_parameters: WrittenParameters::default(),
                 unifier: Unifier::default(),
             }
@@ -194,23 +191,36 @@ mod tests {
         }
 
         fn iterator_of(&self, item: Type) -> Type {
-            (self.help().iterator_of(item)).expect("the prelude declares an iterator")
+            Type::Named(self.declared.rust_type_named("iterator"), vec![item])
+        }
+
+        fn tagged_of(&self, item: Type) -> Type {
+            let tagged = self.declared.rust_type_named("tagged");
+            Type::Named(tagged, vec![Type::unit(), item])
         }
 
         fn option_of(&self, item: Type) -> Type {
             Type::Named(self.declared.type_named("option"), vec![item])
+        }
+
+        fn has_owned_item(&self, parameter: &Type) -> bool {
+            self.help().owned_iterator_item(parameter) == Some(&Type::bool())
         }
     }
 
     #[test]
     fn only_an_iterator_of_values_has_an_owned_item() {
         let fixture = ItemsFixture::new();
-        let owned_item = |parameter: Type| fixture.help().owned_iterator_item(&parameter);
-        let values = fixture.iterator_of(Type::bool());
-        assert_eq!(owned_item(values), Some(Type::bool()));
-        let borrows = fixture.iterator_of(Type::shared(Type::bool()));
-        assert_eq!(owned_item(borrows), None);
-        assert_eq!(owned_item(fixture.option_of(Type::bool())), None);
+        let borrow = Type::shared(Type::bool());
+        assert!(fixture.has_owned_item(&fixture.iterator_of(Type::bool())));
+        assert!(!fixture.has_owned_item(&fixture.iterator_of(borrow)));
+        assert!(!fixture.has_owned_item(&fixture.option_of(Type::bool())));
+    }
+
+    #[test]
+    fn an_owned_item_sits_at_the_marked_parameter() {
+        let fixture = ItemsFixture::new();
+        assert!(fixture.has_owned_item(&fixture.tagged_of(Type::bool())));
     }
 
     #[test]
@@ -219,6 +229,15 @@ mod tests {
         let yields = |found: Type| fixture.help().yields_borrowed(&found, &Type::bool());
         let borrowed = Type::shared(Type::bool());
         assert!(yields(fixture.iterator_of(borrowed.clone())));
+        assert!(!yields(fixture.iterator_of(Type::shared(Type::unit()))));
         assert!(!yields(fixture.option_of(borrowed)));
+    }
+
+    #[test]
+    fn a_borrow_reaches_only_the_yielded_item() {
+        let fixture = ItemsFixture::new();
+        let mut parameter = fixture.tagged_of(Type::bool());
+        fixture.help().borrow_yielded_item(&mut parameter);
+        assert_eq!(parameter, fixture.tagged_of(Type::shared(Type::bool())));
     }
 }

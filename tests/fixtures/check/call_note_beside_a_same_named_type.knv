@@ -1,0 +1,8 @@
+(use call_note_beside_a_same_named_type/pinned lat pinned)
+(use call_note_beside_a_same_named_type/screen pin)
+
+(defn place-of (x) (lat (ref (:at x))))
+
+(defn main ()
+  (println (place-of (pin)))
+  (println (place-of (pinned))))

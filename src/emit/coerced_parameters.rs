@@ -27,7 +27,7 @@ impl<'a> CoercedParameters<'a> {
 
     fn accepts_deref_coercion(&self, callee: &TypedExpr, position: usize) -> bool {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(_)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(_, _)) => {
                 self.declares_concrete_parameter(callee, position)
             }
             _ => true,
@@ -35,7 +35,7 @@ impl<'a> CoercedParameters<'a> {
     }
 
     pub(super) fn declares_concrete_parameter(&self, callee: &TypedExpr, position: usize) -> bool {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = &callee.kind else {
             return false;
         };
         self.plan

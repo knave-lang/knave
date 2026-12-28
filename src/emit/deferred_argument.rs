@@ -39,3 +39,30 @@ impl EmittedValue for DeferredArgument<'_> {
         true
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::DeferredArgument;
+    use crate::emit::lent_temporaries::LentTemporaries;
+    use crate::emit::test_program::TestProgram;
+
+    #[test]
+    fn leaves_a_matched_name_in_a_deferred_argument_to_its_arm() {
+        let program = TestProgram::checked(
+            "(def length-thrice
+              (rust \"{{ let mut total = 0; for _ in 0..3 {{ total += {0}.len(); }} total }}\"
+                (fn ((ref str)) usize)))
+            (defn main ()
+              (local n (length-thrice (match (str \"a\") (y (as-str y)))))
+              (println n))",
+        );
+        let plan = program.plan();
+        let mut names = |base: &str| base.to_string();
+        let [argument] = TestProgram::arguments(program.last_let_value("main")) else {
+            panic!("the call has one argument");
+        };
+        let deferred = DeferredArgument::new(argument);
+        let lifted = LentTemporaries::new(program.program(), &plan, &mut names).lift(&deferred);
+        assert!(lifted.lifts_nothing());
+    }
+}

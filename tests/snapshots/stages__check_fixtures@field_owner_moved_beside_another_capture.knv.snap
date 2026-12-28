@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_owner_moved_beside_another_capture.knv
+---
+error[L0501]: use of moved value `g`
+  --> check/field_owner_moved_beside_another_capture.knv:20:4
+   |
+19 |   (println (g))
+   |             - value moved here
+20 |   (g))
+   |    ^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/field_owner_moved_beside_another_capture.knv:25:38
+   |
+25 |                   (fn (n) (+ (age-of b) (keep s)))))))
+   |                   -------------------^------------
+   |                   |                  |
+   |                   |                  `b` moves here
+   |                   this closure is passed here
+   |
+   = help: clone `b`, or borrow it with `(ref b)`
+   = note: run `knave doc L0509` for an explanation

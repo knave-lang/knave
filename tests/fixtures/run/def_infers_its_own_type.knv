@@ -1,0 +1,4 @@
+(def shown
+  (the (ref str) (infer (vec shown))))
+
+(defn main () (println shown))

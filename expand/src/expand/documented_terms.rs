@@ -59,13 +59,12 @@ impl<'t> DocumentedTerms<'t> {
         if self.resolves(term) {
             return None;
         }
-        let own_names: Vec<Rc<str>> = Self::TERM_NAMESPACES
+        let is_own = |_: &str, binding| self.is_own(binding);
+        let closest_in_each_namespace = Self::TERM_NAMESPACES
             .into_iter()
-            .flat_map(|namespace| self.bindings.visible_named_like(term, namespace))
-            .filter(|(_, binding)| self.is_own(*binding))
-            .map(|(name, _)| name)
-            .collect();
-        SimilarName::closest(term.name(), &own_names)
+            .filter_map(|namespace| self.bindings.closest_visible(term, namespace, is_own));
+        SimilarName::closest_accepted(term.name(), closest_in_each_namespace, |_| true)
+            .map(Rc::from)
     }
 
     fn resolves(&self, term: &Symbol) -> bool {

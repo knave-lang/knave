@@ -1,0 +1,10 @@
+(defn total (xs x)
+  (println (at xs 0))
+  (+ x 1))
+
+(defn relay (xs x) (+ 1.5 (total xs x)))
+
+(defn main ()
+  (println (total (vec "a") (the u8 5)))
+  (println (total (vec "b") (the f32 5.0)))
+  (println (relay (vec "c") 2)))

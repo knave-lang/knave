@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
-use super::stored_arguments::Store;
+use super::crossed_references::CrossedReferences;
+use super::store::{Store, StoredPart};
 use crate::core::BindingId;
 use crate::types::{StoredFlows, TypedLambda};
 
@@ -17,28 +18,39 @@ impl DefinitionStores {
     }
 
     fn positions(flows: &StoredFlows, lambda: &TypedLambda) -> Vec<Store> {
-        let values = Self::marked(lambda, &flows.values);
-        Self::marked(lambda, &flows.targets)
-            .into_iter()
-            .flat_map(|target| {
-                values
-                    .iter()
-                    .filter(move |value| **value != target)
-                    .map(move |value| Store {
+        let whole = Self::parts(lambda, flows.values(), StoredPart::Whole);
+        let keys = Self::parts(
+            lambda,
+            flows.looked_up_keys(),
+            StoredPart::BeneathItsReference,
+        );
+        let values: Vec<(usize, StoredPart)> = whole.chain(keys).collect();
+        (lambda.params.iter().enumerate())
+            .filter_map(|(target, param)| {
+                let crossed = (flows.crossed_references_by_target()).get(&param.binding)?;
+                Some((target, *crossed, CrossedReferences::leading(&param.ty)))
+            })
+            .flat_map(|(target, crossed_references, leading_references)| {
+                (values.iter())
+                    .filter(move |(value, _)| *value != target)
+                    .map(move |(value, part)| Store {
                         target,
                         value: *value,
+                        part: *part,
+                        crossed_references,
+                        leading_references,
                     })
             })
             .collect()
     }
 
-    fn marked(lambda: &TypedLambda, bindings: &FxHashSet<BindingId>) -> Vec<usize> {
-        lambda
-            .params
-            .iter()
-            .enumerate()
+    fn parts(
+        lambda: &TypedLambda,
+        bindings: &FxHashSet<BindingId>,
+        part: StoredPart,
+    ) -> impl Iterator<Item = (usize, StoredPart)> {
+        (lambda.params.iter().enumerate())
             .filter(|(_, param)| bindings.contains(&param.binding))
-            .map(|(position, _)| position)
-            .collect()
+            .map(move |(position, _)| (position, part))
     }
 }

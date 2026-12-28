@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use crate::core::{BindingArena, BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal};
+use crate::core::{
+    BindingArena, BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, WritingModule,
+};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::declarations::Declarations;
@@ -13,6 +15,7 @@ use crate::types::forms::{
     TypeArguments, TypeFitting,
 };
 use crate::types::open_read_facts::OpenReadFacts;
+use crate::types::problems::OwnerName;
 use crate::types::read_kind::ReadKind;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
@@ -79,6 +82,7 @@ impl FieldFixture {
             name: Rc::from("x"),
             span: FormFixtures::span(),
             spelling: FieldSpelling::Keyword,
+            written_in: WritingModule::default(),
         }
     }
 
@@ -137,7 +141,7 @@ impl StructDeclarations for FieldFixture {
         unreachable!("a field read peels its owner's borrows")
     }
 
-    fn structs_with_fields(&self, _fields: &[(FieldLabel, Expr)]) -> Vec<BindingId> {
+    fn structs_with_fields(&self, _fields: &[&FieldLabel]) -> Vec<BindingId> {
         unreachable!("a field read takes its candidates from the open reads")
     }
 }
@@ -200,6 +204,14 @@ impl DeclaredFieldReads for FieldFixture {
 impl Bindings for FieldFixture {
     fn binding_name(&self, _binding: BindingId) -> String {
         Self::NAME.to_string()
+    }
+
+    fn shown_name(&self, binding: BindingId) -> String {
+        self.binding_name(binding)
+    }
+
+    fn owner_name(&self, binding: BindingId) -> OwnerName {
+        OwnerName::unqualified(&self.binding_name(binding))
     }
 
     fn binding_kind(&self, _binding: BindingId) -> BindingKind {

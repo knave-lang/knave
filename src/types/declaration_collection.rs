@@ -6,16 +6,16 @@ use super::collection_capabilities::{
     DeclarationPasses, DeclaredNames, ImplementationJudgments, ProjectionRecords,
     TraitRequirements,
 };
-use super::declarations::CollectedRustTrait;
 use super::enum_item::EnumItem;
 use super::graph::DefinitionGraph;
-use super::impl_item::ImplItem;
 use super::implementation_verdict::ImplementationVerdict;
+use super::impls::ImplItem;
 use super::problems::TypeProblems;
 use super::reached_traits::ReachedTraits;
 use super::structural::StructuralTraitPass;
 use super::traits::UserTrait;
 use super::ty::Bound;
+use super::value_cycles::CyclicValues;
 use super::{LoweredRows, RustTrait};
 use crate::core::{BindingId, CoreModule, Item, ItemKind, ModuleId, RustTraitDeclaration};
 use crate::diagnostic::Diagnostic;
@@ -41,6 +41,7 @@ where
     }
 
     pub(super) fn collect(&mut self, modules: &[CoreModule], graph: &DefinitionGraph) {
+        self.refuse_cycles(graph);
         self.context.record_type_arities(modules);
         self.context.record_program_rust_types(modules);
         AssociatedValueCheck::new(self.context).record_projections(modules);
@@ -62,6 +63,12 @@ where
         self.context
             .record_written_bodies(graph.reach().written_bodies().clone());
         self.context.freeze_declarations();
+    }
+
+    fn refuse_cycles(&mut self, graph: &DefinitionGraph) {
+        let cyclic = CyclicValues::of(graph);
+        self.context.report_all(cyclic.problems(self.context));
+        self.context.fail_definitions(cyclic.members());
     }
 
     fn collect_items(&mut self, modules: &[CoreModule], reached: &ReachedTraits) {
@@ -92,7 +99,8 @@ where
         } else {
             RustTrait::unreached(declaration)
         };
-        let collected = CollectedRustTrait::new(declaration, rust_trait);
+        let collector = self.context.trait_collector();
+        let collected = collector.collect_rust_trait(declaration, rust_trait);
         self.context.enter_rust_trait(collected);
         Ok(())
     }

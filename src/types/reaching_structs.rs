@@ -5,7 +5,7 @@ use super::ty::{GenericId, Type};
 use super::unborrowed::Unborrowed;
 use crate::core::BindingId;
 
-type ReachedStruct = (BindingId, Vec<Type>);
+pub(super) type ReachedStruct = (BindingId, Vec<Type>);
 
 pub(super) struct ReachingStructs<'r> {
     report: &'r InstantiationReport,
@@ -33,12 +33,6 @@ impl<'r> ReachingStructs<'r> {
         (!self.reached_by_other).then_some(self.structs)
     }
 
-    pub(super) fn include_open_argument(mut self, binding: BindingId, generic: GenericId) -> bool {
-        self.walk(binding, generic);
-        let mut arguments = self.structs.iter().flat_map(|(_, arguments)| arguments);
-        !arguments.all(Type::is_concrete)
-    }
-
     pub(super) fn generic_callers(
         mut self,
         binding: BindingId,
@@ -57,25 +51,39 @@ impl<'r> ReachingStructs<'r> {
         self.visited
     }
 
+    pub(super) fn passed_to(
+        mut self,
+        binding: BindingId,
+        generic: GenericId,
+    ) -> Vec<ReachedStruct> {
+        self.walk_passed(binding, generic);
+        self.structs
+    }
+
     fn walk_passed(&mut self, binding: BindingId, generic: GenericId) {
-        for (enclosing, passed) in self.report.passed_types_of(binding, generic) {
-            if let Some(Type::Generic(caller)) = passed.as_ref().map(Unborrowed::of)
-                && self.visited.insert((enclosing, *caller))
-            {
-                self.walk_passed(enclosing, *caller);
+        for used in self.report.passed_types_of(binding, generic) {
+            let enclosing = used.enclosing;
+            match used.passed.as_ref().map(Unborrowed::of) {
+                Some(Type::Generic(caller)) if self.visited.insert((enclosing, *caller)) => {
+                    self.walk_passed(enclosing, *caller);
+                }
+                Some(Type::Named(owner, arguments)) => {
+                    self.structs.push((*owner, arguments.clone()));
+                }
+                _ => {}
             }
         }
     }
 
     fn walk(&mut self, binding: BindingId, generic: GenericId) {
-        for (enclosing, used) in self.report.sited_uses_of(binding, generic) {
-            match used.as_ref().map(Unborrowed::of) {
+        for used in self.report.sited_uses_of(binding, generic) {
+            match used.passed.as_ref().map(Unborrowed::of) {
                 Some(Type::Named(owner, arguments)) => {
                     self.structs.push((*owner, arguments.clone()))
                 }
                 Some(Type::Generic(caller)) => {
-                    if self.visited.insert((enclosing, *caller)) {
-                        self.walk(enclosing, *caller);
+                    if self.visited.insert((used.enclosing, *caller)) {
+                        self.walk(used.enclosing, *caller);
                     }
                 }
                 _ => self.reached_by_other = true,

@@ -1,0 +1,8 @@
+(def bad (+ 9223372036854775807 1))
+
+(defn change (items) (push! items bad))
+
+(defn main ()
+  (local sizes (vec 1))
+  (change (mut sizes))
+  (println (len sizes)))

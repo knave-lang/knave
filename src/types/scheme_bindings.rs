@@ -1,21 +1,19 @@
 use rustc_hash::FxHashMap;
 
-use super::ty::{GenericId, Type};
-use super::typed::TypedDefinition;
+use super::ty::{GenericId, Scheme, Type};
 
-pub struct SchemeBindings<'d> {
-    definition: &'d TypedDefinition,
+pub struct SchemeBindings<'s> {
+    scheme: &'s Scheme,
 }
 
-impl<'d> SchemeBindings<'d> {
-    pub fn new(definition: &'d TypedDefinition) -> Self {
-        Self { definition }
+impl<'s> SchemeBindings<'s> {
+    pub fn new(scheme: &'s Scheme) -> Self {
+        Self { scheme }
     }
 
     pub fn of(&self, instantiated: &Type) -> Vec<(String, Type)> {
         let mut bindings = self.by_generic(instantiated);
-        self.definition
-            .scheme
+        self.scheme
             .params
             .iter()
             .filter_map(|param| Some((param.name.to_string(), bindings.remove(&param.id)?)))
@@ -28,7 +26,7 @@ impl<'d> SchemeBindings<'d> {
 
     pub fn by_generic(&self, instantiated: &Type) -> FxHashMap<GenericId, Type> {
         let mut bindings = FxHashMap::default();
-        Self::collect(&self.definition.scheme.body, instantiated, &mut bindings);
+        Self::collect(&self.scheme.body, instantiated, &mut bindings);
         bindings
     }
 
@@ -76,7 +74,7 @@ mod tests {
             (defn main ())",
         );
         let passed = &typed.definition("toss").scheme.body;
-        let bindings = SchemeBindings::new(typed.definition("weigh")).by_generic(passed);
+        let bindings = SchemeBindings::new(&typed.definition("weigh").scheme).by_generic(passed);
         assert!(bindings.is_empty());
     }
 }

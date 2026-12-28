@@ -10,10 +10,10 @@ use super::problems::{ChangingFunctionValue, OwnershipProblems};
 use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    CopyRules, FunctionValueWrapper, GenericId, GenericParam, PassedCallMut, SpelledApart,
-    StructTable, Type, TypeDisplay, TypePaster, TypedArgument, TypedBlock, TypedBodyItem,
-    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
-    TypedStructExpr,
+    AccessPath, CopyRules, FunctionValueWrapper, GenericId, GenericParam, PassedCallMut,
+    SpelledApart, StructTable, SuggestedType, Type, TypeDisplay, TypedArgument, TypedBlock,
+    TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram, TypedStructExpr,
 };
 
 struct WrappedType<'a> {
@@ -113,7 +113,7 @@ impl<'a> FunctionValueModes<'a> {
             }
             TypedExprKind::Struct(structure) => self.structure(structure, ty, current),
             TypedExprKind::Variant(_, arguments, _) => self.expressions(arguments, current),
-            TypedExprKind::Assoc(value, keys, item) => self.assoc(value, keys, item, current),
+            TypedExprKind::Assoc(value, path, item) => self.assoc(value, path, item, current),
             TypedExprKind::TraitObject(value, _) => self.expr(value, current),
             _ => self.value_kind(kind, current),
         }
@@ -143,12 +143,12 @@ impl<'a> FunctionValueModes<'a> {
     fn assoc(
         &mut self,
         value: &mut TypedExpr,
-        keys: &mut [TypedExpr],
+        path: &mut AccessPath<TypedExpr>,
         item: &mut TypedExpr,
         current: Option<&[Type]>,
     ) {
         self.expr(value, current);
-        self.expressions(keys, current);
+        path.keys_mut().for_each(|key| self.expr(key, current));
         self.expr(item, current);
     }
 
@@ -228,7 +228,7 @@ impl<'a> FunctionValueModes<'a> {
 
     fn argument_sites(&self, callee: &TypedExpr, count: usize) -> Vec<ValueSite> {
         let fields = match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 self.constructor_fields.get(&function)
             }
             _ => None,
@@ -267,7 +267,7 @@ impl<'a> FunctionValueModes<'a> {
             return None;
         };
         let used = match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.function_values.used_params(*binding, parameters)
             }
             _ => None,
@@ -322,7 +322,7 @@ impl<'a> FunctionValueModes<'a> {
         }
         if !function.needs_wrapper(expected, &adjustments) {
             if matches!(value.kind, TypedExprKind::Fn(_)) {
-                self.unwrap(value, binding, actual);
+                *value = Self::unwrapped(value, binding, actual);
             }
             return false;
         }
@@ -347,7 +347,7 @@ impl<'a> FunctionValueModes<'a> {
         wrapped: WrappedType<'_>,
         adjustments: Vec<Adjustment>,
     ) {
-        let original = self.global(binding, wrapped.actual, value.span);
+        let original = Self::unwrapped(value, binding, wrapped.actual);
         let mut prepared =
             FunctionValueWrapper::new(self.bindings).prepare(wrapped.parameters, original, binding);
         for (argument, adjustment) in prepared.arguments.iter_mut().zip(adjustments) {
@@ -370,7 +370,7 @@ impl<'a> FunctionValueModes<'a> {
             .push(OwnershipProblems::function_value_mismatch(
                 &expected, &found, value.span, parameter,
             ));
-        self.unwrap(value, binding, actual);
+        *value = Self::unwrapped(value, binding, actual);
         true
     }
 
@@ -405,7 +405,7 @@ impl<'a> FunctionValueModes<'a> {
             param: self.bindings.get(lost.changed.param).name(),
             expected,
             found,
-            by_value: TypePaster::paste(&display, &by_value),
+            by_value: SuggestedType::of(&display, &by_value),
         };
         let diagnostic = match lost.site {
             ValueSite::Argument => OwnershipProblems::changing_function_argument(
@@ -427,7 +427,7 @@ impl<'a> FunctionValueModes<'a> {
             ),
         };
         self.diagnostics.push(diagnostic);
-        self.unwrap(value, lost.function, lost.actual);
+        *value = Self::unwrapped(value, lost.function, lost.actual);
         true
     }
 
@@ -440,15 +440,12 @@ impl<'a> FunctionValueModes<'a> {
         Type::Function(*kind, parameters, result.clone())
     }
 
-    fn unwrap(&self, value: &mut TypedExpr, binding: BindingId, actual: &Type) {
-        *value = self.global(binding, actual, value.span);
-    }
-
-    fn global(&self, binding: BindingId, actual: &Type, span: crate::source::Span) -> TypedExpr {
+    fn unwrapped(value: &TypedExpr, binding: BindingId, actual: &Type) -> TypedExpr {
+        let selected = value.function_value().and_then(|named| named.selected);
         TypedExpr {
-            kind: TypedExprKind::Leaf(TypedLeaf::Global(binding)),
+            kind: TypedExprKind::Leaf(TypedLeaf::Global(binding, selected)),
             ty: actual.clone(),
-            span,
+            span: value.span,
         }
     }
 }

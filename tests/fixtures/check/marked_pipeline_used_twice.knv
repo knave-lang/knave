@@ -1,0 +1,17 @@
+(deftype (tagged tag (item yielded))
+  (rust "impl Tagged<{0}, Item = {1}>"))
+
+(def tag-each
+  (rust "tag_each({0}, {1})"
+    (where (tag a)
+      (fn (tag (vec a)) (tagged tag a)))))
+
+(def count-tagged
+  (rust "{0}.count()"
+    (where (tag a)
+      (fn ((tagged tag a)) int))))
+
+(defn main ()
+  (local ages (tag-each true (vec 34 12)))
+  (println (count-tagged ages))
+  (println (count-tagged ages)))

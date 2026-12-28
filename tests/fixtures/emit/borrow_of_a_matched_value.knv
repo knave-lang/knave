@@ -1,0 +1,113 @@
+(defenum shape
+  (named string)
+  blank)
+
+(defn label (s)
+  (match s
+    ((named n) (as-str n))
+    (blank "blank")))
+
+(defstruct page
+  :title string)
+
+(defn titled ((title (ref str)))
+  (->page :title (str title)))
+
+(defn longer ((left (ref str)) (right (ref str)))
+  (if (> (len left) (len right))
+    left right))
+
+(defn beside-an-owner ()
+  (local arm-first
+    (longer (match (titled "arm")
+              (p (as-str (:title p))))
+            (as-str (:title (titled "owner")))))
+  (local owner-first
+    (longer (as-str (:title (titled "owner")))
+            (match (titled "arm")
+              (p (as-str (:title p))))))
+  (println arm-first owner-first))
+
+(defn inside-a-kept-block ()
+  (local chosen
+    (do
+      (local outer (titled "local"))
+      (match (titled "arm")
+        (p (longer (as-str (:title outer)) (as-str (:title p)))))))
+  (println chosen))
+
+(defn drain ()
+  (local items (vec 1 2 3))
+  (loop ()
+    (match (get items
+                (len (match (str "a") (text (as-str text)))))
+      ((some item) (println item) (set! items (vec 1)) (recur))
+      (none (do)))))
+
+(defstruct (shelf a b)
+  :pages a
+  :words b)
+
+(defn first-letter (text) (subs text 0 1))
+
+(defn title-of ((p (ref page)))
+  (as-str (:title p)))
+
+(defn beside-a-temporary ()
+  (println (match (->shelf :pages (ref (vec (titled "kept")))
+                           :words (vec "lit"))
+             (s (println (len (:pages s)))
+                (first-letter (unwrap (first (:words s))))))))
+
+(defn before-an-owner ()
+  (local lent
+    (longer (match (->shelf :pages (ref (vec (titled "kept")))
+                            :words (vec "lit"))
+              (s (println (len (:pages s)))
+                 (first-letter (unwrap (first (:words s))))))
+            (as-str (:title (titled "owner")))))
+  (local measured
+    (longer (subs "literal" 0
+                  (len (match (->shelf :pages (ref (vec (titled "kept")))
+                                       :words (vec "lit"))
+                         (s (println (len (:pages s)))
+                            (first-letter (unwrap (first (:words s))))))))
+            (as-str (:title (titled "owner")))))
+  (println lent measured))
+
+(defn discarded ()
+  (match (titled "discarded")
+    (p (title-of p)))
+  (println "after"))
+
+(defn main ()
+  (beside-an-owner)
+  (beside-a-temporary)
+  (before-an-owner)
+  (discarded)
+  (inside-a-kept-block)
+  (drain)
+  (println (label (shape/named (str "bob"))))
+  (println (label shape/blank))
+  (println (match (str "whole")
+             (text (as-str text))))
+  (println (match (some (str "payload"))
+             ((some text) (as-str text))
+             (none "none")))
+  (local part
+    (let-match ((pair _ b) (pair 1 (str "part")))
+      (as-str b)))
+  (println part)
+  (println (+ 1
+              (do
+                (local text
+                  (match (str "inner") (y (as-str y))))
+                (len text))))
+  (println (match (str "ends in its arm")
+             (text (println text) "literal")))
+  (loop (i 0)
+    (if (< i
+           (len (match (str "a") (text (as-str text)))))
+      (recur (+ i 1))
+      (println (match (str "last")
+                 (text (as-str text)))))))

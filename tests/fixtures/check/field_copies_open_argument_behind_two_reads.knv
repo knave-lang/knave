@@ -18,4 +18,4 @@
 (defn main ()
   (f (->cat 1))
   (f (->dog 2))
-  (b (->box none)))
+  (println (b (->box none))))

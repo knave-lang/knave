@@ -53,9 +53,9 @@
 
 ## CI failures
 
-**The `front-end instruction counts` job posts a comparison of instruction counts and counters.** The job also fails when a corpus program's `allocator.allocated_bytes`, `allocator.allocations` or `allocator.peak_live_bytes` rises more than 1% and no `Counters-Accepted:` trailer in a commit of the pull request names the program. The instruction counts leave out the allocator's own work, and the method text in the job's run summary, linked as `Every stage` from the counts comment, says what else they leave out, so those three counters are what show allocation growth. The job starts after the `front-end base counts` job and reads the base counts from it. The job's gate steps are `Check allocation growth` and `Check instruction growth`. If either job fails in another step, its tooling broke: treat the failure as a CI failure.
+**The `front-end instruction counts` job posts a comparison of instruction counts and counters.** The job also fails when a corpus program's `allocator.allocated_bytes`, `allocator.allocations` or `allocator.peak_live_bytes` rises more than 1% and no `Counters-Accepted:` trailer in a commit of the pull request names the program. The instruction counts leave out the allocator's own work, and the method text in the job's run summary, linked as `Every stage` from the counts comment, says what else they leave out, so those three counters are what show allocation growth. The job starts after the `front-end base counts` job and reads the base counts from it. The job's gate steps are `Check allocation growth`, `Check instruction growth` and `Check scaling`. If either job fails in another step, its tooling broke: treat the failure as a CI failure.
 
-**No gate reads the `Since the accepted baseline` section of the counts comment and of the run summary.** The section compares the pull request with the commit that carries the `bench-baseline` tag. Both gate steps compare with the base counts.
+**No gate reads the `Since the accepted baseline` section of the counts comment and of the run summary.** The section compares the pull request with the commit that carries the `bench-baseline` tag. `Check allocation growth` and `Check instruction growth` compare with the base counts, and `Check scaling` reads no base counts.
 
 **The job measures two commands on each corpus program, and gates each one as a program of its own.** `<program>` names the counts of `knave emit`. `<program>:lint` names the counts of `knave lint`. A trailer that names `<program>` accepts nothing for `<program>:lint`. A trailer that names `<program>:lint` accepts nothing for `<program>`.
 
@@ -71,6 +71,19 @@ If the base commit is a release commit with no saved counts, the job looks for i
 **The job fails when a stage of a corpus program rises in instructions by more than 1% of the stage and by more than 0.01% of the program's total.** Both percentages are of the base counts. The second bound changes the result only for a stage smaller than 1% of its program: the job gates that stage as if it were 1% of the program. A rise that the job lets pass still shows in the full table of the run summary, and in the counts comment when it is one of the 20 largest changes. The job's message names each program, stage and percentage, one per line. The job also fails when the pull request's counts lack a stage or a whole program that the base counts measured, such as a corpus program that the pull request removes or renames. An `Instructions-Accepted: <program>` trailer in a commit of the pull request lets each program it names pass. The trailer accepts a rise, a removed stage and an unmeasured program. One trailer MAY list several programs. A `Counters-Accepted:` trailer accepts no instruction rise. An `Instructions-Accepted:` trailer accepts no counter rise.
 
 **If the job fails on instruction growth, stop and report each line of its message to the project owner.** Only the project owner approves an `Instructions-Accepted:` trailer. NEVER add an `Instructions-Accepted:` trailer before the project owner approves the rise.
+
+**The `Check scaling` step fails when the compiler's work grows faster than linear with the size of a program.** The step runs `cargo xtask scaling` with the compilers that the job already built. The command generates each program of `ScaledProgram` at sizes N, 2N and 4N, and prints how each count grows. A count is the instructions of a stage that holds at least 1% of the program at 4N, or the allocations or the allocated bytes of the whole run. The step fails in each of these cases:
+
+- a count that `KnownSlowdown::ALL` does not list reaches the growth exponent 1.2
+- a count that `KnownSlowdown::ALL` lists stays under 1.2
+- a program no longer compiles, or `unbound_names`, which must be rejected, compiles
+- `quadratic_source`, which grows quadratically by design, stays under 1.2 on every count
+
+**If the step names a new slowdown, make the count grow linearly.** If you cannot, stop and report the step's message to the project owner. NEVER add an entry to `KnownSlowdown::ALL` before the project owner approves it.
+
+**If the step names an entry of `KnownSlowdown::ALL` whose count stays under the limit, delete that entry.** Each entry names the rmap item that fixes its slowdown.
+
+**To run the scaling tests before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask scaling`.** `cargo xtask scaling` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler.
 
 **To read a program's counters, such as its `allocator.allocations`, read the job's comment on a ready pull request.** Before the pull request is ready, run `cargo xtask bench measure --save <file>` on Linux and read the program's line in `<file>`. Compare a local count only with another local count, and CI's only with CI's: the two environments give different counts for one tree.
 
@@ -175,6 +188,13 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 - once a day at 06:17 UTC, on the head of `main`
 - on demand, when someone dispatches it
 - before a release, when the person who cuts the release dispatches it on the head of `main`
+
+**The workflow runs these jobs on macOS:**
+
+- Each `cargo (macos-latest, <shards>)` job runs `cargo xtask test-shards <shards>` and ends after 25 minutes. The command runs the tests that `cargo xtask coverage shard <shard>` runs for each shard, without coverage. The four jobs together run every unit test and every integration test of the workspace. No shard runs a documentation test of a Rust crate.
+- The `flake (macos-latest)` job runs `nix flake check` and ends after 30 minutes.
+
+**If a new shard fits in an existing `cargo` job within 15 minutes, add the shard to that job and not to a new one.** GitHub can cancel a job that waits 15 minutes or more for a Mac, so each job added makes an incomplete run more likely.
 
 **A bug that shows only on macOS can stay on `main` for up to a day.** The project owner accepted this delay.
 

@@ -1,0 +1,9 @@
+(export ->shelf item shelf size)
+
+(deftrait item
+  (size (fn ((ref self)) int)))
+
+(impl item string (size (_name) 4))
+
+(defstruct (shelf a)
+  :held a)

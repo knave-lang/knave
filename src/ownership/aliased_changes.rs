@@ -88,7 +88,9 @@ impl<'a> AliasedChanges<'a> {
 
     fn callee_params(&self, callee: &TypedExpr) -> Vec<Type> {
         let declared = match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => self.function_params.get(&function),
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
+                self.function_params.get(&function)
+            }
             _ => None,
         };
         match (declared, &callee.ty) {

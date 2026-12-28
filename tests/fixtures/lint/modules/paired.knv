@@ -1,0 +1,8 @@
+(use prelude/foreign foreign-names)
+(use code list)
+
+(def pair-up (fn (x) (list x x)))
+
+(foreign-names pair-up "pair a form" :python (twin))
+
+(export pair-up)

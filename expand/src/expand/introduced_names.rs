@@ -37,6 +37,14 @@ impl IntroducedNames {
         self.own.record(call_site, name, written);
     }
 
+    pub fn own(&self) -> &OwnIntroductions {
+        &self.own
+    }
+
+    pub fn replace_own(&mut self, own: OwnIntroductions) {
+        self.own = own;
+    }
+
     pub fn into_own(self) -> OwnIntroductions {
         self.own
     }

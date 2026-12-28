@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{BindingId, ModuleId};
@@ -73,6 +75,7 @@ impl<'p, 'd> ReachSearch<'p, 'd> {
             definitions,
             reach: ProgramReach {
                 main: Self::find_main(program),
+                unreached: Rc::clone(&program.ownership.reach.unreached),
                 ..ProgramReach::default()
             },
             type_modules: Self::type_modules(program),
@@ -87,10 +90,7 @@ impl<'p, 'd> ReachSearch<'p, 'd> {
     }
 
     fn find_main(program: &TypedProgram) -> Option<BindingId> {
-        program
-            .entry_module()
-            .definitions
-            .iter()
+        (program.entry_module().definitions.iter())
             .find(|definition| {
                 program.entry_function == Some(definition.binding)
                     && matches!(definition.value.kind, TypedExprKind::Fn(_))
@@ -197,7 +197,7 @@ impl<'p, 'd> ReachSearch<'p, 'd> {
 
     fn visit_expr(&mut self, expr: &TypedExpr, module: ModuleId) {
         self.visit_type(&expr.ty, module);
-        if let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &expr.kind {
+        if let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &expr.kind {
             self.reference(*binding, module);
         }
         for binder in expr.binders() {

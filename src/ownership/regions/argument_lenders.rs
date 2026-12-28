@@ -58,7 +58,7 @@ impl<'a> ArgumentLenders<'a> {
 
     fn of_value(&self, value: &TypedExpr) -> Option<Lenders> {
         match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Literal(_) | TypedLeaf::Global(_)) => {
+            TypedExprKind::Leaf(TypedLeaf::Literal(_) | TypedLeaf::Global(_, _)) => {
                 Some(Lenders::default())
             }
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {

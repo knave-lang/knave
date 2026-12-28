@@ -46,7 +46,7 @@ pub use prelude_source_files::{EmbeddedSourceList, PreludeSourceFiles};
 pub use program_libraries::ProgramLibraries;
 pub use project_folder::ProjectFolder;
 pub use real_path::RealPath;
-pub use registry::{ModuleRecord, ModuleRegistry};
+pub use registry::{ModuleRecord, ModuleRegistry, RegistryMark};
 pub use reserved_module_paths::ReservedModulePaths;
 pub use search_scope::{ProjectTree, SearchScope};
 pub use sources::{HiddenSourceModule, LocalModuleClash, ModuleSources, PublicPrelude};

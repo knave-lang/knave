@@ -1,0 +1,19 @@
+(defstruct (boxed a)
+  :title a)
+
+(defstruct film
+  :title string)
+
+(defn get (x) (:title x))
+
+(defn both (v)
+  (println (get (->boxed v))))
+
+(defn peek (b) (str (get (->boxed b))))
+
+(defn main ()
+  (both 1)
+  (both "k")
+  (println (peek 5))
+  (println (peek "p"))
+  (println (get (->film (str "jaws")))))

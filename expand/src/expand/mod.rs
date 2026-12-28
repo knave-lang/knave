@@ -28,6 +28,7 @@ mod expanded_call;
 pub(crate) mod expanded_module;
 mod expansion;
 mod expansion_limit;
+mod expansion_work;
 mod expression;
 mod failed_definition;
 mod field_bound_form;
@@ -55,6 +56,7 @@ mod macro_call_lookup;
 mod macro_function;
 mod macro_origin;
 mod macro_origins;
+mod macro_trial;
 #[cfg(test)]
 mod macro_value_limits;
 mod mismatch_help;
@@ -78,6 +80,8 @@ mod own_call_origins;
 mod own_introductions;
 #[cfg(test)]
 mod prelude_drop_audit;
+#[cfg(test)]
+mod prelude_native_audit;
 mod prelude_state;
 mod problem_mark;
 mod problem_report;
@@ -110,6 +114,7 @@ mod shadowed_names;
 mod shape;
 mod sourced_items;
 mod spliced_forms;
+mod state_before_trial;
 mod structural_path_claim;
 mod structural_path_claims;
 mod structural_traits;
@@ -133,7 +138,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{
-    BindingArena, BindingId, BindingKind, CoreModule, ModuleId, ModulePath, Namespace,
+    BindingArena, BindingId, BindingKind, CoreModule, ModuleId, ModulePath, ModulePaths, Namespace,
 };
 use crate::diagnostic::{DefinitionErrors, Diagnostics};
 use crate::interpret::{Closure, Interpreter, Value};
@@ -148,6 +153,7 @@ use docstring_notes::DocstringNotes;
 use documented_terms::DocumentedTerms;
 use duplicate_definitions::DuplicateDefinitions;
 use evaluated_forms::EvaluatedForms;
+pub use expansion_work::ExpansionWork;
 pub use generated_entry::GeneratedEntry;
 use globals::GlobalTable;
 pub use input_terms::InputTerms;
@@ -159,6 +165,7 @@ pub use macro_origin::MacroOrigin;
 use macro_origins::MacroOrigins;
 use module_notes::{ModuleNotes, NotesCheckpoint};
 pub use module_survey::ModuleSurvey;
+use names::NameContext;
 use noted_term::NotedTerm;
 use noted_terms::NotedTerms;
 use notes_module::NotesModule;
@@ -182,7 +189,6 @@ use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
 use top_level_lookup::TopLevelLookup;
-use type_note::TypeNote;
 
 pub struct Program {
     pub modules: Vec<CoreModule>,
@@ -195,11 +201,6 @@ pub struct Program {
     pub shadowed_names: ShadowedNames,
     pub warnings: Diagnostics,
     pub expansion: ExpansionWork,
-}
-
-#[derive(Clone, Copy, Default)]
-pub struct ExpansionWork {
-    pub lowered_forms: usize,
 }
 
 impl Program {
@@ -237,9 +238,7 @@ impl Program {
                 BindingKind::Global(module) if prelude.contains(&module))
         };
         self.compile_time_roots
-            .ran()
-            .filter(|binding| self.bindings.is_saved(*binding) || is_prelude_global(*binding))
-            .collect()
+            .ran_where(|binding| self.bindings.is_saved(binding) || is_prelude_global(binding))
     }
 
     pub fn check_also(&mut self, binding: BindingId) {
@@ -269,7 +268,7 @@ pub struct Expander<'s> {
     nesting_depth: usize,
     form_budgets: BudgetArena,
     recovered: RecoveredErrors,
-    type_note: TypeNote,
+    name_context: NameContext,
     uninstalled_prelude: UninstalledPrelude,
     saved_definitions: SavedDefinitions,
     saved_macros: SavedValues<Closure>,
@@ -344,7 +343,7 @@ impl<'s> Expander<'s> {
             nesting_depth: 0,
             form_budgets: BudgetArena::default(),
             recovered: RecoveredErrors::default(),
-            type_note: TypeNote::default(),
+            name_context: NameContext::default(),
             uninstalled_prelude: UninstalledPrelude::default(),
             saved_definitions: SavedDefinitions::default(),
             saved_macros: SavedValues::default(),
@@ -412,6 +411,9 @@ impl<'s> Expander<'s> {
         let top_level =
             TopLevelLookup::new(&self.tables.table, &self.modules, &self.tables.bindings);
         let shadowed_names = ShadowedNames::of(&modules, &top_level);
+        let module_paths = modules.iter().map(|module| (module.id, &module.path));
+        let origins = self.tables.bindings.origins_mut();
+        origins.set_module_paths(ModulePaths::new(module_paths));
         let mut program = Program {
             modules,
             entry: ProgramEntry {

@@ -47,7 +47,7 @@ impl<'k> ClosureValues<'k> {
 
     fn function_kinds(&self, value: &TypedExpr) -> GivenKinds {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => GivenKinds::new(lambda.kind, lambda.facts.kind_when_taken),
+            TypedExprKind::Fn(lambda) => self.found.nested.kinds(lambda),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.binding_kinds(*binding),
             TypedExprKind::Call(callee, arguments) => self.call_kinds(value, callee, arguments),
             TypedExprKind::Control(control) => self.control_kinds(control),
@@ -56,7 +56,7 @@ impl<'k> ClosureValues<'k> {
             }
             TypedExprKind::Try { value, .. } => GivenKinds::always(self.tried_kind(value)),
             TypedExprKind::Leaf(
-                TypedLeaf::Global(_) | TypedLeaf::Rust(_) | TypedLeaf::Literal(_),
+                TypedLeaf::Global(_, _) | TypedLeaf::Rust(_) | TypedLeaf::Literal(_),
             )
             | TypedExprKind::Variant(..)
             | TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..))
@@ -82,7 +82,7 @@ impl<'k> ClosureValues<'k> {
                 HeldValues { closures: *self }.raise_from_call(&mut result, callee, arguments);
                 GivenKinds::always(HeldClosureKinds::outermost(&result))
             }
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 GivenKinds::always(self.found.results.kind(*function))
             }
             _ => self
@@ -140,7 +140,7 @@ impl<'k> ClosureValues<'k> {
 
     pub(in crate::ownership) fn capture(&self, value: &TypedExpr) -> Option<BindingId> {
         match &value.kind {
-            TypedExprKind::Fn(lambda) => lambda.facts.capture_behind(lambda.kind),
+            TypedExprKind::Fn(lambda) => self.found.nested.capture(lambda),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 self.found.bindings.capture_of(*binding)
             }
@@ -199,9 +199,10 @@ impl HeldValues<'_> {
         match &value.kind {
             TypedExprKind::Borrow(_, inner) => self.raise_from(held, inner),
             TypedExprKind::Try { value, .. } => self.raise_from_tried(held, value),
-            TypedExprKind::Assoc(base, keys, item) => {
+            TypedExprKind::Assoc(base, path, item) => {
                 self.raise_from(held, base);
-                self.raise_from_item(held, keys.len(), item);
+                let item = self.ty_when_taken(item);
+                (self.closures.parts).raise_along(held, path.steps(), &item);
             }
             TypedExprKind::Leaf(_)
             | TypedExprKind::Fn(_)
@@ -215,10 +216,6 @@ impl HeldValues<'_> {
             | TypedExprKind::Assign(_)
             | TypedExprKind::TraitObject(..) => {}
         }
-    }
-
-    fn raise_from_item(&self, held: &mut Type, depth: usize, item: &TypedExpr) {
-        HeldClosureKinds::of(&self.ty_when_taken(item)).raise_item_in(held, depth);
     }
 
     fn success_type(&self, tried: &TypedExpr) -> Option<Type> {
@@ -235,7 +232,7 @@ impl HeldValues<'_> {
     }
 
     fn raise_from_local(&self, held: &mut Type, binding: BindingId) {
-        if let Some(known) = self.closures.found.bindings.held_by(binding) {
+        if let Some(known) = self.closures.found.held.get(binding) {
             HeldClosureKinds::of(known).raise_in(held);
         }
     }
@@ -251,7 +248,7 @@ impl HeldValues<'_> {
     }
 
     fn raise_from_call(&self, held: &mut Type, callee: &TypedExpr, arguments: &[TypedArgument]) {
-        if let TypedExprKind::Leaf(TypedLeaf::Global(function)) = &callee.kind
+        if let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = &callee.kind
             && let Some(result) = self.closures.found.results.get(*function)
         {
             HeldClosureKinds::of(result).raise_in(held);

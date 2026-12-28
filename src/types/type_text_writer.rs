@@ -36,6 +36,7 @@ impl<'w, 'c> TypeTextWriter<'w, 'c> {
         let text: Rc<str> = self
             .sources
             .display(self.state.generics)
+            .outside_messages()
             .scheme(&scheme)
             .into();
         self.state.records.type_texts.record(
@@ -47,7 +48,7 @@ impl<'w, 'c> TypeTextWriter<'w, 'c> {
 
     fn named_definition(operand: &TypedExpr) -> Option<BindingId> {
         match operand.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some(binding),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => Some(binding),
             _ => None,
         }
     }

@@ -1,0 +1,67 @@
+(defstruct view
+  :text (ref str)
+  :size int)
+
+(defenum label
+  (viewed (ref str))
+  hidden)
+
+(defn tidy (s) (trim s))
+
+(defn first-of (v) (at v 0))
+
+(defn bound (n)
+  (let (t (tidy (as-str (str " bound" n))))
+    t))
+
+(defn in-one-branch (n)
+  (if (> n 1)
+    (tidy (as-str (str " branch" n)))
+    "none"))
+
+(defn in-one-arm (n)
+  (match n
+    (0 "none")
+    (_ (tidy (as-str (str " arm" n))))))
+
+(defn after-an-effect (n)
+  (println n)
+  (tidy (as-str (str " effect" n))))
+
+(defn in-both-branches (n)
+  (if (> n 1)
+    (tidy (as-str (str " left" n)))
+    (tidy (as-str (str " right" n)))))
+
+(defn written-borrow (n)
+  (let (v (ref (vec n 2))) (first-of v)))
+
+(defn in-a-struct (n)
+  (->view :text (tidy (as-str (str " struct" n)))
+          :size n))
+
+(defn in-a-case (n)
+  (label/viewed (tidy (as-str (str " case" n)))))
+
+(defn in-an-option (n)
+  (some (first-of (vec n 2))))
+
+(defn replaced (s)
+  (let (v (->view :text (tidy (as-str (str " first" 1)))
+                  :size 1))
+    (set! v (->view :text (tidy s) :size 2))
+    v))
+
+(defn main ()
+  (println (bound 1)
+           (in-one-branch 1)
+           (in-one-arm 1)
+           (after-an-effect 1)
+           (in-both-branches 1)
+           (written-borrow 1))
+  (println (:text (in-a-struct 1)))
+  (println (:text (replaced " a ")))
+  (println (match (in-a-case 1)
+             ((viewed text) text)
+             (hidden "hidden")))
+  (println (unwrap (in-an-option 1))))

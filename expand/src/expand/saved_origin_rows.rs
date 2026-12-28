@@ -2,6 +2,7 @@ use std::ops::Range;
 
 use super::origin_row::OriginRow;
 use super::saved_index::SavedWords;
+use crate::sorted_rows::SortedRows;
 use crate::source::{SourceId, Span};
 
 #[derive(Clone, Copy, Default)]
@@ -65,16 +66,7 @@ impl SavedOriginRows {
     }
 
     fn first_row_at_or_after(&self, key: [u32; Self::KEY_WORDS]) -> usize {
-        let (mut low, mut high) = (0, self.count());
-        while low < high {
-            let middle = low.midpoint(high);
-            if Self::key(self.row(middle)) < key {
-                low = middle + 1;
-            } else {
-                high = middle;
-            }
-        }
-        low
+        SortedRows::new(0..self.count()).partition_point(|row| Self::key(self.row(row)) < key)
     }
 
     fn word(row: &[u8], field: usize) -> u32 {

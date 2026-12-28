@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_open_argument_infer.knv
+---
+(ref a)
+1
+(ref a)
+x
+f

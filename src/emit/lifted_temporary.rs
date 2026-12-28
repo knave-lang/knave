@@ -1,16 +1,13 @@
+use super::declaration::Declaration;
 use super::fragment::Fragment;
 use super::let_statement::LetStatement;
 use super::lifted_statement_writer::LiftedStatementWriter;
+use crate::core::BindingId;
 use crate::types::{RustLeaf, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct LiftedTemporary {
     declaration: Declaration,
     value: Option<TypedExpr>,
-}
-
-enum Declaration {
-    Temporary(String),
-    Local(TypedBinder),
 }
 
 impl LiftedTemporary {
@@ -23,9 +20,9 @@ impl LiftedTemporary {
         }
     }
 
-    pub fn declared(name: String) -> Self {
+    pub fn declared(declaration: Declaration) -> Self {
         Self {
-            declaration: Declaration::Temporary(name),
+            declaration,
             value: None,
         }
     }
@@ -37,6 +34,10 @@ impl LiftedTemporary {
         }
     }
 
+    pub fn local(&self) -> Option<BindingId> {
+        self.declaration.local()
+    }
+
     pub fn declared_local(binder: TypedBinder, value: TypedExpr) -> (Self, TypedExpr) {
         let local = TypedExpr {
             kind: TypedExprKind::Leaf(TypedLeaf::Local(binder.binding)),
@@ -44,11 +45,7 @@ impl LiftedTemporary {
             span: binder.span,
         };
         let assignment = Self::assignment(local, value);
-        let declaration = Self {
-            declaration: Declaration::Local(binder),
-            value: None,
-        };
-        (declaration, assignment)
+        (Self::declared(Declaration::Local(binder)), assignment)
     }
 
     pub fn declared_apart(self) -> (Self, Option<TypedExpr>) {
@@ -59,7 +56,7 @@ impl LiftedTemporary {
             let temporary = RustLeaf::new(name.clone()).typed(value.ty.clone(), value.span);
             Self::assignment(temporary, value)
         });
-        (Self::declared(name), assignment)
+        (Self::declared(Declaration::Temporary(name)), assignment)
     }
 
     fn assignment(target: TypedExpr, value: TypedExpr) -> TypedExpr {
@@ -71,6 +68,7 @@ impl LiftedTemporary {
         let binding = match &self.declaration {
             Declaration::Temporary(name) => name.clone(),
             Declaration::Local(binder) => emitter.local_binding(binder),
+            Declaration::KeptBinder(binder) => emitter.kept_binder(binder),
         };
         let statement = match &self.value {
             Some(value) => LetStatement::new(binding, emitter.lifted_value(value)),

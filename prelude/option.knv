@@ -1,4 +1,5 @@
 (use prelude/macros defrule-with-value document module)
+(use prelude/foreign foreign-names)
 (use prelude/types option)
 
 (module
@@ -13,45 +14,55 @@
   ((value) (option/some value)))
 
 (def none
-  (rust "None" (where (a) (option a))))
+  (rust "None"
+    (where (a) (option a))
+    (native none)))
 
 (def some?
-  (rust "{0}.is_some()"
-    (where (a) (fn ((ref (option a))) bool))))
+  (rust "{&0}.is_some()"
+    (where (a) (fn ((ref (option a))) bool))
+    (native some?)))
 
 (def none?
-  (rust "{0}.is_none()"
-    (where (a) (fn ((ref (option a))) bool))))
+  (rust "{&0}.is_none()"
+    (where (a) (fn ((ref (option a))) bool))
+    (native none?)))
 
 (def unwrap-or
   (rust "{0}.unwrap_or({1})"
-    (where (a) (fn ((option a) a) a))))
+    (where (a) (fn ((option a) a) a))
+    (native unwrap-or)))
 
 (def unwrap-or-else
   (rust "{0}.unwrap_or_else({1})"
     (where (a)
-      (fn ((option a) (fn-once () a)) a))))
+      (fn ((option a) (fn-once () a)) a))
+    (native unwrap-or-else)))
 
 (def unwrap
   (rust "{0}.unwrap()"
-    (where (a) (fn ((option a)) a))))
+    (where (a) (fn ((option a)) a))
+    (native unwrap)))
 
 (def expect
   (rust "{0}.expect({1})"
     (where (a)
-      (fn ((option a) (ref str)) a))))
+      (fn ((option a) (ref str)) a))
+    (native expect)))
 
 (def map-some
   (rust "{0}.map({1})"
     (where (a b)
       (fn ((option a) (fn-once (a) b))
-        (option b)))))
+        (option b)))
+    (native map-some)))
 
 (def then-some
   (rust "{0}.and_then({1})"
     (where (a b)
       (fn ((option a) (fn-once (a) (option b)))
-        (option b)))))
+        (option b)))
+    (native then-some)))
 
 (document (some value)
   "Wraps a value in an [option].
@@ -79,6 +90,12 @@
     ((some value) value)
     (none 0))
   => 0")
+
+(foreign-names none
+  :python (None)
+  :javascript (null undefined)
+  :clojure (nil)
+  :common-lisp (nil))
 
 (document (some? option)
   "Returns whether an [option] holds a value.
@@ -161,6 +178,11 @@
     (fn (n) (* n 10)))
   => none")
 
+(foreign-names map-some
+  "apply a function to an option's value"
+  :given option
+  :rust (map))
+
 (document (then-some option function)
   "Calls a function that returns an [option] on an `option`'s value.
 
@@ -175,3 +197,7 @@
   (then-some (some 4)
     (fn (n) (if (> n 9) (some n) none)))
   => none")
+
+(foreign-names then-some
+  :help "`then-some` chains an `option`; for a `bool`, write `(if flag (some value) none)`"
+  :rust (then-some))

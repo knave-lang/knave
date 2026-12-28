@@ -1,0 +1,26 @@
+(def (exit-with (fn (i32) unit))
+  (rust "std::process::exit({0})" (fn (i32) unit)))
+
+(defstruct noisy
+  :name string)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop " (:name self))))
+
+(defstruct reader
+  :of (ref string)
+  :id string)
+
+(impl destructor reader
+  (drop (self)
+    (println "drop " (:id self))))
+
+(defn main ()
+  (println (match 1
+             (_ (local inner (str "inner"))
+                (match (pair (->noisy :name (str "noisy"))
+                             (->reader :of (ref inner) :id (str "reader")))
+                  (w (println "before the exit")
+                     (exit-with 0)
+                     (ref (:name (first w)))))))))

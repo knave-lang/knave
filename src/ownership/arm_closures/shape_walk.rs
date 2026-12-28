@@ -12,9 +12,9 @@ use super::parameter_shapes::ParameterShapes;
 use crate::core::{BindingId, FieldLabel};
 use crate::ownership::regions::UserRust;
 use crate::types::{
-    AssignmentPath, FieldOrder, PassedCall, Type, TypedArgument, TypedAssignment, TypedBinder,
-    TypedBlock, TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
+    FieldOrder, PassedCall, Type, TypedArgument, TypedAssignment, TypedBinder, TypedBlock,
+    TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedMatch, TypedProgram, TypedStructExpr,
 };
 
 pub struct ShapeWalk<'p, 'd> {
@@ -130,7 +130,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
             self.expr(&key.value);
         }
         let assigned = self.expr(&assignment.value().value);
-        if assignment.path == AssignmentPath::Whole
+        if assignment.path.is_the_whole_place()
             && let Some((local, shape)) = self
                 .holders
                 .written_local(&assignment.place().value, assigned)
@@ -167,7 +167,7 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
     fn leaf(&self, leaf: &TypedLeaf, ty: &Type) -> ClosureShape<'p> {
         match leaf {
             TypedLeaf::Local(local) => self.locals.of(*local),
-            TypedLeaf::Global(function) if matches!(ty, Type::Function(..)) => {
+            TypedLeaf::Global(function, _) if matches!(ty, Type::Function(..)) => {
                 ClosureShape::Function(ClosureIdentity::NamedFunction(*function))
             }
             TypedLeaf::Rust(_) if matches!(ty, Type::Function(..)) => {

@@ -36,6 +36,16 @@ The mark says that the type accepts its argument behind a pointer, so a field's 
 
 A program's own `Rc` or `Arc` type marks its parameter the same way that `box` does.
 
+The parameter that holds the item type of an iterator is written `(name yielded)`, as `(deftype (iterator (item yielded)) (rust "impl Iterator<Item = {0}>"))` does.
+
+The mark says that the type is a lazy pipeline that yields that parameter, so a value of the type runs once, and a second use of it reports `L0501` with the help to `collect` it.
+
+A program's own type with the mark is a pipeline by the same rule. The compiler reads the mark and never the template, so a type without the mark is no pipeline, whatever its template spells.
+
+One parameter at most takes the `yielded` mark: a second one is `L0210`.
+
+A word that is no mark, as in `(item yeilded)`, is read as a trait that the parameter requires.
+
 A `deftype` may also list clauses after its `rust` clause.
 
 A clause is a type and a template, and it applies when the type's first argument equals the clause's type.

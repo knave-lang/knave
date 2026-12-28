@@ -55,7 +55,7 @@ impl<'p> PromotedConstants<'p> {
             TypedExprKind::Control(TypedControl::Block(block)) => {
                 LocalBorrows::tail_of(block).is_none_or(|tail| self.is_promoted(tail))
             }
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.values.definition_value(*binding).is_some_and(|value| {
                     self.definitions.emits_without_a_static(value) && self.is_promoted(value)
                 })
@@ -112,7 +112,7 @@ impl<'p> PromotedConstants<'p> {
             TemplateExpression::Reference { mutable, .. } => !mutable,
             TemplateExpression::Unary(..) => self.operates_on_builtins(node, used),
             TemplateExpression::Binary(..) => self.allows_binary(node, used),
-            TemplateExpression::Call(..) | TemplateExpression::Macro(_) => {
+            TemplateExpression::Call(..) | TemplateExpression::Macro(..) => {
                 PromotedCalls::value(node).is_some()
             }
             other => !Self::is_never_promoted(other),

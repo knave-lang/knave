@@ -8,6 +8,8 @@ pub(super) struct SurveyedReader<'r> {
 
 pub(super) enum SurveyedReads {
     Known(Vec<FieldRead>),
+    OpenArgument,
+    AlreadyCopied,
     OpenStruct,
     NoStruct,
     ReadFromOwner,
@@ -34,11 +36,14 @@ impl<'r> SurveyedReader<'r> {
     }
 
     pub(super) fn is_open(&self) -> bool {
-        matches!(self.reads, SurveyedReads::OpenStruct)
+        match self.reads {
+            SurveyedReads::OpenArgument | SurveyedReads::AlreadyCopied => self.is_written(),
+            reads => reads.hold_open_struct(),
+        }
     }
 
-    pub(super) fn differs(&self) -> bool {
-        self.may_choose() && matches!(self.reads, SurveyedReads::Known(reads) if reads.len() > 1)
+    pub(super) fn needs_a_copy_per_struct(&self) -> bool {
+        self.may_choose() && self.reads.need_a_copy_per_struct()
     }
 
     pub(super) fn disagrees_with(&self, surveyed: &[SurveyedReader]) -> bool {
@@ -74,5 +79,43 @@ impl<'r> SurveyedReader<'r> {
 
     fn is_written(&self) -> bool {
         !self.reader.inferred_at.is_inferred()
+    }
+}
+
+impl SurveyedReads {
+    pub(super) fn need_a_copy_per_struct(&self) -> bool {
+        match self {
+            Self::Known(reads) => reads.len() > 1,
+            Self::OpenArgument | Self::AlreadyCopied => true,
+            _ => false,
+        }
+    }
+
+    pub(super) fn hold_open_struct(&self) -> bool {
+        matches!(self, Self::OpenStruct)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use super::{SurveyedReader, SurveyedReads};
+    use crate::core::BindingId;
+    use crate::types::fields::FieldReader;
+    use crate::types::inferred_at::InferredAt;
+    use crate::types::ty::{GenericId, Type};
+
+    #[test]
+    fn a_written_reader_that_the_plan_already_copies_is_open() {
+        let written = FieldReader {
+            binding: BindingId::from_index(0),
+            owner: GenericId::new(0),
+            read: Type::unit(),
+            field: Rc::from("size"),
+            trait_binding: BindingId::from_index(1),
+            inferred_at: InferredAt::default(),
+        };
+        assert!(SurveyedReader::new(&written, &SurveyedReads::AlreadyCopied).is_open());
     }
 }

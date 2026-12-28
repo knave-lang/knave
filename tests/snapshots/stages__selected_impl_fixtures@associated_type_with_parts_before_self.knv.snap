@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/associated_type_with_parts_before_self.knv
+---
+10:23 held-of: impl of Rust

@@ -1,0 +1,18 @@
+(defstruct crate
+  :weight int)
+
+(deftrait item
+  (last (fn ((ref self)) int)))
+
+(impl item crate (last (c) (:weight c)))
+
+(type first-last
+  (where (item)
+    (fn ((ref (vec crate)) (ref item)) int)))
+
+(defn first-last (crates _item)
+  (last (at crates 0)))
+
+(defn main ()
+  (println (first-last (ref (vec (->crate :weight 5)))
+                       (ref 1))))

@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::kept_temporary_problems::{DeferredTemporary, KeptTemporaryProblems};
 use crate::core::{DeferredArguments, RustTemplate};
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::owners::TiedLoans;
 use crate::types::{
     DefinitionTable, PassedCall, ProgramDefinitions, TypedArgument, TypedExpr, TypedExprKind,
@@ -28,11 +28,11 @@ impl<'p> DeferredTemporaries<'p> {
         }
     }
 
-    pub fn check(mut self) -> Vec<Diagnostic> {
+    pub fn check(mut self) -> Diagnostics {
         for definition in ProgramDefinitions::new(self.program).judged_of_user() {
             self.walk(&definition.value);
         }
-        self.problems
+        self.problems.into_iter().collect()
     }
 
     fn walk(&mut self, expr: &'p TypedExpr) {
@@ -93,7 +93,7 @@ impl<'p> DeferredTemporaries<'p> {
 
     fn callee_name(&self, callee: &TypedExpr) -> Option<&'p str> {
         match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 Some(self.program.bindings.get(binding).name())
             }
             _ => None,

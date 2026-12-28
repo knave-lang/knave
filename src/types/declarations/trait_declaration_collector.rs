@@ -1,20 +1,38 @@
+use super::collected_rust_trait::CollectedRustTrait;
 use super::collected_trait::CollectedTrait;
-use crate::core::BindingId;
+use crate::core::{BindingId, RustTraitDeclaration};
 use crate::diagnostic::Diagnostic;
 use crate::types::method_signature::MethodSignature;
 use crate::types::selfless_method::SelflessMethod;
 use crate::types::traits::UserTrait;
 use crate::types::ty::Bound;
+use crate::types::written_type_facts::WrittenTypeFacts;
 use crate::types::written_type_lowering::WrittenTypeLowering;
-use crate::types::{LoweredRows, RustTrait, TypedAssociatedType, TypedTrait, TypedTraitMethod};
+use crate::types::{
+    LoweredRows, ProjectionTable, RustTrait, TypedAssociatedType, TypedTrait, TypedTraitMethod,
+};
 
 pub(in crate::types) struct TraitDeclarationCollector<'c> {
     lowering: WrittenTypeLowering<'c>,
+    projections: &'c ProjectionTable,
 }
 
 impl<'c> TraitDeclarationCollector<'c> {
-    pub(in crate::types) fn new(lowering: WrittenTypeLowering<'c>) -> Self {
-        Self { lowering }
+    pub(in crate::types) fn new(
+        (lowering, facts): (WrittenTypeLowering<'c>, WrittenTypeFacts<'c>),
+    ) -> Self {
+        Self {
+            lowering,
+            projections: facts.declarations.traits().table().projections(),
+        }
+    }
+
+    pub(in crate::types) fn collect_rust_trait<'d>(
+        &self,
+        declaration: &'d RustTraitDeclaration,
+        rust_trait: RustTrait,
+    ) -> CollectedRustTrait<'d> {
+        CollectedRustTrait::new(declaration, rust_trait, self.projections)
     }
 
     pub(in crate::types) fn collect_user_trait(
@@ -34,7 +52,7 @@ impl<'c> TraitDeclarationCollector<'c> {
             rust_name: declaration.rust_name.clone(),
             supertraits,
             associated,
-            methods: Self::methods(declaration),
+            methods: self.methods(declaration),
         };
         Ok(CollectedTrait::new(
             rust_trait,
@@ -62,7 +80,7 @@ impl<'c> TraitDeclarationCollector<'c> {
             .collect()
     }
 
-    fn methods(declaration: UserTrait<'_>) -> Vec<TypedTraitMethod> {
+    fn methods(&self, declaration: UserTrait<'_>) -> Vec<TypedTraitMethod> {
         declaration
             .methods
             .iter()
@@ -71,6 +89,7 @@ impl<'c> TraitDeclarationCollector<'c> {
                 TypedTraitMethod {
                     binding: method.binding,
                     receiver: signature.receiver(),
+                    self_place: signature.self_place(self.projections),
                     default: method.default,
                     returns_self: signature.returns_self(),
                 }

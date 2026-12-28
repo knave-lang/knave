@@ -16,7 +16,7 @@ impl<'p> WrittenFunctions<'p> {
 
     pub fn name(&self, function: BindingId) -> Option<&'p str> {
         let function = self.copies.reader_or_itself(function);
-        let written = !self.bindings.origin(function).is_introduced();
+        let written = !self.bindings.origins().of(function).is_introduced();
         written.then(|| self.bindings.get(function).name())
     }
 }

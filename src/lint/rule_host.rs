@@ -435,7 +435,9 @@ mod tests {
                 "nesting-depth",
                 "function-arguments",
                 "module-lines",
-                "function-lines"
+                "function-lines",
+                "unused-value",
+                "loop-without-recur"
             ]
         );
     }

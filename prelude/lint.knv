@@ -571,6 +571,140 @@
     (println (area (->corner :x 0 :y 0) (->corner :x 4 :y 3))))
   ```")
 
+(document (unused-value module)
+  "Reports a value that a body computes and drops.
+
+  A `do`, a function's body and each arm of a `match` return the value of
+  their last form alone, so the value of every earlier form is dropped. An
+  earlier form that only computes a value is often a leftover or a mistake,
+  such as a missing `set!`.
+
+  The rule reports a literal, a name, a `quote` in macro code, a `fn`, an
+  `infer`, a field read, a new struct, a case of an enum, a `ref`, a `mut`, a
+  `deref`, an `assoc`, and a read of a map, such as `get`. It also reports a
+  call of an operator, such as `+`, `=` or `not`, and a call of a function
+  that only builds a struct, such as `(->point 1 2)`. An operator is a
+  function whose `rust` template only applies Rust's operators. A function
+  only builds a struct if its whole body is one new struct with a variable in
+  each field. Each part of the form must only compute a value too, so
+  `(+ (next! numbers) 1)` is left out.
+
+  The rule reports a call of no other function, because the function can
+  change an argument, print or stop the program. A dropped operator can stop
+  the program too, as `(/ 10 n)` does when `n` is 0, and the rule still
+  reports it. The rule leaves out an `if` and a `match`, whose branches must
+  agree on a type.
+
+  If the program implements the Rust trait of an operator in the template,
+  such as `std::cmp::PartialOrd` for `<`, the rule leaves out each call of the
+  operator, because it can run that `impl`. In a program that implements
+  `destructor`, the rule also leaves out a name, a `fn`, a field read, a new
+  struct, a call of a function that only builds a struct, a case of an enum,
+  an `assoc`, and `first` and `second` of a pair, because a drop of their
+  value can run code. It leaves out an operator whose template can move an
+  argument out, such as `*{0}`, for the same reason.
+
+  The last value of a dropped `do` or `let` is dropped too. A value that a
+  macro wrote together with the body around it is left out. A written value
+  that a macro places in the program counts when each of its copies is
+  dropped.
+
+  Only `knave lint` runs the rule, and it exits with status 1 when the rule
+  reports a value, unless the project's `lints` section gives the rule
+  another level. `knave check`, `knave build` and `knave run` do not run
+  it. A project allows the rule everywhere with
+  `(lints (unused-value allow))` in its project file.
+
+  ## Erroneous example
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn total (price tax)
+    (+ price tax)
+    price)
+
+  (defn main () (println (total 10 2)))
+  ```
+
+  ## Fixes
+
+  Use the value:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn total (price tax) (+ price tax))
+
+  (defn main () (println (total 10 2)))
+  ```
+
+  Or remove the form:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn total (price) price)
+
+  (defn main () (println (total 10)))
+  ```")
+
+(document (loop-without-recur module)
+  "Reports a `loop` whose body never calls `recur`.
+
+  A `loop` runs its body again only when the body calls `recur`, so a `loop`
+  without one runs its body once. A `recur` inside a `fn` or another `loop` of
+  the body repeats that one, so it does not count. A `recur` that a macro
+  writes into the body counts. A `loop` that one of the program's own macros
+  writes is left out.
+
+  Only `knave lint` runs the rule, and it exits with status 1 when the rule
+  reports a loop, unless the project's `lints` section gives the rule
+  another level. `knave check`, `knave build` and `knave run` do not run
+  it. A project allows the rule everywhere with
+  `(lints (loop-without-recur allow))` in its project file.
+
+  ## Erroneous example
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn sum-to (limit)
+    (loop (total 0
+           n limit)
+      (if (= n 0) total (+ total n))))
+
+  (defn main () (println (sum-to 4)))
+  ```
+
+  ## Fixes
+
+  Call `recur` where the body must run again:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn sum-to (limit)
+    (loop (total 0
+           n limit)
+      (if (= n 0)
+        total
+        (recur (+ total n) (- n 1)))))
+
+  (defn main () (println (sum-to 4)))
+  ```
+
+  Or write `let`, when the body must run once:
+
+  ```
+  ;; knave lint main.knv
+  ;; main.knv
+  (defn sum-of (left right)
+    (let (total (+ left right)) (* total 2)))
+
+  (defn main () (println (sum-of 4 5)))
+  ```")
+
 (document (folder-modules limit folders)
   "Reports a folder of a project that directly holds more `.knv` files than
   the rule's limit.
@@ -682,7 +816,8 @@
   (quote (unused-binding
            unused-parameter unreachable-definition
            unused-import exported-for-tests nesting-depth
-           function-arguments module-lines function-lines)))
+           function-arguments module-lines function-lines
+           unused-value loop-without-recur)))
 
 (document definition-rule-names
   "Lists each rule of [rule-names] that [check-definition] runs, as a
@@ -873,7 +1008,8 @@
   nothing reachable reads, each with the unreachable definitions that read
   it, each `use` with its names that the module never refers to, the notes
   that its macros added, its exported definitions that only tests read
-  outside it, and the number of lines of its file.
+  outside it, the number of lines of its file, the values that its bodies
+  compute and drop, and its calls of a prelude macro that run a `fn` once.
 
   The rule reports what it finds with `warn`. Any other name runs nothing.
   `knave lint` calls it once for each module and each rule that neither
@@ -882,12 +1018,32 @@
 (def check-module
   (fn (rule module)
     (if (value-eq rule (quote unreachable-definition))
-      (unreachable-definition (first module))
+      (each-entry (first module)
+        (fn (entry) (unreachable-definition entry)))
       (if (value-eq rule (quote unused-import))
         (unused-import (nth module 1) (nth module 2))
         (if (value-eq rule (quote exported-for-tests))
-          (exported-for-tests (nth module 3))
-          (check-module-size rule (nth module 4)))))))
+          (each-entry (nth module 3)
+            (fn (name) (exported-for-tests name)))
+          (check-bodies rule module))))))
+
+(def check-bodies
+  (fn (rule module)
+    (if (value-eq rule (quote unused-value))
+      (each-entry (nth module 5)
+        (fn (value) (unused-value value)))
+      (if (value-eq rule (quote loop-without-recur))
+        (each-entry (nth module 6)
+          (fn (call) (loop-without-recur call)))
+        (check-module-size rule (nth module 4))))))
+
+(def each-entry
+  (fn (entries report)
+    (if (empty? entries)
+      (do)
+      (do
+        (report (first entries))
+        (recur (rest entries) report)))))
 
 (def check-module-size
   (fn (rule line-count)
@@ -1030,14 +1186,6 @@
     (map-list (noted notes (quote tests)) note-function)))
 
 (def exported-for-tests
-  (fn (entries)
-    (if (empty? entries)
-      (do)
-      (do
-        (warn-exported-for-tests (first entries))
-        (recur (rest entries))))))
-
-(def warn-exported-for-tests
   (fn (entry)
     (if (holds-marker? (rest entry) (quote used-in-module))
       (warn-needless-export (first entry))
@@ -1058,15 +1206,22 @@
       binder "remove the definition and its tests"
       (quote (:code exported-for-tests :label "used only by tests")))))
 
-(def unreachable-definition
-  (fn (entries)
-    (if (empty? entries)
-      (do)
-      (do
-        (warn-if-unreachable (first entries))
-        (recur (rest entries))))))
+(def unused-value
+  (fn (value)
+    (warn "this value is never used"
+      value "remove it, or use it in the form that needs it"
+      (quote (:code unused-value :label "computed here and dropped")))))
 
-(def warn-if-unreachable
+(def loop-without-recur
+  (fn (call)
+    (if (marker? call (quote loop))
+      (warn "this `loop` never calls `recur`"
+        call
+        "call `recur` to run the body again, or write `let` in place of `loop`"
+        (quote (:code loop-without-recur :label "runs its body once")))
+      (do))))
+
+(def unreachable-definition
   (fn (entry)
     (if (empty? (nth entry 1))
       (warn-unused-definition (first entry))
@@ -1117,10 +1272,12 @@
 
 (def unused-import
   (fn (entries notes)
-    (if (empty? (noted notes doctests-key))
-      (warn-unused-imports entries
-                           (link-names (docstring-texts notes)))
-      (do))))
+    (if (empty? entries)
+      (do)
+      (if (empty? (noted notes doctests-key))
+        (warn-unused-imports entries
+                             (link-names (docstring-texts notes)))
+        (do)))))
 
 (def warn-unused-imports
   (fn (entries linked)

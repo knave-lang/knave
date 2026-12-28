@@ -1,0 +1,10 @@
+(defstruct drone
+  :age u8
+  :act (fn (u8) u8))
+
+(defn double (n) (* n 2))
+
+(defn act-on (x) ((:act x) (:age x)))
+
+(defn show-drone ()
+  (println (act-on (->drone 3 double))))

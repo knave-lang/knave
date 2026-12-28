@@ -2,12 +2,12 @@ use std::collections::BTreeMap;
 
 use rustc_hash::FxHashMap;
 
+use super::generic_definitions::GenericDefinitions;
 use crate::core::BindingId;
 use crate::expand::Program;
 use crate::source::Span;
 use crate::types::endless_instantiation::{ImplArgumentSearch, ImplArguments};
 use crate::types::function_uses::{DefinitionUses, FunctionUses, UseKind, UseResolution, UseSite};
-use crate::types::generic_definitions::GenericDefinitions;
 use crate::types::graph::DefinitionGraph;
 use crate::types::instantiation_target::InstantiationTarget;
 use crate::types::program_definitions::ProgramDefinitions;

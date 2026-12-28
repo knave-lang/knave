@@ -1,3 +1,6 @@
+mod pending_checks;
+mod pending_mode_check;
+
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -5,7 +8,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::closures::ClosureFacts;
 use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
-use super::fields::{FieldOrder, FieldPlace};
+use super::fields::{AccessPath, FieldOrder, FieldPlace};
 use super::named_functions::{NamedFunction, WrappedFunction};
 use super::ownership_facts::OwnershipFacts;
 use super::runs::CheckWork;
@@ -17,13 +20,15 @@ use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
 use super::{Declarations, ImplSelection, StructuralUses, arm_coverage::ArmCoverage};
-use super::{pasted_type::PastedType, pending_checks::PendingChecks, type_paster::TypePaster};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
     ModuleId, ModulePath, ReferenceKind, RustTemplate,
 };
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
+
+pub use pending_checks::PendingChecks;
+pub use pending_mode_check::PendingModeCheck;
 
 #[derive(Clone, Debug)]
 pub struct TypedExpr {
@@ -93,7 +98,7 @@ pub enum TypedExprKind {
     Control(TypedControl),
     Struct(TypedStructExpr),
     Variant(BindingId, Vec<TypedExpr>, FieldOrder),
-    Assoc(Box<TypedExpr>, Vec<TypedExpr>, Box<TypedExpr>),
+    Assoc(Box<TypedExpr>, Box<AccessPath<TypedExpr>>, Box<TypedExpr>),
     Assign(Box<TypedAssignment>),
     TraitObject(Box<TypedExpr>, BindingId),
 }
@@ -162,16 +167,9 @@ pub enum Borrow {
     Pending(usize),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AssignmentPath {
-    Whole,
-    Elements,
-    MapEntry,
-}
-
 #[derive(Clone, Debug)]
 pub struct TypedAssignment {
-    pub path: AssignmentPath,
+    pub path: AccessPath<usize>,
     pub template: TypedExpr,
     pub arguments: Vec<TypedArgument>,
 }
@@ -308,6 +306,10 @@ impl TypedProgram {
             .iter()
             .find(|module| module.id == self.entry)
             .expect("the entry module is checked")
+    }
+
+    pub fn implementor_holds_lifetime(&self, implementor: &Type) -> bool {
+        matches!(implementor, Type::Named(binding, _) if self.has_lifetime_parameter(*binding))
     }
 
     pub fn has_lifetime_parameter(&self, binding: BindingId) -> bool {
@@ -510,10 +512,6 @@ impl TypedProgram {
         let definition = (self.modules.iter().flat_map(|module| &module.definitions))
             .find(|definition| answers(definition.binding))?;
         self.signature_line(&self.type_display().with_text(text), definition)
-    }
-
-    pub fn pasted_type(&self, pasted: &Type) -> PastedType {
-        TypePaster::paste(&self.type_display(), pasted)
     }
 
     fn signature_line(

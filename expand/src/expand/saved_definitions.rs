@@ -484,8 +484,8 @@ mod tests {
         fn encoded_macro_helpers(program: &Program) -> Vec<BindingId> {
             program
                 .compile_time_roots
-                .ran()
-                .filter(|helper| !program.bindings.is_decoded(*helper))
+                .ran_where(|helper| !program.bindings.is_decoded(helper))
+                .into_iter()
                 .collect()
         }
 
@@ -663,7 +663,7 @@ mod tests {
     fn a_program_helper_is_not_a_prelude_macro_helper() {
         let program = LoadedProgram::expand(LoadedProgram::MACRO_WITH_HELPER);
         let helper = LoadedProgram::defined_binding(&program, "helper");
-        assert!(program.compile_time_roots.ran().any(|ran| ran == helper));
+        assert!(program.compile_time_roots.contains(helper));
         assert!(!program.prelude_macro_helpers().contains(&helper));
     }
 

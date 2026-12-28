@@ -70,7 +70,7 @@ impl<'c> FieldVisibility<'c> {
         SimilarName::closest(&label.name, &names)
     }
 
-    fn closest_field(&self, label: &FieldLabel) -> Option<Rc<str>> {
+    pub(in crate::types) fn closest_field(&self, label: &FieldLabel) -> Option<Rc<str>> {
         let names: Vec<Rc<str>> = (self.types.structs.iter())
             .flat_map(|(owner, definition)| self.seen_fields(owner, definition, label))
             .collect();

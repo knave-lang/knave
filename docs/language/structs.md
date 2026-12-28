@@ -232,6 +232,10 @@ A `set!` of a whole local or `loop` binder replaces its value, so a struct that 
 
 A `set!` of a field changes each struct on the field's path, so `(set! (:size (:badge lot)) 3)` changes both `garage` and `badge`.
 
+The rule also holds through a vector element, so `(set! (:size (at badges 0)) 3)` changes `badge`.
+
+`assoc-in` and `assoc-at` give a new value, so they change no struct in place.
+
 - `(derive name trait...)` lists a struct's traits exactly and turns inference off for that struct.
 - A written list can add `partial-ord`, `ord` or `default`, drop an inferred trait, or pin the set.
 - A listed trait brings the traits Rust requires of it. `ord` brings `partial-ord`, `eq` and `partial-eq`.

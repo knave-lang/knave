@@ -1,0 +1,116 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/foreign_names_from_python_and_javascript.knv
+---
+error[L0201]: cannot find `None` in this scope
+ --> check/foreign_names_from_python_and_javascript.knv:2:12
+  |
+2 |   (println None)
+  |            ^^^^ not found in this scope
+  |
+help: knave calls Python's `None` `none`
+  |
+2 -   (println None)
+2 +   (println none)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `True` in this scope
+ --> check/foreign_names_from_python_and_javascript.knv:3:12
+  |
+3 |   (println True)
+  |            ^^^^ not found in this scope
+  |
+help: knave calls Python's `True` `true`
+  |
+3 -   (println True)
+3 +   (println true)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `False` in this scope
+ --> check/foreign_names_from_python_and_javascript.knv:4:12
+  |
+4 |   (println False)
+  |            ^^^^^ not found in this scope
+  |
+help: knave calls Python's `False` `false`
+  |
+4 -   (println False)
+4 +   (println false)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `concat` in this scope
+ --> check/foreign_names_from_python_and_javascript.knv:5:12
+  |
+5 |   (println concat)
+  |            ^^^^^^ not found in this scope
+  |
+  = help: knave has no `concat`, which JavaScript uses: to join strings, write `(str a b)`
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `every` in this scope
+ --> check/foreign_names_from_python_and_javascript.knv:6:12
+  |
+6 |   (println every)
+  |            ^^^^^ not found in this scope
+  |
+help: to test whether every item passes, knave uses `every?`, which JavaScript calls `every`
+  |
+6 |   (println every?)
+  |                 +
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `null` in this scope
+ --> check/foreign_names_from_python_and_javascript.knv:7:12
+  |
+7 |   (println null)
+  |            ^^^^ not found in this scope
+  |
+help: knave calls JavaScript's `null` `none`
+  |
+7 -   (println null)
+7 +   (println none)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `undefined` in this scope
+ --> check/foreign_names_from_python_and_javascript.knv:8:12
+  |
+8 |   (println undefined)
+  |            ^^^^^^^^^ not found in this scope
+  |
+help: knave calls JavaScript's `undefined` `none`
+  |
+8 -   (println undefined)
+8 +   (println none)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `===` in this scope
+ --> check/foreign_names_from_python_and_javascript.knv:9:12
+  |
+9 |   (println ===)
+  |            ^^^ not found in this scope
+  |
+help: knave calls JavaScript's `===` `=`
+  |
+9 -   (println ===)
+9 +   (println =)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `!==` in this scope
+  --> check/foreign_names_from_python_and_javascript.knv:10:12
+   |
+10 |   (println !==))
+   |            ^^^ not found in this scope
+   |
+help: knave calls JavaScript's `!==` `not=`
+   |
+10 -   (println !==))
+10 +   (println not=))
+   |
+   = note: run `knave doc L0201` for an explanation

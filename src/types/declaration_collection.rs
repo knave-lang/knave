@@ -16,6 +16,7 @@ use super::reached_traits::ReachedTraits;
 use super::structural::StructuralTraitPass;
 use super::traits::UserTrait;
 use super::ty::Bound;
+use super::value_cycles::CyclicValues;
 use super::{LoweredRows, RustTrait};
 use crate::core::{
     BindingId, CoreModule, FieldLabel, Item, ItemKind, RustTraitDeclaration, TypeExpr,
@@ -43,6 +44,7 @@ where
     }
 
     pub(super) fn collect(&mut self, modules: &[CoreModule], graph: &DefinitionGraph) {
+        self.refuse_cycles(graph);
         self.context.record_type_arities(modules);
         self.context.record_program_rust_types(modules);
         AssociatedValueCheck::new(self.context).record_projections(modules);
@@ -64,6 +66,12 @@ where
         self.context
             .record_written_bodies(graph.reach().written_bodies().clone());
         self.context.freeze_declarations();
+    }
+
+    fn refuse_cycles(&mut self, graph: &DefinitionGraph) {
+        let cyclic = CyclicValues::of(graph);
+        self.context.report_all(cyclic.problems(self.context));
+        self.context.fail_definitions(cyclic.members());
     }
 
     fn collect_items(&mut self, modules: &[CoreModule], reached: &ReachedTraits) {

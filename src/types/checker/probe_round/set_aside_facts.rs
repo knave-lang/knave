@@ -4,7 +4,7 @@ use crate::diagnostic::Diagnostics;
 use crate::types::checker::TypeChecker;
 use crate::types::definition_outcomes::DefinitionOutcomes;
 use crate::types::graph::Definition;
-use crate::types::obligation_queue::ObligationQueue;
+use crate::types::obligations::ObligationQueue;
 use crate::types::unifier::DeferredEquality;
 
 pub(super) struct SetAsideFacts {

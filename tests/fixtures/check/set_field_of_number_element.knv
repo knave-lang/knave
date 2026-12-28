@@ -1,0 +1,17 @@
+(defstruct point
+  :x int)
+
+(defn set-typed! ((points (mut (vec int))))
+  (set! (:x (at points 0)) 3))
+
+(defn set-integer! ()
+  (let (points (vec 1 2))
+    (set! (:x (at points 0)) 3)
+    (println (len points))))
+
+(defn set-float! ()
+  (let (points (vec 1.5))
+    (set! (:x (at points 0)) 3)
+    (println (len points))))
+
+(defn main () (do))

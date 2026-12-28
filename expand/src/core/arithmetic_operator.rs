@@ -1,5 +1,6 @@
 use std::ops::RangeInclusive;
 
+use super::WideInteger;
 use super::expression_operators::BinaryOperator;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,10 +37,10 @@ impl ArithmeticOperator {
 
     pub fn apply_within(
         self,
-        left: i128,
-        right: i128,
-        range: &RangeInclusive<i128>,
-    ) -> Option<i128> {
+        left: WideInteger,
+        right: WideInteger,
+        range: &RangeInclusive<WideInteger>,
+    ) -> Option<WideInteger> {
         let quotient_fits = !self.divides() || range.contains(&left.checked_div(right)?);
         self.apply(left, right)
             .filter(|value| quotient_fits && range.contains(value))
@@ -49,7 +50,7 @@ impl ArithmeticOperator {
         matches!(self, Self::Divide | Self::Remainder)
     }
 
-    fn apply(self, left: i128, right: i128) -> Option<i128> {
+    fn apply(self, left: WideInteger, right: WideInteger) -> Option<WideInteger> {
         match self {
             Self::Add => left.checked_add(right),
             Self::Subtract => left.checked_sub(right),
@@ -63,28 +64,28 @@ impl ArithmeticOperator {
 #[cfg(test)]
 mod tests {
     use super::ArithmeticOperator;
+    use crate::core::WideInteger;
     use crate::core::expression_operators::BinaryOperator;
-    use std::ops::RangeInclusive;
 
     struct ArithmeticFixture;
 
     impl ArithmeticFixture {
-        const SIGNED_BYTE: RangeInclusive<i128> = -128..=127;
-
-        fn apply(symbol: char, left: i128, right: i128) -> Option<i128> {
+        fn apply(symbol: char, left: i128, right: i128) -> Option<String> {
+            let signed_byte = WideInteger::from(-128_i128)..=WideInteger::from(127_i128);
             ArithmeticOperator::of(symbol)
                 .expect("an arithmetic symbol")
-                .apply_within(left, right, &Self::SIGNED_BYTE)
+                .apply_within(left.into(), right.into(), &signed_byte)
+                .map(|value| value.to_string())
         }
     }
 
     #[test]
     fn computes_within_the_range() {
-        assert_eq!(ArithmeticFixture::apply('+', 1, 2), Some(3));
-        assert_eq!(ArithmeticFixture::apply('-', 1, 1), Some(0));
-        assert_eq!(ArithmeticFixture::apply('*', -4, 3), Some(-12));
-        assert_eq!(ArithmeticFixture::apply('/', -7, 2), Some(-3));
-        assert_eq!(ArithmeticFixture::apply('%', -7, 2), Some(-1));
+        assert_eq!(ArithmeticFixture::apply('+', 1, 2).as_deref(), Some("3"));
+        assert_eq!(ArithmeticFixture::apply('-', 1, 1).as_deref(), Some("0"));
+        assert_eq!(ArithmeticFixture::apply('*', -4, 3).as_deref(), Some("-12"));
+        assert_eq!(ArithmeticFixture::apply('/', -7, 2).as_deref(), Some("-3"));
+        assert_eq!(ArithmeticFixture::apply('%', -7, 2).as_deref(), Some("-1"));
     }
 
     #[test]

@@ -1,0 +1,29 @@
+(defn cloned-pair ()
+  (local x (str "a"))
+  (local w (pair (as-str x) (str "t")))
+  (local r
+    (let-match ((pair _ b) (clone (ref (ref w))))
+      (as-str b)))
+  (println r))
+
+(defn cloned-pair-by-value ()
+  (local x (str "a"))
+  (local w (pair (as-str x) (str "t")))
+  (local r
+    (let-match ((pair _ b) (clone w))
+      (as-str b)))
+  (println r))
+
+(defn moved-pair ()
+  (local x (str "a"))
+  (local both
+    (pair (vec (as-str x)) (vec "b")))
+  (local r
+    (let-match ((pair _ b) both)
+      (unwrap (first b))))
+  (println r))
+
+(defn main ()
+  (cloned-pair)
+  (cloned-pair-by-value)
+  (moved-pair))

@@ -1,0 +1,54 @@
+(def longer
+  (rust "if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def after-count
+  (rust "std::convert::identity(({1}, {0}).0)"
+    (where ('a)
+      (fn (int (ref 'a str)) (ref 'a str)))))
+
+(defstruct shelf
+  :all (vec str))
+
+(defn first-letter (text) (subs text 0 1))
+
+(defn stored-in-a-vector ()
+  (local out (vec "start"))
+  (push! out
+         (longer (as-str (str "owned"))
+                 (match (vec "lit")
+                   (v (first-letter (at v 0))))))
+  (println (len out) (at out 1)))
+
+(defn stored-in-a-field ()
+  (local shelf (->shelf :all (vec "start")))
+  (set! (:all shelf)
+        (vec (longer (as-str (str "field"))
+                     (match (vec "lit")
+                       (v (first-letter (at v 0)))))))
+  (println (at (:all shelf) 0)))
+
+(defn show ((text (ref str)))
+  (println text))
+
+(defn inside-the-owner ()
+  (show (after-count 3
+                     (as-str (str (match (vec "lit")
+                                    (v (first-letter (at v 0))))
+                                  " inside"))))
+  (println "after"))
+
+(defn a-kept-name-inside-the-owner ()
+  (show (after-count 3
+                     (as-str (str (match (vec (str "lit"))
+                                    (v (first-letter (as-str (at v 0)))))
+                                  " kept inside"))))
+  (println "after"))
+
+(defn main ()
+  (stored-in-a-vector)
+  (stored-in-a-field)
+  (inside-the-owner)
+  (a-kept-name-inside-the-owner))

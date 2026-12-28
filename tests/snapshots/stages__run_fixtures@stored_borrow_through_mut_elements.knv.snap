@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/stored_borrow_through_mut_elements.knv
+---
+(vec "bob")
+1
+(vec "cy")
+dan
+eve
+fay
+(vec (vec "gus"))

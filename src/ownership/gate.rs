@@ -1,8 +1,9 @@
+use crate::diagnostic::Diagnostics;
 use crate::types::{
     DroppedInlineSchemes, InlineSchemes, InstantiationReport, KeptInlineSchemes, TypedProgram,
 };
 
-use super::{OwnershipChecker, OwnershipVerdict, RefusedOwnership};
+use super::{OwnershipChecker, OwnershipVerdict, RefusedOwnership, UntiedImplementors};
 
 pub trait OwnershipGate {
     type Schemes: InlineSchemes;
@@ -11,6 +12,8 @@ pub trait OwnershipGate {
         program: &mut TypedProgram,
         instantiations: &InstantiationReport,
     ) -> Result<OwnershipVerdict, RefusedOwnership>;
+
+    fn check_after_the_final_run(program: TypedProgram) -> Result<TypedProgram, Diagnostics>;
 }
 
 pub struct EnforcedOwnership;
@@ -28,6 +31,10 @@ impl OwnershipGate for EnforcedOwnership {
     ) -> Result<OwnershipVerdict, RefusedOwnership> {
         OwnershipChecker::check(program, instantiations)
     }
+
+    fn check_after_the_final_run(program: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        UntiedImplementors::check(program)
+    }
 }
 
 impl OwnershipGate for WaivedOwnership {
@@ -39,6 +46,10 @@ impl OwnershipGate for WaivedOwnership {
     ) -> Result<OwnershipVerdict, RefusedOwnership> {
         Ok(OwnershipChecker::waived(program, instantiations).into())
     }
+
+    fn check_after_the_final_run(program: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        Ok(program)
+    }
 }
 
 impl OwnershipGate for TextReportOwnership {
@@ -49,5 +60,9 @@ impl OwnershipGate for TextReportOwnership {
         instantiations: &InstantiationReport,
     ) -> Result<OwnershipVerdict, RefusedOwnership> {
         WaivedOwnership::verdict(program, instantiations)
+    }
+
+    fn check_after_the_final_run(program: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        WaivedOwnership::check_after_the_final_run(program)
     }
 }

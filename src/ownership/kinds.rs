@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -6,24 +5,22 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::callback::Callback;
 use super::captured_move::CapturedMove;
 use super::closure_passes::ClosurePasses;
-use super::closure_takers::ClosureTakers;
-use super::definitions::LocalDefinitions;
 use super::function_parameters::FunctionParameters;
 use super::held_closures::{
-    BindingClosures, CallSignatures, CaptureReport, ChangedHolders, ClosureValue, ClosureValues,
-    Copying, FoundClosures, HeldClosureKinds, HeldTypes, HolderParts, KindMap, KindMaps,
-    KnownKinds, ParameterKinds,
+    BindingClosures, BindingDepths, CallSignatures, CaptureReport, ChangedHolders, ClosureValue,
+    ClosureValues, Copying, FoundClosures, HeldClosureKinds, HeldTypes, HolderParts, KindMap,
+    KindMaps, KnownKinds, NestedReports, OwnBindings, ParameterKinds,
 };
 use super::instantiated_copies::InstantiatedCopies;
 use super::kind_mismatch::{KindMismatch, KindMismatches};
 use super::kind_sources::KindSources;
-use super::lambda_address::LambdaAddress;
 use super::parameter_passes::ParameterPasses;
 use super::parameter_uses::ParameterUses;
 use super::problems::OwnershipProblems;
 use super::received::Received;
 use super::required_kinds::RequiredKinds;
 use super::subtree::Subtree;
+use super::takers::{ClosureTakers, MetClosures, TakerWalk};
 use super::tested_parts::TestedParts;
 use super::update_bases::UpdateBases;
 use super::use_counts::UseCounts;
@@ -72,10 +69,10 @@ pub struct ClosureKinds<'a> {
     passes: ParameterPasses,
     signatures: CallSignatures<'a>,
     written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
+    last_round: KnownKinds,
     results: HeldTypes,
-    definitions: LocalDefinitions,
-    reusable_reports: FxHashMap<LambdaAddress, CaptureReport>,
-    registered_function_bindings: usize,
+    binding_depths: Rc<BindingDepths>,
+    nested_reports: NestedReports,
 }
 
 impl<'a> ClosureKinds<'a> {
@@ -94,22 +91,22 @@ impl<'a> ClosureKinds<'a> {
             passes: sources.passes,
             signatures: sources.signatures,
             written_parameter_kinds: sources.written_parameter_kinds,
+            last_round: KnownKinds::default(),
             results: HeldTypes::default(),
-            definitions: LocalDefinitions::default(),
-            reusable_reports: FxHashMap::default(),
-            registered_function_bindings: 0,
+            binding_depths: Rc::new(sources.binding_depths),
+            nested_reports: NestedReports::default(),
         }
     }
 
     pub fn run(mut self, modules: &mut [TypedModule]) -> KindReport {
         let closure_takers = ClosureTakers::of(modules);
-        self.settle_kept_limits(&closure_takers.lambdas_in(modules));
+        self.settle_kept_limits(&closure_takers.walks_in(modules, self.passes.carried()));
         loop {
-            let known = KnownKinds::of(self.kind_maps());
+            self.last_round = KnownKinds::of(self.kind_maps());
             self.recompute_lambdas(modules);
             self.recompute_results(modules);
             self.recompute_parameter_kinds(modules, &closure_takers);
-            if known.agrees_with(self.kind_maps()) {
+            if self.last_round.agrees_with(self.kind_maps()) {
                 break;
             }
         }
@@ -138,27 +135,15 @@ impl<'a> ClosureKinds<'a> {
             .flat_map(|module| module.definitions.iter_mut())
         {
             self.patch_expression(&mut definition.value);
-            self.forget_lambda_analyses();
+            self.nested_reports.forget();
         }
     }
 
-    fn forget_lambda_analyses(&mut self) {
-        self.definitions.forget();
-        self.reusable_reports.clear();
-    }
-
     fn patch_expression(&mut self, expr: &mut TypedExpr) {
-        if let TypedExprKind::Fn(lambda) = &mut expr.kind {
-            let lambda = Rc::make_mut(lambda);
-            for child in lambda.body.expressions_mut() {
-                self.patch_expression(child);
-            }
-            let report = self.analyze_lambda(lambda);
-            lambda.kind = report.kind();
-            report.write_facts(&mut lambda.facts);
-            if let Type::Function(kind, _, _) = &mut expr.ty {
-                *kind = lambda.kind;
-            }
+        if let TypedExprKind::Fn(lambda) = &expr.kind {
+            let own = OwnBindings::of_outermost_lambda(&self.binding_depths);
+            let report = self.scan_block(&lambda.body, &own, ReadUsage::Move);
+            self.nested_reports.patch(expr, &report);
             return;
         }
         for child in expr.children_mut() {
@@ -166,25 +151,10 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn analyze_lambda(&mut self, lambda: &TypedLambda) -> CaptureReport {
-        let registered_before = self.registered_function_bindings;
-        let report = self.scan_lambda_body(lambda);
-        if self.registered_function_bindings == registered_before {
-            self.reusable_reports
-                .insert(LambdaAddress::of(lambda), report.clone());
-        }
-        report
-    }
-
-    fn scan_lambda_body(&mut self, lambda: &TypedLambda) -> CaptureReport {
-        let own = self.definitions.of(lambda);
-        self.scan_block(&lambda.body, &own, ReadUsage::Move)
-    }
-
     fn scan_block(
         &mut self,
         block: &TypedBlock,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         usage: ReadUsage,
     ) -> CaptureReport {
         let last = block.items.len().checked_sub(1);
@@ -213,7 +183,6 @@ impl<'a> ClosureKinds<'a> {
             }
             return;
         };
-        self.registered_function_bindings += 1;
         self.binding_closures.record(binding, closure);
         if let Some(parameters) = self.value_parameters_of(value) {
             self.value_parameters.insert(binding, parameters);
@@ -222,7 +191,6 @@ impl<'a> ClosureKinds<'a> {
 
     fn register_held(&mut self, binding: BindingId, held: Type) {
         if held.holds_function() {
-            self.registered_function_bindings += 1;
             self.binding_closures.record_held(binding, held);
         }
     }
@@ -230,7 +198,6 @@ impl<'a> ClosureKinds<'a> {
     fn register_pattern(&mut self, pattern: &TypedPattern, matched: &Type) {
         for (binder, held) in self.parts().bound_by(pattern, matched) {
             if Self::is_function(&binder.ty) {
-                self.registered_function_bindings += 1;
                 let kind = HeldClosureKinds::outermost(&held);
                 (self.binding_closures).record(binder.binding, Rc::new(ClosureValue::of(kind)));
             } else {
@@ -244,10 +211,20 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn values(&self) -> ClosureValues<'_> {
+        self.values_with(self.binding_closures.held())
+    }
+
+    fn values_of_last_round(&self) -> ClosureValues<'_> {
+        self.values_with(self.last_round.held())
+    }
+
+    fn values_with<'k>(&'k self, held: &'k HeldTypes) -> ClosureValues<'k> {
         let found = FoundClosures {
             parameters: self.parameters.kinds(),
             bindings: &self.binding_closures,
+            held,
             results: &self.results,
+            nested: &self.nested_reports,
         };
         ClosureValues::new(found, &self.signatures, self.parts())
     }
@@ -259,7 +236,7 @@ impl<'a> ClosureKinds<'a> {
     fn scan_expression(
         &mut self,
         expr: &TypedExpr,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         usage: ReadUsage,
     ) -> CaptureReport {
         match &expr.kind {
@@ -278,9 +255,9 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn scan_moved_field(&mut self, read: &TypedExpr, own: &FxHashSet<BindingId>) -> CaptureReport {
+    fn scan_moved_field(&mut self, read: &TypedExpr, own: &OwnBindings) -> CaptureReport {
         match read.field_place() {
-            Some(place) if own.contains(&place.root) => CaptureReport::default(),
+            Some(place) if own.contains(place.root) => CaptureReport::default(),
             Some(place) if ReadUsage::Move.may_move_field(read, &place) => {
                 self.take_place(&place, read.span, self.copying_of_read(read))
             }
@@ -289,7 +266,7 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn copying_of_read(&self, read: &TypedExpr) -> Copying {
-        let held = self.values().held_type(read);
+        let held = self.values_of_last_round().held_type(read);
         self.copy.of_type(held.as_ref().unwrap_or(&read.ty))
     }
 
@@ -297,12 +274,12 @@ impl<'a> ClosureKinds<'a> {
         &mut self,
         leaf: &TypedLeaf,
         expr: &TypedExpr,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         usage: ReadUsage,
     ) -> CaptureReport {
         let mut report = CaptureReport::default();
         if let TypedLeaf::Local(binding) = leaf
-            && !own.contains(binding)
+            && !own.contains(*binding)
             && usage == ReadUsage::Move
         {
             report.take(*binding, expr.span, self.copying(*binding, &expr.ty));
@@ -310,18 +287,18 @@ impl<'a> ClosureKinds<'a> {
         report
     }
 
-    fn scan_lambda(&mut self, lambda: &TypedLambda, own: &FxHashSet<BindingId>) -> CaptureReport {
-        match self.reusable_reports.get(&LambdaAddress::of(lambda)) {
-            Some(report) => report.outside(own),
-            None => self.scan_lambda_body(lambda).outside(own),
-        }
+    fn scan_lambda(&mut self, lambda: &TypedLambda, own: &OwnBindings) -> CaptureReport {
+        let report = self.scan_block(&lambda.body, &own.of_nested_lambda(), ReadUsage::Move);
+        let outside = report.outside(own);
+        self.nested_reports.record(lambda, report);
+        outside
     }
 
     fn scan_nested(
         &mut self,
         expr: &TypedExpr,
         kind: &TypedExprKind,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
     ) -> CaptureReport {
         match kind {
             TypedExprKind::Recur(arguments) => {
@@ -343,7 +320,7 @@ impl<'a> ClosureKinds<'a> {
         &mut self,
         expr: &TypedExpr,
         kind: &TypedExprKind,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
     ) -> CaptureReport {
         match kind {
             TypedExprKind::Try { value, .. } => self.scan_expression(value, own, ReadUsage::Move),
@@ -359,7 +336,7 @@ impl<'a> ClosureKinds<'a> {
         &mut self,
         expr: &TypedExpr,
         kind: &TypedExprKind,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
     ) -> CaptureReport {
         match kind {
             TypedExprKind::Struct(structure) => self.scan_structure(expr, structure, own),
@@ -367,9 +344,9 @@ impl<'a> ClosureKinds<'a> {
                 let values: Vec<&TypedExpr> = arguments.iter().collect();
                 self.scan_values(&values, own)
             }
-            TypedExprKind::Assoc(value, keys, item) => {
+            TypedExprKind::Assoc(value, path, item) => {
                 let mut values: Vec<&TypedExpr> = vec![value];
-                values.extend(keys.iter().chain([&**item]));
+                values.extend(path.keys().chain([&**item]));
                 self.scan_values(&values, own)
             }
             _ => unreachable!("the caller matches a value form"),
@@ -381,12 +358,12 @@ impl<'a> ClosureKinds<'a> {
         expr: &TypedExpr,
         reference: ReferenceKind,
         value: &TypedExpr,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
     ) -> CaptureReport {
         let mut report = CaptureReport::default();
         if matches!(reference, ReferenceKind::Mutable)
             && let Some(root) = value.place_root()
-            && !own.contains(&root)
+            && !own.contains(root)
         {
             report.change(root, expr.span);
         }
@@ -398,7 +375,7 @@ impl<'a> ClosureKinds<'a> {
         &mut self,
         expr: &TypedExpr,
         structure: &TypedStructExpr,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
     ) -> CaptureReport {
         match structure {
             TypedStructExpr::New(_, fields) => {
@@ -417,12 +394,12 @@ impl<'a> ClosureKinds<'a> {
         update: &TypedExpr,
         base: &TypedExpr,
         fields: &[(FieldLabel, TypedExpr)],
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
     ) -> CaptureReport {
         let mut report = match base.field_place() {
-            Some(place) if own.contains(&place.root) => CaptureReport::default(),
+            Some(place) if own.contains(place.root) => CaptureReport::default(),
             Some(place) => {
-                let held = self.values().held_type(base);
+                let held = self.values_of_last_round().held_type(base);
                 let updated = held.as_ref().map_or(&update.ty, Type::referent);
                 self.record_unlisted_moves(&place, base.span, updated, fields)
             }
@@ -453,7 +430,7 @@ impl<'a> ClosureKinds<'a> {
         report
     }
 
-    fn scan_values(&mut self, values: &[&TypedExpr], own: &FxHashSet<BindingId>) -> CaptureReport {
+    fn scan_values(&mut self, values: &[&TypedExpr], own: &OwnBindings) -> CaptureReport {
         let mut report = CaptureReport::default();
         for value in values {
             report.merge(self.scan_expression(value, own, ReadUsage::Move));
@@ -465,7 +442,7 @@ impl<'a> ClosureKinds<'a> {
         &mut self,
         callee: &TypedExpr,
         arguments: &[TypedArgument],
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         report: &mut CaptureReport,
     ) {
         self.scan_callee(callee, own, report);
@@ -476,21 +453,16 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn scan_callee(
-        &mut self,
-        callee: &TypedExpr,
-        own: &FxHashSet<BindingId>,
-        report: &mut CaptureReport,
-    ) {
+    fn scan_callee(&mut self, callee: &TypedExpr, own: &OwnBindings, report: &mut CaptureReport) {
         match callee.place_root() {
-            Some(root) if own.contains(&root) => {}
+            Some(root) if own.contains(root) => {}
             Some(root) => self.record_call(report, root, callee),
             None => report.merge(self.scan_expression(callee, own, ReadUsage::Borrow)),
         }
     }
 
     fn record_call(&self, report: &mut CaptureReport, root: BindingId, callee: &TypedExpr) {
-        let kinds = self.values().kinds(callee);
+        let kinds = self.values_of_last_round().kinds(callee);
         if kinds.taken() == ClosureKind::FnMut {
             report.change(root, callee.span);
         }
@@ -501,7 +473,7 @@ impl<'a> ClosureKinds<'a> {
         &mut self,
         callee: Option<&TypedExpr>,
         arguments: &[TypedArgument],
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         report: &mut CaptureReport,
     ) {
         for (position, argument) in arguments.iter().enumerate() {
@@ -514,13 +486,13 @@ impl<'a> ClosureKinds<'a> {
         callee: Option<&TypedExpr>,
         position: usize,
         argument: &TypedArgument,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         report: &mut CaptureReport,
     ) {
         let reference = self.argument_reference(callee, position, argument);
         if reference == Some(ReferenceKind::Mutable)
             && let Some(root) = argument.value.place_root()
-            && !own.contains(&root)
+            && !own.contains(root)
         {
             report.change(root, argument.value.span);
         }
@@ -572,7 +544,7 @@ impl<'a> ClosureKinds<'a> {
     fn scan_control(
         &mut self,
         control: &TypedControl,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         usage: ReadUsage,
     ) -> CaptureReport {
         match control {
@@ -589,7 +561,7 @@ impl<'a> ClosureKinds<'a> {
         test: &TypedExpr,
         then: &TypedExpr,
         otherwise: &TypedExpr,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         usage: ReadUsage,
     ) -> CaptureReport {
         let mut report = self.scan_expression(test, own, ReadUsage::Borrow);
@@ -601,11 +573,11 @@ impl<'a> ClosureKinds<'a> {
     fn scan_match(
         &mut self,
         matched: &TypedMatch,
-        own: &FxHashSet<BindingId>,
+        own: &OwnBindings,
         usage: ReadUsage,
     ) -> CaptureReport {
+        let mut report = self.scan_matched_value(matched, own);
         let held = self.values().held_type(&matched.value);
-        let mut report = self.scan_matched_value(matched, held.as_ref(), own);
         for arm in &matched.arms {
             if let Some(held) = &held {
                 self.register_pattern(&arm.pattern, held);
@@ -615,32 +587,28 @@ impl<'a> ClosureKinds<'a> {
         report
     }
 
-    fn scan_matched_value(
-        &mut self,
-        matched: &TypedMatch,
-        held: Option<&Type>,
-        own: &FxHashSet<BindingId>,
-    ) -> CaptureReport {
+    fn scan_matched_value(&mut self, matched: &TypedMatch, own: &OwnBindings) -> CaptureReport {
         match matched.value.field_place() {
-            Some(place) if own.contains(&place.root) => CaptureReport::default(),
+            Some(place) if own.contains(place.root) => CaptureReport::default(),
             Some(place) if !TestedParts::hold_the_whole_value(matched) => {
-                let copying = self.copying_of_matched_parts(matched, held);
+                let copying = self.copying_of_matched_parts(matched);
                 self.take_place(&place, matched.value.span, copying)
             }
             _ => self.scan_expression(&matched.value, own, ReadUsage::Move),
         }
     }
 
-    fn copying_of_matched_parts(&self, matched: &TypedMatch, held: Option<&Type>) -> Copying {
+    fn copying_of_matched_parts(&self, matched: &TypedMatch) -> Copying {
         if TestedParts::move_in(matched, self.copy.program()) {
             return Copying::Moves;
         }
-        (self.copy).of_parts(self.parts().types_bound_in(matched, held))
+        let held = self.values_of_last_round().held_type(&matched.value);
+        (self.copy).of_parts(self.parts().types_bound_in(matched, held.as_ref()))
     }
 
     fn copying(&self, binding: BindingId, ty: &Type) -> Copying {
         if !Self::is_function(ty) {
-            let held = self.binding_closures.held_by(binding);
+            let held = self.last_round.held().get(binding);
             return self.copy.of_type(held.unwrap_or(ty));
         }
         if self.is_kept_closure(binding) {
@@ -705,16 +673,16 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn recompute_parameter_kinds(&mut self, modules: &[TypedModule], takers: &ClosureTakers) {
-        let closure_takers = takers.lambdas_in(modules);
-        self.settle_widest_kinds(&closure_takers);
-        let required = self.settle_kept_limits(&closure_takers);
+        let walks = takers.walks_in(modules, self.passes.carried());
+        self.settle_widest_kinds(&walks, takers);
+        let required = self.settle_kept_limits(&walks);
         let kinds = required.raised_to(&self.passed_kinds(modules), self.passes.widest());
         self.parameters.replace_kinds(kinds);
     }
 
-    fn settle_kept_limits(&mut self, closure_takers: &[&TypedLambda]) -> RequiredKinds {
+    fn settle_kept_limits(&mut self, walks: &[TakerWalk<'_>]) -> RequiredKinds {
         loop {
-            let required = self.required_kinds(closure_takers);
+            let required = self.required_kinds(walks);
             let limits = required.limits();
             let settled = self.parameters.has_kept_limits(&limits);
             self.parameters.replace_kept_limits(limits);
@@ -724,18 +692,16 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn settle_widest_kinds(&mut self, closure_takers: &[&TypedLambda]) {
+    fn settle_widest_kinds(&mut self, walks: &[TakerWalk<'_>], takers: &ClosureTakers) {
         let nothing_known = ParameterKinds::default();
         self.passes.replace_widest(nothing_known.clone());
         let known = self.parameters.clone();
-        let taken =
-            (closure_takers.iter()).flat_map(|lambda| ClosureTakers::closures_taken_by(lambda));
-        let mut widest = self.written_kinds().widest(taken, &known);
+        let mut widest = self.written_kinds().widest(takers.taken(), &known);
         loop {
             let kinds = widest.raised_to(known.kinds(), &nothing_known);
             self.parameters.replace_kinds(kinds);
             self.parameters.replace_kept_limits(widest.limits());
-            let narrowed = self.required_kinds(closure_takers);
+            let narrowed = self.required_kinds(walks);
             if narrowed == widest {
                 break;
             }
@@ -744,10 +710,13 @@ impl<'a> ClosureKinds<'a> {
         (self.passes).replace_widest(std::mem::replace(&mut self.parameters, known));
     }
 
-    fn required_kinds(&self, closure_takers: &[&TypedLambda]) -> RequiredKinds {
+    fn required_kinds(&self, walks: &[TakerWalk<'_>]) -> RequiredKinds {
         let mut required = self.written_kinds();
-        for lambda in closure_takers {
-            self.lambda_requirements(lambda, &mut required);
+        for walk in walks {
+            let settled = ParameterUses::settled_under(walk.kept_passes(), |uses| {
+                self.require_lambda(walk.root(), &mut MetClosures::on(walk), uses);
+            });
+            required.require_settled(settled);
         }
         required.sharing_cycles(self.passes.graph())
     }
@@ -786,57 +755,56 @@ impl<'a> ClosureKinds<'a> {
         }
     }
 
-    fn lambda_requirements(&self, lambda: &TypedLambda, required: &mut RequiredKinds) {
-        let params: Vec<BindingId> = ClosureTakers::closures_taken_by(lambda).collect();
-        let mut uses = ParameterUses::under(self.passes.carried().kept_passes(&params));
-        self.require_block(&lambda.body, &params, &mut uses);
+    fn require_lambda(
+        &self,
+        lambda: &TypedLambda,
+        met: &mut MetClosures<'_>,
+        uses: &mut ParameterUses<'_>,
+    ) {
+        let mut settled = met.add_settled_parameters(lambda);
+        settled.retain(|parameter| !self.written_parameter_kinds.contains_key(parameter));
+        let body = uses.count_apart(|uses| self.require_block(&lambda.body, met, uses));
         if lambda.body.repeats() {
-            uses.repeat(uses.counts().clone());
+            uses.add_counts(body.clone());
         }
-        for param in &params {
-            if self.written_parameter_kinds.contains_key(param) {
-                continue;
-            }
-            uses.require_in(required, *param, self.closure_passes.strongest_kind(*param));
+        uses.add_counts(body);
+        for parameter in settled {
+            uses.settle(parameter, self.closure_passes.strongest_kind(parameter));
         }
     }
 
     fn require_block(
         &self,
         block: &TypedBlock,
-        params: &[BindingId],
+        met: &mut MetClosures<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
-        let mut in_scope = Cow::Borrowed(params);
         let mut local_closures = Vec::new();
         for item in &block.items {
             let Some(binding) = LocalClosure::bound_by(item) else {
-                self.require_item(item, &in_scope, uses);
+                self.require_item(item, met, uses);
                 continue;
             };
-            let before = uses.counts().clone();
-            self.require_item(item, &in_scope, uses);
-            local_closures.push(LocalClosure {
-                binding,
-                body_uses: uses.counts().since(&before),
-            });
-            in_scope.to_mut().push(binding);
+            let body_uses = uses.count_apart(|uses| self.require_item(item, met, uses));
+            uses.add_counts(body_uses.clone());
+            local_closures.push(LocalClosure { binding, body_uses });
+            met.add(binding);
         }
         for closure in local_closures.into_iter().rev() {
-            uses.repeat_local_closure(closure.binding, closure.body_uses);
+            uses.leave_local_closure(closure.binding, closure.body_uses);
         }
     }
 
     fn require_item(
         &self,
         item: &TypedBodyItem,
-        params: &[BindingId],
+        met: &mut MetClosures<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         match item {
             TypedBodyItem::Let(_, value) if Self::is_local(value) => {}
             TypedBodyItem::Let(_, value) | TypedBodyItem::Expr(value) => {
-                self.require_expression(value, params, uses)
+                self.require_expression(value, met, uses)
             }
         }
     }
@@ -844,16 +812,16 @@ impl<'a> ClosureKinds<'a> {
     fn require_expression(
         &self,
         expr: &TypedExpr,
-        params: &[BindingId],
+        met: &mut MetClosures<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         match &expr.kind {
-            TypedExprKind::Fn(lambda) => self.require_lambda(lambda, params, uses),
-            TypedExprKind::Control(control) => self.require_control(control, params, uses),
-            TypedExprKind::Leaf(leaf) => self.require_leaf(leaf, params, uses),
+            TypedExprKind::Fn(lambda) => self.require_lambda(lambda, met, uses),
+            TypedExprKind::Control(control) => self.require_control(control, met, uses),
+            TypedExprKind::Leaf(leaf) => self.require_leaf(leaf, met, uses),
             other => match PassedCall::of(expr) {
-                Some(call) => self.require_call(call.callee, call.arguments, params, uses),
-                None => self.require_nested(other, params, uses),
+                Some(call) => self.require_call(call.callee, call.arguments, met, uses),
+                None => self.require_nested(other, met, uses),
             },
         }
     }
@@ -862,25 +830,17 @@ impl<'a> ClosureKinds<'a> {
         matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Local(_)))
     }
 
-    fn require_leaf(&self, leaf: &TypedLeaf, params: &[BindingId], uses: &mut ParameterUses<'_>) {
-        if let TypedLeaf::Local(binding) = leaf {
-            let taken = self.passes.origin(*binding);
-            if params.contains(&taken) {
-                uses.record_kept_use(taken);
-            }
-        }
-    }
-
-    fn require_lambda(
+    fn require_leaf(
         &self,
-        lambda: &TypedLambda,
-        params: &[BindingId],
+        leaf: &TypedLeaf,
+        met: &mut MetClosures<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
-        let before = uses.counts().clone();
-        self.require_block(&lambda.body, params, uses);
-        if lambda.body.repeats() {
-            uses.repeat(uses.counts().since(&before));
+        if let TypedLeaf::Local(binding) = leaf {
+            let taken = self.passes.origin(*binding);
+            if met.contains(taken) {
+                uses.record_kept_use(taken);
+            }
         }
     }
 
@@ -888,27 +848,27 @@ impl<'a> ClosureKinds<'a> {
         &self,
         callee: &TypedExpr,
         arguments: &[TypedArgument],
-        params: &[BindingId],
+        met: &mut MetClosures<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
-        let calls_a_parameter = self.require_callee(callee, params, uses);
-        self.require_arguments(arguments, callee, params, uses);
+        let calls_a_parameter = self.require_callee(callee, met, uses);
+        self.require_arguments(arguments, callee, met, uses);
         if !calls_a_parameter {
-            self.require_expression(callee, params, uses);
+            self.require_expression(callee, met, uses);
         }
     }
 
     fn require_callee(
         &self,
         callee: &TypedExpr,
-        params: &[BindingId],
+        met: &mut MetClosures<'_>,
         uses: &mut ParameterUses<'_>,
     ) -> bool {
         let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = &callee.kind else {
             return false;
         };
         let called = self.passes.origin(*binding);
-        if !params.contains(&called) {
+        if !met.contains(called) {
             return false;
         }
         uses.record_call(called);
@@ -919,16 +879,16 @@ impl<'a> ClosureKinds<'a> {
         &self,
         arguments: &[TypedArgument],
         callee: &TypedExpr,
-        params: &[BindingId],
+        met: &mut MetClosures<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         for (position, argument) in arguments.iter().enumerate() {
             let passed = self.local_origin(argument);
-            match passed.filter(|passed| params.contains(passed)) {
+            match passed.filter(|passed| met.contains(*passed)) {
                 Some(passed) => uses.record_pass(passed, self.pass(callee, position, passed)),
                 None => match Callback::passed(argument, self.widest_received(callee, position)) {
-                    Some(callback) => self.require_callback(&callback, params, uses),
-                    None => self.require_expression(&argument.value, params, uses),
+                    Some(callback) => self.require_callback(&callback, met, uses),
+                    None => self.require_expression(&argument.value, met, uses),
                 },
             }
         }
@@ -944,12 +904,12 @@ impl<'a> ClosureKinds<'a> {
     fn require_callback(
         &self,
         callback: &Callback<'_>,
-        params: &[BindingId],
+        met: &mut MetClosures<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
-        let before = uses.counts().clone();
-        self.require_lambda(callback.lambda(), params, uses);
-        uses.record_callback(uses.counts().since(&before), callback.received());
+        let body = uses.count_apart(|uses| self.require_lambda(callback.lambda(), met, uses));
+        uses.add_counts(body.clone());
+        uses.record_callback(body, callback.received());
     }
 
     fn pass(&self, callee: &TypedExpr, position: usize, passed: BindingId) -> Received {
@@ -995,22 +955,22 @@ impl<'a> ClosureKinds<'a> {
     fn require_control(
         &self,
         control: &TypedControl,
-        params: &[BindingId],
+        met: &mut MetClosures<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         match control {
-            TypedControl::Block(block) => self.require_block(block, params, uses),
+            TypedControl::Block(block) => self.require_block(block, met, uses),
             TypedControl::If(test, then, otherwise) => {
-                self.require_expression(test, params, uses);
-                uses.add_branches([then, otherwise].map(|branch| {
-                    |uses: &mut ParameterUses<'_>| self.require_expression(branch, params, uses)
-                }));
+                self.require_expression(test, met, uses);
+                uses.add_branches([then, otherwise], |branch, uses| {
+                    self.require_expression(branch, met, uses);
+                });
             }
             TypedControl::Match(matched) => {
-                self.require_expression(&matched.value, params, uses);
-                uses.add_branches(matched.arms.iter().map(|arm| {
-                    |uses: &mut ParameterUses<'_>| self.require_block(&arm.body, params, uses)
-                }));
+                self.require_expression(&matched.value, met, uses);
+                uses.add_branches(&matched.arms, |arm, uses| {
+                    self.require_block(&arm.body, met, uses);
+                });
             }
         }
     }
@@ -1018,18 +978,18 @@ impl<'a> ClosureKinds<'a> {
     fn require_nested(
         &self,
         kind: &TypedExprKind,
-        params: &[BindingId],
+        met: &mut MetClosures<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         match kind {
-            TypedExprKind::Recur(arguments) => self.require_recur(arguments, params, uses),
+            TypedExprKind::Recur(arguments) => self.require_recur(arguments, met, uses),
             TypedExprKind::Borrow(_, lent) if Self::is_local(lent) => {}
             TypedExprKind::Try { value, .. }
             | TypedExprKind::Borrow(_, value)
             | TypedExprKind::Deref(value)
-            | TypedExprKind::TraitObject(value, _) => self.require_expression(value, params, uses),
+            | TypedExprKind::TraitObject(value, _) => self.require_expression(value, met, uses),
             TypedExprKind::Struct(_) | TypedExprKind::Variant(..) | TypedExprKind::Assoc(..) => {
-                self.require_value(kind, params, uses)
+                self.require_value(kind, met, uses)
             }
             _ => unreachable!("the caller matches a nested expression"),
         }
@@ -1038,16 +998,16 @@ impl<'a> ClosureKinds<'a> {
     fn require_recur(
         &self,
         arguments: &[TypedArgument],
-        params: &[BindingId],
+        met: &mut MetClosures<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         for argument in arguments {
             let passes_parameter = matches!(
                 &argument.value.kind,
-                TypedExprKind::Leaf(TypedLeaf::Local(binding)) if params.contains(binding)
+                TypedExprKind::Leaf(TypedLeaf::Local(binding)) if met.contains(*binding)
             );
             if !passes_parameter {
-                self.require_expression(&argument.value, params, uses);
+                self.require_expression(&argument.value, met, uses);
             }
         }
     }
@@ -1055,22 +1015,22 @@ impl<'a> ClosureKinds<'a> {
     fn require_value(
         &self,
         kind: &TypedExprKind,
-        params: &[BindingId],
+        met: &mut MetClosures<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         match kind {
-            TypedExprKind::Struct(structure) => self.require_structure(structure, params, uses),
+            TypedExprKind::Struct(structure) => self.require_structure(structure, met, uses),
             TypedExprKind::Variant(_, arguments, _) => {
                 for argument in arguments {
-                    self.require_expression(argument, params, uses);
+                    self.require_expression(argument, met, uses);
                 }
             }
-            TypedExprKind::Assoc(value, keys, item) => {
-                self.require_expression(value, params, uses);
-                for key in keys {
-                    self.require_expression(key, params, uses);
+            TypedExprKind::Assoc(value, path, item) => {
+                self.require_expression(value, met, uses);
+                for key in path.keys() {
+                    self.require_expression(key, met, uses);
                 }
-                self.require_expression(item, params, uses);
+                self.require_expression(item, met, uses);
             }
             _ => unreachable!("the caller matches a value form"),
         }
@@ -1079,11 +1039,11 @@ impl<'a> ClosureKinds<'a> {
     fn require_structure(
         &self,
         structure: &TypedStructExpr,
-        params: &[BindingId],
+        met: &mut MetClosures<'_>,
         uses: &mut ParameterUses<'_>,
     ) {
         for value in structure.children() {
-            self.require_expression(value, params, uses);
+            self.require_expression(value, met, uses);
         }
     }
 
@@ -1404,13 +1364,11 @@ impl<'a> ClosureKinds<'a> {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
-    use super::{CaptureReport, ClosureKinds, Copying};
+    use super::{ClosureKinds, OwnBindings};
     use crate::core::BindingId;
     use crate::ownership::kind_sources::KindSources;
-    use crate::ownership::lambda_address::LambdaAddress;
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::types::{ClosureKind, ReadUsage};
 
     struct KindsFixture {
         source: LambdaSource,
@@ -1421,24 +1379,22 @@ mod tests {
             (defn keep (model) model)
             (defn main ()
               (local model (str \"Leaf\"))
-              (local make (str \"Nissan\"))
               (local announce (fn ()
-                (local shown (fn () (keep model)))
+                (local consume (fn () (keep model)))
+                (local shown (fn ()
+                  (local again consume)
+                  (again)))
                 (shown)))
-              (local repeat (fn ()
-                (local again announce)
-                (again)))
-              (repeat))";
-        const HELD_CLOSURES: &str = "
+              (announce))";
+        const MATCHED_CLOSURE: &str = "
+            (defn keep (model) model)
             (defn main ()
-              (local hold (fn ()
-                (local held (some (fn () 1)))
-                (match held ((some _) 1) (none 0))))
+              (local model (str \"Leaf\"))
               (local open (fn ()
-                (match (some (fn () 1))
-                  ((some run) (run))
-                  (none 0))))
-              (+ (hold) (open)))";
+                (match (some (fn () (keep model)))
+                  ((some run) (local shown run) (shown))
+                  (none model))))
+              (println (open)))";
         const ALIASED_CLOSURE: &str = "
             (defn main ()
               (local start (fn ()
@@ -1462,116 +1418,76 @@ mod tests {
             ClosureKinds::new(KindSources::of(program, &program.modules))
         }
 
-        fn analyze(&self, kinds: &mut ClosureKinds, name: &str) -> CaptureReport {
-            kinds.analyze_lambda(self.source.lambda(name))
+        fn scan(&self, kinds: &mut ClosureKinds, name: &str) {
+            let own = OwnBindings::of_outermost_lambda(&kinds.binding_depths).of_nested_lambda();
+            kinds.scan_block(&self.source.lambda(name).body, &own, ReadUsage::Move);
         }
 
         fn parameters(&self, kinds: &ClosureKinds, name: &str) -> Option<Vec<BindingId>> {
             kinds.value_parameters_of(self.source.bound(name))
         }
 
-        fn has_reusable_report(&self, kinds: &ClosureKinds, name: &str) -> bool {
-            let address = LambdaAddress::of(self.source.lambda(name));
-            kinds.reusable_reports.contains_key(&address)
+        fn has_report(&self, kinds: &ClosureKinds, name: &str) -> bool {
+            kinds.nested_reports.get(self.source.lambda(name)).is_some()
         }
 
-        fn store_reusable_report_moving(&self, kinds: &mut ClosureKinds, name: &str, moved: &str) {
-            let moved = self.source.binder(moved);
-            let mut report = CaptureReport::default();
-            report.take(moved.binding, moved.span, Copying::Moves);
-            let address = LambdaAddress::of(self.source.lambda(name));
-            kinds.reusable_reports.insert(address, report);
-        }
-
-        fn binding(&self, name: &str) -> BindingId {
-            self.source.binder(name).binding
+        fn after_one_round(text: &str) -> LambdaSource {
+            let fixture = Self::of(text);
+            let mut patched = LambdaSource::new(text);
+            fixture.kinds().recompute_lambdas(patched.modules_mut());
+            patched
         }
     }
 
     #[test]
-    fn a_lambda_that_binds_no_function_has_a_reusable_report() {
+    fn scanning_a_lambda_records_the_report_of_each_lambda_inside_it() {
         let fixture = KindsFixture::new();
         let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "shown");
-        assert!(fixture.has_reusable_report(&kinds, "shown"));
+        fixture.scan(&mut kinds, "announce");
+        assert!(fixture.has_report(&kinds, "consume"));
+        assert!(fixture.has_report(&kinds, "shown"));
     }
 
     #[test]
-    fn a_lambda_that_binds_a_function_has_no_reusable_report() {
+    fn scanning_a_lambda_records_no_report_of_its_own() {
         let fixture = KindsFixture::new();
         let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "announce");
-        assert!(!fixture.has_reusable_report(&kinds, "announce"));
+        fixture.scan(&mut kinds, "announce");
+        assert!(!fixture.has_report(&kinds, "announce"));
     }
 
     #[test]
-    fn a_lambda_that_rebinds_an_outer_closure_has_no_reusable_report() {
-        let fixture = KindsFixture::new();
-        let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "repeat");
-        assert!(!fixture.has_reusable_report(&kinds, "repeat"));
+    fn a_nested_lambda_reads_the_closures_its_enclosing_lambda_bound_before_it() {
+        let patched = KindsFixture::after_one_round(KindsFixture::NESTED_CLOSURES);
+        assert_eq!(patched.lambda("shown").kind, ClosureKind::FnOnce);
     }
 
     #[test]
-    fn a_lambda_that_binds_a_holder_of_a_function_has_no_reusable_report() {
-        let fixture = KindsFixture::of(KindsFixture::HELD_CLOSURES);
+    fn a_pattern_reads_the_closure_that_the_matched_value_holds() {
+        let fixture = KindsFixture::of(KindsFixture::MATCHED_CLOSURE);
         let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "hold");
-        assert!(!fixture.has_reusable_report(&kinds, "hold"));
-    }
-
-    #[test]
-    fn a_lambda_whose_pattern_binds_a_function_has_no_reusable_report() {
-        let fixture = KindsFixture::of(KindsFixture::HELD_CLOSURES);
-        let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "open");
-        assert!(!fixture.has_reusable_report(&kinds, "open"));
+        fixture.scan(&mut kinds, "open");
+        let shown = fixture.source.binder("shown").binding;
+        assert_eq!(kinds.kind_of(shown), ClosureKind::FnOnce);
     }
 
     #[test]
     fn an_alias_of_a_closure_has_the_parameters_of_the_closure() {
         let fixture = KindsFixture::of(KindsFixture::ALIASED_CLOSURE);
         let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "start");
+        fixture.scan(&mut kinds, "start");
         let parameters = fixture.parameters(&kinds, "twice");
         assert!(parameters.is_some());
         assert_eq!(fixture.parameters(&kinds, "again"), parameters);
     }
 
     #[test]
-    fn an_enclosing_lambda_reuses_the_report_of_a_lambda_inside_it() {
-        let fixture = KindsFixture::new();
-        let mut kinds = fixture.kinds();
-        fixture.store_reusable_report_moving(&mut kinds, "shown", "make");
-        let report = fixture.analyze(&mut kinds, "announce");
-        assert!(report.takes(fixture.binding("make")));
-    }
-
-    #[test]
-    fn forgetting_lambda_analyses_drops_every_reusable_report() {
-        let fixture = KindsFixture::new();
-        let mut kinds = fixture.kinds();
-        fixture.analyze(&mut kinds, "shown");
-        kinds.forget_lambda_analyses();
-        assert!(!fixture.has_reusable_report(&kinds, "shown"));
-    }
-
-    #[test]
-    fn forgetting_lambda_analyses_drops_every_collected_definition_set() {
-        let fixture = KindsFixture::new();
-        let mut kinds = fixture.kinds();
-        let shown = fixture.source.lambda("shown");
-        let first = kinds.definitions.of(shown);
-        kinds.forget_lambda_analyses();
-        assert!(!Rc::ptr_eq(&first, &kinds.definitions.of(shown)));
-    }
-
-    #[test]
-    fn recomputing_lambdas_forgets_the_analyses_of_each_definition() {
-        let fixture = KindsFixture::new();
-        let mut kinds = fixture.kinds();
-        let mut patched = LambdaSource::new(KindsFixture::NESTED_CLOSURES);
-        kinds.recompute_lambdas(patched.modules_mut());
-        assert!(kinds.reusable_reports.is_empty());
+    fn recomputing_lambdas_leaves_no_report() {
+        let mut fixture = KindsFixture::new();
+        let program = LambdaSource::new(KindsFixture::NESTED_CLOSURES);
+        let sources = KindSources::of(program.program(), &program.program().modules);
+        let mut kinds = ClosureKinds::new(sources);
+        kinds.recompute_lambdas(fixture.source.modules_mut());
+        assert!(!fixture.has_report(&kinds, "consume"));
     }
 }

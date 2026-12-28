@@ -1,16 +1,13 @@
+use super::store::{Store, StoredPart};
 use crate::types::{Type, TypedProgram};
-
-#[derive(Clone)]
-pub(super) struct Store {
-    pub target: usize,
-    pub value: usize,
-}
 
 pub(super) struct StoredArguments<'t> {
     parameters: &'t [Type],
 }
 
 impl<'t> StoredArguments<'t> {
+    const REFERENCE_OF_THE_TARGET: usize = 1;
+
     pub(super) fn of(callee: &'t Type) -> Self {
         let parameters = match callee {
             Type::Function(_, parameters, _) => parameters.as_slice(),
@@ -38,7 +35,13 @@ impl<'t> StoredArguments<'t> {
             .iter()
             .enumerate()
             .filter(|(value, stored)| *value != target && referent.contains(stored))
-            .map(|(value, _)| Store { target, value })
+            .map(|(value, _)| Store {
+                target,
+                value,
+                part: StoredPart::Whole,
+                crossed_references: Self::REFERENCE_OF_THE_TARGET,
+                leading_references: Self::REFERENCE_OF_THE_TARGET,
+            })
             .collect()
     }
 }

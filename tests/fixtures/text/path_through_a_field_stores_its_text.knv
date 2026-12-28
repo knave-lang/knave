@@ -1,0 +1,27 @@
+(defstruct car
+  :make str
+  :parts (sorted-map str str))
+
+(defstruct bike
+  :make str)
+
+(defstruct shelf
+  :labels (sorted-map str str))
+
+(defn main ()
+  (let (ford (str "Ford")
+        blue (str "blue")
+        cars (vec (->car "Honda" (sorted-map "a" "b")))
+        renamed (assoc-in cars (0 :make) (as-str ford))
+        painted (assoc-in renamed (0 :parts "door") (as-str blue)))
+    (println (:make (at painted 0))))
+  (let (giant (str "Giant")
+        bikes (vec (->bike "Trek")))
+    (set! (:make (at bikes 0))
+          (as-str giant))
+    (println (:make (at bikes 0))))
+  (let (jam (str "jam")
+        shelves (vec (->shelf (sorted-map "a" "b"))))
+    (set! (at (:labels (at shelves 0)) "a")
+          (as-str jam))
+    (println (len (:labels (at shelves 0))))))

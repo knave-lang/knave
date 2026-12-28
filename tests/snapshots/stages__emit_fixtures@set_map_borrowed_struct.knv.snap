@@ -12,7 +12,7 @@ struct Car<'a> {
 
 fn replace_car<'a>(
     cars: &mut std::collections::HashMap<&'a str, Car<'a>>,
-    name: &'a str,
+    name: &str,
     car: Car<'a>,
 ) {
     *cars.get_mut(name).unwrap() = car

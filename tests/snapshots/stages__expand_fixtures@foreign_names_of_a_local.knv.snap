@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/foreign_names_of_a_local.knv
+---
+error[L0301]: `foreign-names` needs a definition of this module
+ --> expand/foreign_names_of_a_local.knv:5:18
+  |
+5 |   (foreign-names depth :python (deep))
+  |                  ^^^^^ not a definition of a module
+  |
+  = help: write it in the module that defines the term
+  = note: run `knave doc L0301` for an explanation

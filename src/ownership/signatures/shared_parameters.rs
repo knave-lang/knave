@@ -1,25 +1,21 @@
 use rustc_hash::FxHashSet;
 
-use super::method_elisions::{MethodElisions, TraitMethodElisions};
+use super::implemented_methods::ImplementedMethods;
 use super::method_signature::MethodSignature;
 use super::shared_lifetimes::SharedLifetimes;
 use crate::core::BindingId;
-use crate::types::{
-    DefinitionTable, ResultRegions, TypedDefinition, TypedExprKind, TypedLambda, TypedProgram,
-};
+use crate::types::{ResultRegions, TypedDefinition, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct SharedParameters<'p> {
     program: &'p TypedProgram,
-    definitions: &'p DefinitionTable<'p>,
-    elisions: TraitMethodElisions,
+    methods: ImplementedMethods<'p>,
 }
 
 impl<'p> SharedParameters<'p> {
-    pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
+    pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            definitions,
-            elisions: TraitMethodElisions::new(program),
+            methods: ImplementedMethods::new(program),
         }
     }
 
@@ -27,9 +23,8 @@ impl<'p> SharedParameters<'p> {
         let TypedExprKind::Fn(lambda) = &definition.value.kind else {
             return FxHashSet::default();
         };
-        let methods = MethodElisions::new(self.program, self.definitions, &self.elisions);
-        if methods.is_method(definition.binding) {
-            self.of_method(&methods, definition, lambda)
+        if self.methods.is_method(definition.binding) {
+            self.of_method(definition, lambda)
         } else {
             self.of_function(definition, lambda)
         }
@@ -37,18 +32,22 @@ impl<'p> SharedParameters<'p> {
 
     fn of_method(
         &self,
-        methods: &MethodElisions<'_, 'p>,
         definition: &TypedDefinition,
         lambda: &TypedLambda,
     ) -> FxHashSet<BindingId> {
-        let lifetimes = methods.lifetimes(definition.binding);
+        let lifetimes = self
+            .program
+            .ownership
+            .method_lifetimes
+            .of(definition.binding);
         let method = MethodSignature {
             definition,
             ty: &definition.value.ty,
-            receiver: methods.receiver(definition.binding),
+            receiver: self.methods.receiver(definition.binding),
         };
-        if SharedLifetimes::new(self.program).is_named_by_method(&method, &lifetimes) {
-            methods.shared_parameters(lambda, &lifetimes)
+        let shared = SharedLifetimes::new(self.program);
+        if shared.is_named_by_method(&method, &lifetimes) {
+            shared.parameters_of_method(lambda, &lifetimes)
         } else {
             FxHashSet::default()
         }

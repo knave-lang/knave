@@ -9,7 +9,7 @@ error[L0510]: cannot return a borrow of a local value
 5 |   (let (ys (vec 1 2 3)) (first-of ys)))
   |         --                        ^^ this borrows a local value
   |         |
-  |         this local is dropped when the function returns
+  |         this local is dropped at the end of its block
   |
   = help: return an owned value with `(clone ...)`, or borrow from a parameter
   = note: run `knave doc L0510` for an explanation

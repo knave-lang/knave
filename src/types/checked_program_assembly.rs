@@ -5,8 +5,8 @@ use super::field_copies::FieldCopies;
 use super::fields::{FieldReaders, PossiblyPrivateRead};
 use super::open_round_end::OpenRoundEnd;
 use super::ownership_facts::OwnershipFacts;
-use super::pending_checks::PendingChecks;
 use super::settlement::RoundFailure;
+use super::typed::PendingChecks;
 use super::typed::{TypedModule, TypedProgram};
 use crate::expand::Program;
 

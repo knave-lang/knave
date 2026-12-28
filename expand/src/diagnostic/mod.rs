@@ -1,3 +1,4 @@
+mod bounded_edits;
 mod code;
 mod code_stage;
 mod code_table;
@@ -10,6 +11,7 @@ mod fallback_help;
 mod help_replacement;
 mod label;
 mod label_mark;
+mod project_explanations;
 mod quoted_form;
 mod render;
 mod rule_name;

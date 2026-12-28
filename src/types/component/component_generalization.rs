@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::OpenExpressions;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::discharge_context::DischargeContext;
@@ -48,8 +49,23 @@ where
             .generalization(span)
             .generalize(vars, start, &rules);
         self.discharge_deferring();
-        while becomes_generic && self.context.obligations().holds_untried() {
+        if becomes_generic {
+            self.discharge_while_progressing();
+        } else {
+            self.settle_open_expressions(members);
+        }
+    }
+
+    fn discharge_while_progressing(&mut self) {
+        while self.context.obligations().another_pass_can_progress() {
             self.discharge_deferring();
+        }
+    }
+
+    fn settle_open_expressions(&mut self, members: &[(BindingId, &TypedExpr)]) {
+        while self.context.obligations().another_pass_can_progress() {
+            let open = OpenExpressions::new(self.context.type_variables()).variables_in(members);
+            ObligationDischarge::new(self.context).discharge_linked(open);
         }
     }
 
@@ -65,7 +81,7 @@ where
 
     fn settled_vars(&mut self, members: &[(BindingId, &TypedExpr)]) -> Vec<TypeVar> {
         let mut vars = self.component_vars(members);
-        while !vars.is_empty() && self.context.obligations().holds_untried() {
+        while !vars.is_empty() && self.context.obligations().another_pass_can_progress() {
             self.discharge_deferring();
             vars = self.component_vars(members);
         }

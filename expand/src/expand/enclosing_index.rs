@@ -1,5 +1,6 @@
 use crate::source::Span;
 
+#[derive(Clone)]
 pub struct EnclosingIndex {
     call_sites: Vec<Span>,
     furthest_ends: Vec<usize>,

@@ -1,3 +1,5 @@
+use rustc_hash::FxHashSet;
+
 use super::received::Received;
 use crate::core::BindingId;
 use crate::types::ClosureKind;
@@ -6,7 +8,7 @@ use crate::types::ClosureKind;
 pub(super) enum KeptPasses<'p> {
     #[default]
     OfAnyKind,
-    LimitedFor(&'p [BindingId]),
+    LimitedFor(&'p FxHashSet<BindingId>),
 }
 
 impl KeptPasses<'_> {

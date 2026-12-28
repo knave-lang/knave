@@ -7,7 +7,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/returned_pair_a_macro_writes_borrows_a_text_beside_a_kept_local.knv:12:26
    |
 12 |   (let (show (fn (shown) (both shown)))
-   |                          ^^^^^^^^^^^^ this local is dropped when the function returns
+   |                          ^^^^^^^^^^^^ this local is dropped at the end of its block
    |
    = help: capture the value instead of passing it to the closure, so it outlives the closure's result
    = note: run `knave doc L0510` for an explanation

@@ -80,7 +80,7 @@ impl<C: FactAccess> CollectionAssumptions for C {
     }
 }
 
-impl<C: FactAccess> CopyDemands for C {
+impl<C: FactAccess + SubstitutionAccess> CopyDemands for C {
     fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
         self.collected().literals.copied_again_at(binding)
     }

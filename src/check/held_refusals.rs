@@ -1,6 +1,7 @@
 mod held_refusal;
 mod later_run;
 mod left_scopes;
+mod refutation;
 mod value_types;
 
 use held_refusal::HeldRefusal;
@@ -79,6 +80,7 @@ mod tests {
         const FUNCTION_PART: &str = "(defn keep (x) (some (fn () x)))";
         const KNOWN: &str = "(defn keep ((x int)) x)";
         const TEXT: &str = "(defn keep ((x str)) x)";
+        const OWNED_TEXT: &str = "(defn keep ((x string)) x)";
         const OPEN_BESIDE_OPEN: &str = "(defn keep (x       y) x y)";
         const KNOWN_BESIDE_OPEN: &str = "(defn keep ((x int) y) x y)";
         const OPEN_BEFORE_BOOL: &str = "(defn keep (x      ) x true)";
@@ -229,20 +231,31 @@ mod tests {
     }
 
     #[test]
-    fn a_lent_borrow_stands_while_its_value_may_hold_a_borrow() {
-        let lent = |open: &HeldFixture| open.error(DiagnosticCode::LENT_LOCAL_BORROW);
+    fn a_moved_value_stands_unless_the_learned_type_is_copied() {
         let stands = [
             (HeldFixture::OPEN, HeldFixture::KNOWN),
-            (HeldFixture::OPEN_BEFORE_BOOL, HeldFixture::TEXT_BEFORE_BOOL),
+            (HeldFixture::OPEN, HeldFixture::OWNED_TEXT),
         ]
-        .map(|(open, later)| HeldFixture::stands_after(open, lent, later));
+        .map(|(open, later)| HeldFixture::stands_after(open, HeldFixture::moved, later));
         assert_eq!(stands, [false, true]);
     }
 
     #[test]
-    fn a_learned_text_refutes_an_error_that_is_not_about_a_leaving_borrow() {
-        let (open, text) = (HeldFixture::OPEN_BEFORE_BOOL, HeldFixture::TEXT_BEFORE_BOOL);
-        assert!(!HeldFixture::stands_after(open, HeldFixture::moved, text));
+    fn no_learned_type_refutes_an_error_outside_the_list() {
+        for code in [
+            DiagnosticCode::LENT_LOCAL_BORROW,
+            DiagnosticCode::CONFLICTS_WITH_LOAN,
+            DiagnosticCode::MOVED_WHILE_LENT,
+            DiagnosticCode::ALIASED_CHANGE,
+            DiagnosticCode::KEPT_TEMPORARY_ARGUMENT,
+        ] {
+            let refused = |open: &HeldFixture| open.error(code.clone());
+            assert!(HeldFixture::stands_after(
+                HeldFixture::OPEN,
+                refused,
+                HeldFixture::KNOWN
+            ));
+        }
     }
 
     #[test]
@@ -315,7 +328,7 @@ mod tests {
     #[test]
     fn a_later_error_with_another_code_or_cause_is_another_mistake() {
         let known = HeldFixture::of(HeldFixture::KNOWN);
-        let [earlier, later, cause, other_cause] = [1, 2, 3, 4].map(|length| known.place(length));
+        let [later, earlier, cause, other_cause] = [1, 2, 3, 4].map(|length| known.place(length));
         let later_errors = [
             known.caused(DiagnosticCode::USE_AFTER_MOVE, later, cause),
             known.borrowed(later, other_cause),
@@ -328,7 +341,7 @@ mod tests {
     #[test]
     fn two_errors_without_a_cause_are_two_mistakes() {
         let known = HeldFixture::of(HeldFixture::KNOWN);
-        let [earlier, later] = [1, 2].map(|length| {
+        let [later, earlier] = [1, 2].map(|length| {
             let place = known.place(length);
             known.borrowed(place, place)
         });

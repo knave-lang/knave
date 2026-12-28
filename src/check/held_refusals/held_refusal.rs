@@ -1,7 +1,7 @@
 use super::later_run::LaterRun;
-use super::left_scopes::LeftScopes;
+use super::refutation::Refutation;
 use super::value_types::ValueTypes;
-use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+use crate::diagnostic::{Diagnostic, Label};
 use crate::source::Span;
 use crate::types::TypedProgram;
 
@@ -25,31 +25,24 @@ impl HeldRefusal {
         if later.finds_again(&self.error) {
             return Some(Self::new(self.error, later.program()));
         }
+        (!self.goes_away_in(later)).then_some(self)
+    }
+
+    fn goes_away_in(&self, later: &mut LaterRun<'_>) -> bool {
         if !self.learns_its_type_in(later.program()) {
-            return Some(self);
+            return false;
         }
-        let stands = if self.types.hold_a_function() {
-            later.take_new_error_near(&self.error).is_none()
+        if self.types.hold_a_function() {
+            later.take_new_error_near(&self.error).is_some()
         } else {
-            self.still_lets_a_borrow_out_in(later.program())
-        };
-        stands.then_some(self)
+            (Refutation::of_errors_like(&self.error))
+                .is_some_and(|refutation| refutation.is_shown_by(later.program(), &self.error))
+        }
     }
 
     fn learns_its_type_in(&self, program: &TypedProgram) -> bool {
         let later = ValueTypes::at(self.error.primary().span(), program);
         later.are_known() && later != self.types
-    }
-
-    fn still_lets_a_borrow_out_in(&self, program: &TypedProgram) -> bool {
-        let code = self.error.code();
-        if code == Some(&DiagnosticCode::LOCAL_BORROW) {
-            return LeftScopes::of(&self.error, program)
-                .values()
-                .may_hold_a_borrow(program);
-        }
-        code == Some(&DiagnosticCode::LENT_LOCAL_BORROW)
-            && ValueTypes::at(self.error.primary().span(), program).may_hold_a_borrow(program)
     }
 
     pub(super) fn reports(&self, error: &Diagnostic) -> bool {

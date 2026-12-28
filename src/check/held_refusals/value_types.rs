@@ -1,6 +1,6 @@
 use crate::ownership::BorrowHoldingTypes;
 use crate::source::Span;
-use crate::types::{ProgramDefinitions, Type, TypedExpr, TypedProgram};
+use crate::types::{CopyRules, ProgramDefinitions, Type, TypedExpr, TypedProgram};
 
 #[derive(PartialEq)]
 pub(super) struct ValueTypes(Vec<Type>);
@@ -26,6 +26,11 @@ impl ValueTypes {
         for child in expr.children() {
             Self::collect(child, value, types);
         }
+    }
+
+    pub(super) fn are_copied(&self, program: &TypedProgram) -> bool {
+        let copy = CopyRules::new(&program.declarations, &program.generics);
+        !self.0.is_empty() && self.0.iter().all(|ty| copy.is_copy(ty))
     }
 
     pub(super) fn may_hold_a_borrow(&self, program: &TypedProgram) -> bool {

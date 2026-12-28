@@ -29,6 +29,18 @@
   (rust "{0}.unwrap_or({1})"
     (fn ((mut (option int)) int) int)))
 
+(def point!
+  (rust "*{0} = {1}"
+    (where ('a)
+      (fn ((mut (ref 'a (vec int)))
+           (ref 'a (vec int)))
+        unit))))
+
+(def repeated!
+  (rust "{0}.repeat({1})"
+    (fn ((mut (ref (vec int))) int)
+      (vec int))))
+
 (type on-parameters!
   (fn ((mut int)
        (mut (option int))
@@ -48,4 +60,10 @@
   (println (found-or! found (fill! found)))
   (println (kept-power! kept (do (replace! kept) 2)))
   (println n (unwrap found))
+  (local items (vec 1 2))
+  (local others (vec 3))
+  (local lent (ref items))
+  (prn (repeated! (mut lent)
+                  (do (point! (mut lent) (ref others)) 2)))
+  (prn lent)
   (on-parameters! n found kept))

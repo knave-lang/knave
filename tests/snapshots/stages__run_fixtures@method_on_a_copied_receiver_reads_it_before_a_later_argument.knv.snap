@@ -7,6 +7,8 @@ input_file: tests/fixtures/run/method_on_a_copied_receiver_reads_it_before_a_lat
 4
 9
 49
+(vec 1 2 1 2)
+(vec 3)
 16
 9
 25

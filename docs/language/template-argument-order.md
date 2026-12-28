@@ -51,7 +51,7 @@ A call with one of the two texts binds no argument in each of these cases:
 - The type of the result, or of an argument that would be bound, may hold a borrow.
 - The signature ties the result to an argument that would be bound, as a written lifetime or a type variable of both does.
 - An argument that would be bound moves the local of a `mut` argument.
-- The text calls a method on a value that Rust may copy, such as an `int`, an `(option int)`, a `(box int)` or a Rust type of the program. With `{0}.pow({1})`, Rust copies the number before `{1}` changes it.
+- The text calls a method on a value that Rust may copy, such as an `int`, an `(option int)`, a `(box int)`, a `ref` or a Rust type of the program. With `{0}.pow({1})`, Rust copies the number before `{1}` changes it.
 
 These types surely hold no borrow:
 

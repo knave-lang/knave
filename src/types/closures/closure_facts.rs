@@ -4,13 +4,11 @@ use super::first_captures::FirstCaptures;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::ClosureKind;
-use crate::types::copy::Copying;
 
 #[derive(Clone, Debug, Default)]
 pub struct ClosureFacts {
     pub moved_captures: Vec<(BindingId, Span)>,
     pub kind_when_taken: ClosureKind,
-    pub taken_captures: Copying,
     pub changed_capture: Option<(BindingId, Span)>,
     pub capture_mode: CaptureMode,
     captures: Option<Box<CaptureFacts>>,

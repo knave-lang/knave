@@ -53,10 +53,7 @@ impl NestedReports {
 
     pub(super) fn kinds(&self, lambda: &TypedLambda) -> GivenKinds {
         self.get(lambda).map_or_else(
-            || {
-                GivenKinds::new(lambda.kind, lambda.facts.kind_when_taken)
-                    .taking(lambda.facts.taken_captures)
-            },
+            || GivenKinds::new(lambda.kind, lambda.facts.kind_when_taken),
             ClosureReport::kinds,
         )
     }

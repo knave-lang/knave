@@ -30,6 +30,5 @@ impl ClosureReport {
 
     pub(super) fn write_to(&self, lambda: &mut TypedLambda) {
         self.captures.write_to(lambda);
-        lambda.facts.taken_captures = self.taken_captures;
     }
 }

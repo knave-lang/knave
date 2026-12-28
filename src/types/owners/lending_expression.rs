@@ -49,7 +49,8 @@ impl<'h, 'e> LendingExpression<'h, 'e> {
         match loan {
             Loan::Temporary(_) => true,
             Loan::Operand(operand, _) | Loan::Place(operand, _) => {
-                Self::borrows_a_temporary(operand) || self.of(operand).may_lend()
+                let temporary = WrittenBorrow::of(operand).and_then(WrittenBorrow::temporary);
+                temporary.is_some() || self.of(operand).may_lend()
             }
             Loan::Through(borrow) => self.loan_may_lend(&self.of(borrow).loan_through()),
             Loan::Called(called) => BlockLoans::of_called(*called)
@@ -89,8 +90,18 @@ impl<'h, 'e> LendingExpression<'h, 'e> {
         scope: TemporaryScope,
         lend: &mut impl FnMut(Loan<'e>) -> ControlFlow<B>,
     ) -> ControlFlow<B> {
+        match PassedCall::of(self.expr) {
+            Some(call) => Self::call_loans(call, scope, lend),
+            None => self.form_loans(scope, lend),
+        }
+    }
+
+    fn form_loans<B>(
+        self,
+        scope: TemporaryScope,
+        lend: &mut impl FnMut(Loan<'e>) -> ControlFlow<B>,
+    ) -> ControlFlow<B> {
         match &self.expr.kind {
-            _ if let Some(call) = PassedCall::of(self.expr) => Self::call_loans(call, scope, lend),
             TypedExprKind::Borrow(_, value) => lend(Loan::Place(value, scope)),
             TypedExprKind::Variant(_, values, _) => values
                 .iter()
@@ -195,10 +206,6 @@ impl<'h, 'e> LendingExpression<'h, 'e> {
 
     fn lends_owner(self, owner: &'e TypedExpr) -> bool {
         self.expr.ty.is_reference() && !owner.ty.is_reference() && Loan::is_temporary(owner)
-    }
-
-    fn borrows_a_temporary(value: &TypedExpr) -> bool {
-        WrittenBorrow::of(value).is_some_and(|borrow| borrow.temporary().is_some())
     }
 }
 

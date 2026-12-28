@@ -6,7 +6,6 @@ use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
 use super::callee_definitions::CalleeDefinitions;
 use super::emitted_value::EmittedValue;
-use super::lent_locals::LentLocals;
 use super::lift_placement::LiftPlacement;
 use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
@@ -17,7 +16,7 @@ use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use super::written_type_call::WrittenTypeCall;
 use crate::core::BindingId;
-use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
+use crate::types::owners::{LendingExpression, LentLocals, Loan, TemporaryScope};
 use crate::types::{
     PassedCall, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
     TypedProgram,

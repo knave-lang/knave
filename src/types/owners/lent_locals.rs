@@ -1,7 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::lending_expression::LendingExpression;
+use super::loan::Loan;
+use super::temporary_scope::TemporaryScope;
 use crate::core::BindingId;
-use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{
     TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
@@ -83,11 +85,10 @@ impl<'p, 'b> LentLocals<'p, 'b> {
 #[cfg(test)]
 mod tests {
     use super::LentLocals;
-    use crate::emit::test_program::TestProgram;
-    use crate::types::{TypedControl, TypedExprKind};
+    use crate::types::{TypedControl, TypedExprKind, TypedProgramFixture};
 
     struct LentFixture {
-        program: TestProgram,
+        program: TypedProgramFixture,
     }
 
     impl LentFixture {
@@ -135,7 +136,7 @@ mod tests {
 
         fn new() -> Self {
             Self {
-                program: TestProgram::new(Self::SOURCE),
+                program: TypedProgramFixture::new(Self::SOURCE),
             }
         }
 

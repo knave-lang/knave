@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use crate::core::{BindingArena, BindingId, BindingKind, ModuleId, Namespace, VariantInfo};
 use crate::reader::Symbol;
 use crate::scope::{BindingTable, LargestCandidates, Phase, QualifiedEntries, Resolution};
@@ -72,14 +70,14 @@ impl<'t> Bindings<'t> {
         self.bindings.get(binding).kind().defining_module()
     }
 
-    pub(super) fn visible_named_like(
+    pub(super) fn closest_visible(
         &self,
         symbol: &Symbol,
         namespace: Namespace,
-    ) -> Vec<(Rc<str>, BindingId)> {
-        self.table
-            .visible_names()
-            .name_bindings(symbol, namespace, self.phase)
+        accepts: impl Fn(&str, BindingId) -> bool,
+    ) -> Option<&'t str> {
+        let names = self.table.visible_names();
+        names.nearby(symbol, namespace, self.phase).closest(accepts)
     }
 }
 
@@ -155,18 +153,20 @@ mod tests {
     }
 
     #[test]
-    fn the_names_visible_from_a_symbol_include_the_module_definitions() {
+    fn the_closest_visible_name_to_a_misspelling_is_the_module_definition() {
         let mut fixture = BindingsFixture::new();
-        let names = fixture.with_bindings(BindingsFixture::MISSPELLED, |bindings, symbol, _| {
-            bindings
-                .visible_named_like(symbol, Namespace::Value)
-                .into_iter()
-                .map(|(name, _)| name.to_string())
-                .collect::<Vec<_>>()
+        let closest = fixture.with_bindings(BindingsFixture::MISSPELLED, |bindings, symbol, _| {
+            (bindings.closest_visible(symbol, Namespace::Value, |_, _| true)).map(str::to_string)
         });
-        assert!(
-            names.iter().any(|name| name == BindingsFixture::DEFINED),
-            "{names:?}"
-        );
+        assert_eq!(closest.as_deref(), Some(BindingsFixture::DEFINED));
+    }
+
+    #[test]
+    fn a_visible_name_the_caller_refuses_is_not_the_closest() {
+        let mut fixture = BindingsFixture::new();
+        let closest = fixture.with_bindings(BindingsFixture::MISSPELLED, |bindings, symbol, _| {
+            (bindings.closest_visible(symbol, Namespace::Value, |_, _| false)).map(str::to_string)
+        });
+        assert_eq!(closest, None);
     }
 }

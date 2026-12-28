@@ -1,6 +1,6 @@
-use super::passed_value::PassedValue;
 use super::argument_effects::ArgumentEffects;
 use super::call_arguments::CallArguments;
+use super::passed_value::PassedValue;
 use super::template_text::TemplateText;
 use crate::core::{
     BindingId, EvaluationOrder, ParsedTemplate, PassedOnArguments, PlaceholderOrder, RustTemplate,

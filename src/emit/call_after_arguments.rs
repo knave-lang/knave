@@ -7,9 +7,7 @@ use super::preceded_code::PrecededCode;
 use crate::core::RustTemplate;
 use crate::ownership::{ConflictingArguments, PassedValue};
 use crate::source::Span;
-use crate::types::{
-    Borrow, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-};
+use crate::types::{Borrow, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) trait ArgumentWriter {
     fn locals(&mut self) -> &mut LocalNames;

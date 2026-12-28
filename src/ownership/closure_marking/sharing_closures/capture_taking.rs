@@ -4,12 +4,16 @@ use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::definitions::LocalDefinitions;
 use crate::ownership::loans::{CaptureUse, CaptureUses, LoanPlace, TakenCaptures};
 use crate::ownership::part_types::PartTypes;
-use crate::types::{CopyRules, FieldPlace, OpaqueTypes, Type, TypedLambda, TypedProgram};
+use crate::ownership::undecided_copies::UndecidedCopies;
+use crate::types::{
+    CopyRules, FieldPlace, OpaqueTypes, Type, TypeDeclarations, TypedLambda, TypedProgram,
+};
 
 pub struct CaptureTaking<'a> {
     copy: CopyRules<'a>,
     parts: PartTypes<'a>,
     opaque: OpaqueTypes<'a>,
+    types: &'a TypeDeclarations,
     destroyed: &'a FxHashSet<BindingId>,
 }
 
@@ -19,6 +23,7 @@ impl<'a> CaptureTaking<'a> {
             copy: CopyRules::new(&program.declarations, &program.generics),
             parts: PartTypes::new(program.declarations.types()),
             opaque: OpaqueTypes::new(program.declarations.types().rust_types()),
+            types: program.declarations.types(),
             destroyed,
         }
     }
@@ -31,8 +36,8 @@ impl<'a> CaptureTaking<'a> {
             if own.contains(&root) {
                 continue;
             }
-            if self.holds_an_opaque_value(&captured) {
-                taken.opaque.push(root);
+            if self.takes_a_value_that_rust_may_copy(&captured) {
+                taken.possibly_copied.push(root);
             }
             taken.roots.push(root);
             match self.moved_by(&captured) {
@@ -47,8 +52,22 @@ impl<'a> CaptureTaking<'a> {
         taken
     }
 
+    fn takes_a_value_that_rust_may_copy(&self, captured: &CaptureUse<'_>) -> bool {
+        self.holds_an_opaque_value(captured)
+            || (captured.read.field_place())
+                .and_then(|place| self.holders_along(&place).pop())
+                .is_some_and(|part| self.may_copy_only_in_rust(&part))
+    }
+
     fn holds_an_opaque_value(&self, captured: &CaptureUse<'_>) -> bool {
         (captured.read.field_place()).is_some_and(|place| self.opaque.occur_in(place.root_type))
+    }
+
+    fn may_copy_only_in_rust(&self, ty: &Type) -> bool {
+        let undecided = UndecidedCopies::new(&self.copy, self.types);
+        let may_copy =
+            (self.copy.path_rules()).hold_when(ty, |part| undecided.include(part).then_some(true));
+        may_copy && !self.copy.is_copy(ty)
     }
 
     fn moved_by(&self, captured: &CaptureUse<'_>) -> Option<LoanPlace> {
@@ -84,5 +103,32 @@ impl<'a> CaptureTaking<'a> {
         captured.kind == ReferenceKind::Mutable
             || (captured.read.field_place())
                 .is_some_and(|place| matches!(place.root_type, Type::Mut(..)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::ownership::closure_marking::sharing_fixture::SharingFixture;
+
+    #[test]
+    fn a_rust_type_read_after_the_closure_keeps_it_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "",
+                "(let (number (new-cell 5) seen (delay (fn () (read number)))) (println (read-cell number)) seen)"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_rust_type_that_nothing_reads_after_the_closure_leaves_it_a_move() {
+        assert_eq!(
+            SharingFixture::moves(
+                "",
+                "(let (number (new-cell 5) seen (delay (fn () (read number)))) seen)"
+            ),
+            [true]
+        );
     }
 }

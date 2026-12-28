@@ -14,6 +14,7 @@ A closure that reaches the result of a function or of a closure is a `move` clos
   - It captures a local that it changes or a parameter that the function changes for its caller, and a later use or another closure reads that local or parameter.
   - It captures a value that holds a closure which changes a capture, directly or through other values, and a later use or another closure uses that value or what its closure captures.
   - It captures an opaque value, directly or through other values, and a later use or another closure uses that opaque value or a capture that is not Copy of a closure in it.
+  - It captures a value of a Rust type that the compiler does not know to be Copy or not, and a later use or another closure uses that value.
 
 A local that a `set!` changes, or that a call can change, holds each borrow that the `set!` or the call takes, beside the borrows that it already held.
 

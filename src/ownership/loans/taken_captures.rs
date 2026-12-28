@@ -8,11 +8,11 @@ pub struct TakenCaptures {
     pub places: Vec<LoanPlace>,
     pub copied: Vec<PlaceAccess>,
     pub changed: Vec<BindingId>,
-    pub opaque: Vec<BindingId>,
+    pub possibly_copied: Vec<BindingId>,
 }
 
 impl TakenCaptures {
-    pub fn changes_or_holds_an_opaque_value(&self) -> bool {
-        !self.changed.is_empty() || !self.opaque.is_empty()
+    pub fn changes_or_takes_a_possible_copy(&self) -> bool {
+        !self.changed.is_empty() || !self.possibly_copied.is_empty()
     }
 }

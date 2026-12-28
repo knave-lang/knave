@@ -43,6 +43,13 @@ impl SharingFixture {
         (impl shown glimpse (show (self) (len (:view self))))
         (def measured-by (rust "{0}({1})" (fn ((ref (fn ((ref str)) int)) (ref str)) int)))
         (def gone (rust "drop({0})" (where (a) (fn (a) unit))))
+        (defstruct noted :view (ref str) :note string)
+        (impl destructor noted (drop (self) (println "drop noted")))
+        (defstruct two-noted :left noted :right noted)
+        (defn dispose (value) (gone value))
+        (defn text-of ((text (ref string))) (as-str text))
+        (defn read-cell ((number (ref (cell int)))) (read number))
+        (def lend (rust "&*{0}.borrow()" (where ('a) (fn ((ref 'a (cell int))) (ref 'a int)))))
         (defn measuring (name) (delay (fn () (len name))))
         (defn measured (name) (fn () (len name)))"#;
 

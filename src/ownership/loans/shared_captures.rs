@@ -48,8 +48,8 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
     fn are_held_by_a_used_value(&self, taking: &TakingClosure<'_>) -> bool {
         (taking.taken.roots.iter()).any(|holder| {
             let behind = self.holders.closures_behind(*holder);
-            let must_stay_shared = taking.taken.opaque.contains(holder)
-                || (behind.iter()).any(|held| held.taken.changes_or_holds_an_opaque_value());
+            let must_stay_shared = taking.taken.possibly_copied.contains(holder)
+                || (behind.iter()).any(|held| held.taken.changes_or_takes_a_possible_copy());
             must_stay_shared
                 && (self.are_used_after(&taking.closure, &[*holder])
                     || behind.iter().any(|held| self.are_used_after_taken(held)))

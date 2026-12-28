@@ -43,7 +43,8 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [closure-parameters](language/closure-parameters.md) | how a function-typed parameter is emitted, and the closures it accepts, `L0509`, `L0511` and `L0512` |
 | [closure-choices](language/closure-choices.md) | which functions the branches of an `if` or the arms of a `match` can give together, `L0523` |
 | [lifetimes](language/lifetimes.md) | the lifetimes in an emitted signature or type |
-| [temporaries](language/temporaries.md) | how long a temporary lives, when it is released, and `owner` bindings, `L0521` |
+| [temporaries](language/temporaries.md) | how long a temporary lives, and when it is released |
+| [owner-bindings](language/owner-bindings.md) | the `owner` that keeps a temporary, where it is declared, and `L0521` |
 | [borrows-of-locals](language/borrows-of-locals.md) | which returned borrow of a local or a temporary is `L0510` |
 | [loans](language/loans.md) | stored borrows and how long a loan lasts |
 | [moves-and-updates](language/moves-and-updates.md) | moves, field reads, `set!`, `assoc` and `update` |

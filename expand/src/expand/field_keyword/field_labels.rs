@@ -54,7 +54,7 @@ impl<'t> FieldLabels<'t> {
         })
     }
 
-    fn writing_module(&self, label: &Symbol) -> Option<ModuleId> {
+    pub(in crate::expand) fn writing_module(&self, label: &Symbol) -> Option<ModuleId> {
         self.current_module
             .filter(|module| self.modules.get(*module).scopes().are_on(label))
             .or_else(|| self.other_writing_module(label))

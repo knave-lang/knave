@@ -34,6 +34,7 @@ impl ProjectWriter {
 }
 
 struct Expansion {
+    called: BindingId,
     origin: MacroOrigin,
     call_writer: Option<Scope>,
     generator: Option<Scope>,
@@ -54,11 +55,21 @@ impl IntroducingMacros {
 
     pub fn record(&mut self, introduction: Scope, call: &ExpandedCall<'_>) {
         let expansion = Expansion {
+            called: call.binding,
             origin: call.origin.clone(),
             call_writer: call.head_writer.filter(|writer| *writer < introduction),
             generator: self.generators.get(&call.binding).copied(),
         };
         self.expansions.insert(introduction, expansion);
+    }
+
+    pub fn written_macros_behind(&self, introduction: Scope) -> impl Iterator<Item = BindingId> {
+        let innermost = self.expansions.get(&introduction);
+        std::iter::successors(innermost, |expansion| {
+            self.expansions.get(&expansion.call_writer?)
+        })
+        .filter(|expansion| !expansion.origin.through_prelude)
+        .map(|expansion| expansion.called)
     }
 
     pub fn text_origin(&self, mut introductions: impl Iterator<Item = Scope>) -> TextOrigin {

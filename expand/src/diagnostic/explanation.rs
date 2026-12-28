@@ -1,9 +1,8 @@
 use super::DiagnosticCode;
 use super::project_explanations::ProjectExplanations;
-use super::written_explanations::written_explanations;
 use crate::language::Language;
 
-written_explanations! {
+super::written_explanations::written_explanations! {
     Explanation:
     "L0101",
     "L0102",

@@ -1,11 +1,16 @@
 use std::rc::Rc;
 
 use super::macro_origin::MacroOrigin;
+use crate::core::{BindingId, ModuleId};
 use crate::source::Span;
 
 pub trait MacroCallLookup {
     fn introducing_macro(&self, span: Span) -> Option<MacroOrigin>;
     fn enclosing(&self, span: Span) -> Option<MacroOrigin>;
+
+    fn modules_that_wrote(&self, _used: BindingId, _site: Span) -> &[ModuleId] {
+        &[]
+    }
 }
 
 impl dyn MacroCallLookup + '_ {

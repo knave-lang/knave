@@ -1,4 +1,5 @@
 mod foreign_names;
+mod macro_writers;
 mod name_context;
 mod similar_names;
 mod unbound_name;
@@ -18,6 +19,7 @@ use crate::interpret::Warnings;
 use crate::reader::{Form, Symbol};
 use crate::scope::{Phase, Resolution};
 use crate::source::Span;
+use macro_writers::MacroWriters;
 pub(super) use name_context::NameContext;
 use unbound_name::UnboundName;
 pub(super) use written_use::WrittenUse;
@@ -30,7 +32,13 @@ impl Expander<'_> {
         span: Span,
     ) -> Result<BindingId, Diagnostic> {
         match self.tables.table.resolve_use(symbol, namespace, self.phase) {
-            Resolution::Bound(binding) => Ok(binding),
+            Resolution::Bound(binding) => {
+                let writers = MacroWriters::new(&self.tables, self.field_labels());
+                let writers = writers.of_use(symbol, binding);
+                let calls = &mut self.tables.macro_origins.calls;
+                calls.record_macro_written_use(binding, span, writers);
+                Ok(binding)
+            }
             Resolution::Unbound => Err(self.unbound(symbol, namespace, span)),
             Resolution::Ambiguous(bindings) => {
                 let definitions = bindings

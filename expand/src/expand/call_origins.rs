@@ -1,7 +1,11 @@
+mod written_uses;
+
+use self::written_uses::WrittenUses;
 use super::macro_call_lookup::MacroCallLookup;
 use super::macro_origin::MacroOrigin;
 use super::own_call_origins::OwnCallOrigins;
 use super::saved_call_origins::SavedCallOrigins;
+use crate::core::{BindingId, ModuleId};
 use crate::source::Span;
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
@@ -9,6 +13,8 @@ pub struct CallOrigins {
     #[serde(skip)]
     saved: SavedCallOrigins,
     own: OwnCallOrigins,
+    #[serde(skip)]
+    uses: WrittenUses,
 }
 
 impl CallOrigins {
@@ -16,11 +22,21 @@ impl CallOrigins {
         Self {
             saved,
             own: OwnCallOrigins::default(),
+            uses: WrittenUses::default(),
         }
     }
 
     pub fn record(&mut self, call_site: Span, origin: MacroOrigin) {
         self.own.record(call_site, origin);
+    }
+
+    pub fn record_macro_written_use(
+        &mut self,
+        used: BindingId,
+        site: Span,
+        writers: Vec<ModuleId>,
+    ) {
+        self.uses.record(used, site, writers);
     }
 
     pub fn own(&self) -> &OwnCallOrigins {
@@ -64,6 +80,10 @@ impl MacroCallLookup for CallOrigins {
             .chain(self.own.enclosing(span))
             .min_by_key(Self::call_site_length)?;
         self.introducing_macro(smallest.call_site)
+    }
+
+    fn modules_that_wrote(&self, used: BindingId, site: Span) -> &[ModuleId] {
+        self.uses.writers_of(used, site)
     }
 }
 

@@ -1,6 +1,6 @@
-use super::body_builder::BodyBuilder;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
+use super::loop_scope::LoopScope;
 use crate::types::{TypedArm, TypedExpr, TypedExprKind};
 
 pub struct ValuePlaces<'w> {
@@ -12,12 +12,12 @@ impl<'w> ValuePlaces<'w> {
         Self { rules }
     }
 
-    pub fn copied_by(&self, read: &TypedExpr, builder: &BodyBuilder<'_>) -> Option<LoanPlace> {
+    pub fn copied_by(&self, read: &TypedExpr, loops: &LoopScope<'_, '_>) -> Option<LoanPlace> {
         let place = match &read.kind {
             TypedExprKind::Deref(reference) => LoanPlace::of(reference),
             _ => LoanPlace::of(read),
         }?;
-        let is_copied = builder.may_have_lent_as_mut(&place)
+        let is_copied = loops.may_have_lent_as_mut(&place)
             && !read.ty.is_reference()
             && !self.rules.moves(&read.ty);
         is_copied.then_some(place)

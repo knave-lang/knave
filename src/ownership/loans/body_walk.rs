@@ -249,7 +249,8 @@ impl<'w> BodyWalk<'w> {
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.unread(expr, at);
-        if let Some(place) = ValuePlaces::new(self.rules).copied_by(expr, &self.builder) {
+        let copied = ValuePlaces::new(self.rules).copied_by(expr, &self.builder.loops());
+        if let Some(place) = copied {
             self.builder.lender(walked.end).copy(place, expr.span);
         }
         walked

@@ -5,7 +5,6 @@ use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lender::Lender;
-use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
@@ -50,12 +49,8 @@ impl<'w> BodyBuilder<'w> {
         Lender::new(&mut self.graph, &mut self.loans, point)
     }
 
-    pub fn may_have_lent_as_mut(&self, place: &LoanPlace) -> bool {
-        self.loops.innermost_parameters().is_some() || self.loans.lends_as_mut(place.root())
-    }
-
     pub fn loops(&mut self) -> LoopScope<'_, 'w> {
-        LoopScope::new(&mut self.graph, &mut self.loops)
+        LoopScope::new(&mut self.graph, &mut self.loops, &self.loans)
     }
 
     pub fn into_facts(self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {

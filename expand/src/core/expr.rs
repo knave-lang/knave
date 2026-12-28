@@ -5,12 +5,15 @@ use super::{
     RustTemplate, TypeExpr,
 };
 use crate::reader::Form;
+use crate::scope::Scope;
 use crate::source::Span;
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Expr {
     kind: ExprKind,
     span: Span,
+    #[serde(skip)]
+    passing_expansion: Option<Scope>,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -122,7 +125,22 @@ pub enum BodyItem {
 
 impl Expr {
     pub fn new(kind: ExprKind, span: Span) -> Self {
-        Self { kind, span }
+        Self {
+            kind,
+            span,
+            passing_expansion: None,
+        }
+    }
+
+    pub fn passed_by(self, passing_expansion: Option<Scope>) -> Self {
+        Self {
+            passing_expansion,
+            ..self
+        }
+    }
+
+    pub fn passing_expansion(&self) -> Option<Scope> {
+        self.passing_expansion
     }
 
     pub fn kind(&self) -> &ExprKind {

@@ -39,7 +39,7 @@ impl TextViewNode {
             value: lent,
         };
         TypedExpr {
-            kind: TypedExprKind::Call(Box::new(callee), vec![lent]),
+            kind: TypedExprKind::Call(Box::new(callee), vec![lent].into()),
             ty: self.view.clone(),
             span,
         }

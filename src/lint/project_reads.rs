@@ -55,7 +55,7 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
             ProgramFacts {
                 names: &names,
                 bindings: &program.bindings,
-                origins: program.call_origins.as_ref(),
+                origins: program.macro_calls.origins.as_ref(),
                 sources: self.sources,
             },
         );

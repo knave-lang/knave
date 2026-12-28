@@ -1,7 +1,7 @@
 use super::Instance;
-use crate::types::function_uses::NamedUse;
+use crate::types::function_uses::StructPassage;
 
 pub(super) struct PassedInstance {
     pub(super) instance: Instance,
-    pub(super) passed_by: NamedUse,
+    pub(super) passed_by: StructPassage,
 }

@@ -388,7 +388,7 @@ mod tests {
         }
 
         fn list(&self, name: &str) -> Form {
-            Form::new(FormKind::List(vec![self.symbol(name)]), self.span())
+            Form::new(FormKind::List(vec![self.symbol(name)].into()), self.span())
         }
 
         fn span(&self) -> Span {

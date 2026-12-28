@@ -5,6 +5,7 @@ use rustc_hash::FxHashMap;
 use super::generic_definitions::GenericDefinitions;
 use crate::core::BindingId;
 use crate::expand::Program;
+use crate::scope::Scope;
 use crate::source::Span;
 use crate::types::endless_instantiation::{ImplArgumentSearch, ImplArguments};
 use crate::types::function_uses::{DefinitionUses, FunctionUses, UseKind, UseResolution, UseSite};
@@ -12,7 +13,9 @@ use crate::types::graph::DefinitionGraph;
 use crate::types::instantiation_target::InstantiationTarget;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::ty::{GenericId, Type};
-use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use crate::types::typed::{
+    TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+};
 use crate::types::written_signatures::WrittenSignatures;
 
 #[derive(Default)]
@@ -74,6 +77,25 @@ impl InstantiationReport {
     }
 }
 
+#[derive(Clone, Copy)]
+struct UsingCode {
+    definition: BindingId,
+    expansion: Option<Scope>,
+}
+
+impl UsingCode {
+    fn of_definition(definition: BindingId) -> Self {
+        Self {
+            definition,
+            expansion: None,
+        }
+    }
+
+    fn within(self, expansion: Option<Scope>) -> Self {
+        Self { expansion, ..self }
+    }
+}
+
 struct UseCollection<'t> {
     typed: &'t TypedProgram,
     targets: &'t FxHashMap<BindingId, InstantiationTarget>,
@@ -101,49 +123,75 @@ impl<'t> UseCollection<'t> {
             for checked in std::iter::once(&definition.value)
                 .chain(operands.iter().map(|operand| &operand.value))
             {
-                self.expr(checked, definition.binding);
+                self.expr(checked, UsingCode::of_definition(definition.binding));
             }
         }
         self.sites
     }
 
-    fn expr(&mut self, expr: &TypedExpr, enclosing: BindingId) {
+    fn expr(&mut self, expr: &TypedExpr, code: UsingCode) {
         if let TypedExprKind::Call(callee, arguments) = &expr.kind {
-            self.callee(callee, enclosing, expr.span);
+            let code = code.within(arguments.passing_expansion(code.expansion));
+            self.callee(callee, code, expr.span);
             for argument in arguments {
-                self.expr(&argument.value, enclosing);
+                self.expr(&argument.value, code);
             }
             return;
         }
         if let Some(named) = expr.function_value() {
             let site = UseSite {
-                enclosing,
+                enclosing: code.definition,
                 span: expr.span,
-                named_at: expr.span,
+                passing_expansion: code.expansion,
                 actual: named.ty.clone(),
                 kind: UseKind::Value,
             };
             self.record(named.binding, site);
             return;
         }
-        for child in expr.children() {
-            self.expr(child, enclosing);
+        self.parts(expr, code);
+    }
+
+    fn parts(&mut self, expr: &TypedExpr, code: UsingCode) {
+        match &expr.kind {
+            TypedExprKind::Fn(lambda) => self.block(&lambda.body, code),
+            TypedExprKind::Control(TypedControl::Block(block)) => self.block(block, code),
+            TypedExprKind::Control(TypedControl::Match(matched)) => {
+                self.expr(&matched.value, code);
+                for arm in &matched.arms {
+                    self.block(&arm.body, code);
+                }
+            }
+            _ => {
+                for child in expr.children() {
+                    self.expr(child, code);
+                }
+            }
         }
     }
 
-    fn callee(&mut self, callee: &TypedExpr, enclosing: BindingId, call: Span) {
+    fn block(&mut self, block: &TypedBlock, code: UsingCode) {
+        for item in &block.items {
+            match item {
+                TypedBodyItem::Let(binder, value) => self.expr(value, code.within(binder.bound_by)),
+                TypedBodyItem::Expr(value) => self.expr(value, code),
+            }
+        }
+    }
+
+    fn callee(&mut self, callee: &TypedExpr, code: UsingCode, call: Span) {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 let site = UseSite {
-                    enclosing,
+                    enclosing: code.definition,
                     span: call,
-                    named_at: callee.span,
+                    passing_expansion: code.expansion,
                     actual: callee.ty.clone(),
                     kind: UseKind::Call,
                 };
                 self.record(*binding, site);
             }
-            _ => self.expr(callee, enclosing),
+            _ => self.expr(callee, code),
         }
     }
 

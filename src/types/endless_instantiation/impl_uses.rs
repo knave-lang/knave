@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::{ImplArguments, Implementations, Instance, PassedInstance, RequiredInstances};
 use crate::core::BindingId;
-use crate::types::function_uses::NamedUse;
+use crate::types::function_uses::StructPassage;
 use crate::types::ty::{GenericId, GenericParam, Type};
 use crate::types::typed::TypedProgram;
 use crate::types::typed_trait_impl::TypedTraitImpl;
@@ -10,8 +10,8 @@ use crate::types::typed_trait_impl::TypedTraitImpl;
 pub(super) struct ImplUses<'p> {
     program: &'p TypedProgram,
     implementations: &'p Implementations<'p>,
-    passed_by: Option<NamedUse>,
-    met: FxHashSet<(BindingId, Type, Option<NamedUse>)>,
+    passed_by: Option<StructPassage>,
+    met: FxHashSet<(BindingId, Type, Option<StructPassage>)>,
     arguments: ImplArguments,
 }
 

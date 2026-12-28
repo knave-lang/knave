@@ -1,0 +1,81 @@
+use std::ops::{Deref, DerefMut};
+
+use crate::scope::Scope;
+
+#[derive(Clone, Debug)]
+pub struct CallArguments<Argument> {
+    arguments: Vec<Argument>,
+    passed_by: PassingForm,
+}
+
+#[derive(Clone, Copy, Debug)]
+enum PassingForm {
+    Enclosing,
+    OwnCall(Option<Scope>),
+}
+
+impl<Argument> CallArguments<Argument> {
+    pub(in crate::types) fn of_written_call(
+        arguments: Vec<Argument>,
+        writing_expansion: Option<Scope>,
+    ) -> Self {
+        Self {
+            arguments,
+            passed_by: PassingForm::OwnCall(writing_expansion),
+        }
+    }
+
+    pub(in crate::types) fn passing_expansion(&self, enclosing: Option<Scope>) -> Option<Scope> {
+        match self.passed_by {
+            PassingForm::Enclosing => enclosing,
+            PassingForm::OwnCall(writing_expansion) => writing_expansion,
+        }
+    }
+}
+
+impl<Argument> From<Vec<Argument>> for CallArguments<Argument> {
+    fn from(arguments: Vec<Argument>) -> Self {
+        Self {
+            arguments,
+            passed_by: PassingForm::Enclosing,
+        }
+    }
+}
+
+impl<Argument> From<CallArguments<Argument>> for Vec<Argument> {
+    fn from(call: CallArguments<Argument>) -> Self {
+        call.arguments
+    }
+}
+
+impl<Argument> Deref for CallArguments<Argument> {
+    type Target = Vec<Argument>;
+
+    fn deref(&self) -> &Vec<Argument> {
+        &self.arguments
+    }
+}
+
+impl<Argument> DerefMut for CallArguments<Argument> {
+    fn deref_mut(&mut self) -> &mut Vec<Argument> {
+        &mut self.arguments
+    }
+}
+
+impl<'a, Argument> IntoIterator for &'a CallArguments<Argument> {
+    type Item = &'a Argument;
+    type IntoIter = std::slice::Iter<'a, Argument>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.arguments.iter()
+    }
+}
+
+impl<'a, Argument> IntoIterator for &'a mut CallArguments<Argument> {
+    type Item = &'a mut Argument;
+    type IntoIter = std::slice::IterMut<'a, Argument>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.arguments.iter_mut()
+    }
+}

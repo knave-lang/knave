@@ -1,6 +1,6 @@
 use super::introduction_scopes::IntroductionScopes;
 use super::{LocalScope, Scope, ScopeKind, ScopeSupply};
-use crate::reader::Form;
+use crate::reader::{Form, FormWriter};
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub(crate) struct Scopes {
@@ -29,6 +29,7 @@ impl Scopes {
     pub(crate) fn quoted(&self, datum: &Form) -> Form {
         let mut quoted = datum.clone();
         quoted.retain_scopes(&|scope| !self.is_stripped_by_quote(scope));
+        FormWriter::disclaim(&mut quoted);
         quoted
     }
 
@@ -144,7 +145,7 @@ mod tests {
     fn a_list_carries_no_introduction_scope() {
         let mut fixture = ScopesFixture::default();
         let (symbol, _) = fixture.symbol_with(ScopeKind::Introduction);
-        let list = ScopesFixture::form(FormKind::List(vec![symbol]));
+        let list = ScopesFixture::form(FormKind::List(vec![symbol].into()));
         assert!(!fixture.scopes.introductions().carried_by_binder(&list));
     }
 
@@ -157,7 +158,7 @@ mod tests {
         set.add(introduction);
         set.add(use_site);
         let head = ScopesFixture::form(FormKind::Symbol(Symbol::with_scopes("name", set)));
-        let call = ScopesFixture::form(FormKind::List(vec![head]));
+        let call = ScopesFixture::form(FormKind::List(vec![head].into()));
         assert_eq!(
             fixture.scopes.introductions().latest_at_head(&call),
             Some(introduction)

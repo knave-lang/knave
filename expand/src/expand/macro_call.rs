@@ -20,7 +20,7 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::interpret::{Closure, Env, Interpreter, LocalBindings, PassedLimit, Value};
 use crate::modules::ModuleSources;
-use crate::reader::Form;
+use crate::reader::{Form, FormWriter};
 use crate::scope::{Phase, Scope, ScopeKind};
 use crate::source::Span;
 
@@ -191,18 +191,19 @@ impl Expander<'_> {
             return Err(self.expansion_too_large(binding, call_site));
         }
         let closure = self.macro_closure(binding, call_site)?;
+        let form = self.running_calls.claimed(form);
+        let written_by = FormWriter::of(&form);
         let head_writer = self.tables.scopes.introductions().latest_at_head(&form);
         let (input, introduction) = self.prepare_input(form, context);
         let origin = self.macro_origin(binding, call_site);
         let call = ExpandedCall {
             binding,
+            defining_module: self.kind(binding).defining_module(),
+            written_by,
             head_writer,
             origin: &origin,
         };
-        self.tables
-            .macro_origins
-            .introducing_macros
-            .record(introduction, &call);
+        self.tables.macro_origins.record(introduction, &call);
         let arguments = ReturnedArguments::of_call(&input);
         self.expansion_depth += 1;
         self.running_calls.enter(introduction);
@@ -263,7 +264,7 @@ impl Expander<'_> {
         if self
             .form_budgets
             .current_mut()
-            .flip_scope(form, introduction, counted_forms)
+            .introduce(form, introduction, counted_forms)
         {
             return Ok(());
         }
@@ -423,13 +424,9 @@ impl Expander<'_> {
         binding: BindingId,
         definition: &Form,
     ) -> Result<Rc<Closure>, Diagnostic> {
-        self.tables.macro_origins.introducing_macros.define(
-            binding,
-            self.tables
-                .scopes
-                .introductions()
-                .latest_at_head(definition),
-        );
+        let head_writer = (self.tables.scopes.introductions()).latest_at_head(definition);
+        let origins = &mut self.tables.macro_origins;
+        origins.define(binding, definition, head_writer);
         let compiled = self.lower_macro_lambda(definition).and_then(|lambda| {
             self.check_compile_time(&lambda)?;
             Ok(Rc::new(Closure {
@@ -474,7 +471,7 @@ mod tests {
         fn with_pending(binding: BindingId) -> MacroTable {
             let span = Span::new(SourceId::new(0), 0..0);
             let mut table = MacroTable::default();
-            table.add_pending(binding, Form::new(FormKind::List(Vec::new()), span));
+            table.add_pending(binding, Form::new(FormKind::List(Vec::new().into()), span));
             table
         }
     }

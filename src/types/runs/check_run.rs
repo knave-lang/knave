@@ -110,7 +110,8 @@ impl<'r> CheckRun<'r> {
             learned.sites().private_reads().judged().clone(),
         );
         checker.collected.copies = CopyContext::new(Rc::clone(facts.copies()));
-        checker.collected.call_origins = MacroOrigins::new(Rc::clone(&self.program.call_origins));
+        checker.collected.call_origins =
+            MacroOrigins::new(Rc::clone(&self.program.macro_calls.origins));
         checker
     }
 }

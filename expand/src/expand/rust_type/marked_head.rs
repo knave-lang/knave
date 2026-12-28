@@ -31,7 +31,7 @@ impl MarkedHead {
             parts.push(variable.clone());
         }
         Ok(Self {
-            unmarked: Form::new(FormKind::List(parts), head.span()),
+            unmarked: Form::new(FormKind::List(parts.into()), head.span()),
             marks,
         })
     }

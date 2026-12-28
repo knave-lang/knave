@@ -1,3 +1,5 @@
+mod call_arguments;
+mod closure_type;
 mod pending_checks;
 mod pending_mode_check;
 
@@ -25,8 +27,11 @@ use crate::core::{
     ModuleId, ModulePath, ReferenceKind, RustTemplate,
 };
 use crate::diagnostic::Diagnostics;
+use crate::scope::Scope;
 use crate::source::Span;
 
+pub use call_arguments::CallArguments;
+pub use closure_type::ClosureType;
 pub use pending_checks::PendingChecks;
 pub use pending_mode_check::PendingModeCheck;
 
@@ -86,7 +91,7 @@ impl TypedExpr {
 pub enum TypedExprKind {
     Leaf(TypedLeaf),
     Fn(Rc<TypedLambda>),
-    Call(Box<TypedExpr>, Vec<TypedArgument>),
+    Call(Box<TypedExpr>, CallArguments<TypedArgument>),
     Recur(Vec<TypedArgument>),
     Try {
         value: Box<TypedExpr>,
@@ -187,6 +192,7 @@ pub struct TypedBinder {
     pub span: Span,
     pub annotated: bool,
     pub written_view: bool,
+    pub bound_by: Option<Scope>,
 }
 
 #[derive(Clone, Debug)]
@@ -213,12 +219,6 @@ pub enum TypedBodyItem {
 pub struct LetValue {
     pub binder_span: Span,
     pub annotated: bool,
-}
-
-#[derive(Clone, Debug)]
-pub struct ClosureType {
-    pub definition: BindingId,
-    pub ty: Type,
 }
 
 #[derive(Clone, Debug)]

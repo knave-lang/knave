@@ -49,6 +49,7 @@ impl<'a> FunctionValueWrapper<'a> {
                 span,
                 annotated: false,
                 written_view: false,
+                bound_by: None,
             });
             arguments.push(TypedArgument {
                 value: local,
@@ -81,7 +82,7 @@ impl PreparedFunctionValue {
     pub fn finish(self, expected_result: &Type, found_result: &Type) -> TypedExpr {
         let parameters: Vec<Type> = self.params.iter().map(|param| param.ty.clone()).collect();
         let call = TypedExpr {
-            kind: TypedExprKind::Call(Box::new(self.value), self.arguments),
+            kind: TypedExprKind::Call(Box::new(self.value), self.arguments.into()),
             ty: found_result.clone(),
             span: self.span,
         };

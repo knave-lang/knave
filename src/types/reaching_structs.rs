@@ -89,7 +89,7 @@ impl<'r> ReachingStructs<'r> {
         }
         for used in (self.uses_of)(self.report.uses(), binding, generic) {
             if let Some(passed) = &used.passed {
-                found.record(passed, used.naming(binding));
+                found.record(passed, used.passage());
             }
         }
         found

@@ -28,7 +28,7 @@ impl Expander<'_> {
         let right = Symbol::with_scopes(Self::TRIAL_RIGHT, reference.scopes().clone());
         let form = |symbol: &Symbol| Form::new(FormKind::Symbol(symbol.clone()), span);
         let items = vec![form(reference), form(&left), form(&right)];
-        (Form::new(FormKind::List(items), span), left, right)
+        (Form::new(FormKind::List(items.into()), span), left, right)
     }
 
     fn output_function(&self, output: &Form, left: &Symbol, right: &Symbol) -> Option<BindingId> {

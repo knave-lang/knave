@@ -11,7 +11,7 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::reader::Form;
 use crate::source::Span;
-pub(super) use field_labels::FieldLabels;
+use field_labels::FieldLabels;
 
 impl Expander<'_> {
     const FIELD_READER_PARAMETER: &'static str = "value";

@@ -7,7 +7,7 @@ use super::{
     InstantiationPath, InstantiationStep, Need, NeededInstances, PassedInstance, SoughtUses,
 };
 use crate::core::BindingId;
-use crate::types::function_uses::NamedUse;
+use crate::types::function_uses::StructPassage;
 use crate::types::lent_places::LentPlaces;
 use crate::types::typed::{TypedDefinition, TypedProgram};
 
@@ -68,14 +68,11 @@ impl<'p> InstantiationSearch<'p> {
     }
 
     fn instances_passed_by(&self, enclosing: BindingId, need: &Need) -> Vec<PassedInstance> {
-        let copies = self.program.ownership.field_copies.started();
-        let used = (need.target().definition()).map(|used| copies.reader_of(used));
         let passed = self.needed().by(need).into_iter().map(|needed| {
-            let passed_by = NamedUse {
-                used,
-                named_at: need.site().named_at,
+            let passed_by = StructPassage {
                 enclosing,
                 call: needed.site,
+                passing_expansion: need.site().passing_expansion,
             };
             PassedInstance {
                 instance: needed.instance,

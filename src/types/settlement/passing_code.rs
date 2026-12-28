@@ -2,7 +2,7 @@ use crate::core::{BindingId, ModuleId};
 use crate::expand::Program;
 use crate::types::definition_table::DefinitionTable;
 use crate::types::fields::{FieldChanges, FieldReader};
-use crate::types::function_uses::NamedUse;
+use crate::types::function_uses::StructPassage;
 use crate::types::typed::TypedProgram;
 
 pub(super) struct PassingCode<'p> {
@@ -20,7 +20,7 @@ impl<'p> PassingCode<'p> {
         }
     }
 
-    pub(super) fn sees(&self, owner: BindingId, field: &str, passed_by: &NamedUse) -> bool {
+    pub(super) fn sees(&self, owner: BindingId, field: &str, passed_by: &StructPassage) -> bool {
         let private = &self.typed.declarations.types().private_structs;
         let macros = self.macro_modules(passed_by).iter().copied();
         (self.enclosing_module(passed_by).into_iter().chain(macros))
@@ -32,15 +32,13 @@ impl<'p> PassingCode<'p> {
         definition.is_some_and(|definition| FieldChanges::new(reader).within(&definition.value))
     }
 
-    fn enclosing_module(&self, passed_by: &NamedUse) -> Option<ModuleId> {
+    fn enclosing_module(&self, passed_by: &StructPassage) -> Option<ModuleId> {
         let enclosing = self.definitions.entry(passed_by.enclosing)?;
         Some(enclosing.module)
     }
 
-    fn macro_modules(&self, passed_by: &NamedUse) -> &[ModuleId] {
-        let origins = &self.program.call_origins;
-        (passed_by.used).map_or(&[], |used| {
-            origins.modules_that_wrote(used, passed_by.named_at)
-        })
+    fn macro_modules(&self, passed_by: &StructPassage) -> &[ModuleId] {
+        let writers = &self.program.macro_calls.form_writers;
+        writers.modules_behind(passed_by.passing_expansion)
     }
 }

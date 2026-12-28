@@ -33,7 +33,7 @@ impl<'b> CopiedExpr<'b> {
             }
             other => self.composite(other),
         };
-        Expr::new(kind, expr.span())
+        Expr::new(kind, expr.span()).passed_by(expr.passing_expansion())
     }
 
     fn composite(&mut self, kind: &ExprKind) -> ExprKind {

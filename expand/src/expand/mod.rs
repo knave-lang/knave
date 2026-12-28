@@ -160,7 +160,7 @@ use loaded_text_modules::LoadedTextModules;
 use macro_call::MacroTable;
 pub use macro_call_lookup::MacroCallLookup;
 pub use macro_origin::MacroOrigin;
-use macro_origins::MacroOrigins;
+pub use macro_origins::{MacroCalls, MacroOrigins};
 use module_notes::{ModuleNotes, NotesCheckpoint};
 pub use module_survey::ModuleSurvey;
 use names::NameContext;
@@ -193,7 +193,7 @@ pub struct Program {
     pub entry: ProgramEntry,
     pub bindings: BindingArena,
     pub scopes: ScopeSupply,
-    pub call_origins: Rc<dyn MacroCallLookup>,
+    pub macro_calls: MacroCalls,
     pub compile_time_roots: CompileTimeRoots,
     pub pending_definitions: PendingDefinitions,
     pub shadowed_names: ShadowedNames,
@@ -425,7 +425,7 @@ impl<'s> Expander<'s> {
             compile_time_roots: CompileTimeRoots::new(self.tables.globals.macro_helpers(), named),
             pending_definitions,
             shadowed_names,
-            call_origins: Rc::new(std::mem::take(&mut self.tables.macro_origins.calls)),
+            macro_calls: std::mem::take(&mut self.tables.macro_origins).into_calls(),
             warnings: DefinitionErrors::keep_first_calls(self.problems.take_warnings()),
             expansion: self.expansion,
         };

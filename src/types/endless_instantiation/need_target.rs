@@ -21,11 +21,4 @@ impl NeedTarget {
             _ => None,
         }
     }
-
-    pub(super) fn definition(&self) -> Option<BindingId> {
-        match self {
-            Self::Definition(binding) => Some(*binding),
-            Self::Template(_) | Self::Trait(_) => None,
-        }
-    }
 }

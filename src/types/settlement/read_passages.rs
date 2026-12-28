@@ -5,7 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::core::BindingId;
 use crate::expand::Program;
 use crate::types::fields::{FieldReader, FieldReaders};
-use crate::types::function_uses::NamedUse;
+use crate::types::function_uses::StructPassage;
 use crate::types::generalization::MentionedGenerics;
 use crate::types::graph::DefinitionGraph;
 use crate::types::pinning::InstantiationReport;
@@ -115,7 +115,7 @@ impl<'r, 'p> PassageWalk<'r, 'p> {
         found
     }
 
-    fn of_read(&mut self, read: &Type, passed_by: NamedUse) -> Passages {
+    fn of_read(&mut self, read: &Type, passed_by: StructPassage) -> Passages {
         match Unborrowed::of(read) {
             Type::Named(owner, arguments) => Passages {
                 fixing: vec![((*owner, arguments.clone()), passed_by)],

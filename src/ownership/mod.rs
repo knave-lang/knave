@@ -2,7 +2,7 @@ mod aliased_changes;
 mod aliases;
 mod arm_closures;
 mod assigned_place;
-pub mod block_calls;
+mod block_calls;
 mod body_lets;
 mod borrowing_lambdas;
 mod bound_closure_kinds;

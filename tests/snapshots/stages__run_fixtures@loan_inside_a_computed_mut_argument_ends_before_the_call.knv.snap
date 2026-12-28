@@ -1,0 +1,25 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/loan_inside_a_computed_mut_argument_ends_before_the_call.knv
+---
+size
+grown
+do
+hold4
+end4
+call
+6
+size
+grown
+hold5
+end5
+call
+8
+size
+grown
+match3
+hold6
+end6
+call
+10

@@ -220,9 +220,9 @@ A computed `mut` argument runs before the call too when a later argument does: `
 
 So does one that uses a place that an earlier argument lends as `mut`, as in `(f! (mut ys) (grown! (mut xs) (len ys)))`.
 
-A `match` binds it if it holds a temporary with a destructor, as in a trait method call, so the temporary drops after the call: `(f! (mut ys) (grown! (mut xs) (id-of (ref (make "a")))) (size ys))` emits `match grown(&mut xs, id_of(&make("a"))) { .. }`.
+It stays in the call when a later argument that runs before the call uses a place that its result borrows.
 
-It stays in the call when a later argument that runs before the call uses a place that its result or such a temporary borrows.
+It also stays there when an argument holds a value with a destructor, even inside a `do`, an `if` or a `match`, so that its drop keeps its place: `(f! (mut ys) (grown! (mut xs) (id-of (ref (make "a")))) (size ys))` runs `size` before `grown!`.
 
 In a function or closure call, an argument that is not `mut` gets a `let` in three cases, together with each such argument before it:
 

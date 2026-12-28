@@ -7,20 +7,20 @@ use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{PassedCall, Type, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
 
-pub struct HeldLoans<'p> {
+pub(super) struct HeldLoans<'p> {
     program: &'p TypedProgram,
     ties: OnceCell<ResultTies<'p>>,
 }
 
 impl<'p> HeldLoans<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
+    pub(super) fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
             ties: OnceCell::new(),
         }
     }
 
-    pub fn are_broken(&self, holder: &TypedExpr, later: &TypedExpr) -> bool {
+    pub(super) fn are_broken(&self, holder: &TypedExpr, later: &TypedExpr) -> bool {
         (self.held_by(holder, ReferenceKind::Mutable).iter()).any(|loan| loan.is_broken_by(later))
     }
 

@@ -8,56 +8,71 @@ pub(super) struct VisibleDrops<'p> {
     program: &'p TypedProgram,
     plain: PlainValues<'p>,
     taken: TakenArguments<'p>,
-    counted: Box<dyn Fn(&TypedExpr) -> bool + 'p>,
 }
 
 impl<'p> VisibleDrops<'p> {
     pub(super) fn new(program: &'p TypedProgram) -> Self {
-        Self::among(program, |_| true)
-    }
-
-    pub(super) fn among(
-        program: &'p TypedProgram,
-        counted: impl Fn(&TypedExpr) -> bool + 'p,
-    ) -> Self {
         Self {
             program,
             plain: PlainValues::new(program),
             taken: TakenArguments::new(program),
-            counted: Box::new(counted),
         }
     }
 
     pub(super) fn follow_argument(&self, call: PassedCall, position: usize) -> bool {
-        let value = &call.arguments[position].value;
-        self.follow(value) || self.is_visible_temporary(value) && self.lends(call, position)
+        self.start_at(call, position) || self.follow(&call.arguments[position].value)
+    }
+
+    pub(super) fn occur_in_argument(&self, call: PassedCall, position: usize) -> bool {
+        self.start_at(call, position) || self.occur_in(&call.arguments[position].value)
     }
 
     fn follow(&self, value: &TypedExpr) -> bool {
-        if let Some(call) = PassedCall::of(value) {
-            return self.follow_read(call.callee)
-                || (0..call.arguments.len()).any(|position| self.follow_argument(call, position));
-        }
+        self.parts_lasting_with(value).is_some_and(|parts| {
+            self.start_in(value) || (parts.into_iter()).any(|part| self.follow(part))
+        })
+    }
+
+    fn occur_in(&self, value: &TypedExpr) -> bool {
+        self.start_in(value)
+            || self.plain.leave_out_a_local_of(value)
+            || (value.children().into_iter()).any(|part| self.occur_in(part))
+    }
+
+    fn parts_lasting_with<'e>(&self, value: &'e TypedExpr) -> Option<Vec<&'e TypedExpr>> {
         match &value.kind {
             TypedExprKind::Fn(_)
-            | TypedExprKind::Control(TypedControl::Block(_) | TypedControl::If(..)) => false,
+            | TypedExprKind::Control(TypedControl::Block(_) | TypedControl::If(..)) => None,
             TypedExprKind::Control(TypedControl::Match(matched)) => {
-                matched.sole_sure_arm(self.program).is_none() && self.follow_read(&matched.value)
+                (matched.sole_sure_arm(self.program).is_none()).then(|| vec![&*matched.value])
+            }
+            _ => Some(value.children()),
+        }
+    }
+
+    fn start_in(&self, value: &TypedExpr) -> bool {
+        if let Some(call) = PassedCall::of(value) {
+            return self.is_visible_temporary(call.callee)
+                || (0..call.arguments.len()).any(|position| self.start_at(call, position));
+        }
+        match &value.kind {
+            TypedExprKind::Control(TypedControl::Match(matched)) => {
+                self.is_visible_temporary(&matched.value)
             }
             TypedExprKind::Borrow(..)
             | TypedExprKind::Struct(TypedStructExpr::Field(..) | TypedStructExpr::Update(..)) => {
-                (value.children().into_iter()).any(|part| self.follow_read(part))
+                (value.children().into_iter()).any(|part| self.is_visible_temporary(part))
             }
-            _ => (value.children().into_iter()).any(|part| self.follow(part)),
+            _ => false,
         }
     }
 
-    fn follow_read(&self, value: &TypedExpr) -> bool {
-        self.is_visible_temporary(value) || self.follow(value)
+    fn start_at(&self, call: PassedCall, position: usize) -> bool {
+        self.is_visible_temporary(&call.arguments[position].value) && self.lends(call, position)
     }
 
     fn is_visible_temporary(&self, value: &TypedExpr) -> bool {
-        !value.is_place() && !self.plain.include(value) && (self.counted)(value)
+        !value.is_place() && !self.plain.include(value)
     }
 
     fn lends(&self, call: PassedCall, position: usize) -> bool {
@@ -124,6 +139,22 @@ mod tests {
             (defn stepped (_a n) n)";
 
         fn follows(callee: &str, argument: &str) -> bool {
+            Self::finds(callee, argument, |drops, call| {
+                drops.follow_argument(call, 0)
+            })
+        }
+
+        fn occurs(argument: &str) -> bool {
+            Self::finds("stepped", argument, |drops, call| {
+                drops.occur_in_argument(call, 0)
+            })
+        }
+
+        fn finds(
+            callee: &str,
+            argument: &str,
+            search: impl Fn(&VisibleDrops, PassedCall) -> bool,
+        ) -> bool {
             let fixture = TypedProgramFixture::new(&format!(
                 "{} (type probe (fn ((ref guard) (vec int)) (option int)))
                  (defn probe (lent xs) (local lent-guard (made)) (local add-one (adder 1)) (local n ({callee} {argument} 1)) (some n))
@@ -131,7 +162,7 @@ mod tests {
                 Self::DECLARATIONS
             ));
             let call = PassedCall::of(fixture.last_let_value("probe")).expect("a call");
-            VisibleDrops::new(fixture.program()).follow_argument(call, 0)
+            search(&VisibleDrops::new(fixture.program()), call)
         }
     }
 
@@ -187,5 +218,37 @@ mod tests {
         assert!(!DropFixture::follows("listed", "(vec (made))"));
         assert!(!DropFixture::follows("paired", "(pair (made) 1)"));
         assert!(!DropFixture::follows("shown", "lent"));
+    }
+
+    #[test]
+    fn a_guard_occurs_inside_a_form_that_drops_it() {
+        for argument in [
+            "(id-of (ref (made)))",
+            "(do (id-of (ref (made))))",
+            "(do (println (id-of (ref (made)))) 1)",
+            "(do (local n (id-of (ref (made)))) n)",
+            "(if (> (id-of (ref (made))) 1) 1 2)",
+            "(if (> (len xs) 1) (id-of (ref (made))) 2)",
+            "(match (id-of (ref (made))) (n (+ n 1)))",
+            "(match (pair 1 2) ((pair a b) (+ a (+ b (id-of (ref (made)))))))",
+            "(match (len xs) (1 (id-of (ref (made)))) (_ 3))",
+            "(twice (do (id-of (ref (made)))))",
+            "((fn (n) (+ n (id-of (ref (made))))) 1)",
+            "(do (local g (made)) (id-of (ref g)))",
+            "(do (local g (made)) (id-of g))",
+            "(if (> (len xs) 1) (do (local g lent-guard) (id-of g)) 2)",
+            "(match lent-guard (g (id-of g)))",
+            "(match (pair (made) 1) ((pair g n) (+ n (id-of g))))",
+        ] {
+            assert!(DropFixture::occurs(argument), "{argument}");
+        }
+        for argument in [
+            "(do (println (len xs)) (taken (made)))",
+            "(if (> (len xs) 1) (text-length (ref (str \"a\"))) 2)",
+            "(match (id-of lent) (n (+ n 1)))",
+            "(do (local g lent) (local t (str \"a\")) (+ (len t) (id-of g)))",
+        ] {
+            assert!(!DropFixture::occurs(argument), "{argument}");
+        }
     }
 }

@@ -48,16 +48,6 @@
                  (weight (ref (->guard :name (str "parameter")))))
          (size ys)))
 
-(type fill-both-after!
-  (fn ((mut (vec int)) int (mut (vec int)))
-    int))
-
-(defn fill-both-after! (xs n ys)
-  (println "call")
-  (push! xs n)
-  (push! ys n)
-  n)
-
 (defstruct crates
   :full (vec int)
   :empty (vec int))
@@ -101,7 +91,4 @@
                        (grown! (grown! (mut xs)
                                        (weight (ref (->guard :name (str "inner")))))
                                (weight (ref (->guard :name (str "outer")))))
-                       (size ys)))
-  (println (fill-both-after! (mut ys)
-                             (weight (ref (->guard :name (str "read"))))
-                             (grown! (mut xs) (len ys)))))
+                       (size ys))))

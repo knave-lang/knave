@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/guard_inside_a_computed_mut_argument_drops_before_the_call.knv
+---
+size
+do
+grabdo
+dropdo
+call
+2
+size
+grabif
+dropif
+call
+3
+size
+match3
+grabmatch
+dropmatch
+call
+4
+size
+grablocal
+droplocal
+call
+5

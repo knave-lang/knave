@@ -17,8 +17,6 @@ pub use borrowed_functions::BorrowedFunctions;
 pub use call_form::CallForm;
 pub use conflicting_arguments::ConflictingArguments;
 pub use definition_locals::DefinitionLocals;
-pub use early_positions::EarlyPositions;
-pub use held_loans::HeldLoans;
 pub use receiver_loan::ReceiverLoan;
 pub use tail_loop::TailLoop;
 pub use trait_method_callee::TraitMethodCallee;

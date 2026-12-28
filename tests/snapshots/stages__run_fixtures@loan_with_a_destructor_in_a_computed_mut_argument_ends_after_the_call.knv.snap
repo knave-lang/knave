@@ -3,10 +3,10 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/loan_with_a_destructor_in_a_computed_mut_argument_ends_after_the_call.knv
 ---
+size
+size
 leased
 grown3
-size
-size
 call
 end3
 a later argument reads the place5
@@ -34,26 +34,26 @@ call
 end6
 a later argument reads a parameter lent as mut11
 grown7
+size
 leased
 grown7
-size
 call
 end7
 an earlier argument changes the place14
-counted
-grown3
 size
+counted
+grown9
 call
-end of a count3
+end of a count9
 a later argument changes a place that no temporary borrows17
 grown1
 size
 call
 a later argument reads a local that an earlier one passes27
+size
+size
 leased
 grown7
-size
-size
 call
 end7
 a later argument reads a place lent to a function17

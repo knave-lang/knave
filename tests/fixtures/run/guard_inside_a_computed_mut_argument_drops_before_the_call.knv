@@ -1,0 +1,60 @@
+(defstruct guard
+  :name string)
+
+(impl destructor guard
+  (drop (g) (println "drop" (:name g))))
+
+(type grab!
+  (where ('a)
+    (fn ((mut 'a (vec int)) (ref guard))
+      (mut 'a (vec int)))))
+
+(defn grab! (xs g)
+  (println "grab" (:name g))
+  (push! xs 1)
+  xs)
+
+(type size (fn ((ref (vec int))) int))
+
+(defn size (xs)
+  (println "size")
+  (len xs))
+
+(type fill-both!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill-both! (ys xs n)
+  (println "call")
+  (push! ys n)
+  (push! xs n)
+  n)
+
+(defn main ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local zs (vec 1 2 3))
+  (println (fill-both! (mut ys)
+                       (do
+                         (println "do")
+                         (grab! (mut xs)
+                                (ref (->guard :name (str "do")))))
+                       (size ys)))
+  (println (fill-both! (mut ys)
+                       (if (> (len zs) 1)
+                         (grab! (mut xs)
+                                (ref (->guard :name (str "if"))))
+                         (mut xs))
+                       (size ys)))
+  (println (fill-both! (mut ys)
+                       (match (pair 1 2)
+                         ((pair a b)
+                          (println "match" (+ a b))
+                          (grab! (mut xs)
+                                 (ref (->guard :name (str "match"))))))
+                       (size ys)))
+  (println (fill-both! (mut ys)
+                       (do
+                         (local g (->guard :name (str "local")))
+                         (grab! (mut xs) g))
+                       (size ys))))

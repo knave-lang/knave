@@ -20,6 +20,10 @@ impl<'p> PlainValues<'p> {
             && self.hold_only_plain_functions(value)
     }
 
+    pub(super) fn leave_out_a_local_of(&self, value: &TypedExpr) -> bool {
+        (value.binders().into_iter()).any(|binder| !self.types.is_plain(&binder.ty))
+    }
+
     fn without_functions(ty: &Type) -> Type {
         match ty {
             Type::Function(..) => Type::Primitive(PrimitiveType::Unit),

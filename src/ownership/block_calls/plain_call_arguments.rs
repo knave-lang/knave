@@ -25,13 +25,10 @@ impl<'a> PlainCallArguments<'a> {
         let taken = self.taken_beside_a_loan();
         let last = (taken.last().copied()).max(self.conflicts.last_behind_a_loan());
         let in_order = Self::up_to(last, self.conflicts.movable_beside(&taken));
-        let beside_a_loan = EarlyPositions::only_beside_a_loan(taken);
         if self.conflicts.break_a_held_loan(&in_order, held) {
-            beside_a_loan
+            EarlyPositions::new(taken.clone(), taken)
         } else {
-            let mut taken_mutably = in_order.clone();
-            taken_mutably.retain(|position| self.conflicts.takes_mutably(*position));
-            beside_a_loan.in_order_with(in_order, taken_mutably)
+            EarlyPositions::new(taken, in_order)
         }
     }
 

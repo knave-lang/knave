@@ -1,23 +1,13 @@
 pub struct EarlyPositions {
-    in_order: Vec<usize>,
-    taken_mutably: Vec<usize>,
     beside_a_loan: Vec<usize>,
+    in_order: Vec<usize>,
 }
 
 impl EarlyPositions {
-    pub(super) fn only_beside_a_loan(beside_a_loan: Vec<usize>) -> Self {
+    pub(super) fn new(beside_a_loan: Vec<usize>, in_order: Vec<usize>) -> Self {
         Self {
-            in_order: beside_a_loan.clone(),
-            taken_mutably: Vec::new(),
             beside_a_loan,
-        }
-    }
-
-    pub(super) fn in_order_with(self, in_order: Vec<usize>, taken_mutably: Vec<usize>) -> Self {
-        Self {
             in_order,
-            taken_mutably,
-            ..self
         }
     }
 
@@ -25,15 +15,11 @@ impl EarlyPositions {
         self.in_order.is_empty()
     }
 
-    pub fn in_order(&self) -> &[usize] {
-        &self.in_order
-    }
-
-    pub fn taken_mutably(&self) -> &[usize] {
-        &self.taken_mutably
-    }
-
-    pub fn into_those_beside_a_loan(self) -> Vec<usize> {
-        self.beside_a_loan
+    pub fn moving_no_drop(self, drops_visibly: impl FnOnce() -> bool) -> Vec<usize> {
+        if self.in_order != self.beside_a_loan && drops_visibly() {
+            self.beside_a_loan
+        } else {
+            self.in_order
+        }
     }
 }

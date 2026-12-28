@@ -1416,7 +1416,9 @@ impl<'a> ExpressionEmitter<'a> {
             CallForm::BlockOfArguments(early) => {
                 self.locals.enter();
                 let lending = LendingArguments::new(self.program, call);
-                let early = EarlyArguments::of_plain_call(&lending, early);
+                let early = EarlyArguments::of_plain_call(
+                    early.moving_no_drop(|| lending.hold_a_visible_drop()),
+                );
                 let mut written = PlainArguments::new(self.program, self, callee);
                 let bindings = ArgumentBindings::of(&early, call, &mut written);
                 let code = bindings.around(|passed| self.call_code(callee, passed));

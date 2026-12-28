@@ -11,12 +11,10 @@ use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use super::written_type_call::WrittenTypeCall;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
-use crate::types::{
-    BorrowingTypes, PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
-};
+use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
 
 pub struct TemporarySearch<'p, 'e> {
-    borrowing_types: BorrowingTypes<'p>,
+    program: &'p TypedProgram,
     short_form: ShortForm<'p>,
     template_call_layouts: TemplateCallLayouts<'p>,
     written_type_calls: WrittenTypeCall<'p>,
@@ -29,7 +27,7 @@ pub struct TemporarySearch<'p, 'e> {
 impl<'p, 'e> TemporarySearch<'p, 'e> {
     pub fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
         Self {
-            borrowing_types: BorrowingTypes::of(program),
+            program,
             short_form: ShortForm::new(CalleeDefinitions::new(plan)),
             template_call_layouts: TemplateCallLayouts::new(plan),
             written_type_calls: WrittenTypeCall::new(program, plan),
@@ -100,7 +98,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn visit(&mut self, expr: &'e TypedExpr, scope: TemporaryScope) {
-        if self.borrowing_types.keeps_borrow(&expr.ty) {
+        if self.program.type_holds_borrow(&expr.ty) {
             LendingExpression::new(expr).for_each_loan(scope, |loan| self.take(loan));
         }
     }

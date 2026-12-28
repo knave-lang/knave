@@ -204,12 +204,12 @@ A later argument that only reads the parameter stays in place, so `(f! s (len s)
 
 A Rust template that calls a method on its `mut` argument lets a later argument read that argument's place in the call, so `(push! v (len v))` emits `v.push(..)` with no temporary.
 
-A later argument that changes the place runs first, with each computed argument before it, so `(push! v (grow! v))` emits `{ let call_argument_1 = grow(&mut v); v.push(call_argument_1) }`.
+If the compiler is sure that [no borrow can end early](template-argument-order.md#calls-that-bind-arguments), a later argument that changes the place runs first, with each computed argument before it, so `(push! v (grow! v))` emits `{ let call_argument_1 = grow(&mut v); v.push(call_argument_1) }`.
 
 An argument that the text of the template may skip, repeat or delay is never bound first, so it runs only when the text reaches it.
 
-The later argument runs first even when the template is done with its `mut` argument by then, so `{0}.pop().unwrap_or({1})` given `(grow! v)` pops what `grow!` pushed, as a function with the same type does.
+A later argument that changes the place runs first even when the template is done with its `mut` argument by then, so `{0}.pop().unwrap_or({1})` given `(grow! v)` pops what `grow!` pushed, as a function with the same type does.
 
-A template that passes its `mut` argument in another way, such as `Vec::push({0}, {1})`, evaluates first a later argument that only reads the place too.
+A template that passes its `mut` argument in another way, such as `Vec::push({0}, {1})`, evaluates first a later argument that only reads the place too, under the same condition.
 
 [Template argument order](template-argument-order.md) says which arguments a template call evaluates before its text.

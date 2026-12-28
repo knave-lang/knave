@@ -1,10 +1,12 @@
+use super::passed_value::PassedValue;
 use super::argument_effects::ArgumentEffects;
 use super::call_arguments::CallArguments;
 use super::template_text::TemplateText;
-use super::user_rust_loans::UserRustLoans;
 use crate::core::{
-    BindingId, EvaluationOrder, ParsedTemplate, PlaceholderOrder, RustTemplate, TextOrigin,
+    BindingId, EvaluationOrder, ParsedTemplate, PassedOnArguments, PlaceholderOrder, RustTemplate,
+    TextOrigin,
 };
+use crate::ownership::regions::BorrowFreeTypes;
 use crate::types::{OwnedPlace, PassedCall, TypedProgram};
 
 pub(super) struct TemplateCallOrder<'a> {
@@ -12,7 +14,7 @@ pub(super) struct TemplateCallOrder<'a> {
     call: PassedCall<'a>,
     arguments: CallArguments<'a>,
     effects: ArgumentEffects<'a>,
-    user_rust_loans: UserRustLoans<'a>,
+    borrow_free_types: BorrowFreeTypes<'a>,
 }
 
 impl<'a> TemplateCallOrder<'a> {
@@ -28,7 +30,7 @@ impl<'a> TemplateCallOrder<'a> {
             call,
             arguments: CallArguments::of(call),
             effects: ArgumentEffects::of(program, call.arguments),
-            user_rust_loans: UserRustLoans::of(program),
+            borrow_free_types: BorrowFreeTypes::of(program),
         }
     }
 
@@ -44,7 +46,21 @@ impl<'a> TemplateCallOrder<'a> {
         if (in_conflict.is_empty() && ordered.is_empty()) || self.saves_each_argument(&parsed) {
             return Vec::new();
         }
-        self.early_for(&in_conflict, &ordered, &EvaluationOrder::of(&parsed))
+        let early = self.early_for(&in_conflict, &ordered, &EvaluationOrder::of(&parsed));
+        if self.may_all_be_bound(&early, &parsed) {
+            early
+        } else {
+            Vec::new()
+        }
+    }
+
+    fn may_all_be_bound(&self, early: &[usize], template: &ParsedTemplate) -> bool {
+        let passed_on = PassedOnArguments::of(template);
+        (early.iter()).all(|position| {
+            passed_on.contain(*position)
+                && (PassedValue::of(&self.call.arguments[*position]).ty())
+                    .is_some_and(|ty| self.borrow_free_types.admit(ty))
+        })
     }
 
     fn stays_whole(&self, lent: &[(usize, BindingId)]) -> bool {
@@ -160,18 +176,13 @@ impl<'a> TemplateCallOrder<'a> {
         let mut movable = Vec::new();
         let named = (self.arguments.evaluated()).filter(|position| order.names(*position));
         for position in named {
-            if self.may_be_bound(position, order) && !self.passes_one_of(&staying, position) {
+            if order.runs_once(position) && !self.passes_one_of(&staying, position) {
                 movable.push(position);
             } else {
                 staying.push(position);
             }
         }
         movable
-    }
-
-    fn may_be_bound(&self, position: usize, order: &EvaluationOrder) -> bool {
-        let value = &self.call.arguments[position].value;
-        order.runs_once(position) && !self.user_rust_loans.may_hide_a_temporary_in(value)
     }
 
     fn passes_one_of(&self, staying: &[usize], position: usize) -> bool {
@@ -284,7 +295,6 @@ mod tests {
             (OrderFixture::EFFECTS_IN_BOTH, vec![1]),
             ("(grow! (mut v) (more! (mut w)) 7)", vec![]),
             ("(grow! (mut v) n (more! (mut w)))", vec![]),
-            ("(grow! (same! (mut v)) 0 (more! (mut w)))", vec![0]),
         ] {
             assert_eq!(OrderFixture::bound_early(call, template), bound, "{call}");
         }
@@ -318,12 +328,26 @@ mod tests {
     }
 
     #[test]
+    fn a_call_binds_none_early_if_the_text_uses_the_place_of_one() {
+        for template in ["{0}.insert({1}.abs(), {2})", "{0}.insert({1}, {2}.abs())"] {
+            let early = OrderFixture::bound_early(OrderFixture::CHANGED_LATER, template);
+            assert!(early.is_empty(), "{template}");
+        }
+    }
+
+    #[test]
+    fn a_call_binds_none_early_if_one_is_a_reference() {
+        let call = "(grow! (same! (mut v)) (more! (mut w)) (more! (mut w)))";
+        assert!(OrderFixture::bound_early(call, "{0}[{1}] = {2}").is_empty());
+    }
+
+    #[test]
     fn a_template_whose_arguments_the_emitter_saves_binds_none_early() {
         for (template, bound) in [
             ("{0}.insert({1}, {2})", vec![1, 2]),
             ("{{ {0}.clear(); {0}.insert({1}, {2}); }}", vec![]),
             ("{0}.insert({2}, {1})", vec![]),
-            ("{{ *{0} = w; {1}.insert({2}); *{0} = w; }}", vec![1, 2]),
+            ("{{ *{0} = w; w.insert({1}, {2}); *{0} = w; }}", vec![1, 2]),
             ("{{ {0}[0] = 1; {0}[{1}] = {2}; }}", vec![]),
             ("{{ *{0}[0] = 1; *{0}[{1}] = {2}; }}", vec![]),
             ("*{0}.at({2}, {1})", vec![]),

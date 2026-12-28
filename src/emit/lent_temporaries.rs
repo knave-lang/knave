@@ -13,9 +13,7 @@ use super::lifted_value::LiftedValue;
 use super::plan::EmitPlan;
 use super::temporary_search::TemporarySearch;
 use super::written_type_call::WrittenTypeCall;
-use crate::types::{
-    BorrowingTypes, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
-};
+use crate::types::{TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
 
 pub struct LentTemporaries<'p, 'n> {
     program: &'p TypedProgram,
@@ -98,7 +96,7 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         let is_emitted_alone = WrittenTypeCall::new(self.program, self.plan)
             .with_fixed_type(value)
             .is_some();
-        if is_emitted_alone || !BorrowingTypes::of(self.program).keeps_borrow(&value.ty) {
+        if is_emitted_alone || !self.program.type_holds_borrow(&value.ty) {
             return None;
         }
         let lent = LentLocals::of(self.program, block);

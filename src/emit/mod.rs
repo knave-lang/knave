@@ -26,7 +26,6 @@ mod declared_payloads;
 mod declared_traits;
 mod destructured_wrapper;
 mod double_negation;
-mod early_argument;
 mod emitted_code;
 mod emitted_types;
 mod emitted_value;

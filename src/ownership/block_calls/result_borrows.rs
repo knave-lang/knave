@@ -1,5 +1,5 @@
-use crate::ownership::regions::{UserRust, UserRustTypes};
-use crate::types::{BorrowingTypes, PassedCall, Type, TypedProgram};
+use crate::ownership::regions::BorrowFreeTypes;
+use crate::types::{PassedCall, Type, TypedProgram};
 
 pub(super) struct ResultBorrows<'a> {
     program: &'a TypedProgram,
@@ -29,9 +29,7 @@ impl<'a> ResultBorrows<'a> {
         let Type::Function(_, _, result) = &self.call.callee.ty else {
             return false;
         };
-        result.holds_function()
-            || BorrowingTypes::of(self.program).keeps_borrow(result)
-            || UserRustTypes::of(UserRust::of(self.program)).occur_in(result)
+        !BorrowFreeTypes::of(self.program).admit(result)
     }
 }
 
@@ -46,7 +44,7 @@ mod tests {
     impl ResultFixture {
         fn may_reach(signature: &str) -> bool {
             let source = LambdaSource::new(&format!(
-                "(deftype pairs (rust \"std::slice::Iter<'_, i64>\"))\n(def made (rust \"unused\" (where ('a b) {signature})))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local found (made w v)))"
+                "(deftype pairs (rust \"std::slice::Iter<'_, i64>\"))\n(deftrait shape (area (fn ((ref self)) int)))\n(def made (rust \"unused\" (where ('a b) {signature})))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local found (made w v)))"
             ));
             let call = PassedCall::of(source.bound("found")).expect("the value is a call");
             ResultBorrows::of(source.program(), call).may_reach(&[1])
@@ -63,6 +61,8 @@ mod tests {
             "(option pairs)",
             "(fn (int) int)",
             "(option (fn (int) int))",
+            "(box shape)",
+            "(option (box shape))",
         ] {
             for parameter in ["(ref (vec int))", "(vec int)"] {
                 let signature = format!("(fn ((mut (vec int)) {parameter}) {result})");

@@ -1,12 +1,15 @@
+use std::rc::Rc;
+
 use super::argument_block::ArgumentBlock;
-use super::early_argument::EarlyArgument;
 use super::fragment::Code;
 use super::locals::LocalNames;
 use super::preceded_code::PrecededCode;
 use crate::core::RustTemplate;
-use crate::ownership::ConflictingArguments;
+use crate::ownership::{ConflictingArguments, PassedValue};
 use crate::source::Span;
-use crate::types::{PassedCall, TypedArgument, TypedExpr};
+use crate::types::{
+    Borrow, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
+};
 
 pub(super) trait ArgumentWriter {
     fn locals(&mut self) -> &mut LocalNames;
@@ -63,10 +66,10 @@ impl<'w, 'c> CallAfterArguments<'w, 'c> {
         self.writer.locals().enter();
         let mut arguments = self.call.arguments.to_vec();
         for &position in early {
-            let argument = EarlyArgument::new(&self.call.arguments[position]);
-            let value = self.writer.argument_before_a_template(&argument.bound());
+            let argument = &self.call.arguments[position];
+            let value = self.writer.argument_before_a_template(argument);
             let temporary = self.bind(position, value);
-            arguments[position] = argument.named(&temporary, template);
+            arguments[position] = Self::named(argument, &temporary, template);
         }
         let call = PassedCall {
             callee: self.call.callee,
@@ -74,6 +77,23 @@ impl<'w, 'c> CallAfterArguments<'w, 'c> {
         };
         let call = self.writer.template_call_of(call, template, span);
         self.closed_by(call)
+    }
+
+    fn named(argument: &TypedArgument, temporary: &str, template: &RustTemplate) -> TypedArgument {
+        let name = RustTemplate {
+            template: temporary.into(),
+            clauses: Vec::new(),
+            ..template.clone()
+        };
+        let ty = PassedValue::of(argument).ty().unwrap_or(&argument.value.ty);
+        TypedArgument {
+            value: TypedExpr {
+                kind: TypedExprKind::Leaf(TypedLeaf::Rust(Rc::new(name))),
+                ty: ty.clone(),
+                span: argument.value.span,
+            },
+            borrow: Borrow::None,
+        }
     }
 
     fn bind(&mut self, position: usize, value: PrecededCode) -> String {

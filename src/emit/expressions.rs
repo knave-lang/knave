@@ -167,7 +167,7 @@ impl ArgumentWriter for ExpressionEmitter<'_> {
 
     fn argument_before_a_template(&mut self, bound: &TypedArgument) -> PrecededCode {
         self.preceded(bound, |emitter, bound| {
-            emitter.argument(bound, TypeContext::Known, ArgumentRole::Ordinary)
+            emitter.argument(bound, TypeContext::Unknown, ArgumentRole::Ordinary)
         })
     }
 

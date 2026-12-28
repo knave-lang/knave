@@ -2,6 +2,16 @@
 
 A template call evaluates its arguments left to right, but Rust runs the text in an order of its own. These rules say which arguments the emitter binds to a `call_argument_N` local before the text.
 
+## Calls that bind arguments
+
+These rules bind an argument only if the call meets each of these conditions. Every other call runs its arguments in the order of its text, as Rust does:
+
+- The compiler is sure that the type of the result and the type of each argument that would run first hold no borrow, as [Limits](#limits) lists.
+- The text only passes on each argument that would run first, as an operand or as an argument of a call.
+- The signature ties the result to no argument that would run first, as a written lifetime or a type variable of both does.
+
+A text does more than pass an argument on if it calls a method on it, reads its field, indexes it, calls it, borrows it with `&` or `&mut`, dereferences it, binds it with `ref` or writes to it with `write!`.
+
 ## Bound arguments
 
 An argument that conflicts with the `mut` argument is bound first, as [Call order](arguments.md#call-order) says.
@@ -13,8 +23,6 @@ An argument is bound before the text of a template only if the text always runs 
 An argument is never bound before an earlier one that stays in the text if the two share a changed local or can each have an effect that a program observes. With `{{ if {0} {{ log({1}) }} {2}[{index 3}] = {4}; }}` and three arguments that print, `{index 3}` stays in the text after `{1}`, and Rust runs `{4}` before it.
 
 A template that names an argument twice, or names its arguments out of order, binds none by these rules. The emitter saves all of its arguments in order in `template_argument_0`, `template_argument_1` and so on before the text. If the text names a local only as `*{0}`, the emitter saves nothing and these rules apply.
-
-If a bound argument borrows a temporary through an iterator, a slice or a `ref`, the temporary gets an `owner` local before it, so `(extend! v (vec (grow! v)))` emits `let owner = vec![grow(&mut v)];` and then `let call_argument_1 = owner.iter().copied();`.
 
 ## Assigned values
 
@@ -54,13 +62,19 @@ A `set!` of an element binds an operand of its place first only for a shared loc
 
 A text that names a local only as `*{0}` and its other arguments out of order, such as `*{0} += {2} - {1}`, runs them in the order of the text.
 
-An argument whose type names a Rust type of the program, such as `(deftype pairs (rust "std::slice::Windows<'_, i64>"))`, stays in the text if it lends a temporary, because the compiler does not know what the Rust type borrows. Arguments then run in the order of the text.
-
 A later argument that only reads the place of a `mut` argument stays in the text, so it reads what an earlier statement of the text left there. With `{{ {0}.push(5); {1}[0] = {2}; }}`, `(len v)` as `{2}` counts the 5.
 
-A template call keeps every argument in the text in each of these cases, because a local of the block would end before a borrow that the result holds:
+These types surely hold no borrow:
 
-- The signature ties the result to an argument that would run first, as a written lifetime or a type variable of both does.
-- The result is or holds, at any depth, a reference, an iterator, a function or a Rust type of the program. The compiler does not know what such a result borrows.
+- a number, `bool`, `char`, `unit` and `string`
+- a type parameter of the enclosing function
+- an `option`, a `result`, a `pair`, a `vec`, a `box`, a `sorted-map` or a `hash-map` that holds only such types
+- a struct or an enum that holds only such types
 
-The arguments then run in the order of the text. With a result `(iterator int)` and `{0}.pop().into_iter().chain({1}.iter().copied()).chain(std::iter::once({2}))`, `(grow! v)` as `{2}` runs after the `pop`. With `{0}.iter().copied().chain(std::iter::once({1}))`, rustc refuses `(grow! v)` as `{1}` with `E0502`.
+Every other type may hold a borrow, such as a `ref`, a `str`, an iterator, a function, a boxed trait and a Rust type of the program.
+
+A call that fails a condition of [Calls that bind arguments](#calls-that-bind-arguments) can run a later argument before an earlier one, or be refused by rustc:
+
+- With `{0}[{1}.area() as usize] = {2}` and a boxed trait as `{1}`, Rust runs `{2}` first.
+- With `{0}.len() as i64 + {1}.pop().unwrap() + {2}`, `(grow! v)` as `{2}` runs after `{0}.len()`.
+- With `{0}.iter().copied().chain(std::iter::once({1}))`, whose result is an iterator, rustc refuses `(grow! v)` as `{1}` with `E0502`.

@@ -8,16 +8,13 @@ say7
 7 2 3 4
 say1
 7 5 3 4 9
-same
-say8
-7 5 8 4 9
 say3
 say4
-7 5 8 4 9
+7 5 3 4 9
 say4
 say5
 say6
-7 5 8 4 11
+7 5 3 4 11
 say1
 say3
 1 3

@@ -1,0 +1,113 @@
+(type said (fn (int) int))
+
+(defn said (n)
+  (println "say" n)
+  n)
+
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (v)
+  (println "grow")
+  (push! v 9)
+  (len v))
+
+(def pop-beside!
+  (rust "{0}.len() as i64 + {1}.pop().unwrap() + {2}"
+    (fn ((mut (vec int)) (vec int) int) int)))
+
+(def set-at-popped!
+  (rust "{0}[{1}.pop().unwrap() as usize] = {2}"
+    (fn ((mut (vec int)) (vec int) int)
+      unit)))
+
+(def next-beside!
+  (rust "{0}.len() as i64 + {1}.next().unwrap() + {2}"
+    (fn ((mut (vec int)) (iterator int) int)
+      int)))
+
+(def set-at-next!
+  (rust "{0}[{1}.next().unwrap() as usize] = {2}"
+    (fn ((mut (vec int)) (iterator int) int)
+      unit)))
+
+(def pop-lent-beside!
+  (rust "{0}.len() as i64 + (&mut {1}).pop().unwrap() + {2}"
+    (fn ((mut (vec int)) (vec int) int) int)))
+
+(def set-at-lent!
+  (rust "{0}[(&mut {1}).pop().unwrap() as usize] = {2}"
+    (fn ((mut (vec int)) (vec int) int)
+      unit)))
+
+(def take-beside!
+  (rust "{0}.len() as i64 + std::mem::take(&mut {1}).len() as i64 + {2}"
+    (fn ((mut (vec int)) (vec int) int) int)))
+
+(def set-at-taken!
+  (rust "{0}[std::mem::take(&mut {1}).len()] = {2}"
+    (fn ((mut (vec int)) (vec int) int)
+      unit)))
+
+(type on-parameter!
+  (fn ((mut (vec int))) unit))
+
+(defn on-parameter! (v)
+  (println (pop-beside! v
+                        (vec (said 1) 2)
+                        (grow! v)))
+  (set-at-popped! v
+                  (vec (said 1) 1)
+                  (said 7))
+  (println (next-beside! v
+                         (map (iter (vec (said 1) 2))
+                           (fn (x) (* x 2)))
+                         (grow! v)))
+  (set-at-next! v
+                (map (iter (vec (said 1) 2))
+                  (fn (x) (* x 2)))
+                (said 7))
+  (println (pop-lent-beside! v
+                             (vec (said 1) 2)
+                             (grow! v)))
+  (set-at-lent! v
+                (vec (said 1) 2)
+                (said 7))
+  (println (take-beside! v
+                         (vec (said 1) 2)
+                         (grow! v)))
+  (set-at-taken! v
+                 (vec (said 1) 2)
+                 (said 7)))
+
+(defn main ()
+  (local v (vec 1 2 3))
+  (println (pop-beside! v
+                        (vec (said 1) 2)
+                        (grow! v)))
+  (set-at-popped! v
+                  (vec (said 1) 1)
+                  (said 7))
+  (println (next-beside! v
+                         (map (iter (vec (said 1) 2))
+                           (fn (x) (* x 2)))
+                         (grow! v)))
+  (set-at-next! v
+                (map (iter (vec (said 1) 2))
+                  (fn (x) (* x 2)))
+                (said 7))
+  (println (pop-lent-beside! v
+                             (vec (said 1) 2)
+                             (grow! v)))
+  (set-at-lent! v
+                (vec (said 1) 2)
+                (said 7))
+  (println (take-beside! v
+                         (vec (said 1) 2)
+                         (grow! v)))
+  (set-at-taken! v
+                 (vec (said 1) 2)
+                 (said 7))
+  (prn v)
+  (local w (vec 1 2 3))
+  (on-parameter! w)
+  (prn w))

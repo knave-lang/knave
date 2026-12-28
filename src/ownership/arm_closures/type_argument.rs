@@ -1,4 +1,4 @@
-use crate::ownership::regions::{UserRust, UserRustTypes};
+use crate::ownership::regions::UserRust;
 use crate::types::Type;
 
 #[derive(PartialEq)]
@@ -10,13 +10,18 @@ pub enum TypeArgument {
 
 impl TypeArgument {
     pub fn of(argument: &Type, user_rust: UserRust<'_>) -> Self {
-        if UserRustTypes::of(user_rust).occur_in(argument) {
+        if Self::names_user_rust(argument, user_rust) {
             Self::NamesUserRust
         } else if argument.holds_function() {
             Self::HoldsFunction
         } else {
             Self::Settled(argument.without_written_lifetimes())
         }
+    }
+
+    fn names_user_rust(ty: &Type, user_rust: UserRust<'_>) -> bool {
+        matches!(ty, Type::Named(owner, _) if user_rust.names_type(*owner))
+            || (ty.parts().into_iter()).any(|part| Self::names_user_rust(part, user_rust))
     }
 
     pub fn surely_differs_from(&self, other: &Self) -> bool {

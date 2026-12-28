@@ -1,0 +1,62 @@
+(type said (fn (int) int))
+
+(defn said (n)
+  (println "say" n)
+  n)
+
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (v)
+  (println "grow")
+  (push! v 9)
+  (len v))
+
+(type same!
+  (fn ((mut (vec int))) (mut (vec int))))
+
+(defn same! (items)
+  (println "same")
+  items)
+
+(def put-at!
+  (rust "{0}[{index 1}] = {2}"
+    (fn ((mut (vec int)) int int) unit)))
+
+(def put-count!
+  (rust "{0}[{1}.count()] = {2}"
+    (fn ((mut (vec int)) (iterator int) int)
+      unit)))
+
+(def total!
+  (rust "{0}.len() as i64 + {1}.sum::<i64>() + {2}"
+    (fn ((mut (vec int)) (iterator int) int)
+      int)))
+
+(def lengths!
+  (rust "{0}.len() as i64 + {1}.len() as i64 + {2}"
+    (fn ((mut (vec int)) (ref (vec int)) int)
+      int)))
+
+(type on-parameter!
+  (fn ((mut (vec int))) unit))
+
+(defn on-parameter! (v)
+  (put-count! v (vec (said 0)) (said 4))
+  (println (total! v
+                   (map (iter (vec (said 1) 2))
+                     (fn (x) (* x 2)))
+                   (grow! v)))
+  (println (lengths! v (vec (said 1)) (grow! v))))
+
+(defn main ()
+  (local v (vec 1 2 3))
+  (put-at! (same! (mut v)) 2 (said 8))
+  (put-count! v (vec (said 0)) (said 4))
+  (println (total! v
+                   (map (iter (vec (said 1) 2))
+                     (fn (x) (* x 2)))
+                   (grow! v)))
+  (println (lengths! v (vec (said 1)) (grow! v)))
+  (prn v)
+  (on-parameter! v)
+  (prn v))

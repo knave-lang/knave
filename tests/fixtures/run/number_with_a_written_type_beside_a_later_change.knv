@@ -1,0 +1,30 @@
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (v)
+  (println "grow")
+  (push! v 9)
+  (len v))
+
+(def text-of!
+  (rust "{0}.len().to_string() + &format!(\"-{{}}-{{}}\", {1}, {2})"
+    (fn ((mut (vec int)) int int) string)))
+
+(def floor-beside!
+  (rust "{0}.len() as i64 + {1}.floor() as i64 + {2}"
+    (fn ((mut (vec int)) float int) int)))
+
+(type on-parameter!
+  (fn ((mut (vec int))) unit))
+
+(defn on-parameter! (v)
+  (println (text-of! v (the int 3000000000) (grow! v)))
+  (println (floor-beside! v (the float 1.5) (grow! v))))
+
+(defn main ()
+  (local v (vec 1 2 3))
+  (println (text-of! v (the int 3000000000) (grow! v)))
+  (println (floor-beside! v (the float 1.5) (grow! v)))
+  (prn v)
+  (local w (vec 1 2 3))
+  (on-parameter! w)
+  (prn w))

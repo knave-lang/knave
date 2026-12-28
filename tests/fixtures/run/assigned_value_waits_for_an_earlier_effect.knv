@@ -9,13 +9,6 @@
   (rust "{0}[{index 1}] = {2} + {3}"
     (fn ((mut (vec int)) int int int) unit)))
 
-(type same!
-  (fn ((mut (vec int))) (mut (vec int))))
-
-(defn same! (items)
-  (println "same")
-  items)
-
 (defn grow! (items)
   (push! items 9)
   (len items))
@@ -37,8 +30,6 @@
   (put-at! v (said 0) (said 7))
   (show v)
   (put-at! v (said 1) (grow! v))
-  (show v)
-  (put-at! (same! (mut v)) 2 (said 8))
   (show v)
   (put-said! v)
   (show v)

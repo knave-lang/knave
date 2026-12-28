@@ -1,5 +1,6 @@
 mod argument_lenders;
 mod body_flows;
+mod borrow_free_types;
 mod borrow_reach;
 mod borrowing_closure;
 mod borrowing_closure_search;
@@ -50,11 +51,11 @@ mod stored_arguments;
 mod storing_types;
 mod traced_source;
 mod traced_uses;
+mod user_bindings;
 mod user_rust;
-mod user_rust_types;
 mod value_parameters;
 
+pub use borrow_free_types::BorrowFreeTypes;
 pub use lending_closures::LendingClosures;
 pub use region_analysis::RegionAnalysis;
 pub use user_rust::UserRust;
-pub use user_rust_types::UserRustTypes;

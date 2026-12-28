@@ -1,0 +1,100 @@
+(type said (fn (int) int))
+
+(defn said (n)
+  (println "say" n)
+  n)
+
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (v)
+  (println "grow")
+  (push! v 9)
+  (len v))
+
+(deftrait shape
+  (area (fn ((ref self)) int)))
+
+(defstruct view
+  :items (ref (vec int)))
+
+(impl shape view
+  (area (w) (len (:items w))))
+
+(type adder
+  (fn ((ref (vec int))) (fn (int) int)))
+
+(defn adder (items)
+  (fn (n) (+ n (len items))))
+
+(def boxed
+  (rust "(Box::new(View {{ items: {0} }}) as Box<dyn Shape>)"
+    (fn ((ref (vec int))) (box shape))))
+
+(def set-at!
+  (rust "{0}[{1}.area() as usize] = {2}"
+    (fn ((mut (vec int)) (box shape) int)
+      unit)))
+
+(def total!
+  (rust "{0}.len() as i64 + {1}.area() + {2}"
+    (fn ((mut (vec int)) (box shape) int)
+      int)))
+
+(def call!
+  (rust "{0}.len() as i64 + {1}(1) + {2}"
+    (fn ((mut (vec int)) (fn (int) int) int)
+      int)))
+
+(def total-moved!
+  (rust "{0}.len() as i64 + Some({1}).unwrap().area() + {2}"
+    (fn ((mut (vec int)) (box shape) int)
+      int)))
+
+(def map-with!
+  (rust "{0}.len() as i64 + Some(1).map({1}).unwrap() + {2}"
+    (fn ((mut (vec int)) (fn (int) int) int)
+      int)))
+
+(type on-parameter!
+  (fn ((mut (vec int))) unit))
+
+(defn on-parameter! (v)
+  (println (total-moved! v
+                         (boxed (vec (said 1)))
+                         (grow! v)))
+  (println (map-with! v
+                      (adder (vec (said 1) 2))
+                      (grow! v)))
+
+  (set-at! v
+           (box (->view (vec (said 1))))
+           (said 7))
+  (println (total! v
+                   (boxed (vec (said 1)))
+                   (grow! v)))
+  (println (call! v
+                  (adder (vec (said 1) 2))
+                  (grow! v))))
+
+(defn main ()
+  (local v (vec 1 2 3))
+  (println (total-moved! v
+                         (boxed (vec (said 1)))
+                         (grow! v)))
+  (println (map-with! v
+                      (adder (vec (said 1) 2))
+                      (grow! v)))
+
+  (set-at! v
+           (box (->view (vec (said 1))))
+           (said 7))
+  (println (total! v
+                   (boxed (vec (said 1)))
+                   (grow! v)))
+  (println (call! v
+                  (adder (vec (said 1) 2))
+                  (grow! v)))
+  (prn v)
+  (local w (vec 1 2 3))
+  (on-parameter! w)
+  (prn w))

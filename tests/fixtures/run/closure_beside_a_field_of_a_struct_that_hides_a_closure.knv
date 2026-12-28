@@ -1,0 +1,17 @@
+(defn length-of (text)
+  (fn () (len text)))
+
+(defstruct (listed a)
+  :item a
+  :items (vec i64))
+
+(defn main ()
+  (local text (str "abc"))
+  (local shown (as-str text))
+  (local g
+    (let (b (->listed (length-of shown) (vec 1 2)))
+      (fn ()
+        (+ (len shown) (count (:items b))))))
+  (println (g))
+  (set! text (str "x"))
+  (println text))

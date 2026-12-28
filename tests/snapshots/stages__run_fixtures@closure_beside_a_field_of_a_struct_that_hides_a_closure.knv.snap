@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_beside_a_field_of_a_struct_that_hides_a_closure.knv
+---
+5
+x

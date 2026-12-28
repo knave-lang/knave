@@ -71,6 +71,10 @@ mod tests {
                   (local prefix text)
                   (fn ((x (ref str))) (println (len prefix)) (trim x))))
               (len (shorten text)))
+            (type is-alone (fn ((ref str)) int))
+            (defn is-alone (text)
+              (local shorten (fn ((x (ref str))) (trim x)))
+              (len (shorten text)))
             (defn main ())";
 
         fn new() -> Self {
@@ -94,5 +98,10 @@ mod tests {
     #[test]
     fn a_function_that_uses_a_local_stays_with_its_statements() {
         assert!(!GivenFixture::new().leaves_its_statements("uses-a-local"));
+    }
+
+    #[test]
+    fn a_function_alone_follows_no_statements() {
+        assert!(!GivenFixture::new().leaves_its_statements("is-alone"));
     }
 }

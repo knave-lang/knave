@@ -1,129 +1,22 @@
-use std::collections::BTreeMap;
+use rustc_hash::FxHashMap;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use super::passed_struct::PassedStruct;
+use super::read_trail::ReadTrail;
+use crate::types::ty::GenericId;
 
-use crate::core::BindingId;
-use crate::expand::Program;
-use crate::types::fields::{FieldReader, FieldReaders};
-use crate::types::function_uses::StructPassage;
-use crate::types::generalization::MentionedGenerics;
-use crate::types::graph::DefinitionGraph;
-use crate::types::pinning::InstantiationReport;
-use crate::types::reaching_structs::{Passages, ReachedStruct, ReachingStructs};
-use crate::types::scheme_match::SchemeMatch;
-use crate::types::ty::{GenericId, Type};
-use crate::types::typed::TypedProgram;
-use crate::types::unborrowed::Unborrowed;
-
-type ReadersByGeneric = FxHashMap<GenericId, Vec<FieldReader>>;
-type ReadersByOwner = FxHashMap<GenericId, BTreeMap<BindingId, FieldReader>>;
-
-pub(super) struct ReadPassages<'p> {
-    typed: &'p TypedProgram,
-    report: InstantiationReport,
-    by_owner: ReadersByOwner,
-    by_read: ReadersByGeneric,
+pub(super) struct ReadPassages {
+    by_parameter: FxHashMap<GenericId, FxHashMap<PassedStruct, ReadTrail>>,
 }
 
-struct PassageWalk<'r, 'p> {
-    passages: &'r ReadPassages<'p>,
-    followed: FxHashSet<(BindingId, GenericId)>,
-}
-
-impl<'p> ReadPassages<'p> {
-    pub(super) fn of(program: &Program, graph: &DefinitionGraph, typed: &'p TypedProgram) -> Self {
-        let mut by_owner = ReadersByOwner::default();
-        let mut by_read = ReadersByGeneric::default();
-        for reader in FieldReaders::of(typed) {
-            for read in MentionedGenerics::of(&reader.read).into_ids() {
-                by_read.entry(read).or_default().push(reader.clone());
-            }
-            let of_owner = by_owner.entry(reader.owner).or_default();
-            of_owner.entry(reader.binding).or_insert(reader);
-        }
-        Self {
-            typed,
-            report: InstantiationReport::of(program, graph, typed),
-            by_owner,
-            by_read,
-        }
+impl ReadPassages {
+    pub(super) fn new(
+        by_parameter: FxHashMap<GenericId, FxHashMap<PassedStruct, ReadTrail>>,
+    ) -> Self {
+        Self { by_parameter }
     }
 
-    fn readers_over(&self, generic: GenericId) -> impl Iterator<Item = &FieldReader> {
-        (self.by_owner.get(&generic).into_iter()).flat_map(BTreeMap::values)
-    }
-
-    pub(super) fn to(&self, generic: GenericId) -> Passages {
-        let mut found = Passages::default();
-        for reader in self.readers_over(generic) {
-            found.add(PassageWalk::new(self).to(reader.binding, generic));
-        }
-        found
-    }
-
-    fn yielding(&self, (binding, generic): (BindingId, GenericId)) -> Vec<&FieldReader> {
-        let readers = self.by_read.get(&generic).into_iter().flatten();
-        readers.filter(|reader| reader.binding == binding).collect()
-    }
-
-    fn read_from(
-        &self,
-        (owner, arguments): &ReachedStruct,
-        reader: &FieldReader,
-        generic: GenericId,
-    ) -> Option<Type> {
-        let holder = self.typed.declarations.types().structs.get(*owner)?;
-        let declared = holder.instantiated_field(&reader.field, arguments)?;
-        let mut bound = FxHashMap::default();
-        SchemeMatch::bind(&reader.read, &declared, &mut bound);
-        bound.remove(&generic)
-    }
-}
-
-impl<'r, 'p> PassageWalk<'r, 'p> {
-    fn new(passages: &'r ReadPassages<'p>) -> Self {
-        Self {
-            passages,
-            followed: FxHashSet::default(),
-        }
-    }
-
-    fn to(&mut self, binding: BindingId, generic: GenericId) -> Passages {
-        if !self.followed.insert((binding, generic)) {
-            return Passages::default();
-        }
-        let report = &self.passages.report;
-        let mut found = ReachingStructs::new(report).passages_to(binding, generic);
-        let mut parameters = found.passed_on_by.clone();
-        parameters.insert((binding, generic));
-        for parameter in parameters {
-            for reader in self.passages.yielding(parameter) {
-                found.add(self.through_field(reader, parameter.1));
-            }
-        }
-        found
-    }
-
-    fn through_field(&mut self, reader: &FieldReader, generic: GenericId) -> Passages {
-        let holders = self.to(reader.binding, reader.owner);
-        let mut found = Passages::default();
-        for (holder, passed_by) in &holders.fixing {
-            if let Some(read) = self.passages.read_from(holder, reader, generic) {
-                found.add(self.of_read(&read, *passed_by));
-            }
-        }
-        found
-    }
-
-    fn of_read(&mut self, read: &Type, passed_by: StructPassage) -> Passages {
-        match Unborrowed::of(read) {
-            Type::Named(owner, arguments) => Passages {
-                fixing: vec![((*owner, arguments.clone()), passed_by)],
-                ..Passages::default()
-            },
-            Type::Generic(caller) => self.to(passed_by.enclosing, *caller),
-            _ => Passages::default(),
-        }
+    pub(super) fn to(&self, parameter: GenericId) -> impl Iterator<Item = &PassedStruct> {
+        (self.by_parameter.get(&parameter).into_iter()).flat_map(FxHashMap::keys)
     }
 }
 
@@ -131,8 +24,10 @@ impl<'r, 'p> PassageWalk<'r, 'p> {
 mod tests {
     use std::collections::BTreeSet;
 
-    use super::ReadPassages;
+    use super::super::passage_search::PassageSearch;
+    use super::super::passage_sources::PassageSources;
     use crate::types::fields::FieldReaders;
+    use crate::types::pinning::InstantiationReport;
     use crate::types::{DefinitionGraph, TypedSource};
 
     struct ReadersFixture {
@@ -163,9 +58,12 @@ mod tests {
             let readers = FieldReaders::of(&typed);
             let reader = (readers.iter().find(|reader| reader.binding == function))
                 .expect("the function reads a field");
-            let passages = ReadPassages::of(program, &graph, &typed).to(reader.owner);
-            (passages.fixing.iter())
-                .map(|((owner, _), _)| typed.bindings.get(*owner).name().to_string())
+            let report = InstantiationReport::of(program, &graph, &typed);
+            let search = PassageSearch::new(PassageSources::new(&typed, &report));
+            let passages = search.reaching(std::iter::once(reader.owner));
+            (passages.to(reader.owner))
+                .map(|passed| passed.owner)
+                .map(|owner| typed.bindings.get(owner).name().to_string())
                 .collect()
         }
     }

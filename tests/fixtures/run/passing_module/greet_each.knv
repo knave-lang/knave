@@ -1,5 +1,17 @@
-(export label-left)
+(export both both-times label-left)
 
-(use passing_module/greet label-of)
+(use passing_module/greet hello label-of)
 
-(defn label-left (x) (label-of (:left x)))
+(defn both (x)
+  (str (hello (:left x))
+       (hello (:right x))))
+
+(defn both-times (x times)
+  (println (hello (:left x))
+           (hello (:right x)))
+  (if (> times 1)
+    (both-times x (- times 1))
+    (println "done")))
+
+(defn label-left (x)
+  (label-of (:left x)))

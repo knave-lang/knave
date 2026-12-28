@@ -18,7 +18,7 @@ type ReadByName = (GenericId, Rc<str>, BindingId);
 pub(super) struct ReadJudge<'p> {
     code: PassingCode<'p>,
     changed: ChangedPlaces<'p>,
-    passages: ReadPassages<'p>,
+    passages: ReadPassages,
     refused: FxHashSet<ReadByName>,
     verdict: PrivateReadVerdict,
 }
@@ -27,7 +27,7 @@ impl<'p> ReadJudge<'p> {
     pub(super) fn new(
         code: PassingCode<'p>,
         definitions: &'p DefinitionTable<'p>,
-        passages: ReadPassages<'p>,
+        passages: ReadPassages,
     ) -> Self {
         Self {
             code,
@@ -76,14 +76,9 @@ impl<'p> ReadJudge<'p> {
     }
 
     fn hidden_passed_to(&self, parameter: GenericId, label: &FieldLabel) -> Vec<PassedStruct> {
-        let passed = self.passages.to(parameter).fixing.into_iter();
-        let mut hidden: Vec<_> = passed
-            .map(|((owner, arguments), passed_by)| PassedStruct {
-                owner,
-                arguments,
-                passed_by,
-            })
-            .filter(|passed| self.code.hides(passed.owner, label))
+        let passed = self.passages.to(parameter);
+        let mut hidden: Vec<_> = (passed.filter(|passed| self.code.hides(passed.owner, label)))
+            .cloned()
             .collect();
         hidden.sort_by_key(|passed| (passed.passed_by.call, passed.owner));
         hidden

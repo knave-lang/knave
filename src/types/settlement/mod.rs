@@ -1,11 +1,14 @@
 mod changed_places;
 mod failure_kind;
+mod passage_search;
+mod passage_sources;
 mod passed_struct;
 mod passing_code;
 mod possibly_private_read_check;
 mod private_read_verdict;
 mod read_judge;
 mod read_passages;
+mod read_trail;
 mod refused_read;
 mod round_failure;
 mod settlement_failure;

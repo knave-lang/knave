@@ -1,4 +1,4 @@
-mod passages;
+mod reached_struct;
 
 use rustc_hash::FxHashSet;
 
@@ -8,7 +8,7 @@ use super::ty::{GenericId, Type};
 use super::unborrowed::Unborrowed;
 use crate::core::BindingId;
 
-pub(super) use passages::{Passages, ReachedStruct};
+pub(super) use reached_struct::ReachedStruct;
 
 type UsesOf = fn(&DefinitionUses, BindingId, GenericId) -> Vec<SitedUse>;
 
@@ -67,32 +67,6 @@ impl<'r> ReachingStructs<'r> {
         self.uses_of = DefinitionUses::passed;
         self.walk(binding, generic);
         self.structs
-    }
-
-    pub(super) fn passages_to(mut self, binding: BindingId, generic: GenericId) -> Passages {
-        self.uses_of = DefinitionUses::passed;
-        self.walk(binding, generic);
-        let mut parameters = self.visited.clone();
-        parameters.insert((binding, generic));
-        let mut found = Passages::default();
-        for (binding, generic) in parameters {
-            found.add(self.passages_of(binding, generic));
-        }
-        found.passed_on_by = self.visited;
-        found
-    }
-
-    fn passages_of(&self, binding: BindingId, generic: GenericId) -> Passages {
-        let mut found = Passages::default();
-        for (given, passed_by) in self.report.impl_arguments().passed_to(generic) {
-            found.record(given, *passed_by);
-        }
-        for used in (self.uses_of)(self.report.uses(), binding, generic) {
-            if let Some(passed) = &used.passed {
-                found.record(passed, used.passage());
-            }
-        }
-        found
     }
 
     fn walk(&mut self, binding: BindingId, generic: GenericId) {

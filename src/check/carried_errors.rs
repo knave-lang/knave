@@ -22,8 +22,9 @@ impl CarriedErrors {
 
     pub(super) fn followed_by(self, later: OwnershipErrors, program: &TypedProgram) -> Self {
         let refusals = self.refusals.judged_again(later.refusals, program);
-        let kept_values = (self.kept_values.beside(|borrow| refusals.include(borrow)))
-            .followed_by(later.kept_values);
+        let kept_values = ((self.kept_values)
+            .retaining_local_borrows(|borrow| refusals.include(borrow)))
+        .followed_by(later.kept_values);
         Self {
             refusals,
             kept_values,
@@ -36,7 +37,7 @@ impl CarriedErrors {
         let mut found = refused.run.diagnostics;
         let certain = self.refusals.into_certain_errors();
         if certain.is_empty() {
-            return (self.kept_values.beside(|_| false))
+            return (self.kept_values.without_local_borrows())
                 .followed_by(refused.kept_values)
                 .joined_to(self.postponed.joined_to(found));
         }

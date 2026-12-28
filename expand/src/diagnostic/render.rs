@@ -55,7 +55,8 @@ impl<'a> DiagnosticRenderer<'a> {
     }
 
     pub fn render(&self, diagnostic: &Diagnostic) -> String {
-        let diagnostic = &FinishedMessage::of(diagnostic).into_diagnostic();
+        let finished = FinishedMessage::of(diagnostic);
+        let diagnostic = finished.diagnostic();
         let (leading, trailing) = Self::split_helps(diagnostic.helps());
         let mut report = vec![self.main_group(diagnostic, leading)];
         report.extend(trailing.iter().map(|help| self.help_group(help)));

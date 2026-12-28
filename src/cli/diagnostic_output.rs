@@ -133,7 +133,8 @@ impl<'a> JsonDiagnostic<'a> {
     }
 
     fn of(&self, diagnostic: &Diagnostic) -> JsonObject {
-        let diagnostic = &FinishedMessage::of(diagnostic).into_diagnostic();
+        let finished = FinishedMessage::of(diagnostic);
+        let diagnostic = finished.diagnostic();
         let severity = JsonObject::new("severity", diagnostic.severity().name());
         let coded = match diagnostic.code() {
             Some(code) => severity.with("code", code.as_str()),

@@ -1,13 +1,26 @@
+use std::borrow::Cow;
+
 use super::Diagnostic;
 use super::message_texts::MessageTexts;
 use super::placed_name::PlacedName;
 
-pub struct FinishedMessage(Diagnostic);
+pub struct FinishedMessage<'d>(Cow<'d, Diagnostic>);
 
-impl FinishedMessage {
-    pub fn of(diagnostic: &Diagnostic) -> Self {
-        let mut finished = diagnostic.clone();
-        let mut texts = finished.report.texts_mut();
+impl<'d> FinishedMessage<'d> {
+    pub fn of(diagnostic: &'d Diagnostic) -> Self {
+        if diagnostic.report.hold_a_placed_name() {
+            Self(Cow::Owned(Self::with_spelled_names(diagnostic.clone())))
+        } else {
+            Self(Cow::Borrowed(diagnostic))
+        }
+    }
+
+    pub fn diagnostic(&self) -> &Diagnostic {
+        &self.0
+    }
+
+    fn with_spelled_names(mut diagnostic: Diagnostic) -> Diagnostic {
+        let mut texts = diagnostic.report.texts_mut();
         let written: Vec<String> = texts.iter().map(|text| (**text).clone()).collect();
         let printed: Vec<PlacedName> = (written.iter())
             .flat_map(|text| Self::placed_names(text))
@@ -15,11 +28,7 @@ impl FinishedMessage {
         for (text, written) in texts.iter_mut().zip(&written) {
             **text = Self::spelled(written, &printed);
         }
-        Self(finished)
-    }
-
-    pub fn into_diagnostic(self) -> Diagnostic {
-        self.0
+        diagnostic
     }
 
     fn placed_names(text: &str) -> impl Iterator<Item = PlacedName<'_>> {
@@ -74,8 +83,8 @@ mod tests {
         }
 
         fn finished_title(title: String) -> String {
-            let finished = FinishedMessage::of(&Self::error(title)).into_diagnostic();
-            finished.title().to_string()
+            let error = Self::error(title);
+            FinishedMessage::of(&error).diagnostic().title().to_string()
         }
     }
 
@@ -103,7 +112,8 @@ mod tests {
             .with_note(map.clone())
             .with_help(Help::new(screen).with_suggestion(suggestion));
 
-        let diagnostic = FinishedMessage::of(&error).into_diagnostic();
+        let finished = FinishedMessage::of(&error);
+        let diagnostic = finished.diagnostic();
 
         let labels: Vec<&str> = diagnostic.labels().map(Label::message).collect();
         let help = &diagnostic.helps()[0];
@@ -122,5 +132,25 @@ mod tests {
     fn a_text_that_ends_inside_a_name_keeps_what_follows() {
         let title = format!("a{}b", PlacedName::OPENING_NONCHARACTER);
         assert_eq!(MessageFixture::finished_title(title), "ab");
+    }
+
+    #[test]
+    fn a_name_in_any_one_text_is_spelled() {
+        let point = MessageFixture::placed("map", "point");
+        let error = || MessageFixture::error("a title".to_string());
+        let label = Label::new(MessageFixture::span(), point.clone());
+        let suggestion = Suggestion::new(MessageFixture::span(), point.clone());
+        let named = [
+            MessageFixture::error(point.clone()),
+            error().with_label(label),
+            error().with_note(point.clone()),
+            error().with_help(point.clone()),
+            error().with_help(Help::new("write it".to_string()).with_suggestion(suggestion)),
+        ];
+        for diagnostic in &named {
+            let finished = FinishedMessage::of(diagnostic);
+            let printed = format!("{:?}", finished.diagnostic());
+            assert!(printed.contains("\"point\""), "{printed}");
+        }
     }
 }

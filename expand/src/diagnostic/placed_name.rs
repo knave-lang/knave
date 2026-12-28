@@ -20,6 +20,10 @@ impl<'t> PlacedName<'t> {
         }
     }
 
+    pub(super) fn is_in(text: &str) -> bool {
+        text.contains(Self::OPENING_NONCHARACTER)
+    }
+
     pub(super) fn leading(opened: &'t str) -> Option<(Self, &'t str)> {
         let (placed, rest) = opened.split_once(Self::CLOSING_NONCHARACTER)?;
         let (module, name) = placed.split_once(Self::DIVIDING_NONCHARACTER)?;

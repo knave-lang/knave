@@ -49,7 +49,8 @@ impl DistinctDiagnostics {
 
 impl DiagnosticKey {
     fn of(diagnostic: &Diagnostic) -> Self {
-        let diagnostic = &FinishedMessage::of(diagnostic).into_diagnostic();
+        let finished = FinishedMessage::of(diagnostic);
+        let diagnostic = finished.diagnostic();
         Self {
             code: diagnostic.code().cloned(),
             title: diagnostic.title().to_string(),

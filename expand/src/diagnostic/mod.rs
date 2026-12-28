@@ -66,6 +66,14 @@ struct Report {
 }
 
 impl MessageTexts for Report {
+    fn hold_a_placed_name(&self) -> bool {
+        let mut labels = std::iter::once(&self.primary).chain(&self.secondary);
+        PlacedName::is_in(&self.title)
+            || labels.any(MessageTexts::hold_a_placed_name)
+            || self.notes.iter().any(|note| PlacedName::is_in(note))
+            || self.helps.iter().any(MessageTexts::hold_a_placed_name)
+    }
+
     fn texts_mut(&mut self) -> Vec<&mut String> {
         let labels = std::iter::once(&mut self.primary).chain(&mut self.secondary);
         std::iter::once(&mut self.title)

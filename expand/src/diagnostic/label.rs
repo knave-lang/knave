@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 
 use super::message_texts::MessageTexts;
+use super::placed_name::PlacedName;
 use super::{FallbackHelp, LabelMark};
 use crate::source::Span;
 
@@ -177,12 +178,21 @@ impl Help {
 }
 
 impl MessageTexts for Label {
+    fn hold_a_placed_name(&self) -> bool {
+        PlacedName::is_in(&self.message)
+    }
+
     fn texts_mut(&mut self) -> Vec<&mut String> {
         vec![&mut self.message]
     }
 }
 
 impl MessageTexts for Help {
+    fn hold_a_placed_name(&self) -> bool {
+        let mut edits = (self.suggestion.iter()).flat_map(|suggestion| &suggestion.edits);
+        PlacedName::is_in(&self.message) || edits.any(|edit| PlacedName::is_in(&edit.replacement))
+    }
+
     fn texts_mut(&mut self) -> Vec<&mut String> {
         let edits = (self.suggestion.iter_mut()).flat_map(|suggestion| &mut suggestion.edits);
         std::iter::once(&mut self.message)

@@ -22,6 +22,7 @@ pub struct FixtureReports {
 
 impl FixtureReports {
     const JOB_LIMIT: &str = "CARGO_BUILD_JOBS";
+    const TYPE_NAME_MARKS: [char; 3] = ['\u{FDD0}', '\u{FDD1}', '\u{FDD2}'];
     const FIXTURE_DEADLINE: Duration = Duration::from_secs(300);
 
     pub fn compute(
@@ -64,6 +65,11 @@ impl FixtureReports {
         assert!(
             report.is_some() || self.leaves_out(path),
             "no report for {}: the first glob pass listed it, and no left-out list names it",
+            path.display()
+        );
+        assert!(
+            !report.is_some_and(|report| report.contains(Self::TYPE_NAME_MARKS)),
+            "the report of {} holds a mark that `FinishedMessage` resolves",
             path.display()
         );
         report

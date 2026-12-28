@@ -126,3 +126,51 @@ impl<'p> ReturnedTemporaries<'p> {
         ty.is_held_as_view() || ty.parts().into_iter().any(Self::is_or_stores_a_text_view)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ReturnedTemporaries;
+    use crate::ownership::OwnershipChecker;
+    use crate::types::{InstantiationReport, TypedProgram, TypedSource};
+
+    struct ReturnedFixture;
+
+    impl ReturnedFixture {
+        const TEMPORARY_BESIDE_A_NUMBER: &str = "
+            (defn tidy (s) (trim s))
+            (defn labelled ((x int)) (pair x (tidy (as-str (str \"a\" 1)))))
+            (defn main () (println (first (labelled 1))))";
+
+        const TEMPORARY_BESIDE_ANY_VALUE: &str = "
+            (defn tidy (s) (trim s))
+            (defn labelled (x) (pair x (tidy (as-str (str \"a\" 1)))))
+            (defn main ()
+              (println (first (labelled 1)))
+              (println (first (labelled \"b\"))))";
+
+        fn problem_count(source: &str) -> usize {
+            ReturnedTemporaries::of(&Self::owned(source))
+                .problems()
+                .into_iter()
+                .count()
+        }
+
+        fn owned(source: &str) -> TypedProgram {
+            let mut program = TypedSource::expand(source).typed();
+            OwnershipChecker::waived(&mut program, &InstantiationReport::default());
+            program
+        }
+    }
+
+    #[test]
+    fn a_returned_temporary_of_a_function_of_one_type_is_a_problem() {
+        let source = ReturnedFixture::TEMPORARY_BESIDE_A_NUMBER;
+        assert_eq!(ReturnedFixture::problem_count(source), 1);
+    }
+
+    #[test]
+    fn a_returned_temporary_of_a_function_of_any_type_is_left_to_rustc() {
+        let source = ReturnedFixture::TEMPORARY_BESIDE_ANY_VALUE;
+        assert_eq!(ReturnedFixture::problem_count(source), 0);
+    }
+}

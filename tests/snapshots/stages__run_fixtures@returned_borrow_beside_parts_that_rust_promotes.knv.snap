@@ -11,3 +11,5 @@ input_file: tests/fixtures/run/returned_borrow_beside_parts_that_rust_promotes.k
 8
 9
 -3
+9223372036854775807
+4

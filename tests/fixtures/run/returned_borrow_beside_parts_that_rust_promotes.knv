@@ -1,5 +1,8 @@
 (def step 2)
 
+(def biggest
+  (rust "i64::max_value()" (fn () int)))
+
 (defstruct held
   :id int
   :size int)
@@ -39,6 +42,12 @@
 (defn of-a-negation ()
   (id-of (->held :id (- 3) :size 1)))
 
+(defn of-a-promoted-call ()
+  (id-of (->held :id (biggest) :size 1)))
+
+(defn of-a-closure-called-in-place (n)
+  (id-of (->held :id ((fn (q) 4) n) :size 1)))
+
 (defn main ()
   (println (of-a-definition))
   (println (of-a-template))
@@ -47,4 +56,6 @@
   (println (beside-a-closure))
   (println (of-a-read-reference))
   (println (of-a-field))
-  (println (of-a-negation)))
+  (println (of-a-negation))
+  (println (of-a-promoted-call))
+  (println (of-a-closure-called-in-place 1)))

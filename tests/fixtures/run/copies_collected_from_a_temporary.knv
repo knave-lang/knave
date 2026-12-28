@@ -1,0 +1,10 @@
+(defn words (s)
+  (collect (copied (vec (trim s)))))
+
+(defn parts (s)
+  (collect (split s (as-str (str ",")))))
+
+(defn main ()
+  (println (len (the (vec (ref str)) (words " a"))))
+  (println (join (the (vec (ref str)) (parts "d,e"))
+                 "-")))

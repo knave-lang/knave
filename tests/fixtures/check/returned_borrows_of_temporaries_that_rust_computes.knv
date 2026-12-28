@@ -17,6 +17,10 @@
 
 (defn same ((o (ref (option int)))) o)
 
+(defn kind-of (text)
+  (println text)
+  "kind")
+
 (defn one-more (n) (+ n 1))
 
 (defn of-a-function-call ()
@@ -36,10 +40,14 @@
 
 (defn of-a-case (n) (same (some n)))
 
+(defn of-a-template-of-constants ()
+  (kind-of (ref (str "a"))))
+
 (defn main ()
   (println (of-a-function-call)
            (of-a-local 1)
            (of-a-part-of-a-part 1)
            (of-a-template-that-calls-a-method)
            (len (of-a-template-that-calls-a-macro)))
-  (println (unwrap-or (deref (of-a-case 1)) 0)))
+  (println (unwrap-or (deref (of-a-case 1)) 0))
+  (println (of-a-template-of-constants)))

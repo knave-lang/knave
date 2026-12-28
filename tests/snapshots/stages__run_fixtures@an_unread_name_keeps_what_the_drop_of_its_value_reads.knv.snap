@@ -1,0 +1,132 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/an_unread_name_keeps_what_the_drop_of_its_value_reads.knv
+---
+ring
+dropbeside
+movedletfalse
+ring
+dropbeside
+movedlet _false
+ring
+dropbeside
+movedlocalfalse
+ring
+dropbeside
+movedlocal _false
+wholeletfalse
+ring
+wholelet _false
+ring
+wholelocalfalse
+ring
+wholelocal _false
+ring
+numberletfalse
+ring
+numberlet _false
+ring
+numberlocalfalse
+ring
+numberlocal _false
+ring
+textletfalse
+ring
+textlet _false
+ring
+textlocalfalse
+ring
+textlocal _false
+ring
+outer textletfalse
+ring
+outer textlet _false
+ring
+outer textlocalfalse
+ring
+outer textlocal _false
+ring
+ring
+borrows of a pairlettrue
+ring
+borrows of a pairlet _true
+ring
+borrows of a pairlocaltrue
+ring
+borrows of a pairlocal _true
+ring
+field of a structlettrue
+ring
+field of a structlet _true
+ring
+field of a structlocaltrue
+ring
+field of a structlocal _true
+field of a borrowletfalse
+ring
+field of a borrowlet _false
+ring
+field of a borrowlocalfalse
+ring
+field of a borrowlocal _false
+ring
+fieldletfalse
+ring
+fieldlet _false
+ring
+fieldlocalfalse
+ring
+fieldlocal _false
+ring
+pairletfalse
+ring
+pairlet _false
+ring
+pairlocalfalse
+ring
+pairlocal _false
+ring
+optionletfalse
+ring
+optionlet _false
+ring
+optionlocalfalse
+ring
+optionlocal _false
+ring
+aroundletfalse
+ring
+aroundlet _false
+ring
+aroundlocalfalse
+ring
+aroundlocal _false
+ring
+withinletfalse
+ring
+withinlet _false
+ring
+withinlocalfalse
+ring
+withinlocal _false
+ring
+structlettrue
+ring
+droploud
+structlet _true
+ring
+droploud
+structlocaltrue
+ring
+droploud
+structlocal _true
+ring
+droploud
+ring
+block7
+plainlettrue
+plainlet _true
+plainlocaltrue
+plainlocal _true
+plain7

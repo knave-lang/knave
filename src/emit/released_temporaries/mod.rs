@@ -13,6 +13,8 @@ mod found_temporaries;
 mod hoisted_arguments;
 mod inner_binding;
 mod kept_block;
+mod lasting_drops;
+mod lasting_values;
 mod lent_part;
 mod method_receivers;
 mod own_statement;

@@ -3,13 +3,12 @@ use super::bound_names::BoundNames;
 use super::drop_effect::DropEffect;
 use super::enclosing_form::EnclosingForm;
 use super::expected_type::ExpectedType;
-use super::extended_owner::ExtendedOwner;
-use super::followed_borrow::FollowedBorrow;
+use super::followed_borrow::{FollowedBorrow, HeldParts};
+use super::lasting_drops::LastingDrops;
+use super::lasting_values::LastingValues;
 use super::lent_part::LentPart;
 use super::method_receivers::MethodReceivers;
-use crate::emit::called_templates::CalledTemplates;
 use crate::emit::owner_rules::OwnerRules;
-use crate::ownership::PromotedConstants;
 use crate::types::{TypedExpr, TypedExprKind};
 
 #[derive(Clone, Copy)]
@@ -75,10 +74,14 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         let Some(temporary) = path.last() else {
             return BorrowEnd::BeyondTheValue;
         };
-        if self.lasts_as_long_as_its_owner(path) || self.is_an_item_of_a_called_closure(path) {
+        if self.lasts_as_long_as_its_owner(path)
+            || self.lasting_values().is_an_item_of_a_called_closure(path)
+        {
             return BorrowEnd::BeyondTheValue;
         }
-        if self.leaves_lasting_values_in_place() && self.outlasts_its_borrow(temporary, path) {
+        if self.leaves_lasting_values_in_place()
+            && self.lasting_values().outlasts_its_borrow(temporary, path)
+        {
             return BorrowEnd::InPlace;
         }
         if self.needs_no_following(temporary, path) {
@@ -92,13 +95,6 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         let is_the_owner = self.owner == Some(path.len() - 1);
         LentPart::at_the_end_of(path).is_some_and(|part| {
             part.is_borrowed() && !is_the_owner && part.needs_the_borrows_of_its_whole(self.rules)
-        })
-    }
-
-    fn is_an_item_of_a_called_closure(self, path: &[&TypedExpr]) -> bool {
-        path.split_last().is_some_and(|(temporary, outside)| {
-            self.is_an_item(temporary)
-                && ExtendedOwner::new(self.rules).is_in_a_called_closure(outside)
         })
     }
 
@@ -117,7 +113,8 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
     fn may_take_another_type_in_place(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
         !self.names.leave_lasting_values_in_place()
             && !matches!(temporary.kind, TypedExprKind::Borrow(..))
-            && (self.is_an_item(temporary) || ExpectedType::new(self.rules).may_differ_at(path))
+            && (self.lasting_values().is_an_item(temporary)
+                || ExpectedType::new(self.rules).may_differ_at(path))
     }
 
     fn lends_a_kept_part(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
@@ -128,58 +125,40 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
     }
 
     fn lasts_as_long_as_its_owner(self, path: &[&TypedExpr]) -> bool {
-        self.owner.is_some_and(|owner| {
-            !FollowedBorrow::along(self.rules, &path[owner..])
-                .into_carried()
-                .is_free()
-        })
+        self.owner
+            .is_some_and(|owner| HeldParts::new(self.rules).borrow_the_last(&path[owner..]))
     }
 
     fn leaves_lasting_values_in_place(self) -> bool {
         self.spared == SparedTemporaries::None || self.names.leave_lasting_values_in_place()
     }
 
-    fn outlasts_its_borrow(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
-        self.is_constant(temporary)
-            || self.is_an_item_lent_in_place(temporary, path)
-            || ExtendedOwner::new(self.rules).ends(path)
-    }
-
-    fn is_an_item_lent_in_place(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
-        let is_borrowed =
-            matches!(path, [.., lender, _] if matches!(lender.kind, TypedExprKind::Borrow(..)));
-        is_borrowed && self.is_an_item(temporary)
-    }
-
-    fn is_an_item(self, temporary: &TypedExpr) -> bool {
-        CalledTemplates::new(self.rules.program(), self.rules.plan()).read_an_item(temporary)
-    }
-
-    fn is_constant(self, temporary: &TypedExpr) -> bool {
-        let constants = PromotedConstants::new(self.rules.program());
-        self.rules.drops_plainly(&temporary.ty) && constants.is_promoted(temporary)
+    fn lasting_values(self) -> LastingValues<'r, 'p> {
+        LastingValues::new(self.rules)
     }
 
     fn followed_end(self, path: &[&TypedExpr]) -> BorrowEnd {
+        if self.names.are_a_local() && LastingDrops::new(self.rules).may_read_the_last(path) {
+            return BorrowEnd::BeyondTheValue;
+        }
         let owner = self.owner.unwrap_or(0);
         let borrow = FollowedBorrow::along_a_value_owned_from(owner, self.rules, path);
         let form = borrow.end();
-        let is_moved_out = form.is_none()
-            && !self.leaves_lasting_values_in_place()
-            && LentPart::at_the_end_of(path)
-                .is_some_and(|part| part.is_moved_out_of_a_dropping_whole(self.rules));
+        let is_moved_out = form.is_none() && self.is_moved_out_of_a_dropping_whole(path);
         if !is_moved_out && self.names.end(self.rules, borrow) {
             return BorrowEnd::InPlace;
         }
         form.map(|end| EnclosingForm::where_a_borrow_ends(self.rules, path, end))
             .filter(|form| form.position() >= owner && form.can_hold_the_owner())
             .map(EnclosingForm::position)
-            .filter(|form| !self.ends_with_the_value(path, *form))
+            .filter(|form| *form > 0 || !self.names.end_with(path[0]))
             .map_or(BorrowEnd::BeyondTheValue, BorrowEnd::WithinForm)
     }
 
-    fn ends_with_the_value(self, path: &[&TypedExpr], form: usize) -> bool {
-        form == 0 && self.names.end_with(path[0])
+    fn is_moved_out_of_a_dropping_whole(self, path: &[&TypedExpr]) -> bool {
+        !self.leaves_lasting_values_in_place()
+            && LentPart::at_the_end_of(path)
+                .is_some_and(|part| part.is_moved_out_of_a_dropping_whole(self.rules))
     }
 }
 

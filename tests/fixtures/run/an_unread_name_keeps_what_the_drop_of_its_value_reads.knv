@@ -1,0 +1,142 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(deftype (sender item)
+  (rust "std::sync::mpsc::SyncSender<{0}>"))
+
+(def send-of
+  (rust "{{ let (sender, _receiver) = std::sync::mpsc::sync_channel(1); let _ = sender.try_send({0}); sender }}"
+    (where (a) (fn (a) (sender a)))))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop" (:name self))))
+
+(defstruct (ring a b)
+  :l a
+  :r b)
+
+(impl destructor (ring a b)
+  (drop (self) (println "ring")))
+
+(defmacro unread (name cell value)
+  (template (do
+              (let (t (unquote value))
+                (println (unquote name)
+                         "let"
+                         (free? (unquote cell))))
+              (let (_ (unquote value))
+                (println (unquote name)
+                         "let _"
+                         (free? (unquote cell))))
+              (do
+                (local t (unquote value))
+                (println (unquote name)
+                         "local"
+                         (free? (unquote cell))))
+              (do
+                (local _ (unquote value))
+                (println (unquote name)
+                         "local _"
+                         (free? (unquote cell)))))))
+
+(type values-that-read-a-lock (fn (cell int) unit))
+
+(defn values-that-read-a-lock (c n)
+  (unread "whole" c
+          (ref (->ring :l (peek (lock-it c)) :r 5)))
+  (unread "number" c
+          (ref (:r (->ring :l (peek (lock-it c)) :r 5))))
+  (unread "text" c
+          (ref (:r (->ring :l (peek (lock-it c))
+                           :r (str "a" n)))))
+  (unread "outer text" c
+          (ref (:r (->ring :l (peek (lock-it c)) :r "outer"))))
+  (unread "borrows of a pair" c
+          (ref (first (ref (ref (pair (ref (->ring :l (peek (lock-it c)) :r 5))
+                                      n))))))
+  (unread "field of a struct" c
+          (:l (ref (->duo :l (ref (->ring :l 5 :r (peek (lock-it c))))
+                          :r 1))))
+  (unread "field of a borrow" c
+          (:r (ref (->ring :l (peek (lock-it c)) :r 5))))
+  (unread "field" c
+          (:r (->ring :l (peek (lock-it c))
+                      :r (vec 5))))
+  (unread "pair" c
+          (pair (ref (->ring :l (peek (lock-it c)) :r 5))
+                1))
+  (unread "option" c
+          (some (ref (->ring :l (peek (lock-it c)) :r 5))))
+  (unread "around" c
+          (ref (->duo :l (->ring :l (peek (lock-it c)) :r 5)
+                      :r 1)))
+  (unread "within" c
+          (ref (->ring :l (->duo :l (peek (lock-it c)) :r 1)
+                       :r 5))))
+
+(type value-that-reads-a-struct (fn (cell) unit))
+
+(defn value-that-reads-a-struct (c)
+  (unread "struct" c
+          (ref (->ring :l (peek (->loud :name (str "loud")))
+                       :r 5))))
+
+(type value-in-a-block (fn (cell) unit))
+
+(defn value-in-a-block (c)
+  (loop (t (do
+             (local kept
+               (ref (->ring :l (peek (lock-it c)) :r 5)))
+             "block"))
+    (println t (held (peek (lock-it c))))))
+
+(type value-that-reads-nothing (fn (cell) unit))
+
+(defn value-that-reads-nothing (c)
+  (unread "plain" c
+          (ref (->duo :l (peek (lock-it c)) :r 5)))
+  (let (t (ref (->duo :l (peek (lock-it c)) :r 5)))
+    (println "plain"
+             (held (peek (lock-it c))))))
+
+(type part-moved-out-of-a-value (fn (cell) unit))
+
+(defn part-moved-out-of-a-value (c)
+  (unread "moved" c
+          (first (pair (send-of (->ring :l (peek (lock-it c)) :r 5))
+                       (peek (->loud :name (str "beside")))))))
+
+(defn main ()
+  (part-moved-out-of-a-value (new-cell))
+  (values-that-read-a-lock (new-cell) 2)
+  (value-that-reads-a-struct (new-cell))
+  (value-in-a-block (new-cell))
+  (value-that-reads-nothing (new-cell)))

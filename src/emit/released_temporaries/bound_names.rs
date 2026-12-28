@@ -34,6 +34,10 @@ pub enum BoundNames<'b, 'p> {
 }
 
 impl<'p> BoundNames<'_, 'p> {
+    pub fn are_a_local(self) -> bool {
+        matches!(self, Self::Local(_))
+    }
+
     pub fn leave_lasting_values_in_place(self) -> bool {
         matches!(self, Self::Parameter(_) | Self::Pattern(_))
     }

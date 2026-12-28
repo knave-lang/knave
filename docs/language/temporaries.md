@@ -58,6 +58,10 @@ So `(as-str (:r (->duo :l (peek (lock-it c)) :r (str "zz"))))` keeps the lock wh
 
 A part whose type can hold no borrow, such as a number, keeps no other part's temporary, unless the value's drop may read it. So `(ref (second (pair (peek (lock-it c)) 5)))` releases the lock.
 
+A value that a `let` or a `local` borrows with a written `ref` stays until the form ends, also when its name is unread or `_`. When its drop may read a borrow, each temporary that it borrows stays too.
+
+So with a `ring` that has a `destructor`, `(let (_ (ref (->ring :l (peek (lock-it c)) :r 5))) ...)` keeps the lock, and a struct without a `destructor` in its place releases it. To release the lock, write the value as a statement before the form.
+
 A part that is a borrow of something else does not point into the value. So `(trim (:r (->duo :l (peek (lock-it c)) :r name)))` releases the lock when `name` is a `(ref str)`.
 
 So does a pattern: `(let-match ((pair _ k) (pair (peek (lock-it c)) name)) ...)` releases the lock before the body, whatever `k` holds.

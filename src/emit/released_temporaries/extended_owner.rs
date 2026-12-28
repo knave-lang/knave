@@ -1,7 +1,9 @@
 use crate::emit::called_templates::CalledTemplates;
 use crate::emit::owner_rules::OwnerRules;
 use crate::emit::path_step::PathStep;
-use crate::types::{TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
+use crate::types::{
+    LentPlaces, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr,
+};
 
 #[derive(Clone, Copy)]
 pub struct ExtendedOwner<'r, 'p> {
@@ -35,6 +37,18 @@ impl<'r, 'p> ExtendedOwner<'r, 'p> {
         };
         let part = self.outermost_part(values);
         part < values.len() && self.each_extends(&path[..=part])
+    }
+
+    pub fn keeps_with_the_binding(self, path: &[&TypedExpr]) -> bool {
+        let outermost = self.outermost_part(&path[..path.len() - 1]);
+        self.is_borrowed(path, outermost)
+            || LentPlaces::new(self.rules.program()).lends_read(path[outermost])
+                && self.each_extends(&path[..=outermost])
+    }
+
+    fn is_borrowed(self, path: &[&TypedExpr], position: usize) -> bool {
+        let outside = &path[..position];
+        outside.last().is_some_and(|form| Self::is_a_borrow(form)) && self.each_extends(outside)
     }
 
     fn outermost_part(self, values: &[&TypedExpr]) -> usize {

@@ -11,6 +11,10 @@ use crate::emit::owner_rules::OwnerRules;
 use crate::ownership::CarriedType;
 use crate::types::TypedExpr;
 
+mod held_parts;
+
+pub use held_parts::HeldParts;
+
 pub struct FollowedBorrow<'r, 'p> {
     rules: &'r OwnerRules<'p>,
     carried: Option<CarriedType>,

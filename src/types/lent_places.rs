@@ -1,5 +1,5 @@
 use super::ty::Type;
-use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
+use super::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr};
 use super::unborrowed::Unborrowed;
 use crate::core::ReferenceKind;
 
@@ -22,6 +22,15 @@ impl<'p> LentPlaces<'p> {
                 (kind, &lent.ty),
                 (ReferenceKind::Shared, Type::Ref(..)) | (ReferenceKind::Mutable, Type::Mut(..))
             )
+    }
+
+    pub fn lends_read(&self, read: &TypedExpr) -> bool {
+        match &read.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
+                self.lends_field(&owner.ty, &label.name, &read.ty)
+            }
+            _ => false,
+        }
     }
 
     pub fn lends_field(&self, owner: &Type, field: &str, read: &Type) -> bool {

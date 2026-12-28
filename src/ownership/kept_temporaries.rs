@@ -163,7 +163,7 @@ impl<'p> KeptTemporaries<'p> {
             .zip(call.called.arguments)
             .filter(|(parameter, _)| kept.contains(&parameter.binding))
             .filter_map(|(parameter, argument)| {
-                let lent = self.lent(call, parameter, &argument.value)?;
+                let lent = self.lent(call, parameter, argument)?;
                 let diagnostic = self.diagnostic(call, parameter, &lent);
                 Some(KeptByArgument::new(
                     &argument.value,
@@ -178,7 +178,7 @@ impl<'p> KeptTemporaries<'p> {
         &self,
         call: &OutlivingCall<'_, 'p>,
         parameter: &TypedBinder,
-        argument: &'p TypedExpr,
+        argument: &'p TypedArgument,
     ) -> Option<LentValue<'p>> {
         let kept_call = KeptCall {
             argument,

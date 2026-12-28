@@ -82,6 +82,10 @@ A reference into a place, as `(as-str s)` or `(at names 0)`, borrows no temporar
 
 A reference into a temporary, as `(as-str (str "ana"))` or `(at (vec 1 2) 0)`, is checked as the temporary it points into, through each call whose result borrows from an argument, and so is a borrow held inside an owned argument, as `(vec (as-str (str "a")))`.
 
+An argument that is a reference to the borrow that the result keeps is copied through that reference, so only what lies beneath it is checked. With `(defn hello (name) (fn () (println (str "hi " name))))`, `(hello (at (ref (vec (as-str y))) 0))` keeps only the borrow of `y`, and not the `vec`.
+
+A result that keeps the reference itself is an `L0520`, as when another call passes `hello` an `int`, which makes `hello` generic, or with `(defn greeter (name) (fn () name))`.
+
 A value that a local inside the argument owns, as `x` in `(let (x (str "ana")) (as-str x))`, is an `L0520` too, labeled as dropped at the end of its block.
 
 So is a value that a local of a block the result leaves owns, as `v` in `(if c (let (v (vec 1)) (sizer v)) ...)` or in a `match` arm's `let`, also when the block returns the result through a local, as `g` in `(let (v (vec 1) g (sizer v)) g)`, and when the local takes a value moved out of a place, as `ys` in `(let (ys xs) (sizer ys))`.

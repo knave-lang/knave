@@ -1,7 +1,7 @@
-use crate::types::TypedExpr;
+use crate::types::{TypedArgument, TypedExpr};
 
 #[derive(Clone, Copy)]
 pub struct KeptCall<'e> {
-    pub argument: &'e TypedExpr,
+    pub argument: &'e TypedArgument,
     pub outliving: &'e TypedExpr,
 }

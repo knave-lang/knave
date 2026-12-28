@@ -13,8 +13,8 @@ use crate::ownership::promoted_constants::PromotedConstants;
 use crate::ownership::result_scope::ResultScope;
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    CopyRules, ParamMode, ParameterModes, Type, TypedBinder, TypedBlock, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram,
+    CopyRules, ParamMode, ParameterModes, SingleInstantiations, Type, TypedBinder, TypedBlock,
+    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct LentTemporary<'p> {
@@ -58,9 +58,13 @@ impl<'p> LentTemporary<'p> {
         let owned_parameters = OwnedParameters::default();
         let locals = (scope.walked_locals(), scope.argument_locals());
         let walk = ArgumentWalk::new(&self.lenders, &owned_parameters, locals);
-        let reached = walk.first_temporary([scope.kept_by(parameter)])?;
+        let reached = walk.first_temporary([scope.kept_by(parameter, self.instantiations())])?;
         let kind = self.kind_of_kept(scope, result, reached.value());
         Some(LentValue::of(reached, kind))
+    }
+
+    fn instantiations(&self) -> &SingleInstantiations {
+        &self.lenders.program.ownership.single_instantiations
     }
 
     fn kind_of_kept(
@@ -95,7 +99,7 @@ impl<'p> LentTemporary<'p> {
         let owned_parameters = result.owned_parameters();
         let locals = (function_locals, scope.argument_locals());
         let walk = ArgumentWalk::new(&self.lenders, &owned_parameters, locals);
-        let reached = walk.first_temporary([scope.kept_by(parameter)])?;
+        let reached = walk.first_temporary([scope.kept_by(parameter, self.instantiations())])?;
         let value = reached.value();
         let search = OwnedParameterSearch {
             lent: self,
@@ -174,8 +178,7 @@ impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
         let Type::Generic(generic) = parameter.referent() else {
             return false;
         };
-        let instantiations = &self.lent.lenders.program.ownership.single_instantiations;
-        instantiations
+        (self.lent.instantiations())
             .type_of(*generic)
             .is_some_and(|pinned| !pinned.is_reference() && self.lent.copy.is_small_copy(pinned))
     }

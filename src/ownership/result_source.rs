@@ -1,6 +1,7 @@
 use super::loan_slots::WantedSlots;
 use crate::types::{
-    Borrow, ExtraLayers, PositionTie, Type, TypedArgument, TypedExpr, TypedProgram,
+    Borrow, ExtraLayers, PositionTie, SingleInstantiations, Type, TypedArgument, TypedExpr,
+    TypedProgram,
 };
 
 pub struct ResultSource<'e> {
@@ -16,16 +17,22 @@ pub struct KeptArgument<'e, 't> {
 }
 
 impl<'e> ResultSource<'e> {
-    pub fn kept_by_closure(parameter: &Type, argument: &'e TypedExpr) -> Self {
+    pub fn kept_by_closure(
+        parameter: &Type,
+        argument: &'e TypedArgument,
+        instantiations: &SingleInstantiations,
+    ) -> Self {
         let tie = if parameter.is_reference() {
             PositionTie::Lent
         } else {
             PositionTie::Held
         };
+        let settled = (instantiations.settle_references_of(parameter)).then_some(parameter);
+        let layers_copied_through = ExtraLayers::of(argument, settled).count();
         Self {
             tie,
-            argument,
-            wanted: WantedSlots::all(),
+            argument: &argument.value,
+            wanted: WantedSlots::all().behind_references(layers_copied_through),
         }
     }
 

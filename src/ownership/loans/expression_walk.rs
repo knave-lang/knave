@@ -20,8 +20,7 @@ pub trait ExpressionWalk<'w> {
     }
 
     fn end_statement(&mut self, begun: PointId, ended: PointId) {
-        let lender = self.builder().lender(ended);
-        lender.receipts().end_statement(begun, ended);
+        self.builder().end_statement(begun, ended);
     }
 
     fn may_hold_a_borrow(&self, ty: &Type) -> bool {

@@ -1,6 +1,6 @@
-use super::arm_exit::ArmExit;
 use super::body_exits::BodyExits;
 use super::body_facts::BodyFacts;
+use super::body_records::BodyRecords;
 use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
@@ -9,7 +9,9 @@ use super::loan_table::LoanTable;
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::point_id::PointId;
+use super::receipts::Receipts;
 use super::value_regions::ValueRegions;
+use super::walked_body::WalkedBody;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::TypedBinder;
@@ -18,9 +20,9 @@ use crate::types::TypedBinder;
 pub struct BodyBuilder<'w> {
     graph: ControlFlowGraph,
     loans: LoanTable,
+    receipts: Receipts,
     regions: ValueRegions,
     loops: LoopHeads<'w>,
-    arms: Vec<ArmExit<'w>>,
 }
 
 impl<'w> BodyBuilder<'w> {
@@ -39,27 +41,32 @@ impl<'w> BodyBuilder<'w> {
         self.regions.flow_into(binder.binding, held);
     }
 
-    pub fn leave_arm(&mut self, exit: ArmExit<'w>) {
-        if !exit.holds_nothing() {
-            self.arms.push(exit);
-        }
+    pub fn end_statement(&mut self, begun: PointId, ended: PointId) {
+        self.receipts.end_statement(begun, ended);
     }
 
     pub fn lender(&mut self, point: PointId) -> Lender<'_> {
-        Lender::new(&mut self.graph, &mut self.loans, point)
+        let records = BodyRecords {
+            graph: &mut self.graph,
+            loans: &mut self.loans,
+            receipts: &mut self.receipts,
+        };
+        Lender::new(records, point)
     }
 
     pub fn loops(&mut self) -> LoopScope<'_, 'w> {
         LoopScope::new(&mut self.graph, &mut self.loops)
     }
 
-    pub fn into_facts(self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
-        BodyFacts::new(self.graph.finished(), self.loans, self.regions)
-            .leaving_by(BodyExits {
-                returned,
-                arms: self.arms,
-            })
-            .with_closures(closures)
+    pub fn into_facts(self, exits: BodyExits<'w>, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
+        BodyFacts::new(WalkedBody {
+            graph: self.graph.finished(),
+            loans: self.loans,
+            receipts: self.receipts,
+            regions: self.regions,
+            exits,
+            closures,
+        })
     }
 }
 

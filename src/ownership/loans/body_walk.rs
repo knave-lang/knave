@@ -2,6 +2,7 @@ use super::access::Borrowing;
 use super::arm_entry::ArmEntry;
 use super::arm_exit::ArmExit;
 use super::body_builder::BodyBuilder;
+use super::body_exits::BodyExits;
 use super::body_facts::BodyFacts;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
@@ -31,6 +32,7 @@ pub struct BodyWalk<'w> {
     rules: &'w LoanRules<'w>,
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
+    exits: BodyExits<'w>,
     discarded: DiscardedArms,
 }
 
@@ -40,25 +42,27 @@ impl<'w> BodyWalk<'w> {
             rules,
             builder: BodyBuilder::default(),
             closures: Vec::new(),
+            exits: BodyExits::default(),
             discarded: DiscardedArms::default(),
         }
     }
 
     pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
         let tail = self.block(&lambda.body, PointId::ENTRY);
-        self.builder.into_facts(tail.held, self.closures)
+        self.exits.returned = tail.held;
+        self.builder.into_facts(self.exits, self.closures)
     }
 
     pub fn walk_beside(mut self, call: PassedCall<'w>, closure: usize) -> BodyFacts<'w> {
         let site = CallSite::new(call.callee, call.arguments, self.rules);
         let (_, passed) = CallWalk::new(&mut self, site).passed(PointId::ENTRY);
-        let beside = passed
+        self.exits.returned = passed
             .iter()
             .enumerate()
             .filter(|(position, _)| *position != closure)
             .map(|(_, passed)| passed.all())
             .fold(Holdings::default(), Holdings::merged);
-        self.builder.into_facts(beside, self.closures)
+        self.builder.into_facts(self.exits, self.closures)
     }
 
     fn expr_holding(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
@@ -218,7 +222,9 @@ impl<'w> BodyWalk<'w> {
                 let left = self.block(&arm.body, bound);
                 if !self.discarded.include(arm) {
                     let exit = ArmExit::new(arm, matched, left.held.clone());
-                    self.builder.leave_arm(exit);
+                    self.exits
+                        .arms
+                        .extend(Some(exit).filter(ArmExit::holds_something));
                 }
                 left
             })

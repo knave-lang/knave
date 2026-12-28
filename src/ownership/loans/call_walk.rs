@@ -45,7 +45,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             made: point,
         };
         let call = self.site.receipt(points, &called.held);
-        lender.receipts().add_call(call);
+        lender.add_call(call);
         (Walked::holding(point, called.held), passed)
     }
 }

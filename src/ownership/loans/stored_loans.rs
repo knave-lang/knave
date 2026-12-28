@@ -4,35 +4,39 @@ use super::held_value::HeldValue;
 use super::holders_by_loan::HoldersByLoan;
 use super::holdings::Holdings;
 use super::loan_id::LoanId;
-use super::loan_table::LoanTable;
 use super::loans_beside_closures::LoansBesideClosures;
-use super::point_graph::PointGraph;
 use super::receiving_call::ReceivingCall;
 use super::storing_locals::StoringLocals;
 use super::value_regions::ValueRegions;
+use super::walked_body::WalkedBody;
 use crate::core::BindingId;
 
 pub struct StoredLoans<'b> {
-    pub graph: &'b PointGraph,
-    pub loans: &'b LoanTable,
-    pub regions: ValueRegions,
-    pub returned: &'b Holdings,
+    body: &'b WalkedBody<'b>,
+    regions: ValueRegions,
 }
 
 impl<'b> StoredLoans<'b> {
+    pub fn of(body: &'b WalkedBody<'_>) -> Self {
+        Self {
+            body,
+            regions: body.regions.clone(),
+        }
+    }
+
     pub fn held_after_flowing_into(mut self, storing: &StoringLocals) -> LoansBesideClosures<'b> {
         while self.grow(storing) {}
         LoansBesideClosures {
-            graph: self.graph,
-            loans: self.loans,
-            calls: (self.loans.receipts().calls().iter())
+            graph: &self.body.graph,
+            loans: &self.body.loans,
+            calls: (self.body.receipts.calls().iter())
                 .map(|call| (call, self.received_by(call)))
                 .collect(),
-            temporaries: (self.loans.receipts().temporaries().iter())
+            temporaries: (self.body.receipts.temporaries().iter())
                 .map(|temporary| (temporary, self.regions.of_holdings(&temporary.held)))
                 .collect(),
             holders: HoldersByLoan::of(&self.regions),
-            returned: self.regions.of_holdings(self.returned),
+            returned: self.regions.of_holdings(&self.body.exits.returned),
         }
     }
 
@@ -46,7 +50,7 @@ impl<'b> StoredLoans<'b> {
     }
 
     fn stored(&self, storing: &StoringLocals) -> Vec<(BindingId, LoanId)> {
-        (self.loans.receipts().calls().iter())
+        (self.body.receipts.calls().iter())
             .flat_map(|call| self.stored_among(&self.received_by(call), storing))
             .collect()
     }
@@ -57,7 +61,7 @@ impl<'b> StoredLoans<'b> {
         storing: &StoringLocals,
     ) -> Vec<(BindingId, LoanId)> {
         let stores: BTreeSet<BindingId> = (met.iter())
-            .filter(|loan| storing.may_store_through(self.loans.loan(**loan)))
+            .filter(|loan| storing.may_store_through(self.body.loans.loan(**loan)))
             .map(|loan| self.lender_of(*loan))
             .collect();
         (stores.into_iter())
@@ -67,11 +71,11 @@ impl<'b> StoredLoans<'b> {
     }
 
     fn lender_of(&self, loan: LoanId) -> BindingId {
-        self.loans.loan(loan).lending().lent().root()
+        self.body.loans.loan(loan).lending().lent().root()
     }
 
     fn received_by(&self, call: &ReceivingCall) -> BTreeSet<LoanId> {
-        let facts = self.graph.facts(call.made_at());
+        let facts = self.body.graph.facts(call.made_at());
         let passed = (facts.used_values())
             .map(|value| Holdings::from(HeldValue::of(value)))
             .fold(call.called(), Holdings::merged);

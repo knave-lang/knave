@@ -222,6 +222,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::body_records::BodyRecords;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
@@ -230,6 +231,7 @@ mod tests {
     use crate::ownership::loans::loan_rules::LoanRules;
     use crate::ownership::loans::loan_table::LoanTable;
     use crate::ownership::loans::point_id::PointId;
+    use crate::ownership::loans::receipts::Receipts;
     use crate::ownership::result_ties::ResultTies;
     use crate::source::SourceMap;
     use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
@@ -290,7 +292,13 @@ mod tests {
             let passing = <dyn Passing>::of(&argument, None, &rules);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
-            let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
+            let mut receipts = Receipts::default();
+            let records = BodyRecords {
+                graph: &mut graph,
+                loans: &mut loans,
+                receipts: &mut receipts,
+            };
+            let mut lender = Lender::new(records, PointId::ENTRY);
             let held = Holdings::from(HeldValue::of(self.source.binder("v").binding));
             let passed = passing.pass(
                 PassedArgument::new(&argument, held, &rules.stored_references()),
@@ -309,8 +317,14 @@ mod tests {
             let passing = <dyn Passing>::of(&argument, parameter, &rules);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
+            let mut receipts = Receipts::default();
             let passed = {
-                let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
+                let records = BodyRecords {
+                    graph: &mut graph,
+                    loans: &mut loans,
+                    receipts: &mut receipts,
+                };
+                let mut lender = Lender::new(records, PointId::ENTRY);
                 let held = Holdings::from(HeldValue::of(Self::binding_of(&argument)));
                 passing.pass(
                     PassedArgument::new(&argument, held, &rules.stored_references()),

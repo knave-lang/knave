@@ -8,6 +8,7 @@ mod body_builder;
 mod body_exits;
 mod body_facts;
 mod body_findings;
+mod body_records;
 mod body_walk;
 mod borrow_holding_types;
 mod borrow_origin;
@@ -96,6 +97,7 @@ mod value_origins;
 mod value_regions;
 mod value_use;
 mod walked;
+mod walked_body;
 
 pub use access::Borrowing;
 pub use body_facts::BodyFacts;

@@ -46,3 +46,36 @@ impl<'s> KnownParameters<'_, 's> {
         (slot.entries().first()).is_none_or(|entry| self.held.is_settled(&entry))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::KnownParameters;
+    use crate::core::BindingId;
+    use crate::emit::function_slots::function_slot::FunctionSlot;
+    use crate::emit::function_slots::known_function::KnownFunction;
+    use crate::emit::function_slots::slot_arena::SlotArena;
+    use crate::emit::function_slots::slot_entries::SlotEntries;
+    use crate::emit::function_slots::slot_entry::{SlotSource, TypeReach};
+    use crate::emit::function_slots::slot_place::SlotPlace;
+    use crate::emit::function_slots::slot_signature::SlotSignature;
+    use crate::emit::function_slots::slot_type::SlotType;
+    use crate::emit::function_slots::written_sites::WrittenSites;
+    use crate::types::Type;
+
+    #[test]
+    fn a_parameter_that_only_a_typed_let_holds_is_known() {
+        let [local, function] = [1, 2].map(BindingId::from_index);
+        let mut slots = SlotArena::default();
+        let parameter = slots.add(FunctionSlot::default());
+        (slots.get_mut(parameter)).enter(SlotEntries::of_empty_let(local));
+        let signature = SlotSignature::new(vec![Type::Var(parameter)], Type::unit());
+        let known = KnownFunction::from(signature);
+        let taker = slots.add(FunctionSlot::new(SlotPlace::default(), known));
+        let source = SlotSource::Known(SlotType::TakesFunction(function));
+        slots.enter(taker, source, TypeReach::Open);
+        let mut sites = WrittenSites::default();
+        sites.add_lets([local]);
+        let types = KnownParameters::held_types(&slots, &sites);
+        assert!(types.get(taker) == Some(SlotType::Named(function)));
+    }
+}

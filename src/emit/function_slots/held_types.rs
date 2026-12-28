@@ -252,4 +252,24 @@ mod tests {
         let types = HeldTypes::filled(&fixture.slots, &fixture.sites, FxHashSet::default());
         assert!(fixture.ring.iter().all(|slot| types.needs_type(*slot)));
     }
+
+    #[test]
+    fn a_raise_keeps_the_higher_type_that_a_slot_holds() {
+        let fixture = RingFixture::new([1, 2, 3].map(RingFixture::function));
+        let mut types = fixture.unfilled();
+        let slot = fixture.ring[0];
+        assert!(types.raise(slot, SlotType::Captured));
+        assert!(!types.raise(slot, SlotType::Pointer));
+        assert!(types.get(slot) == Some(SlotType::Captured));
+    }
+
+    #[test]
+    fn a_slot_that_reads_an_empty_slot_is_unknown() {
+        let mut slots = SlotArena::default();
+        let [empty, reader] = [(); 2].map(|()| slots.add(FunctionSlot::default()));
+        slots.enter(reader, SlotSource::Slot(empty), TypeReach::Open);
+        let sites = WrittenSites::default();
+        let types = HeldTypes::filled(&slots, &sites, FxHashSet::default());
+        assert!(types.get(reader) == Some(SlotType::Unknown));
+    }
 }

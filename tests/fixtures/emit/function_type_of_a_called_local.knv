@@ -78,6 +78,12 @@
     (println (run (fn (number) (+ number 3))))
     (println (run next-one))))
 
+(defn holds-a-closure-called-with-two-functions (early)
+  (let (run (fn ((give (fn (int) int))) (give 2)))
+    (println (run next-one))
+    (println (run previous-one))
+    (println ((if early run once) next-one))))
+
 (defn main ()
   (called-with-a-closure)
   (called-with-a-name)
@@ -87,4 +93,5 @@
   (passed-to-a-loop)
   (holds-a-pointer)
   (called-alone)
-  (called-with-two-functions))
+  (called-with-two-functions)
+  (holds-a-closure-called-with-two-functions true))

@@ -1,0 +1,28 @@
+(defstruct film
+  :title string)
+
+(defn title-of (item)
+  (clone (:title item)))
+
+(type on-film
+  (fn ((fn ((ref film)) string)) string))
+
+(defn on-film (read)
+  (read (ref (->film (str "a")))))
+
+(defn push-one! (items) (push! items 1))
+
+(type twice!
+  (fn ((fn ((mut (vec i64))) unit)
+       (mut (vec i64)))
+    unit))
+
+(defn twice! (change items)
+  (change items)
+  (change items))
+
+(defn main ()
+  (local numbers (vec 1))
+  (println (on-film title-of))
+  (twice! push-one! (mut numbers))
+  (println (len numbers)))

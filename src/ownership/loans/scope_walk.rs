@@ -112,7 +112,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
     }
 
     fn kept_names(&mut self, matched: &'w TypedMatch, arm: &'w TypedArm) -> Vec<&'w TypedBinder> {
-        if self.walk.builder().scopes().arms().discard(arm) {
+        if self.walk.builder().scopes().arms().have_discarded(arm) {
             return Vec::new();
         }
         KeptNames::from(self.walk.rules()).of_arm(matched, arm)

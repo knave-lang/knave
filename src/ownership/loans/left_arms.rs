@@ -14,7 +14,7 @@ impl<'w> LeftArms<'w> {
         self.discarded.discard_leading_values(block);
     }
 
-    pub fn discard(&self, arm: &TypedArm) -> bool {
+    pub fn have_discarded(&self, arm: &TypedArm) -> bool {
         self.discarded.include(arm)
     }
 
@@ -31,7 +31,7 @@ impl<'w> LeftArms<'w> {
     }
 
     pub fn leave(&mut self, exit: ArmExit<'w>) {
-        if !exit.holds_nothing() && !self.discard(exit.arm()) {
+        if !exit.holds_nothing() && !self.have_discarded(exit.arm()) {
             self.exits.push(exit);
         }
     }

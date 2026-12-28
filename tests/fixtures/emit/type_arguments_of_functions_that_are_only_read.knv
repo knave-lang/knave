@@ -1,0 +1,64 @@
+(use kernel new)
+
+(type empty (where (a) (fn () (vec a))))
+
+(defn empty () (vec))
+
+(type none-of
+  (where (a) (fn () (option a))))
+
+(defn none-of () none)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(defn measured (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (len v) (the int step))))
+
+(defn measured-beside-a-closure (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        g (fn (x) (+ x (the int step))))
+    (println (g 1) (len v))))
+
+(defn measured-in-a-branch (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        g (fn (x) (+ x (the int step))))
+    (if (> step 1)
+      (println (len v))
+      (println (g 1)))))
+
+(defn measured-through-an-alias (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        w v)
+    (println (len w) (the int step))))
+
+(defn measured-in-a-field (step)
+  (let (c (new cell
+            (held (the (vec (fn (int) int)) (empty)))
+            (weight 1))
+        g (fn (x) (+ x (the int step))))
+    (println (g 1) (len (:held c)))))
+
+(defn called-from-an-option (step)
+  (let (o (the (option (fn (int) int)) (none-of))
+        g (fn (x) (+ x (the int step))))
+    (println (g 1)
+             (match o ((some h) (h 1)) (none 0)))))
+
+(defn called-from-a-scrutinee (step)
+  (let (g (fn (x) (+ x (the int step))))
+    (println (g 1)
+             (match (none-of)
+               ((some h) (the int (h (the int step))))
+               (none 0)))))
+
+(defn main ()
+  (measured 2)
+  (measured-beside-a-closure 2)
+  (measured-in-a-branch 2)
+  (measured-through-an-alias 2)
+  (measured-in-a-field 2)
+  (called-from-an-option 2)
+  (called-from-a-scrutinee 2))

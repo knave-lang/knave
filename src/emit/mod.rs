@@ -15,6 +15,7 @@ mod callee_definitions;
 mod cast_array;
 mod closure_hold;
 mod closure_holds;
+mod closure_reach;
 mod coerced_parameters;
 mod constructed_types;
 mod constructor_template;

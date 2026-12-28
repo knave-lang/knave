@@ -23,8 +23,18 @@
 ## Types that hold a function
 
 - A closure that captures has no type that Rust can name, so a type argument that holds a function is left to Rust. `(let (v (empty)) (push! v (fn (x) (+ x step))))` emits `let mut v = empty();`.
-- The call writes the function as a pointer, as in `empty::<fn(i64) -> i64>()`, where no closure can reach the type:
+- The call writes the function as a pointer, as in `empty::<fn(i64) -> i64>()`, where the compiler can tell that no closure reaches the type:
 
-  - in a `match` scrutinee
-  - in a `let` that states the type, as in `(the (vec (fn (int) int)) (empty))`, if no later line of the block stores a closure in the local
-  - in a function whose result holds a function, if neither its body nor its parameters give a function value
+  - in a function that has no parameter that holds a function and whose body gives no function value
+  - in a `let` that states the type, as in `(the (vec (fn (int) int)) (empty))`, if each later line of the block only reads the local
+  - in a `match` scrutinee, if each arm only reads the names that it binds to a function
+
+- A line only reads a local if it calls the local, matches on it, or passes it to a call whose result holds no function and whose other arguments can hold no closure.
+- Everywhere else the call writes no type argument. If later code then fixes no type either, rustc reports the missing type with E0282. An example is an alias of the empty list beside a closure that the list never holds:
+
+  ```lisp
+  (let (v (the (vec (fn (int) int)) (empty))
+        w v
+        add (fn (x) (+ x (the int step))))
+    (println (add 1) (len w)))
+  ```

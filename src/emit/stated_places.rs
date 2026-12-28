@@ -1,5 +1,6 @@
 use rustc_hash::FxHashMap;
 
+use super::closure_reach::ClosureReach;
 use super::declared_payloads::DeclaredPayloads;
 use super::declared_places::DeclaredPlaces;
 use super::function_types::FunctionTypes;
@@ -36,11 +37,13 @@ impl<'a> StatedPlaces<'a> {
     }
 
     fn definition(&mut self, value: &TypedExpr) {
+        if let TypedExprKind::Fn(lambda) = &value.kind
+            && !FunctionValues::new(self.callees.plan()).arise_in(lambda)
+        {
+            self.function_types = FunctionTypes::Spelled;
+        }
         match &value.kind {
             TypedExprKind::Fn(lambda) if Self::returns_a_function(value) => {
-                if !FunctionValues::new(self.callees.plan()).arise_in(lambda) {
-                    self.function_types = FunctionTypes::Spelled;
-                }
                 self.lambda(lambda, Place::Opaque);
             }
             _ => self.expr(value, Place::Stated),
@@ -147,7 +150,10 @@ impl<'a> StatedPlaces<'a> {
                 self.expr(otherwise, place);
             }
             TypedControl::Match(matched) => {
-                let outer = std::mem::replace(&mut self.function_types, FunctionTypes::Spelled);
+                let outer = self.function_types;
+                if self.closure_reach().misses_the_parts_of(matched) {
+                    self.function_types = FunctionTypes::Spelled;
+                }
                 self.expr(&matched.value, Place::Open);
                 self.function_types = outer;
                 for arm in &matched.arms {
@@ -175,13 +181,17 @@ impl<'a> StatedPlaces<'a> {
         let place = self.declared.of_let(binder, value);
         let spells = place == Place::Open
             && value.holds_written_type()
-            && !FunctionValues::are_stored_in(binder.binding, later);
+            && self.closure_reach().misses(binder.binding, later);
         let outer = self.function_types;
         if spells {
             self.function_types = FunctionTypes::Spelled;
         }
         self.expr(value.let_block_value().unwrap_or(value), place);
         self.function_types = outer;
+    }
+
+    fn closure_reach(&self) -> ClosureReach<'a> {
+        ClosureReach::new(self.callees.plan())
     }
 
     fn structure(&mut self, structure: &TypedStructExpr) {

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_value_of_a_temporary_is_owned.knv
+---
+23
+a11

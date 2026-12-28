@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_borrow_through_a_template_that_names_a_place.knv
+---
+ab
+1
+2
+2
+2
+1
+cd
+2
+1

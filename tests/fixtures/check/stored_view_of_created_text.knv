@@ -1,0 +1,6 @@
+(defn tidy (s) (trim s))
+
+(defn g (n)
+  (vec (tidy (as-str (str " a" n)))))
+
+(defn main () (println (len (g 1))))

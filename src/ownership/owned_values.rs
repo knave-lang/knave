@@ -1,3 +1,7 @@
+mod binding_scope;
+
+pub(super) use binding_scope::BindingScope;
+
 use super::dropped_value::DroppedValue;
 use super::parameter_owner::ParameterOwner;
 use crate::core::BindingId;
@@ -5,10 +9,11 @@ use crate::types::{
     DeclaredTypes, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
     TypedLambda, TypedMatch,
 };
+use binding_scope::ScopeBody;
 
 #[derive(Clone, Copy)]
 pub(super) struct OwnedValues<'e> {
-    lambda: &'e TypedLambda,
+    scope: BindingScope<'e>,
     owner: ParameterOwner,
 }
 
@@ -18,8 +23,11 @@ struct OwnedValue<'e> {
 }
 
 impl<'e> OwnedValues<'e> {
-    pub fn new(lambda: &'e TypedLambda, owner: ParameterOwner) -> Self {
-        Self { lambda, owner }
+    pub fn new(scope: impl Into<BindingScope<'e>>, owner: ParameterOwner) -> Self {
+        Self {
+            scope: scope.into(),
+            owner,
+        }
     }
 
     pub fn of(&self, binding: BindingId) -> Option<DroppedValue> {
@@ -37,12 +45,7 @@ impl<'e> OwnedValues<'e> {
     }
 
     fn owned_by(&self, binding: BindingId) -> Option<OwnedValue<'e>> {
-        match self
-            .lambda
-            .params
-            .iter()
-            .find(|parameter| parameter.binding == binding)
-        {
+        match self.scope.parameter(binding) {
             Some(parameter) if parameter.ty.is_reference() => None,
             Some(parameter) => Some(OwnedValue {
                 binder: parameter,
@@ -53,7 +56,10 @@ impl<'e> OwnedValues<'e> {
     }
 
     fn owned_local(&self, binding: BindingId) -> Option<OwnedValue<'e>> {
-        let binder = Self::owned_binder_in(&self.lambda.body, binding)?;
+        let binder = match self.scope.body() {
+            ScopeBody::Block(block) => Self::owned_binder_in(block, binding),
+            ScopeBody::Value(value) => Self::owned_binder_inside(value, binding),
+        }?;
         let dropped = if self.outlives_every_block(binding) {
             DroppedValue::Local(binder.span)
         } else {
@@ -63,15 +69,8 @@ impl<'e> OwnedValues<'e> {
     }
 
     fn outlives_every_block(&self, binding: BindingId) -> bool {
-        self.owner.keeps_body_locals_until_return() && self.binds_in_body(binding)
-    }
-
-    fn binds_in_body(&self, binding: BindingId) -> bool {
-        self.lambda
-            .body
-            .items
-            .iter()
-            .any(|item| matches!(item, TypedBodyItem::Let(binder, _) if binder.binding == binding))
+        self.owner.keeps_body_locals_until_return()
+            && self.scope.binds_in_the_function_body(binding)
     }
 
     fn owned_binder_in(block: &'e TypedBlock, binding: BindingId) -> Option<&'e TypedBinder> {

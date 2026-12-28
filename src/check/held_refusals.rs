@@ -259,6 +259,38 @@ mod tests {
     }
 
     #[test]
+    fn a_new_returned_borrow_replaces_only_one_inside_it() {
+        let known = HeldFixture::of(HeldFixture::KNOWN);
+        let [inner, outer] = [1, 3].map(|length| known.place(length));
+        let left = |first, later| {
+            known.left_of_both(known.borrowed(first, first), known.borrowed(later, later))
+        };
+        assert_eq!([left(inner, outer), left(outer, inner)], [1, 2]);
+    }
+
+    #[test]
+    fn only_a_returned_borrow_is_replaced_by_one_around_it() {
+        let known = HeldFixture::of(HeldFixture::KNOWN);
+        let [inner, outer] = [1, 3].map(|length| known.place(length));
+        let moved = |place| known.caused(DiagnosticCode::USE_AFTER_MOVE, place, place);
+        let left = [
+            known.left_of_both(moved(inner), known.borrowed(outer, outer)),
+            known.left_of_both(known.borrowed(inner, inner), moved(outer)),
+        ];
+        assert_eq!(left, [2, 2]);
+    }
+
+    #[test]
+    fn a_returned_borrow_found_before_stands_beside_one_inside_it() {
+        let known = HeldFixture::of(HeldFixture::KNOWN);
+        let [inner, outer] = [1, 3].map(|length| known.place(length));
+        let outer_borrow = known.borrowed(outer, outer);
+        let mut both = known.borrowed(inner, inner);
+        both.extend(outer_borrow.clone());
+        assert_eq!(known.left_of_both(both, outer_borrow), 2);
+    }
+
+    #[test]
     fn a_block_that_the_borrow_does_not_leave_keeps_no_error() {
         let returned = |open: &HeldFixture| open.error(DiagnosticCode::LOCAL_BORROW);
         let (open, text) = (

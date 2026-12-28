@@ -29,6 +29,9 @@ impl HeldRefusal {
     }
 
     fn goes_away_in(&self, later: &mut LaterRun<'_>) -> bool {
+        if later.finds_a_borrow_around(&self.error) {
+            return true;
+        }
         if !self.learns_its_type_in(later.program()) {
             return false;
         }

@@ -1,10 +1,11 @@
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics};
 use crate::source::Span;
 use crate::types::{ProgramDefinitions, TypedProgram};
 
 pub(super) struct LaterRun<'r> {
     program: &'r TypedProgram,
     found: &'r Diagnostics,
+    new_errors: Vec<&'r Diagnostic>,
     unused_new_errors: Vec<&'r Diagnostic>,
 }
 
@@ -17,7 +18,8 @@ impl<'r> LaterRun<'r> {
         Self {
             program,
             found,
-            unused_new_errors: new_errors,
+            unused_new_errors: new_errors.clone(),
+            new_errors,
         }
     }
 
@@ -27,6 +29,14 @@ impl<'r> LaterRun<'r> {
 
     pub(super) fn finds_again(&self, held: &Diagnostic) -> bool {
         (self.found.into_iter()).any(|error| error.reports_the_error_of(held))
+    }
+
+    pub(super) fn finds_a_borrow_around(&self, held: &Diagnostic) -> bool {
+        let is_a_borrow = |error: &Diagnostic| error.code() == Some(&DiagnosticCode::LOCAL_BORROW);
+        let place = held.primary().span();
+        is_a_borrow(held)
+            && (self.new_errors.iter())
+                .any(|error| is_a_borrow(error) && error.primary().span().contains(place))
     }
 
     pub(super) fn take_new_error_near(&mut self, held: &Diagnostic) -> Option<&'r Diagnostic> {

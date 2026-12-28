@@ -55,10 +55,6 @@ impl OperandSearch {
     fn value(&self, expression: &TemplateExpression) -> OperandUse {
         match expression {
             TemplateExpression::Placeholder(index) if *index == self.argument => OperandUse::Taken,
-            TemplateExpression::Reference { value, .. }
-            | TemplateExpression::Unary(UnaryOperator::Dereference, value)
-            | TemplateExpression::Field(value) => self.place(expression, value),
-            TemplateExpression::Ignored(value) => self.read(value, OperandUse::Untouched),
             TemplateExpression::Binary(operator, left, right) => self
                 .operand(*operator, left)
                 .max(self.operand(*operator, right)),
@@ -68,17 +64,33 @@ impl OperandSearch {
             TemplateExpression::Match(value, arms) => {
                 (self.read(value, OperandUse::PossiblyTaken)).max(self.strongest(arms))
             }
+            _ => self.written_place(expression),
+        }
+    }
+
+    fn written_place(&self, expression: &TemplateExpression) -> OperandUse {
+        match expression {
+            TemplateExpression::Reference {
+                mutable: true,
+                value,
+            } => self.changed(value),
+            TemplateExpression::Reference { value, .. } => self.read(value, OperandUse::Borrowed),
+            TemplateExpression::Unary(UnaryOperator::Dereference, value)
+            | TemplateExpression::Field(value) => self.read(value, OperandUse::PossiblyTaken),
+            TemplateExpression::Ignored(value) => self.read(value, OperandUse::Untouched),
             _ => self.called(expression),
         }
     }
 
-    fn place(&self, expression: &TemplateExpression, value: &TemplateExpression) -> OperandUse {
-        let used = if matches!(expression, TemplateExpression::Reference { .. }) {
-            OperandUse::Borrowed
-        } else {
-            OperandUse::PossiblyTaken
-        };
-        self.read(value, used)
+    fn changed(&self, place: &TemplateExpression) -> OperandUse {
+        match place.unwrapped() {
+            TemplateExpression::Index(collection, index) => {
+                self.changed(collection).max(self.value(index))
+            }
+            TemplateExpression::Field(owner)
+            | TemplateExpression::Unary(UnaryOperator::Dereference, owner) => self.changed(owner),
+            whole => self.read(whole, OperandUse::PossiblyTaken),
+        }
     }
 
     fn called(&self, expression: &TemplateExpression) -> OperandUse {
@@ -198,6 +210,24 @@ mod tests {
                 "{{ let ref z = {0}.name; z.len() }}",
                 "match {0} {{ ref z => z.len() }}",
                 "match {0} {{ 0 => 1, ref z => *z, _ => 2 }}",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_template_may_take_what_it_borrows_as_mutable() {
+        UseFixture::assert_first_argument(
+            OperandUse::PossiblyTaken,
+            &[
+                "[&mut {0}].len() as i64",
+                "std::mem::take(&mut {0})",
+                "&mut {0}.name",
+                "&mut {0}[1]",
+                "&mut {0}[1].name",
+                "&mut *{0}[1]",
+                "(&mut {0}).len()",
+                "&&mut {0}",
+                "{{ let ref mut z = {0}; z.len() }}",
             ],
         );
     }
@@ -393,6 +423,7 @@ mod tests {
                 "{0} + {1}",
                 "!{0}",
                 "{1}[{0}]",
+                "&mut {1}[{0}]",
                 "{1} = {0}",
                 "{{ let x = {0}; x }}",
                 "{{ {0} }}",

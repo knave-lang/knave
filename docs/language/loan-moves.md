@@ -37,6 +37,8 @@ The text of a program's template decides for its operands:
 
 A trait method is such a path: with `(deftrait feeder (feed (fn ((ref self) string) int)))`, the call `(feed c s)` borrows `c` and moves `s`.
 
-In every other form, such as the receiver in `{0}.len()`, the text does not say whether Rust moves the operand. The check then reports the move only if a later use still needs the loan. It does not report the loan that a returned closure or iterator keeps until its block ends, so a method that takes its receiver by value, as in `{0}.into_bytes()`, is an error of rustc there.
+In every other form, such as the receiver in `{0}.len()` or the place under a `&mut`, the text does not say whether Rust moves the operand.
+
+The check then reports the move only if a later use still needs the loan. It does not report the loan that a returned closure or iterator keeps until its block ends, so a method that takes its receiver by value, as in `{0}.into_bytes()`, is an error of rustc there.
 
 A closure takes a capture by the same rules, so a closure that is not `move` and only compares `s` borrows `s`. When the text does not say whether an operand moves, the closure reports no move of the capture.

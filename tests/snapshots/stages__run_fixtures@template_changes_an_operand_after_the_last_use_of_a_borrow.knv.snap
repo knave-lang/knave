@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_changes_an_operand_after_the_last_use_of_a_borrow.knv
+---
+1
+1

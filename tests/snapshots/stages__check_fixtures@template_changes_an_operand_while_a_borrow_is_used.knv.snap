@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/template_changes_an_operand_while_a_borrow_is_used.knv
+---
+error[L0519]: `a` moves while `kept` still borrows it
+ --> check/template_changes_an_operand_while_a_borrow_is_used.knv:8:18
+  |
+7 |   (local kept (ref a))
+  |                    - `kept` borrows `a` here
+8 |   (println (lend a))
+  |                  ^ `a` moves here
+9 |   (println (len kept)))
+  |                 ---- `kept` is used here, after the move
+  |
+  = help: finish using `kept` before moving `a`, or copy what you need out of `a` first
+  = note: run `knave doc L0519` for an explanation

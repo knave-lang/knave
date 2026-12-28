@@ -1,0 +1,9 @@
+(def lend
+  (rust "[&mut {0}].len() as i64" (fn (string) int)))
+
+(defn main ()
+  (local a (str "a"))
+  (set! a (str "b"))
+  (local kept (ref a))
+  (println (lend a))
+  (println (len kept)))

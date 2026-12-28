@@ -1,0 +1,25 @@
+(defn look (value) (prn value))
+
+(defn through-do! (p q)
+  (match (do p)
+    (whole (set! p q) (look whole))))
+
+(defn through-if! (p q first)
+  (match (if first p p)
+    (whole (set! p q) (look whole))))
+
+(defn through-nested-forms! (p q first)
+  (match (if first
+           (do p)
+           (match first (true p) (_ p)))
+    (whole (set! p q) (look whole))))
+
+(defn main ()
+  (let (name (str "Ada")
+        items (vec 1))
+    (through-do! name (str "Grace"))
+    (through-if! name (str "Edsger") true)
+    (through-nested-forms! name (str "Barbara") false)
+    (through-do! items (vec 2))
+    (through-if! items (vec 3) true)
+    (through-nested-forms! items (vec 4) false)))

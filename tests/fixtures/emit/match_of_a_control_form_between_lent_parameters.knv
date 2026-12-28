@@ -1,0 +1,12 @@
+(defn look (value) (prn value))
+
+(defn look-at-one (p q first)
+  (match (if first p q)
+    (whole (look whole))))
+
+(defn main ()
+  (let (name (str "Ada")
+        items (vec 1))
+    (look-at-one name (str "Grace") true)
+    (look-at-one items (vec 2) false)
+    (prn name items)))

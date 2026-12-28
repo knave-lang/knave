@@ -1,0 +1,32 @@
+(defstruct page
+  :text str
+  :note string)
+
+(defstruct film
+  :size int
+  :page page)
+
+(defstruct book
+  :size u8
+  :page page)
+
+(defstruct view
+  :text str)
+
+(defn view-of (x)
+  (println (:size x))
+  (local page (:page x))
+  (->view (:text page)))
+
+(defn film-view (text)
+  (let (film (->film 1 (->page text (str "film"))))
+    (view-of film)))
+
+(defn book-view (text)
+  (let (book (->book 2 (->page text (str "book"))))
+    (view-of book)))
+
+(defn main ()
+  (let (text (str "words"))
+    (println (:text (film-view (as-str text))))
+    (println (:text (book-view (as-str text))))))

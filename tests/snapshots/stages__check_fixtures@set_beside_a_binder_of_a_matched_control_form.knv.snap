@@ -1,0 +1,44 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/set_beside_a_binder_of_a_matched_control_form.knv
+---
+error[L0518]: `p` changes while `whole` still borrows it
+ --> check/set_beside_a_binder_of_a_matched_control_form.knv:5:18
+  |
+4 |   (match (do p)
+  |              - `whole` borrows `p` here
+5 |     (whole (set! p q) (look whole))))
+  |                  ^          ----- `whole` is used here, after the change
+  |                  |
+  |                  `p` changes here
+  |
+  = help: finish using `whole` before changing `p`, or copy what you need out of `p` first
+  = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `p` changes while `whole` still borrows it
+ --> check/set_beside_a_binder_of_a_matched_control_form.knv:9:18
+  |
+8 |   (match (if first p p)
+  |                    - `whole` borrows `p` here
+9 |     (whole (set! p q) (look whole))))
+  |                  ^          ----- `whole` is used here, after the change
+  |                  |
+  |                  `p` changes here
+  |
+  = help: finish using `whole` before changing `p`, or copy what you need out of `p` first
+  = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `p` changes while `whole` still borrows it
+  --> check/set_beside_a_binder_of_a_matched_control_form.knv:15:18
+   |
+13 |            (do p)
+   |                - `whole` borrows `p` here
+14 |            (match first (true p) (_ p)))
+15 |     (whole (set! p q) (look whole))))
+   |                  ^          ----- `whole` is used here, after the change
+   |                  |
+   |                  `p` changes here
+   |
+   = help: finish using `whole` before changing `p`, or copy what you need out of `p` first
+   = note: run `knave doc L0518` for an explanation

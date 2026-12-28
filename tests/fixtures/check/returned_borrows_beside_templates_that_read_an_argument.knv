@@ -39,9 +39,21 @@
 (defn of-a-method-call ((o (ref order)))
   (lines-of (copy-of o)))
 
+(defn order-of (n)
+  (->order :id n :lines (vec n)))
+
+(defn of-a-function-call (n)
+  (lines-of (order-of n)))
+
+(defn of-a-closure-that-reads-a-local ((n int))
+  (let (same (fn (x) x))
+    (x-of (->point :x (same n) :y 1))))
+
 (defn main ()
   (println (of-the-used-argument 1))
   (println (of-a-copied-place (ref (vec 1))))
   (println (of-an-operand 1))
   (local o (->order :id 1 :lines (vec 2)))
-  (println (len (of-a-method-call (ref o)))))
+  (println (len (of-a-method-call (ref o))))
+  (println (len (of-a-function-call 1)))
+  (println (of-a-closure-that-reads-a-local 1)))

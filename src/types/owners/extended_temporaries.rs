@@ -31,9 +31,6 @@ impl<'p> ExtendedTemporaries<'p> {
     }
 
     fn lent_by(&mut self, expr: &TypedExpr) {
-        if !self.program.type_holds_borrow(&expr.ty) {
-            return;
-        }
         LendingExpression::new(expr).for_each_loan(TemporaryScope::Binding, |loan| self.lent(loan));
     }
 

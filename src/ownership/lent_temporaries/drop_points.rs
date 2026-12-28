@@ -52,9 +52,6 @@ impl<'w, 'p, 'e> DropPoints<'w, 'p, 'e> {
         block: &'e TypedExpr,
         passed: Passed,
     ) -> Vec<DropPoint<'w, 'p, 'e>> {
-        if !self.lenders.program.type_holds_borrow(&block.ty) {
-            return Vec::new();
-        }
         let end = BlockEnd {
             points: self,
             ty: &block.ty,

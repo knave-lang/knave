@@ -21,7 +21,7 @@ impl<'t> PlacedName<'t> {
     }
 
     pub(super) fn is_in(text: &str) -> bool {
-        text.contains(Self::OPENING_NONCHARACTER)
+        !text.is_ascii() && text.contains(Self::OPENING_NONCHARACTER)
     }
 
     pub(super) fn leading(opened: &'t str) -> Option<(Self, &'t str)> {

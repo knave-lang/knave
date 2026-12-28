@@ -1,4 +1,4 @@
-use super::generic_flows::GenericFlows;
+use super::emitted_value::EmittedValue;
 use crate::core::{PromotedCalls, TemplateExpression, TemplateValue};
 use crate::ownership::block_calls::TraitMethodCallee;
 use crate::types::{
@@ -10,7 +10,6 @@ pub struct ComputedValues<'p> {
     program: &'p TypedProgram,
     definitions: &'p DefinitionTable<'p>,
     clauses: ClauseChoice<'p>,
-    flows: GenericFlows<'p>,
 }
 
 impl<'p> ComputedValues<'p> {
@@ -19,38 +18,22 @@ impl<'p> ComputedValues<'p> {
             program,
             definitions,
             clauses: ClauseChoice::new(program),
-            flows: GenericFlows::new(program, definitions),
         }
     }
 
-    pub fn include(&self, value: &'p TypedExpr) -> bool {
-        match &value.kind {
-            TypedExprKind::Control(control) => {
-                (control.results().into_iter()).any(|result| self.include(result))
+    pub fn include(&self, emitted: &EmittedValue<'p>) -> bool {
+        match &emitted.value().kind {
+            TypedExprKind::Control(_) => {
+                emitted.choices().iter().any(|result| self.include(result))
             }
-            TypedExprKind::Call(..) if self.is_emitted_as_a_reference(value) => false,
+            TypedExprKind::Call(..) if emitted.is_a_reference() => false,
             TypedExprKind::Call(callee, _) if self.runs_a_function(callee) => true,
-            _ => self.include_by_type(value),
+            _ => self.include_by_type(emitted.value()),
         }
     }
 
     pub fn include_by_type(&self, value: &TypedExpr) -> bool {
         self.is_built(value) && self.is_computed(value)
-    }
-
-    fn is_emitted_as_a_reference(&self, value: &'p TypedExpr) -> bool {
-        match &value.kind {
-            _ if value.ty.is_reference() => true,
-            TypedExprKind::Control(control) => {
-                (control.results().into_iter()).any(|result| self.is_emitted_as_a_reference(result))
-            }
-            TypedExprKind::Call(callee, arguments) => (self
-                .flows
-                .given_back_whole(PassedCall { callee, arguments })
-                .into_iter())
-            .any(|given| self.is_emitted_as_a_reference(given)),
-            _ => false,
-        }
     }
 
     fn is_built(&self, value: &TypedExpr) -> bool {

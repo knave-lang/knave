@@ -1,13 +1,15 @@
 use super::borrow_path::BorrowPath;
 use super::computed_values::ComputedValues;
+use super::emitted_value::EmittedValue;
+use super::generic_flows::GenericFlows;
 use super::returning_function::FunctionForm;
-use crate::core::PrimitiveType;
-use crate::types::{DefinitionTable, Pipelines, Type, TypedExpr, TypedProgram};
+use crate::types::{DefinitionTable, Pipelines, TypedExpr, TypedProgram};
 
 pub struct ReturnedValues<'p> {
     program: &'p TypedProgram,
     computed: ComputedValues<'p>,
     path: BorrowPath<'p>,
+    flows: GenericFlows<'p>,
 }
 
 impl<'p> ReturnedValues<'p> {
@@ -16,24 +18,22 @@ impl<'p> ReturnedValues<'p> {
             program,
             computed: ComputedValues::new(program, definitions),
             path: BorrowPath::new(program),
+            flows: GenericFlows::new(program, definitions),
         }
     }
 
     pub fn is_dropped_by(&self, form: FunctionForm, lent: &'p TypedExpr) -> bool {
-        self.is_dropped(lent)
-            || form == FunctionForm::OneTypeDefinition && self.is_typed_as_created(lent)
+        !self.path.may_hold_a_borrow(&lent.ty)
+            && (self.computed.include(&EmittedValue::of(lent, self.flows))
+                || form == FunctionForm::OneTypeDefinition && self.computed.include_by_type(lent))
     }
 
-    pub fn is_dropped(&self, lent: &'p TypedExpr) -> bool {
-        !self.path.may_hold_a_borrow(&lent.ty) && self.computed.include(lent)
+    pub fn is_dropped(&self, choice: &EmittedValue<'p>) -> bool {
+        !self.path.may_hold_a_borrow(&choice.value().ty) && self.computed.include(choice)
     }
 
-    fn is_typed_as_created(&self, lent: &TypedExpr) -> bool {
-        !self.path.may_hold_a_borrow(&lent.ty) && self.computed.include_by_type(lent)
-    }
-
-    pub fn may_return_a_borrow(&self, value: &TypedExpr) -> bool {
-        self.holds_a_borrow(value) || matches!(value.ty, Type::Primitive(PrimitiveType::String))
+    pub fn text(&self, value: &'p TypedExpr) -> Option<EmittedValue<'p>> {
+        EmittedValue::of_text(value, self.flows)
     }
 
     pub fn holds_a_borrow(&self, value: &TypedExpr) -> bool {

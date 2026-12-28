@@ -67,7 +67,6 @@ impl<'p> ReturnedTemporaries<'p> {
 
     fn temporaries_returned_by(&self, function: ReturningFunction<'p>) -> Vec<Span> {
         (function.lambda.body.tail().into_iter())
-            .filter(|result| self.values.may_return_a_borrow(result))
             .flat_map(|result| {
                 ReturnedWalk::within(function, &self.calls, &self.values).temporaries_of(result)
             })
@@ -116,6 +115,27 @@ mod tests {
             (defn tidy (s) (trim s))
             (defn main ()
               (println (loop (i 0) (if (> i 2) (tidy (as-str (str i))) (recur (+ i 1))))))";
+
+        const CREATED: &str = "(tidy (as-str (str \"a\" n)))";
+
+        fn counts_at_two_depths(function: impl Fn(usize) -> String) -> [usize; 2] {
+            [2, 6].map(|depth| {
+                let source = format!(
+                    "(defn tidy (s) (trim s))
+                    (def read-twice
+                      (rust \"{{1}}({{0}}, {{0}})\" (where (a b) (fn (a (fn (a a) b)) b))))
+                    {}
+                    (defn main () (println (chosen \"b\" 1)))",
+                    function(depth)
+                );
+                Self::count_returned_by_definitions(&source)
+            })
+        }
+
+        fn returning_nested(depth: usize, nest: impl Fn(String) -> String) -> String {
+            let nested = (0..depth).fold(Self::CREATED.to_string(), |inner, _| nest(inner));
+            format!("(defn chosen ((s (ref str)) (n int)) {nested})")
+        }
 
         fn problem_count(source: &str) -> usize {
             let program = Self::owned(source);
@@ -171,5 +191,33 @@ mod tests {
     fn a_loop_returns_nothing_from_its_function() {
         let source = ReturnedFixture::TEMPORARY_OF_A_LOOP;
         assert_eq!(ReturnedFixture::problem_count(source), 0);
+    }
+
+    #[test]
+    fn an_argument_that_a_type_parameter_also_gives_back_is_followed_once() {
+        let counts = ReturnedFixture::counts_at_two_depths(|depth| {
+            ReturnedFixture::returning_nested(depth, |inner| format!("(max {inner} s)"))
+        });
+        assert_eq!(counts, [1, 1]);
+    }
+
+    #[test]
+    fn an_argument_that_a_callback_also_gives_back_is_followed_once() {
+        let counts = ReturnedFixture::counts_at_two_depths(|depth| {
+            ReturnedFixture::returning_nested(depth, |inner| {
+                format!("(reduce (vec s) {inner} (fn (kept _) kept))")
+            })
+        });
+        assert_eq!(counts, [1, 1]);
+    }
+
+    #[test]
+    fn an_argument_that_two_parameters_of_a_callback_read_is_followed_once() {
+        let counts = ReturnedFixture::counts_at_two_depths(|depth| {
+            ReturnedFixture::returning_nested(depth, |inner| {
+                format!("(read-twice {inner} (fn (left right) (if (> n 1) left right)))")
+            })
+        });
+        assert_eq!(counts, [1, 1]);
     }
 }

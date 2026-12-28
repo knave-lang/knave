@@ -1,11 +1,11 @@
-use super::generic_flow::GenericFlow;
+use super::call_flow::CallFlow;
 use super::generic_flows::GenericFlows;
 use super::method_ties::MethodTies;
+use super::returned_arguments::ReturnedArguments;
+use super::returned_callback::ReturnedCallback;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
-use crate::types::{
-    DefinitionTable, LifetimeTies, PassedCall, TemplateTies, Type, TypedExpr, TypedProgram,
-};
+use crate::types::{DefinitionTable, LifetimeTies, PassedCall, TemplateTies, Type, TypedProgram};
 
 pub struct ReturnedCalls<'p> {
     definitions: &'p DefinitionTable<'p>,
@@ -24,11 +24,25 @@ impl<'p> ReturnedCalls<'p> {
         }
     }
 
-    pub fn ties(&self, call: PassedCall<'p>) -> Option<TemplateTies> {
+    pub fn returned_by(&self, call: PassedCall<'p>) -> ReturnedArguments<'p> {
+        let mut returned = self.flow_of(call, self.ties(call)).returned();
+        returned.callbacks.push(ReturnedCallback::callee_of(call));
+        returned
+    }
+
+    pub fn returned_in_items_of(&self, call: PassedCall<'p>) -> ReturnedArguments<'p> {
+        self.flow_of(call, self.item_ties(call)).returned()
+    }
+
+    fn flow_of(&self, call: PassedCall<'p>, ties: Option<TemplateTies>) -> CallFlow<'p> {
+        CallFlow::new(call, ties, self.flows.through(call.callee))
+    }
+
+    fn ties(&self, call: PassedCall<'p>) -> Option<TemplateTies> {
         (self.methods.of(call.callee)).or_else(|| self.ties.of(call))
     }
 
-    pub fn item_ties(&self, call: PassedCall<'p>) -> Option<TemplateTies> {
+    fn item_ties(&self, call: PassedCall<'p>) -> Option<TemplateTies> {
         let signature = (self.definitions.called_definition(call.callee))
             .map_or(&call.callee.ty, |definition| &definition.scheme.body);
         match signature {
@@ -39,13 +53,5 @@ impl<'p> ReturnedCalls<'p> {
             }
             _ => None,
         }
-    }
-
-    pub fn flow(&self, callee: &TypedExpr) -> Option<GenericFlow<'p>> {
-        self.flows.through(callee)
-    }
-
-    pub fn given_back_whole(&self, call: PassedCall<'p>) -> Vec<&'p TypedExpr> {
-        self.flows.given_back_whole(call)
     }
 }

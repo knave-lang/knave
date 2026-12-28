@@ -1,17 +1,24 @@
+mod argument_parts;
 mod borrow_path;
+mod call_flow;
 mod computed_values;
+mod emitted_value;
 mod generic_flow;
 mod generic_flows;
 mod local_borrow_in_run;
 mod local_borrows_in_run;
 mod method_ties;
 mod nested_lambdas;
+mod returned_argument;
+mod returned_arguments;
+mod returned_callback;
 mod returned_calls;
 mod returned_problems;
 mod returned_temporaries;
 mod returned_values;
 mod returned_walk;
 mod returning_function;
+mod unread_arguments;
 
 pub use local_borrow_in_run::{DroppedStorage, LocalBorrowInRun};
 pub use local_borrows_in_run::LocalBorrowsInRun;

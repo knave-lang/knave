@@ -1,21 +1,22 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::generic_flow::GenericFlow;
+use super::emitted_value::EmittedValue;
+use super::returned_argument::ReturnedArgument;
+use super::returned_arguments::ReturnedArguments;
+use super::returned_callback::ReturnedCallback;
 use super::returned_calls::ReturnedCalls;
 use super::returned_values::ReturnedValues;
 use super::returning_function::{FunctionForm, ReturningFunction};
+use super::unread_arguments::UnreadArguments;
 use crate::core::BindingId;
-use crate::types::{
-    Borrow, PassedCall, TemplateTies, TypedArgument, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf, TypedStructExpr,
-};
+use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr};
 
 pub struct ReturnedWalk<'w, 'p> {
     calls: &'w ReturnedCalls<'p>,
     values: &'w ReturnedValues<'p>,
     form: FunctionForm,
     bound: FxHashMap<BindingId, &'p TypedExpr>,
-    sources: FxHashMap<BindingId, Vec<&'p TypedArgument>>,
+    unread: UnreadArguments<'p>,
     followed: FxHashSet<BindingId>,
     temporaries: Vec<&'p TypedExpr>,
 }
@@ -33,7 +34,7 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
             bound: (function.lambda.body.let_bindings())
                 .map(|(binder, value)| (binder.binding, value))
                 .collect(),
-            sources: FxHashMap::default(),
+            unread: UnreadArguments::default(),
             followed: FxHashSet::default(),
             temporaries: Vec::new(),
         }
@@ -45,23 +46,28 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     }
 
     fn follow(&mut self, value: &'p TypedExpr) {
-        if !self.values.may_return_a_borrow(value) {
-            return;
-        }
-        match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.follow_a_name(*binding),
-            TypedExprKind::Control(control) => self.follow_each(control.results()),
-            _ if self.values.holds_a_borrow(value) => self.follow_a_borrower(value),
-            _ => self.follow_a_text(value),
+        if self.values.holds_a_borrow(value) {
+            self.follow_a_borrower(value);
+        } else if let Some(text) = self.values.text(value) {
+            self.follow_a_text(&text);
         }
     }
 
     fn follow_a_borrower(&mut self, value: &'p TypedExpr) {
         match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.follow_a_name(*binding),
+            TypedExprKind::Control(control) => self.follow_each(control.results()),
+            _ => self.follow_a_built_borrower(value),
+        }
+    }
+
+    fn follow_a_built_borrower(&mut self, value: &'p TypedExpr) {
+        match &value.kind {
             TypedExprKind::Borrow(_, lent) => self.follow_what_is_lent(lent),
             TypedExprKind::Deref(reference) => self.follow_one_borrow_path(reference),
             TypedExprKind::Call(callee, arguments) => {
-                self.follow_a_call(PassedCall { callee, arguments });
+                let call = PassedCall { callee, arguments };
+                self.follow_returned(&self.calls.returned_by(call));
             }
             TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
                 self.follow_each(fields.iter().map(|(_, field)| field));
@@ -80,17 +86,21 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     fn follow_a_name(&mut self, binding: BindingId) {
         if self.followed.insert(binding) {
             self.follow_each(self.bound.get(&binding).copied());
-            for source in self.sources.remove(&binding).unwrap_or_default() {
-                self.follow_an_argument(source);
+            for argument in self.unread.take_what_is_read_by(binding) {
+                self.follow_an_argument(argument);
             }
         }
     }
 
     fn follow_what_is_lent(&mut self, lent: &'p TypedExpr) {
+        self.collect_if_dropped(lent);
+        self.follow_one_borrow_path(lent);
+    }
+
+    fn collect_if_dropped(&mut self, lent: &'p TypedExpr) {
         if self.values.is_dropped_by(self.form, lent) {
             self.temporaries.push(lent);
         }
-        self.follow_one_borrow_path(lent);
     }
 
     fn follow_one_borrow_path(&mut self, value: &'p TypedExpr) {
@@ -118,86 +128,41 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
             }
             TypedExprKind::Call(callee, arguments) => {
                 let call = PassedCall { callee, arguments };
-                self.follow_arguments(call, self.calls.item_ties(call));
+                self.follow_returned(&self.calls.returned_in_items_of(call));
             }
             _ => {}
         }
     }
 
-    fn follow_a_call(&mut self, call: PassedCall<'p>) {
-        self.follow_arguments(call, self.calls.ties(call));
-        self.follow_a_closure(call.callee, call.arguments.iter().map(|only| vec![only]));
-    }
-
-    fn follow_arguments(&mut self, call: PassedCall<'p>, ties: Option<TemplateTies>) {
-        if let Some(ties) = ties {
-            self.follow_tied_arguments(call, &ties);
+    fn follow_returned(&mut self, returned: &ReturnedArguments<'p>) {
+        for argument in &returned.arguments {
+            self.follow_an_argument(*argument);
         }
-        if let Some(flow) = self.calls.flow(call.callee) {
-            self.follow_generic_arguments(call, &flow);
+        let first_slot = self.unread.add_the_rest_of(&returned.arguments);
+        for callback in &returned.callbacks {
+            self.follow_a_callback(callback, first_slot);
         }
     }
 
-    fn follow_tied_arguments(&mut self, call: PassedCall<'p>, ties: &TemplateTies) {
-        for (position, argument) in call.arguments.iter().enumerate() {
-            if ties.tie_at(position).is_some() {
-                self.follow_an_argument(argument);
-                self.follow_a_callback_of_known_type(call, position);
-            }
+    fn follow_an_argument(&mut self, argument: ReturnedArgument<'p>) {
+        if let Some(lent) = argument.lent_value() {
+            self.collect_if_dropped(lent);
+        }
+        if let Some(holder) = argument.holder_of_contents() {
+            self.follow_one_borrow_path(holder);
         }
     }
 
-    fn follow_an_argument(&mut self, argument: &'p TypedArgument) {
-        match argument.borrow {
-            Borrow::Shared => self.follow_what_is_lent(&argument.value),
-            _ => self.follow_one_borrow_path(&argument.value),
+    fn follow_a_callback(&mut self, callback: &ReturnedCallback<'p>, first_slot: usize) {
+        if let Some(lambda) = self.called_lambda(callback.closure()) {
+            (self.unread).let_parameters_read(lambda, callback.slots_by_parameter(first_slot));
+            self.follow_the_result_of(lambda);
         }
     }
 
-    fn follow_a_callback_of_known_type(&mut self, call: PassedCall<'p>, position: usize) {
-        let flow = self.calls.flow(call.callee);
-        if flow.is_some_and(|flow| flow.returns_a_known_type_from(position)) {
-            self.follow_a_closure(&call.arguments[position].value, std::iter::empty());
-        }
-    }
-
-    fn follow_generic_arguments(&mut self, call: PassedCall<'p>, flow: &GenericFlow<'p>) {
-        for (position, argument) in call.arguments.iter().enumerate() {
-            if flow.gives_back_a_borrow_at(position, &call.callee.ty) {
-                self.follow_one_borrow_path(&argument.value);
-            }
-            if flow.gives_back_what_is_returned_by(position, &call.callee.ty) {
-                self.follow_a_callback(call, flow, position);
-            }
-        }
-    }
-
-    fn follow_a_callback(&mut self, call: PassedCall<'p>, flow: &GenericFlow<'p>, position: usize) {
-        let sources = (flow
-            .positions_read_by(position, &call.callee.ty)
-            .into_iter())
-        .map(|positions| {
-            positions
-                .into_iter()
-                .map(|source| &call.arguments[source])
-                .collect()
-        });
-        self.follow_a_closure(&call.arguments[position].value, sources);
-    }
-
-    fn follow_a_closure(
-        &mut self,
-        closure: &'p TypedExpr,
-        sources: impl Iterator<Item = Vec<&'p TypedArgument>>,
-    ) {
-        let Some(lambda) = self.called_lambda(closure) else {
-            return;
-        };
-        for (parameter, sources) in lambda.params.iter().zip(sources) {
-            self.sources.insert(parameter.binding, sources);
-        }
+    fn follow_the_result_of(&mut self, closure: &'p TypedLambda) {
         let calling_form = std::mem::replace(&mut self.form, FunctionForm::Closure);
-        self.follow_each(lambda.body.tail());
+        self.follow_each(closure.body.tail());
         self.form = calling_form;
     }
 
@@ -211,20 +176,27 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
         }
     }
 
-    fn follow_a_text(&mut self, text: &'p TypedExpr) {
-        if let Some(call) = PassedCall::of(text) {
-            self.follow_chosen_texts(&self.calls.given_back_whole(call));
+    fn follow_a_text(&mut self, text: &EmittedValue<'p>) {
+        match &text.value().kind {
+            _ if !text.is_a_text() => self.follow(text.value()),
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.follow_a_name(*binding),
+            TypedExprKind::Control(_) => {
+                for result in text.choices() {
+                    self.follow_a_text(result);
+                }
+            }
+            _ => self.follow_chosen_texts(text.choices()),
         }
     }
 
-    fn follow_chosen_texts(&mut self, choices: &[&'p TypedExpr]) {
-        let is_one_lent = choices.iter().any(|choice| choice.ty.is_reference());
+    fn follow_chosen_texts(&mut self, choices: &[EmittedValue<'p>]) {
+        let is_one_lent = (choices.iter()).any(|choice| choice.value().ty.is_reference());
         for choice in choices {
             let found = self.temporaries.len();
-            self.follow(choice);
+            self.follow_a_text(choice);
             let is_innermost = self.temporaries.len() == found;
             if is_one_lent && is_innermost && self.values.is_dropped(choice) {
-                self.temporaries.push(choice);
+                self.temporaries.push(choice.value());
             }
         }
     }

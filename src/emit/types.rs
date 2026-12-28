@@ -97,6 +97,13 @@ impl<'a> RustTypes<'a> {
         }
     }
 
+    fn mutability(reference: &Type) -> &'static str {
+        match reference {
+            Type::Mut(..) => "mut ",
+            _ => "",
+        }
+    }
+
     fn bound_paths(&self) -> BoundPaths<'_> {
         BoundPaths::new(self.program, self.paths, self)
     }
@@ -119,20 +126,12 @@ impl TypeSpelling for RustTypes<'_> {
                 let parts = FunctionParts { parameters, result };
                 self.function_types().show(*kind, &parts, place)
             }
-            Type::Ref(lifetime, inner) => {
-                let lifetime = place.reference_lifetime(*lifetime, self.program);
-                format!(
-                    "&{lifetime}{}",
-                    self.show_at(inner, &place.behind_reference())
-                )
-            }
-            Type::Mut(lifetime, inner) => {
-                let lifetime = place.reference_lifetime(*lifetime, self.program);
-                format!(
-                    "&{lifetime}mut {}",
-                    self.show_at(inner, &place.behind_reference())
-                )
-            }
+            Type::Ref(lifetime, inner) | Type::Mut(lifetime, inner) => format!(
+                "&{}{}{}",
+                place.reference_lifetime(*lifetime, self.program),
+                Self::mutability(shown),
+                self.show_at(inner, &place.behind_reference())
+            ),
         }
     }
 }

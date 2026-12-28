@@ -54,7 +54,8 @@ impl<'e> LendingExpression<'e> {
     pub fn borrowed_temporary(self) -> Option<&'e TypedExpr> {
         match &self.expr.kind {
             TypedExprKind::Borrow(_, value)
-                if Self::is_temporary(value) && !self.already_reads_a_borrow(value) =>
+                if Self::is_temporary(value)
+                    && (value.ty != self.expr.ty || Self::reads_through_a_dereference(value)) =>
             {
                 Some(value)
             }
@@ -62,8 +63,14 @@ impl<'e> LendingExpression<'e> {
         }
     }
 
-    fn already_reads_a_borrow(self, value: &TypedExpr) -> bool {
-        value.ty == self.expr.ty
+    fn reads_through_a_dereference(value: &TypedExpr) -> bool {
+        match &value.kind {
+            TypedExprKind::Deref(_) => true,
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
+                Self::reads_through_a_dereference(owner)
+            }
+            _ => false,
+        }
     }
 
     pub fn borrows_a_borrow(self) -> bool {
@@ -230,6 +237,8 @@ mod tests {
             (defn field-of-temporary () (local t (first-letter (:text (->label :text \"a\")))) t)
             (defn plain-number () (local n (+ 1 2)) n)
             (defn borrow-of-a-read-field () (local t (ref (:body (->note :body (str \"a\"))))) t)
+            (defn borrow-of-a-field-read-behind-a-dereference ()
+              (local t (ref (:text (deref (ref (->label :text \"a\")))))) t)
             (type pick-label (fn ((ref label)) (ref label)))
             (defn pick-label (tag) tag)
             (defn field-of-a-returned-reference (tag) (local t (first-letter (:text (pick-label tag)))) t)
@@ -263,6 +272,12 @@ mod tests {
         let fixture = LendingFixture::new();
         assert!(fixture.borrows_a_temporary("written-borrow"));
         assert!(!fixture.borrows_a_temporary("borrow-of-a-read-field"));
+    }
+
+    #[test]
+    fn a_borrow_of_a_field_read_behind_a_dereference_borrows_a_temporary() {
+        let fixture = LendingFixture::new();
+        assert!(fixture.borrows_a_temporary("borrow-of-a-field-read-behind-a-dereference"));
     }
 
     #[test]

@@ -60,11 +60,7 @@ impl<'p> ExtendedTemporaries<'p> {
     fn operand(&mut self, expr: &TypedExpr) {
         match &expr.kind {
             TypedExprKind::Borrow(_, value) => self.place(value),
-            TypedExprKind::Deref(borrow) => {
-                if let TypedExprKind::Borrow(_, value) = &borrow.kind {
-                    self.operand(value);
-                }
-            }
+            TypedExprKind::Deref(reference) => self.read_back(reference),
             TypedExprKind::Variant(_, values, _) => {
                 values.iter().for_each(|value| self.operand(value));
             }
@@ -74,6 +70,12 @@ impl<'p> ExtendedTemporaries<'p> {
             TypedExprKind::Control(control) => self.chosen(control),
             TypedExprKind::Call(callee, arguments) => self.arguments(callee, arguments),
             _ => {}
+        }
+    }
+
+    fn read_back(&mut self, reference: &TypedExpr) {
+        if let TypedExprKind::Borrow(_, value) = &reference.kind {
+            self.operand(value);
         }
     }
 

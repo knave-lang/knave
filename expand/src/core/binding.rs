@@ -7,7 +7,7 @@ use rustc_hash::FxHashMap;
 use super::binder_origin::BinderOrigin;
 use super::binding_id::BindingId;
 use super::saved_bindings::{BindingTables, SavedBindings};
-use super::{Builtin, KernelForm, KernelType, ModuleId};
+use super::{Builtin, KernelForm, KernelType, ModuleId, ModulePaths};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct VariantInfo {
@@ -98,6 +98,8 @@ pub struct BindingArena {
     answering_macros: FxHashMap<BindingId, BindingId>,
     #[serde(skip)]
     definitions: RefCell<ModuleDefinitions>,
+    #[serde(skip)]
+    module_paths: ModulePaths,
 }
 
 impl BindingArena {
@@ -189,6 +191,18 @@ impl Extend<BindingInfo> for BindingArena {
         let (known_count, _) = added.size_hint();
         self.infos.reserve_exact(known_count);
         self.infos.extend(added);
+    }
+}
+
+impl AsRef<ModulePaths> for BindingArena {
+    fn as_ref(&self) -> &ModulePaths {
+        &self.module_paths
+    }
+}
+
+impl AsMut<ModulePaths> for BindingArena {
+    fn as_mut(&mut self) -> &mut ModulePaths {
+        &mut self.module_paths
     }
 }
 

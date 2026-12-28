@@ -1,0 +1,36 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/same_named_types.knv
+---
+error[L0401]: mismatched types
+ --> check/same_named_types.knv:5:13
+  |
+5 |   (latitude (ref (origin))))
+  |             ^^^^^^^^^^^^^^ expected `(ref same_named_types/map/point)`, found `(ref same_named_types/screen/point)`
+  |
+  = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+ --> check/same_named_types.knv:8:14
+  |
+8 |   (latitudes (ref (corners))))
+  |              ^^^^^^^^^^^^^^^ expected `(ref (vec same_named_types/map/point))`, found `(ref (vec same_named_types/screen/point))`
+  |
+  = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/same_named_types.knv:11:17
+   |
+11 |   (->corner :at (summit)))
+   |                 ^^^^^^^^ expected `same_named_types/screen/point`, found `same_named_types/map/point`
+   |
+   = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/same_named_types.knv:13:28
+   |
+13 | (defn corner-count () (+ 1 (origin)))
+   |                            ^^^^^^^^ expected an integer, found `point`
+   |
+   = note: run `knave doc L0401` for an explanation

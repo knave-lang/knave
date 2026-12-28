@@ -52,6 +52,8 @@ help: a function with a similar name exists
 
 **Print a type by its shown name.** A type the compiler prints, in a message, a label, a note, a help or a list of implementors, is `int` or `float`, never `i64` or `f64`. A name the user wrote prints as written: a message that quotes a written `i64` keeps `i64`. Relayed rustc text keeps Rust's spelling.
 
+**Tell apart two types that a message compares.** Print both types through `SpelledApart`. If the message always spells text by its representation, print both types through a `TypeDisplay::comparing` display instead. If two compared types from different modules share a name, each of the two displays writes each one's module path before the name, as in ``expected `map/point`, found `screen/point` ``. NEVER write the module path before a name that no other compared type shares.
+
 **If a name does not resolve, show at most one suggestion.** The first of these rules that finds a name decides:
 
 1. A `foreign-names` statement of the prelude or the program names the unknown name, as [Foreign names](language/foreign-names.md) says. The help names the languages that use the name, as in ``to build a vector, knave uses `vec`, which Clojure, Common Lisp, Scheme and Racket call `vector` ``.

@@ -1,0 +1,12 @@
+(export ->corner corners origin)
+
+(defstruct point
+  :x i64
+  :y i64)
+
+(defn origin () (->point :x 0 :y 0))
+
+(defn corners () (vec (origin)))
+
+(defstruct corner
+  :at point)

@@ -1,4 +1,8 @@
+mod namesakes;
+
 use rustc_hash::FxHashMap;
+
+use namesakes::Namesakes;
 
 use super::bounds::BoundOrigins;
 use super::declarations::Declarations;
@@ -6,7 +10,7 @@ use super::needed_trait::NeededTrait;
 use super::passing::ParameterNames;
 use super::projection::ProjectionTable;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
-use crate::core::{BindingArena, BindingId, PrimitiveType};
+use crate::core::{BindingArena, BindingId, ModulePath, PrimitiveType};
 
 #[derive(Clone, Copy)]
 pub struct TypeDisplay<'a> {
@@ -14,6 +18,7 @@ pub struct TypeDisplay<'a> {
     generics: &'a FxHashMap<GenericId, GenericParam>,
     projections: Option<&'a ProjectionTable>,
     text: TextSpelling,
+    compared: &'a [&'a Type],
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -36,11 +41,16 @@ impl<'a> TypeDisplay<'a> {
             generics,
             projections: None,
             text: TextSpelling::OneType,
+            compared: &[],
         }
     }
 
     pub fn with_text(self, text: TextSpelling) -> Self {
         Self { text, ..self }
+    }
+
+    pub fn comparing(self, compared: &'a [&'a Type]) -> Self {
+        Self { compared, ..self }
     }
 
     pub fn of_declarations(
@@ -51,7 +61,7 @@ impl<'a> TypeDisplay<'a> {
         Self::new(bindings, generics).with_projections(declarations.traits().table.projections())
     }
 
-    pub fn with_projections(self, projections: &'a ProjectionTable) -> Self {
+    fn with_projections(self, projections: &'a ProjectionTable) -> Self {
         Self {
             projections: Some(projections),
             ..self
@@ -81,7 +91,7 @@ impl<'a> TypeDisplay<'a> {
             Type::Ref(lifetime, inner) | Type::Mut(lifetime, inner) => {
                 self.reference(shown, *lifetime, inner)
             }
-            Type::TraitObject(binding) => self.bindings.get(*binding).name().to_string(),
+            Type::TraitObject(binding) => self.name(*binding),
         }
     }
 
@@ -107,7 +117,7 @@ impl<'a> TypeDisplay<'a> {
     }
 
     fn named(&self, binding: BindingId, arguments: &[Type]) -> String {
-        let name = self.bindings.get(binding).name().to_string();
+        let name = self.name(binding);
         if arguments.is_empty() {
             return name;
         }
@@ -116,6 +126,17 @@ impl<'a> TypeDisplay<'a> {
             .map(|argument| self.show(argument))
             .collect();
         format!("({name} {})", arguments.join(" "))
+    }
+
+    fn name(&self, binding: BindingId) -> String {
+        let name = self.bindings.get(binding).name();
+        let namesakes = Namesakes::new(self.bindings, self.projections);
+        match namesakes.module_of(binding) {
+            Some(module) if namesakes.any_in(self.compared, binding) => {
+                ModulePath::joined(&[module.as_str(), name])
+            }
+            _ => name.to_string(),
+        }
     }
 
     fn function(&self, parameters: &[Type], result: &Type) -> String {

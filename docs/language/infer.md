@@ -55,7 +55,7 @@ The program never runs the expression, and the ownership pass and the emitter ne
 
   A function value that names no definition, such as `(infer (fn (x) (iter x)))`, never reaches ownership, so its text shows no borrow either: it is `"(where (a) (fn ((vec a)) (iterator (ref a))))"`.
 
-- Two types of one name from two modules print alike, as in diagnostics.
+- Two types of one name from two modules print alike. An error that compares them writes the module path before each name, as [Type syntax](types.md#type-syntax) says.
 - A type, a trait, an associated type, a `where` binder or a type parameter named after a kernel type, such as `int`, `i64`, `float` or `string`, hides the kernel type in its scope, while a printed type still names the kernel type, so a text that names the kernel type pastes there as the program's type.
 
   Such a binding is the warning `L0259`, at the binding and at each `use` that imports it.

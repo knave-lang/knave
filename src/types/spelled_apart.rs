@@ -18,24 +18,29 @@ impl<'d> SpelledApart<'d> {
         &self,
         first: &Type,
         second: &Type,
-        describe: impl Fn(TypeDisplay<'d>, &Type) -> String,
+        describe: impl Fn(TypeDisplay<'_>, &Type) -> String,
     ) -> (String, String) {
-        let display = self.spelling(&[first, second], &describe);
+        let compared = [first, second];
+        let display = self.spelling(&compared, &describe);
         (describe(display, first), describe(display, second))
     }
 
-    pub fn spelling(
+    pub fn spelling<'c>(
         &self,
-        compared: &[&Type],
-        describe: impl Fn(TypeDisplay<'d>, &Type) -> String,
-    ) -> TypeDisplay<'d> {
+        compared: &'c [&'c Type],
+        describe: impl Fn(TypeDisplay<'c>, &Type) -> String,
+    ) -> TypeDisplay<'c>
+    where
+        'd: 'c,
+    {
+        let display = self.display.comparing(compared);
         let one_type: Vec<String> = (compared.iter())
-            .map(|shown| describe(self.display, shown))
+            .map(|shown| describe(display, shown))
             .collect();
         if Self::any_alike(&one_type) {
-            self.display.with_text(TextSpelling::Representation)
+            display.with_text(TextSpelling::Representation)
         } else {
-            self.display
+            display
         }
     }
 

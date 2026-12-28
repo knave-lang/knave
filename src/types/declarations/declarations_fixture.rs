@@ -85,8 +85,7 @@ impl DeclarationsFixture {
         ExplanationSources {
             declarations: &self.declarations,
             bindings: &self.program.bindings,
-            display: TypeDisplay::new(&self.program.bindings, &self.program.generics)
-                .with_projections(self.declarations.traits().table.projections()),
+            display: self.display(),
             derive_rules: self.derive_rules(&self.unchanged_structs),
         }
     }
@@ -103,9 +102,15 @@ impl DeclarationsFixture {
     }
 
     pub(in crate::types) fn implementation_check(&self) -> ImplementationCheck<'_> {
-        let display = TypeDisplay::new(&self.program.bindings, &self.program.generics)
-            .with_projections(self.declarations.traits().table.projections());
-        ImplementationCheck::new(&self.program.bindings, &self.declarations, display)
+        ImplementationCheck::new(&self.program.bindings, &self.declarations, self.display())
+    }
+
+    fn display(&self) -> TypeDisplay<'_> {
+        TypeDisplay::of_declarations(
+            &self.program.bindings,
+            &self.program.generics,
+            &self.declarations,
+        )
     }
 
     pub(in crate::types) fn impl_item(&self, trait_name: &str) -> ImplItem<'_> {

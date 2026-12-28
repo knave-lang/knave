@@ -21,8 +21,8 @@ pub struct LiteralDefaults {
 
 impl LiteralDefaults {
     pub fn of(report: &InstantiationReport, typed: &TypedProgram) -> Self {
-        let display = TypeDisplay::new(&typed.bindings, &typed.generics)
-            .with_projections(typed.declarations.traits().table().projections());
+        let display =
+            TypeDisplay::of_declarations(&typed.bindings, &typed.generics, &typed.declarations);
         let program = ProgramUses {
             report,
             typed,

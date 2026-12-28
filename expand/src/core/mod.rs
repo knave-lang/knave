@@ -42,6 +42,7 @@ mod module;
 mod module_exports;
 mod module_id;
 mod module_path;
+mod module_paths;
 mod named_types;
 mod namespace;
 mod native;
@@ -143,6 +144,7 @@ pub use module::{
 pub(crate) use module_exports::ModuleExports;
 pub use module_id::ModuleId;
 pub use module_path::ModulePath;
+pub use module_paths::ModulePaths;
 pub use named_types::NamedTypes;
 pub use namespace::Namespace;
 pub use native::Native;

@@ -54,13 +54,15 @@ impl<'s, 'a> FieldReadMismatch<'s, 'a> {
     ) -> Option<ShownReadMismatch> {
         let bound = missing.shown_argument.as_ref()?;
         let display = &self.sources.display;
+        let compared = [&read, bound];
+        let apart = display.comparing(&compared);
         Some(ShownReadMismatch {
             owner: display
                 .with_text(TextSpelling::Representation)
                 .show(missing.implementor),
             field: field.to_string(),
-            read: TypePaster::paste(display, &read),
-            bound: TypePaster::paste(display, bound),
+            read: TypePaster::paste(&apart, &read),
+            bound: TypePaster::paste(&apart, bound),
         })
     }
 

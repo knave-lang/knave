@@ -1,0 +1,42 @@
+(def with-items!
+  (rust "{0}.pop().into_iter().chain(({1}).iter().copied()).chain(std::iter::once({2}))"
+    (fn ((mut (vec int)) (vec int) int)
+      (iterator int))))
+
+(def zeros!
+  (rust "({0}.len(), vec![0_i64; {1} as usize].iter().copied()).1"
+    (fn ((mut (vec int)) int)
+      (iterator int))))
+
+(type said (fn (int) int))
+
+(defn said (number)
+  (println "said" number)
+  number)
+
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (items)
+  (println "grow")
+  (push! items 9)
+  (len items))
+
+(type use-parameter!
+  (fn ((mut (vec int))) unit))
+
+(defn use-parameter! (items)
+  (println (sum (with-items! items
+                             (vec (said 1) 2)
+                             (grow! items))))
+  (println (count (zeros! items (grow! items)))))
+
+(defn main ()
+  (local items (vec 1))
+  (println (sum (with-items! items
+                             (vec (said 1) 2)
+                             (grow! items))))
+  (println (count (zeros! items (grow! items))))
+  (prn items)
+  (local parameter (vec 1))
+  (use-parameter! parameter)
+  (prn parameter))

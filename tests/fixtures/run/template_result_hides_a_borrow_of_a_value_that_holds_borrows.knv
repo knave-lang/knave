@@ -1,0 +1,62 @@
+(def lengths!
+  (rust "({0}.len(), {1}.iter().map(|x| x.len() as i64), {2}).1"
+    (fn ((mut (vec int))
+         (ref (vec (ref str)))
+         int)
+      (iterator int))))
+
+(def taken-lengths!
+  (rust "({0}.len(), {1}.iter().map(|x| x.len() as i64), {2}).1"
+    (fn ((mut (vec int)) (vec (ref str)) int)
+      (iterator int))))
+
+(def numbers!
+  (rust "({0}.len(), {1}.iter().map(|x| **x), {2}).1"
+    (fn ((mut (vec int))
+         (ref (vec (ref int)))
+         int)
+      (iterator int))))
+
+(def length-of-some!
+  (rust "({0}.len(), {1}.iter().map(|x| x.len() as i64), {2}).1"
+    (fn ((mut (vec int))
+         (ref (option (ref str)))
+         int)
+      (iterator int))))
+
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (items)
+  (println "grow")
+  (push! items 9)
+  (len items))
+
+(type use-parameter!
+  (fn ((mut (vec int))) unit))
+
+(defn use-parameter! (items)
+  (local number 5)
+  (local numbers (vec (ref number)))
+  (println (sum (lengths! items (vec "a" "bcd") (grow! items))))
+  (println (sum (taken-lengths! items (vec "a" "bcd") (grow! items))))
+  (println (sum (numbers! items
+                          (vec (ref number))
+                          (grow! items))))
+  (println (sum (numbers! items (clone numbers) (grow! items))))
+  (println (sum (length-of-some! items (some "bcd") (grow! items)))))
+
+(defn main ()
+  (local items (vec 1))
+  (local number 5)
+  (local numbers (vec (ref number)))
+  (println (sum (lengths! items (vec "a" "bcd") (grow! items))))
+  (println (sum (taken-lengths! items (vec "a" "bcd") (grow! items))))
+  (println (sum (numbers! items
+                          (vec (ref number))
+                          (grow! items))))
+  (println (sum (numbers! items (clone numbers) (grow! items))))
+  (println (sum (length-of-some! items (some "bcd") (grow! items))))
+  (prn items)
+  (local parameter (vec 1))
+  (use-parameter! parameter)
+  (prn parameter))

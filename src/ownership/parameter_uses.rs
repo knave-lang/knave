@@ -5,7 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::joined_map::JoinedMap;
 use super::kept_passes::KeptPasses;
 use super::received::Received;
-use super::required_kinds::RequiredKinds;
+use super::takers::SettledKind;
 use super::use_counts::UseCounts;
 use crate::core::BindingId;
 use crate::types::ClosureKind;
@@ -16,10 +16,20 @@ pub(super) struct ParameterUses<'p> {
     counts: UseCounts,
     pass_limits: FxHashMap<BindingId, ClosureKind>,
     kept: FxHashSet<BindingId>,
+    settled: FxHashMap<BindingId, SettledKind>,
 }
 
 impl<'p> ParameterUses<'p> {
-    pub(super) fn under(kept_passes: KeptPasses<'p>) -> Self {
+    pub(super) fn settled_under(
+        kept_passes: KeptPasses<'p>,
+        record: impl FnOnce(&mut Self),
+    ) -> FxHashMap<BindingId, SettledKind> {
+        let mut uses = Self::under(kept_passes);
+        record(&mut uses);
+        uses.settled
+    }
+
+    fn under(kept_passes: KeptPasses<'p>) -> Self {
         Self {
             kept_passes,
             ..Self::default()
@@ -105,16 +115,16 @@ impl<'p> ParameterUses<'p> {
         self.forget(closure);
     }
 
-    pub(super) fn settle_in(
-        &mut self,
-        required: &mut RequiredKinds,
-        parameter: BindingId,
-        strongest: ClosureKind,
-    ) {
-        required.require(parameter, self.kind(parameter).min(strongest));
-        if self.kept_passes.follow_callers() && self.kept.contains(&parameter) {
-            required.keep(parameter);
-        }
+    pub(super) fn settle(&mut self, parameter: BindingId, strongest: ClosureKind) {
+        let kind = self.kind(parameter).min(strongest);
+        let settled = if self.kept_passes.follow_callers() && self.kept.contains(&parameter) {
+            SettledKind::of_kept(kind)
+        } else {
+            SettledKind::of(kind)
+        };
+        (self.settled.entry(parameter))
+            .and_modify(|known| *known = known.stronger(settled))
+            .or_insert(settled);
         self.forget(parameter);
     }
 
@@ -138,6 +148,8 @@ impl<'p> ParameterUses<'p> {
         self.counts.combine_with(other.counts, combine);
         (self.pass_limits).combine_with(other.pass_limits, ClosureKind::min);
         self.kept.extend(other.kept);
+        self.settled
+            .combine_with(other.settled, SettledKind::stronger);
     }
 
     fn weakest_allowed_kind(&self, parameter: BindingId) -> Option<ClosureKind> {
@@ -151,7 +163,6 @@ impl<'p> ParameterUses<'p> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ownership::carried_closures::CarriedClosures;
 
     struct UsesFixture;
 
@@ -176,10 +187,20 @@ mod tests {
     #[test]
     fn a_settled_parameter_leaves_no_use_behind() {
         let mut uses = UsesFixture::passed_and_called();
-        let mut required =
-            RequiredKinds::starting_from(FxHashMap::default(), &CarriedClosures::default());
-        uses.settle_in(&mut required, UsesFixture::CALLBACK, ClosureKind::FnOnce);
+        uses.settle(UsesFixture::CALLBACK, ClosureKind::FnOnce);
         assert!(UsesFixture::remembers_nothing(&uses));
+    }
+
+    #[test]
+    fn a_parameter_settled_in_a_branch_stays_settled_after_it() {
+        let around = ParameterUses::settled_under(KeptPasses::OfAnyKind, |uses| {
+            uses.add_branches([ClosureKind::Fn, ClosureKind::FnOnce], |strongest, uses| {
+                uses.record_pass(UsesFixture::CALLBACK, Received::Stored);
+                uses.settle(UsesFixture::CALLBACK, strongest);
+            });
+        });
+        let settled = SettledKind::of_kept(ClosureKind::FnOnce);
+        assert_eq!(around.get(&UsesFixture::CALLBACK), Some(&settled));
     }
 
     #[test]

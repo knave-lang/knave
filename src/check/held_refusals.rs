@@ -83,6 +83,10 @@ mod tests {
         const KNOWN_BESIDE_OPEN: &str = "(defn keep ((x int) y) x y)";
         const OPEN_BEFORE_BOOL: &str = "(defn keep (x      ) x true)";
         const TEXT_BEFORE_BOOL: &str = "(defn keep ((x str)) x true)";
+        const OPEN_BEFORE_BLOCK: &str = "(defn keep (x      ) x (let (y x) y) true)";
+        const TEXT_BEFORE_BLOCK: &str = "(defn keep ((x str)) x (let (y x) y) true)";
+        const OPEN_CLOSURE_CALL: &str = "(defn keep (x      ) ((fn () x)) true)";
+        const TEXT_CLOSURE_CALL: &str = "(defn keep ((x str)) ((fn () x)) true)";
         const LITERAL: &str = "(defn keep () 1)";
         const OPEN_FUNCTIONS: &str = "(defn keep (x)       (fn () (fn () x)))";
         const KNOWN_FUNCTIONS: &str = "(defn keep ((x int)) (fn () (fn () x)))";
@@ -120,6 +124,11 @@ mod tests {
 
         fn place(&self, length: usize) -> Span {
             Span::new(self.value.source(), 0..length)
+        }
+
+        fn closure_result(&self) -> Span {
+            let start = self.value.range().start + "((fn () ".len();
+            Span::new(self.value.source(), start..start + "x".len())
         }
 
         fn caused(&self, code: DiagnosticCode, place: Span, cause: Span) -> Diagnostics {
@@ -228,6 +237,40 @@ mod tests {
         ]
         .map(|(open, later)| HeldFixture::stands_after(open, lent, later));
         assert_eq!(stands, [false, true]);
+    }
+
+    #[test]
+    fn a_learned_text_refutes_an_error_that_is_not_about_a_leaving_borrow() {
+        let (open, text) = (HeldFixture::OPEN_BEFORE_BOOL, HeldFixture::TEXT_BEFORE_BOOL);
+        assert!(!HeldFixture::stands_after(open, HeldFixture::moved, text));
+    }
+
+    #[test]
+    fn a_block_that_the_borrow_does_not_leave_keeps_no_error() {
+        let returned = |open: &HeldFixture| open.error(DiagnosticCode::LOCAL_BORROW);
+        let (open, text) = (
+            HeldFixture::OPEN_BEFORE_BLOCK,
+            HeldFixture::TEXT_BEFORE_BLOCK,
+        );
+        assert!(!HeldFixture::stands_after(open, returned, text));
+    }
+
+    #[test]
+    fn only_the_innermost_function_around_the_whole_borrow_keeps_its_error() {
+        let inside = |open: &HeldFixture| {
+            let place = open.closure_result();
+            open.borrowed(place, place)
+        };
+        let around = |open: &HeldFixture| open.borrowed(open.value, open.closure_result());
+        let stands = |error| {
+            let (open, text) = (
+                HeldFixture::OPEN_CLOSURE_CALL,
+                HeldFixture::TEXT_CLOSURE_CALL,
+            );
+            HeldFixture::stands_after(open, error, text)
+        };
+        assert!(stands(inside as fn(&HeldFixture) -> Diagnostics));
+        assert!(!stands(around));
     }
 
     #[test]

@@ -52,9 +52,9 @@ help: a function with a similar name exists
 
 **Print a type by its shown name.** A type the compiler prints, in a message, a label, a note, a help or a list of implementors, is `int` or `float`, never `i64` or `f64`. A name the user wrote prints as written: a message that quotes a written `i64` keeps `i64`. Relayed rustc text keeps Rust's spelling.
 
-**Print every type of a message through `TypeDisplay`, including a struct or an enum that the message names on its own.** `TypeDisplay` records the module of each name in the text. `FinishedMessage` reads the title, the labels, the notes and the helps together. It writes the module path before each name that types from different modules share, as in ``expected `map/point`, found `screen/point` ``. It leaves every other name bare.
+**Print every type of a message through `TypeDisplay`.** **Print a struct, an enum or a case that the message names on its own through `NameDisplay`, which `TypeDisplay` also uses.** If the help tells the user to write the name as code, print the bare name instead. `NameDisplay` records the module of each name in the text. `FinishedMessage` reads the title, the labels, the notes and the helps together. It writes the module path before each name that types from different modules share, as in ``expected `map/point`, found `screen/point` ``. It leaves every other name bare.
 
-**If a text that `TypeDisplay` prints goes outside a diagnostic, such as an `infer` text, call `TypeDisplay::outside_messages`.** Such a text never passes through `FinishedMessage`.
+**If a text that `TypeDisplay` or `NameDisplay` prints goes outside a diagnostic, such as an `infer` text, call that type's `outside_messages`.** Such a text never passes through `FinishedMessage`.
 
 **If a message compares types, print the compared types through `SpelledApart`.** It spells text by its representation where two of them would print alike.
 

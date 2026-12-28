@@ -1,3 +1,5 @@
+mod name_display;
+
 use rustc_hash::FxHashMap;
 
 use super::bounds::BoundOrigins;
@@ -6,8 +8,9 @@ use super::needed_trait::NeededTrait;
 use super::passing::ParameterNames;
 use super::projection::ProjectionTable;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
-use crate::core::{BindingArena, BindingId, ModulePath, ModulePaths, PrimitiveType};
-use crate::diagnostic::PlacedName;
+use crate::core::{BindingArena, BindingId, PrimitiveType};
+
+pub use name_display::NameDisplay;
 
 #[derive(Clone, Copy)]
 pub struct TypeDisplay<'a> {
@@ -15,13 +18,7 @@ pub struct TypeDisplay<'a> {
     generics: &'a FxHashMap<GenericId, GenericParam>,
     projections: Option<&'a ProjectionTable>,
     text: TextSpelling,
-    names: NameSpelling,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum NameSpelling {
-    Placed,
-    Bare,
+    names: NameDisplay<'a>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -44,7 +41,7 @@ impl<'a> TypeDisplay<'a> {
             generics,
             projections: None,
             text: TextSpelling::OneType,
-            names: NameSpelling::Placed,
+            names: NameDisplay::new(bindings),
         }
     }
 
@@ -54,7 +51,7 @@ impl<'a> TypeDisplay<'a> {
 
     pub fn outside_messages(self) -> Self {
         Self {
-            names: NameSpelling::Bare,
+            names: self.names.outside_messages(),
             ..self
         }
     }
@@ -97,7 +94,7 @@ impl<'a> TypeDisplay<'a> {
             Type::Ref(lifetime, inner) | Type::Mut(lifetime, inner) => {
                 self.reference(shown, *lifetime, inner)
             }
-            Type::TraitObject(binding) => self.name(*binding),
+            Type::TraitObject(binding) => self.names.show(*binding),
         }
     }
 
@@ -123,7 +120,7 @@ impl<'a> TypeDisplay<'a> {
     }
 
     fn named(&self, binding: BindingId, arguments: &[Type]) -> String {
-        let name = self.name(binding);
+        let name = self.names.show(binding);
         if arguments.is_empty() {
             return name;
         }
@@ -132,19 +129,6 @@ impl<'a> TypeDisplay<'a> {
             .map(|argument| self.show(argument))
             .collect();
         format!("({name} {})", arguments.join(" "))
-    }
-
-    fn name(&self, binding: BindingId) -> String {
-        let name = self.bindings.get(binding).name();
-        match (self.names, self.module_of(binding)) {
-            (NameSpelling::Placed, Some(module)) => PlacedName::new(module, name).to_string(),
-            _ => name.to_string(),
-        }
-    }
-
-    fn module_of(&self, binding: BindingId) -> Option<&'a ModulePath> {
-        let paths: &ModulePaths = self.bindings.as_ref();
-        paths.path_of(self.bindings.get(binding).kind().defining_module()?)
     }
 
     fn function(&self, parameters: &[Type], result: &Type) -> String {

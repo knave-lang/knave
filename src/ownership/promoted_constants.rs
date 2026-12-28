@@ -45,12 +45,7 @@ impl<'p> PromotedConstants<'p> {
 
     pub fn is_promoted(&self, value: &TypedExpr) -> bool {
         match &value.kind {
-            TypedExprKind::Call(callee, _) if matches!(callee.kind, TypedExprKind::Fn(_)) => {
-                self.promotes_the_only_exit_of(value)
-            }
-            _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(value) => {
-                self.promotes_operation(callee, arguments, &value.ty)
-            }
+            _ if let Some(call) = PassedCall::of(value) => self.promotes_call(call, value),
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
                 ParsedTemplate::parse(&template.template)
                     .is_ok_and(|parsed| self.promotes_template(&parsed, &[], &value.ty))
@@ -68,6 +63,13 @@ impl<'p> PromotedConstants<'p> {
                 .children()
                 .into_iter()
                 .all(|child| self.is_promoted(child)),
+        }
+    }
+
+    fn promotes_call(&self, call: PassedCall, value: &TypedExpr) -> bool {
+        match call.callee.kind {
+            TypedExprKind::Fn(_) => self.promotes_the_only_exit_of(value),
+            _ => self.promotes_operation(call.callee, call.arguments, &value.ty),
         }
     }
 

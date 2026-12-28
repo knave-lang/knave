@@ -1,0 +1,25 @@
+(defn keep (name) (fn () name))
+
+(defn through-a-let (text)
+  (local y (str "b"))
+  (let (g (keep (let (kept (ref (as-str y))) kept)))
+    (println (g))))
+
+(defn through-a-half-of-a-lent-block (text)
+  (local y (str "b"))
+  (let (g (keep (let-match ((pair kept _) (ref (let (halves (match (unwrap
+                                                                     (get (hash-map
+                                                                            1
+                                                                            (pair
+                                                                              "l"
+                                                                              1))
+                                                                          1))
+                                                              (found found)))
+                                                 halves)))
+                  kept)))
+    (println (g))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (through-a-let (as-str text))
+  (through-a-half-of-a-lent-block (as-str text)))

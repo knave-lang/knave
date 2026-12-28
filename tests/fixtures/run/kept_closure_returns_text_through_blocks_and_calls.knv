@@ -1,0 +1,71 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn item-in (items) (at items 0))
+
+(type keep
+  (where ('a)
+    (fn ((ref 'a str)) (fn () (ref 'a str)))))
+
+(defn keep (name) (fn () name))
+
+(defn through-a-chosen-reference (text)
+  (local y (str "b"))
+  (let (g (keep (let (chosen (deref (match (some (ref (as-str y)))
+                                      ((some found) found)
+                                      (none (ref "l"))))
+                      again (ref chosen))
+                  again)))
+    (println (g))))
+
+(defn through-nested-lets (text)
+  (local y (str "b"))
+  (let (g (keep (do
+                  (local kept
+                    (let (item (let (items (vec (as-str y)))
+                                 (at items 0))
+                          again item)
+                      again))
+                  kept)))
+    (println (g))))
+
+(defn through-a-call (text)
+  (local y (str "b"))
+  (let (g (keep (item-in (vec (as-str y)))))
+    (println (g))))
+
+(defn through-a-lent-field (text)
+  (local y (str "b"))
+  (let (g (keep (let (kept (do
+                             (local items
+                               (ref (:inner (ref (->boxed :inner (vec (as-str
+                                                                        y)))))))
+                             (local item (at items 0))
+                             item)
+                      again kept)
+                  again)))
+    (println (g))))
+
+(defn through-a-folded-borrow (text)
+  (local y (str "b"))
+  (let (g (keep (let (kept (deref (ref (ref (as-str y)))))
+                  kept)))
+    (println (g))))
+
+(defn through-a-half-that-starts-a-loop (text)
+  (local y (str "b"))
+  (let (g (keep (loop (kept (first (ref (pair (ref (as-str y)) 1)))
+                       turn 0)
+                  (if (= turn 1)
+                    kept
+                    (recur kept (+ turn 1))))))
+    (println (g))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (through-a-chosen-reference (as-str text))
+  (through-nested-lets (as-str text))
+  (through-a-call (as-str text))
+  (through-a-lent-field (as-str text))
+  (through-a-folded-borrow (as-str text))
+  (through-a-half-that-starts-a-loop (as-str text)))

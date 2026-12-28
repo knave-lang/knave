@@ -1,6 +1,8 @@
+use super::lent_locals::LentLocals;
+use crate::core::BindingId;
 use crate::types::{
-    TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedMatch, TypedProgram,
+    TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
+    TypedProgram,
 };
 
 pub(super) enum PrecedingStep<'e> {
@@ -9,15 +11,17 @@ pub(super) enum PrecedingStep<'e> {
 }
 
 impl<'e> PrecedingStep<'e> {
-    fn binders(&self) -> Vec<&'e TypedBinder> {
+    fn bound_values(&self) -> Vec<(BindingId, &'e TypedExpr)> {
         match self {
             Self::Items(items) => (items.iter())
                 .filter_map(|item| match item {
-                    TypedBodyItem::Let(binder, _) => Some(binder),
+                    TypedBodyItem::Let(binder, value) => Some((binder.binding, value)),
                     TypedBodyItem::Expr(_) => None,
                 })
                 .collect(),
-            Self::SureArm(_, arm) => arm.pattern.binders(),
+            Self::SureArm(matched, arm) => (arm.pattern.binders().into_iter())
+                .map(|binder| (binder.binding, matched.value.as_ref()))
+                .collect(),
         }
     }
 }
@@ -69,9 +73,22 @@ impl<'e> PrecededFunction<'e> {
     }
 
     pub(super) fn uses_a_local_of_its_statements(&self) -> bool {
-        (self.steps.iter())
-            .flat_map(PrecedingStep::binders)
-            .any(|binder| self.function.mentions_local(binder.binding))
+        !self.used_locals().is_empty()
+    }
+
+    pub(super) fn used_locals(&self) -> Vec<BindingId> {
+        (self.bound_values())
+            .map(|(local, _)| local)
+            .filter(|local| self.function.mentions_local(*local))
+            .collect()
+    }
+
+    pub(super) fn borrows_from_its_statements(&self, program: &TypedProgram) -> bool {
+        LentLocals::stand_behind(program, self.bound_values().collect(), &self.used_locals())
+    }
+
+    fn bound_values(&self) -> impl Iterator<Item = (BindingId, &'e TypedExpr)> {
+        self.steps.iter().flat_map(PrecedingStep::bound_values)
     }
 
     pub(super) fn steps(&self) -> &[PrecedingStep<'e>] {

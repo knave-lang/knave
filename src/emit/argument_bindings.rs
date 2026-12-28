@@ -4,6 +4,7 @@ mod early_step;
 use bound_argument::BoundArgument;
 use early_step::EarlyStep;
 
+use super::argument_scope::ArgumentScope;
 use super::argument_writer::ArgumentWriter;
 use super::call_arguments::CallArguments;
 use super::early_arguments::EarlyArguments;
@@ -29,7 +30,11 @@ impl ArgumentBindings {
             if !early.include(position) {
                 (bindings.passed).push(written.in_the_call(position, argument));
             } else if let Some(preceded) = written.function_after_statements(&argument.value) {
-                bindings.run(Self::step_before(&preceded, written.writer()));
+                bindings.run(Self::step_before(
+                    &preceded,
+                    early.scope(),
+                    written.writer(),
+                ));
                 let function = argument.with_expression(preceded.function().clone());
                 (bindings.passed).push(written.in_the_call(position, &function));
             } else {
@@ -41,15 +46,27 @@ impl ArgumentBindings {
         bindings
     }
 
-    fn step_before(function: &PrecededFunction, writer: &mut dyn ArgumentWriter) -> EarlyStep {
-        if function.uses_a_local_of_its_statements() {
-            EarlyStep::Block(writer.statements_before(function))
-        } else {
-            EarlyStep::in_its_own_block(writer.scoped_statements_before(function))
+    fn step_before(
+        function: &PrecededFunction,
+        scope: ArgumentScope,
+        writer: &mut dyn ArgumentWriter,
+    ) -> EarlyStep {
+        match scope {
+            ArgumentScope::Match if writer.can_give_locals_to(function) => {
+                let statements = writer.statements_before(function);
+                EarlyStep::giving(statements, writer.locals_given_to(function))
+            }
+            _ if function.uses_a_local_of_its_statements() => {
+                EarlyStep::Block(writer.statements_before(function))
+            }
+            _ => EarlyStep::in_its_own_block(writer.scoped_statements_before(function)),
         }
     }
 
     fn run(&mut self, step: EarlyStep) {
+        if step.is_empty() {
+            return;
+        }
         let Some(last) = self.steps.pop() else {
             return self.steps.push(step);
         };

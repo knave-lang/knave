@@ -1,0 +1,55 @@
+(defstruct guard
+  :name string)
+
+(impl destructor guard
+  (drop (g) (println "drop" (:name g))))
+
+(deftrait shaped
+  (size (fn ((ref self)) int))
+
+  (see!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int int)
+      int)))
+
+(impl shaped (vec int)
+  (size (xs)
+    (println "size")
+    (len xs))
+
+  (see! (xs shorten added n)
+    (println "call" (shorten " ab "))
+    (push! xs added)
+    (+ n added)))
+
+(type name-length
+  (fn ((ref guard)) int))
+
+(defn name-length (g)
+  (println "length")
+  (len (:name g)))
+
+(type see-borrow (fn ((ref str)) unit))
+
+(defn see-borrow (outer)
+  (local xs (vec 1 2))
+  (println (see! xs
+                 (do
+                   (local built (str outer "s"))
+                   (local shown (as-str built))
+                   (fn ((x (ref str)))
+                     (println shown)
+                     (trim x)))
+                 (name-length (ref (->guard :name (str "local"))))
+                 (size xs)))
+  (println (see! xs
+                 (do
+                   (local shown (as-str (str outer "t")))
+                   (fn ((x (ref str)))
+                     (println shown)
+                     (trim x)))
+                 (name-length (ref (->guard :name (str "temporary"))))
+                 (size xs))))
+
+(defn main () (see-borrow "outer"))

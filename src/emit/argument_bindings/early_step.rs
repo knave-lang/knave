@@ -1,5 +1,6 @@
 use crate::emit::argument_list::ArgumentList;
 use crate::emit::fragment::{Code, Fragment};
+use crate::emit::given_local::GivenLocal;
 
 pub(super) enum EarlyStep {
     Block(Vec<Fragment>),
@@ -14,6 +15,28 @@ impl EarlyStep {
         let mut block = vec![Fragment::Newline];
         block.extend(Fragment::braced(statements));
         Self::Block(block)
+    }
+
+    pub(super) fn giving(mut statements: Vec<Fragment>, locals: Vec<GivenLocal>) -> Self {
+        if statements.is_empty() {
+            return Self::Match(Vec::new());
+        }
+        let (bindings, values): (Vec<Code>, Vec<Code>) = (locals.into_iter())
+            .map(|local| (local.binding, local.value))
+            .unzip();
+        if !values.is_empty() {
+            statements.push(Fragment::Newline);
+            statements.extend(Self::tuple(values).fragments);
+        }
+        let block = Code::block(Fragment::braced(statements));
+        Self::Match(vec![(Self::tuple(bindings), block)])
+    }
+
+    pub(super) fn is_empty(&self) -> bool {
+        match self {
+            Self::Block(statements) => statements.is_empty(),
+            Self::Match(bound) => bound.is_empty(),
+        }
     }
 
     pub(super) fn joined(self, next: Self) -> Result<Self, (Self, Self)> {

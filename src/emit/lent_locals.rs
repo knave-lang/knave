@@ -10,19 +10,37 @@ pub struct LentLocals<'p, 'b> {
     program: &'p TypedProgram,
     values: FxHashMap<BindingId, &'b TypedExpr>,
     lent: FxHashSet<BindingId>,
+    lends_a_temporary: bool,
 }
 
 impl<'p, 'b> LentLocals<'p, 'b> {
     pub fn of(program: &'p TypedProgram, block: &'b TypedBlock) -> FxHashSet<BindingId> {
-        let mut search = Self {
-            program,
-            values: Self::bound_values(block),
-            lent: FxHashSet::default(),
-        };
+        let mut search = Self::among(program, Self::bound_values(block));
         if let Some(tail) = block.tail() {
             search.flow(tail);
         }
         search.lent
+    }
+
+    pub fn stand_behind(
+        program: &'p TypedProgram,
+        values: FxHashMap<BindingId, &'b TypedExpr>,
+        used: &[BindingId],
+    ) -> bool {
+        let mut search = Self::among(program, values);
+        for local in used {
+            search.flow_from_local(*local);
+        }
+        search.lends_a_temporary || !search.lent.is_empty()
+    }
+
+    fn among(program: &'p TypedProgram, values: FxHashMap<BindingId, &'b TypedExpr>) -> Self {
+        Self {
+            program,
+            values,
+            lent: FxHashSet::default(),
+            lends_a_temporary: false,
+        }
     }
 
     fn bound_values(block: &'b TypedBlock) -> FxHashMap<BindingId, &'b TypedExpr> {
@@ -62,7 +80,11 @@ impl<'p, 'b> LentLocals<'p, 'b> {
         match &place.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.lend_local(*binding),
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.lend(owner),
-            _ => self.flow(place),
+            TypedExprKind::Leaf(_) | TypedExprKind::Deref(_) => self.flow(place),
+            _ => {
+                self.lends_a_temporary = true;
+                self.flow(place);
+            }
         }
     }
 

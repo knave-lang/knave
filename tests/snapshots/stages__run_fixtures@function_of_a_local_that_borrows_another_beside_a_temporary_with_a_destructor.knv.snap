@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_of_a_local_that_borrows_another_beside_a_temporary_with_a_destructor.knv
+---
+length
+size
+outers
+callab
+droplocal
+7
+length
+size
+outert
+callab
+droptemporary
+12

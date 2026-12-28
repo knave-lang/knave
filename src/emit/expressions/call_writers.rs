@@ -3,6 +3,7 @@ use crate::emit::argument_writer::ArgumentWriter;
 use crate::emit::coerced_parameters::CoercedParameters;
 use crate::emit::fragment::{Code, Fragment};
 use crate::emit::function_holder::FunctionHolder;
+use crate::emit::given_local::GivenLocal;
 use crate::emit::hidden_functions::HiddenFunctions;
 use crate::emit::lifted_statements::LiftedStatements;
 use crate::emit::plain_arguments::PlainCallWriter;
@@ -33,6 +34,25 @@ impl ArgumentWriter for ExpressionEmitter<'_> {
                     binding.extend(prologue.iter().flat_map(Prologue::fragments));
                     binding
                 }
+            })
+            .collect()
+    }
+
+    fn can_give_locals_to(&self, function: &PrecededFunction) -> bool {
+        !function.borrows_from_its_statements(self.program)
+    }
+
+    fn locals_given_to(&mut self, function: &PrecededFunction) -> Vec<GivenLocal> {
+        let mut given = function.used_locals();
+        given.retain(|local| !self.locals.declared().include(*local));
+        (given.into_iter())
+            .filter_map(|local| {
+                let name = self.locals.get(local)?;
+                let mutability = Self::mutability(self.definition_locals.is_mutable(local));
+                Some(GivenLocal {
+                    binding: Code::atom(format!("{mutability}{name}")),
+                    value: Code::atom(name),
+                })
             })
             .collect()
     }

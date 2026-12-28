@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/changed_local_given_to_a_function_beside_a_temporary_with_a_destructor.knv
+---
+s
+1
+2
+callabc
+3
+dropg

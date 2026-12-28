@@ -52,6 +52,7 @@ mod generic_callees;
 mod generic_function_local;
 mod generic_positions;
 mod given_function;
+mod given_local;
 mod global_paths;
 mod held_arguments;
 mod held_closures;

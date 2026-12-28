@@ -236,6 +236,8 @@ A `do` or a sure `match` that ends in such a function first runs its other forms
 
 If a trait method call's function uses one of those locals, all live until the call returns.
 
+In a `match`, only the used ones do, unless one borrows from those forms.
+
 An argument that builds a value around a function gets a `let` with the type of its parameter: `(fill! (mut xs) (some (fn (x) (+ x 1))) (len xs))` emits `let call_argument_1: Option<fn(i64) -> i64> = Some(|x: i64| x + 1);`.
 
 That type holds the borrow that the compiler infers for the parameter: `let call_argument_1: &Option<fn(i64) -> i64> = &Some(inc);` for a `fill!` with no written type, and `&Vec<fn(i64) -> i64>` for a parameter `&[fn(i64) -> i64]`, which Rust coerces at the call.

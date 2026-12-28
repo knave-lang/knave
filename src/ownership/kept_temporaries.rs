@@ -10,9 +10,9 @@ use super::returned::LocalBorrowsInRun;
 use crate::diagnostic::Diagnostic;
 use crate::types::owners::BuiltParts;
 use crate::types::{
-    CalledFunction, DefinitionTable, ProgramDefinitions, Regions, ResultRegions, ReturnedValues,
-    TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedLambda, TypedMatch, TypedProgram,
+    CalledFunction, DefinitionTable, ProgramDefinitions, Regions, ResultRegions, ReturnedFrom,
+    ReturnedValues, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedMatch, TypedProgram,
 };
 
 pub struct KeptTemporaries<'p> {
@@ -102,7 +102,7 @@ impl<'p> KeptTemporaries<'p> {
             return Vec::new();
         };
         let locals = self.temporaries.function_locals(&lambda.body);
-        self.outliving(tail, scope_of(&locals))
+        self.kept_calls(ReturnedFrom::Body(&lambda.body), tail, scope_of(&locals))
     }
 
     fn matched(&mut self, matched: &'p TypedMatch) {
@@ -138,8 +138,17 @@ impl<'p> KeptTemporaries<'p> {
         value: &'p TypedExpr,
         scope: ResultScope<'_, 'p>,
     ) -> Vec<KeptByArgument<'p>> {
+        self.kept_calls(ReturnedFrom::Value(value), value, scope)
+    }
+
+    fn kept_calls(
+        &self,
+        returned: ReturnedFrom<'p>,
+        outliving: &'p TypedExpr,
+        scope: ResultScope<'_, 'p>,
+    ) -> Vec<KeptByArgument<'p>> {
         ReturnedValues::new(self.program)
-            .through_locals_and_parts(value, |reached| self.parts.parts(reached))
+            .through_locals_and_parts(returned, |reached| self.parts.parts(reached))
             .into_iter()
             .filter_map(|call| Some((call, self.definitions.called_function(call)?)))
             .flat_map(|(call, called)| {
@@ -147,7 +156,7 @@ impl<'p> KeptTemporaries<'p> {
                     call,
                     called,
                     scope,
-                    outliving: value,
+                    outliving,
                 })
             })
             .collect()

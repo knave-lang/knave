@@ -27,9 +27,7 @@ impl<'a> Instantiation<'a> {
 
     pub(super) fn instantiate(&mut self, scheme: &Scheme) -> Type {
         let fresh: Vec<Type> = (scheme.params.iter())
-            .map(|param| {
-                self.fresh_instance(self.generics.origins().literals().get(&param.id).copied())
-            })
+            .map(|param| self.fresh_instance(self.generics.origins().literal(param.id)))
             .collect();
         self.instance_of(scheme, &fresh, self.implied)
     }

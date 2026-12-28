@@ -1,3 +1,4 @@
+mod associated_type_names;
 mod generic_origins;
 
 use rustc_hash::FxHashMap;
@@ -5,12 +6,14 @@ use rustc_hash::FxHashMap;
 use super::declarations::DeclaredGenerics;
 use super::ty::{Bound, GenericId, GenericParam};
 
+pub use associated_type_names::AssociatedTypeNames;
 pub use generic_origins::GenericOrigins;
 
 #[derive(Default)]
 pub(super) struct GenericRegistry {
     params: FxHashMap<GenericId, GenericParam>,
     origins: GenericOrigins,
+    associated_types: AssociatedTypeNames,
 }
 
 impl GenericRegistry {
@@ -43,6 +46,10 @@ impl GenericRegistry {
     pub(super) fn origins_mut(&mut self) -> &mut GenericOrigins {
         &mut self.origins
     }
+
+    pub(super) fn associated_types_mut(&mut self) -> &mut AssociatedTypeNames {
+        &mut self.associated_types
+    }
 }
 
 impl From<GenericRegistry> for DeclaredGenerics {
@@ -50,6 +57,7 @@ impl From<GenericRegistry> for DeclaredGenerics {
         Self {
             params: registry.params,
             origins: registry.origins,
+            associated_types: registry.associated_types,
         }
     }
 }
@@ -113,8 +121,8 @@ mod tests {
         (fixture.registry.origins_mut()).mark_literal(generic, LiteralKind::Integer);
         let declared = DeclaredGenerics::from(fixture.registry);
         assert_eq!(
-            declared.origins.literals().get(&generic),
-            Some(&LiteralKind::Integer)
+            declared.origins.literal(generic),
+            Some(LiteralKind::Integer)
         );
         assert!(declared.params.contains_key(&generic));
     }

@@ -495,8 +495,8 @@ mod tests {
         let declared = fixture.declared_generics();
         assert_eq!(
             declared
-                .origins
-                .associated_type(param.id)
+                .associated_types
+                .name_of(param.id)
                 .map(|name| &**name),
             Some("item")
         );
@@ -508,8 +508,8 @@ mod tests {
         let variable = fixture.type_variable("a");
         let param = fixture.checker.written_types().declare_variable(variable);
         assert_eq!(&*param.name, "a");
-        let origins = fixture.declared_generics().origins;
-        assert!(!origins.is_associated_type(param.id));
+        let associated_types = fixture.declared_generics().associated_types;
+        assert!(!associated_types.include(param.id));
     }
 
     #[test]

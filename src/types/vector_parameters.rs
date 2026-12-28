@@ -38,7 +38,7 @@ impl<'a> VectorParameters<'a> {
     pub(super) fn may_be_a_vector(&self, ty: &Type) -> bool {
         match self.unifier.resolve(ty) {
             Type::Var(open) => self.unifier.literal_kind(open).is_none(),
-            Type::Generic(generic) => !self.generics.origins().literals().contains_key(&generic),
+            Type::Generic(generic) => !self.generics.origins().is_literal(generic),
             Type::Named(binding, _) => self.rust_types.is_vector(binding),
             _ => false,
         }

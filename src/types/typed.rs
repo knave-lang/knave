@@ -254,6 +254,7 @@ pub struct TypedProgram {
     pub synthetic_bindings: FxHashSet<BindingId>,
     pub generics: FxHashMap<GenericId, GenericParam>,
     pub generic_origins: super::generic_registry::GenericOrigins,
+    pub associated_types: super::generic_registry::AssociatedTypeNames,
     pub implied_bounds: FxHashMap<GenericId, Vec<Bound>>,
     pub template_borrows: TemplateBorrows,
     pub template_clauses: TemplateClauses,

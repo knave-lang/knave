@@ -149,7 +149,7 @@ impl LiteralSignature<'_> {
         let Type::Generic(generic) = shown else {
             return None;
         };
-        let literal = *self.typed.generic_origins.literals().get(generic)?;
+        let literal = self.typed.generic_origins.literal(*generic)?;
         (self.uses.disagree(*generic)).then_some((*generic, literal))
     }
 

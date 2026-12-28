@@ -72,14 +72,7 @@ impl<'s, 'c> NumberLiterals<'s, 'c> {
                 let diagnostic = TypeProblems::out_of_range(number.text(), widest, span);
                 self.state.reports.diagnostics.push(diagnostic);
             }
-            Type::Generic(generic)
-                if !self
-                    .state
-                    .generics
-                    .origins()
-                    .literals()
-                    .contains_key(generic) =>
-            {
+            Type::Generic(generic) if !self.state.generics.origins().is_literal(*generic) => {
                 self.check_generic_literal(number, *generic, span);
             }
             Type::Primitive(primitive) if !LiteralFit::fits(number.value(), ty) => {

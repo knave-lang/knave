@@ -62,6 +62,7 @@ impl CheckedProgramAssembly {
             synthetic_bindings: owners.collected.synthetic_bindings,
             generics: generics.params,
             generic_origins: generics.origins,
+            associated_types: generics.associated_types,
             implied_bounds: owners.implied_bounds.into_bounds(),
             template_borrows: owners.records.template_borrows,
             template_clauses: owners.records.template_clauses,

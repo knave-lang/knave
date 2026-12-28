@@ -21,7 +21,7 @@ impl<'p> LiteralPrimitives<'p> {
     }
 
     fn literal_primitive(&self, generic: GenericId) -> Option<PrimitiveType> {
-        let literal = self.program.generic_origins.literals().get(&generic)?;
+        let literal = self.program.generic_origins.literal(generic)?;
         let instantiations = &self.program.ownership.single_instantiations;
         match instantiations.type_of(generic) {
             Some(Type::Primitive(pinned)) => Some(*pinned),

@@ -38,8 +38,8 @@ impl ValueTypes {
     fn is_learned_after(ty: &Type, program: &TypedProgram) -> bool {
         if let Type::Generic(generic) = ty {
             let pins = &program.ownership.single_instantiations;
-            let literals = program.generic_origins.literals();
-            return pins.type_of(*generic).is_some() || literals.contains_key(generic);
+            return pins.type_of(*generic).is_some()
+                || program.generic_origins.is_literal(*generic);
         }
         (ty.parts().into_iter()).any(|part| Self::is_learned_after(part, program))
     }

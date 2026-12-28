@@ -33,14 +33,30 @@ impl<'w, 'a> TraitCall<'w, 'a> {
     }
 
     pub(super) fn code(self, program: &TypedProgram, call: PassedCall) -> Code {
-        let form = self.form(program, call.arguments);
+        let (form, early) = self.arranged(program, call);
         let callee = self.callee(form, call.arguments);
-        let early = EarlyArguments::of_trait_call(program, call, form.receiver_loan());
         let mut arguments = TraitArguments::new(program, self.writer, form);
         ArgumentBindings::of(&early, call, &mut arguments).around(|passed| match form {
             TraitCallForm::Method(_) => Self::method_call(callee, passed),
             _ => ArgumentList::of(passed).after(callee),
         })
+    }
+
+    fn arranged(
+        &self,
+        program: &TypedProgram,
+        call: PassedCall,
+    ) -> (TraitCallForm, EarlyArguments) {
+        let form = self.form(program, call.arguments);
+        let early = EarlyArguments::of_trait_call(program, call, form.receiver_loan());
+        if early.part_a_function_from_its_locals(program, call) {
+            (
+                form.lending_a_changed_receiver_last(),
+                EarlyArguments::none(),
+            )
+        } else {
+            (form, early)
+        }
     }
 
     fn form(&self, program: &TypedProgram, arguments: &[TypedArgument]) -> TraitCallForm {

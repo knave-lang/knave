@@ -7,6 +7,15 @@ pub(super) enum EarlyStep {
 }
 
 impl EarlyStep {
+    pub(super) fn in_its_own_block(statements: Vec<Fragment>) -> Self {
+        if statements.is_empty() {
+            return Self::Block(statements);
+        }
+        let mut block = vec![Fragment::Newline];
+        block.extend(Fragment::braced(statements));
+        Self::Block(block)
+    }
+
     pub(super) fn joined(self, next: Self) -> Result<Self, (Self, Self)> {
         match (self, next) {
             (Self::Block(mut statements), Self::Block(later)) => {

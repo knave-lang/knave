@@ -24,7 +24,7 @@ impl ArgumentBindings {
             } else if let Some((statements, function)) =
                 written.writer().function_after_statements(argument)
             {
-                bindings.run(EarlyStep::Block(statements));
+                bindings.run(EarlyStep::in_its_own_block(statements));
                 (bindings.passed).push(written.in_the_call(position, &function));
             } else {
                 let bound = BoundArgument::at(position, call, written);

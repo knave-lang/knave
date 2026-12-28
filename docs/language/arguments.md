@@ -228,7 +228,9 @@ In every other case, an argument that names or writes a function stays in the ca
 
 A trait method call always keeps such an argument in the call.
 
-A `do` that ends in such a function runs its other forms before the call: `(see! xs (do (println (len xs)) trim) (len xs))` prints first, and then binds the last argument.
+A `do` or a sure `match` that ends in such a function first runs its other forms, in a block that drops their locals: `(see! xs (do (println (len xs)) trim) (len xs))` starts with `{ println!(..); }`.
+
+If the function uses one of those locals, the `do` stays in the call, and a `(mut self)` method is called as `xs.see(..)`, lending `xs` last.
 
 An argument that builds a value around a function gets a `let` with the type of its parameter: `(fill! (mut xs) (some (fn (x) (+ x 1))) (len xs))` emits `let call_argument_1: Option<fn(i64) -> i64> = Some(|x: i64| x + 1);`.
 

@@ -14,6 +14,14 @@ impl<'a> GivenFunction<'a> {
         &self,
         value: &'e TypedExpr,
     ) -> Option<PrecededFunction<'e>> {
+        (self.preceded(value)).filter(|preceded| !preceded.uses_a_local_of_its_statements())
+    }
+
+    pub(super) fn uses_a_local_of_its_statements(&self, value: &TypedExpr) -> bool {
+        (self.preceded(value)).is_some_and(|preceded| preceded.uses_a_local_of_its_statements())
+    }
+
+    fn preceded<'e>(&self, value: &'e TypedExpr) -> Option<PrecededFunction<'e>> {
         let preceded = PrecededFunction::at_the_tail(value, self.program);
         (preceded.follows_statements() && self.takes_its_type_from_the_call(preceded.function()))
             .then_some(preceded)

@@ -1,0 +1,36 @@
+(type view!
+  (fn ((mut (vec int))
+       (fn ((ref str)) (ref str))
+       int)
+    int))
+
+(defn view! (xs shorten n)
+  (println "call")
+  (push! xs (len (shorten " abc ")))
+  (+ n (len xs)))
+
+(type size (fn ((ref (vec int))) int))
+
+(defn size (xs)
+  (println "size")
+  (len xs))
+
+(defstruct guard
+  :name string)
+
+(impl destructor guard
+  (drop (g) (println "drop" (:name g))))
+
+(type named (fn ((ref str)) guard))
+
+(defn named (name)
+  (->guard :name (str name)))
+
+(defn main ()
+  (local xs (vec 1 2))
+  (println (view! (mut xs)
+                  (do
+                    (local g (named "plain"))
+                    (println "open" (:name g))
+                    trim)
+                  (size xs))))

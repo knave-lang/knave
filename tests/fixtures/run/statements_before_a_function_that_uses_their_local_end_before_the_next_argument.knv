@@ -1,0 +1,82 @@
+(deftrait viewed
+  (see!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl viewed (vec int)
+  (see! (xs shorten n)
+    (println "call")
+    (push! xs (len (shorten " abc ")))
+    (+ n (len xs))))
+
+(type size (fn ((ref (vec int))) int))
+
+(defn size (xs)
+  (println "size")
+  (len xs))
+
+(defstruct guard
+  :name string)
+
+(impl destructor guard
+  (drop (g) (println "drop" (:name g))))
+
+(type named (fn ((ref str)) guard))
+
+(defn named (name)
+  (->guard :name (str name)))
+
+(defstruct view
+  :guard guard
+  :text (ref str))
+
+(type a-local-borrow
+  (fn ((ref str)) int))
+
+(defn a-local-borrow (text)
+  (local xs (vec 1 2))
+  (see! xs
+        (do
+          (local g (named "guard"))
+          (local r text)
+          (println "open" (:name g))
+          (fn ((s (ref str)))
+            (println "in" (len r))
+            (trim s)))
+        (size xs)))
+
+(type a-matched-borrow
+  (fn ((ref str)) int))
+
+(defn a-matched-borrow (text)
+  (local xs (vec 1 2))
+  (see! xs
+        (match (pair (named "matched") text)
+          ((pair g r)
+           (println "open" (:name g))
+           (fn ((s (ref str)))
+             (println "in" (len r))
+             (trim s))))
+        (size xs)))
+
+(type a-borrow-beside-a-guard
+  (fn ((ref str)) int))
+
+(defn a-borrow-beside-a-guard (text)
+  (local xs (vec 1 2))
+  (see! xs
+        (do
+          (local held (->view :guard (named "field") :text text))
+          (println "open")
+          (fn ((s (ref str)))
+            (println "in" (len (:text held)))
+            (trim s)))
+        (size xs)))
+
+(defn main ()
+  (local text (str "outer"))
+  (println (a-local-borrow (as-str text)))
+  (println (a-matched-borrow (as-str text)))
+  (println (a-borrow-beside-a-guard (as-str text))))

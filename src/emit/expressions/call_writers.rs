@@ -29,6 +29,7 @@ impl ArgumentWriter for ExpressionEmitter<'_> {
         argument: &TypedArgument,
     ) -> Option<(Vec<Fragment>, TypedArgument)> {
         let preceded = GivenFunction::new(self.program).after_statements(&argument.value)?;
+        self.locals.enter();
         let statements = (preceded.steps().iter())
             .flat_map(|step| match step {
                 PrecedingStep::Items(items) => self.leading_statements(items),
@@ -39,6 +40,7 @@ impl ArgumentWriter for ExpressionEmitter<'_> {
                 }
             })
             .collect();
+        self.locals.leave();
         Some((
             statements,
             argument.with_expression(preceded.function().clone()),

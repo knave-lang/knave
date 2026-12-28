@@ -1,0 +1,40 @@
+(deftrait viewed
+  (see!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl viewed (vec int)
+  (see! (xs shorten n)
+    (push! xs (len (shorten " abc ")))
+    n))
+
+(type function-uses-no-local! (fn () int))
+
+(defn function-uses-no-local! ()
+  (local xs (vec 1))
+  (see! xs
+        (do
+          (local size (len xs))
+          (println size)
+          trim)
+        (len xs)))
+
+(type function-uses-a-local!
+  (fn ((ref str)) int))
+
+(defn function-uses-a-local! (text)
+  (local xs (vec 1))
+  (see! xs
+        (do
+          (local prefix text)
+          (println prefix)
+          (fn ((x (ref str)))
+            (println prefix)
+            (trim x)))
+        (len xs)))
+
+(defn main ()
+  (println (function-uses-no-local!))
+  (println (function-uses-a-local! "a")))

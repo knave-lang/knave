@@ -19,7 +19,7 @@ impl<'m> ArmEntry<'m> {
     pub fn keep_a_temporary<'w>(&self, walk: &mut dyn ExpressionWalk<'w>) {
         if self.matched.takes_a_temporary_apart() {
             let made = self.value.end;
-            let temporary = Temporary::new(made, &self.matched.value.ty, &self.value.held);
+            let temporary = Temporary::holding(&self.value.held, &self.matched.value.ty, made);
             let lender = walk.builder().lender(made);
             lender.receipts().add_temporary(temporary);
         }

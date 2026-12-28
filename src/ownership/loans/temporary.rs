@@ -11,14 +11,15 @@ pub struct Temporary {
 }
 
 impl Temporary {
-    pub fn new(made: PointId, ty: &Type, held: &Holdings) -> Self {
-        Self {
+    pub fn holding(held: &Holdings, ty: &Type, made: PointId) -> Option<Self> {
+        let holds_something = *held != Holdings::default();
+        holds_something.then(|| Self {
             made,
             ty: ty.clone(),
             held: held.clone(),
             outlives_its_let: false,
             ended: None,
-        }
+        })
     }
 
     pub fn outliving_its_let(self) -> Self {
@@ -32,10 +33,6 @@ impl Temporary {
         if !self.outlives_its_let {
             self.end_at(point);
         }
-    }
-
-    pub fn holds_nothing(&self) -> bool {
-        self.held == Holdings::default()
     }
 
     pub fn end_at(&mut self, point: PointId) {

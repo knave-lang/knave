@@ -144,7 +144,8 @@ impl<'w> BodyWalk<'w> {
     fn borrowed(&mut self, kind: ReferenceKind, inner: &'w TypedExpr, at: PointId) -> Walked {
         let read = self.place_root(inner, at);
         if !inner.is_place() {
-            let temporary = Temporary::new(read.end, &inner.ty, &read.held).outliving_its_let();
+            let temporary = Temporary::holding(&read.held, &inner.ty, read.end)
+                .map(Temporary::outliving_its_let);
             self.builder
                 .lender(read.end)
                 .receipts()

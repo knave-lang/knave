@@ -40,11 +40,8 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let point = self.walk.builder().join(&[evaluated.end]);
         let mut lender = self.walk.builder().lender(point);
         let passed = values.pass(evaluated.held, &mut lender);
-        lender.receipts().add_call(ReceivingCall {
-            begun: at,
-            made: point,
-            called: called.held.clone(),
-        });
+        let call = ReceivingCall::new(at, point, &called.held);
+        lender.receipts().add_call(call);
         (Walked::holding(point, called.held), passed)
     }
 }

@@ -42,7 +42,7 @@ impl<'l> Lender<'l> {
     }
 
     pub fn lend_temporary(&mut self, value: &TypedExpr, held: &Holdings) {
-        let temporary = Temporary::new(self.point, &value.ty, held);
+        let temporary = Temporary::holding(held, &value.ty, self.point);
         self.loans.receipts_mut().add_temporary(temporary);
     }
 

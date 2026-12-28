@@ -13,10 +13,8 @@ impl Receipts {
         self.calls.push(call);
     }
 
-    pub fn add_temporary(&mut self, temporary: Temporary) {
-        if !temporary.holds_nothing() {
-            self.temporaries.push(temporary);
-        }
+    pub fn add_temporary(&mut self, temporary: Option<Temporary>) {
+        self.temporaries.extend(temporary);
     }
 
     pub fn end_statement(&mut self, begun: PointId, ended: PointId) {

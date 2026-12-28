@@ -1,0 +1,357 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/foreign_names_from_rust.knv
+---
+error[L0201]: cannot find `into-iter` in this scope
+ --> check/foreign_names_from_rust.knv:2:12
+  |
+2 |   (println into-iter)
+  |            ^^^^^^^^^ not found in this scope
+  |
+help: knave calls Rust's `into-iter` `iter`
+  |
+2 -   (println into-iter)
+2 +   (println iter)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `into_iter` in this scope
+ --> check/foreign_names_from_rust.knv:3:12
+  |
+3 |   (println into_iter)
+  |            ^^^^^^^^^ not found in this scope
+  |
+help: knave calls Rust's `into-iter` `iter`
+  |
+3 -   (println into_iter)
+3 +   (println iter)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `iter-mut` in this scope
+ --> check/foreign_names_from_rust.knv:4:12
+  |
+4 |   (println iter-mut)
+  |            ^^^^^^^^ not found in this scope
+  |
+help: knave calls Rust's `iter-mut` `iter`
+  |
+4 -   (println iter-mut)
+4 +   (println iter)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `push-str!` in this scope
+ --> check/foreign_names_from_rust.knv:5:12
+  |
+5 |   (println push-str!)
+  |            ^^^^^^^^^ not found in this scope
+  |
+help: to add an item to a vector or a string, knave uses `push!`, which Rust calls `push-str`
+  |
+5 -   (println push-str!)
+5 +   (println push!)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `push_str` in this scope
+ --> check/foreign_names_from_rust.knv:6:12
+  |
+6 |   (println push_str)
+  |            ^^^^^^^^ not found in this scope
+  |
+help: to add an item to a vector or a string, knave uses `push!`, which Rust calls `push-str`
+  |
+6 -   (println push_str)
+6 +   (println push!)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `push` in this scope
+ --> check/foreign_names_from_rust.knv:7:12
+  |
+7 |   (println push)
+  |            ^^^^ not found in this scope
+  |
+help: to add an item to a vector or a string, knave uses `push!`, which Rust calls `push`
+  |
+7 |   (println push!)
+  |                +
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `to_string` in this scope
+ --> check/foreign_names_from_rust.knv:8:12
+  |
+8 |   (println to_string)
+  |            ^^^^^^^^^ not found in this scope
+  |
+help: to build a string, knave uses `str`, which Rust calls `to-string`
+  |
+8 -   (println to_string)
+8 +   (println str)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `to-owned` in this scope
+ --> check/foreign_names_from_rust.knv:9:12
+  |
+9 |   (println to-owned)
+  |            ^^^^^^^^ not found in this scope
+  |
+help: to build a string, knave uses `str`, which Rust calls `to-owned`
+  |
+9 -   (println to-owned)
+9 +   (println str)
+  |
+  = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `String::from` in this scope
+  --> check/foreign_names_from_rust.knv:10:12
+   |
+10 |   (println String::from)
+   |            ^^^^^^^^^^^^ not found in this scope
+   |
+help: to build a string, knave uses `str`, which Rust calls `String/from`
+   |
+10 -   (println String::from)
+10 +   (println str)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `format` in this scope
+  --> check/foreign_names_from_rust.knv:11:12
+   |
+11 |   (println format)
+   |            ^^^^^^ not found in this scope
+   |
+   = help: knave has no `format`, which Rust uses: `str` joins its parts: write `(str "hello " name)`
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `insert` in this scope
+  --> check/foreign_names_from_rust.knv:12:12
+   |
+12 |   (println insert)
+   |            ^^^^^^ not found in this scope
+   |
+   = help: knave has no `insert`, which Rust uses: `(assoc map key value)` returns the new map, so bind it
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `into-vec` in this scope
+  --> check/foreign_names_from_rust.knv:13:12
+   |
+13 |   (println into-vec)
+   |            ^^^^^^^^ not found in this scope
+   |
+help: to build a vector from an iterator, knave uses `collect`, which Rust calls `into-vec`
+   |
+13 -   (println into-vec)
+13 +   (println collect)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `fold` in this scope
+  --> check/foreign_names_from_rust.knv:14:12
+   |
+14 |   (println fold)
+   |            ^^^^ not found in this scope
+   |
+help: to combine the items into one value, knave uses `reduce`, which Rust calls `fold`
+   |
+14 -   (println fold)
+14 +   (println reduce)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `all` in this scope
+  --> check/foreign_names_from_rust.knv:15:12
+   |
+15 |   (println all)
+   |            ^^^ not found in this scope
+   |
+help: to test whether every item passes, knave uses `every?`, which Rust calls `all`
+   |
+15 -   (println all)
+15 +   (println every?)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `any` in this scope
+  --> check/foreign_names_from_rust.knv:16:12
+   |
+16 |   (println any)
+   |            ^^^ not found in this scope
+   |
+help: to test whether any item passes, knave uses `any?`, which Rust calls `any`
+   |
+16 |   (println any?)
+   |               +
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `values` in this scope
+  --> check/foreign_names_from_rust.knv:17:12
+   |
+17 |   (println values)
+   |            ^^^^^^ not found in this scope
+   |
+help: to read the values of a map, knave uses `vals`, which Rust calls `values`
+   |
+17 -   (println values)
+17 +   (println vals)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `sort-by` in this scope
+  --> check/foreign_names_from_rust.knv:18:12
+   |
+18 |   (println sort-by)
+   |            ^^^^^^^ not found in this scope
+   |
+   = help: knave has no `sort-by`, which Rust uses: `sort!` takes the comparison second, and the comparison returns an `int`: negative puts the first item first, as in `(sort! items (fn (a b) (- (deref a) (deref b))))`
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `sort_by!` in this scope
+  --> check/foreign_names_from_rust.knv:19:12
+   |
+19 |   (println sort_by!)
+   |            ^^^^^^^^ not found in this scope
+   |
+   = help: knave has no `sort-by`, which Rust uses: `sort!` takes the comparison second, and the comparison returns an `int`: negative puts the first item first, as in `(sort! items (fn (a b) (- (deref a) (deref b))))`
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `then_some` in this scope
+  --> check/foreign_names_from_rust.knv:20:12
+   |
+20 |   (println then_some)
+   |            ^^^^^^^^^ not found in this scope
+   |
+   = help: knave's `then-some` differs from Rust's: `then-some` chains an `option`; for a `bool`, write `(if flag (some value) none)`
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `read_line` in this scope
+  --> check/foreign_names_from_rust.knv:21:12
+   |
+21 |   (println read_line)
+   |            ^^^^^^^^^ not found in this scope
+   |
+   = help: knave's `read-line` differs from Rust's: `read-line` takes no buffer and returns the line as `(result (option string) io-error)`
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `is-digit` in this scope
+  --> check/foreign_names_from_rust.knv:22:12
+   |
+22 |   (println is-digit)
+   |            ^^^^^^^^ not found in this scope
+   |
+   = help: knave has no `is-digit`, which Rust uses: `digit?` tests an ASCII digit and takes no radix: write `(digit? c)`
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `is_digit` in this scope
+  --> check/foreign_names_from_rust.knv:23:12
+   |
+23 |   (println is_digit)
+   |            ^^^^^^^^ not found in this scope
+   |
+   = help: knave has no `is-digit`, which Rust uses: `digit?` tests an ASCII digit and takes no radix: write `(digit? c)`
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `==` in this scope
+  --> check/foreign_names_from_rust.knv:24:12
+   |
+24 |   (println ==)
+   |            ^^ not found in this scope
+   |
+help: knave calls Rust's `==` `=`
+   |
+24 -   (println ==)
+24 +   (println =)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `!=` in this scope
+  --> check/foreign_names_from_rust.knv:25:12
+   |
+25 |   (println !=)
+   |            ^^ not found in this scope
+   |
+help: knave calls Rust's `!=` `not=`
+   |
+25 -   (println !=)
+25 +   (println not=)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `&&` in this scope
+  --> check/foreign_names_from_rust.knv:26:12
+   |
+26 |   (println &&)
+   |            ^^ not found in this scope
+   |
+help: knave calls Rust's `&&` `and`
+   |
+26 -   (println &&)
+26 +   (println and)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `||` in this scope
+  --> check/foreign_names_from_rust.knv:27:12
+   |
+27 |   (println ||)
+   |            ^^ not found in this scope
+   |
+help: knave calls Rust's `||` `or`
+   |
+27 -   (println ||)
+27 +   (println or)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `!` in this scope
+  --> check/foreign_names_from_rust.knv:28:12
+   |
+28 |   (println !)
+   |            ^ not found in this scope
+   |
+help: knave calls Rust's `!` `not`
+   |
+28 -   (println !)
+28 +   (println not)
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `return` in this scope
+  --> check/foreign_names_from_rust.knv:29:12
+   |
+29 |   (println return)
+   |            ^^^^^^ not found in this scope
+   |
+   = help: knave has no `return`, which Rust, Python and JavaScript use: a body's last form is its value, so write the value last
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `for` in this scope
+  --> check/foreign_names_from_rust.knv:30:12
+   |
+30 |   (println for)
+   |            ^^^ not found in this scope
+   |
+   = help: knave has no `for`, which Rust, Python and JavaScript use: `for-each` calls a function on each item, as in `(for-each (range 0 3) (fn (i) ...))`
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `while` in this scope
+  --> check/foreign_names_from_rust.knv:31:12
+   |
+31 |   (println while)
+   |            ^^^^^ not found in this scope
+   |
+   = help: knave has no `while`, which Rust, Python and JavaScript use: `loop` with `recur` repeats while a test holds
+   = note: run `knave doc L0201` for an explanation
+
+error[L0201]: cannot find `%` in this scope
+  --> check/foreign_names_from_rust.knv:32:12
+   |
+32 |   (println %))
+   |            ^ not found in this scope
+   |
+   = help: knave has no `%`, which Rust and Python use: write `(rem a b)`, whose result takes the sign of the first number, as in Rust and unlike in Python
+   = note: run `knave doc L0201` for an explanation

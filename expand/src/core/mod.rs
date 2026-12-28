@@ -26,6 +26,7 @@ mod field_label;
 mod implementor_rows;
 mod imported_bindings;
 mod kernel;
+mod keyed_path;
 mod keyword;
 mod lambda_origin;
 mod lexeme;
@@ -81,6 +82,7 @@ mod template_temporaries;
 mod template_tokens;
 mod text_origin;
 mod text_view;
+mod tuple_template;
 mod types;
 mod unnamed_part_path;
 mod wide_integer;
@@ -112,7 +114,7 @@ pub use drop_trait::DropTrait;
 pub use effect_free_operator::EffectFreeOperator;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
-    Pattern, PatternArguments, PatternKind, PatternPart, Push, StructExpr,
+    PathStep, Pattern, PatternArguments, PatternKind, PatternPart, Push, StructExpr,
 };
 pub use expression_operators::{BinaryOperator, UnaryOperator};
 pub use field_label::{FieldLabel, FieldSpelling};
@@ -179,6 +181,7 @@ pub use template_operation::TemplateOperation;
 pub use template_tokens::Unsupported;
 pub use text_origin::TextOrigin;
 pub use text_view::TextView;
+pub use tuple_template::TupleTemplate;
 pub use types::{ClosureKind, TypeBinder, TypeBound, TypeExpr, TypeExprKind};
 pub use unnamed_part_path::UnnamedPartPath;
 pub use wide_integer::WideInteger;

@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_set_field_of_element.knv
+---
+4
+2
+(vec (->car :make "Honda" :year 2020))

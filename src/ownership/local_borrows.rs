@@ -43,22 +43,6 @@ impl<'e> LocalBorrows<'e> {
         }
     }
 
-    pub(super) fn closures_in(value: &TypedExpr) -> Vec<&TypedLambda> {
-        value
-            .children()
-            .into_iter()
-            .flat_map(Self::lambdas_in)
-            .collect()
-    }
-
-    fn lambdas_in(value: &TypedExpr) -> Vec<&TypedLambda> {
-        let nested = value.children().into_iter().flat_map(Self::lambdas_in);
-        match &value.kind {
-            TypedExprKind::Fn(lambda) => std::iter::once(lambda.as_ref()).chain(nested).collect(),
-            _ => nested.collect(),
-        }
-    }
-
     pub(super) fn returned(&self, expr: &'e TypedExpr) -> Option<LocalBorrow<'e>> {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self

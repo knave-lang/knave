@@ -29,10 +29,6 @@ impl BindingClosures {
         &self.held
     }
 
-    pub(in crate::ownership) fn held_by(&self, binding: BindingId) -> Option<&Type> {
-        self.held.get(binding)
-    }
-
     pub(in crate::ownership) fn kinds(&self) -> &BoundKinds {
         &self.kinds
     }

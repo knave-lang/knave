@@ -7,7 +7,7 @@ error[L0510]: cannot return a borrow of a local value
  --> check/collection_copied_through_a_stored_reference.knv:9:25
   |
 8 |   (let (garage (->garage (vec "Leaf"))
-  |         ------ this local is dropped when the function returns
+  |         ------ this local is dropped at the end of its block
 9 |         lot (->lot (ref garage)))
   |                         ^^^^^^ this borrows a local value
   |
@@ -18,7 +18,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/collection_copied_through_a_stored_reference.knv:14:25
    |
 13 |   (let (garage (->garage (vec "Leaf"))
-   |         ------ this local is dropped when the function returns
+   |         ------ this local is dropped at the end of its block
 14 |         lot (->lot (ref garage))
    |                         ^^^^^^ this borrows a local value
    |
@@ -29,7 +29,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/collection_copied_through_a_stored_reference.knv:21:31
    |
 20 |   (let (garage (->garage (vec "Leaf"))
-   |         ------ this local is dropped when the function returns
+   |         ------ this local is dropped at the end of its block
 21 |         lots (vec (->lot (ref garage))))
    |                               ^^^^^^ this borrows a local value
    |

@@ -3,7 +3,8 @@ use super::plan::EmitPlan;
 use super::short_form::ShortForm;
 use crate::ownership::OwnershipChecker;
 use crate::types::{
-    DefinitionTable, TypedArgument, TypedExpr, TypedExprKind, TypedProgram, TypedProgramFixture,
+    DefinitionTable, InstantiationReport, TypedArgument, TypedExpr, TypedExprKind, TypedProgram,
+    TypedProgramFixture,
 };
 
 pub struct TestProgram {
@@ -15,6 +16,12 @@ impl TestProgram {
     pub fn new(source: &'static str) -> Self {
         let mut fixture = TypedProgramFixture::new(source);
         OwnershipChecker::record_regions(fixture.program_mut());
+        Self { source, fixture }
+    }
+
+    pub fn checked(source: &'static str) -> Self {
+        let mut fixture = TypedProgramFixture::new(source);
+        OwnershipChecker::waived(fixture.program_mut(), &InstantiationReport::default());
         Self { source, fixture }
     }
 

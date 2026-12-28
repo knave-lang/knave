@@ -7,26 +7,24 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
  --> check/closure_argument_errors_of_several_check_runs.knv:4:11
   |
 2 |   (let (name (str "Leaf")
-  |         ---- this local is dropped when the function returns
+  |         ---- this local is dropped at the end of its block
 3 |         size (fn (make) (len (make))))
   |                   ---- `size` needs a closure whose result outlives the function that calls it
 4 |     (size (fn () (as-str name)))))
   |           ^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
   |
-  = help: define `size` with `defn`, where the closure's result can borrow from a captured value
   = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `show`
   --> check/closure_argument_errors_of_several_check_runs.knv:11:25
    |
  9 |   (let (name (str "Leaf")
-   |         ---- this local is dropped when the function returns
+   |         ---- this local is dropped at the end of its block
 10 |         show (fn (make) (println (len (make)))))
    |                   ---- `show` needs a closure whose result outlives the function that calls it
 11 |     (each (fn (_) (show (fn () (as-str name)))))))
    |                         ^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
-   = help: define `show` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a parameter to `show`

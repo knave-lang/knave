@@ -7,7 +7,7 @@ use crate::diagnostic::Diagnostic;
 use crate::types::TextSpelling;
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::generalized_parameters::GeneralizedParameters;
-use crate::types::obligation_queue::Obligation;
+use crate::types::obligations::Obligation;
 use crate::types::open_item_site::OpenItemSite;
 use crate::types::problems::OpenItemProblems;
 use crate::types::traits::TraitRows;

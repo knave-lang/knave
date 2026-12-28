@@ -1,0 +1,71 @@
+(defenum chain
+  (link node)
+  end)
+
+(defstruct node
+  :name string
+  :next chain)
+
+(defn same ((s (ref str))) s)
+
+(defn shorter ((left (ref str)) (right (ref str)))
+  (if (< (len right) (len left))
+    right left))
+
+(defn length-beside ((name (ref str)))
+  (len (shorter name
+                (match (str "long text")
+                  (text (as-str text))))))
+
+(defn print-both (value)
+  (println (match (vec value)
+             (values (unwrap (first values))))))
+
+(defn main ()
+  (println (match (str "tt") (y (same (as-str y)))))
+  (println (match (some (str "payload"))
+             ((some text) (as-str text))
+             (none "none")))
+  (println (match (pair (str "p") (str "q"))
+             ((pair a b) (if (> (len a) 1) (as-str a) (as-str b)))))
+  (println (match (str "changed")
+             (text (set! text (str text "!")) (as-str text))))
+  (println (+ 1
+              (len (match (str "abc") (text (as-str text))))))
+  (println (do
+             (local text
+               (match (str "inner") (y (as-str y))))
+             text))
+  (println (match (str "a")
+             (left (match (str left "b")
+                     (right (shorter (as-str left) (as-str right)))))))
+  (println (match (chain/link (->node :name (str "a")
+                                      :next (chain/link (->node
+                                                          :name (str "b")
+                                                          :next chain/end))))
+             ((chain/link (node _ (chain/link (node name _))))
+              (as-str name))
+             ((chain/link (node name _)) (as-str name))
+             (chain/end "end")))
+  (println (match (chain/link (->node :name (str "boxed") :next chain/end))
+             ((chain/link inner) (as-str (:name inner)))
+             (chain/end "end")))
+  (for-each (iter (vec "x" "y"))
+    (fn (name)
+      (println (match (str name "!")
+                 (text (as-str text))))))
+  (println (length-beside "name"))
+  (println (the int
+                (len (match (str "four")
+                       (text (as-str text))))))
+  (print-both 7)
+  (local kept
+    (match (the i32 7) (n (ref n))))
+  (println kept)
+  (println (match "reference" (text (ref text))))
+  (local again
+    (match "twice" (text (ref (ref text)))))
+  (println again)
+  (local lent (str "lent"))
+  (println (match (pair (ref lent) (str "paired"))
+             (both (as-str (second both))))))

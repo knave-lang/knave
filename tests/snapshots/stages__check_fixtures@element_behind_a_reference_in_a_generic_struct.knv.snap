@@ -7,7 +7,7 @@ error[L0510]: cannot return a borrow of a local value
  --> check/element_behind_a_reference_in_a_generic_struct.knv:6:27
   |
 5 |   (let (makes (vec "Leaf")
-  |         ----- this local is dropped when the function returns
+  |         ----- this local is dropped at the end of its block
 6 |         kept (->kept (ref makes))
   |                           ^^^^^ this borrows a local value
   |

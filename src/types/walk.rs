@@ -1,3 +1,5 @@
+mod typed_match;
+
 use std::rc::Rc;
 
 use super::Type;
@@ -5,8 +7,8 @@ use super::let_bindings::LetBindings;
 use super::passing::PassedCall;
 use super::sought_locals::SoughtLocals;
 use super::typed::{
-    LetValue, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
+    LetValue, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 use crate::core::BindingId;
 
@@ -151,8 +153,8 @@ impl TypedExprKind {
             | TypedExprKind::TraitObject(value, _) => vec![value],
             TypedExprKind::Struct(structure) => structure.children(),
             TypedExprKind::Variant(_, arguments, _) => arguments.iter().collect(),
-            TypedExprKind::Assoc(value, keys, item) => std::iter::once(value.as_ref())
-                .chain(keys)
+            TypedExprKind::Assoc(value, path, item) => std::iter::once(value.as_ref())
+                .chain(path.keys())
                 .chain(std::iter::once(item.as_ref()))
                 .collect(),
             _ => Vec::new(),
@@ -171,8 +173,8 @@ impl TypedExprKind {
             | TypedExprKind::TraitObject(value, _) => vec![value],
             TypedExprKind::Struct(structure) => structure.children_mut(),
             TypedExprKind::Variant(_, arguments, _) => arguments.iter_mut().collect(),
-            TypedExprKind::Assoc(value, keys, item) => std::iter::once(value.as_mut())
-                .chain(keys.iter_mut())
+            TypedExprKind::Assoc(value, path, item) => std::iter::once(value.as_mut())
+                .chain(path.keys_mut())
                 .chain(std::iter::once(item.as_mut()))
                 .collect(),
             TypedExprKind::Assign(assignment) => std::iter::once(&mut assignment.template)
@@ -330,14 +332,6 @@ impl TypedLambda {
             .iter_mut()
             .chain(self.body.binders_mut())
             .collect()
-    }
-}
-
-impl TypedMatch {
-    pub fn reachable_arms(&self) -> impl Iterator<Item = &TypedArm> {
-        let unreachable = &self.coverage.unreachable_positions;
-        let arms = self.arms.iter().enumerate();
-        arms.filter_map(|(position, arm)| (!unreachable.contains(&position)).then_some(arm))
     }
 }
 

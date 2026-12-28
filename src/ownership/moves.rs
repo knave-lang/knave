@@ -31,9 +31,9 @@ use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    ArgumentUsage, CopyRules, FieldPlace, PassedCall, Pipelines, ReadUsage, TemplateBorrows, Type,
-    TypedArgument, TypedAssignment, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
+    AccessPath, ArgumentUsage, CopyRules, FieldPlace, PassedCall, Pipelines, ReadUsage,
+    TemplateBorrows, Type, TypedArgument, TypedAssignment, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram, TypedStructExpr,
 };
 
 pub struct MoveChecker<'a> {
@@ -129,7 +129,7 @@ impl<'a> MoveChecker<'a> {
         match kind {
             TypedExprKind::Recur(arguments) => self.recur(arguments),
             TypedExprKind::Variant(_, arguments, _) => self.expressions(arguments),
-            TypedExprKind::Assoc(value, keys, item) => self.assoc(value, keys, item),
+            TypedExprKind::Assoc(value, path, item) => self.assoc(value, path, item),
             TypedExprKind::TraitObject(value, _) => self.expr(value, ReadUsage::Move),
             _ => self.value_kind(expr, kind),
         }
@@ -151,9 +151,9 @@ impl<'a> MoveChecker<'a> {
             .for_each(|argument| self.expr(argument, ReadUsage::Move));
     }
 
-    fn assoc(&mut self, value: &TypedExpr, keys: &[TypedExpr], item: &TypedExpr) {
+    fn assoc(&mut self, value: &TypedExpr, path: &AccessPath<TypedExpr>, item: &TypedExpr) {
         self.expr(value, ReadUsage::Move);
-        self.expressions(keys);
+        path.keys().for_each(|key| self.expr(key, ReadUsage::Move));
         self.expr(item, ReadUsage::Move);
     }
 

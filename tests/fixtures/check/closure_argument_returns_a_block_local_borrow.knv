@@ -1,0 +1,8 @@
+(defstruct car
+  :make str
+  :year i64)
+
+(defn main ()
+  (local show (fn (make) (:year (make))))
+  (let (name (str "Leaf"))
+    (println (show (fn () (->car (ref name) 2019))))))

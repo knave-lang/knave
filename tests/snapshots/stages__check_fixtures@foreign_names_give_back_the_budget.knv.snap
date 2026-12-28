@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/foreign_names_give_back_the_budget.knv
+---
+error[L0201]: cannot find `fsum` in this scope
+  --> check/foreign_names_give_back_the_budget.knv:14:20
+   |
+14 | (defmacro bad (x) (fsum x))
+   |                    ^^^^ not found in this scope
+   |
+help: to be big, knave uses `big`, which Python calls `fsum`
+   |
+14 - (defmacro bad (x) (fsum x))
+14 + (defmacro bad (x) (big x))
+   |
+   = note: run `knave doc L0201` for an explanation

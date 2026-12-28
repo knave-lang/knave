@@ -1,7 +1,7 @@
 use super::access_facts::AccessFacts;
+use super::body_exits::BodyExits;
 use super::closure::Closure;
 use super::holders_by_loan::HoldersByLoan;
-use super::holdings::Holdings;
 use super::live_loan::LiveLoan;
 use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
@@ -29,7 +29,7 @@ pub struct BodyFacts<'w> {
     graph: PointGraph,
     loans: LoanTable,
     regions: ValueRegions,
-    returned: Holdings,
+    exits: BodyExits<'w>,
     closures: Vec<Closure<'w>>,
 }
 
@@ -39,13 +39,13 @@ impl<'w> BodyFacts<'w> {
             graph,
             loans,
             regions: regions.resolved(),
-            returned: Holdings::default(),
+            exits: BodyExits::default(),
             closures: Vec::new(),
         }
     }
 
-    pub fn returning(self, returned: Holdings) -> Self {
-        Self { returned, ..self }
+    pub fn leaving_by(self, exits: BodyExits<'w>) -> Self {
+        Self { exits, ..self }
     }
 
     pub fn with_closures(self, closures: Vec<Closure<'w>>) -> Self {
@@ -62,7 +62,7 @@ impl<'w> BodyFacts<'w> {
     }
 
     pub fn origins(&self) -> ValueOrigins<'_> {
-        ValueOrigins::new(&self.loans, &self.regions, &self.returned)
+        ValueOrigins::new(&self.loans, &self.regions, &self.exits)
     }
 
     pub fn conflicts(&self) -> Vec<LoanConflict<'_>> {
@@ -78,7 +78,7 @@ impl<'w> BodyFacts<'w> {
     }
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
-        let returned = self.regions.of_holdings(&self.returned);
+        let returned = self.regions.of_holdings(&self.exits.returned);
         let holders = HoldersByLoan::of(&self.regions);
         LiveLoanFinder {
             loans: &self.loans,
@@ -136,7 +136,7 @@ impl<'b> From<&'b BodyFacts<'_>> for LoansBesideClosures<'b> {
             graph: &facts.graph,
             loans: &facts.loans,
             holders: HoldersByLoan::of(&facts.regions),
-            returned: facts.regions.of_holdings(&facts.returned),
+            returned: facts.regions.of_holdings(&facts.exits.returned),
         }
     }
 }

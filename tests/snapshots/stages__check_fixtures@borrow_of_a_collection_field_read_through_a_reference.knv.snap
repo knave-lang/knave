@@ -17,7 +17,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/borrow_of_a_collection_field_read_through_a_reference.knv:17:21
    |
 16 |   (let (garages (vec (->garage (vec "Leaf"))))
-   |         ------- this local is dropped when the function returns
+   |         ------- this local is dropped at the end of its block
 17 |     (at (:makes (at garages 0)) 0)))
    |                     ^^^^^^^ this borrows a local value
    |
@@ -28,7 +28,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/borrow_of_a_collection_field_read_through_a_reference.knv:21:21
    |
 20 |   (let (garage (->garage (vec "Leaf"))
-   |         ------ this local is dropped when the function returns
+   |         ------ this local is dropped at the end of its block
 21 |         shared (ref garage))
    |                     ^^^^^^ this borrows a local value
    |
@@ -39,7 +39,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/borrow_of_a_collection_field_read_through_a_reference.knv:26:30
    |
 25 |   (let (streets (vec (->street (->garage (vec "Leaf")) 1)))
-   |         ------- this local is dropped when the function returns
+   |         ------- this local is dropped at the end of its block
 26 |     (at (:makes (:garage (at streets 0))) 0)))
    |                              ^^^^^^^ this borrows a local value
    |
@@ -50,7 +50,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/borrow_of_a_collection_field_read_through_a_reference.knv:30:31
    |
 29 |   (let (car (->car (str "Leaf") 2019)
-   |         --- this local is dropped when the function returns
+   |         --- this local is dropped at the end of its block
 30 |         rental (->rental (mut car))
    |                               ^^^ this borrows a local value
    |
@@ -61,7 +61,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/borrow_of_a_collection_field_read_through_a_reference.knv:31:21
    |
 30 |         rental (->rental (mut car))
-   |         ------ this local is dropped when the function returns
+   |         ------ this local is dropped at the end of its block
 31 |         shared (ref rental))
    |                     ^^^^^^ this borrows a local value
    |

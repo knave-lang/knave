@@ -1,3 +1,6 @@
+mod recorded_uses;
+mod recording_mark;
+
 use std::collections::hash_map;
 use std::ops::Range;
 use std::rc::Rc;
@@ -8,22 +11,28 @@ use rustc_hash::FxHashMap;
 use super::ImportedCounts;
 use super::Scope;
 use super::name_entries::NameEntries;
+use super::name_indexes::NameIndexes;
 use super::phase::Phase;
 use super::prelude_names::PreludeNames;
-use super::qualified_names::QualifiedNames;
 use super::resolution::Resolution;
 use super::saved_exports::SavedExports;
 use super::saved_names::{NameTables, SavedNames};
+use super::table_names::TableNames;
+use super::use_recording::UseRecording;
 use super::visible_names::VisibleNames;
 use crate::core::{BindingId, ModuleId, Namespace};
 use crate::reader::Symbol;
+pub(crate) use recorded_uses::RecordedUses;
+pub(crate) use recording_mark::RecordingMark;
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct BindingTable {
     #[serde(skip)]
     prelude: PreludeNames,
     entries: FxHashMap<(Rc<str>, Namespace), NameEntries>,
-    qualified_names: QualifiedNames,
+    indexes: NameIndexes,
+    #[serde(skip)]
+    uses: UseRecording,
 }
 
 impl BindingTable {
@@ -47,7 +56,7 @@ impl BindingTable {
         let entries = match self.entries.entry((symbol.shared_name(), namespace)) {
             hash_map::Entry::Occupied(occupied) => occupied.into_mut(),
             hash_map::Entry::Vacant(vacant) => {
-                self.qualified_names.record(vacant.key());
+                self.indexes.record(vacant.key());
                 vacant.insert(NameEntries::default())
             }
         };
@@ -59,6 +68,8 @@ impl BindingTable {
             entries.forget(&forgotten);
         }
         self.entries.retain(|_, entries| !entries.is_empty());
+        let entries = &self.entries;
+        self.indexes.retain_lengths(|key| entries.contains_key(key));
     }
 
     #[cfg(test)]
@@ -85,7 +96,12 @@ impl BindingTable {
 
     #[inline(always)]
     pub fn visible_names(&self) -> VisibleNames<'_> {
-        VisibleNames::new(&self.entries, &self.prelude, &self.qualified_names)
+        VisibleNames::new(TableNames {
+            entries: &self.entries,
+            prelude: &self.prelude,
+            indexes: &self.indexes,
+            uses: self.uses,
+        })
     }
 
     pub fn import_prelude(&mut self, scope: Scope, base: ModuleId, exports: SavedExports) {
@@ -102,6 +118,7 @@ impl BindingTable {
     }
 
     pub fn take_saved(&mut self, prelude_scopes: Range<Scope>) -> NameTables {
+        self.indexes.clear_lengths();
         let entries = std::mem::take(&mut self.entries);
         let keyed = entries
             .into_iter()
@@ -366,7 +383,7 @@ pub(super) mod tests {
         world.define("option/some", &[other], Phase::Runtime);
         let recorded = world
             .table
-            .qualified_names
+            .indexes
             .ending_in("some".into(), Namespace::Value);
         assert_eq!(recorded.len(), 1);
     }

@@ -38,7 +38,7 @@ impl<'r> LendingParameters<'r> {
     fn of(&self, closure: &TypedLambda) -> FxHashSet<BindingId> {
         let sites = StoreSites::of(self.rules, closure);
         let mut lending = BodyFlows::of(self.rules, closure, None).flows;
-        lending.extend(ParameterJoins::of_stores(self.rules, closure, &sites).values);
+        lending.extend(ParameterJoins::of_stores(self.rules, closure, &sites).tied_values());
         lending
     }
 }

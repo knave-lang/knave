@@ -1,0 +1,10 @@
+(defstruct point
+  :x int)
+
+(defn set-integer () (assoc 1 :x 3))
+
+(defn set-float () (assoc 1.5 :x 3))
+
+(defn set-undeclared () (assoc 1 :width 3))
+
+(defn main () (do))

@@ -45,6 +45,7 @@ mod tests {
         for value in [
             "(letters-of (as-str (str \"b\" 2)))",
             "(each-letter (letters-of (as-str (str \"b\" 2))))",
+            "(some (letters-of (as-str (str \"b\" 2))))",
         ] {
             assert!(LoanFixture::may_hide_a_temporary(value), "{value}");
         }
@@ -56,6 +57,7 @@ mod tests {
             "(letters-of (as-str word))",
             "(count-of (letters-of (as-str (str \"b\" 2))))",
             "(iter (vec 1 2))",
+            "(collect (map (iter (vec 1 2)) (fn (x) (+ x 1))))",
             "(as-str (str \"b\" 2))",
         ] {
             assert!(!LoanFixture::may_hide_a_temporary(value), "{value}");

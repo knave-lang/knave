@@ -1,4 +1,6 @@
 mod access_path;
+mod changed_field;
+mod changed_labels;
 mod declaring_structs;
 mod defining_module;
 mod field_bound_problems;
@@ -39,6 +41,7 @@ mod written_field_bounds;
 mod written_root;
 
 pub use access_path::{AccessPath, AccessStep};
+pub(super) use changed_labels::ChangedLabels;
 pub(super) use declaring_structs::DeclaringStructs;
 pub(super) use defining_module::DefiningModule;
 pub(super) use field_bound_problems::FieldBoundProblems;

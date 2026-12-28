@@ -90,7 +90,12 @@ A read by name and a written bound may read a struct if one of these modules see
 
 So `(defn hello (x) (str "hi " (:name x)))` in a library reads a private `user` of the module that calls `(hello (->user "ana"))`. Through a chain of generic functions, the call that fixes the type of the struct decides.
 
-A struct that none of these modules sees is `L0482` at that call, once for each read and struct, if `main` reaches the call. A second label marks the read. A `set!` through a value of unknown type counts only the module of its label, and so does a read whose own definition fixes the type, as in a closure that the definition calls.
+A struct that none of these modules sees is `L0482` at that call, once for each read and struct, if `main` reaches the call. A second label marks the read.
+
+Two kinds of label count only their own module, and a private struct is `L0482` at the label:
+
+- a label in a place that the function changes, by `set!` or by a call that takes the place by `mut`, while every other read of the same value keeps the rule above
+- a label whose own definition fixes the type, as in a closure that the definition calls
 
 The function emits one Rust trait for the field, `trait HasName { fn name(&self) -> &str; }`, in a module `field_traits` at the crate root, with an impl beside each struct that reaches it and one for a shared or mutable reference to any type that has the field, and reads `field_traits::HasName::name(x)`.
 

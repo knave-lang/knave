@@ -25,10 +25,6 @@ impl RefusedRead {
         &self.label
     }
 
-    pub(super) fn owner(&self) -> BindingId {
-        self.owner
-    }
-
     pub(super) fn place(&self) -> (Span, BindingId) {
         (self.refused_at, self.owner)
     }

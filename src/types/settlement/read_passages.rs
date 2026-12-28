@@ -49,7 +49,7 @@ impl<'p> ReadPassages<'p> {
         }
     }
 
-    pub(super) fn readers_over(&self, generic: GenericId) -> impl Iterator<Item = &FieldReader> {
+    fn readers_over(&self, generic: GenericId) -> impl Iterator<Item = &FieldReader> {
         (self.by_owner.get(&generic).into_iter()).flat_map(BTreeMap::values)
     }
 

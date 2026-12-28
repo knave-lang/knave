@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/an_unread_part_of_a_built_value_releases_the_lock_beside_it.knv
+---
+copied7
+for a call7
+dropa
+behind a call7
+dropb
+in a match7

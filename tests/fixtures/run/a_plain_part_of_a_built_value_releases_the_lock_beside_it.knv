@@ -10,6 +10,10 @@
   (rust "(*{0}).lock().unwrap()"
     (fn ((ref cell)) guard)))
 
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
 (def held
   (rust "**{0}" (fn ((ref guard)) i64)))
 
@@ -30,6 +34,13 @@
 (impl destructor loud
   (drop (self)
     (println "drop" (:name self))))
+
+(defstruct (ring a b)
+  :l a
+  :r b)
+
+(impl destructor (ring a b)
+  (drop (self) (println "ring")))
 
 (type same
   (where (a) (fn ((ref a)) (ref a))))
@@ -91,7 +102,23 @@
     (println "unread"
              (held (peek (lock-it c))))))
 
+(type part-of-a-value-with-a-destructor
+  (fn (cell int) unit))
+
+(defn part-of-a-value-with-a-destructor (c n)
+  (let (t (ref (second (ref (:l (->ring :l (pair (peek (lock-it c)) n)
+                                        :r 1))))))
+    (println "destructor" t (free? c))))
+
+(type item-for-a-call-in-a-match (fn (cell int) unit))
+
+(defn item-for-a-call-in-a-match (c n)
+  (match (same (ref (second (at (vec (pair (lock-it c) n)) 0))))
+    (t (println "match" t (held (peek (lock-it c)))))))
+
 (defn main ()
   (parts-of-built-values (new-cell) 2)
   (parts-copied-out (new-cell) 2)
-  (parts-that-hold-a-borrow (new-cell) 2))
+  (parts-that-hold-a-borrow (new-cell) 2)
+  (part-of-a-value-with-a-destructor (new-cell) 2)
+  (item-for-a-call-in-a-match (new-cell) 2))

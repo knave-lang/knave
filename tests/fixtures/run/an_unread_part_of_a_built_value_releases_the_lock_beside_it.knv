@@ -1,0 +1,61 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct (nest a)
+  :in a)
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop" (:name self))))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (value) value)
+
+(type unread-parts (fn (cell) unit))
+
+(defn unread-parts (c)
+  (let (t (second (ref (ref (at (vec (pair (lock-it c) 5)) 0)))))
+    (println "copied"
+             (held (peek (lock-it c)))))
+  (let (t (same (ref (:l (ref (ref (->duo :l 5 :r (lock-it c))))))))
+    (println "for a call"
+             (held (peek (lock-it c)))))
+  (let (t (ref (:r (ref (:in (same
+                               (->nest :in (->duo :l (peek (->loud :name (str "a")))
+                                                  :r (peek (lock-it c))))))))))
+    (println "behind a call"
+             (held (peek (lock-it c)))))
+  (match (same (ref (:in (ref (second
+                                (:in (:in (->nest
+                                            :in (->nest
+                                                  :in (pair (->loud :name (str "b"))
+                                                            (->nest :in (peek (lock-it
+                                                                                c)))))))))))))
+    (t (println "in a match" (held (peek (lock-it c)))))))
+
+(defn main () (unread-parts (new-cell)))

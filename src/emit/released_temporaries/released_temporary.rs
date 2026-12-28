@@ -91,9 +91,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
     pub fn may_lend_a_part(self, path: &[&TypedExpr]) -> bool {
         let is_the_owner = self.owner == Some(path.len() - 1);
         LentPart::at_the_end_of(path).is_some_and(|part| {
-            part.is_borrowed()
-                && (self.leaves_lasting_values_in_place()
-                    || !is_the_owner && part.needs_the_borrows_of_its_whole(self.rules))
+            part.is_borrowed() && !is_the_owner && part.needs_the_borrows_of_its_whole(self.rules)
         })
     }
 

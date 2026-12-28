@@ -56,7 +56,7 @@ A value built in place lives as long as a borrow that points into it, and so doe
 
 So `(as-str (:r (->duo :l (peek (lock-it c)) :r (str "zz"))))` keeps the lock while the text is in use, because the text's struct also borrows the lock.
 
-In `let` and `local`, a part whose type can hold no borrow, such as a number, keeps no other part's temporary, unless the value's drop may read it. So `(ref (second (pair (peek (lock-it c)) 5)))` releases the lock.
+A part whose type can hold no borrow, such as a number, keeps no other part's temporary, unless the value's drop may read it. So `(ref (second (pair (peek (lock-it c)) 5)))` releases the lock.
 
 A part that is a borrow of something else does not point into the value. So `(trim (:r (->duo :l (peek (lock-it c)) :r name)))` releases the lock when `name` is a `(ref str)`.
 

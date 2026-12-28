@@ -458,4 +458,26 @@ mod tests {
             [false, true]
         );
     }
+
+    #[test]
+    fn a_borrow_behind_a_matched_closure_that_a_later_closure_calls_keeps_the_closure_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) view (as-str name)) (match (fn () (len view)) (part (let (whole (fn () (part)) size (delay (fn () (len name)))) (println (whole)) size))))"
+            ),
+            [false, false, false]
+        );
+    }
+
+    #[test]
+    fn a_move_of_another_local_leaves_an_opaque_value_in_scope() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) other (str word) kept (measuring name) moved (vec other) size (delay (fn () (len name)))) (println (len moved)) size)"
+            ),
+            [false]
+        );
+    }
 }

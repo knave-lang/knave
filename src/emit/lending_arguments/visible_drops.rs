@@ -1,10 +1,13 @@
 use super::plain_values::PlainValues;
 use super::taken_arguments::TakenArguments;
+use crate::core::LeftTemporaries;
 use crate::types::{
-    Borrow, PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
+    Borrow, ClauseChoice, PassedCall, Type, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
+    TypedStructExpr,
 };
 
 pub(super) struct VisibleDrops<'p> {
+    program: &'p TypedProgram,
     plain: PlainValues<'p>,
     taken: TakenArguments<'p>,
 }
@@ -12,6 +15,7 @@ pub(super) struct VisibleDrops<'p> {
 impl<'p> VisibleDrops<'p> {
     pub(super) fn new(program: &'p TypedProgram) -> Self {
         Self {
+            program,
             plain: PlainValues::new(program),
             taken: TakenArguments::new(program),
         }
@@ -30,9 +34,13 @@ impl<'p> VisibleDrops<'p> {
     fn start_in(&self, value: &TypedExpr) -> bool {
         if let Some(call) = PassedCall::of(value) {
             return self.is_visible_temporary(call.callee)
+                || self.may_start_in_the_text_of(call.callee)
                 || (0..call.arguments.len()).any(|position| self.start_at(call, position));
         }
         match &value.kind {
+            TypedExprKind::Leaf(_) => {
+                !matches!(value.ty, Type::Function(..)) && self.may_start_in_the_text_of(value)
+            }
             TypedExprKind::Control(TypedControl::Match(matched)) => {
                 self.is_visible_temporary(&matched.value)
             }
@@ -42,6 +50,14 @@ impl<'p> VisibleDrops<'p> {
             }
             _ => false,
         }
+    }
+
+    fn may_start_in_the_text_of(&self, template: &TypedExpr) -> bool {
+        ClauseChoice::new(self.program).read_selected_template(
+            template,
+            false,
+            LeftTemporaries::may_follow,
+        )
     }
 
     fn start_at(&self, call: PassedCall, position: usize) -> bool {
@@ -105,6 +121,8 @@ mod tests {
             (type checked (fn (int) (option int)))
             (defn checked (n) (some n))
             (def read-id (rust \"{0}.id\" (fn (guard) int)))
+            (def text-id (rust \"made().id + {0}\" (fn (int) int)))
+            (def made-id (rust \"made().id\" int))
             (def borrowed-id (rust \"id_of({&0})\" (fn (guard) int)))
             (type shown (fn ((ref guard) int) int))
             (defn shown (_g n) n)
@@ -143,6 +161,11 @@ mod tests {
             "(try (checked (id-of (ref (made)))))",
             "(read-id (made))",
             "(borrowed-id (made))",
+            "(text-id 1)",
+            "(+ 1 (text-id 1))",
+            "made-id",
+            "(+ 1 made-id)",
+            "(rust \"made().id\" int)",
             "(file-id (ref (opened)))",
             "(apply (ref (adder 1)))",
             "(apply-held (ref (some add-one)))",
@@ -168,6 +191,7 @@ mod tests {
             "(text-length (ref (label)))",
             "(count (filter (iter xs) (fn (n) (> (deref n) 1))))",
             "((fn (n) n) 1)",
+            "(apply (ref text-id))",
             "(apply (ref twice))",
             "(apply (ref (fn (n) (+ n (len xs)))))",
             "(apply-held (ref (some twice)))",

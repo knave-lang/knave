@@ -119,6 +119,10 @@ impl BinaryOperator {
         matches!(self, Self::Divide | Self::Remainder)
     }
 
+    pub(super) fn takes_its_operands(self) -> bool {
+        (self.rust_trait()).is_some_and(|operation| operation.starts_with("std::ops::"))
+    }
+
     pub fn short_circuits(self) -> bool {
         matches!(self, Self::And | Self::Or)
     }

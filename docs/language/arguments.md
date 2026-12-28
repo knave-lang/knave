@@ -24,13 +24,13 @@ The call also names its trait when another trait in scope in the emitted Rust mo
 
 A trait is in scope in a module that defines it, and in a module that calls one of its methods that have a receiver, because the emitter writes its `use` there.
 
-The method's name alone decides both cases, so the call names its trait even when the struct or enum does not implement the other trait.
+The method's name alone decides both cases, so the call names its trait even when the type does not implement the other trait.
 
 On a value whose type comes from Rust, such as a number, text or a vector, the call names its trait, because Rust may define a method of that name: `(round x)` emits `Shaped::round(&x)` (decision rm-01b1).
 
 On a value whose type is a type parameter, the call names its trait too, because Rust may give the parameter a method of the same name, through a bound such as `ord` or through `Into`, which every type has: `(size x)` emits `Measured::size(x)` for `x : (ref a)`.
 
-These rules hold for a local, a parameter, a field and an indexed element: a `self` method takes the value, as in `Shaped::abs(x)`, a `(ref self)` one takes `&x`, and a `(mut self)` one takes `&mut x`.
+These rules hold for a local, parameter, field or indexed element: a `self` method takes the value, as in `Shaped::abs(x)`, a `(ref self)` one takes `&x`, and a `(mut self)` one takes `&mut x`.
 
 A call on a `(box shaped)` whose boxed value has the method passes that value, as in `Shaped::label(&*b)`.
 
@@ -50,13 +50,13 @@ A `(mut self)` receiver counts as one when the call names its trait, because Rus
 
 A method call starts that borrow after its arguments, so `(grow! c (size c))` stays `c.grow(c.size())`, and only one that changes the receiver, as in `(grow! c (grow! c 1))`, runs first.
 
-A temporary that one of those arguments lends gets its own `let` in the block.
+A temporary that those arguments lend gets its own `let` in the block.
 
 A `match`, which keeps temporaries until the statement ends, binds the arguments in three cases:
 
 - The method's result may borrow from a computed argument.
 - A computed argument is an iterator or a function.
-- An argument holds, at any depth, a value with a destructor, or of a Rust type whose drop is unknown: `(weigh! c (id-of (ref (make "a"))) (size c))` emits `match (id_of(&make("a")), Shaped::size(&c)) { .. }`.
+- An argument holds, at any depth, a value with a destructor, one of a Rust type whose drop is unknown, or a template that uses a value it computes as a place, as in `make({0}).id`: `(weigh! c (id-of (ref (make "a"))) (size c))` emits `match (id_of(&make("a")), Shaped::size(&c)) { .. }`.
 
 That `match` gives a value around a function its parameter's type with `std::convert::identity`.
 
@@ -222,7 +222,7 @@ So does one that uses a place that an earlier argument lends as `mut`, as in `(f
 
 It stays in the call when a later argument that runs before the call uses a place that its result borrows.
 
-It also stays there when an argument holds a value with a destructor, even inside a `do`, an `if` or a `match`, so that its drop keeps its place: `(f! (mut ys) (grown! (mut xs) (id-of (ref (make "a")))) (size ys))` runs `size` before `grown!`.
+It also stays there when an argument holds what the last [`match` case](#call-sites) names, so that its drop keeps its place: `(f! (mut ys) (grown! (mut xs) (id-of (ref (make "a")))) (size ys))` runs `size` before `grown!`.
 
 In a function or closure call, an argument that is not `mut` gets a `let` in three cases, together with each such argument before it:
 

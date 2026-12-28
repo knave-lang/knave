@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/guard_inside_a_template_drops_after_a_plain_call.knv
+---
+make0
+made0
+drop0
+size
+make1
+grown
+call
+drop1
+2
+size
+make2
+grown
+call
+drop2
+3
+size
+do
+make3
+drop3
+grown
+call
+4

@@ -1,0 +1,54 @@
+(defstruct guard
+  :id int)
+
+(impl destructor guard
+  (drop (g) (println "drop" (:id g))))
+
+(type make (fn (int) guard))
+
+(defn make (id)
+  (println "make" id)
+  (->guard :id id))
+
+(def hidden
+  (rust "make({0}).id" (fn (int) int)))
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs n)
+  (println "grown")
+  (push! xs n)
+  xs)
+
+(type size (fn ((ref (vec int))) int))
+
+(defn size (xs)
+  (println "size")
+  (len xs))
+
+(type fill-both!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill-both! (ys xs n)
+  (println "call")
+  (push! ys n)
+  (push! xs n)
+  n)
+
+(defn main ()
+  (println "made" (:id (make 0)))
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (println (fill-both! (mut ys)
+                       (grown! (mut xs) (hidden 1))
+                       (size ys)))
+  (println (fill-both! (grown! (mut xs) (hidden 2))
+                       (mut ys)
+                       (size ys)))
+  (println (fill-both! (mut ys)
+                       (grown! (mut xs)
+                               (do (println "do") (hidden 3)))
+                       (size ys))))

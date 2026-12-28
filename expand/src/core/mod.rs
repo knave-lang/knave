@@ -29,6 +29,7 @@ mod kernel;
 mod keyed_path;
 mod keyword;
 mod lambda_origin;
+mod left_temporaries;
 mod lexeme;
 mod lint_facts;
 mod macro_arguments;
@@ -128,6 +129,7 @@ pub use kernel::{
 };
 pub use keyword::Keyword;
 pub use lambda_origin::LambdaOrigin;
+pub use left_temporaries::LeftTemporaries;
 pub use lint_facts::{Import, ImportedName, LintFacts, Provenance, WrittenName, WrittenUse};
 pub use map_operation::MapOperation;
 pub use member_owners::MemberOwners;

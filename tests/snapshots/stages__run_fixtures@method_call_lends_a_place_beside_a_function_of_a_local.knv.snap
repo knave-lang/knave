@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/method_call_lends_a_place_beside_a_function_of_a_local.knv
+---
+1
+2

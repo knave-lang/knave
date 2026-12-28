@@ -17,11 +17,6 @@ impl<'a> GivenFunction<'a> {
         (self.after_statements(value)).filter(|preceded| !preceded.uses_a_local_of_its_statements())
     }
 
-    pub(super) fn uses_a_local_of_its_statements(&self, value: &TypedExpr) -> bool {
-        (self.after_statements(value))
-            .is_some_and(|preceded| preceded.uses_a_local_of_its_statements())
-    }
-
     pub(super) fn after_statements<'e>(
         &self,
         value: &'e TypedExpr,

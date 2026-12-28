@@ -1,5 +1,4 @@
 use super::argument_scope::ArgumentScope;
-use super::given_function::GivenFunction;
 use super::lending_arguments::LendingArguments;
 use crate::ownership::{ConflictingArguments, ReceiverLoan};
 use crate::types::{PassedCall, TypedProgram};
@@ -10,7 +9,7 @@ pub(super) struct EarlyArguments {
 }
 
 impl EarlyArguments {
-    pub(super) fn none() -> Self {
+    fn none() -> Self {
         Self::new(Vec::new(), ArgumentScope::Block)
     }
 
@@ -43,16 +42,6 @@ impl EarlyArguments {
     fn up_to(last_conflict: usize, mut positions: Vec<usize>) -> Vec<usize> {
         positions.retain(|position| *position <= last_conflict);
         positions
-    }
-
-    pub(super) fn part_a_function_from_its_locals(
-        &self,
-        program: &TypedProgram,
-        call: PassedCall,
-    ) -> bool {
-        let given = GivenFunction::new(program);
-        (self.positions.iter())
-            .any(|position| given.uses_a_local_of_its_statements(&call.arguments[*position].value))
     }
 
     pub(super) fn include(&self, position: usize) -> bool {

@@ -34,7 +34,7 @@ impl<'w, 'a> TraitCall<'w, 'a> {
 
     pub(super) fn code(self, program: &TypedProgram, call: PassedCall) -> Code {
         let form = self.form(program, call.arguments);
-        let early = Self::early_arguments(program, call, form);
+        let early = EarlyArguments::of_trait_call(program, call, form.receiver_loan());
         let callee = self.callee(form, call.arguments);
         let mut arguments = TraitArguments::new(program, self.writer, form);
         ArgumentBindings::of(&early, call, &mut arguments).around(|passed| match form {
@@ -61,21 +61,6 @@ impl<'w, 'a> TraitCall<'w, 'a> {
 
     fn receiver<'p>(&'p self, program: &'p TypedProgram) -> TraitReceiver<'p> {
         TraitReceiver::new(program, &self.method, self.paths.scope())
-    }
-
-    fn early_arguments(
-        program: &TypedProgram,
-        call: PassedCall,
-        form: TraitCallForm,
-    ) -> EarlyArguments {
-        let early = EarlyArguments::of_trait_call(program, call, form.receiver_loan());
-        let keeps_its_arguments =
-            form.is_a_method_call() && early.part_a_function_from_its_locals(program, call);
-        if keeps_its_arguments {
-            EarlyArguments::none()
-        } else {
-            early
-        }
     }
 
     fn callee(&self, form: TraitCallForm, arguments: &[TypedArgument]) -> Code {

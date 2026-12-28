@@ -230,9 +230,7 @@ A trait method call always keeps such an argument.
 
 A `do` or a sure `match` that ends in such a function first runs its other forms, in a block that drops their locals: `(see! xs (do (println (len xs)) trim) (len xs))` starts with `{ println!(..); }`.
 
-If a trait method call's function uses one of those locals, all live until the call returns when the method has no receiver or the call [names its trait](#call-sites).
-
-Otherwise, the `do` stays in the call, and a `(mut self)` method is called as `x.see(..)`, lending `x` last.
+If a trait method call's function uses one of those locals, all live until the call returns.
 
 An argument that builds a value around a function gets a `let` with the type of its parameter: `(fill! (mut xs) (some (fn (x) (+ x 1))) (len xs))` emits `let call_argument_1: Option<fn(i64) -> i64> = Some(|x: i64| x + 1);`.
 

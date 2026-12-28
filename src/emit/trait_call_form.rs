@@ -29,10 +29,6 @@ impl TraitCallForm {
         }
     }
 
-    pub(super) fn is_a_method_call(self) -> bool {
-        matches!(self, Self::Method(_))
-    }
-
     pub(super) fn receiver_loan(self) -> ReceiverLoan {
         match self {
             Self::Function

@@ -1,7 +1,9 @@
 mod held_refusal;
+mod later_run;
 mod value_types;
 
 use held_refusal::HeldRefusal;
+use later_run::LaterRun;
 
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::TypedProgram;
@@ -17,15 +19,25 @@ impl HeldRefusals {
     }
 
     pub(super) fn judged_again(self, found: Diagnostics, program: &TypedProgram) -> Self {
-        let mut refusals: Vec<HeldRefusal> = (self.refusals.into_iter())
-            .filter_map(|refusal| refusal.judged_again(&found, program))
-            .collect();
-        let new_errors: Vec<HeldRefusal> = (found.in_source_order().into_iter())
-            .filter(|error| !refusals.iter().any(|refusal| refusal.is_repeated_by(error)))
-            .map(|error| HeldRefusal::new(error.clone(), program))
-            .collect();
-        refusals.extend(new_errors);
-        Self { refusals }
+        let mut later = LaterRun::new(&found, self.new_errors_among(&found), program);
+        let standing = Self {
+            refusals: (self.refusals.into_iter())
+                .filter_map(|refusal| refusal.judged_again(&mut later))
+                .collect(),
+        };
+        standing.joined_by_new_errors_of(&found, program)
+    }
+
+    fn joined_by_new_errors_of(mut self, found: &Diagnostics, program: &TypedProgram) -> Self {
+        let new_errors = self.new_errors_among(found).into_iter();
+        (self.refusals).extend(new_errors.map(|error| HeldRefusal::new(error.clone(), program)));
+        self
+    }
+
+    fn new_errors_among<'f>(&self, found: &'f Diagnostics) -> Vec<&'f Diagnostic> {
+        (found.in_source_order().into_iter())
+            .filter(|error| !(self.refusals.iter()).any(|refusal| refusal.is_repeated_by(error)))
+            .collect()
     }
 
     pub(super) fn include(&self, error: &Diagnostic) -> bool {
@@ -66,6 +78,9 @@ mod tests {
         const FUNCTION_PART: &str = "(defn keep (x) (some (fn () x)))";
         const KNOWN: &str = "(defn keep ((x int)) x)";
         const LITERAL: &str = "(defn keep () 1)";
+        const OPEN_FUNCTIONS: &str = "(defn keep (x)       (fn () (fn () x)))";
+        const KNOWN_FUNCTIONS: &str = "(defn keep ((x int)) (fn () (fn () x)))";
+        const INNER_FUNCTION: usize = "(fn () ".len();
 
         fn of(source: &str) -> Self {
             let source = TypedSource::expand(source);
@@ -109,6 +124,30 @@ mod tests {
 
         fn borrowed(&self, place: Span, cause: Span) -> Diagnostics {
             self.caused(DiagnosticCode::LOCAL_BORROW, place, cause)
+        }
+
+        fn mismatched(&self, place: Span) -> Diagnostics {
+            let label = Label::new(place, "here");
+            Diagnostic::error(DiagnosticCode::FUNCTION_VALUE_MISMATCH, "refused", label).into()
+        }
+
+        fn mismatched_functions(&self) -> Diagnostics {
+            let outer = self.value.range();
+            let inner = outer.start + Self::INNER_FUNCTION..outer.end - 1;
+            let mut errors = self.mismatched(self.value);
+            errors.extend(self.mismatched(Span::new(self.value.source(), inner)));
+            errors
+        }
+
+        fn places_left(first: Diagnostics, later: Diagnostics) -> Vec<Span> {
+            let open = Self::of(Self::OPEN_FUNCTIONS);
+            let known = Self::of(Self::KNOWN_FUNCTIONS);
+            let left = (HeldRefusals::default().judged_again(first, &open.program))
+                .judged_again(later, &known.program)
+                .into_errors();
+            (left.into_iter())
+                .map(|error| error.primary().span())
+                .collect()
         }
 
         fn left_of_both(&self, earlier: Diagnostics, later: Diagnostics) -> usize {
@@ -198,6 +237,33 @@ mod tests {
             known.borrowed(place, place)
         });
         assert_eq!(known.left_of_both(earlier, later), 2);
+    }
+
+    #[test]
+    fn a_new_error_nearby_refutes_the_error_of_a_function_value() {
+        let open = HeldFixture::of(HeldFixture::OPEN_FUNCTIONS);
+        let new = open.place(1);
+        let left = HeldFixture::places_left(open.mismatched(open.value), open.mismatched(new));
+        assert_eq!(left, [new]);
+    }
+
+    #[test]
+    fn an_error_that_is_already_held_refutes_no_error_of_a_function_value() {
+        let open = HeldFixture::of(HeldFixture::OPEN_FUNCTIONS);
+        let known = open.place(1);
+        let mut first = open.mismatched(open.value);
+        first.extend(open.mismatched(known));
+        let left = HeldFixture::places_left(first, open.mismatched(known));
+        assert_eq!(left, [known, open.value]);
+    }
+
+    #[test]
+    fn a_new_error_refutes_only_one_error_of_a_function_value() {
+        let open = HeldFixture::of(HeldFixture::OPEN_FUNCTIONS);
+        let new = open.place(1);
+        let left = HeldFixture::places_left(open.mismatched_functions(), open.mismatched(new));
+        assert_eq!(left.len(), 2);
+        assert!(left.contains(&new));
     }
 
     #[test]

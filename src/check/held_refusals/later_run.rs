@@ -1,0 +1,47 @@
+use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::source::Span;
+use crate::types::{ProgramDefinitions, TypedProgram};
+
+pub(super) struct LaterRun<'r> {
+    program: &'r TypedProgram,
+    found: &'r Diagnostics,
+    unused_new_errors: Vec<&'r Diagnostic>,
+}
+
+impl<'r> LaterRun<'r> {
+    pub(super) fn new(
+        found: &'r Diagnostics,
+        new_errors: Vec<&'r Diagnostic>,
+        program: &'r TypedProgram,
+    ) -> Self {
+        Self {
+            program,
+            found,
+            unused_new_errors: new_errors,
+        }
+    }
+
+    pub(super) fn program(&self) -> &'r TypedProgram {
+        self.program
+    }
+
+    pub(super) fn finds_again(&self, held: &Diagnostic) -> bool {
+        (self.found.into_iter()).any(|error| error.reports_the_error_of(held))
+    }
+
+    pub(super) fn take_new_error_near(&mut self, held: &Diagnostic) -> Option<&'r Diagnostic> {
+        let nearby = self.definitions_around(held.primary().span());
+        let position = (self.unused_new_errors.iter()).position(|error| {
+            let place = error.primary().span();
+            error.code() == held.code() && nearby.iter().any(|near| near.contains(place))
+        })?;
+        Some(self.unused_new_errors.remove(position))
+    }
+
+    fn definitions_around(&self, place: Span) -> Vec<Span> {
+        (ProgramDefinitions::new(self.program).iter())
+            .map(|definition| definition.span)
+            .filter(|definition| definition.contains(place))
+            .collect()
+    }
+}

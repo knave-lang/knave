@@ -1,7 +1,8 @@
+use super::later_run::LaterRun;
 use super::value_types::ValueTypes;
-use crate::diagnostic::{Diagnostic, Diagnostics, Label};
+use crate::diagnostic::{Diagnostic, Label};
 use crate::source::Span;
-use crate::types::{ProgramDefinitions, TypedProgram};
+use crate::types::TypedProgram;
 
 pub(super) struct HeldRefusal {
     error: Diagnostic,
@@ -19,32 +20,21 @@ impl HeldRefusal {
         }
     }
 
-    pub(super) fn judged_again(self, found: &Diagnostics, program: &TypedProgram) -> Option<Self> {
-        if self.is_among(found) {
-            return Some(Self::new(self.error, program));
+    pub(super) fn judged_again(self, later: &mut LaterRun<'_>) -> Option<Self> {
+        if later.finds_again(&self.error) {
+            return Some(Self::new(self.error, later.program()));
         }
-        (!self.is_refuted_by(found, program)).then_some(self)
+        if !self.learns_its_type_in(later.program()) {
+            return Some(self);
+        }
+        let stands =
+            self.types.hold_a_function() && later.take_new_error_near(&self.error).is_none();
+        stands.then_some(self)
     }
 
-    fn is_among(&self, found: &Diagnostics) -> bool {
-        (found.in_source_order().into_iter()).any(|error| self.reports(error))
-    }
-
-    fn is_refuted_by(&self, found: &Diagnostics, program: &TypedProgram) -> bool {
+    fn learns_its_type_in(&self, program: &TypedProgram) -> bool {
         let later = ValueTypes::at(self.error.primary().span(), program);
-        let learned = later.are_known() && later != self.types;
-        learned && (!self.types.hold_a_function() || self.is_found_nearby(found, program))
-    }
-
-    fn is_found_nearby(&self, found: &Diagnostics, program: &TypedProgram) -> bool {
-        let place = self.error.primary().span();
-        let definitions = ProgramDefinitions::new(program).iter();
-        let nearby: Vec<Span> = (definitions.map(|definition| definition.span))
-            .filter(|definition| definition.contains(place))
-            .collect();
-        (found.in_source_order().into_iter())
-            .filter(|error| error.code() == self.error.code())
-            .any(|error| (nearby.iter()).any(|near| near.contains(error.primary().span())))
+        later.are_known() && later != self.types
     }
 
     pub(super) fn reports(&self, error: &Diagnostic) -> bool {

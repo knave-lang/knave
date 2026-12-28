@@ -95,9 +95,6 @@ impl<'p> ReturnedTemporaries<'p> {
     }
 
     fn returned_by_a_call(&self, call: PassedCall<'p>) -> Vec<&'p TypedExpr> {
-        if !Self::is_top_level(call.callee) {
-            return Vec::new();
-        }
         let Some(ties) = self.ties.of(call) else {
             return Vec::new();
         };
@@ -107,16 +104,9 @@ impl<'p> ReturnedTemporaries<'p> {
             .collect()
     }
 
-    fn is_top_level(callee: &TypedExpr) -> bool {
-        matches!(
-            callee.kind,
-            TypedExprKind::Leaf(TypedLeaf::Global(..) | TypedLeaf::Rust(_))
-        )
-    }
-
     fn lent_by(&self, argument: &'p TypedArgument) -> Vec<&'p TypedExpr> {
         match argument.borrow {
-            Borrow::Shared | Borrow::Mutable => self.dropped(&argument.value).into_iter().collect(),
+            Borrow::Shared => self.dropped(&argument.value).into_iter().collect(),
             Borrow::None | Borrow::Passthrough if argument.value.ty.is_reference() => {
                 self.returned_by(&argument.value)
             }

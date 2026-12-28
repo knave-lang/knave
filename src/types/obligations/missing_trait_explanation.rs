@@ -157,7 +157,7 @@ impl<'a> MissingTraitExplanation<'a> {
             return diagnostic;
         };
         let trait_name = self.sources.bindings.get(trait_binding).name();
-        let head_name = (self.sources.display).show(&Type::Named(head, Vec::new()));
+        let head_name = self.sources.names.show(head);
         diagnostic.with_label(TypeProblems::replacing_impl(
             replacing.implementor_span,
             trait_name,

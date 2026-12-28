@@ -3,7 +3,7 @@ use super::taken_fields::TakenFields;
 use super::update_fix::UpdateFix;
 use super::update_move::UpdateMove;
 use crate::source::Span;
-use crate::types::{Type, TypeDisplay, TypedExpr};
+use crate::types::{NameDisplay, TypedExpr};
 
 pub struct WrittenUpdate<'p> {
     span: Span,
@@ -29,10 +29,10 @@ impl<'p> WrittenUpdate<'p> {
         &self.moves
     }
 
-    pub fn taken(&self, display: &TypeDisplay<'_>) -> Vec<TakenFields> {
+    pub fn taken(&self, names: NameDisplay<'_>) -> Vec<TakenFields> {
         let mut taken: Vec<TakenFields> = Vec::new();
         for moved in &self.moves {
-            let owner = display.show(&Type::Named(moved.owner, Vec::new()));
+            let owner = names.show(moved.owner);
             match taken.iter_mut().find(|fields| fields.owner() == owner) {
                 Some(fields) => fields.add(&moved.names),
                 None => taken.push(TakenFields::new(&moved.names, owner)),

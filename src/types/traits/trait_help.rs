@@ -35,7 +35,7 @@ pub(in crate::types) trait TraitHelp {
     }
 
     fn shown_type(&self, declared: BindingId) -> String {
-        (self.sources().display).show(&Type::Named(declared, Vec::new()))
+        self.sources().names.show(declared)
     }
 
     fn needed_name(&self) -> &str {

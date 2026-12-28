@@ -18,8 +18,8 @@ use super::slots::DeclaredSlots;
 use crate::core::{BindingId, FieldLabel, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    DefinitionTable, PastedType, RustType, Type, TypeDisplay, TypePaster, TypedDefinition,
-    TypedExprKind, TypedLambda, TypedProgram,
+    DefinitionTable, NameDisplay, PastedType, RustType, Type, TypeDisplay, TypePaster,
+    TypedDefinition, TypedExprKind, TypedLambda, TypedProgram,
 };
 use nested_lambdas::NestedLambdas;
 
@@ -200,7 +200,7 @@ impl<'p> ReturnedBorrows<'p> {
     }
 
     fn shown_owner(&self, owner: BindingId) -> String {
-        self.display().show(&Type::Named(owner, Vec::new()))
+        NameDisplay::new(&self.program.bindings).show(owner)
     }
 
     fn display(&self) -> TypeDisplay<'p> {

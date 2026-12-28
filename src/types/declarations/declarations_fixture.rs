@@ -8,7 +8,7 @@ use super::declared_types::DeclaredTypes;
 use super::trait_declarations::TraitDeclarations;
 use super::type_declarations::TypeDeclarations;
 use crate::core::{BindingId, ItemKind};
-use crate::types::display::TypeDisplay;
+use crate::types::display::{NameDisplay, TypeDisplay};
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::implementation_check::ImplementationCheck;
 use crate::types::implementation_collector::ImplementationCollector;
@@ -86,6 +86,7 @@ impl DeclarationsFixture {
             declarations: &self.declarations,
             bindings: &self.program.bindings,
             display: self.display(),
+            names: NameDisplay::new(&self.program.bindings).outside_messages(),
             derive_rules: self.derive_rules(&self.unchanged_structs),
         }
     }

@@ -1,0 +1,71 @@
+(defstruct tag
+  :name str)
+
+(derive label eq hash show)
+
+(defstruct label
+  :name str)
+
+(defn first-of ((left (ref tag)) (right (ref tag)))
+  (if (= (:name left) "ann") left right))
+
+(defn count-chosen! ((counts (mut (hash-map (ref tag) int)))
+                     (left (ref tag))
+                     (right (ref tag)))
+  (set! (at counts (first-of left right)) 2))
+
+(defn pair-with-itself! ((partners (mut (hash-map (ref tag) (ref tag))))
+                         (key (ref tag)))
+  (set! (at partners key) key))
+
+(defn count-and-return! ((counts (mut (hash-map label int)))
+                         (key (ref label)))
+  (set! (at counts key) 3)
+  key)
+
+(defn count-returned! ((counts (mut (hash-map label int)))
+                       (key (ref label)))
+  (println (:name (count-and-return! counts key))))
+
+(defn count-turns! ((counts (mut (hash-map (ref tag) int)))
+                    (key (ref tag))
+                    (next (ref tag))
+                    (turns int))
+  (if (> turns 0)
+    (do
+      (set! (at counts key) turns)
+      (recur counts next key (- turns 1)))
+    (do)))
+
+(defn count-borrowed! ((counts (mut (hash-map (ref tag) int)))
+                       (key (ref tag)))
+  (set! (at counts (ref key)) 4))
+
+(defn count-names! ((counts (mut (hash-map (vec (ref str)) int)))
+                    (names (vec (ref str))))
+  (set! (at counts names) 5))
+
+(defn main ()
+  (let (ann (->tag "ann")
+        label (->label "ann")
+        counts (hash-map (ref ann) 1)
+        partners (hash-map (ref ann) (ref ann))
+        owned (hash-map (->label "ann") 1))
+    (count-chosen! (mut counts)
+                   (ref ann)
+                   (ref ann))
+    (prn counts)
+    (pair-with-itself! (mut partners) (ref ann))
+    (prn partners)
+    (count-returned! (mut owned) (ref label))
+    (prn owned)
+    (count-turns! (mut counts)
+                  (ref ann)
+                  (ref ann)
+                  2)
+    (prn counts)
+    (count-borrowed! (mut counts) (ref ann))
+    (prn counts)
+    (let (name-counts (hash-map (vec "ann") 1))
+      (count-names! (mut name-counts) (vec "ann"))
+      (prn name-counts))))

@@ -121,7 +121,7 @@ impl<'a> TextOperations<'a> {
 
     pub fn definition_symbol(
         &self,
-        definitions: &dyn DefinitionQueries,
+        definitions: &mut dyn DefinitionQueries,
     ) -> Result<Value, Diagnostic> {
         self.expect_symbol_arguments()?;
         let term = self.arguments.form(0)?;
@@ -147,7 +147,7 @@ impl<'a> TextOperations<'a> {
 
     pub fn definition_call(
         &self,
-        definitions: &dyn DefinitionQueries,
+        definitions: &mut dyn DefinitionQueries,
     ) -> Result<Value, Diagnostic> {
         self.arguments.expect_count(1)?;
         let term = self.arguments.form(0)?;

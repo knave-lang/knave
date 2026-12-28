@@ -52,7 +52,12 @@ help: a function with a similar name exists
 
 **Print a type by its shown name.** A type the compiler prints, in a message, a label, a note, a help or a list of implementors, is `int` or `float`, never `i64` or `f64`. A name the user wrote prints as written: a message that quotes a written `i64` keeps `i64`. Relayed rustc text keeps Rust's spelling.
 
-**If a name does not resolve, suggest the closest name.** Rank candidates by edit distance. If no candidate is within a third of the name's length, leave out the suggestion.
+**If a name does not resolve, show at most one suggestion.** The first of these rules that finds a name decides:
+
+1. A `foreign-names` statement of the prelude or the program names the unknown name, as [Foreign names](language/foreign-names.md) says. The help names the languages that use the name, as in ``to build a vector, knave uses `vec`, which Clojure, Common Lisp, Scheme and Racket call `vector` ``.
+2. The closest name by edit distance. If no candidate is within a third of the name's length, leave out the suggestion.
+
+**If the fix for a foreign name is more than another name, show the `:help` of its statement and no replacement.** The help starts with the languages, as in ``knave has no `return`, which Rust, Python and JavaScript use: a body's last form is its value, so write the value last``.
 
 **If the error is inside macro output, name the expansion.** Add `note: in this expansion of` followed by the macro name, with a label on the user's macro call. When a macro expands to an `if`, a note about the `if`'s test or branches names the user's macro instead of `if`.
 

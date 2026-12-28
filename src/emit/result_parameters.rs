@@ -1,7 +1,9 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::types::{ParameterRole, RecordedClosures, Type, TypedLambda, TypedProgram};
+use crate::types::{
+    ParameterRole, Parameterized, RecordedClosures, Type, TypedLambda, TypedProgram,
+};
 
 pub(super) struct ResultParameters {
     bindings: FxHashSet<BindingId>,
@@ -13,7 +15,9 @@ impl ResultParameters {
         let bindings = if RecordedClosures::new(program).includes(ty) {
             regions.of(ParameterRole::FlowsToResult, lambda)
         } else {
-            regions.lending(lambda)
+            (lambda.parameter_bindings())
+                .filter(|binding| regions.closure_forms().lending.contains(binding))
+                .collect()
         };
         Self { bindings }
     }

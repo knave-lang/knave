@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::core::{BindingId, Expr, FieldLabel};
+use crate::core::{BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::GenericAnswer;
@@ -154,11 +154,11 @@ impl<C: DeclarationAccess + ShallowResolution> StructDeclarations for C {
         matches!(self.shallow(ty), Type::Named(binding, _) if self.is_struct(binding))
     }
 
-    fn structs_with_fields(&self, fields: &[(FieldLabel, Expr)]) -> Vec<BindingId> {
+    fn structs_with_fields(&self, fields: &[&FieldLabel]) -> Vec<BindingId> {
         let declares_every_field = |definition: &StructDefinition| {
             fields
                 .iter()
-                .all(|(label, _)| definition.field(&label.name).is_some())
+                .all(|label| definition.field(&label.name).is_some())
         };
         (self.declarations().types().structs.iter())
             .filter(|(_, definition)| declares_every_field(definition))

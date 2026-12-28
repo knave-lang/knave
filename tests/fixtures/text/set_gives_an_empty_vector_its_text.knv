@@ -1,0 +1,7 @@
+(defn main ()
+  (local names (vec))
+  (local titles (vec))
+  (when (pos? (len names))
+    (set! (at names 0) (str "al")))
+  (set! (mut titles) (vec (str "x")))
+  (prn names titles))

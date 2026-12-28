@@ -1,0 +1,4 @@
+(defn main ()
+  (let (names (vec (str "ana")))
+    (set! (:length (at names 0)) 3)
+    (println (len names))))

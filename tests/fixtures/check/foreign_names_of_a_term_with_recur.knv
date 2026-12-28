@@ -1,0 +1,84 @@
+(use prelude/foreign foreign-names)
+(use code fail list symbol?)
+
+(defmacro again (value)
+  (template (recur (unquote value))))
+
+(foreign-names again "run the body again" :python (redo))
+
+(defmacro again-with-two (left right)
+  (template (recur (unquote left) (unquote right))))
+
+(foreign-names again-with-two
+  "run the body again with two values"
+  :python (redo2))
+
+(defmacro settled (value)
+  (template (loop (rest (unquote value)
+                   done false)
+              (if done rest (recur rest true)))))
+
+(foreign-names settled "settle a value" :python (settle))
+
+(defmacro bound-in (binding body)
+  (template (let (unquote binding) (unquote body))))
+
+(foreign-names bound-in "bind a value" :python (bind))
+
+(defmacro named-only (name)
+  (if (symbol? name)
+    name
+    (fail "`named-only` needs a name" name)))
+
+(foreign-names named-only "keep a name" :python (named))
+
+(defmacro not-last-item (x)
+  (redo x)
+  x)
+
+(defmacro last-item (x) (redo x))
+
+(defmacro item-of-an-argument (x)
+  (list (let (z x) (redo z))))
+
+(defmacro function-of-two (x)
+  ((fn (a b) (redo a)) x x))
+
+(defmacro loop-of-two (x)
+  (loop (i x
+         j x)
+    (redo i)))
+
+(defmacro two-in-a-loop-of-two (x)
+  (loop (i x
+         j x)
+    (redo2 i j)))
+
+(defmacro branch (x)
+  (if true x (redo x)))
+
+(defmacro settled-item (x) (settle x))
+
+(defmacro settled-argument (x)
+  (list (settle x)))
+
+(defmacro settled-before-the-last-item (x)
+  (settle x)
+  x)
+
+(defmacro settled-in-a-loop-of-two (x)
+  (loop (i x
+         j x)
+    (settle i)))
+
+(defmacro recur-of-a-bound-name (x)
+  (bind (y x) (recur y y)))
+
+(defmacro recur-in-an-argument-of-the-body (x)
+  (bind (y x) (list (recur y))))
+
+(defmacro recur-as-a-name (x)
+  (named (recur x)))
+
+(defn main ()
+  (println (settled-item 1)))

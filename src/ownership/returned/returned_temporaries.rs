@@ -60,9 +60,14 @@ impl<'p> ReturnedTemporaries<'p> {
     }
 
     fn returned_by(&self, value: &'p TypedExpr) -> Vec<&'p TypedExpr> {
-        if !self.program.type_holds_borrow(&value.ty) {
-            return Vec::new();
+        if self.program.type_holds_borrow(&value.ty) {
+            self.returned_by_a_borrower(value)
+        } else {
+            Vec::new()
         }
+    }
+
+    fn returned_by_a_borrower(&self, value: &'p TypedExpr) -> Vec<&'p TypedExpr> {
         match &value.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 self.returned_by_each(self.bound.get(binding).copied())

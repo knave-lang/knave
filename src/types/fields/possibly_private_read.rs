@@ -4,7 +4,7 @@ use crate::types::ty::{GenericId, Type};
 use crate::types::unborrowed::Unborrowed;
 use crate::types::unifier::Unifier;
 
-pub struct GuardedRead {
+pub struct PossiblyPrivateRead {
     owner: Type,
     label: FieldLabel,
 }
@@ -15,7 +15,7 @@ pub(in crate::types) enum ReadSource<'r> {
     Label(Span),
 }
 
-impl GuardedRead {
+impl PossiblyPrivateRead {
     pub(in crate::types) fn new(owner: Type, label: FieldLabel) -> Self {
         Self { owner, label }
     }

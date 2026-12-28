@@ -5,20 +5,20 @@ use rustc_hash::FxHashSet;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::Program;
-use crate::types::fields::{FieldReaders, FieldVisibility, GuardedRead};
+use crate::types::fields::{FieldReaders, FieldVisibility, PossiblyPrivateRead};
 use crate::types::graph::DefinitionGraph;
 use crate::types::pinning::InstantiationReport;
 use crate::types::reaching_structs::ReachingStructs;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedProgram;
 
-pub(in crate::types) struct GuardedReadCheck<'p> {
+pub(in crate::types) struct PossiblyPrivateReadCheck<'p> {
     program: &'p Program,
     graph: &'p DefinitionGraph<'p>,
     typed: &'p TypedProgram,
 }
 
-impl<'p> GuardedReadCheck<'p> {
+impl<'p> PossiblyPrivateReadCheck<'p> {
     pub(in crate::types) fn new(
         program: &'p Program,
         graph: &'p DefinitionGraph<'p>,
@@ -32,13 +32,13 @@ impl<'p> GuardedReadCheck<'p> {
     }
 
     pub(in crate::types) fn refusals(&self) -> Diagnostics {
-        let guarded = &self.typed.pending_checks.guarded_reads;
-        if guarded.is_empty() {
+        let possibly_private = &self.typed.pending_checks.possibly_private_reads;
+        if possibly_private.is_empty() {
             return Diagnostics::default();
         }
         let report = InstantiationReport::of(self.program, self.graph, self.typed);
         let mut refused = FxHashSet::default();
-        let refusals = (guarded.iter())
+        let refusals = (possibly_private.iter())
             .flat_map(|read| {
                 self.owners(read, &report)
                     .into_iter()
@@ -50,12 +50,16 @@ impl<'p> GuardedReadCheck<'p> {
         Diagnostics::from_iter(refusals)
     }
 
-    fn refusal(&self, read: &GuardedRead, owner: BindingId) -> Option<Diagnostic> {
+    fn refusal(&self, read: &PossiblyPrivateRead, owner: BindingId) -> Option<Diagnostic> {
         FieldVisibility::new(&self.typed.declarations, &self.typed.bindings)
             .refusal(owner, &[read.label()])
     }
 
-    fn owners(&self, read: &GuardedRead, report: &InstantiationReport) -> BTreeSet<BindingId> {
+    fn owners(
+        &self,
+        read: &PossiblyPrivateRead,
+        report: &InstantiationReport,
+    ) -> BTreeSet<BindingId> {
         match read.owner() {
             Type::Named(owner, _) => BTreeSet::from([*owner]),
             Type::Generic(generic) => self.reaching(*generic, report),

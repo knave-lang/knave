@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::fields::GuardedRead;
+use super::fields::PossiblyPrivateRead;
 use super::settled_read::SettledRead;
 use super::ty::{Type, TypeVar};
 use crate::core::FieldLabel;
@@ -12,7 +12,7 @@ use crate::source::Span;
 pub(super) struct OpenReadFacts {
     settled: Rc<FxHashMap<Span, SettledRead>>,
     opened: Vec<OpenedRead>,
-    guarded: Vec<GuardedRead>,
+    possibly_private: Vec<PossiblyPrivateRead>,
 }
 
 pub(super) struct OpenedRead {
@@ -41,12 +41,15 @@ impl OpenReadFacts {
         std::mem::take(&mut self.opened)
     }
 
-    pub(super) fn guard(&mut self, reads: impl IntoIterator<Item = GuardedRead>) {
-        self.guarded.extend(reads);
+    pub(super) fn record_possibly_private(
+        &mut self,
+        reads: impl IntoIterator<Item = PossiblyPrivateRead>,
+    ) {
+        self.possibly_private.extend(reads);
     }
 
-    pub(super) fn take_guarded(&mut self) -> Vec<GuardedRead> {
-        std::mem::take(&mut self.guarded)
+    pub(super) fn take_possibly_private(&mut self) -> Vec<PossiblyPrivateRead> {
+        std::mem::take(&mut self.possibly_private)
     }
 
     pub(super) fn settled(&self, read: Span) -> Option<&SettledRead> {

@@ -26,7 +26,9 @@ impl<'e> FieldAccess<'e> {
     ) -> Option<Type> {
         let bound = context.field_bounds().read(owner, &self.label.name);
         let read = bound.or_else(|| context.open_field_reads().infer(owner, self.label))?;
-        context.open_field_reads().guard(owner, self.label);
+        context
+            .open_field_reads()
+            .record_if_possibly_private(owner, self.label);
         Some(read)
     }
 

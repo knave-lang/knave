@@ -1,7 +1,7 @@
 use super::declaring_structs::DeclaringStructs;
 use super::field_owner_problems::FieldOwnerProblems;
 use super::field_visibility::FieldVisibility;
-use super::guarded_read::GuardedRead;
+use super::possibly_private_read::PossiblyPrivateRead;
 use super::shared_fields::SharedFields;
 use crate::core::{BindingArena, BindingId, FieldLabel, TypeBinder};
 use crate::diagnostic::Diagnostic;
@@ -39,16 +39,16 @@ impl<'c> WrittenFieldBounds<'c> {
             .no_visible_declarer(field, FieldOwnerProblems::undeclared_written)
     }
 
-    pub(in crate::types) fn guarded_reads(
+    pub(in crate::types) fn possibly_private_reads(
         &self,
         binder: &TypeBinder,
         variable: GenericId,
-    ) -> Vec<GuardedRead> {
+    ) -> Vec<PossiblyPrivateRead> {
         let shared = SharedFields::new(self.declarations);
         (binder.bounds.iter())
             .filter_map(|bound| bound.field.as_ref())
             .filter(|field| shared.may_be_hidden_from(field))
-            .map(|field| GuardedRead::new(Type::Generic(variable), field.clone()))
+            .map(|field| PossiblyPrivateRead::new(Type::Generic(variable), field.clone()))
             .collect()
     }
 }

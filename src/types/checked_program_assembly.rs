@@ -2,7 +2,7 @@ use super::check_round::CheckRound;
 use super::checked_program_owners::CheckedProgramOwners;
 use super::declarations::DeclaredGenerics;
 use super::field_copies::FieldCopies;
-use super::fields::{FieldReaders, GuardedRead};
+use super::fields::{FieldReaders, PossiblyPrivateRead};
 use super::open_round_end::OpenRoundEnd;
 use super::ownership_facts::OwnershipFacts;
 use super::pending_checks::PendingChecks;
@@ -26,14 +26,14 @@ impl CheckedProgramAssembly {
         program: &Program,
         mut open: OpenRoundEnd,
     ) -> CheckRound {
-        let guarded_reads = std::mem::take(&mut open.guarded_reads);
+        let possibly_private_reads = std::mem::take(&mut open.possibly_private_reads);
         let failure = self.take_failure(open);
         if !FieldReaders::may_exist(&self.owners.declarations)
             && let Some(failure) = failure
         {
             return CheckRound::Failed(failure.alone());
         }
-        let typed = Box::new(self.typed_program(modules, program, guarded_reads));
+        let typed = Box::new(self.typed_program(modules, program, possibly_private_reads));
         match failure {
             Some(failure) => CheckRound::FailedWithProgram(failure, typed),
             None => CheckRound::Checked(typed),
@@ -53,7 +53,7 @@ impl CheckedProgramAssembly {
         self,
         modules: Vec<TypedModule>,
         program: &Program,
-        guarded_reads: Vec<GuardedRead>,
+        possibly_private_reads: Vec<PossiblyPrivateRead>,
     ) -> TypedProgram {
         let owners = self.owners;
         let generics = DeclaredGenerics::from(owners.generics);
@@ -74,7 +74,7 @@ impl CheckedProgramAssembly {
             template_clauses: owners.records.template_clauses,
             pending_checks: PendingChecks {
                 modes: owners.deferred.mode_checks,
-                guarded_reads,
+                possibly_private_reads,
             },
             ownership: OwnershipFacts {
                 field_copies: self.copies,

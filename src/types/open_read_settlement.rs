@@ -14,7 +14,7 @@ use super::pinned_owners::PinnedOwners;
 use super::pinning::InstantiationReport;
 use super::runs::RoundFacts;
 use super::settled_read::{PinnedStruct, SettledRead};
-use super::settlement::GuardedReadCheck;
+use super::settlement::PossiblyPrivateReadCheck;
 use super::settlement::RoundFailure;
 use super::settlement::SettlementFailure;
 use super::settlement::SettlementVerdicts;
@@ -85,7 +85,7 @@ impl<'p> OpenReadSettlement<'p> {
     }
 
     fn private_reads(&self, typed: &TypedProgram) -> Diagnostics {
-        GuardedReadCheck::new(self.program, self.graph, typed).refusals()
+        PossiblyPrivateReadCheck::new(self.program, self.graph, typed).refusals()
     }
 
     fn round(&self, typed: Box<TypedProgram>) -> CheckRound {

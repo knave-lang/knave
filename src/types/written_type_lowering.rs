@@ -123,8 +123,8 @@ impl<'l> WrittenTypeLowering<'l> {
             .zip(&mut params)
         {
             let bounds = self.lower_bounds(binder, &scope)?;
-            let guarded = self.field_bounds().guarded_reads(binder, param.id);
-            self.reads.guard(guarded);
+            let possibly_private = self.field_bounds().possibly_private_reads(binder, param.id);
+            self.reads.record_possibly_private(possibly_private);
             self.generics.redeclare(param, bounds);
         }
         Ok(LoweredBinders {

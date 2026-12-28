@@ -1,5 +1,5 @@
 use super::declaring_structs::DeclaringStructs;
-use super::guarded_read::GuardedRead;
+use super::possibly_private_read::PossiblyPrivateRead;
 use super::shared_fields::SharedFields;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
@@ -36,10 +36,14 @@ impl<'c> OpenFieldReads<'c> {
         Some(self.open(owner, binding, label))
     }
 
-    pub(in crate::types) fn guard(&mut self, owner: &Type, label: &FieldLabel) {
+    pub(in crate::types) fn record_if_possibly_private(
+        &mut self,
+        owner: &Type,
+        label: &FieldLabel,
+    ) {
         if SharedFields::new(self.declarations).may_be_hidden_from(label) {
-            let guarded = GuardedRead::new(owner.clone(), label.clone());
-            self.reads.guard([guarded]);
+            let possibly_private = PossiblyPrivateRead::new(owner.clone(), label.clone());
+            self.reads.record_possibly_private([possibly_private]);
         }
     }
 

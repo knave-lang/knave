@@ -5,6 +5,7 @@ use super::kept_argument::KeptArgument;
 use super::lenders::Lenders;
 use super::lent_value::LentValue;
 use super::local_owners::LocalOwners;
+use super::owned_clones::OwnedClones;
 use crate::core::BindingId;
 use crate::ownership::bound_locals::{BoundLocal, BoundLocals};
 use crate::ownership::call_result_sources::CallResultSources;
@@ -39,6 +40,7 @@ impl<'p> LentTemporary<'p> {
                 holders: HeldParts::new(program),
                 parts,
                 constants: PromotedConstants::new(program),
+                clones: OwnedClones::new(program),
             },
             copy: CopyRules::new(&program.declarations, &program.generics),
             emitted_parameters: EmittedParameters::new(program),

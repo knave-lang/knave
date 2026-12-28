@@ -32,4 +32,6 @@ A temporary in the head of a `match` that has several arms outlives the arms, so
 
 A `loop` that is left with one constant only, as `(loop (i 0) (if (= i 1) "l" (recur (+ i 1))))`, is a constant and not a temporary. A `loop` with two exits is a temporary.
 
+A `clone` of a reference to a reference to a value of a Rust type, as `(clone (ref (ref (hash-map 1 (as-str y)))))`, gives an owned value. That value is a temporary of its own and ends with the statement or the block that holds it, so an item that a `get` borrows from it is an `L0520`.
+
 A name that a pattern binds through a reference points into the matched value. It is an `L0520` when it leaves the block that drops that value inside a built value, as in `(some (let-match ((pair a _) (ref (pair (as-str y) 1))) a))`, or when the pattern matches a `deref` of a reference that a block lends. It is not checked when the matched value holds text from a parameter without a written type.

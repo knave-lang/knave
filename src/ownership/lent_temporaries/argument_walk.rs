@@ -276,6 +276,10 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     }
 
     pub(super) fn reached_through(&self, source: &ResultSource<'e>) -> Option<ReachedValue<'e>> {
+        let clone = self.lenders.clones.lent_by(source);
+        if let Some(clone) = clone.and_then(|clone| self.temporaries.dropped(clone)) {
+            return Some(clone);
+        }
         let outlived = source.lives_with_its_result() && self.temporaries.end_before_the_result();
         let argument = outlived.then(|| self.borrowed_whole(source.argument()));
         argument.flatten().or_else(|| match source.tie() {

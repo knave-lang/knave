@@ -13,6 +13,7 @@ mod lent_temporary;
 mod lent_value;
 mod lifted_lets;
 mod local_owners;
+mod owned_clones;
 mod passed;
 mod reached_value;
 mod read_back;

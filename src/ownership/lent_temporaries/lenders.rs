@@ -1,3 +1,4 @@
+use super::owned_clones::OwnedClones;
 use crate::core::BindingId;
 use crate::ownership::call_result_sources::CallResultSources;
 use crate::ownership::held_parts::HeldParts;
@@ -11,6 +12,7 @@ pub struct Lenders<'p> {
     pub holders: HeldParts<'p>,
     pub parts: &'p BuiltParts<'p>,
     pub constants: PromotedConstants<'p>,
+    pub clones: OwnedClones<'p>,
 }
 
 impl Lenders<'_> {

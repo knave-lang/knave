@@ -1,0 +1,13 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn print-the-value ()
+  (local text (str "leaf"))
+  (let (g (hello (do
+                   (local value
+                     (unwrap (get (clone (ref (ref (hash-map 1 (as-str text)))))
+                                  1)))
+                   value)))
+    (g)))
+
+(defn main () (print-the-value))

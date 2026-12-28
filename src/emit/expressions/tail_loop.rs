@@ -4,7 +4,6 @@ use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::kept_binders::KeptBinders;
 use crate::emit::kept_declarations::KeptDeclarations;
-use crate::emit::scoped_lifts::ScopedLifts;
 use crate::emit::type_context::TypeContext;
 use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{
@@ -59,9 +58,7 @@ impl ExpressionEmitter<'_> {
         {
             return None;
         }
-        if ScopedLifts::new(self.program, self.plan, &mut self.locals)
-            .keep_a_binder_of(&matched.value)
-        {
+        if KeptBinders::new(self.program, self.plan).any_in(&matched.value) {
             return None;
         }
         let arm = &matched.arms[repeating];

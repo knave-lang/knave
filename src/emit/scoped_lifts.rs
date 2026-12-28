@@ -1,10 +1,9 @@
 use super::emitted_value::EmittedValue;
-use super::kept_binders::KeptBinders;
 use super::lent_temporaries::LentTemporaries;
 use super::lifted_value::LiftedValue;
 use super::locals::LocalNames;
 use super::plan::EmitPlan;
-use crate::types::{TypedExpr, TypedProgram};
+use crate::types::TypedProgram;
 
 pub struct ScopedLifts<'p, 'n> {
     program: &'p TypedProgram,
@@ -31,9 +30,5 @@ impl<'p, 'n> ScopedLifts<'p, 'n> {
         LentTemporaries::new(self.program, self.plan, &mut names)
             .after_declaring(declared)
             .lift(value)
-    }
-
-    pub fn keep_a_binder_of(self, value: &TypedExpr) -> bool {
-        KeptBinders::new(self.program, self.plan).any_in(value)
     }
 }

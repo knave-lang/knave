@@ -3,7 +3,7 @@ use std::ops::ControlFlow;
 
 use super::block_loans::BlockLoans;
 use super::called_body::CalledBody;
-use super::held_borrows::HeldBorrows;
+use super::copied_borrows::CopiedBorrows;
 use super::loan::Loan;
 use super::temporary_scope::TemporaryScope;
 use super::written_borrow::WrittenBorrow;
@@ -12,12 +12,12 @@ use crate::types::{
 };
 
 #[derive(Clone, Copy)]
-pub struct LendingExpression<'h, 'p, 'e> {
+pub struct LendingExpression<'h, 'e> {
     expr: &'e TypedExpr,
-    copied_borrows: Option<&'h HeldBorrows<'p>>,
+    copied_borrows: Option<&'h dyn CopiedBorrows>,
 }
 
-impl<'h, 'p, 'e> LendingExpression<'h, 'p, 'e> {
+impl<'h, 'e> LendingExpression<'h, 'e> {
     pub fn new(expr: &'e TypedExpr) -> Self {
         Self {
             expr,
@@ -25,10 +25,10 @@ impl<'h, 'p, 'e> LendingExpression<'h, 'p, 'e> {
         }
     }
 
-    pub fn with_copied_borrows(expr: &'e TypedExpr, held: &'h HeldBorrows<'p>) -> Self {
+    pub fn with_copied_borrows(expr: &'e TypedExpr, copied_borrows: &'h dyn CopiedBorrows) -> Self {
         Self {
             expr,
-            copied_borrows: Some(held),
+            copied_borrows: Some(copied_borrows),
         }
     }
 
@@ -100,9 +100,7 @@ impl<'h, 'p, 'e> LendingExpression<'h, 'p, 'e> {
                 lend(Loan::Operand(value, TemporaryScope::Statement))
             }
             TypedExprKind::Control(control) => Self::control_loans(control, scope, lend),
-            TypedExprKind::Deref(reference) if self.may_copy_a_borrow() => {
-                lend(Self::copied_loan(reference))
-            }
+            TypedExprKind::Deref(reference) => self.copied_loans(reference, lend),
             _ => ControlFlow::Continue(()),
         }
     }
@@ -163,8 +161,20 @@ impl<'h, 'p, 'e> LendingExpression<'h, 'p, 'e> {
         }
     }
 
+    fn copied_loans<B>(
+        self,
+        reference: &'e TypedExpr,
+        lend: &mut impl FnMut(Loan<'e>) -> ControlFlow<B>,
+    ) -> ControlFlow<B> {
+        if self.may_copy_a_borrow() {
+            lend(Self::copied_loan(reference))
+        } else {
+            ControlFlow::Continue(())
+        }
+    }
+
     fn may_copy_a_borrow(self) -> bool {
-        (self.copied_borrows).is_some_and(|held| held.may_hold(&self.expr.ty))
+        (self.copied_borrows).is_some_and(|borrows| borrows.may_copy_a_borrow(&self.expr.ty))
     }
 
     fn copied_loan(reference: &'e TypedExpr) -> Loan<'e> {

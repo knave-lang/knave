@@ -79,7 +79,7 @@ impl<'b> LentLocalSearch<'_, '_, 'b> {
                 self.flow(owner)
             }
             _ if let Some(call) = PassedCall::of(expr) => self.flow_from_call(call),
-            _ => LendingExpression::with_copied_borrows(expr, self.rules.held_borrows())
+            _ => LendingExpression::with_copied_borrows(expr, self.rules)
                 .for_each_loan(TemporaryScope::Binding, |loan| self.take(loan)),
         }
     }

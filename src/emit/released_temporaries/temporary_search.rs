@@ -12,7 +12,7 @@ use crate::emit::template::call_layout::TemplateCallLayout;
 use crate::emit::template_call_layouts::TemplateCallLayouts;
 use crate::emit::tree_position::TreePosition;
 use crate::types::owners::{
-    BlockLoans, CalledBody, HeldBorrows, LendingExpression, Loan, TemporaryScope, WrittenBorrow,
+    BlockLoans, CalledBody, LendingExpression, Loan, TemporaryScope, WrittenBorrow,
 };
 use crate::types::{PassedCall, TypedExpr, TypedExprKind};
 
@@ -21,7 +21,7 @@ mod last_forms;
 use last_forms::LastForms;
 
 pub struct TemporarySearch<'r, 'p, 'e> {
-    held: &'r HeldBorrows<'p>,
+    rules: &'r OwnerRules<'p>,
     released: ReleasedTemporary<'r, 'p>,
     template_call_layouts: TemplateCallLayouts<'p>,
     statements: FormStatements<'r, 'p>,
@@ -37,7 +37,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     pub fn new(rules: &'r OwnerRules<'p>, names: BoundNames<'r, 'p>) -> Self {
         let plan = rules.plan();
         Self {
-            held: rules.held_borrows(),
+            rules,
             released: ReleasedTemporary::new(rules, names),
             template_call_layouts: TemplateCallLayouts::new(plan),
             statements: FormStatements::new(rules),
@@ -50,7 +50,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
 
     pub fn of_bound_value(mut self, value: &'e TypedExpr) -> FoundTemporaries {
         self.path.push(value);
-        if LendingExpression::with_copied_borrows(value, self.held).may_lend() {
+        if LendingExpression::with_copied_borrows(value, self.rules).may_lend() {
             self.visit(value, TemporaryScope::Binding);
         }
         self.blocks_within(value);
@@ -124,7 +124,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
 
     fn visit(&mut self, expr: &'e TypedExpr, scope: TemporaryScope) {
         if self.statements.may_lend(&self.path) {
-            LendingExpression::with_copied_borrows(expr, self.held)
+            LendingExpression::with_copied_borrows(expr, self.rules)
                 .for_each_loan(scope, |loan| self.take(loan));
         }
         if let (TypedExprKind::Control(control), TemporaryScope::Binding) = (&expr.kind, scope) {

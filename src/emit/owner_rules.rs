@@ -3,7 +3,7 @@ use std::cell::OnceCell;
 use super::callee_signatures::CalleeSignatures;
 use super::local_facts::LocalFacts;
 use super::plan::EmitPlan;
-use crate::types::owners::{HeldBorrows, PlainDrop};
+use crate::types::owners::{CopiedBorrows, HeldBorrows, PlainDrop};
 use crate::types::{Type, TypedExpr, TypedProgram};
 
 pub struct OwnerRules<'p> {
@@ -56,5 +56,11 @@ impl<'p> OwnerRules<'p> {
 
     pub fn signatures(&self) -> &CalleeSignatures<'p> {
         &self.signatures
+    }
+}
+
+impl CopiedBorrows for OwnerRules<'_> {
+    fn may_copy_a_borrow(&self, copied: &Type) -> bool {
+        self.held_borrows().may_copy_a_borrow(copied)
     }
 }

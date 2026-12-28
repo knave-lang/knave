@@ -34,6 +34,23 @@ fn function_uses_a_local(text: &str) -> i64 {
     )
 }
 
+fn rust_has_the_name_of_the_method(text: &str) -> i64 {
+    let mut xs: Vec<i64> = vec![1_i64];
+    {
+        let prefix = text;
+        println!("{}", prefix);
+        let call_argument_2 = crate::rt::length(xs.len());
+        Grown::extend(
+            &mut xs,
+            |x: &str| {
+                println!("{}", crate::rt::length(prefix.len()));
+                x.trim()
+            },
+            call_argument_2,
+        )
+    }
+}
+
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Chain {
     Link(i64, Box<Option<Chain>>),
@@ -88,6 +105,7 @@ fn main() {
     crate::rt::PanicReport::install();
     println!("{}", function_uses_no_local());
     println!("{}", function_uses_a_local("a"));
+    println!("{}", rust_has_the_name_of_the_method("a"));
     println!("{}", function_is_alone());
     println!("{}", arm_opens_a_box(Chain::Link(2, Box::new(None))));
     println!("{}", number_follows_statements())
@@ -97,8 +115,19 @@ trait Viewed {
     fn see<'a>(&mut self, _: impl Fn(&'a str) -> &'a str, _: i64) -> i64;
 }
 
+trait Grown {
+    fn extend<'a>(&mut self, _: impl Fn(&'a str) -> &'a str, _: i64) -> i64;
+}
+
 impl Viewed for Vec<i64> {
     fn see<'a>(&mut self, shorten: impl FnOnce(&'a str) -> &'a str, n: i64) -> i64 {
+        self.push(crate::rt::length(shorten(" abc ").len()));
+        n
+    }
+}
+
+impl Grown for Vec<i64> {
+    fn extend<'a>(&mut self, shorten: impl FnOnce(&'a str) -> &'a str, n: i64) -> i64 {
         self.push(crate::rt::length(shorten(" abc ").len()));
         n
     }
@@ -279,4 +308,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_after_statements_beside_a_read_of_a_receiver.knv"]; const ENCODED: &'static str = r"'$#D$I$#35'##?J$#30'&#R$T$#6?'##@[$#6:'$#?C$#77'##0D$#7.'%#T$V$#91'##B]$#9,'%#07#4,'$#0T$#8.'&.()#4&'$1$%#2$'&#D$I$#?5'##?J$#?0'$#(*#@,'%#=A#B<'$#?E$#C$7'##0F$#C$.'%#U$[$#E$>'##C$b$#E$9'##4C%#E$0'$#45#F$6###4<#F$0'$&01#D$.'$*,-#A,'$#>@#G$1'$$,(#G$,##-()#@&'$0$%#>$'&#$.#I$-'$#-0#I$9'##2D$#I$=''#D$I$#N$5'##?J$#N$0'%#T$V$#O$>'##B]$#O$9'%#07#O$,'$#0T$#O$3'&*()#O$&'$-$%#M$$'&#D$I$#T$5'##?J$#T$0'&#K$P$#V$3'%#AB#W$L$'##D$H$#W$U$###D$R$#W$N$'##0S$#W$C$'%#T$V$#X$1'##B]$#X$,'%#07#U$,'$#0T$#W$\$'&/()#U$&'$2$%#S$$'&#D$I$#]$5'##?J$#]$0'&#0A#_$0'$#BD$#_$G$'##0K$#_$B'$&B-#_$,'%#07#^$,'$#0T$#^$/'&-()#^$&'$0$%#\$$'(#7M$#b$0'##7O$#b$/'##(P$#b$&'$#7L$#C%0'##M$P$#C%G$'##7Q$#C%/'##(R$#C%&'$#7H$#D%0'##7J$#D%/'##(K$#D%&'$#7F$#E%0'##S$T$#E%M$'##_$C%#E%O$'##G$E%#E%A'##7F%#E%/'##(G%#E%&'$#7P$#F%0'##7R$#F%/'##(S$#F%&'$+$%#a$$'+#,0#-/'##H$O$#-8'##P$W$#-@'##H$X$#-7'##6_$#-2###,`$#-('$#,-#.('$&()#,&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_after_statements_beside_a_read_of_a_receiver.knv"]; const ENCODED: &'static str = r"'$#D$I$#?5'##?J$#?0'&#R$T$#B?'##@[$#B:'$#?C$#C$7'##0D$#C$.'%#T$V$#E$1'##B]$#E$,'%#07#@,'$#0T$#D$.'&.()#@&'$1$%#>$'&#D$I$#K$5'##?J$#K$0'$#(*#L$,'%#=A#N$<'$#?E$#O$7'##0F$#O$.'%#U$[$#Q$>'##C$b$#Q$9'##4C%#Q$0'$#45#R$6###4<#R$0'$&01#P$.'$*,-#M$,'$#>@#S$1'$$,(#S$,##-()#L$&'$0$%#J$$'&#D$I$#Y$5'##?J$#Y$0'%#9=#\$?'$#;A#]$:'##,B#]$1'$#T$V$#a$4'##B]$#a$/'%#07#Z$/'%#U$[$#_$A'##C$b$#_$<'##4C%#_$3'$#45#`$9###4<#`$3'$&01#^$1'&/()#Z$&'$2$%#X$$'&#$.#C%-'$#-0#C%9'##2D$#C%=''#D$I$#H%5'##?J$#H%0'%#T$V$#I%>'##B]$#I%9'%#07#I%,'$#0T$#I%3'&*()#I%&'$-$%#G%$'&#D$I$#N%5'##?J$#N%0'&#K$P$#P%3'%#AB#Q%L$'##D$H$#Q%U$###D$R$#Q%N$'##0S$#Q%C$'%#T$V$#R%1'##B]$#R%,'%#07#O%,'$#0T$#Q%\$'&/()#O%&'$2$%#M%$'&#D$I$#W%5'##?J$#W%0'&#0A#Y%0'$#BD$#Y%G$'##0K$#Y%B'$&B-#Y%,'%#07#X%,'$#0T$#X%/'&-()#X%&'$0$%#V%$'(#7M$#\%0'##7O$#\%/'##(P$#\%&'$#7L$#]%0'##M$P$#]%G$'##7Q$#]%/'##(R$#]%&'$#7V$#^%0'##W$Z$#^%Q$'##7[$#^%/'##(\$#^%&'$#7H$#_%0'##7J$#_%/'##(K$#_%&'$#7F$#`%0'##S$T$#`%M$'##_$C%#`%O$'##G$E%#`%A'##7F%#`%/'##(G%#`%&'$#7P$#a%0'##7R$#a%/'##(S$#a%&'$,$%#[%$'/#,0#-/'##H$O$#-8'##P$W$#-@'##H$X$#-7'##6_$#-2###,`$#-('$#,-#.('$&()#,&'(#,0#9/'##H$O$#98'##P$W$#9@'##H$X$#97'##6_$#92###,`$#9('$#,-#:('$&()#8&"; }

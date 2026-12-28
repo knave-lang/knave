@@ -10,18 +10,22 @@ impl<'a> GivenFunction<'a> {
         Self { program }
     }
 
+    pub(super) fn free_of_its_statements<'e>(
+        &self,
+        value: &'e TypedExpr,
+    ) -> Option<PrecededFunction<'e>> {
+        (self.after_statements(value)).filter(|preceded| !preceded.uses_a_local_of_its_statements())
+    }
+
+    pub(super) fn uses_a_local_of_its_statements(&self, value: &TypedExpr) -> bool {
+        (self.after_statements(value))
+            .is_some_and(|preceded| preceded.uses_a_local_of_its_statements())
+    }
+
     pub(super) fn after_statements<'e>(
         &self,
         value: &'e TypedExpr,
     ) -> Option<PrecededFunction<'e>> {
-        (self.preceded(value)).filter(|preceded| !preceded.uses_a_local_of_its_statements())
-    }
-
-    pub(super) fn uses_a_local_of_its_statements(&self, value: &TypedExpr) -> bool {
-        (self.preceded(value)).is_some_and(|preceded| preceded.uses_a_local_of_its_statements())
-    }
-
-    fn preceded<'e>(&self, value: &'e TypedExpr) -> Option<PrecededFunction<'e>> {
         let preceded = PrecededFunction::at_the_tail(value, self.program);
         (preceded.follows_statements() && self.takes_its_type_from_the_call(preceded.function()))
             .then_some(preceded)
@@ -77,7 +81,7 @@ mod tests {
 
         fn leaves_its_statements(&self, definition: &str) -> bool {
             GivenFunction::new(self.program.program())
-                .after_statements(self.program.last_let_value(definition))
+                .free_of_its_statements(self.program.last_let_value(definition))
                 .is_some()
         }
     }

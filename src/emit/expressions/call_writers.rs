@@ -1,13 +1,11 @@
 use super::{ArgumentRole, ExpressionEmitter};
 use crate::emit::argument_writer::ArgumentWriter;
 use crate::emit::coerced_parameters::CoercedParameters;
-use crate::emit::emitted_value::EmittedValue;
 use crate::emit::fragment::{Code, Fragment};
 use crate::emit::function_holder::FunctionHolder;
-use crate::emit::given_function::GivenFunction;
 use crate::emit::hidden_functions::HiddenFunctions;
 use crate::emit::plain_arguments::PlainCallWriter;
-use crate::emit::preceded_function::PrecedingStep;
+use crate::emit::preceded_function::{PrecededFunction, PrecedingStep};
 use crate::emit::prologue::Prologue;
 use crate::emit::trait_call_writer::TraitCallWriter;
 use crate::emit::type_context::TypeContext;
@@ -24,13 +22,8 @@ impl ArgumentWriter for ExpressionEmitter<'_> {
         (statements, argument.into_owned())
     }
 
-    fn function_after_statements(
-        &mut self,
-        argument: &TypedArgument,
-    ) -> Option<(Vec<Fragment>, TypedArgument)> {
-        let preceded = GivenFunction::new(self.program).after_statements(&argument.value)?;
-        self.locals.enter();
-        let statements = (preceded.steps().iter())
+    fn statements_before(&mut self, function: &PrecededFunction) -> Vec<Fragment> {
+        (function.steps().iter())
             .flat_map(|step| match step {
                 PrecedingStep::Items(items) => self.leading_statements(items),
                 PrecedingStep::SureArm(value, pattern) => {
@@ -39,12 +32,14 @@ impl ArgumentWriter for ExpressionEmitter<'_> {
                     binding
                 }
             })
-            .collect();
+            .collect()
+    }
+
+    fn scoped_statements_before(&mut self, function: &PrecededFunction) -> Vec<Fragment> {
+        self.locals.enter();
+        let statements = self.statements_before(function);
         self.locals.leave();
-        Some((
-            statements,
-            argument.with_expression(preceded.function().clone()),
-        ))
+        statements
     }
 
     fn holder_type(&mut self, holder: &FunctionHolder) -> Option<String> {

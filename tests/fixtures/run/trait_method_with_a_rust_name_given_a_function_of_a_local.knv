@@ -1,0 +1,35 @@
+(deftrait grown
+  (extend!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl grown (vec int)
+  (extend! (xs shorten widen n)
+    (push! xs (len (shorten " abc ")))
+    (push! xs (len (widen " d ")))
+    (+ n (len xs))))
+
+(type extended-local!
+  (fn ((ref str)) int))
+
+(defn extended-local! (text)
+  (local xs (vec 1 2))
+  (extend! xs
+           (do
+             (local r text)
+             (fn ((s (ref str)))
+               (println "shorten" (len r))
+               (trim s)))
+           (match (pair "matched" 1)
+             ((pair r n)
+              (println "open" n)
+              (fn ((s (ref str)))
+                (println "widen" (len r))
+                (trim s))))
+           (len xs)))
+
+(defn main ()
+  (println (extended-local! "outer")))

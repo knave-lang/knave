@@ -1,5 +1,6 @@
 use super::fragment::Fragment;
 use super::function_holder::FunctionHolder;
+use super::preceded_function::PrecededFunction;
 use crate::types::TypedArgument;
 
 pub(super) trait ArgumentWriter {
@@ -7,10 +8,9 @@ pub(super) trait ArgumentWriter {
 
     fn lifted_argument(&mut self, argument: &TypedArgument) -> (Vec<Fragment>, TypedArgument);
 
-    fn function_after_statements(
-        &mut self,
-        argument: &TypedArgument,
-    ) -> Option<(Vec<Fragment>, TypedArgument)>;
+    fn statements_before(&mut self, function: &PrecededFunction) -> Vec<Fragment>;
+
+    fn scoped_statements_before(&mut self, function: &PrecededFunction) -> Vec<Fragment>;
 
     fn holder_type(&mut self, holder: &FunctionHolder) -> Option<String>;
 }

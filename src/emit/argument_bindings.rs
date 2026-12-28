@@ -1,8 +1,11 @@
+use super::argument_writer::ArgumentWriter;
 use super::bound_argument::BoundArgument;
 use super::call_arguments::CallArguments;
 use super::early_arguments::EarlyArguments;
 use super::early_step::EarlyStep;
+use super::emitted_value::EmittedValue;
 use super::fragment::Code;
+use super::preceded_function::PrecededFunction;
 use crate::types::PassedCall;
 
 #[derive(Default)]
@@ -21,10 +24,9 @@ impl ArgumentBindings {
         for (position, argument) in call.arguments.iter().enumerate() {
             if !early.include(position) {
                 (bindings.passed).push(written.in_the_call(position, argument));
-            } else if let Some((statements, function)) =
-                written.writer().function_after_statements(argument)
-            {
-                bindings.run(EarlyStep::in_its_own_block(statements));
+            } else if let Some(preceded) = written.function_after_statements(&argument.value) {
+                bindings.run(Self::step_before(&preceded, written.writer()));
+                let function = argument.with_expression(preceded.function().clone());
                 (bindings.passed).push(written.in_the_call(position, &function));
             } else {
                 let bound = BoundArgument::at(position, call, written);
@@ -33,6 +35,14 @@ impl ArgumentBindings {
             }
         }
         bindings
+    }
+
+    fn step_before(function: &PrecededFunction, writer: &mut dyn ArgumentWriter) -> EarlyStep {
+        if function.uses_a_local_of_its_statements() {
+            EarlyStep::Block(writer.statements_before(function))
+        } else {
+            EarlyStep::in_its_own_block(writer.scoped_statements_before(function))
+        }
     }
 
     fn run(&mut self, step: EarlyStep) {

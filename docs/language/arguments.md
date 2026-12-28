@@ -26,7 +26,7 @@ A trait is in scope in a module that defines it, and in a module that calls one 
 
 The method's name alone decides both cases, so the call names its trait even when the struct or enum does not implement the other trait.
 
-On a value whose type comes from Rust, such as a number, text or a vector, the call names its trait, because Rust may define a method of the same name: `(round x)` emits `Shaped::round(&x)` (decision rm-01b1).
+On a value whose type comes from Rust, such as a number, text or a vector, the call names its trait, because Rust may define a method of that name: `(round x)` emits `Shaped::round(&x)` (decision rm-01b1).
 
 On a value whose type is a type parameter, the call names its trait too, because Rust may give the parameter a method of the same name, through a bound such as `ord` or through `Into`, which every type has: `(size x)` emits `Measured::size(x)` for `x : (ref a)`.
 
@@ -50,7 +50,7 @@ A `(mut self)` receiver counts as such an earlier argument when the call names i
 
 A method call starts that borrow after its arguments, so `(grow! c (size c))` stays `c.grow(c.size())`, and only an argument that changes the receiver, as in `(grow! c (grow! c 1))`, runs first.
 
-A temporary that one of those arguments lends gets its own `let` in the block, as in any call that binds its arguments.
+A temporary that one of those arguments lends gets its own `let` in the block.
 
 A `match` binds the arguments in place of the block when the method's result may borrow from a computed argument, or when a computed argument is an iterator or a function, because a `match` keeps their temporaries until the statement ends.
 
@@ -94,9 +94,9 @@ A borrowed Copy argument of 16 bytes or less is dereferenced when the parameter'
 
 `(> x 2)` with `x : (ref int)` emits `*x > 2`.
 
-A `fn` passed as an argument takes its parameter types from the parameter's function type, so its body sees them.
+A `fn` passed as an argument takes its parameter types from the parameter's function type.
 
-A `fn` written as a field value of a `->` constructor call takes them from the field's function type the same way, so `(->sorter :key :name :label "by name")` reads `name` through the field's `(ref user)` parameter.
+A `fn` written as a field value of a `->` constructor call takes them from the field's function type, so `(->sorter :key :name :label "by name")` reads `name` through the field's `(ref user)` parameter.
 
 An argument with more reference layers than its reference parameter passes with the extra layers removed, as Rust's deref coercion does, even when the parameter's referent is still unknown.
 
@@ -132,11 +132,11 @@ A borrowed non-Copy argument passes as is when the parameter's type is a type va
 
 ## Shared parameters
 
-When one type variable is the whole type of several parameters, as in `(= a b)`, the compiler decides their borrows together after it infers every argument, so the order of the arguments never changes the result.
+When one type variable is the whole type of several parameters, as in `(= a b)`, the compiler decides their borrows together after it infers every argument, so their order changes nothing.
 
 Two type variables linked by a two-type bound form one group.
 
-The compiler first tries the arguments exactly as written: if the bound holds with each variable bound to its argument's type, every argument passes with no borrow.
+The compiler first tries the arguments as written: if the bound holds with each variable bound to its argument's type, every argument passes with no borrow.
 
 Otherwise it applies the shared rule.
 
@@ -190,7 +190,7 @@ A `mut` reference passed to a `mut` parameter is reborrowed and stays usable. Pa
 
 A `mut` argument must be a place: a local or a field.
 
-A field is borrowed in place, even when the field is not Copy.
+A field is borrowed in place, even when it is not Copy.
 
 A copy, such as a call's result, is an error, because changing the copy changes nothing.
 
@@ -204,7 +204,7 @@ A self tail call is a `recur`, so it needs no place.
 
 One place given to two arguments that a call changes, or to a changed argument and a field inside it, is an error, `L0516`, with a label on each argument, for every type: `(swap! count count)` would hand Rust two `mut` borrows of `count`.
 
-Two different fields of one value stay allowed.
+Two fields of one value stay allowed.
 
 ## Call order
 
@@ -224,13 +224,15 @@ In a call of a function or a closure, an argument that is not `mut` gets a `let`
 - A later argument changes a `mut` parameter that the call passes on, as in `(view-count! s (fn (x) (+ x 1)) (grown! xs (bump! s)))`.
 - A later argument, or the argument itself, uses the closure that is called, and the closure changes what it captures, as in `(add! 1 (fn (x) (+ x 1)) (add! 2 inc 3))`.
 
-In every other case, an argument that names or writes a function stays in the call, because a `let` would take it away from the type that its parameter gives it: `(view! (mut ys) trim (grown! (mut xs) (len ys)))` emits `let call_argument_2 = ..;` before `view(&mut ys, |argument_0: &str| argument_0.trim(), call_argument_2)`.
+In every other case, an argument that names or writes a function stays in the call, because a `let` would lose the type of its parameter: `(view! (mut ys) trim (grown! (mut xs) (len ys)))` emits `let call_argument_2 = ..;` before `view(&mut ys, |argument_0: &str| argument_0.trim(), call_argument_2)`.
 
 A trait method call always keeps such an argument in the call.
 
 A `do` or a sure `match` that ends in such a function first runs its other forms, in a block that drops their locals: `(see! xs (do (println (len xs)) trim) (len xs))` starts with `{ println!(..); }`.
 
-If the function uses one of those locals, the `do` stays in the call, and a `(mut self)` method is called as `xs.see(..)`, lending `xs` last.
+If a trait method call's function uses one of those locals, the `do` stays in the call, and a `(mut self)` method is called as `xs.see(..)`, lending `xs` last.
+
+Where Rust's prelude or another trait in scope has a method of that name, the call still names its trait, and those locals live until it returns.
 
 An argument that builds a value around a function gets a `let` with the type of its parameter: `(fill! (mut xs) (some (fn (x) (+ x 1))) (len xs))` emits `let call_argument_1: Option<fn(i64) -> i64> = Some(|x: i64| x + 1);`.
 

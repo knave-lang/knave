@@ -4,6 +4,8 @@ use super::argument_writer::ArgumentWriter;
 use super::call_arguments::CallArguments;
 use super::fragment::Code;
 use super::function_holder::FunctionHolder;
+use super::given_function::GivenFunction;
+use super::preceded_function::PrecededFunction;
 use super::prefixed_code::PrefixedCode;
 use super::receiver_place::ReceiverPlace;
 use super::trait_call_form::TraitCallForm;
@@ -11,7 +13,7 @@ use super::trait_call_writer::TraitCallWriter;
 use super::trait_receiver::PathReceiver;
 use super::type_context::TypeContext;
 use crate::core::ReferenceKind;
-use crate::types::{TypedArgument, TypedProgram, WrittenBorrows};
+use crate::types::{TypedArgument, TypedExpr, TypedProgram, WrittenBorrows};
 
 pub(super) struct TraitArguments<'w, 'p> {
     program: &'p TypedProgram,
@@ -22,6 +24,10 @@ pub(super) struct TraitArguments<'w, 'p> {
 impl CallArguments for TraitArguments<'_, '_> {
     fn writer(&mut self) -> &mut dyn ArgumentWriter {
         &mut *self.writer
+    }
+
+    fn function_after_statements<'e>(&self, value: &'e TypedExpr) -> Option<PrecededFunction<'e>> {
+        GivenFunction::new(self.program).after_statements(value)
     }
 
     fn in_the_call(&mut self, position: usize, argument: &TypedArgument) -> Code {

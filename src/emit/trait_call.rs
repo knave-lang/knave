@@ -49,7 +49,9 @@ impl<'w, 'a> TraitCall<'w, 'a> {
     ) -> (TraitCallForm, EarlyArguments) {
         let form = self.form(program, call.arguments);
         let early = EarlyArguments::of_trait_call(program, call, form.receiver_loan());
-        if early.part_a_function_from_its_locals(program, call) {
+        if early.part_a_function_from_its_locals(program, call)
+            && !self.must_name_its_trait(program, form)
+        {
             (
                 form.lending_a_changed_receiver_last(),
                 EarlyArguments::none(),
@@ -59,19 +61,26 @@ impl<'w, 'a> TraitCall<'w, 'a> {
         }
     }
 
+    fn must_name_its_trait(&self, program: &TypedProgram, form: TraitCallForm) -> bool {
+        form.changes_its_receiver_by_path()
+            && (self.receiver(program)).shares_its_name_with_a_known_method()
+    }
+
     fn form(&self, program: &TypedProgram, arguments: &[TypedArgument]) -> TraitCallForm {
         let Some(kind) = self.method.info().receiver else {
             return TraitCallForm::Function;
         };
         let receiver = &arguments[0].value;
         let implementor = ReceiverLayers::of(&receiver.ty).implementor();
-        let path_receiver =
-            TraitReceiver::new(program, &self.method, self.paths.scope()).in_path_call(implementor);
-        let Some(path_receiver) = path_receiver else {
+        let Some(path_receiver) = self.receiver(program).in_path_call(implementor) else {
             return TraitCallForm::Method(kind);
         };
         let place = ReceiverPlace::of(program, self.writer, receiver);
         TraitCallForm::naming_the_trait(kind, path_receiver, &place)
+    }
+
+    fn receiver<'p>(&'p self, program: &'p TypedProgram) -> TraitReceiver<'p> {
+        TraitReceiver::new(program, &self.method, self.paths.scope())
     }
 
     fn callee(&self, form: TraitCallForm, arguments: &[TypedArgument]) -> Code {

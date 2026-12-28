@@ -2,7 +2,9 @@ use super::argument_writer::ArgumentWriter;
 use super::call_arguments::CallArguments;
 use super::fragment::Code;
 use super::function_holder::FunctionHolder;
-use crate::types::{TypedArgument, TypedExpr};
+use super::given_function::GivenFunction;
+use super::preceded_function::PrecededFunction;
+use crate::types::{TypedArgument, TypedExpr, TypedProgram};
 
 pub(super) trait PlainCallWriter: ArgumentWriter {
     fn plain_call_argument(
@@ -16,19 +18,32 @@ pub(super) trait PlainCallWriter: ArgumentWriter {
 }
 
 pub(super) struct PlainArguments<'w, 'c> {
+    program: &'c TypedProgram,
     writer: &'w mut dyn PlainCallWriter,
     callee: &'c TypedExpr,
 }
 
 impl<'w, 'c> PlainArguments<'w, 'c> {
-    pub(super) fn new(writer: &'w mut dyn PlainCallWriter, callee: &'c TypedExpr) -> Self {
-        Self { writer, callee }
+    pub(super) fn new(
+        program: &'c TypedProgram,
+        writer: &'w mut dyn PlainCallWriter,
+        callee: &'c TypedExpr,
+    ) -> Self {
+        Self {
+            program,
+            writer,
+            callee,
+        }
     }
 }
 
 impl CallArguments for PlainArguments<'_, '_> {
     fn writer(&mut self) -> &mut dyn ArgumentWriter {
         &mut *self.writer
+    }
+
+    fn function_after_statements<'e>(&self, value: &'e TypedExpr) -> Option<PrecededFunction<'e>> {
+        GivenFunction::new(self.program).free_of_its_statements(value)
     }
 
     fn in_the_call(&mut self, position: usize, argument: &TypedArgument) -> Code {

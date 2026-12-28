@@ -10,6 +10,18 @@
     (push! xs (len (shorten " abc ")))
     n))
 
+(deftrait grown
+  (extend!
+    (fn ((mut self)
+         (fn ((ref str)) (ref str))
+         int)
+      int)))
+
+(impl grown (vec int)
+  (extend! (xs shorten n)
+    (push! xs (len (shorten " abc ")))
+    n))
+
 (type function-uses-no-local! (fn () int))
 
 (defn function-uses-no-local! ()
@@ -34,6 +46,20 @@
             (println (len prefix))
             (trim x)))
         (len xs)))
+
+(type rust-has-the-name-of-the-method!
+  (fn ((ref str)) int))
+
+(defn rust-has-the-name-of-the-method! (text)
+  (local xs (vec 1))
+  (extend! xs
+           (do
+             (local prefix text)
+             (println prefix)
+             (fn ((x (ref str)))
+               (println (len prefix))
+               (trim x)))
+           (len xs)))
 
 (defenum chain (link int (option chain)))
 
@@ -62,6 +88,7 @@
 (defn main ()
   (println (function-uses-no-local!))
   (println (function-uses-a-local! "a"))
+  (println (rust-has-the-name-of-the-method! "a"))
   (println (function-is-alone!))
   (println (arm-opens-a-box! (chain/link 2 none)))
   (println (number-follows-statements!)))

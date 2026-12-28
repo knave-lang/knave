@@ -88,7 +88,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         for store in &self.stores {
             let write = ValueWrite {
                 binding: store.target,
-                held: passed[store.value].all(),
+                held: store.part.taken_from(passed[store.value].all()),
                 extent: store.extent,
             };
             self.walk.builder().lender(at).write(write);

@@ -55,5 +55,4 @@ mod value_parameters;
 
 pub use lending_closures::LendingClosures;
 pub use region_analysis::RegionAnalysis;
-pub use stored_arguments::{StoredArguments, StoredPosition};
 pub use user_rust::UserRust;

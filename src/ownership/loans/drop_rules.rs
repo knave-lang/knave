@@ -7,6 +7,7 @@ use super::argument_stores::{ArgumentStore, ArgumentStores};
 use super::lasting_temporaries::LastingTemporaries;
 use super::scope_notes::ScopeNote;
 use super::template_places::TemplatePlaces;
+use super::template_stores::TemplateStores;
 use crate::core::{BindingId, ParsedTemplate, PlaceholderOrder, RustTemplate};
 use crate::types::owners::LentLocals;
 use crate::types::{
@@ -18,6 +19,7 @@ pub struct DropRules<'p> {
     program: &'p TypedProgram,
     definitions: DefinitionTable<'p>,
     binding_templates: RefCell<FxHashMap<Rc<str>, bool>>,
+    template_stores: TemplateStores,
 }
 
 impl<'p> DropRules<'p> {
@@ -26,11 +28,12 @@ impl<'p> DropRules<'p> {
             program,
             definitions: DefinitionTable::of(program),
             binding_templates: RefCell::default(),
+            template_stores: TemplateStores::default(),
         }
     }
 
     pub fn stores_of(&self, call: PassedCall<'_>) -> Vec<ArgumentStore> {
-        ArgumentStores::new(self.program, &self.definitions).of_call(call)
+        ArgumentStores::new(self.program, &self.definitions, &self.template_stores).of_call(call)
     }
 
     pub fn called_function(&self, callee: &TypedExpr) -> Option<(BindingId, &TypedLambda)> {

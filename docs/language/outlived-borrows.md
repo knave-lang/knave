@@ -31,7 +31,19 @@ The borrow is still in use in each of these cases:
 - the block, branch or arm gives the borrow to the code around it: `(println (if on (shown (as-str (str "Zoe"))) "none"))`
 - a `recur` that changes several values gives a borrow of a temporary to one of them, even one that the program never reads
 - a call that a function makes to itself as its last step gives the borrow to a parameter, even one that the function never reads
-- `push!`, `set!`, a `recur` or a call of a function stores the borrow in a value that the program reads later: `(do (local own (str "Zoe")) (push! seen (shown (as-str own))))` with a later `(len seen)`
+- `push!`, `extend!`, `set!`, a `recur` or a call of a function stores the borrow in a value that the program reads later: `(do (local own (str "Zoe")) (push! seen (shown (as-str own))))` with a later `(len seen)`
+- a call of a `rust` template that stores an argument puts the borrow in a vector that the program reads later
+
+A `rust` template stores an argument when all of these hold:
+
+- its result is `unit`
+- it takes a `mut` borrow of a vector whose items hold a borrow
+- the argument is an item, a value that holds items, or an iterator of items
+- its text calls a method on the vector's placeholder and passes the argument's placeholder alone, as `{0}.push({1})` does
+
+So `{0}.retain(|item| *item != {1})`, `{0}.contains(&{1})` and `{0}.join({1})` store nothing, and their argument may be dropped after the call.
+
+An `extend!` that copies items out of a vector stores the borrows that the items hold, not a borrow of the vector. So `(do (local others (vec "Bo")) (extend! seen others))` runs.
 
 A borrow that a block gives to nothing, a borrow of a `local` in any other value that the program never reads again, and a borrow in a `local` that a later `set!` replaces before the next read are no error.
 
@@ -44,7 +56,9 @@ Rust copies the inner borrow out of a borrowed element or field when a call take
 rustc checks these borrows, and `check` does not follow them:
 
 - a borrow that a closure stores in a value it captures
-- a borrow that a function stores in its own parameter
+- a borrow that a function, or a closure bound by a `local`, stores in its own parameter, as `(local add (fn ((v (mut (vec (ref str)))) (x (ref str))) (push! v x)))` does
+- a borrow that a `rust` template stores in another way than the rule above, such as in a map, under `&`, in a closure of its text, or while it returns a value
+- a borrow in an iterator that `extend!` takes from a `map`, from a function of the program, from a `local`, or from a call with two borrowed arguments, such as `split` with a borrowed text and a borrowed pattern
 - a borrow stored through a `local` that holds a `mut` borrow
 - a borrow that `collect` puts in the vector it builds
 - a borrow that a struct in a `local` held before a `set!` replaced the struct, which rustc still counts

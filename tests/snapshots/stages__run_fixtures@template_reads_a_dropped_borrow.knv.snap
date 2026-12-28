@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_reads_a_dropped_borrow.knv
+---
+1
+1
+1
+true
+2
+Zoe-Bo
+2
+2Zoe
+3Di

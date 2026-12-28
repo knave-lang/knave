@@ -1,31 +1,19 @@
 use super::store::{Store, StoredPart};
 use crate::types::{Type, TypedProgram};
 
-pub struct StoredPosition {
-    pub target: usize,
-    pub value: usize,
-}
-
-pub struct StoredArguments<'t> {
+pub(super) struct StoredArguments<'t> {
     parameters: &'t [Type],
 }
 
 impl<'t> StoredArguments<'t> {
     const REFERENCE_OF_THE_TARGET: usize = 1;
 
-    pub fn of(callee: &'t Type) -> Self {
+    pub(super) fn of(callee: &'t Type) -> Self {
         let parameters = match callee {
             Type::Function(_, parameters, _) => parameters.as_slice(),
             _ => &[],
         };
         Self { parameters }
-    }
-
-    pub fn positions(&self, program: &TypedProgram) -> impl Iterator<Item = StoredPosition> {
-        (self.stores(program).into_iter()).map(|store| StoredPosition {
-            target: store.target,
-            value: store.value,
-        })
     }
 
     pub(super) fn stores(&self, program: &TypedProgram) -> Vec<Store> {

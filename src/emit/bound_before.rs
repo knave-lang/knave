@@ -31,6 +31,6 @@ impl LiftPlacement for BoundBefore {
     }
 
     fn place(&self, temporary: LiftedTemporary, temporaries: &mut LiftedTemporaries) {
-        temporaries.bind_with_all_before(temporary);
+        temporaries.move_all_outside_and_bind(temporary);
     }
 }

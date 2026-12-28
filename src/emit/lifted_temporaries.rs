@@ -8,7 +8,7 @@ use super::lifted_temporary::LiftedTemporary;
 #[derive(Default)]
 pub struct LiftedTemporaries {
     in_order: Vec<LiftedTemporary>,
-    only_for_kept_binders: FxHashSet<usize>,
+    enclosed_positions: FxHashSet<usize>,
 }
 
 impl LiftedTemporaries {
@@ -16,13 +16,13 @@ impl LiftedTemporaries {
         self.in_order.push(temporary);
     }
 
-    pub fn declare_for_a_kept_binder(&mut self, temporary: LiftedTemporary) {
-        self.only_for_kept_binders.insert(self.in_order.len());
+    pub fn declare_enclosed(&mut self, temporary: LiftedTemporary) {
+        self.enclosed_positions.insert(self.in_order.len());
         self.in_order.push(temporary);
     }
 
-    pub fn bind_with_all_before(&mut self, temporary: LiftedTemporary) {
-        self.only_for_kept_binders.clear();
+    pub fn move_all_outside_and_bind(&mut self, temporary: LiftedTemporary) {
+        self.enclosed_positions.clear();
         self.in_order.push(temporary);
     }
 
@@ -35,7 +35,7 @@ impl LiftedTemporaries {
         writer: &mut impl LiftedStatementWriter,
     ) -> LiftedStatements {
         let (enclosed, outer): (Vec<_>, Vec<_>) = (self.in_order.iter().enumerate())
-            .partition(|(position, _)| self.only_for_kept_binders.contains(position));
+            .partition(|(position, _)| self.enclosed_positions.contains(position));
         LiftedStatements::new(
             Self::written(outer.into_iter().map(|(_, outer)| outer), writer),
             Self::written(enclosed.into_iter().map(|(_, enclosed)| enclosed), writer),

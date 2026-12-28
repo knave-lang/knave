@@ -26,12 +26,12 @@ impl LiftPlan {
         for lift in &self.lifts {
             let earlier = |binder: &KeptBinder| binder.is_bound_before(lift.position());
             while let Some(binder) = binders.next_if(earlier) {
-                temporaries.declare_for_a_kept_binder(binder.declared());
+                temporaries.declare_enclosed(binder.declared());
             }
             lift.place(lift.take(root, names(Self::OWNER)), temporaries);
         }
         for binder in binders {
-            temporaries.declare_for_a_kept_binder(binder.declared());
+            temporaries.declare_enclosed(binder.declared());
         }
     }
 }

@@ -1,0 +1,58 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_borrows_of_temporaries_that_rust_computes.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_that_rust_computes.knv:23:10
+   |
+23 |   (id-of (->held :id (one-more 1) :size 1)))
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_that_rust_computes.knv:26:10
+   |
+26 |   (id-of (->held :id n :size 1)))
+   |          ^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_that_rust_computes.knv:29:10
+   |
+29 |   (id-of (->held :id 1 :size (+ (+ n 1) 2))))
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_that_rust_computes.knv:32:10
+   |
+32 |   (id-of (->held :id (len "text") :size 1)))
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_that_rust_computes.knv:35:13
+   |
+35 |   (lines-of (->order :id 1 :lines (counted 3))))
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_that_rust_computes.knv:37:27
+   |
+37 | (defn of-a-case (n) (same (some n)))
+   |                           ^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

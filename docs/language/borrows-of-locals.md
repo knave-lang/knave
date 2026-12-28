@@ -56,4 +56,21 @@ A field that holds a reference, such as a `str` field, gives back that reference
 
 A program function's result borrows each argument whose parameter its result borrows, so with `(defn title-of (b) (:title b))`, returning `(title-of u)` for a local `u` is the error.
 
+A temporary that a call borrows is the error too: with `(defn lines-of (o) (:lines o))`, a function that returns `(lines-of (->order :id 7 :lines (vec 3 4)))` is the error at the `->order`.
+
+The check follows such a borrow through the forms above and a `let`, in a top-level function with no type parameter that `main` reaches or that a file with no `main` holds.
+
+It reports only a temporary that Rust cannot promote, because a part of it is a local or runs code, and only one that holds no borrow, so `(text-of (->view :text name))` runs when `text-of` returns the `str` field.
+
+rustc still reports these returned borrows of a temporary:
+
+- one that passes through a closure, a trait method, a generic function or a callback (rm-8e19)
+- one of a `let`-bound field, an `assoc` or a `try` (rm-f778), or of a constant that a block computes (rm-e878)
+- one of a field read straight off a call or a built struct (rm-42a4)
+- one inside a pair, a map or another stored value (rm-13d2), or of a struct that holds borrows (rm-bce6)
+- one that an iterator holds (rm-b87d)
+- one that a generic function returns at two types (rm-47ef), or that a block reads out of a vector (rm-358a)
+
+A template that is a block, written before an operator, is a rustc error of its own (rm-8aae).
+
 The check can miss a borrow read out of a generic struct that the program builds at more than one type, as `(second (:in (:in b)))` reads one with `(defstruct (box a) :in a)` and `b` bound to `(->box (->box (pair 1 text)))`. rustc reports the lifetime errors the compiler does not see, mapped back to the source and the names the program wrote.

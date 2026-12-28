@@ -68,6 +68,22 @@ impl<'p> PromotedConstants<'p> {
         }
     }
 
+    pub fn never_promote_a_call_of(&self, callee: &TypedExpr) -> bool {
+        ClauseChoice::new(self.program).read_selected_template(callee, false, |template| {
+            (template.operation().expression()).is_ok_and(Self::runs_code)
+        })
+    }
+
+    fn runs_code(node: &TemplateExpression) -> bool {
+        match node {
+            TemplateExpression::MethodCall(..) => true,
+            TemplateExpression::Call(..) | TemplateExpression::Macro(..) => {
+                PromotedCalls::value(node).is_none()
+            }
+            _ => false,
+        }
+    }
+
     fn promotes_operation(
         &self,
         callee: &TypedExpr,

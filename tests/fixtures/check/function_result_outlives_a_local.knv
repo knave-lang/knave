@@ -59,6 +59,64 @@
     (next-call (shown (as-str own))
                (- turn 1))))
 
+(defn same (value) value)
+
+(defn beneath ((name (ref (ref str))))
+  name)
+
+(defn add! (names name) (push! names name))
+
+(defn stored-by-a-function ()
+  (local seen (vec "Ana"))
+  (do
+    (local own (str "Zoe"))
+    (add! seen (shown (as-str own))))
+  (println (len seen)))
+
+(defn borrow-of-a-borrow ()
+  (local own (str "Zoe"))
+  (println (do
+             (local name (as-str own))
+             (beneath (ref name)))))
+
+(defn borrows-side-by-side ()
+  (local own (str "Zoe"))
+  (println (second (do
+                     (local other (str "Bo"))
+                     (same (pair (as-str other) (as-str own)))))))
+
+(defn items-of-a-dropped-vector ()
+  (local own (str "Zoe"))
+  (println (count (let (names (vec (as-str own)))
+                    (vec (copied names))))))
+
+(defn stored-by-the-end-of-a-block ()
+  (local seen (vec "Ana"))
+  (local nothing
+    (do
+      (println "storing")
+      (push! seen
+             (match (str "Zoe")
+               (own (shown (as-str own)))))))
+  (println (len seen)))
+
+(defn next-turn-of-an-arm ()
+  (println (loop (turn 0
+                  last "none")
+             (println last)
+             (if (< turn 2)
+               (recur (+ turn 1)
+                      (match (str turn)
+                        (own (shown (as-str own)))))
+               "done"))))
+
+(defn borrow-of-a-loop-value ((name (ref str)))
+  (loop (turn 0
+         last name)
+    (if (< turn 2)
+      (recur (+ turn 1) last)
+      (ref last))))
+
 (defn main ()
   (stored-in-a-vector)
   (value-of-a-block)
@@ -66,4 +124,11 @@
   (value-of-an-arm-with-a-destructor)
   (second-parameter)
   (next-turn)
-  (next-call "none" 2))
+  (next-call "none" 2)
+  (stored-by-a-function)
+  (borrow-of-a-borrow)
+  (borrows-side-by-side)
+  (items-of-a-dropped-vector)
+  (stored-by-the-end-of-a-block)
+  (next-turn-of-an-arm)
+  (println (borrow-of-a-loop-value "Zoe")))

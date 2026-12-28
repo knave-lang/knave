@@ -45,5 +45,8 @@ rustc checks these borrows, and `check` does not follow them:
 - a borrow that `collect` puts in the vector it builds
 - a borrow that a struct in a `local` held before a `set!` replaced the struct, which rustc still counts
 - a borrow in a part, such as `(second both)`, of a value that holds several borrows side by side
+- a borrow of a name that itself holds a borrow, when a closure captures the name or a `match` arm binds it
+- a borrow of a temporary that is itself a borrow, such as `(ref (as-str own))`
+- a borrow that one parameter lends to another in a function that also stores into the lending parameter
 
 A closure in one of the cases that `docs/language/closure-results.md` lists needs a borrow that outlives the function, so its call gets `L0512` instead.

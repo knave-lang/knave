@@ -233,6 +233,68 @@
              (local visit (->visit :of (ref both) :guest "Zoe"))
              (shown-too (as-str (:left (:of visit)))))))
 
+(type trade!
+  (fn ((mut (vec (ref str)))
+       (mut (vec (ref str))))
+    unit))
+
+(defn trade! (left right)
+  (push! left (unwrap (pop! right)))
+  (push! right (unwrap (pop! left))))
+
+(defn names-move-between-vectors ()
+  (local own (str "Zoe"))
+  (println (do
+             (local left (vec (as-str own)))
+             (local right (vec "Ana"))
+             (trade! left right)
+             (unwrap (pop! left)))))
+
+(defn closure-reads-through-a-dropped-borrow ()
+  (local turns (vec 3 4))
+  (local counted
+    (do
+      (local lent (ref turns))
+      (fn () (len lent))))
+  (println (counted)))
+
+(defn loop-takes-over-a-local ()
+  (local own (str "Zoe"))
+  (local seen (vec "Ana"))
+  (loop (turn 0
+         own own)
+    (push! seen (shown (as-str own)))
+    (when (< turn 0) (recur (+ turn 1) own)))
+  (println (len seen)))
+
+(def left-of
+  (rust "{0}.left"
+    (fn ((ref duo)) string)))
+
+(defn template-names-a-place ()
+  (local both (make-duo))
+  (println (if (> (len "mm") 1)
+             (ref (left-of both))
+             (ref (:right both)))))
+
+(def numbered
+  (rust "({0}, {1})"
+    (fn ((ref string) int)
+      (pair (ref string) int))))
+
+(defn match-keeps-the-value-a-template-borrows ()
+  (match (numbered (str "Zoe") 1)
+    (both (println (first both)))))
+
+(defn last-step-replaces-the-borrow ()
+  (local kept (some "Ana"))
+  (do
+    (local own (str "Zoe"))
+    (set! kept (some (shown (as-str own))))
+    (println (some? kept))
+    (set! kept (some "Bo")))
+  (println (some? kept)))
+
 (defn main ()
   (while-the-local-lives)
   (holder-ends-with-the-block)
@@ -253,4 +315,10 @@
   (sure-match-keeps-its-value)
   (arm-keeps-its-value-for-the-statement)
   (borrow-beneath-a-dropped-owner)
-  (borrow-through-a-stored-reference))
+  (borrow-through-a-stored-reference)
+  (names-move-between-vectors)
+  (closure-reads-through-a-dropped-borrow)
+  (loop-takes-over-a-local)
+  (template-names-a-place)
+  (match-keeps-the-value-a-template-borrows)
+  (last-step-replaces-the-borrow))

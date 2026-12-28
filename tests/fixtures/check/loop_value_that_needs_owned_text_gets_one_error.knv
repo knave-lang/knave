@@ -1,0 +1,10 @@
+(defn shown ((name (ref str))) name)
+
+(defn loop-passes-text-to-a-function ()
+  (println (loop (turn 0
+                  last "none")
+             (if (< turn 2)
+               (recur (+ turn 1) (shown last))
+               last))))
+
+(defn main () (loop-passes-text-to-a-function))

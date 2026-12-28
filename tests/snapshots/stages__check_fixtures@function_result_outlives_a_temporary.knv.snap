@@ -130,3 +130,12 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    |
    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_temporary.knv:63:29
+   |
+63 |                   last (ref (str "Zoe")))
+   |                             ^^^^^^^^^^^ this temporary value is dropped before its borrow ends
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

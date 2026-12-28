@@ -58,6 +58,13 @@
     (println "done")
     (in-an-unread-self-call (shown (as-str (str "Zoe"))))))
 
+(defn value-of-a-loop ()
+  (println (loop (turn 0
+                  last (ref (str "Zoe")))
+             (if (> turn 2)
+               last
+               (recur (+ turn 1) last)))))
+
 (defn main ()
   (in-a-branch)
   (in-an-arm)
@@ -68,4 +75,5 @@
   (in-a-sure-match)
   (in-a-self-call "none" 2)
   (in-an-unread-recur)
-  (in-an-unread-self-call "none"))
+  (in-an-unread-self-call "none")
+  (value-of-a-loop))

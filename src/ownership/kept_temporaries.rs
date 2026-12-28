@@ -25,6 +25,7 @@ pub struct KeptTemporaries<'p> {
 }
 
 struct OutlivingCall<'o, 'p> {
+    call: &'p TypedExpr,
     called: CalledFunction<'p, 'p>,
     scope: ResultScope<'o, 'p>,
     outliving: &'p TypedExpr,
@@ -140,9 +141,10 @@ impl<'p> KeptTemporaries<'p> {
         ReturnedValues::new(self.program)
             .through_locals_and_parts(value, |reached| self.parts.parts(reached))
             .into_iter()
-            .filter_map(|returned| self.definitions.called_function(returned))
-            .flat_map(|called| {
+            .filter_map(|call| Some((call, self.definitions.called_function(call)?)))
+            .flat_map(|(call, called)| {
                 self.kept_call(&OutlivingCall {
+                    call,
                     called,
                     scope,
                     outliving: value,
@@ -181,6 +183,7 @@ impl<'p> KeptTemporaries<'p> {
         argument: &'p TypedArgument,
     ) -> Option<LentValue<'p>> {
         let kept_call = KeptCall {
+            call: call.call,
             argument,
             outliving: call.outliving,
         };

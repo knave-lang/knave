@@ -47,7 +47,7 @@ impl<'r, 'p> PatternLinks<'r, 'p> {
     }
 
     pub fn to_binder(&self, taken: TakenPart, binder: BindingId) -> SlotLinks {
-        self.of(taken.pattern, &taken.matched.ty)
+        self.of(taken.pattern, &taken.matched().ty)
             .into_iter()
             .find(|(bound, _)| bound.binding == binder)
             .map_or_else(SlotLinks::everywhere, |(_, links)| links)

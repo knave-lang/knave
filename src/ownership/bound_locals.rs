@@ -20,7 +20,13 @@ pub enum BoundLocal<'e> {
 #[derive(Clone, Copy)]
 pub struct TakenPart<'e> {
     pub pattern: &'e TypedPattern,
-    pub matched: &'e TypedExpr,
+    pub taken_from: &'e TypedMatch,
+}
+
+impl<'e> TakenPart<'e> {
+    pub fn matched(self) -> &'e TypedExpr {
+        &self.taken_from.value
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -131,7 +137,7 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
             }
             let part = TakenPart {
                 pattern: &arm.pattern,
-                matched: &matched.value,
+                taken_from: matched,
             };
             let taking = Taking {
                 local: BoundLocal::Whole,

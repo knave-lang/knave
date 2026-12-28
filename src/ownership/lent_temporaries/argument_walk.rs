@@ -1,25 +1,20 @@
+use super::dropped_temporaries::DroppedTemporaries;
 use super::lenders::Lenders;
+use super::local_owners::LocalOwners;
 use super::reached_value::ReachedValue;
+use super::temporary_drops::{TemporaryDrops, WalkStep};
 use crate::ownership::bound_locals::{BoundLocal, BoundLocals};
 use crate::ownership::loan_slots::WantedSlots;
 use crate::ownership::owned_parameters::OwnedParameters;
 use crate::ownership::result_source::ResultSource;
-use crate::types::{
-    PositionTie, ReturnedValues, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
-};
+use crate::types::{PositionTie, ReturnedValues, Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub struct ArgumentWalk<'w, 'b, 'p, 'e> {
     lenders: &'w Lenders<'p>,
     bound: &'w BoundLocals<'b, 'p, 'e>,
     owned_parameters: &'w OwnedParameters,
     argument_locals: &'w BoundLocals<'b, 'p, 'e>,
-    template_temporaries: TemplateTemporaries,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum TemplateTemporaries {
-    DropEarly,
-    LiveInTheLet,
+    drops: TemporaryDrops,
 }
 
 type Follow<'w, 'b, 'p, 'e> =
@@ -36,15 +31,12 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             bound,
             owned_parameters,
             argument_locals,
-            template_temporaries: TemplateTemporaries::DropEarly,
+            drops: TemporaryDrops::IN_ONE_TEMPLATE,
         }
     }
 
-    fn in_a_let(&self) -> Self {
-        Self {
-            template_temporaries: TemplateTemporaries::LiveInTheLet,
-            ..*self
-        }
+    pub fn with_drops(&self, drops: TemporaryDrops) -> Self {
+        Self { drops, ..*self }
     }
 
     fn lent_by(&self, argument: &'e TypedExpr, wanted: &WantedSlots) -> Option<ReachedValue<'e>> {
@@ -61,7 +53,8 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         wanted: &WantedSlots,
     ) -> Option<ReachedValue<'e>> {
         match &argument.kind {
-            TypedExprKind::Borrow(_, value) => self.held_in(value, &wanted.of_the_referent()),
+            TypedExprKind::Borrow(_, value) => (self.dropped().with_the_block(value))
+                .or_else(|| self.held_in(value, &wanted.of_the_referent())),
             _ if argument.ty.is_reference() => self.borrowed_through(argument, wanted),
             _ => self.held_in(argument, &wanted.of_the_referent()),
         }
@@ -72,10 +65,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             TypedExprKind::Borrow(_, value) => value,
             _ => argument,
         };
-        if let Some(owned) = self
-            .owned_by_local(value)
-            .or_else(|| self.owning_binder(value))
-        {
+        if let Some(owned) = self.local_owners().owner_of(value) {
             return Some(owned);
         }
         let wanted = WantedSlots::all();
@@ -83,42 +73,28 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             return found;
         }
         if value.ty.is_reference() {
-            return self.borrowed_through(value, &wanted);
+            return (self.borrowed_through(value, &wanted))
+                .or_else(|| self.dropped().with_the_template(argument));
         }
-        let temporary = !value.is_place() && !self.lenders.constants.is_promoted(value);
-        (temporary || self.owned_parameters.hold(value)).then(|| ReachedValue::of(value))
-    }
-
-    fn owned_by_local(&self, value: &'e TypedExpr) -> Option<ReachedValue<'e>> {
-        self.bound
-            .owner(value)
-            .filter(|initializer| self.holds_own_value(initializer))
-            .map(|initializer| ReachedValue::of(initializer).bound_to(value, initializer))
-    }
-
-    fn owning_binder(&self, binder: &'e TypedExpr) -> Option<ReachedValue<'e>> {
-        let taken = self.bound.taken_by_binder(binder)?;
-        let owns = self.argument_locals.taken_by_binder(binder).is_none()
-            && !Self::may_be_a_borrow(&binder.ty)
-            && self.type_holds_no_borrow(&binder.ty)
-            && self.holds_own_value(taken);
-        owns.then(|| ReachedValue::of(binder))
-    }
-
-    fn holds_own_value(&self, initializer: &TypedExpr) -> bool {
-        if Self::may_be_a_borrow(&initializer.ty) {
-            return false;
+        if self.owned_parameters.hold(value) {
+            return Some(ReachedValue::of(value));
         }
-        match initializer.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                !self.lenders.borrow_parameter(binding)
-            }
-            _ => true,
+        self.dropped().lent_whole(value)
+    }
+
+    fn local_owners(&self) -> LocalOwners<'w, 'b, 'p, 'e> {
+        LocalOwners {
+            lenders: self.lenders,
+            bound: self.bound,
+            argument_locals: self.argument_locals,
         }
     }
 
-    fn may_be_a_borrow(ty: &Type) -> bool {
-        ty.is_reference() || matches!(ty, Type::Generic(_))
+    fn dropped(&self) -> DroppedTemporaries<'w, 'p> {
+        DroppedTemporaries {
+            lenders: self.lenders,
+            drops: self.drops,
+        }
     }
 
     fn held_in(&self, value: &'e TypedExpr, wanted: &WantedSlots) -> Option<ReachedValue<'e>> {
@@ -138,9 +114,10 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             return found;
         }
         if let Some(chosen) = self.chosen_values(value) {
+            let block = self.with_drops(self.drops.after(WalkStep::IntoAChosenValue));
             return chosen
                 .into_iter()
-                .find_map(|value| self.held_in(value, wanted));
+                .find_map(|value| block.held_in(value, wanted));
         }
         self.first_held(value, wanted)
     }
@@ -160,14 +137,16 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             return self.lent_by(reference, wanted);
         }
         if let Some(chosen) = self.chosen_values(reference) {
-            return chosen
-                .into_iter()
-                .find_map(|value| self.lent_by(value, wanted));
+            let block = self.with_drops(self.drops.after(WalkStep::IntoAChosenValue));
+            return chosen.into_iter().find_map(|value| {
+                (self.dropped().with_the_template(value)).or_else(|| block.lent_by(value, wanted))
+            });
         }
         if let Some(found) = self.kept_by_a_call(reference, wanted) {
             return found;
         }
-        self.first_held(reference, wanted)
+        self.with_drops(self.drops.after(WalkStep::IntoAReadPlace))
+            .first_held(reference, wanted)
     }
 
     fn first_held(&self, holder: &'e TypedExpr, wanted: &WantedSlots) -> Option<ReachedValue<'e>> {
@@ -193,7 +172,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     ) -> Option<Option<ReachedValue<'e>>> {
         match self.bound.of(value)? {
             BoundLocal::Value(bound) => {
-                let initializer = self.in_a_let();
+                let initializer = self.with_drops(self.drops.after(WalkStep::IntoABoundValue));
                 Some(initializer.through_local((value, bound), wanted, same_mode))
             }
             BoundLocal::LoopBinder(binder, _) if self.type_holds_no_borrow(&binder.ty) => {
@@ -204,7 +183,9 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             }
             BoundLocal::Whole(_, taken) | BoundLocal::PartOf(_, taken) => {
                 let wanted = self.lenders.holders.of_the_match(taken, value, wanted);
-                Some(self.through_local((value, taken.matched), &wanted, Self::held_in))
+                let drops = (self.drops).within_the_head_of(taken.taken_from, self.lenders.program);
+                let matched = self.with_drops(drops);
+                Some(matched.through_local((value, taken.matched()), &wanted, Self::held_in))
             }
             BoundLocal::Unresolved => Some(None),
         }
@@ -239,7 +220,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     }
 
     fn dropped_early_by(&self, call: &'e TypedExpr) -> Option<ReachedValue<'e>> {
-        if self.template_temporaries == TemplateTemporaries::LiveInTheLet {
+        if !self.drops.end_with_the_template() {
             return None;
         }
         let in_the_call = BoundLocals::in_value(call, self.lenders.parts);

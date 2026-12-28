@@ -1,6 +1,7 @@
 use super::emitted_parameters::EmittedParameters;
 use super::lent_value::LentValue;
 use super::reached_value::ReachedValue;
+use super::temporary_drops::TemporaryDrops;
 use crate::ownership::bound_locals::BoundLocals;
 use crate::ownership::kept_temporary_problems::KeptValue;
 use crate::ownership::result_source::ResultSource;
@@ -9,18 +10,20 @@ use crate::types::{TypedArgument, TypedBinder, TypedExpr};
 
 pub struct ArgumentScope<'b, 'p, 'e> {
     argument: &'e TypedArgument,
+    drops: TemporaryDrops,
     argument_locals: BoundLocals<'b, 'p, 'e>,
     outliving_locals: Option<BoundLocals<'b, 'p, 'e>>,
 }
 
 impl<'b, 'p, 'e> ArgumentScope<'b, 'p, 'e> {
     pub(super) fn new(
-        argument: &'e TypedArgument,
+        (argument, drops): (&'e TypedArgument, TemporaryDrops),
         outliving: Option<&'e TypedExpr>,
         parts: &'b BuiltParts<'p>,
     ) -> Self {
         Self {
             argument,
+            drops,
             argument_locals: BoundLocals::in_value(&argument.value, parts),
             outliving_locals: outliving.map(|value| BoundLocals::in_value(value, parts)),
         }
@@ -28,6 +31,10 @@ impl<'b, 'p, 'e> ArgumentScope<'b, 'p, 'e> {
 
     pub(super) fn argument_locals(&self) -> &BoundLocals<'b, 'p, 'e> {
         &self.argument_locals
+    }
+
+    pub(super) fn drops(&self) -> TemporaryDrops {
+        self.drops
     }
 
     pub(super) fn walked_locals(&self) -> &BoundLocals<'b, 'p, 'e> {

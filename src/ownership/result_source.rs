@@ -39,7 +39,8 @@ impl<'e> ResultSource<'e> {
         program: &TypedProgram,
     ) -> Self {
         let value = &kept.argument.value;
-        let lends_itself = !program.type_holds_borrow(value.ty.referent());
+        let lends_itself = !program.type_holds_borrow(value.ty.referent())
+            || kept.wanted_under(PositionTie::Lent).take_the_reference();
         let tie = match tie {
             PositionTie::Lent if !lends_itself => PositionTie::Held,
             tie => tie,

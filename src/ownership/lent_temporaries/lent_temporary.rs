@@ -3,6 +3,7 @@ use super::argument_walk::ArgumentWalk;
 use super::emitted_parameters::EmittedParameters;
 use super::lenders::Lenders;
 use super::lent_value::LentValue;
+use super::temporary_drops::TemporaryDrops;
 use crate::core::BindingId;
 use crate::ownership::bound_locals::{BoundLocal, BoundLocals};
 use crate::ownership::call_result_sources::CallResultSources;
@@ -49,7 +50,8 @@ impl<'p> LentTemporary<'p> {
         result: ResultScope,
     ) -> ArgumentScope<'_, 'p, 'e> {
         let outliving = result.outliving_value_to_walk(call);
-        ArgumentScope::new(call.argument, outliving, self.lenders.parts)
+        let drops = TemporaryDrops::beside(&call.call.ty, self.lenders.program);
+        ArgumentScope::new((call.argument, drops), outliving, self.lenders.parts)
     }
 
     pub fn lent_in<'e>(
@@ -60,7 +62,8 @@ impl<'p> LentTemporary<'p> {
     ) -> Option<LentValue<'e>> {
         let owned_parameters = OwnedParameters::default();
         let locals = (scope.walked_locals(), scope.argument_locals());
-        let walk = ArgumentWalk::new(&self.lenders, &owned_parameters, locals);
+        let walk =
+            ArgumentWalk::new(&self.lenders, &owned_parameters, locals).with_drops(scope.drops());
         let reached = walk.first_temporary([scope.kept_by(parameter, &self.emitted_parameters)])?;
         let kind = self.kind_of_kept(scope, result, reached.value());
         Some(LentValue::of(reached, kind))
@@ -101,7 +104,8 @@ impl<'p> LentTemporary<'p> {
         let function_locals = result.function_locals()?;
         let owned_parameters = result.owned_parameters();
         let locals = (function_locals, scope.argument_locals());
-        let walk = ArgumentWalk::new(&self.lenders, &owned_parameters, locals);
+        let walk =
+            ArgumentWalk::new(&self.lenders, &owned_parameters, locals).with_drops(scope.drops());
         let reached = walk.first_temporary([scope.kept_by(parameter, &self.emitted_parameters)])?;
         let value = reached.value();
         let search = OwnedParameterSearch {

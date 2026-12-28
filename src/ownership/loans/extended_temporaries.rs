@@ -15,7 +15,9 @@ impl<'r, 'e> ExtendedTemporaries<'r, 'e> {
             rules,
             found: Vec::new(),
         };
-        search.bound(value);
+        if rules.borrow_holding_types().include(&value.ty) {
+            search.bound(value);
+        }
         search.found
     }
 

@@ -11,8 +11,6 @@ pub(super) enum OperandNeighbor {
 
 impl OperandNeighbor {
     const REFERENCE: Lexeme<'static> = Lexeme::Symbol('&');
-    const DEREFERENCE: Lexeme<'static> = Lexeme::Symbol('*');
-    const MUTABLE: Lexeme<'static> = Lexeme::Word("mut");
     const ASSIGNMENT: Lexeme<'static> = Lexeme::Symbol('=');
     const SEPARATOR: Lexeme<'static> = Lexeme::Symbol(',');
     const CLOSURE_PARAMETERS: char = '|';
@@ -35,7 +33,11 @@ impl OperandNeighbor {
             return Some(Self::ArgumentEdge);
         }
         match OperatorToken::read(lexemes)? {
-            (OperatorToken::Binary(BinaryOperator::And | BinaryOperator::ShiftLeft), _) => None,
+            (
+                OperatorToken::Binary(BinaryOperator::And | BinaryOperator::ShiftLeft)
+                | OperatorToken::Assignment(None),
+                _,
+            ) => None,
             (operator, _) => Some(Self::Operator(operator)),
         }
     }
@@ -76,20 +78,13 @@ impl OperandNeighbor {
     fn ends_in_a_reference(before: &[Lexeme]) -> bool {
         let owner = Self::before_the_references(before);
         owner.len() < before.len()
-            && !Self::ends_in_a_dereference(owner)
             && matches!(owner.last(), Some(Lexeme::Symbol(symbol))
                 if *symbol != Self::CLOSURE_PARAMETERS && !Self::VALUE_ENDS.contains(*symbol))
     }
 
-    fn ends_in_a_dereference(before: &[Lexeme]) -> bool {
-        matches!(before, [left @ .., Self::DEREFERENCE] if !Self::ends_a_value(left))
-    }
-
     fn before_the_references<'l, 't>(before: &'l [Lexeme<'t>]) -> &'l [Lexeme<'t>] {
         match before {
-            [rest @ .., Self::REFERENCE] | [rest @ .., Self::REFERENCE, Self::MUTABLE] => {
-                Self::before_the_references(rest)
-            }
+            [rest @ .., Self::REFERENCE] => Self::before_the_references(rest),
             _ => before,
         }
     }

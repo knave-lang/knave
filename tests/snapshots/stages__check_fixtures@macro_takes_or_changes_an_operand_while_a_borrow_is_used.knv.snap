@@ -1,43 +1,56 @@
 ---
 source: tests/stages.rs
 expression: report
-input_file: tests/fixtures/check/macro_takes_an_operand_of_a_range_while_a_borrow_is_used.knv
+input_file: tests/fixtures/check/macro_takes_or_changes_an_operand_while_a_borrow_is_used.knv
 ---
 error[L0519]: `end` moves while `kept` still borrows it
-  --> check/macro_takes_an_operand_of_a_range_while_a_borrow_is_used.knv:17:21
+  --> check/macro_takes_or_changes_an_operand_while_a_borrow_is_used.knv:20:21
    |
-16 |   (local kept (ref end))
+19 |   (local kept (ref end))
    |                    --- `kept` borrows `end` here
-17 |   (show-range start end)
+20 |   (show-range start end)
    |                     ^^^ `end` moves here
-18 |   (println (len kept)))
+21 |   (println (len kept)))
    |                 ---- `kept` is used here, after the move
    |
    = help: finish using `kept` before moving `end`, or copy what you need out of `end` first
    = note: run `knave doc L0519` for an explanation
 
 error[L0519]: `end` moves while `kept` still borrows it
-  --> check/macro_takes_an_operand_of_a_range_while_a_borrow_is_used.knv:23:18
+  --> check/macro_takes_or_changes_an_operand_while_a_borrow_is_used.knv:26:18
    |
-22 |   (local kept (ref end))
+25 |   (local kept (ref end))
    |                    --- `kept` borrows `end` here
-23 |   (show-range-to end)
+26 |   (show-range-to end)
    |                  ^^^ `end` moves here
-24 |   (println (len kept)))
+27 |   (println (len kept)))
    |                 ---- `kept` is used here, after the move
    |
    = help: finish using `kept` before moving `end`, or copy what you need out of `end` first
    = note: run `knave doc L0519` for an explanation
 
 error[L0519]: `end` moves while `kept` still borrows it
-  --> check/macro_takes_an_operand_of_a_range_while_a_borrow_is_used.knv:30:23
+  --> check/macro_takes_or_changes_an_operand_while_a_borrow_is_used.knv:33:23
    |
-29 |   (local kept (ref end))
+32 |   (local kept (ref end))
    |                    --- `kept` borrows `end` here
-30 |   (assert-range start end)
+33 |   (assert-range start end)
    |                       ^^^ `end` moves here
-31 |   (println (len kept)))
+34 |   (println (len kept)))
    |                 ---- `kept` is used here, after the move
    |
    = help: finish using `kept` before moving `end`, or copy what you need out of `end` first
+   = note: run `knave doc L0519` for an explanation
+
+error[L0519]: `text` moves while `kept` still borrows it
+  --> check/macro_takes_or_changes_an_operand_while_a_borrow_is_used.knv:40:17
+   |
+39 |   (local kept (ref text))
+   |                    ---- `kept` borrows `text` here
+40 |   (show-mutable text)
+   |                 ^^^^ `text` moves here
+41 |   (println (len kept)))
+   |                 ---- `kept` is used here, after the move
+   |
+   = help: finish using `kept` before moving `text`, or copy what you need out of `text` first
    = note: run `knave doc L0519` for an explanation

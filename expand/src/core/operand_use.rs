@@ -210,9 +210,7 @@ mod tests {
                 "vec![&{0}]",
                 "vec![&{0}, &{1}]",
                 "vec![{1}, &{0}]",
-                "vec![&mut {0}]",
                 "vec![&&{0}]",
-                "vec![&&mut {0}]",
                 "vec![{1} == {0}]",
                 "vec![{1} != {0}]",
                 "vec![{1} <= {0}]",
@@ -253,7 +251,7 @@ mod tests {
             ("..=", Taken, Taken),
             ("&&", PossiblyTaken, PossiblyTaken),
             ("||", PossiblyTaken, Taken),
-            ("=", Taken, Taken),
+            ("=", Taken, PossiblyTaken),
             ("+=", Taken, Taken),
             ("-=", Taken, Taken),
             ("*=", Taken, Taken),
@@ -293,7 +291,8 @@ mod tests {
             ("&{0} == y", OperandUse::Borrowed),
             ("x..=&{0}", OperandUse::Borrowed),
             ("x * &{0}", OperandUse::Borrowed),
-            ("&{0} = y", OperandUse::Taken),
+            ("*&{0}", OperandUse::Borrowed),
+            ("x == *&{0}", OperandUse::Borrowed),
             ("&{0} += y", OperandUse::Taken),
             ("x & {0} == y", OperandUse::Taken),
             ("x & {0}.y", OperandUse::PossiblyTaken),
@@ -306,8 +305,9 @@ mod tests {
     fn a_macro_may_take_an_operand_after_what_no_operator_explains() {
         for written in [
             "x == *{0}",
-            "*&{0}",
-            "x == *&{0}",
+            "&mut {0}",
+            "&&mut {0}",
+            "&mut {0} == x",
             "x == -{0}",
             "!{0}",
             "return -{0}",
@@ -319,6 +319,7 @@ mod tests {
             "x == {0} & &y",
             "{0} < <X as Y>::Z",
             "{0} as X",
+            "&{0} = x",
         ] {
             UseFixture::assert_in_each_macro(OperandUse::PossiblyTaken, written);
         }

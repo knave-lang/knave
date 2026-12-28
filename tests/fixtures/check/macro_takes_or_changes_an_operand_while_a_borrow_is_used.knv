@@ -1,4 +1,4 @@
-;; A range takes its ends, also inside a macro that only borrows its arguments.
+;; A macro that only borrows its arguments takes an operand of a range and lends one under `&mut`.
 (def show-range
   (rust "println!(\"{{:?}}\", {0}..={1})"
     (fn (string string) unit)))
@@ -9,6 +9,9 @@
 (def assert-range
   (rust "assert_eq!({0}..={1}, String::new()..=String::new())"
     (fn (string string) unit)))
+
+(def show-mutable
+  (rust "println!(\"{{:?}}\", &mut {0})" (fn (string) unit)))
 
 (defn with-show-range ()
   (local start (str "a"))
@@ -30,7 +33,15 @@
   (assert-range start end)
   (println (len kept)))
 
+(defn with-show-mutable ()
+  (local text (str "a"))
+  (set! text (str "b"))
+  (local kept (ref text))
+  (show-mutable text)
+  (println (len kept)))
+
 (defn main ()
   (with-show-range)
   (with-show-range-to)
-  (with-assert-range))
+  (with-assert-range)
+  (with-show-mutable))

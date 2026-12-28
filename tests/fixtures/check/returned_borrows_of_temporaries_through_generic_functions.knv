@@ -90,6 +90,17 @@
        (collect (take (copied (vec (as-str (str n)) kept))
                       1))))
 
+(defn first-parts-of-created-text ((n int))
+  (the (vec (ref str))
+       (collect (take (split (as-str (str "a," n)) ",")
+                      1))))
+
+(defn largest-of-a-branch (c)
+  (max (:make c)
+       (if (> (:year c) 2000)
+         (max (:make c) (str "Bolt"))
+         (str "Kite"))))
+
 (defn main ()
   (local c (->car :make (str "Leaf") :year 2020))
   (println (in-a-generic-function 1 2))
@@ -109,4 +120,6 @@
   (println (of-the-larger-of-two-borrowed-texts c c))
   (println (of-the-larger-of-two-borrowed-texts-after-a-callback c c))
   (println (len (first-items-of-created-text 1)))
-  (println (len (first-of-created-texts 1 "k"))))
+  (println (len (first-of-created-texts 1 "k")))
+  (println (len (first-parts-of-created-text 1)))
+  (println (largest-of-a-branch c)))

@@ -27,11 +27,7 @@ impl<'p> ComputedValues<'p> {
             TypedExprKind::Control(control) => {
                 (control.results().into_iter()).any(|result| self.include(result))
             }
-            TypedExprKind::Call(callee, arguments)
-                if self.gives_back_a_reference(PassedCall { callee, arguments }) =>
-            {
-                false
-            }
+            TypedExprKind::Call(..) if self.is_emitted_as_a_reference(value) => false,
             TypedExprKind::Call(callee, _) if self.runs_a_function(callee) => true,
             _ => self.include_by_type(value),
         }
@@ -41,12 +37,24 @@ impl<'p> ComputedValues<'p> {
         self.is_built(value) && self.is_computed(value)
     }
 
-    fn gives_back_a_reference(&self, call: PassedCall<'p>) -> bool {
+    fn is_emitted_as_a_reference(&self, value: &'p TypedExpr) -> bool {
+        match &value.kind {
+            _ if value.ty.is_reference() => true,
+            TypedExprKind::Control(control) => {
+                (control.results().into_iter()).any(|result| self.is_emitted_as_a_reference(result))
+            }
+            TypedExprKind::Call(callee, arguments) => (self
+                .given_back_whole(PassedCall { callee, arguments })
+                .into_iter())
+            .any(|given| self.is_emitted_as_a_reference(given)),
+            _ => false,
+        }
+    }
+
+    fn given_back_whole(&self, call: PassedCall<'p>) -> Vec<&'p TypedExpr> {
         (self.definitions.called_definition(call.callee))
             .and_then(|definition| GenericFlow::through(definition, BorrowPath::new(self.program)))
-            .is_some_and(|flow| {
-                (flow.given_back_whole(call).into_iter()).any(|value| value.ty.is_reference())
-            })
+            .map_or_else(Vec::new, |flow| flow.given_back_whole(call))
     }
 
     fn is_built(&self, value: &TypedExpr) -> bool {

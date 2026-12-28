@@ -146,3 +146,21 @@ error[L0510]: cannot return a borrow of a temporary value
    |
    = help: return an owned value, or borrow from a parameter or a top-level `def`
    = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_generic_functions.knv:95:38
+   |
+95 |        (collect (take (split (as-str (str "a," n)) ",")
+   |                                      ^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+   --> check/returned_borrows_of_temporaries_through_generic_functions.knv:101:25
+    |
+101 |          (max (:make c) (str "Bolt"))
+    |                         ^^^^^^^^^^^^ this temporary value is dropped when the function returns
+    |
+    = help: return an owned value, or borrow from a parameter or a top-level `def`
+    = note: run `knave doc L0510` for an explanation

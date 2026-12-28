@@ -489,4 +489,15 @@ mod tests {
             [true]
         );
     }
+
+    #[test]
+    fn a_borrow_passed_to_a_closure_that_stores_it_keeps_the_next_one_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word (ref str))",
+                "(let (name (str word) views (vec word) add! (fn ((view (ref str))) (push! views view))) (add! (as-str name)) (let (size (delay (fn () (len name)))) (println (len views)) size))"
+            ),
+            [false, false]
+        );
+    }
 }

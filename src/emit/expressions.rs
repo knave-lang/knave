@@ -55,7 +55,7 @@ use super::trait_method::TraitMethod;
 use super::trait_paths::TraitPaths;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
-use super::types::{LifetimeScope, RustTypes, TypePaths, TypePosition};
+use super::types::{LifetimeScope, RustTypes, TypePaths, TypePlace, TypePosition};
 use super::unnamed_closures::UnnamedClosures;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
@@ -261,7 +261,8 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             position
         };
-        self.types().show_in(&param.ty, position, lifetimes)
+        self.types()
+            .show_at(&param.ty, &TypePlace::new(position, lifetimes))
     }
 
     pub fn bind_shown_parameter(&mut self, param: &TypedBinder, ty: &str) -> String {
@@ -287,7 +288,8 @@ impl<'a> ExpressionEmitter<'a> {
             return format!("{}: {ty}", self.bind_untyped_parameter(param));
         }
         if result_parameters.contains(param.binding) {
-            let (position, scope) = RustTypes::closure_parameter_scope(enclosing);
+            let position = TypePosition::of_closure_parameter(enclosing);
+            let scope = LifetimeScope::naming_elided(enclosing.map(str::to_string));
             let ty = self.parameter_type(param, position, &scope);
             return self.bind_shown_parameter(param, &ty);
         }

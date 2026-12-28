@@ -7,7 +7,7 @@ use super::literal_generics::LiteralGenerics;
 use super::nested_generics::NestedGenerics;
 use super::signature_parts::SignatureParts;
 use super::tied_signature::TiedSignature;
-use super::types::{LifetimeScope, RustTypes, SelfNames, TypePosition};
+use super::types::{LifetimeScope, RustTypes, SelfNames, TypePlace, TypePosition};
 use super::written_generics::WrittenGenerics;
 use crate::core::BindingId;
 use crate::ownership::BorrowedFunctions;
@@ -97,7 +97,7 @@ impl<'a> TiedSignatureBuilder<'a> {
     }
 
     fn signature(&self, closure: &SignedClosure) -> TiedSignature {
-        let scope = LifetimeScope::default().with_elided(closure.tied_lifetime.clone());
+        let scope = LifetimeScope::naming_elided(closure.tied_lifetime.clone());
         TiedSignature::new(SignatureParts {
             kind: closure.tied.kind(),
             parameters: self.parameter_types(closure),
@@ -114,7 +114,8 @@ impl<'a> TiedSignatureBuilder<'a> {
         } else {
             TypePosition::Value
         };
-        self.helper_types.show_in(tied.result(), position, scope)
+        self.helper_types
+            .show_at(tied.result(), &TypePlace::new(position, scope))
     }
 
     fn precise_capture(&self, closure: &SignedClosure) -> String {
@@ -167,8 +168,9 @@ impl<'a> TiedSignatureBuilder<'a> {
                 (self.helper_types).borrowed_function(borrow, &parameter.ty, lifetime.as_deref())
             })
             .unwrap_or_else(|| {
-                let scope = LifetimeScope::default().with_elided(lifetime);
-                (self.helper_types).show_in(&parameter.ty, TypePosition::Value, &scope)
+                let scope = LifetimeScope::naming_elided(lifetime);
+                (self.helper_types)
+                    .show_at(&parameter.ty, &TypePlace::new(TypePosition::Value, &scope))
             })
     }
 

@@ -3,7 +3,7 @@ use super::fragment::Fragment;
 use super::item_lifetimes::ItemLifetimes;
 use super::module_tree::ModuleTree;
 use super::plan::EmitPlan;
-use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::types::{LifetimeScope, RustTypes, TypePlace, TypePosition};
 use crate::core::{BindingId, ModuleId};
 use crate::types::{FieldGetterName, FieldTraitPlan, FieldTraits, Type, TypedProgram};
 
@@ -152,8 +152,11 @@ impl<'a> FieldTraitItems<'a> {
         implementor: &Type,
     ) -> Vec<Fragment> {
         let lifetime = ItemLifetimes::new(self.program).of_implementor(implementor);
-        let scope = LifetimeScope::default().with_elided(lifetime.clone());
-        let implementor_name = types.show_in(implementor, TypePosition::Signature, &scope);
+        let scope = LifetimeScope::naming_elided(lifetime.clone());
+        let implementor_name = types.show_at(
+            implementor,
+            &TypePlace::new(TypePosition::Signature, &scope),
+        );
         let read = Self::trait_read(types, field_trait.plan);
         let impl_generics = lifetime.map(|name| format!("<{name}>")).unwrap_or_default();
         let borrow = field_trait.plan.kind.getter_prefix();
@@ -177,10 +180,6 @@ impl<'a> FieldTraitItems<'a> {
     }
 
     fn trait_read(types: &RustTypes, plan: &FieldTraitPlan) -> String {
-        types.show_in(
-            &plan.read,
-            TypePosition::Signature,
-            &LifetimeScope::default(),
-        )
+        types.show(&plan.read, TypePosition::Signature)
     }
 }

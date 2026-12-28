@@ -1,8 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::fresh_lifetimes::FreshLifetimes;
-use super::outer_reference::OuterReference;
-use super::types::LifetimeScope;
+use super::types::{LifetimeScope, OuterReference};
 use crate::core::BindingId;
 use crate::types::{Parameterized, ResultRegions, StoredLenders, TypedBinder};
 
@@ -57,9 +56,15 @@ impl OuterReferences {
 
     pub fn scope_of(&self, parameter: &TypedBinder, scope: LifetimeScope) -> LifetimeScope {
         if self.joined.contains(&parameter.binding) {
-            scope.with_outer_reference(Some(self.shared.clone()))
+            LifetimeScope {
+                outer_reference: Some(self.shared.clone()),
+                ..scope
+            }
         } else if let Some(layers) = self.elided_layers.get(&parameter.binding) {
-            scope.with_outer_reference(Some(OuterReference::Elided { layers: *layers }))
+            LifetimeScope {
+                outer_reference: Some(OuterReference::Elided { layers: *layers }),
+                ..scope
+            }
         } else {
             scope
         }

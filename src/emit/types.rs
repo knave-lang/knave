@@ -1,18 +1,15 @@
+mod lifetimes;
 mod result_clause;
 mod self_names;
 mod type_paths;
 
-use std::borrow::Cow;
 use std::rc::Rc;
 
 use knave_expand::mangle::NameMangler;
-use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::field_trait_path::FieldTraitPath;
 use super::fresh_lifetimes::FreshLifetimes;
 use super::function_borrow::FunctionBorrow;
-use super::item_lifetimes::ItemLifetimes;
-use super::outer_reference::OuterReference;
 use super::plan::EmitPlan;
 use crate::core::{BindingId, ModuleId, Piece, ReferenceKind};
 use crate::ownership::OpaqueBorrows;
@@ -20,117 +17,13 @@ use crate::types::{
     Bound, ClosureKind, GenericId, GenericParam, Lifetime, RustType, TraitTable, Type, TypedProgram,
 };
 
-pub use super::type_position::TypePosition;
+pub(super) use lifetimes::{
+    HiddenBorrows, LifetimeNames, LifetimeScope, OuterReference, ResultBorrow, TypePlace,
+    TypePosition,
+};
 pub(super) use result_clause::ResultClause;
 pub(super) use self_names::SelfNames;
 pub(super) use type_paths::TypePaths;
-
-#[derive(Default, Clone)]
-pub struct LifetimeScope {
-    names: FxHashMap<BindingId, String>,
-    elided: Option<String>,
-    elided_written: FxHashSet<BindingId>,
-    opaque_lifetimes: Option<Rc<FreshLifetimes>>,
-    names_function_lifetime: bool,
-    reserved: Vec<String>,
-    outer_reference: Option<OuterReference>,
-}
-
-impl LifetimeScope {
-    pub fn new(names: FxHashMap<BindingId, String>) -> Self {
-        Self {
-            names,
-            elided: None,
-            elided_written: FxHashSet::default(),
-            opaque_lifetimes: None,
-            names_function_lifetime: false,
-            reserved: Vec::new(),
-            outer_reference: None,
-        }
-    }
-
-    pub fn naming_opaque_lifetimes(mut self, fresh: &Rc<FreshLifetimes>) -> Self {
-        self.opaque_lifetimes = Some(Rc::clone(fresh));
-        self
-    }
-
-    pub fn naming_signature_lifetimes(self, fresh: &Rc<FreshLifetimes>) -> Self {
-        self.naming_opaque_lifetimes(fresh)
-            .naming_function_lifetime()
-    }
-
-    pub fn naming_function_lifetime(mut self) -> Self {
-        self.names_function_lifetime = true;
-        self
-    }
-
-    fn entering_function(&self) -> Option<Self> {
-        self.names_function_lifetime
-            .then(|| self.entering_opaque())
-            .flatten()
-    }
-
-    fn entering_opaque(&self) -> Option<Self> {
-        let fresh = self
-            .opaque_lifetimes
-            .as_ref()
-            .filter(|_| self.elided.is_none())?;
-        Some(self.clone().with_elided(Some(fresh.issue())))
-    }
-
-    pub fn with_elided(mut self, elided: Option<String>) -> Self {
-        self.elided = elided;
-        self
-    }
-
-    pub fn reserving(mut self, declared: impl IntoIterator<Item = String>) -> Self {
-        self.reserved.extend(declared);
-        self
-    }
-
-    pub fn with_outer_reference(mut self, outer: Option<OuterReference>) -> Self {
-        self.outer_reference = outer;
-        self
-    }
-
-    fn entering_reference(&self) -> Cow<'_, Self> {
-        let Some(outer) = &self.outer_reference else {
-            return Cow::Borrowed(self);
-        };
-        Cow::Owned(self.clone().with_outer_reference(outer.entered()))
-    }
-
-    pub fn eliding(mut self, binding: BindingId) -> Self {
-        self.elided_written.insert(binding);
-        self
-    }
-
-    pub fn name_of(&self, binding: BindingId) -> Option<String> {
-        self.names.get(&binding).cloned()
-    }
-
-    pub fn is_elided(&self, binding: BindingId) -> bool {
-        self.elided_written.contains(&binding)
-    }
-
-    pub fn elided(&self) -> Option<&str> {
-        self.elided.as_deref()
-    }
-
-    pub fn taken_names(&self) -> Vec<String> {
-        let mut names: Vec<String> = self
-            .names
-            .values()
-            .chain(&self.elided)
-            .chain(&self.reserved)
-            .cloned()
-            .collect();
-        if let Some(fresh) = &self.opaque_lifetimes {
-            names.extend(fresh.taken());
-        }
-        names
-    }
-}
 
 pub struct RustTypes<'a> {
     program: &'a TypedProgram,
@@ -144,7 +37,6 @@ pub struct RustTypes<'a> {
 impl<'a> RustTypes<'a> {
     pub const INFERRED: &'static str = "_";
     const ELIDED_LIFETIME_ARGUMENT: &'static str = "'_";
-    const STATIC_LIFETIME: &'static str = "'static";
 
     pub fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>, module: ModuleId) -> Self {
         Self {
@@ -171,7 +63,7 @@ impl<'a> RustTypes<'a> {
     }
 
     pub fn show(&self, shown: &Type, position: TypePosition) -> String {
-        self.show_in(shown, position, &LifetimeScope::default())
+        self.show_at(shown, &TypePlace::new(position, &LifetimeScope::default()))
     }
 
     fn generic(&self, generic: GenericId) -> String {
@@ -188,61 +80,32 @@ impl<'a> RustTypes<'a> {
         self.self_names.name_of(param)
     }
 
-    pub fn show_in(&self, shown: &Type, position: TypePosition, scope: &LifetimeScope) -> String {
+    pub(super) fn show_at(&self, shown: &Type, place: &TypePlace) -> String {
         match shown {
-            Type::Var(_) => "_".to_string(),
+            Type::Var(_) => Self::INFERRED.to_string(),
             Type::Generic(generic) => self.generic(*generic),
-            Type::TraitObject(binding) => {
-                format!("dyn {}", self.paths.of_trait(*binding))
-            }
-            _ => self.composite(shown, position, scope),
-        }
-    }
-
-    fn composite(&self, shown: &Type, position: TypePosition, scope: &LifetimeScope) -> String {
-        match shown {
+            Type::TraitObject(binding) => format!("dyn {}", self.paths.of_trait(*binding)),
             Type::Primitive(primitive) => primitive.names().rust().to_string(),
-            Type::Named(binding, arguments) => self.named(*binding, arguments, position, scope),
+            Type::Named(binding, arguments) => self.named(*binding, arguments, place),
             Type::Function(kind, parameters, result) => {
-                self.function(*kind, parameters, result, position, scope)
+                self.function(*kind, (parameters, result), place)
             }
-            Type::Ref(lifetime, inner) | Type::Mut(lifetime, inner) => {
-                self.reference(shown, *lifetime, inner, position, scope)
-            }
-            _ => unreachable!("the caller matches a composite type"),
+            Type::Ref(lifetime, inner) => self.reference(*lifetime, ("", inner), place),
+            Type::Mut(lifetime, inner) => self.reference(*lifetime, ("mut ", inner), place),
         }
     }
 
     fn reference(
         &self,
-        reference: &Type,
         lifetime: Lifetime,
-        inner: &Type,
-        position: TypePosition,
-        scope: &LifetimeScope,
+        (mutability, inner): (&str, &Type),
+        place: &TypePlace,
     ) -> String {
-        let mutability = if matches!(reference, Type::Mut(_, _)) {
-            "mut "
-        } else {
-            ""
-        };
         format!(
             "&{}{mutability}{}",
-            self.outer_lifetime(lifetime, position, scope),
-            self.show_in(inner, position.inner(), &scope.entering_reference())
+            place.reference_lifetime(lifetime, self.program),
+            self.show_at(inner, &place.behind_reference())
         )
-    }
-
-    fn outer_lifetime(
-        &self,
-        lifetime: Lifetime,
-        position: TypePosition,
-        scope: &LifetimeScope,
-    ) -> String {
-        match &scope.outer_reference {
-            Some(outer) if lifetime == Lifetime::Elided => outer.show(),
-            _ => self.lifetime(lifetime, position, scope),
-        }
     }
 
     pub(super) fn trait_path(&self, bound: &Bound) -> Option<String> {
@@ -269,43 +132,33 @@ impl<'a> RustTypes<'a> {
         self.program.associated_generics.contains_key(&generic)
     }
 
-    fn named(
-        &self,
-        binding: BindingId,
-        arguments: &[Type],
-        position: TypePosition,
-        scope: &LifetimeScope,
-    ) -> String {
+    fn named(&self, binding: BindingId, arguments: &[Type], place: &TypePlace) -> String {
         if self.traits.projections().is_projection(binding) {
-            return self.projection(binding, arguments, position, scope);
+            return self.projection(binding, arguments, place);
         }
         match self.program.declarations.types().rust_types().get(binding) {
-            Some(rust_type) => self.rust_type(rust_type, arguments, position, scope),
+            Some(rust_type) => self.rust_type(rust_type, arguments, place),
             None => {
-                let mut arguments: Vec<String> = arguments
-                    .iter()
-                    .map(|argument| self.show_in(argument, position.inner(), scope))
-                    .collect();
-                let lifetime_arguments = self.lifetime_parameter_count(binding);
-                for _ in 0..lifetime_arguments {
-                    arguments.insert(0, Self::lifetime_argument(position, scope));
-                }
-                Self::applied(self.paths.of_type(binding), &arguments)
+                let lifetime = place
+                    .lifetime_name(Lifetime::Elided, self.program)
+                    .unwrap_or_else(|| Self::ELIDED_LIFETIME_ARGUMENT.to_string());
+                let mut shown = vec![lifetime; self.lifetime_parameter_count(binding)];
+                let inner = place.inner();
+                shown.extend(
+                    arguments
+                        .iter()
+                        .map(|argument| self.show_at(argument, &inner)),
+                );
+                Self::applied(self.paths.of_type(binding), &shown)
             }
         }
     }
 
-    fn projection(
-        &self,
-        binding: BindingId,
-        arguments: &[Type],
-        position: TypePosition,
-        scope: &LifetimeScope,
-    ) -> String {
+    fn projection(&self, binding: BindingId, arguments: &[Type], place: &TypePlace) -> String {
         let projections = self.traits.projections();
         let projected = Type::Named(binding, arguments.to_vec());
         if let Some(normalized) = projections.normalize(&projected) {
-            return self.show_in(&normalized, position, scope);
+            return self.show_at(&normalized, place);
         }
         let associated = projections
             .associated(binding)
@@ -317,7 +170,7 @@ impl<'a> RustTypes<'a> {
             .unwrap_or_else(|| self.paths.of_trait(associated.trait_binding));
         format!(
             "<{} as {trait_path}>::{}",
-            self.show_in(owner, position.inner(), scope),
+            self.show_at(owner, &place.inner()),
             associated.rust_name
         )
     }
@@ -334,26 +187,22 @@ impl<'a> RustTypes<'a> {
             .find(|bound| bound.binding == trait_binding)
     }
 
-    fn rust_type(
-        &self,
-        rust_type: &RustType,
-        arguments: &[Type],
-        position: TypePosition,
-        scope: &LifetimeScope,
-    ) -> String {
-        if rust_type.is_opaque() && position == TypePosition::Value {
+    fn rust_type(&self, rust_type: &RustType, arguments: &[Type], place: &TypePlace) -> String {
+        let inside = if rust_type.is_opaque() {
+            place.inside_opaque_type(|| self.hold_elided_borrow(arguments))
+        } else {
+            Some(place.inner())
+        };
+        let Some(inside) = inside else {
             return Self::INFERRED.to_string();
-        }
+        };
         let template = rust_type.template_for(arguments.first());
-        let argument_scope = self.argument_scope(rust_type, arguments, position, scope);
         template
             .pieces()
             .iter()
             .map(|piece| match piece {
                 Piece::Literal(text) => text.to_string(),
-                Piece::Placeholder { index, .. } => {
-                    self.show_in(&arguments[*index], position.inner(), &argument_scope)
-                }
+                Piece::Placeholder { index, .. } => self.show_at(&arguments[*index], &inside),
                 Piece::TypePlaceholder { .. }
                 | Piece::TypeNamePlaceholder { .. }
                 | Piece::BinderPlaceholder { .. }
@@ -362,31 +211,9 @@ impl<'a> RustTypes<'a> {
             .collect()
     }
 
-    fn argument_scope<'scope>(
-        &self,
-        rust_type: &RustType,
-        arguments: &[Type],
-        position: TypePosition,
-        scope: &'scope LifetimeScope,
-    ) -> Cow<'scope, LifetimeScope> {
-        self.hides_elided_borrow(rust_type, arguments, position)
-            .then(|| scope.entering_opaque())
-            .flatten()
-            .map_or(Cow::Borrowed(scope), Cow::Owned)
-    }
-
-    fn hides_elided_borrow(
-        &self,
-        rust_type: &RustType,
-        arguments: &[Type],
-        position: TypePosition,
-    ) -> bool {
+    fn hold_elided_borrow(&self, arguments: &[Type]) -> bool {
         let borrows = OpaqueBorrows::new(self.program);
-        rust_type.is_opaque()
-            && position == TypePosition::Signature
-            && arguments
-                .iter()
-                .any(|argument| borrows.holds_elided_borrow(argument))
+        (arguments.iter()).any(|argument| borrows.holds_elided_borrow(argument))
     }
 
     fn lifetime_parameter_count(&self, binding: BindingId) -> usize {
@@ -410,16 +237,6 @@ impl<'a> RustTypes<'a> {
         })
     }
 
-    fn lifetime_argument(position: TypePosition, scope: &LifetimeScope) -> String {
-        match position {
-            TypePosition::StaticResult => Self::STATIC_LIFETIME.to_string(),
-            TypePosition::Signature | TypePosition::Value => scope.elided().map_or_else(
-                || Self::ELIDED_LIFETIME_ARGUMENT.to_string(),
-                str::to_string,
-            ),
-        }
-    }
-
     fn applied(path: String, arguments: &[String]) -> String {
         if arguments.is_empty() {
             return path;
@@ -430,23 +247,14 @@ impl<'a> RustTypes<'a> {
     fn function(
         &self,
         kind: ClosureKind,
-        parameters: &[Type],
-        result: &Type,
-        position: TypePosition,
-        scope: &LifetimeScope,
+        (parameters, result): (&[Type], &Type),
+        place: &TypePlace,
     ) -> String {
-        let scope = self.function_parameter_scope(result, position, scope);
-        let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
-        let keyword = match position {
-            TypePosition::Signature | TypePosition::StaticResult => {
-                format!("impl {binder}{}", kind.keyword())
-            }
-            TypePosition::Value => format!("{binder}fn"),
-        };
-        format!(
-            "{keyword}{}",
-            self.function_shape(parameters, result, &inner_scope)
-        )
+        let function = place.function(ResultBorrow::of(self.program, parameters, result));
+        let binder = function.binder(&self.lifetimes_around());
+        let keyword = function.keyword(kind, &Self::quantifier(binder.as_deref()));
+        let shape = self.function_shape(parameters, result, &function.inside(binder));
+        format!("{keyword}{shape}")
     }
 
     pub fn borrowed_function(
@@ -458,146 +266,34 @@ impl<'a> RustTypes<'a> {
         let Type::Function(_, parameters, result) = function else {
             return None;
         };
-        let (position, scope) = Self::closure_parameter_scope(enclosing_lifetime);
-        let (inner_scope, binder) = self.function_binder(parameters, result, position, &scope);
-        Some(format!(
-            "{}{}",
-            FunctionBorrow::new(borrow).trait_object(&binder),
-            self.function_shape(parameters, result, &inner_scope)
-        ))
+        let position = TypePosition::of_closure_parameter(enclosing_lifetime);
+        let scope = LifetimeScope::naming_elided(enclosing_lifetime.map(str::to_string));
+        let function = TypePlace::new(position, &scope).function(ResultBorrow::of(
+            self.program,
+            parameters,
+            result,
+        ));
+        let binder = function.binder(&self.lifetimes_around());
+        let object = FunctionBorrow::new(borrow).trait_object(&Self::quantifier(binder.as_deref()));
+        let shape = self.function_shape(parameters, result, &function.inside(binder));
+        Some(format!("{object}{shape}"))
     }
 
-    pub(super) fn closure_parameter_scope(
-        enclosing_lifetime: Option<&str>,
-    ) -> (TypePosition, LifetimeScope) {
-        match enclosing_lifetime {
-            Some(lifetime) => (
-                TypePosition::Value,
-                LifetimeScope::default().with_elided(Some(lifetime.to_string())),
-            ),
-            None => (TypePosition::StaticResult, LifetimeScope::default()),
-        }
+    fn lifetimes_around(&self) -> Vec<String> {
+        (self.lifetimes_in_scope.as_ref()).map_or_else(Vec::new, |lifetimes| lifetimes.taken())
     }
 
-    fn function_binder(
-        &self,
-        parameters: &[Type],
-        result: &Type,
-        position: TypePosition,
-        scope: &LifetimeScope,
-    ) -> (LifetimeScope, String) {
-        let (inner_scope, binder) = self.function_scope(
-            self.inherited_lifetime(parameters, result, position, scope),
-            scope,
-            self.program
-                .function_type_needs_shared_lifetime(parameters, result),
-        );
-        let binder = binder.map_or_else(String::new, |lifetime| format!("for<{lifetime}> "));
-        (inner_scope, binder)
+    fn quantifier(binder: Option<&str>) -> String {
+        binder.map_or_else(String::new, |lifetime| format!("for<{lifetime}> "))
     }
 
     fn function_shape(&self, parameters: &[Type], result: &Type, scope: &LifetimeScope) -> String {
+        let place = TypePlace::new(TypePosition::Value, scope);
         let parameters: Vec<String> = parameters
             .iter()
-            .map(|parameter| self.show_in(parameter, TypePosition::Value, scope))
+            .map(|parameter| self.show_at(parameter, &place))
             .collect();
-        let result = ResultClause::of(result, |result| {
-            self.show_in(result, TypePosition::Value, scope)
-        });
+        let result = ResultClause::of(result, |result| self.show_at(result, &place));
         format!("({}){result}", parameters.join(", "))
-    }
-
-    fn function_parameter_scope<'scope>(
-        &self,
-        result: &Type,
-        position: TypePosition,
-        scope: &'scope LifetimeScope,
-    ) -> Cow<'scope, LifetimeScope> {
-        let names_lifetime = position == TypePosition::Signature
-            && self.program.function_type_returns_borrow(result);
-        names_lifetime
-            .then(|| scope.entering_function())
-            .flatten()
-            .map_or(Cow::Borrowed(scope), Cow::Owned)
-    }
-
-    fn inherited_lifetime(
-        &self,
-        parameters: &[Type],
-        result: &Type,
-        position: TypePosition,
-        scope: &LifetimeScope,
-    ) -> Option<String> {
-        let needs_outer = self
-            .program
-            .function_type_needs_outer_lifetime(parameters, result);
-        match position {
-            TypePosition::Signature => scope.elided().map(str::to_string),
-            TypePosition::StaticResult => needs_outer.then(|| Self::STATIC_LIFETIME.to_string()),
-            TypePosition::Value => scope.elided().filter(|_| needs_outer).map(str::to_string),
-        }
-    }
-
-    fn function_scope(
-        &self,
-        inherited: Option<String>,
-        scope: &LifetimeScope,
-        needs_binder: bool,
-    ) -> (LifetimeScope, Option<String>) {
-        let binder = if inherited.is_none() && needs_binder {
-            Some(self.fresh_binder(scope))
-        } else {
-            None
-        };
-        let shared = inherited.or_else(|| binder.clone());
-        let inner = LifetimeScope::default()
-            .with_elided(shared)
-            .reserving(scope.taken_names());
-        (inner, binder)
-    }
-
-    fn fresh_binder(&self, scope: &LifetimeScope) -> String {
-        let mut taken = scope.taken_names();
-        taken.extend((self.lifetimes_in_scope.iter()).flat_map(|lifetimes| lifetimes.taken()));
-        FreshLifetimes::unused_name(&taken)
-    }
-
-    fn lifetime(
-        &self,
-        lifetime: Lifetime,
-        position: TypePosition,
-        scope: &LifetimeScope,
-    ) -> String {
-        self.lifetime_name(lifetime, position, scope)
-            .map_or_else(String::new, |name| format!("{name} "))
-    }
-
-    pub fn lifetime_name(
-        &self,
-        lifetime: Lifetime,
-        position: TypePosition,
-        scope: &LifetimeScope,
-    ) -> Option<String> {
-        match lifetime {
-            Lifetime::Elided if position == TypePosition::StaticResult => {
-                Some(Self::STATIC_LIFETIME.to_string())
-            }
-            Lifetime::Elided => scope.elided().map(str::to_string),
-            Lifetime::Written(binding) if scope.is_elided(binding) => None,
-            Lifetime::Written(binding) => Some(
-                scope
-                    .name_of(binding)
-                    .unwrap_or_else(|| ItemLifetimes::new(self.program).name_of(binding)),
-            ),
-        }
-    }
-
-    pub fn reference_lifetime_name(
-        &self,
-        reference: &Type,
-        position: TypePosition,
-        scope: &LifetimeScope,
-    ) -> Option<String> {
-        self.lifetime_name(reference.reference_lifetime()?, position, scope)
     }
 }

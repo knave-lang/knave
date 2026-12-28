@@ -35,7 +35,7 @@ impl<'f, 'c> ParameterLifetimes<'f, 'c> {
         lenders: &LenderLifetimes,
     ) -> LifetimeScope {
         match self.lifetime(param, lenders) {
-            Some(lifetime) => scope.with_elided(Some(lifetime)),
+            elided @ Some(_) => LifetimeScope { elided, ..scope },
             None => scope,
         }
     }

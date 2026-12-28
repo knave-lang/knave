@@ -8,7 +8,7 @@ use super::fragment::Fragment;
 use super::item_lifetimes::ItemLifetimes;
 use super::items::ItemEmitter;
 use super::plan::EmitPlan;
-use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::types::{LifetimeScope, RustTypes, TypePlace, TypePosition};
 use super::written_generics::WrittenGenerics;
 use crate::core::{BindingArena, BindingId, ModuleId, ModulePath, StructuralKey, StructuralValues};
 use crate::types::{
@@ -250,7 +250,7 @@ impl<'a> StructuralImpls<'a> {
     }
 
     fn implementor_scope(&self, implemented: &ImplementedType) -> LifetimeScope {
-        LifetimeScope::default().with_elided(self.implementor_lifetime(implemented))
+        LifetimeScope::naming_elided(self.implementor_lifetime(implemented))
     }
 
     fn implementor_lifetime(&self, implemented: &ImplementedType) -> Option<String> {
@@ -258,10 +258,12 @@ impl<'a> StructuralImpls<'a> {
     }
 
     fn implementor_name(&self, implemented: &ImplementedType, types: &RustTypes) -> String {
-        types.show_in(
+        types.show_at(
             &Self::implementor(implemented),
-            TypePosition::Signature,
-            &self.implementor_scope(implemented),
+            &TypePlace::new(
+                TypePosition::Signature,
+                &self.implementor_scope(implemented),
+            ),
         )
     }
 
@@ -298,12 +300,7 @@ impl<'a> StructuralImpls<'a> {
                 .iter()
                 .skip(1)
                 .zip(&structural.parameters)
-                .map(|(name, ty)| {
-                    format!(
-                        "{name}: {}",
-                        types.show_in(ty, TypePosition::Signature, &LifetimeScope::default())
-                    )
-                }),
+                .map(|(name, ty)| format!("{name}: {}", types.show(ty, TypePosition::Signature))),
         );
         let result = types.show(&structural.result, TypePosition::Signature);
         let mut method = vec![

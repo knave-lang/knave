@@ -28,7 +28,10 @@ use super::plan::{EmitPlan, EmittedModule};
 use super::result_capture::ResultCapture;
 use super::runtime::RuntimeModule;
 use super::structural_impls::StructuralImpls;
-use super::types::{LifetimeScope, ResultClause, RustTypes, SelfNames, TypePosition};
+use super::types::{
+    HiddenBorrows, LifetimeNames, LifetimeScope, ResultClause, RustTypes, SelfNames, TypePlace,
+    TypePosition,
+};
 use super::unlent_parameters::UnlentParameters;
 use super::written_generics::WrittenGenerics;
 use crate::core::{BindingId, ModuleId, StructDerives};
@@ -345,7 +348,8 @@ impl<'a> ItemEmitter<'a> {
         if let Some(kind) = method.receiver {
             let receiver_scope = Self::method_parameter_scope(&scope, &lifetimes, 0);
             let lifetime = parameters.first().and_then(|parameter| {
-                types.reference_lifetime_name(parameter, TypePosition::Signature, &receiver_scope)
+                let place = TypePlace::new(TypePosition::Signature, &receiver_scope);
+                place.lifetime_name(parameter.reference_lifetime()?, self.program)
             });
             rendered.push(Self::receiver_keyword(kind, lifetime.as_deref()));
         }
@@ -360,18 +364,22 @@ impl<'a> ItemEmitter<'a> {
                         lifetimes.elided(),
                         &position,
                     );
-                    Self::show_self_type(
+                    self.show_self_type(
                         parameter,
                         self_generic,
                         &types,
-                        TypePosition::Signature,
-                        &parameter_scope,
+                        &TypePlace::new(TypePosition::Signature, &parameter_scope),
                     )
                 },
             );
         let position = TypePosition::of_result(result_tie);
         let result = ResultClause::of(result, |result| {
-            Self::show_self_type(result, self_generic, &types, position, &scope)
+            self.show_self_type(
+                result,
+                self_generic,
+                &types,
+                &TypePlace::new(position, &scope),
+            )
         });
         let name = NameMangler::value(self.program.bindings.get(method.binding).name());
         declared.extend(opaque_lifetimes.issued());
@@ -457,17 +465,17 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn show_self_type(
+        &self,
         ty: &Type,
         self_generic: Option<GenericId>,
         types: &RustTypes,
-        position: TypePosition,
-        scope: &LifetimeScope,
+        place: &TypePlace,
     ) -> String {
         if Self::is_self_type(ty, self_generic) {
             return "Self".to_string();
         }
-        Self::show_reference(ty, self_generic, types, position, scope)
-            .unwrap_or_else(|| types.show_in(ty, position, scope))
+        self.show_reference(ty, self_generic, types, place)
+            .unwrap_or_else(|| types.show_at(ty, place))
     }
 
     fn is_self_type(ty: &Type, self_generic: Option<GenericId>) -> bool {
@@ -475,23 +483,23 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn show_reference(
+        &self,
         ty: &Type,
         self_generic: Option<GenericId>,
         types: &RustTypes,
-        position: TypePosition,
-        scope: &LifetimeScope,
+        place: &TypePlace,
     ) -> Option<String> {
         let (lifetime, mutability, inner) = match ty {
             Type::Ref(lifetime, inner) => (*lifetime, "", inner),
             Type::Mut(lifetime, inner) => (*lifetime, "mut ", inner),
             _ => return None,
         };
-        let lifetime = types
-            .lifetime_name(lifetime, position, scope)
+        let lifetime = place
+            .lifetime_name(lifetime, self.program)
             .map_or_else(String::new, |name| format!("{name} "));
         Some(format!(
             "&{lifetime}{mutability}{}",
-            Self::show_self_type(inner, self_generic, types, position, scope)
+            self.show_self_type(inner, self_generic, types, place)
         ))
     }
 
@@ -518,8 +526,9 @@ impl<'a> ItemEmitter<'a> {
                 .clone();
             let (type_name, generics) = {
                 let types = RustTypes::new(self.program, self.plan, module);
-                let scope = LifetimeScope::default().with_elided(lifetime.clone());
-                let type_name = types.show_in(&implementor, TypePosition::Signature, &scope);
+                let scope = LifetimeScope::naming_elided(lifetime.clone());
+                let place = TypePlace::new(TypePosition::Signature, &scope);
+                let type_name = types.show_at(&implementor, &place);
                 let declared = WrittenGenerics::new(self.program, self.types, &types)
                     .of_implementor(&params, &implementor);
                 let lifetimes: Vec<String> = lifetime.iter().cloned().collect();
@@ -527,14 +536,14 @@ impl<'a> ItemEmitter<'a> {
             };
             let associated_lines: Vec<String> = {
                 let types = RustTypes::new(self.program, self.plan, module);
-                let scope = LifetimeScope::default().with_elided(lifetime.clone());
+                let scope = LifetimeScope::naming_elided(lifetime.clone());
                 associated
                     .iter()
                     .map(|(_, name, value)| {
                         format!(
                             "type {} = {};",
                             NameMangler::type_name(name),
-                            types.show_in(value, TypePosition::Signature, &scope)
+                            types.show_at(value, &TypePlace::new(TypePosition::Signature, &scope))
                         )
                     })
                     .collect()
@@ -670,7 +679,7 @@ impl<'a> ItemEmitter<'a> {
         );
         let position = TypePosition::of_result(result_tie);
         let result = ResultClause::of(shown_result, |result| {
-            types.show_in(result, position, &scope)
+            types.show_at(result, &TypePlace::new(position, &scope))
         });
         let body = emitter.function_body(&lambda.body);
         self.absorb(emitter);
@@ -748,9 +757,15 @@ impl<'a> ItemEmitter<'a> {
         parameter: &Parameter,
     ) -> LifetimeScope {
         if higher_ranked.contains(parameter) {
-            scope.naming_opaque_lifetimes(fresh)
+            LifetimeScope {
+                hidden: HiddenBorrows::NamedInOpaqueTypes(Rc::clone(fresh)),
+                ..scope
+            }
         } else {
-            scope.naming_signature_lifetimes(fresh)
+            LifetimeScope {
+                hidden: HiddenBorrows::NamedInSignature(Rc::clone(fresh)),
+                ..scope
+            }
         }
     }
 
@@ -760,8 +775,9 @@ impl<'a> ItemEmitter<'a> {
         position: usize,
     ) -> LifetimeScope {
         if lifetimes.keeps_own_lifetime(position) {
-            let shared = scope.elided().map(str::to_string);
-            return scope.clone().with_elided(None).reserving(shared);
+            let mut own = scope.clone();
+            own.reserved.extend(own.elided.take());
+            return own;
         }
         scope.clone()
     }
@@ -779,8 +795,9 @@ impl<'a> ItemEmitter<'a> {
         } else {
             None
         };
-        self.lifetime_scope_used(lifetimes, used, elided)
-            .reserving(inferred.map(str::to_string))
+        let mut scope = self.lifetime_scope_used(lifetimes, used, elided);
+        scope.reserved.extend(inferred.map(str::to_string));
+        scope
     }
 
     fn function(&mut self, definition: &TypedDefinition, info: &ItemInfo) -> Vec<Fragment> {
@@ -845,7 +862,8 @@ impl<'a> ItemEmitter<'a> {
             .collect();
         let result = match &definition.value.ty {
             Type::Function(_, _, result) => ResultClause::of(result, |result| {
-                types.show_in(result, TypePosition::of_result(result_tie), &scope)
+                let position = TypePosition::of_result(result_tie);
+                types.show_at(result, &TypePlace::new(position, &scope))
             }),
             _ => String::new(),
         };
@@ -941,10 +959,9 @@ impl<'a> ItemEmitter<'a> {
             )));
             fields.push(Fragment::Spanned(
                 *span,
-                vec![Fragment::Text(types.show_in(
+                vec![Fragment::Text(types.show_at(
                     field_type,
-                    TypePosition::Value,
-                    &scope,
+                    &TypePlace::new(TypePosition::Value, &scope),
                 ))],
             ));
             fields.push(Fragment::Text(",".to_string()));
@@ -982,10 +999,11 @@ impl<'a> ItemEmitter<'a> {
         let scope =
             self.lifetime_scope(&definition.lifetimes, lifetimes.first().map(String::as_str));
         let params = Self::struct_params(&definition.params, &lifetimes);
+        let place = TypePlace::new(TypePosition::Value, &scope);
         let mut variants = Vec::new();
         for variant in &definition.variants {
             variants.push(Fragment::Newline);
-            variants.extend(Self::variant(variant, &types, &scope));
+            variants.extend(Self::variant(variant, &types, &place));
         }
         let mut fragments = Vec::new();
         if !definition.derives.is_empty() {
@@ -1004,13 +1022,9 @@ impl<'a> ItemEmitter<'a> {
         fragments
     }
 
-    fn variant(
-        variant: &VariantDefinition,
-        types: &RustTypes,
-        scope: &LifetimeScope,
-    ) -> Vec<Fragment> {
+    fn variant(variant: &VariantDefinition, types: &RustTypes, place: &TypePlace) -> Vec<Fragment> {
         let mut fragments = vec![Fragment::Text(NameMangler::variant_name(&variant.name))];
-        fragments.extend(Self::variant_payload(variant, types, scope));
+        fragments.extend(Self::variant_payload(variant, types, place));
         fragments.push(Fragment::Text(",".to_string()));
         fragments
     }
@@ -1018,15 +1032,15 @@ impl<'a> ItemEmitter<'a> {
     fn variant_payload(
         variant: &VariantDefinition,
         types: &RustTypes,
-        scope: &LifetimeScope,
+        place: &TypePlace,
     ) -> Vec<Fragment> {
         match &variant.payload {
             crate::types::VariantPayload::None => Vec::new(),
             crate::types::VariantPayload::Positional(payload_types) => {
-                Self::positional_payload(payload_types, &variant.payload_spans, types, scope)
+                Self::positional_payload(payload_types, &variant.payload_spans, types, place)
             }
             crate::types::VariantPayload::Named(fields) => {
-                Self::named_payload(fields, &variant.payload_spans, types, scope)
+                Self::named_payload(fields, &variant.payload_spans, types, place)
             }
         }
     }
@@ -1035,7 +1049,7 @@ impl<'a> ItemEmitter<'a> {
         payload_types: &[Type],
         spans: &[Span],
         types: &RustTypes,
-        scope: &LifetimeScope,
+        place: &TypePlace,
     ) -> Vec<Fragment> {
         let mut fragments = vec![Fragment::Text("(".to_string())];
         for (position, (payload, span)) in payload_types.iter().zip(spans).enumerate() {
@@ -1044,11 +1058,7 @@ impl<'a> ItemEmitter<'a> {
             }
             fragments.push(Fragment::Spanned(
                 *span,
-                vec![Fragment::Text(types.show_in(
-                    payload,
-                    TypePosition::Value,
-                    scope,
-                ))],
+                vec![Fragment::Text(types.show_at(payload, place))],
             ));
         }
         fragments.push(Fragment::Text(")".to_string()));
@@ -1059,7 +1069,7 @@ impl<'a> ItemEmitter<'a> {
         fields: &[(std::rc::Rc<str>, Type)],
         spans: &[Span],
         types: &RustTypes,
-        scope: &LifetimeScope,
+        place: &TypePlace,
     ) -> Vec<Fragment> {
         let mut fragments = vec![Fragment::Text(" { ".to_string())];
         for (position, ((label, field_type), span)) in fields.iter().zip(spans).enumerate() {
@@ -1069,11 +1079,7 @@ impl<'a> ItemEmitter<'a> {
             fragments.push(Fragment::Text(format!("{}: ", NameMangler::value(label))));
             fragments.push(Fragment::Spanned(
                 *span,
-                vec![Fragment::Text(types.show_in(
-                    field_type,
-                    TypePosition::Value,
-                    scope,
-                ))],
+                vec![Fragment::Text(types.show_at(field_type, place))],
             ));
         }
         fragments.push(Fragment::Text(" }".to_string()));
@@ -1182,22 +1188,21 @@ impl<'a> ItemEmitter<'a> {
         used: &FxHashSet<BindingId>,
         elided: Option<&str>,
     ) -> LifetimeScope {
-        lifetimes
-            .iter()
-            .fold(self.lifetime_scope(lifetimes, elided), |scope, binding| {
-                if used.contains(binding) {
-                    scope
-                } else {
-                    scope.eliding(*binding)
-                }
-            })
+        let scope = self.lifetime_scope(lifetimes, elided);
+        let unused = (lifetimes.iter().copied()).filter(|lifetime| !used.contains(lifetime));
+        LifetimeScope {
+            names: scope.names.eliding(unused),
+            ..scope
+        }
     }
 
     fn lifetime_scope(&self, lifetimes: &[BindingId], elided: Option<&str>) -> LifetimeScope {
         let written = ItemLifetimes::new(self.program);
         let names = written.names_of(lifetimes);
-        LifetimeScope::new(lifetimes.iter().copied().zip(names).collect())
-            .with_elided(elided.map(str::to_string))
+        LifetimeScope {
+            names: LifetimeNames::new(lifetimes.iter().copied().zip(names).collect()),
+            ..LifetimeScope::naming_elided(elided.map(str::to_string))
+        }
     }
 
     fn declared_lifetimes(&self, inferred: Option<&str>, written: &[BindingId]) -> Vec<String> {
@@ -1223,7 +1228,7 @@ impl<'a> ItemEmitter<'a> {
 
     fn receiver_lifetime(&self, first: &TypedBinder, scope: &LifetimeScope) -> Option<String> {
         match first.ty.reference_lifetime() {
-            Some(Lifetime::Elided) => scope.elided().map(str::to_string),
+            Some(Lifetime::Elided) => scope.elided.clone(),
             _ => None,
         }
     }

@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::lender_lifetimes::LenderLifetimes;
-use super::types::{LifetimeScope, RustTypes, SelfNames, TypePosition};
+use super::types::{LifetimeScope, RustTypes, SelfNames, TypePlace, TypePosition};
 use super::unlent_parameters::UnlentParameters;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
@@ -58,7 +58,7 @@ impl<'a> ResultCapture<'a> {
         let Type::Function(_, parameters, result) = function else {
             return None;
         };
-        let shown_result = types.show_in(result, TypePosition::Signature, scope);
+        let shown_result = types.show_at(result, &TypePlace::new(TypePosition::Signature, scope));
         let opaque = shown_result.contains(Self::OPAQUE_TYPE);
         opaque.then_some(parameters.as_slice())
     }

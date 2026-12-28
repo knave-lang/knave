@@ -112,7 +112,7 @@ impl<'p> PromotedConstants<'p> {
             TemplateExpression::Reference { mutable, .. } => !mutable,
             TemplateExpression::Unary(..) => self.operates_on_builtins(node, used),
             TemplateExpression::Binary(..) => self.allows_binary(node, used),
-            TemplateExpression::Call(..) | TemplateExpression::Macro(_) => {
+            TemplateExpression::Call(..) | TemplateExpression::Macro(..) => {
                 PromotedCalls::value(node).is_some()
             }
             other => !Self::is_never_promoted(other),

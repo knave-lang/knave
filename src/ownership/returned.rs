@@ -1,7 +1,16 @@
+mod local_borrow_in_run;
+mod local_borrows_in_run;
+mod nested_lambdas;
+mod returned_problems;
+
+pub use local_borrow_in_run::{DroppedStorage, LocalBorrowInRun};
+pub use local_borrows_in_run::LocalBorrowsInRun;
+pub use returned_problems::ReturnedProblems;
+
 use rustc_hash::FxHashSet;
 
 use super::lent_borrows::LentBorrows;
-use super::local_borrows::{BorrowHolder, LocalBorrows};
+use super::local_borrows::{BorrowHolder, DroppedBorrow, LocalBorrows};
 use super::parameter_owner::ParameterOwner;
 use super::problems::{BorrowedStorage, OwnershipProblems};
 use super::promoted_constants::PromotedConstants;
@@ -12,6 +21,7 @@ use crate::types::{
     DefinitionTable, PastedType, RustType, Type, TypeDisplay, TypePaster, TypedDefinition,
     TypedExprKind, TypedLambda, TypedProgram,
 };
+use nested_lambdas::NestedLambdas;
 
 pub struct ReturnedBorrows<'p> {
     program: &'p TypedProgram,
@@ -32,12 +42,13 @@ impl<'p> ReturnedBorrows<'p> {
         }
     }
 
-    pub fn check_definition(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {
-        self.checked_functions(definition)
+    pub fn check_definition(&self, definition: &'p TypedDefinition) -> ReturnedProblems<'p> {
+        let local_borrows = self
+            .checked_functions(definition)
             .into_iter()
             .filter_map(|(lambda, owner)| self.check(lambda, owner))
-            .chain(self.lent_borrows(definition))
-            .collect()
+            .collect();
+        ReturnedProblems::new(local_borrows, self.lent_borrows(definition))
     }
 
     fn lent_borrows(&self, definition: &TypedDefinition) -> Vec<Diagnostic> {
@@ -53,11 +64,10 @@ impl<'p> ReturnedBorrows<'p> {
     ) -> Vec<(&'d TypedLambda, ParameterOwner)> {
         let function =
             Self::function_of(definition).map(|lambda| (lambda, ParameterOwner::Function));
-        let closures = self
-            .closures_to_check(definition)
+        function
             .into_iter()
-            .map(|closure| (closure, ParameterOwner::Closure));
-        function.into_iter().chain(closures).collect()
+            .chain(self.closures_to_check(definition))
+            .collect()
     }
 
     fn function_of(definition: &TypedDefinition) -> Option<&TypedLambda> {
@@ -67,9 +77,12 @@ impl<'p> ReturnedBorrows<'p> {
         }
     }
 
-    fn closures_to_check<'d>(&self, definition: &'d TypedDefinition) -> Vec<&'d TypedLambda> {
+    fn closures_to_check<'d>(
+        &self,
+        definition: &'d TypedDefinition,
+    ) -> Vec<(&'d TypedLambda, ParameterOwner)> {
         if self.owns_borrowing_closures(definition) {
-            return LocalBorrows::closures_in(&definition.value);
+            return NestedLambdas::inside(&definition.value).with_owners();
         }
         Vec::new()
     }
@@ -84,16 +97,22 @@ impl<'p> ReturnedBorrows<'p> {
             .contains(&definition.binding)
     }
 
-    fn check(&self, lambda: &TypedLambda, owner: ParameterOwner) -> Option<Diagnostic> {
+    fn check(
+        &self,
+        lambda: &'p TypedLambda,
+        owner: ParameterOwner,
+    ) -> Option<LocalBorrowInRun<'p>> {
         let tail = LocalBorrows::tail_of(&lambda.body)?;
-        let borrows = LocalBorrows::dropped_in(lambda, owner, self.constants);
-        let found = borrows.returned(tail)?;
+        let found = LocalBorrows::dropped_in(lambda, owner, self.constants).returned(tail)?;
         let storage = found.holders.iter().find_map(|holder| self.storage(holder));
-        Some(match storage {
-            Some(storage) => {
-                OwnershipProblems::stored_local_borrow(found.span, &found.dropped, &storage)
-            }
-            None => OwnershipProblems::local_borrow(found.span, &found.dropped),
+        let DroppedBorrow { dropped, borrowed } = found.borrow;
+        let diagnostic = match storage {
+            Some(storage) => OwnershipProblems::stored_local_borrow(found.span, &dropped, &storage),
+            None => OwnershipProblems::local_borrow(found.span, &dropped),
+        };
+        Some(LocalBorrowInRun {
+            dropped: DroppedStorage::of(borrowed),
+            diagnostic,
         })
     }
 

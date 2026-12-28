@@ -1,0 +1,7 @@
+(def pair-up
+  (rust "vec![{0}, {0} + {1}]"
+    (fn (int int) (vec int))))
+
+(def paired (pair-up 1 (/ 1 0)))
+
+(defn main () (println (len paired)))

@@ -1,0 +1,13 @@
+(use prelude/foreign foreign-names)
+(use code list)
+
+(defmacro checked (x)
+  (list (quote assert) x))
+
+(foreign-names checked "check a condition" :python (verify))
+
+(defmacro bad (x) (verify x))
+
+(defn first-use () (bad 1))
+
+(defn main () (assert (= 1 1)))

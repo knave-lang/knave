@@ -25,21 +25,17 @@ impl UseCounts {
         self.uses.combine_with(other.uses, combine);
     }
 
-    pub(super) fn since(&self, before: &Self) -> Self {
-        Self {
-            calls: Self::added_since(&self.calls, &before.calls),
-            uses: Self::added_since(&self.uses, &before.uses),
-        }
-    }
-
     pub(super) fn used(&self) -> impl Iterator<Item = BindingId> {
-        (self.uses.iter())
-            .filter(|(_, uses)| **uses > 0)
-            .map(|(parameter, _)| *parameter)
+        self.uses.keys().copied()
     }
 
     pub(super) fn calls(&self, parameter: BindingId) -> bool {
-        (self.calls.get(&parameter)).is_some_and(|calls| *calls > 0)
+        self.calls.contains_key(&parameter)
+    }
+
+    pub(super) fn forget(&mut self, parameter: BindingId) {
+        self.calls.remove(&parameter);
+        self.uses.remove(&parameter);
     }
 
     pub(super) fn call_kind(&self, parameter: BindingId) -> Option<ClosureKind> {
@@ -50,18 +46,5 @@ impl UseCounts {
             (_, 1) => Some(ClosureKind::FnOnce),
             _ => Some(ClosureKind::FnMut),
         }
-    }
-
-    fn added_since(
-        counts: &FxHashMap<BindingId, usize>,
-        before: &FxHashMap<BindingId, usize>,
-    ) -> FxHashMap<BindingId, usize> {
-        counts
-            .iter()
-            .map(|(parameter, count)| {
-                let earlier = before.get(parameter).copied().unwrap_or(0);
-                (*parameter, count.saturating_sub(earlier))
-            })
-            .collect()
     }
 }

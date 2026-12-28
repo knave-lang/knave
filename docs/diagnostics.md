@@ -16,7 +16,7 @@ This guide covers every error the compiler prints. A diagnostic uses rustc's lay
 | Help | `help:` lines that state a fix | yes, if a fix exists |
 | Pointer | `= note: run `knave doc <code>` for an explanation`, the last line | yes, for a code of the code table |
 
-**`DiagnosticRenderer::render` adds the pointer, never a stage's problems type.** It follows the code, not the severity, so a warning gets it too. A rustc code, a note-severity diagnostic, which has no code, and a code outside `expand/src/diagnostic/code.rs` get none. Every code of the table has an explanation, and a test checks it.
+**`DiagnosticRenderer::render` adds the pointer, never a stage's problems type.** It follows the code, not the severity, so a warning gets it too. A rustc code, a note-severity diagnostic, which has no code, and a code outside the tables of `expand/src/diagnostic/code.rs` and `expand/src/diagnostic/code/` get none. Every code of the tables has an explanation, and a test checks it.
 
 A warning does not stop the build: the compiler prints it and continues.
 
@@ -52,7 +52,12 @@ help: a function with a similar name exists
 
 **Print a type by its shown name.** A type the compiler prints, in a message, a label, a note, a help or a list of implementors, is `int` or `float`, never `i64` or `f64`. A name the user wrote prints as written: a message that quotes a written `i64` keeps `i64`. Relayed rustc text keeps Rust's spelling.
 
-**If a name does not resolve, suggest the closest name.** Rank candidates by edit distance. If no candidate is within a third of the name's length, leave out the suggestion.
+**If a name does not resolve, show at most one suggestion.** The first of these rules that finds a name decides:
+
+1. A `foreign-names` statement of the prelude or the program names the unknown name, as [Foreign names](language/foreign-names.md) says. The help names the languages that use the name, as in ``to build a vector, knave uses `vec`, which Clojure, Common Lisp, Scheme and Racket call `vector` ``.
+2. The closest name by edit distance. If no candidate is within a third of the name's length, leave out the suggestion.
+
+**If the fix for a foreign name is more than another name, show the `:help` of its statement and no replacement.** The help starts with the languages, as in ``knave has no `return`, which Rust, Python and JavaScript use: a body's last form is its value, so write the value last``.
 
 **If the error is inside macro output, name the expansion.** Add `note: in this expansion of` followed by the macro name, with a label on the user's macro call. When a macro expands to an `if`, a note about the `if`'s test or branches names the user's macro instead of `if`.
 

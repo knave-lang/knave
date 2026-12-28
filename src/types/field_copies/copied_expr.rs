@@ -4,7 +4,8 @@ use rustc_hash::FxHashMap;
 
 use crate::core::{
     Arm, Binder, BindingArena, BindingId, Block, BodyItem, Control, Expr, ExprKind, FieldLabel,
-    KeyedPath, Lambda, Leaf, Pattern, PatternArguments, PatternKind, PatternPart, Push, StructExpr,
+    KeyedPath, Lambda, Leaf, PathStep, Pattern, PatternArguments, PatternKind, PatternPart, Push,
+    StructExpr,
 };
 
 pub(in crate::types) struct CopiedExpr<'b> {
@@ -84,7 +85,12 @@ impl<'b> CopiedExpr<'b> {
     fn path(&mut self, path: &KeyedPath) -> KeyedPath {
         KeyedPath {
             value: self.boxed(&path.value),
-            keys: self.each(&path.keys),
+            steps: (path.steps.iter())
+                .map(|step| match step {
+                    PathStep::Field(label) => PathStep::Field(label.clone()),
+                    PathStep::Key(key) => PathStep::Key(self.of(key)),
+                })
+                .collect(),
             item: self.boxed(&path.item),
         }
     }

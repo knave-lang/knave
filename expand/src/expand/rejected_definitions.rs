@@ -2,7 +2,7 @@ use super::def_parts::DefParts;
 use crate::core::{DefinitionForm, KernelForm};
 use crate::reader::Form;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct RejectedDefinitions {
     names: Option<Vec<Form>>,
 }

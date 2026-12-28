@@ -2,8 +2,8 @@ use super::collection::Collection;
 use super::collection_call::CollectionCall;
 use super::forms::{
     Association, CollectionCallTyping, CollectionIteration, ExpressionForm, MapIteration,
-    MapKeyRules, MapLookup, MapUpdate, MapWrite, OpenSetAt, PairPartRead, SliceGet, StringPush,
-    VectorPush, VectorWrite, WholePlaceWrite, WriteCollection,
+    MapKeyRules, MapLookup, MapUpdate, OpenSetAt, PairPartRead, PathWrite, SliceGet, StringPush,
+    VectorPush, WholePlaceWrite, WriteCollection,
 };
 use super::positional_read::PositionalRead;
 use super::typed::TypedExpr;
@@ -69,11 +69,8 @@ impl<'e> CollectionCallSelection<'e> {
         if OpenSetAt::targets(context, path, &value) {
             return OpenSetAt::new(path, self.span).type_with(context, value);
         }
-        let collection = WriteCollection::new(&value, path.keys.len()).resolve(context)?;
-        if collection.is_map() {
-            return MapWrite::new(path, self.span).type_with(context, value, collection);
-        }
-        VectorWrite::new(path, self.span).type_with(context, value, collection)
+        let collection = WriteCollection::new(&value, path.leading_keys()).resolve(context)?;
+        PathWrite::new(path, self.span).type_with(context, value, collection)
     }
 }
 

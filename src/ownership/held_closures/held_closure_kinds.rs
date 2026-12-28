@@ -13,17 +13,6 @@ impl<'t> HeldClosureKinds<'t> {
         Self::raise(holder, self.source);
     }
 
-    pub(in crate::ownership) fn raise_item_in(&self, collection: &mut Type, depth: usize) {
-        match collection {
-            Type::Named(_, parts) if depth > 0 => {
-                if let Some(item) = parts.last_mut() {
-                    self.raise_item_in(item, depth - 1);
-                }
-            }
-            item => self.raise_in(item),
-        }
-    }
-
     pub(in crate::ownership) fn are_callable_again(&self) -> bool {
         Self::all_are_fn(self.source)
     }

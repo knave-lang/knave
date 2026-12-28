@@ -16,7 +16,7 @@ impl<'n> ClosureArgumentProblems<'n> {
 
     pub fn short_borrow(&self, closure: Span, short: &ShortBorrow) -> Diagnostic {
         let borrowed = Self::noun(short);
-        Diagnostic::error(
+        let diagnostic = Diagnostic::error(
             DiagnosticCode::LENT_LOCAL_BORROW,
             format!(
                 "cannot pass a closure that returns a borrow of {borrowed} to `{}`",
@@ -28,8 +28,10 @@ impl<'n> ClosureArgumentProblems<'n> {
             ),
         )
         .with_label(Self::source_label(short))
-        .with_label(Label::new(self.tie.parameter, self.requirement()))
-        .with_help(self.help())
+        .with_label(Label::new(self.tie.parameter, self.requirement()));
+        self.help(short)
+            .into_iter()
+            .fold(diagnostic, Diagnostic::with_help)
     }
 
     fn noun(short: &ShortBorrow) -> &'static str {
@@ -62,15 +64,19 @@ impl<'n> ClosureArgumentProblems<'n> {
         }
     }
 
-    fn help(&self) -> String {
+    fn help(&self, short: &ShortBorrow) -> Option<String> {
         match self.tie.lifetime {
-            TiedLifetime::Enclosing => format!(
-                "define `{}` with `defn`, where the closure's result can borrow from a captured value",
-                self.called
-            ),
+            TiedLifetime::Enclosing => (!short.is_of_block_local()).then(|| self.defn_help()),
             TiedLifetime::EveryCaller => {
-                "return a value from the closure that borrows nothing it captures".to_string()
+                Some("return a value from the closure that borrows nothing it captures".to_string())
             }
         }
+    }
+
+    fn defn_help(&self) -> String {
+        format!(
+            "define `{}` with `defn`, where the closure's result can borrow from a captured value",
+            self.called
+        )
     }
 }

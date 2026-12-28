@@ -1,11 +1,11 @@
 use crate::types::{
-    TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedPattern,
-    TypedProgram,
+    TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
+    TypedMatch, TypedProgram,
 };
 
 pub(super) enum PrecedingStep<'e> {
     Items(&'e [TypedBodyItem]),
-    SureArm(&'e TypedExpr, &'e TypedPattern),
+    SureArm(&'e TypedMatch, &'e TypedArm),
 }
 
 impl<'e> PrecedingStep<'e> {
@@ -17,7 +17,7 @@ impl<'e> PrecedingStep<'e> {
                     TypedBodyItem::Expr(_) => None,
                 })
                 .collect(),
-            Self::SureArm(_, pattern) => pattern.binders(),
+            Self::SureArm(_, arm) => arm.pattern.binders(),
         }
     }
 }
@@ -56,8 +56,8 @@ impl<'e> PrecededFunction<'e> {
         match &self.function.kind {
             TypedExprKind::Control(TypedControl::Block(block)) => Some((None, block)),
             TypedExprKind::Control(TypedControl::Match(matched)) => {
-                let arm = TypedPattern::sole_sure_arm(matched, program)?;
-                let binding = PrecedingStep::SureArm(&matched.value, &arm.pattern);
+                let arm = matched.sole_sure_arm(program)?;
+                let binding = PrecedingStep::SureArm(matched, arm);
                 Some((Some(binding), &arm.body))
             }
             _ => None,

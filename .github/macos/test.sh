@@ -37,14 +37,14 @@ main() {
 
 a_pass_is_summarized() {
   report $FIXTURES/passed.json workflow_dispatch 1
-  expect_summary '`cargo (macos-latest)` passed.'
+  expect_summary '`cargo (macos-latest, rest)` passed.'
   expect_summary '`flake (macos-latest)` passed.'
   expect_no_summary 'ubuntu-latest'
 }
 
 a_shortage_below_the_limit_is_summarized_as_a_retry() {
   report $FIXTURES/one-no-mac.json workflow_dispatch 2
-  expect_summary '`cargo (macos-latest)` never ran, because GitHub assigned no Mac.'
+  expect_summary '`cargo (macos-latest, rest)` never ran, because GitHub assigned no Mac.'
   expect_summary 'tries again, up to 3 attempts'
 }
 
@@ -57,13 +57,13 @@ a_shortage_at_the_limit_is_told_apart_from_a_failure() {
 
 a_failed_check_is_summarized() {
   report $FIXTURES/failed-check.json workflow_dispatch 1
-  expect_summary '`cargo (macos-latest)` failed on a Mac, with conclusion `failure`.'
+  expect_summary '`cargo (macos-latest, rest)` failed on a Mac, with conclusion `failure`.'
   expect_no_summary 'assigned no Mac'
 }
 
 a_timeout_beside_a_shortage_is_summarized_as_a_failure() {
   report $FIXTURES/timeout-and-no-mac.json workflow_dispatch 1
-  expect_summary '`cargo (macos-latest)` failed on a Mac, with conclusion `cancelled`.'
+  expect_summary '`cargo (macos-latest, rest)` failed on a Mac, with conclusion `cancelled`.'
   expect_summary '`flake (macos-latest)` never ran'
 }
 

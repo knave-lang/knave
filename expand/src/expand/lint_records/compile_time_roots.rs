@@ -1,4 +1,4 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxBuildHasher, FxHashSet};
 
 use crate::core::BindingId;
 
@@ -12,8 +12,10 @@ impl CompileTimeRoots {
         Self { ran, named }
     }
 
-    pub fn ran(&self) -> impl Iterator<Item = BindingId> + '_ {
-        self.ran.iter().copied()
+    pub fn ran_where(&self, selects: impl Fn(BindingId) -> bool) -> FxHashSet<BindingId> {
+        let mut selected = FxHashSet::with_capacity_and_hasher(self.ran.len(), FxBuildHasher);
+        selected.extend(self.ran.iter().copied().filter(|binding| selects(*binding)));
+        selected
     }
 
     pub fn contains(&self, binding: BindingId) -> bool {

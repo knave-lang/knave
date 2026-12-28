@@ -1,4 +1,4 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::fresh_lifetimes::FreshLifetimes;
 use super::outer_reference::OuterReference;
@@ -7,17 +7,21 @@ use crate::core::BindingId;
 use crate::types::{Parameterized, ResultRegions, StoredLenders, TypedBinder};
 
 pub struct OuterReferences {
-    elided: FxHashSet<BindingId>,
+    elided_layers: FxHashMap<BindingId, usize>,
     joined: FxHashSet<BindingId>,
     shared: OuterReference,
 }
 
 impl OuterReferences {
-    pub fn of_store_targets<L: Parameterized>(regions: &ResultRegions<'_, L>) -> Self {
+    const OUTERMOST: usize = 1;
+
+    pub fn left_untied<L: Parameterized>(regions: &ResultRegions<'_, L>) -> Self {
         Self {
-            elided: regions.store_only_targets(),
+            elided_layers: regions.untied_references(),
             joined: FxHashSet::default(),
-            shared: OuterReference::Elided,
+            shared: OuterReference::Elided {
+                layers: Self::OUTERMOST,
+            },
         }
     }
 
@@ -30,7 +34,9 @@ impl OuterReferences {
         let lending = (parameters.iter().enumerate())
             .filter(|(position, _)| lenders.include(function, *position))
             .map(|(_, parameter)| parameter.binding);
-        self.elided.extend(lending);
+        for lender in lending {
+            self.elided_layers.entry(lender).or_insert(Self::OUTERMOST);
+        }
         self
     }
 
@@ -40,7 +46,9 @@ impl OuterReferences {
         fresh: &FreshLifetimes,
     ) -> Self {
         let reassigned = regions.reassigned();
-        self.joined = self.elided.intersection(&reassigned).copied().collect();
+        self.joined = (reassigned.into_iter())
+            .filter(|parameter| self.elided_layers.contains_key(parameter))
+            .collect();
         if self.joined.len() > 1 {
             self.shared = OuterReference::Named(fresh.issue());
         }
@@ -50,8 +58,8 @@ impl OuterReferences {
     pub fn scope_of(&self, parameter: &TypedBinder, scope: LifetimeScope) -> LifetimeScope {
         if self.joined.contains(&parameter.binding) {
             scope.with_outer_reference(Some(self.shared.clone()))
-        } else if self.elided.contains(&parameter.binding) {
-            scope.with_outer_reference(Some(OuterReference::Elided))
+        } else if let Some(layers) = self.elided_layers.get(&parameter.binding) {
+            scope.with_outer_reference(Some(OuterReference::Elided { layers: *layers }))
         } else {
             scope
         }

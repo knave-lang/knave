@@ -4,8 +4,8 @@ use super::value_position::ValuePosition;
 use crate::ownership::block_calls::{CallForm, ConflictingArguments, DefinitionLocals};
 use crate::types::owners::{LendingExpression, TemporaryScope};
 use crate::types::{
-    PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedPattern, TypedProgram,
-    TypedStructExpr, Unborrowed,
+    PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedProgram, TypedStructExpr,
+    Unborrowed,
 };
 
 pub(super) struct LastingPlaces<'e> {
@@ -70,7 +70,7 @@ impl<'e> LastingPlaces<'e> {
     }
 
     fn matched_by_a_let(&self, matched: &'e TypedMatch) -> Vec<EndingBlock<'e>> {
-        TypedPattern::sole_sure_arm(matched, self.program)
+        (matched.sole_sure_arm(self.program))
             .map(|_| EndingBlock::Value(&matched.value))
             .into_iter()
             .collect()

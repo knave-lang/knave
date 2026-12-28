@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_keeps_a_captured_text.knv
+---
+(type copier (fn (str) (fn () str)))
+(type mk (fn (str) (fn () str)))
+(type main (fn () unit))

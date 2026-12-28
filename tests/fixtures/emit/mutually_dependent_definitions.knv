@@ -1,6 +1,0 @@
-(def first-count (+ second-count 1))
-
-(def second-count (+ first-count 1))
-
-(defn main ()
-  (println (the i64 first-count)))

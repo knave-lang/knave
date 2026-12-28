@@ -2,9 +2,9 @@ use std::rc::Rc;
 
 use super::{
     BindingArena, BindingId, Expr, FieldLabel, ImplementorRow, ImplementorRows, Lambda, LintFacts,
-    MismatchHelp, ModuleExports, ModuleId, ModulePath, ParsedTemplate, PrimitiveType, PrintFormat,
-    RustDrop, StructuralClause, TextOrigin, TextView, TypeBinder, TypeBound, TypeExpr,
-    TypeExprKind,
+    MismatchHelp, ModuleExports, ModuleId, ModulePath, ParameterMarks, ParsedTemplate,
+    PrimitiveType, PrintFormat, RustDrop, StructuralClause, TextOrigin, TextView, TypeBinder,
+    TypeBound, TypeExpr, TypeExprKind,
 };
 use crate::rust_trait_path::RustTraitPath;
 use crate::source::{SourceId, Span};
@@ -136,7 +136,7 @@ pub enum ItemKind {
 pub struct RustTypeDeclaration {
     pub binding: BindingId,
     pub binders: Vec<TypeBinder>,
-    pub unsized_parameters: Vec<usize>,
+    pub marks: ParameterMarks,
     pub template: Rc<ParsedTemplate>,
     pub clauses: Vec<(TypeExpr, Rc<ParsedTemplate>)>,
     pub format: PrintFormat,

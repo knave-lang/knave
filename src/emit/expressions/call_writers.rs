@@ -4,9 +4,11 @@ use crate::emit::coerced_parameters::CoercedParameters;
 use crate::emit::fragment::{Code, Fragment};
 use crate::emit::function_holder::FunctionHolder;
 use crate::emit::hidden_functions::HiddenFunctions;
+use crate::emit::lifted_statements::LiftedStatements;
 use crate::emit::plain_arguments::PlainCallWriter;
 use crate::emit::preceded_function::{PrecededFunction, PrecedingStep};
 use crate::emit::prologue::Prologue;
+use crate::emit::scoped_lifts::ScopedLifts;
 use crate::emit::trait_call_writer::TraitCallWriter;
 use crate::emit::type_context::TypeContext;
 use crate::emit::types::TypePosition;
@@ -17,17 +19,17 @@ impl ArgumentWriter for ExpressionEmitter<'_> {
         self.locals.temporary(base)
     }
 
-    fn lifted_argument(&mut self, argument: &TypedArgument) -> (Vec<Fragment>, TypedArgument) {
-        let (statements, argument) = self.lifted(argument);
-        (statements, argument.into_owned())
+    fn lifted_argument(&mut self, argument: &TypedArgument) -> (LiftedStatements, TypedArgument) {
+        let lifted = ScopedLifts::new(self.program, self.plan, &mut self.locals).lift(argument);
+        (lifted.statements(self), lifted.into_value().into_owned())
     }
 
     fn statements_before(&mut self, function: &PrecededFunction) -> Vec<Fragment> {
         (function.steps().iter())
             .flat_map(|step| match step {
                 PrecedingStep::Items(items) => self.leading_statements(items),
-                PrecedingStep::SureArm(value, pattern) => {
-                    let (mut binding, prologue) = self.sure_arm_binding(value, pattern);
+                PrecedingStep::SureArm(matched, arm) => {
+                    let (mut binding, prologue) = self.sure_arm_binding(matched, arm);
                     binding.extend(prologue.iter().flat_map(Prologue::fragments));
                     binding
                 }

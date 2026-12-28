@@ -6,7 +6,15 @@ A parameter whose borrow the body stores into another parameter shares that para
 
 A call stores an argument when the argument's parameter type appears inside the referent of a `mut` parameter of the callee, as `a` does in `push!`'s `(fn ((mut (vec a)) a) unit)`, or when the callee's body stores it.
 
-The stored parameter and every elided borrow inside the target's referent take the shared lifetime `'a`, and the target's own reference stays elided, so the caller can use the target again: `(defn add-car! (cars car) (push! cars car))` with a borrowed struct `car` emits `fn add_car<'a>(cars: &mut Vec<Car<'a>>, car: Car<'a>)`.
+The stored parameter and every elided borrow inside the target's referent take the shared lifetime `'a`, and each reference that the write goes through stays elided, except a `mut` inside a generic struct, so the caller can use the target again: `(defn add-car! (cars car) (push! cars car))` with a borrowed struct `car` emits `fn add_car<'a>(cars: &mut Vec<Car<'a>>, car: Car<'a>)`.
+
+A write below a `mut` element goes through two references, so `(set! (at (at lists 0) 0) name)` on a `(mut (vec (mut (vec (ref str)))))` parameter emits `lists: &mut [&mut Vec<&'a str>]`.
+
+A map key that a `set!` looks up is not stored, so a key parameter keeps its own reference elided, and the borrows inside that reference share the lifetime of the map's keys. With `tag` holding `:name str`, `(set! (at counts key) 2)` on a `(mut (hash-map (ref tag) int))` and a `(ref tag)` emits `fn count<'a>(counts: &mut HashMap<&'a Tag<'a>, i64>, key: &Tag<'a>)`.
+
+A `(ref str)` key holds no borrow inside its reference, so it shares nothing with the map.
+
+A key that the body also returns, stores or passes to the next turn of a loop, or that a call computes from the parameter, shares its whole type.
 
 A stored value that borrows from no parameter, such as a struct of literals, adds no lifetime.
 
@@ -86,6 +94,36 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A `local` in any other block whose value holds a borrow, or in a `match` arm, is on the way to that value.
 
+  A name that a `match` arm binds, and whose value a borrow leaves the arm with, is declared before the statement that uses the borrow, whether or not that statement binds a name.
+
+  The arm assigns it where the pattern binds it, so `(println (match (str "tt") (y (as-str y))))` emits `let y; println!("{}", { y = "tt".to_string(); y.as_str() });`.
+
+  When the pattern binds the name inside a case or a struct, the pattern binds `y_2` and the arm starts with `y = y_2;`.
+
+  A statement that declares such a name and has forms after it goes into its own block, so the value drops at the end of the statement and not at the end of the function.
+
+  The block holds only such names.
+
+  An `owner` that the statement needs is declared before the block, as `let owner; { let v; out.push(...); }`, so it still drops at the end of the enclosing body.
+
+  When the value of such an `owner` binds before the statement, each name that the value assigns is declared before that `owner`, outside the block.
+
+  A loop declares the name at the start of each turn.
+
+  A `match` whose value nothing uses declares no name further out, and neither does a `match` or a block in one of its arms whose value goes only into that value.
+
+  When the pattern is one name and the matched value may lend a temporary, as in `(match (pair (ref (vec 1)) (str "a")) (w ...))`, the name stays in its arm, where its `let` keeps the temporary.
+
+  A part of the matched value whose type holds a borrow may lend one unless it is a name, a literal, a case, a struct or a pair of such parts, or a `ref` of a local, of its field, of a literal or of a `def` that emits no template.
+
+  A call therefore keeps the name in its arm, even `(vec "a")`, and so does a `def` that emits as its template, because the text of a template can borrow what it builds, as `&[{0}, {1}]` does.
+
+  In an `if`, a block or a `match` inside the matched value, the rule reads the value of each branch.
+
+  A name whose value may run a destructor stays in its arm, so the destructor still runs at the end of the arm.
+
+  A pattern on a reference binds references, so no name inside it is declared further out.
+
   Only the first form of a block binds before the `let`, because a later form can read the block's earlier locals, so the value of a named call that reorders its arguments, such as `(cut :size 2 :text (as-str (:title (make-page "ab"))))`, binds before the `let` that holds the call, and a value after another local of the block is assigned in place.
 
   A template that binds its arguments and whose result holds a borrow keeps each such argument value the same way, in an `owner` declared before the statement that holds the call, whether or not that statement binds a name, so `(println (longer (as-str (announced "aa")) (as-str (announced "b"))))` declares `owner` and `owner_2` before the `println!`.
@@ -107,6 +145,8 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 ## Borrows of locals
 
 A returned borrow of a local value is an error, `L0510`, because the local is dropped when the function returns.
+
+A local of a nested block, such as a `let` local, a `local` inside a `loop` or a `match` binder, is labeled as dropped at the end of its block.
 
 The check covers every function and closure.
 

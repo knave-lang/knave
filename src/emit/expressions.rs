@@ -55,7 +55,7 @@ use super::trait_method::TraitMethod;
 use super::trait_paths::TraitPaths;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
-use super::types::{LifetimeScope, RustTypes, TypePaths, TypePlace, TypePosition};
+use super::types::{LifetimeScope, RustTypes, TypePaths, TypePlace, TypePosition, TypeSpelling};
 use super::unnamed_closures::UnnamedClosures;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};

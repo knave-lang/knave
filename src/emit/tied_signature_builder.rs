@@ -7,8 +7,7 @@ use super::literal_generics::LiteralGenerics;
 use super::nested_generics::NestedGenerics;
 use super::signature_parts::SignatureParts;
 use super::tied_signature::TiedSignature;
-use super::types::{LifetimeScope, RustTypes, SelfNames, TypePlace, TypePosition};
-use super::written_generics::WrittenGenerics;
+use super::types::{LifetimeScope, RustTypes, SelfNames, TypePlace, TypePosition, TypeSpelling};
 use crate::core::BindingId;
 use crate::ownership::BorrowedFunctions;
 use crate::types::{TiedClosure, Type, TypedBinder, TypedExpr, TypedLambda, TypedProgram};
@@ -124,7 +123,11 @@ impl<'a> TiedSignatureBuilder<'a> {
         }
         let generics = NestedGenerics::of(self.program, &closure.tied.value().ty);
         let captured: Vec<String> = (closure.tied_lifetime.iter().cloned())
-            .chain((generics.iter()).map(|generic| self.helper_types.name_of(generic)))
+            .chain(
+                self.helper_types
+                    .written_generics(self.emitted)
+                    .arguments(&generics),
+            )
             .collect();
         format!(" + use<{}>", captured.join(", "))
     }
@@ -176,11 +179,11 @@ impl<'a> TiedSignatureBuilder<'a> {
 
     fn generics(&self, closure: &TypedExpr) -> HelperGenerics {
         let params = NestedGenerics::of(self.program, &closure.ty);
-        let bounds = WrittenGenerics::new(self.program, self.emitted, &self.helper_types);
-        let names = |types: &RustTypes| params.iter().map(|param| types.name_of(param)).collect();
+        let bounds = self.helper_types.written_generics(self.emitted);
+        let outer = self.outer_types.written_generics(self.emitted);
         HelperGenerics::new(
             bounds.each(&params, &closure.ty, &LiteralGenerics::of(closure)),
-            names(&self.outer_types),
+            outer.arguments(&params),
             bounds.where_clause(&params),
         )
     }

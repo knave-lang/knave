@@ -1,6 +1,7 @@
 use knave_expand::mangle::NameMangler;
 
 use crate::core::{BindingId, ModuleId};
+use crate::emit::field_trait_path::FieldTraitPath;
 use crate::emit::plan::EmitPlan;
 use crate::types::TypedProgram;
 
@@ -33,5 +34,9 @@ impl<'a> TypePaths<'a> {
 
     pub(in crate::emit) fn of_trait(&self, binding: BindingId) -> String {
         self.plan.trait_path(binding, self.module)
+    }
+
+    pub(super) fn of_field_trait(&self, binding: BindingId) -> Option<String> {
+        FieldTraitPath::new(self.program).of(binding, self.module)
     }
 }

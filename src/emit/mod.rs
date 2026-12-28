@@ -181,7 +181,6 @@ mod wrapped_call;
 mod writer;
 mod written_callee;
 mod written_closures;
-mod written_generics;
 mod written_type_call;
 
 pub use runtime::RuntimeModule;

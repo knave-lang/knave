@@ -7,6 +7,7 @@ mod result_borrow;
 mod type_place;
 mod type_position;
 
+pub(in crate::emit) use function_place::FunctionPlace;
 pub(in crate::emit) use hidden_borrows::HiddenBorrows;
 pub(in crate::emit) use lifetime_names::LifetimeNames;
 pub(in crate::emit) use lifetime_scope::LifetimeScope;

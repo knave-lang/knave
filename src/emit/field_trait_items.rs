@@ -3,7 +3,7 @@ use super::fragment::Fragment;
 use super::item_lifetimes::ItemLifetimes;
 use super::module_tree::ModuleTree;
 use super::plan::EmitPlan;
-use super::types::{LifetimeScope, RustTypes, TypePlace, TypePosition};
+use super::types::{LifetimeScope, RustTypes, TypePlace, TypePosition, TypeSpelling};
 use crate::core::{BindingId, ModuleId};
 use crate::types::{FieldGetterName, FieldTraitPlan, FieldTraits, Type, TypedProgram};
 

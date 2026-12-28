@@ -5,7 +5,6 @@ use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::kept_binders::KeptBinders;
 use crate::emit::kept_declarations::KeptDeclarations;
 use crate::emit::type_context::TypeContext;
-use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{
     Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLeaf, TypedMatch,
@@ -372,7 +371,7 @@ impl ExpressionEmitter<'_> {
             return None;
         };
         let types = self.types();
-        if !WrittenGenerics::new(self.program, self.types, &types).is_number(ty) {
+        if !types.written_generics(self.types).is_number(ty) {
             return None;
         }
         let template = self.called_templates().of_definition(binding, &callee.ty)?;

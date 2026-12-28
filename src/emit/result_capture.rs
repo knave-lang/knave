@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::lender_lifetimes::LenderLifetimes;
-use super::types::{LifetimeScope, RustTypes, SelfNames, TypePlace, TypePosition};
+use super::types::{LifetimeScope, RustTypes, SelfNames, TypePlace, TypePosition, TypeSpelling};
 use super::unlent_parameters::UnlentParameters;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;

@@ -9,6 +9,7 @@ use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
+use super::outlived_binder::OutlivedBinder;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
@@ -49,6 +50,10 @@ impl<'w> BodyFacts<'w> {
             &self.record.returned,
             &self.graph,
         )
+    }
+
+    pub fn outlived_arm_binders(&self) -> &[OutlivedBinder<'w>] {
+        &self.record.outlived
     }
 
     pub fn origins(&self) -> ValueOrigins<'_> {

@@ -253,6 +253,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     }
 
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked {
+        self.builder.arms().discard_leading_values(block);
         block
             .items
             .iter()

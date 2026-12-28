@@ -4,6 +4,7 @@ use std::rc::Rc;
 use super::body_facts::BodyFacts;
 use super::body_walk::BodyWalk;
 use super::body_walks::BodyWalks;
+use super::borrow_holding_types::BorrowHoldingTypes;
 use super::divided_values::DividedValues;
 use super::finished_body::FinishedBody;
 use super::kept_reads::KeptReads;
@@ -31,6 +32,10 @@ impl<'p> BodyLoans<'p> {
             ties,
             whole: OnceCell::new(),
         }
+    }
+
+    pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {
+        self.divided.borrow_holding_types()
     }
 
     pub fn facts<'w>(&'w self, lambda: &'w TypedLambda) -> BodyFacts<'w> {

@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::kept_temporary_problems::{DeferredTemporary, KeptTemporaryProblems};
 use crate::core::{DeferredArguments, RustTemplate};
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::owners::LendingExpression;
 use crate::types::{
     DefinitionTable, PassedCall, ProgramDefinitions, TemplateTies, TypedArgument, TypedExpr,
@@ -28,11 +28,11 @@ impl<'p> DeferredTemporaries<'p> {
         }
     }
 
-    pub fn check(mut self) -> Vec<Diagnostic> {
+    pub fn check(mut self) -> Diagnostics {
         for definition in ProgramDefinitions::new(self.program).judged_of_user() {
             self.walk(&definition.value);
         }
-        self.problems
+        self.problems.into_iter().collect()
     }
 
     fn walk(&mut self, expr: &'p TypedExpr) {

@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use super::constants::ConstantIntegers;
 use super::field_copies::FieldCopies;
 use super::lambda_facts::LambdaFacts;
-use super::passing::{ParameterModes, StoredLenders};
+use super::passing::{LastingLenders, ParameterModes};
 use super::program_reach::ProgramReach;
 use super::regions::{Regions, TraitMethodLifetimes};
 use super::single_instantiations::SingleInstantiations;
@@ -20,5 +20,5 @@ pub struct OwnershipFacts {
     pub single_instantiations: SingleInstantiations,
     pub constants: ConstantIntegers,
     pub field_copies: FieldCopies,
-    pub stored_lenders: StoredLenders,
+    pub lasting_lenders: LastingLenders,
 }

@@ -1,3 +1,4 @@
+use super::arm_exits::ArmExits;
 use super::body_record::BodyRecord;
 use super::control_flow_graph::ControlFlowGraph;
 use super::finished_body::FinishedBody;
@@ -21,6 +22,7 @@ pub struct BodyBuilder<'w> {
     regions: ValueRegions,
     loops: LoopHeads<'w>,
     losses: Losses<'w>,
+    arms: ArmExits<'w>,
 }
 
 impl<'w> BodyBuilder<'w> {
@@ -62,13 +64,19 @@ impl<'w> BodyBuilder<'w> {
     pub fn losses(&mut self) -> &mut Losses<'w> {
         &mut self.losses
     }
+
+    pub fn arms(&mut self) -> &mut ArmExits<'w> {
+        &mut self.arms
+    }
 }
 
 impl<'w> From<BodyBuilder<'w>> for FinishedBody<'w> {
     fn from(built: BodyBuilder<'w>) -> Self {
+        let regions = built.regions.resolved();
         let record = BodyRecord {
+            outlived: built.arms.outlived_binders(&regions, &built.loans),
             loans: built.loans,
-            regions: built.regions.resolved(),
+            regions,
             ..BodyRecord::default()
         };
         Self::new(built.graph, record, built.losses)

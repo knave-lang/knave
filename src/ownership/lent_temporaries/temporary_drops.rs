@@ -1,4 +1,4 @@
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedMatch, TypedPattern, TypedProgram};
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedMatch, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub(super) struct TemporaryDrops {
@@ -85,7 +85,7 @@ impl TemporaryDrops {
     }
 
     pub(super) fn within_the_head_of(self, matched: &TypedMatch, program: &TypedProgram) -> Self {
-        if TypedPattern::sole_sure_arm(matched, program).is_some() {
+        if matched.sole_sure_arm(program).is_some() {
             self
         } else {
             self.unless_a_copy_is_read(BlockDrop::AfterTheResult)

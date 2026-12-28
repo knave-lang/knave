@@ -1,16 +1,19 @@
 use super::access::Access;
+use super::lent_extent::LentExtent;
 use super::lent_place::LentPlace;
 use super::loan_kind::LoanKind;
 use super::loan_names::LoanNames;
 use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use crate::source::Span;
+use crate::types::TypedBinder;
 
 #[derive(Clone)]
 pub struct Lending {
     place: LoanPlace,
     kind: &'static dyn LoanKind,
     span: Span,
+    extent: LentExtent,
 }
 
 impl PartialEq for Lending {
@@ -23,7 +26,20 @@ impl PartialEq for Lending {
 
 impl Lending {
     pub fn new(place: LoanPlace, kind: &'static dyn LoanKind, span: Span) -> Self {
-        Self { place, kind, span }
+        Self {
+            place,
+            kind,
+            span,
+            extent: LentExtent::Place,
+        }
+    }
+
+    pub fn over(self, extent: LentExtent) -> Self {
+        Self { extent, ..self }
+    }
+
+    pub fn needs(&self, local: &TypedBinder) -> bool {
+        self.extent == LentExtent::Place && self.place.is_part_of(local)
     }
 
     pub fn lent(&self) -> LentPlace<'_> {

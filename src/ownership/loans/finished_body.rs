@@ -76,6 +76,11 @@ impl<'w> FinishedBody<'w> {
         self
     }
 
+    pub fn outlived_as_in(mut self, whole: Self) -> Self {
+        self.record.outlived.extend(whole.record.outlived);
+        self
+    }
+
     fn lost_slots(&self) -> FxHashMap<BindingId, LostSlots> {
         let mut lost = self.losses.defined.clone();
         for root in self.roots_stored_into() {

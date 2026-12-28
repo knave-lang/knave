@@ -42,6 +42,8 @@ A pattern is sure when no value can fail it: `_`, a bare name that binds, a stru
 
 A `match` with one sure arm emits `let <pattern> = <value>;` and then the arm's body, in place of a Rust `match`.
 
+A name that such an arm binds is declared further out when a borrow of its value leaves the arm, as `docs/language/match-names.md` says.
+
 A struct pattern therefore emits a `let` that names the fields it binds and writes `..` for the fields it skips, with `_` or by leaving them out, as in `let Parsed { node, .. } = p;`.
 
 `let-match` takes the binding list of `let` with a pattern in place of each name, and a body: `(let-match ((pair word count) entry (point :x x) p) body ...)`.

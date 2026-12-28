@@ -1,6 +1,7 @@
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::lending::Lending;
+use super::lent_extent::LentExtent;
 use super::loan_kind::{LoanKind, MutableLoan, SharedLoan};
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
@@ -20,6 +21,7 @@ pub trait Passing {
 pub struct PassedArgument {
     place: Option<LoanPlace>,
     span: Span,
+    extent: LentExtent,
     held: PlaceHoldings,
 }
 
@@ -40,12 +42,6 @@ pub struct Copies;
 impl Lends {
     const SHARED: Self = Self { kind: &SharedLoan };
     const MUTABLE: Self = Self { kind: &MutableLoan };
-
-    fn lend(&self, place: Option<LoanPlace>, span: Span, lender: &mut Lender<'_>) -> Holdings {
-        place
-            .map(|place| lender.lend(Lending::new(place, self.kind, span)))
-            .unwrap_or_default()
-    }
 }
 
 impl Reborrows {
@@ -150,8 +146,21 @@ impl PassedArgument {
         Self {
             place: LoanPlace::of(&argument.value),
             span: argument.value.span,
+            extent: argument.borrow.into(),
             held: Self::behind(&argument.value.ty, layers_taken_off, held),
         }
+    }
+
+    fn lent(
+        self,
+        kind: &'static dyn LoanKind,
+        lender: &mut Lender<'_>,
+    ) -> (PlaceHoldings, Holdings) {
+        let lent = self
+            .place
+            .map(|place| lender.lend(Lending::new(place, kind, self.span).over(self.extent)))
+            .unwrap_or_default();
+        (self.held, lent)
     }
 
     fn behind(passed: &Type, layers: usize, held: PlaceHoldings) -> PlaceHoldings {
@@ -177,8 +186,8 @@ impl Passing for Lends {
     }
 
     fn pass(&self, argument: PassedArgument, lender: &mut Lender<'_>) -> PassedHoldings {
-        let lent = self.lend(argument.place, argument.span, lender);
-        PassedHoldings::new(argument.held.borrowed(), lent)
+        let (held, lent) = argument.lent(self.kind, lender);
+        PassedHoldings::new(held.borrowed(), lent)
     }
 }
 
@@ -188,8 +197,8 @@ impl Passing for Reborrows {
     }
 
     fn pass(&self, argument: PassedArgument, lender: &mut Lender<'_>) -> PassedHoldings {
-        let lent = self.lends.lend(argument.place, argument.span, lender);
-        PassedHoldings::new(argument.held.reference(), lent)
+        let (held, lent) = argument.lent(self.lends.kind, lender);
+        PassedHoldings::new(held.reference(), lent)
     }
 }
 

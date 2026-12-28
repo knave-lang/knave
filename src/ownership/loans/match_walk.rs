@@ -1,3 +1,4 @@
+use super::arm_exit::ArmExit;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::loan_place::LoanPlace;
@@ -29,7 +30,10 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
                         .move_out(place, matched.value.span);
                 }
                 self.bind(&arm.pattern, (&matched.value.ty, &value.held), bound);
-                self.walk.block(&arm.body, bound)
+                let left = self.walk.block(&arm.body, bound);
+                let exit = ArmExit::new(arm, matched, left.held.clone());
+                self.walk.builder().arms().leave(exit);
+                left
             })
             .collect();
         Walked::joined(arms, self.walk.builder())

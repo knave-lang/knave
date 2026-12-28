@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/document_misspelled_type.knv
+---
+error[L0351]: this module documents `cel` but does not define it
+ --> expand/document_misspelled_type.knv:6:11
+  |
+6 | (document cel
+  |           ^^^ not defined in this module
+  |
+help: a name with a similar spelling exists
+  |
+6 | (document cell
+  |              +
+  = note: run `knave doc L0351` for an explanation

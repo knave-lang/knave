@@ -8,6 +8,7 @@ use super::atomic_code::AtomicCode;
 use super::body_names::BodyNames;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
+use super::declared_binder::DeclaredBinder;
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
@@ -20,7 +21,6 @@ use super::function_borrow::FunctionBorrow;
 use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::item_store::ItemStore;
-use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::locals::LocalNames;
@@ -41,6 +41,7 @@ use super::problems::EmitProblems;
 use super::prologue::Prologue;
 use super::received_copy::ReceivedCopy;
 use super::result_parameters::ResultParameters;
+use super::scoped_lifts::ScopedLifts;
 use super::stored_functions::StoredFunctions;
 use super::template::Template;
 use super::template::type_names::TypeNames;
@@ -124,6 +125,11 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
         let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
         let mutability = Self::mutability(self.definition_locals.is_mutable(binder.binding));
         format!("{mutability}{name}{annotation}")
+    }
+
+    fn kept_binder(&mut self, binder: &TypedBinder) -> String {
+        self.locals.declared().declare(binder.binding);
+        self.local_binding(binder)
     }
 }
 
@@ -367,8 +373,8 @@ impl<'a> ExpressionEmitter<'a> {
         match &expr.kind {
             TypedExprKind::Control(TypedControl::Block(block)) => Some(self.block_contents(block)),
             TypedExprKind::Control(TypedControl::Match(matched)) => {
-                let arm = self.sole_sure_arm(matched)?;
-                Some(self.sure_arm_contents(&matched.value, arm))
+                let arm = matched.sole_sure_arm(self.program)?;
+                Some(self.sure_arm_contents(matched, arm))
             }
             TypedExprKind::Call(callee, arguments) => TypedLambda::inlinable_literal(callee)
                 .map(|lambda| self.inline_call_contents(lambda, arguments)),
@@ -521,8 +527,8 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn matching(&mut self, matched: &TypedMatch) -> Code {
-        if let Some(arm) = self.sole_sure_arm(matched) {
-            return self.sure_arm(&matched.value, arm);
+        if let Some(arm) = matched.sole_sure_arm(self.program) {
+            return self.sure_arm(matched, arm);
         }
         let value = self.expr(&matched.value).into_head();
         let mut fragments = vec![Fragment::Text("match ".to_string())];
@@ -555,29 +561,33 @@ impl<'a> ExpressionEmitter<'a> {
         arms.push(Fragment::Text("_ => unreachable!(),".to_string()));
     }
 
-    fn sole_sure_arm<'e>(&self, matched: &'e TypedMatch) -> Option<&'e TypedArm> {
-        TypedPattern::sole_sure_arm(matched, self.program)
+    fn sure_arm(&mut self, matched: &TypedMatch, arm: &TypedArm) -> Code {
+        Code::block(Fragment::braced(self.sure_arm_contents(matched, arm)))
     }
 
-    fn sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Code {
-        let statements = self.sure_arm_contents(value, arm);
-        Code::block(Fragment::braced(statements))
-    }
-
-    fn sure_arm_contents(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
-        let place = PatternPlace::of(&value.ty);
-        let value = self.expr(value);
+    fn sure_arm_contents(&mut self, matched: &TypedMatch, arm: &TypedArm) -> Vec<Fragment> {
+        let value = self.expr(&matched.value);
         self.locals.enter();
-        let PatternEmission { code, prologue, .. } = self.pattern(&arm.pattern, place);
-        let mut statements = vec![Fragment::Newline, Fragment::Text("let ".to_string())];
-        statements.extend(code.fragments);
-        statements.push(Fragment::Text(" = ".to_string()));
-        statements.extend(value.fragments);
-        statements.push(Fragment::Text(";".to_string()));
+        let (binding, prologue) = self.sure_binding(matched, arm, value);
+        let mut statements = vec![Fragment::Newline];
+        statements.extend(binding);
         let body = self.block_contents(&arm.body);
         statements.extend(Self::with_prologue(body, &prologue));
         self.locals.leave();
         statements
+    }
+
+    fn sure_binding(
+        &mut self,
+        matched: &TypedMatch,
+        arm: &TypedArm,
+        value: Code,
+    ) -> (Vec<Fragment>, Vec<Prologue>) {
+        let place = PatternPlace::of(&matched.value.ty);
+        match DeclaredBinder::of_sole_name(matched, &mut self.locals) {
+            Some(declared) => (declared.assigned(value), Vec::new()),
+            None => self.pattern(&arm.pattern, place).bound_to(value),
+        }
     }
 
     fn arm_head(
@@ -649,8 +659,8 @@ impl<'a> ExpressionEmitter<'a> {
         let TypedExprKind::Control(TypedControl::Match(matched)) = &only.kind else {
             return None;
         };
-        let arm = self.sole_sure_arm(matched)?;
-        let contents = self.sure_arm_contents(&matched.value, arm);
+        let arm = matched.sole_sure_arm(self.program)?;
+        let contents = self.sure_arm_contents(matched, arm);
         Some(Fragment::braced(Self::with_prologue(contents, prologue)))
     }
 
@@ -714,13 +724,9 @@ impl<'a> ExpressionEmitter<'a> {
         match &pattern.kind {
             TypedPatternKind::Wildcard => PatternShape::plain(Code::atom("_")),
             TypedPatternKind::Bind(binder) => {
-                let name = self.pattern_binding(binder);
-                PatternShape {
-                    guard: Code::atom("_"),
-                    binding: Code::atom(name.clone()),
-                    destructure: Code::atom(name),
-                    guards: Vec::new(),
-                    prologue: Vec::new(),
+                match DeclaredBinder::of(binder.binding, &mut self.locals) {
+                    Some(declared) => declared.shape(&mut self.locals),
+                    None => PatternShape::bound(Code::atom(self.pattern_binding(binder))),
                 }
             }
             TypedPatternKind::Variant(binding, _) => {
@@ -739,10 +745,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn pattern_binding(&mut self, binder: &TypedBinder) -> String {
-        let name = self.locals.bind(
-            binder.binding,
-            self.program.bindings.get(binder.binding).name(),
-        );
+        let name = self.bind_name(binder);
         if self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
             format!("mut {name}")
         } else {
@@ -763,10 +766,10 @@ impl<'a> ExpressionEmitter<'a> {
         binder: &TypedBinder,
         place: PatternPlace<'_>,
     ) -> PatternShape {
-        let name = self.locals.bind(
-            binder.binding,
-            self.program.bindings.get(binder.binding).name(),
-        );
+        if let Some(declared) = DeclaredBinder::of(binder.binding, &mut self.locals) {
+            return declared.boxed_shape(place, &mut self.locals);
+        }
+        let name = self.bind_name(binder);
         let expression = place.hidden(&name).unboxed();
         let peeled =
             match self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
@@ -774,15 +777,12 @@ impl<'a> ExpressionEmitter<'a> {
                 false => name.clone(),
             };
         PatternShape {
-            guard: Code::atom("_"),
-            binding: Code::atom(name.clone()),
-            destructure: Code::atom(name.clone()),
-            guards: Vec::new(),
             prologue: vec![Prologue::Peel {
                 binding: binder.binding,
                 statement: format!("let {peeled} = {expression};"),
                 expression,
             }],
+            ..PatternShape::bound(Code::atom(name))
         }
     }
 
@@ -1263,10 +1263,10 @@ impl<'a> ExpressionEmitter<'a> {
         value: &T,
         emit: impl FnOnce(&mut Self, &T) -> Code,
     ) -> PrecededCode {
-        let mut names = |base: &str| self.locals.temporary(base);
-        let lifted = LentTemporaries::new(self.program, self.plan, &mut names).lift(value);
+        let lifted = ScopedLifts::new(self.program, self.plan, &mut self.locals).lift(value);
         let statements = lifted.statements(self);
-        PrecededCode::new(statements, emit(self, lifted.value()))
+        let code = emit(self, lifted.value());
+        statements.precede(code)
     }
 
     fn let_value(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {

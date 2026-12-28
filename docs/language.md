@@ -52,6 +52,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [adjustment](language/adjustment.md) | the borrow, dereference or copy where a value meets an expected type, and bare text |
 | [try](language/try.md) | `try`, `let-try`, `try->` and error conversion |
 | [match](language/match.md) | patterns, arms and `let-match` |
+| [match-names](language/match-names.md) | a name that a borrow leaves a `match` arm with |
 | [enums](language/enums.md) | `enum`, `defenum`, cases and boxed payloads |
 | [structs](language/structs.md) | `defstruct`, constructors, field reads, and the traits that a struct gets |
 | [printing](language/printing.md) | printed forms, `show`, `display` and `println` |

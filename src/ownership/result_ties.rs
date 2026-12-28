@@ -183,7 +183,7 @@ impl<'p> ResultTies<'p> {
         let Type::Function(_, parameters, _) = &definition.value.ty else {
             return ties;
         };
-        let lenders = &self.program.ownership.stored_lenders;
+        let lenders = &self.program.ownership.lasting_lenders.parameters;
         let (stored, lent): (Vec<usize>, Vec<usize>) = (0..parameters.len())
             .filter(|position| ties.tie_at(*position).is_some())
             .partition(|position| lenders.include(definition.binding, *position));

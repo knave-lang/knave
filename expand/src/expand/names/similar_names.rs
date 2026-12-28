@@ -1,7 +1,6 @@
 use std::rc::Rc;
 
 use crate::core::{BindingId, ModuleId, Namespace};
-use crate::diagnostic::SimilarName;
 use crate::expand::bindings::Bindings;
 use crate::modules::ModuleRegistry;
 use crate::reader::Symbol;
@@ -26,14 +25,10 @@ impl<'t> SimilarNames<'t> {
     }
 
     pub(super) fn closest(&self, unknown: &Symbol, namespace: Namespace) -> Option<Rc<str>> {
-        let candidates: Vec<_> = self
-            .bindings
-            .visible_named_like(unknown, namespace)
-            .into_iter()
-            .filter(|(name, binding)| self.is_public(name, namespace, *binding))
-            .map(|(name, _)| name)
-            .collect();
-        SimilarName::closest(unknown.name(), &candidates)
+        let is_public = |name: &str, binding| self.is_public(name, namespace, binding);
+        self.bindings
+            .closest_visible(unknown, namespace, is_public)
+            .map(Rc::from)
     }
 
     fn is_public(&self, name: &str, namespace: Namespace, binding: BindingId) -> bool {

@@ -1,0 +1,52 @@
+(defstruct noisy
+  :name string)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop " (:name self))))
+
+(defstruct words
+  :all (vec str)
+  :owner noisy)
+
+(defstruct guard
+  :of (ref (vec int))
+  :words (vec str))
+
+(impl destructor guard
+  (drop (self)
+    (println "drop guard of " (len (:of self)))))
+
+(defn first-letter (text) (subs text 0 1))
+
+(defn words-of ((name (ref str)))
+  (->words :all (vec "lit" "mit")
+           :owner (->noisy :name (str name))))
+
+(defn change-what-the-guard-borrowed ()
+  (loop (i 0
+         names (vec 1))
+    (if (< i 2)
+      (recur (+ i
+                (len (match (->guard :of (ref names) :words (vec "lit"))
+                       (g (first-letter (at (:words g) 0))))))
+             (vec i i))
+      (println (len names)))))
+
+(defn main ()
+  (println (match (words-of "copied")
+             (w (first-letter (at (:all w) 0)))))
+  (println (match (words-of "paired")
+             (w (let-match ((pair _ b) (pair (as-str (:name (:owner w)))
+                                             "mate"))
+                  b))))
+  (local letters
+    (match (words-of "mapped")
+      (w (collect (map (iter (:all w)) (fn (x) (subs x 0 1)))))))
+  (println (len letters))
+  (change-what-the-guard-borrowed)
+  (match (pair (words-of "first") (words-of "second"))
+    ((pair a b)
+     (println (len (:all a)))
+     (as-str (:name (:owner b)))))
+  (println "end"))

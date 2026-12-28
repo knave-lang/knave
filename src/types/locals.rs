@@ -1,15 +1,18 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
 
 use super::copied_out::FunctionCopy;
 use super::ty::Type;
 use super::variant_arm_reference::VariantArmReference;
 use crate::core::BindingId;
 
+mod local_functions;
+use local_functions::LocalFunctions;
+
 #[derive(Default)]
 pub(super) struct Locals {
     types: FxHashMap<BindingId, Type>,
     variant_arms: FxHashMap<BindingId, VariantArmReference>,
-    function_borrows: FxHashSet<BindingId>,
+    functions: LocalFunctions,
 }
 
 impl Locals {
@@ -25,13 +28,16 @@ impl Locals {
         self.variant_arms.insert(binding, reference);
     }
 
-    pub(super) fn mark_function_borrow(&mut self, binding: BindingId) {
-        self.function_borrows.insert(binding);
+    pub(super) fn functions(&self) -> &LocalFunctions {
+        &self.functions
+    }
+
+    pub(super) fn functions_mut(&mut self) -> &mut LocalFunctions {
+        &mut self.functions
     }
 
     pub(super) fn copies_function(&self, binding: BindingId) -> bool {
-        self.function_borrows.contains(&binding)
-            && FunctionCopy::borrows_function(&self.types[&binding])
+        self.functions.is_borrowed(binding) && FunctionCopy::borrows_function(&self.types[&binding])
     }
 
     pub(super) fn variant_arm(&self, binding: BindingId) -> Option<VariantArmReference> {

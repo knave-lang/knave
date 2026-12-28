@@ -86,13 +86,15 @@ impl<'e> FormSelection<'e> {
         lambda: &Lambda,
         shape: &'s Type,
     ) -> Option<ExpectedFunction<'s>> {
-        let context = self.expectation?.context.clone();
+        let expectation = self.expectation?;
+        let context = expectation.context.clone();
         match shape {
             Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
                 Some(ExpectedFunction {
                     parameters,
                     result,
                     written: matches!(context, MismatchContext::Signature { .. }),
+                    written_parts: expectation.written_parts(),
                     context,
                 })
             }
@@ -160,8 +162,7 @@ impl<'e> FormSelection<'e> {
     }
 
     fn hint(&self) -> Option<Expectation<'e>> {
-        self.expectation
-            .map(|expectation| Expectation::plain(expectation.expected))
+        self.expectation.map(Expectation::without_context)
     }
 
     fn type_operation(&self, session: &mut TypingSession<'_>) -> Result<TypedExpr, Diagnostic> {

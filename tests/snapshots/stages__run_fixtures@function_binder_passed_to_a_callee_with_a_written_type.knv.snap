@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_binder_passed_to_a_callee_with_a_written_type.knv
+---
+2
+8
+3
+4
+5
+14
+6
+7
+0

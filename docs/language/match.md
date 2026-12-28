@@ -104,6 +104,23 @@ A name bound to a payload or a field declared with a function type is such a bor
 - the name itself where a `fn` type is written, such as a parameter, a field, a result or a `let` with a type
 - `(deref key)`
 
+A type is written where the source text holds it. A `fn` type that an earlier value or inference decides copies nothing, so the order of the values never decides what a later `set!` changes.
+
+An argument copies the function only when one of these callees writes a `fn` type at its position:
+
+- a definition or a trait method, through its signature or a type on its parameter
+- a parameter, a local or a field whose own type is written
+- a closure called where it stands, or bound by a `let`, through a type on its parameter
+- `recur`, through the written type of the parameter or the `loop` name
+
+An alias such as `(let (f act) (f key))`, a branch `((if flag act other) key)`, a name that a pattern binds and the result of a call write no type, also when a function with a signature stands behind them. An argument to them is `L0401`.
+
+A constructor or an `assoc` copies the function where the declaration writes a `fn` type for the field or the payload. A field declared as a type parameter keeps the borrow, so `(assoc (->cell :v double) :v key)` is `L0401`.
+
+The type of a result or of a `let` reaches the name through an arm of a `match`, the last form of a function's body and a case such as `some`. It does not reach the name through `if`, `cond`, `do`, `let`, `vec` or the type parameter of a struct, and an argument's type does not reach into `some`. Those are `L0401`, and `(deref key)` repairs them.
+
+`set!` of a local with a written `fn` type to the name is `L0401` too.
+
 Every other use gets the borrow. With `chosen : (ref rule)` and the case `(by-key (fn ((ref user)) u16))`, the arm `((by-key key) (key someone))` emits `Rule::ByKey(key) => key(someone)`, and passing `key` to a parameter with a written `fn` type emits `*key`.
 
 So a name beside a function is `L0401`, as in `(if flag key double)`, and `(let (kept key) (kept 3))` is `L0403`. Write `(deref key)` there to copy the function.

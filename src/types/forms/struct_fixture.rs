@@ -18,6 +18,7 @@ use crate::types::problems::{BorrowedStruct, OwnerName, PathProblems, TypeProble
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::LiteralKind;
+use crate::types::written_parameters::WrittenParts;
 
 pub(in crate::types) struct StructFixture {
     pub(in crate::types) base: Type,
@@ -135,6 +136,10 @@ impl StructDeclarations for StructFixture {
             (Rc::from("x"), arguments[0].clone()),
             (Rc::from("y"), Type::unit()),
         ]
+    }
+
+    fn written_fields(&self, _binding: BindingId) -> WrittenParts {
+        WrittenParts::all_whole()
     }
 
     fn is_struct(&self, binding: BindingId) -> bool {

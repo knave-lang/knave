@@ -1,16 +1,18 @@
-use super::{ArgumentListTyping, CalleeParameterFacts, CalleePassings};
+use super::{ArgumentListTyping, CalleePassings, CalleeTexts, ExpectedFunction};
 use crate::core::{Expr, ExprKind};
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
-use crate::types::function_shape::FunctionShape;
+use crate::types::problems::MismatchContext;
 use crate::types::ty::Type;
-use crate::types::typed::{Borrow, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::typed::{Borrow, TypedExpr};
+use crate::types::written_parameters::WrittenExtent;
 
 pub(super) struct PassedArgument<'a> {
     parameter: &'a Type,
     argument: &'a Expr,
     site: ArgumentSite<'a>,
+    written: Option<WrittenExtent>,
 }
 
 impl<'a> PassedArgument<'a> {
@@ -19,7 +21,12 @@ impl<'a> PassedArgument<'a> {
             parameter,
             argument,
             site,
+            written: None,
         }
+    }
+
+    pub(super) fn written(self, written: Option<WrittenExtent>) -> Self {
+        Self { written, ..self }
     }
 
     pub(super) fn infer<C: ArgumentListTyping>(
@@ -35,7 +42,7 @@ impl<'a> PassedArgument<'a> {
             } else {
                 context.type_child(argument)?
             };
-            let value = if self.declares_a_function(context) {
+            let value = if self.writes_a_function(context) {
                 context.copy_bound_function(value)
             } else {
                 value
@@ -45,24 +52,30 @@ impl<'a> PassedArgument<'a> {
         };
         match context.shallow(parameter) {
             Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
-                let shape = FunctionShape {
-                    parameters,
-                    result: *result,
+                let expected = ExpectedFunction {
+                    parameters: &parameters,
+                    result: &result,
+                    context: MismatchContext::Plain,
+                    written: true,
+                    written_parts: self.written_extent(context).of_parts(parameter),
                 };
-                context.type_closure_argument(lambda, argument.span(), &shape)
+                context.type_closure_argument(lambda, argument.span(), expected)
             }
             _ => context.type_child(argument),
         }
     }
 
-    fn declares_a_function(&self, context: &impl CalleeParameterFacts) -> bool {
+    fn writes_a_function(&self, context: &impl CalleeTexts) -> bool {
         matches!(self.parameter, Type::Function(..))
-            && match self.site.callee.map(|callee| &callee.kind) {
-                Some(TypedExprKind::Leaf(TypedLeaf::Global(function, _))) => {
-                    context.written_at(*function, self.site.position)
-                }
-                _ => true,
-            }
+            && self.written_extent(context) != WrittenExtent::Nowhere
+    }
+
+    fn written_extent(&self, context: &impl CalleeTexts) -> WrittenExtent {
+        match (self.written, self.site.callee) {
+            (Some(written), _) => written,
+            (None, Some(callee)) => context.written_parameter(callee, self.site.position),
+            (None, None) => WrittenExtent::Nowhere,
+        }
     }
 
     pub(super) fn pass<C: CalleePassings>(

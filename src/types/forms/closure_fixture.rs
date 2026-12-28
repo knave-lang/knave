@@ -23,6 +23,7 @@ use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{
     TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda,
 };
+use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) struct Fit {
     pub(in crate::types) expected: Type,
@@ -111,6 +112,7 @@ impl ClosureFixture {
             result,
             context: Self::signature(),
             written,
+            written_parts: WrittenExtent::Whole,
         }
     }
 

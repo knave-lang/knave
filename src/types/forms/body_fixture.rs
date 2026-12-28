@@ -18,6 +18,7 @@ use crate::types::typed::TypedExpr;
 pub(in crate::types) struct BodyFixture {
     pub(in crate::types) fitted: Vec<Type>,
     pub(in crate::types) bound: Vec<(BindingId, Type)>,
+    pub(in crate::types) written: Vec<BindingId>,
     pub(in crate::types) stack_marks: Vec<usize>,
 }
 
@@ -130,5 +131,9 @@ impl AnnotationLowering for BodyFixture {
 impl LocalScope for BodyFixture {
     fn bind_local(&mut self, binding: BindingId, ty: Type) {
         self.bound.push((binding, ty));
+    }
+
+    fn mark_written_type(&mut self, binding: BindingId) {
+        self.written.push(binding);
     }
 }

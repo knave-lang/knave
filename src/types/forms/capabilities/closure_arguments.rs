@@ -1,7 +1,7 @@
 use crate::core::Lambda;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::function_shape::FunctionShape;
+use crate::types::forms::ExpectedFunction;
 use crate::types::typed::TypedExpr;
 
 pub(in crate::types) trait ClosureArguments {
@@ -9,6 +9,6 @@ pub(in crate::types) trait ClosureArguments {
         &mut self,
         lambda: &Lambda,
         span: Span,
-        parameter: &FunctionShape,
+        expected: ExpectedFunction<'_>,
     ) -> Result<TypedExpr, Diagnostic>;
 }

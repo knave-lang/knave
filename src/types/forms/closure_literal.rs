@@ -12,13 +12,14 @@ use crate::types::access::FormContext;
 use crate::types::bounds::{BoundOrigin, BoundOrigins};
 use crate::types::expectation::Expectation;
 use crate::types::function_frame::FunctionFrame;
-use crate::types::function_shape::FunctionShape;
 use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
 use crate::types::problems::MismatchContext;
+use crate::types::recur_target::RecurTarget;
 use crate::types::result_span::ResultSpan;
 use crate::types::returned_call::ReturnedCall;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
+use crate::types::written_parameters::WrittenExtent;
 use crate::types::{ClosureFacts, ClosureKind};
 
 pub(in crate::types) struct ClosureLiteral<'e> {
@@ -79,8 +80,16 @@ impl ClosureLiteral<'_> {
         for (position, param) in self.lambda.params.iter().enumerate() {
             let expected = self.expected_parameter(position);
             params.push(ParameterBinding::new(context).bind(param, expected)?);
+            if self.writes_type_of(param) {
+                context.mark_written_type(param.binding);
+            }
         }
         Ok(params)
+    }
+
+    fn writes_type_of(&self, param: &Binder) -> bool {
+        param.annotation.is_some()
+            || (self.expected.as_ref()).is_some_and(ExpectedFunction::is_signed)
     }
 
     fn expected_parameter(&self, position: usize) -> Option<ExpectedParameter<'_>> {
@@ -100,6 +109,22 @@ impl ClosureLiteral<'_> {
         }
     }
 
+    fn written_result(&self) -> WrittenExtent {
+        (self.expected.as_ref()).map_or(WrittenExtent::Nowhere, |expected| expected.written_parts)
+    }
+
+    fn written_parameters(&self) -> Vec<WrittenExtent> {
+        (self.lambda.params.iter())
+            .map(|param| {
+                if self.writes_type_of(param) {
+                    WrittenExtent::Whole
+                } else {
+                    WrittenExtent::Nowhere
+                }
+            })
+            .collect()
+    }
+
     fn mismatch_context(&self) -> MismatchContext {
         (self.expected.as_ref()).map_or(MismatchContext::Plain, |expected| expected.context.clone())
     }
@@ -113,14 +138,16 @@ impl ClosureLiteral<'_> {
     where
         C: BodyTyping + TypeFitting + FunctionFrames + ClosureResultViewing + InferredSpanHolder,
     {
-        let frame = FunctionFrame::new(
-            Self::parameter_types(params),
-            result.clone(),
-            ReturnedCall::of(self.lambda),
-        );
+        let target = RecurTarget {
+            parameters: Self::parameter_types(params),
+            written: self.written_parameters(),
+            result: result.clone(),
+        };
+        let frame = FunctionFrame::new(target, ReturnedCall::of(self.lambda));
         let inferred = context.within_frame(frame, |context| {
             InferredSpan::around(context, self.span, |context| {
-                let tail = Expectation::new(result, self.mismatch_context());
+                let tail = Expectation::new(result, self.mismatch_context())
+                    .written(self.written_result());
                 Body::new(&self.lambda.body).type_with(context, Some(tail))
             })
         });
@@ -219,15 +246,9 @@ impl<C: FormContext> ClosureArguments for C {
         &mut self,
         lambda: &Lambda,
         span: Span,
-        parameter: &FunctionShape,
+        expected: ExpectedFunction<'_>,
     ) -> Result<TypedExpr, Diagnostic> {
-        let expectation = ExpectedFunction {
-            parameters: &parameter.parameters,
-            result: &parameter.result,
-            context: MismatchContext::Plain,
-            written: true,
-        };
-        ClosureLiteral::new(lambda, span, Some(expectation)).type_against(self, None)
+        ClosureLiteral::new(lambda, span, Some(expected)).type_against(self, None)
     }
 }
 

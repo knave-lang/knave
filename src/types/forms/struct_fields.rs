@@ -7,14 +7,16 @@ use crate::source::Span;
 use crate::types::labeled_fields::LabeledFields;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
+use crate::types::written_parameters::WrittenParts;
 
 pub(in crate::types) struct StructFields {
     owner: BindingId,
     declared: Vec<(Rc<str>, Type)>,
+    written: WrittenParts,
 }
 
 impl StructFields {
-    pub(in crate::types) fn declared_by<C: StructConstructionTyping>(
+    pub(in crate::types) fn constructed<C: StructConstructionTyping>(
         context: &C,
         binding: BindingId,
         arguments: &[Type],
@@ -22,6 +24,18 @@ impl StructFields {
         Self {
             owner: binding,
             declared: context.instantiated_fields(binding, arguments),
+            written: WrittenParts::all_whole(),
+        }
+    }
+
+    pub(in crate::types) fn updated<C: StructConstructionTyping>(
+        context: &C,
+        binding: BindingId,
+        arguments: &[Type],
+    ) -> Self {
+        Self {
+            written: context.written_fields(binding),
+            ..Self::constructed(context, binding, arguments)
         }
     }
 
@@ -30,7 +44,7 @@ impl StructFields {
         context: &mut C,
         given: &[(FieldLabel, Expr)],
     ) -> Result<Vec<(FieldLabel, TypedExpr)>, Diagnostic> {
-        let (typed, _) = self.labeled(given).type_values(context)?;
+        let (typed, _) = self.labeled(given).type_values(context, &self.written)?;
         let labels = given.iter().map(|(label, _)| label.clone());
         Ok(labels.zip(typed).collect())
     }

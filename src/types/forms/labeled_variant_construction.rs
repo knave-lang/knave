@@ -60,11 +60,10 @@ where
         context: &mut C,
         hint: Option<Expectation>,
     ) -> Result<TypedExpr, Diagnostic> {
-        let expected = hint.map(|hint| hint.expected);
-        let site = context.variant_site(self.binding, expected);
+        let site = context.variant_site(self.binding, hint.as_ref());
         let declared = self.declared_fields(context, &site)?;
         let labeled = LabeledFields::new(self.binding, &declared, self.fields);
-        let (typed, order) = labeled.type_values(context)?;
+        let (typed, order) = labeled.type_values(context, &site.written)?;
         labeled.require_every_field(context, self.span)?;
         Ok(TypedExpr {
             kind: TypedExprKind::Variant(self.binding, typed, order),
@@ -92,6 +91,7 @@ mod tests {
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind};
     use crate::types::variant_site::VariantSite;
+    use crate::types::written_parameters::WrittenParts;
 
     struct LabeledVariantFixture {
         labels: Option<Vec<Rc<str>>>,
@@ -201,8 +201,8 @@ mod tests {
     }
 
     impl VariantSites for LabeledVariantFixture {
-        fn variant_site(&mut self, _binding: BindingId, expected: Option<&Type>) -> VariantSite {
-            self.site_expected = Some(expected.cloned());
+        fn variant_site(&mut self, _binding: BindingId, hint: Option<&Expectation>) -> VariantSite {
+            self.site_expected = Some(hint.map(|hint| hint.expected.clone()));
             VariantSite {
                 info: VariantInfo {
                     owner: Self::OWNER,
@@ -211,6 +211,7 @@ mod tests {
                 },
                 type_arguments: vec![Self::type_argument()],
                 payload: vec![Self::first_type(), Self::second_type()],
+                written: WrittenParts::all_whole(),
             }
         }
 

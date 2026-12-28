@@ -10,6 +10,8 @@ use super::variant_names::VariantNames;
 use super::variant_payloads::VariantPayloads;
 use super::variant_site::VariantSite;
 use super::variant_target::VariantTarget;
+use super::written_parameters::WrittenExtent;
+use super::written_parameters::WrittenParts;
 use crate::core::{BindingId, BindingKind, QualifiedName, VariantInfo};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -27,14 +29,17 @@ impl<'a> VariantCandidates<'a> {
     pub(super) fn variant_site(
         &mut self,
         binding: BindingId,
-        expected: Option<&Type>,
+        hint: Option<&Expectation>,
     ) -> VariantSite {
         let info = self.variant_info(binding);
-        let type_arguments = match expected.map(|expected| self.unifier.shallow(expected)) {
-            Some(Type::Named(expected_owner, arguments)) if expected_owner == info.owner => {
-                arguments
+        let expected = hint.map(|hint| (self.unifier.shallow(hint.expected), hint.written_parts()));
+        let (type_arguments, written) = match expected {
+            Some((Type::Named(expected_owner, arguments), written))
+                if expected_owner == info.owner =>
+            {
+                (arguments, self.written_payload(info, written))
             }
-            _ => self.fresh_arguments(info.owner),
+            _ => (self.fresh_arguments(info.owner), WrittenParts::all_whole()),
         };
         let shape = self.tables.declarations.types().enums.variant_shape(info);
         let stored = shape.storage(&type_arguments, self.unifier);
@@ -44,7 +49,19 @@ impl<'a> VariantCandidates<'a> {
             info,
             type_arguments,
             payload,
+            written,
         }
+    }
+
+    fn written_payload(&self, info: VariantInfo, arguments: WrittenExtent) -> WrittenParts {
+        if arguments == WrittenExtent::Whole {
+            return WrittenParts::all_whole();
+        }
+        let definition = self.tables.declarations.types().enums.get(info.owner);
+        let declared = definition.map_or_else(Vec::new, |definition| {
+            definition.variants[info.index].payload_types()
+        });
+        WrittenParts::of_declared(&declared)
     }
 
     pub(super) fn short_pattern_target(
@@ -160,6 +177,7 @@ mod tests {
     use super::super::ty::Type;
     use crate::core::{BindingId, PatternArguments, VariantInfo};
     use crate::diagnostic::FinishedMessage;
+    use crate::types::expectation::Expectation;
 
     struct VariantCandidatesFixture {
         passing: PassingFixture,
@@ -259,7 +277,8 @@ mod tests {
         let mut fixture = VariantCandidatesFixture::new();
         let red = fixture.case("light/red");
         let expected = Type::Named(fixture.case("paint"), vec![Type::bool()]);
-        let site = (fixture.passing.variant_candidates()).variant_site(red, Some(&expected));
+        let site = (fixture.passing.variant_candidates())
+            .variant_site(red, Some(&Expectation::plain(&expected)));
         assert!(site.type_arguments.is_empty());
     }
 }

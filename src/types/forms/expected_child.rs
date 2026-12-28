@@ -2,7 +2,6 @@ use super::{ExpectedBorrows, ExpectedChildTyping, FunctionCopying, TypeFitting};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::types::expectation::Expectation;
-use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 
 pub(in crate::types) struct ExpectedChild<'e> {
@@ -20,9 +19,10 @@ impl<'e> ExpectedChild<'e> {
         C: ExpectedChildTyping + ExpectedBorrows + TypeFitting + FunctionCopying,
     {
         let value = context.type_child_guided_by(self.child, &self.expectation)?;
-        let value = match self.expectation.expected {
-            Type::Function(..) => context.copy_bound_function(value),
-            _ => context.fit_borrow(value, self.expectation.expected),
+        let value = if self.expectation.writes_function() {
+            context.copy_bound_function(value)
+        } else {
+            context.fit_borrow(value, self.expectation.expected)
         };
         context.fit(self.expectation, &value.ty, value.span)?;
         Ok(value)

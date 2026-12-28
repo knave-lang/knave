@@ -38,7 +38,7 @@ impl<C: StructUpdateTyping> ExpressionForm<C> for StructUpdate<'_> {
             |borrowed: &BorrowedStruct| PathProblems::borrowed_update_base(borrowed, base.span);
         let owner = UpdatedOwner::new(&labels, self.span, &refuse_borrowed);
         let (binding, arguments) = owner.resolve(context, &base.ty, base.span)?;
-        let fields = StructFields::declared_by(context, binding, &arguments);
+        let fields = StructFields::updated(context, binding, &arguments);
         let typed_fields = fields.type_values(context, self.fields)?;
         Ok(TypedExpr {
             kind: TypedExprKind::Struct(TypedStructExpr::Update(

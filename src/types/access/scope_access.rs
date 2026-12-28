@@ -32,6 +32,11 @@ impl<C: ScopeAccess> LocalScope for C {
     fn bind_local(&mut self, binding: BindingId, ty: Type) {
         self.scope_mut().locals_mut().bind(binding, ty);
     }
+
+    fn mark_written_type(&mut self, binding: BindingId) {
+        let functions = self.scope_mut().locals_mut().functions_mut();
+        functions.mark_written(binding);
+    }
 }
 
 impl<C: ScopeAccess> FunctionCopying for C {

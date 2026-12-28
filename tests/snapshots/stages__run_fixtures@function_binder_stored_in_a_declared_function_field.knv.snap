@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_binder_stored_in_a_declared_function_field.knv
+---
+11
+1
+21
+0
+32
+42

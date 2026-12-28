@@ -20,6 +20,7 @@ use crate::types::structs::StructDefinition;
 use crate::types::try_source::TrySource;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::TypedExpr;
+use crate::types::written_parameters::WrittenParts;
 
 pub(in crate::types) trait DeclarationAccess {
     fn declarations(&self) -> &Declarations;
@@ -144,6 +145,12 @@ impl<C: DeclarationAccess + ShallowResolution> StructDeclarations for C {
             .get(binding)
             .map(|definition| definition.instantiated_fields(arguments))
             .unwrap_or_default()
+    }
+
+    fn written_fields(&self, binding: BindingId) -> WrittenParts {
+        let definition = self.declarations().types().structs.get(binding);
+        let declared = definition.map_or_else(Vec::new, StructDefinition::field_types);
+        WrittenParts::of_declared(&declared)
     }
 
     fn is_struct(&self, binding: BindingId) -> bool {

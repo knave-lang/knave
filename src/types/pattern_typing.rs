@@ -353,7 +353,7 @@ impl<'a> PatternTyping<'a> {
         for (pattern, declared) in patterns.iter().zip(declared) {
             if let (TypedPatternKind::Bind(binder), Type::Function(..)) = (&pattern.kind, declared)
             {
-                self.locals.mark_function_borrow(binder.binding);
+                self.locals.functions_mut().mark_borrowed(binder.binding);
             }
         }
     }

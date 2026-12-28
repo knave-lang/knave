@@ -9,6 +9,7 @@ use crate::types::forms::{Bindings, ExpectedChildTyping};
 use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
+use crate::types::written_parameters::WrittenParts;
 
 pub(super) struct LabeledFields<'f> {
     owner: BindingId,
@@ -32,12 +33,14 @@ impl<'f> LabeledFields<'f> {
     pub(super) fn type_values<C: Bindings + ExpectedChildTyping>(
         &self,
         context: &mut C,
+        written: &WrittenParts,
     ) -> Result<(Vec<TypedExpr>, FieldOrder), Diagnostic> {
         let mut typed = Vec::new();
         let mut order = Vec::new();
         for (written_position, (_, value)) in self.given.iter().enumerate() {
             let (position, field_type) = self.declared_field(context, written_position)?;
-            typed.push(context.type_child_against(value, Expectation::plain(field_type))?);
+            let expectation = Expectation::plain(field_type).written(written.at(position));
+            typed.push(context.type_child_against(value, expectation)?);
             order.push(position);
         }
         Ok((typed, FieldOrder::of(order)))

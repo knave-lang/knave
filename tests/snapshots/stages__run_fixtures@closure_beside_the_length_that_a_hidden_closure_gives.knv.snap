@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_beside_the_length_that_a_hidden_closure_gives.knv
+---
+33
+x

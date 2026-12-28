@@ -1,0 +1,13 @@
+(defn length-of (text)
+  (fn () (len text)))
+
+(defn main ()
+  (local text (str "abc"))
+  (local shown (as-str text))
+  (local lengths
+    (pair ((length-of shown))
+      (fn () (len shown))))
+  (println (first lengths)
+           ((second lengths)))
+  (set! text (str "x"))
+  (println text))

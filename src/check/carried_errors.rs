@@ -1,4 +1,5 @@
 use super::held_refusals::HeldRefusals;
+use super::refused_runs::RefusedRuns;
 use super::refused_typing::RefusedTyping;
 use crate::diagnostic::Diagnostics;
 use crate::ownership::{KeptValueReports, OwnershipErrors, PostponedErrors};
@@ -33,21 +34,21 @@ impl CarriedErrors {
         }
     }
 
-    pub(super) fn with_the_latest_run_replaced_by(self, refused: RefusedTyping) -> Diagnostics {
+    pub(super) fn with_the_latest_run_replaced_by(self, refused: RefusedTyping) -> RefusedRuns {
         let mut found = refused.run.diagnostics;
         let certain = self.refusals.into_certain_errors();
         if certain.is_empty() {
-            return (self.kept_values.without_local_borrows())
-                .followed_by(refused.kept_values)
-                .joined_to(self.postponed.joined_to(found));
+            let kept_values =
+                (self.kept_values.without_local_borrows()).followed_by(refused.kept_values);
+            return RefusedRuns::Typing(kept_values.joined_to(self.postponed.joined_to(found)));
         }
         found.retain(|diagnostic| !diagnostic.severity().is_error());
         found.extend(certain);
-        self.kept_values.joined_to(self.postponed.joined_to(found))
+        RefusedRuns::Ownership(self.kept_values.joined_to(self.postponed.joined_to(found)))
     }
 
-    pub(super) fn with_the_latest_run_added_to(self, mut found: Diagnostics) -> Diagnostics {
-        found.extend(self.refusals.into_errors());
+    pub(super) fn into_errors(self) -> Diagnostics {
+        let mut found = self.refusals.into_errors();
         found.extend(self.of_the_latest_run);
         self.kept_values.joined_to(self.postponed.joined_to(found))
     }

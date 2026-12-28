@@ -8,6 +8,7 @@ mod ownership_run;
 mod refused;
 mod refused_check;
 mod refused_program;
+mod refused_runs;
 mod refused_typing;
 mod run_memory;
 
@@ -23,6 +24,7 @@ use final_errors::FinalErrors;
 use ownership_run::OwnershipRun;
 use refused_check::RefusedCheck;
 use refused_program::RefusedProgram;
+use refused_runs::RefusedRuns;
 use run_memory::RunMemory;
 
 use crate::core::BindingId;
@@ -41,7 +43,7 @@ impl ProgramChecker {
     #[inline(never)]
     pub fn check<Gate: OwnershipGate>(program: &Program) -> Result<TypedProgram, Diagnostics> {
         let mut runs = CheckRuns::<Gate>::new(program, LearnedFacts::default());
-        let checked = (runs.typed())
+        let checked = (runs.typed().map_err(RefusedRuns::into_diagnostics))
             .and_then(MainResult::check)
             .and_then(EndlessInstantiationCheck::check)
             .and_then(Gate::check_after_the_final_run);
@@ -50,7 +52,7 @@ impl ProgramChecker {
 
     fn check_with_every_function_reached<Gate: OwnershipGate>(
         program: &Program,
-    ) -> Result<TypedProgram, Diagnostics> {
+    ) -> Result<TypedProgram, RefusedRuns> {
         CheckRuns::<Gate>::new(program, LearnedFacts::with_every_function_reached()).typed()
     }
 
@@ -99,7 +101,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         }
     }
 
-    fn typed(&mut self) -> Result<TypedProgram, Diagnostics> {
+    fn typed(&mut self) -> Result<TypedProgram, RefusedRuns> {
         let typed = self.pinned().or_else(|refused| {
             let unreached = self.learned.latest.unreached().bodies_in(&self.graph);
             RefusedProgram::new(refused, unreached).judged_by(|| {
@@ -110,22 +112,20 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         Ok(typed)
     }
 
-    fn pinned(&mut self) -> Result<TypedProgram, Diagnostics> {
+    fn pinned(&mut self) -> Result<TypedProgram, RefusedRuns> {
         let first = self.open_run()?;
-        let last = self.finish(first)?;
-        let mut typed = (self.with_final_type_texts(last)).map_err(|refused| {
-            std::mem::take(&mut self.carried).with_the_latest_run_added_to(refused)
-        })?;
+        let mut last = self.finish(first)?;
+        last.program = self.without_carried_errors(last.program)?;
+        let mut typed = (self.with_final_type_texts(last)).map_err(RefusedRuns::Typing)?;
         typed.checking.inferred_expressions = self.inferred_expressions;
-        self.without_carried_errors(typed)
+        Ok(typed)
     }
 
-    fn without_carried_errors(&mut self, typed: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+    fn without_carried_errors(&mut self, typed: TypedProgram) -> Result<TypedProgram, RefusedRuns> {
         if self.carried.is_empty() {
             return Ok(typed);
         }
-        let found =
-            std::mem::take(&mut self.carried).with_the_latest_run_added_to(Diagnostics::default());
+        let found = std::mem::take(&mut self.carried).into_errors();
         FinalErrors::new(found, typed)
             .judged_by(|| ProgramChecker::check_with_every_function_reached::<Gate>(self.program))
     }
@@ -160,7 +160,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             .map_err(|refused| refused.diagnostics)
     }
 
-    fn finish(&mut self, first: CheckedProgram) -> Result<CheckedProgram, Diagnostics> {
+    fn finish(&mut self, first: CheckedProgram) -> Result<CheckedProgram, RefusedRuns> {
         self.learn_from(&first);
         if self.is_settled(&first) {
             return Ok(first);
@@ -191,7 +191,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             && !first.program.generic_origins.has_literals()
     }
 
-    fn pin_open_literals(&mut self) -> Result<Option<CheckedProgram>, Diagnostics> {
+    fn pin_open_literals(&mut self) -> Result<Option<CheckedProgram>, RefusedRuns> {
         if self.pinning.is_empty() {
             return Ok(None);
         }
@@ -208,7 +208,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     fn pin_until_stable(
         &mut self,
         inherited: &InheritedRules,
-    ) -> Result<CheckedProgram, Diagnostics> {
+    ) -> Result<CheckedProgram, RefusedRuns> {
         loop {
             let checked = self.attempt(inherited.clone())?;
             let next = self.new_pins(&checked.instantiations);
@@ -223,11 +223,11 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         Pinning::of(report).unknown_to(&self.pinning)
     }
 
-    fn open_run(&mut self) -> Result<CheckedProgram, Diagnostics> {
+    fn open_run(&mut self) -> Result<CheckedProgram, RefusedRuns> {
         self.attempt(InheritedRules::default())
     }
 
-    fn attempt(&mut self, inherited: InheritedRules) -> Result<CheckedProgram, Diagnostics> {
+    fn attempt(&mut self, inherited: InheritedRules) -> Result<CheckedProgram, RefusedRuns> {
         match (self.typed_with_known_copies_on_refusal(inherited)).or_else(RefusedCheck::held) {
             Ok(checked) => Ok(self.carrying_errors_of(checked)),
             Err(mut refused) => {

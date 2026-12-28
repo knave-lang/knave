@@ -57,8 +57,10 @@ impl<'e> FieldOwner<'e> {
                 context.fit(Expectation::plain(&expected), owner, self.label.span)?;
                 Ok((pinned.binding(), arguments))
             }
-            None => Err((context.field_visibility())
-                .no_visible_declarer(self.label, FieldOwnerProblems::undeclared)),
+            None => {
+                let similar = context.field_visibility().closest_field(self.label);
+                Err(FieldOwnerProblems::undeclared(self.label, similar))
+            }
         }
     }
 }

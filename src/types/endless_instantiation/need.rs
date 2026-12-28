@@ -11,8 +11,14 @@ use crate::types::typed::TypedExpr;
 pub(super) struct Need {
     target: NeedTarget,
     ty: Type,
-    site: Span,
+    site: NeedSite,
     argument_sites: Rc<[Span]>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct NeedSite {
+    pub(super) call: Span,
+    pub(super) named_at: Span,
 }
 
 impl Need {
@@ -20,7 +26,10 @@ impl Need {
         Some(Self {
             target: NeedTarget::named_by(used)?,
             ty: used.ty.clone(),
-            site,
+            site: NeedSite {
+                call: site,
+                named_at: used.span,
+            },
             argument_sites,
         })
     }
@@ -46,7 +55,7 @@ impl Need {
         &self.ty
     }
 
-    pub(super) fn site(&self) -> Span {
+    pub(super) fn site(&self) -> NeedSite {
         self.site
     }
 
@@ -54,6 +63,6 @@ impl Need {
         self.argument_sites
             .get(position)
             .copied()
-            .unwrap_or(self.site)
+            .unwrap_or(self.site.call)
     }
 }

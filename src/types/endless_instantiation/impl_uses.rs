@@ -1,15 +1,17 @@
 use rustc_hash::FxHashSet;
 
-use super::{ImplArguments, Implementations, Instance, RequiredInstances};
+use super::{ImplArguments, Implementations, Instance, PassedInstance, RequiredInstances};
 use crate::core::BindingId;
-use crate::types::ty::{GenericParam, Type};
+use crate::types::function_uses::NamedUse;
+use crate::types::ty::{GenericId, GenericParam, Type};
 use crate::types::typed::TypedProgram;
 use crate::types::typed_trait_impl::TypedTraitImpl;
 
 pub(super) struct ImplUses<'p> {
     program: &'p TypedProgram,
     implementations: &'p Implementations<'p>,
-    met: FxHashSet<(BindingId, Type)>,
+    passed_by: Option<NamedUse>,
+    met: FxHashSet<(BindingId, Type, Option<NamedUse>)>,
     arguments: ImplArguments,
 }
 
@@ -18,6 +20,7 @@ impl<'p> ImplUses<'p> {
         Self {
             program,
             implementations,
+            passed_by: None,
             met: FxHashSet::default(),
             arguments: ImplArguments::default(),
         }
@@ -26,14 +29,29 @@ impl<'p> ImplUses<'p> {
     pub(super) fn in_instances<'i>(
         mut self,
         instances: impl Iterator<Item = &'i Instance>,
-    ) -> ImplArguments {
-        for instance in instances.filter(|instance| !instance.arguments().is_empty()) {
+    ) -> Self {
+        for instance in instances {
+            self.enter(instance);
+        }
+        self
+    }
+
+    pub(super) fn passed_in(mut self, passed: &[PassedInstance]) -> ImplArguments {
+        for PassedInstance {
+            instance,
+            passed_by,
+        } in passed
+        {
+            self.passed_by = Some(*passed_by);
             self.enter(instance);
         }
         self.arguments
     }
 
     fn enter(&mut self, instance: &Instance) {
+        if instance.arguments().is_empty() {
+            return;
+        }
         let method = instance.definition();
         if let Some(implementation) = self.implementations.implementing(method) {
             self.apply(implementation, instance.arguments());
@@ -52,7 +70,8 @@ impl<'p> ImplUses<'p> {
     }
 
     fn meet(&mut self, trait_binding: BindingId, implementor: &Type) {
-        if !self.met.insert((trait_binding, implementor.clone())) {
+        let met = (trait_binding, implementor.clone(), self.passed_by);
+        if !self.met.insert(met) {
             return;
         }
         match (self.implementations).selected(trait_binding, implementor) {
@@ -72,10 +91,17 @@ impl<'p> ImplUses<'p> {
         for method in &implementation.methods {
             if let Some(definition) = self.implementations.definition(method.binding) {
                 for (param, argument) in definition.scheme.params.iter().zip(arguments) {
-                    self.arguments.give(param.id, argument);
+                    self.give(param.id, argument);
                 }
             }
         }
         self.meet_bounds(&implementation.params, arguments);
+    }
+
+    fn give(&mut self, parameter: GenericId, argument: &Type) {
+        match self.passed_by {
+            Some(passed_by) => self.arguments.pass(parameter, argument, passed_by),
+            None => self.arguments.give(parameter, argument),
+        }
     }
 }

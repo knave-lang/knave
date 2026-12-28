@@ -137,8 +137,8 @@ impl DeclarationEntries for TypeChecker {
             .add_structural(structural);
     }
 
-    fn enter_field_traits(&mut self) {
-        let fields = self.struct_field_traits().of_shared_fields();
+    fn enter_field_traits(&mut self, modules: &[CoreModule]) {
+        let fields = self.struct_field_traits().of_shared_fields(modules);
         (self.declarations.builder().traits()).enter_field_traits(fields, &mut self.bindings);
     }
 

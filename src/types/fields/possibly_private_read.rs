@@ -1,4 +1,5 @@
-use crate::core::FieldLabel;
+use super::judged_reads::ReadInMember;
+use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::ty::{GenericId, Type};
 use crate::types::unborrowed::Unborrowed;
@@ -7,6 +8,7 @@ use crate::types::unifier::Unifier;
 pub struct PossiblyPrivateRead {
     owner: Type,
     label: FieldLabel,
+    member: Option<BindingId>,
 }
 
 #[derive(PartialEq, Eq, Hash)]
@@ -17,7 +19,22 @@ pub(in crate::types) enum ReadSource<'r> {
 
 impl PossiblyPrivateRead {
     pub(in crate::types) fn new(owner: Type, label: FieldLabel) -> Self {
-        Self { owner, label }
+        Self {
+            owner,
+            label,
+            member: None,
+        }
+    }
+
+    pub(in crate::types) fn written_in(self, member: Option<BindingId>) -> Self {
+        Self { member, ..self }
+    }
+
+    pub(in crate::types) fn by_name_in_member(&self) -> Option<ReadInMember> {
+        let is_by_name = matches!(self.owner, Type::Generic(_));
+        self.member
+            .filter(|_| is_by_name)
+            .map(|member| (member, self.label.span))
     }
 
     pub(in crate::types) fn resolved(self, unifier: &Unifier) -> Self {

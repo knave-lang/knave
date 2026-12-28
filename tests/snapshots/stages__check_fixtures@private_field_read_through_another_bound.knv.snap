@@ -3,11 +3,11 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/private_field_read_through_another_bound.knv
 ---
-error[L0482]: the field `:y` of `point` is private to `private_struct_fields/point`
-  --> check/private_field_read_through_another_bound.knv:14:18
+error[L0410]: no `has` bound on `a` names `:y`
+  --> check/private_field_read_through_another_bound.knv:14:21
    |
 14 |   (+ (:x value) (:y value)))
-   |                  ^^ `point` is not exported
+   |                     ^^^^^ the bounds on `a` read `:x`
    |
-   = help: export `point` from `private_struct_fields/point`, or export a function that reads `:y`
-   = note: run `knave doc L0482` for an explanation
+   = help: add `(has :y type)` to the bounds on `a`
+   = note: run `knave doc L0410` for an explanation

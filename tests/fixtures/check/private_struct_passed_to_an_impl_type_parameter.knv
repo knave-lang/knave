@@ -1,0 +1,16 @@
+(use passing_module/greet name-of)
+(use passing_module/hidden origin)
+
+(defstruct (cell a)
+  :value a)
+
+(deftrait shown-name
+  (shown-name
+    (fn ((ref self)) string)))
+
+(impl shown-name (cell a)
+  (shown-name (self)
+    (name-of (:value self))))
+
+(defn main ()
+  (println (shown-name (->cell (origin)))))

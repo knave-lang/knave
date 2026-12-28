@@ -4,10 +4,13 @@ expression: report
 input_file: tests/fixtures/check/private_struct_reaches_a_read_through_a_nested_generic_struct.knv
 ---
 error[L0482]: the field `:x` of `point` is private to `private_struct_fields/reader_of_its_own`
-  --> check/private_struct_reaches_a_read_through_a_nested_generic_struct.knv:16:21
+  --> check/private_struct_reaches_a_read_through_a_nested_generic_struct.knv:31:12
    |
 16 | (defn x-of (value) (:x value))
-   |                     ^^ `point` is not exported
+   |                     -- `:x` is read by name here
+...
+31 |   (println (measure (->crate-of (->cell (origin))))))
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `point` is not exported
    |
    = help: export `point` from `private_struct_fields/reader_of_its_own`, or export a function that reads `:x`
    = note: run `knave doc L0482` for an explanation

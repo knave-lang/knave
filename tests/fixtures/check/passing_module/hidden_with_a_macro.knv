@@ -1,0 +1,19 @@
+(export def-log log-own log-through origin)
+
+(use passing_module/greet hello)
+(use passing_module/log log)
+
+(defstruct point
+  :name string)
+
+(defn origin () (->point (str "o")))
+
+(defmacro log-own (x)
+  (template (println (hello (unquote x)))))
+
+(defmacro log-through (x)
+  (template (log (unquote x))))
+
+(defmacro def-log (name x)
+  (template (defn (unquote name) ()
+              (println (hello (unquote x))))))

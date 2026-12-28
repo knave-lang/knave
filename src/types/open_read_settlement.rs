@@ -5,24 +5,23 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use self::reader_survey::{ReaderRead, ReaderSurvey, SurveyedCopies};
-use super::check_round::{CheckRound, RoundGrowth};
+use super::check_round::{CheckRound, ReadGrowth, RoundGrowth};
 use super::display::TypeDisplay;
 use super::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingReaders, ReadGenerics};
-use super::fields::{FieldReader, FieldReaders};
+use super::fields::{FieldReader, FieldReaders, JudgedReads};
 use super::graph::DefinitionGraph;
 use super::pinned_owners::PinnedOwners;
 use super::pinning::InstantiationReport;
 use super::runs::RoundFacts;
 use super::settled_read::{PinnedStruct, SettledRead};
-use super::settlement::PossiblyPrivateReadCheck;
 use super::settlement::RoundFailure;
 use super::settlement::SettlementFailure;
 use super::settlement::SettlementVerdicts;
+use super::settlement::{PossiblyPrivateReadCheck, PrivateReadVerdict};
 use super::ty::Type;
 use super::type_paster::TypePaster;
 use super::typed::TypedProgram;
 use crate::core::BindingId;
-use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
 use crate::source::Span;
 
@@ -33,7 +32,7 @@ pub(super) struct OpenReadSettlement<'p> {
 }
 
 enum OpenReadOutcome {
-    Grown(RoundGrowth),
+    Grown(ReadGrowth),
     Unsettled(SettlementVerdicts),
 }
 
@@ -76,21 +75,30 @@ impl<'p> OpenReadSettlement<'p> {
     }
 
     fn checked(&self, typed: Box<TypedProgram>) -> CheckRound {
-        let refusals = self.private_reads(&typed);
+        let verdict = self.private_reads(&typed);
+        let refusals = verdict.refusals(&typed);
         if refusals.is_empty() {
-            self.round(typed)
+            self.round(typed, verdict)
         } else {
             CheckRound::Failed(refusals)
         }
     }
 
-    fn private_reads(&self, typed: &TypedProgram) -> Diagnostics {
-        PossiblyPrivateReadCheck::new(self.program, self.graph, typed).refusals()
+    fn private_reads(&self, typed: &TypedProgram) -> PrivateReadVerdict {
+        let known = self.facts.learned().sites().private_reads().clone();
+        match known.judged() {
+            JudgedReads::Every => known,
+            JudgedReads::Each(_) => {
+                PossiblyPrivateReadCheck::new(self.program, self.graph, typed).verdict_after(known)
+            }
+        }
     }
 
-    fn round(&self, typed: Box<TypedProgram>) -> CheckRound {
+    fn round(&self, typed: Box<TypedProgram>, verdict: PrivateReadVerdict) -> CheckRound {
         match self.settle(&typed) {
-            OpenReadOutcome::Grown(growth) => CheckRound::Grown(growth, typed.checking),
+            OpenReadOutcome::Grown(growth) => {
+                CheckRound::Grown(RoundGrowth::Reads(growth, verdict), typed.checking)
+            }
             OpenReadOutcome::Unsettled(verdicts) => match verdicts.into_failure() {
                 Some(SettlementFailure::Refused(failure) | SettlementFailure::Waiting(failure)) => {
                     CheckRound::Failed(failure)
@@ -101,11 +109,14 @@ impl<'p> OpenReadSettlement<'p> {
     }
 
     fn after_failure(&self, typed: Box<TypedProgram>, failure: RoundFailure) -> CheckRound {
+        let verdict = self.private_reads(&typed);
         match self.settle(&typed) {
-            OpenReadOutcome::Grown(growth) => CheckRound::Grown(growth, typed.checking),
+            OpenReadOutcome::Grown(growth) => {
+                CheckRound::Grown(RoundGrowth::Reads(growth, verdict), typed.checking)
+            }
             OpenReadOutcome::Unsettled(verdicts) => {
                 let mut failures = failure.ended(verdicts);
-                failures.extend(self.private_reads(&typed));
+                failures.extend(verdict.refusals(&typed));
                 CheckRound::Failed(failures)
             }
         }
@@ -155,7 +166,7 @@ impl<'p> OpenReadSettlement<'p> {
 
     fn copied(&self, plan: CopyPlan, verdicts: SettlementVerdicts) -> OpenReadOutcome {
         if plan.extends(self.facts.copies()) {
-            OpenReadOutcome::Grown(RoundGrowth::Copies(Rc::new(plan)))
+            OpenReadOutcome::Grown(ReadGrowth::Copies(Rc::new(plan)))
         } else {
             OpenReadOutcome::Unsettled(verdicts)
         }
@@ -222,7 +233,7 @@ impl ReadTally {
                 .map(|(span, read)| (span, SettledRead::Read(read))),
         );
         if self.may_settle && self.settled.len() > known {
-            OpenReadOutcome::Grown(RoundGrowth::SettledReads(self.settled))
+            OpenReadOutcome::Grown(ReadGrowth::Settled(self.settled))
         } else {
             OpenReadOutcome::Unsettled(self.verdicts)
         }

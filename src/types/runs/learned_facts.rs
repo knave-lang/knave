@@ -36,10 +36,13 @@ impl LearnedFacts {
     }
 
     fn of_the_program(&self) -> Self {
-        Self {
+        let mut program = Self {
             unreached: self.unreached.clone(),
             ..Self::default()
-        }
+        };
+        let judged = self.sites.private_reads().clone();
+        program.sites.judge_private_reads(judged);
+        program
     }
 
     pub(in crate::types) fn sites(&self) -> &SiteFacts {

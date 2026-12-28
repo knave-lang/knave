@@ -1,5 +1,5 @@
 use super::{ExpressionForm, FieldAccessTyping};
-use crate::core::{Expr, FieldLabel};
+use crate::core::{BindingId, Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
@@ -38,7 +38,7 @@ impl<'e> FieldAccess<'e> {
         value: &TypedExpr,
     ) -> Result<Type, Diagnostic> {
         let (owner, arguments) = FieldOwner::new(value, self.label).resolve(context)?;
-        if let Some(private) = context.field_visibility().refusal(owner, &[self.label]) {
+        if let Some(private) = self.private_read(context, owner) {
             return Err(private);
         }
         let Some(read) = context.declared_read(owner, &self.label.name, &arguments) else {
@@ -52,6 +52,17 @@ impl<'e> FieldAccess<'e> {
         };
         context.record_macro_field_read(self.label, self.span);
         Ok(read.read)
+    }
+
+    fn private_read<C: FieldAccessTyping>(
+        &self,
+        context: &mut C,
+        owner: BindingId,
+    ) -> Option<Diagnostic> {
+        if context.open_field_reads().is_judged(self.label) {
+            return None;
+        }
+        context.field_visibility().refusal(owner, &[self.label])
     }
 }
 
@@ -144,7 +155,7 @@ mod tests {
     #[test]
     fn a_read_of_an_unknown_value_skips_a_struct_its_module_cannot_see() {
         let mut fixture = FieldFixture::open_beside("(defstruct mark :age i64) (defn main ())");
-        let refusal = fixture.refusal();
-        assert!(refusal.is_some_and(|refusal| refusal.contains("L0482")));
+        let expected = FieldOwnerProblems::undeclared(&FieldFixture::label(), None);
+        assert_eq!(fixture.refusal(), Some(format!("{expected:?}")));
     }
 }

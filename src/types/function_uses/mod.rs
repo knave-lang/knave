@@ -5,6 +5,7 @@ mod function_uses;
 #[cfg(test)]
 mod function_uses_fixture;
 mod literal_generics;
+mod named_use;
 mod sited_use;
 mod use_agreement;
 mod use_kind;
@@ -17,6 +18,7 @@ pub(super) use function_uses::FunctionUses;
 #[cfg(test)]
 pub(super) use function_uses_fixture::FunctionUsesFixture;
 pub(super) use literal_generics::LiteralGenerics;
+pub use named_use::NamedUse;
 pub use sited_use::SitedUse;
 pub use use_kind::UseKind;
 pub(super) use use_resolution::UseResolution;

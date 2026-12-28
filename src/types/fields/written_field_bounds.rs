@@ -35,8 +35,8 @@ impl<'c> WrittenFieldBounds<'c> {
             let owner = self.bindings.get(*owner).name();
             return FieldOwnerProblems::unshared_written(field, owner);
         }
-        FieldVisibility::new(self.declarations, self.bindings)
-            .no_visible_declarer(field, FieldOwnerProblems::undeclared_written)
+        let visibility = FieldVisibility::new(self.declarations, self.bindings);
+        FieldOwnerProblems::undeclared_written(field, visibility.closest_field(field))
     }
 
     pub(in crate::types) fn possibly_private_reads(

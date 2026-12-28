@@ -54,6 +54,7 @@ impl FunctionUsesFixture {
         UseSite {
             enclosing: BindingId::from_index(0),
             span: Span::new(SourceId::new(0), 0..1),
+            named_at: Span::new(SourceId::new(0), 0..1),
             actual: Type::Function(ClosureKind::Fn, vec![passed], Box::new(result)),
             kind: UseKind::Call,
         }

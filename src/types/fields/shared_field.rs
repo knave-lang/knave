@@ -28,12 +28,7 @@ impl SharedField {
         label: &FieldLabel,
         private: &PrivateStructs,
     ) -> bool {
-        self.is_open_to(label, private) || self.has_two_seen_by(label, private)
-    }
-
-    fn has_two_seen_by(&self, label: &FieldLabel, private: &PrivateStructs) -> bool {
-        let mut seen = (self.declarers.iter()).filter(|declarer| !private.hide(**declarer, label));
-        seen.next().is_some() && seen.next().is_some()
+        self.declarers.len() > 1 || self.may_be_hidden_from(label, private)
     }
 
     pub(in crate::types) fn may_be_hidden_from(

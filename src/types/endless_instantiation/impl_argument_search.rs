@@ -39,6 +39,7 @@ impl<'p> ImplArgumentSearch<'p> {
         let mut search =
             InstantiationSearch::from(reached, self.program, &implementations).through_every_use();
         search.run();
-        ImplUses::new(self.program, &implementations).in_instances(search.instances())
+        (ImplUses::new(self.program, &implementations).in_instances(search.instances()))
+            .passed_in(&search.passed_instances())
     }
 }

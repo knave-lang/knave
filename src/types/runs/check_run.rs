@@ -18,6 +18,7 @@ use crate::types::macros::MacroOrigins;
 use crate::types::open_annotations::OpenAnnotations;
 use crate::types::open_read_settlement::OpenReadSettlement;
 use crate::types::scheme_environment::SchemeEnvironment;
+use crate::types::settlement::PrivateReadVerdict;
 use crate::types::ty::Type;
 use crate::types::typed::TypedProgram;
 use crate::types::{DroppedInlineSchemes, InlineSchemes};
@@ -55,10 +56,9 @@ impl<'r> CheckRun<'r> {
         learned: &LearnedFacts,
     ) -> Result<CheckedRun, RefusedRun> {
         let (program, facts) = self.settle::<Inline>(learned)?;
-        Ok(CheckedRun {
-            program,
-            learned: facts.learned().clone(),
-        })
+        let mut learned = facts.learned().clone();
+        (learned.sites_mut()).judge_private_reads(PrivateReadVerdict::of_a_passed_run());
+        Ok(CheckedRun { program, learned })
     }
 
     pub fn failing_alone(&self, candidates: &FxHashSet<BindingId>) -> Vec<BindingId> {
@@ -105,8 +105,10 @@ impl<'r> CheckRun<'r> {
         checker.collected.literals =
             (self.rules.inherited).literal_state(&self.rules.inferred_copies);
         checker.deferred.vector_bases = learned.sites().vector_bases().clone();
-        checker.deferred.open_annotations =
-            OpenAnnotations::new(Rc::clone(learned.sites().settled_reads()));
+        checker.deferred.open_annotations = OpenAnnotations::new(
+            Rc::clone(learned.sites().settled_reads()),
+            learned.sites().private_reads().judged().clone(),
+        );
         checker.collected.copies = CopyContext::new(Rc::clone(facts.copies()));
         checker.collected.call_origins = MacroOrigins::new(Rc::clone(&self.program.call_origins));
         checker

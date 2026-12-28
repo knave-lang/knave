@@ -1,0 +1,9 @@
+(use passing_module/hidden_with_a_macro def-log log-own
+                                        log-through origin)
+
+(def-log log-origin (origin))
+
+(defn main ()
+  (log-own (origin))
+  (log-through (origin))
+  (log-origin))

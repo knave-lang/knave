@@ -58,7 +58,7 @@ where
         self.collect_trait_impls(modules);
         StructuralTraitPass::new(self.context).record_structural_traits(modules);
         self.context.register_derived_traits(modules);
-        self.context.enter_field_traits();
+        self.context.enter_field_traits(modules);
         let claims = self.context.trait_claim_check().problems(modules, reached);
         self.context.report_all(claims);
         self.context.record_copy_trait();

@@ -1,7 +1,8 @@
 use rustc_hash::FxHashMap;
 
 use super::defining_module::DefiningModule;
-use crate::core::{BindingId, FieldLabel, ModuleId, ModulePath};
+use crate::core::{BindingId, CoreModule, FieldLabel, ModuleId, ModulePath};
+use crate::modules::ModuleSources;
 
 #[derive(Default)]
 pub struct PrivateStructs {
@@ -24,6 +25,24 @@ impl PrivateStructs {
     }
 
     pub(in crate::types) fn hide(&self, binding: BindingId, label: &FieldLabel) -> bool {
-        (self.by_binding.get(&binding)).is_some_and(|module| !module.shows(label))
+        let reader = label.written_in.id();
+        !reader.is_some_and(|reader| self.show(binding, &label.name, reader))
+            && self.by_binding.contains_key(&binding)
+    }
+
+    pub(in crate::types) fn show(&self, binding: BindingId, field: &str, reader: ModuleId) -> bool {
+        (self.by_binding.get(&binding)).is_none_or(|module| module.shows(field, reader))
+    }
+
+    pub(super) fn is_readable_outside_its_module(
+        &self,
+        binding: BindingId,
+        modules: &[CoreModule],
+    ) -> bool {
+        let defining = self.by_binding.get(&binding).map(DefiningModule::id);
+        defining.is_some_and(|defining| {
+            (modules.iter())
+                .any(|module| module.id != defining && !ModuleSources::is_prelude(&module.path))
+        })
     }
 }

@@ -119,6 +119,7 @@ impl<'t> UseCollection<'t> {
             let site = UseSite {
                 enclosing,
                 span: expr.span,
+                named_at: expr.span,
                 actual: named.ty.clone(),
                 kind: UseKind::Value,
             };
@@ -136,6 +137,7 @@ impl<'t> UseCollection<'t> {
                 let site = UseSite {
                     enclosing,
                     span: call,
+                    named_at: callee.span,
                     actual: callee.ty.clone(),
                     kind: UseKind::Call,
                 };

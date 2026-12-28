@@ -3,6 +3,7 @@ use std::rc::Rc;
 use super::declaring_structs::DeclaringStructs;
 use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::{Diagnostic, SimilarName};
+use crate::source::Span;
 use crate::types::declarations::{Declarations, TypeDeclarations};
 use crate::types::problems::PrivateFieldProblems;
 use crate::types::structs::StructDefinition;
@@ -37,6 +38,23 @@ impl<'c> FieldVisibility<'c> {
         Some(PrivateFieldProblems::new(owner, module).private(first, others))
     }
 
+    pub(in crate::types) fn refusal_at(
+        &self,
+        refused_at: Span,
+        owner: BindingId,
+        labels: &[&FieldLabel],
+    ) -> Option<Diagnostic> {
+        let module = self.types.private_structs.defining_module(owner)?;
+        let (first, others) = labels.split_first()?;
+        let owner = self.bindings.get(owner).name();
+        let problems = PrivateFieldProblems::new(owner, module);
+        Some(if refused_at == first.span {
+            problems.private(first, others)
+        } else {
+            problems.passed(refused_at, first, others)
+        })
+    }
+
     fn hides(&self, owner: BindingId, label: &FieldLabel) -> bool {
         let definition = self.types.structs.get(owner);
         definition.is_some_and(|definition| definition.field(&label.name).is_some())
@@ -49,15 +67,6 @@ impl<'c> FieldVisibility<'c> {
     ) -> Option<Diagnostic> {
         let declarer = DeclaringStructs::of(self.types, labels).first_hidden()?;
         self.refusal(declarer, labels)
-    }
-
-    pub(in crate::types) fn no_visible_declarer(
-        &self,
-        label: &FieldLabel,
-        undeclared: impl FnOnce(&FieldLabel, Option<Rc<str>>) -> Diagnostic,
-    ) -> Diagnostic {
-        (self.refusal_of_hidden_declarer(&[label]))
-            .unwrap_or_else(|| undeclared(label, self.closest_field(label)))
     }
 
     pub(in crate::types) fn closest_field_of(

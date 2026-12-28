@@ -7,6 +7,7 @@ use crate::types::ty::Type;
 pub(in crate::types) struct UseSite {
     pub(in crate::types) enclosing: BindingId,
     pub(in crate::types) span: Span,
+    pub(in crate::types) named_at: Span,
     pub(in crate::types) actual: Type,
     pub(in crate::types) kind: UseKind,
 }
@@ -16,6 +17,7 @@ impl UseSite {
         SitedUse {
             enclosing: self.enclosing,
             span: self.span,
+            named_at: self.named_at,
             kind: self.kind,
             passed,
         }

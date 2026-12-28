@@ -31,10 +31,8 @@ impl DefiningModule {
         &self.path
     }
 
-    pub(super) fn shows(&self, label: &FieldLabel) -> bool {
-        (label.written_in.id()).is_some_and(|reader| {
-            reader == self.id || self.is_written_by_macro_of(reader, &label.name)
-        })
+    pub(super) fn shows(&self, field: &str, reader: ModuleId) -> bool {
+        reader == self.id || self.is_written_by_macro_of(reader, field)
     }
 
     fn is_written_by_macro_of(&self, reader: ModuleId, field: &str) -> bool {

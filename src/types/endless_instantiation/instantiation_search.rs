@@ -4,9 +4,10 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{
     AggregateTypes, BodyNeeds, CompiledBodies, EmittedCalls, Implementations, Instance,
-    InstantiationPath, InstantiationStep, Need, NeededInstances, SoughtUses,
+    InstantiationPath, InstantiationStep, Need, NeededInstances, PassedInstance, SoughtUses,
 };
 use crate::core::BindingId;
+use crate::types::function_uses::NamedUse;
 use crate::types::lent_places::LentPlaces;
 use crate::types::typed::{TypedDefinition, TypedProgram};
 
@@ -56,6 +57,32 @@ impl<'p> InstantiationSearch<'p> {
 
     pub(super) fn instances(&self) -> impl Iterator<Item = &Instance> {
         self.steps.iter().map(|step| &step.instance)
+    }
+
+    pub(super) fn passed_instances(&self) -> Vec<PassedInstance> {
+        let bodies = self.bodies.iter();
+        bodies
+            .flat_map(|(enclosing, needs)| needs.iter().map(move |need| (*enclosing, need)))
+            .flat_map(|(enclosing, need)| self.instances_passed_by(enclosing, need))
+            .collect()
+    }
+
+    fn instances_passed_by(&self, enclosing: BindingId, need: &Need) -> Vec<PassedInstance> {
+        let copies = self.program.ownership.field_copies.started();
+        let used = (need.target().definition()).map(|used| copies.reader_of(used));
+        let passed = self.needed().by(need).into_iter().map(|needed| {
+            let passed_by = NamedUse {
+                used,
+                named_at: need.site().named_at,
+                enclosing,
+                call: needed.site,
+            };
+            PassedInstance {
+                instance: needed.instance,
+                passed_by,
+            }
+        });
+        passed.collect()
     }
 
     fn limiting_step(&mut self) -> Option<usize> {

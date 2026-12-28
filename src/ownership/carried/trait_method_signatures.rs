@@ -1,9 +1,7 @@
 use super::CalledSignature;
 use crate::core::BindingId;
 use crate::ownership::signature_ties::SignatureTies;
-use crate::ownership::signatures::{
-    MethodElisions, MethodSignature, SharedLifetimes, TraitMethodElisions,
-};
+use crate::ownership::signatures::{MethodSignature, SharedLifetimes};
 use crate::types::{
     DefinitionLookup, ReceiverKind, TypedDefinition, TypedProgram, TypedTraitMethod,
 };
@@ -11,7 +9,6 @@ use crate::types::{
 pub struct TraitMethodSignatures<'p> {
     program: &'p TypedProgram,
     definitions: &'p dyn DefinitionLookup<'p>,
-    elisions: TraitMethodElisions,
 }
 
 impl<'p> TraitMethodSignatures<'p> {
@@ -21,7 +18,6 @@ impl<'p> TraitMethodSignatures<'p> {
         Self {
             program,
             definitions,
-            elisions: TraitMethodElisions::new(program),
         }
     }
 
@@ -39,8 +35,7 @@ impl<'p> TraitMethodSignatures<'p> {
     }
 
     fn ties(&self, declared: &TypedTraitMethod, definition: &TypedDefinition) -> SignatureTies {
-        let lifetimes = MethodElisions::new(self.program, self.definitions, &self.elisions)
-            .lifetimes(declared.binding);
+        let lifetimes = (self.program.ownership.method_lifetimes).of(declared.binding);
         let method = MethodSignature {
             definition,
             ty: &definition.value.ty,

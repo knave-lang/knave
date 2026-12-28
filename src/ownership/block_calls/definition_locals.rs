@@ -21,7 +21,7 @@ impl<'p> DefinitionLocals<'p> {
         let borrowed_functions = BorrowedFunctions::of(program, definition);
         let reused = ReusedLocals::of(program, definition);
         let mut mutable = MutableLocals::of(definition);
-        mutable.extend((program.ownership.mutable_function_bindings.iter()).copied());
+        mutable.extend((program.ownership.lambdas.mutable_bindings.iter()).copied());
         mutable.extend(borrowed_functions.mutably_borrowed_arguments());
         let changed = reused.changed_locals(|parameter| mutable.contains(parameter));
         mutable.extend(changed);

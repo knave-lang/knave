@@ -7,6 +7,7 @@ mod component_types;
 mod definition_checks;
 mod definition_context;
 mod member_preparation;
+mod open_expressions;
 
 pub(in crate::types) use component_check::ComponentCheck;
 pub(in crate::types) use component_context::ComponentContext;
@@ -16,3 +17,4 @@ use component_signatures::ComponentSignatures;
 pub(in crate::types) use component_types::ComponentTypes;
 pub(in crate::types) use definition_checks::DefinitionChecks;
 pub(in crate::types) use definition_context::DefinitionContext;
+use open_expressions::OpenExpressions;

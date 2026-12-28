@@ -1,0 +1,15 @@
+(use prelude/foreign foreign-names)
+
+(defn wide? (width) (> width 9))
+
+(foreign-names wide?
+  "test a width"
+  :rust (is-huge is-huge!))
+
+(foreign-names wide?
+  :help "compare the width with 9"
+  :clojure (huge?))
+
+(defn main ()
+  (println (is_huge 1))
+  (println (huge? 1)))

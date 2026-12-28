@@ -1,0 +1,5 @@
+(defmacro bad (x) (vector (assert x)))
+
+(defn first-use () (bad 1))
+
+(defn main () (assert (= 1 1)))

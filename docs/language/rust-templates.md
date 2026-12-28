@@ -50,6 +50,10 @@ A call reads the bounds in written order, and a call whose argument is the resul
 
 Such a call accepts a bound that waits for the parameter even when a later bound settles it, so the order of the bounds can decide whether the clause reports.
 
+While a value in the definition has no known type, the compiler reads again each open bound that can lead to that type, so it can then report a bound that the call would otherwise accept.
+
+A definition elsewhere in the program never decides what a call accepts, unless it settles a type that the call left open.
+
 A bound with no row for the clause's type still reports.
 
 A row whose requirements lead back to the same bound on the same type does not meet that bound, so a clause that only such a row supports reports it.

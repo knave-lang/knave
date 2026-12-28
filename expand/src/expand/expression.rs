@@ -7,10 +7,9 @@ use super::recur_check::RecurCheck;
 use super::rest_of_body::RestOfBody;
 use super::rust_form::RustForm;
 use super::shape::Shape;
-use super::try_check::TryCheck;
-use super::type_note::TypeNote;
-use super::{Expander, MacroCallLookup, binder_form::BinderForm};
+use super::{Expander, MacroCallLookup, binder_form::BinderForm, type_note::TypeNote};
 use super::{context::DefinitionContext, namespace_problems::NamespaceProblems};
+use super::{macro_trial::MacroTrial, try_check::TryCheck};
 use crate::core::{
     Arm, Binder, BindingId, BindingKind, Block, Control, ControlForm, Expr, ExprKind,
     ExpressionForm, FieldLabel, KernelForm, Lambda, Leaf, LeafForm, Literal, Namespace, Pattern,
@@ -113,20 +112,20 @@ impl Expander<'_> {
             .bindings()
             .resolve(symbol, Namespace::Type)
             .map(|_| symbol);
-        self.type_note.noted(unbound, type_name)
+        self.name_context.noted_once(unbound, type_name)
     }
 
     fn without_type_note<T>(&mut self, lower: impl FnOnce(&mut Self) -> T) -> T {
-        let outer = std::mem::replace(&mut self.type_note, TypeNote::shown());
+        let outer = self.name_context.replace_type_note(TypeNote::shown());
         let lowered = lower(self);
-        self.type_note = outer;
+        self.name_context.replace_type_note(outer);
         lowered
     }
 
     pub(super) fn with_fresh_type_note<T>(&mut self, lower: impl FnOnce(&mut Self) -> T) -> T {
-        let outer = std::mem::take(&mut self.type_note);
+        let outer = self.name_context.replace_type_note(TypeNote::default());
         let lowered = lower(self);
-        self.type_note = outer;
+        self.name_context.replace_type_note(outer);
         lowered
     }
 
@@ -143,7 +142,7 @@ impl Expander<'_> {
         symbol: &Symbol,
         form: &Form,
     ) -> Result<Expr, Diagnostic> {
-        match self.value_expansion(binding, form.clone())? {
+        match MacroTrial::new(self, binding).value_expansion(form.clone())? {
             Some(expanded) => self.lower_expansion(&expanded),
             None => Err(self.macro_as_value(binding, symbol, form.span())),
         }
@@ -201,7 +200,7 @@ impl Expander<'_> {
         if let Some(failed) = self.failed_macro_use(form) {
             return Ok(failed);
         }
-        let callee = self.lower_callee(&items[0])?;
+        let callee = self.lower_callee(form, &items[0])?;
         let arguments = self.lower_arguments(&items[1..])?;
         Ok(Expr::new(
             ExprKind::Call(Box::new(callee), arguments),
@@ -209,7 +208,8 @@ impl Expander<'_> {
         ))
     }
 
-    fn lower_callee(&mut self, head: &Form) -> Result<Expr, Diagnostic> {
+    fn lower_callee(&mut self, call: &Form, head: &Form) -> Result<Expr, Diagnostic> {
+        self.name_context.record_call(call, self.phase);
         if self.names_struct(head) {
             return self.without_type_note(|expander| expander.lower_recovered(head));
         }

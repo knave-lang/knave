@@ -19,6 +19,7 @@ use super::fragment::{Code, Fragment, LeadingBlock, Precedence};
 use super::function_borrow::FunctionBorrow;
 use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
+use super::item_store::ItemStore;
 use super::lent_temporaries::LentTemporaries;
 use super::let_annotation::LetAnnotation;
 use super::lifted_statement_writer::LiftedStatementWriter;
@@ -70,7 +71,7 @@ use crate::ownership::{CallForm, DefinitionLocals, StructUpdateOrder, TailLoop};
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
-    Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
+    AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, CopiedOut, FieldOrder,
     LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type,
     TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
@@ -427,7 +428,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedExprKind::Variant(binding, arguments, order) => {
                 self.variant(*binding, arguments, order)
             }
-            TypedExprKind::Assoc(value, keys, item) => self.assoc_block(value, keys, item),
+            TypedExprKind::Assoc(value, path, item) => self.assoc_block(value, path, item),
             TypedExprKind::TraitObject(value, trait_binding) => {
                 self.trait_object(value, *trait_binding)
             }
@@ -1169,10 +1170,15 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn assoc_block(&mut self, value: &TypedExpr, keys: &[TypedExpr], item: &TypedExpr) -> Code {
+    fn assoc_block(
+        &mut self,
+        value: &TypedExpr,
+        path: &AccessPath<TypedExpr>,
+        item: &TypedExpr,
+    ) -> Code {
         self.locals.enter();
         let name = self.assoc_name(value);
-        let inner = self.assoc_assignment(&name, value, keys, item);
+        let inner = self.assoc_assignment(&name, value, path, item);
         self.locals.leave();
         Code::block(Fragment::braced(inner))
     }
@@ -1192,7 +1198,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         name: &str,
         value: &TypedExpr,
-        keys: &[TypedExpr],
+        path: &AccessPath<TypedExpr>,
         item: &TypedExpr,
     ) -> Vec<Fragment> {
         let value_code = self.expr(value);
@@ -1204,29 +1210,9 @@ impl<'a> ExpressionEmitter<'a> {
         inner.extend(value_code.fragments);
         inner.push(Fragment::Text(";".to_string()));
         inner.push(Fragment::Newline);
-        let Some(converted) = Collection::of(&value.ty, self.types.rust_types())
-            .and_then(|collection| collection.key_conversion())
-            .map(super::converted_argument::ConvertedArgument::new)
-        else {
-            let key_code = self.expr(&keys[0]);
-            inner.push(Fragment::Text(format!("{name}.insert(")));
-            inner.extend(key_code.fragments);
-            inner.push(Fragment::Text(", ".to_string()));
-            inner.extend(item_code.fragments);
-            inner.push(Fragment::Text(");".to_string()));
-            inner.push(Fragment::Newline);
-            inner.push(Fragment::Text(name.to_string()));
-            return inner;
-        };
         inner.push(Fragment::Text(name.to_string()));
-        for key in keys {
-            inner.push(Fragment::Text("[".to_string()));
-            inner.extend(converted.code(&self.expr(key)).fragments);
-            inner.push(Fragment::Text("]".to_string()));
-        }
-        inner.push(Fragment::Text(" = ".to_string()));
-        inner.extend(item_code.fragments);
-        inner.push(Fragment::Text(";".to_string()));
+        let path = path.map_keys(|key| self.expr(key));
+        inner.extend(ItemStore::new(path).of(item_code));
         inner.push(Fragment::Newline);
         inner.push(Fragment::Text(name.to_string()));
         inner

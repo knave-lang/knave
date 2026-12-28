@@ -40,7 +40,8 @@ impl ProgramChecker {
         let mut runs = CheckRuns::<Gate>::new(program, LearnedFacts::default());
         let checked = (runs.typed())
             .and_then(MainResult::check)
-            .and_then(EndlessInstantiationCheck::check);
+            .and_then(EndlessInstantiationCheck::check)
+            .and_then(Gate::check_after_the_final_run);
         runs.failing_definitions.reported_with(checked)
     }
 

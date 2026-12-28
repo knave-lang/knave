@@ -7,7 +7,7 @@ error[L0510]: cannot return a borrow of a local value
  --> check/returned_pair_borrows_one_of_two_values_of_an_argument.knv:8:5
   |
 7 |     (let (kept (str n))
-  |           ---- this local is dropped when the function returns
+  |           ---- this local is dropped at the end of its block
 8 | /     (pair (first-of (vec (as-str kept) (as-str (str n))))
 9 | |           (sizer kept))))
   | |_______________________^ this borrows a local value

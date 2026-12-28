@@ -7,7 +7,7 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
  --> check/closure_argument_reads_a_map_by_text.knv:8:20
   |
 6 |     (let (makes (hash-map "leaf" (str "Leaf"))
-  |           ----- this local is dropped when the function returns
+  |           ----- this local is dropped at the end of its block
 7 |           size (fn (make) (len (make))))
   |                     ---- `size` needs a closure whose result outlives the function that calls it
 8 |       (println (size (fn ()
@@ -15,7 +15,6 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
 9 | |                      (as-str (unwrap (get makes "leaf"))))))
   | |__________________________________________________________^ this closure returns a borrow of a local value
   |
-  = help: define `size` with `defn`, where the closure's result can borrow from a captured value
   = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `show`
@@ -25,7 +24,7 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
    |               ---- `show` needs a closure whose result borrows only from its arguments
 ...
  6 |     (let (makes (hash-map "leaf" (str "Leaf"))
-   |           ----- this local is dropped when the function returns
+   |           ----- this local is dropped at the end of its block
 ...
 10 |       (show (fn (_)
    |  ___________^
@@ -39,7 +38,7 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
   --> check/closure_argument_reads_a_map_by_text.knv:17:20
    |
 14 |     (let (name (str "Leaf")
-   |           ---- this local is dropped when the function returns
+   |           ---- this local is dropped at the end of its block
 15 |           makes (hash-map "leaf" (as-str name))
 16 |           size (fn (make) (len (make))))
    |                     ---- `size` needs a closure whose result outlives the function that calls it
@@ -48,7 +47,6 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
 18 | |                      (deref (unwrap (get makes "leaf"))))))
    | |_________________________________________________________^ this closure returns a borrow of a local value
    |
-   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `show`
@@ -58,7 +56,7 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
    |               ---- `show` needs a closure whose result borrows only from its arguments
 ...
 14 |     (let (name (str "Leaf")
-   |           ---- this local is dropped when the function returns
+   |           ---- this local is dropped at the end of its block
 ...
 19 |       (show (fn (_)
    |  ___________^
@@ -72,7 +70,7 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
   --> check/closure_argument_reads_a_map_by_text.knv:27:20
    |
 23 |     (let (name (str "Leaf")
-   |           ---- this local is dropped when the function returns
+   |           ---- this local is dropped at the end of its block
 ...
 26 |           size (fn (make) (len (make))))
    |                     ---- `size` needs a closure whose result outlives the function that calls it
@@ -81,14 +79,13 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
 28 | |                      (deref (unwrap (get shared "leaf"))))))))
    | |__________________________________________________________^ this closure returns a borrow of a local value
    |
-   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
   --> check/closure_argument_reads_a_map_by_text.knv:34:20
    |
 32 |           makes (hash-map (as-str name) (str "Leaf"))
-   |           ----- this local is dropped when the function returns
+   |           ----- this local is dropped at the end of its block
 33 |           size (fn (make) (len (make))))
    |                     ---- `size` needs a closure whose result outlives the function that calls it
 34 |       (println (size (fn ()
@@ -96,18 +93,16 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
 35 | |                      (as-str (unwrap (get makes "leaf"))))))))
    | |__________________________________________________________^ this closure returns a borrow of a local value
    |
-   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation
 
 error[L0512]: cannot pass a closure that returns a borrow of a local value to `size`
   --> check/closure_argument_reads_a_map_by_text.knv:41:20
    |
 39 |         years (hash-map (as-str name) (vec 2019))
-   |         ----- this local is dropped when the function returns
+   |         ----- this local is dropped at the end of its block
 40 |         size (fn (years) (len (years))))
    |                   ----- `size` needs a closure whose result outlives the function that calls it
 41 |     (println (size (fn () (unwrap (get years "leaf")))))))
    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
-   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation

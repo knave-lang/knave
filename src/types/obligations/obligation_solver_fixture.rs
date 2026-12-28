@@ -9,7 +9,7 @@ use crate::core::PrimitiveType;
 use crate::source::{SourceId, Span};
 use crate::types::bounds::ImpliedBounds;
 use crate::types::declarations::DeclarationsFixture;
-use crate::types::obligation_queue::{Obligation, ObligationSite};
+use crate::types::obligations::{Obligation, ObligationSite};
 use crate::types::ty::{Bound, GenericId, GenericParam, Type};
 use crate::types::unifier::Unifier;
 

@@ -17,7 +17,11 @@ env:
 
 jobs:
   cargo:
-    name: cargo (macos-latest)
+    name: cargo (macos-latest, ${{ matrix.shards }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shards: [rest, run, check emit, expand stages]
     env:
       CARGO_PROFILE_DEV_OPT_LEVEL: 0
     runs-on: macos-latest
@@ -30,9 +34,9 @@ jobs:
         with:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           build-cache: test
-          save-build-cache: ${{ github.ref == 'refs/heads/main' }}
+          save-build-cache: ${{ github.ref == 'refs/heads/main' && matrix.shards == 'rest' }}
       - name: Test
-        run: nix develop .#ci -c cargo test --workspace
+        run: nix develop .#ci -c cargo xtask test-shards ${{ matrix.shards }}
 
   flake:
     name: flake (macos-latest)

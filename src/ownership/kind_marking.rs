@@ -11,7 +11,7 @@ impl KindMarking {
         let kinds = ClosureKinds::new(KindSources::of(program, &modules));
         let report = kinds.run(&mut modules);
         program.modules = modules;
-        program.ownership.mutable_function_bindings = report.mutable_bindings;
+        program.ownership.lambdas.mutable_bindings = report.mutable_bindings;
         report.mismatches
     }
 }

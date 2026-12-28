@@ -9,6 +9,7 @@ use super::loan_kind::SharedLoan;
 use super::loan_place::LoanPlace;
 use super::loans_beside_closures::LoansBesideClosures;
 use super::loans_by_root::LoansByRoot;
+use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_id::PointId;
 use super::taking_closure::TakingClosure;
@@ -41,6 +42,7 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
             || self.are_held_by_a_used_value(taking)
             || (taken.places.iter())
                 .flat_map(|place| self.loans_of(place))
+                .chain((taken.copied.iter()).flat_map(|copied| self.loans_excluding(copied)))
                 .any(|loan| self.outlives(loan, closure, &taken.roots))
     }
 
@@ -68,6 +70,11 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
     fn loans_of(&self, place: &LoanPlace) -> impl Iterator<Item = LoanId> {
         (self.lent.lent_from(place.root()).iter().copied())
             .filter(|loan| self.beside.loans.loan(*loan).lending().overlaps(place))
+    }
+
+    fn loans_excluding(&self, copied: &PlaceAccess) -> impl Iterator<Item = LoanId> {
+        (self.loans_of(copied.place()))
+            .filter(|loan| (self.beside.loans.loan(*loan).lending().excluding(copied)).is_some())
     }
 
     fn outlives(&self, loan: LoanId, closure: &Closure<'_>, captured: &[BindingId]) -> bool {

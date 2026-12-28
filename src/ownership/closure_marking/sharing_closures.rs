@@ -436,4 +436,26 @@ mod tests {
             [false, false]
         );
     }
+
+    #[test]
+    fn a_copy_of_a_local_that_an_earlier_closure_still_changes_keeps_the_closure_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "",
+                "(let (count 0 next (fn () (set! count (+ count 1)) count) seen (delay (fn () count))) (println (next)) seen)"
+            ),
+            [false, false]
+        );
+    }
+
+    #[test]
+    fn a_copy_of_a_local_that_an_earlier_closure_still_reads_leaves_the_closure_a_move() {
+        assert_eq!(
+            SharingFixture::moves(
+                "",
+                "(let (count 0 seen (fn () count) kept (delay (fn () count))) (println (seen)) kept)"
+            ),
+            [false, true]
+        );
+    }
 }

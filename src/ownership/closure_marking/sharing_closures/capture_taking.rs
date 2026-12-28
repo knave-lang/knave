@@ -35,7 +35,10 @@ impl<'a> CaptureTaking<'a> {
                 taken.opaque.push(root);
             }
             taken.roots.push(root);
-            taken.places.extend(self.moved_by(&captured));
+            match self.moved_by(&captured) {
+                Some(place) => taken.places.push(place),
+                None => taken.copied.push(captured.as_a_copy()),
+            }
             if Self::is_changed(&captured) {
                 taken.changed.push(root);
                 taken.places.push(captured.place);

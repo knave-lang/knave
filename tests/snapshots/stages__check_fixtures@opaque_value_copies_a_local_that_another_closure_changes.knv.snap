@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/opaque_value_copies_a_local_that_another_closure_changes.knv
+---
+error[L0518]: `count` is borrowed while `next` still borrows it as `mut`
+  --> check/opaque_value_copies_a_local_that_another_closure_changes.knv:18:28
+   |
+17 |         next (fn () (set! count (+ count 1)) count)
+   |                           ----- `next` borrows `count` here
+18 |         seen (delay (fn () count)))
+   |                            ^^^^^ `count` is borrowed here
+19 |     (println (next))
+   |               ---- `next` is used here, after this borrow
+   |
+   = help: finish using `next` before borrowing `count`
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `owned.year` is borrowed while `age` still borrows it as `mut`
+  --> check/opaque_value_copies_a_local_that_another_closure_changes.knv:27:28
+   |
+25 |               (set! (:year owned) 2)
+   |                     ------------- `age` borrows `owned.year` here
+26 |               (:year owned))
+27 |         seen (delay (fn () (:year owned))))
+   |                            ^^^^^^^^^^^^^ `owned.year` is borrowed here
+28 |     (println (age))
+   |               --- `age` is used here, after this borrow
+   |
+   = help: finish using `age` before borrowing `owned.year`
+   = note: run `knave doc L0518` for an explanation

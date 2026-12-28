@@ -1,0 +1,33 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def delay
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct car
+  :make string
+  :year int)
+
+(defn copied-local ()
+  (let (count 0
+        next (fn () (set! count (+ count 1)) count)
+        seen (delay (fn () count)))
+    (println (next))
+    seen))
+
+(defn copied-field ()
+  (let (owned (->car :make (str "Saab") :year 1)
+        age (fn ()
+              (set! (:year owned) 2)
+              (:year owned))
+        seen (delay (fn () (:year owned))))
+    (println (age))
+    seen))
+
+(defn main ()
+  (println (force (copied-local)))
+  (println (force (copied-field))))

@@ -1,4 +1,6 @@
+use super::access::Borrowing;
 use super::loan_place::LoanPlace;
+use super::place_access::PlaceAccess;
 use crate::core::ReferenceKind;
 use crate::source::Span;
 use crate::types::{ChangedRoot, PassedCall, TypedExpr, TypedExprKind, TypedLambda};
@@ -12,6 +14,10 @@ pub struct CaptureUse<'l> {
 impl CaptureUse<'_> {
     pub fn span(&self) -> Span {
         self.read.span
+    }
+
+    pub fn as_a_copy(&self) -> PlaceAccess {
+        PlaceAccess::new(self.place.clone(), &Borrowing, self.span())
     }
 }
 

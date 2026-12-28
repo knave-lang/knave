@@ -1,0 +1,63 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defstruct seg
+  :from point
+  :to point)
+
+(deftrait leading
+  (leading
+    (fn ((ref self)) (ref int))))
+
+(impl leading point
+  (leading (p) (ref (:x p))))
+
+(defn x-of ((p (ref point)))
+  (ref (:x p)))
+
+(defn from-of ((p (ref seg)))
+  (ref (:from p)))
+
+(defn point-at (n) (->point :x n :y 0))
+
+(defn same (x) x)
+
+(defn same-point (x) x)
+
+(defn first-arg (a b) a)
+
+(defn of-a-struct (n)
+  (same (x-of (->point :x n :y 0))))
+
+(defn of-an-update (n)
+  (same (x-of (assoc (point-at n) :x 7))))
+
+(defn of-a-copy-struct (n)
+  (same-point (from-of (->seg :from (point-at n) :to (point-at 1)))))
+
+(defn never-called (n)
+  (same (x-of (->point :x n :y 0))))
+
+(defn through-a-trait-method (n)
+  (same (leading (->point :x n :y 0))))
+
+(defn beside-another-argument (n)
+  (first-arg (x-of (->point :x n :y 0)) 1))
+
+(defn in-an-option (n)
+  (some (same (x-of (->point :x n :y 0)))))
+
+(defn in-a-branch (n)
+  (if (> n 1)
+    (same (x-of (->point :x n :y 0)))
+    (same (x-of (->point :x 1 :y 0)))))
+
+(defn main ()
+  (println (of-a-struct 2))
+  (println (of-an-update 2))
+  (println (:x (of-a-copy-struct 3)))
+  (println (through-a-trait-method 4))
+  (println (beside-another-argument 5))
+  (println (unwrap-or (in-an-option 6) 0))
+  (println (in-a-branch 8)))

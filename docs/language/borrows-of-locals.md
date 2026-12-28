@@ -1,7 +1,5 @@
 # Borrows of locals
 
-## What is an error
-
 A returned borrow of a local value is an error, `L0510`, because the local is dropped when the function returns.
 
 A local of a nested block, such as a `let` local, a `local` inside a `loop` or a `match` binder, is labeled as dropped at the end of its block.
@@ -57,5 +55,33 @@ It also follows each loan that reaches the result, as `check` tracks loans: a fi
 A field that holds a reference, such as a `str` field, gives back that reference and borrows nothing of the struct, and a value bound by a `match` over a borrowed parameter borrows through it.
 
 A program function's result borrows each argument whose parameter its result borrows, so with `(defn title-of (b) (:title b))`, returning `(title-of u)` for a local `u` is the error.
+
+A temporary that a call borrows is the error too: with `(defn lines-of (o) (:lines o))`, a function that returns `(lines-of (->order :id 7 :lines (vec 3 4)))` is the error at the `->order`.
+
+The check follows such a borrow through the forms above and a `let`, in a top-level function with no type parameter that `main` reaches or that a file with no `main` holds.
+
+It reports only a temporary that Rust cannot promote, because a part of it is a local or runs code, and only one that holds no borrow, so `(text-of (->view :text name))` runs when `text-of` returns the `str` field.
+
+A call of a `rust` template is such a temporary only when the root of its text builds a value: a call, a method call, a macro, a cast, a tuple, an array or an operator other than `*`, also in parentheses.
+
+A text such as `{0}.name`, `{0}[0]` or `*{0}` names a place, and Rust borrows from what the argument points at, so `(tidy (as-str (name-of u)))` runs with `(def name-of (rust "{0}.name" (fn ((ref user)) string)))`.
+
+A template whose text is a method call that returns a reference must say so in its type, because the check trusts the type that the template writes.
+
+Within a struct or a case, a template is a part that runs code when its text reads a local, as `{0}[0]` does, but not when the text ignores the local or reads it only in a block, an `if`, a `match`, a closure or an assignment.
+
+rustc still reports these returned borrows of a temporary:
+
+- one that passes through a closure, a trait method, a generic function or a callback (rm-8e19)
+- one of a `let`-bound field, an `assoc` or a `try` (rm-f778), or of a constant that a block computes (rm-e878)
+- one of a field read straight off a call or a built struct (rm-42a4)
+- one inside a pair, a map or another stored value (rm-13d2), or of a struct that holds borrows (rm-bce6)
+- one of a field of a value that a template builds, as `{0}.clone().name` does (rm-63e4)
+- one that an iterator holds (rm-b87d)
+- one that a generic function returns at two types (rm-47ef), or that a block reads out of a vector (rm-358a)
+
+A `ref` or an `as-str` written directly on a template that names a place, as in `(ref (head-of v))`, is a false `L0510` (rm-63e4).
+
+A template that is a block, written before an operator, is a rustc error of its own (rm-8aae).
 
 The check can miss a borrow read out of a generic struct that the program builds at more than one type, as `(second (:in (:in b)))` reads one with `(defstruct (box a) :in a)` and `b` bound to `(->box (->box (pair 1 text)))`. rustc reports the lifetime errors the compiler does not see, mapped back to the source and the names the program wrote.

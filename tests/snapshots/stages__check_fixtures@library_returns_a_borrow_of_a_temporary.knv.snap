@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/library_returns_a_borrow_of_a_temporary.knv
+---
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/library_returns_a_borrow_of_a_temporary.knv:16:13
+   |
+16 |   (lines-of (->order :id 7 :lines (vec 3 4))))
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

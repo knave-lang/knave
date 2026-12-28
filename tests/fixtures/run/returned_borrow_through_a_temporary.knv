@@ -1,0 +1,52 @@
+(defstruct view
+  :text (ref str)
+  :size int)
+
+(defstruct (box t)
+  :value t)
+
+(defstruct holder
+  :view view)
+
+(defn text-of (v) (:text v))
+
+(defn unbox (b) (:value b))
+
+(defn first-of (v) (at v 0))
+
+(defn same ((x (ref int))) x)
+
+(defn from-a-stored-borrow (s)
+  (text-of (->view :text (trim s) :size 1)))
+
+(defn from-an-updated-struct (s)
+  (:text (assoc (->view :text (trim s) :size 1) :size 2)))
+
+(defn from-a-nested-struct (s)
+  (:text (:view (->holder :view (->view :text (trim s) :size 1)))))
+
+(defn copied-field ()
+  (:value (->box 4)))
+
+(defn copied-by-a-reader (n)
+  (unbox (->box n)))
+
+(defn of-a-constant () (same (+ 1 2)))
+
+(defn through-a-block (items)
+  (first-of (do (println "first") items)))
+
+(defn through-a-captured-block (items)
+  (let (read (fn ()
+               (first-of (do (println "captured") items))))
+    (println (read))))
+
+(defn main ()
+  (println (from-a-stored-borrow " a")
+           (from-an-updated-struct " b"))
+  (println (from-a-nested-struct " c"))
+  (println (copied-field)
+           (copied-by-a-reader 5)
+           (of-a-constant))
+  (println (through-a-block (vec 6 7)))
+  (through-a-captured-block (vec 8 9)))

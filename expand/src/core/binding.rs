@@ -5,6 +5,7 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::binder_origin::BinderOrigin;
+use super::binding_id::BindingId;
 use super::saved_bindings::{BindingTables, SavedBindings};
 use super::{Builtin, KernelForm, KernelType, ModuleId};
 
@@ -15,27 +16,6 @@ pub struct VariantInfo {
     pub arity: usize,
 }
 use crate::source::Span;
-
-#[derive(
-    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
-)]
-pub struct BindingId(u32);
-
-impl BindingId {
-    pub const fn from_index(index: u32) -> Self {
-        Self(index)
-    }
-
-    pub fn index(self) -> u32 {
-        self.0
-    }
-
-    fn at(index: usize) -> Self {
-        #[cfg(test)]
-        tests::MadeIds::count_one();
-        Self(u32::try_from(index).expect("fewer than 2^32 bindings"))
-    }
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum BindingKind {
@@ -148,17 +128,17 @@ impl BindingArena {
     }
 
     pub fn is_saved(&self, id: BindingId) -> bool {
-        (id.0 as usize) < self.saved.count()
+        (id.index() as usize) < self.saved.count()
     }
 
     #[cfg(test)]
     pub fn is_decoded(&self, id: BindingId) -> bool {
-        (id.0 as usize) >= self.saved.count() || self.saved.is_decoded(id.0 as usize)
+        (id.index() as usize) >= self.saved.count() || self.saved.is_decoded(id.index() as usize)
     }
 
     #[inline]
     pub fn get(&self, id: BindingId) -> &BindingInfo {
-        let index = id.0 as usize;
+        let index = id.index() as usize;
         match index.checked_sub(self.saved.count()) {
             Some(own) => &self.infos[own],
             None => self.saved.get(index),
@@ -266,7 +246,7 @@ impl ModuleDefinitions {
     }
 
     fn remember(&mut self, bindings: &BindingArena, binding: BindingId) {
-        if (binding.0 as usize) < self.indexed {
+        if (binding.index() as usize) < self.indexed {
             self.index(bindings, binding);
         }
     }
@@ -292,25 +272,9 @@ mod tests {
     use super::{
         BinderOrigin, BindingArena, BindingId, BindingInfo, BindingKind, ModuleDefinitions,
     };
+    use crate::core::made_ids::MadeIds;
     use crate::core::{Builtin, KernelForm, KernelType, KernelTypeForm, ModuleId};
-    use std::cell::Cell;
     use std::rc::Rc;
-
-    thread_local! {
-        static MADE_IDS: Cell<usize> = const { Cell::new(0) };
-    }
-
-    pub struct MadeIds;
-
-    impl MadeIds {
-        pub fn count_one() {
-            MADE_IDS.with(|made| made.set(made.get() + 1));
-        }
-
-        fn total() -> usize {
-            MADE_IDS.with(Cell::get)
-        }
-    }
 
     struct DefinitionsFixture {
         bindings: BindingArena,

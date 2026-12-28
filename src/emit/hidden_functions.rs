@@ -1,6 +1,8 @@
 use super::given_function::GivenFunction;
 use super::unnamed_closures::UnnamedClosures;
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr};
+use crate::types::{
+    Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr, WrittenFunction,
+};
 
 pub(super) struct HiddenFunctions<'c, 'a> {
     program: &'a TypedProgram,
@@ -15,7 +17,7 @@ impl<'c, 'a> HiddenFunctions<'c, 'a> {
     pub(super) fn are_in(&mut self, value: &TypedExpr) -> bool {
         let value = self.named(value);
         let parts = self.held_parts(value);
-        self.names_or_writes_one(value)
+        WrittenFunction::is_named_or_written_by(value) && self.closures.coerces(value)
             || !self.settle_one_type(value, &parts)
                 && (parts.into_iter()).any(|part| self.are_in(part))
     }
@@ -31,14 +33,6 @@ impl<'c, 'a> HiddenFunctions<'c, 'a> {
             _ => None,
         };
         bound.map_or(value, |bound| self.named(bound))
-    }
-
-    fn names_or_writes_one(&mut self, value: &TypedExpr) -> bool {
-        let names_or_writes = matches!(
-            value.kind,
-            TypedExprKind::Fn(_) | TypedExprKind::Leaf(TypedLeaf::Global(..) | TypedLeaf::Rust(_))
-        );
-        names_or_writes && self.closures.coerces(value)
     }
 
     fn held_parts<'e>(&self, value: &'e TypedExpr) -> Vec<&'e TypedExpr> {

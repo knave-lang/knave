@@ -425,7 +425,7 @@ pub use map_type::MapType;
 pub use mode_demands::ModeDemands;
 pub use mode_walk::ModeWalk;
 pub use mut_borrows::MutBorrows;
-pub use named_functions::{FunctionValueWrapper, NamedFunction, WrappedFunction};
+pub use named_functions::{FunctionValueWrapper, NamedFunction, WrappedFunction, WrittenFunction};
 pub use obligations::Implementor;
 pub use owned_place::OwnedPlace;
 pub use ownership_facts::OwnershipFacts;

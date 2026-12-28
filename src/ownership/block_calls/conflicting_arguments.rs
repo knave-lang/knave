@@ -5,8 +5,7 @@ use super::used_place::UsedPlace;
 use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::ChangedLocals;
 use crate::types::{
-    ChangedRoot, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-    WrittenBorrows,
+    ChangedRoot, PassedCall, Type, TypedArgument, TypedExpr, WrittenBorrows, WrittenFunction,
 };
 
 pub struct ConflictingArguments<'a> {
@@ -85,20 +84,9 @@ impl<'a> ConflictingArguments<'a> {
     }
 
     fn stays_in_the_call(&self, position: usize) -> bool {
-        self.names_or_writes_a_function(position)
+        WrittenFunction::is_named_or_written_by(&self.arguments[position].value)
             || self.changed_place(position).is_some()
             || self.is_place_lent_after_the_arguments(position)
-    }
-
-    fn names_or_writes_a_function(&self, position: usize) -> bool {
-        let value = &self.arguments[position].value;
-        match &value.kind {
-            TypedExprKind::Fn(_) => true,
-            TypedExprKind::Leaf(TypedLeaf::Global(..) | TypedLeaf::Rust(_)) => {
-                matches!(value.ty, Type::Function(..))
-            }
-            _ => false,
-        }
     }
 
     fn is_place_lent_after_the_arguments(&self, position: usize) -> bool {

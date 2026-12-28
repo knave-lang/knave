@@ -7,7 +7,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/returned_pair_borrows_a_text_beside_a_kept_local.knv:10:18
    |
  8 |                (let (kept shown
-   |                      ---- this local is dropped when the function returns
+   |                      ---- this local is dropped at the end of its block
  9 |                      other (vec 3))
 10 |                  (pair (copier kept) (sizer other)))))
    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this borrows a local value

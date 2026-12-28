@@ -19,4 +19,11 @@ impl PatternShape {
             prologue: Vec::new(),
         }
     }
+
+    pub(super) fn bound(name: Code) -> Self {
+        Self {
+            guard: Code::atom("_"),
+            ..Self::plain(name)
+        }
+    }
 }

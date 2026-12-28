@@ -1,0 +1,19 @@
+(defstruct car
+  :model str)
+
+(defenum fuel
+  electric
+  petrol)
+
+(deftrait named
+  (model-of (fn (self) (ref str))))
+
+(impl named car
+  (model-of (c) (:model c)))
+
+(defn price (f)
+  (match f (_ 1) (electric 2)))
+
+(defn main ()
+  (println (model-of (->car "Leaf")))
+  (println (price fuel/petrol)))

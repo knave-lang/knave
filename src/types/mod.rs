@@ -36,7 +36,7 @@ mod clause_check;
 mod clause_choice;
 mod clone_rules;
 mod closure_carriage;
-mod closures;
+pub mod closures;
 mod collected_facts;
 #[cfg(test)]
 mod collected_program_fixture;
@@ -445,7 +445,7 @@ pub use program_reach::ProgramReach;
 pub use projection::{AssociatedType, ProjectionTable};
 pub use read_kind::ReadKind;
 pub use receiver_kind::ReceiverKind;
-pub use regions::Regions;
+pub use regions::{MethodLifetimes, Regions, TraitMethodLifetimes};
 pub use result_regions::ResultRegions;
 pub use returned_values::ReturnedValues;
 pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, RunRules};

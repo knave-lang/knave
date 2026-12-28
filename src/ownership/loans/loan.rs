@@ -36,7 +36,7 @@ impl Loan {
     }
 
     pub fn source_order(&self) -> (usize, usize) {
-        self.lending.source_order()
+        self.lending.lent().source_order()
     }
 
     pub fn written(&self, names: &LoanNames<'_>) -> String {

@@ -158,6 +158,14 @@ impl<'a> PassedArgument<'a> {
         self.value.span
     }
 
+    fn lending(&self, place: LoanPlace, kind: &'static dyn LoanKind) -> Lending {
+        let lending = Lending::new(place, kind, self.span());
+        match self.argument.borrow {
+            Borrow::Passthrough | Borrow::Reborrow => lending.of_referent(),
+            _ => lending,
+        }
+    }
+
     fn borrowed(self) -> PassedHoldings {
         PassedHoldings::kept(self.stored.held_by_a_borrow_of(self.value, self.held))
     }
@@ -187,7 +195,7 @@ impl Passing for Lends {
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
         let lent = argument
             .place()
-            .map(|place| lender.lend(Lending::new(place, self.kind, argument.span())))
+            .map(|place| lender.lend(argument.lending(place, self.kind)))
             .unwrap_or_default();
         argument.borrowed().lending(lent)
     }

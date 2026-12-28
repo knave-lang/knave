@@ -5,8 +5,7 @@ use super::let_values::LetValues;
 use crate::core::BindingId;
 use crate::ownership::signatures::SharedParameters;
 use crate::types::{
-    DefinitionTable, ParameterRole, RecordedClosures, TypedDefinition, TypedExpr, TypedExprKind,
-    TypedProgram,
+    ParameterRole, RecordedClosures, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram,
 };
 
 pub struct LastingParameters<'p> {
@@ -15,18 +14,14 @@ pub struct LastingParameters<'p> {
 }
 
 impl<'p> LastingParameters<'p> {
-    pub fn new(
-        program: &'p TypedProgram,
-        definitions: &'p DefinitionTable<'p>,
-        lets: &LetValues<'p>,
-    ) -> Self {
+    pub fn new(program: &'p TypedProgram, lets: &LetValues<'p>) -> Self {
         let borrowed = program.ownership.lambdas.borrowing.values().flatten();
         let returned = lets
             .unannotated()
             .flat_map(|value| Self::returned_by_closure(program, value));
         let tied = &program.ownership.regions.closure_forms().tied;
         Self {
-            shared: SharedParameters::new(program, definitions),
+            shared: SharedParameters::new(program),
             of_closures: (borrowed.copied().chain(returned))
                 .filter(|parameter| !tied.contains(parameter))
                 .collect(),

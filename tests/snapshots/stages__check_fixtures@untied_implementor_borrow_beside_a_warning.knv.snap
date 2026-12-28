@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/untied_implementor_borrow_beside_a_warning.knv
+---
+error[L0524]: `model-of` returns a borrow that cannot come from `c`
+  --> check/untied_implementor_borrow_beside_a_warning.knv:12:14
+   |
+12 |   (model-of (c) (:model c)))
+   |              ^ the result borrows from this value
+   |
+   = note: no parameter of the trait's signature holds a borrow, so the result takes the `'static` lifetime
+   = help: take this parameter as `(ref self)` in the trait, so the result can borrow from it
+   = note: run `knave doc L0524` for an explanation
+
+warning[L0803]: unreachable `match` arm
+  --> check/untied_implementor_borrow_beside_a_warning.knv:15:19
+   |
+15 |   (match f (_ 1) (electric 2)))
+   |             -     ^^^^^^^^ this arm can never match
+   |             |
+   |             this arm covers it
+   |
+   = note: run `knave doc L0803` for an explanation

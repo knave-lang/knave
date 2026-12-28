@@ -1,5 +1,6 @@
 mod local_borrow_in_run;
 mod local_borrows_in_run;
+mod nested_lambdas;
 mod returned_problems;
 
 pub use local_borrow_in_run::{DroppedStorage, LocalBorrowInRun};
@@ -20,6 +21,7 @@ use crate::types::{
     DefinitionTable, PastedType, RustType, Type, TypeDisplay, TypePaster, TypedDefinition,
     TypedExprKind, TypedLambda, TypedProgram,
 };
+use nested_lambdas::NestedLambdas;
 
 pub struct ReturnedBorrows<'p> {
     program: &'p TypedProgram,
@@ -62,11 +64,10 @@ impl<'p> ReturnedBorrows<'p> {
     ) -> Vec<(&'d TypedLambda, ParameterOwner)> {
         let function =
             Self::function_of(definition).map(|lambda| (lambda, ParameterOwner::Function));
-        let closures = self
-            .closures_to_check(definition)
+        function
             .into_iter()
-            .map(|closure| (closure, ParameterOwner::Closure));
-        function.into_iter().chain(closures).collect()
+            .chain(self.closures_to_check(definition))
+            .collect()
     }
 
     fn function_of(definition: &TypedDefinition) -> Option<&TypedLambda> {
@@ -76,9 +77,12 @@ impl<'p> ReturnedBorrows<'p> {
         }
     }
 
-    fn closures_to_check<'d>(&self, definition: &'d TypedDefinition) -> Vec<&'d TypedLambda> {
+    fn closures_to_check<'d>(
+        &self,
+        definition: &'d TypedDefinition,
+    ) -> Vec<(&'d TypedLambda, ParameterOwner)> {
         if self.owns_borrowing_closures(definition) {
-            return LocalBorrows::closures_in(&definition.value);
+            return NestedLambdas::inside(&definition.value).with_owners();
         }
         Vec::new()
     }

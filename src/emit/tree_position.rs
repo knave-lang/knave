@@ -20,6 +20,14 @@ impl TreePosition {
         Self { children }
     }
 
+    pub fn is_evaluated_before(&self, other: &Self) -> bool {
+        let mut steps = self.children.iter().zip(&other.children);
+        match steps.find(|(step, other_step)| step != other_step) {
+            Some((step, other_step)) => step < other_step,
+            None => self.children.len() > other.children.len(),
+        }
+    }
+
     pub fn node_mut<'e>(&self, root: &'e mut TypedExpr) -> &'e mut TypedExpr {
         self.children.iter().fold(root, |node, index| {
             node.children_mut()
@@ -62,6 +70,31 @@ mod tests {
         fn text(&self, expr: &TypedExpr) -> &'static str {
             self.program.text(expr)
         }
+    }
+
+    #[test]
+    fn a_child_is_evaluated_before_its_parent() {
+        let fixture = PositionFixture::new();
+        let sum = fixture.sum();
+        let parent = TreePosition::along(&[sum]);
+        let child = TreePosition::along(&[sum, PositionFixture::last_child(sum)]);
+        assert!(child.is_evaluated_before(&parent));
+        assert!(!parent.is_evaluated_before(&child));
+    }
+
+    #[test]
+    fn an_earlier_child_is_evaluated_before_a_later_one_and_its_children() {
+        let fixture = PositionFixture::new();
+        let sum = fixture.sum();
+        let children = sum.children();
+        let [.., first, last] = children.as_slice() else {
+            unreachable!("the call has two arguments")
+        };
+        let earlier = TreePosition::along(&[sum, first]);
+        let later = TreePosition::along(&[sum, last, PositionFixture::last_child(last)]);
+        assert!(earlier.is_evaluated_before(&later));
+        assert!(!later.is_evaluated_before(&earlier));
+        assert!(!earlier.is_evaluated_before(&earlier));
     }
 
     #[test]

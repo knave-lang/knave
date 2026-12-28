@@ -1,132 +1,62 @@
-use std::cell::RefCell;
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::method_lifetimes::MethodLifetimes;
+use super::implemented_methods::ImplementedMethods;
 use super::signature_borrows::SignatureBorrows;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionLookup, ParameterRole, ReceiverKind, Type, TypedExprKind, TypedLambda, TypedProgram,
-    TypedTraitMethod,
+    DefinitionTable, MethodLifetimes, ParameterRole, ReceiverKind, Regions, TraitMethodLifetimes,
+    Type, TypedExprKind, TypedLambda, TypedProgram, TypedTraitMethod,
 };
 
-type TraitMethodKey = (BindingId, String);
+type TraitMethodKey<'a> = (BindingId, &'a str);
 
-pub struct TraitMethodElisions {
-    implemented_traits: FxHashMap<BindingId, BindingId>,
-    lifetimes: RefCell<FxHashMap<TraitMethodKey, Rc<MethodLifetimes>>>,
-}
-
-impl TraitMethodElisions {
-    pub fn new(program: &TypedProgram) -> Self {
-        let implemented_traits = program
-            .declarations
-            .traits()
-            .impls()
-            .iter()
-            .flat_map(|implementation| {
-                implementation
-                    .methods
-                    .iter()
-                    .map(|implemented| (implemented.binding, implementation.trait_binding))
-            })
-            .collect();
-        Self {
-            implemented_traits,
-            lifetimes: RefCell::default(),
-        }
-    }
-
-    fn implemented_trait(&self, method: BindingId) -> Option<BindingId> {
-        self.implemented_traits.get(&method).copied()
-    }
-
-    fn cached(&self, key: &TraitMethodKey) -> Option<Rc<MethodLifetimes>> {
-        self.lifetimes.borrow().get(key).cloned()
-    }
-
-    fn remember(&self, key: TraitMethodKey, lifetimes: Rc<MethodLifetimes>) {
-        self.lifetimes.borrow_mut().insert(key, lifetimes);
-    }
-}
-
-pub struct MethodElisions<'r, 'a> {
+pub struct MethodElisions<'a> {
     program: &'a TypedProgram,
-    definitions: &'r dyn DefinitionLookup<'a>,
-    trait_method_elisions: &'r TraitMethodElisions,
+    definitions: &'a DefinitionTable<'a>,
+    regions: &'a Regions,
 }
 
-impl<'r, 'a> MethodElisions<'r, 'a> {
+impl<'a> MethodElisions<'a> {
     pub fn new(
         program: &'a TypedProgram,
-        definitions: &'r dyn DefinitionLookup<'a>,
-        trait_method_elisions: &'r TraitMethodElisions,
+        definitions: &'a DefinitionTable<'a>,
+        regions: &'a Regions,
     ) -> Self {
         Self {
             program,
             definitions,
-            trait_method_elisions,
+            regions,
         }
     }
 
-    pub fn is_method(&self, definition: BindingId) -> bool {
-        self.trait_of(definition).is_some()
-    }
-
-    pub fn receiver(&self, method: BindingId) -> Option<ReceiverKind> {
-        let name = self.program.bindings.get(method).name();
-        self.receiver_of(self.trait_of(method)?, name)
-    }
-
-    pub fn lifetimes(&self, method: BindingId) -> Rc<MethodLifetimes> {
-        let Some(trait_binding) = self.trait_of(method) else {
-            return Rc::default();
-        };
-        let name = self.program.bindings.get(method).name();
-        let hides_argument = !self
-            .arguments_behind_receiver(trait_binding, name)
-            .is_empty();
-        if !hides_argument
-            && self
-                .lambda(method)
-                .is_some_and(|lambda| !self.takes_borrowing_function(lambda))
-        {
-            return Rc::default();
-        }
-        self.cached_lifetimes(trait_binding, name)
-    }
-
-    pub fn shared_parameters(
-        &self,
-        lambda: &TypedLambda,
-        lifetimes: &MethodLifetimes,
-    ) -> FxHashSet<BindingId> {
-        if !lifetimes.shares_lifetime() {
-            return self
-                .program
-                .ownership
-                .regions
-                .of(ParameterRole::FlowsToResult, lambda);
-        }
-        lambda
-            .params
-            .iter()
-            .enumerate()
-            .filter(|(position, _)| lifetimes.takes_shared_lifetime(*position))
-            .map(|(_, param)| param.binding)
+    pub fn of_every_method(&self) -> TraitMethodLifetimes {
+        let mut of_traits: FxHashMap<TraitMethodKey, Rc<MethodLifetimes>> = FxHashMap::default();
+        let methods = ImplementedMethods::new(self.program);
+        (methods.with_their_traits())
+            .filter_map(|(method, trait_binding)| {
+                let name = self.program.bindings.get(method).name();
+                self.may_name_a_lifetime(method, (trait_binding, name))
+                    .then(|| {
+                        let lifetimes =
+                            (of_traits.entry((trait_binding, name))).or_insert_with(|| {
+                                Rc::new(self.lifetimes_in_bodies(trait_binding, name))
+                            });
+                        (method, Rc::clone(lifetimes))
+                    })
+            })
             .collect()
     }
 
-    fn cached_lifetimes(&self, trait_binding: BindingId, name: &str) -> Rc<MethodLifetimes> {
-        let key = (trait_binding, name.to_string());
-        if let Some(cached) = self.trait_method_elisions.cached(&key) {
-            return cached;
-        }
-        let lifetimes = Rc::new(self.lifetimes_in_bodies(trait_binding, name));
-        self.trait_method_elisions
-            .remember(key, Rc::clone(&lifetimes));
-        lifetimes
+    fn may_name_a_lifetime(
+        &self,
+        method: BindingId,
+        (trait_binding, name): TraitMethodKey,
+    ) -> bool {
+        self.lambda(method)
+            .is_none_or(|lambda| self.takes_borrowing_function(lambda))
+            || !(self.arguments_behind_receiver(trait_binding, name)).is_empty()
     }
 
     fn lifetimes_in_bodies(&self, trait_binding: BindingId, name: &str) -> MethodLifetimes {
@@ -153,7 +83,7 @@ impl<'r, 'a> MethodElisions<'r, 'a> {
         let mut called_with_local = FxHashSet::default();
         let mut flowing = FxHashSet::default();
         for lambda in bodies {
-            let regions = &self.program.ownership.regions;
+            let regions = self.regions;
             let higher_ranked = regions.of(ParameterRole::HigherRanked, *lambda);
             called_with_local.extend(Self::positions(lambda, &higher_ranked));
             flowing.extend(Self::positions(
@@ -236,16 +166,6 @@ impl<'r, 'a> MethodElisions<'r, 'a> {
 
     fn declared(&self, trait_binding: BindingId, name: &str) -> Option<&'a TypedTraitMethod> {
         self.program.declared_trait_method(trait_binding, name)
-    }
-
-    fn trait_of(&self, method: BindingId) -> Option<BindingId> {
-        self.program
-            .declarations
-            .traits()
-            .methods()
-            .get(&method)
-            .map(|info| info.trait_binding)
-            .or_else(|| self.trait_method_elisions.implemented_trait(method))
     }
 
     fn lambda(&self, binding: BindingId) -> Option<&'a TypedLambda> {

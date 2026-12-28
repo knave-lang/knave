@@ -1,5 +1,6 @@
 mod argument_scope;
 mod argument_walk;
+mod copied_items;
 mod dropped_temporaries;
 mod emitted_parameters;
 mod lenders;

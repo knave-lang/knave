@@ -92,7 +92,11 @@ A temporary that a template drops before it returns, such as `(ref (some (as-str
 
 If that type holds a borrow, or a `let` in the argument binds the template's value, a local owns the temporary for longer, and only a kept temporary is reported.
 
-A written reference to a temporary that leaves a block of the argument, as the tail of a `loop`, an `if`, a `let` or a `match` arm, points into a value that the block drops. It is an `L0520` when the type of the result holds no borrow, also when the result keeps only what lies beneath the reference.
+A reference to a temporary that leaves a block of the argument, as the tail of a `loop`, an `if`, a `let` or a `match` arm, points into a value that the block drops. It is an `L0520`, also when the result keeps only what lies beneath the reference.
+
+A block that reads the value out before it ends, as `(let (v (ref (pair 1 2))) (second v))`, copies it, so the temporary is not reported.
+
+An item that is itself read out of a second temporary is not copied through the first one. `(hello (unwrap (deref (ref (some (:inner (->boxed :inner (as-str y))))))))` is an `L0520` at `(some ...)`.
 
 A temporary in the head of a `match` that has several arms outlives the arms, so only a kept one is reported.
 

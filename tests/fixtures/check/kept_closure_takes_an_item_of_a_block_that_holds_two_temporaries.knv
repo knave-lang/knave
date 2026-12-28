@@ -1,0 +1,41 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn by-if (long)
+  (local text (str "leaf"))
+  (let (g (hello (at (at (if long
+                           (vec (ref (vec (as-str text))))
+                           (vec (ref (vec (as-str text)))))
+                         0)
+                     0)))
+    (g)))
+
+(defn by-get ()
+  (local text (str "leaf"))
+  (let (g (hello (let-match ((pair _ kept) (pair 1
+                                                 (unwrap (get (vec (as-str
+                                                                     text))
+                                                              0))))
+                   kept)))
+    (g)))
+
+(defn by-half-of-a-local ()
+  (let (g (hello (let (items (pair (vec (as-str (str "leaf"))) 1))
+                   (at (first items) 0))))
+    (g)
+    (let (h (hello 3)) (h))))
+
+(defn by-loop ()
+  (local text (str "leaf"))
+  (let (g (hello (let (item (loop (n 0)
+                              (if (= n 1)
+                                (ref (some (as-str text)))
+                                (recur (+ n 1)))))
+                   (unwrap (deref item)))))
+    (g)))
+
+(defn main ()
+  (by-if true)
+  (by-get)
+  (by-half-of-a-local)
+  (by-loop))

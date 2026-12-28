@@ -53,11 +53,22 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         wanted: &WantedSlots,
     ) -> Option<ReachedValue<'e>> {
         match &argument.kind {
-            TypedExprKind::Borrow(_, value) => (self.dropped().with_the_block(value))
-                .or_else(|| self.held_in(value, &wanted.of_the_referent())),
+            TypedExprKind::Borrow(_, value) => {
+                self.held_in_the_referent(value, &wanted.of_the_referent())
+            }
             _ if argument.ty.is_reference() => self.borrowed_through(argument, wanted),
-            _ => self.held_in(argument, &wanted.of_the_referent()),
+            _ => self.held_in_the_referent(argument, &wanted.of_the_referent()),
         }
+    }
+
+    fn held_in_the_referent(
+        &self,
+        value: &'e TypedExpr,
+        wanted: &WantedSlots,
+    ) -> Option<ReachedValue<'e>> {
+        (self.dropped().with_the_block(value))
+            .or_else(|| self.held_in(value, wanted))
+            .or_else(|| self.dropped().around_an_inner_one(value, wanted))
     }
 
     fn borrowed_whole(&self, argument: &'e TypedExpr) -> Option<ReachedValue<'e>> {
@@ -114,12 +125,24 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             return found;
         }
         if let Some(chosen) = self.chosen_values(value) {
-            let block = self.with_drops(self.drops.after(WalkStep::IntoAChosenValue));
+            let block = self.with_drops(self.drops.after(WalkStep::choosing_in(value)));
             return chosen
                 .into_iter()
                 .find_map(|value| block.held_in(value, wanted));
         }
+        if Self::is_read_from_a_place(value) {
+            return self
+                .with_drops(self.drops.after(WalkStep::IntoACopiedValue))
+                .first_held(value, wanted);
+        }
         self.first_held(value, wanted)
+    }
+
+    fn is_read_from_a_place(value: &TypedExpr) -> bool {
+        matches!(
+            value.kind,
+            TypedExprKind::Deref(_) | TypedExprKind::Struct(TypedStructExpr::Field(..))
+        )
     }
 
     fn borrowed_through(
@@ -137,7 +160,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             return self.lent_by(reference, wanted);
         }
         if let Some(chosen) = self.chosen_values(reference) {
-            let block = self.with_drops(self.drops.after(WalkStep::IntoAChosenValue));
+            let block = self.with_drops(self.drops.after(WalkStep::choosing_in(reference)));
             return chosen.into_iter().find_map(|value| {
                 (self.dropped().with_the_template(value)).or_else(|| block.lent_by(value, wanted))
             });
@@ -238,6 +261,9 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             PositionTie::Lent | PositionTie::LentOutermost => {
                 self.lent_by(source.argument(), source.wanted())
             }
+            PositionTie::Held if source.copies_the_argument_out() => self
+                .with_drops(self.drops.after(WalkStep::IntoACopiedValue))
+                .held_in(source.argument(), source.wanted()),
             PositionTie::Held | PositionTie::HeldBeneath => {
                 self.held_in(source.argument(), source.wanted())
             }

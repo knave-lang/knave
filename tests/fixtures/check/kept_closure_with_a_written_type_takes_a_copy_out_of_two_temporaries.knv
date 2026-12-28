@@ -1,0 +1,35 @@
+(defstruct (boxed a)
+  :inner a)
+
+(type hello
+  (where ('a)
+    (fn ((ref 'a str)) (fn () unit))))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(type keep
+  (where ('a)
+    (fn ((ref 'a str)) (fn () (ref 'a str)))))
+
+(defn keep (name) (fn () name))
+
+(defn by-deref ()
+  (local text (str "leaf"))
+  (let (g (keep (unwrap (get (ref (vec (unwrap (get (deref (ref (ref (hash-map
+                                                                       1
+                                                                       (as-str text)))))
+                                                    1))))
+                             0))))
+    (println (g))))
+
+(defn by-field ()
+  (local text (str "leaf"))
+  (let (g (hello (at (ref (vec (:inner (deref (ref (->boxed :inner (as-str
+                                                                     text)))))))
+                     0)))
+    (g)))
+
+(defn main ()
+  (by-deref)
+  (by-field))

@@ -49,7 +49,7 @@ impl<'p> EmittedParameters<'p> {
         let Type::Ref(_, referent) = pinned else {
             return None;
         };
-        if self.copy.is_small_copy(referent) && !referent.is_held_as_view() {
+        if self.copy.is_small_copy(referent) {
             Some(referent)
         } else {
             Some(pinned)
@@ -58,6 +58,6 @@ impl<'p> EmittedParameters<'p> {
 
     fn is_lent_by_its_mode(&self, parameter: &TypedBinder) -> bool {
         let modes = &self.program.ownership.parameter_modes;
-        !parameter.annotated && modes.mode(parameter.binding) == Some(ParamMode::Ref)
+        modes.mode(parameter.binding) == Some(ParamMode::Ref)
     }
 }

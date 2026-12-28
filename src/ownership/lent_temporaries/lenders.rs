@@ -19,12 +19,7 @@ impl Lenders<'_> {
     }
 
     pub fn store_a_view(&self, holder: &Type) -> bool {
-        match holder {
-            Type::Named(_, arguments) => (arguments.iter())
-                .any(|stored| stored.is_held_as_view() || self.store_a_view(stored)),
-            Type::Ref(_, referent) | Type::Mut(_, referent) => self.store_a_view(referent),
-            _ => false,
-        }
+        matches!(holder, Type::Named(_, items) if items.iter().any(Type::is_held_as_view))
     }
 
     pub fn borrow_parameter(&self, binding: BindingId) -> bool {

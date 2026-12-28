@@ -1,11 +1,12 @@
 use super::loan_slots::WantedSlots;
 use crate::types::{
-    Borrow, ExtraLayers, PositionTie, Type, TypedArgument, TypedExpr, TypedProgram,
+    Borrow, ExtraLayers, PositionTie, Type, TypedArgument, TypedExpr, TypedExprKind, TypedProgram,
 };
 
 pub struct ResultSource<'e> {
     tie: PositionTie,
     argument: &'e TypedExpr,
+    borrow: Borrow,
     wanted: WantedSlots,
 }
 
@@ -29,6 +30,7 @@ impl<'e> ResultSource<'e> {
         Self {
             tie,
             argument: &argument.value,
+            borrow: argument.borrow,
             wanted: WantedSlots::all().behind_references(references_copied_through),
         }
     }
@@ -39,8 +41,8 @@ impl<'e> ResultSource<'e> {
         program: &TypedProgram,
     ) -> Self {
         let value = &kept.argument.value;
-        let lends_itself = !program.type_holds_borrow(value.ty.referent())
-            || kept.wanted_under(PositionTie::Lent).take_the_reference();
+        let lends_itself =
+            !program.type_holds_borrow(value.ty.referent()) || kept.lends_a_whole_temporary();
         let tie = match tie {
             PositionTie::Lent if !lends_itself => PositionTie::Held,
             tie => tie,
@@ -49,6 +51,7 @@ impl<'e> ResultSource<'e> {
             wanted: kept.wanted_under(tie),
             tie,
             argument: value,
+            borrow: kept.argument.borrow,
         }
     }
 
@@ -58,6 +61,10 @@ impl<'e> ResultSource<'e> {
 
     pub fn tie(&self) -> PositionTie {
         self.tie
+    }
+
+    pub fn copies_the_argument_out(&self) -> bool {
+        matches!(self.borrow, Borrow::Deref(_))
     }
 
     pub fn argument(&self) -> &'e TypedExpr {
@@ -76,6 +83,14 @@ impl<'e, 't> KeptArgument<'e, 't> {
             parameter,
             wanted,
         }
+    }
+
+    fn lends_a_whole_temporary(&self) -> bool {
+        let lent = match &self.argument.value.kind {
+            TypedExprKind::Borrow(_, value) => value,
+            _ => &self.argument.value,
+        };
+        !lent.is_place() && self.wanted_under(PositionTie::Lent).take_the_reference()
     }
 
     fn wanted_under(&self, tie: PositionTie) -> WantedSlots {

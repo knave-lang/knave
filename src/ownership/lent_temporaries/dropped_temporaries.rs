@@ -1,6 +1,8 @@
+use super::copied_items::CopiedItems;
 use super::lenders::Lenders;
 use super::reached_value::ReachedValue;
 use super::temporary_drops::TemporaryDrops;
+use crate::ownership::loan_slots::WantedSlots;
 use crate::types::{TypedExpr, TypedExprKind};
 
 pub(super) struct DroppedTemporaries<'w, 'p> {
@@ -18,6 +20,19 @@ impl DroppedTemporaries<'_, '_> {
     pub(super) fn with_the_block<'e>(&self, borrowed: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         let drops = self.drops.end_with_the_block() && !borrowed.ty.is_reference();
         drops.then(|| self.built(borrowed)).flatten()
+    }
+
+    pub(super) fn around_an_inner_one<'e>(
+        &self,
+        holder: &'e TypedExpr,
+        wanted: &WantedSlots,
+    ) -> Option<ReachedValue<'e>> {
+        let items = CopiedItems {
+            lenders: self.lenders,
+        };
+        let drops =
+            self.drops.drop_around_a_copied_item() && items.read_an_inner_temporary(holder, wanted);
+        drops.then(|| self.built(holder)).flatten()
     }
 
     pub(super) fn with_the_template<'e>(

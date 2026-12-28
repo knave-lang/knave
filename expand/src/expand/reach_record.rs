@@ -193,20 +193,9 @@ impl ReachRecord {
             .filter(|writer| matches!(writer, ReachNode::Form(_)))
     }
 
-    fn definers_of(&self, binding: BindingId) -> Vec<ReachNode> {
-        let nodes: Vec<ReachNode> = self
-            .definers
-            .get(&binding)
-            .into_iter()
-            .flatten()
-            .filter_map(|budget| self.writer_node(*budget))
-            .collect();
-        let written = nodes
-            .iter()
-            .copied()
-            .filter(|node| matches!(node, ReachNode::Form(_)));
-        let written: Vec<ReachNode> = written.collect();
-        if written.is_empty() { nodes } else { written }
+    fn definers_of(&self, binding: BindingId) -> impl Iterator<Item = ReachNode> {
+        let definers = self.definers.get(&binding).into_iter().flatten();
+        definers.filter_map(|budget| self.writer_node(*budget))
     }
 
     fn writer_node(&self, budget: BudgetId) -> Option<ReachNode> {

@@ -7,6 +7,8 @@ const VALUE_TYPED_BY_A_BROKEN_CALLER: &str = "(def nothing none)\n(defn f ()\n  
 const DEFINITION_THAT_DOES_NOT_EXPAND: &str =
     "(defn f (x)\n  (let))\n(defn h (x)\n  (f x))\n(defn g (x)\n  (* x 2))\n";
 const BROKEN_MACRO: &str = "(defmacro twice (x)\n  (let))\n(defn g (x)\n  (* x 2))\n";
+const BROKEN_MACRO_HELPER: &str =
+    "(defn helper (x)\n  (let))\n(defmacro same (x)\n  (helper x))\n(defn g (x)\n  (* x 2))\n";
 const BROKEN_IMPL: &str = "(deftrait sized\n  (area (fn ((ref self)) int)))\n(defstruct square :side int)\n(impl sized square\n  (area (self)\n    \"wide\"))\n(defn make ()\n  (->square :side 1))\n(defn g (x)\n  (* x 2))\n";
 const BROKEN_SIGNATURE: &str =
     "(type f (fn (missing) int))\n(defn f (x)\n  1)\n(defn g (x)\n  (* x 2))\n";
@@ -139,6 +141,12 @@ fn eval_reports_a_reached_definition_that_does_not_expand() {
 fn eval_reports_the_broken_macro_that_a_form_calls() {
     let evaluation = Evaluation::of("eval_broken_macro", BROKEN_MACRO);
     assert_snapshot!(evaluation.transcript("(twice 1)"));
+}
+
+#[test]
+fn eval_reports_the_broken_function_that_a_called_macro_runs() {
+    let evaluation = Evaluation::of("eval_broken_macro_helper", BROKEN_MACRO_HELPER);
+    assert_snapshot!(evaluation.transcript("(same 1)"));
 }
 
 #[test]

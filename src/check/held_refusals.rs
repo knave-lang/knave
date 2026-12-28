@@ -1,5 +1,6 @@
 mod held_refusal;
 mod later_run;
+mod left_scopes;
 mod value_types;
 
 use held_refusal::HeldRefusal;
@@ -77,6 +78,11 @@ mod tests {
         const OPEN_PART: &str = "(defn keep (x) (some x))";
         const FUNCTION_PART: &str = "(defn keep (x) (some (fn () x)))";
         const KNOWN: &str = "(defn keep ((x int)) x)";
+        const TEXT: &str = "(defn keep ((x str)) x)";
+        const OPEN_BESIDE_OPEN: &str = "(defn keep (x       y) x y)";
+        const KNOWN_BESIDE_OPEN: &str = "(defn keep ((x int) y) x y)";
+        const OPEN_BEFORE_BOOL: &str = "(defn keep (x      ) x true)";
+        const TEXT_BEFORE_BOOL: &str = "(defn keep ((x str)) x true)";
         const LITERAL: &str = "(defn keep () 1)";
         const OPEN_FUNCTIONS: &str = "(defn keep (x)       (fn () (fn () x)))";
         const KNOWN_FUNCTIONS: &str = "(defn keep ((x int)) (fn () (fn () x)))";
@@ -166,6 +172,13 @@ mod tests {
                 .into_errors()
                 .len()
         }
+
+        fn stands_after(open: &str, error: impl Fn(&Self) -> Diagnostics, later: &str) -> bool {
+            let open = Self::of(open);
+            let later = Self::of(later);
+            let held = HeldRefusals::default().judged_again(error(&open), &open.program);
+            !(held.judged_again(Diagnostics::default(), &later.program)).is_empty()
+        }
     }
 
     #[test]
@@ -175,6 +188,46 @@ mod tests {
             HeldFixture::of(HeldFixture::KNOWN),
         );
         assert_eq!(open.left_after(&known, Diagnostics::default()), 0);
+    }
+
+    #[test]
+    fn a_returned_borrow_stands_while_the_result_may_hold_a_borrow() {
+        let returned = |open: &HeldFixture| open.error(DiagnosticCode::LOCAL_BORROW);
+        let stands = [
+            (HeldFixture::OPEN, HeldFixture::KNOWN),
+            (HeldFixture::OPEN, HeldFixture::TEXT),
+            (
+                HeldFixture::OPEN_BESIDE_OPEN,
+                HeldFixture::KNOWN_BESIDE_OPEN,
+            ),
+            (HeldFixture::OPEN_BEFORE_BOOL, HeldFixture::TEXT_BEFORE_BOOL),
+        ]
+        .map(|(open, later)| HeldFixture::stands_after(open, returned, later));
+        assert_eq!(stands, [false, true, true, false]);
+    }
+
+    #[test]
+    fn a_borrow_from_outside_every_function_stands() {
+        let borrowed = |open: &HeldFixture| open.borrowed(open.value, open.place(0));
+        let elsewhere = |open: &HeldFixture| {
+            let end = open.value.range().end;
+            open.borrowed(open.value, Span::new(open.value.source(), end + 5..end + 6))
+        };
+        let stands =
+            |error| HeldFixture::stands_after(HeldFixture::OPEN, error, HeldFixture::KNOWN);
+        assert!(!stands(borrowed as fn(&HeldFixture) -> Diagnostics));
+        assert!(stands(elsewhere));
+    }
+
+    #[test]
+    fn a_lent_borrow_stands_while_its_value_may_hold_a_borrow() {
+        let lent = |open: &HeldFixture| open.error(DiagnosticCode::LENT_LOCAL_BORROW);
+        let stands = [
+            (HeldFixture::OPEN, HeldFixture::KNOWN),
+            (HeldFixture::OPEN_BEFORE_BOOL, HeldFixture::TEXT_BEFORE_BOOL),
+        ]
+        .map(|(open, later)| HeldFixture::stands_after(open, lent, later));
+        assert_eq!(stands, [false, true]);
     }
 
     #[test]

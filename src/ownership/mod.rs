@@ -275,7 +275,7 @@ pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use kept_values::KeptValueReports;
-pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
+pub use loans::{BorrowHoldingTypes, LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;

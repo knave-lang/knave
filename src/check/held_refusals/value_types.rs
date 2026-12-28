@@ -1,3 +1,4 @@
+use crate::ownership::BorrowHoldingTypes;
 use crate::source::Span;
 use crate::types::{ProgramDefinitions, Type, TypedExpr, TypedProgram};
 
@@ -14,6 +15,10 @@ impl ValueTypes {
         Self(types)
     }
 
+    pub(super) fn of_scopes(values: Vec<Type>) -> Self {
+        Self(values)
+    }
+
     fn collect(expr: &TypedExpr, value: Span, types: &mut Vec<Type>) {
         if expr.span == value {
             types.push(expr.ty.clone());
@@ -21,6 +26,11 @@ impl ValueTypes {
         for child in expr.children() {
             Self::collect(child, value, types);
         }
+    }
+
+    pub(super) fn may_hold_a_borrow(&self, program: &TypedProgram) -> bool {
+        let holding = BorrowHoldingTypes::new(program);
+        self.0.is_empty() || (self.0.iter()).any(|ty| !ty.is_concrete() || holding.include(ty))
     }
 
     pub(super) fn hold_a_function(&self) -> bool {

@@ -34,6 +34,14 @@ The sixth exception is a `deref` that copies a borrow out of a temporary.
 
 So `(let (t (deref (ref (as-str (str "zz"))))) (println t))` is a rustc error, E0716, and `(let (text (str "zz")) (let (t (deref (ref (as-str text)))) (println t)))` avoids it.
 
+The compiler does not follow a borrow through such a `deref`. A value whose part may hold a borrow that it lost this way gets no `owner`, so Rust drops the value where it is written.
+
+So with `(defn same (x) x)`, a one-arm `match` on `(same (:in (->nest :in (ref (deref (ref (:r (->duo :l n :r name))))))))` keeps the `nest` in place.
+
+In `let` and `local`, a value with such a `deref` keeps each of its temporaries until the form ends, a lock included. To release the lock, bind the value that the `deref` reads with a `let` around the form.
+
+A `ref` of a plain field that its read already lends, as the number in `(ref (:r (same (ref (->duo :l n :r 5)))))`, gets no `owner` in the start of a `loop` or in the argument of a closure called where it is written. A `let` or `local` around such a closure keeps each temporary until the form ends. Leave out the `ref` to avoid both.
+
 A temporary that does something when dropped, such as a lock guard or a buffered file, is released at the end of the statement that builds it when nothing the form binds can still use it.
 
 So a lock that you do not keep is released at once, and a lock that a name still borrows stays held while the name is in use.

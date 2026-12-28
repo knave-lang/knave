@@ -27,6 +27,7 @@ pub enum BoundNames<'b, 'p> {
     Unbound,
     EndOfBlock,
     AlwaysUsed,
+    KeptWithEachTemporary,
     InBlock(BlockLocal<'b, 'p>),
     Local(&'b TypedBinder),
     Parameter(&'b TypedBinder),
@@ -36,6 +37,10 @@ pub enum BoundNames<'b, 'p> {
 impl<'p> BoundNames<'_, 'p> {
     pub fn are_a_local(self) -> bool {
         matches!(self, Self::Local(_))
+    }
+
+    pub fn keep_each_temporary(self) -> bool {
+        matches!(self, Self::KeptWithEachTemporary)
     }
 
     pub fn leave_lasting_values_in_place(self) -> bool {
@@ -55,7 +60,7 @@ impl<'p> BoundNames<'_, 'p> {
     pub fn end(self, rules: &OwnerRules<'p>, borrow: FollowedBorrow<'_, 'p>) -> bool {
         match self {
             Self::Unbound | Self::EndOfBlock => borrow.is_in_place(),
-            Self::AlwaysUsed => borrow.has_ended(),
+            Self::AlwaysUsed | Self::KeptWithEachTemporary => borrow.has_ended(),
             Self::InBlock(local) => local.ends(rules, borrow),
             Self::Local(binder) | Self::Parameter(binder) => {
                 Self::end_in_the_name(rules, binder, borrow)

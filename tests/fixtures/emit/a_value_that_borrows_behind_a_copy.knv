@@ -1,0 +1,84 @@
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def pick-right
+  (rust "std::convert::identity(({0}, {1})).1"
+    (where ('a 'b a b)
+      (fn ((ref 'a a) (ref 'b b)) (ref 'b b)))))
+
+(def give
+  (rust "std::convert::identity({0})"
+    (where (t) (fn (t) t))))
+
+(defstruct (nest a)
+  :in a)
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop" (:name self))))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (value) value)
+
+(type tie-left
+  (where ('a 'b a b)
+    (fn ((ref 'a a) (ref 'b b))
+      (pair (ref 'a a) (ref 'b b)))))
+
+(defn tie-left (x y) (pair x y))
+
+(type kept-in-let (fn (int) unit))
+
+(defn kept-in-let (n)
+  (let (t (first (tie-left
+                   (:l (->duo :l (match n
+                                   (5 (ref (first (deref (ref (pair 5 1))))))
+                                   (_ (ref (first (deref (ref (pair 5 1)))))))
+                              :r 5))
+                   (ref n))))
+    (println t))
+  (let (t (first (tie-left
+                   (:in (->nest :in ((fn ()
+                                       (ref (:r (same (ref (->duo :l 5
+                                                                  :r 5)))))))))
+                   (ref (deref (ref (:r (->duo :l 5 :r 5))))))))
+    (println t))
+  (let (t (do
+            (local held
+              (peek (->loud :name (str n))))
+            (pair (ref (deref (ref (second (pair n 5)))))
+                  held)))
+    (println (deref (first t)))))
+
+(type owned-beside-a-copy
+  (fn (int (ref str) (ref (vec string)))
+    unit))
+
+(defn owned-beside-a-copy (n name names)
+  (match (same (:in (->nest :in (pick-right (same (ref (deref (ref (second (pair
+                                                                             n
+                                                                             name))))))
+                                            name))))
+    (t (println t)))
+  (match (pick-right n
+                     (:in (->nest
+                            :in (ref (at names
+                                         (deref (same (ref (deref (ref (second
+                                                                         (pair n
+                                                                               0))))))))))))
+    (t (println t))))
+
+(defn main ()
+  (kept-in-let 5)
+  (let (names (vec (str "zero")))
+    (owned-beside-a-copy 0 "name" (ref names))))

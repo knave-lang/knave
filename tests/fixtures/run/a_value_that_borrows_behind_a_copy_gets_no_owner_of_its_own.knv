@@ -1,0 +1,155 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def pick-right
+  (rust "std::convert::identity(({0}, {1})).1"
+    (where ('a 'b a b)
+      (fn ((ref 'a a) (ref 'b b)) (ref 'b b)))))
+
+(def give
+  (rust "std::convert::identity({0})"
+    (where (t) (fn (t) t))))
+
+(defstruct (nest a)
+  :in a)
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct (ring a b)
+  :l a
+  :r b)
+
+(impl destructor (ring a b)
+  (drop (self) (println "ring")))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (value) value)
+
+(defmacro passed-in-place (name value)
+  (template (do
+              (loop (t (unquote value))
+                (println (unquote name) "loop" t))
+              ((fn (t)
+                 (println (unquote name) "closure" t))
+               (unquote value)))))
+
+(defmacro bound-in-place (name value)
+  (template (do
+              (match (unquote value)
+                (t (println (unquote name) "match" t)))
+              (let-match ((pair t k) (pair (unquote value) 2))
+                (println (unquote name) "let-match" t k))
+              (passed-in-place (unquote name) (unquote value)))))
+
+(defmacro bound-with-an-owner (name value)
+  (template (do
+              (let (t (unquote value))
+                (println (unquote name) "let" t))
+              (do
+                (local t (unquote value))
+                (println (unquote name) "local" t)))))
+
+(type values-in-place
+  (fn (int (ref str) bool) unit))
+
+(defn values-in-place (n name yes)
+  (bound-in-place "text"
+                  (pick-right n
+                              (:in (->nest :in (ref (deref (ref (second (pair n
+                                                                              name)))))))))
+  (passed-in-place "number"
+                   (pick-right n
+                               (:in (->nest :in (ref (deref (ref (second (pair n
+                                                                               5)))))))))
+  (bound-in-place "text of a call"
+                  (pick-right
+                    n
+                    (:in (->nest
+                           :in (give (ref (deref (ref (:r (same (ref (->duo :l 5
+                                                                            :r name))))))))))))
+  (bound-in-place "nested"
+                  (pick-right
+                    n
+                    (:in (:in (->nest :in (->nest :in (ref (deref (ref (second
+                                                                         (pair n
+                                                                               name)))))))))))
+  (passed-in-place
+    "choice"
+    (pick-right n
+                (:in (->nest :in (ref (deref (ref (second (if yes
+                                                            (pair 5 6)
+                                                            (pair 5 7)))))))))))
+
+(type copies-of-a-copy (fn (int) unit))
+
+(defn copies-of-a-copy (n)
+  (passed-in-place
+    "copy"
+    (pick-right n
+                (:in (->nest :in (ref (deref (unwrap (some (ref (deref (ref (second
+                                                                              (pair
+                                                                                n
+                                                                                5)))))))))))))
+  (passed-in-place
+    "read copy"
+    (pick-right n
+                (first (pair (peek (deref (ref (deref (same (ref (second (pair n
+                                                                               5))))))))
+                             1)))))
+
+(type values-with-an-owner (fn (int) unit))
+
+(defn values-with-an-owner (n)
+  (bound-with-an-owner
+    "field"
+    (peek (:l (->ring :l (ref (deref (ref (:r (->duo :l n :r (+ n 1))))))
+                      :r 5))))
+  (bound-with-an-owner
+    "borrow"
+    (peek (:in (peek (->nest :in ((fn ()
+                                    (ref (deref (ref (second
+                                                       (pair n 5)))))))))))))
+
+(type field-read-through-a-borrow (fn (int) unit))
+
+(defn field-read-through-a-borrow (n)
+  (bound-in-place "field of a call"
+                  (pick-right
+                    n
+                    (:in (peek (->nest :in (same (ref (:r (same (ref (->duo :l 5
+                                                                            :r 8))))))))))))
+
+(type field-passed-within-a-value (fn (int) unit))
+
+(defn field-passed-within-a-value (n)
+  (bound-with-an-owner
+    "passed field"
+    (same ((fn (q) q)
+           (:in (->nest :in (same (ref (:r (->duo :l n :r 5))))))))))
+
+(defn main ()
+  (copies-of-a-copy 3)
+  (field-passed-within-a-value 3)
+  (values-in-place 3 "nm" true)
+  (values-with-an-owner 3)
+  (field-read-through-a-borrow 3))

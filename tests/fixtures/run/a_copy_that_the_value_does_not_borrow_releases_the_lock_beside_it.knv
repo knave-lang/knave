@@ -1,0 +1,126 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def pick-right
+  (rust "std::convert::identity(({0}, {1})).1"
+    (where ('a 'b a b)
+      (fn ((ref 'a a) (ref 'b b)) (ref 'b b)))))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct (ring a b)
+  :l a
+  :r b)
+
+(impl destructor (ring a b)
+  (drop (self) (println "ring")))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (value) value)
+
+(type run
+  (where (a) (fn ((fn () a)) a)))
+
+(defn run (body) (body))
+
+(type size-of (fn (int) int))
+
+(defn size-of (number) number)
+
+(type after-each
+  (where (a) (fn (a (fn (int) int)) a)))
+
+(defn after-each (value body)
+  (println (body 1))
+  value)
+
+(defmacro bound (name cell value)
+  (template (do
+              (let (t (unquote value))
+                (println (unquote name)
+                         "let" t
+                         (free? (unquote cell))))
+              (do
+                (local t (unquote value))
+                (println (unquote name)
+                         "local" t
+                         (free? (unquote cell)))))))
+
+(type values-beside-a-copy (fn (cell int) unit))
+
+(defn values-beside-a-copy (c n)
+  (bound "closure" c
+         (pick-right (peek (lock-it c))
+                     (ref (run (fn ()
+                                 (deref (same (ref (deref (ref (second (pair n
+                                                                             5))))))))))))
+  (bound "passed closure" c
+         (after-each (pick-right (peek (lock-it c)) "text")
+           (fn (k)
+             (deref (same (ref (deref (ref (second (pair n 5))))))))))
+  (bound "sum" c
+         (pick-right (peek (lock-it c))
+                     (ref (+ (second (pair n 5)) n))))
+  (bound "called closure" c
+         (pick-right (peek (lock-it c))
+                     ((fn ()
+                        (same (ref (:r (->duo :l n :r 5))))))))
+  (bound "update" c
+         (pick-right (peek (lock-it c))
+                     (ref (:r (assoc (->duo :l "a" :r 5)
+                                     :l (as-str (str "a" n)))))))
+  (bound "argument" c
+         (pick-right (peek (lock-it c))
+                     (ref (size-of (second (pair n 5)))))))
+
+(type part-that-ends-a-borrow (fn (cell) unit))
+
+(defn part-that-ends-a-borrow (c)
+  (let (t (ref (->ring :l (pick-right (peek (lock-it c)) "text")
+                       :r 5)))
+    (println "ring let" (free? c)))
+  (do
+    (local _
+      (ref (->ring :l (pick-right (peek (lock-it c)) "text")
+                   :r 5)))
+    (println "ring local" (free? c))))
+
+(type text-of-a-copy (fn (int) unit))
+
+(defn text-of-a-copy (n)
+  (match (as-str (str "text"
+                      (deref (same (ref (deref (ref (second (pair n 5)))))))))
+    (t (println "match" t)))
+  (loop (t (as-str (str "text"
+                        (deref (same (ref (deref (ref (second (pair n
+                                                                    5))))))))))
+    (println "loop" t)))
+
+(defn main ()
+  (text-of-a-copy 3)
+  (values-beside-a-copy (new-cell) 3)
+  (part-that-ends-a-borrow (new-cell)))

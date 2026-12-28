@@ -8,6 +8,7 @@ use super::lasting_drops::LastingDrops;
 use super::lasting_values::LastingValues;
 use super::lent_part::LentPart;
 use super::method_receivers::MethodReceivers;
+use super::unfollowed_borrow::UnfollowedBorrow;
 use crate::emit::owner_rules::OwnerRules;
 use crate::types::{TypedExpr, TypedExprKind};
 
@@ -50,6 +51,35 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
     }
 
     pub fn borrow_end(self, path: &[&TypedExpr]) -> BorrowEnd {
+        if self.keeps_each_temporary() {
+            return self.end_with_each_temporary();
+        }
+        let end = self.end_of_a_followed_borrow(path);
+        if !matches!(end, BorrowEnd::InPlace) && self.may_lose_an_unfollowed_borrow(path) {
+            BorrowEnd::InPlace
+        } else {
+            end
+        }
+    }
+
+    pub fn keeps_each_temporary(self) -> bool {
+        self.names.keep_each_temporary()
+    }
+
+    fn end_with_each_temporary(self) -> BorrowEnd {
+        match self.spared {
+            SparedTemporaries::Plain => BorrowEnd::BeyondTheValue,
+            SparedTemporaries::None => BorrowEnd::InPlace,
+        }
+    }
+
+    fn may_lose_an_unfollowed_borrow(self, path: &[&TypedExpr]) -> bool {
+        self.leaves_lasting_values_in_place()
+            && (path.last())
+                .is_some_and(|value| UnfollowedBorrow::new(self.rules).may_be_held_by(value))
+    }
+
+    fn end_of_a_followed_borrow(self, path: &[&TypedExpr]) -> BorrowEnd {
         if MethodReceivers::new(self.rules).may_give_an_owned_value_along(path) {
             self.unsure_end(path)
         } else {

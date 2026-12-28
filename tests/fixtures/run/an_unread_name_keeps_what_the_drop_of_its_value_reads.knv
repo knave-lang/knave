@@ -116,6 +116,11 @@
              (local kept
                (ref (->ring :l (peek (lock-it c)) :r 5)))
              "block"))
+    (println t (held (peek (lock-it c)))))
+  (let (t (do
+            (local _
+              (:r (ref (->ring :l (peek (lock-it c)) :r 5))))
+            "field in a block"))
     (println t (held (peek (lock-it c))))))
 
 (type value-that-reads-nothing (fn (cell) unit))
@@ -127,6 +132,18 @@
     (println "plain"
              (held (peek (lock-it c))))))
 
+(type block-beside-a-copy (fn (cell int) unit))
+
+(defn block-beside-a-copy (c n)
+  (unread "block" c
+          (pair (ref (deref (ref (second (pair n 5)))))
+                (do (local g (peek (lock-it c))) g)))
+  (unread "block value" c
+          (do
+            (local g (peek (lock-it c)))
+            (pair (ref (deref (ref (second (pair n 5)))))
+                  g))))
+
 (type part-moved-out-of-a-value (fn (cell) unit))
 
 (defn part-moved-out-of-a-value (c)
@@ -135,6 +152,7 @@
                        (peek (->loud :name (str "beside")))))))
 
 (defn main ()
+  (block-beside-a-copy (new-cell) 3)
   (part-moved-out-of-a-value (new-cell))
   (values-that-read-a-lock (new-cell) 2)
   (value-that-reads-a-struct (new-cell))

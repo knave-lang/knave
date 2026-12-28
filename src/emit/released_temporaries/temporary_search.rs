@@ -149,6 +149,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
                 self.take(LendingExpression::new(borrow).loan_through());
                 self.path.pop();
             }
+            Loan::Called(_) if self.released.keeps_each_temporary() => {}
             Loan::Called(called) => self.called_body(called),
         }
     }
@@ -202,7 +203,8 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
         }
     }
 
-    fn reachable_end(&self) -> Option<BorrowEnd> {
+    fn reachable_end(&mut self) -> Option<BorrowEnd> {
+        self.found.meets_a_temporary = true;
         let end = self.released.borrow_end(&self.path);
         let is_out_of_reach =
             self.deferred_from.is_some() && matches!(end, BorrowEnd::BeyondTheValue);
@@ -244,8 +246,12 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
 
     fn lift_out(&mut self, temporary: &'e TypedExpr, in_place: AssignedInPlace) {
         self.found.hold(temporary);
-        let placement =
-            (self.copied_parts).placement(&self.path, self.start.placement(&self.path, in_place));
+        let written = self.start.placement(&self.path, in_place);
+        let placement = if self.released.keeps_each_temporary() {
+            written
+        } else {
+            self.copied_parts.placement(&self.path, written)
+        };
         let outer_start = self.start;
         let outer_value = self.released;
         self.released = outer_value.of_a_value_owned_from(self.path.len() - 1);

@@ -8,6 +8,7 @@ use crate::types::TypedExpr;
 pub struct FoundTemporaries {
     pub lifts: Vec<Box<dyn LiftPlacement>>,
     pub enclosed: EnclosedForms,
+    pub meets_a_temporary: bool,
     lifted: FxHashSet<*const TypedExpr>,
 }
 

@@ -34,22 +34,29 @@ impl<'r, 'p> FollowedBorrow<'r, 'p> {
         rules: &'r OwnerRules<'p>,
         path: &[&TypedExpr],
     ) -> Self {
-        let mut borrow = Self {
+        Self::carrying(CarriedType::Free, rules).followed_from(owner, path)
+    }
+
+    fn carrying(carried: CarriedType, rules: &'r OwnerRules<'p>) -> Self {
+        Self {
             rules,
-            carried: Some(CarriedType::Free),
+            carried: Some(carried),
             held: HeldLocals::default(),
             stores: KeptStores::default(),
             needs_owner: false,
             end: None,
-        };
+        }
+    }
+
+    fn followed_from(mut self, owner: usize, path: &[&TypedExpr]) -> Self {
         for start in (0..path.len() - 1).rev() {
-            borrow.leave(path, start);
-            if borrow.is_spent() {
-                borrow.end_at(path, owner..start);
+            self.leave(path, start);
+            if self.is_spent() {
+                self.end_at(path, owner..start);
                 break;
             }
         }
-        borrow
+        self
     }
 
     fn end_at(&mut self, path: &[&TypedExpr], outer_forms: Range<usize>) {

@@ -3,6 +3,14 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/an_unread_name_keeps_what_the_drop_of_its_value_reads.knv
 ---
+blockletfalse
+blocklet _false
+blocklocalfalse
+blocklocal _false
+block valueletfalse
+block valuelet _false
+block valuelocalfalse
+block valuelocal _false
 ring
 dropbeside
 movedletfalse
@@ -125,6 +133,8 @@ ring
 droploud
 ring
 block7
+ring
+field in a block7
 plainlettrue
 plainlet _true
 plainlocaltrue

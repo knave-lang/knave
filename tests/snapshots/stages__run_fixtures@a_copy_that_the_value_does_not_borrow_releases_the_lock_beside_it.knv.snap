@@ -1,0 +1,25 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_copy_that_the_value_does_not_borrow_releases_the_lock_beside_it.knv
+---
+matchtext5
+looptext5
+closurelet5true
+closurelocal5true
+5
+passed closurelettexttrue
+5
+passed closurelocaltexttrue
+sumlet8true
+sumlocal8true
+called closurelet5true
+called closurelocal5true
+updatelet5true
+updatelocal5true
+argumentlet5true
+argumentlocal5true
+ring lettrue
+ring
+ring localtrue
+ring

@@ -1,6 +1,7 @@
 mod borrow_end;
 mod borrow_step;
 mod bound_names;
+mod certain_names;
 mod copied_parts;
 mod drop_effect;
 mod enclosed_forms;
@@ -19,12 +20,17 @@ mod lent_part;
 mod method_receivers;
 mod own_statement;
 mod released_temporary;
+mod reread_borrow;
 mod statement_start;
 mod stored_borrow;
 mod temporary_search;
+mod unfollowed_borrow;
 mod update_block;
+mod value_parts;
 
 pub use bound_names::{BlockLocal, BoundNames};
+pub use certain_names::CertainNames;
+pub use found_temporaries::FoundTemporaries;
 pub use hoisted_arguments::HoistedArguments;
 pub use kept_block::KeptBlock;
 pub use temporary_search::TemporarySearch;

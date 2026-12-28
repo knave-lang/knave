@@ -1,0 +1,37 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_value_that_borrows_behind_a_copy_gets_no_owner_of_its_own.knv
+---
+copyloop5
+copyclosure5
+read copyloop5
+read copyclosure5
+passed fieldlet5
+passed fieldlocal5
+textmatchnm
+textlet-matchnm2
+textloopnm
+textclosurenm
+numberloop5
+numberclosure5
+text of a callmatchnm
+text of a calllet-matchnm2
+text of a callloopnm
+text of a callclosurenm
+nestedmatchnm
+nestedlet-matchnm2
+nestedloopnm
+nestedclosurenm
+choiceloop6
+choiceclosure6
+fieldlet4
+ring
+fieldlocal4
+ring
+borrowlet5
+borrowlocal5
+field of a callmatch8
+field of a calllet-match82
+field of a callloop8
+field of a callclosure8

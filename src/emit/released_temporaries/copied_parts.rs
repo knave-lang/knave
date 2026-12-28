@@ -30,8 +30,11 @@ impl<'r, 'p> CopiedParts<'r, 'p> {
         LentPart::at_the_end_of(path)
             .filter(|part| !part.needs_the_borrows_of_its_whole(self.rules))
             .and(path.last())
-            .and_then(|part| self.declared_type(part))
-            .filter(|held| self.is_plain(held))
+            .and_then(|part| self.plain_type(part))
+    }
+
+    pub fn plain_type(self, part: &TypedExpr) -> Option<Type> {
+        self.declared_type(part).filter(|held| self.is_plain(held))
     }
 
     fn declared_type(self, part: &TypedExpr) -> Option<Type> {

@@ -12,9 +12,8 @@ use super::lifted_temporaries::LiftedTemporaries;
 use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
 use super::owner_rules::OwnerRules;
-use super::released_temporaries::KeptBlock;
-use super::released_temporaries::TemporarySearch;
 use super::released_temporaries::{BlockLocal, BoundNames};
+use super::released_temporaries::{CertainNames, FoundTemporaries, KeptBlock, TemporarySearch};
 use super::written_type_call::WrittenTypeCall;
 use crate::ownership::CarriedType;
 use crate::types::{TypedBinder, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind};
@@ -77,17 +76,35 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
         mut expression: Cow<'e, TypedExpr>,
         names: BoundNames<'r, 'p>,
     ) -> (Cow<'e, TypedExpr>, Vec<Box<dyn LiftPlacement>>) {
-        loop {
-            let search = TemporarySearch::new(self.rules, names);
-            let found = if value.outlives_its_statement() {
-                search.of_bound_value(&expression)
-            } else {
-                search.of_statement(&expression)
-            };
-            if found.enclosed.are_empty() {
-                return (expression, found.lifts);
-            }
+        let mut found = self.found_in(value, &expression, names);
+        if !found.meets_a_temporary {
+            return (expression, found.lifts);
+        }
+        let certain_names = CertainNames::new(self.rules);
+        let Some(names) = certain_names.that_give_owners_to(&expression, names) else {
+            return (expression, Vec::new());
+        };
+        if names.keep_each_temporary() {
+            found = self.found_in(value, &expression, names);
+        }
+        while !found.enclosed.are_empty() {
             found.enclosed.enclose_in(expression.to_mut());
+            found = self.found_in(value, &expression, names);
+        }
+        (expression, found.lifts)
+    }
+
+    fn found_in<T: EmittedValue>(
+        &self,
+        value: &T,
+        expression: &TypedExpr,
+        names: BoundNames<'r, 'p>,
+    ) -> FoundTemporaries {
+        let search = TemporarySearch::new(self.rules, names);
+        if value.outlives_its_statement() {
+            search.of_bound_value(expression)
+        } else {
+            search.of_statement(expression)
         }
     }
 

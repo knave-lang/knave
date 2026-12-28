@@ -1,5 +1,6 @@
 use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
+use super::call_points::CallPoints;
 use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
 use super::passed_holdings::PassedHoldings;
@@ -39,7 +40,11 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let point = self.walk.builder().join(&[evaluated.end]);
         let mut lender = self.walk.builder().lender(point);
         let passed = values.pass(evaluated.held, &mut lender);
-        let call = self.site.receipt(at, point, &called.held);
+        let points = CallPoints {
+            begun: at,
+            made: point,
+        };
+        let call = self.site.receipt(points, &called.held);
         lender.receipts().add_call(call);
         (Walked::holding(point, called.held), passed)
     }

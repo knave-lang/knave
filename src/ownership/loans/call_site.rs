@@ -1,10 +1,11 @@
+use super::call_points::CallPoints;
 use super::held_value::HeldRole;
 use super::holdings::{Holdings, OutermostLayer};
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
-use super::point_id::PointId;
 use super::receiving_call::ReceivingCall;
+use super::temporary_scope::TemporaryScope;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::types::{
     PassedCall, PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind,
@@ -67,13 +68,9 @@ impl<'c> CallSite<'c> {
         }
     }
 
-    pub fn receipt(&self, begun: PointId, made: PointId, called: &Holdings) -> ReceivingCall {
-        let call = ReceivingCall::new(begun, made, called);
-        if self.leaves_temporaries {
-            call.leaving_temporaries()
-        } else {
-            call
-        }
+    pub fn receipt(&self, points: CallPoints, called: &Holdings) -> ReceivingCall {
+        let temporary_scope = self.leaves_temporaries.then(TemporaryScope::default);
+        ReceivingCall::new(points, called, temporary_scope)
     }
 
     pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {

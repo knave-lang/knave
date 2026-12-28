@@ -1,33 +1,29 @@
+use super::call_points::CallPoints;
 use super::holdings::Holdings;
 use super::point_id::PointId;
 use super::temporary_scope::TemporaryScope;
 
 pub struct ReceivingCall {
-    begun: PointId,
-    made: PointId,
+    points: CallPoints,
     called: Option<Box<Holdings>>,
-    left: Option<TemporaryScope>,
+    temporary_scope: Option<TemporaryScope>,
 }
 
 impl ReceivingCall {
-    pub fn new(begun: PointId, made: PointId, called: &Holdings) -> Self {
+    pub fn new(
+        points: CallPoints,
+        called: &Holdings,
+        temporary_scope: Option<TemporaryScope>,
+    ) -> Self {
         Self {
-            begun,
-            made,
+            points,
             called: (!called.is_empty()).then(|| Box::new(called.clone())),
-            left: None,
-        }
-    }
-
-    pub fn leaving_temporaries(self) -> Self {
-        Self {
-            left: Some(TemporaryScope::default()),
-            ..self
+            temporary_scope,
         }
     }
 
     pub fn made_at(&self) -> PointId {
-        self.made
+        self.points.made
     }
 
     pub fn called(&self) -> Holdings {
@@ -35,14 +31,18 @@ impl ReceivingCall {
     }
 
     pub fn evaluates(&self, point: PointId) -> bool {
-        self.begun < point && point < self.made
+        self.points.begun < point && point < self.points.made
     }
 
-    pub fn left(&self) -> Option<&TemporaryScope> {
-        self.left.as_ref()
+    pub fn is_template_call(&self) -> bool {
+        self.temporary_scope.is_some()
     }
 
-    pub fn left_mut(&mut self) -> Option<&mut TemporaryScope> {
-        self.left.as_mut()
+    pub fn temporary_scope(&self) -> Option<&TemporaryScope> {
+        self.temporary_scope.as_ref()
+    }
+
+    pub fn temporary_scope_mut(&mut self) -> Option<&mut TemporaryScope> {
+        self.temporary_scope.as_mut()
     }
 }

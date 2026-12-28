@@ -30,7 +30,7 @@ impl Receipts {
         let calls = (self.calls.iter_mut().rev())
             .skip_while(move |call| ended < call.made_at())
             .take_while(move |call| begun < call.made_at())
-            .filter_map(ReceivingCall::left_mut);
+            .filter_map(ReceivingCall::temporary_scope_mut);
         let temporaries = (self.temporaries.iter_mut().rev())
             .skip_while(move |temporary| ended < temporary.made)
             .take_while(move |temporary| begun < temporary.made)

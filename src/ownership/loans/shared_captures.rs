@@ -98,8 +98,8 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
             .filter(|(_, received)| !received.is_disjoint(reached))
             .any(|(call, _)| {
                 call.evaluates(closure.made_at())
-                    || (call.left())
-                        .is_some_and(|left| self.is_open_around(left, call.made_at(), closure))
+                    || (call.temporary_scope())
+                        .is_some_and(|scope| self.is_open_around(scope, call.made_at(), closure))
             })
     }
 

@@ -11,6 +11,7 @@ mod body_findings;
 mod body_walk;
 mod borrow_holding_types;
 mod borrow_origin;
+mod call_points;
 mod call_site;
 mod call_walk;
 mod capture_sets;

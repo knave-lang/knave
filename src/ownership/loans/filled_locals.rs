@@ -19,7 +19,7 @@ impl<'b> FilledLocals<'b> {
         Self {
             graph: beside.graph,
             template_calls: (beside.calls.iter())
-                .filter(|(call, _)| call.left().is_some())
+                .filter(|(call, _)| call.is_template_call())
                 .map(|(call, _)| call.made_at())
                 .collect(),
         }

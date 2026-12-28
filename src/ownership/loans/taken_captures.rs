@@ -1,18 +1,42 @@
+mod capture_record;
+
+pub use capture_record::CaptureRecord;
+
 use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use crate::core::BindingId;
 
 #[derive(Default)]
 pub struct TakenCaptures {
-    pub roots: Vec<BindingId>,
-    pub places: Vec<LoanPlace>,
-    pub copied: Vec<PlaceAccess>,
-    pub changed: Vec<BindingId>,
-    pub possibly_copied: Vec<BindingId>,
+    captured_locals: Vec<BindingId>,
+    moved_or_changed: Vec<LoanPlace>,
+    copies: Vec<PlaceAccess>,
+    changed_locals: Vec<BindingId>,
+    possibly_copied_locals: Vec<BindingId>,
 }
 
 impl TakenCaptures {
-    pub fn changes_or_takes_a_possible_copy(&self) -> bool {
-        !self.changed.is_empty() || !self.possibly_copied.is_empty()
+    pub fn captured_locals(&self) -> &[BindingId] {
+        &self.captured_locals
+    }
+
+    pub fn moved_or_changed(&self) -> &[LoanPlace] {
+        &self.moved_or_changed
+    }
+
+    pub fn copies(&self) -> &[PlaceAccess] {
+        &self.copies
+    }
+
+    pub fn changed_locals(&self) -> &[BindingId] {
+        &self.changed_locals
+    }
+
+    pub fn may_copy(&self, local: BindingId) -> bool {
+        self.possibly_copied_locals.contains(&local)
+    }
+
+    pub fn change_or_may_copy_a_local(&self) -> bool {
+        !self.changed_locals.is_empty() || !self.possibly_copied_locals.is_empty()
     }
 }

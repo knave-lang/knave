@@ -30,7 +30,7 @@ impl<'c, 'w> CapturedHolders<'c, 'w> {
         while let Some(local) = pending.pop() {
             for &index in self.held.get(&local).into_iter().flatten() {
                 if behind.insert(index) {
-                    pending.extend(&self.closures[index].taken.roots);
+                    pending.extend(self.closures[index].taken.captured_locals());
                 }
             }
         }

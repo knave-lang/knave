@@ -3,7 +3,7 @@ use rustc_hash::FxHashSet;
 use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::definitions::LocalDefinitions;
 use crate::ownership::loans::{
-    Borrowing, CaptureUse, CaptureUses, LoanPlace, PlaceAccess, TakenCaptures,
+    Borrowing, CaptureRecord, CaptureUse, CaptureUses, LoanPlace, PlaceAccess, TakenCaptures,
 };
 use crate::ownership::part_types::PartTypes;
 use crate::ownership::undecided_copies::UndecidedCopies;
@@ -31,27 +31,25 @@ impl<'a> CaptureTaking<'a> {
     }
 
     pub fn of(&self, closure: &TypedLambda) -> TakenCaptures {
-        let mut taken = TakenCaptures::default();
         let own = LocalDefinitions::default().of(closure);
-        for captured in CaptureUses::in_body_of(closure) {
-            let root = captured.place.root();
-            if own.contains(&root) {
-                continue;
-            }
-            if self.takes_a_value_that_rust_may_copy(&captured) {
-                taken.possibly_copied.push(root);
-            }
-            taken.roots.push(root);
-            match self.moved_by(&captured) {
-                Some(place) => taken.places.push(place),
-                None => taken.copied.push(Self::copy_of(&captured)),
-            }
-            if Self::is_changed(&captured) {
-                taken.changed.push(root);
-                taken.places.push(captured.place);
-            }
+        let mut record = CaptureRecord::default();
+        (CaptureUses::in_body_of(closure).into_iter())
+            .filter(|captured| !own.contains(&captured.place.root()))
+            .for_each(|captured| self.add(captured, &mut record));
+        record.finished()
+    }
+
+    fn add(&self, captured: CaptureUse<'_>, record: &mut CaptureRecord) {
+        match self.moved_by(&captured) {
+            Some(place) => record.add_moved(place),
+            None => record.add_copy(Self::copy_of(&captured)),
         }
-        taken
+        if self.takes_a_value_that_rust_may_copy(&captured) {
+            record.add_possible_copy(captured.place.root());
+        }
+        if Self::is_changed(&captured) {
+            record.add_change(captured.place);
+        }
     }
 
     fn takes_a_value_that_rust_may_copy(&self, captured: &CaptureUse<'_>) -> bool {

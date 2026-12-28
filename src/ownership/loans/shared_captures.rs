@@ -40,19 +40,19 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
 
     pub fn are_taken_by(&self, taking: &TakingClosure<'_>) -> bool {
         let TakingClosure { closure, taken } = taking;
-        self.are_used_after(closure, &taken.changed)
+        self.are_used_after(closure, taken.changed_locals())
             || self.are_held_by_a_used_value(taking)
-            || (taken.places.iter())
+            || (taken.moved_or_changed().iter())
                 .flat_map(|place| self.loans_of(place))
-                .chain((taken.copied.iter()).flat_map(|copied| self.loans_excluding(copied)))
+                .chain((taken.copies().iter()).flat_map(|copy| self.loans_excluding(copy)))
                 .any(|loan| self.outlives(loan, closure))
     }
 
     fn are_held_by_a_used_value(&self, taking: &TakingClosure<'_>) -> bool {
-        (taking.taken.roots.iter()).any(|holder| {
+        (taking.taken.captured_locals().iter()).any(|holder| {
             let behind = self.holders.closures_behind(*holder);
-            let must_stay_shared = taking.taken.possibly_copied.contains(holder)
-                || (behind.iter()).any(|held| held.taken.changes_or_takes_a_possible_copy());
+            let must_stay_shared = taking.taken.may_copy(*holder)
+                || (behind.iter()).any(|held| held.taken.change_or_may_copy_a_local());
             must_stay_shared
                 && (self.are_used_after(&taking.closure, &[*holder])
                     || behind.iter().any(|held| self.are_used_after_taken(held)))
@@ -60,7 +60,9 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
     }
 
     fn are_used_after_taken(&self, held: &TakingClosure<'_>) -> bool {
-        let taken: Vec<_> = held.taken.places.iter().map(LoanPlace::root).collect();
+        let taken: Vec<_> = (held.taken.moved_or_changed().iter())
+            .map(LoanPlace::root)
+            .collect();
         self.are_used_after(&held.closure, &taken)
     }
 
@@ -74,9 +76,9 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
             .filter(|loan| self.beside.loans.loan(*loan).lending().overlaps(place))
     }
 
-    fn loans_excluding(&self, copied: &PlaceAccess) -> impl Iterator<Item = LoanId> {
-        (self.loans_of(copied.place()))
-            .filter(|loan| (self.beside.loans.loan(*loan).lending().excluding(copied)).is_some())
+    fn loans_excluding(&self, copy: &PlaceAccess) -> impl Iterator<Item = LoanId> {
+        (self.loans_of(copy.place()))
+            .filter(|loan| (self.beside.loans.loan(*loan).lending().excluding(copy)).is_some())
     }
 
     fn outlives(&self, loan: LoanId, closure: &Closure<'_>) -> bool {

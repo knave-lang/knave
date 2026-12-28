@@ -117,5 +117,5 @@ pub use shared_captures::SharedCaptures;
 pub use stored_loans::StoredLoans;
 pub use stored_parts::StoredParts;
 pub use storing_locals::StoringLocals;
-pub use taken_captures::TakenCaptures;
+pub use taken_captures::{CaptureRecord, TakenCaptures};
 pub use taking_closure::TakingClosure;

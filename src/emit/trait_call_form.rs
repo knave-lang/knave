@@ -36,10 +36,6 @@ impl TraitCallForm {
         }
     }
 
-    pub(super) fn changes_its_receiver_by_path(self) -> bool {
-        matches!(self, Self::BorrowedPath(ReferenceKind::Mutable, _))
-    }
-
     pub(super) fn receiver_loan(self) -> ReceiverLoan {
         match self {
             Self::Function

@@ -50,7 +50,7 @@ impl<'w, 'a> TraitCall<'w, 'a> {
         let form = self.form(program, call.arguments);
         let early = EarlyArguments::of_trait_call(program, call, form.receiver_loan());
         if early.part_a_function_from_its_locals(program, call)
-            && !self.must_name_its_trait(program, form)
+            && !self.receiver(program).shares_its_name_with_a_known_method()
         {
             (
                 form.lending_a_changed_receiver_last(),
@@ -59,11 +59,6 @@ impl<'w, 'a> TraitCall<'w, 'a> {
         } else {
             (form, early)
         }
-    }
-
-    fn must_name_its_trait(&self, program: &TypedProgram, form: TraitCallForm) -> bool {
-        form.changes_its_receiver_by_path()
-            && (self.receiver(program)).shares_its_name_with_a_known_method()
     }
 
     fn form(&self, program: &TypedProgram, arguments: &[TypedArgument]) -> TraitCallForm {

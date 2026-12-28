@@ -31,5 +31,33 @@
                 (trim s))))
            (len xs)))
 
+(deftrait ended
+  (last!
+    (fn ((ref self)
+         (fn ((ref str)) (ref str))
+         (mut (vec int))
+         int)
+      int)))
+
+(impl ended (vec int)
+  (last! (xs shorten ys n)
+    (push! ys (len (shorten " abc ")))
+    (+ n (len xs))))
+
+(type last-local! (fn ((ref str)) int))
+
+(defn last-local! (text)
+  (local xs (vec 1 2))
+  (local ys (vec 3))
+  (last! xs
+         (do
+           (local r text)
+           (fn ((s (ref str)))
+             (println "last" (len r))
+             (trim s)))
+         (mut ys)
+         (len ys)))
+
 (defn main ()
-  (println (extended-local! "outer")))
+  (println (extended-local! "outer"))
+  (println (last-local! "outer")))

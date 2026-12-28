@@ -1,59 +1,63 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::borrow_holding_types::BorrowHoldingTypes;
+use super::known_source::KnownSource;
 use crate::core::BindingId;
 use crate::ownership::changed_locals::ChangedLocals;
 use crate::ownership::definitions::LocalDefinitions;
 use crate::ownership::subtree::Subtree;
 use crate::types::{
-    PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
+    ClosureMaker, DefinitionTable, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
 };
 
-pub struct WrittenClosures<'e, 't> {
-    bound: FxHashMap<BindingId, &'e TypedExpr>,
+pub struct ClosureSources<'e, 't> {
+    named: FxHashMap<BindingId, &'e TypedExpr>,
     types: &'t BorrowHoldingTypes<'t>,
+    definitions: DefinitionTable<'t>,
 }
 
-impl<'e, 't> WrittenClosures<'e, 't> {
-    pub fn in_definition(definition: &'e TypedExpr, types: &'t BorrowHoldingTypes<'t>) -> Self {
+impl<'e, 't> ClosureSources<'e, 't> {
+    pub fn in_definition(
+        definition: &'e TypedExpr,
+        types: &'t BorrowHoldingTypes<'t>,
+        definitions: DefinitionTable<'t>,
+    ) -> Self {
         let changed = ChangedLocals::in_value(definition);
-        let lets = (definition.let_bindings()).map(|(binder, value)| (binder.binding, value));
-        let bound = lets
-            .chain(Self::matches_in(definition).flat_map(Self::bound_by_arms))
+        let named = (definition.let_bindings())
+            .map(|(binder, value)| (binder.binding, value))
             .filter(|(binding, _)| !changed.contains(*binding))
             .collect();
-        Self { bound, types }
+        Self {
+            named,
+            types,
+            definitions,
+        }
     }
 
-    fn matches_in(definition: &'e TypedExpr) -> impl Iterator<Item = &'e TypedMatch> {
-        (Subtree::of(definition).into_iter()).filter_map(|expr| match &expr.kind {
-            TypedExprKind::Control(TypedControl::Match(matched)) => Some(matched),
-            _ => None,
-        })
-    }
-
-    fn bound_by_arms(matched: &'e TypedMatch) -> impl Iterator<Item = (BindingId, &'e TypedExpr)> {
-        (matched.arms.iter())
-            .flat_map(|arm| arm.pattern.binders())
-            .map(|binder| (binder.binding, matched.value.as_ref()))
-    }
-
-    pub fn are_all_behind<'c>(&self, closure: &'c TypedLambda) -> bool
+    pub fn known_behind<'c>(&self, closure: &'c TypedLambda) -> Option<KnownSource>
     where
         'e: 'c,
     {
+        let mut known = KnownSource::Written;
         let mut followed = FxHashSet::default();
         let mut pending = Self::captures_of(closure);
         while let Some(value) = pending.pop() {
             if !self.types.can_keep_a_closure(&value.ty) || !followed.insert(&raw const *value) {
                 continue;
             }
-            match self.givers_of(value) {
-                Some(givers) => pending.extend(givers),
-                None => return false,
+            if self.is_result_of_a_closure_maker(value) {
+                known = KnownSource::Returned;
+            } else {
+                pending.extend(self.givers_of(value)?);
             }
         }
-        true
+        Some(known)
+    }
+
+    fn is_result_of_a_closure_maker(&self, value: &TypedExpr) -> bool {
+        (self.definitions.called_function(value))
+            .and_then(|called| self.definitions.definition(called.function))
+            .is_some_and(|definition| ClosureMaker::has_type(&definition.scheme.body))
     }
 
     fn givers_of<'c>(&self, value: &'c TypedExpr) -> Option<Vec<&'c TypedExpr>>
@@ -63,11 +67,10 @@ impl<'e, 't> WrittenClosures<'e, 't> {
         match &value.kind {
             TypedExprKind::Fn(closure) => Some(Self::captures_of(closure)),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                self.bound.get(binding).map(|bound| vec![*bound])
+                self.named.get(binding).map(|named| vec![*named])
             }
             TypedExprKind::Control(control) => Some(control.results()),
-            _ if PassedCall::of(value).is_some() => None,
-            _ => Some(value.children()),
+            _ => None,
         }
     }
 

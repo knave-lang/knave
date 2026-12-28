@@ -1,6 +1,6 @@
 (defn same (f) f)
 
-(defn counted (f) (pair f 1))
+(defn counted (f) f)
 
 (defn borrows-an-fn-result ()
   (local n 1)
@@ -14,9 +14,9 @@
   (local n 1)
   (local c 0)
   (local k (str "k"))
-  (println ((first (counted (fn () (set! c (+ c 1)) c)))))
+  (println ((counted (fn () (set! c (+ c 1)) c))))
   (local g
-    (let (y (first (counted (fn () n))))
+    (let (y (counted (fn () n)))
       (fn () (+ (len k) (y)))))
   (println (g)))
 

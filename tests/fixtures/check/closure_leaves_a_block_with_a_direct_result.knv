@@ -1,0 +1,36 @@
+(defn made (n) (fn () n))
+
+(defn calls-a-written-closure (n)
+  (local k (str "k"))
+  (local g
+    (let (y (fn () n))
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn calls-a-direct-result ()
+  (local k (str "k"))
+  (local g
+    (let (y (made 2))
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn calls-an-alias-of-a-direct-result ()
+  (local k (str "k"))
+  (local g
+    (let (x (made 2)
+          y x)
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn calls-one-of-two-direct-results (n)
+  (local k (str "k"))
+  (local g
+    (let (y (if (> n 0) (made 2) (made 3)))
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn main ()
+  (calls-a-written-closure 1)
+  (calls-a-direct-result)
+  (calls-an-alias-of-a-direct-result)
+  (calls-one-of-two-direct-results 1))

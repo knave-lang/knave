@@ -92,7 +92,15 @@ A closure that only calls `b` takes it when the function that returned `b` is em
 
 One signature serves every call, so one call `(same (fn () (eat s)))`, whose closure moves `s`, makes the result of each call of `same` an `impl FnOnce`.
 
-The compiler knows this only when the program has no other error. Beside another error, it leaves out the `L0510` of a block's local when the closure that borrows the local captures, at any depth, a closure that a call returned or a parameter holds.
+The compiler reports the `L0510` of a block's local only when it knows the source of every closure that the borrowing closure captures, at any depth: a closure that the program writes there, or a direct call of a `defn` whose own result type is a function type, each through a `let`, a `local`, another name, or an `if`, a `match` or a `do` that gives only such closures.
+
+Any other source is unknown, such as a function that returns its type parameter, a name that a pattern binds, `first`, `unwrap`, a trait method or a parameter. The compiler then reports no `L0510`, and rustc judges the program.
+
+In `(let (y (keep (made 2))) (fn () (+ (len k) (call1 y))))` with `(defn keep (x) x)`, the closure takes `y`, so the program runs.
+
+The type parameter of a function that the program calls at one type only is that type in the emitted Rust, so `(same (fn () n))` counts as a call of a function whose result type is a function type when every call gives `same` a function.
+
+Whether a call's result is an `impl FnOnce` is known only when the program has no other error. Beside another error, the compiler leaves out the `L0510` when a captured closure is the result of a call.
 
 A closure leaves a block only when something takes the value of the block. A block in statement position drops the closure at once, so `(do (let (m 3) (fn () (+ (len n) m))) (println n))` runs, and so does a block that a `rust` template is passed and does not write.
 

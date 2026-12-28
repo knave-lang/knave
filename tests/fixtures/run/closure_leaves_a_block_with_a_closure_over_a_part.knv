@@ -1,0 +1,74 @@
+(defstruct shop
+  :n int)
+
+(deftrait maker
+  (mkt
+    (fn ((ref self) int) (fn () int))))
+
+(impl maker shop
+  (mkt (self n) (fn () n)))
+
+(defn call1 (f) (f))
+
+(defn made (n) (fn () n))
+
+(def owner
+  (rust "{{ let text = String::from(\"ab\"); move || text.len() as i64 }}"
+    (fn () (fn () int))))
+
+(defn over-a-pattern (n)
+  (local k (str "k"))
+  (local g
+    (match (pair (made n) 1)
+      ((pair y _)
+       (let (z (fn () (call1 y)))
+         (fn () (+ (len k) (z)))))))
+  (println (g)))
+
+(defn over-a-matched-result (n)
+  (local k (str "k"))
+  (local g
+    (match (made n)
+      (y (let (z (fn () (call1 y))) (fn () (+ (len k) (z)))))))
+  (println (g)))
+
+(defn over-a-first-part (n)
+  (local k (str "k"))
+  (local g
+    (let (y (first (pair (made n) 1))
+          z (fn () (call1 y)))
+      (fn () (+ (len k) (z)))))
+  (println (g)))
+
+(defn over-an-unwrapped-option (n)
+  (local k (str "k"))
+  (local g
+    (let (y (unwrap (some (made n)))
+          z (fn () (call1 y)))
+      (fn () (+ (len k) (z)))))
+  (println (g)))
+
+(defn over-the-result-of-a-method (n)
+  (local c (->shop n))
+  (local k (str "k"))
+  (local g
+    (let (y (mkt c 2)
+          z (fn () (call1 y)))
+      (fn () (+ (len k) (z)))))
+  (println (g)))
+
+(defn over-the-result-of-a-template ()
+  (local k (str "k"))
+  (local g
+    (let (y (owner)
+          z (fn () (call1 y)))
+      (fn () (+ (len k) (z)))))
+  (println (g)))
+
+(defn main ()
+  (over-a-pattern 1)
+  (over-a-matched-result 1)
+  (over-a-first-part 1)
+  (over-an-unwrapped-option 1)
+  (over-the-result-of-a-method 1)
+  (over-the-result-of-a-template))

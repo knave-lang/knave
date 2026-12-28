@@ -4,11 +4,11 @@ expression: report
 input_file: tests/fixtures/check/closure_that_leaves_a_block_borrows_the_closure_that_a_template_reads.knv
 ---
 error[L0510]: `b` is dropped while a closure still borrows it
-  --> check/closure_that_leaves_a_block_borrows_the_closure_that_a_template_reads.knv:21:48
+  --> check/closure_that_leaves_a_block_borrows_the_closure_that_a_template_reads.knv:12:48
    |
-20 |   (println (call1 (let (b (mk c 2))
+11 |   (println (call1 (let (b (made 2))
    |                         - `b` is dropped at the end of its block
-21 |                     (fn () (+ (len n) (size-of b)))))))
+12 |                     (fn () (+ (len n) (size-of b)))))))
    |                                                ^ the closure borrows `b` here
    |
    = help: bind `b` before the block, or use the closure inside the block

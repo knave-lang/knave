@@ -1,6 +1,3 @@
-(def stop
-  (rust "panic!()" (where (a) (fn () a))))
-
 (defn eat (s) (let (t s) (len t)))
 
 (defn leaves-a-let (n)
@@ -8,21 +5,6 @@
   (local g
     (let (y (fn () (+ n 1)))
       (fn () (+ (len k) (y)))))
-  (println (g)))
-
-(defn leaves-a-match (n)
-  (local k (str "k"))
-  (local g
-    (match (fn () (+ n 1))
-      (y (fn () (+ (len k) (y))))))
-  (println (g)))
-
-(defn calls-a-part-of-an-option (n)
-  (local k (str "k"))
-  (local g
-    (match (some (fn () (+ n 1)))
-      ((some y) (fn () (+ (len k) (y))))
-      (none (stop))))
   (println (g)))
 
 (defn calls-a-chosen-function (n)
@@ -42,8 +24,6 @@
 
 (defn main ()
   (leaves-a-let 1)
-  (leaves-a-match 1)
-  (calls-a-part-of-an-option 1)
   (calls-a-chosen-function 1)
   (calls-a-written-closure-that-calls-another 1)
   (local moved (str "Leaf"))

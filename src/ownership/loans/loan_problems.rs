@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 
+use super::known_source::KnownSource;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::ownership::postponed_reports::PostponedReports;
@@ -26,18 +27,12 @@ impl LoanProblem {
         }
     }
 
-    pub fn until_confirmed(diagnostic: Diagnostic) -> Self {
-        Self {
-            diagnostic,
-            kind: LoanProblemKind::UntilConfirmed,
-        }
-    }
-
-    pub fn until_kinds_are_emitted(diagnostic: Diagnostic) -> Self {
-        Self {
-            diagnostic,
-            kind: LoanProblemKind::UntilKindsAreEmitted,
-        }
+    pub fn over_closures_from(source: KnownSource, diagnostic: Diagnostic) -> Self {
+        let kind = match source {
+            KnownSource::Written => LoanProblemKind::UntilConfirmed,
+            KnownSource::Returned => LoanProblemKind::UntilKindsAreEmitted,
+        };
+        Self { diagnostic, kind }
     }
 
     pub fn escape_of(local: BindingId, diagnostic: Diagnostic) -> Self {

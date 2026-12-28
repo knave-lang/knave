@@ -1,12 +1,4 @@
-(defstruct shop
-  :n int)
-
-(deftrait maker
-  (mk
-    (fn ((ref self) int) (fn () int))))
-
-(impl maker shop
-  (mk (self n) (fn () n)))
+(defn made (n) (fn () n))
 
 (def size-of
   (rust "(std::mem::size_of_val(&{0}) as i64)"
@@ -15,7 +7,6 @@
 (defn call1 (f) (f))
 
 (defn main ()
-  (local c (->shop 1))
   (local n (str "a"))
-  (println (call1 (let (b (mk c 2))
+  (println (call1 (let (b (made 2))
                     (fn () (+ (len n) (size-of b)))))))

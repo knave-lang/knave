@@ -17,7 +17,7 @@ error[L0510]: `y` is dropped while a closure still borrows it
 error[L0510]: `y` is dropped while a closure still borrows it
   --> check/closure_leaves_a_block_with_a_result_emitted_as_fn_or_fn_mut.knv:20:26
    |
-19 |     (let (y (first (counted (fn () n))))
+19 |     (let (y (counted (fn () n)))
    |           - `y` is dropped at the end of its block
 20 |       (fn () (+ (len k) (y)))))
    |                          ^ the closure borrows `y` here

@@ -1,0 +1,95 @@
+(defn call1 (f) (f))
+
+(defn made (n) (fn () n))
+
+(defn keep (x) x)
+
+(defn app (f) (f))
+
+(defn either (a b) (if (> 1 0) a b))
+
+(defn two (x) (pair x 1))
+
+(defn same (f) f)
+
+(defn uses-each-function-at-another-type ()
+  (println (keep 1))
+  (println (app (fn () 1)))
+  (println (either 1 2))
+  (println (first (two 1))))
+
+(defn passes-a-kept-closure ()
+  (local k (str "k"))
+  (local g
+    (let (y (keep (made 2)))
+      (fn () (+ (len k) (call1 y)))))
+  (println (g)))
+
+(defn passes-a-closure-kept-twice ()
+  (local k (str "k"))
+  (local g
+    (let (y (keep (keep (made 2))))
+      (fn () (+ (len k) (call1 y)))))
+  (println (g)))
+
+(defn passes-the-result-of-a-called-parameter (n)
+  (local k (str "k"))
+  (local g
+    (let (y (app (fn () (made n))))
+      (fn () (+ (len k) (call1 y)))))
+  (println (g)))
+
+(defn passes-one-of-two (n)
+  (local k (str "k"))
+  (local g
+    (let (y (either (made n) (made n)))
+      (fn () (+ (len k) (call1 y)))))
+  (println (g)))
+
+(defn passes-a-part-of-a-pair (n)
+  (local k (str "k"))
+  (local g
+    (let (y (first (two (same (fn () n)))))
+      (fn () (+ (len k) (call1 y)))))
+  (println (g)))
+
+(defn leaves-a-match ()
+  (local k (str "k"))
+  (local g
+    (match (keep (made 2))
+      (y (fn () (+ (len k) (call1 y))))))
+  (println (g)))
+
+(defn leaves-a-do ()
+  (local k (str "k"))
+  (local g
+    (do
+      (local y (keep (made 2)))
+      (fn () (+ (len k) (call1 y)))))
+  (println (g)))
+
+(defn leaves-an-argument ()
+  (local k (str "k"))
+  (println (call1 (let (y (keep (made 2)))
+                    (fn () (+ (len k) (call1 y)))))))
+
+(defn changes-an-outer-number ()
+  (local count 0)
+  (local g
+    (let (y (keep (made 2)))
+      (fn ()
+        (set! count (+ count (call1 y)))
+        count)))
+  (println (g)))
+
+(defn main ()
+  (uses-each-function-at-another-type)
+  (passes-a-kept-closure)
+  (passes-a-closure-kept-twice)
+  (passes-the-result-of-a-called-parameter 2)
+  (passes-one-of-two 2)
+  (passes-a-part-of-a-pair 2)
+  (leaves-a-match)
+  (leaves-a-do)
+  (leaves-an-argument)
+  (changes-an-outer-number))

@@ -24,7 +24,6 @@ impl<'w> LentTemporary<'w> {
 
     fn owns_along(borrowed: &TypedExpr) -> bool {
         !borrowed.ty.is_reference()
-            && !borrowed.ty.is_held_as_view()
             && match &borrowed.kind {
                 TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => Self::owns_along(owner),
                 _ => true,

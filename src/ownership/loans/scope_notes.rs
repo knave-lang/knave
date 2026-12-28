@@ -7,7 +7,6 @@ use crate::types::{TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
 
 pub enum ScopeNote<'n> {
     Lasting(Vec<&'n TypedExpr>),
-    Extended(Vec<&'n TypedExpr>),
     Discarded(&'n TypedExpr),
     Joined(&'n TypedBlock),
     Lent(&'n TypedBlock, FxHashSet<BindingId>),
@@ -29,7 +28,7 @@ pub struct ScopeNotes {
 impl ScopeNotes {
     pub fn add(&mut self, note: ScopeNote<'_>, home: usize) {
         match note {
-            ScopeNote::Lasting(temporaries) | ScopeNote::Extended(temporaries) => {
+            ScopeNote::Lasting(temporaries) => {
                 for temporary in temporaries {
                     self.owners.entry(temporary).or_insert(home);
                 }

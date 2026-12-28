@@ -42,7 +42,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
     ) -> PointId {
         for argument in arguments {
             let extended = ExtendedTemporaries::of(&argument.value, self.walk.rules());
-            self.scopes().note(ScopeNote::Extended(extended));
+            self.scopes().note(ScopeNote::Lasting(extended));
         }
         self.scopes().enter(ScopeForm::Operand);
         let started = self.bound(&lambda.params, arguments, at);

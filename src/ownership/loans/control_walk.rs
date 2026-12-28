@@ -68,7 +68,7 @@ impl<'c, 'w> ControlWalk<'c, 'w> {
         let arm = &matched.arms[0];
         self.enter_arm(arm);
         let extended = ExtendedTemporaries::of(&matched.value, self.walk.rules());
-        self.scopes().note(ScopeNote::Extended(extended));
+        self.scopes().note(ScopeNote::Lasting(extended));
         self.scopes().enter(ScopeForm::Binding);
         let value = self.walk.expr(&matched.value, at);
         let bound = self.bound(arm, &matched.value, &value);

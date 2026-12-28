@@ -116,11 +116,7 @@ impl<'w> DropScopes<'w> {
     }
 
     pub fn note(&mut self, note: ScopeNote<'_>) {
-        let homes = self.innermost().homes;
-        let home = match note {
-            ScopeNote::Extended(_) => homes.locals,
-            _ => homes.owners,
-        };
+        let home = self.innermost().homes.owners;
         self.notes.add(note, home);
     }
 
@@ -166,7 +162,7 @@ impl<'w> DropScopes<'w> {
         let Some(scope) = self.open.pop() else {
             return;
         };
-        if scope.dropped.is_empty() && !matches!(value, LeftValue::OfArm(..)) {
+        if scope.dropped.is_empty() {
             return;
         }
         let carried = if self.uses(&value) {

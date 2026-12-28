@@ -2,7 +2,6 @@ use std::cell::OnceCell;
 
 use rustc_hash::FxHashSet;
 
-use super::holdings::Holdings;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
@@ -49,9 +48,8 @@ impl<'b> OutlivedLoans<'b> {
         }
     }
 
-    pub fn at(&self, ending: &'b ScopeEnding<'b>, returned: &Holdings) -> Vec<OutlivedLoan<'b>> {
+    pub fn at(&self, ending: &'b ScopeEnding<'b>) -> Vec<OutlivedLoan<'b>> {
         let mut lent = self.lent_by_locals(&ending.dropped);
-        lent.retain(|(loan, _)| !self.regions.hold(returned, *loan));
         lent.extend(Self::lent_by_temporaries(&ending.dropped));
         lent.into_iter()
             .filter(|_| self.is_reached(ending.point))

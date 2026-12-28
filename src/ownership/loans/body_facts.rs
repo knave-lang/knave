@@ -73,7 +73,7 @@ impl<'w> BodyFacts<'w> {
     pub fn outlived_loans(&self) -> Vec<OutlivedLoan<'_>> {
         let outlived = OutlivedLoans::new(&self.graph, &self.loans, &self.regions);
         (self.endings.iter())
-            .flat_map(|ending| outlived.at(ending, &self.exits.returned))
+            .flat_map(|ending| outlived.at(ending))
             .collect()
     }
 

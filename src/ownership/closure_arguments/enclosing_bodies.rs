@@ -72,6 +72,7 @@ impl<'w> EnclosingBodies<'w> {
     pub fn dropped(&self, binding: BindingId) -> Option<DroppedValue> {
         self.bodies
             .iter()
+            .rev()
             .find_map(|body| body.dropped(&self.declared, binding))
     }
 

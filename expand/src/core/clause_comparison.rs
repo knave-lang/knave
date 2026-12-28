@@ -1,8 +1,10 @@
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 
 use super::ArgumentPositions;
 use super::argument_passing::ArgumentPassing;
 use super::clause_passing::ClausePassing;
+use super::listed_arguments::ListedArguments;
 use super::passing_allowance::PassingAllowance;
 use super::passing_difference::{PassingAspect, PassingDifference};
 use super::passing_relaxation::PassingRelaxation;
@@ -72,16 +74,9 @@ impl<'t> ClauseComparison<'t> {
         &self,
         allowance: &PassingAllowance,
     ) -> Result<ClausePassing, PassingDifference> {
-        let mut arguments: Vec<usize> = self
-            .template
-            .placeholders()
-            .chain(self.clause.placeholders())
-            .collect();
-        arguments.sort_unstable();
-        arguments.dedup();
         let mut dropped = Vec::new();
         let mut operands = OperandChanges::default();
-        for argument in arguments {
+        for argument in self.unlisted_arguments() {
             let template = self.template_matching_clause(argument, allowance)?;
             let unborrowed = matches!(template, Cow::Owned(_));
             if unborrowed && !allowance.passes_shared_reference(argument) {
@@ -99,6 +94,15 @@ impl<'t> ClauseComparison<'t> {
                 dropped_operands: ArgumentPositions::new(operands.dropped),
             }),
         }
+    }
+
+    fn unlisted_arguments(&self) -> BTreeSet<usize> {
+        let in_template = ListedArguments::of(self.template);
+        let in_clause = ListedArguments::of(self.clause);
+        (self.template.placeholders())
+            .chain(self.clause.placeholders())
+            .filter(|argument| !(in_template.contains(argument) && in_clause.contains(argument)))
+            .collect()
     }
 
     fn record_operand_change(
@@ -170,6 +174,15 @@ mod tests {
     struct ComparisonFixture;
 
     impl ComparisonFixture {
+        fn compared_arguments(template: &str, clause: &str) -> Vec<usize> {
+            let template = ParsedTemplate::parse(template).expect("a valid template");
+            let clause = ParsedTemplate::parse(clause).expect("a valid template");
+            let allowance =
+                PassingAllowance::new(ArgumentPositions::default(), ArgumentPositions::default());
+            let comparison = ClauseComparison::new(&template, &clause, &allowance);
+            comparison.unlisted_arguments().into_iter().collect()
+        }
+
         fn difference(template: &str, clause: &str) -> Option<PassingDifference> {
             Self::passing(template, clause).err()
         }
@@ -433,5 +446,18 @@ mod tests {
                 "{template} against {clause}"
             );
         }
+    }
+
+    #[test]
+    fn compares_no_argument_that_both_texts_list() {
+        let compared = ComparisonFixture::compared_arguments("vec![{0}, {1}]", "&[{0}, {1}]");
+        assert_eq!(compared, [0; 0]);
+    }
+
+    #[test]
+    fn compares_each_argument_that_one_text_does_not_list() {
+        let compared =
+            ComparisonFixture::compared_arguments("vec![{0}, {1}, &{2}]", "&[{0}, &{1}, {2}]");
+        assert_eq!(compared, [1, 2]);
     }
 }

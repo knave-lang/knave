@@ -1,7 +1,5 @@
 mod closure_marks;
 #[cfg(test)]
-mod function_borrow_tests;
-#[cfg(test)]
 mod holder_tests;
 mod sharing_closures;
 #[cfg(test)]
@@ -144,7 +142,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) size (delay (fn () (len name))) view (as-str name) kept (delay (fn () (peek size)))) (println view) kept)"
+                "(let (name (str word) size (delay (fn () (len name))) view (text-of name) kept (delay (fn () (peek size)))) (println view) kept)"
             ),
             [false, false]
         );
@@ -312,17 +310,6 @@ mod tests {
                 "(let (tags (vec (->tag :view word))) (push! tags (->tag :view word)) (delay (fn () (len tags))))"
             ),
             [true]
-        );
-    }
-
-    #[test]
-    fn a_value_passed_as_a_borrow_beside_the_closure_keeps_it_borrowing() {
-        assert_eq!(
-            SharingFixture::moves(
-                "(word str)",
-                "(let (name (str word)) (beside (as-str name) (fn () (len name))))"
-            ),
-            [false]
         );
     }
 

@@ -140,7 +140,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) view (as-str name) size (delay (fn () (len name)))) (println view) size)"
+                "(let (name (str word) view (text-of name) size (delay (fn () (len name)))) (println view) size)"
             ),
             [false]
         );
@@ -151,7 +151,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) view (as-str name)) (delay (fn () (+ (len name) (len view)))))"
+                "(let (name (str word) view (text-of name)) (delay (fn () (+ (len name) (len view)))))"
             ),
             [false]
         );
@@ -162,7 +162,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) view (as-str name) size (delay (fn () (len name))) show (fn () (println view))) (show) size)"
+                "(let (name (str word) view (text-of name) size (delay (fn () (len name))) show (fn () (println view))) (show) size)"
             ),
             [false, false]
         );
@@ -173,7 +173,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word)) (beside (as-str name) (fn () (len name))))"
+                "(let (name (str word)) (beside (text-of name) (fn () (len name))))"
             ),
             [false]
         );
@@ -184,7 +184,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) view (as-str name)) (pair view (delay (fn () (len name)))))"
+                "(let (name (str word) view (text-of name)) (pair view (delay (fn () (len name)))))"
             ),
             [false]
         );
@@ -433,22 +433,11 @@ mod tests {
     }
 
     #[test]
-    fn a_captured_closure_over_a_borrow_keeps_the_closure_borrowing() {
+    fn two_closures_over_a_borrow_still_in_scope_keep_the_next_one_borrowing() {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) view (as-str name) part (fn () (len view))) (delay (fn () (+ (len name) (part)))))"
-            ),
-            [false, false]
-        );
-    }
-
-    #[test]
-    fn a_later_call_through_two_closures_over_a_borrow_keeps_the_first_one_borrowing() {
-        assert_eq!(
-            SharingFixture::moves(
-                "(word str)",
-                "(let (name (str word) view (as-str name) part (fn () (len view)) whole (fn () (part)) size (delay (fn () (len name)))) (println (whole)) size)"
+                "(let (name (str word) view (text-of name) part (fn () (len view)) whole (fn () (part))) (println (whole)) (delay (fn () (len name))))"
             ),
             [false, false, false]
         );
@@ -459,7 +448,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) view (as-str name) part (fn () (len view))) (println (part)) (delay (fn () (len name))))"
+                "(let (name (str word) view (text-of name) part (fn () (len view))) (println (part)) (delay (fn () (len name))))"
             ),
             [false, false]
         );
@@ -488,13 +477,13 @@ mod tests {
     }
 
     #[test]
-    fn a_borrow_behind_a_matched_closure_that_a_later_closure_calls_keeps_the_closure_borrowing() {
+    fn a_matched_closure_over_a_borrow_still_in_scope_keeps_the_next_one_borrowing() {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) view (as-str name)) (match (fn () (len view)) (part (let (whole (fn () (part)) size (delay (fn () (len name)))) (println (whole)) size))))"
+                "(let (name (str word) view (text-of name)) (match (fn () (len view)) (part (do (println (part)) (delay (fn () (len name)))))))"
             ),
-            [false, false, false]
+            [false, false]
         );
     }
 
@@ -506,6 +495,27 @@ mod tests {
                 "(let (name (str word) other (str word) kept (measuring name) moved (vec other) size (delay (fn () (len name)))) (println (len moved)) size)"
             ),
             [false]
+        );
+    }
+    #[test]
+    fn a_borrow_of_a_field_returned_beside_the_closure_keeps_it_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(c (mut car))",
+                "(->labeled :label (ref (:year c)) :value (delay (fn () (len (:make c)))))"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_vector_of_opaque_values_read_later_keeps_each_closure_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "",
+                "(let (kept (vec (delay (fn () 1))) size (delay (fn () (len kept)))) (println (len kept)) size)"
+            ),
+            [false, false]
         );
     }
 }

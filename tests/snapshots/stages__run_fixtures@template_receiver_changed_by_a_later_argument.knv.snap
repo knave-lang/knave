@@ -9,6 +9,5 @@ input_file: tests/fixtures/run/template_receiver_changed_by_a_later_argument.knv
 say0
 7 1 9 2 9 4 5 9
 1 2 7 1 9 2 9 4 5 9 9 9
-1 2 7 1 9 2 9 4 5 9 9 9 12
-1 2 7 1 9 2 9 4 5 9 9 9 12 7
+1 2 7 1 9 2 9 4 5 9 9 9 7
 1 9 1

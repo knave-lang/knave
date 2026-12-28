@@ -1,7 +1,7 @@
 use super::fields::FieldPlace;
 use super::ty::Type;
 use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind};
-use crate::core::{AutoborrowedReceiver, ParsedTemplate, ReferenceKind};
+use crate::core::ReferenceKind;
 
 pub struct OwnedPlace<'a> {
     place: &'a TypedExpr,
@@ -20,20 +20,6 @@ impl<'a> OwnedPlace<'a> {
             }),
             _ => None,
         }
-    }
-
-    pub fn is_dereferenced_by(
-        template: &ParsedTemplate,
-        position: usize,
-        argument: &TypedArgument,
-    ) -> bool {
-        OwnedPlace::of(argument).is_some()
-            && template.dereferences(position)
-            && !Self::is_reached_into_by(template, position)
-    }
-
-    fn is_reached_into_by(template: &ParsedTemplate, position: usize) -> bool {
-        template.indexes(position) || AutoborrowedReceiver::of(template).is(position)
     }
 
     pub fn field_place(&self) -> Option<FieldPlace<'a>> {

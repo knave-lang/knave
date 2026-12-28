@@ -21,8 +21,7 @@ impl<'e, 't> TemplateValue<'e, 't> {
             | TemplateExpression::MethodCall(..)
             | TemplateExpression::Macro(..)
             | TemplateExpression::Tuple(_)
-            | TemplateExpression::Array(_)
-            | TemplateExpression::Repeat(..) => true,
+            | TemplateExpression::Array(_) => true,
             TemplateExpression::Group(_)
             | TemplateExpression::Placeholder(_)
             | TemplateExpression::Literal(_)
@@ -35,8 +34,7 @@ impl<'e, 't> TemplateValue<'e, 't> {
             | TemplateExpression::Assignment(..)
             | TemplateExpression::Let(_)
             | TemplateExpression::If(..)
-            | TemplateExpression::Match(..)
-            | TemplateExpression::Exit(_) => false,
+            | TemplateExpression::Match(..) => false,
         }
     }
 
@@ -55,7 +53,6 @@ impl<'e, 't> TemplateValue<'e, 't> {
             | TemplateExpression::Macro(..)
             | TemplateExpression::Tuple(_)
             | TemplateExpression::Array(_)
-            | TemplateExpression::Repeat(..)
             | TemplateExpression::Placeholder(_)
             | TemplateExpression::Literal(_)
             | TemplateExpression::Path(_)
@@ -69,8 +66,7 @@ impl<'e, 't> TemplateValue<'e, 't> {
             | TemplateExpression::Assignment(..)
             | TemplateExpression::Let(_)
             | TemplateExpression::If(..)
-            | TemplateExpression::Match(..)
-            | TemplateExpression::Exit(_) => Vec::new(),
+            | TemplateExpression::Match(..) => Vec::new(),
         }
     }
 }
@@ -113,7 +109,6 @@ mod tests {
             ("{0} as i64", true),
             ("({0}, 1)", true),
             ("[{0}, 1]", true),
-            ("[{0}; 2]", true),
             ("(({0} + 1))", true),
             ("{0}", false),
             ("({0})", false),
@@ -142,7 +137,6 @@ mod tests {
             ("[-{0} as i64, 1][0]", true),
             ("(&{0}, 1)", true),
             ("Some({0} + 1)", true),
-            ("[{0}; 2]", true),
             ("7", false),
             ("{{ {0}; 7 }}", false),
             ("|| {0}", false),

@@ -25,7 +25,7 @@ impl RunningArguments {
         }
     }
 
-    pub(super) fn parts_that_always_run<'e, 't>(
+    fn parts_that_always_run<'e, 't>(
         expression: &'e TemplateExpression<'t>,
     ) -> Vec<&'e TemplateExpression<'t>> {
         match expression {
@@ -38,19 +38,6 @@ impl RunningArguments {
             TemplateExpression::Macro(_, arguments) => arguments.iter().flatten().collect(),
             _ => expression.children(),
         }
-    }
-
-    pub(super) fn parts_that_may_not_run<'e, 't>(
-        expression: &'e TemplateExpression<'t>,
-    ) -> Vec<&'e TemplateExpression<'t>> {
-        let always_run = Self::parts_that_always_run(expression);
-        (expression.children().into_iter())
-            .filter(|part| {
-                !always_run
-                    .iter()
-                    .any(|running| std::ptr::eq(*running, *part))
-            })
-            .collect()
     }
 }
 
@@ -76,8 +63,7 @@ mod tests {
             ("std::debug_assert!({0})", vec![]),
             ("lazy!({0})", vec![]),
             ("a::b::vec![{0}]", vec![]),
-            ("vec![{0}; {1}]", vec![0, 1]),
-            ("[{0}; {1}][{2}]", vec![0, 1, 2]),
+            ("vec![{0}; {1}]", vec![]),
             ("vec![|| {0}]", vec![]),
             ("{{ bail!(); {0} }}", vec![]),
             ("{{ let x = vec![bail!(); 2]; {0} }}", vec![]),

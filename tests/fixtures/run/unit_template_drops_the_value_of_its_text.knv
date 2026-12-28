@@ -5,18 +5,6 @@
   (push! items 9)
   (len items))
 
-(type said (fn (int) int))
-
-(defn said (number)
-  (println "say" number)
-  number)
-
-(type log (fn (int) int))
-
-(defn log (number)
-  (println "log" number)
-  number)
-
 (type change!
   (fn ((mut (hash-map int int))) int))
 
@@ -24,18 +12,6 @@
   (println "change")
   (set! (at counts 1) 5)
   (len counts))
-
-(def add-both!
-  (rust "{0}.pop().unwrap_or({1}) + {2}"
-    (fn ((mut (vec int)) int int) unit)))
-
-(def pop-and-log!
-  (rust "{{ {0}.pop(); log({1}) }}"
-    (fn ((mut (vec int)) int) unit)))
-
-(def store!
-  (rust "({0}[{index 1}] = {2}, 1).1"
-    (fn ((mut (vec int)) int int) unit)))
 
 (def insert!
   (rust "{0}.insert({1}, {2})"
@@ -45,36 +21,6 @@
 (def take-out!
   (rust "{0}.remove({index 1})"
     (fn ((mut (vec int)) int) unit)))
-
-(type use-in-place!
-  (fn ((mut (vec int))
-       (mut (hash-map int int)))
-    unit))
-
-(defn use-in-place! (items counts)
-  (add-both! items 1 (grow! items))
-  (pop-and-log! items (grow! items))
-  (store! items (said 0) (said 5))
-  (take-out! items (- (grow! items) 1))
-  (insert! counts 5 (change! counts)))
-
-(type add-last!
-  (fn ((mut (vec int))) unit))
-
-(defn add-last! (items)
-  (add-both! items 1 (grow! items)))
-
-(type log-last!
-  (fn ((mut (vec int))) unit))
-
-(defn log-last! (items)
-  (pop-and-log! items (grow! items)))
-
-(type store-last!
-  (fn ((mut (vec int))) unit))
-
-(defn store-last! (items)
-  (store! items (said 0) (said 6)))
 
 (type take-out-last!
   (fn ((mut (vec int))) unit))
@@ -96,45 +42,22 @@
 
 (defn choose! (items counts is-first)
   (if is-first
-    (add-both! items 1 (grow! items))
-    (pop-and-log! items (grow! items)))
-  (if is-first
-    (store! items (said 0) (said 7))
-    (take-out! items (- (grow! items) 1)))
-  (if is-first
-    (insert! counts 7 (change! counts))
-    (insert! counts 8 (change! counts))))
+    (take-out! items (- (grow! items) 1))
+    (insert! counts 7 (change! counts))))
 
 (defn main ()
   (local items (vec 1 2 3))
-  (log 0)
   (local counts (hash-map 1 1))
-  (add-both! items 1 (grow! items))
-  (prn items)
-  (pop-and-log! items (grow! items))
-  (prn items)
-  (store! items (said 0) (said 4))
-  (prn items)
-  (take-out! items (- (grow! items) 1))
+  (take-out! items (- (grow! items) 2))
   (prn items)
   (insert! counts 4 (change! counts))
   (println (len counts)
            (unwrap (get counts 4)))
-  (use-in-place! items counts)
-  (prn items)
-  (println (len counts)
-           (unwrap (get counts 5)))
-  (add-last! items)
-  (log-last! items)
-  (store-last! items)
   (take-out-last! items)
   (insert-last! counts)
-  (prn items)
-  (println (len counts)
-           (unwrap (get counts 6)))
   (choose! items counts true)
   (choose! items counts false)
   (prn items)
   (println (len counts)
-           (unwrap (get counts 7))
-           (unwrap (get counts 8))))
+           (unwrap (get counts 6))
+           (unwrap (get counts 7))))

@@ -9,11 +9,11 @@ mod enclosing_definition;
 mod mutable_locals;
 mod observable_effects;
 mod passed_value;
+mod receiver_copies;
 mod result_borrows;
 mod reused_locals;
 mod tail_loop;
 mod template_call_order;
-mod template_text;
 mod trait_method_callee;
 
 pub use borrowed_functions::BorrowedFunctions;

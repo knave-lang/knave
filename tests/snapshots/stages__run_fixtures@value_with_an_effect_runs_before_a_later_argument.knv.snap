@@ -5,30 +5,16 @@ input_file: tests/fixtures/run/value_with_an_effect_runs_before_a_later_argument
 ---
 tick
 grow
-8
 tick
 grow
-10
-say1
-say2
-grow
-15
 say1
 grow
-5
-tick
-grow
-8
-tick
-grow
-10
-tick
-grow
-(vec 4 1 2 3 9)
 tick
 tock
-(vec 5 1 2 3 9)
-choose
-say1
+(vec 5 8 4 1 2 3 9 9 9)
+tick
 grow
-12
+tick
+grow
+grow
+(vec 4 6 2 1 9 9 9)

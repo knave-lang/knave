@@ -1,11 +1,12 @@
 use super::early_exit::EarlyExit;
 use super::expression_operators::BinaryOperator;
+use super::lexeme::Lexeme;
 use super::operator_shape::OperatorShape;
 use super::piece::Piece;
 use super::promoted_calls::PromotedCalls;
 use super::running_arguments::RunningArguments;
 use super::template_expression::TemplateExpression;
-use super::template_lexemes::TemplateLexemes;
+use super::template_lexer::TemplateLexer;
 use super::template_tokens::Unsupported;
 
 pub struct TemplateOperation<'t> {
@@ -16,13 +17,40 @@ pub struct TemplateOperation<'t> {
 
 impl<'t> TemplateOperation<'t> {
     pub fn of(pieces: &'t [Piece]) -> Self {
-        let lexemes = TemplateLexemes::of(pieces);
-        let expression = TemplateExpression::parse(lexemes.in_order());
+        let mut lexer = TemplateLexer::default();
+        let mut quotes_an_argument = false;
+        let lexemes: Vec<Lexeme<'t>> = pieces
+            .iter()
+            .flat_map(|piece| match piece {
+                Piece::Literal(literal) => lexer.lex(literal),
+                Piece::Placeholder { index, .. } if lexer.in_code() => {
+                    vec![Lexeme::Argument(*index)]
+                }
+                Piece::Placeholder { .. } => {
+                    quotes_an_argument = true;
+                    Vec::new()
+                }
+                Piece::TypePlaceholder { name } | Piece::BinderPlaceholder { name } => {
+                    vec![Lexeme::Word(name)]
+                }
+                Piece::TypeNamePlaceholder { name } => Self::type_name_call(name),
+                Piece::FormatPlaceholder { .. } => Vec::new(),
+            })
+            .collect();
+        let expression = TemplateExpression::parse(&lexemes);
         Self {
             may_exit_early: EarlyExit::may_happen_in(&expression),
             expression,
-            quotes_an_argument: lexemes.quotes_an_argument(),
+            quotes_an_argument,
         }
+    }
+
+    fn type_name_call(parameter: &'t str) -> Vec<Lexeme<'t>> {
+        vec![
+            Lexeme::Word(parameter),
+            Lexeme::Symbol('('),
+            Lexeme::Symbol(')'),
+        ]
     }
 
     pub fn expression(&self) -> Result<&TemplateExpression<'t>, Unsupported> {

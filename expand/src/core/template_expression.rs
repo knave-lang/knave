@@ -62,14 +62,11 @@ impl<'t> TemplateExpression<'t> {
             | Self::Let(value) => vec![value],
             Self::Binary(_, left, right)
             | Self::Index(left, right)
-            | Self::Repeat(left, right)
             | Self::Assignment(_, left, right) => vec![left, right],
             Self::Call(head, rest) | Self::MethodCall(head, rest) => {
                 std::iter::once(head.as_ref()).chain(rest).collect()
             }
-            Self::Block(items) | Self::Tuple(items) | Self::Array(items) | Self::Exit(items) => {
-                items.iter().collect()
-            }
+            Self::Block(items) | Self::Tuple(items) | Self::Array(items) => items.iter().collect(),
             Self::If(condition, then, otherwise) => [condition, then]
                 .into_iter()
                 .chain(otherwise)
@@ -160,17 +157,7 @@ mod tests {
             ("{0}.parse::<{target}>()", "MethodCall("),
             ("{0}.{1}()", "MethodCall("),
             ("vec![{0}]", "Macro([\"vec\"], Ok([Placeholder(0)]))"),
-            (
-                "vec![{0}; 2]",
-                "Macro([\"vec\"], Ok([Placeholder(0), Literal(Number(\"2\"))]))",
-            ),
-            ("[{0}; 2]", "Repeat(Placeholder(0), Literal("),
-            ("[{0}, 1,]", "Array([Placeholder(0), Literal("),
-            ("[]", "Array([])"),
-            (
-                "{0}[..]",
-                "Index(Placeholder(0), Path([\"std\", \"ops\", \"RangeFull\"]))",
-            ),
+            ("vec![{0}; 2]", "Macro([\"vec\"], Err(Unsupported))"),
             ("std::cfg!(unix)", "Macro([\"std\", \"cfg\"], Ok([]))"),
             ("(|x: i64| x + 1)({0})", "Call(Group(Closure("),
             ("<i64 as Default>::default()", "Call(Path([\"default\"])"),
@@ -293,12 +280,7 @@ mod tests {
             "return {0}",
             "{0}.{1} + 1",
             "{1}!({0})",
-            "[{0}; 2, 3]",
-            "[{0} 2]",
-            "{0}[..2]",
-            "{0}[1..]",
-            "{{ {0} = 1; return; }}",
-            "{{ if {0} {{ break }} 1 }}",
+            "[{0}; 2]",
             "{0} +",
             "({0}",
             "",

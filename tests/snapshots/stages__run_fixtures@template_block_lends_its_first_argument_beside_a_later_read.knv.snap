@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/template_block_lends_its_first_argument_beside_a_later_read.knv
----
-(vec 1 1 1)
-(vec 1 1 1)

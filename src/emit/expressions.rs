@@ -70,9 +70,9 @@ use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
     AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, CopiedOut, FieldOrder,
-    LentPlaces, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type, TypeDisplay,
-    TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
+    LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type,
+    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
     TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
@@ -1878,7 +1878,7 @@ impl<'a> ExpressionEmitter<'a> {
             role
         } else if parsed.indexes(position) {
             ArgumentRole::IndexReceiver
-        } else if parsed.dereferences_place(position, argument) {
+        } else if parsed.dereferences(position) && OwnedPlace::of(argument).is_some() {
             ArgumentRole::MutPlace
         } else if parsed.borrows(position) {
             ArgumentRole::Borrowed

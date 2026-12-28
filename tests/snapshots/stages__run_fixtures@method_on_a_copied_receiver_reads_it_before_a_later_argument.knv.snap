@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/method_on_a_copied_receiver_reads_it_before_a_later_argument.knv
+---
+9
+4
+9
+49
+16
+9
+25

@@ -18,12 +18,10 @@ fn main() {
     crate::rt::PanicReport::install();
     let mut v: Vec<i64> = vec![1_i64, 2_i64, 3_i64];
     let n: i64 = 1;
-    let x = 0.5;
     v[0] = crate::rt::length(v.len());
     v[0] = grow(&mut v);
     v[crate::rt::index(n)] = said(7);
     v[crate::rt::index(said(2))] = 7;
-    v[(x + 0.5) as usize] = said(8);
     {
         let call_argument_1: i64 = n + 1;
         v[crate::rt::index(call_argument_1)] = said(9);
@@ -460,4 +458,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/assigned_value_with_no_earlier_effect_stays_in_place.knv"]; const ENCODED: &'static str = r"'$#:>#-5'##(?#-&'$#(,#.&'$&$%#,$'&#(-#3-'##34#33###(5#3&'$#:?#4+'##(F$#4&'$&$%#2$'(#C$H$#74'##J$O$#76'##Q$V$#78'##>W$#7/'$#56#8/'$#03#9/'$#()#:/'##AB#:8'##/I$#:3%##(I$#:&'$#()#;/'##/3#;4'##9:#;:'##4:#;:'##/;#;3%##(;#;&'$#()#</'##;<#<1'##AE$#<4'##F$G$#<9'##AH$#<3%##(H$#<&'$#()#=/'##;?#=2'##@A#=7'##;B#=1'##G$H$#=:%##(H$#=&'$#()#>2'##+,#>7'##/2#>9$##*3#>4'##@D$#>?'##E$F$#>D$'##@G$#>>%##(G$#>&'%#G$H$#?4'##K$L$#?6$##G$L$#?1'$#,-#?/'##?N$#?1'##S$W$#?:'##X$Y$#??'##S$Z$#?9'$&()#?&'$#I$J$#@+'##H$J$#@+'##(L$#@&'$3$%#6$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/assigned_value_with_no_earlier_effect_stays_in_place.knv"]; const ENCODED: &'static str = r"'$#:>#)5'##(?#)&'$#(,#*&'$&$%#($'&#(-#/-'##34#/3###(5#/&'$#:?#0+'##(F$#0&'$&$%#.$'(#C$H$#34'##J$O$#36'##Q$V$#38'##>W$#3/'$#56#4/'$#()#5/'##AB#58'##/I$#53%##(I$#5&'$#()#6/'##/3#64'##9:#6:'##4:#6:'##/;#63%##(;#6&'$#()#7/'##;<#71'##AE$#74'##F$G$#79'##AH$#73%##(H$#7&'$#()#8/'##;?#82'##@A#87'##;B#81'##G$H$#8:%##(H$#8&'%#G$H$#94'##K$L$#96$##G$L$#91'$#,-#9/'##?N$#91'##S$W$#9:'##X$Y$#9?'##S$Z$#99'$&()#9&'$#I$J$#:+'##H$J$#:+'##(L$#:&'$1$%#2$"; }

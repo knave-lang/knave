@@ -5,10 +5,6 @@
   (rust "{0}.insert({index 1}, {2})"
     (fn ((mut (vec int)) int int) unit)))
 
-(def append!
-  (rust "Vec::push({0}, {1})"
-    (fn ((mut (vec int)) int) unit)))
-
 (defn grow! (items)
   (push! items 9)
   (len items))
@@ -50,8 +46,6 @@
   (local count 0)
   (insert-at! v count (grow-both! v count))
   (insert-grown! v count)
-  (show v)
-  (append! v (len v))
   (show v)
   (set! (at v (- (grow! v) 1)) 7)
   (show v)

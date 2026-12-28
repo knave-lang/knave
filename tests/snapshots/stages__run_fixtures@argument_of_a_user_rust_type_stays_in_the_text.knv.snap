@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/argument_of_a_user_rust_type_stays_in_the_text.knv
----
-said7
-said2
-(vec 1 7 3)

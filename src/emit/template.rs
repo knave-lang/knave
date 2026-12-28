@@ -14,7 +14,6 @@ use super::template_arguments::TemplateArguments;
 use super::template_error::TemplateError;
 use super::type_arguments::TypeArguments;
 use crate::core::{Access, Conversion, ParsedTemplate, Piece, PieceLiterals, PlaceholderOrder};
-use crate::types::{OwnedPlace, TypedArgument};
 
 pub(super) mod call_layout;
 mod inlined_call;
@@ -49,8 +48,8 @@ impl Template {
         self.parsed.borrows(argument)
     }
 
-    pub(super) fn dereferences_place(&self, position: usize, argument: &TypedArgument) -> bool {
-        OwnedPlace::is_dereferenced_by(&self.parsed, position, argument)
+    pub fn dereferences(&self, argument: usize) -> bool {
+        self.parsed.dereferences(argument)
     }
 
     pub(super) fn written_role(&self, argument: usize) -> Option<ArgumentRole> {
@@ -352,7 +351,8 @@ impl Template {
     }
 
     pub fn binds_arguments(&self, places: &[bool]) -> bool {
-        PlaceholderOrder::of(&self.parsed).binds_arguments(places)
+        PlaceholderOrder::of(&self.parsed).repeats_or_reorders_arguments()
+            && !places.iter().any(|place| *place)
     }
 
     fn inline_with_temporaries(

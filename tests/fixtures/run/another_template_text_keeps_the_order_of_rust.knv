@@ -1,0 +1,74 @@
+(type said (fn (int) int))
+
+(defn said (n)
+  (println "say" n)
+  n)
+
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (v)
+  (println "grow")
+  (push! v 9)
+  (len v))
+
+(def put!
+  (rust "{0}[{1}] = {2}"
+    (fn ((mut (vec int)) int int) unit)))
+
+(def raw-len
+  (rust "{0}.len()"
+    (fn ((ref (vec int))) int)))
+
+(def take!
+  (rust "{0}.len() + {1}"
+    (fn ((mut (vec int)) int) int)))
+
+(def also!
+  (rust "{{ {0}.push(1); drop({1}); }}"
+    (fn ((mut (vec int)) unit) unit)))
+
+(def pop-off!
+  (rust "{0}.pop()"
+    (fn ((mut (vec int))) unit)))
+
+(def pick!
+  (rust "if {0}.is_empty() {{ {1} }} else {{ {2} }}"
+    (fn ((mut (vec int)) int int) int)))
+
+(def pop-or!
+  (rust "{0}.pop().unwrap_or({1})"
+    (fn ((mut (vec int)) int) int)))
+
+(type on-parameter!
+  (fn ((mut (vec int)) bool) unit))
+
+(defn on-parameter! (v is-first)
+  (put! v
+        (do (println "index") 1)
+        (said 7))
+  (put! v
+        (if is-first (do (println "index") 2) 0)
+        (said 8))
+  (put! v (raw-len (vec 1)) (said 6))
+  (println (take! v (do (push! v 5) 1)))
+  (also! v (pop-off! v))
+  (println (pick! v (said 1) (grow! v)))
+  (println (pop-or! v (grow! v)))
+  (prn v))
+
+(defn main ()
+  (local v (vec 1 2 3))
+  (put! v
+        (do (println "index") 1)
+        (said 7))
+  (put! v
+        (do
+          (println "index")
+          (raw-len (vec 1 2)))
+        (said 8))
+  (println (take! v (do (push! v 5) 1)))
+  (also! v (pop-off! v))
+  (println (pick! v (said 1) (grow! v)))
+  (println (pop-or! v (grow! v)))
+  (prn v)
+  (on-parameter! v true))

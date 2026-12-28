@@ -5,10 +5,6 @@
   (rust "{0}[{index 1}] = {2}"
     (fn ((mut (vec int)) int int) unit)))
 
-(def put-sum!
-  (rust "{0}[{index 1}] = {2} + {3}"
-    (fn ((mut (vec int)) int int int) unit)))
-
 (defn grow! (items)
   (push! items 9)
   (len items))
@@ -32,8 +28,6 @@
   (put-at! v (said 1) (grow! v))
   (show v)
   (put-said! v)
-  (show v)
-  (put-sum! v (said 4) (said 5) (said 6))
   (show v)
   (local b (->bag (vec 1 2)))
   (put-at! (:items b) (said 1) (said 3))

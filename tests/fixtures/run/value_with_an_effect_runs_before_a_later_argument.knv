@@ -14,73 +14,38 @@
   (push! v 9)
   (len v))
 
-(def sum!
-  (rust "{0}.len() as i64 + {1} + {2}"
-    (fn ((mut (vec int)) int int) int)))
-
-(def sum-of-three!
-  (rust "{0}.len() as i64 + {1} + {2} + {3}"
-    (fn ((mut (vec int)) int int int) int)))
-
-(def insert!
-  (rust "{0}.insert({1} as usize, {2})"
+(def insert-at!
+  (rust "{0}.insert({index 1}, {2})"
     (fn ((mut (vec int)) int int) unit)))
 
 (def put-at!
   (rust "{0}[{index 1}] = {2}"
     (fn ((mut (vec int)) int int) unit)))
 
-(def applied!
-  (rust "{0}.len() as i64 + {1}(1) + {2}"
-    (fn ((mut (vec int)) (fn (int) int) int)
-      int)))
-
 (def tick (rust "{{ println!(\"tick\"); 0_i64 }}" int))
 
 (def start (said 1))
 
-(def one (said 1))
-
-(def two (said 2))
-
-(def chosen (do (println "choose") said))
-
-(type global-of-a-rust-text!
+(type insert-each!
   (fn ((mut (vec int))) unit))
 
-(defn global-of-a-rust-text! (v)
-  (println (sum! v tick (grow! v))))
-
-(type inline-rust-text!
-  (fn ((mut (vec int))) unit))
-
-(defn inline-rust-text! (v)
-  (println (sum! v
-                 (rust "{{ println!(\"tick\"); 0_i64 }}" int)
-                 (grow! v))))
-
-(type computed-global!
-  (fn ((mut (vec int))) unit))
-
-(defn computed-global! (v)
-  (println (sum! v start (grow! v))))
+(defn insert-each! (v)
+  (insert-at! v tick (grow! v))
+  (insert-at! v
+              (rust "{{ println!(\"tick\"); 0_i64 }}" int)
+              (grow! v))
+  (insert-at! v start (grow! v)))
 
 (defn main ()
   (local v (vec 1 2 3))
-  (println (sum! v tick (grow! v)))
-  (println (sum! v
-                 (rust "{{ println!(\"tick\"); 0_i64 }}" int)
-                 (grow! v)))
-  (println (sum-of-three! v one two (grow! v)))
-  (local b (->bag (vec 1)))
-  (computed-global! (mut (:items b)))
-  (local c (->bag (vec 1 2 3)))
-  (global-of-a-rust-text! (mut (:items c)))
-  (inline-rust-text! (mut (:items c)))
-  (local w (vec 1 2 3))
-  (insert! w tick (grow! w))
-  (prn w)
-  (put-at! w tick
+  (insert-at! v tick (grow! v))
+  (insert-at! v
+              (rust "{{ println!(\"tick\"); 0_i64 }}" int)
+              (grow! v))
+  (insert-at! v start (grow! v))
+  (put-at! v tick
            (rust "{{ println!(\"tock\"); 5_i64 }}" int))
-  (prn w)
-  (println (applied! w chosen (grow! w))))
+  (prn v)
+  (local b (->bag (vec 1)))
+  (insert-each! (mut (:items b)))
+  (prn (:items b)))

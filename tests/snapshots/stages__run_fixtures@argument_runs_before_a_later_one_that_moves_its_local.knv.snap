@@ -3,31 +3,6 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/argument_runs_before_a_later_one_that_moves_its_local.knv
 ---
-10
-10
-(vec 1 9) (vec 1 9)
-7
-7
-(vec 1 9) (vec 1 9)
-10
-10
-(vec 1 1) (vec 1 1)
-own
-9
-own
-9
-(vec 1) (vec 1)
-10
-10
-(vec 1 9) (vec 1 9)
-10
-10
-(vec 1 9) (vec 1 9)
-12
-12
-(vec 1 9) (vec 1 9)
-said1
-11
-said1
-11
-(vec 1 9) (vec 1 9)
+(vec 1 10 9)
+(vec 1 1 8)
+(vec 1 10 10 10 1 10 10 9 9 8 9 9 9)

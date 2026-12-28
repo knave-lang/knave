@@ -65,7 +65,6 @@ impl<'w, 'c> CallAfterArguments<'w, 'c> {
         early: &[usize],
         span: Span,
     ) -> Code {
-        self.block = ArgumentBlock::before_the_text(&template.template);
         self.writer.locals().enter();
         let mut arguments = self.call.arguments.to_vec();
         for &position in early {
@@ -105,7 +104,7 @@ impl<'w, 'c> CallAfterArguments<'w, 'c> {
     }
 
     fn temporary(&mut self, position: usize) -> String {
-        self.block.temporary(self.writer.locals(), position)
+        (self.writer.locals()).temporary(&format!("call_argument_{position}"))
     }
 
     fn closed_by(self, call: Code) -> Code {

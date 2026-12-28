@@ -2,12 +2,6 @@
   :size int
   :items (vec int))
 
-(type said (fn (int) int))
-
-(defn said (n)
-  (println "said" n)
-  n)
-
 (type own (fn (bag) int))
 
 (defn own (b)
@@ -18,19 +12,9 @@
 
 (defn full () (->bag 1 (vec 1)))
 
-(def put!
-  (rust "{0}[({1} + {2}) as usize] = {3}"
-    (fn ((mut (vec int)) int int int) unit)))
-
 (def put-at!
   (rust "{0}[{index 1}] = {2}"
     (fn ((mut (vec int)) int int) unit)))
-
-(type beside!
-  (fn ((mut (vec int)) bag) unit))
-
-(defn beside! (v b)
-  (put! v (:size b) (own b) (said 7)))
 
 (type assigned!
   (fn ((mut (vec int)) bag) unit))
@@ -45,15 +29,6 @@
   (set! (at v (:size b)) (own b)))
 
 (defn main ()
-  (local beside-items (vec 3 1 2))
-  (local beside-bag (full))
-  (put! beside-items
-        (:size beside-bag)
-        (own beside-bag)
-        (said 7))
-  (local lent-beside (vec 3 1 2))
-  (beside! (mut lent-beside) (full))
-  (prn beside-items lent-beside)
   (local assigned-items (vec 3 5 2))
   (local assigned-bag (full))
   (put-at! assigned-items

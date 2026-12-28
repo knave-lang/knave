@@ -1,7 +1,6 @@
 use super::expression_tree::TemplateExpression;
 use super::lexeme::Lexeme;
 use super::template_branches::BranchReader;
-use super::template_items::TemplateItems;
 use super::template_tokens::Unsupported;
 
 pub(super) struct MacroArguments;
@@ -16,6 +15,7 @@ impl MacroArguments {
         (Lexeme::Symbol('['), Lexeme::Symbol(']')),
         (Lexeme::Symbol('{'), Lexeme::Symbol('}')),
     ];
+    const SEPARATOR: Lexeme<'static> = Lexeme::Symbol(',');
 
     pub(super) fn of<'l, 't: 'l>(
         path: &[&str],
@@ -42,7 +42,15 @@ impl MacroArguments {
         reader: &mut impl BranchReader<'l, 't>,
     ) -> Result<Vec<TemplateExpression<'t>>, Unsupported> {
         let close = Self::closing(reader)?;
-        TemplateItems::read(reader, close).map(TemplateItems::into_arguments)
+        let mut arguments = Vec::new();
+        while !reader.tokens().eat(close) {
+            arguments.push(reader.expression()?);
+            if !reader.tokens().eat(Self::SEPARATOR) {
+                reader.tokens().expect(close)?;
+                break;
+            }
+        }
+        Ok(arguments)
     }
 
     fn closing<'l, 't: 'l>(

@@ -1,0 +1,51 @@
+(type raise! (fn ((mut int)) int))
+
+(defn raise! (n)
+  (set! n (+ (deref n) 1))
+  2)
+
+(type fill!
+  (fn ((mut (option int))) int))
+
+(defn fill! (found)
+  (set! found (some 9))
+  1)
+
+(type replace!
+  (fn ((mut (box int))) unit))
+
+(defn replace! (kept)
+  (set! kept (box 5)))
+
+(def power!
+  (rust "{0}.pow({1})"
+    (fn ((mut int) int) int)))
+
+(def kept-power!
+  (rust "{0}.pow({1})"
+    (fn ((mut (box int)) int) int)))
+
+(def found-or!
+  (rust "{0}.unwrap_or({1})"
+    (fn ((mut (option int)) int) int)))
+
+(type on-parameters!
+  (fn ((mut int)
+       (mut (option int))
+       (mut (box int)))
+    unit))
+
+(defn on-parameters! (n found kept)
+  (println (power! n (do (raise! n) 2)))
+  (println (found-or! found (fill! found)))
+  (println (kept-power! kept (do (replace! kept) 2))))
+
+(defn main ()
+  (local n 3)
+  (local found (some 4))
+  (local kept (box 3))
+  (println (power! n (do (raise! n) 2)))
+  (println (found-or! found (fill! found)))
+  (println (kept-power! kept (do (replace! kept) 2)))
+  (println n (unwrap found))
+  (on-parameters! n found kept))

@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/computed_global_runs_before_a_later_argument.knv
----
-say1
-grow
-5

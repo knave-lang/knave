@@ -4,11 +4,6 @@ expression: report
 input_file: tests/fixtures/run/assigned_value_waits_for_an_argument_whose_local_it_moves.knv
 ---
 own
-said7
-own
-said7
-(vec 3 1 7) (vec 3 1 7)
-own
 own
 (vec 3 1 2) (vec 3 1 2)
 own

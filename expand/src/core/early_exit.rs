@@ -7,33 +7,23 @@ pub(super) struct EarlyExit;
 
 impl EarlyExit {
     pub(super) fn may_happen_in(expression: &Result<TemplateExpression, Unsupported>) -> bool {
-        (expression.as_ref()).map_or(true, |expression| expression.any(&Self::may_happen_at))
+        expression
+            .as_ref()
+            .map_or(true, Self::calls_an_unknown_macro)
     }
 
-    pub(super) fn may_leave_the_template(expression: &TemplateExpression) -> bool {
-        !matches!(expression, TemplateExpression::Closure(_))
-            && (Self::may_happen_at(expression)
-                || (expression.children().into_iter()).any(Self::may_leave_the_template))
-    }
-
-    pub(super) fn is_unread_macro(expression: &TemplateExpression) -> bool {
+    fn calls_an_unknown_macro(expression: &TemplateExpression) -> bool {
         match expression {
             TemplateExpression::Macro(path, arguments) => {
-                !Self::is_known(path, expression) || arguments.is_err()
+                !Self::is_known(path, expression)
+                    || arguments.as_ref().map_or(true, |arguments| {
+                        arguments.iter().any(Self::calls_an_unknown_macro)
+                    })
             }
-            _ => false,
-        }
-    }
-
-    fn may_happen_at(expression: &TemplateExpression) -> bool {
-        match expression {
-            TemplateExpression::Exit(_) => true,
-            TemplateExpression::Macro(_, arguments) => {
-                Self::is_unread_macro(expression)
-                    || (arguments.iter().flatten())
-                        .any(|argument| argument.any(&Self::may_happen_at))
-            }
-            _ => false,
+            _ => expression
+                .children()
+                .into_iter()
+                .any(Self::calls_an_unknown_macro),
         }
     }
 
@@ -62,8 +52,6 @@ mod tests {
             "{0}.max({1})",
             "std::format!(\"{{}}?\", {0})",
             "vec![{0}, {1}]",
-            "vec![{0}; 2]",
-            "{0}[..]",
             "stringify!({0})",
             "stringify!({0}?)",
         ] {
@@ -79,10 +67,8 @@ mod tests {
             "{{ if {0} {{ break }} 1 }}",
             "{{ if {0} {{ continue }} 1 }}",
             "{0}?",
-            "{{ {0} = 1; return; }}",
-            "vec![{0}?]",
-            "vec![for _ in {0} {{}}]",
             "vec![{0}?; 2]",
+            "vec![{0}; 2]",
             "vec![return_early!({0}); 2]",
             "vec![bail!({0})]",
             "{{ let x = {0}; bail!(x) }}",

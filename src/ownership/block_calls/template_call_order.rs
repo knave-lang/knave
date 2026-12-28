@@ -393,6 +393,18 @@ mod tests {
     }
 
     #[test]
+    fn a_call_that_lends_no_place_is_ordered_only_in_a_written_template() {
+        let call = "(grow! (same! (mut v)) (more! (mut w)) (len w))";
+        for (origin, bound) in [
+            (TextOrigin::Written, vec![1]),
+            (TextOrigin::Embedded, vec![]),
+        ] {
+            let early = OrderFixture::bound_early_from(origin, call, "w[{1}] = {2}");
+            assert_eq!(early, bound, "{call}");
+        }
+    }
+
+    #[test]
     fn the_emitter_saves_the_arguments_beside_a_dereferenced_reference() {
         let template = "{{ *{0} = w; {1}.insert({2}); *{0} = w; }}";
         let early = OrderFixture::bound_early("(grow! r 0 (more! r))", template);

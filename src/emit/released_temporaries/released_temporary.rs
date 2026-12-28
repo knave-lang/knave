@@ -5,6 +5,7 @@ use super::enclosing_form::EnclosingForm;
 use super::expected_type::ExpectedType;
 use super::extended_owner::ExtendedOwner;
 use super::followed_borrow::FollowedBorrow;
+use super::lent_part::LentPart;
 use super::method_receivers::MethodReceivers;
 use crate::emit::called_templates::CalledTemplates;
 use crate::emit::owner_rules::OwnerRules;
@@ -87,6 +88,15 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         }
     }
 
+    pub fn may_lend_a_part(self, path: &[&TypedExpr]) -> bool {
+        let is_the_owner = self.owner == Some(path.len() - 1);
+        LentPart::at_the_end_of(path).is_some_and(|part| {
+            part.is_borrowed()
+                && (self.leaves_lasting_values_in_place()
+                    || !is_the_owner && part.needs_the_borrows_of_its_whole(self.rules))
+        })
+    }
+
     fn is_an_item_of_a_called_closure(self, path: &[&TypedExpr]) -> bool {
         path.split_last().is_some_and(|(temporary, outside)| {
             self.is_an_item(temporary)
@@ -95,7 +105,8 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
     }
 
     fn needs_no_following(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
-        let is_spared = self.spared == SparedTemporaries::Plain && self.drops_plainly(temporary);
+        let is_spared = self.spared == SparedTemporaries::Plain
+            && DropEffect::new(self.rules).is_absent_from(temporary);
         is_spared || self.needs_its_own_owner(temporary, path)
     }
 
@@ -151,15 +162,15 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         self.rules.drops_plainly(&temporary.ty) && constants.is_promoted(temporary)
     }
 
-    fn drops_plainly(self, temporary: &TypedExpr) -> bool {
-        DropEffect::new(self.rules).is_absent_from(temporary)
-    }
-
     fn followed_end(self, path: &[&TypedExpr]) -> BorrowEnd {
         let owner = self.owner.unwrap_or(0);
         let borrow = FollowedBorrow::along_a_value_owned_from(owner, self.rules, path);
         let form = borrow.end();
-        if self.names.end(self.rules, borrow) {
+        let is_moved_out = form.is_none()
+            && !self.leaves_lasting_values_in_place()
+            && LentPart::at_the_end_of(path)
+                .is_some_and(|part| part.is_moved_out_of_a_dropping_whole(self.rules));
+        if !is_moved_out && self.names.end(self.rules, borrow) {
             return BorrowEnd::InPlace;
         }
         form.map(|end| EnclosingForm::where_a_borrow_ends(self.rules, path, end))

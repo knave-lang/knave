@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_plain_part_of_a_built_value_releases_the_lock_beside_it.knv
+---
+half of a halflet27
+half of a halflocal27
+half in a fieldlet27
+half in a fieldlocal27
+text of a pairletb27
+text of a pairlocalb27
+half of an itemlet27
+half of an itemlocal27
+half behind a calllet27
+half behind a calllocal27
+text for a callleta27
+text for a calllocala27
+moved fieldc27
+dropc2
+unread7
+dropd2

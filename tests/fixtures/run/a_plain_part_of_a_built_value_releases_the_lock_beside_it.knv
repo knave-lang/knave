@@ -1,0 +1,97 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct (nest a)
+  :in a)
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop" (:name self))))
+
+(type same
+  (where (a) (fn ((ref a)) (ref a))))
+
+(defn same (value) value)
+
+(defmacro relocked (name cell part)
+  (template (do
+              (let (t (unquote part))
+                (println (unquote name)
+                         "let" t
+                         (held (peek (lock-it (unquote cell))))))
+              (do
+                (local t (unquote part))
+                (println (unquote name)
+                         "local" t
+                         (held (peek (lock-it (unquote cell)))))))))
+
+(type parts-of-built-values (fn (cell int) unit))
+
+(defn parts-of-built-values (c n)
+  (relocked "half of a half" c
+            (ref (first (ref (first (pair (pair n (peek (lock-it c))) 1))))))
+  (relocked "half in a field" c
+            (ref (second (:in (->nest :in (pair (peek (lock-it c)) n))))))
+  (relocked "text of a pair" c
+            (ref (second (pair (peek (lock-it c)) (str "b" n))))))
+
+(type parts-copied-out (fn (cell int) unit))
+
+(defn parts-copied-out (c n)
+  (relocked "half of an item" c
+            (same (ref (second (at (vec (pair (lock-it c) n)) 0)))))
+  (relocked "half behind a call" c
+            (same (ref (second (same (pair (lock-it c) n))))))
+  (relocked "text for a call" c
+            (same (ref (second (pair (lock-it c) (str "a" n)))))))
+
+(type parts-that-hold-a-borrow (fn (cell int) unit))
+
+(defn parts-that-hold-a-borrow (c n)
+  (let (t (ref (:in (ref (:in (second (pair (lock-it c)
+                                            (->nest :in (->nest :in (peek
+                                                                      (->loud
+                                                                        :name (str
+                                                                                "c"
+                                                                                n))))))))))))
+    (println "moved field"
+             (as-str (:name t))
+             (held (peek (lock-it c)))))
+  (do
+    (local t
+      (:r (ref (first (ref (first (pair (pair (->duo :l (peek (->loud :name (str
+                                                                              "d"
+                                                                              n)))
+                                                     :r (str "e" n))
+                                              1)
+                                        (lock-it c))))))))
+    (println "unread"
+             (held (peek (lock-it c))))))
+
+(defn main ()
+  (parts-of-built-values (new-cell) 2)
+  (parts-copied-out (new-cell) 2)
+  (parts-that-hold-a-borrow (new-cell) 2))

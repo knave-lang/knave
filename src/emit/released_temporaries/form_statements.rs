@@ -1,6 +1,5 @@
 use super::hoisted_arguments::HoistedArguments;
 use super::update_block::UpdateBlock;
-use crate::emit::followed_borrows::PlaceUse;
 use crate::emit::owner_rules::OwnerRules;
 use crate::emit::template::call_layout::TemplateCallLayout;
 use crate::emit::written_type_call::WrittenTypeCall;
@@ -34,12 +33,8 @@ impl<'r, 'p> FormStatements<'r, 'p> {
         }
     }
 
-    pub fn may_lend(self, path: &[&TypedExpr]) -> bool {
-        path.split_last().is_some_and(|(form, outer_forms)| {
-            self.rules.program().type_holds_borrow(&form.ty)
-                || self.may_give_out_a_closure(form)
-                || PlaceUse::within(outer_forms).lends(form)
-        })
+    pub fn may_lend(self, form: &TypedExpr) -> bool {
+        self.rules.program().type_holds_borrow(&form.ty) || self.may_give_out_a_closure(form)
     }
 
     pub fn scrutinee_of_unsure_arms(self, form: &TypedExpr) -> Option<&TypedExpr> {

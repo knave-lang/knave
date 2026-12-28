@@ -119,7 +119,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     }
 
     fn visit(&mut self, expr: &'e TypedExpr, scope: TemporaryScope) {
-        if self.statements.may_lend(&self.path) {
+        if self.statements.may_lend(expr) || self.released.may_lend_a_part(&self.path) {
             LendingExpression::new(expr).for_each_loan(scope, |loan| self.take(loan));
         }
         if let (TypedExprKind::Control(control), TemporaryScope::Binding) = (&expr.kind, scope) {

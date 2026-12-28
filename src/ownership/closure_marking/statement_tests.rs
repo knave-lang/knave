@@ -92,3 +92,10 @@ fn a_template_in_another_branch_leaves_the_closure_a_move() {
         "(if (> 2 1) (pair (read number) (delay (fn () 0))) (pair 1 (delay (fn () (read number)))))"
     ));
 }
+
+#[test]
+fn a_template_of_an_earlier_turn_of_a_loop_leaves_the_closure_a_move() {
+    assert!(StatementFixture::takes_number_in(
+        "(loop (index 0) (if (> index 2) (delay (fn () (read number))) (do (println index) (println (read number)) (recur (+ index 1)))))"
+    ));
+}

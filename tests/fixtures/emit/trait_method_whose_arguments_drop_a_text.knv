@@ -32,6 +32,6 @@
                    (name-length (ref (->crate :name (str "c"))))
                    (size xs)))
   (println (weigh! xs
-                   (count (filter (iter (vec 1 2))
+                   (count (filter (iter xs)
                             (fn (n) (> (deref n) 1))))
                    (size xs))))

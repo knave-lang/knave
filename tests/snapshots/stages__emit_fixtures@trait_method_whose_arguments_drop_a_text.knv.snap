@@ -33,8 +33,7 @@ fn main() {
         Shaped::weigh(&mut xs, call_argument_1, call_argument_2)
     });
     println!("{}", {
-        let call_argument_1 =
-            crate::rt::count(vec![1_i64, 2_i64].iter().filter(|n: &&i64| **n > 1));
+        let call_argument_1 = crate::rt::count(xs.iter().filter(|n: &&i64| **n > 1));
         let call_argument_2 = Shaped::size(&xs);
         Shaped::weigh(&mut xs, call_argument_1, call_argument_2)
     })
@@ -247,4 +246,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_whose_arguments_drop_a_text.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#.4#%,''#:@#7?'##(G$#7:'$%$%#7$'&#:>#;B'##(E$#;='$%$%#;$'(#D$I$#>5'##K$P$#>7'##?Q$#>0'%#BM$#@8'##N$^$#@L$###N$G%#@D$'##BH%#@7'$#O$R$#A='##BS$#A7'$#:A#?7'$'7)#?/'#'(*#?&'%#BM$#C$8'$#6E$#C$X$'$%N$-#C$D$'#%B.#C$7'$#O$R$#D$='##BS$#D$7'$#:A#B7'$)7)#B/'#)(*#B&'&#F$K$#F$Q$'##M$R$#F$S$'##AS$#F$L$###AZ$#F$F$'##N%P%#G$K$'##M%P%#G$K$'##S%T%#G$U$###M%T%#G$H$'##b$T%#G$@###AU%#F$>'##0V%#F$7'$#O$R$#H$='##BS$#H$7'$#:A#E$7'$(7)#E$/'#((*#E$&'$9$%#=$',#>B#.6'##,I$#.1'$%()#.&'%#,0#1/'##6;#12###,<#1('$#,-#2+'##05#2-$##,5#2('$&()#0&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_whose_arguments_drop_a_text.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#.4#%,''#:@#7?'##(G$#7:'$%$%#7$'&#:>#;B'##(E$#;='$%$%#;$'(#D$I$#>5'##K$P$#>7'##?Q$#>0'%#BM$#@8'##N$^$#@L$###N$G%#@D$'##BH%#@7'$#O$R$#A='##BS$#A7'$#:A#?7'$'7)#?/'#'(*#?&'%#BM$#C$8'$#6E$#C$X$'$%N$-#C$D$'#%B.#C$7'$#O$R$#D$='##BS$#D$7'$#:A#B7'$)7)#B/'#)(*#B&'%#S$U$#F$L$###S$\$#F$F$'##P%R%#G$K$'##O%R%#G$K$'##U%V%#G$U$###O%V%#G$H$'##D%V%#G$@###S$W%#F$>'##BX%#F$7'$#O$R$#H$='##BS$#H$7'$#:A#E$7'$'7)#E$/'#'(*#E$&'$8$%#=$',#>B#.6'##,I$#.1'$%()#.&'%#,0#1/'##6;#12###,<#1('$#,-#2+'##05#2-$##,5#2('$&()#0&"; }

@@ -77,9 +77,8 @@ impl<'t> VisibleNames<'t> {
     ) -> LargestCandidates<'t> {
         let mut largest = LargestCandidates::from(self.table.uses);
         let key = (symbol.shared_name(), namespace);
-        self.visit_entries_named(symbol.scopes(), &key, &mut |entries| {
-            entries.visit_visible(symbol.scopes(), phase, |entry| largest.consider(entry));
-        });
+        let viewpoint = Viewpoint::new(symbol.scopes(), phase);
+        self.visit_visible_named(viewpoint, &key, &mut |entry| largest.consider(entry));
         largest
     }
 
@@ -92,32 +91,30 @@ impl<'t> VisibleNames<'t> {
         let mut largest = 0;
         let mut smallest_macro = None;
         let key = (symbol.shared_name(), Namespace::Value);
-        self.visit_entries_named(symbol.scopes(), &key, &mut |entries| {
-            entries.visit_visible(symbol.scopes(), phase, |entry| {
-                let size = entry.scopes().len();
-                largest = largest.max(size);
-                if is_macro(entry.binding()) {
-                    smallest_macro = Some(smallest_macro.unwrap_or(usize::MAX).min(size));
-                }
-            });
+        let viewpoint = Viewpoint::new(symbol.scopes(), phase);
+        self.visit_visible_named(viewpoint, &key, &mut |entry| {
+            let size = entry.scopes().len();
+            largest = largest.max(size);
+            if is_macro(entry.binding()) {
+                smallest_macro = Some(smallest_macro.unwrap_or(usize::MAX).min(size));
+            }
         });
         smallest_macro.is_some_and(|size| size < largest)
     }
 
     pub fn use_of(&self, name: Rc<str>, scopes: &ScopeSet, binding: BindingId) -> Option<bool> {
         let mut used = None;
+        let viewpoint = Viewpoint::new(scopes, Phase::CompileTime);
         for namespace in Namespace::IMPORTED {
             if used == Some(true) {
                 break;
             }
             let key = (Rc::clone(&name), namespace);
-            self.visit_entries_named(scopes, &key, &mut |entries| {
-                entries.visit_visible(scopes, Phase::CompileTime, |entry| {
-                    if entry.binding() == binding {
-                        let marked = entry.use_mark().is_marked();
-                        used = Some(used.unwrap_or(false) || marked);
-                    }
-                });
+            self.visit_visible_named(viewpoint, &key, &mut |entry| {
+                if entry.binding() == binding {
+                    let marked = entry.use_mark().is_marked();
+                    used = Some(used.unwrap_or(false) || marked);
+                }
             });
         }
         used
@@ -145,10 +142,9 @@ impl<'t> VisibleNames<'t> {
         phase: Phase,
     ) -> Vec<BindingId> {
         let mut bindings = Vec::new();
-        let (key, scopes) = ((symbol.shared_name(), namespace), symbol.scopes());
-        self.visit_entries_named(scopes, &key, &mut |entries| {
-            entries.visit_visible(scopes, phase, |entry| bindings.push(entry.binding()));
-        });
+        let key = (symbol.shared_name(), namespace);
+        let viewpoint = Viewpoint::new(symbol.scopes(), phase);
+        self.visit_visible_named(viewpoint, &key, &mut |entry| bindings.push(entry.binding()));
         bindings
     }
 
@@ -159,6 +155,7 @@ impl<'t> VisibleNames<'t> {
         phase: Phase,
     ) -> Vec<&'t NameEntry> {
         let mut visible = Vec::new();
+        let viewpoint = Viewpoint::new(last_segment.scopes(), phase);
         let own = self
             .table
             .indexes
@@ -169,11 +166,22 @@ impl<'t> VisibleNames<'t> {
             .qualified_ending_in(last_segment.shared_name(), namespace);
         for name in own.iter().chain(prelude) {
             let key = (Rc::clone(name), namespace);
-            self.visit_entries_named(last_segment.scopes(), &key, &mut |entries| {
-                entries.visit_visible(last_segment.scopes(), phase, |entry| visible.push(entry));
-            });
+            self.visit_visible_named(viewpoint, &key, &mut |entry| visible.push(entry));
         }
         visible
+    }
+
+    #[inline(always)]
+    fn visit_visible_named(
+        &self,
+        viewpoint: Viewpoint<'_>,
+        key: &(Rc<str>, Namespace),
+        visit: &mut impl FnMut(&'t NameEntry),
+    ) {
+        let Viewpoint { scopes, phase } = viewpoint;
+        self.visit_entries_named(scopes, key, &mut |entries| {
+            entries.visit_visible(scopes, phase, &mut *visit);
+        });
     }
 
     #[inline(always)]
@@ -191,6 +199,19 @@ impl<'t> VisibleNames<'t> {
         self.table
             .prelude
             .visit_entries_seen_from(scopes, key, visit);
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Viewpoint<'s> {
+    scopes: &'s ScopeSet,
+    phase: Phase,
+}
+
+impl<'s> Viewpoint<'s> {
+    #[inline(always)]
+    fn new(scopes: &'s ScopeSet, phase: Phase) -> Self {
+        Self { scopes, phase }
     }
 }
 

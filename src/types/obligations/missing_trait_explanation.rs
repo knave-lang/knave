@@ -156,13 +156,12 @@ impl<'a> MissingTraitExplanation<'a> {
         let Some(replacing) = replacing else {
             return diagnostic;
         };
-        let bindings = self.sources.bindings;
-        let trait_name = bindings.get(trait_binding).name();
-        let head_name = bindings.get(head).name();
+        let trait_name = self.sources.bindings.get(trait_binding).name();
+        let head_name = self.sources.names.show(head);
         diagnostic.with_label(TypeProblems::replacing_impl(
             replacing.implementor_span,
             trait_name,
-            head_name,
+            &head_name,
         ))
     }
 }

@@ -1,0 +1,11 @@
+(use prelude/foreign foreign-names)
+(use prelude/test doctest)
+
+(defn total (prices) (reduce prices 0 +))
+
+(foreign-names total "add up prices" :python (fsum))
+
+(deftest foreign-names-leaves-its-term-as-defined
+  (assert (= 3 (total (vec 1 2)))))
+
+(doctest prelude/foreign)

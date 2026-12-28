@@ -1,3 +1,4 @@
+mod bounded_edits;
 mod code;
 mod code_stage;
 mod code_table;
@@ -7,9 +8,13 @@ mod definition_errors;
 mod distinct;
 mod explanation;
 mod fallback_help;
+mod finished_message;
 mod help_replacement;
 mod label;
 mod label_mark;
+mod message_texts;
+mod placed_name;
+mod project_explanations;
 mod quoted_form;
 mod render;
 mod rule_name;
@@ -26,15 +31,19 @@ pub use definition_errors::DefinitionErrors;
 pub use distinct::DistinctDiagnostics;
 pub use explanation::Explanation;
 pub use fallback_help::FallbackHelp;
+pub use finished_message::FinishedMessage;
 pub use help_replacement::HelpReplacement;
 pub use label::{Help, Label, Suggestion};
 pub use label_mark::LabelMark;
+pub use placed_name::PlacedName;
 pub use render::DiagnosticRenderer;
 pub use rule_name::RuleName;
 pub use severity::Severity;
 pub use similar_name::SimilarName;
 
 use std::rc::Rc;
+
+use message_texts::MessageTexts;
 
 use crate::core::Namespace;
 use crate::source::{SourceId, Span};
@@ -55,6 +64,47 @@ struct Report {
     helps: Vec<Help>,
     missing_name: Option<MissingName>,
     rule: Option<RuleName>,
+}
+
+impl MessageTexts for Report {
+    fn hold_a_placed_name(&self) -> bool {
+        let Self {
+            severity: _,
+            code: _,
+            title,
+            primary,
+            secondary,
+            notes,
+            helps,
+            missing_name: _,
+            rule: _,
+        } = self;
+        let mut labels = std::iter::once(primary).chain(secondary);
+        PlacedName::is_in(title)
+            || labels.any(MessageTexts::hold_a_placed_name)
+            || notes.iter().any(|note| PlacedName::is_in(note))
+            || helps.iter().any(MessageTexts::hold_a_placed_name)
+    }
+
+    fn texts_mut(&mut self) -> Vec<&mut String> {
+        let Self {
+            severity: _,
+            code: _,
+            title,
+            primary,
+            secondary,
+            notes,
+            helps,
+            missing_name: _,
+            rule: _,
+        } = self;
+        let labels = std::iter::once(primary).chain(secondary);
+        std::iter::once(title)
+            .chain(labels.flat_map(MessageTexts::texts_mut))
+            .chain(notes)
+            .chain(helps.iter_mut().flat_map(MessageTexts::texts_mut))
+            .collect()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

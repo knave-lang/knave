@@ -1,0 +1,9 @@
+(defn first-letter (text) (subs text 0 1))
+
+(defn main ()
+  (local out (vec (pair (ref 1) "start")))
+  (push! out
+         (match (pair (ref (+ 1 2)) (vec "lit"))
+           (w (pair (first w)
+                    (first-letter (unwrap (first (second w))))))))
+  (println (len out) (second (at out 1))))

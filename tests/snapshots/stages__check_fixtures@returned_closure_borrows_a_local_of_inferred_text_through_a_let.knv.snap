@@ -7,7 +7,7 @@ error[L0510]: cannot return a borrow of a local value
  --> check/returned_closure_borrows_a_local_of_inferred_text_through_a_let.knv:7:35
   |
 6 |                (let (kept shown
-  |                      ---- this local is dropped when the function returns
+  |                      ---- this local is dropped at the end of its block
 7 |                      made (copier kept))
   |                                   ^^^^ this borrows a local value
   |

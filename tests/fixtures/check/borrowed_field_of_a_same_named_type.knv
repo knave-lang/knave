@@ -1,0 +1,12 @@
+(use borrowed_field_of_a_same_named_type/map define-view
+                                             origin)
+
+(define-view point)
+
+(defn build ()
+  (local place (origin))
+  (->point :at (ref place)))
+
+(defn main ()
+  (local view (build))
+  (println 1))

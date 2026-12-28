@@ -1,0 +1,28 @@
+(use prelude/macros defmacro)
+
+(defstruct car
+  :model str)
+
+(defstruct bus
+  :model str)
+
+(defstruct tram
+  :model str)
+
+(deftrait named
+  (model-of (fn (self) (ref str))))
+
+(defmacro name-both (a b)
+  (template (do
+              (impl named (unquote a)
+                (model-of (c) (:model c)))
+              (impl named (unquote b)
+                (model-of (c) (:model c))))))
+
+(name-both car bus)
+
+(impl named tram
+  (model-of (t) (:model t)))
+
+(defn main ()
+  (println (model-of (->tram "Flexity"))))

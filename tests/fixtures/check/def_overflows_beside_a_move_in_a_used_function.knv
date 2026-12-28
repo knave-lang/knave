@@ -1,0 +1,10 @@
+(def bad (+ 9223372036854775807 1))
+
+(defn count-twice ((items (vec string)))
+  (local kept items)
+  (println (len kept))
+  (len items))
+
+(defn main ()
+  (println bad
+           (count-twice (vec (str "Ana")))))

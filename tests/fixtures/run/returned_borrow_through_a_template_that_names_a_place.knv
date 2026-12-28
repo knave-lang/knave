@@ -1,0 +1,84 @@
+(defstruct user
+  :name string
+  :id int)
+
+(defstruct order
+  :id int
+  :lines (vec int))
+
+(def name-of
+  (rust "{0}.name"
+    (fn ((ref user)) string)))
+
+(def nth-place
+  (rust "{0}[{1} as usize]"
+    (fn ((ref (vec order)) int) order)))
+
+(def star
+  (rust "*{0}" (fn ((ref order)) order)))
+
+(def left
+  (rust "({0}.0)"
+    (fn ((ref (pair order int))) order)))
+
+(def last-name
+  (rust "{0}.last().unwrap().name"
+    (fn ((ref (vec user))) string)))
+
+(def nth-read
+  (rust "*{0}.get({1} as usize).unwrap()"
+    (fn ((ref (vec order)) int) order)))
+
+(def head-of
+  (rust "{0}[0]"
+    (fn ((ref (vec int))) int)))
+
+(defn tidy (s) (trim s))
+
+(defn lines-of (o) (:lines o))
+
+(defn of-a-field (u)
+  (tidy (as-str (name-of u))))
+
+(defn stored-from-a-field (u)
+  (vec (tidy (as-str (name-of u)))))
+
+(defn of-an-index (v (i int))
+  (lines-of (nth-place v i)))
+
+(defn of-a-written-borrow (v (i int))
+  (lines-of (ref (nth-place v i))))
+
+(defn of-a-dereference ((o (ref order)))
+  (lines-of (star o)))
+
+(defn of-a-pair-part ((p (ref (pair order int))))
+  (lines-of (left p)))
+
+(defn of-a-field-behind-a-call (v)
+  (tidy (as-str (last-name v))))
+
+(defn of-a-dereference-of-a-call (v (i int))
+  (lines-of (nth-read v i)))
+
+(defn of-a-bound-borrow ((v (ref (vec int))))
+  (let (r (ref (head-of v))) r))
+
+(defn main ()
+  (local u (->user :name (str " ab ") :id 1))
+  (println (of-a-field (ref u)))
+  (println (len (stored-from-a-field (ref u))))
+  (local orders
+    (vec (->order :id 1 :lines (vec 3 4))))
+  (println (len (of-an-index (ref orders) 0)))
+  (println (len (of-a-written-borrow (ref orders) 0)))
+  (println (len (of-a-dereference (at orders 0))))
+  (local both
+    (pair (->order :id 2 :lines (vec 5)) 1))
+  (println (len (of-a-pair-part (ref both))))
+  (local users
+    (vec (->user :name (str " cd ") :id 2)))
+  (println (of-a-field-behind-a-call (ref users)))
+  (println (len (of-a-dereference-of-a-call (ref orders) 0)))
+  (local numbers (vec 1))
+  (println (of-a-bound-borrow (ref numbers))))

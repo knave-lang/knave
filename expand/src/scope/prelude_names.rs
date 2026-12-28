@@ -1,3 +1,4 @@
+use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 #[cfg(test)]
@@ -53,6 +54,17 @@ impl PreludeNames {
         self.imported.qualified_ending_in(last_segment, namespace)
     }
 
+    pub(super) fn named_within(
+        &self,
+        scopes: &ScopeSet,
+        namespace: Namespace,
+        lengths: RangeInclusive<usize>,
+    ) -> impl Iterator<Item = &'static str> {
+        let imported = (self.imported).named_within(scopes, namespace, lengths.clone());
+        imported.chain(self.saved.named_within(scopes, namespace, lengths))
+    }
+
+    #[cfg(test)]
     pub(super) fn all(&self) -> impl Iterator<Item = (Rc<str>, Namespace, &NameEntries)> {
         self.imported.all().chain(self.saved.all())
     }

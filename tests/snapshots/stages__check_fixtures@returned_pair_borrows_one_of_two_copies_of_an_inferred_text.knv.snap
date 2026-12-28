@@ -19,7 +19,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/returned_pair_borrows_one_of_two_copies_of_an_inferred_text.knv:11:18
    |
 10 |                      lent (ref kept))
-   |                      ---- this local is dropped when the function returns
+   |                      ---- this local is dropped at the end of its block
 11 |                  (pair (copier lent) (sizer other)))))
    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this borrows a local value
    |

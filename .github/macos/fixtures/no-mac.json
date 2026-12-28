@@ -31,7 +31,7 @@
       "id": 158143855337,
       "run_id": 51200239247,
       "run_attempt": 1,
-      "name": "cargo (macos-latest)",
+      "name": "cargo (macos-latest, rest)",
       "status": "completed",
       "conclusion": "cancelled",
       "labels": [

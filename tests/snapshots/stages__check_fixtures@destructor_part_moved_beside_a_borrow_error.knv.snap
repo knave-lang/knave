@@ -17,7 +17,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/destructor_part_moved_beside_a_borrow_error.knv:11:32
    |
 10 |   (let (shown (str "a"))
-   |         ----- this local is dropped when the function returns
+   |         ----- this local is dropped at the end of its block
 11 |     (assoc (->view :shown (ref shown) :name (str "b") :id 1)
    |                                ^^^^^ this borrows a local value
    |

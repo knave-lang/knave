@@ -14,6 +14,16 @@
       (println (sum-of it))
       (count extra)))
   (println (combined (range 2019 2025)))
+  (local years (vec 2019 2021 2024))
+  (println ((fn (it) (count it)) (iter years)))
+  (println ((fn (it) (some? (max it)))
+            (iter years)))
+  (local wide true)
+  (local either-total
+    (if wide
+      (fn (it) (sum-of it))
+      (fn (it) (+ 1 (sum-of it)))))
+  (println (either-total (range 2019 2025)))
   (local label-length
     (fn (label) (len label)))
   (println (label-length "Nissan Leaf")))

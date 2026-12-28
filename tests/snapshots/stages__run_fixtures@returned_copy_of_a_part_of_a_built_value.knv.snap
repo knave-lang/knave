@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_copy_of_a_part_of_a_built_value.knv
+---
+2
+7
+3
+4
+5
+6
+8

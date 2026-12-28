@@ -1,12 +1,13 @@
 use std::rc::Rc;
 
+use super::owner_name::OwnerName;
 use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label, Suggestion};
 use crate::source::Span;
 use crate::types::implementor_list::ImplementorList;
 use crate::types::needed_trait::NeededTrait;
 use crate::types::parameter_call::ParameterCall;
-use crate::types::pasted_type::PastedType;
+use crate::types::pasted_type::{PastedType, SuggestedType};
 
 #[derive(Clone)]
 pub enum MismatchContext {
@@ -603,18 +604,18 @@ impl TypeProblems {
         )
     }
 
-    pub fn cannot_infer_value(open_type: &PastedType, span: Span) -> Diagnostic {
+    pub fn cannot_infer_value(open_type: &SuggestedType, span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::CANNOT_INFER,
             "type annotations needed",
             Label::new(
                 span,
-                format!("cannot infer the type `{open_type}` of this value"),
+                format!("cannot infer the type `{}` of this value", open_type.shown),
             ),
         )
         .with_suggestion(
             "write the type with `the`, and replace each `_` with a type",
-            Suggestion::wrapping(span, format!("(the {open_type} "), ")"),
+            Suggestion::wrapping(span, format!("(the {} ", open_type.written), ")"),
         )
     }
 
@@ -663,28 +664,6 @@ impl TypeProblems {
             Label::new(span, "cannot tell whether this is a vector or a map"),
         )
         .with_help("add a `type` signature that names the collection's type")
-    }
-
-    pub fn ambiguous_variant(name: &str, enums: &[String], span: Span) -> Diagnostic {
-        let diagnostic = Diagnostic::error(
-            DiagnosticCode::AMBIGUOUS_CASE,
-            "cannot tell which enum this pattern matches",
-            Label::new(span, "this case name fits more than one enum"),
-        )
-        .with_note(format!(
-            "this case name fits {}",
-            enums
-                .iter()
-                .map(|enum_name| format!("`{enum_name}`"))
-                .collect::<Vec<_>>()
-                .join(" and ")
-        ));
-        match enums.first() {
-            Some(enum_name) if !name.is_empty() => diagnostic.with_help(format!(
-                "qualify one pattern with its enum's name, as in `({enum_name}/{name} ...)`"
-            )),
-            _ => diagnostic.with_help("qualify one pattern with its enum's name"),
-        }
     }
 
     pub fn variant_arm_value(name: &str, variant: &str, span: Span) -> Diagnostic {
@@ -772,20 +751,21 @@ impl TypeProblems {
     }
 
     pub fn label_on_positional_payload(
-        owner: &str,
+        owner: &OwnerName,
         label: &FieldLabel,
         parts: usize,
     ) -> Diagnostic {
-        Self::absent_field(DiagnosticCode::UNKNOWN_PATTERN_FIELD, owner, label)
+        Self::absent_field(DiagnosticCode::UNKNOWN_PATTERN_FIELD, &owner.shown, label)
             .with_help(Self::positional_payload_help(owner, parts))
     }
 
-    fn positional_payload_help(owner: &str, parts: usize) -> String {
+    fn positional_payload_help(owner: &OwnerName, parts: usize) -> String {
+        let OwnerName { shown, written } = owner;
         if parts == 0 {
-            return format!("`{owner}` has no payload: write `{owner}`");
+            return format!("`{shown}` has no payload: write `{written}`");
         }
         let parts = Counted::noun(parts, "part");
-        format!("`{owner}` takes {parts} by position, without a label")
+        format!("`{shown}` takes {parts} by position, without a label")
     }
 
     fn absent_field(code: DiagnosticCode, owner: &str, label: &FieldLabel) -> Diagnostic {
@@ -825,7 +805,7 @@ impl TypeProblems {
     pub fn selfless_method_call(
         trait_name: &str,
         method: &str,
-        replacement: &str,
+        replacement: &PastedType,
         call: Span,
         signature: Span,
     ) -> Diagnostic {
@@ -897,8 +877,9 @@ impl TypeProblems {
         positional: Span,
         parts: usize,
     ) -> Diagnostic {
-        Self::mixed_pattern_forms(owner, labeled, positional)
-            .with_help(Self::positional_payload_help(owner, parts))
+        Self::mixed_pattern_forms(owner, labeled, positional).with_help(
+            Self::positional_payload_help(&OwnerName::unqualified(owner), parts),
+        )
     }
 
     fn mixed_pattern_forms(owner: &str, labeled: Span, positional: Span) -> Diagnostic {
@@ -930,17 +911,6 @@ impl TypeProblems {
             format!("`{found}` has no fields"),
             Label::new(span, "only structs have fields"),
         )
-    }
-
-    pub fn borrowed_update_base(struct_name: &str, span: Span) -> Diagnostic {
-        Diagnostic::error(
-            DiagnosticCode::NO_FIELDS,
-            format!("cannot update a borrowed `{struct_name}`"),
-            Label::new(span, format!("this `{struct_name}` is borrowed")),
-        )
-        .with_help(format!(
-            "bind an owned `{struct_name}` first, as in `(let (owned (clone base)) ...)`, and update `owned`"
-        ))
     }
 
     pub fn struct_base_help() -> String {

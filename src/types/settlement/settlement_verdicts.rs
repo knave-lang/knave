@@ -4,13 +4,13 @@ use super::failure_kind::FailureKind;
 use super::settlement_failure::SettlementFailure;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::source::Span;
-use crate::types::pasted_type::PastedType;
+use crate::types::pasted_type::SuggestedType;
 
 #[derive(Default)]
 pub(in crate::types) struct SettlementVerdicts {
     refused: Vec<(Vec<Span>, Diagnostic)>,
     waiting: Diagnostics,
-    agreed: FxHashMap<Span, PastedType>,
+    agreed: FxHashMap<Span, SuggestedType>,
 }
 
 impl SettlementVerdicts {
@@ -26,15 +26,15 @@ impl SettlementVerdicts {
         self.waiting.push(refusal);
     }
 
-    pub(in crate::types) fn agree(&mut self, read: Span, shown: PastedType) {
-        self.agreed.insert(read, shown);
+    pub(in crate::types) fn agree(&mut self, read: Span, agreed: SuggestedType) {
+        self.agreed.insert(read, agreed);
     }
 
     pub(in crate::types) fn refuses_any(&self, reads: &[Span]) -> bool {
         (self.refused.iter()).any(|(refused, _)| refused.iter().any(|read| reads.contains(read)))
     }
 
-    pub(in crate::types) fn agreed_read(&self, reads: &[Span]) -> Option<&PastedType> {
+    pub(in crate::types) fn agreed_read(&self, reads: &[Span]) -> Option<&SuggestedType> {
         (reads.iter()).find_map(|read| self.agreed.get(read))
     }
 

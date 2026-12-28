@@ -1,0 +1,57 @@
+(def largest 9223372036854775807)
+
+(def called ((fn () (+ largest 1))))
+
+(def called-through-the
+  ((the (fn () int) (fn () (+ largest 2)))))
+
+(def first-pass
+  (loop (i 0)
+    (if (> (+ largest 3) i)
+      1
+      (recur (+ i 1)))))
+
+(def start-value
+  (loop (i (+ largest 4))
+    (if (> i 3) 1 (recur (+ i 1)))))
+
+(def loop-in-a-call
+  ((fn (start)
+     (loop (i start)
+       (if (> (+ largest 5) i)
+         1
+         (recur (+ i 1)))))
+   0))
+
+(def call-in-a-loop
+  (loop (i 0)
+    (if (> ((fn () (+ largest 6))) i)
+      1
+      (recur (+ i 1)))))
+
+(def before-a-try
+  ((fn ()
+     (local sum (+ largest 7))
+     (some (+ sum (try (some 1)))))))
+
+(def skipped-by-a-try
+  ((fn ()
+     (local taken (try (some 1)))
+     (some (+ (+ largest 1) taken)))))
+
+(def after-a-call-that-tries
+  (vec ((fn () (some (try (some 1)))))
+       (some (+ largest 8))))
+
+(defn adder (amount)
+  (fn (n) (+ n amount)))
+
+(def computed-function
+  ((adder (+ largest 9)) 1))
+
+(def result-of-a-call
+  (+ largest ((fn () 1))))
+
+(def reads-a-failed-def (+ called 1))
+
+(defn main () (println result-of-a-call))

@@ -15,7 +15,7 @@ impl<'a> ClosurePasses<'a> {
     pub(super) fn new(program: &'a TypedProgram) -> Self {
         Self {
             templates: &program.template_borrows,
-            borrowed_parameters: &program.ownership.borrowing_lambdas,
+            borrowed_parameters: &program.ownership.lambdas.borrowing,
             parameters: FxHashMap::default(),
         }
     }

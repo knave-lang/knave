@@ -1,0 +1,13 @@
+(defenum (option a)
+  (some a)
+  none)
+
+(defstruct (parcel a)
+  :held a)
+
+(defn pick (packed)
+  (match packed
+    ((parcel (some _)) 1)
+    (_ 2)))
+
+(defn main () (do))

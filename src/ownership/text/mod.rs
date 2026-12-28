@@ -1,6 +1,7 @@
 mod access;
 mod argument_flows;
 mod argument_view;
+mod assignment_flows;
 mod assoc_flows;
 mod binding_owners;
 mod body_flows;
@@ -42,6 +43,7 @@ mod node_id;
 mod node_partition;
 mod parameter_pins;
 mod parameter_rule;
+mod path_slots;
 mod pattern_flows;
 mod place_writes;
 mod reaching_text;

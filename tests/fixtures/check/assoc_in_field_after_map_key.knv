@@ -1,0 +1,8 @@
+(defstruct player
+  :name string
+  :score int)
+
+(defn main ()
+  (local players
+    (sorted-map "ana" (->player (str "Ana") 3)))
+  (println (len (assoc-in players ("ana" :score) 7))))

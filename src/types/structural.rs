@@ -140,7 +140,7 @@ where
         }
         let written_trait = self.context.binding_name(written_binding);
         let trait_name = self.context.binding_name(trait_binding);
-        let implementor = self.context.binding_name(head);
+        let implementor = self.context.shown_name(head);
         let diagnostic = TypeProblems::inferred_impl_clash(
             &implementor,
             &trait_name,

@@ -8,7 +8,7 @@ use anstream::ColorChoice;
 use super::exit_status::ExitStatus;
 use super::json_replies::{JsonObject, JsonReplies};
 use super::standard_error::StandardError;
-use crate::diagnostic::{Diagnostic, DiagnosticRenderer, Diagnostics};
+use crate::diagnostic::{Diagnostic, DiagnosticRenderer, Diagnostics, FinishedMessage};
 use crate::source::{SourceKind, SourceMap, TextPosition};
 pub use message_output::MessageOutput;
 pub use standard_error_messages::StandardErrorMessages;
@@ -133,6 +133,8 @@ impl<'a> JsonDiagnostic<'a> {
     }
 
     fn of(&self, diagnostic: &Diagnostic) -> JsonObject {
+        let finished = FinishedMessage::of(diagnostic);
+        let diagnostic = finished.diagnostic();
         let severity = JsonObject::new("severity", diagnostic.severity().name());
         let coded = match diagnostic.code() {
             Some(code) => severity.with("code", code.as_str()),
@@ -162,16 +164,21 @@ impl<'a> JsonDiagnostic<'a> {
 #[cfg(test)]
 mod tests {
     use super::JsonDiagnostic;
-    use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
+    use crate::core::ModulePath;
+    use crate::diagnostic::{Diagnostic, DiagnosticCode, Label, PlacedName};
     use crate::source::{SourceId, SourceMap, Span};
 
     struct JsonFixture;
 
     impl JsonFixture {
         fn warning_at(sources: &SourceMap, source: SourceId) -> serde_json::Value {
+            Self::warning_titled("a title", sources, source)
+        }
+
+        fn warning_titled(title: &str, sources: &SourceMap, source: SourceId) -> serde_json::Value {
             let warning = Diagnostic::warning(
                 DiagnosticCode::UNUSED_BINDING,
-                "a title",
+                title,
                 Label::new(Span::new(source, 0..0), "a label"),
             );
             let object = JsonDiagnostic::new(sources).of(&warning).to_string();
@@ -198,5 +205,19 @@ mod tests {
         assert_eq!(object["file"], "src/main.knv");
         assert_eq!(object["line"], 1);
         assert_eq!(object["end_column"], 1);
+    }
+
+    #[test]
+    fn a_message_names_the_module_of_each_same_named_type() {
+        let mut sources = SourceMap::default();
+        let file = sources.add("src/main.knv", "");
+        let [map, screen] = ["map", "screen"]
+            .map(|module| PlacedName::new(&ModulePath::new(module), "point").to_string());
+        let title = format!("expected `{map}`, found `{screen}`");
+        let object = JsonFixture::warning_titled(&title, &sources, file);
+        assert_eq!(
+            object["message"],
+            "expected `map/point`, found `screen/point`"
+        );
     }
 }

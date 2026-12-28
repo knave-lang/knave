@@ -41,9 +41,6 @@ impl<'c> OpenFieldReads<'c> {
         owner: &Type,
         label: &FieldLabel,
     ) {
-        if self.is_judged(label) {
-            return;
-        }
         if SharedFields::new(self.declarations).may_be_hidden_from(label) {
             let possibly_private = PossiblyPrivateRead::new(owner.clone(), label.clone());
             (self.reads.possibly_private_mut()).record([possibly_private]);

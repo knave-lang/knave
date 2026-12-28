@@ -133,7 +133,7 @@ mod tests {
         let mut learned = LearnedFacts::default();
         (learned.sites_mut()).add_vector_bases([RefusedRuns::site()].into_iter().collect());
         (learned.sites_mut()).judge_private_reads(PrivateReadVerdict::of_a_passed_run());
-        let read = (BindingId::from_index(0), RefusedRuns::site());
+        let read = (Some(BindingId::from_index(0)), RefusedRuns::site());
         let knows_the_read = RefCell::new(Vec::new());
         let refused = learned.or_from_nothing(|learned| {
             let judged = learned.sites().private_reads().judged();

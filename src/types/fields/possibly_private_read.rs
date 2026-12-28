@@ -32,9 +32,7 @@ impl PossiblyPrivateRead {
 
     pub(in crate::types) fn by_name_in_member(&self) -> Option<ReadInMember> {
         let is_by_name = matches!(self.owner, Type::Generic(_));
-        self.member
-            .filter(|_| is_by_name)
-            .map(|member| (member, self.label.span))
+        is_by_name.then_some((self.member, self.label.span))
     }
 
     pub(in crate::types) fn resolved(self, unifier: &Unifier) -> Self {

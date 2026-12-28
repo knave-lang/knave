@@ -1,0 +1,5 @@
+(export label-left)
+
+(use passing_module/greet label-of)
+
+(defn label-left (x) (label-of (:left x)))

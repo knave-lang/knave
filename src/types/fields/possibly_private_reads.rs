@@ -23,16 +23,18 @@ impl PossiblyPrivateReads {
     }
 
     pub(in crate::types) fn is_judged(&self, read: Span) -> bool {
-        (self.member).is_some_and(|member| self.judged.contain((member, read)))
+        self.judged.contain((self.member, read))
     }
 
     pub(in crate::types) fn record(
         &mut self,
         reads: impl IntoIterator<Item = PossiblyPrivateRead>,
     ) {
-        let member = self.member;
-        let written_in_member = reads.into_iter().map(|read| read.written_in(member));
-        self.found.extend(written_in_member);
+        for read in reads {
+            if !self.is_judged(read.label().span) {
+                self.found.push(read.written_in(self.member));
+            }
+        }
     }
 
     pub(in crate::types) fn take(&mut self) -> Vec<PossiblyPrivateRead> {

@@ -26,7 +26,7 @@ impl<'p> VisibleDrops<'p> {
 
     fn follow(&self, value: &TypedExpr) -> bool {
         if let Some(call) = PassedCall::of(value) {
-            return self.follow_callee(call.callee)
+            return self.follow_read(call.callee)
                 || (0..call.arguments.len()).any(|position| self.follow_argument(call, position));
         }
         match &value.kind {
@@ -36,17 +36,11 @@ impl<'p> VisibleDrops<'p> {
                 matched.sole_sure_arm(self.program).is_none() && self.follow_read(&matched.value)
             }
             TypedExprKind::Borrow(..)
-            | TypedExprKind::Deref(_)
             | TypedExprKind::Struct(TypedStructExpr::Field(..) | TypedStructExpr::Update(..)) => {
                 (value.children().into_iter()).any(|part| self.follow_read(part))
             }
             _ => (value.children().into_iter()).any(|part| self.follow(part)),
         }
-    }
-
-    fn follow_callee(&self, callee: &TypedExpr) -> bool {
-        !matches!(callee.kind, TypedExprKind::Leaf(_) | TypedExprKind::Fn(_))
-            && self.follow_read(callee)
     }
 
     fn follow_read(&self, value: &TypedExpr) -> bool {
@@ -100,6 +94,13 @@ mod tests {
             (defn apply-held (_f) 1)
             (type adder (fn (int) (fn (int) int)))
             (defn adder (n) (fn (x) (+ x n)))
+            (type adder-of (fn ((ref guard)) (fn (int) int)))
+            (defn adder-of (g) (local n (:id g)) (fn (x) (+ x n)))
+            (type label (fn () string))
+            (defn label () (str \"a\"))
+            (type held-id (fn (holder) int))
+            (defn held-id (h) (:id h))
+            (def taken-by-path (rust \"taken\" (fn (guard) int)))
             (type checked (fn (int) (option int)))
             (defn checked (n) (some n))
             (def read-id (rust \"{0}.id\" (fn (guard) int)))
@@ -116,7 +117,7 @@ mod tests {
         fn follows(callee: &str, argument: &str) -> bool {
             let fixture = TypedProgramFixture::new(&format!(
                 "{} (type probe (fn ((ref guard) (vec int)) (option int)))
-                 (defn probe (lent xs) (local lent-guard (made)) (local n ({callee} {argument} 1)) (some n))
+                 (defn probe (lent xs) (local lent-guard (made)) (local add-one (adder 1)) (local n ({callee} {argument} 1)) (some n))
                  (defn main ())",
                 Self::DECLARATIONS
             ));
@@ -142,6 +143,9 @@ mod tests {
             "(borrowed-id (made))",
             "(file-id (ref (opened)))",
             "(apply (ref (adder 1)))",
+            "(apply-held (ref (some add-one)))",
+            "((adder-of (ref (made))) 1)",
+            "(held-id (assoc (held) :id 3))",
             "(apply (ref (fn (n) (+ n (:id lent-guard)))))",
         ] {
             assert!(DropFixture::follows("stepped", argument), "{argument}");
@@ -157,7 +161,9 @@ mod tests {
             "(len xs)",
             "(id-of lent)",
             "(taken (made))",
+            "(taken-by-path (made))",
             "(text-length (ref (str \"a\")))",
+            "(text-length (ref (label)))",
             "(count (filter (iter xs) (fn (n) (> (deref n) 1))))",
             "(do (id-of (ref (made))))",
             "(if (> (id-of (ref (made))) 1) (id-of (ref (made))) 2)",

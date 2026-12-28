@@ -1,4 +1,4 @@
-use crate::types::{TailCalls, TypedArgument, TypedDefinition, TypedLambda};
+use crate::types::{TailCalls, Type, TypedArgument, TypedDefinition, TypedLambda};
 
 pub struct NextTurn<'w> {
     lambda: &'w TypedLambda,
@@ -22,7 +22,8 @@ impl<'w> NextTurn<'w> {
     fn read_in_the_next_turn(&self, arguments: &[TypedArgument]) -> Vec<usize> {
         (self.lambda.params.iter().zip(arguments).enumerate())
             .filter(|(_, (parameter, argument))| {
-                !argument.passes_local(parameter.binding)
+                !matches!(parameter.ty, Type::Mut(..))
+                    && !argument.passes_local(parameter.binding)
                     && (self.lambda.body.expressions())
                         .any(|expr| expr.mentions_local(parameter.binding))
             })

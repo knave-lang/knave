@@ -2,7 +2,9 @@ use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::drop_scopes::{DropScopes, EndedScopes, ScopeForm};
 use super::expression_walk::ExpressionWalk;
+use super::extended_temporaries::ExtendedTemporaries;
 use super::point_id::PointId;
+use super::scope_notes::ScopeNote;
 use super::walked::Walked;
 use crate::types::{TypedArgument, TypedBinder, TypedLambda};
 
@@ -37,6 +39,10 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         arguments: &'w [TypedArgument],
         at: PointId,
     ) -> PointId {
+        for argument in arguments {
+            self.scopes()
+                .note(ScopeNote::Lasting(ExtendedTemporaries::of(&argument.value)));
+        }
         self.scopes().enter(ScopeForm::Statement);
         let started = self.bound(&lambda.params, arguments, at);
         self.scopes().leave(&Walked::at(started), None);

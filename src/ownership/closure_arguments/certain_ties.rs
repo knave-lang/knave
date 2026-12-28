@@ -1,11 +1,11 @@
 use super::elided_ties::ElidedTies;
-use super::iterated_items::IteratedItems;
 use super::let_values::LetValues;
 use super::template_call_ties::TemplateCallTies;
 use super::variable_ties::VariableTies;
 use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_by_result::KeptByResult;
+use crate::ownership::loans::IteratedItems;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
 use crate::types::{

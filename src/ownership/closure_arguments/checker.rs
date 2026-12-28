@@ -2,7 +2,6 @@ use super::body_entry::BodyEntry;
 use super::certain_ties::CertainTies;
 use super::closure_results::ClosureResults;
 use super::enclosing_bodies::EnclosingBodies;
-use super::iterated_items::IteratedItems;
 use super::lasting_parameters::LastingParameters;
 use super::let_values::LetValues;
 use super::origin_search::OriginSearch;
@@ -10,7 +9,7 @@ use super::problems::ClosureArgumentProblems;
 use super::surely_kept_borrows::SurelyKeptBorrows;
 use super::tying_functions::TyingFunctions;
 use crate::diagnostic::Diagnostic;
-use crate::ownership::loans::LoanRules;
+use crate::ownership::loans::{IteratedItems, LoanRules};
 use crate::types::{
     DefinitionTable, PassedCall, Pipelines, ProgramDefinitions, TypedDefinition, TypedExpr,
     TypedExprKind, TypedProgram,

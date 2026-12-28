@@ -6,10 +6,8 @@ use rustc_hash::FxHashMap;
 use super::argument_stores::{ArgumentStore, ArgumentStores};
 use super::lasting_temporaries::LastingTemporaries;
 use super::scope_notes::ScopeNote;
-use crate::core::{
-    BindingId, ParsedTemplate, PlaceholderOrder, RustTemplate, TemplateExpression, UnaryOperator,
-};
-use crate::ownership::promoted_constants::PromotedConstants;
+use super::template_places::TemplatePlaces;
+use crate::core::{BindingId, ParsedTemplate, PlaceholderOrder, RustTemplate};
 use crate::types::owners::LentLocals;
 use crate::types::{
     DefinitionTable, PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedMatch,
@@ -40,29 +38,8 @@ impl<'p> DropRules<'p> {
         Some((definition.binding, lambda))
     }
 
-    pub fn builds_a_temporary(&self, value: &TypedExpr) -> bool {
-        !PromotedConstants::new(self.program).is_promoted(value) && !self.names_a_place(value)
-    }
-
-    fn names_a_place(&self, value: &TypedExpr) -> bool {
-        PassedCall::of(value)
-            .and_then(|call| self.definitions.called_template(call.callee))
-            .is_some_and(|template| {
-                (template.texts()).any(|text| {
-                    ParsedTemplate::parse(text).is_ok_and(|parsed| {
-                        (parsed.operation().expression()).is_ok_and(Self::is_place)
-                    })
-                })
-            })
-    }
-
-    fn is_place(expression: &TemplateExpression<'_>) -> bool {
-        matches!(
-            expression.unwrapped(),
-            TemplateExpression::Field(_)
-                | TemplateExpression::Index(..)
-                | TemplateExpression::Unary(UnaryOperator::Dereference, _)
-        )
+    pub fn places(&self) -> TemplatePlaces<'_> {
+        TemplatePlaces::new(&self.definitions)
     }
 
     pub fn binds_apart(&self, matched: &TypedMatch) -> bool {

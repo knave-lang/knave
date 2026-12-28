@@ -25,7 +25,15 @@ impl PointGraph {
     }
 
     pub fn first_use_after(&self, start: PointId, binding: BindingId) -> Option<Span> {
-        self.first_after(start, |facts| facts.uses_of(binding).next(), |_| false)
+        self.first_after(
+            start,
+            |facts| {
+                (facts.used().iter())
+                    .find(|used| used.binding == binding)
+                    .map(|used| used.span)
+            },
+            |_| false,
+        )
     }
 
     pub fn first_after<T>(

@@ -27,6 +27,12 @@ pub struct StoredValues<'b> {
     holders: HoldersByLoan,
 }
 
+struct BorrowTrace<'t, 'b> {
+    stored: &'t StoredValues<'b>,
+    loan: LoanId,
+    followed: FxHashSet<(BindingId, PointId)>,
+}
+
 impl<'b> StoredValues<'b> {
     pub fn of(graph: &'b PointGraph, regions: &'b ValueRegions) -> Self {
         let mut writes: FxHashMap<BindingId, Vec<(PointId, &ValueWrite)>> = FxHashMap::default();
@@ -65,12 +71,8 @@ impl<'b> StoredValues<'b> {
     }
 
     pub fn reach_through(&self, carried: &Holdings, loan: LoanId, at: PointId) -> bool {
-        self.regions.hold(carried, loan)
-            && (carried.loans().any(|(_, held)| held == loan)
-                || (carried.values()).any(|value| {
-                    self.regions.hold(&Holdings::from(value), loan)
-                        && self.reach_in(value.binding(), loan, at)
-                }))
+        carried.loans().any(|(_, held)| held == loan)
+            || (self.sources_holding(carried, loan)).any(|source| self.reach_in(source, loan, at))
     }
 
     pub fn holder_after(&self, point: PointId, loan: LoanId) -> Option<KeptBy> {
@@ -81,11 +83,32 @@ impl<'b> StoredValues<'b> {
     }
 
     fn reach_in(&self, holder: BindingId, loan: LoanId, at: PointId) -> bool {
-        let writes = self.writes.get(&holder).map_or(&[][..], Vec::as_slice);
-        writes
-            .iter()
-            .filter(|(_, write)| self.regions.hold(&write.held, loan))
-            .any(|(from, _)| *from == at || self.lasts_until(holder, *from, at))
+        let mut trace = BorrowTrace::new(self, loan);
+        (self.writes_to(holder)).any(|(from, write)| {
+            (*from == at || self.lasts_until(holder, *from, at))
+                && trace.reaches(&write.held, *from)
+        })
+    }
+
+    fn sources_holding<'h>(
+        &'h self,
+        held: &'h Holdings,
+        loan: LoanId,
+    ) -> impl Iterator<Item = BindingId> + 'h {
+        (held.values())
+            .filter(move |value| self.regions.hold(&Holdings::from(*value), loan))
+            .map(|value| value.binding())
+    }
+
+    fn writes_to(&self, holder: BindingId) -> impl Iterator<Item = &(PointId, &'b ValueWrite)> {
+        self.writes.get(&holder).into_iter().flatten()
+    }
+
+    fn is_read_at(&self, read_at: PointId, source: BindingId, from: PointId) -> bool {
+        self.first_after(from, source, |facts| {
+            (facts.point() == read_at).then_some(())
+        })
+        .is_some()
     }
 
     fn lasts_until(&self, holder: BindingId, from: PointId, at: PointId) -> bool {
@@ -97,7 +120,10 @@ impl<'b> StoredValues<'b> {
 
     fn use_after(&self, point: PointId, holder: BindingId) -> Option<Span> {
         self.first_after(point, holder, |facts| {
-            (facts.uses_of(holder)).find(|span| !self.replaced_targets.contains(span))
+            (facts.used().iter())
+                .filter(|used| used.names(holder))
+                .map(|used| used.span)
+                .find(|span| !self.replaced_targets.contains(span))
         })
     }
 
@@ -118,5 +144,28 @@ impl<'b> StoredValues<'b> {
         self.graph.defines(facts.point(), holder)
             || (facts.written().iter())
                 .any(|write| write.binding == holder && write.replaced_target().is_some())
+    }
+}
+
+impl<'t, 'b> BorrowTrace<'t, 'b> {
+    fn new(stored: &'t StoredValues<'b>, loan: LoanId) -> Self {
+        Self {
+            stored,
+            loan,
+            followed: FxHashSet::default(),
+        }
+    }
+
+    fn reaches(&mut self, held: &Holdings, read_at: PointId) -> bool {
+        held.loans().any(|(_, held)| held == self.loan)
+            || (self.stored.sources_holding(held, self.loan))
+                .any(|source| self.is_brought_by(source, read_at))
+    }
+
+    fn is_brought_by(&mut self, source: BindingId, read_at: PointId) -> bool {
+        self.followed.insert((source, read_at))
+            && (self.stored.writes_to(source)).any(|(from, write)| {
+                self.stored.is_read_at(read_at, source, *from) && self.reaches(&write.held, *from)
+            })
     }
 }

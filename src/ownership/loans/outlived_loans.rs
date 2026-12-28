@@ -229,4 +229,35 @@ mod tests {
             .is_empty()
         );
     }
+
+    #[test]
+    fn a_new_value_read_through_a_local_leaves_the_old_borrow_behind() {
+        let read = |change: &str| {
+            OutlivedFixture::outlived_in(&format!(
+                "(local own (str \"b\")) (println (let (r (some (f (as-str (str \"a\"))))) {change} (let (name (unwrap r)) name)))"
+            ))
+        };
+        assert_eq!(read(""), ["temporary given away"]);
+        assert!(read("(set! r (some (as-str own)))").is_empty());
+    }
+
+    #[test]
+    fn a_value_read_out_of_a_borrow_leaves_the_borrow_behind() {
+        assert!(
+            OutlivedFixture::outlived_in(
+                "(local own (str \"a\")) (println (let (o (some (as-str own))) (unwrap (deref (ref o)))))"
+            )
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_loop_keeps_the_temporary_that_its_first_value_borrows() {
+        assert!(
+            OutlivedFixture::outlived_in(
+                "(loop (i 0 r (ref (str \"a\"))) (println r) (when (< i 2) (recur (+ i 1) r)))"
+            )
+            .is_empty()
+        );
+    }
 }

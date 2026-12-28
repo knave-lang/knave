@@ -7,6 +7,7 @@ use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::value_use::ValueUse;
 use super::value_write::ValueWrite;
 use crate::source::Span;
 
@@ -57,7 +58,8 @@ impl<'l> Lender<'l> {
         self.graph
             .receive(point, passed.loans().map(|(_, loan)| loan));
         for value in passed.values() {
-            self.graph.using(point, value.binding(), span);
+            self.graph
+                .using(point, ValueUse::passed_on(value.binding(), span));
         }
     }
 }

@@ -28,6 +28,10 @@ impl ValueWrite {
         self.extent != WriteExtent::Bound
     }
 
+    pub fn binds_no_borrow(&self) -> bool {
+        !self.is_a_store() && self.held == Holdings::default()
+    }
+
     pub fn replaced_target(&self) -> Option<Span> {
         match self.extent {
             WriteExtent::Replaced { target } => Some(target),

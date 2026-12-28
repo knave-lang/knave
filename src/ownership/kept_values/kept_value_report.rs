@@ -2,7 +2,7 @@ use super::kept_argument::KeptArgument;
 use super::kept_value_error::KeptValueError;
 use super::reached_storage::ReachedStorage;
 use super::storage_place::StoragePlace;
-use crate::diagnostic::{CodeStage, Diagnostic};
+use crate::diagnostic::{CodeStage, Diagnostic, DiagnosticCode};
 
 #[derive(Debug)]
 pub(super) struct KeptValueReport {
@@ -52,8 +52,10 @@ impl KeptValueReport {
     }
 
     pub(super) fn covers(&self, diagnostic: &Diagnostic) -> bool {
-        let is_type_error = (diagnostic.code()).is_some_and(|code| CodeStage::TYPES.contains(code));
-        is_type_error
+        let has_the_same_cause = (diagnostic.code()).is_some_and(|code| {
+            CodeStage::TYPES.contains(code) || *code == DiagnosticCode::OUTLIVED_VALUE
+        });
+        has_the_same_cause
             && (self.arguments.iter()).any(|argument| argument.holds(diagnostic.primary().span()))
     }
 }
@@ -91,8 +93,12 @@ mod tests {
         }
 
         fn type_error_at_the_macro_call() -> Diagnostic {
+            Self::error_at_the_macro_call(DiagnosticCode::MISMATCHED_TYPES)
+        }
+
+        fn error_at_the_macro_call(code: DiagnosticCode) -> Diagnostic {
             let label = Label::new(KeptArgumentFixture::span(0..9), "here");
-            Diagnostic::error(DiagnosticCode::MISMATCHED_TYPES, "mismatched", label)
+            Diagnostic::error(code, "refused", label)
         }
     }
 
@@ -105,6 +111,14 @@ mod tests {
             1,
         )));
         assert!(report.covers(&error));
+    }
+
+    #[test]
+    fn a_report_covers_an_outlived_value_in_its_argument_but_no_other_loan_error() {
+        let report = ReportFixture::kept_by(KeptArgumentFixture::of_macro_call(1));
+        let covers = |code| report.covers(&ReportFixture::error_at_the_macro_call(code));
+        assert!(covers(DiagnosticCode::OUTLIVED_VALUE));
+        assert!(!covers(DiagnosticCode::CONFLICTS_WITH_LOAN));
     }
 
     #[test]

@@ -10,7 +10,6 @@ mod elided_ties;
 mod enclosing_bodies;
 mod held_borrows;
 mod held_path;
-mod iterated_items;
 mod lasting_parameters;
 mod let_values;
 mod map_lookups;

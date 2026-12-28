@@ -79,6 +79,7 @@ mod tests {
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::point_id::PointId;
+    use crate::ownership::loans::value_use::ValueUse;
     use crate::ownership::loans::value_write::ValueWrite;
     use crate::source::{SourceId, Span};
 
@@ -90,7 +91,10 @@ mod tests {
         graph.write(defined, ValueWrite::bound(value, Holdings::default()));
         let head = graph.join(&[defined]);
         let used = graph.join(&[head]);
-        graph.using(used, value, Span::new(SourceId::new(0), 0..1));
+        graph.using(
+            used,
+            ValueUse::named(value, Span::new(SourceId::new(0), 0..1)),
+        );
         let back = graph.join(&[used]);
         graph.link(back, head);
         let after = graph.join(&[back]);
@@ -110,7 +114,10 @@ mod tests {
         let start = graph.join(&[PointId::ENTRY]);
         let rebound = graph.join(&[start]);
         graph.write(rebound, ValueWrite::bound(value, Holdings::default()));
-        graph.using(rebound, value, Span::new(SourceId::new(0), 0..1));
+        graph.using(
+            rebound,
+            ValueUse::named(value, Span::new(SourceId::new(0), 0..1)),
+        );
         let live = LiveValues::of(&graph.finished(), [value]);
         assert!(live.holds_before(rebound, value));
         assert!(live.holds_before(start, value));

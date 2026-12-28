@@ -9,6 +9,7 @@ use super::stored_values::KeptBy;
 use crate::core::{BindingArena, BindingId};
 use crate::ownership::block_calls::DefinitionLocals;
 use crate::ownership::dropped_value::DroppedValue;
+use crate::ownership::promoted_constants::PromotedConstants;
 use crate::types::{DeclaredTypes, TypedBinder, TypedExpr, TypedProgram};
 
 pub struct OutlivedBorrows<'b> {
@@ -73,9 +74,13 @@ impl<'b> OutlivedBorrows<'b> {
     }
 
     fn dropped_temporary(&self, value: &TypedExpr) -> Option<DroppedValue> {
-        (self.rules.drops())
-            .builds_a_temporary(value)
+        self.is_dropped_as_a_temporary(value)
             .then_some(DroppedValue::Temporary(value.span))
+    }
+
+    fn is_dropped_as_a_temporary(&self, value: &TypedExpr) -> bool {
+        !PromotedConstants::new(self.program).is_promoted(value)
+            && !self.rules.drops().places().are_named_by(value)
     }
 
     fn kept(&self, kept: KeptBy) -> KeptBorrow {

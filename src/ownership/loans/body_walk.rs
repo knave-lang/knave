@@ -171,7 +171,11 @@ impl<'w> BodyWalk<'w> {
 
     fn borrowed(&mut self, kind: ReferenceKind, inner: &'w TypedExpr, at: PointId) -> Walked {
         let read = self.place_root(inner, at);
-        let held = (self.rules().stored_references()).held_by_a_borrow_of(inner, read.held);
+        let held = if self.rules.drops().places().are_lent_by(inner) {
+            read.held
+        } else {
+            (self.rules().stored_references()).held_by_a_borrow_of(inner, read.held)
+        };
         match LoanPlace::of(inner) {
             Some(place) => {
                 let lending = Lending::new(place, <dyn LoanKind>::of(kind), inner.span);

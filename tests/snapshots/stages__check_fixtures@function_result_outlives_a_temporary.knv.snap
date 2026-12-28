@@ -61,6 +61,8 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    |                              |       |
    |                              |       this temporary value is dropped before its borrow ends
    |                              the result of `shown` borrows from its parameter `name`
+30 |                last))))
+   |                ---- `last` still holds the borrow here
    |
    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
    = note: run `knave doc L0525` for an explanation

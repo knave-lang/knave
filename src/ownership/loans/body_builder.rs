@@ -9,6 +9,7 @@ use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::point_id::PointId;
 use super::value_regions::ValueRegions;
+use super::value_use::ValueUse;
 use super::value_write::ValueWrite;
 use super::walked_body::WalkedBody;
 use crate::core::BindingId;
@@ -31,7 +32,7 @@ impl<'w> BodyBuilder<'w> {
 
     pub fn read(&mut self, at: PointId, binding: BindingId, span: Span) -> PointId {
         let point = self.graph.join(&[at]);
-        self.graph.using(point, binding, span);
+        self.graph.using(point, ValueUse::named(binding, span));
         point
     }
 

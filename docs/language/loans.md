@@ -118,7 +118,7 @@ A borrow that is still in use after its value is dropped is an error, `L0525`. T
 
 The error follows the borrow through the result of a function or of a closure bound by a `local`, and names the parameter that the result borrows from.
 
-A temporary is dropped at the end of the statement, the condition or branch of an `if`, the `match` arm, the first values of a `loop` or the `recur` that builds it, unless an `owner` keeps it, as "Borrows of temporaries" says.
+A temporary is dropped at the end of the statement, the condition or branch of an `if`, the `match` arm, the first values of a `loop` or the `recur` that builds it, unless an `owner` keeps it, as "Borrows of temporaries" says. A `loop` keeps a temporary that `ref` borrows in one of its first values, as in `(loop (name (ref (str "Zoe"))) ...)`.
 
 A sole `match` arm that always matches emits a `let`, so a temporary of the matched value is dropped before the arm runs.
 
@@ -131,7 +131,7 @@ The borrow is still in use in each of these cases:
 
 A borrow that a block gives to nothing, a borrow in a value that the program never reads again, and a borrow in a `local` that a later `set!` replaces before the next read are no error.
 
-`check` does not follow a borrow that a closure stores in a value it captures, or that a function stores in its own parameter. rustc checks those.
+`check` does not follow a borrow that a closure stores in a value it captures, or that a function stores in its own parameter. It does not follow a part, such as `(second both)`, of a value that holds several borrows side by side either. rustc checks those.
 
 A closure in one of the cases that `docs/language/closure-results.md` lists needs a borrow that outlives the function, so its call gets `L0512` instead.
 

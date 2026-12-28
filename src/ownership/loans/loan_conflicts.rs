@@ -1,3 +1,5 @@
+use std::cell::OnceCell;
+
 use rustc_hash::FxHashSet;
 
 use super::body_facts::BodyFacts;
@@ -7,6 +9,8 @@ use super::labeled_spans::LabeledSpans;
 use super::loan_problems::{LoanProblem, LoanProblems};
 use super::loan_rules::LoanRules;
 use super::outlived_borrows::OutlivedBorrows;
+use super::side_by_side_borrows::SideBySideBorrows;
+use super::undivided_ties::UndividedTies;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
@@ -16,6 +20,7 @@ use crate::types::{ProgramDefinitions, TypedDefinition, TypedExprKind, TypedLamb
 pub struct LoanConflicts<'p> {
     program: &'p TypedProgram,
     rules: LoanRules<'p>,
+    undivided: OnceCell<LoanRules<'p>>,
 }
 
 struct CheckedBody<'p> {
@@ -29,6 +34,7 @@ impl<'p> LoanConflicts<'p> {
         Self {
             program,
             rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
+            undivided: OnceCell::new(),
         }
     }
 
@@ -39,8 +45,7 @@ impl<'p> LoanConflicts<'p> {
                 lambda,
                 owner: ParameterOwner::Function,
             };
-            let facts = BodyWalk::new(&self.rules).walk_function(definition, lambda);
-            self.body_problems(&body, &facts, labeled)
+            self.body_problems(&body, labeled)
         }))
     }
 
@@ -53,12 +58,8 @@ impl<'p> LoanConflicts<'p> {
             })
     }
 
-    fn body_problems(
-        &self,
-        body: &CheckedBody<'p>,
-        facts: &BodyFacts<'_>,
-        labeled: &LabeledSpans,
-    ) -> Vec<LoanProblem> {
+    fn body_problems(&self, body: &CheckedBody<'_>, labeled: &LabeledSpans) -> Vec<LoanProblem> {
+        let facts = body.facts(&self.rules);
         let mut pairs = FxHashSet::default();
         let mut problems: Vec<LoanProblem> = facts
             .conflicts()
@@ -68,18 +69,40 @@ impl<'p> LoanConflicts<'p> {
             .map(|conflict| LoanProblem::conflict(conflict.diagnostic(&self.program.bindings)))
             .collect();
         let owned = OwnedValues::new(body.lambda, body.owner);
-        problems.extend(EscapingLoans::new(facts, owned).problems(labeled));
-        let outlived = OutlivedBorrows::new(self.program, &self.rules, &body.definition.value);
-        problems.extend(outlived.problems(facts, labeled));
+        problems.extend(EscapingLoans::new(&facts, owned).problems(labeled));
+        if !facts.outlived_loans().is_empty() {
+            problems.extend(self.outlived_borrows(body, labeled));
+        }
         for closure in facts.closures() {
             let inner = CheckedBody {
                 lambda: closure.lambda(),
                 owner: ParameterOwner::Closure,
                 ..*body
             };
-            let facts = BodyWalk::new(&self.rules).walk(inner.lambda);
-            problems.extend(self.body_problems(&inner, &facts, labeled));
+            problems.extend(self.body_problems(&inner, labeled));
         }
         problems
+    }
+
+    fn outlived_borrows(&self, body: &CheckedBody<'_>, labeled: &LabeledSpans) -> Vec<LoanProblem> {
+        let rules = (self.undivided).get_or_init(|| {
+            let ties = UndividedTies::new(self.program);
+            LoanRules::new(self.program, ties, SideBySideBorrows::new(self.program))
+        });
+        OutlivedBorrows::new(self.program, rules, &body.definition.value)
+            .problems(&body.facts(rules), labeled)
+    }
+}
+
+impl<'p> CheckedBody<'p> {
+    fn facts<'w>(&self, rules: &'w LoanRules<'w>) -> BodyFacts<'w>
+    where
+        'p: 'w,
+    {
+        let walk = BodyWalk::new(rules);
+        match self.owner {
+            ParameterOwner::Function => walk.walk_function(self.definition, self.lambda),
+            ParameterOwner::Closure | ParameterOwner::Loop => walk.walk(self.lambda),
+        }
     }
 }

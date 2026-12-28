@@ -86,6 +86,14 @@ impl<'e> OwnedValues<'e> {
     fn owned_binder_inside(expr: &'e TypedExpr, binding: BindingId) -> Option<&'e TypedBinder> {
         match &expr.kind {
             TypedExprKind::Fn(_) => None,
+            TypedExprKind::Call(callee, arguments)
+                if let Some(repeated) = TypedLambda::inlinable_literal(callee) =>
+            {
+                Self::owned_loop_binder(repeated, binding).or_else(|| {
+                    (arguments.iter())
+                        .find_map(|argument| Self::owned_binder_inside(&argument.value, binding))
+                })
+            }
             TypedExprKind::Control(TypedControl::Block(block)) => {
                 Self::owned_binder_in(block, binding)
             }
@@ -97,6 +105,12 @@ impl<'e> OwnedValues<'e> {
                 .into_iter()
                 .find_map(|child| Self::owned_binder_inside(child, binding)),
         }
+    }
+
+    fn owned_loop_binder(repeated: &'e TypedLambda, binding: BindingId) -> Option<&'e TypedBinder> {
+        (repeated.params.iter())
+            .find(|parameter| parameter.binding == binding && !parameter.ty.is_reference())
+            .or_else(|| Self::owned_binder_in(&repeated.body, binding))
     }
 
     fn owned_arm_binder(matched: &'e TypedMatch, binding: BindingId) -> Option<&'e TypedBinder> {

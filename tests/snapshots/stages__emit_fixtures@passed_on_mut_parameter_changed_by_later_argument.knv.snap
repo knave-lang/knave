@@ -19,7 +19,7 @@ fn counted(values: &[i64]) -> i64 {
 fn add_bumped(values: &mut Vec<i64>) {
     {
         let call_argument_1 = bump(values);
-        add(values, call_argument_1)
+        add(values, call_argument_1);
     }
 }
 
@@ -29,7 +29,7 @@ fn add_pushed(values: &mut Vec<i64>) {
             values.push(2);
             3
         };
-        add(values, call_argument_1)
+        add(values, call_argument_1);
     }
 }
 

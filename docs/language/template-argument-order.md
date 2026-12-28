@@ -28,6 +28,10 @@ So `{0}.len() as i64 + {1} + {2}` with `(def start (said 1))`, `start` as `{1}` 
 
 An argument moves a local if it moves the whole local or a part of it, at any depth, such as in a `local` of a `do`, in a branch or in a closure that takes the value. So `(sum! v (:size b) (eat! v b))` binds `(:size b)` ahead of a call that takes `b`. A use of a value that Rust copies moves nothing.
 
+The `let` of a bound argument writes the argument's type, as in `let call_argument_1: i64 = grow(&mut v);`. A number literal, `none` or an empty `vec` in the value then takes that type.
+
+If the result type of the call is `unit`, the block ends the text with `;`. A text such as `{0}.insert({1}, {2})` can return a value that the call drops.
+
 If the text already holds a name such as `call_argument_1`, the emitter gives its local another one, such as `call_argument_1_2`.
 
 An argument is bound before the text of a template only if the text always runs it exactly once. An argument that the text may skip, repeat or delay runs where the text places it, so `(pick! v (said 1) (grow! v))` with `if {0}.is_empty() {{ {1} }} else {{ {2} }}` runs one of the two.
@@ -43,7 +47,7 @@ Rust evaluates the assigned value of a template such as `{0}[{1}] = {2}` before 
 - The value and the earlier argument use a local that either of them changes or moves.
 - The value and the earlier argument can each have an effect that a program observes: a changed value, output, input or a panic.
 
-So `(put-at! v (said 0) (said 7))` emits `{ let call_argument_1 = said(0); v[crate::rt::index(call_argument_1)] = said(7) }`, and `(put-at! v 0 (len v))` emits one line with no temporary.
+So `(put-at! v (said 0) (said 7))` emits `{ let call_argument_1: i64 = said(0); v[crate::rt::index(call_argument_1)] = said(7); }`, and `(put-at! v 0 (len v))` emits one line with no temporary.
 
 A literal, a global that holds a literal or a function, a read of a local or a field, a comparison of numbers and arithmetic on floats have no such effect. Integer arithmetic can panic. A global with a computed value, an inline `rust` value and a call of any other function each count as an effect.
 

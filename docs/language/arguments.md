@@ -204,7 +204,7 @@ A later argument that only reads the parameter stays in place, so `(f! s (len s)
 
 A Rust template that calls a method on its `mut` argument lets a later argument read that argument's place in the call, so `(push! v (len v))` emits `v.push(..)` with no temporary.
 
-If the compiler is sure that [no borrow can end early](template-argument-order.md#calls-that-bind-arguments), a later argument that changes the place runs first, with each earlier argument that [the two can show the order of](template-argument-order.md#bound-arguments), so `(push! v (grow! v))` emits `{ let call_argument_1 = grow(&mut v); v.push(call_argument_1) }`.
+If the compiler is sure that [no borrow can end early](template-argument-order.md#calls-that-bind-arguments), a later argument that changes the place runs first, with each earlier argument that [the two can show the order of](template-argument-order.md#bound-arguments), so `(push! v (grow! v))` emits `{ let call_argument_1: i64 = grow(&mut v); v.push(call_argument_1); }`.
 
 An argument that the text of the template may skip, repeat or delay is never bound first, so it runs only when the text reaches it.
 

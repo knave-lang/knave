@@ -14,7 +14,7 @@ fn main() {
     add_item(&mut items, 5);
     {
         let call_argument_1 = crate::rt::length(items.len());
-        add_item(&mut items, call_argument_1)
+        add_item(&mut items, call_argument_1);
     }
     println!("{}", crate::rt::length(items.len()))
 }

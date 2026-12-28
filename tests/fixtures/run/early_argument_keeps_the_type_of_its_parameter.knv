@@ -1,0 +1,62 @@
+(type grow! (fn ((mut (vec int))) unit))
+
+(defn grow! (items)
+  (println "grow")
+  (push! items 9))
+
+(type said (fn (int) int))
+
+(defn said (number)
+  (println "say" number)
+  number)
+
+(def total!
+  (rust "{0}.len() as i64 + {1} as i64"
+    (fn ((mut (vec int)) int) int)))
+
+(def put-wrapped!
+  (rust "{0}[{1} as usize % 7] = {2}"
+    (fn ((mut (vec int)) int int) unit)))
+
+(type total-by-shape!
+  (fn ((mut (vec int)) bool) unit))
+
+(defn total-by-shape! (items is-large)
+  (println (total! items (do (grow! items) 3000000000)))
+  (println (total! items (do (grow! items) -3000000000)))
+  (println (total! items
+                   (if is-large (do (grow! items) 3000000000) 4)))
+  (println (total! items
+                   (match (len items)
+                     (0 5)
+                     (_ (do (grow! items) -3000000000))))))
+
+(type put-by-shape!
+  (fn ((mut (vec int)) bool) unit))
+
+(defn put-by-shape! (items is-large)
+  (put-wrapped! items
+                (do (println "index") 3000000001)
+                (said 7))
+  (put-wrapped! items
+                (if is-large (do (println "index") 3000000002) 0)
+                (said 8))
+  (put-wrapped! items
+                (match (said 1) (1 3000000003) (_ 0))
+                (said 9)))
+
+(defn main ()
+  (local items (vec 1))
+  (println (total! items (do (grow! items) 3000000000)))
+  (local others (vec 1))
+  (println (total! others (do (grow! others) -3000000000)))
+  (local shaped (vec 1))
+  (total-by-shape! shaped true)
+  (local zeros (vec 0 0 0 0 0 0 0))
+  (put-wrapped! zeros
+                (do (println "index") 3000000001)
+                (said 7))
+  (prn zeros)
+  (local wrapped (vec 0 0 0 0 0 0 0))
+  (put-by-shape! wrapped true)
+  (prn wrapped))

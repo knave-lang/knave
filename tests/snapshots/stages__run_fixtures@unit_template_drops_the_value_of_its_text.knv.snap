@@ -1,0 +1,46 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/unit_template_drops_the_value_of_its_text.knv
+---
+log0
+grow
+(vec 1 2 3)
+grow
+log4
+(vec 1 2 3)
+say0
+say4
+(vec 4 2 3)
+grow
+(vec 4 2 3)
+change
+21
+grow
+grow
+log4
+say0
+say5
+grow
+change
+(vec 5 2 3)
+32
+grow
+grow
+log4
+say0
+say6
+grow
+change
+(vec 6 2 3)
+43
+grow
+say0
+say7
+change
+grow
+log4
+grow
+change
+(vec 7 2 3)
+645

@@ -7,7 +7,7 @@ use super::preceded_code::PrecededCode;
 use crate::core::RustTemplate;
 use crate::ownership::{ConflictingArguments, PassedValue};
 use crate::source::Span;
-use crate::types::{Borrow, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) trait ArgumentWriter {
     fn locals(&mut self) -> &mut LocalNames;
@@ -15,6 +15,8 @@ pub(super) trait ArgumentWriter {
     fn argument_in_the_call(&mut self, call: PassedCall, position: usize) -> Code;
 
     fn argument_before_the_call(&mut self, call: PassedCall, position: usize) -> PrecededCode;
+
+    fn written_type(&self, ty: &Type) -> String;
 
     fn argument_before_a_template(&mut self, bound: &TypedArgument) -> PrecededCode;
 
@@ -47,7 +49,9 @@ impl<'w, 'c> CallAfterArguments<'w, 'c> {
                     self.writer.argument_in_the_call(self.call, position)
                 } else {
                     let value = self.writer.argument_before_the_call(self.call, position);
-                    Code::atom(self.bind(position, value))
+                    let temporary = self.temporary(position);
+                    self.block.bind(&temporary, value);
+                    Code::atom(temporary)
                 }
             })
             .collect();
@@ -67,7 +71,9 @@ impl<'w, 'c> CallAfterArguments<'w, 'c> {
         for &position in early {
             let argument = &self.call.arguments[position];
             let value = self.writer.argument_before_a_template(argument);
-            let temporary = self.bind(position, value);
+            let temporary = self.temporary(position);
+            let written = self.writer.written_type(Self::passed_type(argument));
+            self.block.bind(&format!("{temporary}: {written}"), value);
             arguments[position] = Self::named(argument, &temporary, template);
         }
         let call = PassedCall {
@@ -84,25 +90,26 @@ impl<'w, 'c> CallAfterArguments<'w, 'c> {
             clauses: Vec::new(),
             ..template.clone()
         };
-        let ty = PassedValue::of(argument).ty().unwrap_or(&argument.value.ty);
         TypedArgument {
             value: TypedExpr {
                 kind: TypedExprKind::Leaf(TypedLeaf::Rust(Rc::new(name))),
-                ty: ty.clone(),
+                ty: Self::passed_type(argument).clone(),
                 span: argument.value.span,
             },
             borrow: Borrow::None,
         }
     }
 
-    fn bind(&mut self, position: usize, value: PrecededCode) -> String {
-        let temporary = self.block.temporary(self.writer.locals(), position);
-        self.block.bind(&temporary, value);
-        temporary
+    fn passed_type(argument: &TypedArgument) -> &Type {
+        PassedValue::of(argument).ty().unwrap_or(&argument.value.ty)
+    }
+
+    fn temporary(&mut self, position: usize) -> String {
+        self.block.temporary(self.writer.locals(), position)
     }
 
     fn closed_by(self, call: Code) -> Code {
         self.writer.locals().leave();
-        self.block.ending_with(call)
+        self.block.ending_with(call, self.call.result())
     }
 }

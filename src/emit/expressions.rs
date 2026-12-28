@@ -165,6 +165,10 @@ impl ArgumentWriter for ExpressionEmitter<'_> {
         })
     }
 
+    fn written_type(&self, ty: &Type) -> String {
+        self.types().show(ty, TypePosition::Value)
+    }
+
     fn argument_before_a_template(&mut self, bound: &TypedArgument) -> PrecededCode {
         self.preceded(bound, |emitter, bound| {
             emitter.argument(bound, TypeContext::Unknown, ArgumentRole::Ordinary)

@@ -10,8 +10,8 @@ fn grow(items: &mut Vec<i64>) -> i64 {
 
 fn push_grown(items: &mut Vec<i64>) {
     {
-        let call_argument_1 = grow(items);
-        items.push(call_argument_1)
+        let call_argument_1: i64 = grow(items);
+        items.push(call_argument_1);
     }
 }
 
@@ -20,8 +20,8 @@ fn main() {
     crate::rt::PanicReport::install();
     let mut v: Vec<i64> = vec![1_i64];
     {
-        let call_argument_1 = grow(&mut v);
-        v.push(call_argument_1)
+        let call_argument_1: i64 = grow(&mut v);
+        v.push(call_argument_1);
     }
     push_grown(&mut v);
     v.push(crate::rt::length(v.len()));
@@ -203,4 +203,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/template_receiver_changed_by_a_later_argument.knv"]; const ENCODED: &'static str = r"'$#(-#%-'##34#%3###(5#%&'$#()#&&'$&$%#$$''#BF$#)4'##G$L$#):'##BM$#)3'$#,1#)-'##7F$#)3'$&()#)&'$($%#($'(#C$H$#,4'##>I$#,/'%#BF$#-0'##L$M$#-6'##G$M$#-6'##BN$#-/'$#,-#--'##3B#-/'$&()#-&'$#(2#.''##89#.3'##39#.3'##(:#.&'$#()#/-'##AB#/4'##/I$#//###(J$#/&'$#I$J$#04'##7Q$#0/'##(R$#0&'$.$%#+$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/template_receiver_changed_by_a_later_argument.knv"]; const ENCODED: &'static str = r"'$#(-#%-'##34#%3###(5#%&'$#()#&&'$&$%#$$''#G$K$#)4'##L$Q$#):'##G$R$#)3'$#,1#)-'##7F$#)3'$&()#)&'$($%#($'(#C$H$#,4'##>I$#,/'%#G$K$#-0'##Q$R$#-6'##L$R$#-6'##G$S$#-/'$#,-#--'##3B#-/'$&()#-&'$#(2#.''##89#.3'##39#.3'##(:#.&'$#()#/-'##AB#/4'##/I$#//###(J$#/&'$#I$J$#04'##7Q$#0/'##(R$#0&'$.$%#+$"; }

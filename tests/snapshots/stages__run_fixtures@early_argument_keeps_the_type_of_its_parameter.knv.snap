@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/early_argument_keeps_the_type_of_its_parameter.knv
+---
+grow
+3000000002
+grow
+-2999999998
+grow
+3000000002
+grow
+-2999999997
+grow
+3000000004
+grow
+-2999999995
+index
+say7
+(vec 0 0 0 0 0 7 0)
+index
+say7
+index
+say8
+say1
+say9
+(vec 9 0 0 0 0 7 8)

@@ -5,10 +5,11 @@ use rustc_hash::FxHashMap;
 use super::generic_definitions::GenericDefinitions;
 use crate::core::BindingId;
 use crate::expand::Program;
-use crate::scope::Scope;
 use crate::source::Span;
 use crate::types::endless_instantiation::{ImplArgumentSearch, ImplArguments};
-use crate::types::function_uses::{DefinitionUses, FunctionUses, UseKind, UseResolution, UseSite};
+use crate::types::function_uses::{
+    DefinitionUses, FunctionUses, PassingWriter, UseKind, UseResolution, UseSite,
+};
 use crate::types::graph::DefinitionGraph;
 use crate::types::instantiation_target::InstantiationTarget;
 use crate::types::program_definitions::ProgramDefinitions;
@@ -80,19 +81,19 @@ impl InstantiationReport {
 #[derive(Clone, Copy)]
 struct UsingCode {
     definition: BindingId,
-    expansion: Option<Scope>,
+    writer: PassingWriter,
 }
 
 impl UsingCode {
     fn of_definition(definition: BindingId) -> Self {
         Self {
             definition,
-            expansion: None,
+            writer: PassingWriter::default(),
         }
     }
 
-    fn within(self, expansion: Option<Scope>) -> Self {
-        Self { expansion, ..self }
+    fn written_by(self, writer: PassingWriter) -> Self {
+        Self { writer, ..self }
     }
 }
 
@@ -131,7 +132,7 @@ impl<'t> UseCollection<'t> {
 
     fn expr(&mut self, expr: &TypedExpr, code: UsingCode) {
         if let TypedExprKind::Call(callee, arguments) = &expr.kind {
-            let code = code.within(arguments.passing_expansion(code.expansion));
+            let code = code.written_by(code.writer.within(expr));
             self.callee(callee, code, expr.span);
             for argument in arguments {
                 self.expr(&argument.value, code);
@@ -142,7 +143,7 @@ impl<'t> UseCollection<'t> {
             let site = UseSite {
                 enclosing: code.definition,
                 span: expr.span,
-                passing_expansion: code.expansion,
+                passing_expansion: code.writer.expansion(),
                 actual: named.ty.clone(),
                 kind: UseKind::Value,
             };
@@ -173,7 +174,10 @@ impl<'t> UseCollection<'t> {
     fn block(&mut self, block: &TypedBlock, code: UsingCode) {
         for item in &block.items {
             match item {
-                TypedBodyItem::Let(binder, value) => self.expr(value, code.within(binder.bound_by)),
+                TypedBodyItem::Let(binder, value) => {
+                    let writer = PassingWriter::of_value_bound_to(binder);
+                    self.expr(value, code.written_by(writer));
+                }
                 TypedBodyItem::Expr(value) => self.expr(value, code),
             }
         }
@@ -185,7 +189,7 @@ impl<'t> UseCollection<'t> {
                 let site = UseSite {
                     enclosing: code.definition,
                     span: call,
-                    passing_expansion: code.expansion,
+                    passing_expansion: code.writer.expansion(),
                     actual: callee.ty.clone(),
                     kind: UseKind::Call,
                 };

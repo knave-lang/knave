@@ -1,9 +1,9 @@
 use super::{
     AggregateTypes, Constructed, EmittedArgument, EmittedBranches, EmittedCalls, EmittedLocals,
-    EmittedResult, FoundNeeds, Need, NeedTarget, PassedType, PassingWriter, SoughtBodyUses,
-    TypeShape,
+    EmittedResult, FoundNeeds, Need, NeedTarget, PassedType, SitedExpr, SoughtBodyUses, TypeShape,
 };
 use crate::core::ReferenceKind;
+use crate::types::function_uses::PassingWriter;
 use crate::types::lent_places::LentPlaces;
 use crate::types::passing::PassedCall;
 use crate::types::ty::Type;
@@ -93,7 +93,7 @@ impl<'p> BodyNeeds<'p> {
     }
 
     fn visit_trait_object(&mut self, object: &TypedExpr, boxed: &TypedExpr) -> Type {
-        let need = self.found.add(self.writer.site(object));
+        let need = self.found.add(SitedExpr::passed_by(self.writer, object));
         let boxed = self.visit(boxed);
         self.found.give_type(need, boxed);
         object.ty.clone()
@@ -109,7 +109,8 @@ impl<'p> BodyNeeds<'p> {
             TypedLeaf::Local(local) => self.locals.read(*local, &expr.ty),
             TypedLeaf::Global(_, _) | TypedLeaf::Rust(_) => {
                 let held = self.calls.held(expr);
-                self.found.add_held(self.writer.site(expr), held.clone());
+                self.found
+                    .add_held(SitedExpr::passed_by(self.writer, expr), held.clone());
                 held
             }
         }
@@ -129,8 +130,11 @@ impl<'p> BodyNeeds<'p> {
     }
 
     fn visit_call(&mut self, call: &PassedCall<'_>, expr: &TypedExpr) -> Type {
-        let enclosing = self.writer.enter_call(expr);
-        let need = self.found.add_call(call, self.writer.site(expr));
+        let enclosing = self.writer;
+        self.writer = enclosing.within(expr);
+        let need = self
+            .found
+            .add_call(call, SitedExpr::passed_by(self.writer, expr));
         let passed = self.visit_arguments(call);
         let called = self.visit_callee(call.callee, &passed);
         self.found.give_type(need, called.clone());
@@ -150,9 +154,10 @@ impl<'p> BodyNeeds<'p> {
         let argument = &call.arguments[position];
         if let TypedExprKind::Leaf(TypedLeaf::Global(_, _)) = &argument.value.kind {
             let held = self.calls.held(&argument.value);
-            let need = self
-                .found
-                .add_held(self.writer.site(&argument.value), held.clone());
+            let need = self.found.add_held(
+                SitedExpr::passed_by(self.writer, &argument.value),
+                held.clone(),
+            );
             return PassedType::OfUnfinishedNeed { need, held };
         }
         let emitted = EmittedArgument::new(argument, self.visit(&argument.value));
@@ -241,7 +246,8 @@ impl<'p> BodyNeeds<'p> {
         for item in &block.items {
             last = match item {
                 TypedBodyItem::Let(binder, value) => {
-                    let enclosing = self.writer.enter_binding(binder);
+                    let enclosing = self.writer;
+                    self.writer = PassingWriter::of_value_bound_to(binder);
                     let emitted = self.visit(value);
                     self.writer = enclosing;
                     self.locals.bind(binder.binding, emitted);

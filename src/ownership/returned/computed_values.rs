@@ -1,5 +1,4 @@
-use super::borrow_path::BorrowPath;
-use super::generic_flow::GenericFlow;
+use super::generic_flows::GenericFlows;
 use crate::core::{PromotedCalls, TemplateExpression, TemplateValue};
 use crate::ownership::block_calls::TraitMethodCallee;
 use crate::types::{
@@ -11,6 +10,7 @@ pub struct ComputedValues<'p> {
     program: &'p TypedProgram,
     definitions: &'p DefinitionTable<'p>,
     clauses: ClauseChoice<'p>,
+    flows: GenericFlows<'p>,
 }
 
 impl<'p> ComputedValues<'p> {
@@ -19,6 +19,7 @@ impl<'p> ComputedValues<'p> {
             program,
             definitions,
             clauses: ClauseChoice::new(program),
+            flows: GenericFlows::new(program, definitions),
         }
     }
 
@@ -44,17 +45,12 @@ impl<'p> ComputedValues<'p> {
                 (control.results().into_iter()).any(|result| self.is_emitted_as_a_reference(result))
             }
             TypedExprKind::Call(callee, arguments) => (self
+                .flows
                 .given_back_whole(PassedCall { callee, arguments })
                 .into_iter())
             .any(|given| self.is_emitted_as_a_reference(given)),
             _ => false,
         }
-    }
-
-    fn given_back_whole(&self, call: PassedCall<'p>) -> Vec<&'p TypedExpr> {
-        (self.definitions.called_definition(call.callee))
-            .and_then(|definition| GenericFlow::through(definition, BorrowPath::new(self.program)))
-            .map_or_else(Vec::new, |flow| flow.given_back_whole(call))
     }
 
     fn is_built(&self, value: &TypedExpr) -> bool {

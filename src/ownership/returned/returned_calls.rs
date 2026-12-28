@@ -1,5 +1,5 @@
-use super::borrow_path::BorrowPath;
 use super::generic_flow::GenericFlow;
+use super::generic_flows::GenericFlows;
 use super::method_ties::MethodTies;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
@@ -11,7 +11,7 @@ pub struct ReturnedCalls<'p> {
     definitions: &'p DefinitionTable<'p>,
     ties: ResultTies<'p>,
     methods: MethodTies<'p>,
-    path: BorrowPath<'p>,
+    flows: GenericFlows<'p>,
 }
 
 impl<'p> ReturnedCalls<'p> {
@@ -20,7 +20,7 @@ impl<'p> ReturnedCalls<'p> {
             definitions,
             ties: ResultTies::new(program),
             methods: MethodTies::new(program),
-            path: BorrowPath::new(program),
+            flows: GenericFlows::new(program, definitions),
         }
     }
 
@@ -42,11 +42,10 @@ impl<'p> ReturnedCalls<'p> {
     }
 
     pub fn flow(&self, callee: &TypedExpr) -> Option<GenericFlow<'p>> {
-        let definition = self.definitions.called_definition(callee)?;
-        GenericFlow::through(definition, self.path)
+        self.flows.through(callee)
     }
 
     pub fn given_back_whole(&self, call: PassedCall<'p>) -> Vec<&'p TypedExpr> {
-        (self.flow(call.callee)).map_or_else(Vec::new, |flow| flow.given_back_whole(call))
+        self.flows.given_back_whole(call)
     }
 }

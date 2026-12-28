@@ -1,6 +1,7 @@
 mod borrow_path;
 mod computed_values;
 mod generic_flow;
+mod generic_flows;
 mod local_borrow_in_run;
 mod local_borrows_in_run;
 mod method_ties;

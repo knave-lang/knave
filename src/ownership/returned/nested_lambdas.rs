@@ -14,11 +14,11 @@ impl<'e> NestedLambdas<'e> {
         self.parent
             .children()
             .into_iter()
-            .flat_map(|child| self.from_child(child))
+            .flat_map(|child| self.lambdas_in(child))
             .collect()
     }
 
-    fn from_child(&self, child: &'e TypedExpr) -> Vec<(&'e TypedLambda, ParameterOwner)> {
+    fn lambdas_in(&self, child: &'e TypedExpr) -> Vec<(&'e TypedLambda, ParameterOwner)> {
         let nested = NestedLambdas::inside(child).with_owners();
         match &child.kind {
             TypedExprKind::Fn(lambda) => {

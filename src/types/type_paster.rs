@@ -9,7 +9,7 @@ impl TypePaster {
         PastedType::new(Self::representation(display).show(pasted))
     }
 
-    pub fn paste_in_signature(display: &TypeDisplay<'_>, pasted: &Type) -> PastedType {
+    pub fn paste_as_code(display: &TypeDisplay<'_>, pasted: &Type) -> PastedType {
         Self::paste(&display.outside_messages(), pasted)
     }
 

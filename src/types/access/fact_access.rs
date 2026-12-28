@@ -190,8 +190,8 @@ impl<C: FactAccess> PlainTypeDisplays for C {
 }
 
 impl<C: FactAccess> PastedTypes for C {
-    fn pasted_in_signature(&self, ty: &Type) -> PastedType {
-        TypePaster::paste_in_signature(&self.passing_tables().display(), ty)
+    fn pasted_as_code(&self, ty: &Type) -> PastedType {
+        TypePaster::paste_as_code(&self.passing_tables().display(), ty)
     }
 }
 

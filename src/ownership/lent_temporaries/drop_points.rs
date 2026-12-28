@@ -30,7 +30,7 @@ impl<'w, 'p, 'e> DropPoints<'w, 'p, 'e> {
         binder: &TypedExpr,
     ) -> Vec<DropPoint<'w, 'p, 'e>> {
         let sole_arm = taken.taken_from.sole_sure_arm(self.lenders.program);
-        if sole_arm.is_none() || !self.scope.ends_before_the_result() {
+        if sole_arm.is_none() {
             return Vec::new();
         }
         let wanted = (self.lenders.holders).of_the_match(taken, binder, &WantedSlots::all());

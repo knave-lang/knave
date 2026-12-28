@@ -1,7 +1,7 @@
 use super::slot_links::SlotLinks;
 use super::slot_move::SlotMove;
 use super::wanted_slots::WantedSlots;
-use crate::types::{Type, TypedExpr};
+use crate::types::Type;
 
 #[derive(Clone, Copy)]
 pub struct CoercedReferences(usize);
@@ -14,10 +14,6 @@ impl CoercedReferences {
             (value.depth_of_references_and_muts())
                 .saturating_sub(read_as.depth_of_references_and_muts()),
         )
-    }
-
-    pub fn read_through(reference: &TypedExpr, value: &TypedExpr) -> Self {
-        Self(Self::between(&reference.ty, &value.ty).0.max(1))
     }
 
     pub fn behind(self, wanted: &WantedSlots) -> WantedSlots {

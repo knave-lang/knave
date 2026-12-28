@@ -26,7 +26,7 @@ impl LiftedLets {
                     self.0.insert(binder.binding);
                     self.collect(value);
                 }
-                TypedBodyItem::Expr(value) => self.collect(value),
+                TypedBodyItem::Expr(_) => {}
             }
         }
     }

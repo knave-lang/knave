@@ -45,7 +45,7 @@ impl WantedSlots {
     }
 
     fn is_a_part_of(part: Slot, whole: Slot) -> bool {
-        !whole.is_exact() && part.path() != whole.path() && part.within(whole).is_some()
+        part.path() != whole.path() && part.within(whole).is_some()
     }
 
     pub fn reaching(&self, links: &SlotLinks) -> Self {

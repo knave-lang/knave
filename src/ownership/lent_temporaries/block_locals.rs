@@ -22,11 +22,7 @@ impl<'b, 'p, 'e> BlockLocals<'b, 'p, 'e> {
 
     pub(super) fn reference_let(&self, local: &TypedExpr) -> Option<&'e TypedExpr> {
         match self.bound.of(local) {
-            Some(BoundLocal::Value(value))
-                if local.ty.is_reference() && !self.lifted.include(local) =>
-            {
-                Some(value)
-            }
+            Some(BoundLocal::Value(value)) if local.ty.is_reference() => Some(value),
             _ => None,
         }
     }

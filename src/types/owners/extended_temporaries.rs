@@ -96,9 +96,17 @@ impl<'p> ExtendedTemporaries<'p> {
     fn place(&mut self, value: &TypedExpr) {
         self.places.insert(std::ptr::from_ref(value));
         match &value.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _))
-            | TypedExprKind::Deref(owner) => self.place(owner),
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.projected(owner),
             _ => self.operand(value),
+        }
+    }
+
+    fn projected(&mut self, owner: &TypedExpr) {
+        self.places.insert(std::ptr::from_ref(owner));
+        if let TypedExprKind::Struct(TypedStructExpr::Field(inner, _))
+        | TypedExprKind::Borrow(_, inner) = &owner.kind
+        {
+            self.projected(inner);
         }
     }
 
@@ -117,7 +125,7 @@ impl<'p> ExtendedTemporaries<'p> {
             ArgumentArrangement::of(template).is_the_whole_template()
         });
         if borrows_an_index && let Some(owner) = arguments.first() {
-            self.place(&owner.value);
+            self.projected(&owner.value);
         } else if arranges_a_tuple {
             arguments.iter().for_each(|part| self.operand(&part.value));
         }
@@ -138,6 +146,7 @@ mod tests {
         const DECLARATIONS: &str = "
             (defstruct (held 'a) :text (ref 'a string))
             (defstruct note :body string)
+            (defstruct (titled 'a) :letter (ref 'a str))
             (type first-letter (fn ((ref str)) (ref str)))
             (defn first-letter (text) (subs text 0 1))
             (type announced (fn ((ref str)) string))
@@ -156,30 +165,39 @@ mod tests {
         }
 
         fn is_extended_by_rust(&self) -> bool {
-            ExtendedTemporaries::by_rust(self.bound(), self.program.program())
-                .include(self.announced())
+            self.include_each_call(&ExtendedTemporaries::by_rust(
+                self.bound(),
+                self.program.program(),
+            ))
         }
 
         fn is_extended_by_the_emitter(&self) -> bool {
-            ExtendedTemporaries::by_the_emitter(self.bound(), self.program.program())
-                .include(self.announced())
+            self.include_each_call(&ExtendedTemporaries::by_the_emitter(
+                self.bound(),
+                self.program.program(),
+            ))
+        }
+
+        fn include_each_call(&self, extended: &ExtendedTemporaries) -> bool {
+            let mut calls = Vec::new();
+            Self::collect_calls_of_a_string(self.bound(), &mut calls);
+            assert!(!calls.is_empty());
+            calls.into_iter().all(|call| extended.include(call))
         }
 
         fn bound(&self) -> &TypedExpr {
             self.program.last_let_value("bound")
         }
 
-        fn announced(&self) -> &TypedExpr {
-            Self::call_of_a_string(self.bound()).expect("the value holds the call")
-        }
-
-        fn call_of_a_string(expr: &TypedExpr) -> Option<&TypedExpr> {
+        fn collect_calls_of_a_string<'e>(expr: &'e TypedExpr, calls: &mut Vec<&'e TypedExpr>) {
             if expr.ty == Type::Primitive(PrimitiveType::String)
                 && matches!(expr.kind, TypedExprKind::Call(..))
             {
-                return Some(expr);
+                calls.push(expr);
             }
-            expr.children().into_iter().find_map(Self::call_of_a_string)
+            for child in expr.children() {
+                Self::collect_calls_of_a_string(child, calls);
+            }
         }
     }
 
@@ -223,6 +241,26 @@ mod tests {
                 "{value}"
             );
         }
+    }
+
+    #[test]
+    fn rust_extends_nothing_behind_a_dereference_or_inside_a_projected_struct() {
+        for value in [
+            "(ref (deref (if (= count 1) (ref (ref (announced \"a\"))) (ref (ref (announced \"b\"))))))",
+            "(ref (:text (->held :text (ref (announced \"a\")))))",
+        ] {
+            assert!(
+                !ExtendedFixture::binding(value).is_extended_by_rust(),
+                "{value}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_emitter_extends_an_operand_behind_a_folded_reference() {
+        let value =
+            "(:letter (ref (ref (->titled :letter (first-letter (as-str (announced \"a\")))))))";
+        assert!(ExtendedFixture::binding(value).is_extended_by_the_emitter());
     }
 
     #[test]

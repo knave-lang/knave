@@ -91,22 +91,18 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
     pub(super) fn borrowed_by(&self, argument: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         match &argument.kind {
             TypedExprKind::Borrow(_, local) => self
-                .dropped_reference(local, argument)
+                .dropped_reference(local)
                 .or_else(|| self.owner_of(local)),
             _ => self.owner_of(argument),
         }
     }
 
-    fn dropped_reference(
-        &self,
-        local: &'e TypedExpr,
-        borrow: &TypedExpr,
-    ) -> Option<ReachedValue<'e>> {
+    fn dropped_reference(&self, local: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         let WalkPlace::DropPoint(point) = self.place else {
             return None;
         };
         let initializer = point.locals().reference_let(local)?;
-        (local.ty != borrow.ty).then(|| ReachedValue::of(initializer).bound_to(local, initializer))
+        Some(ReachedValue::of(initializer).bound_to(local, initializer))
     }
 
     fn owner_of(&self, value: &'e TypedExpr) -> Option<ReachedValue<'e>> {

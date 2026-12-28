@@ -1,7 +1,7 @@
 use super::bound_locals::TakenPart;
 use super::loan_slots::{
-    AddedReference, CoercedReferences, DeclaredParts, FieldReads, PartSource, PatternLinks,
-    SlotMove, TracedPart, WantedSlots,
+    AddedReference, CoercedReferences, FieldReads, PartSource, PatternLinks, SlotMove, TracedPart,
+    WantedSlots,
 };
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
@@ -10,7 +10,6 @@ use crate::types::{
 
 pub struct HeldParts<'p> {
     fields: FieldReads<'p>,
-    built: DeclaredParts<'p>,
 }
 
 type WantedPart<'e> = (&'e TypedExpr, WantedSlots);
@@ -19,7 +18,6 @@ impl<'p> HeldParts<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             fields: FieldReads::new(program),
-            built: DeclaredParts::new(program),
         }
     }
 
@@ -40,7 +38,7 @@ impl<'p> HeldParts<'p> {
                 vec![(owner, self.of_the_owner((owner, label), holder, wanted))]
             }
             TypedExprKind::Deref(reference) => {
-                let read = CoercedReferences::read_through(reference, holder);
+                let read = CoercedReferences::between(&reference.ty, &holder.ty);
                 vec![(reference, read.behind(wanted))]
             }
             TypedExprKind::Try { value, .. } => {
@@ -78,10 +76,7 @@ impl<'p> HeldParts<'p> {
             .map(|(written, payload)| {
                 let field = order.field_of(written);
                 let moves = self.fields.moves_of(TracedPart::Payload(variant, field));
-                let coerced = self
-                    .built
-                    .coerced_into_the_payload((variant, field), payload);
-                (payload, coerced.behind(&wanted.reaching(moves.built())))
+                (payload, wanted.reaching(moves.built()))
             })
             .collect()
     }
@@ -120,10 +115,7 @@ impl<'p> HeldParts<'p> {
             .iter()
             .map(|(label, value)| {
                 let moves = (self.fields).moves_of(TracedPart::NamedField(structure, &label.name));
-                let coerced = self
-                    .built
-                    .coerced_into_the_field((structure, &label.name), value);
-                (value, coerced.behind(&wanted.reaching(moves.built())))
+                (value, wanted.reaching(moves.built()))
             })
             .collect()
     }

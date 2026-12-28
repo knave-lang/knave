@@ -99,3 +99,30 @@ impl<'a> ClosureUseSearch<'a> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ClosureUseSearch;
+    use crate::ownership::function_parameters::FunctionParameters;
+    use crate::ownership::held_closures::CallSignatures;
+    use crate::ownership::lambda_source::LambdaSource;
+
+    #[test]
+    fn only_a_definition_that_calls_a_maker_of_closures_is_its_caller() {
+        let source = LambdaSource::new(
+            "(defn adder (n) (fn (x) (+ x n))) (defn calls-a-maker () ((adder 1) 2)) (defn plus (x) (+ x 1)) (defn calls-a-function () (plus 2)) (defn main () (println (calls-a-maker) (calls-a-function)))",
+        );
+        let program = source.program();
+        let modules: Vec<_> = (program.modules.iter())
+            .filter(|module| module.id == program.entry)
+            .cloned()
+            .collect();
+        let parameters = FunctionParameters::of(&modules);
+        let signatures = CallSignatures::of(&modules, &program.template_borrows);
+        let search = ClosureUseSearch::new(&parameters, &signatures).over(&modules);
+        assert_eq!(
+            source.names(&search.uses().handlers().callers_of_makers),
+            ["calls-a-maker"].into_iter().collect()
+        );
+    }
+}

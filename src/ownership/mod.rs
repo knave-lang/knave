@@ -155,6 +155,7 @@ mod place_read;
 mod place_text;
 mod possible_copies;
 mod postponed_errors;
+mod postponed_reports;
 mod problems;
 mod program_tables;
 mod promoted_constants;
@@ -373,7 +374,7 @@ impl OwnershipChecker {
         let moving_owners = MovingOwners::new(instantiations, program);
         let mismatches = KindMismatch::explain_standing(report.mismatches, program, &moving_owners);
         diagnostics.extend(mismatches);
-        let mut postponed = ArmClosures::new(program, &diagnostics).check();
+        let mut postponed = ArmClosures::new(program, &diagnostics).check().into();
         let pipelines = Pipelines::new(program.declarations.types().rust_types());
         let definitions = DefinitionTable::of(program);
         let results = ClosureResults::new(program, &definitions).after_regions();
@@ -407,8 +408,7 @@ impl OwnershipChecker {
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
         local_borrows.extend_with_escapes(&loans.problems);
         loans.problems.add_to(&mut diagnostics, &mut postponed);
-        let argument_problems = ClosureArguments::of(program, &definitions).check();
-        postponed.extend(argument_problems.into_iter().collect());
+        postponed.extend(ClosureArguments::of(program, &definitions).check());
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables::new(program, &definitions, &parts);
         diagnostics.extend(DeferredTemporaries::new(program).check());

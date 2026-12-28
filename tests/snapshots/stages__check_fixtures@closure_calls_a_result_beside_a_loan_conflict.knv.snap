@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_calls_a_result_beside_a_loan_conflict.knv
+---
+error[L0518]: `count` is borrowed while `bump` still borrows it as `mut`
+  --> check/closure_calls_a_result_beside_a_loan_conflict.knv:17:12
+   |
+15 |     (fn () (set! count (+ count 1)) count))
+   |                  ----- `bump` borrows `count` here
+16 |   (println (bump))
+17 |   (println count)
+   |            ^^^^^ `count` is borrowed here
+18 |   (println (bump)))
+   |             ---- `bump` is used here, after this borrow
+   |
+   = help: finish using `bump` before borrowing `count`
+   = note: run `knave doc L0518` for an explanation

@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::kept_values::KeptValueReports;
 use super::part_move_reports::PartMoveReports;
+use super::postponed_reports::PostponedReports;
 use super::refused_ownership::RefusedOwnership;
 use super::verdict::OwnershipVerdict;
 use crate::core::BindingId;
@@ -12,7 +13,7 @@ pub(super) struct OwnershipFindings {
     inferred_copies: InferredCopies,
     refusals: Diagnostics,
     kept_values: KeptValueReports,
-    postponed: Diagnostics,
+    postponed: PostponedReports,
     part_moves: PartMoveReports,
     warnings: Diagnostics,
     kept_arm_binders: FxHashSet<BindingId>,
@@ -28,7 +29,7 @@ impl OwnershipFindings {
             inferred_copies,
             refusals,
             kept_values: KeptValueReports::default(),
-            postponed: Diagnostics::default(),
+            postponed: PostponedReports::default(),
             part_moves,
             warnings: Diagnostics::default(),
             kept_arm_binders: FxHashSet::default(),
@@ -42,7 +43,7 @@ impl OwnershipFindings {
         }
     }
 
-    pub(super) fn with_postponed(self, postponed: Diagnostics) -> Self {
+    pub(super) fn with_postponed(self, postponed: PostponedReports) -> Self {
         Self { postponed, ..self }
     }
 
@@ -64,7 +65,7 @@ impl OwnershipFindings {
         let unreached = Self::refusals_in_unreached_functions(&mut self.refusals, program);
         if self.refusals.has_errors() {
             self.refusals.extend(unreached);
-            self.refusals.extend(self.postponed);
+            self.refusals.extend(self.postponed.until_confirmed);
             self.refusals.extend(self.part_moves.into_decided());
             self.refusals.extend(self.warnings);
             return Err(RefusedOwnership {

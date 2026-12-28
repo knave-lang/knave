@@ -119,6 +119,7 @@ mod value_target;
 mod value_use;
 mod value_uses;
 mod walked;
+mod written_closures;
 
 pub use body_facts::BodyFacts;
 pub use body_walk::BodyWalk;

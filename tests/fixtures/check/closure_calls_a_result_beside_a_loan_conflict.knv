@@ -1,0 +1,24 @@
+(defn same (f) f)
+
+(defn eat (s) (let (t s) (len t)))
+
+(defn leaves-a-let (n)
+  (local k (str "k"))
+  (local g
+    (let (y (same (fn () n)))
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn reads-a-changed-count ()
+  (local count 0)
+  (local bump
+    (fn () (set! count (+ count 1)) count))
+  (println (bump))
+  (println count)
+  (println (bump)))
+
+(defn main ()
+  (local s (str "de"))
+  (println ((same (fn () (eat s)))))
+  (leaves-a-let 1)
+  (reads-a-changed-count))

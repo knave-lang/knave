@@ -1,3 +1,4 @@
+use super::postponed_reports::PostponedReports;
 use super::{KeptValueReports, PartMoveReports};
 use crate::diagnostic::Diagnostics;
 use crate::types::InferredCopies;
@@ -6,14 +7,14 @@ use crate::types::InferredCopies;
 pub struct OwnershipVerdict {
     pub inferred_copies: InferredCopies,
     pub kept_values: KeptValueReports,
-    pub postponed: Diagnostics,
+    pub postponed: PostponedReports,
     pub part_moves: PartMoveReports,
     pub in_unreached_functions: Diagnostics,
 }
 
 pub struct OwnershipErrors {
     pub kept_values: KeptValueReports,
-    pub postponed: Diagnostics,
+    pub postponed: PostponedReports,
     pub of_the_latest_run: Diagnostics,
 }
 

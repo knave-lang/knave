@@ -1,0 +1,17 @@
+(defn same (f) f)
+
+(defn eat (s) (let (t s) (len t)))
+
+(defn call2 (f) (+ (f) (f)))
+
+(defn leaves-a-let (n)
+  (local k (str "k"))
+  (local g
+    (let (y (same (fn () n)))
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn main ()
+  (local s (str "de"))
+  (println (call2 (same (fn () (eat s)))))
+  (leaves-a-let 1))

@@ -2,9 +2,11 @@ use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::ownership::postponed_reports::PostponedReports;
 
 enum LoanProblemKind {
     Standing,
+    UntilConfirmed,
     UntilKindsAreEmitted,
     EscapeOf(BindingId),
 }
@@ -21,6 +23,13 @@ impl LoanProblem {
         Self {
             diagnostic,
             kind: LoanProblemKind::Standing,
+        }
+    }
+
+    pub fn until_confirmed(diagnostic: Diagnostic) -> Self {
+        Self {
+            diagnostic,
+            kind: LoanProblemKind::UntilConfirmed,
         }
     }
 
@@ -57,11 +66,12 @@ impl LoanProblems {
         })
     }
 
-    pub fn add_to(self, standing: &mut Diagnostics, postponed: &mut Diagnostics) {
+    pub fn add_to(self, standing: &mut Diagnostics, postponed: &mut PostponedReports) {
         for problem in self.0 {
             let reports = match problem.kind {
-                LoanProblemKind::UntilKindsAreEmitted => &mut *postponed,
                 LoanProblemKind::Standing | LoanProblemKind::EscapeOf(_) => &mut *standing,
+                LoanProblemKind::UntilConfirmed => &mut postponed.until_confirmed,
+                LoanProblemKind::UntilKindsAreEmitted => &mut postponed.until_kinds_are_emitted,
             };
             reports.extend(problem.diagnostic.into());
         }

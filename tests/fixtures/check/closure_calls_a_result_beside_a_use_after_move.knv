@@ -1,0 +1,85 @@
+(def stop
+  (rust "panic!()" (where (a) (fn () a))))
+
+(defn same (f) f)
+
+(defn eat (s) (let (t s) (len t)))
+
+(defmacro later (body)
+  (template (fn () (unquote body))))
+
+(defn makes-same-give-an-fn-once ()
+  (local s (str "de"))
+  (println ((same (fn () (eat s))))))
+
+(defn leaves-a-let (n)
+  (local k (str "k"))
+  (local g
+    (let (y (same (fn () n)))
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn leaves-a-match (n)
+  (local k (str "k"))
+  (local g
+    (match (same (fn () n))
+      (y (fn () (+ (len k) (y))))))
+  (println (g)))
+
+(defn leaves-a-do (n)
+  (local k (str "k"))
+  (local g
+    (do
+      (local y (same (fn () n)))
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn calls-a-written-closure-that-calls-the-result (n)
+  (local k (str "k"))
+  (local z (same (fn () n)))
+  (local g
+    (let (y (fn () (z)))
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn leaves-as-a-closure-that-a-macro-writes (n)
+  (local k (str "k"))
+  (local g
+    (let (y (same (fn () n)))
+      (later (+ (len k) (y)))))
+  (println (g)))
+
+(defn calls-a-chosen-result (n)
+  (local k (str "k"))
+  (local g
+    (let (y (if (> n 0) (same (fn () n)) (stop)))
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn calls-a-part-of-an-option (n)
+  (local k (str "k"))
+  (local g
+    (match (some (same (fn () n)))
+      ((some y) (fn () (+ (len k) (y))))
+      (none (stop))))
+  (println (g)))
+
+(defn calls-a-parameter (p)
+  (local k (str "k"))
+  (local g
+    (let (y p) (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn main ()
+  (makes-same-give-an-fn-once)
+  (leaves-a-let 1)
+  (leaves-a-match 1)
+  (leaves-a-do 1)
+  (calls-a-written-closure-that-calls-the-result 1)
+  (leaves-as-a-closure-that-a-macro-writes 1)
+  (calls-a-chosen-result 1)
+  (calls-a-part-of-an-option 1)
+  (calls-a-parameter (same (fn () 1)))
+  (local moved (str "Leaf"))
+  (println (eat moved))
+  (println moved))

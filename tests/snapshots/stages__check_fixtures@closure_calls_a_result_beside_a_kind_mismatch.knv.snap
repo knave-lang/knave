@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_calls_a_result_beside_a_kind_mismatch.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_calls_a_result_beside_a_kind_mismatch.knv:16:19
+   |
+16 |   (println (call2 (same (fn () (eat s)))))
+   |                   ^^^^^^^^^^^^^^^^^^^^^^ this closure is stronger than the parameter accepts
+   |
+   = help: clone the closure's captures, or borrow them instead
+   = note: run `knave doc L0509` for an explanation

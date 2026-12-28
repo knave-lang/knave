@@ -6,26 +6,39 @@ use crate::core::BindingId;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
 use crate::source::Span;
-use crate::types::TypedLambda;
+use crate::types::{TypedDefinition, TypedExpr, TypedExprKind, TypedLambda};
 
 pub struct CheckedBody<'p> {
+    definition: &'p TypedExpr,
     lambda: &'p TypedLambda,
     function: Option<BindingId>,
 }
 
 impl<'p> CheckedBody<'p> {
-    pub fn of_function(function: BindingId, lambda: &'p TypedLambda) -> Self {
-        Self {
+    pub fn of_function(definition: &'p TypedDefinition) -> Option<Self> {
+        let TypedExprKind::Fn(lambda) = &definition.value.kind else {
+            return None;
+        };
+        Some(Self {
+            definition: &definition.value,
             lambda,
-            function: Some(function),
-        }
+            function: Some(definition.binding),
+        })
     }
 
-    pub fn of_closure(lambda: &'p TypedLambda) -> Self {
-        Self {
+    pub fn of_closure<'c>(&self, lambda: &'c TypedLambda) -> CheckedBody<'c>
+    where
+        'p: 'c,
+    {
+        CheckedBody {
+            definition: self.definition,
             lambda,
             function: None,
         }
+    }
+
+    pub fn definition(&self) -> &'p TypedExpr {
+        self.definition
     }
 
     pub fn facts<'w>(&self, rules: &'w LoanRules<'w>) -> BodyFacts<'w>

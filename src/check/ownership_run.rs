@@ -102,7 +102,7 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
     }
 
     fn refused(verdict: OwnershipVerdict) -> RefusedOwnership {
-        let mut diagnostics = verdict.postponed;
+        let mut diagnostics = verdict.postponed.until_confirmed;
         diagnostics.extend(verdict.part_moves.into_decided());
         RefusedOwnership {
             diagnostics,

@@ -92,6 +92,8 @@ A closure that only calls `b` takes it when the function that returned `b` is em
 
 One signature serves every call, so one call `(same (fn () (eat s)))`, whose closure moves `s`, makes the result of each call of `same` an `impl FnOnce`.
 
+The compiler knows this only when the program has no other error. Beside another error, it leaves out the `L0510` of a block's local when the closure that borrows the local captures, at any depth, a closure that a call returned or a parameter holds.
+
 A closure leaves a block only when something takes the value of the block. A block in statement position drops the closure at once, so `(do (let (m 3) (fn () (+ (len n) m))) (println n))` runs, and so does a block that a `rust` template is passed and does not write.
 
 A returned closure has a drop, which Rust runs after it drops the locals of the block, so `(let (m 3) (same (fn () (+ (len n) m))))` is `L0510` even in statement position. So is a block bound to a name that nothing reads, or to `_`, because Rust counts the binding as a use.

@@ -1,13 +1,14 @@
 use super::access::Access;
+use super::closure::Closure;
 use super::conflict_parts::{ConflictParts, NamedHolder};
 use super::labeled_spans::LabeledSpans;
 use super::later_use::LaterUse;
 use super::lending::Lending;
 use super::loan_conflict_problems::LoanConflictProblems;
 use super::loan_holder::LoanHolder;
-use super::loan_problems::LoanProblem;
 use super::place_access::PlaceAccess;
 use crate::core::BindingArena;
+use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
 pub struct LoanConflict<'b> {
@@ -47,14 +48,17 @@ impl<'b> LoanConflict<'b> {
         spans
     }
 
-    pub fn problem(&self, bindings: &BindingArena) -> LoanProblem {
+    pub fn diagnostic(&self, bindings: &BindingArena) -> Diagnostic {
         let wording = LoanConflictProblems::new(self.parts(bindings));
-        let diagnostic = self.conflicting.conflict(&wording);
-        if self.conflicting.depends_on_emitted_closure_kinds() {
-            LoanProblem::until_kinds_are_emitted(diagnostic)
-        } else {
-            LoanProblem::conflict(diagnostic)
-        }
+        self.conflicting.conflict(&wording)
+    }
+
+    pub fn depends_on_emitted_closure_kinds(&self) -> bool {
+        self.conflicting.depends_on_emitted_closure_kinds()
+    }
+
+    pub fn is_over_a_capture_of(&self, closure: &Closure<'_>) -> bool {
+        closure.mentions(self.lending.lent().root())
     }
 
     fn parts(&self, bindings: &BindingArena) -> ConflictParts {

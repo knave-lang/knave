@@ -44,12 +44,9 @@ impl<'p> TraitReceiver<'p> {
     }
 
     fn another_method_may_run(&self, implementor: &Type) -> bool {
-        matches!(implementor, Type::Generic(_)) || self.must_name_its_trait(implementor)
-    }
-
-    pub(super) fn must_name_its_trait(&self, implementor: &Type) -> bool {
         let rust_types = self.program.declarations.types().rust_types();
-        RustDefinedTypes::new(rust_types).include(implementor)
+        matches!(implementor, Type::Generic(_))
+            || RustDefinedTypes::new(rust_types).include(implementor)
             || self.shares_its_name_with_a_known_method()
     }
 

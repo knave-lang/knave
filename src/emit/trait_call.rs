@@ -33,37 +33,14 @@ impl<'w, 'a> TraitCall<'w, 'a> {
     }
 
     pub(super) fn code(self, program: &TypedProgram, call: PassedCall) -> Code {
-        let (form, early) = self.arranged(program, call);
+        let form = self.form(program, call.arguments);
+        let early = Self::early_arguments(program, call, form);
         let callee = self.callee(form, call.arguments);
         let mut arguments = TraitArguments::new(program, self.writer, form);
         ArgumentBindings::of(&early, call, &mut arguments).around(|passed| match form {
             TraitCallForm::Method(_) => Self::method_call(callee, passed),
             _ => ArgumentList::of(passed).after(callee),
         })
-    }
-
-    fn arranged(
-        &self,
-        program: &TypedProgram,
-        call: PassedCall,
-    ) -> (TraitCallForm, EarlyArguments) {
-        let form = self.form(program, call.arguments);
-        let early = EarlyArguments::of_trait_call(program, call, form.receiver_loan());
-        if early.part_a_function_from_its_locals(program, call)
-            && self.may_leave_out_its_trait(program, call.arguments)
-        {
-            (
-                form.lending_a_changed_receiver_last(),
-                EarlyArguments::none(),
-            )
-        } else {
-            (form, early)
-        }
-    }
-
-    fn may_leave_out_its_trait(&self, program: &TypedProgram, arguments: &[TypedArgument]) -> bool {
-        self.method.info().receiver.is_some()
-            && !(self.receiver(program)).must_name_its_trait(Self::implementor(arguments))
     }
 
     fn form(&self, program: &TypedProgram, arguments: &[TypedArgument]) -> TraitCallForm {
@@ -84,6 +61,21 @@ impl<'w, 'a> TraitCall<'w, 'a> {
 
     fn receiver<'p>(&'p self, program: &'p TypedProgram) -> TraitReceiver<'p> {
         TraitReceiver::new(program, &self.method, self.paths.scope())
+    }
+
+    fn early_arguments(
+        program: &TypedProgram,
+        call: PassedCall,
+        form: TraitCallForm,
+    ) -> EarlyArguments {
+        let early = EarlyArguments::of_trait_call(program, call, form.receiver_loan());
+        let keeps_its_arguments =
+            form.is_a_method_call() && early.part_a_function_from_its_locals(program, call);
+        if keeps_its_arguments {
+            EarlyArguments::none()
+        } else {
+            early
+        }
     }
 
     fn callee(&self, form: TraitCallForm, arguments: &[TypedArgument]) -> Code {

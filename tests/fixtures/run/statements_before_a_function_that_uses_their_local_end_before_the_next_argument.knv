@@ -1,3 +1,6 @@
+(defstruct crate
+  :items (vec int))
+
 (deftrait viewed
   (see!
     (fn ((mut self)
@@ -5,19 +8,20 @@
          int)
       int)))
 
-(impl viewed (vec int)
-  (see! (xs shorten n)
+(impl viewed crate
+  (see! (c shorten n)
     (println "call")
-    (push! xs (len (shorten " abc ")))
-    (+ n (len xs))))
+    (push! (:items c)
+           (len (shorten " abc ")))
+    (+ n (len (:items c)))))
 
 (deftrait sized
   (size (fn ((ref self)) int)))
 
-(impl sized (vec int)
-  (size (xs)
+(impl sized crate
+  (size (c)
     (println "size")
-    (len xs)))
+    (len (:items c))))
 
 (defstruct guard
   :name string)
@@ -35,11 +39,10 @@
   :text (ref str))
 
 (type a-local-borrow
-  (where ((a viewed sized))
-    (fn (a (ref str)) int)))
+  (fn (crate (ref str)) int))
 
-(defn a-local-borrow (xs text)
-  (see! xs
+(defn a-local-borrow (c text)
+  (see! c
         (do
           (local g (named "guard"))
           (local r text)
@@ -47,38 +50,39 @@
           (fn ((s (ref str)))
             (println "in" (len r))
             (trim s)))
-        (size xs)))
+        (size c)))
 
 (type a-matched-borrow
-  (where ((a viewed sized))
-    (fn (a (ref str)) int)))
+  (fn (crate (ref str)) int))
 
-(defn a-matched-borrow (xs text)
-  (see! xs
+(defn a-matched-borrow (c text)
+  (see! c
         (match (pair (named "matched") text)
           ((pair g r)
            (println "open" (:name g))
            (fn ((s (ref str)))
              (println "in" (len r))
              (trim s))))
-        (size xs)))
+        (size c)))
 
 (type a-borrow-beside-a-guard
-  (where ((a viewed sized))
-    (fn (a (ref str)) int)))
+  (fn (crate (ref str)) int))
 
-(defn a-borrow-beside-a-guard (xs text)
-  (see! xs
+(defn a-borrow-beside-a-guard (c text)
+  (see! c
         (do
           (local held (->view :guard (named "field") :text text))
           (println "open")
           (fn ((s (ref str)))
             (println "in" (len (:text held)))
             (trim s)))
-        (size xs)))
+        (size c)))
 
 (defn main ()
   (local text (str "outer"))
-  (println (a-local-borrow (vec 1 2) (as-str text)))
-  (println (a-matched-borrow (vec 1 2) (as-str text)))
-  (println (a-borrow-beside-a-guard (vec 1 2) (as-str text))))
+  (println (a-local-borrow (->crate :items (vec 1 2))
+                           (as-str text)))
+  (println (a-matched-borrow (->crate :items (vec 1 2))
+                             (as-str text)))
+  (println (a-borrow-beside-a-guard (->crate :items (vec 1 2))
+                                    (as-str text))))

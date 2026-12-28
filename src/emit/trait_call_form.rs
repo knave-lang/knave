@@ -29,11 +29,8 @@ impl TraitCallForm {
         }
     }
 
-    pub(super) fn lending_a_changed_receiver_last(self) -> Self {
-        match self {
-            Self::BorrowedPath(ReferenceKind::Mutable, _) => Self::Method(ReceiverKind::Mutable),
-            form => form,
-        }
+    pub(super) fn is_a_method_call(self) -> bool {
+        matches!(self, Self::Method(_))
     }
 
     pub(super) fn receiver_loan(self) -> ReceiverLoan {

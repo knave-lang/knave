@@ -230,7 +230,7 @@ A trait method call always keeps such an argument.
 
 A `do` or a sure `match` that ends in such a function first runs its other forms, in a block that drops their locals: `(see! xs (do (println (len xs)) trim) (len xs))` starts with `{ println!(..); }`.
 
-If a trait method call's function uses one of those locals, all live until the call returns if the method has no receiver, the value's type comes from Rust, or Rust's prelude or another trait in scope has a method of that name.
+If a trait method call's function uses one of those locals, all live until the call returns when the method has no receiver or the call [names its trait](#call-sites).
 
 Otherwise, the `do` stays in the call, and a `(mut self)` method is called as `x.see(..)`, lending `x` last.
 

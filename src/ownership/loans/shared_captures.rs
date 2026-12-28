@@ -138,9 +138,9 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
     }
 
     fn moves(&self, point: PointId, local: BindingId) -> bool {
-        let whole = LoanPlace::whole(local);
         (self.beside.graph.facts(point).accesses().iter())
-            .filter_map(|access| access.excluding(&whole, &SharedLoan))
+            .filter(|access| access.place().root() == local)
+            .filter_map(|access| access.excluding(access.place(), &SharedLoan))
             .any(|access| access.takes_the_place())
     }
 }

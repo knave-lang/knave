@@ -18,13 +18,6 @@ impl LoanPlace {
         })
     }
 
-    pub fn whole(root: BindingId) -> Self {
-        Self {
-            root,
-            fields: Vec::new(),
-        }
-    }
-
     pub fn holder_at(mut self, depth: usize) -> Self {
         self.fields.truncate(depth);
         self

@@ -44,6 +44,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [closure-choices](language/closure-choices.md) | which functions the branches of an `if` or the arms of a `match` can give together, `L0523` |
 | [lifetimes](language/lifetimes.md) | the lifetimes in an emitted signature or type |
 | [loans](language/loans.md) | how long a borrow lasts, temporaries and `owner` bindings, and borrows of locals, `L0510` |
+| [loans-beneath-references](language/loans-beneath-references.md) | which loans a borrow keeps from behind its reference, and what a reference to a reference lends |
 | [lost-borrows](language/lost-borrows.md) | what a value lends after a call or a store that hides which borrow it takes, and the loans of a replaced field |
 | [moves-and-updates](language/moves-and-updates.md) | moves, field reads, `set!`, `assoc` and `update` |
 | [parameter-modes](language/parameter-modes.md) | whether an unwritten parameter is copied, borrowed, changed or owned, and which types are Copy |

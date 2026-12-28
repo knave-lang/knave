@@ -2,16 +2,22 @@ use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedArgument};
 
 pub struct ExtraLayers<'a> {
-    argument: &'a TypedArgument,
+    borrow: Borrow,
+    passed: &'a Type,
     parameter: Option<&'a Type>,
 }
 
 impl<'a> ExtraLayers<'a> {
     pub fn of(argument: &'a TypedArgument, parameter: Option<&'a Type>) -> Self {
         Self {
-            argument,
+            borrow: argument.borrow,
+            passed: &argument.value.ty,
             parameter,
         }
+    }
+
+    pub fn passing(self, passed: &'a Type) -> Self {
+        Self { passed, ..self }
     }
 
     pub fn collapse_written(arguments: &mut [TypedArgument], parameters: &[Type]) {
@@ -24,15 +30,23 @@ impl<'a> ExtraLayers<'a> {
     }
 
     pub fn count(&self) -> usize {
-        match self.argument.borrow {
+        match self.borrow {
             Borrow::Deref(layers) | Borrow::Collapse(layers) => layers,
-            _ => (self.parameter.filter(|parameter| parameter.is_reference()))
-                .map_or(0, |parameter| self.beyond(parameter)),
+            _ => self.beyond_the_parameter(),
         }
     }
 
+    pub fn count_after_the_pin(&self) -> usize {
+        self.count().max(self.beyond_the_parameter())
+    }
+
+    fn beyond_the_parameter(&self) -> usize {
+        (self.parameter.filter(|parameter| parameter.is_reference()))
+            .map_or(0, |parameter| self.beyond(parameter))
+    }
+
     fn beyond(&self, parameter: &Type) -> usize {
-        (self.argument.value.ty.depth_of_references_and_muts())
+        (self.passed.depth_of_references_and_muts())
             .saturating_sub(parameter.depth_of_references_and_muts())
     }
 }
@@ -85,6 +99,20 @@ mod tests {
             let taken_off = LayersFixture::count(borrow, Some(&borrowed));
             assert_eq!(taken_off, 2, "{borrow:?}");
         }
+    }
+
+    #[test]
+    fn a_pinned_type_takes_off_the_references_that_the_first_check_left() {
+        let borrowed = Type::shared(Type::bool());
+        let argument = LayersFixture::twice_borrowed(Borrow::Deref(1));
+        let passed = Type::shared(Type::shared(borrowed.clone()));
+        let after_the_pin = |parameter| {
+            ExtraLayers::of(&argument, Some(parameter))
+                .passing(&passed)
+                .count_after_the_pin()
+        };
+        assert_eq!(after_the_pin(&borrowed), 2);
+        assert_eq!(after_the_pin(&passed), 1);
     }
 
     #[test]

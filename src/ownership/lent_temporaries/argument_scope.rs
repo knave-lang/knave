@@ -1,10 +1,11 @@
+use super::emitted_parameters::EmittedParameters;
 use super::lent_value::LentValue;
 use super::reached_value::ReachedValue;
 use crate::ownership::bound_locals::BoundLocals;
 use crate::ownership::kept_temporary_problems::KeptValue;
 use crate::ownership::result_source::ResultSource;
 use crate::types::owners::BuiltParts;
-use crate::types::{SingleInstantiations, TypedArgument, TypedBinder, TypedExpr};
+use crate::types::{TypedArgument, TypedBinder, TypedExpr};
 
 pub struct ArgumentScope<'b, 'p, 'e> {
     argument: &'e TypedArgument,
@@ -38,9 +39,10 @@ impl<'b, 'p, 'e> ArgumentScope<'b, 'p, 'e> {
     pub(super) fn kept_by(
         &self,
         parameter: &TypedBinder,
-        instantiations: &SingleInstantiations,
+        emitted: &EmittedParameters,
     ) -> ResultSource<'e> {
-        ResultSource::kept_by_closure(&parameter.ty, self.argument, instantiations)
+        let copied_through = emitted.references_copied_through(self.argument, parameter);
+        ResultSource::kept_by_closure(&parameter.ty, self.argument, copied_through)
     }
 
     pub(super) fn dropped_in_function(

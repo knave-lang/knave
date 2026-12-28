@@ -1,5 +1,6 @@
 mod argument_scope;
 mod argument_walk;
+mod emitted_parameters;
 mod lenders;
 mod lent_temporary;
 mod lent_value;

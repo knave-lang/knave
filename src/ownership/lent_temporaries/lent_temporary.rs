@@ -1,5 +1,6 @@
 use super::argument_scope::ArgumentScope;
 use super::argument_walk::ArgumentWalk;
+use super::emitted_parameters::EmittedParameters;
 use super::lenders::Lenders;
 use super::lent_value::LentValue;
 use crate::core::BindingId;
@@ -20,6 +21,7 @@ use crate::types::{
 pub struct LentTemporary<'p> {
     lenders: Lenders<'p>,
     copy: CopyRules<'p>,
+    emitted_parameters: EmittedParameters<'p>,
 }
 
 impl<'p> LentTemporary<'p> {
@@ -37,6 +39,7 @@ impl<'p> LentTemporary<'p> {
                 constants: PromotedConstants::new(program),
             },
             copy: CopyRules::new(&program.declarations, &program.generics),
+            emitted_parameters: EmittedParameters::new(program),
         }
     }
 
@@ -58,7 +61,7 @@ impl<'p> LentTemporary<'p> {
         let owned_parameters = OwnedParameters::default();
         let locals = (scope.walked_locals(), scope.argument_locals());
         let walk = ArgumentWalk::new(&self.lenders, &owned_parameters, locals);
-        let reached = walk.first_temporary([scope.kept_by(parameter, self.instantiations())])?;
+        let reached = walk.first_temporary([scope.kept_by(parameter, &self.emitted_parameters)])?;
         let kind = self.kind_of_kept(scope, result, reached.value());
         Some(LentValue::of(reached, kind))
     }
@@ -99,7 +102,7 @@ impl<'p> LentTemporary<'p> {
         let owned_parameters = result.owned_parameters();
         let locals = (function_locals, scope.argument_locals());
         let walk = ArgumentWalk::new(&self.lenders, &owned_parameters, locals);
-        let reached = walk.first_temporary([scope.kept_by(parameter, self.instantiations())])?;
+        let reached = walk.first_temporary([scope.kept_by(parameter, &self.emitted_parameters)])?;
         let value = reached.value();
         let search = OwnedParameterSearch {
             lent: self,

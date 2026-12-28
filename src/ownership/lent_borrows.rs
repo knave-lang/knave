@@ -5,7 +5,7 @@ use super::bound_closures::BoundClosures;
 use super::lent_borrow_problems::{
     AliasLabel, LentBorrowProblems, LentCall, LentLocal, LentParameter, PassedParameter,
 };
-use super::local_borrows::LocalBorrows;
+use super::local_borrows::{LocalBorrows, OwnedFields};
 use super::parameter_owner::ParameterOwner;
 use super::promoted_constants::PromotedConstants;
 use crate::core::BindingId;
@@ -57,7 +57,8 @@ impl<'p> LentBorrows<'p> {
         };
         let closures = self.lending_closures(&definition.value);
         let constants = PromotedConstants::new(self.program);
-        let borrows = LocalBorrows::dropped_in(function, ParameterOwner::Function, constants);
+        let borrows = LocalBorrows::dropped_in(function, ParameterOwner::Function, constants)
+            .and_through(OwnedFields::new(self.program));
         Self::local_calls(&definition.value)
             .into_iter()
             .filter_map(|(called, arguments)| Some((called, closures.get(&called)?, arguments)))

@@ -7,7 +7,7 @@ use super::promoted_divisions::{Division, DivisionOperand, PromotedDivisions};
 use crate::core::{ParsedTemplate, PromotedCalls, TemplateExpression};
 use crate::types::{
     ClauseChoice, PassedCall, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram,
+    TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -34,7 +34,10 @@ impl<'p> PromotedConstants<'p> {
         let built = if self.definitions.names_an_inlined_template(borrowed) {
             DroppedValue::InlinedTemplate(borrowed.span)
         } else if PassedCall::of(borrowed).is_some()
-            || matches!(borrowed.kind, TypedExprKind::Control(_))
+            || matches!(
+                borrowed.kind,
+                TypedExprKind::Control(_) | TypedExprKind::Struct(TypedStructExpr::New(..))
+            )
         {
             DroppedValue::Temporary(borrowed.span)
         } else {

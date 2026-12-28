@@ -1,3 +1,6 @@
+(defstruct guest
+  :name string)
+
 (defn in-a-push ()
   (local shown
     (fn ((name (ref str))) name))
@@ -29,7 +32,25 @@
                       (shown (as-str own)))
                last))))
 
+(defn from-a-field ()
+  (local shown
+    (fn ((name (ref str))) name))
+  (println (match (->guest :name (str "Zoe"))
+             (own (shown (as-str (:name own))))))
+  (println (do
+             (local guests
+               (vec (->guest :name (str "Bo"))))
+             (shown (as-str (:name (at guests 0)))))))
+
+(defn from-a-field-of-a-temporary ()
+  (local shown
+    (fn ((name (ref str))) name))
+  (println (do
+             (shown (as-str (:name (->guest :name (str "Cy"))))))))
+
 (defn main ()
   (in-a-push)
   (in-a-recur)
-  (in-a-recur-from-a-loop-value))
+  (in-a-recur-from-a-loop-value)
+  (from-a-field)
+  (from-a-field-of-a-temporary))

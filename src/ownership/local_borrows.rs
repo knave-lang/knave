@@ -1,6 +1,8 @@
 mod local_borrow;
+mod owned_fields;
 
 pub(super) use local_borrow::{BorrowHolder, DroppedBorrow, LocalBorrow};
+pub(super) use owned_fields::OwnedFields;
 
 use super::dropped_value::DroppedValue;
 use super::owned_values::OwnedValues;
@@ -22,6 +24,7 @@ enum BorrowRoots<'e> {
 pub(super) struct LocalBorrows<'e> {
     lambda: &'e TypedLambda,
     roots: BorrowRoots<'e>,
+    lending_fields: Option<OwnedFields<'e>>,
 }
 
 impl<'e> LocalBorrows<'e> {
@@ -33,6 +36,14 @@ impl<'e> LocalBorrows<'e> {
         Self {
             lambda,
             roots: BorrowRoots::Dropped(OwnedValues::new(lambda, owner), constants),
+            lending_fields: None,
+        }
+    }
+
+    pub(super) fn and_through(self, fields: OwnedFields<'e>) -> Self {
+        Self {
+            lending_fields: Some(fields),
+            ..self
         }
     }
 
@@ -40,6 +51,7 @@ impl<'e> LocalBorrows<'e> {
         Self {
             lambda,
             roots: BorrowRoots::Lent(parameter),
+            lending_fields: None,
         }
     }
 
@@ -58,6 +70,9 @@ impl<'e> LocalBorrows<'e> {
             TypedExprKind::Call(callee, arguments) if expr.ty.holds_reference() => {
                 self.borrowing_call(expr.span, callee, arguments)
             }
+            TypedExprKind::Struct(TypedStructExpr::Field(..)) if expr.ty.is_reference() => {
+                (self.lent_by_the_owner_of(expr)).map(|lent| LocalBorrow::new(expr.span, lent))
+            }
             TypedExprKind::Struct(TypedStructExpr::New(owner, fields)) => {
                 self.borrowing_field(*owner, fields)
             }
@@ -66,6 +81,15 @@ impl<'e> LocalBorrows<'e> {
             }
             TypedExprKind::Control(control) => self.returned_from(control),
             _ => None,
+        }
+    }
+
+    fn lent_by_the_owner_of(&self, field: &'e TypedExpr) -> Option<DroppedBorrow<'e>> {
+        let owner = self.lending_fields?.owner_of(field)?;
+        if owner.ty.is_reference() {
+            self.returned(owner).map(|found| found.borrow)
+        } else {
+            self.dropped_root(owner)
         }
     }
 

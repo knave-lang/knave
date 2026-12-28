@@ -1,23 +1,18 @@
 use super::{
-    EmittedParameters, MethodElisions, MethodSignature, ResultClosures, ResultPositions,
-    TraitMethodElisions,
+    EmittedParameters, ImplementedMethods, MethodSignature, ResultClosures, SharedLifetimes,
 };
-use crate::types::{
-    DefinitionTable, HiddenValues, Pipelines, Type, TypePosition, TypedDefinition, TypedProgram,
-};
+use crate::types::{HiddenValues, Pipelines, Type, TypePosition, TypedDefinition, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub struct HiddenResults<'a> {
     program: &'a TypedProgram,
-    definitions: &'a DefinitionTable<'a>,
     pipelines: Pipelines<'a>,
 }
 
 impl<'a> HiddenResults<'a> {
-    pub fn new(program: &'a TypedProgram, definitions: &'a DefinitionTable<'a>) -> Self {
+    pub fn new(program: &'a TypedProgram) -> Self {
         Self {
             program,
-            definitions,
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
         }
     }
@@ -67,9 +62,9 @@ impl<'a> HiddenResults<'a> {
             _ if definition.is_trait_method(traits) => {
                 self.position_of_method(definition, parameters)
             }
-            Some(lambda) => {
-                ResultPositions::new(self.program).of_function(definition, lambda, parameters)
-            }
+            Some(lambda) => SharedLifetimes::new(self.program)
+                .result_tie_of_function_taking(parameters, definition, lambda)
+                .position(),
             None => TypePosition::StaticResult,
         }
     }
@@ -79,14 +74,14 @@ impl<'a> HiddenResults<'a> {
         definition: &TypedDefinition,
         parameters: &[Type],
     ) -> TypePosition {
-        let elisions = TraitMethodElisions::new(self.program);
-        let methods = MethodElisions::new(self.program, self.definitions, &elisions);
         let method = MethodSignature {
             definition,
             ty: &definition.value.ty,
-            receiver: methods.receiver(definition.binding),
+            receiver: ImplementedMethods::new(self.program).receiver(definition.binding),
         };
-        let lifetimes = methods.lifetimes(definition.binding);
-        ResultPositions::new(self.program).of_method(&method, &lifetimes, parameters)
+        let lifetimes = (self.program.ownership.method_lifetimes).of(definition.binding);
+        SharedLifetimes::new(self.program)
+            .result_tie_of_method_taking(parameters, &method, &lifetimes)
+            .position()
     }
 }

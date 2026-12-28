@@ -52,9 +52,7 @@ impl CallTies for ResultTies<'_> {
 
     fn closures_in_the_result_of(&self, callee: &TypedExpr) -> ResultClosures {
         match self.definitions.called_definition(callee) {
-            Some(definition) => {
-                HiddenResults::new(self.program, &self.definitions).closures_from(definition)
-            }
+            Some(definition) => HiddenResults::new(self.program).closures_from(definition),
             None => ResultClosures::FromArguments,
         }
     }
@@ -89,7 +87,7 @@ impl<'p> ResultTies<'p> {
         if let Some(known) = self.kept_by_function.borrow().get(&definition.binding) {
             return known.clone();
         }
-        let kept = KeptArguments::new(self.program, &self.definitions).of(definition);
+        let kept = KeptArguments::new(self.program).of(definition);
         self.kept_by_function
             .borrow_mut()
             .insert(definition.binding, kept.clone());

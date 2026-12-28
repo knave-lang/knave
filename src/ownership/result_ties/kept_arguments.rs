@@ -1,21 +1,17 @@
 use super::parameters_by_copy::ParametersByCopy;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::signatures::{EmittedParameters, HiddenResults};
-use crate::types::{
-    DefinitionTable, Pipelines, ResultRegions, Type, TypedBinder, TypedDefinition, TypedProgram,
-};
+use crate::types::{Pipelines, ResultRegions, Type, TypedBinder, TypedDefinition, TypedProgram};
 
 pub struct KeptArguments<'a> {
     program: &'a TypedProgram,
-    definitions: &'a DefinitionTable<'a>,
     pipelines: Pipelines<'a>,
 }
 
 impl<'a> KeptArguments<'a> {
-    pub fn new(program: &'a TypedProgram, definitions: &'a DefinitionTable<'a>) -> Self {
+    pub fn new(program: &'a TypedProgram) -> Self {
         Self {
             program,
-            definitions,
             pipelines: Pipelines::new(program.declarations.types().rust_types()),
         }
     }
@@ -41,7 +37,7 @@ impl<'a> KeptArguments<'a> {
         &self,
         definition: &'d TypedDefinition,
     ) -> Option<&'d [Type]> {
-        HiddenResults::new(self.program, self.definitions).hidden_by(definition)?;
+        HiddenResults::new(self.program).hidden_by(definition)?;
         definition.value.ty.parameters()
     }
 

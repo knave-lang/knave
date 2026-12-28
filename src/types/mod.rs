@@ -444,7 +444,7 @@ pub use program_definitions::ProgramDefinitions;
 pub use program_reach::ProgramReach;
 pub use projection::{AssociatedType, ProjectionTable};
 pub use receiver_kind::ReceiverKind;
-pub use regions::Regions;
+pub use regions::{MethodLifetimes, Regions, TraitMethodLifetimes};
 pub use registered_template::RegisteredTemplate;
 pub use result_regions::ResultRegions;
 pub use returned_values::ReturnedValues;

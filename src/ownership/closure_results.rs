@@ -25,7 +25,7 @@ impl<'a> ClosureResults<'a> {
 
     pub fn after_regions(self) -> Self {
         Self {
-            hidden: Some(HiddenResults::new(self.program, self.definitions)),
+            hidden: Some(HiddenResults::new(self.program)),
             ..self
         }
     }

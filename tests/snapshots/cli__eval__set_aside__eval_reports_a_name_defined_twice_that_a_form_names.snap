@@ -1,0 +1,17 @@
+---
+source: tests/cli/eval/set_aside.rs
+expression: "evaluation.transcript(\"(f 1)\")"
+---
+exit code: Some(1)
+--- stdout
+--- stderr
+error[L0203]: `f` is defined more than once
+ --> session.knv:3:7
+  |
+1 | (defn f (x)
+  |       - first defined here
+2 |   x)
+3 | (defn f (x)
+  |       ^ defined again here
+  |
+  = note: run `knave doc L0203` for an explanation

@@ -1,0 +1,16 @@
+---
+source: tests/cli/eval/set_aside.rs
+expression: "evaluation.transcript(\"(make)\")"
+---
+exit code: Some(1)
+--- stdout
+--- stderr
+error[L0401]: mismatched types
+ --> session.knv:6:5
+  |
+5 |   (area (self)
+  |    ---- expected because of this signature
+6 |     "wide"))
+  |     ^^^^^^ expected `int`, found `str`
+  |
+  = note: run `knave doc L0401` for an explanation

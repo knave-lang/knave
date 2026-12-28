@@ -8,12 +8,12 @@ pub struct LargestCandidates<'t> {
     size: usize,
     first: Option<&'t NameEntry>,
     others: Vec<BindingId>,
-    uses: UseRecording,
+    uses: UseRecording<'t>,
 }
 
-impl From<UseRecording> for LargestCandidates<'_> {
+impl<'t> From<UseRecording<'t>> for LargestCandidates<'t> {
     #[inline(always)]
-    fn from(uses: UseRecording) -> Self {
+    fn from(uses: UseRecording<'t>) -> Self {
         Self {
             uses,
             ..Self::default()
@@ -49,7 +49,7 @@ impl<'t> LargestCandidates<'t> {
     #[inline(always)]
     pub fn mark_bound_winner(&self) {
         if let Some(first) = self.first.filter(|_| self.others.is_empty()) {
-            self.uses.record(first.use_mark());
+            self.uses.record(first);
         }
     }
 

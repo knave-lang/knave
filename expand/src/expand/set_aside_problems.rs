@@ -7,6 +7,7 @@ pub struct SetAsideProblems;
 impl SetAsideProblems {
     const LISTED_NAMES: usize = 3;
     const SET_ASIDE_LABEL: &'static str = "set aside";
+    const UNNAMED_FORM: &'static str = "this form";
 
     pub fn set_aside(input: &SetAsideInput<'_>, error: &Diagnostic) -> Diagnostic {
         let primary = error.primary();
@@ -28,6 +29,24 @@ impl SetAsideProblems {
             Some(missing) => helped.with_missing_name(missing.clone()),
             None => helped,
         }
+    }
+
+    pub fn set_aside_by_eval(names: &[&str], form: Span, error: &Diagnostic) -> Diagnostic {
+        let primary = error.primary();
+        let verb = if names.len() > 1 { "do" } else { "does" };
+        let listed = match names {
+            [] => Self::UNNAMED_FORM.to_string(),
+            names => Self::listed(names),
+        };
+        let note = Diagnostic::note(
+            format!("`eval` set aside {listed}, which {verb} not check"),
+            Label::new(primary.span(), primary.message()),
+        )
+        .with_note(Self::error_line(error));
+        if form.contains(primary.span()) {
+            return note;
+        }
+        note.with_label(Label::new(form, Self::SET_ASIDE_LABEL))
     }
 
     pub fn dropped_definitions(
@@ -88,9 +107,15 @@ impl SetAsideProblems {
     }
 
     fn listed_names(input: &SetAsideInput<'_>) -> String {
-        let quoted: Vec<String> = input.names.iter().map(|name| format!("`{name}`")).collect();
-        match quoted.as_slice() {
+        match input.names {
             [] => format!("`{}`", input.source),
+            names => Self::listed(names),
+        }
+    }
+
+    fn listed(names: &[&str]) -> String {
+        let quoted: Vec<String> = names.iter().map(|name| format!("`{name}`")).collect();
+        match quoted.as_slice() {
             [only] => only.clone(),
             shown if shown.len() <= Self::LISTED_NAMES => {
                 let (last, rest) = shown.split_last().expect("two names or more");

@@ -2,7 +2,7 @@ use super::exit_status::ExitStatus;
 use super::source_report::SourceReport;
 use super::stage_work::StageWork;
 use crate::check::ProgramChecker;
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::Program;
 use crate::ownership::{EnforcedOwnership, OwnershipGate};
 use crate::types::TypedProgram;
@@ -47,8 +47,15 @@ impl<'a> Checking<'a> {
         &mut self,
         program: &Program,
     ) -> Result<TypedProgram, ExitStatus> {
-        let typed = ProgramChecker::check::<Gate>(program)
-            .map_err(|diagnostics| self.report.report(&diagnostics))?;
+        self.check_unreported::<Gate>(program)
+            .map_err(|diagnostics| self.report.report(&diagnostics))
+    }
+
+    pub fn check_unreported<Gate: OwnershipGate>(
+        &mut self,
+        program: &Program,
+    ) -> Result<TypedProgram, Diagnostics> {
+        let typed = ProgramChecker::check::<Gate>(program)?;
         self.work.inferred_expressions = Some(typed.checking.inferred_expressions);
         Ok(typed)
     }

@@ -1,0 +1,20 @@
+---
+source: tests/cli/eval/set_aside.rs
+expression: "evaluation.transcript(\"(println (g 1))\")"
+---
+exit code: Some(0)
+--- stdout
+2
+--- stderr
+note: `eval` set aside `thing`, which does not check
+ --> library.knv:5:8
+  |
+5 |   (+ x "one"))
+  |        ^^^^^ this needs `number`
+  |
+ ::: session.knv:1:1
+  |
+1 | (use library thing)
+  | ------------------- set aside
+  |
+  = note: error[L0404]: `(ref str)` does not implement `number`

@@ -14,14 +14,20 @@ pub enum Location {
 }
 
 #[derive(Clone)]
+pub enum EnteredPlace {
+    File(String),
+    Forms(Vec<Span>),
+}
+
+#[derive(Clone)]
 pub struct InputLocator {
     buffered: Vec<Span>,
-    entered: String,
+    entered: EnteredPlace,
     loaders: Vec<ModuleLoader>,
 }
 
 impl InputLocator {
-    pub fn new(buffered: Vec<Span>, entered: String, loaders: Vec<ModuleLoader>) -> Self {
+    pub fn new(buffered: Vec<Span>, entered: EnteredPlace, loaders: Vec<ModuleLoader>) -> Self {
         Self {
             buffered,
             entered,
@@ -34,7 +40,10 @@ impl InputLocator {
         diagnostic: &Diagnostic,
         file_of: impl Fn(SourceId) -> String,
     ) -> Location {
-        let is_entered = |place: Span| file_of(place.source()) == self.entered;
+        let is_entered = |place: Span| match &self.entered {
+            EnteredPlace::File(name) => file_of(place.source()) == *name,
+            EnteredPlace::Forms(forms) => forms.iter().any(|form| form.contains(place)),
+        };
         if Self::involves(diagnostic, is_entered) {
             return Location::Entered;
         }
@@ -114,7 +123,7 @@ mod tests {
         fn locator(loader: usize) -> InputLocator {
             InputLocator::new(
                 vec![Self::span(Self::EARLIER), Self::span(Self::LATER)],
-                Self::file_of(Self::source(Self::ENTERED)),
+                EnteredPlace::File(Self::file_of(Self::source(Self::ENTERED))),
                 vec![ModuleLoader {
                     file: Self::MODULE_FILE.to_string(),
                     input: Self::span(loader),
@@ -228,5 +237,28 @@ mod tests {
     fn an_error_located_at_no_input_is_the_entered_inputs() {
         let error = LocationFixture::error_at(LocationFixture::PRELUDE);
         assert_eq!(LocationFixture::locate(&error), Location::Entered);
+    }
+
+    #[test]
+    fn an_error_inside_the_entered_forms_of_a_buffered_input_is_their_own() {
+        let form = Span::new(LocationFixture::source(LocationFixture::EARLIER), 4..8);
+        let locator = InputLocator::new(
+            vec![Span::new(form.source(), 0..20)],
+            EnteredPlace::Forms(vec![form]),
+            Vec::new(),
+        );
+        let error_at = |place| {
+            let error = Diagnostic::error(
+                DiagnosticCode::UNBOUND_NAME,
+                "an error",
+                Label::new(Span::new(form.source(), place), "here"),
+            );
+            locator.locate(&error, LocationFixture::file_of)
+        };
+        assert_eq!(error_at(5..6), Location::Entered);
+        assert_eq!(
+            error_at(10..11),
+            Location::Buffered(Span::new(form.source(), 0..20))
+        );
     }
 }

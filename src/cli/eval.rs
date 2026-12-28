@@ -2,10 +2,12 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use super::crate_name::CrateName;
+use super::evaluation_inputs::EvaluationInputs;
 use super::evaluation_output::EvaluationOutput;
 use super::evaluation_request::EvaluationRequest;
+use super::evaluation_rounds::EvaluationRounds;
 use super::exit_status::ExitStatus;
-use super::expanded_evaluation::{CheckedEvaluation, ExpandedEvaluation};
+use super::expanded_evaluation::CheckedEvaluation;
 use super::forms_text::FormsText;
 use super::library_walk::FetchingStore;
 use super::located_program::LocatedProgram;
@@ -64,8 +66,7 @@ impl EvalCommand {
         let module = self.load_module(terminal)?;
         let anchor = module.anchor();
         let ranges = self.forms.ranges(terminal, self.module.path(), anchor)?;
-        let expanded = self.expand(terminal, module, &ranges)?;
-        let module_warnings = self.module.check(terminal, expanded.program())?.warnings;
+        let expanded = self.rounds(module, &ranges).settle(terminal)?;
         terminal
             .source_report()
             .print(&expanded.definition_notes())
@@ -73,10 +74,23 @@ impl EvalCommand {
         let Some(entry) = expanded.entry(terminal)? else {
             return Ok(ExitStatus::Success);
         };
-        let enclosing = self.forms.enclosing(anchor);
-        let shown = expanded.shown_warnings(enclosing, module_warnings);
+        let shown = expanded.shown_warnings(self.forms.enclosing(anchor));
         let checked = expanded.checked_with_printing(terminal, &entry, &shown)?;
         self.emit_and_run(terminal, checked)
+    }
+
+    fn rounds(&self, module: ModuleOfSources, ranges: &[Range<usize>]) -> EvaluationRounds<'_> {
+        let request = EvaluationRequest {
+            evaluated: self.forms.module_spans(module.anchor(), ranges),
+            module,
+            set_aside: Vec::new(),
+        };
+        let inputs = EvaluationInputs {
+            module: &self.module,
+            forms: &self.forms,
+            output: self.output.as_ref(),
+        };
+        EvaluationRounds::new(inputs, request)
     }
 
     fn emit_and_run(
@@ -86,24 +100,6 @@ impl EvalCommand {
     ) -> Result<ExitStatus, ExitStatus> {
         let emitted = terminal.emission()?.emit(&checked.program)?;
         self.build_and_run(terminal, &emitted, checked.printed_forms)
-    }
-
-    fn expand(
-        &self,
-        terminal: &mut Terminal,
-        module: ModuleOfSources,
-        ranges: &[Range<usize>],
-    ) -> Result<ExpandedEvaluation, ExitStatus> {
-        let request = EvaluationRequest {
-            evaluated: self.forms.module_spans(module.anchor(), ranges),
-            module,
-        };
-        terminal
-            .expansion()
-            .sessions()
-            .within_evaluation(&request, |session| {
-                ExpandedEvaluation::new(session, &request, &self.forms, self.output.as_ref())
-            })
     }
 
     fn load_module(&self, terminal: &mut Terminal) -> Result<ModuleOfSources, ExitStatus> {

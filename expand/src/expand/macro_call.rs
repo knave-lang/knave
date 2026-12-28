@@ -2,7 +2,6 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::Expander;
 use super::context::DefinitionContext;
 use super::expanded_call::ExpandedCall;
 use super::expansion::Expansion;
@@ -14,6 +13,7 @@ use super::problems::ExpandProblems;
 use super::returned_arguments::ReturnedArguments;
 use super::shape::{Shape, WrittenDefiner};
 use super::spliced_forms::SplicedForm;
+use super::{Expander, reach_record::Written};
 use crate::core::{
     BindingId, BindingKind, DefinitionForm, Expr, KernelForm, Lambda, ModulePath, Namespace,
 };
@@ -410,9 +410,8 @@ impl Expander<'_> {
 
     pub(super) fn compile_pending_macros(&mut self) {
         for (binding, definition) in self.tables.macros.pending() {
-            let compiled =
-                self.within_top_level_form(|expander| expander.compile_macro(binding, &definition));
-            if let Err(diagnostic) = compiled {
+            let compile = |expander: &mut Self| expander.compile_macro(binding, &definition);
+            if let Err(diagnostic) = self.within_top_level_form(compile) {
                 self.problems.report(diagnostic);
             }
         }
@@ -423,6 +422,7 @@ impl Expander<'_> {
         binding: BindingId,
         definition: &Form,
     ) -> Result<Rc<Closure>, Diagnostic> {
+        self.records.reach.begin(Written::Macro(binding));
         self.tables.macro_origins.introducing_macros.define(
             binding,
             self.tables

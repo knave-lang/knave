@@ -1,13 +1,11 @@
 ---
-source: tests/cli.rs
-expression: eval.assert_exit_code(1).stderr()
+source: tests/cli/eval/project.rs
+expression: eval.assert_exit_code(0).stderr()
 ---
-error[L0206]: importing `sub/c` creates a cycle
+note: `eval` set aside this form, which does not check
  --> sub/c.knv:1:6
   |
 1 | (use sub/c)
   |      ^^^^^ this import closes the cycle
   |
-  = note: the modules import each other: sub/c -> sub/c
-  = help: move the shared definitions into a module that both can import
-  = note: run `knave doc L0206` for an explanation
+  = note: error[L0206]: importing `sub/c` creates a cycle

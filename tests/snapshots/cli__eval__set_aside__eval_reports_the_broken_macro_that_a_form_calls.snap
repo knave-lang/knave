@@ -1,0 +1,15 @@
+---
+source: tests/cli/eval/set_aside.rs
+expression: "evaluation.transcript(\"(twice 1)\")"
+---
+exit code: Some(1)
+--- stdout
+--- stderr
+error[L0336]: `let` takes a list of bindings
+ --> session.knv:2:3
+  |
+2 |   (let))
+  |   ^^^^^ this has no list of bindings
+  |
+  = help: write it as `(let (name value) body ...)`
+  = note: run `knave doc L0336` for an explanation

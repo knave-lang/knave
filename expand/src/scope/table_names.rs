@@ -13,5 +13,5 @@ pub(super) struct TableNames<'t> {
     pub(super) entries: &'t FxHashMap<(Rc<str>, Namespace), NameEntries>,
     pub(super) prelude: &'t PreludeNames,
     pub(super) indexes: &'t NameIndexes,
-    pub(super) uses: UseRecording,
+    pub(super) uses: UseRecording<'t>,
 }

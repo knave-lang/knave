@@ -11,6 +11,7 @@ use super::hidden_kernel_type::HiddenKernelType;
 use super::macro_call_lookup::MacroCallLookup;
 use super::namespace_problems::NamespaceProblems;
 use super::problems::ExpandProblems;
+use super::reach_record::Defined;
 use super::recorded_inputs::BoundName;
 use crate::core::{BindingId, BindingInfo, BindingKind, ModuleId, Namespace};
 use crate::diagnostic::Diagnostic;
@@ -101,14 +102,16 @@ impl Expander<'_> {
         binding: BindingId,
         span: Span,
     ) -> Result<(), Diagnostic> {
-        self.recorded_inputs.note_bound(span, || {
+        self.records.inputs.note_bound(span, || {
             Some(BoundName {
                 name: symbol.shared_name(),
                 namespace,
                 span,
             })
         });
+        self.records.reach.define(Defined::Import(binding));
         self.bind_over_failed(symbol, namespace, binding, Phase::Runtime)
+            .inspect_err(|existing| self.records.reach.define(Defined::Global(*existing)))
             .map_err(|existing| {
                 ExpandProblems::duplicate(
                     symbol.name(),
@@ -132,7 +135,7 @@ impl Expander<'_> {
 
     fn note_bound(&mut self, binder: &Form, namespace: Namespace) {
         let tables = &self.tables;
-        self.recorded_inputs.note_bound(binder.span(), || {
+        self.records.inputs.note_bound(binder.span(), || {
             let symbol = binder
                 .as_symbol()
                 .filter(|_| !tables.scopes.introductions().carried_by_binder(binder))?;
@@ -163,8 +166,14 @@ impl Expander<'_> {
         Self::reject_keyword_binder(symbol.name(), span)?;
         let info = BindingInfo::new(symbol.shared_name(), kind, Some(span));
         let binding = self.tables.bindings.add(info);
+        if kind.defining_module().is_some() {
+            self.records.reach.define(Defined::Global(binding));
+        }
         self.bind_over_failed(symbol, namespace, binding, phase)
-            .inspect_err(|_| self.remember_duplicate_definition(symbol, binding))
+            .inspect_err(|existing| {
+                self.records.reach.define(Defined::Global(*existing));
+                self.remember_duplicate_definition(symbol, binding);
+            })
             .map_err(|existing| {
                 ExpandProblems::duplicate(
                     symbol.name(),

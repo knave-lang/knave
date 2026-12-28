@@ -9,6 +9,7 @@ use super::module_body::PendingItem;
 use super::module_load_site::ModuleLoadSite;
 use super::module_path_problems::ModulePathProblems;
 use super::problems::{ExpandProblems, MissingExportRemedy};
+use super::reach_record::Used;
 use super::shape::Shape;
 use super::text_module_load::TextModuleLoad;
 use super::text_module_record::TextModuleRecord;
@@ -92,7 +93,7 @@ impl Expander<'_> {
                     return self.loaded(id, path, span);
                 }
                 let source = self.sources.add(name, text);
-                self.recorded_inputs.note_loaded(source);
+                self.records.inputs.note_loaded(source);
                 Ok(DeepRecursion::guard(|| {
                     self.load_source_module(path.clone(), &[source])
                 }))
@@ -111,8 +112,7 @@ impl Expander<'_> {
         let forms = self.read_sources(sources);
         let first = *sources.first().expect("a source module has a source");
         self.import_base(id, &path, Span::new(first, 0..0));
-        let record = self.modules.get(id);
-        let scopes = record.scopes();
+        let scopes = self.modules.get(id).scopes();
         let scoped = forms
             .into_iter()
             .map(|mut form| {
@@ -121,8 +121,7 @@ impl Expander<'_> {
                 form
             })
             .collect();
-        let module = self.text_modules.empty_module(id, &path, first);
-        self.expand_module_body(module, scoped);
+        self.expand_module_body(self.text_modules.empty_module(id, &path, first), scoped);
         self.modules.finish_loading(id);
         id
     }
@@ -160,6 +159,7 @@ impl Expander<'_> {
             .use_path(&shape, &items[1])
             .and_then(|path| self.load_module(&path, span).map(|target| (path, target)))
             .inspect_err(|_| self.bind_failed_imports(listed, context))?;
+        self.records.reach.note(Used::Module(target));
         let names = self.import_names(target, &path, listed, &shape, context)?;
         let introductions = self.tables.scopes.introductions();
         let written_in_source = items[..Self::USE_HEAD_PARTS]
@@ -304,7 +304,7 @@ impl Expander<'_> {
 
     fn read_module(&mut self, source: SourceId) -> Vec<Form> {
         match Reader::new(self.sources.file(source)).read() {
-            Ok(forms) => forms,
+            Ok(forms) => self.records.set_aside.taken_from(forms),
             Err(diagnostics) => {
                 self.problems.report_all(diagnostics);
                 Vec::new()

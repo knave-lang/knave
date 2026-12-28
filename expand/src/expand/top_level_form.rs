@@ -38,10 +38,15 @@ impl Expander<'_> {
         expand: impl FnOnce(&mut Self) -> T,
     ) -> T {
         let outer = self.form_budgets.spending();
-        self.form_budgets.spend_from(budget);
+        self.spend_from(budget);
         let expanded = expand(self);
-        self.form_budgets.spend_from(outer);
+        self.spend_from(outer);
         expanded
+    }
+
+    fn spend_from(&mut self, budget: BudgetId) {
+        self.form_budgets.spend_from(budget);
+        self.records.reach.switch(budget, &mut self.tables.table);
     }
 }
 

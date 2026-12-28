@@ -1,0 +1,122 @@
+use rustc_hash::FxHashMap;
+
+use super::ExpansionSession;
+use crate::core::{ModuleId, ModulePath};
+use crate::diagnostic::Diagnostics;
+use crate::expand::budget_arena::BudgetId;
+use crate::expand::evaluated_forms::EvaluatedForms;
+use crate::expand::form_records::FormRecords;
+use crate::expand::reach_record::ReachRecord;
+use crate::expand::recorded_inputs::{BoundName, LoadedModule, RecordedInputs};
+use crate::expand::set_aside_forms::SetAsideForms;
+use crate::expand::{DefinitionReach, Expander, Program, ReachNode};
+use crate::reader::Reader;
+use crate::source::{SourceId, Span};
+
+pub struct EvaluatedModule<'r> {
+    pub path: ModulePath,
+    pub sources: &'r [SourceId],
+    pub evaluated: &'r [Span],
+    pub set_aside: &'r [Span],
+}
+
+pub struct EvaluationSession<'s> {
+    session: ExpansionSession<'s>,
+    forms: Vec<Span>,
+    module_errors: Diagnostics,
+    evaluation: BudgetId,
+}
+
+pub struct EvaluationSurvey {
+    forms: Vec<Span>,
+    modules: FxHashMap<SourceId, ModuleId>,
+    inputs: RecordedInputs,
+    reach: DefinitionReach,
+}
+
+impl<'s> EvaluationSession<'s> {
+    pub fn open(mut expander: Expander<'s>, module: EvaluatedModule<'_>) -> Self {
+        let forms = Self::written_forms(&expander, module.sources);
+        expander.records = Self::records(&module, &forms);
+        let entry = expander.load_source_module(module.path, module.sources);
+        let module_errors = expander.take_diagnostics();
+        let evaluation = expander.form_budgets.open();
+        (expander.records.reach).switch(evaluation, &mut expander.tables.table);
+        Self {
+            session: ExpansionSession { expander, entry },
+            forms,
+            module_errors,
+            evaluation,
+        }
+    }
+
+    pub fn session(&mut self) -> &mut ExpansionSession<'s> {
+        &mut self.session
+    }
+
+    pub fn finish(mut self) -> (Result<Program, Diagnostics>, EvaluationSurvey) {
+        let records = std::mem::take(&mut self.session.expander.records);
+        let survey = EvaluationSurvey {
+            forms: self.forms,
+            modules: Self::modules(&self.session.expander),
+            inputs: records.inputs,
+            reach: records.reach.into_reach(self.evaluation),
+        };
+        let session = self.session;
+        let program = self
+            .module_errors
+            .into_result(())
+            .and_then(|()| session.finish());
+        (program, survey)
+    }
+
+    fn modules(expander: &Expander<'_>) -> FxHashMap<SourceId, ModuleId> {
+        let expanded = expander.tables.expanded.values();
+        expanded.map(|module| (module.source, module.id)).collect()
+    }
+
+    fn records(module: &EvaluatedModule<'_>, forms: &[Span]) -> FormRecords {
+        FormRecords {
+            evaluated: EvaluatedForms::new(module.evaluated.iter().copied()),
+            inputs: RecordedInputs::new(forms.to_vec()),
+            reach: ReachRecord::watching(module.sources),
+            set_aside: SetAsideForms::new(module.set_aside),
+        }
+    }
+
+    fn written_forms(expander: &Expander<'_>, sources: &[SourceId]) -> Vec<Span> {
+        sources
+            .iter()
+            .filter_map(|source| Reader::new(expander.sources.file(*source)).read().ok())
+            .flatten()
+            .map(|form| form.span())
+            .collect()
+    }
+}
+
+impl EvaluationSurvey {
+    pub fn reach(&self) -> &DefinitionReach {
+        &self.reach
+    }
+
+    pub fn form_holding(&self, place: Span) -> Option<Span> {
+        self.forms.iter().copied().find(|form| form.contains(place))
+    }
+
+    pub fn library_of(&self, place: Span) -> Option<ReachNode> {
+        let module = self.modules.get(&place.source())?;
+        Some(ReachNode::Library(*module))
+    }
+
+    pub fn forms(&self) -> &[Span] {
+        &self.forms
+    }
+
+    pub fn loaded(&self) -> &[LoadedModule] {
+        self.inputs.loaded()
+    }
+
+    pub fn names_bound_by(&self, form: Span) -> Vec<BoundName> {
+        self.inputs.of(form).into_bound()
+    }
+}

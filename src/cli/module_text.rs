@@ -4,10 +4,8 @@ use super::exit_status::ExitStatus;
 use super::module_of_sources::ModuleOfSources;
 use super::program_file::ProgramFile;
 use super::terminal::Terminal;
-use crate::expand::Program;
 use crate::modules::ModuleSources;
 use crate::source::SourceId;
-use crate::types::TypedProgram;
 
 pub enum ModuleText {
     File(PathBuf),
@@ -41,14 +39,10 @@ impl ModuleText {
         }
     }
 
-    pub fn check(
-        &self,
-        terminal: &mut Terminal,
-        program: &Program,
-    ) -> Result<TypedProgram, ExitStatus> {
+    pub fn is_reported(&self) -> bool {
         match self {
-            Self::Loaded(..) => terminal.checking().check_silently(program),
-            Self::File(_) | Self::StandardInput(_) => terminal.checking().check(program),
+            Self::Loaded(_) => false,
+            Self::File(_) | Self::StandardInput(_) => true,
         }
     }
 }

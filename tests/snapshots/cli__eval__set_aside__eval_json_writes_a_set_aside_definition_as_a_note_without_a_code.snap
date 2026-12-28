@@ -1,0 +1,10 @@
+---
+source: tests/cli/eval/set_aside.rs
+expression: "evaluation.json(\"(g 1)\")"
+---
+exit code: Some(0)
+--- stdout
+{"diagnostics":[{"severity":"note","message":"`eval` set aside `f`, which does not check","file":"session.knv","line":2,"column":8,"end_line":2,"end_column":13,"rendered":"note: `eval` set aside `f`, which does not check\n --> session.knv:2:8\n  |\n2 |   (+ x \"one\"))\n  |        ^^^^^ this needs `number`\n  |\n  = note: error[L0404]: `(ref str)` does not implement `number`"}]}
+{"value":"2","form":1}
+{"status":"done","exit":0}
+--- stderr

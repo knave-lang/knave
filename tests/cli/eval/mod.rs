@@ -5,6 +5,7 @@ mod json_outcomes;
 mod json_values;
 mod outcomes;
 mod project;
+mod set_aside;
 mod values;
 
 const SESSION: &str = "(defn square (n) (* n n))\n(defstruct point :x i64 :y i64)\n(defn main () (println \"written main\"))\n";

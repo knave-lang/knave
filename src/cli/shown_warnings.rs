@@ -11,7 +11,7 @@ impl ShownWarnings {
     pub fn new(
         forms_source: SourceId,
         enclosing: Option<SourceId>,
-        module_warnings: Diagnostics,
+        module_warnings: &Diagnostics,
     ) -> Self {
         Self {
             forms_source,

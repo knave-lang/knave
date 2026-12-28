@@ -1,5 +1,5 @@
 use super::definition_buffer::{BufferedInput, DefinitionBuffer, Replacement};
-use super::error_location::{InputLocator, Location, ModuleLoader};
+use super::error_location::{EnteredPlace, InputLocator, Location, ModuleLoader};
 use super::name_records::NameRecords;
 use super::prompt_module::PromptModule;
 use super::set_aside_drop::SetAsideDrop;
@@ -101,8 +101,8 @@ impl<'a> DefinitionRounds<'a> {
             .into_iter()
             .filter(|input| input.source() != entered)
             .collect();
-        let name = self.entered.name().to_string();
-        InputLocator::new(buffered, name, survey.loaders().to_vec())
+        let entered = EnteredPlace::File(self.entered.name().to_string());
+        InputLocator::new(buffered, entered, survey.loaders().to_vec())
     }
 
     fn rejected(self, errors: Diagnostics) -> DefinitionOutcome {

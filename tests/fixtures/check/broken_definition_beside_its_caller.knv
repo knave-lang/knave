@@ -1,0 +1,5 @@
+(defn f (x) (+ x "one"))
+
+(defn g (x) (* x 2))
+
+(defn h (x) (f x))

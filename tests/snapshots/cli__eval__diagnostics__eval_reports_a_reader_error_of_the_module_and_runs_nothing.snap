@@ -1,0 +1,12 @@
+---
+source: tests/cli/eval/diagnostics.rs
+expression: eval.assert_exit_code(1).stderr()
+---
+error[L0101]: this list is never closed
+ --> geometry.knv:1:1
+  |
+1 | (defn area (w h) (* w h)
+  | ^ this `(` has no matching `)`
+  |
+  = help: add a `)` where the list ends
+  = note: run `knave doc L0101` for an explanation

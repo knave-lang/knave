@@ -6,12 +6,13 @@ use crate::support::snapshots::assert_snapshot;
 const TOP_LEVEL_AREA_OF_A_STRING: &str = "(defn area (w h) (* w h))\n(area 2 \"3\")\n";
 const UNREACHABLE_ARM_IN_A_BODY: &str =
     "(defn square (n) (* n n))\n(defn pick ()\n  (match 3 (_ 1) (_ 2)))\n";
+const UNCLOSED_DEFINITION: &str = "(defn area (w h) (* w h)\n";
 const DOCUMENTED_ONE: &str = "(use prelude/macros document)\n(defn f () 1)\n";
 
 #[test]
-fn eval_reports_a_diagnostic_of_the_module_and_runs_nothing() {
+fn eval_reports_a_reader_error_of_the_module_and_runs_nothing() {
     let sandbox =
-        Sandbox::admitted("eval_module_error").with_file("geometry.knv", AREA_OF_A_STRING);
+        Sandbox::admitted("eval_module_error").with_file("geometry.knv", UNCLOSED_DEFINITION);
     let eval = sandbox.compiler(&["eval", "geometry.knv", "(println \"never\")"]);
     assert_snapshot!(eval.assert_exit_code(1).stderr());
     assert_eq!(eval.stdout(), "");

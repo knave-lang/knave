@@ -18,7 +18,7 @@ use super::resolution::Resolution;
 use super::saved_exports::SavedExports;
 use super::saved_names::{NameTables, SavedNames};
 use super::table_names::TableNames;
-use super::use_recording::UseRecording;
+use super::use_recording::TableUses;
 use super::visible_names::VisibleNames;
 use crate::core::{BindingId, ModuleId, Namespace};
 use crate::reader::Symbol;
@@ -32,7 +32,7 @@ pub struct BindingTable {
     entries: FxHashMap<(Rc<str>, Namespace), NameEntries>,
     indexes: NameIndexes,
     #[serde(skip)]
-    uses: UseRecording,
+    uses: TableUses,
 }
 
 impl BindingTable {
@@ -100,7 +100,7 @@ impl BindingTable {
             entries: &self.entries,
             prelude: &self.prelude,
             indexes: &self.indexes,
-            uses: self.uses,
+            uses: self.uses.recording(),
         })
     }
 

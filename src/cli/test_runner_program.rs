@@ -1,4 +1,3 @@
-use super::evaluation_request::EvaluationRequest;
 use super::exit_status::ExitStatus;
 use super::module_of_sources::ModuleOfSources;
 use super::standard_error::StandardError;
@@ -23,15 +22,11 @@ impl TestRunnerProgram {
         terminal: &mut Terminal,
         module: ModuleOfSources,
     ) -> Result<Program, ExitStatus> {
-        let request = EvaluationRequest {
-            module,
-            evaluated: Vec::new(),
-        };
         let runner = self.runner_text();
         let program = terminal
             .expansion()
             .sessions()
-            .within_evaluation(&request, |session| self.entered_runner(session, &runner))?;
+            .within(&module, |session| self.entered_runner(session, &runner))?;
         program.ok_or_else(|| self.report_unloaded_module())
     }
 

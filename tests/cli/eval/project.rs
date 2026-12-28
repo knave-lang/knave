@@ -37,7 +37,7 @@ fn eval_names_a_module_in_a_directory_that_does_not_exist() {
 fn eval_with_a_root_names_a_module_by_its_path_from_the_root() {
     let sandbox = Sandbox::admitted("root_module_name").with_file("sub/c.knv", SELF_IMPORT);
     let eval = sandbox.compiler(&["eval", "--root", ".", "sub/c.knv", "(f)"]);
-    assert_snapshot!(eval.assert_exit_code(1).stderr());
+    assert_snapshot!(eval.assert_exit_code(0).stderr());
 }
 
 #[test]

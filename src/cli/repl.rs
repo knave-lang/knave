@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use super::definition_buffer::{BufferedInput, DefinitionBuffer, Replacement};
 use super::definition_rounds::{AcceptedDefinition, DefinitionOutcome, DefinitionRounds};
-use super::error_location::{InputLocator, ModuleLoader};
+use super::error_location::{EnteredPlace, InputLocator, ModuleLoader};
 use super::eval::{EvalCommand, EvaluationSettings};
 use super::evaluation_output::PrintedEvaluation;
 use super::exit_status::ExitStatus;
@@ -279,7 +279,7 @@ impl PromptSession {
     fn locate_expression_errors(&self, expression: &str) {
         let locator = InputLocator::new(
             self.buffer.spans(),
-            expression.to_string(),
+            EnteredPlace::File(expression.to_string()),
             self.loaders.clone(),
         );
         self.annotations.borrow_mut().locate_expression(locator);

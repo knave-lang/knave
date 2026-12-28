@@ -19,14 +19,14 @@ impl Expander<'_> {
         sources: &[SourceId],
         form: Span,
     ) -> ClassifiedForm {
-        self.evaluated_forms = EvaluatedForms::new([form]);
-        self.recorded_inputs = RecordedInputs::new(vec![form]);
+        self.records.evaluated = EvaluatedForms::new([form]);
+        self.records.inputs = RecordedInputs::new(vec![form]);
         let module = self.load_source_module(path, sources);
-        let record = self.recorded_inputs.of(form);
-        if self.evaluated_forms.is_definition(form) {
+        let record = self.records.inputs.of(form);
+        if self.records.evaluated.is_definition(form) {
             return ClassifiedForm::Definition(InputTerms::binding(record.into_bound()));
         }
-        if !record.is_lone_document(&self.evaluated_forms.left_out_within(form)) {
+        if !record.is_lone_document(&self.records.evaluated.left_out_within(form)) {
             return ClassifiedForm::Expression;
         }
         let documented = self

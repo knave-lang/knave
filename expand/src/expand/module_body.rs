@@ -10,6 +10,7 @@ use super::context::DefinitionContext;
 use super::declared_rows::RowForm;
 use super::declared_trait::DeclaredTrait;
 use super::includes_clause::{IncludedTrait, IncludesClause, IncludesEntry};
+use super::reach_record::{Defined, Written};
 use super::rust_form::TemplateOrigin;
 use super::shape::Shape;
 use super::sourced_items::SourcedItems;
@@ -94,9 +95,8 @@ impl Expander<'_> {
         core: &mut CoreModule,
     ) {
         for run in items.into_runs() {
-            self.within_source_run(budgets[run.source], |expander| {
-                expander.lower_source_run(module, run.items, core)
-            });
+            let lower = |expander: &mut Self| expander.lower_source_run(module, run.items, core);
+            self.within_source_run(budgets[run.source], lower);
         }
     }
 
@@ -142,10 +142,10 @@ impl Expander<'_> {
         context: &mut DefinitionContext,
         pending: &mut Vec<PendingItem>,
     ) -> Result<(), Diagnostic> {
-        let notes = &self.tables.module_notes;
-        let outer = self.recorded_inputs.enter(form.span(), notes);
+        self.records.reach.begin(Written::Form(module, form.span()));
+        let outer = (self.records.inputs).enter(form.span(), &self.tables.module_notes);
         let registered = self.register_written_form(module, form, context, pending);
-        self.recorded_inputs.leave(outer, &self.tables.module_notes);
+        self.records.inputs.leave(outer, &self.tables.module_notes);
         registered
     }
 
@@ -166,10 +166,10 @@ impl Expander<'_> {
     }
 
     fn report_misplaced_expressions(&mut self, written_span: Span) {
-        if !self.evaluated_forms.is_definition(written_span) {
+        if !self.records.evaluated.is_definition(written_span) {
             return;
         }
-        for span in self.evaluated_forms.left_out_within(written_span) {
+        for span in self.records.evaluated.left_out_within(written_span) {
             self.problems.report(ExpandProblems::not_a_definition(span));
         }
     }
@@ -217,18 +217,18 @@ impl Expander<'_> {
         let expanded = self.expand_top_level_head(top_level, context)?;
         match self.definition_head(expanded.form()) {
             Ok(KernelForm::Definition(definition)) => {
-                self.evaluated_forms.note_definition(written_span);
+                self.records.evaluated.note_definition(written_span);
                 let register = |form| self.register_definition(definition, module, form, context);
                 expanded.registered_by(register, PendingItem::mark)
             }
             Ok(KernelForm::Expression(ExpressionForm::Control(ControlForm::Do))) => {
-                self.evaluated_forms
-                    .splice(written_span, expanded.items().iter().map(Form::span));
+                let items = expanded.items().iter().map(Form::span);
+                self.records.evaluated.splice(written_span, items);
                 queue.splice_items_of(&expanded);
                 Ok(None)
             }
-            _ if self.evaluated_forms.holds(written_span) => {
-                self.evaluated_forms.leave_out(written_span);
+            _ if self.records.evaluated.holds(written_span) => {
+                self.records.evaluated.leave_out(written_span);
                 Ok(None)
             }
             _ if self.failed_macro_use(expanded.form()).is_some() => {
@@ -284,6 +284,7 @@ impl Expander<'_> {
     ) -> Result<Option<PendingItem>, Diagnostic> {
         let shape = Shape::new(KernelForm::Definition(DefinitionForm::Struct), &form);
         let binding = self.register_type_name(&shape, BindingKind::Struct(module), context)?;
+        self.records.reach.define(Defined::FieldsOf(&form));
         Ok(Some(TypeDefinitionKind::Struct.pending(binding, form)))
     }
 
@@ -520,9 +521,8 @@ impl Expander<'_> {
         let binding =
             self.define_global(name, Namespace::Value, BindingKind::Global(module), context)?;
         let budget = self.form_budgets.spending();
-        self.tables
-            .globals
-            .add_pending(binding, value.clone(), budget);
+        let globals = &mut self.tables.globals;
+        globals.add_pending(binding, value.clone(), budget);
         Ok(Some(PendingItem::Def {
             binding,
             annotation: annotation.cloned(),
@@ -617,6 +617,7 @@ impl Expander<'_> {
         let shape = Shape::new(KernelForm::Definition(DefinitionForm::Type), form);
         let items = shape.exactly(3)?;
         let binding = self.signature_binding(module, &shape, &items[1])?;
+        self.records.reach.attach(|| vec![binding]);
         let signature = self.lower_type(&items[2])?;
         core.items.push(Item {
             kind: ItemKind::Signature(binding, signature),
@@ -896,6 +897,7 @@ impl Expander<'_> {
         let items = shape.at_least(2)?;
         let target =
             self.resolve_use(shape.symbol(&items[1])?, Namespace::Type, items[1].span())?;
+        self.records.reach.attach(|| vec![target]);
         if !matches!(
             self.kind(target),
             BindingKind::Struct(owner) | BindingKind::Enum(owner) if owner == module
@@ -1228,6 +1230,8 @@ impl Expander<'_> {
         let items = shape.at_least(3)?;
         let trait_binding = self.impl_trait(&shape, &items[1])?;
         let implementor = self.impl_type(&shape, &items[2], scope)?;
+        let subjects = || [vec![trait_binding], implementor.named_bindings()].concat();
+        self.records.reach.attach(subjects);
         let trait_name = self.tables.bindings.get(trait_binding).name().to_string();
         let Some(trait_methods) = self.tables.trait_methods.get(&trait_binding).cloned() else {
             return Err(ImplProblems::trait_with_errors(&shape, form, &trait_name));

@@ -30,18 +30,15 @@ impl<'r, 'p> CopiedParts<'r, 'p> {
         LentPart::at_the_end_of(path)
             .filter(|part| !part.needs_the_borrows_of_its_whole(self.rules))
             .and(path.last())
-            .and_then(|part| self.type_of_a_lent_field(part))
+            .and_then(|part| self.declared_type(part))
             .filter(|held| self.is_plain(held))
     }
 
-    fn type_of_a_lent_field(self, part: &TypedExpr) -> Option<Type> {
+    fn declared_type(self, part: &TypedExpr) -> Option<Type> {
         let TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) = &part.kind else {
             return None;
         };
-        let places = LentPlaces::new(self.rules.program());
-        (places.lends_field(&owner.ty, &label.name, &part.ty))
-            .then(|| places.declared_field(&owner.ty, &label.name))
-            .flatten()
+        LentPlaces::new(self.rules.program()).declared_field(&owner.ty, &label.name)
     }
 
     fn is_plain(self, held: &Type) -> bool {

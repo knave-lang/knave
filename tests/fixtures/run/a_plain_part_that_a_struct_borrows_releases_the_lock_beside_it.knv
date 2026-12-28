@@ -111,8 +111,34 @@
              (held (:guard t))
              (free? c))))
 
+(type building-order (fn (cell int) unit))
+
+(defn building-order (c n)
+  (local t
+    (:r (->duo :l (traced (str "outer") (lock-it c))
+               :r (ref (:in (ref (->nest :in (traced (str "inner") n))))))))
+  (println "order" t))
+
+(type borrowed-guard (fn (cell int) unit))
+
+(defn borrowed-guard (c n)
+  (let (t (same (ref (:r (->duo :l n :r (peek (lock-it c)))))))
+    (println "guard"
+             (held (deref t))
+             (free? c))))
+
+(type part-with-a-text (fn () unit))
+
+(defn part-with-a-text ()
+  (let (t (same (ref (:in (ref (:in (ref (:r (->duo :l (->loud :name (str "beside"))
+                                                    :r (->nest :in (->nest :in "tx")))))))))))
+    (println "borrowed text" t)))
+
 (defn main ()
   (through-a-call (new-cell) 5)
   (assigned-in-place (new-cell) 5)
   (part-of-a-value-with-a-destructor (new-cell) 5)
-  (part-that-holds-a-borrow (new-cell) 5))
+  (part-that-holds-a-borrow (new-cell) 5)
+  (building-order (new-cell) 5)
+  (borrowed-guard (new-cell) 5)
+  (part-with-a-text))

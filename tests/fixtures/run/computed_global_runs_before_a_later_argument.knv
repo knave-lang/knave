@@ -1,0 +1,22 @@
+(type said (fn (int) int))
+
+(defn said (n)
+  (println "say" n)
+  n)
+
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (v)
+  (println "grow")
+  (push! v 9)
+  (len v))
+
+(def sum!
+  (rust "{0}.len() as i64 + {1} + {2}"
+    (fn ((mut (vec int)) int int) int)))
+
+(def start (said 1))
+
+(defn main ()
+  (local v (vec 1))
+  (println (sum! v start (grow! v))))

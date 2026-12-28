@@ -65,12 +65,11 @@ impl<'a> TemplateCallOrder<'a> {
 
     fn stays_whole(&self, lent: &[(usize, BindingId)]) -> bool {
         (lent.is_empty() && !self.is_written())
-            || !self.evaluates_code()
-            || (!self.assigns() && !self.uses_an_earlier_loan(lent))
+            || !(self.uses_an_earlier_loan(lent) || self.assigns() && self.has_an_effect())
     }
 
-    fn evaluates_code(&self) -> bool {
-        (self.arguments.evaluated()).any(|position| self.arguments.runs_code(position))
+    fn has_an_effect(&self) -> bool {
+        (self.arguments.evaluated()).any(|position| self.effects.may_happen_in(position))
     }
 
     fn uses_an_earlier_loan(&self, lent: &[(usize, BindingId)]) -> bool {
@@ -152,23 +151,29 @@ impl<'a> TemplateCallOrder<'a> {
         ordered: &[(usize, usize)],
         order: &EvaluationOrder,
     ) -> Vec<usize> {
-        let movable = self.movable(order);
-        let overtaken: Vec<usize> = (ordered.iter())
+        let overtaken = (ordered.iter())
             .filter(|(earlier, later)| order.overtakes(*earlier, *later))
-            .map(|(earlier, _)| *earlier)
-            .collect();
+            .map(|(earlier, _)| *earlier);
         let changing = (in_conflict.iter())
             .filter(|(lent, later)| !order.assigns_before_any_use(*lent, *later))
-            .map(|(_, later)| later);
-        let last = (changing.chain(&overtaken))
-            .filter(|position| movable.contains(position))
-            .max();
-        (movable.iter().copied())
-            .filter(|position| {
-                overtaken.contains(position)
-                    || last.is_some_and(|last| self.arguments.acts_by(*position, *last))
-            })
-            .collect()
+            .map(|(_, later)| *later);
+        let first: Vec<usize> = overtaken.chain(changing).collect();
+        self.joined_by_effects(&first, &self.movable(order))
+    }
+
+    fn joined_by_effects(&self, first: &[usize], movable: &[usize]) -> Vec<usize> {
+        let mut early = Vec::new();
+        for &position in movable.iter().rev() {
+            if first.contains(&position) || self.passes_an_effect_of(position, &early) {
+                early.push(position);
+            }
+        }
+        early.reverse();
+        early
+    }
+
+    fn passes_an_effect_of(&self, earlier: usize, early: &[usize]) -> bool {
+        (early.iter()).any(|later| self.effects.show_the_order_of(earlier, *later))
     }
 
     fn movable(&self, order: &EvaluationOrder) -> Vec<usize> {
@@ -216,7 +221,7 @@ mod tests {
 
         fn bound_early_from(origin: TextOrigin, call: &str, template: &str) -> Vec<usize> {
             let source = LambdaSource::new(&format!(
-                "(type more! (fn ((mut (vec int))) int))\n(defn more! (v) (push! v 1) 1)\n(type more-of! (fn ((mut (vec int)) (mut int)) int))\n(defn more-of! (v n) (push! v 1) (set! n 2) 1)\n(type same! (fn ((mut (vec int))) (mut (vec int))))\n(defn same! (v) v)\n(def grow! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) int int) unit)))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local n 1)\n  (local r (mut v))\n  (local grown {call})\n  (println (len w) n))"
+                "(defstruct bag :size int)\n(def limit 3)\n(def start (+ limit 1))\n(type more! (fn ((mut (vec int))) int))\n(defn more! (v) (push! v 1) 1)\n(type more-of! (fn ((mut (vec int)) (mut int)) int))\n(defn more-of! (v n) (push! v 1) (set! n 2) 1)\n(type same! (fn ((mut (vec int))) (mut (vec int))))\n(defn same! (v) v)\n(def grow! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) int int) unit)))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local n 1)\n  (local b (->bag 1))\n  (local r (mut v))\n  (local grown {call})\n  (println (len w) n))"
             ));
             let grown = source.bound("grown");
             let call = PassedCall::of(grown).expect("the value is a call");
@@ -245,6 +250,21 @@ mod tests {
         let kept = OrderFixture::bound_early(OrderFixture::CHANGED_BESIDE_ANOTHER_VALUE, template);
         assert_eq!(changed, [1, 2]);
         assert_eq!(kept, [2]);
+    }
+
+    #[test]
+    fn a_value_with_an_effect_runs_before_a_later_argument_that_runs_early() {
+        for (value, bound) in [
+            ("start", vec![1, 2]),
+            ("(rust \"tick()\" int)", vec![1, 2]),
+            ("limit", vec![2]),
+            ("(:size b)", vec![2]),
+            ("(if (< n 2) n 3)", vec![2]),
+        ] {
+            let call = format!("(grow! (mut v) {value} (more! (mut v)))");
+            let early = OrderFixture::bound_early(&call, "{0}.insert({1}, {2})");
+            assert_eq!(early, bound, "{value}");
+        }
     }
 
     #[test]
@@ -293,6 +313,8 @@ mod tests {
         let template = "{0}[{1}] = {2}";
         for (call, bound) in [
             (OrderFixture::EFFECTS_IN_BOTH, vec![1]),
+            ("(grow! (mut v) start (rust \"tick()\" int))", vec![1]),
+            ("(grow! (mut v) limit start)", vec![]),
             ("(grow! (mut v) (more! (mut w)) 7)", vec![]),
             ("(grow! (mut v) n (more! (mut w)))", vec![]),
         ] {

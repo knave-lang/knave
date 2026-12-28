@@ -31,10 +31,6 @@ impl<'a> CallArguments<'a> {
             && value.place_root().is_none()
     }
 
-    pub(super) fn acts_by(&self, position: usize, last: usize) -> bool {
-        position <= last && (self.runs_code(position) || self.changes_by(position, last))
-    }
-
     pub(super) fn changes(&self, position: usize, root: BindingId) -> bool {
         ChangedLocals::in_value(&self.arguments[position].value).contains(root)
     }
@@ -46,10 +42,5 @@ impl<'a> CallArguments<'a> {
     fn lent_root(&self, position: usize) -> Option<BindingId> {
         let parameter = self.parameters.get(position);
         ChangedRoot::place_changed_by(&self.arguments[position], parameter)?.place_root()
-    }
-
-    fn changes_by(&self, position: usize, last: usize) -> bool {
-        let place = self.arguments[position].value.place_root();
-        place.is_some_and(|root| (position + 1..=last).any(|later| self.changes(later, root)))
     }
 }

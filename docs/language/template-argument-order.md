@@ -18,6 +18,13 @@ An argument that conflicts with the `mut` argument is bound first, as [Call orde
 
 Such an argument stays in the call only if the text assigns it to a place that holds the `mut` argument and does not use the `mut` argument before it, so `(put-at! v 0 (grow! v))` with `{0}[{index 1}] = {2}` emits one line. With `{{ let last = {0}.pop(); let other = {1}; last.unwrap_or(other) }}`, `{1}` runs before the `pop`.
 
+When an argument is bound first, an earlier one is bound ahead of it in each of two cases:
+
+- The two use a local that either of them changes.
+- The two can each have an effect that a program observes, as [Assigned values](#assigned-values) lists.
+
+So `{0}.len() as i64 + {1} + {2}` with `(def start (said 1))`, `start` as `{1}` and `(grow! v)` as `{2}` runs `said` before `grow!`. A literal as `{1}` stays in the text.
+
 An argument is bound before the text of a template only if the text always runs it exactly once. An argument that the text may skip, repeat or delay runs where the text places it, so `(pick! v (said 1) (grow! v))` with `if {0}.is_empty() {{ {1} }} else {{ {2} }}` runs one of the two.
 
 An argument is never bound before an earlier one that stays in the text if the two share a changed local or can each have an effect that a program observes. With `{{ if {0} {{ log({1}) }} {2}[{index 3}] = {4}; }}` and three arguments that print, `{index 3}` stays in the text after `{1}`, and Rust runs `{4}` before it.
@@ -33,7 +40,7 @@ Rust evaluates the assigned value of a template such as `{0}[{1}] = {2}` before 
 
 So `(put-at! v (said 0) (said 7))` emits `{ let call_argument_1 = said(0); v[crate::rt::index(call_argument_1)] = said(7) }`, and `(put-at! v 0 (len v))` emits one line with no temporary.
 
-A literal, a read of a local or a field, a comparison of numbers and arithmetic on floats have no such effect. Integer arithmetic can panic, and a call of any other function counts as an effect.
+A literal, a global that holds a literal or a function, a read of a local or a field, a comparison of numbers and arithmetic on floats have no such effect. Integer arithmetic can panic. A global with a computed value, an inline `rust` value and a call of any other function each count as an effect.
 
 ## Skipped arguments
 

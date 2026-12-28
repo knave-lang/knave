@@ -20,9 +20,10 @@ impl<'p> ObservableEffects<'p> {
 
     pub fn may_happen_in(&self, value: &TypedExpr) -> bool {
         match &value.kind {
-            TypedExprKind::Leaf(leaf) => {
-                value.ty.parameters().is_none() && self.may_happen_at(leaf)
+            TypedExprKind::Leaf(leaf) if value.ty.parameters().is_some() => {
+                self.computes_a_function(leaf)
             }
+            TypedExprKind::Leaf(leaf) => self.may_happen_at(leaf),
             TypedExprKind::Fn(_) | TypedExprKind::Infer(_) => false,
             TypedExprKind::Call(callee, arguments) => {
                 !self.only_computes(callee, arguments) || self.may_happen_in_a_part_of(value)
@@ -34,6 +35,19 @@ impl<'p> ObservableEffects<'p> {
             | TypedExprKind::Control(TypedControl::If(..)) => self.may_happen_in_a_part_of(value),
             _ => true,
         }
+    }
+
+    fn computes_a_function(&self, leaf: &TypedLeaf) -> bool {
+        let TypedLeaf::Global(binding, _) = leaf else {
+            return false;
+        };
+        let definition = ProgramDefinitions::new(self.program).find(*binding);
+        definition.is_some_and(|definition| {
+            !matches!(
+                definition.value.kind,
+                TypedExprKind::Fn(_) | TypedExprKind::Leaf(_)
+            )
+        })
     }
 
     fn may_happen_at(&self, leaf: &TypedLeaf) -> bool {
@@ -87,7 +101,7 @@ mod tests {
     struct EffectFixture;
 
     impl EffectFixture {
-        const DEFINITIONS: &'static str = "(defstruct bag :size int)\n(defenum shape (circle int) (dot))\n(def limit 3)\n(def start (+ limit 1))\n(def clock (rust \"tick()\" int))\n(type said (fn (int) int))\n(defn said (n) (println n) n)";
+        const DEFINITIONS: &'static str = "(defstruct bag :size int)\n(defenum shape (circle int) (dot))\n(def limit 3)\n(def start (+ limit 1))\n(def chosen (if (= limit 3) said said))\n(def alias said)\n(def clock (rust \"tick()\" int))\n(type said (fn (int) int))\n(defn said (n) (println n) n)";
         const LOCALS: &'static str = "(local v (vec 1 2))\n  (local n 1)\n  (local x 1.5)\n  (local r (ref n))\n  (local b (->bag 1))";
 
         fn may_happen_in(value: &str) -> bool {
@@ -107,6 +121,7 @@ mod tests {
             "n",
             "limit",
             "said",
+            "alias",
             "(ref n)",
             "(:size b)",
             "(shape/circle n)",
@@ -132,6 +147,7 @@ mod tests {
             "(at v 0)",
             "start",
             "clock",
+            "chosen",
             "(rust \"tick()\" int)",
             "(->bag 1)",
             "(shape/circle (said 1))",

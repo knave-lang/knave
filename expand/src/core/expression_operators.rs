@@ -182,6 +182,7 @@ impl OperatorToken {
     ];
 
     const ARM_ARROW: &'static str = "=>";
+    const ASSIGNMENT_PRECEDENCE: u8 = 0;
 
     pub fn read(lexemes: &[Lexeme]) -> Option<(Self, usize)> {
         if Self::spells(lexemes, Self::ARM_ARROW) {
@@ -191,6 +192,34 @@ impl OperatorToken {
             .iter()
             .find(|(spelling, _)| Self::spells(lexemes, spelling))
             .map(|(spelling, token)| (*token, spelling.len()))
+    }
+
+    pub fn read_at_the_end<'l, 't>(lexemes: &'l [Lexeme<'t>]) -> Option<(&'l [Lexeme<'t>], Self)> {
+        if Self::before_a_spelling(lexemes, Self::ARM_ARROW).is_some() {
+            return None;
+        }
+        Self::SPELLINGS.iter().find_map(|(spelling, token)| {
+            Self::before_a_spelling(lexemes, spelling).map(|before| (before, *token))
+        })
+    }
+
+    pub fn precedence(self) -> u8 {
+        match self {
+            Self::Assignment(_) => Self::ASSIGNMENT_PRECEDENCE,
+            Self::Binary(operator) => operator.precedence(),
+        }
+    }
+
+    pub fn compares(self) -> bool {
+        matches!(self, Self::Binary(operator) if operator.compares())
+    }
+
+    fn before_a_spelling<'l, 't>(
+        lexemes: &'l [Lexeme<'t>],
+        spelling: &str,
+    ) -> Option<&'l [Lexeme<'t>]> {
+        let (before, end) = lexemes.split_at_checked(lexemes.len().checked_sub(spelling.len())?)?;
+        Self::spells(end, spelling).then_some(before)
     }
 
     fn spells(lexemes: &[Lexeme], spelling: &str) -> bool {
@@ -205,13 +234,18 @@ impl OperatorToken {
 #[cfg(test)]
 mod tests {
     use super::{BinaryOperator, OperatorToken, UnaryOperator};
+    use crate::core::lexeme::Lexeme;
     use crate::core::template_lexer::TemplateLexer;
 
     struct TokenFixture;
 
     impl TokenFixture {
         fn read(text: &str) -> Option<(OperatorToken, usize)> {
-            OperatorToken::read(&TemplateLexer::default().lex(text))
+            OperatorToken::read(&Self::lexed(text))
+        }
+
+        fn lexed(text: &str) -> Vec<Lexeme<'_>> {
+            TemplateLexer::default().lex(text)
         }
 
         fn binary_rust_trait(spelling: &str) -> Option<&'static str> {
@@ -241,6 +275,38 @@ mod tests {
             ),
         ] {
             assert_eq!(TokenFixture::read(text), Some((token, length)), "{text}");
+        }
+    }
+
+    #[test]
+    fn reads_the_longest_operator_at_the_end_and_what_stands_before_it() {
+        for (text, before, operator) in [
+            ("x == ", "x", "=="),
+            ("x = ", "x", "="),
+            ("x <<= ", "x", "<<="),
+            ("x << ", "x", "<<"),
+            ("..=", "", "..="),
+            ("x - ", "x", "-"),
+        ] {
+            assert_eq!(
+                OperatorToken::read_at_the_end(&TokenFixture::lexed(text)),
+                Some((
+                    &TokenFixture::lexed(before)[..],
+                    TokenFixture::read(operator).expect("an operator").0
+                )),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn reads_no_operator_at_the_end_of_a_value_or_an_arm_arrow() {
+        for text in ["", "x", "== x", "x =>"] {
+            assert_eq!(
+                OperatorToken::read_at_the_end(&TokenFixture::lexed(text)),
+                None,
+                "{text}"
+            );
         }
     }
 

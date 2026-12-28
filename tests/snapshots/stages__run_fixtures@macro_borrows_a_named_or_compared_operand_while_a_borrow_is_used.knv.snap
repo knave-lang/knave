@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/macro_borrows_a_named_or_compared_operand_while_a_borrow_is_used.knv
+---
+a b
+1
+true
+1
+"a"..="b"
+1

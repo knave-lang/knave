@@ -55,6 +55,10 @@ impl TemplatePaths {
         Ok(())
     }
 
+    pub fn is_keyword(word: &str) -> bool {
+        Self::KEYWORDS.contains(&word)
+    }
+
     fn skip_qualified_type(tokens: &mut TemplateTokens) -> Result<(), Unsupported> {
         if tokens.peek(0) == Some(Self::GENERICS_START) {
             tokens.take_group()?;
@@ -81,7 +85,7 @@ impl TemplatePaths {
 
     fn segment<'t>(tokens: &mut TemplateTokens<'_, 't>) -> Result<&'t str, Unsupported> {
         match tokens.peek(0) {
-            Some(Lexeme::Word(word)) if !Self::KEYWORDS.contains(&word) => {
+            Some(Lexeme::Word(word)) if !Self::is_keyword(word) => {
                 tokens.advance(1);
                 Ok(word)
             }

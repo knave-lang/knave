@@ -45,6 +45,7 @@ mod namespace;
 mod native;
 mod never_returning;
 mod number_literal;
+mod operand_neighbor;
 mod operand_use;
 mod operand_uses;
 mod operator_shape;

@@ -123,15 +123,22 @@ impl OperandSearch {
     }
 
     fn in_macro(&self, path: &[&str], operands: &MacroOperands) -> OperandUse {
-        match (
-            StandardMacro::named_by(path),
-            operands.form_of(self.argument),
-        ) {
-            (Some(Self::QUOTING_MACRO), _) | (_, None) => OperandUse::Untouched,
-            (_, Some(OperandForm::Nested)) => OperandUse::PossiblyTaken,
-            (Some(Self::TAKING_MACRO), Some(OperandForm::Whole)) => OperandUse::Taken,
-            (Some(name), _) if Self::evaluates_its_operands(name) => OperandUse::Borrowed,
+        let Some(form) = operands.form_of(self.argument) else {
+            return OperandUse::Untouched;
+        };
+        match StandardMacro::named_by(path) {
+            Some(Self::QUOTING_MACRO) => OperandUse::Untouched,
+            Some(name) if Self::evaluates_its_operands(name) => Self::evaluated(name, form),
             _ => OperandUse::PossiblyTaken,
+        }
+    }
+
+    fn evaluated(name: &str, form: OperandForm) -> OperandUse {
+        match form {
+            OperandForm::Unclear => OperandUse::PossiblyTaken,
+            OperandForm::Combined => OperandUse::Taken,
+            OperandForm::Whole if name == Self::TAKING_MACRO => OperandUse::Taken,
+            OperandForm::Whole | OperandForm::Referenced => OperandUse::Borrowed,
         }
     }
 
@@ -154,6 +161,18 @@ mod tests {
                 let first = OperandUse::of_each(&template).first().copied();
                 assert_eq!(first.unwrap_or(OperandUse::Untouched), used, "{text}");
             }
+        }
+
+        fn assert_in_each_macro(used: OperandUse, written: &str) {
+            let evaluated = [
+                format!("println!(\"\", {written})"),
+                format!("assert_eq!({written}, 1)"),
+                format!("assert_eq!(1, {written})"),
+                format!("vec![{written}]"),
+            ];
+            Self::assert_first_argument(used, &evaluated.each_ref().map(String::as_str));
+            let unknown = format!("other::println!({written})");
+            Self::assert_first_argument(OperandUse::PossiblyTaken, &[&unknown]);
         }
     }
 
@@ -208,6 +227,117 @@ mod tests {
                 "assert!({1} == {0})",
             ],
         );
+    }
+
+    #[test]
+    fn an_operator_beside_a_macro_operand_takes_it_or_compares_it() {
+        use OperandUse::{Borrowed, PossiblyTaken, Taken};
+        for (operator, before, after) in [
+            ("==", Borrowed, Borrowed),
+            ("!=", Borrowed, Borrowed),
+            ("<", Borrowed, Borrowed),
+            ("<=", Borrowed, Borrowed),
+            (">", Borrowed, Borrowed),
+            (">=", Borrowed, Borrowed),
+            ("+", Taken, Taken),
+            ("-", Taken, Taken),
+            ("*", Taken, Taken),
+            ("/", Taken, Taken),
+            ("%", Taken, Taken),
+            ("^", Taken, Taken),
+            ("&", Taken, Taken),
+            ("|", PossiblyTaken, Taken),
+            ("<<", Taken, PossiblyTaken),
+            (">>", Taken, Taken),
+            ("..", Taken, Taken),
+            ("..=", Taken, Taken),
+            ("&&", PossiblyTaken, PossiblyTaken),
+            ("||", PossiblyTaken, Taken),
+            ("=", Taken, Taken),
+            ("+=", Taken, Taken),
+            ("-=", Taken, Taken),
+            ("*=", Taken, Taken),
+            ("/=", Taken, Taken),
+            ("%=", Taken, Taken),
+            ("^=", Taken, Taken),
+            ("&=", Taken, Taken),
+            ("|=", Taken, Taken),
+            ("<<=", Taken, Taken),
+            (">>=", Taken, Taken),
+        ] {
+            for (written, used) in [
+                (format!("x.y {operator} {{0}}"), before),
+                (format!("{{0}} {operator} x"), after),
+            ] {
+                UseFixture::assert_in_each_macro(used, &written);
+            }
+        }
+    }
+
+    #[test]
+    fn a_range_without_a_start_or_an_end_takes_its_macro_operand() {
+        for written in ["..{0}", "..={0}", "{0}.."] {
+            UseFixture::assert_in_each_macro(OperandUse::Taken, written);
+        }
+    }
+
+    #[test]
+    fn the_tighter_operator_decides_for_a_macro_operand() {
+        for (written, used) in [
+            ("x == {0} + y", OperandUse::Taken),
+            ("x + {0} == y", OperandUse::Taken),
+            ("x == {0} || y", OperandUse::Borrowed),
+            ("x += {0} == y", OperandUse::Borrowed),
+            ("x..{0} + y", OperandUse::Taken),
+            ("&{0} + y", OperandUse::Borrowed),
+            ("&{0} == y", OperandUse::Borrowed),
+            ("x..=&{0}", OperandUse::Borrowed),
+            ("x * &{0}", OperandUse::Borrowed),
+            ("&{0} = y", OperandUse::Taken),
+            ("&{0} += y", OperandUse::Taken),
+            ("x & {0} == y", OperandUse::Taken),
+            ("x & {0}.y", OperandUse::PossiblyTaken),
+        ] {
+            UseFixture::assert_in_each_macro(used, written);
+        }
+    }
+
+    #[test]
+    fn a_macro_may_take_an_operand_after_what_no_operator_explains() {
+        for written in [
+            "x == *{0}",
+            "*&{0}",
+            "x == *&{0}",
+            "x == -{0}",
+            "!{0}",
+            "return -{0}",
+            "return &{0}",
+            "|x| {0}",
+            "|x| &{0}",
+            "move || {0}",
+            "x & &{0}",
+            "x == {0} & &y",
+            "{0} < <X as Y>::Z",
+            "{0} as X",
+        ] {
+            UseFixture::assert_in_each_macro(OperandUse::PossiblyTaken, written);
+        }
+    }
+
+    #[test]
+    fn a_formatting_macro_borrows_only_a_value_that_it_names() {
+        for (text, used) in [
+            ("println!(\"\", x = {0})", OperandUse::Borrowed),
+            ("println!(\"\", {1}, x = {0})", OperandUse::Borrowed),
+            ("println!(\"\", x = {0} + {1})", OperandUse::Taken),
+            ("println!(\"\", x.y = {0})", OperandUse::Taken),
+            ("println!(\"\", *x = {0})", OperandUse::Taken),
+            ("println!(\"\", x += {0})", OperandUse::Taken),
+            ("assert_eq!((), x = {0})", OperandUse::PossiblyTaken),
+            ("assert_eq!(x = {0}, ())", OperandUse::Taken),
+        ] {
+            UseFixture::assert_first_argument(used, &[text]);
+        }
     }
 
     #[test]
@@ -296,7 +426,6 @@ mod tests {
                 "vec![*{0}]",
                 "vec![!{0}]",
                 "vec![-{0}]",
-                "vec![{1} + {0}]",
                 "vec![{1} | {0}]",
                 "vec![|| {0}]",
                 "vec![|| &{0}]",

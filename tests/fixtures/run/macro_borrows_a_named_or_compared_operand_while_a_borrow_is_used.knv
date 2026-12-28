@@ -1,0 +1,40 @@
+;; A macro borrows an argument that its text names, and a comparison borrows both sides.
+(def show-named
+  (rust "println!(\"{{}} {{x}}\", {0}, x = {1})"
+    (fn (string string) unit)))
+
+(def show-less
+  (rust "println!(\"{{}}\", {0} < {1})"
+    (fn (string string) unit)))
+
+(def show-reference-range
+  (rust "println!(\"{{:?}}\", &{0}..=&{1})"
+    (fn (string string) unit)))
+
+(defn with-show-named ()
+  (local start (str "a"))
+  (local end (str "b"))
+  (local kept (ref end))
+  (show-named start end)
+  (println (len kept)))
+
+(defn with-show-less ()
+  (local start (str "a"))
+  (local end (str "b"))
+  (local kept
+    (pair (ref start) (ref end)))
+  (show-less start end)
+  (println (len (first kept))))
+
+(defn with-show-reference-range ()
+  (local start (str "a"))
+  (local end (str "b"))
+  (local kept
+    (pair (ref start) (ref end)))
+  (show-reference-range start end)
+  (println (len (first kept))))
+
+(defn main ()
+  (with-show-named)
+  (with-show-less)
+  (with-show-reference-range))

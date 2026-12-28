@@ -1,0 +1,36 @@
+;; A range takes its ends, also inside a macro that only borrows its arguments.
+(def show-range
+  (rust "println!(\"{{:?}}\", {0}..={1})"
+    (fn (string string) unit)))
+
+(def show-range-to
+  (rust "println!(\"{{:?}}\", ..={0})" (fn (string) unit)))
+
+(def assert-range
+  (rust "assert_eq!({0}..={1}, String::new()..=String::new())"
+    (fn (string string) unit)))
+
+(defn with-show-range ()
+  (local start (str "a"))
+  (local end (str "b"))
+  (local kept (ref end))
+  (show-range start end)
+  (println (len kept)))
+
+(defn with-show-range-to ()
+  (local end (str "b"))
+  (local kept (ref end))
+  (show-range-to end)
+  (println (len kept)))
+
+(defn with-assert-range ()
+  (local start (str ""))
+  (local end (str ""))
+  (local kept (ref end))
+  (assert-range start end)
+  (println (len kept)))
+
+(defn main ()
+  (with-show-range)
+  (with-show-range-to)
+  (with-assert-range))

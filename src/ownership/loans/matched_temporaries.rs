@@ -95,6 +95,7 @@ mod tests {
             (impl destructor noisy (drop (self) (println (:name self))))
             (defstruct (holder a) :part a :words (vec string))
             (defstruct numbered :id int)
+            (defstruct label :title (ref str))
             (def origin (->numbered :id 1))
             (def greeting (rust "String::from(\"hey\")" string))
             (def lent-greeting (rust "&String::from(\"hey\")" (ref string)))
@@ -119,8 +120,9 @@ mod tests {
                       (local numbers (vec 1 2))
                       (local held (->numbered :id 1))
                       (local lender (ref held))
+                      (local tag (->label :title \"t\"))
                       (local shown {value})
-                      (prn shown owned numbers (:id held) (:id lender)))",
+                      (prn shown owned numbers (:id held) (:id lender) (:title tag)))",
                 Self::DECLARATIONS
             ));
             let program = fixture.program_mut();
@@ -161,6 +163,7 @@ mod tests {
             "(pair (ref greeting) 1)",
             "(pair 1 (ref (vec 1)))",
             "(beside-one (vec 1))",
+            "(assoc tag :title \"b\")",
         ] {
             assert!(!LentToAName::keeps_the_name(part), "{part}");
         }
@@ -187,6 +190,7 @@ mod tests {
             "(some \"b\")",
             "(ref owned)",
             "(ref (:id held))",
+            "(:title tag)",
             "(ref (deref lender))",
             "(pair (ref owned) \"b\")",
             "(->holder :part \"b\" :words (vec (str \"b\")))",

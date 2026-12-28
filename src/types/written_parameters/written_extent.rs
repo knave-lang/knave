@@ -10,25 +10,17 @@ pub(in crate::types) enum WrittenExtent {
 
 impl WrittenExtent {
     pub(in crate::types) fn of_text(text: &TypeExpr) -> Self {
-        match text.kind() {
-            TypeExprKind::Hole => Self::Nowhere,
-            _ if Self::has_hole(text) => Self::Outermost,
-            _ => Self::Whole,
-        }
-    }
-
-    pub(in crate::types) fn of_text_parameters(text: &TypeExpr) -> Vec<Self> {
-        match text.where_body().kind() {
-            TypeExprKind::Function(_, parameters, _) => {
-                parameters.iter().map(Self::of_text).collect()
-            }
-            _ => Vec::new(),
+        if Self::has_hole(text.where_body()) {
+            Self::Nowhere
+        } else {
+            Self::Whole
         }
     }
 
     pub(in crate::types) fn of_declared(declared: &Type) -> Self {
         match declared {
             Type::Generic(_) => Self::Nowhere,
+            _ if declared.has_vars() => Self::Nowhere,
             _ if declared.is_concrete() => Self::Whole,
             _ => Self::Outermost,
         }
@@ -105,15 +97,23 @@ mod tests {
     }
 
     #[test]
-    fn a_text_around_a_hole_writes_its_outermost_type() {
+    fn a_text_around_a_hole_writes_nothing() {
         let text = ExtentFixture::function_text(ExtentFixture::text(TypeExprKind::Hole));
-        assert_eq!(WrittenExtent::of_text(&text), WrittenExtent::Outermost);
+        assert_eq!(WrittenExtent::of_text(&text), WrittenExtent::Nowhere);
     }
 
     #[test]
-    fn a_text_that_is_no_function_writes_no_parameters() {
-        let text = ExtentFixture::integer_text();
-        assert_eq!(WrittenExtent::of_text_parameters(&text), []);
+    fn a_where_around_a_hole_writes_nothing() {
+        let body = ExtentFixture::function_text(ExtentFixture::text(TypeExprKind::Hole));
+        let text = ExtentFixture::text(TypeExprKind::Where(Vec::new(), Box::new(body)));
+        assert_eq!(WrittenExtent::of_text(&text), WrittenExtent::Nowhere);
+    }
+
+    #[test]
+    fn a_declaration_around_a_hole_writes_nothing() {
+        let declared = ExtentFixture::function(Type::Var(TypeVar::new(0)));
+        let written = WrittenExtent::of_declared(&declared);
+        assert_eq!(written, WrittenExtent::Nowhere);
     }
 
     #[test]

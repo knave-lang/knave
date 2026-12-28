@@ -104,16 +104,18 @@ A name bound to a payload or a field declared with a function type is such a bor
 - the name itself where a `fn` type is written, such as a parameter, a field, a result or a `let` with a type
 - `(deref key)`
 
-A type is written where the source text holds it. A `fn` type that an earlier value or inference decides copies nothing, so the order of the values never decides what a later `set!` changes.
+A type is written where the source text holds it. A text with a `_` at any depth writes nothing for any of its parts. A `fn` type that an earlier value or inference decides copies nothing, so the order of the values never decides what a later `set!` changes.
 
 An argument copies the function only when one of these callees writes a `fn` type at its position:
 
 - a definition or a trait method, through its signature or a type on its parameter
 - a parameter, a local or a field whose own type is written
-- a closure called where it stands, or bound by a `let`, through a type on its parameter
+- a closure called where it stands, through a type on its parameter
 - `recur`, through the written type of the parameter or the `loop` name
 
-An alias such as `(let (f act) (f key))`, a branch `((if flag act other) key)`, a name that a pattern binds and the result of a call write no type, also when a function with a signature stands behind them. An argument to them is `L0401`.
+An alias such as `(let (f act) (f key))`, a closure that a `let` without a type binds, a branch `((if flag act other) key)`, a name that a pattern binds and the result of a call write no type, also when a function with a signature stands behind them. An argument to them is `L0401`.
+
+So `(let ((f _) act) (f key))` and `(let ((f (fn ((fn (int) int)) _)) act) (f key))` are `L0401`, and `(let ((f (fn ((fn (int) int)) int)) act) (f key))` copies the function.
 
 A constructor or an `assoc` copies the function where the declaration writes a `fn` type for the field or the payload. A field declared as a type parameter keeps the borrow, so `(assoc (->cell :v double) :v key)` is `L0401`.
 

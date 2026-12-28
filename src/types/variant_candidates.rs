@@ -39,7 +39,10 @@ impl<'a> VariantCandidates<'a> {
             {
                 (arguments, self.written_payload(info, written))
             }
-            _ => (self.fresh_arguments(info.owner), WrittenParts::all_whole()),
+            _ => (
+                self.fresh_arguments(info.owner),
+                self.written_payload(info, WrittenExtent::Whole),
+            ),
         };
         let shape = self.tables.declarations.types().enums.variant_shape(info);
         let stored = shape.storage(&type_arguments, self.unifier);
@@ -54,14 +57,11 @@ impl<'a> VariantCandidates<'a> {
     }
 
     fn written_payload(&self, info: VariantInfo, arguments: WrittenExtent) -> WrittenParts {
-        if arguments == WrittenExtent::Whole {
-            return WrittenParts::all_whole();
-        }
         let definition = self.tables.declarations.types().enums.get(info.owner);
         let declared = definition.map_or_else(Vec::new, |definition| {
             definition.variants[info.index].payload_types()
         });
-        WrittenParts::of_declared(&declared)
+        WrittenParts::of_declared(&declared, arguments)
     }
 
     pub(super) fn short_pattern_target(

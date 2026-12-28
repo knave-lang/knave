@@ -1,6 +1,7 @@
 use super::problems::MismatchContext;
 use super::ty::Type;
 use super::written_parameters::WrittenExtent;
+use crate::core::TypeExpr;
 use crate::source::Span;
 
 pub(super) struct Expectation<'a> {
@@ -22,11 +23,14 @@ impl<'a> Expectation<'a> {
         Self::new(expected, MismatchContext::Plain)
     }
 
-    pub(super) fn of_definition(expected: &'a Type, signature: Option<Span>) -> Self {
-        let Some(signature) = signature else {
+    pub(super) fn of_definition(expected: &'a Type, signature: Option<&(TypeExpr, Span)>) -> Self {
+        let Some((text, signature)) = signature else {
             return Self::plain(expected);
         };
-        Self::new(expected, MismatchContext::Signature { signature }).written(WrittenExtent::Whole)
+        let context = MismatchContext::Signature {
+            signature: *signature,
+        };
+        Self::new(expected, context).written(WrittenExtent::of_text(text))
     }
 
     pub(super) fn written(self, written: WrittenExtent) -> Self {

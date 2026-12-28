@@ -7,7 +7,7 @@ use crate::source::Span;
 use crate::types::labeled_fields::LabeledFields;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
-use crate::types::written_parameters::WrittenParts;
+use crate::types::written_parameters::{WrittenExtent, WrittenParts};
 
 pub(in crate::types) struct StructFields {
     owner: BindingId,
@@ -24,7 +24,7 @@ impl StructFields {
         Self {
             owner: binding,
             declared: context.instantiated_fields(binding, arguments),
-            written: WrittenParts::all_whole(),
+            written: context.written_fields(binding, WrittenExtent::Whole),
         }
     }
 
@@ -34,8 +34,9 @@ impl StructFields {
         arguments: &[Type],
     ) -> Self {
         Self {
-            written: context.written_fields(binding),
-            ..Self::constructed(context, binding, arguments)
+            owner: binding,
+            declared: context.instantiated_fields(binding, arguments),
+            written: context.written_fields(binding, WrittenExtent::Nowhere),
         }
     }
 

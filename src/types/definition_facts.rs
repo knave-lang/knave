@@ -2,7 +2,8 @@ use super::collected_facts::CollectedFacts;
 use super::graph::Definition;
 use super::written_parameters::WrittenExtent;
 use crate::core::{
-    BindingId, BodyItem, Expr, ExprKind, Lambda, Leaf, StructExpr, TypeExpr, TypeExprKind,
+    BindingId, BodyItem, Expr, ExprKind, Lambda, Leaf, StructExpr, TraitMethod, TypeExpr,
+    TypeExprKind,
 };
 
 pub(super) struct DefinitionFacts<'a> {
@@ -20,6 +21,14 @@ impl<'a> DefinitionFacts<'a> {
             self.record_written_parameters(definition.binding, definition.value);
             (self.collected.literals.assumed_collections_mut())
                 .record_parameters(definition.binding, definition.value);
+        }
+    }
+
+    pub(super) fn record_methods(&mut self, methods: &[TraitMethod]) {
+        let written_parameters = &mut self.collected.checking_facts.written_parameters;
+        for method in methods {
+            let written = WrittenExtent::of_text(&method.signature);
+            written_parameters.record_value(method.binding, written);
         }
     }
 
@@ -55,11 +64,11 @@ impl<'a> DefinitionFacts<'a> {
                 written_parameters.record(binding, Self::lambda_parameters(lambda, signature));
             }
             ExprKind::Leaf(Leaf::Rust(template)) => {
-                let written = WrittenExtent::of_text_parameters(&template.type_expr);
+                let written = WrittenExtent::of_text(&template.type_expr);
                 written_parameters.record_value(binding, written);
             }
             _ => {
-                let written = signature.map_or_else(Vec::new, WrittenExtent::of_text_parameters);
+                let written = signature.map_or(WrittenExtent::Nowhere, WrittenExtent::of_text);
                 written_parameters.record_value(binding, written);
             }
         }
@@ -69,8 +78,7 @@ impl<'a> DefinitionFacts<'a> {
         lambda: &Lambda,
         signature: Option<&TypeExpr>,
     ) -> Vec<Option<WrittenExtent>> {
-        let signed = signature.map_or_else(Vec::new, WrittenExtent::of_text_parameters);
-        let signed_at = |position: usize| signed.get(position).copied();
+        let signed = signature.map_or(WrittenExtent::Nowhere, WrittenExtent::of_text);
         let parameters = lambda.params.iter().enumerate();
         parameters
             .map(|(position, param)| {
@@ -79,7 +87,7 @@ impl<'a> DefinitionFacts<'a> {
                 }
                 signature
                     .filter(|signature| Self::signature_parameter_is_written(signature, position))
-                    .map(|_| signed_at(position).unwrap_or(WrittenExtent::Nowhere))
+                    .map(|_| signed)
             })
             .collect()
     }

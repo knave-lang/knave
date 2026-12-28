@@ -37,12 +37,13 @@ where
                 let written = &self.collected().checking_facts.written_parameters;
                 written.extent_at(*function, position)
             }
-            TypedExprKind::Leaf(TypedLeaf::Local(local))
-                if self.scope().locals().functions().is_written(*local) =>
-            {
-                WrittenExtent::Whole
+            TypedExprKind::Leaf(TypedLeaf::Local(local)) => {
+                self.scope().locals().functions().written(*local)
             }
-            TypedExprKind::Fn(_) => WrittenExtent::Whole,
+            TypedExprKind::Fn(lambda) => {
+                let parameter = lambda.params[position].binding;
+                self.scope().locals().functions().written(parameter)
+            }
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
                 FieldCallee { owner, label }.written_parameter(self, position)
             }

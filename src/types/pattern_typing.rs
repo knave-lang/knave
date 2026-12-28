@@ -13,6 +13,7 @@ use super::variant_arm_reference::VariantArmReference;
 use super::variant_candidates::VariantCandidates;
 use super::variant_payloads::VariantPayloads;
 use super::variant_target::VariantTarget;
+use super::written_parameters::WrittenExtent;
 use super::{BoxedPayload, NameDisplay, PayloadPosition};
 use super::{pattern_fields::PatternFields, pattern_placement::PatternPlacement};
 use crate::core::{
@@ -351,7 +352,8 @@ impl<'a> PatternTyping<'a> {
 
     fn mark_declared_functions(&mut self, patterns: &[TypedPattern], declared: &[&Type]) {
         for (pattern, declared) in patterns.iter().zip(declared) {
-            if let (TypedPatternKind::Bind(binder), Type::Function(..)) = (&pattern.kind, declared)
+            if let TypedPatternKind::Bind(binder) = &pattern.kind
+                && WrittenExtent::of_declared(declared).writes_function(declared)
             {
                 self.locals.functions_mut().mark_borrowed(binder.binding);
             }

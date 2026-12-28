@@ -21,7 +21,7 @@ use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
 use crate::types::typed_program_fixture::TypedProgramFixture;
 use crate::types::unifier::{LiteralKind, Unifier};
-use crate::types::written_parameters::WrittenParts;
+use crate::types::written_parameters::{WrittenExtent, WrittenParts};
 
 pub(in crate::types) struct FieldFixture {
     pub(in crate::types) owner: Type,
@@ -134,7 +134,7 @@ impl StructDeclarations for FieldFixture {
         unreachable!("a field read reads one declared field")
     }
 
-    fn written_fields(&self, _binding: BindingId) -> WrittenParts {
+    fn written_fields(&self, _binding: BindingId, _arguments: WrittenExtent) -> WrittenParts {
         unreachable!("a field read types no field value")
     }
 

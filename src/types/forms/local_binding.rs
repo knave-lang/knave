@@ -3,7 +3,7 @@ use crate::core::{Binder, Expr};
 use crate::diagnostic::Diagnostic;
 use crate::types::expectation::Expectation;
 use crate::types::problems::MismatchContext;
-use crate::types::typed::{TypedBinder, TypedBodyItem, TypedExpr, TypedExprKind};
+use crate::types::typed::{TypedBinder, TypedBodyItem};
 use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) struct LocalBinding<'e> {
@@ -27,7 +27,7 @@ impl<'e> LocalBinding<'e> {
                     annotation: annotation.span(),
                 };
                 let expectation =
-                    Expectation::new(&ty, annotation_context).written(WrittenExtent::Whole);
+                    Expectation::new(&ty, annotation_context).written(self.written_extent());
                 (context.type_child_against(self.value, expectation)?, ty)
             }
             None => {
@@ -37,7 +37,7 @@ impl<'e> LocalBinding<'e> {
             }
         };
         context.bind_local(self.binder.binding, ty.clone());
-        if self.writes_type_of(&value) {
+        if self.written_extent() == WrittenExtent::Whole {
             context.mark_written_type(self.binder.binding);
         }
         let binder = TypedBinder {
@@ -50,8 +50,8 @@ impl<'e> LocalBinding<'e> {
         Ok(TypedBodyItem::Let(binder, value))
     }
 
-    fn writes_type_of(&self, value: &TypedExpr) -> bool {
-        self.binder.annotation.is_some() || matches!(value.kind, TypedExprKind::Fn(_))
+    fn written_extent(&self) -> WrittenExtent {
+        (self.binder.annotation.as_ref()).map_or(WrittenExtent::Nowhere, WrittenExtent::of_text)
     }
 }
 

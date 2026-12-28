@@ -109,8 +109,7 @@ where
         self.context.enter_member(member.binding);
         let mut session = self.context.session();
         let expected = (session.schemes().component.expected(member.binding)).clone();
-        let signatures = &session.collected().signatures;
-        let signature = signatures.get(&member.binding).map(|(_, span)| *span);
+        let signature = session.collected().signatures.get(&member.binding);
         let expectation = Expectation::of_definition(&expected, signature);
         session.type_child_against(member.value, expectation)
     }

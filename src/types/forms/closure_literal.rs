@@ -88,8 +88,10 @@ impl ClosureLiteral<'_> {
     }
 
     fn writes_type_of(&self, param: &Binder) -> bool {
-        param.annotation.is_some()
-            || (self.expected.as_ref()).is_some_and(ExpectedFunction::is_signed)
+        match &param.annotation {
+            Some(annotation) => WrittenExtent::of_text(annotation) == WrittenExtent::Whole,
+            None => (self.expected.as_ref()).is_some_and(ExpectedFunction::is_signed),
+        }
     }
 
     fn expected_parameter(&self, position: usize) -> Option<ExpectedParameter<'_>> {

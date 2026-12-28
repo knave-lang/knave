@@ -18,7 +18,7 @@ use crate::types::problems::{BorrowedStruct, OwnerName, PathProblems, TypeProble
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::LiteralKind;
-use crate::types::written_parameters::WrittenParts;
+use crate::types::written_parameters::{WrittenExtent, WrittenParts};
 
 pub(in crate::types) struct StructFixture {
     pub(in crate::types) base: Type,
@@ -138,7 +138,7 @@ impl StructDeclarations for StructFixture {
         ]
     }
 
-    fn written_fields(&self, _binding: BindingId) -> WrittenParts {
+    fn written_fields(&self, _binding: BindingId, _arguments: WrittenExtent) -> WrittenParts {
         WrittenParts::all_whole()
     }
 

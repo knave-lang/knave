@@ -10,7 +10,7 @@ pub(super) use written_parts::WrittenParts;
 #[derive(Default)]
 pub(super) struct WrittenParameters {
     written: FxHashMap<BindingId, Vec<Option<WrittenExtent>>>,
-    values: FxHashMap<BindingId, Vec<WrittenExtent>>,
+    values: FxHashMap<BindingId, WrittenExtent>,
 }
 
 impl WrittenParameters {
@@ -18,7 +18,7 @@ impl WrittenParameters {
         self.written.insert(binding, written);
     }
 
-    pub(super) fn record_value(&mut self, binding: BindingId, written: Vec<WrittenExtent>) {
+    pub(super) fn record_value(&mut self, binding: BindingId, written: WrittenExtent) {
         self.values.insert(binding, written);
     }
 
@@ -34,11 +34,7 @@ impl WrittenParameters {
             let written = written.get(position).copied().flatten();
             return written.unwrap_or(WrittenExtent::Nowhere);
         }
-        self.values
-            .get(&callee)
-            .map_or(WrittenExtent::Whole, |written| {
-                (written.get(position).copied()).unwrap_or(WrittenExtent::Nowhere)
-            })
+        (self.values.get(&callee).copied()).unwrap_or(WrittenExtent::Nowhere)
     }
 
     pub(super) fn written_parameter_count(&self, callee: BindingId) -> usize {
@@ -64,7 +60,7 @@ mod tests {
         fn parameters() -> WrittenParameters {
             let mut parameters = WrittenParameters::default();
             parameters.record(Self::PICK, vec![Some(WrittenExtent::Whole), None]);
-            parameters.record_value(Self::VALUE, vec![WrittenExtent::Whole]);
+            parameters.record_value(Self::VALUE, WrittenExtent::Whole);
             parameters
         }
     }
@@ -107,23 +103,16 @@ mod tests {
     }
 
     #[test]
-    fn a_value_with_a_signature_has_the_extent_of_its_parameter() {
+    fn a_value_with_a_signature_has_the_extent_of_that_text() {
         let extent =
             WrittenFixture::parameters().extent_at(WrittenFixture::VALUE, WrittenFixture::WRITTEN);
         assert_eq!(extent, WrittenExtent::Whole);
     }
 
     #[test]
-    fn a_value_writes_no_parameter_past_its_signature() {
-        let extent = WrittenFixture::parameters()
-            .extent_at(WrittenFixture::VALUE, WrittenFixture::UNWRITTEN);
-        assert_eq!(extent, WrittenExtent::Nowhere);
-    }
-
-    #[test]
-    fn a_function_with_no_recorded_type_writes_its_parameters() {
+    fn a_function_with_no_recorded_type_writes_no_parameter() {
         let extent =
             WrittenFixture::parameters().extent_at(WrittenFixture::SUM, WrittenFixture::WRITTEN);
-        assert_eq!(extent, WrittenExtent::Whole);
+        assert_eq!(extent, WrittenExtent::Nowhere);
     }
 }

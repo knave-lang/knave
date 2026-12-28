@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
+use crate::types::written_parameters::WrittenExtent;
 
 #[derive(Default)]
 pub(in crate::types) struct LocalFunctions {
@@ -21,7 +22,11 @@ impl LocalFunctions {
         self.written.insert(binding);
     }
 
-    pub(in crate::types) fn is_written(&self, binding: BindingId) -> bool {
-        self.written.contains(&binding)
+    pub(in crate::types) fn written(&self, binding: BindingId) -> WrittenExtent {
+        if self.written.contains(&binding) {
+            WrittenExtent::Whole
+        } else {
+            WrittenExtent::Nowhere
+        }
     }
 }

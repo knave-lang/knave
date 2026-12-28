@@ -1,6 +1,9 @@
 use super::typed::{Borrow, TypedArgument, TypedExpr};
 use super::written_borrows::WrittenBorrows;
 
+mod function_copy;
+pub use function_copy::FunctionCopy;
+
 pub enum CopiedOut<'a> {
     IndexedPlace { dereferences: usize },
     DereferencedPlace(&'a TypedExpr),
@@ -8,6 +11,10 @@ pub enum CopiedOut<'a> {
 }
 
 impl<'a> CopiedOut<'a> {
+    pub fn called_binder(callee: &'a TypedExpr) -> &'a TypedExpr {
+        FunctionCopy::called_binder(callee)
+    }
+
     pub fn of(
         argument: &'a TypedArgument,
         indexes_in_place: impl FnOnce(&TypedExpr) -> bool,

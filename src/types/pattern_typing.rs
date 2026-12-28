@@ -3,8 +3,8 @@ use super::expectation::Expectation;
 use super::forms::{LiteralUnknowns, LiteralValue};
 use super::locals::Locals;
 use super::passing::PassingTables;
-use super::peeling::ReferencePeeling;
 use super::short_pattern::ShortPattern;
+use super::structs::StructDefinition;
 use super::ty::Type;
 use super::typed::{TypedBinder, TypedPattern, TypedPatternKind};
 use super::unification::Unification;
@@ -22,35 +22,13 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
+mod matched_value;
+use matched_value::MatchedValue;
+
 pub(super) struct PatternTyping<'a> {
     tables: PassingTables<'a>,
     unifier: &'a mut Unifier,
     locals: &'a mut Locals,
-}
-
-struct MatchedValue<'e> {
-    expected: &'e Type,
-    matched: Type,
-    own_mode: Option<ReferenceKind>,
-    inherited: Option<ReferenceKind>,
-}
-
-impl MatchedValue<'_> {
-    fn mode(&self) -> Option<ReferenceKind> {
-        self.own_mode.or(self.inherited)
-    }
-
-    fn binder_type(self, resolved_position: Type) -> Type {
-        Self::binding_mode_type(resolved_position, self.inherited)
-    }
-
-    fn binding_mode_type(matched: Type, mode: Option<ReferenceKind>) -> Type {
-        match mode {
-            Some(ReferenceKind::Shared) => Type::shared(matched),
-            Some(ReferenceKind::Mutable) => Type::mutable(matched),
-            None => matched,
-        }
-    }
 }
 
 struct BareNamePattern<'a, 'e> {
@@ -94,13 +72,7 @@ impl<'a> PatternTyping<'a> {
         expected: &Type,
         inherited: Option<ReferenceKind>,
     ) -> Result<TypedPattern, Diagnostic> {
-        let (matched, own_mode) = ReferencePeeling::new(self.unifier).peel(expected);
-        let value = MatchedValue {
-            expected,
-            matched,
-            own_mode,
-            inherited,
-        };
+        let value = MatchedValue::new(expected, inherited, self.unifier);
         let kind = match &pattern.kind {
             PatternKind::Wildcard => Ok(TypedPatternKind::Wildcard),
             PatternKind::Bind(binding) => Ok(self.bind_pattern(*binding, value, pattern.span)),
@@ -185,7 +157,7 @@ impl<'a> PatternTyping<'a> {
             span,
             ..
         } = pattern;
-        let matched = &value.matched;
+        let matched = value.matched();
         if let Type::Named(owner, _) = self.unifier.shallow(matched)
             && self.tables.declarations.types().enums.get(owner).is_some()
         {
@@ -234,12 +206,12 @@ impl<'a> PatternTyping<'a> {
         span: Span,
     ) -> Result<TypedPatternKind, Diagnostic> {
         let literal_type = LiteralValue::new(literal, span).literal_type(self);
-        let matched = self.unifier.resolve(&value.matched);
+        let matched = self.unifier.resolve(value.matched());
         if matches!(literal, Literal::String(_)) && Self::is_string_position(&matched) {
             return Ok(TypedPatternKind::Literal(literal.clone(), matched));
         }
         let compared = match literal {
-            Literal::String(_) => value.expected,
+            Literal::String(_) => value.expected(),
             _ => &matched,
         };
         self.unification()
@@ -263,7 +235,7 @@ impl<'a> PatternTyping<'a> {
         value: MatchedValue<'_>,
         span: Span,
     ) -> TypedPatternKind {
-        let resolved_position = self.unifier.resolve(value.expected);
+        let resolved_position = self.unifier.resolve(value.expected());
         let ty = value.binder_type(resolved_position);
         self.locals.bind(binding, ty.clone());
         TypedPatternKind::Bind(TypedBinder::new(binding, ty, span))
@@ -276,7 +248,7 @@ impl<'a> PatternTyping<'a> {
     ) -> Result<TypedPatternKind, Diagnostic> {
         let mode = value.mode();
         let info = self.variant_candidates().variant_info(named.binding);
-        let arguments = self.match_arguments(value.matched, info.owner, named.span)?;
+        let arguments = self.match_arguments(value.into_matched(), info.owner, named.span)?;
         let target = VariantTarget::new(named.binding, info, arguments);
         let placement = PatternPlacement::new(named.written, named.span);
         self.variant_target_pattern(target, placement, mode)
@@ -315,13 +287,9 @@ impl<'a> PatternTyping<'a> {
             span,
         } = named;
         let mode = value.mode();
-        let arguments = self.match_arguments(value.matched, binding, span)?;
-        let fields = self
-            .tables
-            .declarations
-            .types()
-            .structs
-            .get(binding)
+        let arguments = self.match_arguments(value.into_matched(), binding, span)?;
+        let definition = self.tables.declarations.types().structs.get(binding);
+        let fields = definition
             .map(|definition| definition.instantiated_fields(&arguments))
             .unwrap_or_default();
         let names = fields.iter().map(|(name, _)| name.as_ref()).collect();
@@ -335,6 +303,8 @@ impl<'a> PatternTyping<'a> {
             .zip(&fields)
             .map(|(pattern, (_, field_type))| self.lower_pattern(pattern, field_type, mode))
             .collect::<Result<Vec<_>, Diagnostic>>()?;
+        let declared = definition.map_or_else(Vec::new, StructDefinition::field_types);
+        self.mark_declared_functions(&typed, &declared);
         Ok(TypedPatternKind::Struct(binding, typed))
     }
 
@@ -345,7 +315,7 @@ impl<'a> PatternTyping<'a> {
     ) -> Result<TypedPatternKind, Diagnostic> {
         let target = self
             .variant_candidates()
-            .short_pattern_target(short, &value.matched)?;
+            .short_pattern_target(short, value.matched())?;
         let placement = PatternPlacement::new(short.written, short.span);
         self.variant_target_pattern(target, placement, value.mode())
     }
@@ -371,7 +341,21 @@ impl<'a> PatternTyping<'a> {
             value.boxed = inferred;
             typed.push(value);
         }
+        let definition = self.tables.declarations.types().enums.get(owner);
+        let declared = definition.map_or_else(Vec::new, |definition| {
+            definition.variants[variant].payload_types()
+        });
+        self.mark_declared_functions(&typed, &declared);
         Ok(typed)
+    }
+
+    fn mark_declared_functions(&mut self, patterns: &[TypedPattern], declared: &[&Type]) {
+        for (pattern, declared) in patterns.iter().zip(declared) {
+            if let (TypedPatternKind::Bind(binder), Type::Function(..)) = (&pattern.kind, declared)
+            {
+                self.locals.mark_function_borrow(binder.binding);
+            }
+        }
     }
 
     fn match_arguments(

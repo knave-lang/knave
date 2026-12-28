@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/pattern_binder_of_a_function_field.knv
+---
+age
+double
+34
+34
+20

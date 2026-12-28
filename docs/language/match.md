@@ -98,6 +98,20 @@ A label on a case with a positional payload or no payload is `L0460`, whose help
 
 When the matched value is a reference, each name a pattern binds is a reference of the same kind, as Rust's default binding modes do.
 
+A name bound to a payload or a field declared with a function type is such a borrow too. The payload or field holds a `fn` pointer, which Rust copies, so three uses of the name copy the function out of the borrow:
+
+- a call of the name
+- the name itself where a `fn` type is written, such as a parameter, a field, a result or a `let` with a type
+- `(deref key)`
+
+Every other use gets the borrow. With `chosen : (ref rule)` and the case `(by-key (fn ((ref user)) u16))`, the arm `((by-key key) (key someone))` emits `Rule::ByKey(key) => key(someone)`, and passing `key` to a parameter with a written `fn` type emits `*key`.
+
+So a name beside a function is `L0401`, as in `(if flag key double)`, and `(let (kept key) (kept 3))` is `L0403`. Write `(deref key)` there to copy the function.
+
+Under a `mut` reference, `set!` of the name changes the payload or field, also through a second name that a `let` binds to it.
+
+A payload declared as a type parameter stays a reference when it holds a closure.
+
 A `match` must cover every value its type can hold.
 
 A missing value is an error that names up to three missing cases as patterns and counts the rest, as rustc does.

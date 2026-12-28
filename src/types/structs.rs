@@ -30,6 +30,13 @@ impl StructDefinition {
         self.fields.iter().map(|(name, _)| name.clone())
     }
 
+    pub fn field_types(&self) -> Vec<&Type> {
+        self.fields
+            .iter()
+            .map(|(_, field_type)| field_type)
+            .collect()
+    }
+
     pub fn field(&self, name: &str) -> Option<&Type> {
         self.fields
             .iter()

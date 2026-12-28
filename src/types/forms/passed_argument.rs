@@ -1,11 +1,11 @@
-use super::{ArgumentListTyping, CalleePassings};
+use super::{ArgumentListTyping, CalleeParameterFacts, CalleePassings};
 use crate::core::{Expr, ExprKind};
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
 use crate::types::function_shape::FunctionShape;
 use crate::types::ty::Type;
-use crate::types::typed::{Borrow, TypedExpr};
+use crate::types::typed::{Borrow, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(super) struct PassedArgument<'a> {
     parameter: &'a Type,
@@ -35,6 +35,11 @@ impl<'a> PassedArgument<'a> {
             } else {
                 context.type_child(argument)?
             };
+            let value = if self.declares_a_function(context) {
+                context.copy_bound_function(value)
+            } else {
+                value
+            };
             let value = context.wrap_function_value(parameter, value)?;
             return context.iterate_argument(parameter, &self.site, value);
         };
@@ -48,6 +53,16 @@ impl<'a> PassedArgument<'a> {
             }
             _ => context.type_child(argument),
         }
+    }
+
+    fn declares_a_function(&self, context: &impl CalleeParameterFacts) -> bool {
+        matches!(self.parameter, Type::Function(..))
+            && match self.site.callee.map(|callee| &callee.kind) {
+                Some(TypedExprKind::Leaf(TypedLeaf::Global(function, _))) => {
+                    context.written_at(*function, self.site.position)
+                }
+                _ => true,
+            }
     }
 
     pub(super) fn pass<C: CalleePassings>(

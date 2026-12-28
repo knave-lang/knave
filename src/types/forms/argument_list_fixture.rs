@@ -1,16 +1,19 @@
 use super::form_fixtures::FormFixtures;
 use super::{
-    BorrowedStringViews, CalleePassings, ChildTyping, ClosureArguments, CopiedOptions,
-    ExpectedChildTyping, FunctionValues, IteratedArguments, ParameterSharing, PlaceReads,
-    ShallowResolution, SharedPassingRules, SyntheticCall, TypeFitting, UnknownResolution,
+    BorrowedStringViews, CalleeParameterFacts, CalleePassings, ChildTyping, ClosureArguments,
+    CopiedOptions, ExpectedChildTyping, FunctionCopying, FunctionValues, IteratedArguments,
+    ParameterSharing, PlaceReads, ShallowResolution, SharedPassingRules, SyntheticCall,
+    TypeFitting, UnknownResolution,
 };
-use crate::core::{Expr, Lambda, Literal};
+use crate::core::{BindingId, Expr, Lambda, Literal};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::TraitTable;
 use crate::types::borrowed_items::ArgumentSite;
+use crate::types::collection_assumption::CollectionAssumption;
 use crate::types::expectation::Expectation;
 use crate::types::function_shape::FunctionShape;
+use crate::types::literal_defaults::LiteralDefault;
 use crate::types::passing::{
     SharedGroup, SharedMemberPassing, SharedVariableGroup, SharedVariables,
 };
@@ -242,5 +245,33 @@ impl UnknownResolution for ArgumentListFixture {
         } else {
             value.clone()
         }
+    }
+}
+
+impl FunctionCopying for ArgumentListFixture {}
+
+impl CalleeParameterFacts for ArgumentListFixture {
+    fn written_at(&self, _function: BindingId, _position: usize) -> bool {
+        true
+    }
+
+    fn lent_to<'t>(&self, _function: BindingId, lent: &'t Type) -> &'t Type {
+        lent
+    }
+
+    fn written_parameter_count(&self, _function: BindingId) -> usize {
+        0
+    }
+
+    fn literal_default(&self, _function: BindingId, _position: usize) -> Option<&LiteralDefault> {
+        None
+    }
+
+    fn assumed_collection(
+        &self,
+        _function: BindingId,
+        _position: usize,
+    ) -> Option<CollectionAssumption> {
+        None
     }
 }

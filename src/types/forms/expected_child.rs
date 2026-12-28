@@ -1,7 +1,8 @@
-use super::{ExpectedBorrows, ExpectedChildTyping, TypeFitting};
+use super::{ExpectedBorrows, ExpectedChildTyping, FunctionCopying, TypeFitting};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::types::expectation::Expectation;
+use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 
 pub(in crate::types) struct ExpectedChild<'e> {
@@ -16,10 +17,13 @@ impl<'e> ExpectedChild<'e> {
 
     pub(in crate::types) fn type_with<C>(self, context: &mut C) -> Result<TypedExpr, Diagnostic>
     where
-        C: ExpectedChildTyping + ExpectedBorrows + TypeFitting,
+        C: ExpectedChildTyping + ExpectedBorrows + TypeFitting + FunctionCopying,
     {
         let value = context.type_child_guided_by(self.child, &self.expectation)?;
-        let value = context.fit_borrow(value, self.expectation.expected);
+        let value = match self.expectation.expected {
+            Type::Function(..) => context.copy_bound_function(value),
+            _ => context.fit_borrow(value, self.expectation.expected),
+        };
         context.fit(self.expectation, &value.ty, value.span)?;
         Ok(value)
     }
@@ -33,7 +37,7 @@ mod tests {
     use crate::source::Span;
     use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{ExpectedBorrows, ExpectedChildTyping, TypeFitting};
+    use crate::types::forms::{ExpectedBorrows, ExpectedChildTyping, FunctionCopying, TypeFitting};
     use crate::types::problems::{MismatchContext, TypeProblems};
     use crate::types::ty::Type;
     use crate::types::typed::TypedExpr;
@@ -84,6 +88,8 @@ mod tests {
             unreachable!("an expected child fits itself")
         }
     }
+
+    impl FunctionCopying for ExpectedChildFixture {}
 
     impl ExpectedBorrows for ExpectedChildFixture {
         fn fit_borrow(&self, value: TypedExpr, expected: &Type) -> TypedExpr {

@@ -127,7 +127,7 @@ impl<'p> ReturnedBorrows<'p> {
         let slot = self.slots.field(owner, label)?;
         Some(BorrowedStorage::Field {
             field: slot.name.to_string(),
-            owner: self.name(slot.owner),
+            owner: self.shown_owner(slot.owner),
             owned: self.owned(slot.declared)?,
             declared: slot.span,
         })
@@ -135,7 +135,7 @@ impl<'p> ReturnedBorrows<'p> {
 
     fn payload_storage(&self, variant: BindingId, position: usize) -> Option<BorrowedStorage> {
         let slot = self.slots.payload(variant, position)?;
-        let owner = self.name(slot.owner);
+        let owner = self.shown_owner(slot.owner);
         let owned = self.owned(slot.declared)?;
         Some(match self.slots.payload_label(variant, position) {
             Some(field) => BorrowedStorage::NamedPayload {
@@ -199,8 +199,8 @@ impl<'p> ReturnedBorrows<'p> {
             .binding_with_template(RustType::VECTOR_TEMPLATE)
     }
 
-    fn name(&self, binding: BindingId) -> String {
-        self.program.bindings.get(binding).name().to_string()
+    fn shown_owner(&self, owner: BindingId) -> String {
+        self.display().show(&Type::Named(owner, Vec::new()))
     }
 
     fn display(&self) -> TypeDisplay<'p> {

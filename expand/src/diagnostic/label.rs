@@ -1,5 +1,6 @@
 use std::borrow::Cow;
 
+use super::message_texts::MessageTexts;
 use super::{FallbackHelp, LabelMark};
 use crate::source::Span;
 
@@ -172,6 +173,21 @@ impl Help {
 
     fn is_own(&self) -> bool {
         self.precedence == HelpPrecedence::Own
+    }
+}
+
+impl MessageTexts for Label {
+    fn texts_mut(&mut self) -> Vec<&mut String> {
+        vec![&mut self.message]
+    }
+}
+
+impl MessageTexts for Help {
+    fn texts_mut(&mut self) -> Vec<&mut String> {
+        let edits = (self.suggestion.iter_mut()).flat_map(|suggestion| &mut suggestion.edits);
+        std::iter::once(&mut self.message)
+            .chain(edits.map(|edit| &mut edit.replacement))
+            .collect()
     }
 }
 

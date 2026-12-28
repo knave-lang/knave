@@ -10,7 +10,9 @@ use rustc_hash::FxHashMap;
 
 use super::quoted_form::QuotedForm;
 use super::source_window::{LineIndex, SourceWindow};
-use super::{Diagnostic, Diagnostics, Explanation, Help, Label, Severity, Suggestion};
+use super::{
+    Diagnostic, Diagnostics, Explanation, FinishedMessage, Help, Label, Severity, Suggestion,
+};
 use crate::source::{SourceId, SourceKind, SourceMap, Span};
 
 pub struct DiagnosticRenderer<'a> {
@@ -53,6 +55,7 @@ impl<'a> DiagnosticRenderer<'a> {
     }
 
     pub fn render(&self, diagnostic: &Diagnostic) -> String {
+        let diagnostic = &FinishedMessage::of(diagnostic).into_diagnostic();
         let (leading, trailing) = Self::split_helps(diagnostic.helps());
         let mut report = vec![self.main_group(diagnostic, leading)];
         report.extend(trailing.iter().map(|help| self.help_group(help)));

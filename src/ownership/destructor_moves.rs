@@ -18,7 +18,8 @@ use super::written_update::WrittenUpdate;
 use super::written_updates::WrittenUpdates;
 use crate::core::BindingId;
 use crate::types::{
-    GenericId, MutBorrows, Type, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedProgram,
+    GenericId, MutBorrows, Type, TypeDisplay, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
+    TypedProgram,
 };
 
 pub struct DestructorMoves<'p> {
@@ -101,8 +102,9 @@ impl<'p> DestructorMoves<'p> {
         let types: Vec<&Type> = (update.moves().iter())
             .flat_map(|moved| &moved.types)
             .collect();
+        let program = self.rules.program;
         let updated = UpdatedValue {
-            taken: &update.taken(&self.rules.program.bindings),
+            taken: &update.taken(&TypeDisplay::new(&program.bindings, &program.generics)),
             span: update.reported_span(),
             fix: update.fix(),
             map: update.map(),

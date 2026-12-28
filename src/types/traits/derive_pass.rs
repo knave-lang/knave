@@ -199,7 +199,7 @@ impl<'a> DerivePass<'a> {
     fn report_listed_block(&mut self, derive: &BlockedDerive, span: Span) {
         let display = self.display();
         let candidate = derive.candidate;
-        let name = self.bindings.get(candidate.binding).name();
+        let name = &display.show(&Type::Named(candidate.binding, Vec::new()));
         let trait_name = self.bindings.get(candidate.trait_binding).name();
         let field = &derive.field;
         let shown = display.show(&derive.ty);

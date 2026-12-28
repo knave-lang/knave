@@ -31,9 +31,9 @@ A relayed rustc error keeps Rust's `i64` and `f64`, because its text is Rust.
 
 Text prints as `str` in every representation: a view, owned text and any shared reference to either all print `str` ([RFC 0078](../../rfcs/0078-one-text-type.md), decision 2), so `(infer "pear")` and `(infer (str "a" "b"))` are both `"str"`.
 
-Where an error sets types side by side and two types from different modules share a name, it writes each one's module path before the name, as in ``expected `map/point`, found `screen/point` ``. The types that the error prints beside them count too, such as the struct that each read belongs to. The names of the other types stay bare.
+Where one diagnostic names two types from different modules that share a name, it writes each one's module path before the name, as in ``expected `map/point`, found `screen/point` ``. The title, the labels, the notes and the helps of the diagnostic count together. The names of the other types stay bare.
 
-Where two of those types would still print alike, it spells each one's representation as a program writes it, `(own str)` for owned text and `(ref str)` for a view.
+Where an error sets types side by side and two of them would still print alike, it spells each one's representation as a program writes it, `(own str)` for owned text and `(ref str)` for a view.
 
 Those types are the two sides of an `L0401`, as in ``expected `str`, found `(own str)` ``, the two function types of an `L0507` and of a changed copy's label, the two growing types that an `L0473` note names, and the reads an `L0407` note lists for each struct.
 

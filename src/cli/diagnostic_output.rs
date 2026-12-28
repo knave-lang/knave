@@ -8,7 +8,7 @@ use anstream::ColorChoice;
 use super::exit_status::ExitStatus;
 use super::json_replies::{JsonObject, JsonReplies};
 use super::standard_error::StandardError;
-use crate::diagnostic::{Diagnostic, DiagnosticRenderer, Diagnostics};
+use crate::diagnostic::{Diagnostic, DiagnosticRenderer, Diagnostics, FinishedMessage};
 use crate::source::{SourceKind, SourceMap, TextPosition};
 pub use message_output::MessageOutput;
 pub use standard_error_messages::StandardErrorMessages;
@@ -133,6 +133,7 @@ impl<'a> JsonDiagnostic<'a> {
     }
 
     fn of(&self, diagnostic: &Diagnostic) -> JsonObject {
+        let diagnostic = &FinishedMessage::of(diagnostic).into_diagnostic();
         let severity = JsonObject::new("severity", diagnostic.severity().name());
         let coded = match diagnostic.code() {
             Some(code) => severity.with("code", code.as_str()),

@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 
-use super::{Diagnostic, DiagnosticCode, Label};
+use super::{Diagnostic, DiagnosticCode, FinishedMessage, Label};
 
 #[derive(Default)]
 pub struct DistinctDiagnostics {
@@ -49,6 +49,7 @@ impl DistinctDiagnostics {
 
 impl DiagnosticKey {
     fn of(diagnostic: &Diagnostic) -> Self {
+        let diagnostic = &FinishedMessage::of(diagnostic).into_diagnostic();
         Self {
             code: diagnostic.code().cloned(),
             title: diagnostic.title().to_string(),

@@ -34,6 +34,10 @@ pub(in crate::types) trait TraitHelp {
         self.sources().bindings.get(binding).name()
     }
 
+    fn shown_type(&self, declared: BindingId) -> String {
+        (self.sources().display).show(&Type::Named(declared, Vec::new()))
+    }
+
     fn needed_name(&self) -> &str {
         self.name(self.needed().binding)
     }

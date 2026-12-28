@@ -111,6 +111,7 @@ impl DeclarationsFixture {
             &self.program.generics,
             &self.declarations,
         )
+        .outside_messages()
     }
 
     pub(in crate::types) fn impl_item(&self, trait_name: &str) -> ImplItem<'_> {

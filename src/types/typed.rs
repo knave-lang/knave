@@ -479,28 +479,15 @@ impl TypedProgram {
 
     pub fn entry_signatures(&self) -> String {
         let display = self.type_display();
-        let structs = self
-            .entry_module()
-            .structs
-            .iter()
+        let entry = self.entry_module();
+        let structs = (entry.structs.iter())
             .filter_map(|binding| self.inferred_derive_line(*binding))
             .chain(
-                self.entry_module()
-                    .enums
-                    .iter()
-                    .filter_map(|binding| self.inferred_enum_derive_line(*binding)),
+                (entry.enums.iter()).filter_map(|binding| self.inferred_enum_derive_line(*binding)),
             )
-            .chain(
-                self.entry_module()
-                    .enums
-                    .iter()
-                    .filter_map(|binding| self.inferred_enum_box_line(*binding)),
-            )
+            .chain((entry.enums.iter()).filter_map(|binding| self.inferred_enum_box_line(*binding)))
             .collect::<String>();
-        let definitions: String = self
-            .entry_module()
-            .definitions
-            .iter()
+        let definitions: String = (entry.definitions.iter())
             .filter_map(|definition| self.signature_line(&display, definition))
             .map(|line| format!("{line}\n"))
             .collect();
@@ -533,6 +520,7 @@ impl TypedProgram {
 
     fn type_display(&self) -> TypeDisplay<'_> {
         TypeDisplay::of_declarations(&self.bindings, &self.generics, &self.declarations)
+            .outside_messages()
     }
 
     fn writable_name(&self, binding: BindingId) -> Option<&str> {

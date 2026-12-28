@@ -1,8 +1,4 @@
-mod namesakes;
-
 use rustc_hash::FxHashMap;
-
-use namesakes::Namesakes;
 
 use super::bounds::BoundOrigins;
 use super::declarations::Declarations;
@@ -10,7 +6,8 @@ use super::needed_trait::NeededTrait;
 use super::passing::ParameterNames;
 use super::projection::ProjectionTable;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
-use crate::core::{BindingArena, BindingId, ModulePath, PrimitiveType};
+use crate::core::{BindingArena, BindingId, ModulePath, ModulePaths, PrimitiveType};
+use crate::diagnostic::PlacedName;
 
 #[derive(Clone, Copy)]
 pub struct TypeDisplay<'a> {
@@ -18,7 +15,13 @@ pub struct TypeDisplay<'a> {
     generics: &'a FxHashMap<GenericId, GenericParam>,
     projections: Option<&'a ProjectionTable>,
     text: TextSpelling,
-    compared: &'a [&'a Type],
+    names: NameSpelling,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NameSpelling {
+    Placed,
+    Bare,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -41,7 +44,7 @@ impl<'a> TypeDisplay<'a> {
             generics,
             projections: None,
             text: TextSpelling::OneType,
-            compared: &[],
+            names: NameSpelling::Placed,
         }
     }
 
@@ -49,8 +52,11 @@ impl<'a> TypeDisplay<'a> {
         Self { text, ..self }
     }
 
-    pub fn comparing(self, compared: &'a [&'a Type]) -> Self {
-        Self { compared, ..self }
+    pub fn outside_messages(self) -> Self {
+        Self {
+            names: NameSpelling::Bare,
+            ..self
+        }
     }
 
     pub fn of_declarations(
@@ -130,13 +136,15 @@ impl<'a> TypeDisplay<'a> {
 
     fn name(&self, binding: BindingId) -> String {
         let name = self.bindings.get(binding).name();
-        let namesakes = Namesakes::new(self.bindings, self.projections);
-        match namesakes.module_of(binding) {
-            Some(module) if namesakes.any_in(self.compared, binding) => {
-                ModulePath::joined(&[module.as_str(), name])
-            }
+        match (self.names, self.module_of(binding)) {
+            (NameSpelling::Placed, Some(module)) => PlacedName::new(module, name).to_string(),
             _ => name.to_string(),
         }
+    }
+
+    fn module_of(&self, binding: BindingId) -> Option<&'a ModulePath> {
+        let paths: &ModulePaths = self.bindings.as_ref();
+        paths.path_of(self.bindings.get(binding).kind().defining_module()?)
     }
 
     fn function(&self, parameters: &[Type], result: &Type) -> String {

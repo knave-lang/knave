@@ -7,9 +7,12 @@ mod definition_errors;
 mod distinct;
 mod explanation;
 mod fallback_help;
+mod finished_message;
 mod help_replacement;
 mod label;
 mod label_mark;
+mod message_texts;
+mod placed_name;
 mod project_explanations;
 mod quoted_form;
 mod render;
@@ -27,15 +30,19 @@ pub use definition_errors::DefinitionErrors;
 pub use distinct::DistinctDiagnostics;
 pub use explanation::Explanation;
 pub use fallback_help::FallbackHelp;
+pub use finished_message::FinishedMessage;
 pub use help_replacement::HelpReplacement;
 pub use label::{Help, Label, Suggestion};
 pub use label_mark::LabelMark;
+pub use placed_name::PlacedName;
 pub use render::DiagnosticRenderer;
 pub use rule_name::RuleName;
 pub use severity::Severity;
 pub use similar_name::SimilarName;
 
 use std::rc::Rc;
+
+use message_texts::MessageTexts;
 
 use crate::core::Namespace;
 use crate::source::{SourceId, Span};
@@ -56,6 +63,17 @@ struct Report {
     helps: Vec<Help>,
     missing_name: Option<MissingName>,
     rule: Option<RuleName>,
+}
+
+impl MessageTexts for Report {
+    fn texts_mut(&mut self) -> Vec<&mut String> {
+        let labels = std::iter::once(&mut self.primary).chain(&mut self.secondary);
+        std::iter::once(&mut self.title)
+            .chain(labels.flat_map(MessageTexts::texts_mut))
+            .chain(&mut self.notes)
+            .chain(self.helps.iter_mut().flat_map(MessageTexts::texts_mut))
+            .collect()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

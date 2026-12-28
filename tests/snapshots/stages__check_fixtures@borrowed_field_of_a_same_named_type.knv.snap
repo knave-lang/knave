@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/borrowed_field_of_a_same_named_type.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/borrowed_field_of_a_same_named_type.knv:8:16
+  |
+4 | (define-view point)
+  | ------------------- declared as a borrow here
+...
+7 |   (local place (origin))
+  |          ----- this local is dropped when the function returns
+8 |   (->point :at (ref place)))
+  |                ^^^^^^^^^^^ this borrows a local value
+  |
+  = help: the field `at` of `borrowed_field_of_a_same_named_type/point` borrows its data, so give it the owned type `borrowed_field_of_a_same_named_type/map/point`
+  = note: run `knave doc L0510` for an explanation

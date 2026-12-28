@@ -1,9 +1,14 @@
 use std::borrow::Cow;
 
-use super::borrow_reach::BorrowReach;
+use super::declared_locals::DeclaredLocals;
 use super::emitted_value::EmittedValue;
+use super::followed_borrows::BorrowReach;
+use super::kept_binder::KeptBinder;
+use super::kept_binders::KeptBinders;
 use super::lent_locals::LentLocals;
 use super::lift_placement::LiftPlacement;
+use super::lift_plan::LiftPlan;
+use super::lifted_temporaries::LiftedTemporaries;
 use super::lifted_temporary::LiftedTemporary;
 use super::lifted_value::LiftedValue;
 use super::owner_rules::OwnerRules;
@@ -17,13 +22,20 @@ use crate::types::{TypedBinder, TypedBodyItem, TypedControl, TypedExpr, TypedExp
 pub struct LentTemporaries<'r, 'p, 'n> {
     rules: &'r OwnerRules<'p>,
     owner_names: &'n mut dyn FnMut(&str) -> String,
+    declared: DeclaredLocals,
 }
 
 impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
-    const OWNER: &'static str = "owner";
-
     pub fn new(rules: &'r OwnerRules<'p>, owner_names: &'n mut dyn FnMut(&str) -> String) -> Self {
-        Self { rules, owner_names }
+        Self {
+            rules,
+            owner_names,
+            declared: DeclaredLocals::default(),
+        }
+    }
+
+    pub fn after_declaring(self, declared: DeclaredLocals) -> Self {
+        Self { declared, ..self }
     }
 
     pub fn lift<'v, T: EmittedValue>(
@@ -32,21 +44,31 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
         names: BoundNames<'r, 'p>,
     ) -> LiftedValue<'v, T> {
         if matches!(value.expression().kind, TypedExprKind::Leaf(_)) {
-            return LiftedValue::new(Vec::new(), Cow::Borrowed(value));
+            return LiftedValue::unlifted(value);
         }
-        let (mut temporaries, kept_value) = self.kept_block(value, names);
+        let (declarations, kept_value) = self.kept_block(value, names);
+        for local in declarations.iter().filter_map(LiftedTemporary::local) {
+            self.declared.declare(local);
+        }
         let expression = kept_value.map_or(Cow::Borrowed(value.expression()), Cow::Owned);
         let (expression, lifts) = self.placed(value, expression, names);
-        if lifts.is_empty() && matches!(expression, Cow::Borrowed(_)) {
-            return LiftedValue::new(temporaries, Cow::Borrowed(value));
+        let plan = LiftPlan::of(self.kept_binders(&expression), lifts);
+        if plan.is_none() && matches!(expression, Cow::Borrowed(_)) {
+            return LiftedValue::unlifted(value);
         }
         let mut rewritten = expression.into_owned();
-        temporaries.extend(
-            lifts
-                .iter()
-                .map(|lift| lift.take(&mut rewritten, (self.owner_names)(Self::OWNER))),
-        );
+        let mut temporaries = LiftedTemporaries::default();
+        for declaration in declarations {
+            temporaries.declare(declaration);
+        }
+        if let Some(plan) = plan {
+            plan.take(&mut rewritten, self.owner_names, &mut temporaries);
+        }
         LiftedValue::new(temporaries, Cow::Owned(value.with_expression(rewritten)))
+    }
+
+    fn kept_binders(&self, value: &TypedExpr) -> Vec<KeptBinder> {
+        KeptBinders::new(self.rules.program(), self.rules.plan()).of(value, &self.declared)
     }
 
     fn placed<'e, T: EmittedValue>(
@@ -145,7 +167,12 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
             return None;
         };
         let names = names_of(binder);
-        Some(LentTemporaries::new(self.rules, &mut *self.owner_names).lift(value, names))
+        let nested = LentTemporaries::new(self.rules, &mut *self.owner_names);
+        Some(
+            nested
+                .after_declaring(self.declared.clone())
+                .lift(value, names),
+        )
     }
 }
 

@@ -1,8 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::borrow_reach::BorrowReach;
-use super::closure_search::ClosureSearch;
-use super::followed_call::FollowedCall;
+use super::followed_borrows::BorrowReach;
+use super::followed_borrows::ClosureSearch;
+use super::followed_borrows::FollowedCall;
 use super::owner_rules::OwnerRules;
 use crate::core::BindingId;
 use crate::ownership::CarriedType;

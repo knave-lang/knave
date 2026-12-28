@@ -1,0 +1,21 @@
+mod borrow_flows;
+mod borrow_reach;
+mod carried_fields;
+mod carried_locals;
+mod carried_step;
+mod chosen_flow;
+mod closure_flows;
+mod closure_search;
+mod followed_call;
+mod function_choices;
+mod function_flows;
+mod passed_borrow;
+mod pattern_reach;
+
+pub use borrow_flows::{BorrowFlows, BoundValue};
+pub use borrow_reach::{BorrowReach, ReachedPlaces};
+pub use carried_locals::CarriedLocals;
+pub use carried_step::{CarriedStep, PlaceUse};
+pub use closure_search::ClosureSearch;
+pub use followed_call::FollowedCall;
+pub use pattern_reach::PatternReach;

@@ -1,6 +1,6 @@
-use super::borrow_flows::{BorrowFlows, BoundValue};
-use super::carried_locals::CarriedLocals;
-use super::closure_search::ClosureSearch;
+use super::followed_borrows::CarriedLocals;
+use super::followed_borrows::ClosureSearch;
+use super::followed_borrows::{BorrowFlows, BoundValue};
 use super::held_locals::{HeldLocals, HeldReads, HeldValue};
 use super::kept_stores::KeptStores;
 use super::local_reads::HeldFrom;
@@ -140,7 +140,7 @@ mod tests {
                      (len k)))
                  (defn main () (println (build (ref (str \"a\")) (ref (str \"b\")))))"
             );
-            let program = TestProgram::with_inferred_modes(source.leak());
+            let program = TestProgram::checked(source.leak());
             let fixture = Self { program };
             let definition = fixture.program.definition(name);
             let plan = fixture.program.plan();

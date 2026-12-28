@@ -1,12 +1,12 @@
 use super::own_statement::OwnStatement;
 use super::update_block::UpdateBlock;
-use crate::emit::borrow_reach::{BorrowReach, ReachedPlaces};
-use crate::emit::carried_step::{CarriedStep, PlaceUse};
-use crate::emit::closure_search::ClosureSearch;
+use crate::emit::followed_borrows::ClosureSearch;
+use crate::emit::followed_borrows::PatternReach;
+use crate::emit::followed_borrows::{BorrowReach, ReachedPlaces};
+use crate::emit::followed_borrows::{CarriedStep, PlaceUse};
 use crate::emit::held_locals::{HeldBorrow, HeldLocals};
 use crate::emit::owner_rules::OwnerRules;
 use crate::emit::path_step::PathStep;
-use crate::emit::pattern_reach::PatternReach;
 use crate::emit::template_call_layouts::TemplateCallLayouts;
 use crate::emit::written_type_call::WrittenTypeCall;
 use crate::ownership::CarriedType;

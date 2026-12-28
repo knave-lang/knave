@@ -44,7 +44,7 @@ mod tests {
             (defn main ())";
 
         fn is_written_for(function: &str) -> bool {
-            let program = TestProgram::with_inferred_modes(Self::SOURCE);
+            let program = TestProgram::checked(Self::SOURCE);
             UpdateBlock::is_written_for(program.last_let_value(function))
         }
     }

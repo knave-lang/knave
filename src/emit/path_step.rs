@@ -78,7 +78,7 @@ mod tests {
             (defn main () (println (local-value) (last-form) (argument)))";
 
         fn binds_a_local(function: &str) -> bool {
-            let program = TestProgram::with_inferred_modes(Self::SOURCE);
+            let program = TestProgram::checked(Self::SOURCE);
             let path = program.path_to(program.last_let_value(function), "(make)");
             PathStep::first_of(&path[path.len() - 2..]).binds_a_local()
         }

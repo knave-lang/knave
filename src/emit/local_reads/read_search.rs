@@ -309,7 +309,7 @@ mod tests {
                 Self::DECLARATIONS
             );
             Self {
-                program: TestProgram::with_inferred_modes(source.leak()),
+                program: TestProgram::checked(source.leak()),
             }
         }
 

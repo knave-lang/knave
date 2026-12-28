@@ -1,6 +1,7 @@
 use std::ops::Range;
 
 use crate::core::BindingId;
+use crate::sorted_rows::SortedRows;
 
 pub(super) struct SavedWords;
 
@@ -84,16 +85,7 @@ impl BindingIndex {
     }
 
     fn first_row_at_or_after(&self, binding: u32) -> usize {
-        let (mut low, mut high) = (0, self.all_rows().end);
-        while low < high {
-            let middle = low.midpoint(high);
-            if self.word(middle, 0) < binding {
-                low = middle + 1;
-            } else {
-                high = middle;
-            }
-        }
-        low
+        SortedRows::new(self.all_rows()).partition_point(|row| self.word(row, 0) < binding)
     }
 }
 

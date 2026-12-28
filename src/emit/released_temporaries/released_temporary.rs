@@ -327,7 +327,7 @@ mod tests {
 
         fn new() -> Self {
             Self {
-                program: TestProgram::with_inferred_modes(Self::SOURCE),
+                program: TestProgram::checked(Self::SOURCE),
             }
         }
 

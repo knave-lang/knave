@@ -1,5 +1,5 @@
 use super::drop_effect::DropEffect;
-use crate::emit::carried_step::PlaceUse;
+use crate::emit::followed_borrows::PlaceUse;
 use crate::emit::owner_rules::OwnerRules;
 use crate::emit::path_step::PathStep;
 use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};

@@ -1,7 +1,7 @@
-use crate::emit::borrow_reach::{BorrowReach, ReachedPlaces};
+use crate::emit::followed_borrows::PatternReach;
+use crate::emit::followed_borrows::{BorrowReach, ReachedPlaces};
 use crate::emit::owner_rules::OwnerRules;
 use crate::emit::path_step::PathStep;
-use crate::emit::pattern_reach::PatternReach;
 use crate::emit::written_type_call::WrittenTypeCall;
 use crate::ownership::CarriedType;
 use crate::types::{
@@ -68,7 +68,7 @@ impl<'b, 'p> BindingSearch<'b, 'p> {
     }
 
     fn of_sure_arm(self, matched: &'b TypedMatch) -> Option<InnerBinding<'b, 'p>> {
-        let arm = TypedPattern::sole_sure_arm(matched, self.rules.program())?;
+        let arm = matched.sole_sure_arm(self.rules.program())?;
         Some(InnerBinding {
             rules: self.rules,
             reach: BorrowReach::of(self.rules, self.form, &arm.body),

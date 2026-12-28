@@ -1,9 +1,11 @@
+use super::arm_exit::ArmExit;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
 use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
+use super::discarded_arms::DiscardedArms;
 use super::expression_walk::ExpressionWalk;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
@@ -26,6 +28,7 @@ pub struct BodyWalk<'w> {
     rules: &'w LoanRules<'w>,
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
+    discarded: DiscardedArms,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -34,6 +37,7 @@ impl<'w> BodyWalk<'w> {
             rules,
             builder: BodyBuilder::default(),
             closures: Vec::new(),
+            discarded: DiscardedArms::default(),
         }
     }
 
@@ -210,7 +214,12 @@ impl<'w> BodyWalk<'w> {
                     let held = stored.held_by_part(&binder.ty, &matched.value.ty, &value.held);
                     self.builder.define(bound, binder, &held);
                 }
-                self.block(&arm.body, bound)
+                let left = self.block(&arm.body, bound);
+                if !self.discarded.include(arm) {
+                    let exit = ArmExit::new(arm, matched, left.held.clone());
+                    self.builder.leave_arm(exit);
+                }
+                left
             })
             .collect();
         self.joined(arms)
@@ -255,6 +264,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     }
 
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked {
+        self.discarded.discard_leading_values(block);
         block
             .items
             .iter()

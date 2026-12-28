@@ -91,7 +91,7 @@ mod tests {
                 (of-a-changing-closure)))";
 
         fn hoisted(function: &str) -> Vec<usize> {
-            let program = TestProgram::with_inferred_modes(Self::SOURCE);
+            let program = TestProgram::checked(Self::SOURCE);
             let plan = program.plan();
             let definition = program.definition(function);
             let rules = OwnerRules::new(program.program(), &plan, definition);

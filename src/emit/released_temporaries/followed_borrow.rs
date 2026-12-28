@@ -4,7 +4,7 @@ use super::borrow_step::BorrowStep;
 use super::inner_binding::InnerBinding;
 use super::own_statement::OwnStatement;
 use super::stored_borrow::StoredBorrow;
-use crate::emit::borrow_reach::{BorrowReach, ReachedPlaces};
+use crate::emit::followed_borrows::{BorrowReach, ReachedPlaces};
 use crate::emit::held_locals::{HeldBorrow, HeldLocals};
 use crate::emit::kept_stores::KeptStores;
 use crate::emit::owner_rules::OwnerRules;
@@ -182,7 +182,7 @@ mod tests {
             (def bound (rust \"{{ let kept = {0}; kept }}\" (where (t) (fn ((ref t)) (ref t)))))";
 
         fn follow(value: &str) -> Place {
-            let program = TestProgram::with_inferred_modes(
+            let program = TestProgram::checked(
                 format!(
                     "{}
                      (defn build (flag n page other)

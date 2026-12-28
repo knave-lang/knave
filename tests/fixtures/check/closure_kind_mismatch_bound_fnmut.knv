@@ -1,0 +1,8 @@
+(def keep
+  (rust "keep({0})"
+    (fn ((fn () unit)) unit)))
+
+(defn main ()
+  (local more (vec 1))
+  (local grow (fn () (push! more 2)))
+  (keep grow))

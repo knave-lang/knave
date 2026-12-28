@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/matched_value_with_a_destructor_beside_an_exit.knv
+---
+before the exit

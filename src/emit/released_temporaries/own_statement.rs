@@ -3,7 +3,7 @@ use crate::emit::owner_rules::OwnerRules;
 use crate::emit::path_step::PathStep;
 use crate::emit::template_call_layouts::TemplateCallLayouts;
 use crate::emit::written_type_call::WrittenTypeCall;
-use crate::types::{TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedPattern};
+use crate::types::{TypedControl, TypedExpr, TypedExprKind, TypedLambda};
 
 #[derive(Clone, Copy)]
 pub struct OwnStatement<'r, 'p> {
@@ -24,7 +24,7 @@ impl<'r, 'p> OwnStatement<'r, 'p> {
             TypedExprKind::Control(TypedControl::Match(matched))
                 if std::ptr::eq(&*matched.value, item) =>
             {
-                TypedPattern::sole_sure_arm(matched, self.rules.program()).is_some()
+                matched.sole_sure_arm(self.rules.program()).is_some()
             }
             TypedExprKind::Control(_) => {
                 PathStep::first_of(&[form, item]).block().is_some()
@@ -83,7 +83,7 @@ mod tests {
                 (block-item) (typed-block) (only-arm) (first-arm) (tested) (branch true)))";
 
         fn holds(function: &str) -> bool {
-            let program = TestProgram::with_inferred_modes(Self::SOURCE);
+            let program = TestProgram::checked(Self::SOURCE);
             let plan = program.plan();
             let rules = OwnerRules::new(program.program(), &plan, program.definition(function));
             let path = program.path_to(program.last_let_value(function), "(make)");

@@ -39,7 +39,7 @@ mod tests {
             temporary: &str,
             names: BoundNames<'static, 'static>,
         ) -> Option<usize> {
-            let program = Box::leak(Box::new(TestProgram::with_inferred_modes(Self::SOURCE)));
+            let program = Box::leak(Box::new(TestProgram::checked(Self::SOURCE)));
             let plan = Box::leak(Box::new(program.plan()));
             let rules = Box::leak(Box::new(OwnerRules::new(
                 program.program(),

@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/owner_beside_a_matched_value_drops_with_its_statement.knv
+---
+first
+drop first
+end
+second
+drop second
+end
+third
+drop third
+end
+fourth
+drop fourth
+end

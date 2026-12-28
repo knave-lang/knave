@@ -1,12 +1,12 @@
 use super::hoisted_arguments::HoistedArguments;
 use super::update_block::UpdateBlock;
-use crate::emit::carried_step::PlaceUse;
+use crate::emit::followed_borrows::PlaceUse;
 use crate::emit::owner_rules::OwnerRules;
 use crate::emit::template::call_layout::TemplateCallLayout;
 use crate::emit::written_type_call::WrittenTypeCall;
 use crate::types::owners::{Loan, TemporaryScope};
 use crate::types::{
-    BorrowingTypes, PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedPattern,
+    BorrowingTypes, PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
 };
 
 #[derive(Clone, Copy)]
@@ -45,7 +45,7 @@ impl<'r, 'p> FormStatements<'r, 'p> {
     pub fn scrutinee_of_unsure_arms(self, form: &TypedExpr) -> Option<&TypedExpr> {
         match &form.kind {
             TypedExprKind::Control(TypedControl::Match(matched))
-                if TypedPattern::sole_sure_arm(matched, self.rules.program()).is_none() =>
+                if matched.sole_sure_arm(self.rules.program()).is_none() =>
             {
                 Some(&matched.value)
             }

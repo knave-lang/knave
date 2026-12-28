@@ -4,13 +4,15 @@ use crate::core::BindingId;
 use crate::emit::emitted_value::EmittedValue;
 use crate::emit::expression_statement::ExpressionStatement;
 use crate::emit::fragment::{Code, Fragment, Precedence};
+use crate::emit::kept_binders::KeptBinders;
+use crate::emit::kept_declarations::KeptDeclarations;
 use crate::emit::recur_argument::RecurArgument;
 use crate::emit::released_temporaries::BoundNames;
 use crate::emit::type_context::TypeContext;
 use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{
     Type, TypedArgument, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedMatch, TypedPattern,
+    TypedExprKind, TypedLeaf, TypedMatch,
 };
 
 impl ExpressionEmitter<'_> {
@@ -21,12 +23,8 @@ impl ExpressionEmitter<'_> {
             return fragments;
         }
         let previous = std::mem::replace(&mut self.loop_exit, exit);
-        let fragments = vec![
-            Fragment::Text("loop {".to_string()),
-            Fragment::Indented(self.loop_block(block)),
-            Fragment::Newline,
-            Fragment::Text("}".to_string()),
-        ];
+        let mut fragments = vec![Fragment::Text("loop ".to_string())];
+        fragments.extend(Fragment::braced(self.loop_block(block)));
         self.loop_exit = previous;
         fragments
     }
@@ -64,11 +62,13 @@ impl ExpressionEmitter<'_> {
         {
             return None;
         }
+        if KeptBinders::new(self.program, self.plan).any_in(&matched.value) {
+            return None;
+        }
         let arm = &matched.arms[repeating];
-        let place = PatternPlace::of(&matched.value.ty);
         let value = self.expr(&matched.value).into_head();
         self.locals.enter();
-        let pattern = self.pattern(&arm.pattern, place);
+        let pattern = self.pattern(&arm.pattern, PatternPlace::of(&matched.value.ty));
         if !pattern.guards.is_empty() || !pattern.prologue.is_empty() {
             self.locals.leave();
             return None;
@@ -147,6 +147,8 @@ impl ExpressionEmitter<'_> {
             return fragments;
         };
         let mut fragments = self.leading_statements(leading);
+        let kept = KeptBinders::new(self.program, self.plan).of(tail, self.locals.declared());
+        fragments.extend(KeptDeclarations::new(kept).leading_lines(self));
         fragments.extend(self.loop_tail(tail));
         fragments
     }
@@ -176,8 +178,8 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_match(&mut self, matched: &TypedMatch) -> Vec<Fragment> {
-        if let Some(arm) = TypedPattern::sole_sure_arm(matched, self.program) {
-            return self.loop_sure_arm(&matched.value, arm);
+        if let Some(arm) = matched.sole_sure_arm(self.program) {
+            return self.loop_sure_arm(matched, arm);
         }
         let value = self.expr(&matched.value).into_head();
         let mut fragments = vec![Fragment::Text("match ".to_string())];
@@ -204,14 +206,10 @@ impl ExpressionEmitter<'_> {
         fragments
     }
 
-    fn loop_sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
-        let place = PatternPlace::of(&value.ty);
-        let value = self.scrutinee(value, &arm.pattern);
-        self.locals.enter();
-        let pattern = self.pattern(&arm.pattern, place);
-        let mut fragments = value.bind(&pattern.code.text());
+    fn loop_sure_arm(&mut self, matched: &TypedMatch, arm: &TypedArm) -> Vec<Fragment> {
+        let (mut fragments, prologue) = self.enter_sure_arm(matched, arm);
         let body = self.loop_block(&arm.body);
-        fragments.extend(Self::with_prologue(body, &pattern.prologue));
+        fragments.extend(Self::with_prologue(body, &prologue));
         self.locals.leave();
         fragments
     }

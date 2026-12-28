@@ -1,5 +1,5 @@
-use crate::emit::closure_search::ClosureSearch;
-use crate::emit::followed_call::FollowedCall;
+use crate::emit::followed_borrows::ClosureSearch;
+use crate::emit::followed_borrows::FollowedCall;
 use crate::emit::held_locals::HeldBorrow;
 use crate::emit::kept_stores::KeptStores;
 use crate::emit::local_regions::LocalRegions;
@@ -110,8 +110,7 @@ mod tests {
             (defn main ())";
 
         fn releases(function: &str, names: BoundNames<'static, 'static>) -> bool {
-            let program: &TestProgram =
-                Box::leak(Box::new(TestProgram::with_inferred_modes(Self::SOURCE)));
+            let program: &TestProgram = Box::leak(Box::new(TestProgram::checked(Self::SOURCE)));
             let plan = Box::leak(Box::new(program.plan()));
             let rules = OwnerRules::new(program.program(), plan, program.definition(function));
             let path = program.path_to(program.last_let_value(function), "(make-file)");

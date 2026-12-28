@@ -19,7 +19,7 @@ impl TestProgram {
         Self { source, fixture }
     }
 
-    pub fn with_inferred_modes(source: &'static str) -> Self {
+    pub fn checked(source: &'static str) -> Self {
         let mut fixture = TypedProgramFixture::new(source);
         OwnershipChecker::waived(fixture.program_mut(), &InstantiationReport::default());
         Self { source, fixture }

@@ -1,4 +1,4 @@
-use crate::emit::carried_step::PlaceUse;
+use crate::emit::followed_borrows::PlaceUse;
 use crate::emit::owner_rules::OwnerRules;
 use crate::types::{TypedExpr, TypedExprKind};
 
@@ -60,7 +60,7 @@ mod tests {
                 (text-of-a-size)))";
 
         fn has_none(function: &str, temporary: &str) -> bool {
-            let program = TestProgram::with_inferred_modes(Self::SOURCE);
+            let program = TestProgram::checked(Self::SOURCE);
             let plan = program.plan();
             let rules = OwnerRules::new(program.program(), &plan, program.definition(function));
             let path = program.path_to(program.last_let_value(function), temporary);

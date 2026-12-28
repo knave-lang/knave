@@ -34,7 +34,6 @@ mod closure_marks;
 mod closure_passes;
 mod closure_results;
 mod closure_sinking;
-mod closure_takers;
 mod closure_use_search;
 mod closure_uses;
 mod constant_values;
@@ -197,6 +196,7 @@ mod sunk_closures;
 mod taken_fields;
 mod taken_parts;
 mod taken_whole;
+mod takers;
 mod tested_parts;
 mod text;
 mod tied_parts;
@@ -367,7 +367,7 @@ impl OwnershipChecker {
         ClosureMarking::new(&destroyed).after_sinking(program);
         ClosureMarking::record_lambda_sets(program);
         let mismatches = KindMarking::mark(program);
-        program.ownership.stored_lenders = StoredLending::of(program);
+        program.ownership.lasting_lenders.parameters = StoredLending::of(program);
         Self::record_regions(program);
         let moving_owners = MovingOwners::new(instantiations, program);
         let standing = KindMismatch::explain_standing(mismatches, program, &moving_owners);
@@ -404,14 +404,13 @@ impl OwnershipChecker {
         }
         diagnostics.extend(moves.refusals);
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
-        local_borrows.extend_with_escapes(&loans);
-        diagnostics.extend(loans.into_diagnostics());
+        local_borrows.extend_with_escapes(&loans.problems);
+        diagnostics.extend(loans.problems.into_diagnostics());
         let argument_problems = ClosureArguments::of(program, &definitions).check();
         postponed.extend(argument_problems.into_iter().collect());
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables::new(program, &definitions, &parts);
-        let deferred = DeferredTemporaries::new(program).check();
-        diagnostics.extend(deferred.into_iter().collect());
+        diagnostics.extend(DeferredTemporaries::new(program).check());
         OwnershipFindings::new(
             diagnostics.distinct(),
             moves.inferred_copies,
@@ -420,5 +419,6 @@ impl OwnershipChecker {
         .with_kept_values(KeptTemporaries::new(tables).check_beside(local_borrows))
         .with_postponed(postponed.distinct())
         .with_warnings(ChangingFunctionNames::check(program).distinct())
+        .with_kept_arm_binders(loans.kept_arm_binders)
     }
 }

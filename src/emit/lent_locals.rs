@@ -159,6 +159,8 @@ mod tests {
             (defn checked (text) (ok text))
             (defn written (name)
               (local t (do (local page (make-page name)) (title-of (ref page)))) t)
+            (defn copied (name)
+              (local t (do (local page (make-page name)) (deref (ref (title-of (ref page)))))) t)
             (defn passed (name)
               (local t (do (local page (make-page name)) (title-of page))) t)
             (defn field (name)
@@ -236,6 +238,11 @@ mod tests {
     #[test]
     fn a_written_borrow_lends_its_local() {
         assert_eq!(LentFixture::new().lent("written"), ["page"]);
+    }
+
+    #[test]
+    fn a_borrow_copied_out_of_a_written_borrow_lends_its_local() {
+        assert_eq!(LentFixture::new().lent("copied"), ["page"]);
     }
 
     #[test]

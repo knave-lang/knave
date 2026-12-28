@@ -96,8 +96,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
 
     fn needs_no_following(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
         let is_spared = self.spared == SparedTemporaries::Plain && self.drops_plainly(temporary);
-        !MethodReceivers::is_copied_out_of_a_borrow(path)
-            && (is_spared || self.needs_its_own_owner(temporary, path))
+        is_spared || self.needs_its_own_owner(temporary, path)
     }
 
     fn needs_its_own_owner(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
@@ -285,6 +284,8 @@ mod tests {
               (local x (text-of (:name (->named :file (make-file) :name (make-text))))) (len x))
             (defn field-beside-a-read-by-a-destructor ()
               (local x (text-of (:name (->marked :file (peek (make-file)) :name (make-text))))) (len x))
+            (defn field-of-a-borrowed-destructor ()
+              (local x (text-of (:name (ref (->marked :file (peek (make-file)) :name (make-text)))))) (len x))
             (defn field-of-a-borrowed-owner ()
               (local x (text-of (:name (same (ref (->noted :file (peek (make-file)) :name (make-text)))))))
               (len x))
@@ -606,6 +607,7 @@ mod tests {
         assert!(!fixture.releases("field-of-a-temporary", owner));
         for function in [
             "field-beside-a-read-by-a-destructor",
+            "field-of-a-borrowed-destructor",
             "field-of-a-borrowed-owner",
         ] {
             assert!(

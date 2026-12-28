@@ -106,4 +106,37 @@ mod tests {
             [true]
         );
     }
+
+    #[test]
+    fn a_trait_object_may_hide_a_borrow() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) kept (the (box shown) (box (->glimpse :view (as-str name))))) (delay (fn () (len name))))"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn an_opaque_type_over_a_borrow_may_hide_another() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word (ref str))",
+                "(let (name (str word) sent (the (sink (ref str)) (collecting)) first (send sent word)) (println first (send sent (as-str name))) (let (size (delay (fn () (len name)))) (println (send sent word)) size))"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_function_passed_beside_a_borrow_stores_none() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) measure (fn (text) (len text))) (println (measured-by measure (as-str name))) (let (size (delay (fn () (len name)))) (println (measured-by measure word)) size))"
+            ),
+            [false, true]
+        );
+    }
 }

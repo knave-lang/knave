@@ -434,4 +434,59 @@ mod tests {
             [false]
         );
     }
+
+    #[test]
+    fn a_borrow_stored_from_one_local_into_another_keeps_the_closure_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word (ref str))",
+                "(let (name (str word) views (vec word) others (vec word)) (push! views (as-str name)) (push! others (at views 0)) (let (size (delay (fn () (len name)))) (println (len others)) size))"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_temporary_made_after_the_closure_leaves_the_closure_a_move() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) size (delay (fn () (len name)))) (println (size-of-tag (->tag :view (as-str name)))) size)"
+            ),
+            [true]
+        );
+    }
+
+    #[test]
+    fn a_borrowed_local_that_moves_before_the_closure_leaves_it_a_move() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) kept (vec (->tag :view (as-str name))) seen (ref kept)) (println (len seen)) (gone kept) (delay (fn () (len name))))"
+            ),
+            [true]
+        );
+    }
+
+    #[test]
+    fn a_matched_local_that_moves_before_the_closure_leaves_it_a_move() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) kept (some (vec (->tag :view (as-str name))))) (match kept ((some _) (do (gone kept) (delay (fn () (len name))))) (none (delay (fn () 0)))))"
+            ),
+            [true, true]
+        );
+    }
+
+    #[test]
+    fn a_matched_name_that_moves_before_the_closure_leaves_it_a_move() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word)) (match (some (vec (->tag :view (as-str name)))) (kept (do (gone kept) (delay (fn () (len name)))))))"
+            ),
+            [true]
+        );
+    }
 }

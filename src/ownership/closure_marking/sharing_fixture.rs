@@ -36,6 +36,13 @@ impl SharingFixture {
         (defn guarding ((number (ref (cell int)))) (->holding-a-guard :guard (look number)))
         (defn maybe-guarding ((number (ref (cell int)))) (maybe-guard/held (look number)))
         (defn chain-of ((number (ref (cell int)))) (chain/link (read number) (box chain/done)))
+        (deftype (sink item) (rust "impl Fn({0}) -> usize"))
+        (def collecting (rust "{{ let kept = std::cell::RefCell::new(Vec::new()); move |item| {{ kept.borrow_mut().push(item); kept.borrow().len() }} }}" (where (a) (fn () (sink a)))))
+        (def send (rust "{0}({1}) as i64" (where (a) (fn ((ref (sink a)) a) int))))
+        (deftrait shown (show (fn ((ref self)) int)))
+        (impl shown glimpse (show (self) (len (:view self))))
+        (def measured-by (rust "{0}({1})" (fn ((ref (fn ((ref str)) int)) (ref str)) int)))
+        (def gone (rust "drop({0})" (where (a) (fn (a) unit))))
         (defn measuring (name) (delay (fn () (len name))))
         (defn measured (name) (fn () (len name)))"#;
 

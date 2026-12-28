@@ -6,14 +6,14 @@ use crate::core::BindingId;
 
 pub struct LoanFindings {
     pub problems: LoanProblems,
-    pub outlived_arm_binders: FxHashSet<BindingId>,
+    pub kept_arm_binders: FxHashSet<BindingId>,
 }
 
 impl From<BodyFindings> for LoanFindings {
     fn from(found: BodyFindings) -> Self {
         Self {
             problems: LoanProblems::one_per_place(found.problems),
-            outlived_arm_binders: found.outlived_arm_binders,
+            kept_arm_binders: found.kept_arm_binders,
         }
     }
 }

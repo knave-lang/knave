@@ -27,15 +27,15 @@ impl<'p> KeptBinders<'p> {
     }
 
     pub fn of(&self, value: &TypedExpr, declared: &DeclaredLocals) -> Vec<KeptBinder> {
-        let outlived = &self.program.ownership.lasting_lenders.arm_binders;
-        if outlived.is_empty() {
+        let kept_arm_binders = &self.program.ownership.lasting_lenders.arm_binders;
+        if kept_arm_binders.is_empty() {
             return Vec::new();
         }
         let mut search = BinderSearch {
             program: self.program,
             bound_values: BoundValue::new(self.program, self.plan),
             template_call_layouts: TemplateCallLayouts::new(self.plan),
-            outlived,
+            kept_arm_binders,
             declared,
             path: Vec::new(),
             found: Vec::new(),
@@ -49,7 +49,7 @@ struct BinderSearch<'p, 'e> {
     program: &'p TypedProgram,
     bound_values: BoundValue<'p>,
     template_call_layouts: TemplateCallLayouts<'p>,
-    outlived: &'p FxHashSet<BindingId>,
+    kept_arm_binders: &'p FxHashSet<BindingId>,
     declared: &'p DeclaredLocals,
     path: Vec<&'e TypedExpr>,
     found: Vec<KeptBinder>,
@@ -88,7 +88,7 @@ impl<'e> BinderSearch<'_, 'e> {
     }
 
     fn is_undeclared(&self, binding: BindingId) -> bool {
-        self.outlived.contains(&binding) && !self.declared.include(binding)
+        self.kept_arm_binders.contains(&binding) && !self.declared.include(binding)
     }
 
     fn block(&mut self, block: &'e TypedBlock, ty: &Type) {

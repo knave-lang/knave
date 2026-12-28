@@ -15,7 +15,7 @@ pub(super) struct OwnershipFindings {
     postponed: Diagnostics,
     part_moves: PartMoveReports,
     warnings: Diagnostics,
-    outlived_arm_binders: FxHashSet<BindingId>,
+    kept_arm_binders: FxHashSet<BindingId>,
 }
 
 impl OwnershipFindings {
@@ -31,7 +31,7 @@ impl OwnershipFindings {
             postponed: Diagnostics::default(),
             part_moves,
             warnings: Diagnostics::default(),
-            outlived_arm_binders: FxHashSet::default(),
+            kept_arm_binders: FxHashSet::default(),
         }
     }
 
@@ -50,9 +50,9 @@ impl OwnershipFindings {
         Self { warnings, ..self }
     }
 
-    pub(super) fn with_outlived_arm_binders(self, binders: FxHashSet<BindingId>) -> Self {
+    pub(super) fn with_kept_arm_binders(self, binders: FxHashSet<BindingId>) -> Self {
         Self {
-            outlived_arm_binders: binders,
+            kept_arm_binders: binders,
             ..self
         }
     }
@@ -74,7 +74,7 @@ impl OwnershipFindings {
             });
         }
         program.warnings.extend(self.warnings);
-        program.ownership.lasting_lenders.arm_binders = self.outlived_arm_binders;
+        program.ownership.lasting_lenders.arm_binders = self.kept_arm_binders;
         Ok(OwnershipVerdict {
             inferred_copies: self.inferred_copies,
             kept_values: self.kept_values,
@@ -96,7 +96,7 @@ impl OwnershipFindings {
 
     pub(super) fn waived(self, program: &mut TypedProgram) -> InferredCopies {
         program.warnings.extend(self.warnings);
-        program.ownership.lasting_lenders.arm_binders = self.outlived_arm_binders;
+        program.ownership.lasting_lenders.arm_binders = self.kept_arm_binders;
         self.inferred_copies
     }
 }

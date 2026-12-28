@@ -428,6 +428,6 @@ impl OwnershipChecker {
         .with_kept_values(KeptTemporaries::new(tables).check_beside(local_borrows))
         .with_postponed(postponed.distinct())
         .with_warnings(ChangingFunctionNames::check(program).distinct())
-        .with_outlived_arm_binders(loans.outlived_arm_binders)
+        .with_kept_arm_binders(loans.kept_arm_binders)
     }
 }

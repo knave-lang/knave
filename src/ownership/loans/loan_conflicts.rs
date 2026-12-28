@@ -67,7 +67,7 @@ impl<'p> LoanConflicts<'p> {
         problems.extend(EscapingLoans::new(&facts, owned).problems(labeled));
         let findings = BodyFindings {
             problems,
-            outlived_arm_binders: self.kept_arm_binders(&facts),
+            kept_arm_binders: self.kept_arm_binders(&facts),
         };
         (facts.closures().iter())
             .map(|closure| self.body_findings(closure.lambda(), ParameterOwner::Closure, labeled))

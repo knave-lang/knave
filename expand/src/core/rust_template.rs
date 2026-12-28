@@ -10,16 +10,20 @@ pub struct RustTemplate {
     pub template: Rc<str>,
     pub type_expr: TypeExpr,
     pub clauses: Vec<RustClause>,
+    pub lent: Option<Box<RustClause>>,
     pub native: Option<Native>,
     pub origin: TextOrigin,
 }
 
 impl RustTemplate {
+    pub const LENT_CLAUSE: &str = "lent";
+
     pub fn without_clauses(text: &str, type_expr: TypeExpr, origin: TextOrigin) -> Self {
         Self {
             template: text.into(),
             type_expr,
             clauses: Vec::new(),
+            lent: None,
             native: None,
             origin,
         }
@@ -42,6 +46,15 @@ impl RustTemplate {
     }
 
     pub fn texts(&self) -> impl Iterator<Item = &Rc<str>> {
-        std::iter::once(&self.template).chain(self.clauses.iter().map(|clause| &clause.template))
+        std::iter::once(&self.template).chain(self.stated_clauses().map(|clause| &clause.template))
+    }
+
+    pub fn worded_clauses(&self) -> impl Iterator<Item = (String, &RustClause)> {
+        let lent = (self.lent.iter()).map(|lent| (format!("{} ", Self::LENT_CLAUSE), &**lent));
+        lent.chain((self.clauses.iter()).map(|clause| (String::new(), clause)))
+    }
+
+    pub fn stated_clauses(&self) -> impl Iterator<Item = &RustClause> {
+        self.clauses.iter().chain(self.lent.as_deref())
     }
 }

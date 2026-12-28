@@ -466,6 +466,9 @@
   pairs a type or a trait's name with its own template, and a call takes the
   first clause that its type matches.
 
+  One `(lent view \"template\")` clause gives the text for a new value that a
+  call lends to a parameter of the type `view`, as `&[1, 2]` for a vector.
+
   (rust \"1 + 2\" i64)
   => 3")
 

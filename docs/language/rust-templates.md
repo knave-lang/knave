@@ -72,7 +72,7 @@ A `rust` with clauses binds at least one type parameter and lists first the one 
 
 A clause changes only the Rust text: each placeholder passes its argument as the template passes it, with the same borrow, index, operator or call, and as a method receiver exactly when the template does, `L0247`.
 
-A shared reference passes as a copy of itself, so a `(ref T)` parameter may be a method receiver in a clause where the template passes it as an argument.
+A shared reference passes as a copy, so a `(ref T)` parameter may be a method receiver in a clause where the template passes it as an argument.
 
 A clause may also write `{N}` where the template writes `&{&N}`, which borrows the argument again, when the argument is a `(ref T)` parameter or a parameter whose type in the clause, read from the clause's target and the traits of the `where`, is a shared reference.
 
@@ -103,9 +103,9 @@ There a `let` binds a name or `_`, and a `match` arm's pattern is a name, `_` or
 
 A loop, an `if let`, a typed `let` and a pattern that takes a value apart, such as `Some(x)`, are outside it.
 
-A template that calls a function may have a clause that calls none: a `def`'s `const` and a borrow that Rust promotes to `'static` read the clause that the call selects.
+A clause may call no function where the template calls one: a `def`'s `const` and a borrow that Rust promotes to `'static` read the clause that the call selects.
 
-A template with clauses is bound by a `def`, because only a `def`'s calls give the binder's type; an inline one is `L0603`.
+A template with target clauses is bound by a `def`, because only a `def`'s calls give the binder's type; an inline one is `L0603`.
 
 ```lisp
 (def slurp
@@ -118,44 +118,55 @@ A template with clauses is bound by a `def`, because only a `def`'s calls give t
 
 Clauses belong to the `rust` kernel form because a macro sees forms and not types, so only the compiler can choose a template by the type that a binder takes at a call. A runtime trait chooses by type too, but its call and its implementations stay in every program that calls it.
 
-## Natives
+## Lent rendering
 
-A `rust` form may name its native in one `(native name)` clause, anywhere after its type:
+A `rust` form may state in one `(lent view "template")` clause how its new value is written where a call borrows it, anywhere after its type:
 
 ```lisp
-(def add
-  (rust "{0} + {1}"
-    (where ((n number)) (fn (n n) n))
-    (native add)))
+(rust "vec![{0}, {1}]"
+  (where (item) (fn (item item) (vec item)))
+  (native vec)
+  (lent (ref (slice item)) "&[{0}, {1}]"))
 ```
 
-The native is the operation that the interpreter of [RFC 0063](../../rfcs/0063-interpreter.md) will run in place of the template, and the core `RustTemplate` holds its name.
+The `vec` macro writes this clause, so `(leaves (vec "Leaf" "Ariya"))` emits `leaves(&["Leaf", "Ariya"])` where `leaves` takes a slice.
 
-The clause belongs to the kernel form because a prelude macro builds many templates at the call, so no definition's name can stand for them.
+Any program may write it, on an inline form too.
 
-The clause changes no Rust that a template emits.
+A second one is `L0210`. The clause has three parts, so `(lent "template")` is an ordinary clause whose target is a type named `lent`.
 
-`knave expand` does not print the clause, because a program that holds the printed form could not write it.
+The view is a shared borrow of the type of the form's result, or the borrow that such a borrow shrinks to: `(ref (slice a))` for a `(vec a)` and `(ref str)` for an `(own str)`. Any other view is `L0482`.
 
-Every `rust` form of the prelude and every template that a prelude macro builds has the clause, which the test `every_prelude_template_names_its_native` checks.
+The names that the `where` binds are in scope in the view and in the template.
 
-Templates that do one operation share its name, as the empty and the filled `vec` do.
+The template gives a value of the view's type, so it writes its own `&`. The text after that `&` passes each argument as the form's template does, by the rule that clauses follow, or is `L0247`.
 
-A template that calls a function and a template that gives the function as a value share the name too, as the two templates of `count` do, because their arguments tell them apart.
+The emitter writes the rendering when all of these hold:
 
-A `text-view` template has no native, because its kernel form has no place for one.
+- The value is an argument of a call of a Knave function, a closure or a trait method.
+- The emitter writes the type of the parameter. It leaves out every parameter type of a closure that takes a borrow of a boxed trait object, and it does not write the parameters of a `rust-trait` method.
+- The argument is the `rust` form itself or a call of it. A local, an `owner` binding, an `if`, a `match` and a block keep their value.
+- The argument is passed by a shared borrow, which the compiler adds or the source writes, as `(ref (vec 1 2))`.
+- The parameter's declared type, after mode inference, is a shared borrow of the view's own type. The element may be a type parameter, and the whole referent may not.
+- The rendering is a literal, or `&` before a new value that uses each placeholder once and in order. Another, as `{0}`, can lend a changed or moved argument, or a temporary that dies too early.
 
-Only a module that the compiler embeds in the prelude writes the clause: a clause that a program or its macro writes is `L0265`, in a program's own module under `prelude/` too.
+| Parameter | Emitted parameter | `(f (vec 1 2))` |
+|---|---|---|
+| `(ref (slice int))` | `&[i64]` | `f(&[1_i64, 2_i64])` |
+| `(ref (vec int))`, or inferred and only read | `&[i64]` | `f(&[1_i64, 2_i64])` |
+| `(ref (slice a))` | `&[A]` | `f(&[1_i64, 2_i64])` |
+| `(ref c)`, where `c` is a vector at this call | `&C` | `f(&vec![1_i64, 2_i64])` |
+| `(vec int)`, owned | `Vec<i64>` | `f(vec![1_i64, 2_i64])` |
 
-The module that wrote the word `native` decides, so a program's macro can still move a clause that it takes from the expansion of a prelude call.
+The number of elements does not matter: an empty `(vec)` emits `&[]`.
 
-For the same reason, the compiler accepts a clause whose word `native` a program's macro builds with `module-symbol` from a prelude module.
+An argument of a `rust` template keeps its value, because the emitter does not know what the Rust text does with the borrow.
 
-A second clause is `L0210` in the prelude.
+A self tail call that becomes a loop keeps its value, because it only assigns the parameter.
 
-A form with a clause that a program wrote is `L0265`, however many clauses it has.
+A target clause is chosen by a type and the `lent` clause by a place. Where the place takes the `lent` rendering, the emitter uses it whichever target clause the call chooses, so the rendering must compile for every type that the bounds admit.
 
-In `(native "template")` the second part is a string, so the clause is an ordinary one whose target is a type named `native`.
+The interpreter ignores the clause, and the ownership checks see an owned value.
 
 ## Template rules
 

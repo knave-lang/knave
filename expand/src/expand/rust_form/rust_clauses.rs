@@ -1,6 +1,8 @@
+use super::type_placeholders::TypePlaceholders;
 use crate::core::{
-    ArgumentPositions, ClauseComparison, ParsedTemplate, PassingAllowance, Piece, ReferenceKind,
-    RustClause, TypeBinder, TypeExpr, TypeExprKind,
+    ArgumentPositions, BindingArena, ClauseComparison, ClausePassing, ParsedTemplate,
+    PassingAllowance, Piece, ReferenceKind, RustClause, TypeBinder, TypeExpr, TypeExprKind,
+    WhereBinders,
 };
 use crate::diagnostic::Diagnostic;
 use crate::expand::Expander;
@@ -9,7 +11,6 @@ use crate::expand::clause_passing_problems::ClausePassingProblems;
 use crate::expand::conversion_problems::ConversionProblems;
 use crate::expand::problems::ExpandProblems;
 use crate::expand::shape::Shape;
-use crate::expand::type_parameter_problems::TypeParameterProblems;
 use crate::reader::Form;
 use crate::source::Span;
 
@@ -58,12 +59,30 @@ impl<'t> ClausedTemplate<'t> {
         parameters.iter().chain(result)
     }
 
+    pub(super) fn passing(
+        &self,
+        bindings: &BindingArena,
+        text: &str,
+        span: Span,
+    ) -> Result<ClausePassing, Diagnostic> {
+        let clause = Expander::parse_rust_template(text, span)?;
+        if Piece::conversions_in(clause.pieces()).next().is_some() {
+            return Err(ConversionProblems::in_clause_template(span));
+        }
+        TypePlaceholders::new(bindings, self.type_expr).check(&clause, span)?;
+        ClauseComparison::new(self.parsed, &clause, &self.passing_allowance())
+            .passing()
+            .map_err(|difference| {
+                ClausePassingProblems::arguments_unlike_template(difference, span, self.span)
+            })
+    }
+
     fn passing_allowance(&self) -> PassingAllowance {
         PassingAllowance::new(self.shared_references.clone(), self.parameters.clone())
     }
 
     fn chooser_of(type_expr: &TypeExpr) -> Option<&TypeBinder> {
-        Expander::where_binders(type_expr)
+        WhereBinders::of(type_expr)
             .iter()
             .find(|binder| !binder.lifetime)
     }
@@ -131,25 +150,11 @@ impl Expander<'_> {
         template: &ClausedTemplate,
         [target, text]: [&Form; 2],
     ) -> Result<RustClause, Diagnostic> {
-        let parsed = Self::parse_rust_template(shape.string(text)?, text.span())?;
-        if Piece::conversions_in(parsed.pieces()).next().is_some() {
-            return Err(ConversionProblems::in_clause_template(text.span()));
-        }
-        self.check_template_type_placeholders(&parsed, template.type_expr, text.span())?;
-        let target = self.lower_type(target)?;
-        let allowance = template.passing_allowance();
-        let passing = ClauseComparison::new(template.parsed, &parsed, &allowance)
-            .passing()
-            .map_err(|difference| {
-                ClausePassingProblems::arguments_unlike_template(
-                    difference,
-                    text.span(),
-                    template.span,
-                )
-            })?;
+        let template_text = shape.string(text)?;
+        let passing = template.passing(&self.tables.bindings, template_text, text.span())?;
         Ok(RustClause {
-            target,
-            template: parsed.text().into(),
+            target: self.lower_type(target)?,
+            template: template_text.into(),
             passing,
         })
     }
@@ -159,33 +164,5 @@ impl Expander<'_> {
         span: Span,
     ) -> Result<ParsedTemplate, Diagnostic> {
         ParsedTemplate::parse(text).map_err(|_| ExpandProblems::malformed_template(span))
-    }
-
-    pub(super) fn check_template_type_placeholders(
-        &self,
-        template: &ParsedTemplate,
-        type_expr: &TypeExpr,
-        span: Span,
-    ) -> Result<(), Diagnostic> {
-        let parameters: Vec<String> = Self::where_binders(type_expr)
-            .iter()
-            .map(|binder| self.tables.bindings.get(binder.variable).name().to_string())
-            .collect();
-        for placeholder in template.pieces() {
-            if let Some(name) = placeholder.type_parameter()
-                && !parameters.iter().any(|parameter| parameter == name)
-            {
-                let problems = TypeParameterProblems::new(&parameters, span);
-                return Err(problems.unknown(name, placeholder));
-            }
-        }
-        Ok(())
-    }
-
-    fn where_binders(type_expr: &TypeExpr) -> &[TypeBinder] {
-        match type_expr.kind() {
-            TypeExprKind::Where(binders, _) => binders.as_slice(),
-            _ => &[],
-        }
     }
 }

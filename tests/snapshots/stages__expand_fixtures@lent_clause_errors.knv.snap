@@ -1,0 +1,102 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/expand/lent_clause_errors.knv
+---
+error[L0210]: malformed `rust`
+ --> expand/lent_clause_errors.knv:5:5
+  |
+5 |     (lent (ref (slice a)) "&[{0}]")))
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this does not fit the shape of `rust`
+  |
+  = help: remove it: a `rust` form states one `lent` rendering
+  = note: run `knave doc L0210` for an explanation
+
+error[L0210]: malformed `rust`
+  --> expand/lent_clause_errors.knv:10:5
+   |
+10 |     (lent (ref (slice a)) "&[{0}]" 1)))
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this does not fit the shape of `rust`
+   |
+   = help: write it as `(rust "template" type (lent view "template")? (target "template") ...)`
+   = note: run `knave doc L0210` for an explanation
+
+error[L0210]: malformed `rust`
+  --> expand/lent_clause_errors.knv:15:27
+   |
+15 |     (lent (ref (slice a)) 1)))
+   |                           ^ this does not fit the shape of `rust`
+   |
+   = help: write it as `(rust "template" type (lent view "template")? (target "template") ...)`
+   = note: run `knave doc L0210` for an explanation
+
+error[L0210]: malformed `rust`
+  --> expand/lent_clause_errors.knv:20:5
+   |
+20 |     (loaned (ref (slice a)) "&[{0}]")))
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this does not fit the shape of `rust`
+   |
+   = help: write it as `(rust "template" type (lent view "template")? (target "template") ...)`
+   = note: run `knave doc L0210` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+  --> expand/lent_clause_errors.knv:25:27
+   |
+23 |   (rust "vec![{0}]"
+   |         ----------- unlike the template's `{0}` here
+24 |     (where (a) (fn (a) (vec a)))
+25 |     (lent (ref (slice a)) "&[{0}, {0}]")))
+   |                           ^^^^^^^^^^^^^ this clause borrows `{0}` differently
+   |
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+   = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+  --> expand/lent_clause_errors.knv:30:27
+   |
+28 |   (rust "vec![{0}]"
+   |         ----------- unlike the template's `{0}` here
+29 |     (where (a) (fn (a) (vec a)))
+30 |     (lent (ref (slice a)) "&[]")))
+   |                           ^^^^^ this clause differs in whether it uses `{0}`
+   |
+   = help: write each placeholder as the template writes it, with the same borrow, receiver, index or call
+   = note: run `knave doc L0247` for an explanation
+
+error[L0247]: a `rust` clause must pass its arguments as its template does
+  --> expand/lent_clause_errors.knv:35:27
+   |
+33 |   (rust "vec![{0}]"
+   |         ----------- the template passes its arguments differently
+34 |     (where (a) (fn (a) (vec a)))
+35 |     (lent (ref (slice a)) "&[&{0}]")))
+   |                           ^^^^^^^^^ this clause differs from the template but is not a plain expression
+   |
+   = help: differ only in an expression of names, literals, path calls and operators besides `=`, `&` and `|`
+   = note: run `knave doc L0247` for an explanation
+
+error[L0201]: cannot find type `b` in this scope
+  --> expand/lent_clause_errors.knv:40:23
+   |
+40 |     (lent (ref (slice b)) "&[{0}]")))
+   |                       ^ not found in this scope
+   |
+   = note: run `knave doc L0201` for an explanation
+
+error[L0221]: `{b}` names no type parameter
+  --> expand/lent_clause_errors.knv:45:27
+   |
+45 |     (lent (ref (slice a)) "&[{0} as {b}]")))
+   |                           ^^^^^^^^^^^^^^^ this template's `where` has no such type parameter
+   |
+   = help: the type parameters are `a`
+   = note: run `knave doc L0221` for an explanation
+
+error[L0228]: malformed `where` type
+  --> expand/lent_clause_errors.knv:49:5
+   |
+49 |     (where a (fn (a) (vec a)))
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^ this does not fit the shape of the type
+   |
+   = help: write it as `(where (variable (variable trait ...) ...) type)`
+   = note: run `knave doc L0228` for an explanation

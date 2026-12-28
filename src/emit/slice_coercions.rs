@@ -9,6 +9,7 @@ use super::cast_array::CastArray;
 use super::coerced_parameters::CoercedParameters;
 use super::constructed_types::ConstructedTypes;
 use super::constructor_template::ConstructorTemplate;
+use super::declared_parameters::DeclaredParameters;
 use super::declared_payloads::DeclaredPayloads;
 use super::let_annotation::LetAnnotation;
 use super::plan::EmitPlan;
@@ -196,7 +197,8 @@ impl<'a> SlicePlaceSearch<'a> {
     }
 
     fn parameter_place(&self, callee: &TypedExpr, position: usize) -> SlicePlace {
-        if CoercedParameters::new(self.plan).declares_concrete_parameter(callee, position) {
+        let declared = DeclaredParameters::new(self.program, self.plan);
+        if CoercedParameters::new(declared).declares_concrete_parameter(callee, position) {
             SlicePlace::Expected
         } else {
             SlicePlace::Inferred

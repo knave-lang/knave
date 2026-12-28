@@ -9,7 +9,7 @@ use super::trait_paths::TraitPaths;
 use super::trait_receiver::{ReceiverSpelling, TraitReceiver};
 use super::type_context::TypeContext;
 use crate::core::BindingId;
-use crate::types::{ReceiverKind, TypedArgument, TypedExpr, TypedProgram};
+use crate::types::{ReceiverKind, Type, TypedArgument, TypedExpr, TypedProgram};
 
 pub(super) trait TraitCallWriter {
     fn indexes_in_place(&self, value: &TypedExpr) -> bool;
@@ -22,24 +22,28 @@ pub(super) trait TraitCallWriter {
         context: TypeContext,
         role: ArgumentRole,
     ) -> Code;
+
+    fn lent_argument(&mut self, parameter: &Type, argument: &TypedArgument) -> Option<Code>;
 }
 
 pub(super) struct TraitCall<'w, 'a> {
     writer: &'w mut dyn TraitCallWriter,
     paths: TraitPaths<'a>,
     method: BindingId,
+    parameters: &'a [Type],
 }
 
 impl<'w, 'a> TraitCall<'w, 'a> {
     pub(super) fn new(
         writer: &'w mut dyn TraitCallWriter,
         paths: TraitPaths<'a>,
-        method: BindingId,
+        (method, parameters): (BindingId, &'a [Type]),
     ) -> Self {
         Self {
             writer,
             paths,
             method,
+            parameters,
         }
     }
 
@@ -94,10 +98,20 @@ impl<'w, 'a> TraitCall<'w, 'a> {
         mut arguments: Vec<Code>,
         coerced: &[TypedArgument],
     ) -> Code {
-        arguments.extend(coerced.iter().map(|argument| {
-            self.writer
-                .trait_call_argument(argument, TypeContext::Known, ArgumentRole::Coerced)
-        }));
+        let receivers = self.parameters.len().saturating_sub(coerced.len());
+        arguments.extend(
+            (coerced.iter().enumerate())
+                .map(|(position, argument)| self.coerced(receivers + position, argument)),
+        );
         ArgumentList::of(arguments).after(Code::atom(callee))
+    }
+
+    fn coerced(&mut self, position: usize, argument: &TypedArgument) -> Code {
+        (self.parameters.get(position))
+            .and_then(|parameter| self.writer.lent_argument(parameter, argument))
+            .unwrap_or_else(|| {
+                self.writer
+                    .trait_call_argument(argument, TypeContext::Known, ArgumentRole::Coerced)
+            })
     }
 }

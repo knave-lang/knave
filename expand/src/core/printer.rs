@@ -324,9 +324,9 @@ impl<'a> CorePrinter<'a> {
             format!("{:?}", template.template),
             self.type_expr(&template.type_expr),
         ];
-        for clause in &template.clauses {
+        for (words, clause) in template.worded_clauses() {
             let target = self.type_expr(&clause.target);
-            parts.push(format!("({target} {:?})", clause.template));
+            parts.push(format!("({words}{target} {:?})", clause.template));
         }
         Self::list("rust", parts)
     }

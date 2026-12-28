@@ -45,15 +45,20 @@
   (empty? (the (vec int) (vec)))
   => true"
   (local count (len elements))
+  (local placeholders (element-placeholders count))
   (if (empty? elements)
     (list (quote rust)
           "Vec::new()"
           (quote (where (item) (vec item)))
-          (quote (native vec)))
+          (quote (native vec))
+          (quote (lent (ref (slice item)) "&[]")))
     (prepend (list (quote rust)
-                   (string "vec![" (element-placeholders count) "]")
+                   (string "vec![" placeholders "]")
                    (elements-type count)
-                   (quote (native vec)))
+                   (quote (native vec))
+                   (list (quote lent)
+                         (quote (ref (slice item)))
+                         (string "&[" placeholders "]")))
              elements)))
 
 (foreign-names vec

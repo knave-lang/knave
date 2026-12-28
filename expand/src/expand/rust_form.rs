@@ -1,18 +1,25 @@
+mod lent_clause;
+mod lent_clause_problems;
+mod lent_rendering;
 mod native_clause;
 mod native_clause_problems;
 mod rust_clauses;
 mod template_origin;
+mod template_types;
+mod type_placeholders;
 
 use std::rc::Rc;
 
 use super::Expander;
 use super::shape::Shape;
-use crate::core::{ExprKind, Leaf, Native, RustClause, RustTemplate};
+use crate::core::{ExprKind, Leaf, RustTemplate};
 use crate::diagnostic::Diagnostic;
-use crate::reader::Form;
+use lent_clause::LentClause;
 use native_clause::NativeClause;
 use rust_clauses::ClausedTemplate;
 pub(super) use template_origin::TemplateOrigin;
+use template_types::TemplateTypes;
+use type_placeholders::TypePlaceholders;
 
 pub(super) struct RustForm<'e, 'x, 's, 'f> {
     expander: &'e mut Expander<'x>,
@@ -24,35 +31,29 @@ impl<'e, 'x, 's, 'f> RustForm<'e, 'x, 's, 'f> {
         Self { expander, shape }
     }
 
-    pub(super) fn lower(mut self) -> Result<ExprKind, Diagnostic> {
+    pub(super) fn lower(self) -> Result<ExprKind, Diagnostic> {
         let items = self.shape.at_least(Expander::RUST_PARTS)?;
         let text = self.shape.string(&items[1])?;
         let template = Expander::parse_rust_template(text, items[1].span())?;
-        let type_expr = self.expander.lower_type(&items[2])?;
-        self.expander
-            .check_template_type_placeholders(&template, &type_expr, items[1].span())?;
-        let claused = ClausedTemplate::of(&template, &type_expr, items);
-        let (native, clauses) = self.lower_clauses(&claused, items)?;
+        let native_clause = NativeClause::new(self.shape, &self.expander.modules);
+        let (native, mut stated) = native_clause.split(items)?;
+        let lent = LentClause::take_from(&mut stated, self.shape)?;
+        let types = TemplateTypes::lower(self.expander, &items[2], lent)?;
+        TypePlaceholders::new(&self.expander.tables.bindings, &types.template)
+            .check(&template, items[1].span())?;
+        let claused = ClausedTemplate::of(&template, &types.template, items);
+        let clauses = &stated[Expander::RUST_PARTS..];
+        let clauses = (self.expander).lower_rust_clauses(self.shape, &claused, clauses)?;
+        let lent = (types.lent)
+            .map(|lent| lent.lower(self.shape, &claused, &self.expander.tables.bindings))
+            .transpose()?;
         Ok(ExprKind::Leaf(Leaf::Rust(Rc::new(RustTemplate {
             template: text.into(),
-            type_expr,
+            type_expr: types.template,
             clauses,
+            lent: lent.map(Box::new),
             native,
             origin: TemplateOrigin::new(self.expander).at_head(&items[0]),
         }))))
-    }
-
-    fn lower_clauses(
-        &mut self,
-        claused: &ClausedTemplate<'_>,
-        items: &[Form],
-    ) -> Result<(Option<Native>, Vec<RustClause>), Diagnostic> {
-        let (native, items) = NativeClause::new(self.shape, &self.expander.modules).split(items)?;
-        let clauses = self.expander.lower_rust_clauses(
-            self.shape,
-            claused,
-            &items[Expander::RUST_PARTS..],
-        )?;
-        Ok((native, clauses))
     }
 }

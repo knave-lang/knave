@@ -19,6 +19,7 @@ impl RustLeaf {
             template: Rc::from(self.text),
             type_expr: TypeExpr::new(TypeExprKind::Hole, span),
             clauses: Vec::new(),
+            lent: None,
             native: None,
             origin: TextOrigin::Embedded,
         };

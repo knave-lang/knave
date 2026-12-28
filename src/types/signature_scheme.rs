@@ -4,6 +4,7 @@ use crate::diagnostic::{Diagnostic, Diagnostics};
 pub(super) struct SignatureScheme {
     scheme: Scheme,
     unheld: Option<Diagnostic>,
+    lent: Option<Diagnostic>,
 }
 
 impl SignatureScheme {
@@ -11,6 +12,7 @@ impl SignatureScheme {
         Self {
             scheme,
             unheld: None,
+            lent: None,
         }
     }
 
@@ -18,12 +20,17 @@ impl SignatureScheme {
         Self {
             scheme,
             unheld: Some(unheld),
+            lent: None,
         }
     }
 
+    pub(super) fn with_lent(self, lent: Option<Diagnostic>) -> Self {
+        Self { lent, ..self }
+    }
+
     pub(super) fn reported_into(self, diagnostics: &mut Diagnostics) -> Scheme {
-        if let Some(unheld) = self.unheld {
-            diagnostics.push(unheld);
+        for problem in self.unheld.into_iter().chain(self.lent) {
+            diagnostics.push(problem);
         }
         self.scheme
     }

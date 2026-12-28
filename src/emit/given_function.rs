@@ -40,3 +40,55 @@ impl<'a> GivenFunction<'a> {
             .any(|param| (lambda.body.expressions()).any(|expr| expr.mentions_local(param.binding)))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::GivenFunction;
+    use crate::emit::test_program::TestProgram;
+
+    struct GivenFixture {
+        program: TestProgram,
+    }
+
+    impl GivenFixture {
+        const SOURCE: &str = "
+            (type uses-no-local (fn ((ref str)) int))
+            (defn uses-no-local (text)
+              (local shorten
+                (do
+                  (local prefix text)
+                  (println prefix)
+                  (fn ((x (ref str))) (trim x))))
+              (len (shorten text)))
+            (type uses-a-local (fn ((ref str)) int))
+            (defn uses-a-local (text)
+              (local shorten
+                (do
+                  (local prefix text)
+                  (fn ((x (ref str))) (println (len prefix)) (trim x))))
+              (len (shorten text)))
+            (defn main ())";
+
+        fn new() -> Self {
+            Self {
+                program: TestProgram::new(Self::SOURCE),
+            }
+        }
+
+        fn leaves_its_statements(&self, definition: &str) -> bool {
+            GivenFunction::new(self.program.program())
+                .after_statements(self.program.last_let_value(definition))
+                .is_some()
+        }
+    }
+
+    #[test]
+    fn a_function_that_uses_no_local_leaves_its_statements() {
+        assert!(GivenFixture::new().leaves_its_statements("uses-no-local"));
+    }
+
+    #[test]
+    fn a_function_that_uses_a_local_stays_with_its_statements() {
+        assert!(!GivenFixture::new().leaves_its_statements("uses-a-local"));
+    }
+}

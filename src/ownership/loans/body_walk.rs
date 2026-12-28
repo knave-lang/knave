@@ -248,7 +248,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
             self.builder.scopes().note(note);
         }
         let walked = self.expr_holding(expr, at);
-        if walked.held.is_empty() {
+        if walked.holds_nothing() {
             walked
         } else if self.rules.borrow_holding_types().include(&expr.ty) {
             walked.beneath(self.rules.traced().kept.layers_coerced_away(expr))

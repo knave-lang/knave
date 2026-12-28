@@ -50,10 +50,6 @@ impl Holdings {
             .collect()
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.loans.is_empty() && self.captures.is_empty() && self.values.is_empty()
-    }
-
     pub fn merged(mut self, other: Self) -> Self {
         if other.is_empty() {
             return self;
@@ -65,6 +61,10 @@ impl Holdings {
         self.captures.extend(&other.captures);
         self.values.extend(other.values.iter());
         self
+    }
+
+    fn is_empty(&self) -> bool {
+        self.loans.is_empty() && self.captures.is_empty() && self.values.is_empty()
     }
 
     pub fn referent(&self) -> Self {

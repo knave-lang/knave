@@ -15,6 +15,12 @@ impl Walked {
         }
     }
 
+    pub fn holds_nothing(&self) -> bool {
+        self.held.loans().next().is_none()
+            && self.held.values().next().is_none()
+            && self.held.captures().is_empty()
+    }
+
     pub fn holding(end: PointId, held: Holdings) -> Self {
         Self { end, held }
     }

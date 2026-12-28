@@ -295,6 +295,23 @@
     (set! kept (some "Bo")))
   (println (some? kept)))
 
+(type add-unless-empty!
+  (fn ((mut (vec (ref str)))
+       (ref str)
+       (ref str))
+    unit))
+
+(defn add-unless-empty! (names name other)
+  (when (> (len other) 0)
+    (push! names name)))
+
+(defn function-only-reads-a-dropped-local ()
+  (local seen (vec "Ana"))
+  (do
+    (local own (str "Zoe"))
+    (add-unless-empty! seen "Bo" (as-str own)))
+  (println (at seen 1)))
+
 (defn main ()
   (while-the-local-lives)
   (holder-ends-with-the-block)
@@ -321,4 +338,5 @@
   (loop-takes-over-a-local)
   (template-names-a-place)
   (match-keeps-the-value-a-template-borrows)
-  (last-step-replaces-the-borrow))
+  (last-step-replaces-the-borrow)
+  (function-only-reads-a-dropped-local))

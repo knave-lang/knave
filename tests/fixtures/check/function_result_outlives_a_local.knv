@@ -117,6 +117,37 @@
       (recur (+ turn 1) last)
       (ref last))))
 
+(type add-name!
+  (fn ((mut (vec (ref str))) (ref str))
+    unit))
+
+(defn add-name! (names name) (push! names name))
+
+(defn stored-by-a-function-with-a-written-type ()
+  (local seen (vec "Ana"))
+  (do
+    (local own (str "Zoe"))
+    (add-name! seen (as-str own)))
+  (println (len seen)))
+
+(defn captured-by-a-closure ()
+  (local counted
+    (do
+      (local own (str "Zoe"))
+      (fn () (len own))))
+  (println (counted)))
+
+(defn part-that-holds-every-borrow ()
+  (local own (str "Zoe"))
+  (local seen (vec))
+  (do
+    (local other (str "Bo"))
+    (local nested
+      (pair (pair (as-str other) (as-str own))
+            1))
+    (push! seen (first nested)))
+  (println (len seen)))
+
 (defn main ()
   (stored-in-a-vector)
   (value-of-a-block)
@@ -131,4 +162,7 @@
   (items-of-a-dropped-vector)
   (stored-by-the-end-of-a-block)
   (next-turn-of-an-arm)
-  (println (borrow-of-a-loop-value "Zoe")))
+  (println (borrow-of-a-loop-value "Zoe"))
+  (stored-by-a-function-with-a-written-type)
+  (captured-by-a-closure)
+  (part-that-holds-every-borrow))

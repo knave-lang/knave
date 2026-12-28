@@ -41,9 +41,19 @@ call
 end7
 an earlier argument changes the place14
 counted
+grown3
+size
+call
+end of a count3
+a later argument changes a place that no temporary borrows17
+grown1
+size
+call
+a later argument reads a local that an earlier one passes27
+leased
 grown7
 size
-grown8
+size
 call
-end of a count7
-a later argument changes a place that no temporary borrows16
+end7
+a later argument reads a place lent to a function17

@@ -71,12 +71,6 @@
   (drop (c)
     (println "end of a count" (:of c))))
 
-(type count-of
-  (fn ((ref (vec int))) count))
-
-(defn count-of (xs)
-  (->count :of (len xs)))
-
 (type counted (fn ((ref count)) int))
 
 (defn counted (c)
@@ -113,8 +107,19 @@
                         (grown! (mut xs)
                                 (leased (ref (->lease :of (ref zs)))))
                         (size ys)))
+  (local total 3)
   (println "a later argument changes a place that no temporary borrows"
            (fill-both! (mut ys)
                        (grown! (mut xs)
-                               (counted (ref (count-of (ref zs)))))
-                       (+ (size ys) (len (grown! (mut zs) 8))))))
+                               (counted (ref (->count :of total))))
+                       (+ (size ys) (do (set! total 9) total))))
+  (println "a later argument reads a local that an earlier one passes"
+           (fill-after! total
+                        (mut ys)
+                        (grown! (mut xs) 1)
+                        (+ (size ys) total)))
+  (println "a later argument reads a place lent to a function"
+           (fill-both! (mut ys)
+                       (grown! (mut xs)
+                               (leased (ref (->lease :of (same zs)))))
+                       (+ (size ys) (size zs)))))

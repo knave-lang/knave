@@ -166,6 +166,7 @@ mod tests {
         for text in [
             "{0}.len() + {1}.pop()",
             "({1}).pop()",
+            "({1}.pop()) + {0}.len()",
             "!({1}).insert({0})",
             "return ({1}).pop()",
             "{0}[{1}[0]]",

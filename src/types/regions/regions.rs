@@ -3,14 +3,20 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::core::BindingId;
 use crate::types::closures::ClosureForms;
 use crate::types::passing::{ParameterRole, Parameterized};
-use crate::types::stored_flows::StoredFlows;
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Analysis {
+    Role(ParameterRole),
+    StoreTargets,
+}
 
 #[derive(Default)]
 pub struct Regions {
     parameters: FxHashMap<ParameterRole, FxHashSet<BindingId>>,
+    crossed_references_by_target: FxHashMap<BindingId, usize>,
     closure_forms: ClosureForms,
     #[cfg(debug_assertions)]
-    analysed: FxHashMap<ParameterRole, FxHashSet<BindingId>>,
+    analysed: FxHashMap<Analysis, FxHashSet<BindingId>>,
 }
 
 impl Regions {
@@ -20,12 +26,12 @@ impl Regions {
         lambda: &impl Parameterized,
         parameters: FxHashSet<BindingId>,
     ) {
-        self.mark_analysed(role, lambda);
+        self.mark_analysed(Analysis::Role(role), lambda);
         self.parameters.entry(role).or_default().extend(parameters);
     }
 
     pub fn of(&self, role: ParameterRole, lambda: &impl Parameterized) -> FxHashSet<BindingId> {
-        self.assert_analysed(role, lambda);
+        self.assert_analysed(Analysis::Role(role), lambda);
         let Some(recorded) = self.parameters.get(&role) else {
             return FxHashSet::default();
         };
@@ -33,10 +39,6 @@ impl Regions {
             .parameter_bindings()
             .filter(|binding| recorded.contains(binding))
             .collect()
-    }
-
-    pub fn lending(&self, closure: &impl Parameterized) -> FxHashSet<BindingId> {
-        Self::kept(&self.closure_forms.lending, closure)
     }
 
     pub fn record_closure_forms(&mut self, forms: ClosureForms) {
@@ -48,37 +50,50 @@ impl Regions {
     }
 
     pub fn tied(&self, closure: &impl Parameterized) -> FxHashSet<BindingId> {
-        Self::kept(&self.closure_forms.tied, closure)
-    }
-
-    fn kept(recorded: &FxHashSet<BindingId>, closure: &impl Parameterized) -> FxHashSet<BindingId> {
         closure
             .parameter_bindings()
-            .filter(|binding| recorded.contains(binding))
+            .filter(|binding| self.closure_forms.tied.contains(binding))
             .collect()
     }
 
-    pub fn stored(&self, lambda: &impl Parameterized) -> StoredFlows {
-        StoredFlows {
-            values: self.of(ParameterRole::StoredValue, lambda),
-            targets: self.of(ParameterRole::StoredTarget, lambda),
-        }
+    pub fn record_store_targets(
+        &mut self,
+        lambda: &impl Parameterized,
+        crossed_references_by_target: &FxHashMap<BindingId, usize>,
+    ) {
+        self.mark_analysed(Analysis::StoreTargets, lambda);
+        self.crossed_references_by_target
+            .extend(crossed_references_by_target);
+    }
+
+    pub fn crossed_references_by_target(
+        &self,
+        lambda: &impl Parameterized,
+    ) -> FxHashMap<BindingId, usize> {
+        self.assert_analysed(Analysis::StoreTargets, lambda);
+        lambda
+            .parameter_bindings()
+            .filter_map(|binding| {
+                let crossed = self.crossed_references_by_target.get(&binding)?;
+                Some((binding, *crossed))
+            })
+            .collect()
     }
 
     #[cfg(debug_assertions)]
-    fn mark_analysed(&mut self, role: ParameterRole, lambda: &impl Parameterized) {
+    fn mark_analysed(&mut self, analysis: Analysis, lambda: &impl Parameterized) {
         self.analysed
-            .entry(role)
+            .entry(analysis)
             .or_default()
             .extend(lambda.parameter_bindings());
     }
 
     #[cfg(not(debug_assertions))]
-    fn mark_analysed(&mut self, _role: ParameterRole, _lambda: &impl Parameterized) {}
+    fn mark_analysed(&mut self, _analysis: Analysis, _lambda: &impl Parameterized) {}
 
     #[cfg(debug_assertions)]
-    fn assert_analysed(&self, role: ParameterRole, lambda: &impl Parameterized) {
-        let analysed = self.analysed.get(&role);
+    fn assert_analysed(&self, analysis: Analysis, lambda: &impl Parameterized) {
+        let analysed = self.analysed.get(&analysis);
         assert!(
             lambda
                 .parameter_bindings()
@@ -88,7 +103,7 @@ impl Regions {
     }
 
     #[cfg(not(debug_assertions))]
-    fn assert_analysed(&self, _role: ParameterRole, _lambda: &impl Parameterized) {}
+    fn assert_analysed(&self, _analysis: Analysis, _lambda: &impl Parameterized) {}
 }
 
 #[cfg(all(test, debug_assertions))]
@@ -111,6 +126,13 @@ mod tests {
     fn reading_a_role_the_ownership_stage_did_not_record_panics() {
         let lambda = Parameters(vec![BindingId::from_index(1)]);
         let _ = Regions::default().of(ParameterRole::HeldByResult, &lambda);
+    }
+
+    #[test]
+    #[should_panic(expected = "the emitter reads a region the ownership stage did not record")]
+    fn reading_store_targets_the_ownership_stage_did_not_record_panics() {
+        let lambda = Parameters(vec![BindingId::from_index(1)]);
+        let _ = Regions::default().crossed_references_by_target(&lambda);
     }
 
     #[test]

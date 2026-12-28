@@ -60,7 +60,7 @@ mod tests {
     use crate::types::component::ComponentCheck;
     use crate::types::graph::{Definition, DefinitionGraph};
     use crate::types::macros::MacroCallSites;
-    use crate::types::obligation_queue::{Obligation, ObligationSite};
+    use crate::types::obligations::{Obligation, ObligationSite};
     use crate::types::rust_definition::RustDefinition;
     use crate::types::ty::{Bound, Type};
     use crate::types::unifier::DeferredEquality;

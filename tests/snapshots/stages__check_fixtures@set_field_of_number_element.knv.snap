@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/set_field_of_number_element.knv
+---
+error[L0410]: `int` has no fields
+ --> check/set_field_of_number_element.knv:5:10
+  |
+5 |   (set! (:x (at points 0)) 3))
+  |          ^^ only structs have fields
+  |
+  = note: run `knave doc L0410` for an explanation
+
+error[L0410]: `int` has no fields
+ --> check/set_field_of_number_element.knv:9:12
+  |
+9 |     (set! (:x (at points 0)) 3)
+  |            ^^ only structs have fields
+  |
+  = note: run `knave doc L0410` for an explanation
+
+error[L0410]: `float` has no fields
+  --> check/set_field_of_number_element.knv:14:12
+   |
+14 |     (set! (:x (at points 0)) 3)
+   |            ^^ only structs have fields
+   |
+   = note: run `knave doc L0410` for an explanation

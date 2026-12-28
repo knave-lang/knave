@@ -87,11 +87,14 @@ impl<'p> SignatureLenders<'p> {
     ) -> SharingPositions {
         match SignatureTies::of(self.program, definition, lambda) {
             SignatureTies::Named(sharing) => SharingPositions::whole(sharing)
-                .leaving_the_outer_reference_of(
-                    lambda.positions_of(&self.regions_of(lambda).store_only_targets()),
-                ),
+                .leaving_the_outer_reference_of(lambda.positions_of(&self.untied_in(lambda))),
             SignatureTies::Elided => SharingPositions::whole((0..lambda.params.len()).collect()),
         }
+    }
+
+    fn untied_in(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
+        let untied = self.regions_of(lambda).untied_references();
+        untied.into_keys().collect()
     }
 
     fn sharing_with_method_callback(

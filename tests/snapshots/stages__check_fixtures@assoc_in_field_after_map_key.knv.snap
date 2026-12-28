@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/assoc_in_field_after_map_key.knv
+---
+error[L0479]: a map key must be the last step of a path
+ --> check/assoc_in_field_after_map_key.knv:8:42
+  |
+8 |   (println (len (assoc-in players ("ana" :score) 7))))
+  |                                    ----- ^^^^^^ this step follows a map key
+  |                                    |
+  |                                    this key names a value of a map
+  |
+  = help: read the value at the key, change it, and store it at the key
+  = note: run `knave doc L0479` for an explanation

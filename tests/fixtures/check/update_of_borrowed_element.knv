@@ -1,0 +1,25 @@
+(use kernel assoc-at)
+
+(defstruct lot
+  :size int
+  :cars (vec int))
+
+(defstruct (cell a)
+  :value a)
+
+(defn resize-first ((lots (vec lot)))
+  (assoc (at lots 0) :size 5))
+
+(defn resize-first-through-a-path ((lots (vec lot)))
+  (assoc-in (at lots 0) (:size) 5))
+
+(defn park-in-first ((lots (vec lot)))
+  (assoc-at (at lots 0) :cars 0 5))
+
+(defn fill-first ((cells (vec (cell int))))
+  (assoc (at cells 0) :value 5))
+
+(defn resize-first-number ((numbers (vec int)))
+  (assoc (at numbers 0) :size 5))
+
+(defn main () (do))

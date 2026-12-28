@@ -1,0 +1,80 @@
+(defn same (f) f)
+
+(defn relayed (f) (same f))
+
+(defn counted (f) (pair f 1))
+
+(defn call1 (f) (f))
+
+(defn eat (s) (let (t s) (len t)))
+
+(defn gives-a-closure-that-moves-its-text ()
+  (local s (str "de"))
+  (local t (str "abc"))
+  (println ((relayed (fn () (eat s)))))
+  (println ((first (counted (fn () (eat t)))))))
+
+(defn leaves-a-let (n)
+  (local k (str "k"))
+  (local g
+    (let (y (same (fn () n)))
+      (fn () (+ (len k) (y)))))
+  (println (g))
+  (println k))
+
+(defn leaves-a-match (n)
+  (local k (str "k"))
+  (local g
+    (match (same (fn () n))
+      (y (fn () (+ (len k) (y))))))
+  (println (g))
+  (println k))
+
+(defn leaves-a-do (n)
+  (local k (str "k"))
+  (local g
+    (do
+      (local y (same (fn () n)))
+      (fn () (+ (len k) (y)))))
+  (println (g))
+  (println k))
+
+(defn is-an-argument (n)
+  (local k (str "k"))
+  (println (call1 (let (y (same (fn () n)))
+                    (fn () (+ (len k) (y))))))
+  (println k))
+
+(defn calls-a-closure-without-a-capture ()
+  (local k (str "k"))
+  (local g
+    (let (y (same (fn () 5)))
+      (fn () (+ (len k) (y)))))
+  (println (g))
+  (println k))
+
+(defn changes-a-vector (n)
+  (local v (vec 1))
+  (local g
+    (let (y (same (fn () n)))
+      (fn () (push! v (y)) (len v))))
+  (println (g))
+  (println (len v)))
+
+(defn calls-a-part-of-a-result (n)
+  (local k (str "k"))
+  (local g
+    (let (y (first (counted (fn () n))))
+      (fn () (+ (len k) (y)))))
+  (println (g))
+  (println k))
+
+(defn main ()
+  (gives-a-closure-that-moves-its-text)
+  (leaves-a-let 1)
+  (leaves-a-match 2)
+  (leaves-a-do 3)
+  (is-an-argument 4)
+  (calls-a-closure-without-a-capture)
+  (changes-a-vector 6)
+  (calls-a-part-of-a-result 7))

@@ -5,9 +5,9 @@ use super::later_use::LaterUse;
 use super::lending::Lending;
 use super::loan_conflict_problems::LoanConflictProblems;
 use super::loan_holder::LoanHolder;
+use super::loan_problems::LoanProblem;
 use super::place_access::PlaceAccess;
 use crate::core::BindingArena;
-use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 
 pub struct LoanConflict<'b> {
@@ -47,9 +47,14 @@ impl<'b> LoanConflict<'b> {
         spans
     }
 
-    pub fn diagnostic(&self, bindings: &BindingArena) -> Diagnostic {
-        let problems = LoanConflictProblems::new(self.parts(bindings));
-        self.conflicting.conflict(&problems)
+    pub fn problem(&self, bindings: &BindingArena) -> LoanProblem {
+        let wording = LoanConflictProblems::new(self.parts(bindings));
+        let diagnostic = self.conflicting.conflict(&wording);
+        if self.conflicting.depends_on_emitted_closure_kinds() {
+            LoanProblem::until_kinds_are_emitted(diagnostic)
+        } else {
+            LoanProblem::conflict(diagnostic)
+        }
     }
 
     fn parts(&self, bindings: &BindingArena) -> ConflictParts {

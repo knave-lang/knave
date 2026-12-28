@@ -1,0 +1,18 @@
+(defn same (f) f)
+
+(defn drops (f) (let (_ (same f)) 1))
+
+(defn drops-later (f) (drops f))
+
+(defn eat (s) (let (t s) (len t)))
+
+(defn main ()
+  (local s (str "de"))
+  (local k (str "k"))
+  (local n 1)
+  (println (drops-later (fn () (eat s))))
+  (local g
+    (let (y (same (fn () n)))
+      (fn () (+ (len k) (y)))))
+  (println (g))
+  (println k))

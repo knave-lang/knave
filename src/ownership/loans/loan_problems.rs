@@ -3,9 +3,15 @@ use rustc_hash::FxHashSet;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 
+enum LoanProblemKind {
+    Standing,
+    UntilKindsAreEmitted,
+    EscapeOf(BindingId),
+}
+
 pub struct LoanProblem {
     diagnostic: Diagnostic,
-    escaping: Option<BindingId>,
+    kind: LoanProblemKind,
 }
 
 pub struct LoanProblems(Vec<LoanProblem>);
@@ -14,14 +20,21 @@ impl LoanProblem {
     pub fn conflict(diagnostic: Diagnostic) -> Self {
         Self {
             diagnostic,
-            escaping: None,
+            kind: LoanProblemKind::Standing,
+        }
+    }
+
+    pub fn until_kinds_are_emitted(diagnostic: Diagnostic) -> Self {
+        Self {
+            diagnostic,
+            kind: LoanProblemKind::UntilKindsAreEmitted,
         }
     }
 
     pub fn escape_of(local: BindingId, diagnostic: Diagnostic) -> Self {
         Self {
             diagnostic,
-            escaping: Some(local),
+            kind: LoanProblemKind::EscapeOf(local),
         }
     }
 }
@@ -38,13 +51,19 @@ impl LoanProblems {
     }
 
     pub fn escapes(&self) -> impl Iterator<Item = (BindingId, &Diagnostic)> {
-        (self.0.iter()).filter_map(|problem| Some((problem.escaping?, &problem.diagnostic)))
+        (self.0.iter()).filter_map(|problem| match problem.kind {
+            LoanProblemKind::EscapeOf(local) => Some((local, &problem.diagnostic)),
+            _ => None,
+        })
     }
 
-    pub fn into_diagnostics(self) -> Diagnostics {
-        self.0
-            .into_iter()
-            .map(|problem| problem.diagnostic)
-            .collect()
+    pub fn add_to(self, standing: &mut Diagnostics, postponed: &mut Diagnostics) {
+        for problem in self.0 {
+            let reports = match problem.kind {
+                LoanProblemKind::UntilKindsAreEmitted => &mut *postponed,
+                LoanProblemKind::Standing | LoanProblemKind::EscapeOf(_) => &mut *standing,
+            };
+            reports.extend(problem.diagnostic.into());
+        }
     }
 }

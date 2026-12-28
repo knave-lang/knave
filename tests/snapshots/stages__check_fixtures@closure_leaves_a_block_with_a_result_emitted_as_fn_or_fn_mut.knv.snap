@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_leaves_a_block_with_a_result_emitted_as_fn_or_fn_mut.knv
+---
+error[L0510]: `y` is dropped while a closure still borrows it
+  --> check/closure_leaves_a_block_with_a_result_emitted_as_fn_or_fn_mut.knv:10:26
+   |
+ 9 |     (let (y (same (fn () n)))
+   |           - `y` is dropped at the end of its block
+10 |       (fn () (+ (len k) (y)))))
+   |                          ^ the closure borrows `y` here
+   |
+   = help: bind `y` before the block, or use the closure inside the block
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: `y` is dropped while a closure still borrows it
+  --> check/closure_leaves_a_block_with_a_result_emitted_as_fn_or_fn_mut.knv:20:26
+   |
+19 |     (let (y (first (counted (fn () n))))
+   |           - `y` is dropped at the end of its block
+20 |       (fn () (+ (len k) (y)))))
+   |                          ^ the closure borrows `y` here
+   |
+   = help: bind `y` before the block, or use the closure inside the block
+   = note: run `knave doc L0510` for an explanation

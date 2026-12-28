@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_leaves_a_block_with_a_result_emitted_as_fn_once.knv
+---
+2
+3
+2
+k
+3
+k
+4
+k
+5
+k
+6
+k
+2
+2
+8
+k

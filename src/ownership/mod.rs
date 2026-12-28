@@ -406,7 +406,7 @@ impl OwnershipChecker {
         diagnostics.extend(moves.refusals);
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
         local_borrows.extend_with_escapes(&loans.problems);
-        diagnostics.extend(loans.problems.into_diagnostics());
+        loans.problems.add_to(&mut diagnostics, &mut postponed);
         let argument_problems = ClosureArguments::of(program, &definitions).check();
         postponed.extend(argument_problems.into_iter().collect());
         let parts = BuiltParts::new(program, &definitions);

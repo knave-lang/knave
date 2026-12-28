@@ -1,0 +1,25 @@
+(defn same (f) f)
+
+(defn counted (f) (pair f 1))
+
+(defn borrows-an-fn-result ()
+  (local n 1)
+  (local k (str "k"))
+  (local g
+    (let (y (same (fn () n)))
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn borrows-an-fn-mut-result ()
+  (local n 1)
+  (local c 0)
+  (local k (str "k"))
+  (println ((first (counted (fn () (set! c (+ c 1)) c)))))
+  (local g
+    (let (y (first (counted (fn () n))))
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn main ()
+  (borrows-an-fn-result)
+  (borrows-an-fn-mut-result))

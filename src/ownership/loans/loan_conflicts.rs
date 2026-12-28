@@ -53,7 +53,7 @@ impl<'p> LoanConflicts<'p> {
             .iter()
             .filter(|conflict| !conflict.is_reported_in(labeled))
             .filter(|conflict| pairs.insert(conflict.spans()))
-            .map(|conflict| LoanProblem::conflict(conflict.diagnostic(&self.program.bindings)))
+            .map(|conflict| conflict.problem(&self.program.bindings))
             .collect();
         problems.extend(EscapingLoans::new(&facts, body).problems(labeled));
         let findings = BodyFindings {

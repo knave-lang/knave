@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_leaves_a_block_with_a_result_that_another_function_makes_fn_once.knv
+---
+1
+2
+k

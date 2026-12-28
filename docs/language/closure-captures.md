@@ -86,7 +86,11 @@ This holds only when the closure captures no other local of the arm that is not 
 
 When it changes another capture, captures one that is not Copy, or changes a local that a later form of the block reads, it still borrows the block's local, which is `L0510`, unless its body moves that local or a `match` arm binds it and keeps it past the arm.
 
-A body moves a local that is not Copy when it passes the local by value. A closure that a program function returned is such a local, so `(let (b (same (fn () 2))) (fn () (+ (len n) (call1 b))))` takes `b` and borrows `n`, while a closure that only calls `b` borrows it.
+A body moves a local that is not Copy when it passes the local by value. A closure that a program function returned is such a local, so `(let (b (same (fn () 2))) (fn () (+ (len n) (call1 b))))` takes `b` and borrows `n`.
+
+A closure that only calls `b` takes it when the function that returned `b` is emitted with an `impl FnOnce` result, and borrows it when the result is an `impl Fn` or an `impl FnMut`.
+
+One signature serves every call, so one call `(same (fn () (eat s)))`, whose closure moves `s`, makes the result of each call of `same` an `impl FnOnce`.
 
 A closure leaves a block only when something takes the value of the block. A block in statement position drops the closure at once, so `(do (let (m 3) (fn () (+ (len n) m))) (println n))` runs, and so does a block that a `rust` template is passed and does not write.
 

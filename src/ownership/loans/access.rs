@@ -10,6 +10,9 @@ pub trait Access {
     fn spares_opaque_results(&self) -> bool {
         false
     }
+    fn depends_on_emitted_closure_kinds(&self) -> bool {
+        false
+    }
     fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic;
 }
 
@@ -130,6 +133,10 @@ impl Access for Drop {
     }
 
     fn spares_all_but_borrowing_captures(&self) -> bool {
+        true
+    }
+
+    fn depends_on_emitted_closure_kinds(&self) -> bool {
         true
     }
 

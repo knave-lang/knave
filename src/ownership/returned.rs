@@ -1,11 +1,14 @@
+mod computed_values;
 mod local_borrow_in_run;
 mod local_borrows_in_run;
 mod nested_lambdas;
 mod returned_problems;
+mod returned_temporaries;
 
 pub use local_borrow_in_run::{DroppedStorage, LocalBorrowInRun};
 pub use local_borrows_in_run::LocalBorrowsInRun;
 pub use returned_problems::ReturnedProblems;
+pub use returned_temporaries::ReturnedTemporaries;
 
 use rustc_hash::FxHashSet;
 

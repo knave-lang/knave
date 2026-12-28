@@ -209,7 +209,6 @@ where
         if declaration.takes_argument() {
             self.context.note_trait_argument(declaration.binding);
         }
-        (self.context.definition_facts()).record_methods(declaration.methods);
         let collected = self
             .context
             .trait_collector()

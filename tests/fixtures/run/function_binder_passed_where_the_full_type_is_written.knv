@@ -24,6 +24,16 @@
        (f key)))
     (idle 0)))
 
+(type renamed-call-it
+  (fn ((fn (int) int)) int))
+
+(def renamed-call-it act)
+
+(defn through-a-signed-value ((chosen (ref step)))
+  (match chosen
+    ((run key) (renamed-call-it key))
+    (idle 0)))
+
 (type go
   (fn ((fn ((fn (int) int)) int) (ref step))
     int))
@@ -45,6 +55,7 @@
   (let (chosen (step/run (fn (x) (+ x 1))))
     (println (through-an-alias chosen))
     (println (through-a-signed-function chosen))
+    (println (through-a-signed-value chosen))
     (println (go call-it chosen))
     (println ((give-back chosen) 3))
     (println (go call-it step/idle))))

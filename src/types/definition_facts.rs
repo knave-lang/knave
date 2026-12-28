@@ -2,8 +2,7 @@ use super::collected_facts::CollectedFacts;
 use super::graph::Definition;
 use super::written_parameters::WrittenExtent;
 use crate::core::{
-    BindingId, BodyItem, Expr, ExprKind, Lambda, Leaf, StructExpr, TraitMethod, TypeExpr,
-    TypeExprKind,
+    BindingId, BodyItem, Expr, ExprKind, Lambda, Leaf, StructExpr, TypeExpr, TypeExprKind,
 };
 
 pub(super) struct DefinitionFacts<'a> {
@@ -21,14 +20,6 @@ impl<'a> DefinitionFacts<'a> {
             self.record_written_parameters(definition.binding, definition.value);
             (self.collected.literals.assumed_collections_mut())
                 .record_parameters(definition.binding, definition.value);
-        }
-    }
-
-    pub(super) fn record_methods(&mut self, methods: &[TraitMethod]) {
-        let written_parameters = &mut self.collected.checking_facts.written_parameters;
-        for method in methods {
-            let written = WrittenExtent::of_text(&method.signature);
-            written_parameters.record_value(method.binding, written);
         }
     }
 

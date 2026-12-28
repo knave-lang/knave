@@ -116,6 +116,8 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
 A returned borrow of a local value is an error, `L0510`, because the local is dropped when the function returns.
 
+A local of a nested block, such as a `let` local, a `local` inside a `loop` or a `match` binder, is labeled as dropped at the end of its block.
+
 The check covers every function and closure.
 
 A parameter that owns its value is a local, so `(let (first (fn (items) (at items 0))) ...)` is the error, where it would emit `|items: Vec<i64>| &items[0]`.

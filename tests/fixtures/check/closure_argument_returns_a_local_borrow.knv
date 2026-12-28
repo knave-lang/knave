@@ -92,6 +92,11 @@
           (recur (str "Ariya") (+ turn 1)))
         (println name)))))
 
+(defn captured-body-local ()
+  (local name (str "Leaf"))
+  (local show (fn (make) (:year (make))))
+  (show (fn () (->car (ref name) 2019))))
+
 (defn main ()
   (println (owned-parameter (str "Leaf")))
   (println (captured-local))
@@ -105,4 +110,5 @@
   (iterated-local)
   (iterated-value)
   (passed-value)
-  (loop-parameter))
+  (loop-parameter)
+  (println (captured-body-local)))

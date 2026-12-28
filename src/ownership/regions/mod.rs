@@ -51,8 +51,10 @@ mod storing_types;
 mod traced_source;
 mod traced_uses;
 mod user_rust;
+mod user_rust_types;
 mod value_parameters;
 
 pub use lending_closures::LendingClosures;
 pub use region_analysis::RegionAnalysis;
 pub use user_rust::UserRust;
+pub use user_rust_types::UserRustTypes;

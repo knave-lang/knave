@@ -1,0 +1,22 @@
+(deftype pairs (rust "std::slice::Windows<'_, i64>"))
+
+(type said (fn (int) int))
+
+(defn said (number)
+  (println "said" number)
+  number)
+
+(def pairs-of
+  (rust "{0}.windows(2)"
+    (fn ((ref (vec int))) pairs)))
+
+(def put-count!
+  (rust "{0}[{1}.count()] = {2}"
+    (fn ((mut (vec int)) pairs int) unit)))
+
+(defn main ()
+  (local items (vec 1 2 3))
+  (put-count! items
+              (pairs-of (vec 1 (said 2)))
+              (said 7))
+  (prn items))

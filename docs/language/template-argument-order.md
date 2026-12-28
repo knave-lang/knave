@@ -54,6 +54,8 @@ A `set!` of an element binds an operand of its place first only for a shared loc
 
 A text that names a local only as `*{0}` and its other arguments out of order, such as `*{0} += {2} - {1}`, runs them in the order of the text.
 
+An argument whose type names a Rust type of the program, such as `(deftype pairs (rust "std::slice::Windows<'_, i64>"))`, stays in the text if it lends a temporary, because the compiler does not know what the Rust type borrows. Arguments then run in the order of the text.
+
 A later argument that only reads the place of a `mut` argument stays in the text, so it reads what an earlier statement of the text left there. With `{{ {0}.push(5); {1}[0] = {2}; }}`, `(len v)` as `{2}` counts the 5.
 
 A template whose result borrows from an argument that would run first keeps every argument in the call, because a local of the block would end before the result.

@@ -1,6 +1,7 @@
 use super::argument_effects::ArgumentEffects;
 use super::call_arguments::CallArguments;
 use super::template_text::TemplateText;
+use super::user_rust_loans::UserRustLoans;
 use crate::core::{
     BindingId, EvaluationOrder, ParsedTemplate, PlaceholderOrder, RustTemplate, TextOrigin,
 };
@@ -11,6 +12,7 @@ pub(super) struct TemplateCallOrder<'a> {
     call: PassedCall<'a>,
     arguments: CallArguments<'a>,
     effects: ArgumentEffects<'a>,
+    user_rust_loans: UserRustLoans<'a>,
 }
 
 impl<'a> TemplateCallOrder<'a> {
@@ -26,6 +28,7 @@ impl<'a> TemplateCallOrder<'a> {
             call,
             arguments: CallArguments::of(call),
             effects: ArgumentEffects::of(program, call.arguments),
+            user_rust_loans: UserRustLoans::of(program),
         }
     }
 
@@ -157,13 +160,18 @@ impl<'a> TemplateCallOrder<'a> {
         let mut movable = Vec::new();
         let named = (self.arguments.evaluated()).filter(|position| order.names(*position));
         for position in named {
-            if order.runs_once(position) && !self.passes_one_of(&staying, position) {
+            if self.may_be_bound(position, order) && !self.passes_one_of(&staying, position) {
                 movable.push(position);
             } else {
                 staying.push(position);
             }
         }
         movable
+    }
+
+    fn may_be_bound(&self, position: usize, order: &EvaluationOrder) -> bool {
+        let value = &self.call.arguments[position].value;
+        order.runs_once(position) && !self.user_rust_loans.may_hide_a_temporary_in(value)
     }
 
     fn passes_one_of(&self, staying: &[usize], position: usize) -> bool {

@@ -11,6 +11,7 @@ mod tail_loop;
 mod template_call_order;
 mod template_text;
 mod trait_method_callee;
+mod user_rust_loans;
 
 pub use borrowed_functions::BorrowedFunctions;
 pub use call_form::CallForm;

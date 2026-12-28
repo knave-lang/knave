@@ -344,7 +344,8 @@ impl<'a> MoveChecker<'a> {
     }
 
     fn bind(&mut self, binder: &TypedBinder, value: &TypedExpr) {
-        self.copied_owners.enter_local(binder);
+        self.copied_owners
+            .enter_local_if_its_type_is_inferred(binder);
         self.bound_field_moves.bind(value.span, binder.binding);
         self.bound_value(value);
         let captures = MovedCaptures::new(&self.copy, self.undivided);

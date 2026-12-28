@@ -9,7 +9,7 @@ use crate::types::{FieldPlace, InferredCopies, Type, TypedBinder, TypedProgram};
 pub(super) struct CopiedOwners<'a> {
     moving: &'a MovingOwners<'a>,
     program: &'a TypedProgram,
-    locals: FxHashSet<BindingId>,
+    locals_of_inferred_type: FxHashSet<BindingId>,
     copies: InferredCopies,
 }
 
@@ -18,15 +18,15 @@ impl<'a> CopiedOwners<'a> {
         Self {
             moving,
             program,
-            locals: FxHashSet::default(),
+            locals_of_inferred_type: FxHashSet::default(),
             copies: InferredCopies::default(),
         }
     }
 
-    pub(super) fn enter_local(&mut self, binder: &TypedBinder) {
+    pub(super) fn enter_local_if_its_type_is_inferred(&mut self, binder: &TypedBinder) {
         let origins = &self.program.generic_origins;
         if matches!(binder.ty, Type::Generic(owner) if origins.is_inferred(owner)) {
-            self.locals.insert(binder.binding);
+            self.locals_of_inferred_type.insert(binder.binding);
         }
     }
 
@@ -36,7 +36,8 @@ impl<'a> CopiedOwners<'a> {
     }
 
     fn has_an_inferred_type(&self, owner: BindingId, parameters: &LambdaParameters) -> bool {
-        parameters.is_unwritten_here_or_nested(owner) || self.locals.contains(&owner)
+        parameters.is_unwritten_here_or_nested(owner)
+            || self.locals_of_inferred_type.contains(&owner)
     }
 
     pub(super) fn record(&mut self, place: &FieldPlace, copied_again: Span) {

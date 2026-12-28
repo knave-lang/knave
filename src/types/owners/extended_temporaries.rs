@@ -146,6 +146,7 @@ mod tests {
         const DECLARATIONS: &str = "
             (defstruct (held 'a) :text (ref 'a string))
             (defstruct note :body string)
+            (defstruct folder :note note)
             (defstruct (titled 'a) :letter (ref 'a str))
             (type first-letter (fn ((ref str)) (ref str)))
             (defn first-letter (text) (subs text 0 1))
@@ -218,15 +219,17 @@ mod tests {
     }
 
     #[test]
-    fn rust_extends_the_owner_of_a_borrowed_field() {
-        let fixture = ExtendedFixture::binding("(ref (:body (->note :body (announced \"a\"))))");
-        let TypedExprKind::Borrow(_, field) = &fixture.bound().kind else {
+    fn rust_extends_each_owner_of_a_borrowed_field() {
+        let value = "(ref (:body (:note (->folder :note (->note :body (announced \"a\"))))))";
+        let fixture = ExtendedFixture::binding(value);
+        let TypedExprKind::Borrow(_, body) = &fixture.bound().kind else {
             panic!("the value is a borrow");
         };
-        let owner = field.children()[0];
-        assert!(
-            ExtendedTemporaries::by_rust(fixture.bound(), fixture.program.program()).include(owner)
-        );
+        let extended = ExtendedTemporaries::by_rust(fixture.bound(), fixture.program.program());
+        let note = body.children()[0];
+        let folder = note.children()[0];
+        assert!(extended.include(note));
+        assert!(extended.include(folder));
     }
 
     #[test]

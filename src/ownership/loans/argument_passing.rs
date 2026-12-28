@@ -220,7 +220,6 @@ impl Passing for Holds {
 mod tests {
     use super::{PassedArgument, Passing};
     use crate::core::BindingId;
-    use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
     use crate::ownership::loans::body_records::BodyRecords;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
@@ -228,11 +227,11 @@ mod tests {
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::lender::Lender;
     use crate::ownership::loans::loan_names::LoanNames;
+    use crate::ownership::loans::loan_premises::LoanPremises;
     use crate::ownership::loans::loan_rules::LoanRules;
     use crate::ownership::loans::loan_table::LoanTable;
     use crate::ownership::loans::point_id::PointId;
     use crate::ownership::loans::receipts::Receipts;
-    use crate::ownership::result_ties::ResultTies;
     use crate::source::SourceMap;
     use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
 
@@ -284,11 +283,7 @@ mod tests {
                 value: self.source.bound("n").clone(),
                 borrow,
             };
-            let rules = LoanRules::new(
-                self.source.program(),
-                ResultTies::new(self.source.program()),
-                EveryBorrowKept,
-            );
+            let rules = LoanRules::from(LoanPremises::from(self.source.program()));
             let passing = <dyn Passing>::of(&argument, None, &rules);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
@@ -309,11 +304,7 @@ mod tests {
 
         fn outcome(&self, local: &str, borrow: Borrow, parameter: Option<&Type>) -> Outcome {
             let argument = self.argument(local, borrow);
-            let rules = LoanRules::new(
-                self.source.program(),
-                ResultTies::new(self.source.program()),
-                EveryBorrowKept,
-            );
+            let rules = LoanRules::from(LoanPremises::from(self.source.program()));
             let passing = <dyn Passing>::of(&argument, parameter, &rules);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();

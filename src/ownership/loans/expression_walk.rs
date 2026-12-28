@@ -25,7 +25,7 @@ pub trait ExpressionWalk<'w> {
 
     fn may_hold_a_borrow(&self, ty: &Type) -> bool {
         let rules = self.rules();
-        rules.ties().may_hide_a_borrow(ty) || rules.borrow_holding_types().include(ty)
+        rules.caution().may_hide_a_borrow(ty) || rules.borrow_holding_types().include(ty)
     }
 
     fn place_root(&mut self, place: &'w TypedExpr, at: PointId) -> Walked {

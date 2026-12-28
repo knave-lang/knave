@@ -35,7 +35,7 @@ impl<'c> CallSite<'c> {
             ties: rules.ties().of(PassedCall { callee, arguments }),
             result_keeps_closures,
             kept: rules.ties().kept_by_the_result_of(callee),
-            leaves_temporaries: rules.ties().leaves_temporaries(callee),
+            leaves_temporaries: rules.caution().may_leave_temporaries(callee),
         }
     }
 
@@ -110,10 +110,9 @@ impl<'c> CallSite<'c> {
 #[cfg(test)]
 mod tests {
     use super::CallSite;
-    use crate::ownership::every_borrow_kept::EveryBorrowKept;
     use crate::ownership::lambda_source::LambdaSource;
+    use crate::ownership::loans::loan_premises::LoanPremises;
     use crate::ownership::loans::loan_rules::LoanRules;
-    use crate::ownership::result_ties::ResultTies;
     use crate::types::{TypedExpr, TypedExprKind};
 
     struct SiteFixture;
@@ -138,11 +137,7 @@ mod tests {
         let source = LambdaSource::new(
             "(defn main ()\n  (local v (vec 1))\n  (local r (at v 0))\n  (local n (len v))\n  (println r n))",
         );
-        let rules = LoanRules::new(
-            source.program(),
-            ResultTies::new(source.program()),
-            EveryBorrowKept,
-        );
+        let rules = LoanRules::from(LoanPremises::from(source.program()));
         SiteFixture::with_site(source.bound("r"), &rules, |site| {
             assert!(
                 site.parameter(0)

@@ -7,13 +7,12 @@ use super::escaping_loans::EscapingLoans;
 use super::kept_names::KeptNames;
 use super::labeled_spans::LabeledSpans;
 use super::loan_findings::LoanFindings;
+use super::loan_premises::LoanPremises;
 use super::loan_problems::LoanProblem;
 use super::loan_rules::LoanRules;
 use crate::core::BindingId;
-use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
-use crate::ownership::result_ties::ResultTies;
 use crate::types::owners::PlainDrop;
 use crate::types::{ProgramDefinitions, TypedExprKind, TypedLambda, TypedProgram};
 
@@ -27,7 +26,7 @@ impl<'p> LoanConflicts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
+            rules: LoanRules::from(LoanPremises::from(program)),
             plain_drop: PlainDrop::new(program),
         }
     }

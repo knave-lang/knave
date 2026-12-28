@@ -1,26 +1,21 @@
+use std::rc::Rc;
+
+use super::sharing_search_caution::SharingSearchCaution;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_by_result::KeptByResult;
-use crate::ownership::loans::HiddenBorrows;
 use crate::ownership::result_ties::ResultTies;
-use crate::types::{
-    ClosureHolders, PassedCall, RustTypeTable, TemplateBorrows, TemplateTies, Type, TypedExpr,
-    TypedProgram,
-};
+use crate::types::{PassedCall, TemplateTies, Type, TypedExpr, TypedProgram};
 
 pub struct HolderResultTies<'p> {
     known: ResultTies<'p>,
-    rust_types: &'p RustTypeTable,
-    hidden: HiddenBorrows<'p>,
-    templates: &'p TemplateBorrows,
+    caution: Rc<SharingSearchCaution<'p>>,
 }
 
 impl<'p> HolderResultTies<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
+    pub fn new(program: &'p TypedProgram, caution: Rc<SharingSearchCaution<'p>>) -> Self {
         Self {
             known: ResultTies::new(program),
-            rust_types: program.declarations.types().rust_types(),
-            hidden: HiddenBorrows::new(program),
-            templates: &program.template_borrows,
+            caution,
         }
     }
 }
@@ -32,26 +27,11 @@ impl CallTies for HolderResultTies<'_> {
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
         match &callee.ty {
-            Type::Function(_, parameters, result)
-                if self.closure_holders().include(result, self.rust_types)
-                    || self.hidden.may_be_in(result) =>
-            {
+            Type::Function(_, parameters, result) if self.caution.may_hold_an_argument(result) => {
                 KeptByResult::Arguments((0..parameters.len()).collect())
             }
             _ => self.known.kept_by_the_result_of(callee),
         }
-    }
-
-    fn closure_holders(&self) -> ClosureHolders {
-        ClosureHolders::AnyOpaque
-    }
-
-    fn leaves_temporaries(&self, callee: &TypedExpr) -> bool {
-        self.templates.is_template(callee)
-    }
-
-    fn may_hide_a_borrow(&self, ty: &Type) -> bool {
-        self.hidden.may_be_in(ty)
     }
 }
 

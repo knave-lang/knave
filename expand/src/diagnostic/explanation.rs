@@ -1,4 +1,5 @@
 use super::DiagnosticCode;
+use super::ownership_explanations::OwnershipExplanations;
 use super::project_explanations::ProjectExplanations;
 use super::written_explanations::written_explanations;
 use crate::language::Language;
@@ -232,26 +233,6 @@ written_explanations! {
     "L0479",
     "L0480",
     "L0481",
-    "L0501",
-    "L0503",
-    "L0505",
-    "L0506",
-    "L0507",
-    "L0509",
-    "L0510",
-    "L0511",
-    "L0512",
-    "L0514",
-    "L0515",
-    "L0516",
-    "L0517",
-    "L0518",
-    "L0519",
-    "L0520",
-    "L0521",
-    "L0522",
-    "L0523",
-    "L0524",
     "L0601",
     "L0602",
     "L0603",
@@ -307,7 +288,9 @@ impl Explanation {
     }
 
     fn written() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
-        Self::WRITTEN.iter().chain(ProjectExplanations::WRITTEN)
+        (Self::WRITTEN.iter())
+            .chain(OwnershipExplanations::WRITTEN)
+            .chain(ProjectExplanations::WRITTEN)
     }
 }
 

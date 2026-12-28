@@ -108,7 +108,10 @@ impl<'p> ArgumentStores<'p> {
         let binding = |position: usize| lambda.params[position].binding;
         Self::pairs(
             |target| targets.contains_key(&binding(target)),
-            |_, value| stored.contains(&binding(value)),
+            |_, value| {
+                let value = binding(value);
+                stored.contains(&value) && !targets.contains_key(&value)
+            },
             lambda.params.len(),
         )
     }
@@ -121,7 +124,7 @@ impl<'p> ArgumentStores<'p> {
         (0..parameters)
             .filter(|target| is_target(*target))
             .flat_map(|target| (0..parameters).map(move |value| StoredPosition { target, value }))
-            .filter(|pair| pair.target != pair.value && is_stored(pair.target, pair.value))
+            .filter(|pair| is_stored(pair.target, pair.value))
             .collect()
     }
 }

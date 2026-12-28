@@ -1,26 +1,30 @@
+(defstruct crate
+  :weight int)
+
 (deftrait filled
   (fill!
-    (fn ((mut (vec int))
+    (fn ((mut crate)
          (fn ((ref str)) (ref str))
          int)
       self)))
 
 (impl filled int
-  (fill! (xs shorten n)
-    (push! xs (len (shorten " abc ")))
-    (+ n (len xs))))
+  (fill! (c shorten n)
+    (set! (:weight c)
+          (len (shorten " abc ")))
+    (+ n (:weight c))))
 
 (type fill-local! (fn ((ref str)) int))
 
 (defn fill-local! (text)
-  (local xs (vec 1 2))
-  (fill! (mut xs)
+  (local c (->crate :weight 2))
+  (fill! (mut c)
          (do
            (local r text)
            (fn ((s (ref str)))
              (println (len r))
              (trim s)))
-         (len xs)))
+         (:weight c)))
 
 (defn main ()
   (println (fill-local! "outer")))

@@ -10,10 +10,10 @@ use super::problems::{ChangingFunctionValue, OwnershipProblems};
 use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    CopyRules, FunctionValueWrapper, GenericId, GenericParam, PassedCallMut, SpelledApart,
-    StructTable, Type, TypeDisplay, TypePaster, TypedArgument, TypedBlock, TypedBodyItem,
-    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
-    TypedStructExpr,
+    AccessPath, CopyRules, FunctionValueWrapper, GenericId, GenericParam, PassedCallMut,
+    SpelledApart, StructTable, Type, TypeDisplay, TypePaster, TypedArgument, TypedBlock,
+    TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram, TypedStructExpr,
 };
 
 struct WrappedType<'a> {
@@ -113,7 +113,7 @@ impl<'a> FunctionValueModes<'a> {
             }
             TypedExprKind::Struct(structure) => self.structure(structure, ty, current),
             TypedExprKind::Variant(_, arguments, _) => self.expressions(arguments, current),
-            TypedExprKind::Assoc(value, keys, item) => self.assoc(value, keys, item, current),
+            TypedExprKind::Assoc(value, path, item) => self.assoc(value, path, item, current),
             TypedExprKind::TraitObject(value, _) => self.expr(value, current),
             _ => self.value_kind(kind, current),
         }
@@ -143,12 +143,12 @@ impl<'a> FunctionValueModes<'a> {
     fn assoc(
         &mut self,
         value: &mut TypedExpr,
-        keys: &mut [TypedExpr],
+        path: &mut AccessPath<TypedExpr>,
         item: &mut TypedExpr,
         current: Option<&[Type]>,
     ) {
         self.expr(value, current);
-        self.expressions(keys, current);
+        path.keys_mut().for_each(|key| self.expr(key, current));
         self.expr(item, current);
     }
 

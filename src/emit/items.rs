@@ -874,7 +874,7 @@ impl<'a> ItemEmitter<'a> {
             ResultCapture::parameters_beside_opaque_result(&types, &definition.value.ty, &scope)
                 .map(|parameters| self.result_capture(lambda, parameters, &result_regions));
         let lenders = &self.program.ownership.stored_lenders;
-        let outer_references = OuterReferences::of_store_targets(&result_regions)
+        let outer_references = OuterReferences::left_untied(&result_regions)
             .with_lenders(lenders, definition.binding, &lambda.params)
             .sharing_reassigned(&result_regions, &opaque_lifetimes);
         let parameter_types = ParameterShowings::new(&opaque_lifetimes, inferred.as_deref())

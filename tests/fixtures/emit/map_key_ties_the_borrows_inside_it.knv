@@ -1,0 +1,19 @@
+(defstruct tag
+  :name str)
+
+(defn count! ((counts (mut (hash-map (ref tag) int)))
+              (key (ref tag)))
+  (set! (at counts key) 2))
+
+(defn count-name! ((counts (mut (hash-map (ref str) int)))
+                   (key (ref str)))
+  (set! (at counts key) 3))
+
+(defn main ()
+  (let (ann (->tag "ann")
+        counts (hash-map (ref ann) 1)
+        name-counts (hash-map "ann" 1))
+    (count! (mut counts) (ref ann))
+    (count-name! (mut name-counts) "ann")
+    (prn counts)
+    (prn name-counts)))

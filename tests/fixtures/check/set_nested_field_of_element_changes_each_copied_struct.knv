@@ -1,0 +1,23 @@
+(defstruct inner
+  :y int)
+
+(defstruct outer
+  :in inner)
+
+(defn change-a-copied-outer ()
+  (let (o (->outer (->inner 1))
+        v (vec o))
+    (set! (:y (:in (at v 0))) 3)
+    (prn o)
+    (prn v)))
+
+(defn change-a-copied-inner ()
+  (let (i (->inner 1)
+        v (vec (->outer i)))
+    (set! (:y (:in (at v 0))) 3)
+    (prn i)
+    (prn v)))
+
+(defn main ()
+  (change-a-copied-outer)
+  (change-a-copied-inner))

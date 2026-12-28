@@ -1,4 +1,5 @@
 mod assumed_collection_problems;
+mod borrowed_struct;
 mod bounded_owner_problems;
 mod clause_problems;
 mod destructor_problems;
@@ -9,6 +10,7 @@ mod lifetime_problems;
 mod literal_default_problems;
 mod mut_borrow_problems;
 mod open_item_problems;
+mod path_problems;
 #[allow(clippy::module_inception)]
 mod problems;
 mod quoted_names;
@@ -19,6 +21,7 @@ mod unsized_argument_problems;
 mod value_cycle_problems;
 
 pub(super) use assumed_collection_problems::AssumedCollectionProblems;
+pub(super) use borrowed_struct::BorrowedStruct;
 pub(super) use bounded_owner_problems::BoundedOwnerProblems;
 pub(super) use clause_problems::ClauseProblems;
 pub(super) use destructor_problems::DestructorProblems;
@@ -29,6 +32,7 @@ pub(super) use lifetime_problems::LifetimeProblems;
 pub(super) use literal_default_problems::LiteralDefaultProblems;
 pub(super) use mut_borrow_problems::MutBorrowProblems;
 pub(super) use open_item_problems::OpenItemProblems;
+pub(super) use path_problems::PathProblems;
 pub(super) use problems::{MismatchContext, ProjectionNames, TypeProblems};
 pub(super) use quoted_names::QuotedNames;
 pub(super) use result_literal_default_problems::ResultLiteralDefaultProblems;

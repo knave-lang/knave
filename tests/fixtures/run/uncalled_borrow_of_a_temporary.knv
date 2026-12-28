@@ -1,0 +1,18 @@
+(defstruct (box a)
+  :in a
+  :k int)
+
+(defn in-of (b) (:in b))
+
+(defn tidy (s) (trim s))
+
+(defn of-an-open-type (s)
+  (in-of (->box :in s :k 1)))
+
+(defn of-a-written-type ((s string))
+  (in-of (->box :in s :k 1)))
+
+(defn of-created-text ((n int))
+  (tidy (as-str (str " a" n))))
+
+(defn main () (println 1))

@@ -3,6 +3,7 @@ use crate::types::{
     DroppedInlineSchemes, InlineSchemes, InstantiationReport, KeptInlineSchemes, TypedProgram,
 };
 
+use super::returned::ReturnedTemporaries;
 use super::{OwnershipChecker, OwnershipVerdict, RefusedOwnership, UntiedImplementors};
 
 pub trait OwnershipGate {
@@ -33,7 +34,7 @@ impl OwnershipGate for EnforcedOwnership {
     }
 
     fn check_after_the_final_run(program: TypedProgram) -> Result<TypedProgram, Diagnostics> {
-        UntiedImplementors::check(program)
+        UntiedImplementors::check(program).and_then(ReturnedTemporaries::check)
     }
 }
 

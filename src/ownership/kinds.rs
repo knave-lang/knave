@@ -69,7 +69,7 @@ pub struct ClosureKinds<'a> {
     passes: ParameterPasses,
     signatures: CallSignatures<'a>,
     written_parameter_kinds: FxHashMap<BindingId, ClosureKind>,
-    settled_held: HeldTypes,
+    last_round: KnownKinds,
     results: HeldTypes,
     binding_depths: Rc<BindingDepths>,
     nested_reports: NestedReports,
@@ -91,7 +91,7 @@ impl<'a> ClosureKinds<'a> {
             passes: sources.passes,
             signatures: sources.signatures,
             written_parameter_kinds: sources.written_parameter_kinds,
-            settled_held: HeldTypes::default(),
+            last_round: KnownKinds::default(),
             results: HeldTypes::default(),
             binding_depths: Rc::new(sources.binding_depths),
             nested_reports: NestedReports::default(),
@@ -102,11 +102,11 @@ impl<'a> ClosureKinds<'a> {
         let closure_takers = ClosureTakers::of(modules);
         self.settle_kept_limits(&closure_takers.walks_in(modules, self.passes.carried()));
         loop {
-            let known = KnownKinds::of(self.kind_maps());
+            self.last_round = KnownKinds::of(self.kind_maps());
             self.recompute_lambdas(modules);
             self.recompute_results(modules);
             self.recompute_parameter_kinds(modules, &closure_takers);
-            if known.agrees_with(self.kind_maps()) {
+            if self.last_round.agrees_with(self.kind_maps()) {
                 break;
             }
         }
@@ -130,7 +130,6 @@ impl<'a> ClosureKinds<'a> {
 
     fn recompute_lambdas(&mut self, modules: &mut [TypedModule]) {
         self.value_parameters.clear();
-        self.settled_held = self.binding_closures.held().clone();
         for definition in modules
             .iter_mut()
             .flat_map(|module| module.definitions.iter_mut())
@@ -215,8 +214,8 @@ impl<'a> ClosureKinds<'a> {
         self.values_with(self.binding_closures.held())
     }
 
-    fn captured_values(&self) -> ClosureValues<'_> {
-        self.values_with(&self.settled_held)
+    fn values_of_last_round(&self) -> ClosureValues<'_> {
+        self.values_with(self.last_round.held())
     }
 
     fn values_with<'k>(&'k self, held: &'k HeldTypes) -> ClosureValues<'k> {
@@ -267,7 +266,7 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn copying_of_read(&self, read: &TypedExpr) -> Copying {
-        let held = self.captured_values().held_type(read);
+        let held = self.values_of_last_round().held_type(read);
         self.copy.of_type(held.as_ref().unwrap_or(&read.ty))
     }
 
@@ -400,7 +399,7 @@ impl<'a> ClosureKinds<'a> {
         let mut report = match base.field_place() {
             Some(place) if own.contains(place.root) => CaptureReport::default(),
             Some(place) => {
-                let held = self.captured_values().held_type(base);
+                let held = self.values_of_last_round().held_type(base);
                 let updated = held.as_ref().map_or(&update.ty, Type::referent);
                 self.record_unlisted_moves(&place, base.span, updated, fields)
             }
@@ -463,7 +462,7 @@ impl<'a> ClosureKinds<'a> {
     }
 
     fn record_call(&self, report: &mut CaptureReport, root: BindingId, callee: &TypedExpr) {
-        let kinds = self.captured_values().kinds(callee);
+        let kinds = self.values_of_last_round().kinds(callee);
         if kinds.taken() == ClosureKind::FnMut {
             report.change(root, callee.span);
         }
@@ -603,13 +602,13 @@ impl<'a> ClosureKinds<'a> {
         if TestedParts::move_in(matched, self.copy.program()) {
             return Copying::Moves;
         }
-        let held = self.captured_values().held_type(&matched.value);
+        let held = self.values_of_last_round().held_type(&matched.value);
         (self.copy).of_parts(self.parts().types_bound_in(matched, held.as_ref()))
     }
 
     fn copying(&self, binding: BindingId, ty: &Type) -> Copying {
         if !Self::is_function(ty) {
-            let held = self.settled_held.get(binding);
+            let held = self.last_round.held().get(binding);
             return self.copy.of_type(held.unwrap_or(ty));
         }
         if self.is_kept_closure(binding) {

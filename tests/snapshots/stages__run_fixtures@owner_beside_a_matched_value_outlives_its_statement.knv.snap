@@ -7,3 +7,5 @@ input_file: tests/fixtures/run/owner_beside_a_matched_value_outlives_its_stateme
 field
 l inside
 after
+l kept inside
+after

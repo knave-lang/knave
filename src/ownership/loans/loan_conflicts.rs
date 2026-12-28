@@ -75,7 +75,11 @@ impl<'p> LoanConflicts<'p> {
     }
 
     fn kept_arm_binders(&self, facts: &BodyFacts<'_>) -> FxHashSet<BindingId> {
-        let kept_names = KeptNames::new(&self.plain_drop, self.rules.borrow_holding_types());
+        let kept_names = KeptNames::new(
+            self.program,
+            &self.plain_drop,
+            self.rules.borrow_holding_types(),
+        );
         (facts.origins().outlived_arm_binders())
             .filter(|outlived| kept_names.admit(outlived))
             .map(|outlived| outlived.binding())

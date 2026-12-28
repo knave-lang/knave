@@ -7,14 +7,17 @@ fn first_letter(text: &str) -> &str {
     &text[0..1]
 }
 
+fn words() -> Vec<&'static str> {
+    vec!["lit"]
+}
+
 fn show(text: &str) {
     println!("{}", text)
 }
 
 fn inside_the_owner() {
-    let v;
     let owner = format!("{} inside", {
-        v = vec!["lit"];
+        let v = words();
         first_letter(v.first().unwrap())
     });
     show({
@@ -75,12 +78,57 @@ fn with_a_temporary_of_the_value() {
 fn before_the_owner() {
     let mut out = vec!["start"];
     let owner;
+    out.push({
+        let template_argument_0 = {
+            let v = words();
+            first_letter(v.first().unwrap())
+        };
+        let template_argument_1 = {
+            owner = "owned".to_string();
+            &owner
+        }
+        .as_str();
+        if template_argument_0.len() > template_argument_1.len() {
+            template_argument_0
+        } else {
+            template_argument_1
+        }
+    });
+    println!("{}{}", crate::rt::length(out.len()), out[1])
+}
+
+fn beside_a_kept_name() {
+    let owner;
     {
         let v;
-        out.push({
+        println!("{}", {
             let template_argument_0 = {
-                v = vec!["lit"];
-                first_letter(v.first().unwrap())
+                owner = "owned".to_string();
+                &owner
+            }
+            .as_str();
+            let template_argument_1 = {
+                v = vec!["kept".to_string()];
+                first_letter(v[0].as_str())
+            };
+            if template_argument_0.len() > template_argument_1.len() {
+                template_argument_0
+            } else {
+                template_argument_1
+            }
+        });
+    }
+    println!("after")
+}
+
+fn after_a_kept_name() {
+    let owner;
+    {
+        let v;
+        println!("{}", {
+            let template_argument_0 = {
+                v = vec!["kept".to_string()];
+                first_letter(v[0].as_str())
             };
             let template_argument_1 = {
                 owner = "owned".to_string();
@@ -94,7 +142,7 @@ fn before_the_owner() {
             }
         });
     }
-    println!("{}{}", crate::rt::length(out.len()), out[1])
+    println!("after")
 }
 
 fn main() {
@@ -102,27 +150,26 @@ fn main() {
     crate::rt::PanicReport::install();
     let mut out = vec!["start"];
     let owner;
-    {
-        let v;
-        out.push({
-            let template_argument_0 = {
-                owner = "owned".to_string();
-                &owner
-            }
-            .as_str();
-            let template_argument_1 = {
-                v = vec!["lit"];
-                first_letter(v.first().unwrap())
-            };
-            if template_argument_0.len() > template_argument_1.len() {
-                template_argument_0
-            } else {
-                template_argument_1
-            }
-        });
-    }
+    out.push({
+        let template_argument_0 = {
+            owner = "owned".to_string();
+            &owner
+        }
+        .as_str();
+        let template_argument_1 = {
+            let v = words();
+            first_letter(v.first().unwrap())
+        };
+        if template_argument_0.len() > template_argument_1.len() {
+            template_argument_0
+        } else {
+            template_argument_1
+        }
+    });
     println!("{}{}", crate::rt::length(out.len()), out[1]);
     before_the_owner();
+    beside_a_kept_name();
+    after_a_kept_name();
     inside_the_owner();
     beside_a_temporary_of_the_value();
     with_a_temporary_of_the_value()
@@ -303,4 +350,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/owner_beside_a_matched_value.knv"]; const ENCODED: &'static str = r"'$#)-#/D$)##(3#/>'$%$%#/$'&#7;#2/'##(<#2&'$%$%#1$'(#5:#6R$'##0;#6M$'$#,8#7L$'##9:#7H%###9B#7a$###9K$#7Y$'##,L$#7K$'$&I$)#6F$'#&4*#6A'$#(,#5''$#F$G$#59'$#F$K$#6A###F$T$#69'%'-)#5,'#'(*#5&'$#(9#9&'$/$%#4$'&#$6#;0'$#01#<.'$#/0#=-'-#E$J$#@Y$'##@K$#@T$'%&<5#@T$'$#@E$#AS$'##;F$#AN$'$)81#@>'$#Q$Y$#BJ$'##?`$#BE$'##0a$#B<'$#0<#C$='##=D$#C$Y$###=L$#C$R$###=U$#C$J$'##0V$#C$<'$-F$-#@7'%#:M$#D$?'&'F$,#D$?##'F$5#D$7')97)#@/'#9(*#@&'$#(9#E$&'$>$%#?$'(#>C$#H$Q$'##9D$#H$L$'##8D$#H$G$'$#<A#I$K$'##7B#I$F$'$&4-#H$6'$#M$U$#J$B'##;\$#J$='##,]$#J$4'$#,8#K$5'##9@#K$Q$###9H$#K$J$###9Q$#K$B'##,R$#K$4'$*7)#H$/'#*(*#H$&'$#(9#L$&'$-$%#G$$'&#;B#O$6'##6C$#O$1''#,/#P$-'%#=B#Q$A'##8C$#Q$<'$#4@#R$;'##AB#R$W$###AJ$#R$P$###AS$#R$H$'##4T$#R$:'$&J$1#Q$5'%#<O$#S$='&'J$0#S$=##'J$9#S$5')25-#Q$-##2,.#P$&'%#K$N$#T$4'##9U$#T$/'##W$Z$#T$=%##W$]$#T$9'##(^$#T$&'$:$%#N$$'(#;B#W$6'##6C$#W$1''#,/#X$-'%#<O$#Y$='&'J$0#Y$=##'J$9#Y$5'%#=B#Z$A'##8C$#Z$<'$#4@#[$;'##AB#[$W$###AJ$#[$P$###AS$#[$H$'##4T$#[$:'$&J$1#Z$5')25-#Y$-##2,.#X$&'%#K$N$#\$4'##9U$#\$/'##W$Z$#\$=%##W$]$#\$9'##(^$#\$&'$#(8#]$''##(:#]$&'$#(8#^$''##(:#^$&'$#(G$#_$''##(I$#_$&'$#(E$#`$''##(G$#`$&'$@$%#V$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/owner_beside_a_matched_value.knv"]; const ENCODED: &'static str = r"'$#)-#/D$)##(3#/>'$%$%#/$'&#-2#18'##(3#13'$%$%#1$'&#7;#4/'##(<#4&'$%$%#3$''#49#8N$'##4;#8M$'$#,8#9L$'##9:#9H%###9B#9a$###9K$#9Y$'##,L$#9K$'$&I$)#8F$'#&4*#8A'$#(,#7''$#F$G$#79'$#F$K$#8A###F$T$#89'%'-)#7,'#'(*#7&'$#(9#;&'$.$%#6$'&#$6#=0'$#01#>.'$#/0#?-'-#E$J$#BY$'##@K$#BT$'%&<5#BT$'$#@E$#C$S$'##;F$#C$N$'$)81#B>'$#Q$Y$#D$J$'##?`$#D$E$'##0a$#D$<'$#0<#E$='##=D$#E$Y$###=L$#E$R$###=U$#E$J$'##0V$#E$<'$-F$-#B7'%#:M$#F$?'&'F$,#F$?##'F$5#F$7')97)#B/'#9(*#B&'$#(9#G$&'$>$%#A$'(#>C$#J$Q$'##9D$#J$L$'##8D$#J$G$'$#<A#K$K$'##7B#K$F$'$&4-#J$6'$#M$U$#L$B'##;\$#L$='##,]$#L$4'$#,8#M$5'##9@#M$Q$###9H$#M$J$###9Q$#M$B'##,R$#M$4'$*7)#J$/'#*(*#J$&'$#(9#N$&'$-$%#I$$'&#;B#Q$6'##6C$#Q$1'%#(+#R$-'%#8=#S$='##8?#S$<'$#0<#T$;'##=>#T$W$###=F$#T$P$###=O$#T$H$'##0P$#T$:'$&F$-#S$5'%#8K$#U$='&'F$,#U$=##'F$5#U$5')21)#S$-##2(*#R$&'$#K$N$#V$4'##9U$#V$/'##W$Z$#V$=%##W$]$#V$9'##(^$#V$&'$7$%#P$$'+#<O$#Y$?'&'J$0#Y$?##'J$9#Y$7'%#=O$#Z$C$'##8P$#Z$>'$#4@#[$='##AB#[$V$%##AE$#[$R$###AN$#[$J$'##4O$#[$<'$&J$1#Z$7')2;-#Y$/'#2,.#Y$&'%#(9#\$&'$9$%#X$$'+#=O$#_$C$'##8P$#_$>'$#4@#`$='##AB#`$V$%##AE$#`$R$###AN$#`$J$'##4O$#`$<'$&J$1#_$7'%#<O$#a$?'&'J$0#a$?##'J$9#a$7')2;-#_$/'#2,.#_$&'%#(9#b$&'$9$%#^$$'(#;B#E%6'##6C$#E%1'%#(+#F%-'%#8K$#G%='&'F$,#G%=##'F$5#G%5'%#8=#H%='##8?#H%<'$#0<#I%;'##=>#I%W$###=F$#I%P$###=O$#I%H$'##0P$#I%:'$&F$-#H%5')21)#G%-##2(*#F%&'$#K$N$#J%4'##9U$#J%/'##W$Z$#J%=%##W$]$#J%9'##(^$#J%&'$#(8#K%''##(:#K%&'$#(:#L%''##(<#L%&'$#(9#M%''##(;#M%&'$#(8#N%''##(:#N%&'$#(G$#O%''##(I$#O%&'$#(E$#P%''##(G$#P%&'$?$%#D%$"; }

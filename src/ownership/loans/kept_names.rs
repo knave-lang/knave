@@ -1,24 +1,29 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
 use super::matched_temporaries::MatchedTemporaries;
 use super::outlived_binder::OutlivedBinder;
+use crate::types::TypedProgram;
 use crate::types::owners::PlainDrop;
 
 pub struct KeptNames<'r> {
     plain: &'r PlainDrop<'r>,
-    borrow_holding: &'r BorrowHoldingTypes<'r>,
+    temporaries: MatchedTemporaries<'r>,
 }
 
 impl<'r> KeptNames<'r> {
-    pub fn new(plain: &'r PlainDrop<'r>, borrow_holding: &'r BorrowHoldingTypes<'r>) -> Self {
+    pub fn new(
+        program: &'r TypedProgram,
+        plain: &'r PlainDrop<'r>,
+        borrow_holding: &'r BorrowHoldingTypes<'r>,
+    ) -> Self {
         Self {
             plain,
-            borrow_holding,
+            temporaries: MatchedTemporaries::new(program, borrow_holding),
         }
     }
 
     pub fn admit(&self, outlived: &OutlivedBinder<'_>) -> bool {
         self.plain.is_plain(&outlived.binder().ty)
-            && !MatchedTemporaries::new(self.borrow_holding).lend_to_the_name_of(outlived.matched())
+            && !(self.temporaries).may_be_lent_to_the_name_of(outlived.matched())
     }
 }
 
@@ -55,8 +60,8 @@ mod tests {
         assert!(LendingArm::keeps_the_name_of(plain, "(ref (:name n))"));
         assert!(LendingArm::keeps_the_name_of(plain, "(name-of (:name n))"));
         assert!(LendingArm::keeps_the_name_of(
-            "(vec \"a\")",
-            "(cut (at n 0))"
+            "(vec (str \"a\"))",
+            "(cut (as-str (at n 0)))"
         ));
     }
 

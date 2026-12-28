@@ -112,9 +112,13 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A `match` whose value nothing uses declares no name further out, and neither does a `match` or a block in one of its arms whose value goes only into that value.
 
-  When the pattern is one name and the matched value lends a temporary, as in `(match (pair (ref (vec 1)) (vec "a")) (w ...))`, the name stays in its arm, where its `let` keeps the temporary.
+  When the pattern is one name and the matched value may lend a temporary, as in `(match (pair (ref (vec 1)) (str "a")) (w ...))`, the name stays in its arm, where its `let` keeps the temporary.
 
-  A field of a `def` and a constant expression such as `(ref (+ 1 2))` count as temporaries here, and a borrow of a literal does not.
+  A part of the matched value whose type holds a borrow may lend one unless it is a name, a literal, a case, a struct or a pair of such parts, or a `ref` of a local, of its field, of a literal or of a `def` that emits no template.
+
+  A call therefore keeps the name in its arm, even `(vec "a")`, and so does a `def` that emits as its template, because the text of a template can borrow what it builds, as `&[{0}, {1}]` does.
+
+  In an `if`, a block or a `match` inside the matched value, the rule reads the value of each branch.
 
   A name whose value may run a destructor stays in its arm, so the destructor still runs at the end of the arm.
 

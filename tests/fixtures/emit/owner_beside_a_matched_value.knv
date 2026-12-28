@@ -11,12 +11,14 @@
 
 (defn first-letter (text) (subs text 0 1))
 
+(defn words () (vec "lit"))
+
 (defn show ((text (ref str)))
   (println text))
 
 (defn inside-the-owner ()
   (show (after-count 3
-                     (as-str (str (match (vec "lit")
+                     (as-str (str (match (words)
                                     (v (first-letter (unwrap (first v)))))
                                   " inside"))))
   (println "after"))
@@ -43,19 +45,33 @@
 (defn before-the-owner ()
   (local out (vec "start"))
   (push! out
-         (longer (match (vec "lit")
+         (longer (match (words)
                    (v (first-letter (unwrap (first v)))))
                  (as-str (str "owned"))))
   (println (len out) (at out 1)))
+
+(defn beside-a-kept-name ()
+  (println (longer (as-str (str "owned"))
+                   (match (vec (str "kept"))
+                     (v (first-letter (as-str (at v 0)))))))
+  (println "after"))
+
+(defn after-a-kept-name ()
+  (println (longer (match (vec (str "kept"))
+                     (v (first-letter (as-str (at v 0)))))
+                   (as-str (str "owned"))))
+  (println "after"))
 
 (defn main ()
   (local out (vec "start"))
   (push! out
          (longer (as-str (str "owned"))
-                 (match (vec "lit")
+                 (match (words)
                    (v (first-letter (unwrap (first v)))))))
   (println (len out) (at out 1))
   (before-the-owner)
+  (beside-a-kept-name)
+  (after-a-kept-name)
   (inside-the-owner)
   (beside-a-temporary-of-the-value)
   (with-a-temporary-of-the-value))

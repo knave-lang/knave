@@ -40,7 +40,15 @@
                                   " inside"))))
   (println "after"))
 
+(defn a-kept-name-inside-the-owner ()
+  (show (after-count 3
+                     (as-str (str (match (vec (str "lit"))
+                                    (v (first-letter (as-str (at v 0)))))
+                                  " kept inside"))))
+  (println "after"))
+
 (defn main ()
   (stored-in-a-vector)
   (stored-in-a-field)
-  (inside-the-owner))
+  (inside-the-owner)
+  (a-kept-name-inside-the-owner))

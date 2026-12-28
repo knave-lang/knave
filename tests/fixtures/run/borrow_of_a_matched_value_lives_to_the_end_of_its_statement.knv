@@ -64,6 +64,8 @@
   (println kept)
   (println (match "reference" (text (ref text))))
   (local again
-    (match (subs "twice" 0 5)
-      (text (ref (ref text)))))
-  (println again))
+    (match "twice" (text (ref (ref text)))))
+  (println again)
+  (local lent (str "lent"))
+  (println (match (pair (ref lent) (str "paired"))
+             (both (as-str (second both))))))

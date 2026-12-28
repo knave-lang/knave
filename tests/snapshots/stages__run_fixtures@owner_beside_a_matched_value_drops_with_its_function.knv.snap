@@ -9,3 +9,9 @@ drop first
 second
 end
 drop second
+third
+end
+drop third
+fourth
+end
+drop fourth

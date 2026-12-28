@@ -1,40 +1,83 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
-use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
-use crate::types::{TypedExpr, TypedMatch};
+use crate::core::TupleTemplate;
+use crate::types::{
+    Borrow, ClauseChoice, TypedArgument, TypedBlock, TypedControl, TypedExpr, TypedExprKind,
+    TypedMatch, TypedProgram, TypedStructExpr,
+};
 
 pub struct MatchedTemporaries<'r> {
+    program: &'r TypedProgram,
     borrow_holding: &'r BorrowHoldingTypes<'r>,
 }
 
 impl<'r> MatchedTemporaries<'r> {
-    pub fn new(borrow_holding: &'r BorrowHoldingTypes<'r>) -> Self {
-        Self { borrow_holding }
+    pub fn new(program: &'r TypedProgram, borrow_holding: &'r BorrowHoldingTypes<'r>) -> Self {
+        Self {
+            program,
+            borrow_holding,
+        }
     }
 
-    pub fn lend_to_the_name_of(&self, matched: &TypedMatch) -> bool {
-        matched.sole_name().is_some() && self.lend_to(&matched.value)
+    pub fn may_be_lent_to_the_name_of(&self, matched: &TypedMatch) -> bool {
+        matched.sole_name().is_some() && !self.are_absent_from(&matched.value)
     }
 
-    fn lend_to(&self, value: &TypedExpr) -> bool {
-        LendingExpression::new(value).borrowed_temporary().is_some()
-            || (self.borrow_holding.include(&value.ty) && self.lend_to_a_part_of(value))
+    fn are_absent_from(&self, value: &TypedExpr) -> bool {
+        !self.borrow_holding.include(&value.ty) || self.are_absent_from_borrows_in(value)
     }
 
-    fn lend_to_a_part_of(&self, value: &TypedExpr) -> bool {
-        let mut lent = false;
-        LendingExpression::new(value).for_each_loan(TemporaryScope::Statement, |loan| {
-            lent = lent || self.are_lent_by(loan);
-        });
-        lent
-    }
-
-    fn are_lent_by(&self, loan: Loan<'_>) -> bool {
-        match loan {
-            Loan::Temporary(_) => true,
-            Loan::Operand(operand, _) | Loan::Place(operand, _) => self.lend_to(operand),
-            Loan::Through(borrow) => {
-                self.are_lent_by(LendingExpression::new(borrow).loan_through())
+    fn are_absent_from_borrows_in(&self, value: &TypedExpr) -> bool {
+        match &value.kind {
+            TypedExprKind::Leaf(_) => !self.program.template_borrows.is_template(value),
+            TypedExprKind::Borrow(_, lent) => self.outlives_the_match(lent),
+            TypedExprKind::Variant(_, parts, _) => {
+                parts.iter().all(|part| self.are_absent_from(part))
             }
+            TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
+                fields.iter().all(|(_, part)| self.are_absent_from(part))
+            }
+            TypedExprKind::Call(callee, arguments) => {
+                self.builds_a_tuple(callee) && self.are_absent_from_arguments(arguments)
+            }
+            TypedExprKind::Control(control) => self.are_absent_from_results_of(control),
+            _ => value.is_place(),
+        }
+    }
+
+    fn builds_a_tuple(&self, callee: &TypedExpr) -> bool {
+        ClauseChoice::new(self.program).read_selected_template(callee, false, |template| {
+            (template.operation().expression()).is_ok_and(TupleTemplate::places_only_arguments)
+        })
+    }
+
+    fn are_absent_from_arguments(&self, arguments: &[TypedArgument]) -> bool {
+        arguments.iter().all(|argument| {
+            !matches!(argument.borrow, Borrow::Shared | Borrow::Mutable)
+                && self.are_absent_from(&argument.value)
+        })
+    }
+
+    fn are_absent_from_results_of(&self, control: &TypedControl) -> bool {
+        match control {
+            TypedControl::Block(block) => self.are_absent_from_result_of(block),
+            TypedControl::If(_, then, otherwise) => {
+                self.are_absent_from(then) && self.are_absent_from(otherwise)
+            }
+            TypedControl::Match(matched) => {
+                (matched.arms.iter()).all(|arm| self.are_absent_from_result_of(&arm.body))
+            }
+        }
+    }
+
+    fn are_absent_from_result_of(&self, block: &TypedBlock) -> bool {
+        block.tail().is_none_or(|tail| self.are_absent_from(tail))
+    }
+
+    fn outlives_the_match(&self, lent: &TypedExpr) -> bool {
+        match &lent.kind {
+            TypedExprKind::Leaf(_) => !self.program.template_borrows.is_template(lent),
+            TypedExprKind::Deref(reference) => self.outlives_the_match(reference),
+            _ => lent.is_place(),
         }
     }
 }
@@ -47,24 +90,37 @@ mod tests {
     struct LentToAName;
 
     impl LentToAName {
-        const DECLARATIONS: &str = "
+        const DECLARATIONS: &str = r#"
             (defstruct noisy :name string)
             (impl destructor noisy (drop (self) (println (:name self))))
-            (defstruct (holder a) :part a :words (vec str))
+            (defstruct (holder a) :part a :words (vec string))
             (defstruct numbered :id int)
             (def origin (->numbered :id 1))
+            (def greeting (rust "String::from(\"hey\")" string))
+            (def lent-greeting (rust "&String::from(\"hey\")" (ref string)))
+            (def limit (rust "5" int))
+            (def lent (rust "&{0}" (where ('a) (fn (int) (ref 'a int)))))
+            (def rest (rust "&{0}[1..]"
+              (where ('a) (fn ((ref 'a (vec int))) (ref 'a (slice int))))))
+            (def beside-one (rust "({&0}, 1)" (where ('a) (fn ((vec int)) (pair (ref 'a (vec int)) int)))))
             (defn name-of ((n (ref noisy))) (as-str (:name n)))
-            (defn cut (s) (subs s 0 1))";
+            (defn cut (s) (subs s 0 1))"#;
 
         fn keeps_the_name(part: &str) -> bool {
             Self::keeps(&format!(
-                "(match (->holder :part {part} :words (vec \"a\")) (w (cut (at (:words w) 0))))"
+                "(match (->holder :part {part} :words (vec (str \"a\"))) (w (cut (as-str (at (:words w) 0)))))"
             ))
         }
 
         fn keeps(value: &str) -> bool {
             let mut fixture = TypedProgramFixture::new(&format!(
-                "{} (defn main () (local owned (str \"o\")) (local shown {value}) (prn shown))",
+                "{} (defn main ()
+                      (local owned (str \"o\"))
+                      (local numbers (vec 1 2))
+                      (local held (->numbered :id 1))
+                      (local lender (ref held))
+                      (local shown {value})
+                      (prn shown owned numbers (:id held) (:id lender)))",
                 Self::DECLARATIONS
             ));
             let program = fixture.program_mut();
@@ -91,8 +147,61 @@ mod tests {
     }
 
     #[test]
+    fn a_name_whose_value_holds_a_template_or_a_call_is_not_kept() {
+        for part in [
+            "(ref greeting)",
+            "lent-greeting",
+            "(rust \"&5\" (ref int))",
+            "(ref (rust \"5\" int))",
+            "(ref limit)",
+            "(lent 4)",
+            "(ref (deref (lent 4)))",
+            "(rest (ref numbers))",
+            "(vec \"b\")",
+            "(pair (ref greeting) 1)",
+            "(pair 1 (ref (vec 1)))",
+            "(beside-one (vec 1))",
+        ] {
+            assert!(!LentToAName::keeps_the_name(part), "{part}");
+        }
+    }
+
+    #[test]
+    fn a_name_whose_value_holds_a_template_in_one_branch_is_not_kept() {
+        for part in [
+            "(if true (ref greeting) (ref owned))",
+            "(if true (ref owned) (ref greeting))",
+            "(do (println \"d\") (ref greeting))",
+            "(match 1 (1 (ref owned)) (_ (ref greeting)))",
+        ] {
+            assert!(!LentToAName::keeps_the_name(part), "{part}");
+        }
+    }
+
+    #[test]
     fn a_name_whose_value_borrows_no_temporary_is_kept() {
-        for part in ["1", "(ref 1)", "\"b\"", "(some \"b\")", "(ref owned)"] {
+        for part in [
+            "1",
+            "(ref 1)",
+            "\"b\"",
+            "(some \"b\")",
+            "(ref owned)",
+            "(ref (:id held))",
+            "(ref (deref lender))",
+            "(pair (ref owned) \"b\")",
+            "(->holder :part \"b\" :words (vec (str \"b\")))",
+        ] {
+            assert!(LentToAName::keeps_the_name(part), "{part}");
+        }
+    }
+
+    #[test]
+    fn a_name_whose_value_borrows_no_temporary_in_any_branch_is_kept() {
+        for part in [
+            "(if true (ref owned) (ref owned))",
+            "(do (println \"d\") (ref owned))",
+            "(match 1 (1 (ref owned)) (_ (ref owned)))",
+        ] {
             assert!(LentToAName::keeps_the_name(part), "{part}");
         }
     }

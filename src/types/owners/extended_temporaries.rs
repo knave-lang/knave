@@ -74,16 +74,22 @@ impl<'p> ExtendedTemporaries<'p> {
             TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
                 fields.iter().for_each(|(_, value)| self.operand(value));
             }
-            TypedExprKind::Control(TypedControl::Block(block)) => self.tail(block),
-            TypedExprKind::Control(TypedControl::If(_, then, otherwise)) => {
+            TypedExprKind::Control(control) => self.chosen(control),
+            TypedExprKind::Call(callee, arguments) => self.arguments(callee, arguments),
+            _ => {}
+        }
+    }
+
+    fn chosen(&mut self, control: &TypedControl) {
+        match control {
+            TypedControl::Block(block) => self.tail(block),
+            TypedControl::If(_, then, otherwise) => {
                 self.operand(then);
                 self.operand(otherwise);
             }
-            TypedExprKind::Control(TypedControl::Match(matched)) => {
+            TypedControl::Match(matched) => {
                 matched.arms.iter().for_each(|arm| self.tail(&arm.body));
             }
-            TypedExprKind::Call(callee, arguments) => self.arguments(callee, arguments),
-            _ => {}
         }
     }
 

@@ -108,7 +108,7 @@ So keeping the half of `(pair (as-str (str "zz")) (as-str s))` that borrows `s` 
 
 A binder directly under an `option`, or under a struct or enum whose definition has at most one lifetime or type parameter, stands for the whole matched value.
 
-Any other binder that holds a borrow is not checked, and rustc reports a borrow it keeps of a temporary.
+Any other binder that holds a borrow is checked only for what a block drops, as [dropped-temporaries.md](dropped-temporaries.md) says, and rustc reports a borrow it keeps of a temporary.
 
 Neither is a value held by a `let` or `loop` local that the argument changes, by `set!`, by a `mut` argument or by a `(mut x)` borrow, since its first value may be dead before the result is read.
 

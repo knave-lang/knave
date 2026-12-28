@@ -14,6 +14,7 @@ pub enum BoundLocal<'e> {
     LoopBinder(LoopBinder<'e>),
     Whole(&'e TypedExpr, TakenPart<'e>),
     PartOf(&'e TypedExpr, TakenPart<'e>),
+    Untraced(TakenPart<'e>),
     Unresolved,
 }
 
@@ -201,7 +202,8 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
             Some(value) => self.pattern(pattern, value, taking),
             None => {
                 for binder in pattern.binders() {
-                    self.locals.insert(binder.binding, BoundLocal::Unresolved);
+                    self.locals
+                        .insert(binder.binding, BoundLocal::Untraced(taking.part));
                 }
             }
         }

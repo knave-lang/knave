@@ -7,7 +7,7 @@ use super::local_owners::LocalOwners;
 use super::passed::Passed;
 use super::reached_value::ReachedValue;
 use super::read_back::ReadBack;
-use crate::ownership::bound_locals::{BoundLocal, BoundLocals, LoopBinder};
+use crate::ownership::bound_locals::{BoundLocal, BoundLocals, LoopBinder, TakenPart};
 use crate::ownership::loan_slots::{CoercedReferences, WantedSlots};
 use crate::ownership::owned_parameters::OwnedParameters;
 use crate::ownership::result_source::ResultSource;
@@ -31,15 +31,6 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     ) -> Self {
         let owners = LocalOwners::of_a_call(lenders, owned_parameters, locals);
         Self::among(owners, DropScope::Call)
-    }
-
-    fn at(
-        point: &'w DropPoint<'b, 'p, 'e>,
-        value: &'e TypedExpr,
-        lenders: &'w Lenders<'p>,
-    ) -> Self {
-        let owners = LocalOwners::at_a_drop_point(point, lenders);
-        Self::among(owners, DropScope::LiftedFrom(value))
     }
 
     fn among(owners: LocalOwners<'w, 'b, 'p, 'e>, scope: DropScope<'e>) -> Self {
@@ -121,7 +112,9 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         let points = points(self.temporaries.drop_points()?);
         points.iter().find_map(|point| {
             (point.values().iter()).find_map(|(value, wanted)| {
-                ArgumentWalk::at(point, value, self.lenders).reached_from(value, wanted)
+                let owners = LocalOwners::at_a_drop_point(point, self.lenders);
+                ArgumentWalk::among(owners, DropScope::LiftedFrom(value))
+                    .reached_from(value, wanted)
             })
         })
     }
@@ -207,30 +200,33 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         wanted: &WantedSlots,
         same_mode: Follow<'w, 'b, 'p, 'e>,
     ) -> Option<Option<ReachedValue<'e>>> {
-        match self.owners.bound.of(value)? {
+        match self.owners.followed(value)? {
             BoundLocal::Value(bound) => {
                 let initializer = self.within(DropScope::LiftedFrom(bound));
                 let bound = (value, bound, Passed::ToALet);
                 Some(initializer.through_statement(bound, wanted, same_mode))
-            }
-            BoundLocal::LoopBinder(looped)
-                if !self.lenders.program.type_holds_borrow(&looped.binder.ty) =>
-            {
-                Some(None)
             }
             BoundLocal::LoopBinder(LoopBinder { start, .. }) => {
                 let initializer = self.within(self.temporaries.scope.at_a_loop_start(start));
                 let bound = (value, start, Passed::AS_IT_IS);
                 Some(initializer.through_statement(bound, wanted, same_mode))
             }
-            BoundLocal::Whole(_, taken) | BoundLocal::PartOf(_, taken) => {
-                let dropped = self.dropped_at(|points| points.at_the_head_of(taken, value));
-                let wanted = self.lenders.holders.of_the_match(taken, value, wanted);
-                let matched = (value, taken.matched(), Passed::AS_IT_IS);
-                Some(dropped.or_else(|| self.through_local(matched, &wanted, Self::held_in)))
-            }
+            BoundLocal::Whole(_, taken)
+            | BoundLocal::PartOf(_, taken)
+            | BoundLocal::Untraced(taken) => Some(self.through_pattern((value, taken), wanted)),
             BoundLocal::Unresolved => Some(None),
         }
+    }
+
+    fn through_pattern(
+        &self,
+        (binder, taken): (&'e TypedExpr, TakenPart<'e>),
+        wanted: &WantedSlots,
+    ) -> Option<ReachedValue<'e>> {
+        let dropped = self.dropped_at(|points| points.at_the_head_of(taken, binder));
+        let wanted = self.lenders.holders.of_the_match(taken, binder, wanted);
+        let matched = (binder, taken.matched(), Passed::AS_IT_IS);
+        dropped.or_else(|| self.through_local(matched, &wanted, Self::held_in))
     }
 
     fn through_statement(
@@ -258,8 +254,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         wanted: &WantedSlots,
     ) -> Option<Option<ReachedValue<'e>>> {
         let sources = self.lenders.sources.of(call, wanted)?;
-        let kept = self.first_temporary(sources);
-        let reached = kept.or_else(|| self.dropped_early_by(call));
+        let reached = (self.first_temporary(sources)).or_else(|| self.dropped_early_by(call));
         Some(reached.map(|reached| reached.viewed_by(call)))
     }
 
@@ -269,9 +264,12 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         }
         let in_the_call = BoundLocals::in_value(call, self.lenders.parts);
         let owned_parameters = OwnedParameters::default();
-        let locals = (&in_the_call, &in_the_call);
-        ArgumentWalk::new(self.lenders, &owned_parameters, locals)
-            .first_temporary(self.lenders.sources.dropped_early(call))
+        ArgumentWalk::new(
+            self.lenders,
+            &owned_parameters,
+            (&in_the_call, &in_the_call),
+        )
+        .first_temporary(self.lenders.sources.dropped_early(call))
     }
 
     pub fn first_temporary(

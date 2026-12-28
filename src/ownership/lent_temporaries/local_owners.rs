@@ -2,10 +2,10 @@ use super::drop_point::DropPoint;
 use super::lenders::Lenders;
 use super::reached_value::ReachedValue;
 use super::walk_place::WalkPlace;
-use crate::ownership::bound_locals::BoundLocals;
+use crate::ownership::bound_locals::{BoundLocal, BoundLocals};
 use crate::ownership::loan_slots::WantedSlots;
 use crate::ownership::owned_parameters::OwnedParameters;
-use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
+use crate::types::{Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
 
 #[derive(Clone, Copy)]
 pub(super) struct LocalOwners<'w, 'b, 'p, 'e> {
@@ -39,6 +39,22 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
             parameters: None,
             place: WalkPlace::DropPoint(point),
         }
+    }
+
+    pub(super) fn followed(&self, value: &TypedExpr) -> Option<BoundLocal<'e>> {
+        Some(match self.bound.of(value)? {
+            BoundLocal::LoopBinder(looped) if self.owns_its_value(looped.binder) => {
+                BoundLocal::Unresolved
+            }
+            BoundLocal::Untraced(taken) if !self.place.may_leave_a_pattern_on(taken.matched()) => {
+                BoundLocal::Unresolved
+            }
+            bound => bound,
+        })
+    }
+
+    fn owns_its_value(&self, binder: &TypedBinder) -> bool {
+        !self.lenders.program.type_holds_borrow(&binder.ty)
     }
 
     pub(super) fn parts_passed_on(

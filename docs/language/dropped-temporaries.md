@@ -23,3 +23,5 @@ The value of a `let` in the argument, and the head of a `let-match`, drop their 
 An item read out of a temporary is copied whether or not the temporary holds an item of another one, so `(hello (unwrap (deref (ref (some (:inner (->boxed :inner (as-str y))))))))` keeps only the borrow of `y`.
 
 A temporary in the head of a `match` that has several arms outlives the arms, so only a kept one is reported.
+
+A name that a pattern binds through a reference points into the matched value. It is an `L0520` when it leaves the block that drops that value inside a built value, as in `(some (let-match ((pair a _) (ref (pair (as-str y) 1))) a))`, or when the pattern matches a `deref` of a reference that a block lends. It is not checked when the matched value holds text from a parameter without a written type.

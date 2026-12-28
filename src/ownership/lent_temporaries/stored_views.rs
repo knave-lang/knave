@@ -17,7 +17,10 @@ impl StoredViews {
     }
 
     pub(super) fn are_copied_out_of(self, holder: &Type) -> bool {
-        matches!(self, Self::CopiedOut)
-            && matches!(holder, Type::Named(_, items) if items.iter().any(Type::is_held_as_view))
+        matches!(self, Self::CopiedOut) && Self::are_in(holder)
+    }
+
+    pub(super) fn are_in(holder: &Type) -> bool {
+        matches!(holder.innermost_referent(), Type::Named(_, items) if items.iter().any(Type::is_held_as_view))
     }
 }

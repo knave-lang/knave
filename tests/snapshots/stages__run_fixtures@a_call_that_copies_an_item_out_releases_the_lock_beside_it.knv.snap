@@ -4,3 +4,4 @@ expression: report
 input_file: tests/fixtures/run/a_call_that_copies_an_item_out_releases_the_lock_beside_it.knv
 ---
 copied itemf7
+field of an item5

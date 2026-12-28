@@ -35,5 +35,13 @@
                            0)))
     (t (println "copied item" t (held (peek (lock-it c)))))))
 
+(type field-of-an-item (fn (cell) unit))
+
+(defn field-of-an-item (c)
+  (match (:r (ref (at (vec (->duo :l (peek (lock-it c)) :r 5))
+                      0)))
+    (t (println "field of an item" t))))
+
 (defn main ()
-  (copied-item (new-cell) "f"))
+  (copied-item (new-cell) "f")
+  (field-of-an-item (new-cell)))

@@ -29,7 +29,7 @@ pub struct OutlivedLoans<'b> {
     graph: &'b PointGraph,
     loans: &'b LoanTable,
     regions: &'b ValueRegions,
-    lent: LoansByRoot,
+    lent: OnceCell<LoansByRoot>,
     stored: OnceCell<StoredValues<'b>>,
 }
 
@@ -39,7 +39,7 @@ impl<'b> OutlivedLoans<'b> {
             graph,
             loans,
             regions,
-            lent: LoansByRoot::of(loans),
+            lent: OnceCell::new(),
             stored: OnceCell::new(),
         }
     }
@@ -66,10 +66,13 @@ impl<'b> OutlivedLoans<'b> {
         &self,
         local: &'b TypedBinder,
     ) -> impl Iterator<Item = (LoanId, OutlivedStorage<'b>)> {
-        (self.lent.lent_from(local.binding).iter()).filter_map(move |loan| {
-            let borrowed = self.loans.place(*loan)?.lending().lent().span();
-            Some((*loan, OutlivedStorage::Local { local, borrowed }))
-        })
+        (self.lent.get_or_init(|| LoansByRoot::of(self.loans)))
+            .lent_from(local.binding)
+            .iter()
+            .filter_map(move |loan| {
+                let borrowed = self.loans.place(*loan)?.lending().lent().span();
+                Some((*loan, OutlivedStorage::Local { local, borrowed }))
+            })
     }
 
     fn lent_by_temporaries(

@@ -8,6 +8,10 @@ pub struct LoanLayers {
 }
 
 impl LoanLayers {
+    pub fn is_empty(&self) -> bool {
+        self.loans().next().is_none()
+    }
+
     pub fn insert(&mut self, depth: LoanDepth, loan: LoanId) {
         self.loans.insert((depth, loan));
     }

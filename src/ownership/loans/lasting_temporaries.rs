@@ -1,5 +1,5 @@
 use super::loan_place::LoanPlace;
-use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
+use crate::types::owners::{LendingExpression, Loan, TemporaryScope, TemporaryValue};
 use crate::types::{TypedExpr, TypedProgram};
 
 pub struct LastingTemporaries<'p, 'e> {
@@ -18,7 +18,10 @@ impl<'p, 'e> LastingTemporaries<'p, 'e> {
     }
 
     fn operand(&mut self, operand: &'e TypedExpr) {
-        self.found.push(LoanPlace::owner_at_the_root(operand));
+        let owner = LoanPlace::owner_at_the_root(operand);
+        if TemporaryValue::is_built_by(owner) {
+            self.found.push(owner);
+        }
         match LendingExpression::new(operand).borrowed_temporary() {
             Some(temporary) => self.operand(temporary),
             None => self.loans_of(operand),

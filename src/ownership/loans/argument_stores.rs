@@ -43,6 +43,11 @@ impl<'p> ArgumentStores<'p> {
     }
 
     pub fn of_call(&self, call: PassedCall<'_>) -> Vec<ArgumentStore> {
+        let changes =
+            (call.arguments.iter()).any(|argument| ArgumentChange::of(argument).is_some());
+        if !changes {
+            return Vec::new();
+        }
         (self.positions(call.callee).into_iter())
             .filter_map(|StoredPosition { target, value }| {
                 Some(ArgumentStore {

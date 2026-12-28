@@ -67,7 +67,9 @@ impl<'w> ArgumentValues<'w> {
                     Some(temporary) => passed.lending(temporary.lend(builder, point)),
                     None => passed,
                 };
-                (builder.lender(point)).receive(&passed.all(), argument.value.span);
+                for part in passed.parts() {
+                    (builder.lender(point)).receive(part, argument.value.span);
+                }
                 passed
             })
             .collect()

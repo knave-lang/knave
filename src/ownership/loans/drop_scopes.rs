@@ -99,6 +99,9 @@ impl<'w> DropScopes<'w> {
         let Some(scope) = self.open.pop() else {
             return;
         };
+        if scope.dropped.is_empty() {
+            return;
+        }
         let discarded = value.is_none_or(|value| self.notes.discards(value));
         let carried = if discarded {
             Holdings::default()

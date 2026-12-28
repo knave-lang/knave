@@ -24,4 +24,12 @@ impl PassedHoldings {
     pub fn all(&self) -> Holdings {
         self.held.clone().merged(self.lent.clone())
     }
+
+    pub fn into_all(self) -> Holdings {
+        self.held.merged(self.lent)
+    }
+
+    pub fn parts(&self) -> [&Holdings; 2] {
+        [&self.held, &self.lent]
+    }
 }

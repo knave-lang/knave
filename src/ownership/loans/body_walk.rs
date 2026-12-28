@@ -25,8 +25,8 @@ use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::source::Span;
 use crate::types::{
-    PassedCall, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedStructExpr,
+    PassedCall, TypedBlock, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedStructExpr,
 };
 
 pub struct BodyWalk<'w> {
@@ -181,6 +181,13 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
+    fn may_lift_temporaries(&self, expr: &TypedExpr) -> bool {
+        matches!(
+            expr.kind,
+            TypedExprKind::Call(..) | TypedExprKind::Control(TypedControl::Block(_))
+        ) && self.rules.borrow_holding_types().include(&expr.ty)
+    }
+
     fn dereferenced(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let read = self.sequence(expr.children().into_iter(), at);
         Walked::holding(read.end, read.held.referent())
@@ -235,11 +242,15 @@ impl<'w> BodyWalk<'w> {
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        if let Some(note) = self.rules.drops().notes_of(expr) {
+        if self.may_lift_temporaries(expr)
+            && let Some(note) = self.rules.drops().notes_of(expr)
+        {
             self.builder.scopes().note(note);
         }
         let walked = self.expr_holding(expr, at);
-        if self.rules.borrow_holding_types().include(&expr.ty) {
+        if walked.held.is_empty() {
+            walked
+        } else if self.rules.borrow_holding_types().include(&expr.ty) {
             walked.beneath(self.rules.traced().kept.layers_coerced_away(expr))
         } else {
             Walked::at(walked.end)

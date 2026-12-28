@@ -1,0 +1,23 @@
+(defstruct (label 'text)
+  :text (ref 'text str))
+
+(defenum (badge 'name)
+  (named (ref 'name str))
+  blank)
+
+(deftrait measured
+  (width (fn ((ref self)) int)))
+
+(impl measured label
+  (width (l) (len (:text l))))
+
+(impl measured badge
+  (width (b)
+    (match b
+      ((named name) (len name))
+      ((blank) 0))))
+
+(defn main ()
+  (println (width (->label "crate")))
+  (println (width (badge/named "fragile")))
+  (println (width badge/blank)))

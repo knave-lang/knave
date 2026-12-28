@@ -166,7 +166,6 @@ mod unlent_parameters;
 mod unnamed_closures;
 mod unnamed_type;
 mod unsized_parameters;
-mod untied_borrows;
 mod update_argument;
 mod visibility;
 mod wrapped_call;

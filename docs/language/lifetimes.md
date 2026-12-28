@@ -177,7 +177,7 @@ So `(label (fn ((ref self) (ref str)) (pair self (ref str))))` emits `fn label<'
 
 A trait method whose parameters hold no borrow, with `self` counted as holding none, gives each elided borrow of its result `'static` in the trait and in every impl, as a function does: `(badge (fn (int self) (ref str)))` emits `fn badge(_: i64, _: Self) -> &'static str`.
 
-A trait signature cannot name the lifetime that an implementor holds, so an impl for such a type is an error, `L0605`, in each of these cases:
+A trait signature cannot name the lifetime that an implementor holds, so an impl for such a type is an error, `L0524`, in each of these cases:
 
 - A borrowed argument that the trait does not write as `self` reaches a result whose only borrow is the implementor's.
 - The implementor's borrow reaches a `'static` result.

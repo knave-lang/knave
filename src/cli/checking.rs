@@ -81,6 +81,8 @@ mod tests {
         const MOVED_THEN_READ: &str =
             "(defn main ()\n  (local v (vec 1))\n  (local w v)\n  (println (len v) (len w)))\n";
 
+        const UNTIED_IMPLEMENTOR_BORROW: &str = "(defstruct car :model str)\n\n(deftrait named (model-of (fn (self) (ref str))))\n\n(impl named car (model-of (c) (:model c)))\n\n(defn main () (println (model-of (->car \"Leaf\"))))\n";
+
         fn new() -> Self {
             Self {
                 sources: SourceMap::default(),
@@ -88,6 +90,16 @@ mod tests {
                 output: RecordedOutput::default(),
                 levels: LintLevels::default(),
             }
+        }
+
+        fn assert_only_ownership_refuses(&mut self, source: &str) {
+            let program = FakeStages::expanded(source);
+            assert!(self.checking().check(&program).is_err());
+            assert!(
+                self.checking()
+                    .check_showing::<WaivedOwnership>(&program, |_| true)
+                    .is_ok()
+            );
         }
 
         fn is_unreachable_arm(warning: &Diagnostic) -> bool {
@@ -168,14 +180,12 @@ mod tests {
 
     #[test]
     fn a_waived_gate_checks_a_program_that_ownership_refuses() {
-        let mut fixture = CheckingFixture::new();
-        let program = FakeStages::expanded(CheckingFixture::MOVED_THEN_READ);
-        assert!(fixture.checking().check(&program).is_err());
-        assert!(
-            fixture
-                .checking()
-                .check_showing::<WaivedOwnership>(&program, |_| true)
-                .is_ok()
-        );
+        CheckingFixture::new().assert_only_ownership_refuses(CheckingFixture::MOVED_THEN_READ);
+    }
+
+    #[test]
+    fn a_waived_gate_checks_a_program_whose_impl_returns_an_untied_borrow() {
+        CheckingFixture::new()
+            .assert_only_ownership_refuses(CheckingFixture::UNTIED_IMPLEMENTOR_BORROW);
     }
 }

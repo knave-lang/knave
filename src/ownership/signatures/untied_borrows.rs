@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use super::problems::{EmitProblems, UntiedNames};
+use super::untied_borrow_problems::{UntiedBorrowProblems, UntiedNames};
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::types::{
@@ -32,7 +32,21 @@ impl<'a> UntiedBorrows<'a> {
         }
     }
 
-    pub fn may_report(&self, method: &ShownMethod) -> bool {
+    pub fn check(&self, method: &ShownMethod) -> Option<Diagnostic> {
+        if !self.may_report(method) {
+            return None;
+        }
+        let flows = self.flows(method);
+        method
+            .lambda
+            .params
+            .iter()
+            .zip(method.parameters)
+            .filter(|(param, _)| flows.contains(&param.binding))
+            .find_map(|(param, shown)| self.untied(method, param, shown))
+    }
+
+    fn may_report(&self, method: &ShownMethod) -> bool {
         if self.has_only_implementor_borrows(method.result) {
             method.result.mentions(self.self_generic)
         } else {
@@ -65,17 +79,6 @@ impl<'a> UntiedBorrows<'a> {
         }
     }
 
-    pub fn check(&self, method: &ShownMethod) -> Option<Diagnostic> {
-        let flows = self.flows(method);
-        method
-            .lambda
-            .params
-            .iter()
-            .zip(method.parameters)
-            .filter(|(param, _)| flows.contains(&param.binding))
-            .find_map(|(param, shown)| self.untied(method, param, shown))
-    }
-
     fn flows(&self, method: &ShownMethod) -> FxHashSet<BindingId> {
         let role = if self.checks_only_tied_result(method) {
             ParameterRole::FlowsThroughSharedArguments
@@ -95,7 +98,7 @@ impl<'a> UntiedBorrows<'a> {
             return Some(self.argument_in_result(method, param));
         }
         if method.static_result {
-            return Some(EmitProblems::implementor_borrow_in_static_result(
+            return Some(UntiedBorrowProblems::implementor_borrow_in_static_result(
                 &self.names(method, param),
                 param.span,
             ));
@@ -103,7 +106,7 @@ impl<'a> UntiedBorrows<'a> {
         let lends_to_tied_result =
             self.may_lend_to_tied_result(method) && self.is_implementor_value(shown);
         lends_to_tied_result.then(|| {
-            EmitProblems::implementor_borrow_in_tied_result(
+            UntiedBorrowProblems::implementor_borrow_in_tied_result(
                 &self.names(method, param),
                 &self.show(method.signature),
                 param.span,
@@ -114,9 +117,9 @@ impl<'a> UntiedBorrows<'a> {
     fn argument_in_result(&self, method: &ShownMethod, param: &TypedBinder) -> Diagnostic {
         let names = self.names(method, param);
         if self.is_implementor(&param.ty) {
-            EmitProblems::implementor_argument_in_result(&names, param.span)
+            UntiedBorrowProblems::implementor_argument_in_result(&names, param.span)
         } else {
-            EmitProblems::borrowed_argument_in_result(&names, param.span)
+            UntiedBorrowProblems::borrowed_argument_in_result(&names, param.span)
         }
     }
 

@@ -1,3 +1,4 @@
+use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 use super::ScopeSet;
@@ -9,8 +10,10 @@ use super::phase::Phase;
 use super::qualified_entries::QualifiedEntries;
 use super::table_names::TableNames;
 use crate::core::{BindingId, Namespace};
+use crate::diagnostic::SimilarName;
 use crate::reader::Symbol;
 
+#[derive(Clone, Copy)]
 pub struct VisibleNames<'t> {
     table: TableNames<'t>,
 }
@@ -21,26 +24,18 @@ impl<'t> VisibleNames<'t> {
         Self { table }
     }
 
-    pub fn name_bindings(
-        &self,
-        symbol: &Symbol,
+    pub fn nearby<'s>(
+        self,
+        symbol: &'s Symbol,
         namespace: Namespace,
         phase: Phase,
-    ) -> Vec<(Rc<str>, BindingId)> {
-        let own = self
-            .table
-            .entries
-            .iter()
-            .map(|((name, entry_namespace), entries)| (Rc::clone(name), *entry_namespace, entries));
-        own.chain(self.table.prelude.all())
-            .filter(|(_, entry_namespace, _)| *entry_namespace == namespace)
-            .flat_map(|(name, _, entries)| {
-                entries
-                    .visible(symbol.scopes(), phase)
-                    .into_iter()
-                    .map(move |entry| (Rc::clone(&name), entry.binding()))
-            })
-            .collect()
+    ) -> NearbyNames<'t, 's> {
+        NearbyNames {
+            names: self,
+            symbol,
+            namespace,
+            phase,
+        }
     }
 
     pub fn bindings(
@@ -82,9 +77,8 @@ impl<'t> VisibleNames<'t> {
     ) -> LargestCandidates<'t> {
         let mut largest = LargestCandidates::from(self.table.uses);
         let key = (symbol.shared_name(), namespace);
-        self.visit_entries_named(symbol.scopes(), &key, &mut |entries| {
-            entries.visit_visible(symbol.scopes(), phase, |entry| largest.consider(entry));
-        });
+        let viewpoint = Viewpoint::new(symbol.scopes(), phase);
+        self.visit_visible_named(viewpoint, &key, &mut |entry| largest.consider(entry));
         largest
     }
 
@@ -97,35 +91,61 @@ impl<'t> VisibleNames<'t> {
         let mut largest = 0;
         let mut smallest_macro = None;
         let key = (symbol.shared_name(), Namespace::Value);
-        self.visit_entries_named(symbol.scopes(), &key, &mut |entries| {
-            entries.visit_visible(symbol.scopes(), phase, |entry| {
-                let size = entry.scopes().len();
-                largest = largest.max(size);
-                if is_macro(entry.binding()) {
-                    smallest_macro = Some(smallest_macro.unwrap_or(usize::MAX).min(size));
-                }
-            });
+        let viewpoint = Viewpoint::new(symbol.scopes(), phase);
+        self.visit_visible_named(viewpoint, &key, &mut |entry| {
+            let size = entry.scopes().len();
+            largest = largest.max(size);
+            if is_macro(entry.binding()) {
+                smallest_macro = Some(smallest_macro.unwrap_or(usize::MAX).min(size));
+            }
         });
         smallest_macro.is_some_and(|size| size < largest)
     }
 
     pub fn use_of(&self, name: Rc<str>, scopes: &ScopeSet, binding: BindingId) -> Option<bool> {
         let mut used = None;
+        let viewpoint = Viewpoint::new(scopes, Phase::CompileTime);
         for namespace in Namespace::IMPORTED {
             if used == Some(true) {
                 break;
             }
             let key = (Rc::clone(&name), namespace);
-            self.visit_entries_named(scopes, &key, &mut |entries| {
-                entries.visit_visible(scopes, Phase::CompileTime, |entry| {
-                    if entry.binding() == binding {
-                        let marked = entry.use_mark().is_marked();
-                        used = Some(used.unwrap_or(false) || marked);
-                    }
-                });
+            self.visit_visible_named(viewpoint, &key, &mut |entry| {
+                if entry.binding() == binding {
+                    let marked = entry.use_mark().is_marked();
+                    used = Some(used.unwrap_or(false) || marked);
+                }
             });
         }
         used
+    }
+
+    fn named_within(
+        &self,
+        scopes: &ScopeSet,
+        namespace: Namespace,
+        lengths: RangeInclusive<usize>,
+    ) -> Vec<&'t str> {
+        let own = self.table.indexes.named_within(namespace, lengths.clone());
+        let mut names: Vec<&'t str> = own.collect();
+        let prelude = self.table.prelude.named_within(scopes, namespace, lengths);
+        names.extend(prelude.map(|name| -> &'t str { name }));
+        names.sort_unstable();
+        names.dedup();
+        names
+    }
+
+    fn bindings_named(
+        &self,
+        symbol: &Symbol,
+        namespace: Namespace,
+        phase: Phase,
+    ) -> Vec<BindingId> {
+        let mut bindings = Vec::new();
+        let key = (symbol.shared_name(), namespace);
+        let viewpoint = Viewpoint::new(symbol.scopes(), phase);
+        self.visit_visible_named(viewpoint, &key, &mut |entry| bindings.push(entry.binding()));
+        bindings
     }
 
     fn qualified_entries(
@@ -135,9 +155,10 @@ impl<'t> VisibleNames<'t> {
         phase: Phase,
     ) -> Vec<&'t NameEntry> {
         let mut visible = Vec::new();
+        let viewpoint = Viewpoint::new(last_segment.scopes(), phase);
         let own = self
             .table
-            .qualified_names
+            .indexes
             .ending_in(last_segment.shared_name(), namespace);
         let prelude = self
             .table
@@ -145,11 +166,22 @@ impl<'t> VisibleNames<'t> {
             .qualified_ending_in(last_segment.shared_name(), namespace);
         for name in own.iter().chain(prelude) {
             let key = (Rc::clone(name), namespace);
-            self.visit_entries_named(last_segment.scopes(), &key, &mut |entries| {
-                entries.visit_visible(last_segment.scopes(), phase, |entry| visible.push(entry));
-            });
+            self.visit_visible_named(viewpoint, &key, &mut |entry| visible.push(entry));
         }
         visible
+    }
+
+    #[inline(always)]
+    fn visit_visible_named(
+        &self,
+        viewpoint: Viewpoint<'_>,
+        key: &(Rc<str>, Namespace),
+        visit: &mut impl FnMut(&'t NameEntry),
+    ) {
+        let Viewpoint { scopes, phase } = viewpoint;
+        self.visit_entries_named(scopes, key, &mut |entries| {
+            entries.visit_visible(scopes, phase, &mut *visit);
+        });
     }
 
     #[inline(always)]
@@ -167,6 +199,43 @@ impl<'t> VisibleNames<'t> {
         self.table
             .prelude
             .visit_entries_seen_from(scopes, key, visit);
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Viewpoint<'s> {
+    scopes: &'s ScopeSet,
+    phase: Phase,
+}
+
+impl<'s> Viewpoint<'s> {
+    #[inline(always)]
+    fn new(scopes: &'s ScopeSet, phase: Phase) -> Self {
+        Self { scopes, phase }
+    }
+}
+
+pub struct NearbyNames<'t, 's> {
+    names: VisibleNames<'t>,
+    symbol: &'s Symbol,
+    namespace: Namespace,
+    phase: Phase,
+}
+
+impl<'t> NearbyNames<'t, '_> {
+    pub fn closest(&self, accepts: impl Fn(&str, BindingId) -> bool) -> Option<&'t str> {
+        let target = self.symbol.name();
+        let lengths = SimilarName::lengths_near(target);
+        let candidates = (self.names).named_within(self.symbol.scopes(), self.namespace, lengths);
+        SimilarName::closest_accepted(target, candidates, |name| self.sees(name, &accepts))
+    }
+
+    fn sees(&self, name: &str, accepts: impl Fn(&str, BindingId) -> bool) -> bool {
+        let named = Symbol::with_scopes(name, self.symbol.scopes().clone());
+        let bindings = self
+            .names
+            .bindings_named(&named, self.namespace, self.phase);
+        bindings.into_iter().any(|binding| accepts(name, binding))
     }
 }
 
@@ -194,20 +263,16 @@ mod tests {
             &mut self.world
         }
 
-        fn name_bindings(
+        fn closest(
             &self,
+            misspelled: &str,
             scopes: &[Scope],
-            namespace: Namespace,
-            phase: Phase,
-        ) -> Vec<(Rc<str>, BindingId)> {
-            let symbol = World::symbol("anything", scopes);
-            let mut listed = self
-                .world
-                .table
-                .visible_names()
-                .name_bindings(&symbol, namespace, phase);
-            listed.sort_by_key(|(_, binding)| *binding);
-            listed
+            lookup: (Namespace, Phase),
+        ) -> Option<&str> {
+            let symbol = World::symbol(misspelled, scopes);
+            let (namespace, phase) = lookup;
+            let names = self.world.table.visible_names();
+            names.nearby(&symbol, namespace, phase).closest(|_, _| true)
         }
 
         fn visible(&self, scopes: &[Scope], namespace: Namespace, phase: Phase) -> Vec<BindingId> {
@@ -242,33 +307,51 @@ mod tests {
     }
 
     #[test]
-    fn a_saved_type_name_is_listed_in_the_type_namespace_only() {
+    fn a_saved_type_name_is_suggested_in_the_type_namespace_only() {
         let mut fixture = NamesFixture::new();
         let scope = fixture.world().scope();
-        let saved = fixture.world().define_type("saved", &[scope]);
+        fixture.world().define_type("saved", &[scope]);
         fixture.world().save_names();
+        let runtime_type = (Namespace::Type, Phase::Runtime);
         assert_eq!(
-            fixture.name_bindings(&[scope], Namespace::Type, Phase::Runtime),
-            [(Rc::from("saved"), saved)]
+            fixture.closest("savd", &[scope], runtime_type),
+            Some("saved")
         );
-        assert!(
-            fixture
-                .name_bindings(&[scope], Namespace::Value, Phase::Runtime)
-                .is_empty()
+        let runtime_value = (Namespace::Value, Phase::Runtime);
+        assert_eq!(fixture.closest("savd", &[scope], runtime_value), None);
+    }
+
+    #[test]
+    fn a_saved_name_is_suggested_beside_the_programs_own() {
+        let mut fixture = NamesFixture::new();
+        let scope = fixture.world().scope();
+        fixture.world().define("saved", &[scope], Phase::Runtime);
+        fixture.world().save_names();
+        fixture.world().define("owned", &[scope], Phase::Runtime);
+        let runtime_value = (Namespace::Value, Phase::Runtime);
+        assert_eq!(
+            fixture.closest("savd", &[scope], runtime_value),
+            Some("saved")
+        );
+        assert_eq!(
+            fixture.closest("ownd", &[scope], runtime_value),
+            Some("owned")
         );
     }
 
     #[test]
-    fn a_saved_name_is_listed_beside_the_programs_own() {
+    fn a_name_kept_when_another_is_forgotten_is_still_suggested() {
         let mut fixture = NamesFixture::new();
         let scope = fixture.world().scope();
-        let saved = fixture.world().define("saved", &[scope], Phase::Runtime);
-        fixture.world().save_names();
-        let own = fixture.world().define("own", &[scope], Phase::Runtime);
+        fixture.world().define("kept", &[scope], Phase::Runtime);
+        let gone = fixture.world().define("gone", &[scope], Phase::Runtime);
+        fixture.world().table.forget(|binding| binding == gone);
+        let runtime_value = (Namespace::Value, Phase::Runtime);
         assert_eq!(
-            fixture.name_bindings(&[scope], Namespace::Value, Phase::Runtime),
-            [(Rc::from("saved"), saved), (Rc::from("own"), own)]
+            fixture.closest("kpt", &[scope], runtime_value),
+            Some("kept")
         );
+        assert_eq!(fixture.closest("gon", &[scope], runtime_value), None);
     }
 
     #[test]
@@ -363,21 +446,19 @@ mod tests {
     }
 
     #[test]
-    fn a_compile_time_name_is_listed_only_for_a_compile_time_lookup() {
+    fn a_compile_time_name_is_suggested_only_for_a_compile_time_lookup() {
         let mut fixture = NamesFixture::new();
         let scope = fixture.world().scope();
-        let helper = fixture
+        fixture
             .world()
             .define("helper", &[scope], Phase::CompileTime);
+        let compile_time = (Namespace::Value, Phase::CompileTime);
         assert_eq!(
-            fixture.name_bindings(&[scope], Namespace::Value, Phase::CompileTime),
-            [(Rc::from("helper"), helper)]
+            fixture.closest("helpr", &[scope], compile_time),
+            Some("helper")
         );
-        assert!(
-            fixture
-                .name_bindings(&[scope], Namespace::Value, Phase::Runtime)
-                .is_empty()
-        );
+        let runtime = (Namespace::Value, Phase::Runtime);
+        assert_eq!(fixture.closest("helpr", &[scope], runtime), None);
     }
 
     #[test]

@@ -1,0 +1,34 @@
+(type held
+  (fn ((fn () int)) (fn () int)))
+
+(defn held (f) f)
+
+(defn eat (s) (let (t s) (len t)))
+
+(defn makes-held-give-an-fn-once ()
+  (local s (str "de"))
+  (println ((held (fn () (eat s))))))
+
+(defn leaves-a-let (n)
+  (local k (str "k"))
+  (local g
+    (let (y (held (fn () n)))
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn made (n) (fn () n))
+
+(defn borrows-a-direct-result ()
+  (local k (str "k"))
+  (local g
+    (let (y (made 2))
+      (fn () (+ (len k) (y)))))
+  (println (g)))
+
+(defn main ()
+  (makes-held-give-an-fn-once)
+  (leaves-a-let 1)
+  (borrows-a-direct-result)
+  (local moved (str "Leaf"))
+  (println (eat moved))
+  (println moved))

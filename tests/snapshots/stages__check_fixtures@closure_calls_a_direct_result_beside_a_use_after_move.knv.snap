@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_calls_a_direct_result_beside_a_use_after_move.knv
+---
+error[L0501]: use of moved value `moved`
+  --> check/closure_calls_a_direct_result_beside_a_use_after_move.knv:34:12
+   |
+ 6 | (defn eat (s) (let (t s) (len t)))
+   |                       - `eat` owns `s` because of this use
+...
+33 |   (println (eat moved))
+   |                 ----- value moved here
+34 |   (println moved))
+   |            ^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+33 -   (println (eat moved))
+33 +   (println (eat (clone moved)))
+   |
+   = note: run `knave doc L0501` for an explanation

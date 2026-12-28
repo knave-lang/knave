@@ -1,4 +1,3 @@
-use super::expression_operators::UnaryOperator;
 pub use super::expression_tree::{TemplateExpression, TemplateLiteral};
 use super::lexeme::Lexeme;
 use super::template_parser::TemplateParser;
@@ -38,64 +37,6 @@ impl<'t> TemplateExpression<'t> {
 
     pub fn any(&self, matches: &impl Fn(&Self) -> bool) -> bool {
         matches(self) || self.children().into_iter().any(|child| child.any(matches))
-    }
-
-    pub fn builds_a_value(&self) -> bool {
-        match self {
-            Self::Group(inside) => inside.builds_a_value(),
-            Self::Unary(operator, _) => *operator != UnaryOperator::Dereference,
-            Self::Binary(..)
-            | Self::Cast(..)
-            | Self::Call(..)
-            | Self::MethodCall(..)
-            | Self::Macro(..)
-            | Self::Tuple(_)
-            | Self::Array(_) => true,
-            Self::Placeholder(_)
-            | Self::Literal(_)
-            | Self::Path(_)
-            | Self::Reference { .. }
-            | Self::Field(_)
-            | Self::Index(..)
-            | Self::Block(_)
-            | Self::Closure(_)
-            | Self::Assignment(..)
-            | Self::Let(_)
-            | Self::If(..)
-            | Self::Match(..) => false,
-        }
-    }
-
-    pub fn any_part_of_its_value(&self, matches: &impl Fn(&Self) -> bool) -> bool {
-        matches(self)
-            || (self.parts_of_its_value().into_iter())
-                .any(|part| part.any_part_of_its_value(matches))
-    }
-
-    fn parts_of_its_value(&self) -> Vec<&Self> {
-        match self {
-            Self::Group(_)
-            | Self::Unary(..)
-            | Self::Binary(..)
-            | Self::Cast(..)
-            | Self::Call(..)
-            | Self::MethodCall(..)
-            | Self::Macro(..)
-            | Self::Tuple(_)
-            | Self::Array(_)
-            | Self::Placeholder(_)
-            | Self::Literal(_)
-            | Self::Path(_)
-            | Self::Reference { .. }
-            | Self::Field(_)
-            | Self::Index(..) => self.children(),
-            Self::Block(_)
-            | Self::Closure(_)
-            | Self::Assignment(..)
-            | Self::Let(_)
-            | Self::If(..)
-            | Self::Match(..) => Vec::new(),
-        }
     }
 
     pub fn operator_operands(&self) -> Vec<&Self> {
@@ -157,23 +98,6 @@ mod tests {
 
         fn shape(text: &str) -> String {
             Self::parsed(text).expect("a supported template")
-        }
-
-        fn builds_a_value(text: &str) -> bool {
-            Self::answer(text, |expression| expression.builds_a_value())
-        }
-
-        fn holds_the_first_argument(text: &str) -> bool {
-            Self::answer(text, |expression| {
-                expression
-                    .any_part_of_its_value(&|part| *part == TemplateExpression::Placeholder(0))
-            })
-        }
-
-        fn answer(text: &str, question: impl Fn(&TemplateExpression) -> bool) -> bool {
-            let template = ParsedTemplate::parse(text).expect("a valid template");
-            let operation = template.operation();
-            question(operation.expression().expect("a supported template"))
         }
     }
 
@@ -362,61 +286,6 @@ mod tests {
             "",
         ] {
             assert_eq!(ExpressionFixture::parsed(text), Err(Unsupported), "{text}");
-        }
-    }
-
-    #[test]
-    fn a_template_builds_a_value_only_when_its_root_does() {
-        for (text, builds) in [
-            ("{0}.len()", true),
-            ("f({0})", true),
-            ("vec![{0}]", true),
-            ("{0} + 1", true),
-            ("-{0}", true),
-            ("!{0}", true),
-            ("{0} as i64", true),
-            ("({0}, 1)", true),
-            ("[{0}, 1]", true),
-            ("(({0} + 1))", true),
-            ("{0}", false),
-            ("({0})", false),
-            ("7", false),
-            ("i64::MAX", false),
-            ("&{0}", false),
-            ("*{0}", false),
-            ("*{0}.get(0).unwrap()", false),
-            ("{0}.name", false),
-            ("({0}.last().unwrap().name)", false),
-            ("{0}[0]", false),
-            ("{{ {0}.len() }}", false),
-            ("|| {0}", false),
-            ("{0} = 1", false),
-            ("if {0} {{ 1 }} else {{ 2 }}", false),
-            ("match {0} {{ _ => 1 }}", false),
-        ] {
-            assert_eq!(ExpressionFixture::builds_a_value(text), builds, "{text}");
-        }
-    }
-
-    #[test]
-    fn a_value_has_the_operands_of_its_root_as_parts_and_no_statement() {
-        for (text, is_part) in [
-            ("({0}.name)", true),
-            ("[-{0} as i64, 1][0]", true),
-            ("(&{0}, 1)", true),
-            ("Some({0} + 1)", true),
-            ("7", false),
-            ("{{ {0}; 7 }}", false),
-            ("|| {0}", false),
-            ("{1} = {0}", false),
-            ("if {0} {{ 1 }} else {{ 1 }}", false),
-            ("match {0} {{ _ => 1 }}", false),
-        ] {
-            assert_eq!(
-                ExpressionFixture::holds_the_first_argument(text),
-                is_part,
-                "{text}"
-            );
         }
     }
 

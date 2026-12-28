@@ -1,4 +1,4 @@
-use crate::core::{PromotedCalls, TemplateExpression};
+use crate::core::{PromotedCalls, TemplateExpression, TemplateValue};
 use crate::types::{
     ClauseChoice, DefinitionTable, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
     TypedProgram, TypedStructExpr,
@@ -24,7 +24,8 @@ impl<'p> ComputedValues<'p> {
     fn is_built(&self, value: &TypedExpr) -> bool {
         PassedCall::of(value).is_none_or(|call| {
             (self.clauses).read_selected_template(call.callee, true, |template| {
-                (template.operation().expression()).is_ok_and(TemplateExpression::builds_a_value)
+                (template.operation().expression())
+                    .is_ok_and(|text| TemplateValue::of(text).is_built())
             })
         })
     }
@@ -65,10 +66,11 @@ impl<'p> ComputedValues<'p> {
     }
 
     fn is_text_computed(&self, text: &TemplateExpression, arguments: &[TypedArgument]) -> bool {
-        text.any_part_of_its_value(&PromotedCalls::is_a_call)
+        let value = TemplateValue::of(text);
+        value.any_part(&PromotedCalls::is_a_call)
             || (arguments.iter().enumerate()).any(|(position, argument)| {
                 let placeholder = TemplateExpression::Placeholder(position);
-                text.any_part_of_its_value(&|part| *part == placeholder)
+                value.any_part(&|part| *part == placeholder)
                     && self.is_part_computed(&argument.value)
             })
     }

@@ -1,0 +1,30 @@
+(defstruct car
+  :make str
+  :year i64)
+
+(defn turns ((n i64))
+  (local show
+    (fn (make) (println (:year (make)))))
+  (loop (i 0)
+    (local name (str "Leaf"))
+    (show (fn () (->car (ref name) 2019)))
+    (if (< i n) (recur (+ i 1)) 0)))
+
+(defn looped ()
+  (loop (i 0)
+    (local name (str "Leaf"))
+    (if (< i 2)
+      (recur (+ i 1))
+      (as-str name))))
+
+(defn beside-a-loop ()
+  (local last
+    (fn ()
+      (local name (str "Leaf"))
+      (as-str name)))
+  (println (last)))
+
+(defn main ()
+  (turns 2)
+  (println (looped))
+  (beside-a-loop))

@@ -1,9 +1,8 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::closures::ClosureForms;
-use super::passing::ParameterRole;
-use super::passing::Parameterized;
 use crate::core::BindingId;
+use crate::types::closures::ClosureForms;
+use crate::types::passing::{ParameterRole, Parameterized};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Analysis {

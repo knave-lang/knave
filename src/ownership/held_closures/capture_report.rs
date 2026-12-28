@@ -7,13 +7,13 @@ use crate::source::Span;
 use crate::types::closures::FirstCaptures;
 use crate::types::{ClosureKind, Copying, TypedLambda};
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 struct CaptureMove {
     span: Span,
     copying: Copying,
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 pub(in crate::ownership) struct CaptureReport {
     moved: BTreeMap<BindingId, CaptureMove>,
     changed: BTreeMap<BindingId, Span>,

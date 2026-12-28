@@ -6,6 +6,7 @@ use super::template_expression::TemplateExpression;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum OperandUse {
+    Unevaluated,
     Untouched,
     Borrowed,
     PossiblyTaken,
@@ -107,7 +108,7 @@ impl OperandSearch {
             _ => (expression.children().into_iter())
                 .map(|child| self.value(child))
                 .max()
-                .unwrap_or(OperandUse::Untouched),
+                .unwrap_or(OperandUse::Unevaluated),
         }
     }
 
@@ -131,15 +132,15 @@ impl OperandSearch {
     }
 
     fn strongest(&self, values: &[TemplateExpression]) -> OperandUse {
-        (values.iter().map(|value| self.value(value)).max()).unwrap_or(OperandUse::Untouched)
+        (values.iter().map(|value| self.value(value)).max()).unwrap_or(OperandUse::Unevaluated)
     }
 
     fn in_macro(&self, path: &[&str], operands: &MacroOperands) -> OperandUse {
         let Some(form) = operands.form_of(self.argument) else {
-            return OperandUse::Untouched;
+            return OperandUse::Unevaluated;
         };
         match StandardMacro::named_by(path) {
-            Some(Self::QUOTING_MACRO) => OperandUse::Untouched,
+            Some(Self::QUOTING_MACRO) => OperandUse::Unevaluated,
             Some(name) if Self::evaluates_its_operands(name) => Self::evaluated(name, form),
             _ => OperandUse::PossiblyTaken,
         }
@@ -171,7 +172,7 @@ mod tests {
             for text in templates {
                 let template = ParsedTemplate::parse(text).expect("a valid template");
                 let first = OperandUse::of_each(&template).first().copied();
-                assert_eq!(first.unwrap_or(OperandUse::Untouched), used, "{text}");
+                assert_eq!(first.unwrap_or(OperandUse::Unevaluated), used, "{text}");
             }
         }
 
@@ -386,13 +387,25 @@ mod tests {
     }
 
     #[test]
-    fn a_template_leaves_what_it_ignores_or_never_names() {
+    fn a_template_leaves_the_place_that_it_binds_to_no_name() {
         UseFixture::assert_first_argument(
             OperandUse::Untouched,
             &[
+                "{{ let _ = {0}; 1 }}",
+                "{{ let _ = {0}.name; 1 }}",
+                "match {0} {{ _ => 1 }}",
+                "match {0} {{ _ if {1} => 1, _ => 2 }}",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_template_evaluates_no_argument_that_it_quotes_or_never_names() {
+        UseFixture::assert_first_argument(
+            OperandUse::Unevaluated,
+            &[
                 "7",
                 "f({1})",
-                "{{ let _ = {0}; 1 }}",
                 "stringify!({0})",
                 "\"{0}\"",
                 "vec![{1}]",
@@ -445,7 +458,8 @@ mod tests {
                 "{0}.name",
                 "*{0}",
                 "{0}({1})",
-                "match {0} {{ _ => 1 }}",
+                "match {0} {{ 0 => 1, _ => 2 }}",
+                "match {0} {{ _ if {1} => 1, z => z }}",
                 "match {0} {{ ref z if z.len() > 1 => 1, z => z.len() }}",
                 "if let ref z = {0} {{ z.len() }} else {{ 1 }}",
                 "|x| x == {0}",

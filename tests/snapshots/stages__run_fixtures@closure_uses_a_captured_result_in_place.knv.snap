@@ -1,0 +1,39 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_uses_a_captured_result_in_place.knv
+---
+22
+4
+22
+4
+11
+2
+11
+2
+11
+2
+11
+2
+11
+2
+33
+6
+33
+6
+11
+2
+11
+2
+11
+2
+11
+2
+11
+2
+33
+6
+11
+2
+00
+0

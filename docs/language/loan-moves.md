@@ -30,7 +30,7 @@ The text of a program's template decides for its operands:
 
 - It borrows an operand of a comparison, under `&`, before an index, or as a whole argument of a macro that formats, such as `println!`.
 - It borrows an operand that a `let` or a `match` binds with a `ref` pattern, such as `let ref z = {0}`.
-- It leaves in place an operand that it does not write, or that it writes only as `let _ = {0}`.
+- It leaves in place an operand that it does not write, that it writes only inside `stringify!`, or that it binds only to `_`, as in `let _ = {0}` and `match {0} {{ _ => 1 }}`.
 - It moves an operand that it returns, binds by value, stores or passes to a function, a method or `vec!`.
 - It moves an operand of every other operator, also inside a macro, so `println!("{:?}", {0}..={1})` moves both ends of the range.
 - If the whole text is a path, the types of the signature's parameters decide: a parameter by value moves its argument, and a `ref` or a `mut` parameter borrows it.

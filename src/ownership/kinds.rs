@@ -15,6 +15,7 @@ use super::held_closures::{
 use super::instantiated_copies::InstantiatedCopies;
 use super::kind_mismatch::{KindMismatch, KindMismatches};
 use super::kind_sources::KindSources;
+use super::loans::{ValueTarget, ValueUses};
 use super::parameter_passes::ParameterPasses;
 use super::parameter_uses::ParameterUses;
 use super::problems::OwnershipProblems;
@@ -163,7 +164,9 @@ impl<'a> ClosureKinds<'a> {
         for (position, item) in block.items.iter().enumerate() {
             match item {
                 TypedBodyItem::Let(binder, value) => {
-                    total.merge(self.scan_expression(value, own, ReadUsage::Move));
+                    let bound = self.scan_expression(value, own, ReadUsage::Move);
+                    let target = ValueTarget::Binder(binder.binding);
+                    total.merge(self.unless_unread(target, value, bound));
                     self.register_binding(binder.binding, value);
                 }
                 TypedBodyItem::Expr(expr) if Some(position) == last => {
@@ -175,6 +178,23 @@ impl<'a> ClosureKinds<'a> {
             }
         }
         total
+    }
+
+    fn unless_unread(
+        &self,
+        target: ValueTarget<'_>,
+        value: &TypedExpr,
+        captures: CaptureReport,
+    ) -> CaptureReport {
+        let nothing = CaptureReport::default();
+        if captures != nothing && self.value_uses().leave_unread(target, value) {
+            return nothing;
+        }
+        captures
+    }
+
+    fn value_uses(&self) -> ValueUses<'_> {
+        ValueUses::new(self.copy.program())
     }
 
     fn register_binding(&mut self, binding: BindingId, value: &TypedExpr) {
@@ -249,7 +269,7 @@ impl<'a> ClosureKinds<'a> {
                 report
             }
             TypedExprKind::Control(control) => self.scan_control(control, own, usage),
-            TypedExprKind::Struct(TypedStructExpr::Field(..)) if usage == ReadUsage::Move => {
+            TypedExprKind::Struct(TypedStructExpr::Field(..)) if usage != ReadUsage::Borrow => {
                 self.scan_moved_field(expr, own)
             }
             other => self.scan_nested(expr, other, own),
@@ -276,13 +296,9 @@ impl<'a> ClosureKinds<'a> {
         let mut report = CaptureReport::default();
         if let TypedLeaf::Local(binding) = leaf
             && !own.contains(*binding)
-            && usage == ReadUsage::Move
         {
-            report.take(
-                *binding,
-                expr.span,
-                self.copies().of_binding(*binding, &expr.ty),
-            );
+            let copying = self.copies().of_binding(*binding, &expr.ty, usage);
+            report.take(*binding, expr.span, copying);
         }
         report
     }
@@ -481,7 +497,9 @@ impl<'a> ClosureKinds<'a> {
         report: &mut CaptureReport,
     ) {
         for (position, argument) in arguments.iter().enumerate() {
-            self.scan_argument(callee, position, argument, own, report);
+            if !own.hold_all_of(&argument.value) {
+                self.scan_argument(callee, position, argument, own, report);
+            }
         }
     }
 
@@ -494,6 +512,9 @@ impl<'a> ClosureKinds<'a> {
         report: &mut CaptureReport,
     ) {
         let reference = self.argument_reference(callee, position, argument);
+        let target = callee.map_or(ValueTarget::Value, |callee| {
+            ValueTarget::Operand(callee, position)
+        });
         if reference == Some(ReferenceKind::Mutable)
             && let Some(root) = argument.value.place_root()
             && !own.contains(root)
@@ -501,11 +522,12 @@ impl<'a> ClosureKinds<'a> {
             report.change(root, argument.value.span);
         }
         let usage = if reference.is_none() && !argument.value.ty.is_reference() {
-            ReadUsage::Move
+            self.value_uses().usage_of(target, &argument.value)
         } else {
             ReadUsage::Borrow
         };
-        report.merge(self.scan_expression(&argument.value, own, usage));
+        let read = self.scan_expression(&argument.value, own, usage);
+        report.merge(self.unless_unread(target, &argument.value, read));
     }
 
     fn argument_reference(

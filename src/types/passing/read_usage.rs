@@ -6,6 +6,7 @@ use crate::types::{
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ReadUsage {
     Move,
+    MayMove,
     Borrow,
 }
 
@@ -46,6 +47,9 @@ impl ReadUsage {
             .path
             .last()
             .is_some_and(|label| matches!(label.spelling, FieldSpelling::Pair(_)));
-        self == ReadUsage::Move && reads_pair_part && !shared(place.root_type) && !shared(&read.ty)
+        self != ReadUsage::Borrow
+            && reads_pair_part
+            && !shared(place.root_type)
+            && !shared(&read.ty)
     }
 }

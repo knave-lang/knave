@@ -136,3 +136,5 @@ pub use loan_facts::LoanFacts;
 pub use loan_problems::LoanProblems;
 pub use loan_rules::LoanRules;
 pub use stored_parts::StoredParts;
+pub use value_target::ValueTarget;
+pub use value_uses::ValueUses;

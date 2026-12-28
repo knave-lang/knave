@@ -20,10 +20,7 @@ impl<'t> CalledOperands<'t> {
     }
 
     pub fn leaves_out(&self, callee: &TypedExpr, position: usize) -> bool {
-        let is_written = (self.templates).read_template(callee, true, |parsed, _| {
-            parsed.placeholders().any(|written| written == position)
-        });
-        !is_written && self.use_of(callee, position) == OperandUse::Untouched
+        self.use_of(callee, position) == OperandUse::Unevaluated
     }
 
     pub fn use_of(&self, callee: &TypedExpr, position: usize) -> OperandUse {

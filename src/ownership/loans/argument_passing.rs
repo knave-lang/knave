@@ -110,7 +110,7 @@ impl dyn Passing {
             return &Holds;
         };
         match (Self::operand_use(argument, target, rules), moving) {
-            (OperandUse::Untouched, _) => &Stays,
+            (OperandUse::Unevaluated | OperandUse::Untouched, _) => &Stays,
             (OperandUse::Borrowed, _) => &Touches::READ,
             (OperandUse::PossiblyTaken, _) => &Moves::POSSIBLY,
             (OperandUse::Taken, Moving::Always) => &Moves::SURELY,

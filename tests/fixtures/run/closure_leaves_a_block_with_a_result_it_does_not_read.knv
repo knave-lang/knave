@@ -1,0 +1,35 @@
+(def skips
+  (rust "1" (where (a) (fn (a) int))))
+
+(def matches
+  (rust "match {0} {{ _ => 1 }}"
+    (where (a) (fn (a) int))))
+
+(defn made (n) (fn () n))
+
+(defn call1 (f) (f))
+
+(defn call2 (f) (+ (f) (f)))
+
+(defn changing-a-local ()
+  (local m 1)
+  (local g
+    (let (y (made 2))
+      (fn () (set! m (+ m 1)) (let (_ y) 1))))
+  (println (g))
+  (println m))
+
+(defn passed-inside-another-closure ()
+  (local ignoring
+    (let (y (made 2)) (fn () (let (_ y) 1))))
+  (println (call2 (fn () (call1 ignoring))))
+  (local skipping
+    (let (y (made 2)) (fn () (skips y))))
+  (println (call2 (fn () (call1 skipping))))
+  (local matching
+    (let (y (made 2)) (fn () (matches y))))
+  (println (call2 (fn () (call1 matching)))))
+
+(defn main ()
+  (changing-a-local)
+  (passed-inside-another-closure))

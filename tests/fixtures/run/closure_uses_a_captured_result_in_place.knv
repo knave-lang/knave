@@ -1,0 +1,132 @@
+(def app
+  (rust "{0}()" (fn ((fn () int)) int)))
+
+(def added
+  (rust "{0}(1)"
+    (fn ((fn (int) int)) int)))
+
+(def lets
+  (rust "{{ let f = &{0}; f() }}"
+    (fn ((fn () int)) int)))
+
+(def vecs
+  (rust "[&{0}].len() as i64"
+    (where (a) (fn (a) int))))
+
+(def skips
+  (rust "1" (where (a) (fn (a) int))))
+
+(def quotes
+  (rust "stringify!({0}).len() as i64 * 0"
+    (where (a) (fn (a) int))))
+
+(def matches
+  (rust "match {0} {{ _ => 1 }}"
+    (where (a) (fn (a) int))))
+
+(defn made (n) (fn () n))
+
+(defn made-adder (n) (fn (x) (+ x n)))
+
+(defn same (f) f)
+
+(defn call2 (f) (+ (f) (f)))
+
+(defn of-made ()
+  (let (y (made 2)
+        g (fn () (app y)))
+    (println (g) (g)))
+  (let (y (made 2))
+    (println (call2 (fn () (app y)))))
+  (let (y (made 2)
+        g (fn () (lets y)))
+    (println (g) (g)))
+  (let (y (made 2))
+    (println (call2 (fn () (lets y)))))
+  (let (y (made 2)
+        g (fn () (vecs y)))
+    (println (g) (g)))
+  (let (y (made 2))
+    (println (call2 (fn () (vecs y)))))
+  (let (y (made 2)
+        g (fn () (skips y)))
+    (println (g) (g)))
+  (let (y (made 2))
+    (println (call2 (fn () (skips y)))))
+  (let (y (made 2)
+        g (fn () (matches y)))
+    (println (g) (g)))
+  (let (y (made 2))
+    (println (call2 (fn () (matches y)))))
+  (let (y (made 2)
+        g (fn () (let (_ y) 1)))
+    (println (g) (g)))
+  (let (y (made 2))
+    (println (call2 (fn () (let (_ y) 1)))))
+  (let (y (made 2)
+        g (fn () (do (local _ y) 1)))
+    (println (g) (g)))
+  (let (y (made 2))
+    (println (call2 (fn () (do (local _ y) 1))))))
+
+(defn of-same (m)
+  (let (y (same (fn () m))
+        g (fn () (app y)))
+    (println (g) (g)))
+  (let (y (same (fn () m)))
+    (println (call2 (fn () (app y)))))
+  (let (y (same (fn () m))
+        g (fn () (lets y)))
+    (println (g) (g)))
+  (let (y (same (fn () m)))
+    (println (call2 (fn () (lets y)))))
+  (let (y (same (fn () m))
+        g (fn () (vecs y)))
+    (println (g) (g)))
+  (let (y (same (fn () m)))
+    (println (call2 (fn () (vecs y)))))
+  (let (y (same (fn () m))
+        g (fn () (skips y)))
+    (println (g) (g)))
+  (let (y (same (fn () m)))
+    (println (call2 (fn () (skips y)))))
+  (let (y (same (fn () m))
+        g (fn () (matches y)))
+    (println (g) (g)))
+  (let (y (same (fn () m)))
+    (println (call2 (fn () (matches y)))))
+  (let (y (same (fn () m))
+        g (fn () (let (_ y) 1)))
+    (println (g) (g)))
+  (let (y (same (fn () m)))
+    (println (call2 (fn () (let (_ y) 1)))))
+  (let (y (same (fn () m))
+        g (fn () (do (local _ y) 1)))
+    (println (g) (g)))
+  (let (y (same (fn () m)))
+    (println (call2 (fn () (do (local _ y) 1))))))
+
+(defn with-an-argument ()
+  (let (y (made-adder 2)
+        g (fn () (added y)))
+    (println (g) (g)))
+  (let (y (made-adder 2))
+    (println (call2 (fn () (added y))))))
+
+(defn never-evaluated (m)
+  (let (y (made 2)
+        g (fn () (skips (if (> m 0) y y))))
+    (println (g) (g)))
+  (let (y (made 2))
+    (println (call2 (fn () (skips (if (> m 0) y y))))))
+  (let (y (made 2)
+        g (fn () (quotes (do y))))
+    (println (g) (g)))
+  (let (y (made 2))
+    (println (call2 (fn () (quotes (do y)))))))
+
+(defn main ()
+  (of-made)
+  (of-same 3)
+  (with-an-argument)
+  (never-evaluated 1))

@@ -1,0 +1,50 @@
+(def takes
+  (rust "{{ let f = {0}; f() }}"
+    (fn ((fn () int)) int)))
+
+(def pairs
+  (rust "({0}, 1).1"
+    (where (a) (fn (a) int))))
+
+(def ignores
+  (rust "{{ let _ = {0}; 1 }}"
+    (where (a) (fn (a) int))))
+
+(defn made (n) (fn () n))
+
+(defn in-a-statement ()
+  (local y (made 2))
+  (local g (fn () (do y 1)))
+  (println (g))
+  (println (g)))
+
+(defn in-a-let-of-a-template ()
+  (local y (made 2))
+  (local g (fn () (takes y)))
+  (println (g))
+  (println (g)))
+
+(defn in-a-tuple-of-a-template ()
+  (local y (made 2))
+  (local g (fn () (pairs y)))
+  (println (g))
+  (println (g)))
+
+(defn as-the-value-of-an-ignored-block ()
+  (local y (made 2))
+  (local g (fn () (let (_ (do y)) 1)))
+  (println (g))
+  (println (g)))
+
+(defn as-the-value-of-a-block-that-a-template-ignores ()
+  (local y (made 2))
+  (local g (fn () (ignores (do y))))
+  (println (g))
+  (println (g)))
+
+(defn main ()
+  (in-a-statement)
+  (in-a-let-of-a-template)
+  (in-a-tuple-of-a-template)
+  (as-the-value-of-an-ignored-block)
+  (as-the-value-of-a-block-that-a-template-ignores))

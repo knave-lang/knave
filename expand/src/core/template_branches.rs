@@ -44,6 +44,7 @@ struct MatchArms<'t> {
 #[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 enum Binding {
     #[default]
+    Ignored,
     Nothing,
     Reference,
     Value,
@@ -53,6 +54,7 @@ enum Binding {
 impl Binding {
     fn bound<'t>(self, value: TemplateExpression<'t>) -> TemplateExpression<'t> {
         match self {
+            Self::Ignored => TemplateExpression::Ignored(Box::new(value)),
             Self::Nothing | Self::Value => value,
             Self::Reference | Self::MutableReference => TemplateExpression::Reference {
                 mutable: self == Self::MutableReference,
@@ -92,14 +94,12 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
         if !self.parser.tokens().eat(Self::LET) {
             return self.parser.statement_expression();
         }
-        let is_ignored = self.parser.tokens().peek(0) == Some(Self::WILDCARD);
         let binding = self.pattern()?;
         self.parser.tokens().expect(Self::ASSIGNMENT)?;
-        let value = Box::new(binding.bound(self.parser.expression()?));
-        Ok(if is_ignored {
-            TemplateExpression::Ignored(value)
-        } else {
-            TemplateExpression::Let(value)
+        let value = binding.bound(self.parser.expression()?);
+        Ok(match binding {
+            Binding::Ignored => value,
+            _ => TemplateExpression::Let(Box::new(value)),
         })
     }
 
@@ -190,7 +190,7 @@ impl<'p, 'l, 't: 'l, R: BranchReader<'l, 't>> TemplateBranches<'p, R> {
     fn name(&mut self) -> Result<Binding, Unsupported> {
         let tokens = self.parser.tokens();
         let binding = match tokens.peek(0) {
-            Some(Self::WILDCARD) => Binding::Nothing,
+            Some(Self::WILDCARD) => Binding::Ignored,
             Some(Lexeme::Word(_)) => Binding::Value,
             _ => return Err(Unsupported),
         };

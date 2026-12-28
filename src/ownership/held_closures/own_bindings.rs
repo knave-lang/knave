@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use super::binding_depths::BindingDepths;
 use crate::core::BindingId;
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(in crate::ownership) struct OwnBindings {
     depths: Rc<BindingDepths>,
@@ -22,6 +23,14 @@ impl OwnBindings {
         Self {
             depths: Rc::clone(&self.depths),
             lambda_depth: self.lambda_depth + 1,
+        }
+    }
+
+    pub(in crate::ownership) fn hold_all_of(&self, read: &TypedExpr) -> bool {
+        match &read.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.contains(*binding),
+            TypedExprKind::Leaf(_) => true,
+            _ => false,
         }
     }
 

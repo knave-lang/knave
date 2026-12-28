@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_leaves_a_block_with_a_result_it_does_not_read.knv
+---
+1
+2
+2
+2
+2

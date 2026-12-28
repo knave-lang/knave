@@ -233,7 +233,7 @@ mod tests {
             ),
             (
                 "{{ match {0} {{ _ => {{}} }} {1} }}",
-                "Block([Match(Placeholder(0), [Block([])]), Placeholder(1)])",
+                "Block([Match(Ignored(Placeholder(0)), [Block([])]), Placeholder(1)])",
             ),
             (
                 "{{ let p = &raw mut {0}; unsafe {{ *p += 1 }}; true }}",

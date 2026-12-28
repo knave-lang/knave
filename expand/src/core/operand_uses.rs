@@ -13,7 +13,7 @@ impl OperandUses {
         let unwritten = if Self::is_path(template) {
             OperandUse::Taken
         } else {
-            OperandUse::Untouched
+            OperandUse::Unevaluated
         };
         Self { written, unwritten }
     }
@@ -64,7 +64,7 @@ mod tests {
     #[test]
     fn a_text_that_is_no_path_leaves_the_arguments_it_does_not_write() {
         for text in ["7", "{0}", "{0}.len()", "|x| x", "{{ loop {{}} }}"] {
-            assert_eq!(UsesFixture::at(text, 1), OperandUse::Untouched, "{text}");
+            assert_eq!(UsesFixture::at(text, 1), OperandUse::Unevaluated, "{text}");
         }
     }
 }

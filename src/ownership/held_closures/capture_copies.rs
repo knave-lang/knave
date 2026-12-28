@@ -6,11 +6,15 @@ use super::closure_values::ClosureValues;
 use crate::core::BindingId;
 use crate::ownership::captured_extent::CapturedExtent;
 use crate::ownership::captured_reads::{CapturedRead, CapturedReads};
+use crate::ownership::carried_closures::ClosureHold;
 use crate::ownership::instantiated_copies::InstantiatedCopies;
+use crate::ownership::loans::ValueUses;
 use crate::ownership::matched_place::MatchedPlace;
 use crate::ownership::part_types::PartTypes;
 use crate::ownership::tested_parts::TestedParts;
-use crate::types::{ClosureKind, Copying, FieldPlace, Type, TypedExpr, TypedLambda, TypedMatch};
+use crate::types::{
+    ClosureKind, Copying, FieldPlace, ReadUsage, Type, TypedExpr, TypedLambda, TypedMatch,
+};
 
 pub(in crate::ownership) struct CaptureCopies<'k> {
     values: ClosureValues<'k>,
@@ -35,10 +39,14 @@ impl<'k> CaptureCopies<'k> {
         if !closure.facts.is_move() {
             return Copying::Copies;
         }
-        (CapturedReads::of(closure).iter())
+        (CapturedReads::except(self.uses().unread_in(closure), closure).iter())
             .map(|captured| self.of_captured(captured))
             .max()
             .unwrap_or_default()
+    }
+
+    fn uses(&self) -> ValueUses<'k> {
+        ValueUses::new(self.copy.program())
     }
 
     fn of_captured(&self, captured: &CapturedRead<'_>) -> Copying {
@@ -71,7 +79,7 @@ impl<'k> CaptureCopies<'k> {
     }
 
     pub(in crate::ownership) fn of_part(&self, place: &FieldPlace, part: Copying) -> Copying {
-        part.min(self.of_binding(place.root, place.root_type))
+        part.min(self.of_binding(place.root, place.root_type, ReadUsage::Move))
     }
 
     pub(in crate::ownership) fn of_read(&self, read: &TypedExpr) -> Copying {
@@ -90,21 +98,32 @@ impl<'k> CaptureCopies<'k> {
         self.copy.of_parts(bound)
     }
 
-    pub(in crate::ownership) fn of_binding(&self, binding: BindingId, ty: &Type) -> Copying {
-        if !matches!(ty, Type::Function(..)) {
-            return self
-                .copy
-                .of_type(self.bound.held_type(binding).unwrap_or(ty));
+    pub(in crate::ownership) fn of_binding(
+        &self,
+        binding: BindingId,
+        ty: &Type,
+        usage: ReadUsage,
+    ) -> Copying {
+        match (usage, ty) {
+            (ReadUsage::Borrow, _) => Copying::Copies,
+            (_, Type::Function(..)) => self.of_closure(binding, usage),
+            _ => (self.copy).of_type(self.bound.held_type(binding).unwrap_or(ty)),
         }
-        if self.bound.is_kept(binding) {
-            return Copying::Moves;
+    }
+
+    fn of_closure(&self, binding: BindingId, usage: ReadUsage) -> Copying {
+        let kinds = ClosureCopying::of(self.values.binding_kinds(binding));
+        match (self.bound.hold_on(binding), usage) {
+            (ClosureHold::Kept, _) | (ClosureHold::Opaque, ReadUsage::Move) => Copying::Moves,
+            (ClosureHold::Lent, ReadUsage::Move) => kinds.when_moved(),
+            _ => kinds.when_read(),
         }
-        ClosureCopying::of(self.values.binding_kinds(binding)).when_passed()
     }
 
     pub(in crate::ownership) fn is_moved_unless_called(&self, binding: BindingId) -> bool {
         let kinds = self.values.binding_kinds(binding);
-        let is_moved = self.bound.is_kept(binding) || kinds.captures() != Copying::Copies;
+        let is_moved =
+            self.bound.hold_on(binding) != ClosureHold::Lent || kinds.captures() != Copying::Copies;
         is_moved && kinds.named() != ClosureKind::FnOnce
     }
 }

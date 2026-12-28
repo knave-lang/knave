@@ -94,6 +94,18 @@ When the argument is itself a parameter, its kind follows from its own callers.
 
 A closure that passes a captured function parameter to a call, or a captured name that a `let` or a `local` binds to a closure that a program function returned, moves it and is `FnOnce`, because Rust does not copy an `impl Fn` value: with `(defn call2 (f) (+ (f) (f)))`, the closure in `(defn in-place (q) (fn () (call2 q)))` is `FnOnce`.
 
+Such a name moves only where the emitted Rust moves it:
+
+- as an argument that a parameter takes by value
+- as a returned or stored value
+- as the value of a `let` or a `local` with a name
+- as a statement
+- as an operand that the text of a template moves
+
+A template that calls the name, borrows it or does not write it leaves it in place, and so does a binding of `_`.
+
+With `(def app (rust "{0}()" (fn ((fn () int)) int)))`, the closure `(fn () (app held))` can run twice.
+
 The name can take the returned closure as the value of a block or a `loop`, whatever names it has inside: with `(defn same (f) f)`, `(fn () (call2 held))` is `FnOnce` after `(local held (let (k (same (fn () n))) k))`.
 
 The compiler does not know a closure that a trait method returned, or one that a name bound to a block that gives a function returned, as `mk` in `(let (mk (do same)) (mk (fn () 2)))`. rustc reports a second use of such a closure.

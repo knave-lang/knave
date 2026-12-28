@@ -10,13 +10,16 @@ impl ClosureCopying {
         Self { kinds }
     }
 
-    pub(in crate::ownership) fn when_passed(&self) -> Copying {
-        let by_kind = match (self.kinds.named(), self.kinds.taken()) {
+    pub(in crate::ownership) fn when_moved(&self) -> Copying {
+        self.when_read().max(self.kinds.captures())
+    }
+
+    pub(in crate::ownership) fn when_read(&self) -> Copying {
+        match (self.kinds.named(), self.kinds.taken()) {
             (ClosureKind::Fn, _) => Copying::Copies,
             (_, ClosureKind::Fn) => Copying::Undecided,
             _ => Copying::Moves,
-        };
-        by_kind.max(self.kinds.captures())
+        }
     }
 
     pub(in crate::ownership) fn when_called(&self) -> Copying {

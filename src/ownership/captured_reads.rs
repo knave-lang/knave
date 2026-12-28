@@ -16,13 +16,19 @@ pub struct CapturedRead<'l> {
 
 pub struct CapturedReads<'l> {
     own: Rc<FxHashSet<BindingId>>,
+    unread: Vec<&'l TypedExpr>,
     reads: Vec<CapturedRead<'l>>,
 }
 
 impl<'l> CapturedReads<'l> {
     pub fn of(closure: &'l TypedLambda) -> Vec<CapturedRead<'l>> {
+        Self::except(Vec::new(), closure)
+    }
+
+    pub fn except(unread: Vec<&'l TypedExpr>, closure: &'l TypedLambda) -> Vec<CapturedRead<'l>> {
         let mut captured = Self {
             own: LocalDefinitions::default().of(closure),
+            unread,
             reads: Vec::new(),
         };
         for expr in closure.body.expressions() {
@@ -32,6 +38,9 @@ impl<'l> CapturedReads<'l> {
     }
 
     fn collect(&mut self, used: &'l TypedExpr) {
+        if self.unread.iter().any(|unread| ptr::eq(*unread, used)) {
+            return;
+        }
         let (read, extent) = CapturedExtent::in_use(used);
         match read.field_place() {
             Some(place) => {

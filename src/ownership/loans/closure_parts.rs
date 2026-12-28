@@ -32,7 +32,7 @@ impl<'l> ClosureParts<'l> {
         for used in captured.filter(|used| !own.contains(&used.place.root())) {
             let reached = ReachedParts::new(rules.type_moves(), &used);
             match rules.value_uses().by(used.target) {
-                OperandUse::Untouched => {}
+                OperandUse::Unevaluated | OperandUse::Untouched => {}
                 taking => parts.reach(Capturing { facts, taking }, &reached, &used),
             }
         }

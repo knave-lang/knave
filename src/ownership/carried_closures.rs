@@ -6,6 +6,13 @@ use super::method_definitions::MethodDefinitions;
 use crate::core::BindingId;
 use crate::types::{ClosureKind, TypedDefinition, TypedExprKind, TypedModule, TypedProgram};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ClosureHold {
+    Kept,
+    Opaque,
+    Lent,
+}
+
 #[derive(Default)]
 pub(super) struct CarriedClosures {
     parameters: FxHashSet<BindingId>,
@@ -73,9 +80,18 @@ impl CarriedClosures {
         self.parameters.contains(&parameter)
     }
 
-    pub(super) fn is_moved(&self, closure: BindingId, kept_limit: Option<ClosureKind>) -> bool {
-        self.opaque.contains(&closure)
-            || (kept_limit.is_some() && !self.function_pointers.contains(&closure))
+    pub(super) fn hold_on(
+        &self,
+        closure: BindingId,
+        kept_limit: Option<ClosureKind>,
+    ) -> ClosureHold {
+        if kept_limit.is_some() && !self.function_pointers.contains(&closure) {
+            ClosureHold::Kept
+        } else if self.opaque.contains(&closure) {
+            ClosureHold::Opaque
+        } else {
+            ClosureHold::Lent
+        }
     }
 
     pub(super) fn are_passed_in(&self, definition: &TypedDefinition) -> bool {

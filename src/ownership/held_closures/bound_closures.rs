@@ -1,6 +1,7 @@
 use super::held_types::HeldTypes;
 use super::parameter_kinds::ParameterKinds;
 use crate::core::BindingId;
+use crate::ownership::carried_closures::ClosureHold;
 use crate::ownership::parameter_passes::ParameterPasses;
 use crate::types::Type;
 
@@ -27,8 +28,8 @@ impl<'k> BoundClosures<'k> {
         self.held.get(binding)
     }
 
-    pub(super) fn is_kept(&self, binding: BindingId) -> bool {
+    pub(super) fn hold_on(&self, binding: BindingId) -> ClosureHold {
         let kept_limit = self.parameters.kept_limit(binding);
-        (self.passes.carried()).is_moved(self.passes.origin(binding), kept_limit)
+        (self.passes.carried()).hold_on(self.passes.origin(binding), kept_limit)
     }
 }

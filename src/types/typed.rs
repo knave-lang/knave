@@ -17,7 +17,7 @@ use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
 use super::{Declarations, ImplSelection, StructuralUses, arm_coverage::ArmCoverage};
-use super::{pasted_type::PastedType, type_paster::TypePaster};
+use super::{pasted_type::PastedType, pending_checks::PendingChecks, type_paster::TypePaster};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
     ModuleId, ModulePath, ReferenceKind, RustTemplate,
@@ -218,14 +218,6 @@ pub struct LetValue {
 }
 
 #[derive(Clone, Debug)]
-pub struct PendingModeCheck {
-    pub callee: BindingId,
-    pub position: usize,
-    pub kind: ReferenceKind,
-    pub span: Span,
-}
-
-#[derive(Clone, Debug)]
 pub struct ClosureType {
     pub definition: BindingId,
     pub ty: Type,
@@ -266,7 +258,7 @@ pub struct TypedProgram {
     pub associated_generics: FxHashMap<GenericId, Rc<str>>,
     pub template_borrows: TemplateBorrows,
     pub template_clauses: TemplateClauses,
-    pub pending_mode_checks: Vec<PendingModeCheck>,
+    pub pending_checks: PendingChecks,
     pub ownership: OwnershipFacts,
     pub literal_generics: FxHashMap<GenericId, LiteralKind>,
     pub unnameable_types: Diagnostics,

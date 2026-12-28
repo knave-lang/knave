@@ -32,8 +32,7 @@ impl<'p> GuardedReadCheck<'p> {
     }
 
     pub(in crate::types) fn refusals(&self) -> Diagnostics {
-        let field_traits = self.typed.declarations.traits().rust_paths().field_traits();
-        let guarded = field_traits.guarded_reads();
+        let guarded = &self.typed.pending_checks.guarded_reads;
         if guarded.is_empty() {
             return Diagnostics::default();
         }

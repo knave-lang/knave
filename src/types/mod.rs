@@ -201,6 +201,8 @@ mod payload_position;
 mod peeling;
 mod pending;
 mod pending_borrow_decision;
+mod pending_checks;
+mod pending_mode_check;
 mod pinnable_variables;
 mod pinned_owners;
 mod pinning;
@@ -437,6 +439,7 @@ pub use passing::{
 pub use pasted_type::PastedType;
 pub use pattern_part_types::PatternPartTypes;
 pub use payload_position::PayloadPosition;
+pub use pending_mode_check::PendingModeCheck;
 pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics, UnreachedBodies};
 pub use pipelines::Pipelines;
 pub use position_tie::PositionTie;
@@ -473,10 +476,10 @@ pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;
 pub use type_paster::TypePaster;
 pub use typed::{
-    AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
-    TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule,
-    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
+    AssignmentPath, Borrow, ClosureType, TryErrorConversion, TypedArgument, TypedArm,
+    TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule, TypedPattern,
+    TypedPatternKind, TypedProgram, TypedStructExpr,
 };
 pub use typed_associated_type::TypedAssociatedType;
 pub use typed_conversion::TypedConversion;

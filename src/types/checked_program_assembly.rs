@@ -2,9 +2,10 @@ use super::check_round::CheckRound;
 use super::checked_program_owners::CheckedProgramOwners;
 use super::declarations::DeclaredGenerics;
 use super::field_copies::FieldCopies;
-use super::fields::FieldReaders;
+use super::fields::{FieldReaders, GuardedRead};
 use super::open_round_end::OpenRoundEnd;
 use super::ownership_facts::OwnershipFacts;
+use super::pending_checks::PendingChecks;
 use super::settlement::RoundFailure;
 use super::typed::{TypedModule, TypedProgram};
 use crate::expand::Program;
@@ -26,14 +27,13 @@ impl CheckedProgramAssembly {
         mut open: OpenRoundEnd,
     ) -> CheckRound {
         let guarded_reads = std::mem::take(&mut open.guarded_reads);
-        (self.owners.declarations.field_traits_mut()).guard(guarded_reads);
         let failure = self.take_failure(open);
         if !FieldReaders::may_exist(&self.owners.declarations)
             && let Some(failure) = failure
         {
             return CheckRound::Failed(failure.alone());
         }
-        let typed = Box::new(self.typed_program(modules, program));
+        let typed = Box::new(self.typed_program(modules, program, guarded_reads));
         match failure {
             Some(failure) => CheckRound::FailedWithProgram(failure, typed),
             None => CheckRound::Checked(typed),
@@ -49,7 +49,12 @@ impl CheckedProgramAssembly {
         })
     }
 
-    fn typed_program(self, modules: Vec<TypedModule>, program: &Program) -> TypedProgram {
+    fn typed_program(
+        self,
+        modules: Vec<TypedModule>,
+        program: &Program,
+        guarded_reads: Vec<GuardedRead>,
+    ) -> TypedProgram {
         let owners = self.owners;
         let generics = DeclaredGenerics::from(owners.generics);
         TypedProgram {
@@ -67,7 +72,10 @@ impl CheckedProgramAssembly {
             implied_bounds: owners.implied_bounds.into_bounds(),
             template_borrows: owners.records.template_borrows,
             template_clauses: owners.records.template_clauses,
-            pending_mode_checks: owners.deferred.mode_checks,
+            pending_checks: PendingChecks {
+                modes: owners.deferred.mode_checks,
+                guarded_reads,
+            },
             ownership: OwnershipFacts {
                 field_copies: self.copies,
                 ..OwnershipFacts::default()

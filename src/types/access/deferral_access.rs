@@ -13,12 +13,13 @@ use crate::types::key_borrow::KeyBorrow;
 use crate::types::open_collections::OpenCollections;
 use crate::types::open_write::OpenWrite;
 use crate::types::passing::{ArgumentPassing, ParameterCallRequest, PassingBorrows};
+use crate::types::pending_mode_check::PendingModeCheck;
 use crate::types::reopened_positions::ReopenedPositions;
 use crate::types::template_ties::TemplateTies;
 use crate::types::try_conversion::TryConversion;
 use crate::types::try_source::TrySource;
 use crate::types::ty::Type;
-use crate::types::typed::{Borrow, PendingModeCheck, TypedExpr};
+use crate::types::typed::{Borrow, TypedExpr};
 
 pub(in crate::types) trait DeferralAccess {
     fn deferred(&self) -> &DeferredDecisions;

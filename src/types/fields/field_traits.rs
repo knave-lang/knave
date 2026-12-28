@@ -1,7 +1,6 @@
 use std::collections::BTreeMap;
 
 use super::field_trait_bindings::FieldTraitBindings;
-use super::guarded_read::GuardedRead;
 use crate::core::BindingId;
 use crate::types::read_kind::ReadKind;
 use crate::types::ty::Type;
@@ -10,7 +9,6 @@ use crate::types::ty::Type;
 pub struct FieldTraits {
     bindings: FieldTraitBindings,
     plans: BTreeMap<BindingId, FieldTraitPlan>,
-    guarded_reads: Vec<GuardedRead>,
 }
 
 #[derive(Clone)]
@@ -33,14 +31,6 @@ impl FieldTraits {
 
     pub(in crate::types) fn settle(&mut self, binding: BindingId, plan: FieldTraitPlan) {
         self.plans.insert(binding, plan);
-    }
-
-    pub(in crate::types) fn guard(&mut self, reads: Vec<GuardedRead>) {
-        self.guarded_reads = reads;
-    }
-
-    pub(in crate::types) fn guarded_reads(&self) -> &[GuardedRead] {
-        &self.guarded_reads
     }
 
     pub fn plans(&self) -> impl Iterator<Item = (BindingId, &FieldTraitPlan)> {

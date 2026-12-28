@@ -2,10 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
-use crate::core::BindingId;
-use crate::source::Span;
-
-pub(in crate::types) type ReadInMember = (BindingId, Span);
+use super::read_in_member::ReadInMember;
 
 #[derive(Clone, Debug)]
 pub(in crate::types) enum JudgedReads {

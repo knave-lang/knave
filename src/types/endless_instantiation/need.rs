@@ -2,8 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::NeedTarget;
-use crate::scope::Scope;
+use super::{NeedSite, NeedTarget};
 use crate::source::Span;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedExpr;
@@ -14,12 +13,6 @@ pub(super) struct Need {
     ty: Type,
     site: NeedSite,
     argument_sites: Rc<[Span]>,
-}
-
-#[derive(Clone, Copy)]
-pub(super) struct NeedSite {
-    pub(super) call: Span,
-    pub(super) passing_expansion: Option<Scope>,
 }
 
 impl Need {

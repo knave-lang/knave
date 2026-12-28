@@ -1,4 +1,4 @@
-use super::judged_reads::ReadInMember;
+use super::read_in_member::ReadInMember;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::ty::{GenericId, Type};

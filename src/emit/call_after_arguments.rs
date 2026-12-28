@@ -61,6 +61,7 @@ impl<'w, 'c> CallAfterArguments<'w, 'c> {
         early: &[usize],
         span: Span,
     ) -> Code {
+        self.block = ArgumentBlock::before_the_text(&template.template);
         self.writer.locals().enter();
         let mut arguments = self.call.arguments.to_vec();
         for &position in early {
@@ -95,10 +96,7 @@ impl<'w, 'c> CallAfterArguments<'w, 'c> {
     }
 
     fn bind(&mut self, position: usize, value: PrecededCode) -> String {
-        let temporary = self
-            .writer
-            .locals()
-            .temporary(&ArgumentBlock::temporary_base(position));
+        let temporary = self.block.temporary(self.writer.locals(), position);
         self.block.bind(&temporary, value);
         temporary
     }

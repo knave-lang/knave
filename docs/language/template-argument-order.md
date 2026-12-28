@@ -25,6 +25,8 @@ When an argument is bound first, an earlier one is bound ahead of it in each of 
 
 So `{0}.len() as i64 + {1} + {2}` with `(def start (said 1))`, `start` as `{1}` and `(grow! v)` as `{2}` runs `said` before `grow!`. A literal as `{1}` stays in the text.
 
+If the text already holds a name such as `call_argument_1`, the emitter gives its local another one, such as `call_argument_1_2`.
+
 An argument is bound before the text of a template only if the text always runs it exactly once. An argument that the text may skip, repeat or delay runs where the text places it, so `(pick! v (said 1) (grow! v))` with `if {0}.is_empty() {{ {1} }} else {{ {2} }}` runs one of the two.
 
 An argument is never bound before an earlier one that stays in the text if the two share a changed local or can each have an effect that a program observes. With `{{ if {0} {{ log({1}) }} {2}[{index 3}] = {4}; }}` and three arguments that print, `{index 3}` stays in the text after `{1}`, and Rust runs `{4}` before it.

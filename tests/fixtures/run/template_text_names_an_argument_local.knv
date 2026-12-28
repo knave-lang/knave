@@ -1,0 +1,27 @@
+(type said (fn (int) int))
+
+(defn said (n)
+  (println "say" n)
+  n)
+
+(type grow! (fn ((mut (vec int))) int))
+
+(defn grow! (v)
+  (println "grow")
+  (push! v 9)
+  (len v))
+
+(def offset-sum!
+  (rust "{{ let call_argument_1 = 100; call_argument_1 + {0}.len() as i64 + {1} + {2} }}"
+    (fn ((mut (vec int)) int int) int)))
+
+(type offset!
+  (fn ((mut (vec int))) unit))
+
+(defn offset! (v)
+  (println (offset-sum! v (said 2) (grow! v))))
+
+(defn main ()
+  (local v (vec 1 2 3))
+  (println (offset-sum! v (said 2) (grow! v)))
+  (offset! (mut v)))

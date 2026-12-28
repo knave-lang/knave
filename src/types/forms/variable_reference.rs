@@ -165,6 +165,10 @@ mod tests {
             "name".to_string()
         }
 
+        fn shown_name(&self, binding: BindingId) -> String {
+            self.binding_name(binding)
+        }
+
         fn binding_kind(&self, binding: BindingId) -> BindingKind {
             self.kinds[&binding]
         }

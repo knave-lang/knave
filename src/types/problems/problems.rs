@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use super::owner_name::OwnerName;
 use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Counted, Diagnostic, DiagnosticCode, Label, Suggestion};
 use crate::source::Span;
@@ -665,28 +666,6 @@ impl TypeProblems {
         .with_help("add a `type` signature that names the collection's type")
     }
 
-    pub fn ambiguous_variant(name: &str, enums: &[String], span: Span) -> Diagnostic {
-        let diagnostic = Diagnostic::error(
-            DiagnosticCode::AMBIGUOUS_CASE,
-            "cannot tell which enum this pattern matches",
-            Label::new(span, "this case name fits more than one enum"),
-        )
-        .with_note(format!(
-            "this case name fits {}",
-            enums
-                .iter()
-                .map(|enum_name| format!("`{enum_name}`"))
-                .collect::<Vec<_>>()
-                .join(" and ")
-        ));
-        match enums.first() {
-            Some(enum_name) if !name.is_empty() => diagnostic.with_help(format!(
-                "qualify one pattern with its enum's name, as in `({enum_name}/{name} ...)`"
-            )),
-            _ => diagnostic.with_help("qualify one pattern with its enum's name"),
-        }
-    }
-
     pub fn variant_arm_value(name: &str, variant: &str, span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::CASE_ARM_VALUE,
@@ -772,20 +751,21 @@ impl TypeProblems {
     }
 
     pub fn label_on_positional_payload(
-        owner: &str,
+        owner: &OwnerName,
         label: &FieldLabel,
         parts: usize,
     ) -> Diagnostic {
-        Self::absent_field(DiagnosticCode::UNKNOWN_PATTERN_FIELD, owner, label)
+        Self::absent_field(DiagnosticCode::UNKNOWN_PATTERN_FIELD, &owner.shown, label)
             .with_help(Self::positional_payload_help(owner, parts))
     }
 
-    fn positional_payload_help(owner: &str, parts: usize) -> String {
+    fn positional_payload_help(owner: &OwnerName, parts: usize) -> String {
+        let OwnerName { shown, written } = owner;
         if parts == 0 {
-            return format!("`{owner}` has no payload: write `{owner}`");
+            return format!("`{shown}` has no payload: write `{written}`");
         }
         let parts = Counted::noun(parts, "part");
-        format!("`{owner}` takes {parts} by position, without a label")
+        format!("`{shown}` takes {parts} by position, without a label")
     }
 
     fn absent_field(code: DiagnosticCode, owner: &str, label: &FieldLabel) -> Diagnostic {
@@ -897,8 +877,9 @@ impl TypeProblems {
         positional: Span,
         parts: usize,
     ) -> Diagnostic {
-        Self::mixed_pattern_forms(owner, labeled, positional)
-            .with_help(Self::positional_payload_help(owner, parts))
+        Self::mixed_pattern_forms(owner, labeled, positional).with_help(
+            Self::positional_payload_help(&OwnerName::unqualified(owner), parts),
+        )
     }
 
     fn mixed_pattern_forms(owner: &str, labeled: Span, positional: Span) -> Diagnostic {

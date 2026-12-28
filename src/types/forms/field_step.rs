@@ -59,6 +59,6 @@ impl FieldStep<'_> {
 
     fn unknown_in<C: FieldStepTyping>(&self, context: &C, owner: BindingId) -> Diagnostic {
         let similar = context.closest_field_of(owner, &self.label.name);
-        TypeProblems::unknown_field(&context.binding_name(owner), self.label, similar)
+        TypeProblems::unknown_field(&context.shown_name(owner), self.label, similar)
     }
 }

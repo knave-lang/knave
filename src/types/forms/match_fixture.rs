@@ -297,6 +297,10 @@ impl Bindings for MatchFixture {
         if binding == SHAPE { "Shape" } else { "Color" }.to_string()
     }
 
+    fn shown_name(&self, binding: BindingId) -> String {
+        self.binding_name(binding)
+    }
+
     fn binding_kind(&self, _binding: BindingId) -> BindingKind {
         panic!("the form reads only binding names")
     }

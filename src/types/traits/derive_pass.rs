@@ -13,6 +13,7 @@ use crate::diagnostic::Diagnostics;
 use crate::source::Span;
 use crate::types::declarations::{Declarations, DeclaredTraits, GenericDeclarations};
 use crate::types::definition_kind::DefinitionKind;
+use crate::types::display::NameDisplay;
 use crate::types::display::TypeDisplay;
 use crate::types::generic_registry::GenericRegistry;
 use crate::types::obligations::Implementor;
@@ -64,13 +65,13 @@ impl<'a> DerivePass<'a> {
                 continue;
             };
             if self.declarations.types().enums.is_rust(*struct_binding) {
-                let enum_name = self.bindings.get(*struct_binding).name().to_string();
+                let enum_name = self.shown_name(*struct_binding);
                 self.diagnostics
                     .push(TypeProblems::derive_on_rust_type(&enum_name, *name_span));
                 continue;
             }
             if let Some(first) = written.get(struct_binding) {
-                let struct_name = self.bindings.get(*struct_binding).name().to_string();
+                let struct_name = self.shown_name(*struct_binding);
                 self.diagnostics.push(TypeProblems::duplicate_derive(
                     &struct_name,
                     item.span,
@@ -199,7 +200,7 @@ impl<'a> DerivePass<'a> {
     fn report_listed_block(&mut self, derive: &BlockedDerive, span: Span) {
         let display = self.display();
         let candidate = derive.candidate;
-        let name = &display.show(&Type::Named(candidate.binding, Vec::new()));
+        let name = &self.shown_name(candidate.binding);
         let trait_name = self.bindings.get(candidate.trait_binding).name();
         let field = &derive.field;
         let shown = display.show(&derive.ty);
@@ -251,6 +252,10 @@ impl<'a> DerivePass<'a> {
 
     fn declared_traits(&self) -> DeclaredTraits<'_> {
         DeclaredTraits::new(self.declarations.traits())
+    }
+
+    fn shown_name(&self, declared: BindingId) -> String {
+        NameDisplay::new(self.bindings).show(declared)
     }
 
     fn display(&self) -> TypeDisplay<'_> {

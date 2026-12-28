@@ -1,4 +1,5 @@
 use super::declarations::Declarations;
+use super::display::NameDisplay;
 use super::problems::UnsizedArgumentProblems;
 use super::ty::Type;
 use crate::core::{BindingArena, BindingId, TypeExpr, TypeExprKind};
@@ -45,14 +46,15 @@ impl<'a> UnsizedArguments<'a> {
     }
 
     fn unsized_problem(&self, holder: BindingId, argument: &TypeExpr) -> Option<Diagnostic> {
-        let problems = UnsizedArgumentProblems::new(self.bindings.get(holder).name());
+        let problems =
+            || UnsizedArgumentProblems::new(NameDisplay::new(self.bindings).show(holder));
         match argument.kind() {
             TypeExprKind::Primitive(primitive) => Type::Primitive(*primitive)
                 .is_held_as_view()
-                .then(|| problems.text(argument.span())),
+                .then(|| problems().text(argument.span())),
             TypeExprKind::Named(binding, _) => (self.declarations.types().rust_types)
                 .is_slice(*binding)
-                .then(|| problems.slice(argument.span())),
+                .then(|| problems().slice(argument.span())),
             _ => None,
         }
     }

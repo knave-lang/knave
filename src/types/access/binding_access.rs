@@ -1,4 +1,5 @@
 use crate::core::{BindingArena, BindingId, BindingKind};
+use crate::types::display::NameDisplay;
 use crate::types::forms::{Bindings, FunctionValueWrappers};
 use crate::types::named_functions::{FunctionValueWrapper, PreparedFunctionValue};
 use crate::types::ty::Type;
@@ -12,6 +13,10 @@ pub(in crate::types) trait BindingAccess {
 impl<C: BindingAccess> Bindings for C {
     fn binding_name(&self, binding: BindingId) -> String {
         self.bindings().get(binding).name().to_string()
+    }
+
+    fn shown_name(&self, binding: BindingId) -> String {
+        NameDisplay::new(self.bindings()).show(binding)
     }
 
     fn binding_kind(&self, binding: BindingId) -> BindingKind {

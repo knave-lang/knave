@@ -6,7 +6,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
 use crate::types::labeled_fields::LabeledFields;
-use crate::types::problems::TypeProblems;
+use crate::types::problems::{OwnerName, TypeProblems};
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind};
 use crate::types::variant_site::VariantSite;
@@ -30,17 +30,19 @@ impl<'e> LabeledVariantConstruction<'e> {
         }
     }
 
-    fn declared_fields<C: VariantSites>(
+    fn declared_fields<C: Bindings + VariantSites>(
         &self,
         context: &C,
-        variant_name: &str,
         site: &VariantSite,
     ) -> Result<Vec<(Rc<str>, Type)>, Diagnostic> {
         let labels = context
             .field_labels(site.info, self.fields)
             .ok_or_else(|| {
                 TypeProblems::label_on_positional_payload(
-                    variant_name,
+                    &OwnerName {
+                        shown: context.shown_name(self.binding),
+                        written: context.binding_name(self.binding),
+                    },
                     &self.fields[0].0,
                     site.info.arity,
                 )
@@ -62,12 +64,11 @@ where
         hint: Option<Expectation>,
     ) -> Result<TypedExpr, Diagnostic> {
         let expected = hint.map(|hint| hint.expected);
-        let variant_name = context.binding_name(self.binding);
         let site = context.variant_site(self.binding, expected);
-        let declared = self.declared_fields(context, &variant_name, &site)?;
-        let labeled = LabeledFields::new(&variant_name, &declared, self.fields);
+        let declared = self.declared_fields(context, &site)?;
+        let labeled = LabeledFields::new(self.binding, &declared, self.fields);
         let (typed, order) = labeled.type_values(context)?;
-        labeled.require_every_field(self.span)?;
+        labeled.require_every_field(context, self.span)?;
         Ok(TypedExpr {
             kind: TypedExprKind::Variant(self.binding, typed, order),
             ty: Type::Named(site.info.owner, site.type_arguments),
@@ -90,7 +91,7 @@ mod tests {
     use crate::types::fields::FieldOrder;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{Bindings, ExpectedChildTyping, ExpressionForm, VariantSites};
-    use crate::types::problems::TypeProblems;
+    use crate::types::problems::{OwnerName, TypeProblems};
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind};
     use crate::types::variant_site::VariantSite;
@@ -167,6 +168,10 @@ mod tests {
             Self::NAME.to_string()
         }
 
+        fn shown_name(&self, binding: BindingId) -> String {
+            self.binding_name(binding)
+        }
+
         fn binding_kind(&self, _binding: BindingId) -> BindingKind {
             BindingKind::Local
         }
@@ -231,7 +236,7 @@ mod tests {
             .and_then(|diagnostic| diagnostic.code().cloned());
         let (label, _) = LabeledVariantFixture::field(LabeledVariantFixture::FIRST);
         let refusal = TypeProblems::label_on_positional_payload(
-            LabeledVariantFixture::NAME,
+            &OwnerName::unqualified(LabeledVariantFixture::NAME),
             &label,
             LabeledVariantFixture::ARITY,
         );

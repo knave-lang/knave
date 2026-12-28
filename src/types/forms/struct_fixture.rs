@@ -104,6 +104,10 @@ impl Bindings for StructFixture {
         Self::NAME.to_string()
     }
 
+    fn shown_name(&self, binding: BindingId) -> String {
+        self.binding_name(binding)
+    }
+
     fn binding_kind(&self, _binding: BindingId) -> BindingKind {
         BindingKind::Local
     }

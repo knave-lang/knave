@@ -35,6 +35,33 @@
             (trim x)))
         (len xs)))
 
+(defenum chain (link int (option chain)))
+
+(type function-is-alone! (fn () int))
+
+(defn function-is-alone! ()
+  (local xs (vec 1))
+  (see! xs (do trim) (len xs)))
+
+(type arm-opens-a-box! (fn (chain) int))
+
+(defn arm-opens-a-box! (links)
+  (local xs (vec 1))
+  (see! xs
+        (match links
+          ((chain/link n next) (println n (none? next)) trim))
+        (len xs)))
+
+(type number-follows-statements! (fn () int))
+
+(defn number-follows-statements! ()
+  (local xs (vec 1))
+  (see! xs trim
+        (do (println "count") (len xs))))
+
 (defn main ()
   (println (function-uses-no-local!))
-  (println (function-uses-a-local! "a")))
+  (println (function-uses-a-local! "a"))
+  (println (function-is-alone!))
+  (println (arm-opens-a-box! (chain/link 2 none)))
+  (println (number-follows-statements!)))

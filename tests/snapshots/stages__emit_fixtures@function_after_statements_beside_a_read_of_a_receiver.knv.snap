@@ -34,11 +34,63 @@ fn function_uses_a_local(text: &str) -> i64 {
     )
 }
 
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Chain {
+    Link(i64, Box<Option<Chain>>),
+}
+
+fn function_is_alone() -> i64 {
+    let mut xs: Vec<i64> = vec![1_i64];
+    {
+        let call_argument_2 = crate::rt::length(xs.len());
+        Viewed::see(
+            &mut xs,
+            |argument_0: &str| argument_0.trim(),
+            call_argument_2,
+        )
+    }
+}
+
+fn arm_opens_a_box(links: Chain) -> i64 {
+    let mut xs: Vec<i64> = vec![1_i64];
+    {
+        {
+            let Chain::Link(n, next) = links;
+            let next = *next;
+            println!("{}{}", n, next.is_none());
+        }
+        let call_argument_2 = crate::rt::length(xs.len());
+        Viewed::see(
+            &mut xs,
+            |argument_0: &str| argument_0.trim(),
+            call_argument_2,
+        )
+    }
+}
+
+fn number_follows_statements() -> i64 {
+    let mut xs: Vec<i64> = vec![1_i64];
+    {
+        let call_argument_2 = {
+            println!("count");
+            crate::rt::length(xs.len())
+        };
+        Viewed::see(
+            &mut xs,
+            |argument_0: &str| argument_0.trim(),
+            call_argument_2,
+        )
+    }
+}
+
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     println!("{}", function_uses_no_local());
-    println!("{}", function_uses_a_local("a"))
+    println!("{}", function_uses_a_local("a"));
+    println!("{}", function_is_alone());
+    println!("{}", arm_opens_a_box(Chain::Link(2, Box::new(None))));
+    println!("{}", number_follows_statements())
 }
 
 trait Viewed {
@@ -227,4 +279,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_after_statements_beside_a_read_of_a_receiver.knv"]; const ENCODED: &'static str = r"'$#D$I$#35'##?J$#30'&#R$T$#6?'##@[$#6:'$#?C$#77'##0D$#7.'%#T$V$#91'##B]$#9,'%#07#4,'$#0T$#8.'&.()#4&'$1$%#2$'&#D$I$#?5'##?J$#?0'$#(*#@,'%#=A#B<'$#?E$#C$7'##0F$#C$.'%#C$I$#E$9'##4J$#E$0'$#45#F$6###4<#F$0'$&01#D$.'$*,-#A,'$#>@#G$1'$$,(#G$,##-()#@&'$0$%#>$'(#7M$#J$0'##7O$#J$/'##(P$#J$&'$#7L$#K$0'##M$P$#K$G$'##7Q$#K$/'##(R$#K$&'$($%#I$$'+#,0#-/'##H$O$#-8'##P$W$#-@'##H$X$#-7'##6_$#-2###,`$#-('$#,-#.('$&()#,&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_after_statements_beside_a_read_of_a_receiver.knv"]; const ENCODED: &'static str = r"'$#D$I$#35'##?J$#30'&#R$T$#6?'##@[$#6:'$#?C$#77'##0D$#7.'%#T$V$#91'##B]$#9,'%#07#4,'$#0T$#8.'&.()#4&'$1$%#2$'&#D$I$#?5'##?J$#?0'$#(*#@,'%#=A#B<'$#?E$#C$7'##0F$#C$.'%#C$I$#E$9'##4J$#E$0'$#45#F$6###4<#F$0'$&01#D$.'$*,-#A,'$#>@#G$1'$$,(#G$,##-()#@&'$0$%#>$'&#$.#I$-'$#-0#I$9'##2D$#I$=''#D$I$#N$5'##?J$#N$0'%#T$V$#O$>'##B]$#O$9'%#07#O$,'$#0T$#O$3'&*()#O$&'$-$%#M$$'&#D$I$#T$5'##?J$#T$0'&#K$P$#V$3'%#AB#W$L$'##D$H$#W$U$###D$R$#W$N$'##0S$#W$C$'%#T$V$#X$1'##B]$#X$,'%#07#U$,'$#0T$#W$\$'&/()#U$&'$2$%#S$$'&#D$I$#]$5'##?J$#]$0'&#0A#_$0'$#BD$#_$G$'##0K$#_$B'$&B-#_$,'%#07#^$,'$#0T$#^$/'&-()#^$&'$0$%#\$$'(#7M$#b$0'##7O$#b$/'##(P$#b$&'$#7L$#C%0'##M$P$#C%G$'##7Q$#C%/'##(R$#C%&'$#7H$#D%0'##7J$#D%/'##(K$#D%&'$#7F$#E%0'##S$T$#E%M$'##_$C%#E%O$'##G$E%#E%A'##7F%#E%/'##(G%#E%&'$#7P$#F%0'##7R$#F%/'##(S$#F%&'$+$%#a$$'+#,0#-/'##H$O$#-8'##P$W$#-@'##H$X$#-7'##6_$#-2###,`$#-('$#,-#.('$&()#,&"; }

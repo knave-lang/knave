@@ -76,7 +76,8 @@ impl<'b> OutlivedLoans<'b> {
             .filter_map(move |loan| {
                 let lent = self.loans.place(*loan)?.lending().lent();
                 let borrowed = lent.span();
-                (lent.needs(local)).then_some((*loan, OutlivedStorage::Local { local, borrowed }))
+                (lent.ends_with(local))
+                    .then_some((*loan, OutlivedStorage::Local { local, borrowed }))
             })
     }
 

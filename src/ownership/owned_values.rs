@@ -109,7 +109,7 @@ impl<'e> OwnedValues<'e> {
 
     fn owned_loop_binder(repeated: &'e TypedLambda, binding: BindingId) -> Option<&'e TypedBinder> {
         (repeated.params.iter())
-            .find(|parameter| parameter.binding == binding && !parameter.ty.is_reference())
+            .find(|parameter| parameter.binding == binding)
             .or_else(|| Self::owned_binder_in(&repeated.body, binding))
     }
 

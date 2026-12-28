@@ -62,7 +62,7 @@ impl<'b> OutlivedBorrows<'b> {
 
     fn dropped_local(&self, local: &TypedBinder) -> Option<DroppedValue> {
         let declared = DeclaredTypes::new(self.program.declarations.types());
-        let owns_its_value = !local.ty.is_reference() && !declared.is_held_as_view(&local.ty);
+        let owns_its_value = !declared.is_held_as_view(&local.ty);
         (owns_its_value && !self.reuses_a_local(local.binding))
             .then_some(DroppedValue::BlockLocal(local.span))
     }

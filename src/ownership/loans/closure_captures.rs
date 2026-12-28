@@ -2,6 +2,7 @@ use super::body_builder::BodyBuilder;
 use super::capture_uses::{CaptureUse, CaptureUses};
 use super::holdings::{CaptureLoans, Holdings};
 use super::lending::Lending;
+use super::lent_extent::LentExtent;
 use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
 use super::point_id::PointId;
@@ -58,7 +59,8 @@ impl<'w> ClosureCaptures<'w> {
             if !lent.contains(&&captured.place) {
                 lent.push(&captured.place);
                 let kind = Self::strongest_kind(uses, &captured.place);
-                lendings.push(Lending::new(captured.place.clone(), kind, captured.span));
+                let lending = Lending::new(captured.place.clone(), kind, captured.span);
+                lendings.push(lending.over(LentExtent::Capture));
             }
         }
         lendings

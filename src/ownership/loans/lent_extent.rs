@@ -5,6 +5,7 @@ use crate::types::{TypedExpr, TypedExprKind, TypedStructExpr};
 pub enum LentExtent {
     Place,
     Referent,
+    Capture,
 }
 
 impl LentExtent {

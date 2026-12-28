@@ -33,7 +33,12 @@ impl<'l> LentPlace<'l> {
     }
 
     pub fn needs(&self, local: &TypedBinder) -> bool {
-        self.extent == LentExtent::Place && self.place.is_part_of(local)
+        self.extent != LentExtent::Referent && self.place.is_part_of(local)
+    }
+
+    pub fn ends_with(&self, local: &TypedBinder) -> bool {
+        let is_read_through = self.extent == LentExtent::Capture && local.ty.is_reference();
+        self.needs(local) && !is_read_through
     }
 
     pub fn root(&self) -> BindingId {

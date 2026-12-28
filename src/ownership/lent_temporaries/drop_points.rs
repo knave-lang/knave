@@ -18,8 +18,7 @@ pub(super) struct DropPoints<'w, 'p, 'e> {
 
 impl<'w, 'p, 'e> DropPoints<'w, 'p, 'e> {
     pub(super) fn at_the_owner(&self, lifted: &'e TypedExpr) -> Vec<DropPoint<'w, 'p, 'e>> {
-        let is_lifted = self.lenders.build_a_temporary(lifted)
-            && self.scope.lifts(lifted, self.lenders.program);
+        let is_lifted = self.scope.lifts(lifted, self.lenders.program);
         let point = is_lifted.then(|| self.of_the_statement(lifted, WantedSlots::all()));
         point.into_iter().collect()
     }

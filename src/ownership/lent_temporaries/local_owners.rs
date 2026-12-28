@@ -82,9 +82,6 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
         let TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) = &reference.kind else {
             return None;
         };
-        if self.lenders.program.type_holds_borrow(&owner.ty) {
-            return None;
-        }
         (self.owned_parameter(owner)).map(|_| ReachedValue::of(reference))
     }
 
@@ -120,10 +117,8 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
     }
 
     fn binder(&self, binder: &'e TypedExpr) -> Option<ReachedValue<'e>> {
-        let owns = self.holds_own_value(self.taken_by(binder)?)
-            && !Self::may_be_a_borrow(&binder.ty)
-            && !self.lenders.program.type_holds_borrow(&binder.ty);
-        owns.then(|| ReachedValue::of(binder))
+        self.holds_own_value(self.taken_by(binder)?)
+            .then(|| ReachedValue::of(binder))
     }
 
     fn taken_by(&self, binder: &TypedExpr) -> Option<&'e TypedExpr> {

@@ -2,6 +2,8 @@ mod closure_marks;
 mod sharing_closures;
 #[cfg(test)]
 mod sharing_fixture;
+#[cfg(test)]
+mod statement_tests;
 
 use rustc_hash::FxHashSet;
 
@@ -363,7 +365,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word)) (beside-any (size-of-glimpse (->glimpse :view (as-str name))) (fn () (len name))))"
+                "(let (name (str word)) (beside-any (size-of-glimpse (->glimpse :view (text-of name))) (fn () (len name))))"
             ),
             [true]
         );
@@ -462,7 +464,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) kept (vec (->tag :view (as-str name))) seen (ref kept)) (println (len seen)) (gone kept) (delay (fn () (len name))))"
+                "(let (name (str word) kept (->noted :view (text-of name) :note (str word)) seen (ref kept)) (println (:note seen)) (dispose kept) (delay (fn () (len name))))"
             ),
             [true]
         );
@@ -473,7 +475,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) kept (some (vec (->tag :view (as-str name))))) (match kept ((some _) (do (gone kept) (delay (fn () (len name))))) (none (delay (fn () 0)))))"
+                "(let (name (str word) kept (some (->noted :view (text-of name) :note (str word)))) (match kept ((some _) (do (dispose kept) (delay (fn () (len name))))) (none (delay (fn () 0)))))"
             ),
             [true, true]
         );
@@ -484,7 +486,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word)) (match (some (vec (->tag :view (as-str name)))) (kept (do (gone kept) (delay (fn () (len name)))))))"
+                "(let (name (str word)) (match (some (->noted :view (text-of name) :note (str word))) (kept (do (dispose kept) (delay (fn () (len name)))))))"
             ),
             [true]
         );

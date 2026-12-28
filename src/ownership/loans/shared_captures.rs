@@ -12,6 +12,7 @@ use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_id::PointId;
 use super::taking_closure::TakingClosure;
+use super::temporary_scope::TemporaryScope;
 use crate::core::BindingId;
 
 pub struct SharedCaptures<'b, 'c, 'w> {
@@ -90,15 +91,30 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
 
     fn are_received_around(&self, closure: &Closure<'_>, reached: &BTreeSet<LoanId>) -> bool {
         (self.beside.calls.iter())
-            .filter(|(call, _)| call.evaluates(closure.made_at()))
-            .any(|(_, received)| !received.is_disjoint(reached))
+            .filter(|(_, received)| !received.is_disjoint(reached))
+            .any(|(call, _)| {
+                call.evaluates(closure.made_at())
+                    || (call.left())
+                        .is_some_and(|left| self.is_open_around(left, call.made_at(), closure))
+            })
     }
 
     fn are_kept_by_a_temporary(&self, closure: &Closure<'_>, reached: &BTreeSet<LoanId>) -> bool {
         (self.beside.temporaries.iter())
-            .filter(|(temporary, _)| temporary.is_alive_at(closure.made_at()))
             .filter(|(temporary, _)| self.drops.use_loans_in_a(&temporary.ty))
-            .any(|(_, held)| !held.is_disjoint(reached))
+            .filter(|(_, held)| !held.is_disjoint(reached))
+            .any(|(temporary, _)| self.is_open_around(&temporary.scope, temporary.made, closure))
+    }
+
+    fn is_open_around(
+        &self,
+        scope: &TemporaryScope,
+        opened: PointId,
+        closure: &Closure<'_>,
+    ) -> bool {
+        opened < closure.made_at()
+            && scope.is_open_at(closure.made_at())
+            && self.reaches(opened, closure, |_| false)
     }
 
     fn are_used_later(

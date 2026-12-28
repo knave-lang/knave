@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::core::{BindingArena, BindingId};
-use crate::types::{TypedBinder, TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::types::{TypedBinder, TypedExpr};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LoanPlace {
@@ -21,15 +21,6 @@ impl LoanPlace {
     pub fn holder_at(mut self, depth: usize) -> Self {
         self.fields.truncate(depth);
         self
-    }
-
-    pub fn owner_at_the_root(owner: &TypedExpr) -> &TypedExpr {
-        match &owner.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(inner, _)) => {
-                Self::owner_at_the_root(inner)
-            }
-            _ => owner,
-        }
     }
 
     pub fn root(&self) -> BindingId {

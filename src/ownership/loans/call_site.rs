@@ -3,6 +3,8 @@ use super::holdings::{Holdings, OutermostLayer};
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
+use super::point_id::PointId;
+use super::receiving_call::ReceivingCall;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::types::{
     PassedCall, PositionTie, TemplateTies, Type, TypedArgument, TypedExpr, TypedExprKind,
@@ -15,6 +17,7 @@ pub struct CallSite<'c> {
     ties: Option<TemplateTies>,
     result_keeps_closures: bool,
     kept: KeptByResult,
+    leaves_temporaries: bool,
 }
 
 impl<'c> CallSite<'c> {
@@ -31,6 +34,7 @@ impl<'c> CallSite<'c> {
             ties: rules.ties().of(PassedCall { callee, arguments }),
             result_keeps_closures,
             kept: rules.ties().kept_by_the_result_of(callee),
+            leaves_temporaries: rules.ties().leaves_temporaries(callee),
         }
     }
 
@@ -60,6 +64,15 @@ impl<'c> CallSite<'c> {
         match &self.callee.ty {
             Type::Function(_, parameters, _) => parameters.get(position),
             _ => None,
+        }
+    }
+
+    pub fn receipt(&self, begun: PointId, made: PointId, called: &Holdings) -> ReceivingCall {
+        let call = ReceivingCall::new(begun, made, called);
+        if self.leaves_temporaries {
+            call.leaving_temporaries()
+        } else {
+            call
         }
     }
 

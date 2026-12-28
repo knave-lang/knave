@@ -15,6 +15,7 @@ pub struct ArgumentValues<'w> {
 
 pub struct EvaluatedArguments {
     pub end: PointId,
+    pub ends: Vec<PointId>,
     pub held: Vec<Holdings>,
 }
 
@@ -34,6 +35,7 @@ impl<'w> ArgumentValues<'w> {
     pub fn evaluate(&self, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> EvaluatedArguments {
         let mut evaluated = EvaluatedArguments {
             end: at,
+            ends: Vec::new(),
             held: Vec::new(),
         };
         for (position, argument) in self.arguments.iter().enumerate() {
@@ -44,6 +46,7 @@ impl<'w> ArgumentValues<'w> {
                 _ => walk.expr(&argument.value, evaluated.end),
             };
             evaluated.end = walked.end;
+            evaluated.ends.push(walked.end);
             evaluated.held.push(walked.held);
         }
         evaluated

@@ -88,6 +88,7 @@ mod struct_update;
 mod taken_captures;
 mod taking_closure;
 mod temporary;
+mod temporary_scope;
 mod type_memo;
 mod value_origins;
 mod value_regions;

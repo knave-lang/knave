@@ -3,13 +3,15 @@ use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::loans::HiddenBorrows;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{
-    ClosureHolders, PassedCall, RustTypeTable, TemplateTies, Type, TypedExpr, TypedProgram,
+    ClosureHolders, PassedCall, RustTypeTable, TemplateBorrows, TemplateTies, Type, TypedExpr,
+    TypedProgram,
 };
 
 pub struct HolderResultTies<'p> {
     known: ResultTies<'p>,
     rust_types: &'p RustTypeTable,
     hidden: HiddenBorrows<'p>,
+    templates: &'p TemplateBorrows,
 }
 
 impl<'p> HolderResultTies<'p> {
@@ -18,6 +20,7 @@ impl<'p> HolderResultTies<'p> {
             known: ResultTies::new(program),
             rust_types: program.declarations.types().rust_types(),
             hidden: HiddenBorrows::new(program),
+            templates: &program.template_borrows,
         }
     }
 }
@@ -41,6 +44,10 @@ impl CallTies for HolderResultTies<'_> {
 
     fn closure_holders(&self) -> ClosureHolders {
         ClosureHolders::AnyOpaque
+    }
+
+    fn leaves_temporaries(&self, callee: &TypedExpr) -> bool {
+        self.templates.is_template(callee)
     }
 
     fn may_hide_a_borrow(&self, ty: &Type) -> bool {

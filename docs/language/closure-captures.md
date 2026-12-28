@@ -20,7 +20,9 @@ A local that a `set!` changes, or that a call can change, holds each borrow that
 
 The end of the scope of a closure, an opaque value, a value with a destructor or a value of a Rust type without `(drop none)` counts as a use of each borrow that it holds. So does the end of the scope of a value that holds one of these in a part, a field or a payload.
 
-A temporary that a call borrows, or that a `match` takes apart, is in scope until the form of the body that makes it ends. One that a `let` borrows with a written `ref` is in scope as long as the local.
+A temporary that a call borrows, or that a `match` takes apart, is in scope until the statement that makes it ends. The text of a template can make a temporary too, so a borrow that a call of a template takes is in use until that same statement ends, whatever the types of the call are.
+
+A form of a body before its last form is such a statement, and so is the condition of an `if`. The value of a `let` and the first value of a `loop` parameter are each a statement too, unless the type of the local can hold a borrow. Then the temporary can live as long as the local.
 
 The compiler cannot see which borrows a program's `deftype` or a `defenum` with a `rust` clause holds, so the result of a call counts as holding each borrow that the call takes when its type is or holds one of these.
 

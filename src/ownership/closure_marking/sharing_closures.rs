@@ -121,7 +121,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) view (as-str name)) (println view) (delay (fn () (len name))))"
+                "(let (name (str word) view (text-of name)) (println view) (delay (fn () (len name))))"
             ),
             [true]
         );
@@ -308,7 +308,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) kept (measuring name) early (force kept) size (delay (fn () (len name)))) (println early) size)"
+                "(let (name (str word) kept (measuring name) early (dispose kept) size (delay (fn () (len name)))) size)"
             ),
             [true]
         );
@@ -341,7 +341,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word) view (as-str name) size (delay (fn () (len name)))) size)"
+                "(let (name (str word) view (text-of name) size (delay (fn () (len name)))) size)"
             ),
             [true]
         );

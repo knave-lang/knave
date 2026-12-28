@@ -65,7 +65,7 @@ mod tests {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
-                "(let (name (str word)) (match (->glimpse :view (as-str name)) (kept (delay (fn () (len name))))))"
+                "(let (name (str word)) (match (->glimpse :view (text-of name)) (kept (delay (fn () (len name))))))"
             ),
             [true]
         );

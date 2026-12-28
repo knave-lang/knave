@@ -1,10 +1,12 @@
 use super::holdings::Holdings;
 use super::point_id::PointId;
+use super::temporary_scope::TemporaryScope;
 
 pub struct ReceivingCall {
     begun: PointId,
     made: PointId,
     called: Option<Box<Holdings>>,
+    left: Option<TemporaryScope>,
 }
 
 impl ReceivingCall {
@@ -14,6 +16,14 @@ impl ReceivingCall {
             begun,
             made,
             called: holds_something.then(|| Box::new(called.clone())),
+            left: None,
+        }
+    }
+
+    pub fn leaving_temporaries(self) -> Self {
+        Self {
+            left: Some(TemporaryScope::default()),
+            ..self
         }
     }
 
@@ -27,5 +37,13 @@ impl ReceivingCall {
 
     pub fn evaluates(&self, point: PointId) -> bool {
         self.begun < point && point < self.made
+    }
+
+    pub fn left(&self) -> Option<&TemporaryScope> {
+        self.left.as_ref()
+    }
+
+    pub fn left_mut(&mut self) -> Option<&mut TemporaryScope> {
+        self.left.as_mut()
     }
 }

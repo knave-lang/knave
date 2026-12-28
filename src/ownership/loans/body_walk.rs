@@ -1,3 +1,4 @@
+use super::access::Borrowing;
 use super::arm_entry::ArmEntry;
 use super::arm_exit::ArmExit;
 use super::body_builder::BodyBuilder;
@@ -15,6 +16,7 @@ use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
+use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::temporary::Temporary;
@@ -144,8 +146,7 @@ impl<'w> BodyWalk<'w> {
     fn borrowed(&mut self, kind: ReferenceKind, inner: &'w TypedExpr, at: PointId) -> Walked {
         let read = self.place_root(inner, at);
         if !inner.is_place() {
-            let temporary = Temporary::holding(&read.held, &inner.ty, read.end)
-                .map(Temporary::outliving_its_let);
+            let temporary = Temporary::holding(&read.held, &inner.ty, read.end);
             self.builder
                 .lender(read.end)
                 .receipts()
@@ -167,7 +168,7 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn field_read(&mut self, expr: &'w TypedExpr, owner: &'w TypedExpr, at: PointId) -> Walked {
-        let root = self.expr(LoanPlace::owner_at_the_root(owner), at);
+        let root = self.place_root(owner, at);
         let stored = self.rules().stored_references();
         let read = Walked::holding(root.end, stored.held_by(expr, root.held));
         match LoanPlace::of(expr).filter(|_| expr.ty.is_reference()) {
@@ -183,7 +184,9 @@ impl<'w> BodyWalk<'w> {
 
     fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {
         let point = self.builder.join(&[read.end]);
-        self.builder.lender(point).read(place, span);
+        self.builder
+            .lender(point)
+            .access(PlaceAccess::new(place, &Borrowing, span));
         Walked::holding(point, read.held)
     }
 
@@ -199,6 +202,7 @@ impl<'w> BodyWalk<'w> {
             TypedControl::Block(block) => self.block(block, at),
             TypedControl::If(condition, then, otherwise) => {
                 let decided = self.expr(condition, at);
+                self.end_statement(at, decided.end);
                 let branches = [
                     self.expr(then, decided.end),
                     self.expr(otherwise, decided.end),
@@ -248,8 +252,7 @@ impl<'w> BodyWalk<'w> {
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.expr_holding(expr, at);
-        let may_hide_a_borrow = self.rules.ties().may_hide_a_borrow(&expr.ty);
-        if may_hide_a_borrow || self.rules.borrow_holding_types().include(&expr.ty) {
+        if self.may_hold_a_borrow(&expr.ty) {
             walked.beneath(self.rules.kept_borrows().layers_coerced_away(expr))
         } else {
             Walked::at(walked.end)
@@ -266,18 +269,14 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                     let read = self.expr(value, walked.end);
                     let bound = self.moved_after(read, value);
                     self.builder.define(bound.end, binder, &bound.held);
-                    self.builder
-                        .lender(bound.end)
-                        .receipts()
-                        .end_let(walked.end, bound.end);
+                    self.end_let(binder, walked.end, bound.end);
                     Walked::at(bound.end)
                 }
                 TypedBodyItem::Expr(value) => {
                     let read = self.expr(value, walked.end);
-                    self.builder
-                        .lender(read.end)
-                        .receipts()
-                        .end_statement(walked.end, read.end);
+                    if !block.tail().is_some_and(|tail| std::ptr::eq(tail, value)) {
+                        self.end_statement(walked.end, read.end);
+                    }
                     read
                 }
             })

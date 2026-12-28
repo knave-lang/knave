@@ -10,6 +10,10 @@ pub trait CallTies {
         ClosureHolders::KnownToHold
     }
 
+    fn leaves_temporaries(&self, _callee: &TypedExpr) -> bool {
+        false
+    }
+
     fn may_hide_a_borrow(&self, _ty: &Type) -> bool {
         false
     }

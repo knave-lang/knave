@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::declarations::Declarations;
 use super::destructors::Destructors;
+use super::display::NameDisplay;
 use super::display::TypeDisplay;
 use super::problems::{DestructorProblems, DestructorSite, TraitNeededByBody};
 use super::ty::{GenericParam, Type};
@@ -128,7 +129,7 @@ impl<'a> DestructorCheck<'a> {
     fn site(&self, destructor: &TypedTraitImpl, head: BindingId) -> DestructorSite<'_> {
         DestructorSite {
             trait_name: self.name(destructor.trait_binding),
-            type_name: self.name(head),
+            type_name: NameDisplay::new(self.bindings).show(head),
             span: destructor.implementor_span,
         }
     }

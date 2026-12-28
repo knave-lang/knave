@@ -174,7 +174,7 @@ impl<'b, 'e, 'p> CarriedLocals<'b, 'e, 'p> {
         if carried.is_free() && !self.held.lend(&argument.value) {
             carried
         } else {
-            PassedBorrow::of(argument).around(carried)
+            PassedBorrow::of(self.functions.rules(), argument).around(carried)
         }
     }
 

@@ -99,6 +99,7 @@ impl<'b> LentLocalSearch<'_, '_, 'b> {
         match loan {
             Loan::Temporary(place) | Loan::Place(place, _) => self.lend(place),
             Loan::Operand(operand, _) => self.flow(operand),
+            Loan::Copied { value, .. } => self.flow(value),
             Loan::Called(called) => self.flow(called.closure),
             Loan::Through(borrow) => self.take(LendingExpression::new(borrow).loan_through()),
         }

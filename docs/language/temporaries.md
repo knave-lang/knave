@@ -54,6 +54,8 @@ So `(as-str (:r (->duo :l (peek (lock-it c)) :r (str "zz"))))` keeps the lock wh
 
 A `deref` that copies a borrow out of a temporary keeps what the borrow points into, as `(deref (ref (as-str (str "zz"))))` does.
 
+A `deref` that copies an item or a field out keeps only what that item or field borrows. So `(deref (ref (at (:r (->duo :l (peek (lock-it c)) :r (vec name))) 0)))` releases the lock when `name` is a `(ref str)`.
+
 A part that is a borrow of something else does not point into the value. So `(trim (:r (->duo :l (peek (lock-it c)) :r name)))` releases the lock when `name` is a `(ref str)`.
 
 A pattern does the same, so `(let-match ((pair _ k) (pair (peek (lock-it c)) name)) ...)` releases the lock before the body, whatever `k` holds.

@@ -151,6 +151,15 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
                 self.take(LendingExpression::new(borrow).loan_through());
                 self.path.pop();
             }
+            Loan::Copied {
+                reference,
+                value,
+                scope,
+            } => {
+                self.path.push(reference);
+                self.operand(value, scope);
+                self.path.pop();
+            }
             Loan::Called(called) => self.called_body(called),
         }
     }

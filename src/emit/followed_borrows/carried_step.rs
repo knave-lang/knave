@@ -1,10 +1,12 @@
 use super::carried_fields::CarriedFields;
 use super::followed_call::FollowedCall;
 use super::function_flows::FunctionFlows;
+use super::place_reads::PlaceReads;
 use crate::core::FieldLabel;
 use crate::emit::path_step::PathStep;
 use crate::ownership::{CarriedIterators, CarriedType};
-use crate::types::{LentPlaces, Type, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
+use crate::types::owners::WrittenBorrow;
+use crate::types::{Type, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
 
 mod place_use;
 
@@ -45,7 +47,7 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
             TypedExprKind::Control(_) | TypedExprKind::Infer(_) | TypedExprKind::Fn(_) => {
                 Some(carried)
             }
-            TypedExprKind::Borrow(_, place) => Some(Self::borrowed_from(place, carried)),
+            TypedExprKind::Borrow(_, place) => Some(self.borrowed_from(place, carried)),
             TypedExprKind::Deref(_) => Some(carried.dereferenced()),
             TypedExprKind::Variant(variant, values, order) => {
                 self.fields()
@@ -55,14 +57,14 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
                 .fields()
                 .built_struct((*owner, fields), child, &carried),
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.read((owner, label), &parent.ty, carried)
+                self.read(parent, (owner, label), carried)
             }
             _ => self.call(parent, child, carried),
         }
     }
 
-    fn borrowed_from(place: &TypedExpr, carried: CarriedType) -> CarriedType {
-        if !carried.is_free() && PlaceUse::is_a_field(place) {
+    fn borrowed_from(self, place: &TypedExpr, carried: CarriedType) -> CarriedType {
+        if !carried.is_free() && self.reads().read_a_place(place) {
             carried
         } else {
             carried.borrowed()
@@ -83,20 +85,15 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
 
     fn read(
         self,
+        read: &TypedExpr,
         (owner, label): (&TypedExpr, &FieldLabel),
-        read_type: &Type,
         carried: CarriedType,
     ) -> Option<CarriedType> {
-        if let TypedExprKind::Borrow(_, place) = &owner.kind {
-            return self.read((place, label), read_type, carried.dereferenced());
-        }
-        let carried = self.read_from(owner, carried);
-        let lends_the_whole_owner = (self.place_use == PlaceUse::Borrowed
-            || self.lends((owner, label), read_type))
-            && self.may_lend_whole(&owner.ty, &carried);
+        let (owner, carried) = self.read_from(owner, carried);
+        let lends_the_field = self.lends_the_field(read);
+        let lends_the_whole_owner = lends_the_field && self.may_lend_whole(&owner.ty, &carried);
         let field = self.fields().read(owner, label, carried)?;
-        let lends_a_held_part =
-            !field.is_free() && self.adds_a_reference((owner, label), read_type);
+        let lends_a_held_part = lends_the_field && !field.is_free();
         Some(if lends_the_whole_owner || lends_a_held_part {
             field.borrowed()
         } else {
@@ -104,12 +101,22 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
         })
     }
 
-    fn read_from(self, owner: &TypedExpr, carried: CarriedType) -> CarriedType {
-        if self.reads_a_place(owner) {
-            carried.dereferenced()
-        } else {
-            carried
+    fn read_from(self, owner: &TypedExpr, carried: CarriedType) -> (&TypedExpr, CarriedType) {
+        match WrittenBorrow::of(owner).map(WrittenBorrow::value) {
+            Some(item) if self.reads().read_an_item(item) => (item, carried),
+            Some(field) if PlaceUse::is_a_field(field) => (field, carried.dereferenced()),
+            Some(value) => self.read_from(value, carried.dereferenced()),
+            None if self.lends_the_field(owner) => (owner, carried.dereferenced()),
+            None => (owner, carried),
         }
+    }
+
+    fn lends_the_field(self, read: &TypedExpr) -> bool {
+        self.place_use.lends(read) || self.reads().lend_a_field(read)
+    }
+
+    fn reads(self) -> PlaceReads<'r, 'p> {
+        PlaceReads::new(self.known.rules())
     }
 
     fn may_lend_whole(self, owner: &Type, carried: &CarriedType) -> bool {
@@ -117,27 +124,6 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
             || matches!(carried, CarriedType::Reference(_))
             || (self.known.rules().held_borrows())
                 .drop_may_read(owner, CarriedIterators::of(carried).drop())
-    }
-
-    fn lends(self, (owner, label): (&TypedExpr, &FieldLabel), read_type: &Type) -> bool {
-        LentPlaces::new(self.known.rules().program()).lends_field(&owner.ty, &label.name, read_type)
-    }
-
-    fn reads_a_place(self, value: &TypedExpr) -> bool {
-        match &value.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
-                self.adds_a_reference((owner, label), &value.ty)
-            }
-            _ => false,
-        }
-    }
-
-    fn adds_a_reference(self, (owner, label): (&TypedExpr, &FieldLabel), read_type: &Type) -> bool {
-        let declared =
-            LentPlaces::new(self.known.rules().program()).declared_field(&owner.ty, &label.name);
-        self.place_use == PlaceUse::Borrowed
-            || declared
-                .is_some_and(|declared| declared.reference_depth() < read_type.reference_depth())
     }
 
     fn call(

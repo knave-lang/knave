@@ -61,7 +61,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         let is_a_reference = (path.last()).is_some_and(|temporary| temporary.ty.is_reference());
         if MethodReceivers::is_copied_out_of_a_borrow(path) {
             BorrowEnd::InPlace
-        } else if !self.leaves_lasting_values_in_place() {
+        } else if !self.leaves_lasting_values_in_place(path) {
             BorrowEnd::BeyondTheValue
         } else if is_a_reference {
             BorrowEnd::InPlace
@@ -77,7 +77,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         if self.lasts_as_long_as_its_owner(path) || self.is_an_item_of_a_called_closure(path) {
             return BorrowEnd::BeyondTheValue;
         }
-        if self.leaves_lasting_values_in_place() && self.outlasts_its_borrow(temporary, path) {
+        if self.leaves_lasting_values_in_place(path) && self.outlasts_its_borrow(temporary, path) {
             return BorrowEnd::InPlace;
         }
         if self.needs_no_following(temporary, path) {
@@ -96,7 +96,10 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
 
     fn needs_no_following(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
         let is_spared = self.spared == SparedTemporaries::Plain && self.drops_plainly(temporary);
-        is_spared || self.is_an_item(temporary) || self.needs_its_own_owner(temporary, path)
+        !MethodReceivers::is_copied_out_of_a_borrow(path)
+            && (is_spared
+                || self.is_an_item(temporary)
+                || self.needs_its_own_owner(temporary, path))
     }
 
     fn needs_its_own_owner(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
@@ -126,8 +129,10 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
         })
     }
 
-    fn leaves_lasting_values_in_place(self) -> bool {
-        self.spared == SparedTemporaries::None || self.names.leave_lasting_values_in_place()
+    fn leaves_lasting_values_in_place(self, path: &[&TypedExpr]) -> bool {
+        self.spared == SparedTemporaries::None
+            || self.names.leave_lasting_values_in_place()
+            || MethodReceivers::is_copied_out_of_a_borrow(path)
     }
 
     fn outlasts_its_borrow(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
@@ -323,6 +328,12 @@ mod tests {
             (defn bound-in-the-second-arm (n)
               (local x (match n (1 \"a\") (_ (local g (peek (make-file))) \"s\")))
               (len x))
+            (defstruct counted :file file :sizes (vec int))
+            (defn item-copied-out ()
+              (local x (deref (ref (at (:sizes (->counted :file (make-file) :sizes (vec 1 2))) 0)))) x)
+            (defn text-copied-out ()
+              (local x (deref (ref (ref (:text (->texted :file (make-file) :text \"a\")))))) (len x))
+            (defstruct texted :file file :text (ref str))
             (defn main ())";
 
         fn new() -> Self {
@@ -600,6 +611,15 @@ mod tests {
         let fixture = ReleaseFixture::new();
         let place = "(->opened :file (peek (make-file)))";
         assert!(fixture.releases("copied-out-of-a-borrow", place));
+    }
+
+    #[test]
+    fn a_part_that_a_deref_copies_out_of_a_written_borrow_releases_its_owner() {
+        let fixture = ReleaseFixture::new();
+        let counted = "(->counted :file (make-file) :sizes (vec 1 2))";
+        let texted = "(->texted :file (make-file) :text \"a\")";
+        assert!(fixture.releases("item-copied-out", counted));
+        assert!(fixture.releases("text-copied-out", texted));
     }
 
     #[test]

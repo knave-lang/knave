@@ -1,6 +1,7 @@
 use crate::emit::called_templates::CalledTemplates;
 use crate::emit::owner_rules::OwnerRules;
 use crate::emit::path_step::PathStep;
+use crate::types::owners::WrittenBorrow;
 use crate::types::{TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
 
 #[derive(Clone, Copy)]
@@ -28,6 +29,9 @@ impl<'r, 'p> ExtendedOwner<'r, 'p> {
         let Some((temporary, outside)) = path.split_last() else {
             return false;
         };
+        if Self::is_a_borrow(temporary) {
+            return self.each_extends(path);
+        }
         let values = if self.is_a_part(temporary) {
             path
         } else {
@@ -65,6 +69,7 @@ impl<'r, 'p> ExtendedOwner<'r, 'p> {
             TypedExprKind::Borrow(..)
             | TypedExprKind::Variant(..)
             | TypedExprKind::Struct(TypedStructExpr::New(..)) => true,
+            TypedExprKind::Deref(reference) => WrittenBorrow::of(reference).is_some(),
             TypedExprKind::Control(TypedControl::Block(block)) => {
                 block.tail().is_some_and(|tail| std::ptr::eq(tail, step[1]))
             }

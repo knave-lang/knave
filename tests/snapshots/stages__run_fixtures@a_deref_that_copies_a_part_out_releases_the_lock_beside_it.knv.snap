@@ -1,0 +1,33 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_deref_that_copies_a_part_out_releases_the_lock_beside_it.knv
+---
+let17
+localh-j7
+let-matchh-j17
+match27
+leth-j7
+local57
+let-matchh-j17
+matchh-j7
+leth-j7
+local57
+let-matchh-j17
+matchh-j7
+letq22
+localq22
+let-matchq212
+matchq12
+leth-j7
+localh-j7
+matchh-j17
+looph-j7
+droplet2
+bodyh-j
+droplocal2
+bodyh-j
+droplet-match2
+body11
+dropmatch2
+bodyh-j

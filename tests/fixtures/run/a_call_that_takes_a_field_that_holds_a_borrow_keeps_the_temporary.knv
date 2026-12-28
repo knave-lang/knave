@@ -1,0 +1,53 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct (nest a)
+  :in a)
+
+(type guard-beside
+  (where ('a 'b)
+    (fn ((ref 'a guard) (ref 'b str))
+      (ref 'a guard))))
+
+(defn guard-beside (g _) g)
+
+(type fields-that-hold-a-lock (fn (cell) unit))
+
+(defn fields-that-hold-a-lock (c)
+  (let (g (peek (:l (->duo :l (peek (lock-it c)) :r 1))))
+    (println "let" (held g) (free? c)))
+  (do
+    (local g
+      (guard-beside (:l (->duo :l (peek (lock-it c)) :r 1))
+                    "x"))
+    (println "local" (held g) (free? c)))
+  (match (peek (:l (:in (->nest :in (->duo :l (peek (lock-it c)) :r 1)))))
+    (g (println "match" (held g) (free? c))))
+  (println "end" (free? c)))
+
+(defn main ()
+  (fields-that-hold-a-lock (new-cell)))

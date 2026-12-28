@@ -11,6 +11,7 @@ mod function_choices;
 mod function_flows;
 mod passed_borrow;
 mod pattern_reach;
+mod place_reads;
 
 pub use borrow_flows::{BorrowFlows, BoundValue};
 pub use borrow_reach::{BorrowReach, ReachedPlaces};

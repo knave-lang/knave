@@ -1,4 +1,5 @@
 use super::loan::Loan;
+use super::temporary_scope::TemporaryScope;
 use crate::types::{TypedExpr, TypedExprKind};
 
 #[derive(Clone, Copy)]
@@ -12,6 +13,21 @@ impl<'e> WrittenBorrow<'e> {
             TypedExprKind::Borrow(_, value) => Some(Self { value }),
             _ => None,
         }
+    }
+
+    pub fn copied_loan(reference: &'e TypedExpr, scope: TemporaryScope) -> Loan<'e> {
+        match Self::of(reference) {
+            Some(borrow) => Loan::Copied {
+                reference,
+                value: borrow.value,
+                scope,
+            },
+            None => Loan::Operand(reference, TemporaryScope::Statement),
+        }
+    }
+
+    pub fn value(self) -> &'e TypedExpr {
+        self.value
     }
 
     pub fn temporary(self) -> Option<&'e TypedExpr> {

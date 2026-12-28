@@ -46,6 +46,11 @@
       (push! seen (echo (as-str own))))
     (len seen)))
 
+(def kept-by-the-value
+  (do
+    (local own (str "Zoe"))
+    (vec (shown (as-str own)))))
+
 (def change-beside-a-borrow
   (do
     (local names (vec "Zoe"))
@@ -57,4 +62,5 @@
   (println temporary-in-a-branch temporary-in-an-arm)
   (println temporary-in-a-push temporary-in-a-recur)
   (println local-of-a-block binder-of-an-arm)
-  (println closure-over-a-local change-beside-a-borrow))
+  (println closure-over-a-local change-beside-a-borrow)
+  (println (len kept-by-the-value)))

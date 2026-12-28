@@ -71,22 +71,15 @@ impl<'w> BodyWalk<'w> {
         .walk(lambda)
     }
 
-    pub fn walk(self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
-        self.walk_block(&lambda.body)
-    }
-
-    pub fn walk_value(mut self, value: &'w TypedExpr) -> BodyFacts<'w> {
-        if let TypedExprKind::Control(TypedControl::Block(block)) = &value.kind {
-            return self.walk_block(block);
-        }
-        let tail = self.expr(value, PointId::ENTRY);
+    pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
+        let form = ScopeForm::of_block(&lambda.body, self.rules);
+        self.builder.scopes().enter(form);
+        let tail = BlockWalk::new(&mut self).items(&lambda.body, PointId::ENTRY);
         self.builder.into_facts(tail.held, self.closures)
     }
 
-    fn walk_block(mut self, block: &'w TypedBlock) -> BodyFacts<'w> {
-        let form = ScopeForm::of_block(block, self.rules);
-        self.builder.scopes().enter(form);
-        let tail = BlockWalk::new(&mut self).items(block, PointId::ENTRY);
+    pub fn walk_value(mut self, value: &'w TypedExpr) -> BodyFacts<'w> {
+        let tail = self.expr(value, PointId::ENTRY);
         self.builder.into_facts(tail.held, self.closures)
     }
 

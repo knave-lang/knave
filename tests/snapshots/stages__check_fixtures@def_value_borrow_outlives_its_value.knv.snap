@@ -98,14 +98,28 @@ error[L0525]: `own` is dropped while a borrow of it is still in use
    = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
    = note: run `knave doc L0525` for an explanation
 
-error[L0518]: `names` changes while `lent` still borrows it
-  --> check/def_value_borrow_outlives_its_value.knv:53:12
+error[L0525]: `own` is dropped while a borrow of it is still in use
+  --> check/def_value_borrow_outlives_its_value.knv:52:25
    |
-52 |     (local lent (ref names))
+51 |     (local own (str "Zoe"))
+   |            --- this local is dropped at the end of its block
+52 |     (vec (shown (as-str own)))))
+   |                 --------^^^-
+   |                 |       |
+   |                 |       this borrows `own`
+   |                 the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind `own` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0518]: `names` changes while `lent` still borrows it
+  --> check/def_value_borrow_outlives_its_value.knv:58:12
+   |
+57 |     (local lent (ref names))
    |                      ----- `lent` borrows `names` here
-53 |     (push! names "Bo")
+58 |     (push! names "Bo")
    |            ^^^^^ `names` changes here
-54 |     (len lent)))
+59 |     (len lent)))
    |          ---- `lent` is used here, after the change
    |
    = help: finish using `lent` before changing `names`, or copy what you need out of `names` first

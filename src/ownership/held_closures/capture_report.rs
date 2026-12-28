@@ -5,6 +5,7 @@ use super::given_kinds::GivenKinds;
 use super::own_bindings::OwnBindings;
 use crate::core::BindingId;
 use crate::source::Span;
+use crate::types::closures::FirstCaptures;
 use crate::types::{ClosureKind, TypedLambda};
 
 #[derive(Clone, Copy)]
@@ -91,11 +92,9 @@ impl CaptureReport {
     }
 
     pub(super) fn capture(&self) -> Option<BindingId> {
-        match self.kind() {
-            ClosureKind::Fn => None,
-            ClosureKind::FnMut => self.changed.keys().next().copied(),
-            ClosureKind::FnOnce => self.moved.keys().next().copied(),
-        }
+        let changed = self.changed.keys().next().copied();
+        let moved = self.moved.keys().next().copied();
+        FirstCaptures::new(changed, moved).behind(self.kind())
     }
 
     pub(in crate::ownership) fn write_to(&self, lambda: &mut TypedLambda) {

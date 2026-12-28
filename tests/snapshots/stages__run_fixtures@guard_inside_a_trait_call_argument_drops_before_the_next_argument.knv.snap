@@ -1,0 +1,93 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/guard_inside_a_trait_call_argument_drops_before_the_next_argument.knv
+---
+do
+grablocal do
+droplocal do
+many
+call
+2
+grablocal if
+droplocal if
+many
+call
+3
+match3
+grablocal match
+droplocal match
+many
+call
+4
+grablocal held
+droplocal held
+many
+call
+5
+do
+grabfield do
+dropfield do
+many
+call
+2
+grabfield if
+dropfield if
+many
+call
+3
+match3
+grabfield match
+dropfield match
+many
+call
+4
+grabfield held
+dropfield held
+many
+call
+5
+do
+grabstruct do
+dropstruct do
+many
+call
+5
+grabstruct if
+dropstruct if
+many
+call
+5
+match3
+grabstruct match
+dropstruct match
+many
+call
+5
+grabstruct held
+dropstruct held
+many
+call
+5
+do
+grabtype parameter do
+droptype parameter do
+many
+call
+5
+grabtype parameter if
+droptype parameter if
+many
+call
+5
+match3
+grabtype parameter match
+droptype parameter match
+many
+call
+5
+grabtype parameter held
+droptype parameter held
+many
+call
+5

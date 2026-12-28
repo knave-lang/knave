@@ -1,0 +1,174 @@
+(defstruct guard
+  :name string)
+
+(impl destructor guard
+  (drop (g) (println "drop" (:name g))))
+
+(type grab!
+  (where ('a)
+    (fn ((mut 'a (vec int)) (ref guard))
+      (mut 'a (vec int)))))
+
+(defn grab! (xs g)
+  (println "grab" (:name g))
+  (push! xs 1)
+  xs)
+
+(deftrait measured
+  (many (fn ((ref self)) int)))
+
+(deftrait shaped
+  (extend!
+    (fn ((mut self) (mut (vec int)) int)
+      int)))
+
+(impl measured (vec int)
+  (many (c)
+    (println "many")
+    (len c)))
+
+(impl shaped (vec int)
+  (extend! (c xs n)
+    (println "call")
+    (push! c n)
+    (push! xs n)
+    n))
+
+(defstruct crate
+  :weight int)
+
+(impl measured crate
+  (many (c)
+    (println "many")
+    (:weight c)))
+
+(impl shaped crate
+  (extend! (c xs n)
+    (println "call")
+    (set! (:weight c) n)
+    (push! xs n)
+    n))
+
+(defstruct holder
+  :items (vec int))
+
+(type extend-items!
+  (fn ((mut holder)) unit))
+
+(defn extend-items! (held-items)
+  (local xs (vec 1))
+  (local zs (vec 1 2 3))
+  (println (extend! (:items held-items)
+                    (do
+                      (println "do")
+                      (grab! (mut xs)
+                             (ref (->guard :name (str "field do")))))
+                    (many (:items held-items))))
+  (println (extend! (:items held-items)
+                    (if (> (len zs) 1)
+                      (grab! (mut xs)
+                             (ref (->guard :name (str "field if"))))
+                      (mut xs))
+                    (many (:items held-items))))
+  (println (extend! (:items held-items)
+                    (match (pair 1 2)
+                      ((pair a b)
+                       (println "match" (+ a b))
+                       (grab! (mut xs)
+                              (ref (->guard :name (str "field match"))))))
+                    (many (:items held-items))))
+  (println (extend! (:items held-items)
+                    (do
+                      (local held (->guard :name (str "field held")))
+                      (grab! (mut xs) (ref held)))
+                    (many (:items held-items)))))
+
+(type extend-any!
+  (where ((a shaped measured))
+    (fn ((mut a)) unit)))
+
+(defn extend-any! (item)
+  (local xs (vec 1))
+  (local zs (vec 1 2 3))
+  (println (extend! item
+                    (do
+                      (println "do")
+                      (grab! (mut xs)
+                             (ref (->guard :name (str "type parameter do")))))
+                    (many item)))
+  (println (extend! item
+                    (if (> (len zs) 1)
+                      (grab! (mut xs)
+                             (ref (->guard :name (str "type parameter if"))))
+                      (mut xs))
+                    (many item)))
+  (println (extend! item
+                    (match (pair 1 2)
+                      ((pair a b)
+                       (println "match" (+ a b))
+                       (grab! (mut xs)
+                              (ref (->guard :name (str
+                                                    "type parameter match"))))))
+                    (many item)))
+  (println (extend! item
+                    (do
+                      (local held (->guard :name (str "type parameter held")))
+                      (grab! (mut xs) (ref held)))
+                    (many item))))
+
+(defn main ()
+  (local xs (vec 1))
+  (local zs (vec 1 2 3))
+  (local ys (vec 1 2))
+  (println (extend! ys
+                    (do
+                      (println "do")
+                      (grab! (mut xs)
+                             (ref (->guard :name (str "local do")))))
+                    (many ys)))
+  (println (extend! ys
+                    (if (> (len zs) 1)
+                      (grab! (mut xs)
+                             (ref (->guard :name (str "local if"))))
+                      (mut xs))
+                    (many ys)))
+  (println (extend! ys
+                    (match (pair 1 2)
+                      ((pair a b)
+                       (println "match" (+ a b))
+                       (grab! (mut xs)
+                              (ref (->guard :name (str "local match"))))))
+                    (many ys)))
+  (println (extend! ys
+                    (do
+                      (local held (->guard :name (str "local held")))
+                      (grab! (mut xs) (ref held)))
+                    (many ys)))
+  (local held-items (->holder :items (vec 1 2)))
+  (extend-items! (mut held-items))
+  (local c (->crate :weight 5))
+  (println (extend! c
+                    (do
+                      (println "do")
+                      (grab! (mut xs)
+                             (ref (->guard :name (str "struct do")))))
+                    (many c)))
+  (println (extend! c
+                    (if (> (len zs) 1)
+                      (grab! (mut xs)
+                             (ref (->guard :name (str "struct if"))))
+                      (mut xs))
+                    (many c)))
+  (println (extend! c
+                    (match (pair 1 2)
+                      ((pair a b)
+                       (println "match" (+ a b))
+                       (grab! (mut xs)
+                              (ref (->guard :name (str "struct match"))))))
+                    (many c)))
+  (println (extend! c
+                    (do
+                      (local held (->guard :name (str "struct held")))
+                      (grab! (mut xs) (ref held)))
+                    (many c)))
+  (extend-any! (mut c)))

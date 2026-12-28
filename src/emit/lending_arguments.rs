@@ -20,17 +20,16 @@ impl<'a> LendingArguments<'a> {
     pub(super) fn need_a_match(&self, conflicting: &[usize], movable: &[usize]) -> bool {
         self.any(conflicting, |ty| self.hides_its_borrow(ty))
             || self.result_may_lend() && self.any(movable, |ty| self.may_lend(ty))
-            || self.drop_a_temporary_visibly(movable)
+            || self.any_holds_a_visible_drop(movable.iter().copied())
     }
 
     pub(super) fn hold_a_visible_drop(&self) -> bool {
-        let drops = VisibleDrops::new(self.program);
-        (0..self.call.arguments.len()).any(|position| drops.occur_in_argument(self.call, position))
+        self.any_holds_a_visible_drop(0..self.call.arguments.len())
     }
 
-    fn drop_a_temporary_visibly(&self, positions: &[usize]) -> bool {
+    fn any_holds_a_visible_drop(&self, mut positions: impl Iterator<Item = usize>) -> bool {
         let drops = VisibleDrops::new(self.program);
-        (positions.iter()).any(|position| drops.follow_argument(self.call, *position))
+        positions.any(|position| drops.occur_in_argument(self.call, position))
     }
 
     fn any(&self, positions: &[usize], holds: impl Fn(&Type) -> bool) -> bool {

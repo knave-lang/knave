@@ -5,7 +5,6 @@ use crate::types::{
 };
 
 pub(super) struct VisibleDrops<'p> {
-    program: &'p TypedProgram,
     plain: PlainValues<'p>,
     taken: TakenArguments<'p>,
 }
@@ -13,41 +12,19 @@ pub(super) struct VisibleDrops<'p> {
 impl<'p> VisibleDrops<'p> {
     pub(super) fn new(program: &'p TypedProgram) -> Self {
         Self {
-            program,
             plain: PlainValues::new(program),
             taken: TakenArguments::new(program),
         }
-    }
-
-    pub(super) fn follow_argument(&self, call: PassedCall, position: usize) -> bool {
-        self.start_at(call, position) || self.follow(&call.arguments[position].value)
     }
 
     pub(super) fn occur_in_argument(&self, call: PassedCall, position: usize) -> bool {
         self.start_at(call, position) || self.occur_in(&call.arguments[position].value)
     }
 
-    fn follow(&self, value: &TypedExpr) -> bool {
-        self.parts_lasting_with(value).is_some_and(|parts| {
-            self.start_in(value) || (parts.into_iter()).any(|part| self.follow(part))
-        })
-    }
-
     fn occur_in(&self, value: &TypedExpr) -> bool {
         self.start_in(value)
             || self.plain.leave_out_a_local_of(value)
             || (value.children().into_iter()).any(|part| self.occur_in(part))
-    }
-
-    fn parts_lasting_with<'e>(&self, value: &'e TypedExpr) -> Option<Vec<&'e TypedExpr>> {
-        match &value.kind {
-            TypedExprKind::Fn(_)
-            | TypedExprKind::Control(TypedControl::Block(_) | TypedControl::If(..)) => None,
-            TypedExprKind::Control(TypedControl::Match(matched)) => {
-                (matched.sole_sure_arm(self.program).is_none()).then(|| vec![&*matched.value])
-            }
-            _ => Some(value.children()),
-        }
     }
 
     fn start_in(&self, value: &TypedExpr) -> bool {
@@ -138,23 +115,7 @@ mod tests {
             (type stepped (fn (int int) int))
             (defn stepped (_a n) n)";
 
-        fn follows(callee: &str, argument: &str) -> bool {
-            Self::finds(callee, argument, |drops, call| {
-                drops.follow_argument(call, 0)
-            })
-        }
-
-        fn occurs(argument: &str) -> bool {
-            Self::finds("stepped", argument, |drops, call| {
-                drops.occur_in_argument(call, 0)
-            })
-        }
-
-        fn finds(
-            callee: &str,
-            argument: &str,
-            search: impl Fn(&VisibleDrops, PassedCall) -> bool,
-        ) -> bool {
+        fn occurs(callee: &str, argument: &str) -> bool {
             let fixture = TypedProgramFixture::new(&format!(
                 "{} (type probe (fn ((ref guard) (vec int)) (option int)))
                  (defn probe (lent xs) (local lent-guard (made)) (local add-one (adder 1)) (local n ({callee} {argument} 1)) (some n))
@@ -162,7 +123,7 @@ mod tests {
                 Self::DECLARATIONS
             ));
             let call = PassedCall::of(fixture.last_let_value("probe")).expect("a call");
-            search(&VisibleDrops::new(fixture.program()), call)
+            VisibleDrops::new(fixture.program()).occur_in_argument(call, 0)
         }
     }
 
@@ -188,14 +149,14 @@ mod tests {
             "(held-id (assoc (held) :id 3))",
             "(apply (ref (fn (n) (+ n (:id lent-guard)))))",
         ] {
-            assert!(DropFixture::follows("stepped", argument), "{argument}");
+            assert!(DropFixture::occurs("stepped", argument), "{argument}");
         }
-        assert!(DropFixture::follows("shown", "(ref (made))"));
-        assert!(DropFixture::follows("shown", "(made)"));
+        assert!(DropFixture::occurs("shown", "(ref (made))"));
+        assert!(DropFixture::occurs("shown", "(made)"));
     }
 
     #[test]
-    fn a_value_that_the_statement_does_not_drop_is_passed_over() {
+    fn a_value_that_no_part_of_the_argument_drops_is_passed_over() {
         for argument in [
             "1",
             "(len xs)",
@@ -205,19 +166,16 @@ mod tests {
             "(text-length (ref (str \"a\")))",
             "(text-length (ref (label)))",
             "(count (filter (iter xs) (fn (n) (> (deref n) 1))))",
-            "(do (id-of (ref (made))))",
-            "(if (> (id-of (ref (made))) 1) (id-of (ref (made))) 2)",
-            "(match (id-of (ref (made))) (n (+ n 1)))",
             "((fn (n) n) 1)",
             "(apply (ref twice))",
             "(apply (ref (fn (n) (+ n (len xs)))))",
             "(apply-held (ref (some twice)))",
         ] {
-            assert!(!DropFixture::follows("stepped", argument), "{argument}");
+            assert!(!DropFixture::occurs("stepped", argument), "{argument}");
         }
-        assert!(!DropFixture::follows("listed", "(vec (made))"));
-        assert!(!DropFixture::follows("paired", "(pair (made) 1)"));
-        assert!(!DropFixture::follows("shown", "lent"));
+        assert!(!DropFixture::occurs("listed", "(vec (made))"));
+        assert!(!DropFixture::occurs("paired", "(pair (made) 1)"));
+        assert!(!DropFixture::occurs("shown", "lent"));
     }
 
     #[test]
@@ -240,7 +198,7 @@ mod tests {
             "(match lent-guard (g (id-of g)))",
             "(match (pair (made) 1) ((pair g n) (+ n (id-of g))))",
         ] {
-            assert!(DropFixture::occurs(argument), "{argument}");
+            assert!(DropFixture::occurs("stepped", argument), "{argument}");
         }
         for argument in [
             "(do (println (len xs)) (taken (made)))",
@@ -248,7 +206,7 @@ mod tests {
             "(match (id-of lent) (n (+ n 1)))",
             "(do (local g lent) (local t (str \"a\")) (+ (len t) (id-of g)))",
         ] {
-            assert!(!DropFixture::occurs(argument), "{argument}");
+            assert!(!DropFixture::occurs("stepped", argument), "{argument}");
         }
     }
 }

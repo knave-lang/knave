@@ -56,7 +56,7 @@ A `match`, which keeps temporaries until the statement ends, binds the arguments
 
 - The method's result may borrow from a computed argument.
 - A computed argument is an iterator or a function.
-- An argument holds a temporary with a destructor, or of a Rust type whose drop is unknown: `(weigh! c (id-of (ref (make "a"))) (size c))` emits `match (id_of(&make("a")), Shaped::size(&c)) { .. }`.
+- An argument holds, at any depth, a value with a destructor, or of a Rust type whose drop is unknown: `(weigh! c (id-of (ref (make "a"))) (size c))` emits `match (id_of(&make("a")), Shaped::size(&c)) { .. }`.
 
 That `match` gives a value around a function its parameter's type with `std::convert::identity`.
 

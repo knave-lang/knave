@@ -34,4 +34,9 @@
   (println (weigh! xs
                    (count (filter (iter xs)
                             (fn (n) (> (deref n) 1))))
+                   (size xs)))
+  (println (weigh! xs
+                   (do
+                     (println "text")
+                     (text-length (as-str (str "a" "b"))))
                    (size xs))))

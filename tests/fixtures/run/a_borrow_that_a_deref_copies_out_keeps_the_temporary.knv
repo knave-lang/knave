@@ -1,0 +1,76 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def beside
+  (rust "{{ let _ = {0}; {1} }}"
+    (where ('a 'b)
+      (fn ((ref 'a guard) (ref 'b str))
+        (ref 'b str)))))
+
+(type parts
+  (where ('a)
+    (fn ((ref 'a str)) (vec (ref 'a str)))))
+
+(defn parts (text)
+  (collect (split text "-")))
+
+(type copied-parts (fn (i64) unit))
+
+(defn copied-parts (n)
+  (let (t (deref (unwrap (first (parts (as-str (str "a-b" n)))))))
+    (println "let" t))
+  (local last-part
+    (deref (unwrap (last (parts (as-str (str "a-b" n)))))))
+  (println "local" last-part)
+  (let-match ((pair t k) (pair (deref (unwrap (first (parts (as-str (str "a-b"
+                                                                         n))))))
+                               1))
+    (println "let-match" t k))
+  (match (pair (deref (ref (at (parts (as-str (str "a-b" n))) 1)))
+               1)
+    ((pair t k) (println "match" t k)))
+  (loop (t (deref (unwrap (get (parts (as-str (str "a-b" n))) 0))))
+    (println "loop" t))
+  ((fn (t) (println "closure" t))
+   (deref (unwrap (first (parts (as-str (str "a-b" n)))))))
+  (let (t (deref (ref (as-str (str "zz" n)))))
+    (println "short" t))
+  (let (t ((fn ()
+             (deref (unwrap (get (hash-map "k" (as-str (str "zz" n)))
+                                 "k"))))))
+    (println "called" t)))
+
+(type copied-locks (fn (cell) unit))
+
+(defn copied-locks (c)
+  (let (g (deref (ref (peek (lock-it c)))))
+    (println "held" (held g) (free? c)))
+  (println "after" (free? c))
+  (loop (t (deref (unwrap (first (parts (beside (peek (lock-it c)) "x-y"))))))
+    (println "left out" t (free? c)))
+  (let (n (deref (ref (held (lock-it c)))))
+    (println "number" n (free? c))))
+
+(defn main ()
+  (copied-parts 2)
+  (copied-locks (new-cell)))

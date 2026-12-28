@@ -48,6 +48,8 @@ A value that is built in place lives as long as a borrow that points into it, an
 
 So `(as-str (:r (->duo :l (peek (lock-it c)) :r (str "zz"))))` keeps the lock while the text is in use, because the text is inside the struct that also borrows the lock.
 
+A `deref` that copies a borrow out of a temporary keeps what the borrow points into. So the text of `(deref (ref (as-str (str "zz"))))` lasts as long as a name uses it. A `deref` that copies a number out keeps nothing.
+
 A part that is a borrow of something else does not point into the value. So `(trim (:r (->duo :l (peek (lock-it c)) :r name)))` releases the lock when `name` is a `(ref str)`.
 
 A pattern does the same, so `(let-match ((pair _ k) (pair (peek (lock-it c)) name)) ...)` releases the lock before the body, whatever `k` holds.

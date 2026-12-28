@@ -13,6 +13,7 @@ mod mentioned_locals;
 mod moving_owners;
 mod plain_drop;
 mod temporary_scope;
+mod written_borrow;
 
 pub use block_loans::BlockLoans;
 pub use built_parts::BuiltParts;
@@ -28,3 +29,4 @@ pub use mentioned_locals::MentionedLocals;
 pub use moving_owners::{MovingOwner, MovingOwners, PassingCaller, UseKind};
 pub use plain_drop::PlainDrop;
 pub use temporary_scope::TemporaryScope;
+pub use written_borrow::WrittenBorrow;

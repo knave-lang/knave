@@ -33,6 +33,8 @@ Text prints as `str` in every representation: a view, owned text and any shared 
 
 Where one diagnostic names two types from different modules that share a name, it writes each one's module path before the name, as in ``expected `map/point`, found `screen/point` ``. The title, the labels, the notes and the helps of the diagnostic count together. The names of the other types stay bare.
 
+A `type` line that a help suggests also keeps bare names, because a written type cannot hold a module path.
+
 Where an error sets types side by side and two of them would still print alike, it spells each one's representation as a program writes it, `(own str)` for owned text and `(ref str)` for a view.
 
 Those types are the two sides of an `L0401`, as in ``expected `str`, found `(own str)` ``, the two function types of an `L0507` and of a changed copy's label, the two growing types that an `L0473` note names, and the reads an `L0407` note lists for each struct.

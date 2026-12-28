@@ -9,6 +9,10 @@ impl TypePaster {
         PastedType::new(Self::representation(display).show(pasted))
     }
 
+    pub fn paste_in_signature(display: &TypeDisplay<'_>, pasted: &Type) -> PastedType {
+        Self::paste(&display.outside_messages(), pasted)
+    }
+
     fn representation<'a>(display: &TypeDisplay<'a>) -> TypeDisplay<'a> {
         display.with_text(TextSpelling::Representation)
     }

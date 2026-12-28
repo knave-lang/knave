@@ -1,0 +1,11 @@
+(use push_target_beside_a_same_named_pushed_item/map origin)
+
+(defstruct point
+  :y i64)
+
+(defn add-point! (places)
+  (push! places (origin)))
+
+(defn main ()
+  (local place (->point 1))
+  (add-point! (mut place)))

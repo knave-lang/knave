@@ -10,7 +10,7 @@ error[L0515]: `climb!` changes its argument, but this call passes it a copy
    |   -------------------- this would change only the copy
 ...
 13 |   (take-both climb! (summit) (origin)))
-   |              ^^^^^^ this parameter expects `changing_function_of_same_named_types/map/point`, and `climb!` takes `(mut changing_function_of_same_named_types/map/point)`
+   |              ^^^^^^ this parameter expects `point`, and `climb!` takes `(mut point)`
    |
-   = help: to change a copy on purpose, write `(type climb! (fn (changing_function_of_same_named_types/map/point changing_function_of_same_named_types/screen/point) unit))`, or wrap the body in `(let (from from) ...)`
+   = help: to change a copy on purpose, write `(type climb! (fn (point point) unit))`, or wrap the body in `(let (from from) ...)`
    = note: run `knave doc L0515` for an explanation

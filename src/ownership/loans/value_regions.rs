@@ -24,7 +24,7 @@ impl ValueRegions {
             .entry(binding)
             .or_default()
             .extend(held.values());
-        self.captures.extend(held.captures());
+        self.captures.extend(held.as_ref());
     }
 
     pub fn store(&mut self, binding: BindingId, loan: LoanId) -> bool {

@@ -17,7 +17,7 @@ impl<'w> ArmExit<'w> {
     }
 
     pub fn holds_nothing(&self) -> bool {
-        self.held == Holdings::default()
+        self.held.is_empty()
     }
 
     pub fn outlived_binders(

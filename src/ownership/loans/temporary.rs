@@ -12,8 +12,7 @@ pub struct Temporary {
 
 impl Temporary {
     pub fn holding(held: &Holdings, ty: &Type, made: PointId) -> Option<Self> {
-        let holds_something = *held != Holdings::default();
-        holds_something.then(|| Self {
+        (!held.is_empty()).then(|| Self {
             made,
             ty: ty.clone(),
             held: held.clone(),

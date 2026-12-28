@@ -73,8 +73,8 @@ impl Holdings {
         }
     }
 
-    pub fn captures(&self) -> &CaptureSets {
-        &self.captures
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
     }
 
     pub fn loans(&self) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
@@ -93,6 +93,12 @@ impl Holdings {
             .iter()
             .filter_map(|value| Some(value.moved_to(moved(value.placement())?)))
             .collect()
+    }
+}
+
+impl AsRef<CaptureSets> for Holdings {
+    fn as_ref(&self) -> &CaptureSets {
+        &self.captures
     }
 }
 

@@ -11,11 +11,10 @@ pub struct ReceivingCall {
 
 impl ReceivingCall {
     pub fn new(begun: PointId, made: PointId, called: &Holdings) -> Self {
-        let holds_something = *called != Holdings::default();
         Self {
             begun,
             made,
-            called: holds_something.then(|| Box::new(called.clone())),
+            called: (!called.is_empty()).then(|| Box::new(called.clone())),
             left: None,
         }
     }

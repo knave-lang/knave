@@ -5,6 +5,7 @@ mod failing_definitions;
 mod final_errors;
 mod held_refusals;
 mod ownership_run;
+mod refused;
 mod refused_check;
 mod refused_program;
 mod refused_typing;
@@ -257,7 +258,9 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     ) -> Result<CheckedProgram, RefusedCheck> {
         let copying = inherited.joined_by_copies_of(&self.learned.copies);
         (self.typed_and_owned(inherited)).or_else(|refused| match copying {
-            Some(copying) => self.typed_and_owned(copying).map_err(|_| refused),
+            Some(copying) => {
+                (self.typed_and_owned(copying)).map_err(|later| refused.unless_only_typed_in(later))
+            }
             None => Err(refused),
         })
     }

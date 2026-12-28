@@ -1,11 +1,9 @@
 use super::checked_program::CheckedProgram;
+use super::refused::Refused;
 use super::refused_typing::RefusedTyping;
 use crate::types::{InferredCopies, LearnedFacts, RefusedRun};
 
-pub(super) enum RefusedCheck {
-    Typing(RefusedTyping),
-    Ownership(Box<CheckedProgram>),
-}
+pub(super) type RefusedCheck = Refused<RefusedTyping, Box<CheckedProgram>>;
 
 impl RefusedCheck {
     pub(super) fn unless_owned(checked: CheckedProgram) -> Result<CheckedProgram, Self> {

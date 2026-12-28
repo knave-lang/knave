@@ -1,0 +1,79 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_result_outlives_a_temporary.knv
+---
+error[L0512]: cannot pass a borrow of a temporary value to `shown`
+ --> check/closure_result_outlives_a_temporary.knv:5:21
+  |
+3 |     (fn ((name (ref str))) name))
+  |          ---------------- `shown` ties this parameter to its result, so it needs a borrow that outlives the function
+4 |   (println (if (> (len "mm") 1)
+5 |              (shown (as-str (str "Zoe")))
+  |                     ^^^^^^^^-----------^
+  |                     |       |
+  |                     |       this temporary value is dropped at the end of the statement
+  |                     this borrows a temporary value
+  |
+  = help: define `shown` with `defn`, where its result can borrow from its argument
+  = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a temporary value to `shown`
+  --> check/closure_result_outlives_a_temporary.knv:12:31
+   |
+10 |     (fn ((name (ref str))) name))
+   |          ---------------- `shown` ties this parameter to its result, so it needs a borrow that outlives the function
+11 |   (println (match (some 1)
+12 |              ((some _) (shown (as-str (str "Zoe"))))
+   |                               ^^^^^^^^-----------^
+   |                               |       |
+   |                               |       this temporary value is dropped at the end of the statement
+   |                               this borrows a temporary value
+   |
+   = help: define `shown` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a temporary value to `shown`
+  --> check/closure_result_outlives_a_temporary.knv:20:21
+   |
+17 |     (fn ((name (ref str))) name))
+   |          ---------------- `shown` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+20 |              (shown (as-str (str "Zoe"))))))
+   |                     ^^^^^^^^-----------^
+   |                     |       |
+   |                     |       this temporary value is dropped at the end of the statement
+   |                     this borrows a temporary value
+   |
+   = help: define `shown` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a temporary value to `shown`
+  --> check/closure_result_outlives_a_temporary.knv:27:17
+   |
+24 |     (fn ((name (ref str))) name))
+   |          ---------------- `shown` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+27 |          (shown (as-str (str "Zoe"))))
+   |                 ^^^^^^^^-----------^
+   |                 |       |
+   |                 |       this temporary value is dropped at the end of the statement
+   |                 this borrows a temporary value
+   |
+   = help: define `shown` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a temporary value to `shown`
+  --> check/closure_result_outlives_a_temporary.knv:37:30
+   |
+32 |     (fn ((name (ref str))) name))
+   |          ---------------- `shown` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+37 |                       (shown (as-str (str "Zoe"))))
+   |                              ^^^^^^^^-----------^
+   |                              |       |
+   |                              |       this temporary value is dropped at the end of the statement
+   |                              this borrows a temporary value
+   |
+   = help: define `shown` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation

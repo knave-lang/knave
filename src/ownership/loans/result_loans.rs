@@ -16,7 +16,8 @@ impl ResultLoans {
         Self {
             reached: returned
                 .iter()
-                .map(|loan| (*loan, graph.reachable_from(loans.loan(*loan).made_at())))
+                .filter_map(|loan| Some((*loan, loans.place(*loan)?.made_at())))
+                .map(|(loan, made_at)| (loan, graph.reachable_from(made_at)))
                 .collect(),
         }
     }

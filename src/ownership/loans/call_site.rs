@@ -28,9 +28,9 @@ impl<'c> CallSite<'c> {
         Self {
             callee,
             arguments,
-            ties: rules.ties().of(PassedCall { callee, arguments }),
+            ties: rules.traced().ties.of(PassedCall { callee, arguments }),
             result_keeps_closures,
-            kept: rules.ties().kept_by_the_result_of(callee),
+            kept: rules.traced().ties.kept_by_the_result_of(callee),
         }
     }
 
@@ -61,6 +61,10 @@ impl<'c> CallSite<'c> {
             Type::Function(_, parameters, _) => parameters.get(position),
             _ => None,
         }
+    }
+
+    pub fn lends(&self, position: usize) -> bool {
+        self.tie_at(position).is_some()
     }
 
     pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {

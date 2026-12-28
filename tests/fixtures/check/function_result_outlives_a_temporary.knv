@@ -1,0 +1,56 @@
+(defn shown ((name (ref str))) name)
+
+(defn in-a-branch ()
+  (println (if (> (len "mm") 1)
+             (shown (as-str (str "Zoe")))
+             "nobody")))
+
+(defn in-an-arm ()
+  (println (match (some 1)
+             ((some _) (shown (as-str (str "Zoe"))))
+             (none "nobody"))))
+
+(defn in-a-do ()
+  (println (do
+             (println "first")
+             (shown (as-str (str "Zoe"))))))
+
+(defn in-a-push ()
+  (local seen (vec "Ana"))
+  (push! seen
+         (shown (as-str (str "Zoe"))))
+  (println (len seen)))
+
+(defn in-a-recur ()
+  (println (loop (turn 0
+                  last "none")
+             (if (< turn 2)
+               (recur (+ turn 1)
+                      (shown (as-str (str "Zoe"))))
+               last))))
+
+(defn in-a-set ()
+  (local kept (some "Ana"))
+  (set! kept
+        (some (shown (as-str (str "Zoe")))))
+  (println (some? kept)))
+
+(defn in-a-sure-match ()
+  (match (shown (as-str (str "Zoe")))
+    (name (println name))))
+
+(defn in-a-self-call ((last (ref str)) (turn int))
+  (if (< turn 1)
+    (println last)
+    (in-a-self-call (shown (as-str (str "Zoe")))
+                    (- turn 1))))
+
+(defn main ()
+  (in-a-branch)
+  (in-an-arm)
+  (in-a-do)
+  (in-a-push)
+  (in-a-recur)
+  (in-a-set)
+  (in-a-sure-match)
+  (in-a-self-call "none" 2))

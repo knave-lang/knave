@@ -64,7 +64,7 @@ A result that ties only part of a parameter, such as one lifetime of a `(pair (r
 
 ## rustc
 
-Any lifetime or aliasing error that slips past these checks, such as one through a trait method's result, a closure's capture or a borrow that outlives its local, comes from rustc, mapped back to the source and the user's names.
+Any lifetime or aliasing error that slips past these checks, such as one through a trait method's result or a closure's capture, comes from rustc, mapped back to the source and the user's names.
 
 ## Borrows of temporaries
 
@@ -111,6 +111,29 @@ Any lifetime or aliasing error that slips past these checks, such as one through
   A closure starts at a `|` that begins an expression, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
 
   Its help binds the value with `let` before the call, which builds the value once, before the template runs.
+
+## Borrows that outlive their value
+
+A borrow that is still in use after its value is dropped is an error, `L0525`. The value is a `local` of a block that ends, a `match` binder, or a temporary.
+
+The error follows the borrow through the result of a function or of a closure bound by a `local`, and names the parameter that the result borrows from.
+
+A temporary is dropped at the end of the statement, the condition or branch of an `if`, the `match` arm, the first values of a `loop` or the `recur` that builds it, unless an `owner` keeps it, as "Borrows of temporaries" says.
+
+A sole `match` arm that always matches emits a `let`, so a temporary of the matched value is dropped before the arm runs.
+
+A `recur`, and a call that a function makes to itself as its last step, drops every `local` and every temporary of the turn it ends.
+
+The borrow is still in use in each of these cases:
+
+- the block, branch or arm gives the borrow to the code around it: `(println (if on (shown (as-str (str "Zoe"))) "none"))`
+- `push!`, `set!`, a `recur` or a call of a function stores the borrow in a value that the program reads later: `(do (local own (str "Zoe")) (push! seen (shown (as-str own))))` with a later `(len seen)`
+
+A borrow that a block gives to nothing, a borrow in a value that the program never reads again, and a borrow in a `local` that a later `set!` replaces before the next read are no error.
+
+`check` does not follow a borrow that a closure stores in a value it captures, or that a function stores in its own parameter. rustc checks those.
+
+A closure in one of the cases that `docs/language/closure-results.md` lists needs a borrow that outlives the function, so its call gets `L0512` instead.
 
 ## Borrows of locals
 

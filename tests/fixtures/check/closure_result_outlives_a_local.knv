@@ -1,0 +1,8 @@
+(defn main ()
+  (local shown
+    (fn ((name (ref str))) name))
+  (local seen (vec))
+  (do
+    (local own (str "Zoe"))
+    (push! seen (shown (as-str own))))
+  (println (len seen)))

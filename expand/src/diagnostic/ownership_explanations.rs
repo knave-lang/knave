@@ -24,4 +24,5 @@ written_explanations! {
     "L0522",
     "L0523",
     "L0524",
+    "L0525",
 }

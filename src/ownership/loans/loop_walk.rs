@@ -1,5 +1,6 @@
 use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
+use super::drop_scopes::{DropScopes, EndedScopes, ScopeForm};
 use super::expression_walk::ExpressionWalk;
 use super::point_id::PointId;
 use super::walked::Walked;
@@ -20,12 +21,29 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         arguments: &'w [TypedArgument],
         at: PointId,
     ) -> Walked {
-        let started = self.bound(&lambda.params, arguments, at);
+        self.scopes().enter(ScopeForm::Turns);
+        let started = self.started(lambda, arguments, at);
         let head = self.walk.builder().join(&[started]);
         self.walk.builder().loops().enter(head, &lambda.params);
         let body = self.walk.block(&lambda.body, head);
         self.walk.builder().loops().leave();
+        self.scopes().leave(&body, lambda.body.tail());
         body
+    }
+
+    fn started(
+        &mut self,
+        lambda: &'w TypedLambda,
+        arguments: &'w [TypedArgument],
+        at: PointId,
+    ) -> PointId {
+        self.scopes().enter(ScopeForm::Statement);
+        let started = self.bound(&lambda.params, arguments, at);
+        self.scopes().leave(&Walked::at(started), None);
+        for parameter in &lambda.params {
+            self.scopes().declare(parameter);
+        }
+        started
     }
 
     pub fn recur(mut self, arguments: &'w [TypedArgument], at: PointId) -> Walked {
@@ -33,6 +51,8 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
             return Walked::at(at);
         };
         let again = self.bound(parameters, arguments, at);
+        self.scopes()
+            .end_open(EndedScopes::InTurn, &Walked::at(again));
         self.walk.builder().loops().return_to_innermost(again);
         Walked::at(again)
     }
@@ -53,10 +73,14 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let evaluated = values.evaluate(self.walk, at);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
-        let passed = values.pass(evaluated.held, &mut builder.lender(point));
+        let passed = values.pass(evaluated.held, builder, point);
         for (parameter, passed) in parameters.iter().zip(passed) {
             builder.define(point, parameter, &passed.all());
         }
         point
+    }
+
+    fn scopes(&mut self) -> &mut DropScopes<'w> {
+        self.walk.builder().scopes()
     }
 }

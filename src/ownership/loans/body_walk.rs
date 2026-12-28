@@ -1,3 +1,4 @@
+use super::argument_stores::{ArgumentStore, ArgumentStores};
 use super::block_walk::BlockWalk;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
@@ -6,28 +7,33 @@ use super::call_walk::CallWalk;
 use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
 use super::control_walk::ControlWalk;
+use super::drop_scopes::ScopeForm;
 use super::expression_walk::ExpressionWalk;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::lending::Lending;
+use super::lent_temporary::LentTemporary;
 use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::moved_value::MovedValue;
+use super::next_turn::NextTurn;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::source::Span;
 use crate::types::{
-    PassedCall, TypedBlock, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    PassedCall, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedStructExpr,
 };
 
 pub struct BodyWalk<'w> {
     rules: &'w LoanRules<'w>,
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
+    next_turn: Option<NextTurn<'w>>,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -36,11 +42,25 @@ impl<'w> BodyWalk<'w> {
             rules,
             builder: BodyBuilder::default(),
             closures: Vec::new(),
+            next_turn: None,
         }
     }
 
+    pub fn walk_function(
+        self,
+        definition: &TypedDefinition,
+        lambda: &'w TypedLambda,
+    ) -> BodyFacts<'w> {
+        Self {
+            next_turn: Some(NextTurn::of(definition, lambda)),
+            ..self
+        }
+        .walk(lambda)
+    }
+
     pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
-        let tail = self.block(&lambda.body, PointId::ENTRY);
+        self.builder.scopes().enter(ScopeForm::Block(&lambda.body));
+        let tail = BlockWalk::new(&mut self).items(&lambda.body, PointId::ENTRY);
         self.builder.into_facts(tail.held, self.closures)
     }
 
@@ -70,8 +90,16 @@ impl<'w> BodyWalk<'w> {
 
     fn computed(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
-            _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
-                self.call(CallSite::new(callee, arguments, self.rules()), at)
+            TypedExprKind::Assign(assignment) => {
+                let call = PassedCall {
+                    callee: &assignment.template,
+                    arguments: &assignment.arguments,
+                };
+                self.storing_call(call, ArgumentStores::of_assignment(assignment), at)
+            }
+            _ if let Some(call) = PassedCall::of(expr) => {
+                let stores = self.rules.drops().stores_of(call);
+                self.storing_call(call, stores, at)
             }
             _ if let Some(update) = StructUpdate::of(expr) => self.struct_updated(&update, at),
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
@@ -120,10 +148,24 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
-    fn call(&mut self, site: CallSite<'w>, at: PointId) -> Walked {
+    fn storing_call(
+        &mut self,
+        call: PassedCall<'w>,
+        stores: impl IntoIterator<Item = ArgumentStore>,
+        at: PointId,
+    ) -> Walked {
+        let site = CallSite::new(call.callee, call.arguments, self.rules);
+        let stores = stores.into_iter().collect();
         match site.repeated_lambda() {
             Some(lambda) => LoopWalk::new(self).repeated(lambda, site.arguments(), at),
-            None => CallWalk::new(self, site).walk(at),
+            None => {
+                let next_turn =
+                    (self.next_turn.as_ref()).and_then(|next| next.values_from(call.arguments));
+                CallWalk::new(self, site)
+                    .storing(stores)
+                    .starting(next_turn)
+                    .walk(at)
+            }
         }
     }
 
@@ -135,7 +177,7 @@ impl<'w> BodyWalk<'w> {
                 let lending = Lending::new(place, <dyn LoanKind>::of(kind), inner.span);
                 self.lend(Walked::holding(read.end, held), lending)
             }
-            None => Walked::holding(read.end, held),
+            None => self.lend_temporary(Walked::holding(read.end, held), inner),
         }
     }
 
@@ -155,8 +197,20 @@ impl<'w> BodyWalk<'w> {
                 let within = Walked::holding(read.end, read.held.within());
                 self.lend(within, Lending::new(place, shared, expr.span))
             }
+            None if expr.ty.is_reference() && !stored.are_read_through(expr) => {
+                self.lend_temporary(read, owner)
+            }
             None => read,
         }
+    }
+
+    fn lend_temporary(&mut self, read: Walked, borrowed: &'w TypedExpr) -> Walked {
+        let Some(temporary) = LentTemporary::behind(borrowed) else {
+            return read;
+        };
+        let point = self.builder.join(&[read.end]);
+        let lent = temporary.lend(&mut self.builder, point);
+        Walked::holding(point, read.held.merged(lent))
     }
 
     fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {
@@ -181,9 +235,12 @@ impl<'w> BodyWalk<'w> {
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
+        if let Some(note) = self.rules.drops().notes_of(expr) {
+            self.builder.scopes().note(note);
+        }
         let walked = self.expr_holding(expr, at);
         if self.rules.borrow_holding_types().include(&expr.ty) {
-            walked.beneath(self.rules.kept_borrows().layers_coerced_away(expr))
+            walked.beneath(self.rules.traced().kept.layers_coerced_away(expr))
         } else {
             Walked::at(walked.end)
         }

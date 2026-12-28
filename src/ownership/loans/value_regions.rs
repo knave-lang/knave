@@ -10,7 +10,7 @@ use super::loan_id::LoanId;
 use super::loan_layers::LoanLayers;
 use crate::core::BindingId;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct ValueRegions {
     loans: FxHashMap<BindingId, LoanLayers>,
     sources: FxHashMap<BindingId, BTreeSet<HeldValue>>,
@@ -40,6 +40,10 @@ impl ValueRegions {
 
     pub fn sources(&self, binding: BindingId) -> impl Iterator<Item = HeldValue> + '_ {
         self.sources.get(&binding).into_iter().flatten().copied()
+    }
+
+    pub fn hold(&self, held: &Holdings, loan: LoanId) -> bool {
+        self.layered(held).any(|(_, other)| other == loan)
     }
 
     pub fn of_holdings(&self, held: &Holdings) -> BTreeSet<LoanId> {

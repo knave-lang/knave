@@ -77,7 +77,9 @@ mod tests {
     use super::LiveValues;
     use crate::core::BindingId;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
+    use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::point_id::PointId;
+    use crate::ownership::loans::value_write::ValueWrite;
     use crate::source::{SourceId, Span};
 
     #[test]
@@ -85,7 +87,7 @@ mod tests {
         let value = BindingId::from_index(7);
         let mut graph = ControlFlowGraph::default();
         let defined = graph.join(&[PointId::ENTRY]);
-        graph.define(defined, value);
+        graph.write(defined, ValueWrite::bound(value, Holdings::default()));
         let head = graph.join(&[defined]);
         let used = graph.join(&[head]);
         graph.using(used, value, Span::new(SourceId::new(0), 0..1));
@@ -107,7 +109,7 @@ mod tests {
         let mut graph = ControlFlowGraph::default();
         let start = graph.join(&[PointId::ENTRY]);
         let rebound = graph.join(&[start]);
-        graph.define(rebound, value);
+        graph.write(rebound, ValueWrite::bound(value, Holdings::default()));
         graph.using(rebound, value, Span::new(SourceId::new(0), 0..1));
         let live = LiveValues::of(&graph.finished(), [value]);
         assert!(live.holds_before(rebound, value));

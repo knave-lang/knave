@@ -1,0 +1,229 @@
+use std::cell::OnceCell;
+
+use super::holdings::Holdings;
+use super::loan_id::LoanId;
+use super::loan_table::LoanTable;
+use super::loans_by_root::LoansByRoot;
+use super::point_graph::PointGraph;
+use super::scope_ending::{DroppedStorage, ScopeEnding};
+use super::stored_values::{KeptBy, StoredValues};
+use super::value_regions::ValueRegions;
+use crate::source::Span;
+use crate::types::{TypedBinder, TypedExpr};
+
+pub struct OutlivedLoan<'b> {
+    pub lent: OutlivedStorage<'b>,
+    pub kept: KeptBy,
+}
+
+#[derive(Clone, Copy)]
+pub enum OutlivedStorage<'b> {
+    Local {
+        local: &'b TypedBinder,
+        borrowed: Span,
+    },
+    Temporary(&'b TypedExpr),
+}
+
+pub struct OutlivedLoans<'b> {
+    graph: &'b PointGraph,
+    loans: &'b LoanTable,
+    regions: &'b ValueRegions,
+    lent: LoansByRoot,
+    stored: OnceCell<StoredValues<'b>>,
+}
+
+impl<'b> OutlivedLoans<'b> {
+    pub fn new(graph: &'b PointGraph, loans: &'b LoanTable, regions: &'b ValueRegions) -> Self {
+        Self {
+            graph,
+            loans,
+            regions,
+            lent: LoansByRoot::of(loans),
+            stored: OnceCell::new(),
+        }
+    }
+
+    pub fn at(&self, ending: &'b ScopeEnding<'b>, returned: &Holdings) -> Vec<OutlivedLoan<'b>> {
+        let mut lent = self.lent_by_locals(&ending.dropped);
+        lent.retain(|(loan, _)| !self.regions.hold(returned, *loan));
+        lent.extend(Self::lent_by_temporaries(&ending.dropped));
+        lent.into_iter()
+            .filter_map(|(loan, lent)| {
+                let kept = self.kept_after(loan, ending)?;
+                Some(OutlivedLoan { lent, kept })
+            })
+            .collect()
+    }
+
+    fn lent_by_locals(&self, dropped: &DroppedStorage<'b>) -> Vec<(LoanId, OutlivedStorage<'b>)> {
+        (dropped.locals.iter())
+            .flat_map(|local| self.lent_by_local(local))
+            .collect()
+    }
+
+    fn lent_by_local(
+        &self,
+        local: &'b TypedBinder,
+    ) -> impl Iterator<Item = (LoanId, OutlivedStorage<'b>)> {
+        (self.lent.lent_from(local.binding).iter()).filter_map(move |loan| {
+            let borrowed = self.loans.place(*loan)?.lending().lent().span();
+            Some((*loan, OutlivedStorage::Local { local, borrowed }))
+        })
+    }
+
+    fn lent_by_temporaries(
+        dropped: &DroppedStorage<'b>,
+    ) -> impl Iterator<Item = (LoanId, OutlivedStorage<'b>)> {
+        (dropped.temporaries.iter())
+            .map(|temporary| (temporary.loan, OutlivedStorage::Temporary(temporary.value)))
+    }
+
+    fn kept_after(&self, loan: LoanId, ending: &ScopeEnding<'_>) -> Option<KeptBy> {
+        let stored = (self.stored).get_or_init(|| StoredValues::of(self.graph, self.regions));
+        if stored.reach_through(&ending.carried, loan, ending.point) {
+            return Some(KeptBy::Value);
+        }
+        stored.holder_after(ending.point, loan)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::OutlivedStorage;
+    use crate::ownership::loans::loan_source::LoanSource;
+    use crate::ownership::loans::stored_values::KeptBy;
+
+    struct OutlivedFixture;
+
+    impl OutlivedFixture {
+        const FUNCTIONS: &str = "(def longer (rust \"if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}\" (where ('t) (fn ((ref 't str) (ref 't str)) (ref 't str)))))\n(defn f ((s (ref str))) s)\n(defn add! (v s) (push! v s))\n(defn on () (> (len \"mm\") 1))\n";
+
+        fn outlived_in(body: &str) -> Vec<String> {
+            let text = format!("{}(defn main ()\n{body})", Self::FUNCTIONS);
+            LoanSource::new(&text).read_main(|facts, _| {
+                (facts.outlived_loans().iter())
+                    .map(|outlived| {
+                        let lent = match outlived.lent {
+                            OutlivedStorage::Local { .. } => "local",
+                            OutlivedStorage::Temporary(_) => "temporary",
+                        };
+                        let kept = match outlived.kept {
+                            KeptBy::Value => "given away",
+                            KeptBy::Local { .. } => "stored",
+                        };
+                        format!("{lent} {kept}")
+                    })
+                    .collect()
+            })
+        }
+    }
+
+    #[test]
+    fn a_block_gives_away_a_borrow_of_its_local() {
+        assert_eq!(
+            OutlivedFixture::outlived_in("(println (do (local t (str \"a\")) (f (as-str t))))"),
+            ["local given away"]
+        );
+    }
+
+    #[test]
+    fn a_let_keeps_the_lent_locals_of_the_block_it_binds() {
+        assert!(
+            OutlivedFixture::outlived_in(
+                "(local r (do (local t (str \"a\")) (f (as-str t)))) (println r)"
+            )
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_branch_inside_a_let_drops_its_own_locals() {
+        assert_eq!(
+            OutlivedFixture::outlived_in(
+                "(local r (if (on) (do (local t (str \"a\")) (f (as-str t))) \"z\")) (println r)"
+            ),
+            ["local given away"]
+        );
+    }
+
+    #[test]
+    fn a_let_keeps_the_temporaries_of_the_branches_it_binds() {
+        assert!(
+            OutlivedFixture::outlived_in(
+                "(local r (if (on) (f (as-str (str \"a\"))) \"z\")) (println r)"
+            )
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_let_of_a_plain_value_keeps_no_temporary_of_a_branch() {
+        assert_eq!(
+            OutlivedFixture::outlived_in(
+                "(local r (len (if (on) (f (as-str (str \"a\"))) \"z\"))) (println r)"
+            ),
+            ["temporary given away"]
+        );
+    }
+
+    #[test]
+    fn a_function_that_stores_its_argument_keeps_the_borrow() {
+        let stored = |after: &str| {
+            OutlivedFixture::outlived_in(&format!(
+                "(local v (vec \"a\")) (do (local t (str \"b\")) (add! v (f (as-str t)))) {after}"
+            ))
+        };
+        assert_eq!(stored("(println (len v))"), ["local stored"]);
+        assert!(stored("(println 1)").is_empty());
+    }
+
+    #[test]
+    fn a_discarded_block_value_gives_nothing_away() {
+        assert!(
+            OutlivedFixture::outlived_in("(do (local t (str \"a\")) (f (as-str t))) (println 1)")
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_new_value_ends_the_borrow_that_a_local_held() {
+        let after = |next: &str| {
+            OutlivedFixture::outlived_in(&format!(
+                "(local r (some \"a\")) (do (local t (str \"b\")) (set! r (some (f (as-str t))))) {next} (println (some? r))"
+            ))
+        };
+        assert_eq!(after(""), ["local stored"]);
+        assert!(after("(set! r (some \"c\"))").is_empty());
+    }
+
+    #[test]
+    fn a_recur_drops_the_locals_of_its_turn() {
+        assert_eq!(
+            OutlivedFixture::outlived_in(
+                "(loop (i 0 r \"z\") (local t (str \"a\")) (println r) (when (< i 2) (recur (+ i 1) (f (as-str t)))))"
+            ),
+            ["local stored"]
+        );
+    }
+
+    #[test]
+    fn the_first_value_of_a_loop_keeps_no_temporary() {
+        assert_eq!(
+            OutlivedFixture::outlived_in(
+                "(loop (i 0 r (f (as-str (str \"a\")))) (println r) (when (< i 2) (recur (+ i 1) \"b\")))"
+            ),
+            ["temporary stored"]
+        );
+    }
+
+    #[test]
+    fn a_template_that_binds_its_arguments_keeps_the_temporary_of_a_branch() {
+        assert!(
+            OutlivedFixture::outlived_in(
+                "(println (longer (if (on) (f (as-str (str \"a\"))) \"z\") \"b\"))"
+            )
+            .is_empty()
+        );
+    }
+}

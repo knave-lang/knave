@@ -5,12 +5,14 @@ use super::point_graph::PointGraph;
 use super::point_id::PointId;
 use super::point_lists::PointLists;
 use super::value_use::ValueUse;
+use super::value_write::ValueWrite;
 use crate::core::BindingId;
 use crate::source::Span;
 
 pub struct ControlFlowGraph {
     points: usize,
     defined: PointLists<BindingId>,
+    written: PointLists<ValueWrite>,
     used: PointLists<ValueUse>,
     received: PointLists<LoanId>,
     accesses: PointLists<PlaceAccess>,
@@ -22,6 +24,7 @@ impl Default for ControlFlowGraph {
         Self {
             points: 1,
             defined: PointLists::default(),
+            written: PointLists::default(),
             used: PointLists::default(),
             received: PointLists::default(),
             accesses: PointLists::default(),
@@ -44,8 +47,11 @@ impl ControlFlowGraph {
         self.successors.push(before, after);
     }
 
-    pub fn define(&mut self, point: PointId, binding: BindingId) {
-        self.defined.push(point, binding);
+    pub fn write(&mut self, point: PointId, write: ValueWrite) {
+        if !write.is_a_store() {
+            self.defined.push(point, write.binding);
+        }
+        self.written.push(point, write);
     }
 
     pub fn using(&mut self, point: PointId, binding: BindingId, span: Span) {
@@ -66,6 +72,7 @@ impl ControlFlowGraph {
         let points = self.points;
         PointGraph::new(IndexedPoints {
             defined: self.defined.indexed(points),
+            written: self.written.indexed(points),
             used: self.used.indexed(points),
             received: self.received.indexed(points),
             accesses: self.accesses.indexed(points),

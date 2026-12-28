@@ -1,0 +1,55 @@
+(defn first-of ((names (ref (vec string))))
+  (at names 0))
+
+(defn shown ((name (ref str))) name)
+
+(defn longer ((a (ref str)) (b (ref str)))
+  (if (> (len a) (len b)) a b))
+
+(defn stored-in-a-vector ()
+  (local seen (vec))
+  (do
+    (local names (vec (str "Zoe")))
+    (push! seen (first-of names)))
+  (println (len seen)))
+
+(defn value-of-a-block ()
+  (println (do
+             (local own (str "Zoe"))
+             (shown (as-str own)))))
+
+(defn value-of-an-arm ()
+  (println (match (some (str "Zoe"))
+             ((some own) (shown (as-str own)))
+             (none "nobody"))))
+
+(defn second-parameter ()
+  (local kept (some "Ana"))
+  (do
+    (local own (str "Zoe"))
+    (set! kept
+          (some (longer "Ana" (as-str own)))))
+  (println (some? kept)))
+
+(defn next-turn ()
+  (loop (turn 0
+         last "none")
+    (local own (str turn))
+    (println last)
+    (when (< turn 2)
+      (recur (+ turn 1) (shown (as-str own))))))
+
+(defn next-call ((last (ref str)) (turn int))
+  (local own (str turn))
+  (if (< turn 1)
+    (println last)
+    (next-call (shown (as-str own))
+               (- turn 1))))
+
+(defn main ()
+  (stored-in-a-vector)
+  (value-of-a-block)
+  (value-of-an-arm)
+  (second-parameter)
+  (next-turn)
+  (next-call "none" 2))

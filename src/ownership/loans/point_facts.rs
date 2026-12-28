@@ -2,6 +2,7 @@ use super::indexed_points::IndexedPoints;
 use super::loan_id::LoanId;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::value_write::ValueWrite;
 use crate::core::BindingId;
 use crate::source::Span;
 
@@ -19,13 +20,14 @@ impl<'p> PointFacts<'p> {
         self.point
     }
 
-    pub fn use_of(&self, binding: BindingId) -> Option<Span> {
-        self.facts
-            .used
-            .at(self.point)
-            .iter()
-            .find(|used| used.binding == binding)
+    pub fn uses_of(&self, binding: BindingId) -> impl Iterator<Item = Span> + 'p {
+        (self.facts.used.at(self.point).iter())
+            .filter(move |used| used.binding == binding)
             .map(|used| used.span)
+    }
+
+    pub fn written(&self) -> &'p [ValueWrite] {
+        self.facts.written.at(self.point)
     }
 
     pub fn received(&self) -> &'p [LoanId] {

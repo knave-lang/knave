@@ -3,6 +3,7 @@ use std::ops::ControlFlow;
 
 use super::loan::Loan;
 use super::temporary_scope::TemporaryScope;
+use super::temporary_value::TemporaryValue;
 use crate::types::{
     Borrow, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedStructExpr,
@@ -53,7 +54,7 @@ impl<'e> LendingExpression<'e> {
 
     pub fn borrowed_temporary(self) -> Option<&'e TypedExpr> {
         match &self.expr.kind {
-            TypedExprKind::Borrow(_, value) if Self::is_temporary(value) => Some(value),
+            TypedExprKind::Borrow(_, value) if TemporaryValue::is_built_by(value) => Some(value),
             _ => None,
         }
     }
@@ -174,7 +175,7 @@ impl<'e> LendingExpression<'e> {
     fn lends_temporary(argument: &TypedArgument) -> bool {
         argument.borrow == Borrow::Shared
             && !argument.value.ty.is_reference()
-            && Self::is_temporary(&argument.value)
+            && TemporaryValue::is_built_by(&argument.value)
     }
 
     fn lends_owner(self, owner: &'e TypedExpr) -> bool {
@@ -182,19 +183,11 @@ impl<'e> LendingExpression<'e> {
         self.expr.ty.is_reference()
             && !owner.ty.is_reference()
             && !borrows_a_temporary
-            && Self::is_temporary(owner)
+            && TemporaryValue::is_built_by(owner)
     }
 
     fn is_borrow(value: &TypedExpr) -> bool {
         matches!(value.kind, TypedExprKind::Borrow(..))
-    }
-
-    fn is_temporary(value: &TypedExpr) -> bool {
-        match &value.kind {
-            TypedExprKind::Leaf(_) | TypedExprKind::Deref(_) => false,
-            TypedExprKind::Borrow(..) => true,
-            _ => !value.is_place(),
-        }
     }
 }
 

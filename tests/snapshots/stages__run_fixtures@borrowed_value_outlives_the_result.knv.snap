@@ -1,0 +1,20 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_value_outlives_the_result.knv
+---
+3
+1
+2
+Zoe
+Bo
+discarded
+ZoeBoCyDiEd
+Zoe
+3
+ab
+Zoe
+3
+2end
+1end
+0end

@@ -1,11 +1,12 @@
 use super::argument_passing::{PassedArgument, Passing};
+use super::body_builder::BodyBuilder;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
-use super::lender::Lender;
+use super::lent_temporary::LentTemporary;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::stored_references::StoredReferences;
-use crate::types::TypedArgument;
+use crate::types::{Borrow, TypedArgument};
 
 pub struct ArgumentValues<'w> {
     arguments: &'w [TypedArgument],
@@ -49,17 +50,32 @@ impl<'w> ArgumentValues<'w> {
         evaluated
     }
 
-    pub fn pass(&self, held: Vec<Holdings>, lender: &mut Lender<'_>) -> Vec<PassedHoldings> {
+    pub fn pass(
+        &self,
+        held: Vec<Holdings>,
+        builder: &mut BodyBuilder<'w>,
+        point: PointId,
+    ) -> Vec<PassedHoldings> {
         self.arguments
             .iter()
             .zip(&self.passings)
             .zip(held)
             .map(|((argument, passing), held)| {
-                let passed =
-                    passing.pass(PassedArgument::new(argument, held, &self.stored), lender);
-                lender.receive(&passed.all(), argument.value.span);
+                let argument_held = PassedArgument::new(argument, held, &self.stored);
+                let passed = passing.pass(argument_held, &mut builder.lender(point));
+                let passed = match Self::lent_temporary(argument) {
+                    Some(temporary) => passed.lending(temporary.lend(builder, point)),
+                    None => passed,
+                };
+                (builder.lender(point)).receive(&passed.all(), argument.value.span);
                 passed
             })
             .collect()
+    }
+
+    fn lent_temporary(argument: &'w TypedArgument) -> Option<LentTemporary<'w>> {
+        matches!(argument.borrow, Borrow::Shared | Borrow::Mutable)
+            .then(|| LentTemporary::behind(&argument.value))
+            .flatten()
     }
 }

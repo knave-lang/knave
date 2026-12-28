@@ -1,3 +1,5 @@
+use super::block_walk::BlockWalk;
+use super::drop_scopes::{DropScopes, ScopeForm};
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
 use super::loan_place::LoanPlace;
@@ -18,10 +20,10 @@ impl<'c, 'w> ControlWalk<'c, 'w> {
         match control {
             TypedControl::Block(block) => self.walk.block(block, at),
             TypedControl::If(condition, then, otherwise) => {
-                let decided = self.walk.expr(condition, at);
+                let decided = self.alone(condition, at);
                 let branches = [
-                    self.walk.expr(then, decided.end),
-                    self.walk.expr(otherwise, decided.end),
+                    self.alone(then, decided.end),
+                    self.alone(otherwise, decided.end),
                 ];
                 self.joined(branches)
             }
@@ -29,7 +31,17 @@ impl<'c, 'w> ControlWalk<'c, 'w> {
         }
     }
 
+    fn alone(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
+        self.scopes().enter(ScopeForm::Statement);
+        let walked = self.walk.expr(value, at);
+        self.scopes().leave(&walked, Some(value));
+        walked
+    }
+
     fn matched(&mut self, matched: &'w TypedMatch, at: PointId) -> Walked {
+        if self.walk.rules().drops().binds_apart(matched) {
+            return self.bound_apart(matched, at);
+        }
         let value = self.walk.expr(&matched.value, at);
         let arms: Vec<Walked> = matched
             .arms
@@ -40,8 +52,25 @@ impl<'c, 'w> ControlWalk<'c, 'w> {
     }
 
     fn arm(&mut self, arm: &'w TypedArm, scrutinee: &'w TypedExpr, value: &Walked) -> Walked {
+        self.scopes().enter(ScopeForm::Block(&arm.body));
         let bound = self.bound(arm, scrutinee, value);
-        self.walk.block(&arm.body, bound)
+        self.body(arm, bound)
+    }
+
+    fn bound_apart(&mut self, matched: &'w TypedMatch, at: PointId) -> Walked {
+        let arm = &matched.arms[0];
+        self.scopes().enter(ScopeForm::Block(&arm.body));
+        self.scopes().enter(ScopeForm::Binding);
+        let value = self.walk.expr(&matched.value, at);
+        let bound = self.bound(arm, &matched.value, &value);
+        self.scopes().leave(&Walked::at(bound), None);
+        self.body(arm, bound)
+    }
+
+    fn body(&mut self, arm: &'w TypedArm, at: PointId) -> Walked {
+        let walked = BlockWalk::new(self.walk).items(&arm.body, at);
+        self.scopes().leave(&walked, arm.body.tail());
+        walked
     }
 
     fn bound(&mut self, arm: &'w TypedArm, scrutinee: &'w TypedExpr, value: &Walked) -> PointId {
@@ -56,6 +85,9 @@ impl<'c, 'w> ControlWalk<'c, 'w> {
         for binder in arm.pattern.binders() {
             let held = stored.held_by_part(&binder.ty, &scrutinee.ty, &value.held);
             self.walk.builder().define(bound, binder, &held);
+            if !scrutinee.ty.is_reference() {
+                self.scopes().declare(binder);
+            }
         }
         bound
     }
@@ -67,6 +99,10 @@ impl<'c, 'w> ControlWalk<'c, 'w> {
             .into_iter()
             .any(|binder| self.walk.rules().moves(&binder.ty));
         LoanPlace::of(scrutinee).filter(|_| takes_a_value)
+    }
+
+    fn scopes(&mut self) -> &mut DropScopes<'w> {
+        self.walk.builder().scopes()
     }
 
     fn joined(&mut self, branches: impl IntoIterator<Item = Walked>) -> Walked {

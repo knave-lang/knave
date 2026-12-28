@@ -1,0 +1,109 @@
+(def longer
+  (rust "if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}"
+    (where ('t)
+      (fn ((ref 't str) (ref 't str))
+        (ref 't str)))))
+
+(defstruct page
+  :title string)
+
+(defstruct tag
+  :label (ref str))
+
+(defn shown ((name (ref str))) name)
+
+(defn first-of ((names (ref (vec string))))
+  (at names 0))
+
+(defn while-the-local-lives ()
+  (local shown-too
+    (fn ((name (ref str))) name))
+  (local seen (vec "Ana"))
+  (local own (str "Zoe"))
+  (push! seen (shown (as-str own)))
+  (push! seen (shown-too (as-str own)))
+  (println (len seen)))
+
+(defn holder-ends-with-the-block ()
+  (local seen (vec "Ana"))
+  (println (len seen))
+  (do
+    (local own (str "Zoe"))
+    (push! seen (shown (as-str own)))
+    (println (len seen))))
+
+(defn holder-gets-a-new-value ()
+  (local kept (some "Ana"))
+  (do
+    (local own (str "Zoe"))
+    (set! kept (some (shown (as-str own))))
+    (println (unwrap-or kept "none")))
+  (set! kept (some "Bo"))
+  (println (unwrap-or kept "none")))
+
+(defn discarded-block-value ()
+  (do
+    (local own (str "Zoe"))
+    (shown (as-str own)))
+  (println "discarded"))
+
+(defn kept-by-a-local ()
+  (local from-a-block
+    (do
+      (local own (str "Zoe"))
+      (shown (as-str own))))
+  (local from-a-branch
+    (if (> (len "mm") 1)
+      (shown (as-str (str "Bo")))
+      "none"))
+  (local from-an-arm
+    (match (some 1)
+      ((some _) (shown (as-str (str "Cy"))))
+      (none "none")))
+  (local from-a-field
+    (shown (as-str (:title (->page :title (str "Di"))))))
+  (local in-a-struct
+    (->tag :label (shown (as-str (str "Ed")))))
+  (println from-a-block from-a-branch from-an-arm
+           from-a-field
+           (:label in-a-struct)))
+
+(defn within-one-statement ()
+  (println (first-of (vec (str "Zoe"))))
+  (println (if (> (len "mm") 1)
+             (len (shown (as-str (str "Zoe"))))
+             0))
+  (println (str (shown (as-str (str "a")))
+                (shown (as-str (str "b"))))))
+
+(defn kept-by-a-template ()
+  (println (longer (if (> (len "mm") 1)
+                     (shown (as-str (str "Zoe")))
+                     "none")
+                   "b")))
+
+(defn each-turn-builds-its-own ()
+  (println (loop (turn 0
+                  total 0)
+             (local own (str turn))
+             (if (< turn 3)
+               (recur (+ turn 1)
+                      (+ total (len (shown (as-str own)))))
+               total))))
+
+(defn each-call-builds-its-own ((last (ref str)) (turn int))
+  (local own (str turn))
+  (println (shown (as-str own)) last)
+  (when (> turn 0)
+    (each-call-builds-its-own last (- turn 1))))
+
+(defn main ()
+  (while-the-local-lives)
+  (holder-ends-with-the-block)
+  (holder-gets-a-new-value)
+  (discarded-block-value)
+  (kept-by-a-local)
+  (within-one-statement)
+  (kept-by-a-template)
+  (each-turn-builds-its-own)
+  (each-call-builds-its-own "end" 2))

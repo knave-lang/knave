@@ -1,6 +1,7 @@
 use super::body_facts::BodyFacts;
 use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
+use super::drop_scopes::DropScopes;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_table::LoanTable;
@@ -8,6 +9,8 @@ use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::point_id::PointId;
 use super::value_regions::ValueRegions;
+use super::value_write::ValueWrite;
+use super::walked_body::WalkedBody;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::TypedBinder;
@@ -18,6 +21,7 @@ pub struct BodyBuilder<'w> {
     loans: LoanTable,
     regions: ValueRegions,
     loops: LoopHeads<'w>,
+    scopes: DropScopes<'w>,
 }
 
 impl<'w> BodyBuilder<'w> {
@@ -32,7 +36,8 @@ impl<'w> BodyBuilder<'w> {
     }
 
     pub fn define(&mut self, point: PointId, binder: &TypedBinder, held: &Holdings) {
-        self.graph.define(point, binder.binding);
+        let write = ValueWrite::bound(binder.binding, held.clone());
+        self.graph.write(point, write);
         self.regions.flow_into(binder.binding, held);
     }
 
@@ -44,10 +49,19 @@ impl<'w> BodyBuilder<'w> {
         LoopScope::new(&mut self.graph, &mut self.loops)
     }
 
+    pub fn scopes(&mut self) -> &mut DropScopes<'w> {
+        &mut self.scopes
+    }
+
     pub fn into_facts(self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
-        BodyFacts::new(self.graph.finished(), self.loans, self.regions)
-            .returning(returned)
-            .with_closures(closures)
+        BodyFacts::from(WalkedBody {
+            graph: self.graph.finished(),
+            loans: self.loans,
+            regions: self.regions,
+            returned,
+            closures,
+            endings: self.scopes.into_endings(),
+        })
     }
 }
 

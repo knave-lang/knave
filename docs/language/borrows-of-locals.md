@@ -96,6 +96,7 @@ rustc still reports these returned borrows of a temporary:
 - one inside a pair, a map or another stored value (rm-13d2), or of a struct that holds borrows (rm-bce6)
 - one of a field of a value that a template builds, as `{0}.clone().name` does (rm-63e4)
 - one that an iterator holds (rm-b87d)
+- one that a `recur` passes to a loop name that the function returns (rm-3d6a)
 - one of a field of a generic struct that a function builds at two types (rm-47ef)
 
 A `ref` or an `as-str` written directly on a template that names a place, as in `(ref (head-of v))`, is a false `L0510` (rm-63e4).

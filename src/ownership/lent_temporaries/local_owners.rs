@@ -134,7 +134,7 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
         match self.place {
             WalkPlace::CallWith(argument_locals) => (self.bound.taken_by_binder(binder))
                 .filter(|_| argument_locals.taken_by_binder(binder).is_none()),
-            WalkPlace::DropPoint(point) => point.locals().taken_by_binder(binder),
+            WalkPlace::DropPoint(_) => None,
         }
     }
 

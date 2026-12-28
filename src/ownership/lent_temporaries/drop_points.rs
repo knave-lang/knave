@@ -1,4 +1,4 @@
-use super::block_locals::{ArmHead, BlockLocals};
+use super::block_locals::BlockLocals;
 use super::drop_point::DropPoint;
 use super::drop_scope::DropScope;
 use super::dropped_temporaries::DroppedTemporaries;
@@ -67,12 +67,6 @@ impl<'w, 'p, 'e> DropPoints<'w, 'p, 'e> {
             {
                 end.of_each_arm(matched)
             }
-            TypedExprKind::Call(callee, _) if let TypedExprKind::Fn(lambda) = &callee.kind => {
-                vec![
-                    end.of(block, LiftedLets::default()),
-                    end.of_the_body(&lambda.body),
-                ]
-            }
             _ => vec![end.of(block, passed.lifted_lets_of(block))],
         }
     }
@@ -92,37 +86,18 @@ impl<'w, 'p, 'e> BlockEnd<'_, 'w, 'p, 'e> {
         DropPoint::new(locals, self.dropped_temporaries(), self.leaving(values))
     }
 
-    fn of_the_body(&self, body: &'e TypedBlock) -> DropPoint<'w, 'p, 'e> {
-        let locals = self.locals_of(body);
-        self.of_a_body((body, locals), DroppedTemporaries::All)
-    }
-
     fn of_each_arm(&self, matched: &'e TypedMatch) -> Vec<DropPoint<'w, 'p, 'e>> {
         (matched.arms.iter())
-            .map(|arm| {
-                let head = ArmHead {
-                    pattern: &arm.pattern,
-                    matched: &matched.value,
-                };
-                let locals = self.locals_of(&arm.body).in_the_arm(head);
-                self.of_a_body((&arm.body, locals), self.dropped_temporaries())
-            })
+            .map(|arm| self.of_the_arm(&arm.body))
             .collect()
     }
 
-    fn of_a_body(
-        &self,
-        (body, locals): (&'e TypedBlock, BlockLocals<'w, 'p, 'e>),
-        temporaries: DroppedTemporaries<'p>,
-    ) -> DropPoint<'w, 'p, 'e> {
+    fn of_the_arm(&self, body: &'e TypedBlock) -> DropPoint<'w, 'p, 'e> {
+        let locals = BlockLocals::from(BoundLocals::in_body(body, self.points.lenders.parts));
         let mut values = Vec::new();
         ReturnedValues::new(self.points.lenders.program)
             .visit_values(body, |value| values.push(value));
-        DropPoint::new(locals, temporaries, self.leaving(values))
-    }
-
-    fn locals_of(&self, body: &'e TypedBlock) -> BlockLocals<'w, 'p, 'e> {
-        BlockLocals::from(BoundLocals::in_body(body, self.points.lenders.parts))
+        DropPoint::new(locals, self.dropped_temporaries(), self.leaving(values))
     }
 
     fn dropped_temporaries(&self) -> DroppedTemporaries<'p> {

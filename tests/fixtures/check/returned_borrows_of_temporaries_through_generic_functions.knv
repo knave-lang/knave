@@ -79,6 +79,17 @@
     (call (fn (_) "Kite") 1)
     (tidy (as-str (max (:make c) (:make d))))))
 
+(defn first-items-of-created-text ((n int))
+  (the (vec (ref str))
+       (collect (take (map (vec (str "a" n))
+                        (fn (text) (tidy (as-str text))))
+                      1))))
+
+(defn first-of-created-texts ((n int) (kept (ref str)))
+  (the (vec (ref str))
+       (collect (take (copied (vec (as-str (str n)) kept))
+                      1))))
+
 (defn main ()
   (local c (->car :make (str "Leaf") :year 2020))
   (println (in-a-generic-function 1 2))
@@ -96,4 +107,6 @@
   (println (of-a-value-of-any-type 1))
   (println (of-a-value-of-any-type "a"))
   (println (of-the-larger-of-two-borrowed-texts c c))
-  (println (of-the-larger-of-two-borrowed-texts-after-a-callback c c)))
+  (println (of-the-larger-of-two-borrowed-texts-after-a-callback c c))
+  (println (len (first-items-of-created-text 1)))
+  (println (len (first-of-created-texts 1 "k"))))

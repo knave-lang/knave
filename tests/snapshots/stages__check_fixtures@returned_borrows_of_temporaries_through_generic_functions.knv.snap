@@ -128,3 +128,21 @@ error[L0510]: cannot return a borrow of a temporary value
    |
    = help: return an owned value, or borrow from a parameter or a top-level `def`
    = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_generic_functions.knv:84:28
+   |
+84 |        (collect (take (map (vec (str "a" n))
+   |                            ^^^^^^^^^^^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a temporary value
+  --> check/returned_borrows_of_temporaries_through_generic_functions.knv:90:44
+   |
+90 |        (collect (take (copied (vec (as-str (str n)) kept))
+   |                                            ^^^^^^^ this temporary value is dropped when the function returns
+   |
+   = help: return an owned value, or borrow from a parameter or a top-level `def`
+   = note: run `knave doc L0510` for an explanation

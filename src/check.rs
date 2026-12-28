@@ -163,7 +163,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             return Ok(first);
         }
         let latest = match self.pin_open_literals()? {
-            Some(open) if open.program.literal_generics.is_empty() => return Ok(open),
+            Some(open) if open.program.generic_origins.literals().is_empty() => return Ok(open),
             Some(open) => open,
             None => first,
         };
@@ -185,7 +185,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
         self.blocked.is_empty()
             && self.inferred_copies.is_empty()
             && self.pinning.is_empty()
-            && first.program.literal_generics.is_empty()
+            && first.program.generic_origins.literals().is_empty()
     }
 
     fn pin_open_literals(&mut self) -> Result<Option<CheckedProgram>, Diagnostics> {

@@ -494,7 +494,10 @@ mod tests {
         let param = lowered.expect("the binders lower").params.remove(0);
         let declared = fixture.declared_generics();
         assert_eq!(
-            declared.associated_types.get(&param.id).map(|name| &**name),
+            declared
+                .origins
+                .associated_type(param.id)
+                .map(|name| &**name),
             Some("item")
         );
     }
@@ -505,7 +508,8 @@ mod tests {
         let variable = fixture.type_variable("a");
         let param = fixture.checker.written_types().declare_variable(variable);
         assert_eq!(&*param.name, "a");
-        assert!(fixture.declared_generics().associated_types.is_empty());
+        let origins = fixture.declared_generics().origins;
+        assert!(!origins.is_associated_type(param.id));
     }
 
     #[test]

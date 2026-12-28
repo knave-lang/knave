@@ -185,7 +185,7 @@ impl<'a> RustTypes<'a> {
     }
 
     fn generic(&self, generic: GenericId) -> String {
-        if let Some(name) = self.program.associated_generics.get(&generic) {
+        if let Some(name) = self.program.generic_origins.associated_type(generic) {
             let name = NameMangler::type_name(name);
             return format!("{}::{name}", self.self_name());
         }
@@ -297,7 +297,7 @@ impl<'a> RustTypes<'a> {
     }
 
     fn is_associated(&self, generic: GenericId) -> bool {
-        self.program.associated_generics.contains_key(&generic)
+        self.program.generic_origins.is_associated_type(generic)
     }
 
     fn named(

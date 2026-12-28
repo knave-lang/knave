@@ -5,7 +5,7 @@ use rustc_hash::FxHashMap;
 use super::declarations::DeclaredGenerics;
 use super::ty::{Bound, GenericId, GenericParam};
 
-pub(super) use generic_origins::GenericOrigins;
+pub use generic_origins::GenericOrigins;
 
 #[derive(Default)]
 pub(super) struct GenericRegistry {
@@ -47,7 +47,10 @@ impl GenericRegistry {
 
 impl From<GenericRegistry> for DeclaredGenerics {
     fn from(registry: GenericRegistry) -> Self {
-        registry.origins.declaring(registry.params)
+        Self {
+            params: registry.params,
+            origins: registry.origins,
+        }
     }
 }
 
@@ -109,7 +112,10 @@ mod tests {
         let generic = fixture.declared("item");
         (fixture.registry.origins_mut()).mark_literal(generic, LiteralKind::Integer);
         let declared = DeclaredGenerics::from(fixture.registry);
-        assert_eq!(declared.literals.get(&generic), Some(&LiteralKind::Integer));
+        assert_eq!(
+            declared.origins.literals().get(&generic),
+            Some(&LiteralKind::Integer)
+        );
         assert!(declared.params.contains_key(&generic));
     }
 }

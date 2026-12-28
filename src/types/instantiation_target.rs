@@ -34,7 +34,7 @@ impl InstantiationTarget {
     fn of(definition: &TypedDefinition, typed: &TypedProgram, written: &WrittenSignatures) -> Self {
         let params = &definition.scheme.params;
         let literals = params.iter().filter_map(|param| {
-            let literal = typed.literal_generics.get(&param.id)?;
+            let literal = typed.generic_origins.literals().get(&param.id)?;
             Some((param.id, literal.default_type()))
         });
         Self {

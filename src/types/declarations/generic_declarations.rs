@@ -134,7 +134,10 @@ mod tests {
         let param = fixture.declarations().declare_associated_type("item");
         let declared = DeclaredGenerics::from(fixture.registry);
         assert_eq!(
-            declared.associated_types.get(&param.id).map(|name| &**name),
+            declared
+                .origins
+                .associated_type(param.id)
+                .map(|name| &**name),
             Some("item")
         );
         assert!(declared.params.contains_key(&param.id));

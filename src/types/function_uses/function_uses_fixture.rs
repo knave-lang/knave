@@ -28,7 +28,7 @@ impl FunctionUsesFixture {
     }
 
     pub(in crate::types) fn literal(&self) -> GenericId {
-        (self.typed.literal_generics.keys().copied())
+        (self.typed.generic_origins.literals().keys().copied())
             .next()
             .expect("`x` is a literal")
     }

@@ -2,12 +2,11 @@ use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::types::declarations::DeclaredGenerics;
-use crate::types::ty::{GenericId, GenericParam};
+use crate::types::ty::GenericId;
 use crate::types::unifier::LiteralKind;
 
 #[derive(Default)]
-pub(in crate::types) struct GenericOrigins {
+pub struct GenericOrigins {
     associated_types: FxHashMap<GenericId, Rc<str>>,
     literals: FxHashMap<GenericId, LiteralKind>,
     inferred: FxHashSet<GenericId>,
@@ -26,30 +25,25 @@ impl GenericOrigins {
         self.inferred.insert(generic);
     }
 
-    pub(in crate::types) fn literal(&self, generic: GenericId) -> Option<LiteralKind> {
-        self.literals.get(&generic).copied()
+    pub fn literals(&self) -> &FxHashMap<GenericId, LiteralKind> {
+        &self.literals
     }
 
-    pub(in crate::types) fn is_inferred(&self, generic: GenericId) -> bool {
+    pub fn is_inferred(&self, generic: GenericId) -> bool {
         self.inferred.contains(&generic)
     }
 
-    pub(in crate::types) fn declaring(
-        self,
-        params: FxHashMap<GenericId, GenericParam>,
-    ) -> DeclaredGenerics {
-        DeclaredGenerics {
-            params,
-            associated_types: self.associated_types,
-            literals: self.literals,
-        }
+    pub fn is_associated_type(&self, generic: GenericId) -> bool {
+        self.associated_types.contains_key(&generic)
+    }
+
+    pub fn associated_type(&self, generic: GenericId) -> Option<&Rc<str>> {
+        self.associated_types.get(&generic)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use rustc_hash::FxHashMap;
-
     use super::GenericOrigins;
     use crate::types::ty::GenericId;
     use crate::types::unifier::LiteralKind;
@@ -71,10 +65,10 @@ mod tests {
         let mut origins = GenericOrigins::default();
         origins.mark_literal(Generics::marked(), LiteralKind::Float);
         assert_eq!(
-            origins.literal(Generics::marked()),
-            Some(LiteralKind::Float)
+            origins.literals().get(&Generics::marked()),
+            Some(&LiteralKind::Float)
         );
-        assert_eq!(origins.literal(Generics::unmarked()), None);
+        assert_eq!(origins.literals().get(&Generics::unmarked()), None);
     }
 
     #[test]
@@ -86,16 +80,12 @@ mod tests {
     }
 
     #[test]
-    fn the_declared_generics_name_each_associated_type() {
+    fn a_generic_named_as_an_associated_type_reads_back_its_name() {
         let mut origins = GenericOrigins::default();
         origins.name_associated_type(Generics::marked(), "item".into());
-        let declared = origins.declaring(FxHashMap::default());
-        let name = declared.associated_types.get(&Generics::marked());
+        let name = origins.associated_type(Generics::marked());
         assert_eq!(name.map(|name| &**name), Some("item"));
-        assert!(
-            !declared
-                .associated_types
-                .contains_key(&Generics::unmarked())
-        );
+        assert!(origins.is_associated_type(Generics::marked()));
+        assert!(!origins.is_associated_type(Generics::unmarked()));
     }
 }

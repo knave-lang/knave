@@ -63,8 +63,8 @@ impl<'s> UnreachedSearch<'s> {
     fn open_scheme(&self, function: &TypedDefinition) -> OpenScheme {
         let params = function.scheme.params.iter();
         let literals = params.clone().filter_map(|param| {
-            let literal = self.typed.literal_generics.get(&param.id)?;
-            Some((param.id, *literal))
+            let literal = *self.typed.generic_origins.literals().get(&param.id)?;
+            Some((param.id, literal))
         });
         let scheme = Scheme {
             params: (params.clone())

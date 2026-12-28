@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use rustc_hash::FxHashSet;
 
 use super::captured_holders::CapturedHolders;
@@ -74,12 +76,26 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
             return false;
         }
         let after = self.points_after(closure, |point| point == lent_at);
-        self.beside.returned.contains(&loan)
-            || self.beside.holders.holders(loan).any(|holder| {
-                captured.contains(&holder)
-                    || after.iter().any(|facts| Self::uses(facts, holder))
-                    || self.is_dropped_after(holder, lent_at, closure)
-            })
+        self.with_loans_of_its_holders(loan).iter().any(|held| {
+            self.beside.returned.contains(held)
+                || self.beside.holders.holders(*held).any(|holder| {
+                    captured.contains(&holder)
+                        || after.iter().any(|facts| Self::uses(facts, holder))
+                        || self.is_dropped_after(holder, lent_at, closure)
+                })
+        })
+    }
+
+    fn with_loans_of_its_holders(&self, loan: LoanId) -> BTreeSet<LoanId> {
+        let mut reached = BTreeSet::from([loan]);
+        let mut pending = vec![loan];
+        while let Some(held) = pending.pop() {
+            for holder in self.beside.holders.holders(held) {
+                let lent = self.lent.lent_from(holder).iter().copied();
+                pending.extend(lent.filter(|loan| reached.insert(*loan)));
+            }
+        }
+        reached
     }
 
     fn is_dropped_after(&self, holder: BindingId, lent_at: PointId, closure: &Closure<'_>) -> bool {

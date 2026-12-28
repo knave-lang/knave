@@ -403,4 +403,37 @@ mod tests {
             [true, true]
         );
     }
+
+    #[test]
+    fn a_captured_closure_over_a_borrow_keeps_the_closure_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) view (as-str name) part (fn () (len view))) (delay (fn () (+ (len name) (part)))))"
+            ),
+            [false, false]
+        );
+    }
+
+    #[test]
+    fn a_later_call_through_two_closures_over_a_borrow_keeps_the_first_one_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) view (as-str name) part (fn () (len view)) whole (fn () (part)) size (delay (fn () (len name)))) (println (whole)) size)"
+            ),
+            [false, false, false]
+        );
+    }
+
+    #[test]
+    fn a_closure_over_a_borrow_still_in_scope_keeps_the_next_one_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) view (as-str name) part (fn () (len view))) (println (part)) (delay (fn () (len name))))"
+            ),
+            [false, false]
+        );
+    }
 }

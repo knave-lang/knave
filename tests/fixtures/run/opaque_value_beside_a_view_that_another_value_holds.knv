@@ -1,0 +1,69 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def delay
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(def peek
+  (rust "{0}()"
+    (where (a) (fn ((ref (thunk a))) a))))
+
+(defn captured-closure (word)
+  (let (name (str word)
+        view (as-str name)
+        part (fn () (len view)))
+    (run-once (fn () (+ (len name) (part))))))
+
+(defn closure-called-later (word)
+  (let (name (str word)
+        view (as-str name)
+        part (fn () (len view))
+        size (run-once (fn () (len name))))
+    (println (part))
+    size))
+
+(defn closure-between (word)
+  (let (name (str word)
+        view (as-str name)
+        part (fn () (len view))
+        whole (fn () (part)))
+    (run-once (fn () (+ (len name) (whole))))))
+
+(defn closure-in-a-pair (word)
+  (let (name (str word)
+        view (as-str name)
+        held (pair (fn () (len view)) 1))
+    (run-once (fn () (+ (len name) ((first held)))))))
+
+(defn captured-opaque-value (word)
+  (let (name (str word)
+        view (as-str name)
+        part (delay (fn () (len view))))
+    (run-once (fn () (+ (len name) (peek part))))))
+
+(defn pipeline-read-later (word)
+  (let (name (str word)
+        view (as-str name)
+        numbers (vec 1 2)
+        longer (map numbers
+                 (fn (number)
+                   (+ (deref number) (len view))))
+        size (run-once (fn () (len name))))
+    (println (sum longer))
+    size))
+
+(defn main ()
+  (println (force (captured-closure "abc")))
+  (println (force (closure-called-later "abc")))
+  (println (force (closure-between "abc")))
+  (println (force (closure-in-a-pair "abc")))
+  (println (force (captured-opaque-value "abc")))
+  (println (force (pipeline-read-later "abc"))))

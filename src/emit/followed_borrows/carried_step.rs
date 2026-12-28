@@ -104,7 +104,6 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
     fn read_from(self, owner: &TypedExpr, carried: CarriedType) -> (&TypedExpr, CarriedType) {
         match WrittenBorrow::of(owner).map(WrittenBorrow::value) {
             Some(item) if self.reads().read_an_item(item) => (item, carried),
-            Some(field) if PlaceUse::is_a_field(field) => (field, carried.dereferenced()),
             Some(value) => self.read_from(value, carried.dereferenced()),
             None if self.lends_the_field(owner) => (owner, carried.dereferenced()),
             None => (owner, carried),

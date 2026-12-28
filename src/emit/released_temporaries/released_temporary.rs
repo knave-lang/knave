@@ -327,12 +327,6 @@ mod tests {
             (defn bound-in-the-second-arm (n)
               (local x (match n (1 \"a\") (_ (local g (peek (make-file))) \"s\")))
               (len x))
-            (defstruct counted :file file :sizes (vec int))
-            (defn item-copied-out ()
-              (local x (deref (ref (at (:sizes (->counted :file (make-file) :sizes (vec 1 2))) 0)))) x)
-            (defn text-copied-out ()
-              (local x (deref (ref (ref (:text (->texted :file (make-file) :text \"a\")))))) (len x))
-            (defstruct texted :file file :text (ref str))
             (defn part-of-an-item ()
               (local x (unwrap (some (ref (:name (at (vec (->named :file (make-file) :name (make-text))) 0))))))
               (len x))
@@ -622,15 +616,6 @@ mod tests {
         let fixture = ReleaseFixture::new();
         let place = "(->opened :file (peek (make-file)))";
         assert!(fixture.releases("copied-out-of-a-borrow", place));
-    }
-
-    #[test]
-    fn a_part_that_a_deref_copies_out_of_a_written_borrow_releases_its_owner() {
-        let fixture = ReleaseFixture::new();
-        let counted = "(->counted :file (make-file) :sizes (vec 1 2))";
-        let texted = "(->texted :file (make-file) :text \"a\")";
-        assert!(fixture.releases("item-copied-out", counted));
-        assert!(fixture.releases("text-copied-out", texted));
     }
 
     #[test]

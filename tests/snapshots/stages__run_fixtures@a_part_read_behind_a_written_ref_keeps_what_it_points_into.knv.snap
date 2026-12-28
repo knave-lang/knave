@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_part_read_behind_a_written_ref_keeps_what_it_points_into.knv
+---
+loop5
+matchx1
+endtrue
+droploop2
+bodyx
+dropmatch2
+bodyx

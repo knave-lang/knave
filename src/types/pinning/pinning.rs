@@ -6,7 +6,7 @@ use crate::core::BindingId;
 use crate::expand::Program;
 use crate::source::Span;
 use crate::types::endless_instantiation::{ImplArgumentSearch, ImplArguments};
-use crate::types::function_uses::{FunctionUses, SitedUse, UseKind, UseResolution, UseSite};
+use crate::types::function_uses::{DefinitionUses, FunctionUses, UseKind, UseResolution, UseSite};
 use crate::types::graph::DefinitionGraph;
 use crate::types::instantiation_target::InstantiationTarget;
 use crate::types::program_definitions::ProgramDefinitions;
@@ -16,7 +16,7 @@ use crate::types::written_signatures::WrittenSignatures;
 
 #[derive(Default)]
 pub struct InstantiationReport {
-    entries: BTreeMap<BindingId, FunctionUses>,
+    uses: DefinitionUses,
     substitutions: FxHashMap<BindingId, FxHashMap<GenericId, Type>>,
     impl_arguments: ImplArguments,
 }
@@ -29,14 +29,14 @@ impl InstantiationReport {
         let entries = Self::entries(targets, sites);
         let (entries, substitutions) = UseResolution::new(entries).resolve(graph);
         Self {
-            entries,
+            uses: DefinitionUses::new(entries),
             substitutions,
             impl_arguments: ImplArgumentSearch::new(typed).for_field_readers(),
         }
     }
 
-    pub(in crate::types) fn uses_of(&self, binding: BindingId) -> Option<&FunctionUses> {
-        self.entries.get(&binding)
+    pub fn uses(&self) -> &DefinitionUses {
+        &self.uses
     }
 
     pub fn one_type(&self, binding: BindingId) -> Option<FxHashMap<GenericId, Type>> {
@@ -48,14 +48,6 @@ impl InstantiationReport {
         substitutions
             .map(|(generic, ty)| (*generic, ty.clone()))
             .collect()
-    }
-
-    pub fn sited_uses_of(&self, binding: BindingId, generic: GenericId) -> Vec<SitedUse> {
-        (self.entries.get(&binding)).map_or_else(Vec::new, |entry| entry.sited_uses(generic))
-    }
-
-    pub fn passed_types_of(&self, binding: BindingId, generic: GenericId) -> Vec<SitedUse> {
-        (self.entries.get(&binding)).map_or_else(Vec::new, |entry| entry.passed_types(generic))
     }
 
     pub(in crate::types) fn impl_arguments(&self) -> &ImplArguments {
@@ -171,9 +163,9 @@ pub struct Pinning {
 impl Pinning {
     pub fn of(report: &InstantiationReport) -> Self {
         let mut pinning = Self::default();
-        for (binding, entry) in &report.entries {
-            if let Some(substitution) = report.one_type(*binding) {
-                pinning.pin(*binding, entry, &substitution);
+        for (binding, entry) in report.uses().iter() {
+            if let Some(substitution) = report.one_type(binding) {
+                pinning.pin(binding, entry, &substitution);
             }
         }
         pinning
@@ -239,7 +231,7 @@ impl Pinning {
 mod tests {
     use rustc_hash::{FxHashMap, FxHashSet};
 
-    use super::{FunctionUses, InstantiationReport, Pinning};
+    use super::{InstantiationReport, Pinning};
     use crate::core::{BindingId, PrimitiveType};
     use crate::types::{DefinitionGraph, GenericId, Type, TypedSource};
 
@@ -333,11 +325,7 @@ mod tests {
         let program = source.program();
         let graph = DefinitionGraph::of(program);
         let report = InstantiationReport::of(program, &graph, &source.check(&graph));
-        let is_unused = |name| {
-            let uses = report.uses_of(source.binding_named(name));
-            uses.is_some_and(FunctionUses::is_unused)
-        };
-        assert!(is_unused("spare"));
-        assert!(!is_unused("inner"));
+        assert!(report.uses().has_none_of(source.binding_named("spare")));
+        assert!(!report.uses().has_none_of(source.binding_named("inner")));
     }
 }

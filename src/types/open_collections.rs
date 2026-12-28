@@ -8,7 +8,6 @@ use crate::types::check_round::{CheckRound, RoundGrowth};
 use crate::types::collection::Collection;
 use crate::types::deferred_decisions::DeferredDecisions;
 use crate::types::expectation::Expectation;
-use crate::types::function_uses::FunctionUses;
 use crate::types::graph::DefinitionGraph;
 use crate::types::open_write::OpenWrite;
 use crate::types::passing::PassingTables;
@@ -134,7 +133,7 @@ impl UnsettledCollections {
             let Some(owner) = Self::owner(typed, *generic) else {
                 continue;
             };
-            if Self::is_unused(&report, owner) || Self::is_pinned(&report, owner, *generic) {
+            if report.uses().has_none_of(owner) || Self::is_pinned(&report, owner, *generic) {
                 continue;
             }
             if SequenceUses::new(&report, typed).reach_only_sequences(owner, *generic) {
@@ -164,10 +163,6 @@ impl UnsettledCollections {
             .map(|definition| definition.binding)
     }
 
-    fn is_unused(report: &InstantiationReport, owner: BindingId) -> bool {
-        (report.uses_of(owner)).is_none_or(FunctionUses::is_unused)
-    }
-
     fn is_pinned(report: &InstantiationReport, owner: BindingId, generic: GenericId) -> bool {
         report
             .one_type(owner)
@@ -194,8 +189,7 @@ impl<'a> SequenceUses<'a> {
         if !self.visited.insert(generic) {
             return true;
         }
-        self.report
-            .sited_uses_of(owner, generic)
+        (self.report.uses().sited(owner, generic))
             .iter()
             .all(|used| (used.passed.as_ref()).is_some_and(|ty| self.is_sequence(ty)))
     }

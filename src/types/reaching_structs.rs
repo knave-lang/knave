@@ -64,7 +64,7 @@ impl<'r> ReachingStructs<'r> {
         for (enclosing, caller) in self.enter_impl(generic) {
             self.walk_passed(enclosing, caller);
         }
-        for used in self.report.passed_types_of(binding, generic) {
+        for used in self.report.uses().passed(binding, generic) {
             let enclosing = used.enclosing;
             match used.passed.as_ref().map(Unborrowed::of) {
                 Some(Type::Generic(caller)) if self.visited.insert((enclosing, *caller)) => {
@@ -82,7 +82,7 @@ impl<'r> ReachingStructs<'r> {
         for (enclosing, caller) in self.enter_impl(generic) {
             self.walk(enclosing, caller);
         }
-        for used in self.report.sited_uses_of(binding, generic) {
+        for used in self.report.uses().sited(binding, generic) {
             match used.passed.as_ref().map(Unborrowed::of) {
                 Some(Type::Named(owner, arguments)) => {
                     self.structs.push((*owner, arguments.clone()))

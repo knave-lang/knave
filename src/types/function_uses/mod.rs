@@ -1,4 +1,5 @@
 mod caller_types;
+mod definition_uses;
 #[allow(clippy::module_inception)]
 mod function_uses;
 #[cfg(test)]
@@ -11,6 +12,7 @@ mod use_resolution;
 mod use_site;
 mod use_types;
 
+pub use definition_uses::DefinitionUses;
 pub(super) use function_uses::FunctionUses;
 #[cfg(test)]
 pub(super) use function_uses_fixture::FunctionUsesFixture;

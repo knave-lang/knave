@@ -13,7 +13,7 @@ use crate::types::forms::{
     LiteralKinds, PlainTypeDisplays, StructConstruction, StructDeclarations, StructUpdate,
     TypeArguments, TypeFitting, UnknownResolution, UpdateBounds,
 };
-use crate::types::problems::{BorrowedStruct, PathProblems, TypeProblems};
+use crate::types::problems::{BorrowedStruct, OwnerName, PathProblems, TypeProblems};
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::LiteralKind;
@@ -106,6 +106,10 @@ impl Bindings for StructFixture {
 
     fn shown_name(&self, binding: BindingId) -> String {
         self.binding_name(binding)
+    }
+
+    fn owner_name(&self, binding: BindingId) -> OwnerName {
+        OwnerName::unqualified(&self.binding_name(binding))
     }
 
     fn binding_kind(&self, _binding: BindingId) -> BindingKind {

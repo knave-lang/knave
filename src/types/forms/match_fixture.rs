@@ -15,6 +15,7 @@ use crate::types::forms::{
     LocalScope, MatchJudging, PatternLowering, ReferenceLayers, ShallowResolution, SmallCopies,
     TextViewing, TypeArguments, TypeFitting, TypeUnification, UnknownResolution, VariantOwners,
 };
+use crate::types::problems::OwnerName;
 use crate::types::ty::Type;
 use crate::types::typed::{
     TypedArm, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch, TypedPattern,
@@ -299,6 +300,10 @@ impl Bindings for MatchFixture {
 
     fn shown_name(&self, binding: BindingId) -> String {
         self.binding_name(binding)
+    }
+
+    fn owner_name(&self, binding: BindingId) -> OwnerName {
+        OwnerName::unqualified(&self.binding_name(binding))
     }
 
     fn binding_kind(&self, _binding: BindingId) -> BindingKind {

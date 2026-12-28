@@ -6,7 +6,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
 use crate::types::labeled_fields::LabeledFields;
-use crate::types::problems::{OwnerName, TypeProblems};
+use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind};
 use crate::types::variant_site::VariantSite;
@@ -39,10 +39,7 @@ impl<'e> LabeledVariantConstruction<'e> {
             .field_labels(site.info, self.fields)
             .ok_or_else(|| {
                 TypeProblems::label_on_positional_payload(
-                    &OwnerName {
-                        shown: context.shown_name(self.binding),
-                        written: context.binding_name(self.binding),
-                    },
+                    &context.owner_name(self.binding),
                     &self.fields[0].0,
                     site.info.arity,
                 )
@@ -170,6 +167,10 @@ mod tests {
 
         fn shown_name(&self, binding: BindingId) -> String {
             self.binding_name(binding)
+        }
+
+        fn owner_name(&self, binding: BindingId) -> OwnerName {
+            OwnerName::unqualified(&self.binding_name(binding))
         }
 
         fn binding_kind(&self, _binding: BindingId) -> BindingKind {

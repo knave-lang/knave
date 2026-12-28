@@ -91,7 +91,7 @@ mod tests {
     use crate::types::forms::{
         Bindings, ExpressionForm, GlobalReferences, LocalTypes, VariantArms,
     };
-    use crate::types::problems::TypeProblems;
+    use crate::types::problems::{OwnerName, TypeProblems};
     use crate::types::ty::Type;
     use crate::types::typed::TypedExpr;
     use crate::types::variant_arm_reference::VariantArmReference;
@@ -167,6 +167,10 @@ mod tests {
 
         fn shown_name(&self, binding: BindingId) -> String {
             self.binding_name(binding)
+        }
+
+        fn owner_name(&self, binding: BindingId) -> OwnerName {
+            OwnerName::unqualified(&self.binding_name(binding))
         }
 
         fn binding_kind(&self, binding: BindingId) -> BindingKind {

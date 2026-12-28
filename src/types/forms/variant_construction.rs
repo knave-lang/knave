@@ -4,7 +4,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
 use crate::types::fields::FieldOrder;
-use crate::types::problems::{OwnerName, TypeProblems};
+use crate::types::problems::TypeProblems;
 use crate::types::ty::Type;
 use crate::types::typed::{TryErrorConversion, TypedExpr, TypedExprKind};
 use crate::types::variant_site::VariantSite;
@@ -31,10 +31,7 @@ impl<'e> VariantConstruction<'e> {
     ) -> Result<(), Diagnostic> {
         match self.keyword_on_value_payload(context, site) {
             Some(label) => Err(TypeProblems::label_on_positional_payload(
-                &OwnerName {
-                    shown: context.shown_name(self.binding),
-                    written: context.binding_name(self.binding),
-                },
+                &context.owner_name(self.binding),
                 label,
                 site.info.arity,
             )),
@@ -296,6 +293,10 @@ mod tests {
 
         fn shown_name(&self, binding: BindingId) -> String {
             self.binding_name(binding)
+        }
+
+        fn owner_name(&self, binding: BindingId) -> OwnerName {
+            OwnerName::unqualified(&self.binding_name(binding))
         }
 
         fn binding_kind(&self, _binding: BindingId) -> BindingKind {

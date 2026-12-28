@@ -15,6 +15,7 @@ use crate::types::forms::{
     TypeArguments, TypeFitting,
 };
 use crate::types::open_read_facts::OpenReadFacts;
+use crate::types::problems::OwnerName;
 use crate::types::read_kind::ReadKind;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::TypedExpr;
@@ -207,6 +208,10 @@ impl Bindings for FieldFixture {
 
     fn shown_name(&self, binding: BindingId) -> String {
         self.binding_name(binding)
+    }
+
+    fn owner_name(&self, binding: BindingId) -> OwnerName {
+        OwnerName::unqualified(&self.binding_name(binding))
     }
 
     fn binding_kind(&self, _binding: BindingId) -> BindingKind {

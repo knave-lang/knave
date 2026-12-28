@@ -10,4 +10,16 @@
                    value)))
     (g)))
 
-(defn main () (print-the-value))
+(defn print-from-a-local ()
+  (local text (str "leaf"))
+  (local values (hash-map 1 (as-str text)))
+  (local lent (ref values))
+  (let (g (hello (do
+                   (local value
+                     (unwrap (get (clone (ref lent)) 1)))
+                   value)))
+    (g)))
+
+(defn main ()
+  (print-the-value)
+  (print-from-a-local))

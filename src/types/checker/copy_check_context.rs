@@ -69,9 +69,9 @@ impl<'c> IsolatedCheck<'c> {
         let reported = checker.reports.diagnostics.len();
         let warned = checker.reports.warnings.len();
         let waiting = std::mem::take(&mut started.waiting);
-        let outer = checker.unifier.obligations().replace(waiting);
+        let outer = std::mem::replace(checker.unifier.obligations(), waiting);
         check(checker, &mut started.typed);
-        started.waiting = checker.unifier.obligations().replace(outer);
+        started.waiting = std::mem::replace(checker.unifier.obligations(), outer);
         checker.reports.warnings.split_off(warned);
         (started.problems).extend(checker.reports.diagnostics.split_off(reported));
     }

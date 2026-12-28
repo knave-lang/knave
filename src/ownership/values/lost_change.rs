@@ -6,7 +6,7 @@ use crate::ownership::copied_reads::ChangedCopy;
 use crate::ownership::function_value::FunctionParts;
 use crate::ownership::problems::{ChangingFunctionValue, OwnershipProblems};
 use crate::source::Span;
-use crate::types::{ClosureKind, SpelledApart, Type, TypeDisplay, TypePaster};
+use crate::types::{ClosureKind, SpelledApart, SuggestedType, Type, TypeDisplay};
 
 pub(super) struct LostChange<'m> {
     matched: &'m MatchedFunction,
@@ -49,7 +49,7 @@ impl<'m> LostChange<'m> {
             param: bindings.get(self.changed.param).name(),
             expected,
             found,
-            by_value: TypePaster::paste(&display, &self.with_parameter_by_value()),
+            by_value: SuggestedType::of(&display, &self.with_parameter_by_value()),
         };
         let change = self.changed.change;
         match &self.site {

@@ -1,0 +1,7 @@
+(use listed_derive_blocked_by_a_same_named_type/map define-holder)
+
+(define-holder point)
+
+(derive point eq)
+
+(defn main () (println 1))

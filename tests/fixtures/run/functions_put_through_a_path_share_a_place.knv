@@ -1,0 +1,27 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn put-in-a-field-after-an-index ()
+  (let (shelves (vec (->shelf seven 1))
+        changed (assoc-in shelves (0 :item) eight))
+    (println (:size (at changed 0)))))
+
+(defn set-in-a-field-after-an-index ()
+  (let (shelves (vec (->shelf seven 2)))
+    (set! (:item (at shelves 0)) eight)
+    (println (:size (at shelves 0)))))
+
+(defn put-in-a-vector-of-a-field ()
+  (let (shelves (vec (->shelf (vec seven) 3))
+        changed (assoc-in shelves (0 :item 0) eight))
+    (println (:size (at changed 0)))))
+
+(defn main ()
+  (put-in-a-field-after-an-index)
+  (set-in-a-field-after-an-index)
+  (put-in-a-vector-of-a-field))

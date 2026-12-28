@@ -1,0 +1,14 @@
+(defstruct numbered
+  :id int)
+
+(impl destructor numbered
+  (drop (self)
+    (println "drop " (:id self))))
+
+(defn cut (s) (subs s 0 1))
+
+(defn main ()
+  (println (match (pair (ref (->numbered :id 3))
+                        (vec "lit"))
+             (w (println (:id (first w))) (cut (at (second w) 0)))))
+  (println "after"))

@@ -1,0 +1,12 @@
+(use code list)
+
+(export define-item read-field)
+
+(defstruct point
+  :x string)
+
+(defmacro define-item (item name)
+  (template (defstruct (unquote item)
+              :at (result point (unquote name)))))
+
+(defmacro read-field (source field) (list field source))

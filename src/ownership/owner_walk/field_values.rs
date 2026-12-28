@@ -52,8 +52,12 @@ impl<'p> FieldValues<'p> {
         if let FieldSpelling::Pair(_) = label.spelling {
             return self.paths.pair_part(*holder, label);
         }
-        let position = self.names(*holder).position(|name| name == &*label.name)?;
+        let position = self.position(*holder, label)?;
         Some(ValuePart::held_by(*holder, position))
+    }
+
+    pub(super) fn position(&self, structure: BindingId, label: &FieldLabel) -> Option<usize> {
+        self.names(structure).position(|name| name == &*label.name)
     }
 
     fn names(&self, structure: BindingId) -> impl Iterator<Item = &'p str> + use<'p> {

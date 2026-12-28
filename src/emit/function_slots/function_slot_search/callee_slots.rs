@@ -1,12 +1,12 @@
 use crate::core::{BindingId, ParsedTemplate, Piece};
-use crate::emit::declared_callee::DeclaredCallee;
+use crate::emit::function_slots::declared_callee::DeclaredCallee;
 use crate::emit::function_slots::hidden_parts::HiddenParts;
 use crate::emit::function_slots::slot_shapes::SlotShapes;
 use crate::emit::function_slots::slot_signature::SlotSignature;
 use crate::emit::function_slots::slot_type::SlotType;
+use crate::emit::function_slots::written_result::WrittenResult;
 use crate::emit::global_paths::GlobalPaths;
 use crate::emit::plan::EmitPlan;
-use crate::emit::result_position::ResultPosition;
 use crate::emit::stored_functions::StoredFunctions;
 use crate::ownership::Subtree;
 use crate::types::{
@@ -87,9 +87,9 @@ impl<'a> CalleeSlots<'a> {
     }
 
     fn held_by_result(&self, function: BindingId) -> SlotType {
-        let results = ResultPosition::new(self.program);
+        let results = WrittenResult::new(self.program);
         let writes_functions = (self.plan.definition(function))
-            .and_then(|definition| results.result_with_written_functions(definition))
+            .and_then(|definition| results.with_functions(definition))
             .is_some();
         if writes_functions {
             SlotType::Pointer

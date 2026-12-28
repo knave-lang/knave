@@ -1,0 +1,22 @@
+(use blocked_derive_beside_a_same_named_field_type/map define-holder
+                                                       origin)
+
+(def same?
+  (rust "{0} == {1}"
+    (where ((a eq))
+      (fn ((ref a) (ref a)) bool))))
+
+(define-holder point)
+
+(defn equal-points ()
+  (same? (->point (origin))
+         (->point (origin))))
+
+(defn sorted-points ()
+  (local points (vec (->point (origin))))
+  (sort! points)
+  (len points))
+
+(defn main ()
+  (println (equal-points))
+  (println (sorted-points)))

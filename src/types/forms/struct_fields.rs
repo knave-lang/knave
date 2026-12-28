@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::StructConstructionTyping;
+use super::{Bindings, StructConstructionTyping};
 use crate::core::{BindingId, Expr, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -9,7 +9,7 @@ use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
 
 pub(in crate::types) struct StructFields {
-    owner: String,
+    owner: BindingId,
     declared: Vec<(Rc<str>, Type)>,
 }
 
@@ -20,7 +20,7 @@ impl StructFields {
         arguments: &[Type],
     ) -> Self {
         Self {
-            owner: context.binding_name(binding),
+            owner: binding,
             declared: context.instantiated_fields(binding, arguments),
         }
     }
@@ -35,15 +35,16 @@ impl StructFields {
         Ok(labels.zip(typed).collect())
     }
 
-    pub(in crate::types) fn require_every_field(
+    pub(in crate::types) fn require_every_field<C: Bindings>(
         &self,
+        context: &C,
         given: &[(FieldLabel, Expr)],
         span: Span,
     ) -> Result<(), Diagnostic> {
-        self.labeled(given).require_every_field(span)
+        self.labeled(given).require_every_field(context, span)
     }
 
     fn labeled<'f>(&'f self, given: &'f [(FieldLabel, Expr)]) -> LabeledFields<'f> {
-        LabeledFields::new(&self.owner, &self.declared, given)
+        LabeledFields::new(self.owner, &self.declared, given)
     }
 }

@@ -1,0 +1,8 @@
+(export define-town)
+
+(defstruct point
+  :x i64)
+
+(defmacro define-town (town name)
+  (template (defstruct (unquote town)
+              :at (result point (unquote name)))))

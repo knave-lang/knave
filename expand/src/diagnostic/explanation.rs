@@ -229,6 +229,7 @@ written_explanations! {
     "L0476",
     "L0477",
     "L0478",
+    "L0479",
     "L0480",
     "L0481",
     "L0501",
@@ -250,11 +251,11 @@ written_explanations! {
     "L0521",
     "L0522",
     "L0523",
+    "L0524",
     "L0601",
     "L0602",
     "L0603",
     "L0604",
-    "L0605",
     "L0606",
     "L0803",
     "L0804",
@@ -278,16 +279,13 @@ impl Explanation {
     }
 
     pub fn pointer_to(code: &DiagnosticCode) -> Option<String> {
-        Self::of_code(code.as_str()).map(|explanation| explanation.pointer())
-    }
-
-    fn pointer(&self) -> String {
-        format!(
+        let Self { code, .. } = Self::of_code(code.as_str())?;
+        Some(format!(
             "run `{} {} {}` for an explanation",
             Language::NAME,
             Self::LOOKUP_COMMAND,
-            self.code.as_str()
-        )
+            code.as_str()
+        ))
     }
 
     pub fn all() -> impl Iterator<Item = Self> {

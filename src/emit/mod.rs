@@ -20,13 +20,13 @@ mod coerced_parameters;
 mod constructed_types;
 mod constructor_template;
 mod converted_argument;
-mod declared_callee;
+mod declared_binder;
+mod declared_locals;
 mod declared_payloads;
 mod declared_traits;
 mod destructured_wrapper;
 mod double_negation;
 mod emitted_code;
-mod emitted_node;
 mod emitted_types;
 mod emitted_value;
 mod entry_point;
@@ -60,8 +60,13 @@ mod item_info;
 mod item_kind;
 mod item_lifetimes;
 mod item_order;
+mod item_store;
 mod item_visibilities;
 mod items;
+mod kept_binder;
+mod kept_binders;
+mod kept_block;
+mod kept_declarations;
 mod lender_lifetimes;
 mod lent_locals;
 mod lent_temporaries;
@@ -69,7 +74,10 @@ mod let_annotation;
 mod let_binder;
 mod let_statement;
 mod lift_placement;
+mod lift_plan;
 mod lifted_statement_writer;
+mod lifted_statements;
+mod lifted_temporaries;
 mod lifted_temporary;
 mod lifted_value;
 mod literal;
@@ -110,7 +118,6 @@ mod pattern_emission;
 mod pattern_parts;
 mod pattern_place;
 mod pattern_shape;
-mod pinned_constructor;
 mod plan;
 mod planned_definitions;
 mod planned_items;
@@ -122,7 +129,6 @@ mod prologue;
 mod receiver_role;
 mod result_capture;
 mod result_parameters;
-mod result_position;
 mod runtime;
 mod runtime_callee;
 mod runtime_function;
@@ -135,6 +141,7 @@ mod rust_positions;
 mod rust_prelude_methods;
 mod rust_template_local;
 mod scanned_part;
+mod scoped_lifts;
 mod short_form;
 mod signature_parts;
 mod slice_coercions;
@@ -147,6 +154,7 @@ mod template_arguments;
 mod template_call_layouts;
 mod template_error;
 mod template_problems;
+mod temporary_search;
 #[cfg(test)]
 mod test_program;
 mod tied_let;
@@ -173,7 +181,6 @@ mod unlent_parameters;
 mod unnamed_closures;
 mod unnamed_type;
 mod unsized_parameters;
-mod untied_borrows;
 mod update_argument;
 mod visibility;
 mod wrapped_call;
@@ -251,17 +258,7 @@ impl RustEmitter {
         program: &TypedProgram,
         reach: &ProgramReach,
     ) -> Result<EmittedCrate, Diagnostics> {
-        let mut generic = Vec::new();
-        loop {
-            let definitions = DefinitionTable::of(program).with_replaced(&generic);
-            let plan = EmitPlan::build(program, reach, definitions)?;
-            let needed = GenericConstructors::needed_by(program, &plan);
-            if needed.is_empty() {
-                return Self::emit_planned(program, &plan);
-            }
-            drop(plan);
-            generic.extend(needed);
-        }
+        GenericConstructors::with_plan(program, reach, |plan| Self::emit_planned(program, plan))
     }
 
     fn emit_planned(program: &TypedProgram, plan: &EmitPlan) -> Result<EmittedCrate, Diagnostics> {

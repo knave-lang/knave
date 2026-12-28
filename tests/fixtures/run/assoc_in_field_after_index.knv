@@ -1,0 +1,18 @@
+(defstruct car
+  :make str
+  :model string
+  :year u16)
+
+(defstruct garage
+  :name string
+  :bays (vec car))
+
+(defn new-garage ()
+  (->garage (str "North")
+            (vec (->car "Honda" (str "Civic") 2019))))
+
+(defn main ()
+  (local garage (new-garage))
+  (prn (assoc-in garage (:bays 0 :make) "Ford"))
+  (local garage (new-garage))
+  (prn (assoc-in garage (:bays 0 :make) "Nissan")))

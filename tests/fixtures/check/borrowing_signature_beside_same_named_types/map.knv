@@ -1,0 +1,10 @@
+(export latitude origin)
+
+(defstruct point
+  :lat i64)
+
+(defn origin () (->point 0))
+
+(type latitude (fn ((ref point)) i64))
+
+(defn latitude (place) (:lat place))

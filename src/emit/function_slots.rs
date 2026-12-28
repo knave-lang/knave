@@ -1,5 +1,7 @@
 mod closure_origin;
+mod declared_callee;
 mod declared_slots;
+mod emitted_node;
 mod empty_let;
 mod found_slots;
 mod function_slot;
@@ -25,6 +27,7 @@ mod slot_types;
 mod slot_view;
 mod untyped_entries;
 mod written_places;
+mod written_result;
 mod written_sites;
 mod written_types;
 mod written_value;

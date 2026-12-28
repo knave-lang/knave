@@ -1,0 +1,7 @@
+(use needed_trait_argument_named_like_its_implementor/map origin)
+
+(defstruct point
+  :x i64)
+
+(defn main ()
+  (println (contains? (vec (->point 1)) (origin))))

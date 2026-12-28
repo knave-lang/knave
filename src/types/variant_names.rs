@@ -19,15 +19,11 @@ impl VariantNames {
         Self { names }
     }
 
-    pub(super) fn index_of(
-        &self,
-        name: &str,
-        enum_name: &str,
-        span: Span,
-    ) -> Result<usize, Diagnostic> {
-        self.names
-            .iter()
-            .position(|known| known.as_ref() == name)
-            .ok_or_else(|| TypeProblems::unknown_variant(enum_name, name, &self.names, span))
+    pub(super) fn index_of(&self, name: &str) -> Option<usize> {
+        self.names.iter().position(|known| known.as_ref() == name)
+    }
+
+    pub(super) fn unknown(&self, name: &str, enum_name: &str, span: Span) -> Diagnostic {
+        TypeProblems::unknown_variant(enum_name, name, &self.names, span)
     }
 }

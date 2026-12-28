@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_of_a_matched_value_in_a_loop.knv
+---
+0 odd
+1 odd
+2 odd
+two
+2

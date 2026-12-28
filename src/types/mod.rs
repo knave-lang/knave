@@ -36,7 +36,7 @@ mod clause_check;
 mod clause_choice;
 mod clone_rules;
 mod closure_carriage;
-mod closures;
+pub mod closures;
 mod collected_facts;
 #[cfg(test)]
 mod collected_program_fixture;
@@ -144,6 +144,7 @@ mod lifetime_ties;
 mod link_sources;
 mod literal_defaults;
 mod literal_fit;
+mod literal_kind;
 mod literal_parameters;
 mod literal_primitives;
 mod literal_state;
@@ -168,7 +169,6 @@ mod named_functions;
 mod needed_trait;
 mod negative_index_literals;
 mod obligation_discharge;
-mod obligation_queue;
 mod obligations;
 mod occurs_check;
 mod opaque_positions;
@@ -400,14 +400,14 @@ pub use definition_entry::DefinitionEntry;
 pub use definition_lookup::DefinitionLookup;
 pub use definition_table::DefinitionTable;
 pub use destructors::Destructors;
-pub use display::{TextSpelling, TypeDisplay};
+pub use display::{NameDisplay, TextSpelling, TypeDisplay};
 pub use endless_instantiation::EndlessInstantiationCheck;
 pub use enum_table::EnumTable;
 pub use enums::{EnumDefinition, VariantDefinition, VariantPayload};
 pub use field_copies::{FieldCopies, JudgedDefinitions, PlacedCopies, PlacedCopy};
 pub use fields::{
-    FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement, FieldTraitPlan, FieldTraits,
-    WrittenRoot,
+    AccessPath, AccessStep, FieldGetterName, FieldOrder, FieldPlace, FieldReadSettlement,
+    FieldTraitPlan, FieldTraits, WrittenRoot,
 };
 pub use form_results::{FormResult, FormResults};
 pub use generalization::MentionedGenerics;
@@ -434,7 +434,7 @@ pub use passing::{
     ArgumentChange, ArgumentUsage, ParamMode, ParameterCopy, ParameterModes, ParameterRole,
     Parameterized, PassedCall, PassedCallMut, ReadUsage, StoredLenders,
 };
-pub use pasted_type::PastedType;
+pub use pasted_type::{PastedType, SuggestedType};
 pub use pattern_part_types::PatternPartTypes;
 pub use payload_position::PayloadPosition;
 pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics, UnreachedBodies};
@@ -445,7 +445,7 @@ pub use program_reach::ProgramReach;
 pub use projection::{AssociatedType, ProjectionTable};
 pub use read_kind::ReadKind;
 pub use receiver_kind::ReceiverKind;
-pub use regions::Regions;
+pub use regions::{MethodLifetimes, Regions, TraitMethodLifetimes};
 pub use result_regions::ResultRegions;
 pub use returned_values::ReturnedValues;
 pub use runs::{BodyFailures, CheckRun, CheckedRun, LearnedFacts, RefusedRun, RunRules};
@@ -473,10 +473,10 @@ pub use ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type, TypeVar};
 pub use type_lifetimes::TypeLifetimes;
 pub use type_paster::TypePaster;
 pub use typed::{
-    AssignmentPath, Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument,
-    TypedArm, TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule,
-    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr,
+    Borrow, ClosureType, PendingModeCheck, TryErrorConversion, TypedArgument, TypedArm,
+    TypedAssignment, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedModule, TypedPattern,
+    TypedPatternKind, TypedProgram, TypedStructExpr,
 };
 pub use typed_associated_type::TypedAssociatedType;
 pub use typed_conversion::TypedConversion;

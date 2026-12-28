@@ -17,8 +17,8 @@ use super::slot_signature::SlotSignature;
 use super::slot_type::SlotType;
 use super::written_places::WrittenPlaces;
 use crate::core::BindingId;
+use crate::emit::function_slots::written_result::WrittenResult;
 use crate::emit::plan::EmitPlan;
-use crate::emit::result_position::ResultPosition;
 use crate::types::{
     PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
     TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
@@ -31,7 +31,7 @@ use slot_search::SlotSearch;
 
 pub(in crate::emit) struct FunctionSlotSearch<'a> {
     callees: CalleeSlots<'a>,
-    results: ResultPosition<'a>,
+    results: WrittenResult<'a>,
     found: FoundSlots,
     locals: LocalSlots<'a>,
     loops: Vec<Vec<Type>>,
@@ -46,7 +46,7 @@ impl<'a> FunctionSlotSearch<'a> {
     ) -> FoundSlots {
         let mut search = Self {
             callees: CalleeSlots::new(program, plan),
-            results: ResultPosition::new(program),
+            results: WrittenResult::new(program),
             found: FoundSlots::default(),
             locals: LocalSlots::new(program, plan, &definition.value),
             loops: Vec::new(),
@@ -65,7 +65,7 @@ impl<'a> FunctionSlotSearch<'a> {
             .map(|param| self.shapes().holding(&param.ty, SlotType::Captured))
             .collect();
         self.bind_params(lambda, &parameters);
-        if let Some(written) = self.results.result_with_written_functions(definition) {
+        if let Some(written) = self.results.with_functions(definition) {
             let result = self.looping(parameters, &lambda.body, TypeReach::Written);
             self.store(&result, written);
         } else {

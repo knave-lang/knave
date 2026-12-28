@@ -17,7 +17,7 @@ impl UnreachedFunctions {
         Self { functions, callees }
     }
 
-    pub(in crate::types) fn include(&self, function: BindingId) -> bool {
+    pub fn include(&self, function: BindingId) -> bool {
         self.functions.contains(&function)
     }
 

@@ -35,16 +35,17 @@ impl<'a, 'l> SharableLenders<'a, 'l> {
         for function in uses.iter_mut() {
             function.keep_lenders(|lenders| self.include(lenders));
         }
-        if self.any_is_stored(uses) {
+        let stored = self.stores.flows.tied_values();
+        if Self::any_is_stored(uses, &stored) {
             for function in uses {
-                function.keep_lenders(|lenders| lenders.is_subset(&self.stores.flows.values));
+                function.keep_lenders(|lenders| lenders.is_subset(&stored));
             }
         }
     }
 
-    fn any_is_stored(&self, uses: &[FunctionUses]) -> bool {
+    fn any_is_stored(uses: &[FunctionUses], stored: &FxHashSet<BindingId>) -> bool {
         (uses.iter().filter_map(|function| function.lenders.as_ref()))
-            .any(|lenders| !lenders.is_disjoint(&self.stores.flows.values))
+            .any(|lenders| !lenders.is_disjoint(stored))
     }
 
     fn include(&self, lenders: &Lenders) -> bool {

@@ -1,0 +1,7 @@
+(use prelude/macros document)
+
+(defstruct cell
+  :value i32)
+
+(document cel
+  "A cell of a grid.")

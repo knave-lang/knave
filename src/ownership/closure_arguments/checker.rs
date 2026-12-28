@@ -56,7 +56,7 @@ impl<'p> ClosureArguments<'p> {
             SurelyKeptBorrows::new(self.program, self.definitions),
         );
         let results = ClosureResults::new(&rules, &lets);
-        let lasting = LastingParameters::new(self.program, self.definitions, &lets);
+        let lasting = LastingParameters::new(self.program, &lets);
         ProgramDefinitions::new(self.program)
             .judged_of_user()
             .flat_map(|definition| {

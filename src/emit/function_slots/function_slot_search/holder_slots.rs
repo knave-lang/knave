@@ -4,7 +4,9 @@ use crate::core::FieldLabel;
 use crate::emit::function_slots::declared_slots::DeclaredSlots;
 use crate::emit::function_slots::slot_entry::TypeReach;
 use crate::emit::function_slots::slot_view::SlotView;
-use crate::types::{DeclaredHolders, Type, TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::types::{
+    AccessPath, AccessStep, DeclaredHolders, Type, TypedExpr, TypedExprKind, TypedStructExpr,
+};
 
 pub(super) struct HolderSlots<'s, 'a, S> {
     search: &'s mut S,
@@ -50,17 +52,18 @@ impl<'s, 'a, S: SlotSearch<'a>> HolderSlots<'s, 'a, S> {
     fn struct_or_change(&mut self, expr: &TypedExpr, reach: TypeReach) -> Option<Type> {
         match &expr.kind {
             TypedExprKind::Struct(built) => Some(self.structure(built, expr, reach)),
-            TypedExprKind::Assoc(base, keys, item) => {
+            TypedExprKind::Assoc(base, path, item) => {
                 let base = self.search.expr(base, TypeReach::Open);
-                self.put(&base, keys.iter(), item);
+                self.put(&base, &path.map_keys(|key| key), item);
                 Some(base)
             }
             TypedExprKind::Assign(assignment) => {
-                let [place, keys @ .., item] = assignment.arguments.as_slice() else {
+                let [place, .., item] = assignment.arguments.as_slice() else {
                     return None;
                 };
                 let place = self.search.expr(&place.value, TypeReach::Open);
-                self.put(&place, keys.iter().map(|key| &key.value), &item.value);
+                let path = assignment.keyed_path().map_keys(|key| &key.value);
+                self.put(&place, &path, &item.value);
                 Some(expr.ty.clone())
             }
             _ => None,
@@ -111,16 +114,20 @@ impl<'s, 'a, S: SlotSearch<'a>> HolderSlots<'s, 'a, S> {
             .pop()
     }
 
-    fn put<'e>(
-        &mut self,
-        holder: &Type,
-        keys: impl ExactSizeIterator<Item = &'e TypedExpr>,
-        item: &TypedExpr,
-    ) {
-        let element = SlotView::element(holder, keys.len());
-        for key in keys {
-            self.search.expr(key, TypeReach::Open);
+    fn put(&mut self, holder: &Type, path: &AccessPath<&TypedExpr>, item: &TypedExpr) {
+        let part = (path.steps().iter()).fold(SlotView::element(holder, 0), |part, step| {
+            self.part_at(&part, step).unwrap_or(part)
+        });
+        PartSlots::new(self.search).one(item, &part, TypeReach::Open);
+    }
+
+    fn part_at(&mut self, holder: &Type, step: &AccessStep<&TypedExpr>) -> Option<Type> {
+        match step {
+            AccessStep::Field(_, label) => self.field_of(label, holder),
+            AccessStep::Index(key) | AccessStep::MapKey(key) => {
+                self.search.expr(key, TypeReach::Open);
+                Some(SlotView::element(holder, 1))
+            }
         }
-        PartSlots::new(self.search).one(item, &element, TypeReach::Open);
     }
 }

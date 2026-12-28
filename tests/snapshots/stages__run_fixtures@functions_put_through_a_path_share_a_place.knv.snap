@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/functions_put_through_a_path_share_a_place.knv
+---
+1
+2
+3

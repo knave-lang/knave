@@ -6,9 +6,9 @@ use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
 use super::literal_defaults::NumberLiterals;
 use super::passing::PassedCallMut;
+use super::pasted_type::SuggestedType;
 use super::problems::TypeProblems;
 use super::ty::{Type, TypeVar};
-use super::type_paster::TypePaster;
 use super::type_slot::TypeSlot;
 use super::type_slots::TypeSlots;
 use super::type_text_writer::TypeTextWriter;
@@ -238,7 +238,7 @@ impl<'c> Finalizer<'c> {
             OpenSite::WrittenValue(span) => {
                 let open = self.state.unifier.resolve(ty);
                 let open_type =
-                    TypePaster::paste(&self.sources.display(self.state.generics), &open);
+                    SuggestedType::of(&self.sources.display(self.state.generics), &open);
                 TypeProblems::cannot_infer_value(&open_type, span)
             }
             OpenSite::Elsewhere(span) => TypeProblems::cannot_infer(span),

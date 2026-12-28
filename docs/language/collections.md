@@ -125,7 +125,7 @@ A key that lacks its map's key traits is the existing missing-trait error.
 
   `L0458` does not stop the ownership checks, so a program whose only type errors are `L0458` also reports its ownership errors.
 
-- A closure bound by `local` whose parameter holds an `iterator` and whose body calls a method on that parameter is an error, `L0458`, because Rust must know a closure parameter's type before the closure calls a method on it.
+- A closure bound by `local`, directly or as a result of an `if`, a `match` or a `do`, whose parameter holds an `iterator` and whose body calls a method on that parameter is an error, `L0458`, because Rust must know a closure parameter's type before the closure calls a method on it.
 
   `(let (largest (fn (it) (max it))) ...)` would emit `|it: _| it.max()`.
 

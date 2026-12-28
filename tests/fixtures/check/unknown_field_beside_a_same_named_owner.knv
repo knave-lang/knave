@@ -1,0 +1,12 @@
+(use unknown_field_beside_a_same_named_owner/pa pinned)
+
+(use unknown_field_beside_a_same_named_owner/pd define-owner
+                                                pin)
+
+(define-owner point)
+
+(defn lat-of (x) (+ 1.0 (:lat (:at x))))
+
+(defn main ()
+  (println (lat-of (->point (pin))))
+  (println (lat-of (pinned))))

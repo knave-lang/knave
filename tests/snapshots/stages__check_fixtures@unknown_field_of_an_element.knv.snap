@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/unknown_field_of_an_element.knv
+---
+error[L0408]: `car` has no field `:yeer`
+ --> check/unknown_field_of_an_element.knv:7:12
+  |
+7 |     (set! (:yeer (at cars 0)) 2020)
+  |            ^^^^^ unknown field
+  |
+help: a field with a similar name exists
+  |
+7 -     (set! (:yeer (at cars 0)) 2020)
+7 +     (set! (:year (at cars 0)) 2020)
+  |
+  = note: run `knave doc L0408` for an explanation

@@ -7,7 +7,7 @@ use crate::core::BindingId;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
 use crate::ownership::signature_ties::SignatureTies;
-use crate::ownership::signatures::{MethodElisions, TraitMethodElisions};
+use crate::ownership::signatures::ImplementedMethods;
 use crate::types::{
     DefinitionTable, ParameterRole, Parameterized, PassedCall, PositionTie, ReceiverKind,
     ResultRegions, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
@@ -19,7 +19,7 @@ const RECEIVER: usize = 0;
 pub(super) struct SignatureLenders<'p> {
     program: &'p TypedProgram,
     definitions: &'p DefinitionTable<'p>,
-    elisions: TraitMethodElisions,
+    methods: ImplementedMethods<'p>,
 }
 
 impl<'p> SignatureLenders<'p> {
@@ -27,7 +27,7 @@ impl<'p> SignatureLenders<'p> {
         Self {
             program,
             definitions,
-            elisions: TraitMethodElisions::new(program),
+            methods: ImplementedMethods::new(program),
         }
     }
 
@@ -70,11 +70,11 @@ impl<'p> SignatureLenders<'p> {
     }
 
     fn sharing_in_method(&self, method: BindingId, parameters: usize) -> FxHashSet<usize> {
-        let lifetimes = self.methods().lifetimes(method);
+        let lifetimes = self.program.ownership.method_lifetimes.of(method);
         if lifetimes.shares_lifetime() {
             return lifetimes.sharing_positions().clone();
         }
-        match self.methods().receiver(method) {
+        match self.methods.receiver(method) {
             Some(ReceiverKind::Shared | ReceiverKind::Mutable) => FxHashSet::from_iter([RECEIVER]),
             _ => (0..parameters).collect(),
         }
@@ -87,11 +87,14 @@ impl<'p> SignatureLenders<'p> {
     ) -> SharingPositions {
         match SignatureTies::of(self.program, definition, lambda) {
             SignatureTies::Named(sharing) => SharingPositions::whole(sharing)
-                .leaving_the_outer_reference_of(
-                    lambda.positions_of(&self.regions_of(lambda).store_only_targets()),
-                ),
+                .leaving_the_outer_reference_of(lambda.positions_of(&self.untied_in(lambda))),
             SignatureTies::Elided => SharingPositions::whole((0..lambda.params.len()).collect()),
         }
+    }
+
+    fn untied_in(&self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
+        let untied = self.regions_of(lambda).untied_references();
+        untied.into_keys().collect()
     }
 
     fn sharing_with_method_callback(
@@ -99,7 +102,7 @@ impl<'p> SignatureLenders<'p> {
         method: BindingId,
         callback: usize,
     ) -> Option<FxHashSet<usize>> {
-        let lifetimes = self.methods().lifetimes(method);
+        let lifetimes = self.program.ownership.method_lifetimes.of(method);
         let is_elided = lifetimes.elided().contains(&callback);
         (!is_elided).then(|| lifetimes.sharing_positions().clone())
     }
@@ -133,9 +136,5 @@ impl<'p> SignatureLenders<'p> {
         };
         let methods = self.program.declarations.traits().methods();
         methods.trait_defining(name).map(|_| name)
-    }
-
-    fn methods(&self) -> MethodElisions<'_, 'p> {
-        MethodElisions::new(self.program, self.definitions, &self.elisions)
     }
 }

@@ -1,0 +1,8 @@
+(export define-destructor)
+
+(defstruct point
+  :x i64)
+
+(defmacro define-destructor (name)
+  (template (impl destructor ((unquote name) point)
+              (drop (self) (println "bye")))))

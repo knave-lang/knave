@@ -2,8 +2,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::{
-    ChangedRoot, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
-    TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    AccessPath, ChangedRoot, PassedCall, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
 #[derive(Default)]
@@ -65,7 +65,7 @@ impl ChangedValues {
             TypedExprKind::Recur(arguments) => self.arguments(arguments, enclosing, true),
             TypedExprKind::Struct(structure) => self.structure(structure, enclosing),
             TypedExprKind::Variant(_, arguments, _) => self.expressions(arguments, enclosing),
-            TypedExprKind::Assoc(value, keys, item) => self.assoc(value, keys, item, enclosing),
+            TypedExprKind::Assoc(value, path, item) => self.assoc(value, path, item, enclosing),
             TypedExprKind::TraitObject(value, _) => self.expr(value, enclosing),
             TypedExprKind::Fn(lambda) => self.block(&lambda.body, enclosing),
             _ => self.value_kind(expr, kind, enclosing),
@@ -89,12 +89,12 @@ impl ChangedValues {
     fn assoc(
         &mut self,
         value: &TypedExpr,
-        keys: &[TypedExpr],
+        path: &AccessPath<TypedExpr>,
         item: &TypedExpr,
         enclosing: BindingId,
     ) {
         self.expr(value, enclosing);
-        self.expressions(keys, enclosing);
+        path.keys().for_each(|key| self.expr(key, enclosing));
         self.expr(item, enclosing);
     }
 

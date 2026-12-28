@@ -130,9 +130,8 @@ impl<'a> PassedArgument<'a> {
         }
     }
 
-    fn lent_as_a_temporary(&self, lender: &mut Lender<'_>) -> Holdings {
+    fn lend_as_a_temporary(&self, lender: &mut Lender<'_>) {
         lender.lend_temporary(&self.argument.value, &self.held);
-        Holdings::default()
     }
 
     fn borrowed(self) -> PassedHoldings {
@@ -161,11 +160,16 @@ impl Passing for Lends {
     }
 
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
-        let lent = match argument.place() {
-            Some(place) => lender.lend(argument.lending(place, self.kind)),
-            None => argument.lent_as_a_temporary(lender),
-        };
-        argument.borrowed().lending(lent)
+        match argument.place() {
+            Some(place) => {
+                let lent = lender.lend(argument.lending(place, self.kind));
+                argument.borrowed().lending(lent)
+            }
+            None => {
+                argument.lend_as_a_temporary(lender);
+                argument.borrowed()
+            }
+        }
     }
 }
 

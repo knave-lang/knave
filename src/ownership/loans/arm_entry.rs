@@ -4,7 +4,6 @@ use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
-use super::temporary::Temporary;
 use super::walked::Walked;
 use crate::types::{TypedArm, TypedMatch};
 
@@ -20,10 +19,8 @@ impl<'m> ArmEntry<'m> {
 
     pub fn keep_a_temporary<'w>(&self, walk: &mut dyn ExpressionWalk<'w>) {
         if self.matched.takes_a_temporary_apart() {
-            let made = self.value.end;
-            let temporary = Temporary::holding(&self.value.held, &self.matched.value.ty, made);
-            let lender = walk.builder().lender(made);
-            lender.receipts().add_temporary(temporary);
+            let mut lender = walk.builder().lender(self.value.end);
+            lender.lend_temporary(&self.matched.value, &self.value.held);
         }
     }
 

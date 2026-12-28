@@ -19,7 +19,6 @@ use super::loop_walk::LoopWalk;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
-use super::temporary::Temporary;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::source::Span;
@@ -146,11 +145,8 @@ impl<'w> BodyWalk<'w> {
     fn borrowed(&mut self, kind: ReferenceKind, inner: &'w TypedExpr, at: PointId) -> Walked {
         let read = self.place_root(inner, at);
         if !inner.is_place() {
-            let temporary = Temporary::holding(&read.held, &inner.ty, read.end);
-            self.builder
-                .lender(read.end)
-                .receipts()
-                .add_temporary(temporary);
+            let mut lender = self.builder.lender(read.end);
+            lender.lend_temporary(inner, &read.held);
         }
         let held = (self.rules().stored_references()).held_by_a_borrow_of(inner, read.held);
         match LoanPlace::of(inner) {

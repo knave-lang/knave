@@ -72,6 +72,7 @@ mod tests {
     use crate::diagnostic::Diagnostics;
     use crate::source::{SourceId, Span};
     use crate::types::settled_read::{PinnedStruct, SettledRead};
+    use crate::types::settlement::PrivateReadVerdict;
 
     struct RefusedRuns;
 
@@ -125,5 +126,21 @@ mod tests {
         assert!(refused.is_err());
         let started_with = started_with.into_inner();
         assert!(Rc::ptr_eq(&started_with[0], &started_with[1]));
+    }
+
+    #[test]
+    fn a_run_from_nothing_still_knows_the_reads_that_a_passed_run_judged() {
+        let mut learned = LearnedFacts::default();
+        (learned.sites_mut()).add_vector_bases([RefusedRuns::site()].into_iter().collect());
+        (learned.sites_mut()).judge_private_reads(PrivateReadVerdict::of_a_passed_run());
+        let read = (BindingId::from_index(0), RefusedRuns::site());
+        let knows_the_read = RefCell::new(Vec::new());
+        let refused = learned.or_from_nothing(|learned| {
+            let judged = learned.sites().private_reads().judged();
+            knows_the_read.borrow_mut().push(judged.contain(read));
+            Err::<(), _>(Diagnostics::default())
+        });
+        assert!(refused.is_err());
+        assert_eq!(knows_the_read.into_inner(), [true, true]);
     }
 }

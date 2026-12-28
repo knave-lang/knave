@@ -7,7 +7,6 @@ use super::refused_read::RefusedRead;
 use crate::core::{BindingId, FieldLabel};
 use crate::expand::Program;
 use crate::types::fields::PossiblyPrivateRead;
-use crate::types::function_uses::NamedUse;
 use crate::types::graph::DefinitionGraph;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedProgram;
@@ -22,7 +21,6 @@ struct ReadJudge<'p> {
     typed: &'p TypedProgram,
     code: PassingCode<'p>,
     passages: ReadPassages<'p>,
-    known: PrivateReadVerdict,
     verdict: PrivateReadVerdict,
 }
 
@@ -52,8 +50,7 @@ impl<'p> PossiblyPrivateReadCheck<'p> {
             typed: self.typed,
             code: PassingCode::new(self.program, self.typed),
             passages: ReadPassages::of(self.program, self.graph, self.typed),
-            verdict: known.clone(),
-            known,
+            verdict: known,
         }
     }
 }
@@ -72,7 +69,7 @@ impl ReadJudge<'_> {
         self.verdict
     }
 
-    fn refused(&mut self, read: &PossiblyPrivateRead) -> Vec<RefusedRead> {
+    fn refused(&self, read: &PossiblyPrivateRead) -> Vec<RefusedRead> {
         match read.owner() {
             Type::Named(owner, _) if self.is_hidden(*owner, read.label()) => {
                 vec![RefusedRead::at_label(read.label(), *owner)]
@@ -82,10 +79,8 @@ impl ReadJudge<'_> {
         }
     }
 
-    fn refused_passages(&mut self, generic: GenericId, label: &FieldLabel) -> Vec<RefusedRead> {
-        let passages = self.passages.to(generic);
-        self.verdict.relay(passages.relaying);
-        let mut hidden = passages.fixing;
+    fn refused_passages(&self, generic: GenericId, label: &FieldLabel) -> Vec<RefusedRead> {
+        let mut hidden = self.passages.to(generic).fixing;
         hidden.retain(|((owner, _), _)| self.is_hidden(*owner, label));
         if !hidden.is_empty() && self.changes_a_field(generic) {
             let owners = hidden.into_iter().map(|((owner, _), _)| owner);
@@ -93,7 +88,7 @@ impl ReadJudge<'_> {
                 .map(|owner| RefusedRead::at_label(label, owner))
                 .collect();
         }
-        hidden.retain(|((owner, _), passed_by)| self.is_refused(*owner, label, passed_by));
+        hidden.retain(|((owner, _), passed_by)| !self.code.sees(*owner, &label.name, passed_by));
         hidden.sort_by_key(|(_, passed_by)| passed_by.call);
         (hidden.into_iter())
             .map(|((owner, _), passed_by)| RefusedRead::at_call(label, owner, passed_by.call))
@@ -106,10 +101,6 @@ impl ReadJudge<'_> {
     }
 
     fn changes_a_field(&self, generic: GenericId) -> bool {
-        (self.passages.readers_over(generic).iter()).any(|reader| self.code.changes_a_field(reader))
-    }
-
-    fn is_refused(&self, owner: BindingId, label: &FieldLabel, passed_by: &NamedUse) -> bool {
-        !self.known.is_relayed_by(passed_by) && !self.code.sees(owner, &label.name, passed_by)
+        (self.passages.readers_over(generic)).any(|reader| self.code.changes_a_field(reader))
     }
 }

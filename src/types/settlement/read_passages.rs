@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::BindingId;
@@ -14,11 +16,12 @@ use crate::types::typed::TypedProgram;
 use crate::types::unborrowed::Unborrowed;
 
 type ReadersByGeneric = FxHashMap<GenericId, Vec<FieldReader>>;
+type ReadersByOwner = FxHashMap<GenericId, BTreeMap<BindingId, FieldReader>>;
 
 pub(super) struct ReadPassages<'p> {
     typed: &'p TypedProgram,
     report: InstantiationReport,
-    by_owner: ReadersByGeneric,
+    by_owner: ReadersByOwner,
     by_read: ReadersByGeneric,
 }
 
@@ -29,16 +32,14 @@ struct PassageWalk<'r, 'p> {
 
 impl<'p> ReadPassages<'p> {
     pub(super) fn of(program: &Program, graph: &DefinitionGraph, typed: &'p TypedProgram) -> Self {
-        let mut by_owner = ReadersByGeneric::default();
+        let mut by_owner = ReadersByOwner::default();
         let mut by_read = ReadersByGeneric::default();
         for reader in FieldReaders::of(typed) {
             for read in MentionedGenerics::of(&reader.read).into_ids() {
                 by_read.entry(read).or_default().push(reader.clone());
             }
             let of_owner = by_owner.entry(reader.owner).or_default();
-            if of_owner.iter().all(|known| known.binding != reader.binding) {
-                of_owner.push(reader);
-            }
+            of_owner.entry(reader.binding).or_insert(reader);
         }
         Self {
             typed,
@@ -48,8 +49,8 @@ impl<'p> ReadPassages<'p> {
         }
     }
 
-    pub(super) fn readers_over(&self, generic: GenericId) -> &[FieldReader] {
-        (self.by_owner.get(&generic)).map_or(&[], Vec::as_slice)
+    pub(super) fn readers_over(&self, generic: GenericId) -> impl Iterator<Item = &FieldReader> {
+        (self.by_owner.get(&generic).into_iter()).flat_map(BTreeMap::values)
     }
 
     pub(super) fn to(&self, generic: GenericId) -> Passages {
@@ -105,10 +106,7 @@ impl<'r, 'p> PassageWalk<'r, 'p> {
 
     fn through_field(&mut self, reader: &FieldReader, generic: GenericId) -> Passages {
         let holders = self.to(reader.binding, reader.owner);
-        let mut found = Passages {
-            relaying: holders.relaying,
-            ..Passages::default()
-        };
+        let mut found = Passages::default();
         for (holder, passed_by) in &holders.fixing {
             if let Some(read) = self.passages.read_from(holder, reader, generic) {
                 found.add(self.of_read(&read, *passed_by));
@@ -123,11 +121,7 @@ impl<'r, 'p> PassageWalk<'r, 'p> {
                 fixing: vec![((*owner, arguments.clone()), passed_by)],
                 ..Passages::default()
             },
-            Type::Generic(caller) => {
-                let mut found = self.to(passed_by.enclosing, *caller);
-                found.relaying.push(passed_by);
-                found
-            }
+            Type::Generic(caller) => self.to(passed_by.enclosing, *caller),
             _ => Passages::default(),
         }
     }

@@ -75,7 +75,7 @@ fn a_holder_whose_pattern_leaves_a_part_holds_that_part() {
 #[test]
 fn a_holder_whose_field_moves_holds_its_other_fields() {
     assert!(!HolderFixture::takes_name_after(
-        &format!("(->two-noted :left {NOTED} :right {NOTED})"),
-        "(dispose (:left kept))"
+        &format!("(->noted-numbers :tag {NOTED} :numbers (vec 1 2))"),
+        "(println (len (assoc (:numbers kept) 0 9)))"
     ));
 }

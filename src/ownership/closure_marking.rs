@@ -1,11 +1,15 @@
 mod closure_marks;
 #[cfg(test)]
+mod function_borrow_tests;
+#[cfg(test)]
 mod holder_tests;
 mod sharing_closures;
 #[cfg(test)]
 mod sharing_fixture;
 #[cfg(test)]
 mod statement_tests;
+#[cfg(test)]
+mod temporary_tests;
 
 use rustc_hash::FxHashSet;
 

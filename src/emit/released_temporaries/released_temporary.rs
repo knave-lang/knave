@@ -5,6 +5,7 @@ use super::enclosing_form::EnclosingForm;
 use super::expected_type::ExpectedType;
 use super::extended_owner::ExtendedOwner;
 use super::followed_borrow::FollowedBorrow;
+use super::method_receivers::MethodReceivers;
 use crate::emit::called_templates::CalledTemplates;
 use crate::emit::owner_rules::OwnerRules;
 use crate::ownership::PromotedConstants;
@@ -49,6 +50,27 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
     }
 
     pub fn borrow_end(self, path: &[&TypedExpr]) -> BorrowEnd {
+        if MethodReceivers::new(self.rules).may_give_an_owned_value_along(path) {
+            self.unsure_end(path)
+        } else {
+            self.typed_end(path)
+        }
+    }
+
+    fn unsure_end(self, path: &[&TypedExpr]) -> BorrowEnd {
+        let is_a_reference = (path.last()).is_some_and(|temporary| temporary.ty.is_reference());
+        if MethodReceivers::is_copied_out_of_a_borrow(path) {
+            BorrowEnd::InPlace
+        } else if !self.leaves_lasting_values_in_place() {
+            BorrowEnd::BeyondTheValue
+        } else if is_a_reference {
+            BorrowEnd::InPlace
+        } else {
+            self.typed_end(path)
+        }
+    }
+
+    fn typed_end(self, path: &[&TypedExpr]) -> BorrowEnd {
         let Some(temporary) = path.last() else {
             return BorrowEnd::BeyondTheValue;
         };

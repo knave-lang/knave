@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_method_that_may_give_an_owned_value_keeps_the_owner.knv
+---
+let of threefalse
+let of twofalse
+local of threefalse
+local of twofalse
+aftertrue
+let usedx
+dropx
+dropx
+local usedy
+dropy
+dropy
+one borrowz
+dropz
+dropz
+three borrows
+copiedtrue
+dropc
+clone behind a derefc
+dropc
+clone in a patternd1
+dropd
+dropd

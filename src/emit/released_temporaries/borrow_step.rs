@@ -83,11 +83,11 @@ impl StepSearch<'_, '_> {
 
     fn template_reads_past_a_statement(self, result: &ReachedPlaces) -> bool {
         let layout = TemplateCallLayouts::new(self.rules.plan()).layout_of(self.form);
+        let enclosed = layout.enclosed_arguments();
         PathStep::first_of(&[self.form, self.item])
             .passed_argument()
             .is_some_and(|(_, position)| {
-                layout.names_argument(position)
-                    || !result.value.is_free() && layout.encloses_argument(position)
+                enclosed.names(position) || !result.value.is_free() && enclosed.encloses(position)
             })
     }
 

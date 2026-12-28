@@ -1,8 +1,9 @@
 pub use self::called_text::CalledText;
-use self::enclosed_arguments::EnclosedArguments;
+pub use self::enclosed_arguments::EnclosedArguments;
 use super::Template;
 use super::judged_templates::JudgedTemplates;
 use crate::core::{DeferredArguments, RustTemplate};
+use crate::emit::receiver_role::ReceiverRole;
 
 mod called_text;
 mod enclosed_arguments;
@@ -13,6 +14,7 @@ pub struct TemplateCallLayout {
     binds_arguments: bool,
     deferred: DeferredArguments,
     enclosed: EnclosedArguments,
+    method_receiver: Option<usize>,
 }
 
 impl TemplateCallLayout {
@@ -27,6 +29,8 @@ impl TemplateCallLayout {
                 .any(|text| text.binds_arguments(Self::NO_PLACES)),
             deferred: DeferredArguments::of_pieces(texts.iter().map(|text| text.parsed.pieces())),
             enclosed: EnclosedArguments::of_pieces(texts.iter().map(|text| text.parsed.pieces())),
+            method_receiver: (texts.iter())
+                .find_map(|text| ReceiverRole::of(&text.parsed).method_receiver()),
         }
     }
 
@@ -34,16 +38,12 @@ impl TemplateCallLayout {
         self.binds_arguments
     }
 
-    pub fn encloses_argument(&self, argument: usize) -> bool {
-        self.enclosed.encloses(argument)
+    pub fn method_receiver(&self) -> Option<usize> {
+        self.method_receiver
     }
 
-    pub fn encloses_arguments(&self) -> bool {
-        !self.enclosed.are_empty()
-    }
-
-    pub fn names_argument(&self, argument: usize) -> bool {
-        self.enclosed.names(argument)
+    pub fn enclosed_arguments(&self) -> &EnclosedArguments {
+        &self.enclosed
     }
 
     pub fn defers_child(&self, child: usize) -> bool {

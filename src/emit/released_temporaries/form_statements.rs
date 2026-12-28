@@ -91,7 +91,7 @@ impl<'r, 'p> FormStatements<'r, 'p> {
         call: PassedCall<'_>,
         layout: &TemplateCallLayout,
     ) -> bool {
-        layout.encloses_arguments()
+        !layout.enclosed_arguments().are_empty()
             || UpdateBlock::is_written_for(form)
             || !HoistedArguments::of(self.rules, call).are_empty()
     }

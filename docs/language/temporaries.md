@@ -8,7 +8,7 @@ A name that borrows a temporary keeps it alive until the name is no longer used,
 
 Those forms are `let`, `local`, `let-match` and a `match` of one arm, a `loop` binder's start, and the argument of a closure called where it is written.
 
-You never need to bind a temporary first to make a borrow of it last, with four exceptions.
+You never need to bind a temporary first to make a borrow of it last, with five exceptions.
 
 The first exception is a call that stores a borrow of a temporary in another name and returns a value that holds no borrow.
 
@@ -25,6 +25,10 @@ So `(let (kept (vec)) (let (g (as-str (str "zz"))) (push! kept g)) (println (len
 The fourth exception is a `loop` that gives out a borrow of a value that a call makes, such as a new text or a lock guard.
 
 So `(let (t (loop (i 0) (if (< i 1) (recur (+ i 1)) (as-str (str s "z"))))) (println t))` is an error, `L0510`, and `(let (z (str s "z")) ...)` around the loop fixes it.
+
+The fifth exception is a `rust` template that calls a method that may give a value, as described below, under a `deref`, or in a struct outside `let` and `local`.
+
+So with `(def copied (rust "{0}.clone()" (where ('l a) (fn ((ref 'l (ref 'l a))) (ref 'l a)))))`, a name of `(deref (ref (copied (ref (peek (lock-it c))))))` is a rustc error, E0716, and `(let (lock (lock-it c)) ...)` around the form fixes it.
 
 A temporary that does something when dropped, such as a lock guard or a buffered file, is released at the end of the statement that builds it when nothing the form binds can still use it.
 
@@ -48,7 +52,7 @@ A value that is built in place lives as long as a borrow that points into it, an
 
 So `(as-str (:r (->duo :l (peek (lock-it c)) :r (str "zz"))))` keeps the lock while the text is in use, because the text is inside the struct that also borrows the lock.
 
-A `deref` that copies a borrow out of a temporary keeps what the borrow points into. So the text of `(deref (ref (as-str (str "zz"))))` lasts as long as a name uses it. A `deref` that copies a number out keeps nothing.
+A `deref` that copies a borrow out of a temporary keeps what the borrow points into, as `(deref (ref (as-str (str "zz"))))` does.
 
 A part that is a borrow of something else does not point into the value. So `(trim (:r (->duo :l (peek (lock-it c)) :r name)))` releases the lock when `name` is a `(ref str)`.
 
@@ -97,6 +101,10 @@ A written type that ties the result to an argument keeps the argument, even when
 A type that names two lifetimes, `(where ('a 'b) (fn ((ref 'a guard)) (ref 'b str)))`, releases it.
 
 Such an argument's temporary is released when the call's code ends, before the body of the form that binds the result. So the Rust text of a template can use the argument until the text ends.
+
+A method that a template calls on its argument, as `{0}.clone()`, may give a value where the written type names a borrow, when the argument's type is a borrow of a borrow, or a borrow of the result's own type that is no `str` or slice.
+
+So `let` and `local` keep its temporary until the form ends, even when nothing uses the name.
 
 The same signature tells whether a call can store the argument in another argument, so a function that pushes only its text argument to a vector releases a lock that it also takes.
 

@@ -1,0 +1,125 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def by-method
+  (rust "{0}.clone()"
+    (where ('l a)
+      (fn ((ref 'l (ref 'l a))) (ref 'l a)))))
+
+(type held-by
+  (where ('g)
+    (fn ((ref 'g guard)) (ref 'g guard))))
+
+(defn held-by (g) g)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop" (:name self))))
+
+(defstruct (nest a)
+  :in a)
+
+(type in-nest
+  (where ('l a)
+    (fn ((ref 'l (nest a))) (ref 'l a))))
+
+(defn in-nest (n) (ref (:in n)))
+
+(type name-of
+  (fn ((ref loud)) (ref str)))
+
+(defn name-of (x) (as-str (:name x)))
+
+(type unread-locks (fn (cell) unit))
+
+(defn unread-locks (c)
+  (let (g (held-by (by-method (ref (ref (ref (lock-it c)))))))
+    (println "let of three" (free? c)))
+  (let (g (held-by (by-method (ref (ref (lock-it c))))))
+    (println "let of two" (free? c)))
+  (do
+    (local g
+      (held-by (by-method (ref (ref (ref (lock-it c)))))))
+    (println "local of three" (free? c)))
+  (do
+    (local g
+      (held-by (by-method (ref (ref (lock-it c))))))
+    (println "local of two" (free? c)))
+  (println "after" (free? c)))
+
+(type nested-values (fn () unit))
+
+(defn nested-values ()
+  (let (t (name-of (in-nest (ref (->nest :in (by-method (ref (peek (->loud
+                                                                     :name (str "x"))))))))))
+    (println "let used" t))
+  (local t
+    (name-of (in-nest (ref (->nest :in (by-method (ref (peek (->loud :name (str "y"))))))))))
+  (println "local used" t))
+
+(def by-one-borrow
+  (rust "{0}.clone()"
+    (where ('l a)
+      (fn ((ref 'l a)) (ref 'l a)))))
+
+(type text-of
+  (fn ((ref string)) (ref str)))
+
+(defn text-of (t) (as-str t))
+
+(def by-three-borrows
+  (rust "{0}.clone()"
+    (where ('l a)
+      (fn ((ref 'l (ref 'l (ref 'l a))))
+        (ref 'l (ref 'l a))))))
+
+(type other-depths (fn () unit))
+
+(defn other-depths ()
+  (let (t (name-of (in-nest (ref (->nest :in (by-one-borrow (peek (->loud
+                                                                    :name (str "z")))))))))
+    (println "one borrow" t))
+  ((fn (t) (println "three borrows"))
+   (text-of (in-nest (ref (->nest :in (by-three-borrows (ref (ref (peek (str "w")))))))))))
+
+(type copied-lock (fn (cell) unit))
+
+(defn copied-lock (c)
+  (let (g (held-by (deref (ref (by-method (ref (peek (lock-it c))))))))
+    (println "copied" (free? c))))
+
+(type cloned-values (fn () unit))
+
+(defn cloned-values ()
+  (let (t (deref (ref (by-method (ref (peek (->loud :name (str "c"))))))))
+    (println "clone behind a deref" (:name t)))
+  (let-match ((pair t k) (pair (by-method (ref (ref (ref (->loud :name (str "d"))))))
+                               1))
+    (println "clone in a pattern" (:name t) k)))
+
+(defn main ()
+  (unread-locks (new-cell))
+  (nested-values)
+  (other-depths)
+  (copied-lock (new-cell))
+  (cloned-values))

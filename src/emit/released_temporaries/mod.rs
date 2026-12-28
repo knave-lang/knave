@@ -12,6 +12,7 @@ mod found_temporaries;
 mod hoisted_arguments;
 mod inner_binding;
 mod kept_block;
+mod method_receivers;
 mod own_statement;
 mod released_temporary;
 mod statement_start;

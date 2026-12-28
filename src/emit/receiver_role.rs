@@ -11,6 +11,11 @@ impl<'t> ReceiverRole<'t> {
         Self { template }
     }
 
+    pub(super) fn method_receiver(&self) -> Option<usize> {
+        (self.template.placeholders())
+            .find(|argument| (self.at(*argument)).is_some_and(ArgumentRole::calls_a_method))
+    }
+
     pub(super) fn at(&self, argument: usize) -> Option<ArgumentRole> {
         if !AutoborrowedReceiver::of(self.template).is(argument) {
             return None;
@@ -66,6 +71,23 @@ mod tests {
     fn an_argument_that_does_not_receive_has_no_receiver_role() {
         for text in ["{&0} < {&1}", "f({0})"] {
             assert_eq!(ReceiverFixture::role(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn only_a_method_call_has_a_method_receiver() {
+        for (text, receiver) in [
+            ("{0}.clone()", Some(0)),
+            ("{&0}.clone()", Some(0)),
+            ("{0}.radius", None),
+            ("f({0})", None),
+        ] {
+            let template = ParsedTemplate::parse(text).expect("a valid template");
+            assert_eq!(
+                ReceiverRole::of(&template).method_receiver(),
+                receiver,
+                "{text}"
+            );
         }
     }
 }

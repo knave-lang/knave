@@ -16,9 +16,13 @@ pub(super) enum ArgumentRole {
 
 impl ArgumentRole {
     pub(super) fn reads_a_member(self) -> bool {
+        self.calls_a_method() || self == ArgumentRole::FieldOwner
+    }
+
+    pub(super) fn calls_a_method(self) -> bool {
         matches!(
             self,
-            ArgumentRole::Receiver | ArgumentRole::BorrowedReceiver | ArgumentRole::FieldOwner
+            ArgumentRole::Receiver | ArgumentRole::BorrowedReceiver
         )
     }
 
@@ -113,6 +117,19 @@ mod tests {
             (ReceiverKind::Mutable, ArgumentRole::BorrowedReceiver),
         ] {
             assert_eq!(ArgumentRole::from(kind), role);
+        }
+    }
+
+    #[test]
+    fn a_member_is_read_by_a_method_call_or_a_field_owner() {
+        for (role, reads_a_member) in [
+            (ArgumentRole::Receiver, true),
+            (ArgumentRole::BorrowedReceiver, true),
+            (ArgumentRole::FieldOwner, true),
+            (ArgumentRole::IndexReceiver, false),
+            (ArgumentRole::Ordinary, false),
+        ] {
+            assert_eq!(role.reads_a_member(), reads_a_member, "{role:?}");
         }
     }
 }

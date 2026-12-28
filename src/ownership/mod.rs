@@ -289,7 +289,7 @@ pub use subtree::Subtree;
 pub use text::TextDecisions;
 use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
-pub use verdict::{OwnershipErrors, OwnershipVerdict};
+pub use verdict::{DecidedErrors, OwnershipErrors, OwnershipVerdict};
 
 pub struct OwnershipChecker;
 

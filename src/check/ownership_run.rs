@@ -6,9 +6,8 @@ use super::checked_program::CheckedProgram;
 use super::failing_definitions::FailingDefinitions;
 use super::refused_check::RefusedCheck;
 use super::refused_typing::RefusedTyping;
-use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
-use crate::ownership::{CopyBoundGenerics, KeptValueReports, OwnershipGate, OwnershipVerdict};
+use crate::ownership::{CopyBoundGenerics, DecidedErrors, OwnershipGate, OwnershipVerdict};
 use crate::types::constants::ConstantEvaluation;
 use crate::types::{
     CheckedRun, DefinitionGraph, FieldReadSettlement, GenericId, InferredCopies, InheritedRules,
@@ -48,7 +47,10 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
                 instantiations,
                 inherited: inherited.clone(),
             }),
-            Err((diagnostics, kept_values)) => Err(RefusedCheck::Typing(RefusedTyping {
+            Err(DecidedErrors {
+                diagnostics,
+                kept_values,
+            }) => Err(RefusedCheck::Typing(RefusedTyping {
                 failing_definitions: Some(Box::new(FailingDefinitions::of(&program))),
                 kept_values,
                 run: RefusedRun {
@@ -63,11 +65,10 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         &self,
         typed: &mut TypedProgram,
         copied: &InferredCopies,
-    ) -> Result<(OwnershipVerdict, InstantiationReport), (Diagnostics, KeptValueReports)> {
+    ) -> Result<(OwnershipVerdict, InstantiationReport), DecidedErrors> {
         typed.ownership.constants = ConstantEvaluation::of(typed);
         let instantiations = InstantiationReport::of(self.program, self.graph, typed);
-        (FieldReadSettlement::new(&instantiations, self.program).settle(typed))
-            .map_err(|unsettled| (unsettled, KeptValueReports::default()))?;
+        FieldReadSettlement::new(&instantiations, self.program).settle(typed)?;
         let assumed = CopyBoundGenerics::new(typed, &instantiations).under(copied);
         typed.ownership.single_instantiations =
             self.single_instantiations(&instantiations, assumed);
@@ -89,15 +90,18 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
     fn verdict(
         typed: &mut TypedProgram,
         instantiations: &InstantiationReport,
-    ) -> Result<OwnershipVerdict, (Diagnostics, KeptValueReports)> {
+    ) -> Result<OwnershipVerdict, DecidedErrors> {
         let mut unnameable = std::mem::take(&mut typed.unnameable_types);
         let verdict = Gate::verdict(typed, instantiations);
         if unnameable.is_empty() {
             return Ok(verdict);
         }
-        let (errors, kept_values) = verdict.into_decided_errors();
-        unnameable.extend(errors);
+        let decided = verdict.into_decided_errors();
+        unnameable.extend(decided.diagnostics);
         unnameable.extend(std::mem::take(&mut typed.warnings));
-        Err((unnameable, kept_values))
+        Err(DecidedErrors {
+            diagnostics: unnameable,
+            kept_values: decided.kept_values,
+        })
     }
 }

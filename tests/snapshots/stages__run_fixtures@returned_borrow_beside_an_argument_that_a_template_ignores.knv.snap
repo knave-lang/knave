@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_borrow_beside_an_argument_that_a_template_ignores.knv
+---
+7
+8
+9

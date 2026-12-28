@@ -2,6 +2,8 @@ use super::compound_operators::CompoundOperators;
 use super::{ArgumentRole, ExpressionEmitter, LoopExit, PatternPlace};
 use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
+use crate::emit::kept_binders::KeptBinders;
+use crate::emit::kept_declarations::KeptDeclarations;
 use crate::emit::scoped_lifts::ScopedLifts;
 use crate::emit::type_context::TypeContext;
 use crate::emit::written_generics::WrittenGenerics;
@@ -144,10 +146,9 @@ impl ExpressionEmitter<'_> {
             return fragments;
         };
         let mut fragments = self.leading_statements(leading);
-        let lifts = ScopedLifts::new(self.program, self.plan, &mut self.locals);
-        let lifted = lifts.lift_kept_binders(tail);
-        fragments.extend(lifted.leading_lines(self));
-        fragments.extend(self.loop_tail(lifted.value()));
+        let kept = KeptBinders::new(self.program, self.plan).of(tail, self.locals.declared());
+        fragments.extend(KeptDeclarations::new(kept).leading_lines(self));
+        fragments.extend(self.loop_tail(tail));
         fragments
     }
 

@@ -1,7 +1,6 @@
 use std::borrow::Cow;
 
 use super::emitted_value::EmittedValue;
-use super::fragment::Fragment;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::lifted_statements::LiftedStatements;
 use super::lifted_temporaries::LiftedTemporaries;
@@ -31,15 +30,6 @@ impl<'v, T: EmittedValue> LiftedValue<'v, T> {
         } else {
             LiftedStatements::new(self.temporaries.statements(writer), Vec::new())
         }
-    }
-
-    pub fn leading_lines(&self, writer: &mut impl LiftedStatementWriter) -> Vec<Fragment> {
-        if self.lifts_nothing() {
-            return Vec::new();
-        }
-        let mut lines = vec![Fragment::Newline];
-        lines.extend(self.temporaries.statements(writer));
-        lines
     }
 
     pub fn lifts_nothing(&self) -> bool {

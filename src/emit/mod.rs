@@ -62,6 +62,7 @@ mod items;
 mod kept_binder;
 mod kept_binders;
 mod kept_block;
+mod kept_declarations;
 mod lender_lifetimes;
 mod lent_locals;
 mod lent_temporaries;

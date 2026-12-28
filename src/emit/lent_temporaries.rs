@@ -67,16 +67,6 @@ impl<'p, 'n> LentTemporaries<'p, 'n> {
         LiftedValue::new(temporaries, Cow::Owned(value.with_expression(rewritten)))
     }
 
-    pub fn lift_kept_binders(self, value: &TypedExpr) -> LiftedValue<'_, TypedExpr> {
-        let Some(plan) = LiftPlan::of(self.kept_binders(value), Vec::new()) else {
-            return LiftedValue::unlifted(value);
-        };
-        let mut rewritten = value.clone();
-        let mut temporaries = LiftedTemporaries::default();
-        plan.take(&mut rewritten, self.names, &mut temporaries);
-        LiftedValue::new(temporaries, Cow::Owned(rewritten))
-    }
-
     fn kept_binders(&self, value: &TypedExpr) -> Vec<KeptBinder> {
         KeptBinders::new(self.program, self.plan).of(value, &self.declared)
     }

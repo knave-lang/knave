@@ -43,7 +43,7 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
             || (taken.places.iter())
                 .flat_map(|place| self.loans_of(place))
                 .chain((taken.copied.iter()).flat_map(|copied| self.loans_excluding(copied)))
-                .any(|loan| self.outlives(loan, closure, &taken.roots))
+                .any(|loan| self.outlives(loan, closure))
     }
 
     fn are_held_by_a_used_value(&self, taking: &TakingClosure<'_>) -> bool {
@@ -77,7 +77,7 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
             .filter(|loan| (self.beside.loans.loan(*loan).lending().excluding(copied)).is_some())
     }
 
-    fn outlives(&self, loan: LoanId, closure: &Closure<'_>, captured: &[BindingId]) -> bool {
+    fn outlives(&self, loan: LoanId, closure: &Closure<'_>) -> bool {
         let lent_at = self.beside.loans.loan(loan).made_at();
         if lent_at == closure.made_at() || !self.reaches(lent_at, closure, |_| false) {
             return false;
@@ -86,8 +86,7 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
         self.with_loans_of_its_holders(loan).iter().any(|held| {
             self.beside.returned.contains(held)
                 || self.beside.holders.holders(*held).any(|holder| {
-                    captured.contains(&holder)
-                        || after.iter().any(|facts| Self::uses(facts, holder))
+                    after.iter().any(|facts| Self::uses(facts, holder))
                         || self.is_dropped_after(holder, lent_at, closure)
                 })
         })

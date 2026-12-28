@@ -30,18 +30,22 @@ impl<'r> MatchedTemporaries<'r> {
         match &value.kind {
             TypedExprKind::Leaf(_) => !self.program.template_borrows.is_template(value),
             TypedExprKind::Borrow(_, lent) => self.outlives_the_match(lent),
-            TypedExprKind::Variant(_, parts, _) => {
-                parts.iter().all(|part| self.are_absent_from(part))
-            }
+            TypedExprKind::Variant(_, parts, _) => self.are_absent_from_each(parts),
             TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
-                fields.iter().all(|(_, part)| self.are_absent_from(part))
+                self.are_absent_from_each(fields.iter().map(|(_, part)| part))
             }
-            TypedExprKind::Call(callee, arguments) => {
-                self.builds_a_tuple(callee) && self.are_absent_from_arguments(arguments)
-            }
+            TypedExprKind::Call(callee, arguments) => self.are_absent_from_tuple(callee, arguments),
             TypedExprKind::Control(control) => self.are_absent_from_results_of(control),
             _ => value.is_place(),
         }
+    }
+
+    fn are_absent_from_each<'e>(&self, parts: impl IntoIterator<Item = &'e TypedExpr>) -> bool {
+        parts.into_iter().all(|part| self.are_absent_from(part))
+    }
+
+    fn are_absent_from_tuple(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> bool {
+        self.builds_a_tuple(callee) && self.are_absent_from_arguments(arguments)
     }
 
     fn builds_a_tuple(&self, callee: &TypedExpr) -> bool {

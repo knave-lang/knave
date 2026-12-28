@@ -36,11 +36,11 @@ So `(let (t (deref (ref (as-str (str "zz"))))) (println t))` is a rustc error, E
 
 A temporary that does something when dropped, such as a lock guard or a buffered file, is released at the end of the statement that builds it when nothing the form binds can still use it.
 
-So a lock that you take and do not keep is released at once, and a lock that a name still borrows stays held while the name is in use.
+So a lock that you do not keep is released at once, and a lock that a name still borrows stays held while the name is in use.
 
 When the compiler cannot be sure, it keeps the temporary.
 
-Borrowing shows only where no compiler could keep a value alive without copying it: a borrow that must outlive the function that builds the value, and a change to a value while a borrow of it is still in use.
+Borrowing shows only where no compiler could keep a value alive without copying it: a borrow that must outlive the function that builds the value, and a change to a value during a borrow.
 
 ## When a temporary is released
 
@@ -52,13 +52,15 @@ The compiler follows the borrow through each pair, variant and struct that is bu
 
 So reading `second` of `(pair (peek (lock-it c)) name)` releases the lock, and so does a read of the other field of a struct.
 
-A value that is built in place lives as long as a borrow that points into it, and then so does each temporary that any of its parts borrows.
+A value built in place lives as long as a borrow that points into it, and so does each temporary that its parts borrow.
 
-So `(as-str (:r (->duo :l (peek (lock-it c)) :r (str "zz"))))` keeps the lock while the text is in use, because the text is inside the struct that also borrows the lock.
+So `(as-str (:r (->duo :l (peek (lock-it c)) :r (str "zz"))))` keeps the lock while the text is in use, because the text's struct also borrows the lock.
+
+In `let` and `local`, a part whose type can hold no borrow, such as a number, keeps no other part's temporary, unless the value's drop may read it. So `(ref (second (pair (peek (lock-it c)) 5)))` releases the lock.
 
 A part that is a borrow of something else does not point into the value. So `(trim (:r (->duo :l (peek (lock-it c)) :r name)))` releases the lock when `name` is a `(ref str)`.
 
-A pattern does the same, so `(let-match ((pair _ k) (pair (peek (lock-it c)) name)) ...)` releases the lock before the body, whatever `k` holds.
+So does a pattern: `(let-match ((pair _ k) (pair (peek (lock-it c)) name)) ...)` releases the lock before the body, whatever `k` holds.
 
 The same holds for a call whose signature names the lifetime of each part of its parameter or its result.
 

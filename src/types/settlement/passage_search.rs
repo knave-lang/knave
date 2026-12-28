@@ -57,10 +57,6 @@ impl<'p> PassageSearch<'p> {
         for (given, passed_by) in self.sources.given_to(parameter) {
             self.give(parameter, (&given, passed_by), ReadTrail::default());
         }
-        let callers: Vec<_> = self.sources.callers_giving_to_impl(parameter).collect();
-        for caller in callers {
-            self.link(caller, parameter);
-        }
         let holders: Vec<_> = self.sources.holders_of(parameter).collect();
         for holder in holders {
             self.request(holder);

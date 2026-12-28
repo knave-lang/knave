@@ -9,7 +9,6 @@ use crate::types::pinning::InstantiationReport;
 use crate::types::scheme_match::SchemeMatch;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedProgram;
-use crate::types::unborrowed::Unborrowed;
 
 pub(super) struct PassageSources<'p> {
     typed: &'p TypedProgram,
@@ -61,17 +60,6 @@ impl<'p> PassageSources<'p> {
             }
         }
         given
-    }
-
-    pub(super) fn callers_giving_to_impl(
-        &self,
-        parameter: GenericId,
-    ) -> impl Iterator<Item = GenericId> {
-        let given = self.report.impl_arguments().given_to(parameter).iter();
-        given.filter_map(|given| match Unborrowed::of(given) {
-            Type::Generic(caller) => Some(*caller),
-            _ => None,
-        })
     }
 
     pub(super) fn holders_of(&self, parameter: GenericId) -> impl Iterator<Item = GenericId> {

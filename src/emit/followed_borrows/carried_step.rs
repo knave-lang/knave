@@ -2,6 +2,7 @@ use super::carried_fields::CarriedFields;
 use super::followed_call::FollowedCall;
 use super::function_flows::FunctionFlows;
 use crate::core::FieldLabel;
+use crate::emit::called_templates::CalledTemplates;
 use crate::emit::path_step::PathStep;
 use crate::ownership::{CarriedIterators, CarriedType};
 use crate::types::{LentPlaces, Type, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr};
@@ -45,7 +46,7 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
             TypedExprKind::Control(_) | TypedExprKind::Infer(_) | TypedExprKind::Fn(_) => {
                 Some(carried)
             }
-            TypedExprKind::Borrow(_, place) => Some(Self::borrowed_from(place, carried)),
+            TypedExprKind::Borrow(_, place) => Some(self.borrowed_from(place, carried)),
             TypedExprKind::Deref(_) => Some(carried.dereferenced()),
             TypedExprKind::Variant(variant, values, order) => {
                 self.fields()
@@ -61,12 +62,25 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
         }
     }
 
-    fn borrowed_from(place: &TypedExpr, carried: CarriedType) -> CarriedType {
-        if !carried.is_free() && PlaceUse::is_a_field(place) {
+    fn borrowed_from(self, place: &TypedExpr, carried: CarriedType) -> CarriedType {
+        if !carried.is_free() && (self.reads_an_item(place) || PlaceUse::is_a_field(place)) {
             carried
         } else {
             carried.borrowed()
         }
+    }
+
+    fn read_behind_a_borrow(self, place: &TypedExpr, carried: CarriedType) -> CarriedType {
+        if self.reads_an_item(place) {
+            carried
+        } else {
+            carried.dereferenced()
+        }
+    }
+
+    fn reads_an_item(self, place: &TypedExpr) -> bool {
+        let rules = self.known.rules();
+        CalledTemplates::new(rules.program(), rules.plan()).read_an_item(place)
     }
 
     fn held_by(self, ty: &Type, carried: CarriedType) -> CarriedType {
@@ -88,7 +102,8 @@ impl<'r, 'p> CarriedStep<'r, 'p> {
         carried: CarriedType,
     ) -> Option<CarriedType> {
         if let TypedExprKind::Borrow(_, place) = &owner.kind {
-            return self.read((place, label), read_type, carried.dereferenced());
+            let carried = self.read_behind_a_borrow(place, carried);
+            return self.read((place, label), read_type, carried);
         }
         let carried = self.read_from(owner, carried);
         let lends_the_whole_owner = (self.place_use == PlaceUse::Borrowed

@@ -1,0 +1,39 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(type copy-of
+  (where ((t copy)) (fn ((ref t)) t)))
+
+(defn copy-of (value) (deref value))
+
+(type copied-item
+  (fn (cell (ref str)) unit))
+
+(defn copied-item (c name)
+  (match (copy-of (ref (at (:r (->duo :l (peek (lock-it c))
+                                      :r (vec name)))
+                           0)))
+    (t (println "copied item" t (held (peek (lock-it c)))))))
+
+(defn main ()
+  (copied-item (new-cell) "f"))

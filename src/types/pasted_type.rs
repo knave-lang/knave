@@ -1,4 +1,8 @@
+mod suggested_type;
+
 use std::fmt;
+
+pub use suggested_type::SuggestedType;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PastedType(String);

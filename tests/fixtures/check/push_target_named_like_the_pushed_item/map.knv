@@ -1,0 +1,4 @@
+(export ->point)
+
+(defstruct point
+  :lat i64)

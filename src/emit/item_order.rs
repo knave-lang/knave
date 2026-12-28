@@ -16,7 +16,7 @@ impl<'p> ItemOrder<'p> {
         let (introduced, written): (Vec<BindingId>, Vec<BindingId>) = (reached.iter().copied())
             .filter(|binding| !self.entry.is(*binding))
             .filter(|binding| !self.program.synthetic_bindings.contains(binding))
-            .partition(|binding| self.program.bindings.origin(*binding).is_introduced());
+            .partition(|binding| self.program.bindings.origins().of(*binding).is_introduced());
         let copies = self.program.ownership.field_copies.placed();
         let (copied, constructors): (Vec<BindingId>, Vec<BindingId>) =
             (introduced.into_iter()).partition(|binding| copies.rust_name(*binding).is_some());

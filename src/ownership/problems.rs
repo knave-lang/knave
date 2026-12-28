@@ -1,3 +1,5 @@
+mod changing_function_value;
+
 use std::rc::Rc;
 
 use super::dropped_value::DroppedValue;
@@ -10,13 +12,7 @@ use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
 use crate::source::Span;
 use crate::types::{ClosureKind, ParameterCopy, PastedType};
 
-pub struct ChangingFunctionValue<'a> {
-    pub function: &'a str,
-    pub param: &'a str,
-    pub expected: String,
-    pub found: String,
-    pub by_value: PastedType,
-}
+pub use changing_function_value::ChangingFunctionValue;
 
 pub struct ChangeSite {
     pub function: Rc<str>,
@@ -424,7 +420,8 @@ impl OwnershipProblems {
             ),
         )
         .with_help(format!(
-            "to change a copy on purpose, write `(type {function} {by_value})`, or wrap the body in `(let ({param} {param}) ...)`"
+            "to change a copy on purpose, write `(type {function} {})`, or wrap the body in `(let ({param} {param}) ...)`",
+            by_value.written
         ));
         Self::with_lost_change(diagnostic, change)
     }
@@ -446,7 +443,7 @@ impl OwnershipProblems {
             format!("`{function}` changes its argument, but `{local}` passes it a copy"),
             Label::new(
                 value,
-                format!("this binding takes `{function}` as `{by_value}`"),
+                format!("this binding takes `{function}` as `{}`", by_value.shown),
             ),
         )
         .with_help(format!(

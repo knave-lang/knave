@@ -8,6 +8,7 @@ use crate::core::{BindingArena, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::declarations::Declarations;
+use crate::types::display::NameDisplay;
 use crate::types::problems::{BoundedOwnerProblems, TypeProblems};
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedExpr;
@@ -67,7 +68,10 @@ impl<'c> FieldBounds<'c> {
         }
         let declaring = DeclaringStructs::of(self.declarations.types(), &[label]).seen();
         match declaring.as_slice() {
-            [sole] => problems.sole_declarer_read(label, self.bindings.get(*sole).name(), span),
+            [sole] => {
+                let declarer = NameDisplay::new(self.bindings).show(*sole);
+                problems.sole_declarer_read(label, &declarer, span)
+            }
             _ => {
                 let visibility = FieldVisibility::new(self.declarations, self.bindings);
                 FieldOwnerProblems::undeclared(label, visibility.closest_field(label))

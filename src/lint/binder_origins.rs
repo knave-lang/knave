@@ -18,7 +18,7 @@ impl<'p> BinderOrigins<'p> {
     }
 
     pub fn origin(self, binding: BindingId, place: Span) -> BinderOrigin {
-        let recorded = self.arena.origin(binding);
+        let recorded = self.arena.origins().of(binding);
         if recorded == BinderOrigin::Written && self.calls.is_macro_call(place) {
             BinderOrigin::Introduced
         } else {

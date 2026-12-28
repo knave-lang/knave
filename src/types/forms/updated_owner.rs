@@ -62,8 +62,12 @@ impl<'e> UpdatedOwner<'e> {
 
     fn borrowed_struct<C: StructUpdateTyping>(context: &C, owner: &Type) -> Option<BorrowedStruct> {
         let (access, reached) = Self::behind_borrows(owner);
-        (context.names_struct(reached))
-            .then(|| BorrowedStruct::new(context.show(reached), context.show(owner), access))
+        (context.names_struct(reached)).then(|| BorrowedStruct {
+            name: context.show(reached),
+            written: context.pasted_as_code(reached),
+            shown: context.show(owner),
+            access,
+        })
     }
 
     fn behind_borrows(ty: &Type) -> (ReferenceKind, &Type) {

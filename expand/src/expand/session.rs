@@ -534,7 +534,7 @@ mod tests {
             .entry
             .function
             .expect("the entry names its function");
-        assert!(program.bindings.origin(function).is_introduced());
+        assert!(program.bindings.origins().of(function).is_introduced());
     }
 
     #[test]

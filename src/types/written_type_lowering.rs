@@ -1,8 +1,8 @@
 use rustc_hash::FxHashMap;
 
 use super::copy::CopyRules;
-use super::declarations::Declarations;
-use super::declarations::GenericDeclarations;
+use super::declarations::{Declarations, GenericDeclarations};
+use super::display::NameDisplay;
 use super::fields::WrittenFieldBounds;
 use super::lowered_binders::LoweredBinders;
 use super::open_read::OpenRead;
@@ -187,7 +187,7 @@ impl<'l> WrittenTypeLowering<'l> {
             return Ok(());
         }
         Err(TypeProblems::wrong_type_argument_count(
-            self.bindings.get(binding).name(),
+            &NameDisplay::new(self.bindings).show(binding),
             expected,
             found,
             span,

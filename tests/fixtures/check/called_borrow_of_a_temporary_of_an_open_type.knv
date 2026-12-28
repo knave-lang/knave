@@ -1,0 +1,16 @@
+(defstruct (box a)
+  :in a
+  :k int)
+
+(defn in-of (b) (:in b))
+
+(defn head (v) (at v 0))
+
+(defn of-a-struct (s)
+  (in-of (->box :in s :k 1)))
+
+(defn of-a-vector (s) (head (vec s)))
+
+(defn main ()
+  (println (of-a-struct (str 4)))
+  (println (of-a-vector 4)))

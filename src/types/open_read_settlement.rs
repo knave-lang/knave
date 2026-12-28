@@ -10,6 +10,7 @@ use super::display::TypeDisplay;
 use super::field_copies::{CopyFit, CopyPlan, CopyPlanner, CopyingReaders, ReadGenerics};
 use super::fields::{FieldReader, FieldReaders, JudgedReads};
 use super::graph::DefinitionGraph;
+use super::pasted_type::SuggestedType;
 use super::pinned_owners::PinnedOwners;
 use super::pinning::InstantiationReport;
 use super::runs::RoundFacts;
@@ -19,7 +20,6 @@ use super::settlement::SettlementFailure;
 use super::settlement::SettlementVerdicts;
 use super::settlement::{PossiblyPrivateReadCheck, PrivateReadVerdict};
 use super::ty::Type;
-use super::type_paster::TypePaster;
 use super::typed::TypedProgram;
 use crate::core::BindingId;
 use crate::expand::Program;
@@ -225,7 +225,7 @@ impl ReadTally {
         self.settle_owners();
         let agreed = std::mem::take(&mut self.agreed);
         for (span, read) in &agreed {
-            self.verdicts.agree(*span, TypePaster::paste(display, read));
+            self.verdicts.agree(*span, SuggestedType::of(display, read));
         }
         (self.settled).extend(
             agreed

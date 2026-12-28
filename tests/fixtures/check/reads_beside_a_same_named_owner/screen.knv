@@ -1,0 +1,6 @@
+(export origin point)
+
+(defstruct point
+  :x (vec i64))
+
+(defn origin () (->point :x (vec 0)))

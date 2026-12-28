@@ -1,0 +1,6 @@
+(export drawn point)
+
+(defstruct point
+  :name i64)
+
+(defn drawn () (->point :name 1))

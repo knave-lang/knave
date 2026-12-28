@@ -125,7 +125,7 @@ where
 
     fn signature_with_parameter(&self, slot: ParameterSlot, found: &Type) -> PastedType {
         let count = self.context.written_parameter_count(slot.function);
-        let parameter = self.context.pasted(&self.context.resolve(found));
+        let parameter = self.context.pasted_as_code(&self.context.resolve(found));
         parameter.signature_with_only_parameter(count, slot.position)
     }
 

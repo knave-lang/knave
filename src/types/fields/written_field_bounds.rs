@@ -6,6 +6,7 @@ use super::shared_fields::SharedFields;
 use crate::core::{BindingArena, BindingId, FieldLabel, TypeBinder};
 use crate::diagnostic::Diagnostic;
 use crate::types::declarations::Declarations;
+use crate::types::problems::OwnerName;
 use crate::types::ty::{GenericId, Type};
 
 pub(in crate::types) struct WrittenFieldBounds<'c> {
@@ -32,8 +33,8 @@ impl<'c> WrittenFieldBounds<'c> {
     fn unregistered(&self, field: &FieldLabel) -> Diagnostic {
         let declaring = DeclaringStructs::of(self.declarations.types(), &[field]).seen();
         if let [owner] = declaring.as_slice() {
-            let owner = self.bindings.get(*owner).name();
-            return FieldOwnerProblems::unshared_written(field, owner);
+            let owner = OwnerName::of(self.bindings, *owner);
+            return FieldOwnerProblems::unshared_written(field, &owner);
         }
         let visibility = FieldVisibility::new(self.declarations, self.bindings);
         FieldOwnerProblems::undeclared_written(field, visibility.closest_field(field))

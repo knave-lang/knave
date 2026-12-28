@@ -43,9 +43,8 @@ impl<'e> FieldAccess<'e> {
         }
         let Some(read) = context.declared_read(owner, &self.label.name, &arguments) else {
             let similar = (context.field_visibility()).closest_field_of(owner, self.label);
-            let owner_name = context.binding_name(owner);
             return Err(TypeProblems::unknown_field(
-                &owner_name,
+                &context.shown_name(owner),
                 self.label,
                 similar,
             ));

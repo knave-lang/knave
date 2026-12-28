@@ -41,6 +41,32 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
         }
     }
 
+    pub(super) fn kept_read(
+        &self,
+        read: &'e TypedExpr,
+        wanted: &WantedSlots,
+    ) -> Option<ReachedValue<'e>> {
+        (self.field_of_a_parameter(read)).or_else(|| self.unwritten_reference(read, wanted))
+    }
+
+    fn unwritten_reference(
+        &self,
+        read: &'e TypedExpr,
+        wanted: &WantedSlots,
+    ) -> Option<ReachedValue<'e>> {
+        let is_kept = self.place.looks_for_an_unwritten_reference()
+            && wanted.take_the_reference()
+            && (self.lenders.holders).is_typed_with_an_unwritten_reference(read);
+        is_kept.then(|| ReachedValue::of(read))
+    }
+
+    fn field_of_a_parameter(&self, reference: &'e TypedExpr) -> Option<ReachedValue<'e>> {
+        let TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) = &reference.kind else {
+            return None;
+        };
+        (self.owned_parameter(owner)).map(|_| ReachedValue::of(reference))
+    }
+
     pub(super) fn followed(&self, value: &TypedExpr) -> Option<BoundLocal<'e>> {
         Some(match self.bound.of(value)? {
             BoundLocal::LoopBinder(looped) if self.owns_its_value(looped.binder) => {
@@ -75,23 +101,30 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
         (self.parameters?.hold(value)).then(|| ReachedValue::of(value))
     }
 
-    pub(super) fn field_of_a_parameter(
-        &self,
-        reference: &'e TypedExpr,
-    ) -> Option<ReachedValue<'e>> {
-        let TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) = &reference.kind else {
-            return None;
-        };
-        (self.owned_parameter(owner)).map(|_| ReachedValue::of(reference))
-    }
-
     pub(super) fn borrowed_by(&self, argument: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         match &argument.kind {
             TypedExprKind::Borrow(_, local) => self
                 .dropped_reference(local)
-                .or_else(|| self.owner_of(local)),
+                .or_else(|| self.owner_of(local))
+                .or_else(|| self.dropped_owner_of(local)),
             _ => self.owner_of(argument),
         }
+    }
+
+    fn dropped_owner_of(&self, read: &'e TypedExpr) -> Option<ReachedValue<'e>> {
+        let WalkPlace::DropPoint(point) = self.place else {
+            return None;
+        };
+        let TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) = &read.kind else {
+            return None;
+        };
+        let bound = point.locals().value_of(owner);
+        if let Some(value) = bound.filter(|value| self.holds_own_value(value)) {
+            return Some(ReachedValue::of(value).bound_to(owner, value));
+        }
+        (!owner.ty.is_reference())
+            .then(|| self.dropped_owner_of(owner))
+            .flatten()
     }
 
     fn dropped_reference(&self, local: &'e TypedExpr) -> Option<ReachedValue<'e>> {
@@ -108,8 +141,9 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
 
     fn initializer(&self, value: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         let owner = match self.place {
-            WalkPlace::CallWith(_) => self.bound.owner(value),
+            WalkPlace::CallWith(_) | WalkPlace::CallTakingText(_) => self.bound.owner(value),
             WalkPlace::DropPoint(point) => point.locals().owner(value),
+            WalkPlace::UnwrittenReferences => None,
         };
         owner
             .filter(|initializer| self.holds_own_value(initializer))
@@ -123,13 +157,22 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
 
     fn taken_by(&self, binder: &TypedExpr) -> Option<&'e TypedExpr> {
         match self.place {
-            WalkPlace::CallWith(argument_locals) => (self.bound.taken_by_binder(binder))
-                .filter(|_| argument_locals.taken_by_binder(binder).is_none()),
-            WalkPlace::DropPoint(_) => None,
+            WalkPlace::CallWith(argument_locals) | WalkPlace::CallTakingText(argument_locals) => {
+                (self.bound.taken_by_binder(binder))
+                    .filter(|_| argument_locals.taken_by_binder(binder).is_none())
+            }
+            WalkPlace::DropPoint(_) | WalkPlace::UnwrittenReferences => None,
         }
     }
 
     fn holds_own_value(&self, initializer: &TypedExpr) -> bool {
+        if self
+            .lenders
+            .holders
+            .copies_through_a_stored_reference(initializer)
+        {
+            return true;
+        }
         if Self::may_be_a_borrow(&initializer.ty) {
             return false;
         }

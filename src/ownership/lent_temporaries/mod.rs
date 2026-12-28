@@ -7,6 +7,7 @@ mod drop_points;
 mod drop_scope;
 mod dropped_temporaries;
 mod emitted_parameters;
+mod kept_argument;
 mod lenders;
 mod lent_temporary;
 mod lent_value;
@@ -16,6 +17,7 @@ mod passed;
 mod reached_value;
 mod read_back;
 mod stored_views;
+mod text_references;
 mod walk_place;
 
 pub use lent_temporary::LentTemporary;

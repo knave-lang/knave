@@ -24,16 +24,7 @@ type Follow<'w, 'b, 'p, 'e> =
     fn(&ArgumentWalk<'w, 'b, 'p, 'e>, &'e TypedExpr, &WantedSlots) -> Option<ReachedValue<'e>>;
 
 impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
-    pub fn new(
-        lenders: &'w Lenders<'p>,
-        owned_parameters: &'w OwnedParameters,
-        locals: (&'w BoundLocals<'b, 'p, 'e>, &'w BoundLocals<'b, 'p, 'e>),
-    ) -> Self {
-        let owners = LocalOwners::of_a_call(lenders, owned_parameters, locals);
-        Self::among(owners, DropScope::Call)
-    }
-
-    fn among(owners: LocalOwners<'w, 'b, 'p, 'e>, scope: DropScope<'e>) -> Self {
+    pub(super) fn among(owners: LocalOwners<'w, 'b, 'p, 'e>, scope: DropScope<'e>) -> Self {
         Self {
             lenders: owners.lenders,
             owners,
@@ -42,14 +33,14 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         }
     }
 
-    pub(super) fn within(&self, scope: DropScope<'e>) -> Self {
+    fn within(&self, scope: DropScope<'e>) -> Self {
         Self {
             temporaries: self.temporaries.within(scope),
             ..*self
         }
     }
 
-    fn passing(&self, passed: Passed) -> Self {
+    pub(super) fn passing(&self, passed: Passed) -> Self {
         Self { passed, ..*self }
     }
 
@@ -62,7 +53,10 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     }
 
     fn lent_by(&self, argument: &'e TypedExpr, wanted: &WantedSlots) -> Option<ReachedValue<'e>> {
-        if wanted.take_the_reference() {
+        if let Some(read) = self.lenders.holders.reborrowed_read(argument) {
+            let read_as = CoercedReferences::between(&read.ty, &argument.ty);
+            self.borrowed_through(read, &read_as.behind(wanted))
+        } else if wanted.take_the_reference() {
             self.borrowed_whole(argument)
         } else {
             self.held_behind(argument, wanted)
@@ -152,8 +146,8 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         if let Some(value) = ReadBack::of(reference) {
             return self.borrowed_through(value, wanted);
         }
-        if let Some(field) = self.owners.field_of_a_parameter(reference) {
-            return Some(field);
+        if let Some(read) = self.owners.kept_read(reference, wanted) {
+            return Some(read);
         }
         if let Some(found) = self.through_bound(reference, wanted, Self::lent_by) {
             return found;
@@ -259,36 +253,38 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     }
 
     fn dropped_early_by(&self, call: &'e TypedExpr) -> Option<ReachedValue<'e>> {
-        if !self.temporaries.scope.ends_before_the_result() {
+        let points = self.temporaries.drop_points()?;
+        if !points.scope.ends_before_the_result() {
             return None;
         }
         let in_the_call = BoundLocals::in_value(call, self.lenders.parts);
         let owned_parameters = OwnedParameters::default();
-        ArgumentWalk::new(
-            self.lenders,
-            &owned_parameters,
-            (&in_the_call, &in_the_call),
-        )
-        .first_temporary(self.lenders.sources.dropped_early(call))
+        let locals = (&in_the_call, &in_the_call);
+        let owners = LocalOwners::of_a_call(self.lenders, &owned_parameters, locals);
+        ArgumentWalk::among(owners, DropScope::Call)
+            .first_temporary(self.lenders.sources.dropped_early(call))
     }
 
-    pub fn first_temporary(
+    pub(super) fn first_temporary(
         &self,
         sources: impl IntoIterator<Item = ResultSource<'e>>,
     ) -> Option<ReachedValue<'e>> {
         sources.into_iter().find_map(|source| {
-            let walk = self.passing(Passed::ByCoercion(source.coerced_references()));
-            let outlived =
-                source.lives_with_its_result() && self.temporaries.end_before_the_result();
-            let argument = outlived.then(|| walk.borrowed_whole(source.argument()));
-            argument.flatten().or_else(|| match source.tie() {
-                PositionTie::Lent | PositionTie::LentOutermost => {
-                    walk.lent_by(source.argument(), source.wanted())
-                }
-                PositionTie::Held | PositionTie::HeldBeneath => {
-                    walk.held_in(source.argument(), source.wanted())
-                }
-            })
+            let passed = Passed::ByCoercion(source.coerced_references());
+            self.passing(passed).reached_through(&source)
+        })
+    }
+
+    pub(super) fn reached_through(&self, source: &ResultSource<'e>) -> Option<ReachedValue<'e>> {
+        let outlived = source.lives_with_its_result() && self.temporaries.end_before_the_result();
+        let argument = outlived.then(|| self.borrowed_whole(source.argument()));
+        argument.flatten().or_else(|| match source.tie() {
+            PositionTie::Lent | PositionTie::LentOutermost => {
+                self.lent_by(source.argument(), source.wanted())
+            }
+            PositionTie::Held | PositionTie::HeldBeneath => {
+                self.held_in(source.argument(), source.wanted())
+            }
         })
     }
 }

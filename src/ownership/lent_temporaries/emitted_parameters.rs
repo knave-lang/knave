@@ -29,6 +29,15 @@ impl<'p> EmittedParameters<'p> {
             .count_after_the_pin()
     }
 
+    pub(super) fn coerces_to_text(
+        &self,
+        argument: &TypedArgument,
+        parameter: &TypedBinder,
+    ) -> bool {
+        argument.value.ty.is_reference()
+            && matches!(self.emitted_type(parameter), Type::Ref(_, text) if text.is_held_as_view())
+    }
+
     fn emitted_type(&self, parameter: &TypedBinder) -> Type {
         let instantiations = &self.program.ownership.single_instantiations;
         let instantiated = instantiations.instantiated(&parameter.ty);

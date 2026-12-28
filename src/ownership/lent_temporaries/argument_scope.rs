@@ -1,5 +1,4 @@
 use super::drop_scope::DropScope;
-use super::emitted_parameters::EmittedParameters;
 use super::lent_value::LentValue;
 use super::reached_value::ReachedValue;
 use crate::ownership::bound_locals::BoundLocals;
@@ -33,6 +32,10 @@ impl<'b, 'p, 'e> ArgumentScope<'b, 'p, 'e> {
         &self.argument_locals
     }
 
+    pub(super) fn argument(&self) -> &'e TypedArgument {
+        self.argument
+    }
+
     pub(super) fn drops(&self) -> DropScope<'e> {
         self.drops
     }
@@ -46,9 +49,8 @@ impl<'b, 'p, 'e> ArgumentScope<'b, 'p, 'e> {
     pub(super) fn kept_by(
         &self,
         parameter: &TypedBinder,
-        emitted: &EmittedParameters,
+        copied_through: usize,
     ) -> ResultSource<'e> {
-        let copied_through = emitted.references_copied_through(self.argument, parameter);
         ResultSource::kept_by_closure(&parameter.ty, self.argument, copied_through)
     }
 

@@ -6,6 +6,10 @@ An argument that is a reference to the borrow that the result keeps is copied th
 
 With `(defn hello (name) (fn () (println (str "hi " name))))`, `(hello (at (ref (vec (as-str y))) 0))` keeps only the borrow of `y`, and not the `vec`.
 
+The references are those of the emitted Rust, where a field of a generic struct is read as it is stored. `(:inner (->boxed :inner (as-str y)))` is one reference to text, so `(hello (unwrap (first (ref (vec (:inner (->boxed :inner (as-str y))))))))` keeps the reference into the `vec` and is an `L0520`.
+
+A `deref` of such a field copies the value out from behind the stored reference. `(let (v (deref (:inner (->boxed :inner (ref (pair (as-str y) 1)))))) (first v))` keeps only the borrow of `y`. A `ref` of that `deref` is the stored reference itself.
+
 A result that keeps the reference itself is an `L0520`, as when another call passes `hello` an `int`, which makes `hello` generic, or with `(defn greeter (name) (fn () name))`.
 
 ## What the argument drops before the call
@@ -19,6 +23,8 @@ A block of the argument, as a `let`, the body of a `loop`, a branch of an `if` o
 A block that gives the value beneath the reference copies it, so the temporary is not reported. The block reads the value out, as `(let (v (ref (pair 1 2))) (second v))`, or the parameter takes one reference less than the block's forms give, as in `(hello (if c (ref (as-str y)) (ref "a")))`.
 
 The value of a `let` in the argument, and the head of a `let-match`, drop their temporaries when they are bound, except those that Rust or an `owner` keeps for the local. A local that still holds a reference to a dropped one is an `L0520`.
+
+A `ref` of a field of a block's local, as `(ref (first v))`, is a reference to that local, unless the field is read through a stored reference.
 
 An item read out of a temporary is copied whether or not the temporary holds an item of another one, so `(hello (unwrap (deref (ref (some (:inner (->boxed :inner (as-str y))))))))` keeps only the borrow of `y`.
 

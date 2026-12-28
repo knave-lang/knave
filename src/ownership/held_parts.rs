@@ -38,8 +38,7 @@ impl<'p> HeldParts<'p> {
                 vec![(owner, self.of_the_owner((owner, label), holder, wanted))]
             }
             TypedExprKind::Deref(reference) => {
-                let read = CoercedReferences::between(&reference.ty, &holder.ty);
-                vec![(reference, read.behind(wanted))]
+                vec![(reference, self.behind_the_read(reference, holder, wanted))]
             }
             TypedExprKind::Try { value, .. } => {
                 vec![(
@@ -48,6 +47,28 @@ impl<'p> HeldParts<'p> {
                 )]
             }
             _ => Self::of_the_children(holder),
+        }
+    }
+
+    fn reads_a_copy(&self, read: &TypedExpr) -> bool {
+        self.fields.added_reference(read) == AddedReference::ToACopy
+    }
+
+    pub fn is_typed_with_an_unwritten_reference(&self, read: &TypedExpr) -> bool {
+        self.reads_a_copy(read) || self.copies_through_a_stored_reference(read)
+    }
+
+    pub fn copies_through_a_stored_reference(&self, value: &TypedExpr) -> bool {
+        matches!(&value.kind, TypedExprKind::Deref(reference) if self.reads_a_copy(reference))
+    }
+
+    pub fn reborrowed_read<'e>(&self, value: &'e TypedExpr) -> Option<&'e TypedExpr> {
+        let TypedExprKind::Borrow(_, borrowed) = &value.kind else {
+            return None;
+        };
+        match &borrowed.kind {
+            TypedExprKind::Deref(read) => Some(&**read).filter(|read| self.reads_a_copy(read)),
+            _ => None,
         }
     }
 
@@ -62,6 +83,20 @@ impl<'p> HeldParts<'p> {
         };
         let patterns = PatternLinks::new(self.fields.parts().program(), &self.fields);
         wanted.reaching(&patterns.to_binder(taken, binder))
+    }
+
+    fn behind_the_read(
+        &self,
+        reference: &TypedExpr,
+        holder: &TypedExpr,
+        wanted: &WantedSlots,
+    ) -> WantedSlots {
+        let read = CoercedReferences::between(&reference.ty, &holder.ty);
+        if self.reads_a_copy(reference) {
+            read.behind(&wanted.reaching(&SlotMove::BENEATH_THE_TOP.into()))
+        } else {
+            read.behind(wanted)
+        }
     }
 
     fn of_payloads<'e>(

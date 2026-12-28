@@ -1,0 +1,34 @@
+(defstruct (boxed a)
+  :inner a)
+
+(type hello
+  (fn ((ref (ref str))) (fn () unit)))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn half-of-a-pair ()
+  (local text (str "leaf"))
+  (let (g (hello (let (halves (pair (as-str text) "l"))
+                   (ref (first halves)))))
+    (g)))
+
+(defn field-bound-again ()
+  (local text (str "leaf"))
+  (let (g (hello (let (held (->boxed :inner (as-str text))
+                       inner (ref (:inner held)))
+                   inner)))
+    (g)))
+
+(defn half-of-a-copy ()
+  (local text (str "leaf"))
+  (let (g (hello (let (halves (deref (:inner (->boxed
+                                               :inner (ref (pair (as-str text)
+                                                                 "l"))))))
+                   (ref (first halves)))))
+    (g)))
+
+(defn main ()
+  (half-of-a-pair)
+  (field-bound-again)
+  (half-of-a-copy))

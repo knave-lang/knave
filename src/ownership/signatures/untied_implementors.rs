@@ -12,7 +12,7 @@ pub struct UntiedImplementors<'a> {
 
 impl<'a> UntiedImplementors<'a> {
     pub fn check(program: TypedProgram) -> Result<TypedProgram, Diagnostics> {
-        let mut problems = Self::problems_in(&program);
+        let mut problems = Self::problems_in(&program).distinct();
         if problems.is_empty() {
             return Ok(program);
         }

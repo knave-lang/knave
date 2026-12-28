@@ -288,7 +288,7 @@ impl OwnershipProblems {
 
     pub fn local_borrow(borrowed: Span, dropped: &DroppedValue) -> Diagnostic {
         Self::returned_local_borrow(borrowed, dropped).with_help(match dropped {
-            DroppedValue::Local(_) => {
+            DroppedValue::Local(_) | DroppedValue::BlockLocal(_) => {
                 "return an owned value with `(clone ...)`, or borrow from a parameter"
             }
             DroppedValue::Temporary(_) => {

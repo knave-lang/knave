@@ -16,7 +16,6 @@ use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
 use super::unifier::LiteralKind;
 use super::{Declarations, ImplSelection, StructuralUses, arm_coverage::ArmCoverage};
-use super::{pasted_type::PastedType, type_paster::TypePaster};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
     ModuleId, ModulePath, ReferenceKind, RustTemplate,
@@ -310,6 +309,10 @@ impl TypedProgram {
             .expect("the entry module is checked")
     }
 
+    pub fn implementor_holds_lifetime(&self, implementor: &Type) -> bool {
+        matches!(implementor, Type::Named(binding, _) if self.has_lifetime_parameter(*binding))
+    }
+
     pub fn has_lifetime_parameter(&self, binding: BindingId) -> bool {
         self.has_lifetime_parameter_with(binding, &mut FxHashSet::default())
     }
@@ -510,10 +513,6 @@ impl TypedProgram {
         let definition = (self.modules.iter().flat_map(|module| &module.definitions))
             .find(|definition| answers(definition.binding))?;
         self.signature_line(&self.type_display().with_text(text), definition)
-    }
-
-    pub fn pasted_type(&self, pasted: &Type) -> PastedType {
-        TypePaster::paste(&self.type_display(), pasted)
     }
 
     fn signature_line(

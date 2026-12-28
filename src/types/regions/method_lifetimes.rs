@@ -7,14 +7,14 @@ pub struct MethodLifetimes {
 }
 
 impl MethodLifetimes {
-    pub(super) fn sharing(called_with_local: FxHashSet<usize>, flowing: FxHashSet<usize>) -> Self {
+    pub fn sharing(called_with_local: FxHashSet<usize>, flowing: FxHashSet<usize>) -> Self {
         Self {
             elided: called_with_local,
             shared: flowing,
         }
     }
 
-    pub(super) fn eliding(called_with_local: FxHashSet<usize>, flowing: FxHashSet<usize>) -> Self {
+    pub fn eliding(called_with_local: FxHashSet<usize>, flowing: FxHashSet<usize>) -> Self {
         Self {
             elided: called_with_local.union(&flowing).copied().collect(),
             shared: FxHashSet::default(),

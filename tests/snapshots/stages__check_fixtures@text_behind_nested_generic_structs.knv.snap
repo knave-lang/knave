@@ -7,7 +7,7 @@ error[L0510]: cannot return a borrow of a local value
  --> check/text_behind_nested_generic_structs.knv:9:28
   |
 8 |   (let (name (str "Leaf")
-  |         ---- this local is dropped when the function returns
+  |         ---- this local is dropped at the end of its block
 9 |         makes (vec (as-str name))
   |                            ^^^^ this borrows a local value
   |
@@ -18,7 +18,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/text_behind_nested_generic_structs.knv:10:35
    |
  9 |         makes (vec (as-str name))
-   |         ----- this local is dropped when the function returns
+   |         ----- this local is dropped at the end of its block
 10 |         boxed (->box (->kept (ref makes)))
    |                                   ^^^^^ this borrows a local value
    |

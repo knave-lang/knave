@@ -7,7 +7,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/field_read_refused_held_let_bound_read.knv:12:11
    |
 11 |   (let (b (->box (:a x))
-   |         - this local is dropped when the function returns
+   |         - this local is dropped at the end of its block
 12 |         n (:v b))
    |           ^^^^^^ this borrows a local value
    |

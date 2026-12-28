@@ -7,7 +7,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/returned_half_borrows_a_local.knv:13:29
    |
 12 |   (let (y (str "b"))
-   |         - this local is dropped when the function returns
+   |         - this local is dropped at the end of its block
 13 |     (second (pair s (as-str y)))))
    |                             ^ this borrows a local value
    |

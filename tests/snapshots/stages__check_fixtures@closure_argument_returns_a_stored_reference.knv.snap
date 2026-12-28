@@ -7,7 +7,7 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
   --> check/closure_argument_returns_a_stored_reference.knv:15:11
    |
 11 |   (let (car (->car (str "Leaf"))
-   |         --- this local is dropped when the function returns
+   |         --- this local is dropped at the end of its block
 12 |         lot (->lot (ref car))
 13 |         size (fn ((found (fn () (ref car))))
    |                   ------------------------- `size` needs a closure whose result outlives the function that calls it
@@ -15,5 +15,4 @@ error[L0512]: cannot pass a closure that returns a borrow of a local value to `s
 15 |     (size (fn () (:car lot)))))
    |           ^^^^^^^^^^^^^^^^^^ this closure returns a borrow of a local value
    |
-   = help: define `size` with `defn`, where the closure's result can borrow from a captured value
    = note: run `knave doc L0512` for an explanation

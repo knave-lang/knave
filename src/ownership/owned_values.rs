@@ -48,11 +48,30 @@ impl<'e> OwnedValues<'e> {
                 binder: parameter,
                 dropped: self.owner.dropped_parameter(parameter.span),
             }),
-            None => Self::owned_binder_in(&self.lambda.body, binding).map(|binder| OwnedValue {
-                binder,
-                dropped: DroppedValue::Local(binder.span),
-            }),
+            None => self.owned_local(binding),
         }
+    }
+
+    fn owned_local(&self, binding: BindingId) -> Option<OwnedValue<'e>> {
+        let binder = Self::owned_binder_in(&self.lambda.body, binding)?;
+        let dropped = if self.outlives_every_block(binding) {
+            DroppedValue::Local(binder.span)
+        } else {
+            DroppedValue::BlockLocal(binder.span)
+        };
+        Some(OwnedValue { binder, dropped })
+    }
+
+    fn outlives_every_block(&self, binding: BindingId) -> bool {
+        self.owner.keeps_body_locals_until_return() && self.binds_in_body(binding)
+    }
+
+    fn binds_in_body(&self, binding: BindingId) -> bool {
+        self.lambda
+            .body
+            .items
+            .iter()
+            .any(|item| matches!(item, TypedBodyItem::Let(binder, _) if binder.binding == binding))
     }
 
     fn owned_binder_in(block: &'e TypedBlock, binding: BindingId) -> Option<&'e TypedBinder> {

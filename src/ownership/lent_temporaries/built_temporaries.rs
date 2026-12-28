@@ -27,7 +27,7 @@ impl<'w, 'b, 'p, 'e> BuiltTemporaries<'w, 'b, 'p, 'e> {
             place,
             scope,
             views: StoredViews::Lent,
-            text: place.text_references(),
+            text: TextReferences::Lent,
         }
     }
 
@@ -45,7 +45,7 @@ impl<'w, 'b, 'p, 'e> BuiltTemporaries<'w, 'b, 'p, 'e> {
     pub(super) fn read_from(self, holder: &TypedExpr) -> Self {
         Self {
             views: self.views.read_from(holder),
-            text: self.text.read_from_a_holder(),
+            text: TextReferences::ReadOutOfAHolder,
             ..self
         }
     }

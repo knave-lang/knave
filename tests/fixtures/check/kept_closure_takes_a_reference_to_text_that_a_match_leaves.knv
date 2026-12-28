@@ -1,0 +1,12 @@
+(type hello
+  (fn ((ref str)) (fn () unit)))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn greet (text)
+  (hello (ref (match text (name name)))))
+
+(defn main ()
+  (local text (str "leaf"))
+  ((greet (as-str text))))

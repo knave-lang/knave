@@ -141,7 +141,7 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
 
     fn initializer(&self, value: &'e TypedExpr) -> Option<ReachedValue<'e>> {
         let owner = match self.place {
-            WalkPlace::CallWith(_) | WalkPlace::CallTakingText(_) => self.bound.owner(value),
+            WalkPlace::CallWith(_) => self.bound.owner(value),
             WalkPlace::DropPoint(point) => point.locals().owner(value),
             WalkPlace::UnwrittenReferences => None,
         };
@@ -157,10 +157,8 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
 
     fn taken_by(&self, binder: &TypedExpr) -> Option<&'e TypedExpr> {
         match self.place {
-            WalkPlace::CallWith(argument_locals) | WalkPlace::CallTakingText(argument_locals) => {
-                (self.bound.taken_by_binder(binder))
-                    .filter(|_| argument_locals.taken_by_binder(binder).is_none())
-            }
+            WalkPlace::CallWith(argument_locals) => (self.bound.taken_by_binder(binder))
+                .filter(|_| argument_locals.taken_by_binder(binder).is_none()),
             WalkPlace::DropPoint(_) | WalkPlace::UnwrittenReferences => None,
         }
     }

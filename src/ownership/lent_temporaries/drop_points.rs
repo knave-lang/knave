@@ -1,10 +1,10 @@
 use super::block_locals::BlockLocals;
 use super::drop_point::DropPoint;
 use super::drop_scope::DropScope;
+use super::dropped_temporaries::DroppedTemporaries;
 use super::lenders::Lenders;
 use super::lifted_lets::LiftedLets;
 use super::passed::Passed;
-use super::text_references::TextReferences;
 use crate::ownership::bound_locals::{BoundLocals, TakenPart};
 use crate::ownership::loan_slots::{CoercedReferences, WantedSlots};
 use crate::types::{
@@ -56,7 +56,6 @@ impl<'w, 'p, 'e> DropPoints<'w, 'p, 'e> {
             points: self,
             ty: &block.ty,
             wanted: passed.wanted(),
-            text: passed.text_references(),
         };
         match &block.kind {
             TypedExprKind::Control(TypedControl::Match(matched))
@@ -73,7 +72,6 @@ struct BlockEnd<'a, 'w, 'p, 'e> {
     points: &'a DropPoints<'w, 'p, 'e>,
     ty: &'a Type,
     wanted: WantedSlots,
-    text: TextReferences,
 }
 
 impl<'w, 'p, 'e> BlockEnd<'_, 'w, 'p, 'e> {
@@ -81,7 +79,7 @@ impl<'w, 'p, 'e> BlockEnd<'_, 'w, 'p, 'e> {
         let locals = BlockLocals::from(BoundLocals::in_value(block, self.points.lenders.parts))
             .lifting(lifted);
         let values = ReturnedValues::new(self.points.lenders.program).of_value(block);
-        self.leaving_with(locals, values)
+        DropPoint::new(locals, self.dropped_temporaries(), self.leaving(values))
     }
 
     fn of_each_arm(&self, matched: &'e TypedMatch) -> Vec<DropPoint<'w, 'p, 'e>> {
@@ -95,16 +93,11 @@ impl<'w, 'p, 'e> BlockEnd<'_, 'w, 'p, 'e> {
         let mut values = Vec::new();
         ReturnedValues::new(self.points.lenders.program)
             .visit_values(body, |value| values.push(value));
-        self.leaving_with(locals, values)
+        DropPoint::new(locals, self.dropped_temporaries(), self.leaving(values))
     }
 
-    fn leaving_with(
-        &self,
-        locals: BlockLocals<'w, 'p, 'e>,
-        values: Vec<&'e TypedExpr>,
-    ) -> DropPoint<'w, 'p, 'e> {
-        let temporaries = (self.points.scope).dropped_with_a_block(self.points.lenders.program);
-        DropPoint::new(locals, temporaries, self.leaving(values)).leaving_as(self.text)
+    fn dropped_temporaries(&self) -> DroppedTemporaries<'p> {
+        (self.points.scope).dropped_with_a_block(self.points.lenders.program)
     }
 
     fn leaving(&self, values: Vec<&'e TypedExpr>) -> Vec<(&'e TypedExpr, WantedSlots)> {

@@ -2,6 +2,7 @@ use std::ops::RangeInclusive;
 
 use super::saved_words::{SavedWords, SavedWordsBuilder};
 use super::tagged_text::TaggedText;
+use crate::sorted_rows::SortedRows;
 
 #[derive(Clone, Copy, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub(super) struct SavedLengths {
@@ -24,17 +25,10 @@ impl SavedLengths {
     }
 
     fn first_row_from(&self, key: [u32; 2]) -> usize {
-        let (mut low, mut high) = (0, self.rows().rows());
-        while low < high {
-            let middle = low + (high - low) / 2;
-            let [tag, length, _] = self.rows().row(middle);
-            if [tag, length] < key {
-                low = middle + 1;
-            } else {
-                high = middle;
-            }
-        }
-        low
+        SortedRows::new(0..self.rows().rows()).partition_point(|row| {
+            let [tag, length, _] = self.rows().row(row);
+            [tag, length] < key
+        })
     }
 
     fn word(length: usize) -> u32 {

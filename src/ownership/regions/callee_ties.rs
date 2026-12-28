@@ -1,5 +1,6 @@
 use super::parameter_ties::ParameterTies;
-use super::stored_arguments::{Store, StoredArguments};
+use super::store::Store;
+use super::stored_arguments::StoredArguments;
 use crate::core::BindingId;
 use crate::types::{PositionTie, TemplateTies, Type, TypedExpr, TypedExprKind, TypedLeaf};
 

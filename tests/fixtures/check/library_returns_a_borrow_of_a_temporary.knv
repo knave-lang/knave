@@ -1,0 +1,19 @@
+(export boxed-part fresh-lines)
+
+(defstruct order
+  :id int
+  :lines (vec int))
+
+(defstruct (box a)
+  :in a
+  :k int)
+
+(defn lines-of (o) (:lines o))
+
+(defn in-of (b) (:in b))
+
+(defn fresh-lines ()
+  (lines-of (->order :id 7 :lines (vec 3 4))))
+
+(defn boxed-part (s)
+  (in-of (->box :in s :k 1)))

@@ -111,11 +111,17 @@ impl<'a> RegionRecord<'a> {
         );
         self.regions
             .record(ParameterRole::Reassigned, lambda, reassigned_parameters);
-        let stored = self.flows.stores_of(function).flows.clone();
+        let stores = self.flows.stores_of(function);
+        let stored = &stores.flows;
         self.regions
-            .record(ParameterRole::StoredValue, lambda, stored.values);
+            .record(ParameterRole::StoredValue, lambda, stored.values().clone());
+        self.regions.record(
+            ParameterRole::LookedUpKey,
+            lambda,
+            stored.looked_up_keys().clone(),
+        );
         self.regions
-            .record(ParameterRole::StoredTarget, lambda, stored.targets);
+            .record_store_targets(lambda, stored.crossed_references_by_target());
         self.regions.record(
             ParameterRole::LendsContentAlone,
             lambda,
@@ -167,8 +173,11 @@ mod tests {
         fn sum_regions(&self) -> Vec<Vec<&str>> {
             let sum = self.checked.lambda(Self::SUM);
             let regions = &self.checked.program().ownership.regions;
+            let store_targets = regions.crossed_references_by_target(sum).into_keys();
             Self::every_role()
-                .map(|role| self.checked.parameter_names(sum, &regions.of(role, sum)))
+                .map(|role| regions.of(role, sum))
+                .chain([store_targets.collect()])
+                .map(|parameters| self.checked.parameter_names(sum, &parameters))
                 .collect()
         }
 
@@ -186,8 +195,8 @@ mod tests {
                 ParameterRole::LeftOutOfResult => Some(ParameterRole::HigherRanked),
                 ParameterRole::HigherRanked => Some(ParameterRole::Reassigned),
                 ParameterRole::Reassigned => Some(ParameterRole::StoredValue),
-                ParameterRole::StoredValue => Some(ParameterRole::StoredTarget),
-                ParameterRole::StoredTarget => Some(ParameterRole::LendsContentAlone),
+                ParameterRole::StoredValue => Some(ParameterRole::LookedUpKey),
+                ParameterRole::LookedUpKey => Some(ParameterRole::LendsContentAlone),
                 ParameterRole::LendsContentAlone => Some(ParameterRole::SharesFunctionArgument),
                 ParameterRole::SharesFunctionArgument => None,
             }

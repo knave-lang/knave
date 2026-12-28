@@ -1,4 +1,4 @@
-use super::stored_arguments::Store;
+use super::store::Store;
 use crate::core::BindingId;
 use crate::types::TypedProgram;
 

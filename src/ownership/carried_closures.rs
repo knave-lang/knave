@@ -1,7 +1,6 @@
 use rustc_hash::FxHashSet;
 
 use super::closure_uses::ClosureUses;
-use super::kept_passes::KeptPasses;
 use super::method_definitions::MethodDefinitions;
 use crate::core::BindingId;
 use crate::types::{TypedDefinition, TypedExprKind, TypedModule, TypedProgram};
@@ -35,7 +34,7 @@ impl CarriedClosures {
     ) -> Self {
         Self {
             function_parameters: Self::closures_that_functions_take(program, modules),
-            function_pointers: program.ownership.stored_function_parameters.clone(),
+            function_pointers: program.ownership.lambdas.stored_parameters.clone(),
             ..self
         }
     }
@@ -58,12 +57,8 @@ impl CarriedClosures {
             .collect()
     }
 
-    pub(super) fn kept_passes<'p>(&self, parameters: &'p [BindingId]) -> KeptPasses<'p> {
-        if (parameters.iter()).any(|parameter| self.function_parameters.contains(parameter)) {
-            KeptPasses::OfAnyKind
-        } else {
-            KeptPasses::LimitedFor(parameters)
-        }
+    pub(super) fn is_taken_by_a_function(&self, parameter: BindingId) -> bool {
+        self.function_parameters.contains(&parameter)
     }
 
     pub(super) fn parameters(&self) -> impl Iterator<Item = BindingId> {

@@ -1,0 +1,61 @@
+(def step 2)
+
+(def biggest
+  (rust "i64::max_value()" (fn () int)))
+
+(defstruct held
+  :id int
+  :size int)
+
+(defstruct (runner f)
+  :run f
+  :id int)
+
+(defn id-of ((h (ref held)))
+  (ref (:id h)))
+
+(defn number-of (r) (ref (:id r)))
+
+(defn one-more (n) (+ n 1))
+
+(defn of-a-definition ()
+  (id-of (->held :id step :size 1)))
+
+(defn of-a-template ()
+  (id-of (->held :id (rust "7" i64) :size 1)))
+
+(defn of-a-template-block ()
+  (id-of (->held :id (rust "{{ 1 }}" i64) :size 1)))
+
+(defn beside-a-function ()
+  (number-of (->runner :run one-more :id 5)))
+
+(defn beside-a-closure ()
+  (number-of (->runner :run (fn ((x int)) x) :id 6)))
+
+(defn of-a-read-reference ()
+  (id-of (->held :id (deref (ref 8)) :size 1)))
+
+(defn of-a-field ()
+  (id-of (->held :id (:size (->held :id 1 :size 9)) :size 1)))
+
+(defn of-a-negation ()
+  (id-of (->held :id (- 3) :size 1)))
+
+(defn of-a-promoted-call ()
+  (id-of (->held :id (biggest) :size 1)))
+
+(defn of-a-closure-called-in-place (n)
+  (id-of (->held :id ((fn (q) 4) n) :size 1)))
+
+(defn main ()
+  (println (of-a-definition))
+  (println (of-a-template))
+  (println (of-a-template-block))
+  (println (beside-a-function))
+  (println (beside-a-closure))
+  (println (of-a-read-reference))
+  (println (of-a-field))
+  (println (of-a-negation))
+  (println (of-a-promoted-call))
+  (println (of-a-closure-called-in-place 1)))

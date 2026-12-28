@@ -40,6 +40,7 @@ pub struct LentBorrowProblems;
 impl LentBorrowProblems {
     pub fn local(local: LentLocal, lent: LentParameter, call: &LentCall) -> Diagnostic {
         let LentLocal { borrowed, dropped } = local;
+        let closure = lent.closure;
         let (primary, label) =
             DroppedValueProblems::borrow(borrowed, dropped, Self::dropped_label(dropped));
         let source = LentSource {
@@ -47,10 +48,15 @@ impl LentBorrowProblems {
             primary,
             label,
         };
-        Self::borrow(source, lent, call)
+        let diagnostic = Self::borrow(source, lent, call);
+        if dropped.is_block_local() {
+            return diagnostic;
+        }
+        Self::with_defn_help(diagnostic, closure)
     }
 
     pub fn parameter(passed: PassedParameter, lent: LentParameter, call: &LentCall) -> Diagnostic {
+        let closure = lent.closure;
         let source = LentSource {
             noun: "a parameter",
             primary: Label::new(passed.borrowed, "this borrow comes from a parameter"),
@@ -59,7 +65,7 @@ impl LentBorrowProblems {
                 "the borrow this parameter takes can end when the function returns",
             )),
         };
-        Self::borrow(source, lent, call)
+        Self::with_defn_help(Self::borrow(source, lent, call), closure)
     }
 
     fn borrow(source: LentSource, lent: LentParameter, call: &LentCall) -> Diagnostic {
@@ -77,9 +83,12 @@ impl LentBorrowProblems {
         (source.label.into_iter())
             .chain(call.aliases.iter().map(Self::alias_label))
             .fold(diagnostic, Diagnostic::with_label)
-            .with_help(format!(
-                "define `{closure}` with `defn`, where its result can borrow from its argument"
-            ))
+    }
+
+    fn with_defn_help(diagnostic: Diagnostic, closure: &str) -> Diagnostic {
+        diagnostic.with_help(format!(
+            "define `{closure}` with `defn`, where its result can borrow from its argument"
+        ))
     }
 
     fn alias_label(alias: &AliasLabel) -> Label {
@@ -96,6 +105,7 @@ impl LentBorrowProblems {
                 "this temporary value is dropped at the end of the statement",
             ),
             DroppedValue::Local(_)
+            | DroppedValue::BlockLocal(_)
             | DroppedValue::FunctionParameter(_)
             | DroppedValue::ClosureParameter(_) => DroppedValueProblems::label(dropped),
         }

@@ -1,3 +1,4 @@
+use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 #[cfg(test)]
@@ -50,6 +51,17 @@ impl ImportedNames {
             .find_map(|table| table.bound_with_scope(scope, key))
     }
 
+    pub(super) fn named_within(
+        &self,
+        scopes: &ScopeSet,
+        namespace: Namespace,
+        lengths: RangeInclusive<usize>,
+    ) -> impl Iterator<Item = &'static str> {
+        (self.tables.iter())
+            .flat_map(move |table| table.named_within(scopes, namespace, lengths.clone()))
+    }
+
+    #[cfg(test)]
     pub(super) fn all(&self) -> impl Iterator<Item = (Rc<str>, Namespace, &NameEntries)> {
         self.tables.iter().flat_map(ImportedTable::all)
     }
@@ -163,6 +175,48 @@ pub(super) mod tests {
         fn decoded_count(&self) -> usize {
             self.world.table.imported_prelude_counts().decoded_names
         }
+
+        fn closest(&self, misspelled: &str, scopes: &[Scope]) -> Option<&str> {
+            let symbol = World::symbol(misspelled, scopes);
+            let names = self.world.table.visible_names();
+            let nearby = names.nearby(&symbol, Namespace::Value, Phase::Runtime);
+            nearby.closest(|_, binding| binding != Self::FILTER)
+        }
+    }
+
+    #[test]
+    fn an_own_name_and_an_import_are_both_suggested() {
+        let mut fixture = ImportFixture::new();
+        fixture.import_into_new_module();
+        let own = World::symbol("mop", &[fixture.module]);
+        let table = &mut fixture.world.table;
+        let bound = table.bind(&own, Namespace::Value, ImportFixture::VEC, Phase::Runtime);
+        assert_eq!(bound, Ok(()));
+        assert_eq!(fixture.closest("mapp", &[fixture.module]), Some("map"));
+        assert_eq!(fixture.closest("mopp", &[fixture.module]), Some("mop"));
+    }
+
+    #[test]
+    fn an_import_not_seen_from_the_scopes_suggests_nothing() {
+        let mut fixture = ImportFixture::new();
+        let elsewhere = fixture.world.scope();
+        assert_eq!(fixture.closest("mapp", &[elsewhere]), None);
+    }
+
+    #[test]
+    fn a_binding_the_caller_refuses_is_not_suggested() {
+        let mut fixture = ImportFixture::new();
+        fixture.import_into_new_module();
+        let filter = World::symbol("filter", &[fixture.module]);
+        let table = &mut fixture.world.table;
+        let bound = table.bind(
+            &filter,
+            Namespace::Value,
+            ImportFixture::FILTER,
+            Phase::Runtime,
+        );
+        assert_eq!(bound, Ok(()));
+        assert_eq!(fixture.closest("filtr", &[fixture.module]), None);
     }
 
     #[test]
@@ -347,14 +401,9 @@ pub(super) mod tests {
         let fixture = ImportFixture::new();
         let names = fixture.world.table.visible_names();
         let symbol = Symbol::with_scopes("anything", ScopeSet::of(&[fixture.module]));
-        let mut listed = names.name_bindings(&symbol, Namespace::Value, Phase::Runtime);
-        listed.sort_by_key(|(_, binding)| *binding);
         assert_eq!(
-            listed,
-            [
-                (Rc::from("map"), ImportFixture::MAP),
-                (Rc::from("option/some"), ImportFixture::SOME)
-            ]
+            fixture.closest("option/sme", &[fixture.module]),
+            Some("option/some")
         );
         let types = names.bindings(symbol.scopes(), Namespace::Type, Phase::Runtime);
         assert_eq!(types, [ImportFixture::VEC]);

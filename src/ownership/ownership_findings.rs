@@ -1,7 +1,10 @@
+use rustc_hash::FxHashSet;
+
 use super::kept_values::KeptValueReports;
 use super::part_move_reports::PartMoveReports;
 use super::refused_ownership::RefusedOwnership;
 use super::verdict::OwnershipVerdict;
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::types::{InferredCopies, TypedProgram, UnreachedBodies};
 
@@ -14,6 +17,7 @@ pub(super) struct OwnershipFindings {
     postponed: Diagnostics,
     part_moves: PartMoveReports,
     warnings: Diagnostics,
+    kept_arm_binders: FxHashSet<BindingId>,
 }
 
 impl OwnershipFindings {
@@ -37,9 +41,14 @@ impl OwnershipFindings {
         }
     }
 
-    pub(super) fn with_kept_values(self, kept_values: KeptValueReports) -> Self {
+    pub(super) fn with_kept(
+        self,
+        kept_values: KeptValueReports,
+        kept_arm_binders: FxHashSet<BindingId>,
+    ) -> Self {
         Self {
             kept_values,
+            kept_arm_binders,
             ..self
         }
     }
@@ -69,6 +78,7 @@ impl OwnershipFindings {
             });
         }
         program.warnings.extend(self.warnings);
+        program.ownership.lasting_lenders.arm_binders = self.kept_arm_binders;
         Ok(OwnershipVerdict {
             inferred_copies: self.inferred_copies,
             missing_copies: self.missing_copies,
@@ -91,6 +101,7 @@ impl OwnershipFindings {
 
     pub(super) fn waived(self, program: &mut TypedProgram) -> OwnershipVerdict {
         program.warnings.extend(self.warnings);
+        program.ownership.lasting_lenders.arm_binders = self.kept_arm_binders;
         OwnershipVerdict {
             inferred_copies: self.inferred_copies,
             missing_copies: self.missing_copies,

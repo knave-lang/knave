@@ -1,0 +1,27 @@
+(defn count-up ()
+  (loop (i 0)
+    (if (< (+ i
+              (len (match (str "tt") (text (as-str text)))))
+           5)
+      (do
+        (println i
+                 (match (some (str " odd"))
+                   ((some text) (as-str text))
+                   (none "")))
+        (recur (+ i
+                  (len (match (str "u") (text (as-str text)))))))
+      (match (len (match (str "tt") (text (as-str text))))
+        (2 (println "two"))
+        (_ (println "other"))))))
+
+(defn drain ()
+  (local items (vec 1 2 3))
+  (loop ()
+    (match (get items
+                (len (match (str "a") (text (as-str text)))))
+      ((some item) (println item) (set! items (vec 1)) (recur))
+      (none (do)))))
+
+(defn main ()
+  (count-up)
+  (drain))

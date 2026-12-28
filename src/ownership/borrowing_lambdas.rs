@@ -50,7 +50,8 @@ impl<'p> BorrowingLambdas<'p> {
         let stored = self
             .program
             .ownership
-            .stored_function_parameters
+            .lambdas
+            .stored_parameters
             .contains(&param.binding);
         matches!(param.ty, Type::Function(..)) && !stored
     }

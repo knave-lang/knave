@@ -79,7 +79,7 @@ impl ClosureFormChoice<'_> {
         let choice = ClosureFormChoice {
             program,
             lending,
-            enclosing: SharedParameters::new(program, definitions),
+            enclosing: SharedParameters::new(program),
             calls: CallBorrows::new(program, definitions),
         };
         let untied = ClosureForms {

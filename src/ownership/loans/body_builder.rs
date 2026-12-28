@@ -1,3 +1,5 @@
+use super::arm_exit::ArmExit;
+use super::body_exits::BodyExits;
 use super::body_facts::BodyFacts;
 use super::closure::Closure;
 use super::control_flow_graph::ControlFlowGraph;
@@ -18,6 +20,7 @@ pub struct BodyBuilder<'w> {
     loans: LoanTable,
     regions: ValueRegions,
     loops: LoopHeads<'w>,
+    arms: Vec<ArmExit<'w>>,
 }
 
 impl<'w> BodyBuilder<'w> {
@@ -36,8 +39,10 @@ impl<'w> BodyBuilder<'w> {
         self.regions.flow_into(binder.binding, held);
     }
 
-    pub fn leave_out(&mut self, point: PointId, binding: BindingId) {
-        self.graph.define(point, binding);
+    pub fn leave_arm(&mut self, exit: ArmExit<'w>) {
+        if !exit.holds_nothing() {
+            self.arms.push(exit);
+        }
     }
 
     pub fn lender(&mut self, point: PointId) -> Lender<'_> {
@@ -50,7 +55,10 @@ impl<'w> BodyBuilder<'w> {
 
     pub fn into_facts(self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
         BodyFacts::new(self.graph.finished(), self.loans, self.regions)
-            .returning(returned)
+            .leaving_by(BodyExits {
+                returned,
+                arms: self.arms,
+            })
             .with_closures(closures)
     }
 }

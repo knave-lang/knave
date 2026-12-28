@@ -5,7 +5,7 @@ use super::definition_stores::DefinitionStores;
 use super::generic_returns::GenericReturns;
 use super::parameter_ties::ParameterTies;
 use super::reference_walk::ReferenceWalk;
-use super::stored_arguments::Store;
+use super::store::Store;
 use crate::core::BindingId;
 use crate::types::{Regions, ResultRegions, TypeLifetimes, TypedBinder, TypedLambda, TypedProgram};
 
@@ -131,7 +131,7 @@ impl ParameterTies for TiedParameters<'_> {
 
     fn stores_of(&self, function: BindingId) -> Vec<Store> {
         (self.functions.lambda(function)).map_or_else(Vec::new, |lambda| {
-            DefinitionStores::new(self.regions.stored(lambda), lambda).positions
+            DefinitionStores::recorded(self.regions, lambda).positions
         })
     }
 }

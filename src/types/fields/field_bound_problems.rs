@@ -1,7 +1,7 @@
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
 use crate::types::missing_read::MissingRead;
-use crate::types::pasted_type::PastedType;
+use crate::types::pasted_type::SuggestedType;
 
 pub(in crate::types) struct FieldBoundProblems {
     field_trait: String,
@@ -33,10 +33,11 @@ impl FieldBoundProblems {
         ))
     }
 
-    fn missing_known(&self, read: &PastedType) -> Diagnostic {
-        let bound = self.bound(read.as_str());
-        self.unproven(&bound).with_help(format!(
-            "add the trait to the signature's `where`: `({} {bound})`",
+    fn missing_known(&self, read: &SuggestedType) -> Diagnostic {
+        let shown = self.bound(read.shown.as_str());
+        let written = self.bound(read.written.as_str());
+        self.unproven(&shown).with_help(format!(
+            "add the trait to the signature's `where`: `({} {written})`",
             self.generic
         ))
     }

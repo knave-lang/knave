@@ -1,3 +1,5 @@
+mod changing_function_value;
+
 use std::rc::Rc;
 
 use super::dropped_value::DroppedValue;
@@ -10,13 +12,7 @@ use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
 use crate::source::Span;
 use crate::types::{ClosureKind, ParameterCopy, PastedType};
 
-pub struct ChangingFunctionValue<'a> {
-    pub function: &'a str,
-    pub param: &'a str,
-    pub expected: String,
-    pub found: String,
-    pub by_value: PastedType,
-}
+pub use changing_function_value::ChangingFunctionValue;
 
 #[derive(Clone)]
 pub enum FunctionStorage {
@@ -283,7 +279,7 @@ impl OwnershipProblems {
 
     pub fn local_borrow(borrowed: Span, dropped: &DroppedValue) -> Diagnostic {
         Self::returned_local_borrow(borrowed, dropped).with_help(match dropped {
-            DroppedValue::Local(_) => {
+            DroppedValue::Local(_) | DroppedValue::BlockLocal(_) => {
                 "return an owned value with `(clone ...)`, or borrow from a parameter"
             }
             DroppedValue::Temporary(_) => {
@@ -419,7 +415,8 @@ impl OwnershipProblems {
             ),
         )
         .with_help(format!(
-            "to change a copy on purpose, write `(type {function} {by_value})`, or wrap the body in `(let ({param} {param}) ...)`"
+            "to change a copy on purpose, write `(type {function} {})`, or wrap the body in `(let ({param} {param}) ...)`",
+            by_value.written
         ));
         Self::with_lost_change(diagnostic, change)
     }
@@ -441,7 +438,7 @@ impl OwnershipProblems {
             format!("`{function}` changes its argument, but `{local}` passes it a copy"),
             Label::new(
                 value,
-                format!("this binding takes `{function}` as `{by_value}`"),
+                format!("this binding takes `{function}` as `{}`", by_value.shown),
             ),
         )
         .with_help(format!(

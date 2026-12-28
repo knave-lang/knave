@@ -1,0 +1,16 @@
+(use kernel set-at!)
+
+(defstruct lot
+  :size int)
+
+(defn set-through-an-element! ((lots (mut (vec lot))))
+  (set! (at (at lots 0) 1) 9))
+
+(defn assoc-in-an-element ((lots (vec lot)))
+  (assoc-in lots (0 1) 9))
+
+(defn set-at-an-element! ((lots (mut (vec lot))))
+  (set-at! lots 0 1 9))
+
+(defn enter-a-field-of-an-element ((lots (vec lot)))
+  (assoc-in lots (0 :size 1) 9))

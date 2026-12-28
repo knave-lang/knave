@@ -1,9 +1,11 @@
+use super::arm_exit::ArmExit;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
 use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
+use super::discarded_arms::DiscardedArms;
 use super::expression_walk::ExpressionWalk;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
@@ -28,6 +30,7 @@ pub struct BodyWalk<'w> {
     rules: &'w LoanRules<'w>,
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
+    discarded: DiscardedArms,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -36,6 +39,7 @@ impl<'w> BodyWalk<'w> {
             rules,
             builder: BodyBuilder::default(),
             closures: Vec::new(),
+            discarded: DiscardedArms::default(),
         }
     }
 
@@ -73,15 +77,16 @@ impl<'w> BodyWalk<'w> {
             _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) => {
                 let called = self.call(CallSite::new(callee, arguments, self.rules()), at);
                 if let TypedExprKind::Assign(assignment) = &expr.kind {
-                    self.builder.lender(called.end).end_kept(assignment);
+                    let mut lender = self.builder.lender(called.end);
+                    lender.kept().end_at(assignment, called.end);
                 }
                 called
             }
             _ if let Some(update) = StructUpdate::of(expr) => self.struct_updated(&update, at),
             TypedExprKind::Recur(arguments) => LoopWalk::new(self).recur(arguments, at),
             TypedExprKind::Control(control) => self.control(control, at),
-            TypedExprKind::Assoc(collection, keys, item) => {
-                let written = keys.iter().chain(std::iter::once(item.as_ref()));
+            TypedExprKind::Assoc(collection, path, item) => {
+                let written = path.keys().chain(std::iter::once(item.as_ref()));
                 self.updated(collection, written, at)
             }
             _ => self.sequence(expr.children().into_iter(), at),
@@ -211,9 +216,8 @@ impl<'w> BodyWalk<'w> {
             .iter()
             .map(|arm| {
                 let bound = self.builder.join(&[value.end]);
-                for binding in SiblingArms::of(matched, arm).bindings() {
-                    self.builder.leave_out(bound, binding);
-                }
+                let absent = SiblingArms::of(matched, arm).bindings();
+                self.builder.lender(bound).leave_out(absent);
                 if let Some(place) = self.moved_by(arm, &matched.value) {
                     self.builder
                         .lender(bound)
@@ -223,18 +227,20 @@ impl<'w> BodyWalk<'w> {
                     let held = stored.held_by_part(&binder.ty, &matched.value.ty, &value.held);
                     self.builder.define(bound, binder, &held);
                 }
-                self.block(&arm.body, bound)
+                let left = self.block(&arm.body, bound);
+                if !self.discarded.include(arm) {
+                    self.builder
+                        .leave_arm(ArmExit::new(arm, matched, left.held.clone()));
+                }
+                left
             })
             .collect();
         self.joined(arms)
     }
 
     fn moved_by(&self, arm: &'w TypedArm, scrutinee: &'w TypedExpr) -> Option<LoanPlace> {
-        let takes_a_value = arm
-            .pattern
-            .binders()
-            .into_iter()
-            .any(|binder| self.rules.moves(&binder.ty));
+        let mut binders = arm.pattern.binders().into_iter();
+        let takes_a_value = binders.any(|binder| self.rules.moves(&binder.ty));
         LoanPlace::of(scrutinee).filter(|_| takes_a_value)
     }
 
@@ -268,6 +274,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     }
 
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked {
+        self.discarded.discard_leading_values(block);
         block
             .items
             .iter()

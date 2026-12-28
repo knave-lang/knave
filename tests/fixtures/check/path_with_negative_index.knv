@@ -1,0 +1,7 @@
+(defstruct cell
+  :alive bool)
+
+(defn main ()
+  (let (cells (vec (->cell false)))
+    (set! (:alive (at cells -1)) true)
+    (println (len (assoc-in cells (-2 :alive) true)))))

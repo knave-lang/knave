@@ -213,7 +213,7 @@ impl<'p> EmitPlan<'p> {
     }
 
     fn yields_name(&self, binding: BindingId, holder: BindingId) -> bool {
-        self.entry.is(holder) || self.program.bindings.origin(binding).is_introduced()
+        self.entry.is(holder) || self.program.bindings.origins().of(binding).is_introduced()
     }
 
     fn claim(
@@ -329,7 +329,7 @@ mod tests {
     use super::EmitPlan;
     use crate::core::{ModuleId, ModulePath};
     use crate::emit::RustEmitter;
-    use crate::ownership::RegionRecording;
+    use crate::ownership::RecordedRegions;
     use crate::source::{SourceId, Span};
     use crate::types::{DefinitionTable, TypedProgram, TypedSource};
 
@@ -352,7 +352,7 @@ mod tests {
 
         fn of(source: &str) -> Self {
             let mut program = TypedSource::expand(source).typed();
-            RegionRecording::record(&mut program);
+            RecordedRegions::write(&mut program);
             Self { program }
         }
 
@@ -444,7 +444,7 @@ mod tests {
 
         fn emitted(&self) -> String {
             let mut program = self.source.typed();
-            RegionRecording::record(&mut program);
+            RecordedRegions::write(&mut program);
             RustEmitter::emit(&program, Span::new(SourceId::new(0), 0..0))
                 .unwrap_or_else(|_| panic!("the fixture emits"))
                 .code

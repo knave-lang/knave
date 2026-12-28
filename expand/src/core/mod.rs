@@ -7,6 +7,8 @@ mod autoborrowed_receiver;
 mod binder_origin;
 mod binder_renames;
 mod binding;
+mod binding_id;
+mod binding_origins;
 mod builtin;
 mod clause_comparison;
 mod clause_passing;
@@ -26,11 +28,14 @@ mod field_label;
 mod implementor_rows;
 mod imported_bindings;
 mod kernel;
+mod keyed_path;
 mod keyword;
 mod lambda_origin;
 mod lexeme;
 mod lint_facts;
 mod macro_arguments;
+#[cfg(test)]
+mod made_ids;
 mod map_operation;
 mod member_owners;
 mod mismatch_help;
@@ -38,6 +43,7 @@ mod module;
 mod module_exports;
 mod module_id;
 mod module_path;
+mod module_paths;
 mod named_types;
 mod namespace;
 mod native;
@@ -79,8 +85,10 @@ mod template_parser;
 mod template_paths;
 mod template_temporaries;
 mod template_tokens;
+mod template_value;
 mod text_origin;
 mod text_view;
+mod tuple_template;
 mod types;
 mod unnamed_part_path;
 mod wide_integer;
@@ -94,9 +102,9 @@ pub use arithmetic_operator::ArithmeticOperator;
 pub use autoborrowed_receiver::AutoborrowedReceiver;
 pub use binder_origin::BinderOrigin;
 pub use binder_renames::BinderRenames;
-pub use binding::{
-    BindingArena, BindingId, BindingInfo, BindingKind, ModuleDefinitions, VariantInfo,
-};
+pub use binding::{BindingArena, BindingInfo, BindingKind, ModuleDefinitions, VariantInfo};
+pub use binding_id::BindingId;
+pub use binding_origins::BindingOrigins;
 pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;
 pub use clause_passing::ClausePassing;
@@ -112,7 +120,7 @@ pub use drop_trait::DropTrait;
 pub use effect_free_operator::EffectFreeOperator;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
-    Pattern, PatternArguments, PatternKind, PatternPart, Push, StructExpr,
+    PathStep, Pattern, PatternArguments, PatternKind, PatternPart, Push, StructExpr,
 };
 pub use expression_operators::{BinaryOperator, UnaryOperator};
 pub use field_label::{FieldLabel, FieldSpelling};
@@ -140,6 +148,7 @@ pub use module::{
 pub(crate) use module_exports::ModuleExports;
 pub use module_id::ModuleId;
 pub use module_path::ModulePath;
+pub use module_paths::ModulePaths;
 pub use named_types::NamedTypes;
 pub use namespace::Namespace;
 pub use native::Native;
@@ -177,8 +186,10 @@ pub use template_code::TemplateCode;
 pub use template_expression::{TemplateExpression, TemplateLiteral};
 pub use template_operation::TemplateOperation;
 pub use template_tokens::Unsupported;
+pub use template_value::TemplateValue;
 pub use text_origin::TextOrigin;
 pub use text_view::TextView;
+pub use tuple_template::TupleTemplate;
 pub use types::{ClosureKind, TypeBinder, TypeBound, TypeExpr, TypeExprKind};
 pub use unnamed_part_path::UnnamedPartPath;
 pub use wide_integer::WideInteger;

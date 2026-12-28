@@ -1,16 +1,13 @@
+use super::store::{Store, StoredPart};
 use crate::types::{Type, TypedLambda, TypedProgram};
-
-#[derive(Clone)]
-pub(super) struct Store {
-    pub target: usize,
-    pub value: usize,
-}
 
 pub(super) struct StoredArguments<'t> {
     parameters: Vec<&'t Type>,
 }
 
 impl<'t> StoredArguments<'t> {
+    const REFERENCE_OF_THE_TARGET: usize = 1;
+
     pub(super) fn of_callee(callee: &'t Type) -> Self {
         Self {
             parameters: callee.parameters().unwrap_or_default().iter().collect(),
@@ -47,7 +44,13 @@ impl<'t> StoredArguments<'t> {
     fn stores_into(&self, target: usize, referent: &Type) -> impl Iterator<Item = Store> {
         (self.parameters.iter().enumerate())
             .filter(move |(value, stored)| *value != target && referent.contains(stored))
-            .map(move |(value, _)| Store { target, value })
+            .map(move |(value, _)| Store {
+                target,
+                value,
+                part: StoredPart::Whole,
+                crossed_references: Self::REFERENCE_OF_THE_TARGET,
+                leading_references: Self::REFERENCE_OF_THE_TARGET,
+            })
     }
 }
 

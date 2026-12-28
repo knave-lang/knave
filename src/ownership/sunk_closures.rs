@@ -92,7 +92,7 @@ impl<'p, 'k> HostSearches<'p, 'k> {
 
     fn owned_in(&self, outermost: &TypedLambda, returning: &TypedLambda) -> OwnedBindings<'k> {
         let mut bound = OwnedBindings::new(self.results);
-        let functions = OwnedFunctions::except(&self.program.ownership.stored_function_parameters);
+        let functions = OwnedFunctions::except(&self.program.ownership.lambdas.stored_parameters);
         for parameter in [outermost, returning]
             .into_iter()
             .flat_map(|function| functions.passed_to(function))

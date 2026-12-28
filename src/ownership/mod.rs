@@ -38,7 +38,6 @@ mod closure_marks;
 mod closure_passes;
 mod closure_results;
 mod closure_sinking;
-mod closure_takers;
 mod closure_use_search;
 mod closure_uses;
 mod constant_values;
@@ -170,10 +169,10 @@ mod promoted_divisions;
 mod reach_search;
 mod reachable_changes;
 mod received;
+mod recorded_regions;
 mod reference_param_at_value;
 mod refusals;
 mod refused_ownership;
-mod region_recording;
 mod regions;
 mod repeats;
 mod required_kinds;
@@ -202,6 +201,7 @@ mod sunk_closures;
 mod taken_fields;
 mod taken_parts;
 mod taken_whole;
+mod takers;
 mod tested_parts;
 mod text;
 mod tied_parts;
@@ -290,11 +290,11 @@ pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
+pub use recorded_regions::RecordedRegions;
 pub use refused_ownership::RefusedOwnership;
-pub use region_recording::RegionRecording;
 pub use signatures::{
-    MethodElisions, MethodLifetimes, MethodSignature, OpaqueBorrows, SharedLifetimes,
-    TraitMethodElisions,
+    DeclaredSignature, DeclaredSignatures, MethodSignature, OpaqueBorrows, ResultTie,
+    SharedLifetimes, UntiedImplementors,
 };
 pub use subtree::Subtree;
 pub use text::TextDecisions;
@@ -371,9 +371,9 @@ impl OwnershipChecker {
         let kinds = ClosureKinds::new(KindSources::of(program, &modules));
         let report = kinds.run(&mut modules);
         program.modules = modules;
-        program.ownership.lambdas.mutable = report.mutable_bindings;
-        program.ownership.stored_lenders = StoredLending::of(program);
-        RegionRecording::record(program);
+        program.ownership.lambdas.mutable_bindings = report.mutable_bindings;
+        program.ownership.lasting_lenders.parameters = StoredLending::of(program);
+        RecordedRegions::write(program);
         let moving_owners = MovingOwners::new(instantiations, program);
         let mismatches = KindMismatch::explain_standing(report.mismatches, program, &moving_owners);
         diagnostics.extend(mismatches);
@@ -411,22 +411,22 @@ impl OwnershipChecker {
         }
         diagnostics.extend(moves.refusals);
         let loans = LoanConflicts::of(program).check(&LabeledSpans::of(&diagnostics));
-        local_borrows.extend_with_escapes(&loans);
+        local_borrows.extend_with_escapes(&loans.problems);
         let argument_problems = ClosureArguments::of(program, &definitions).check();
         postponed.extend(argument_problems.into_iter().collect());
-        postponed.extend(loans.conflicts());
+        postponed.extend(loans.problems.conflicts());
         postponed.extend(returned_fields);
-        diagnostics.extend(loans.into_escapes());
+        diagnostics.extend(loans.problems.into_escapes());
         let parts = BuiltParts::new(program, &definitions);
         let tables = ProgramTables::new(program, &definitions, &parts);
-        let deferred = DeferredTemporaries::new(program).check();
-        diagnostics.extend(deferred.into_iter().collect());
+        diagnostics.extend(DeferredTemporaries::new(program).check());
+        let kept_values = KeptTemporaries::new(tables).check_beside(local_borrows);
         OwnershipFindings::new(
             diagnostics.distinct(),
             moves.inferred_copies,
             moves.part_moves,
         )
-        .with_kept_values(KeptTemporaries::new(tables).check_beside(local_borrows))
+        .with_kept(kept_values, loans.kept_arm_binders)
         .with_postponed(postponed.distinct())
         .with_warnings(ChangingFunctionNames::check(program).distinct())
     }

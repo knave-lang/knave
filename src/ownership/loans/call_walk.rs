@@ -20,7 +20,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let (called, passed) = self.passed(at);
         for position in self.site.lent_with_their_content() {
             let mut lender = self.walk.builder().lender(called.end);
-            lender.keep(&passed[*position].all());
+            lender.kept().keep(&passed[*position].all());
         }
         Walked::holding(called.end, self.site.result_holdings(called.held, passed))
     }

@@ -1,0 +1,89 @@
+# Borrows of locals
+
+A returned borrow of a local value is an error, `L0510`, because the local is dropped when the function returns.
+
+A local of a nested block, such as a `let` local, a `local` inside a `loop` or a `match` binder, is labeled as dropped at the end of its block.
+
+The check covers every function and closure.
+
+A parameter that owns its value is a local, so `(let (first (fn (items) (at items 0))) ...)` is the error, where it would emit `|items: Vec<i64>| &items[0]`.
+
+The result of a call, an `if`, a `match` or a block is a temporary that Rust drops when the function returns, so a borrow of it is a borrow of a local, even when every branch returns a parameter that the function borrows, because the borrow then points at the temporary reference.
+
+A field read of a temporary borrows the temporary, so `(defn make () (:item (->tin (str "a"))))` is the error, unless the field itself stores a shared borrow.
+
+A call that only passes such a result through, as `(at (do (println 1) years) 0)` does, borrows the parameter's referent and runs: a `match` arm `(none (at (vec 0) 0))` is the error, where it would emit `&vec![0_i64][0]`.
+
+Rust promotes a borrow of a constant expression to `'static` instead, so a borrow of a template over constants runs: `(ref (+ 1 2))` emits `&(1_i64 + 2_i64)`, and `(ref (pair "Leaf" 2019))` emits `&("Leaf", 2019_i64)`.
+
+A constant is a literal, a top-level `def` whose value is a constant and that emits as a Rust `const` or as its template, so not one that calls a function and not one that emits as a `LazyLock` static, such as `(def base (do 2019))`, a template over constants, a case or a struct of constants, or a block whose last form is a constant.
+
+A template is a constant unless its text calls a function, a method, a macro or a value, such as a closure written in parentheses, uses `&&` or `||`, which Rust runs as branches, or holds a block, an `if`, a `match`, a closure or an assignment.
+
+So `(rust "if true {{ 1 }} else {{ 2 }}" i64)` and `(rust "{{ 1 }}" i64)` are the error when borrowed.
+
+A template outside the part of Rust that the compiler reads in templates is never a constant either, so `(rust "loop {{ break 1 }}" i64)` is the error when borrowed.
+
+That part is literals, paths, references, `&raw const` and `&raw mut` borrows, unary and binary operators, casts, calls, method calls, macros, closures, blocks, `let` statements, `if`, `match`, `unsafe` blocks, groups, tuples, arrays, fields, indexes and assignments.
+
+A cast such as `"{0} as i64"`, a path such as `i64::MAX` and the constructors `Some`, `Ok` and `Err`, such as `Some({0})`, keep the template a constant, while a call of another name that starts with a capital letter does not.
+
+So do the functions and the macros that Rust promotes, named by their path, such as `size_of`, `std::mem::size_of`, `core::mem::align_of`, `i64::max_value` and `stringify!`, whatever the macro's brackets hold, while a function of another path with the same name, such as `crate::rt::size_of`, is a call.
+
+Rust promotes an operator only over numbers, booleans and characters, so `(ref (= "Leaf" "Ariya"))` is the error, and so is a template whose operator meets a value of another type or a value whose type its text does not show, such as `option_env!("X") == None`, a tuple, a field or a call.
+
+A literal, an argument, a cast to a number type, a path such as `i64::MAX`, `size_of` and the macros `cfg!`, `line!` and `column!` keep the template a constant.
+
+Rust promotes an integer `/` or `rem` only when the divisor, passed or written in the template, alone or in parentheses, is a literal, a negated literal or a `def` whose value `check` knows and is not `0`. When the divisor is `-1`, the dividend must also be a constant other than its type's minimum.
+
+So a divisor written `0x0` or `(1 - 1)` is the error, and so are `2 * {0} / -1` and `-{0} / -1`, whose dividends Rust computes first, while a negated literal such as `-3` is a constant.
+
+`check` knows the value of a `def` whose value is an integer literal, the negation, `+`, `-`, `*`, `/` or `rem` of such values, or another such `def`, and it computes the value as Rust does: a value that overflows its type, or that divides by zero, is unknown, as is the value of a `def` whose value is a template.
+
+So `(def sum (+ 1 2))` divides, and `(def none-left (- 1 1))` and `(def zero (rust "0" i64))` leave the division a temporary.
+
+It promotes a float `/` or `rem` whatever the divisor: a division is a float one when an operand is a float argument, a float literal or a cast to `f32` or `f64`, or, when neither operand shows its type, when the division is the whole template and the template's result is a float, so `(({0} + 1) / (1 - 1)) as f64` is the error.
+
+A `def` whose value is a `rust` template emits the template at each use, so borrowing it borrows a temporary unless the template is a constant: with `(def unset (rust "option_env!(\"X\") == None" bool))`, `(ref unset)` is the error.
+
+A call to a program function is never a constant.
+
+A closure may return a borrow of a value that it captures.
+
+The check follows the returned value through blocks, `if`, `match`, struct and enum constructions, and calls whose result borrows the argument.
+
+It also follows each loan that reaches the result, as `check` tracks loans: a field read of a local, such as `(:age u)`, and a borrow that a template stores in its result, such as the default that `unwrap-or` returns, are the error when the borrowed value is a local or a parameter that owns its value.
+
+A field that holds a reference, such as a `str` field, gives back that reference and borrows nothing of the struct, and a value bound by a `match` over a borrowed parameter borrows through it.
+
+A program function's result borrows each argument whose parameter its result borrows, so with `(defn title-of (b) (:title b))`, returning `(title-of u)` for a local `u` is the error.
+
+A temporary that a call borrows is the error too: with `(defn lines-of (o) (:lines o))`, a function that returns `(lines-of (->order :id 7 :lines (vec 3 4)))` is the error at the `->order`.
+
+The check follows such a borrow through the forms above and a `let`, in a top-level function with no type parameter that `main` reaches or that a file with no `main` holds.
+
+It reports only a temporary that Rust cannot promote, because a part of it is a local or runs code, and only one that holds no borrow, so `(text-of (->view :text name))` runs when `text-of` returns the `str` field.
+
+A call of a `rust` template is such a temporary only when the root of its text builds a value: a call, a method call, a macro, a cast, a tuple, an array or an operator other than `*`, also in parentheses.
+
+A text such as `{0}.name`, `{0}[0]` or `*{0}` names a place, and Rust borrows from what the argument points at, so `(tidy (as-str (name-of u)))` runs with `(def name-of (rust "{0}.name" (fn ((ref user)) string)))`.
+
+A template whose text is a method call that returns a reference must say so in its type, because the check trusts the type that the template writes.
+
+Within a struct or a case, a template is a part that runs code when its text reads a local, as `{0}[0]` does, but not when the text ignores the local or reads it only in a block, an `if`, a `match`, a closure or an assignment.
+
+rustc still reports these returned borrows of a temporary:
+
+- one that passes through a closure, a trait method, a generic function or a callback (rm-8e19)
+- one of a `let`-bound field, an `assoc` or a `try` (rm-f778), or of a constant that a block computes (rm-e878)
+- one of a field read straight off a call or a built struct (rm-42a4)
+- one inside a pair, a map or another stored value (rm-13d2), or of a struct that holds borrows (rm-bce6)
+- one of a field of a value that a template builds, as `{0}.clone().name` does (rm-63e4)
+- one that an iterator holds (rm-b87d)
+- one that a generic function returns at two types (rm-47ef), or that a block reads out of a vector (rm-358a)
+
+A `ref` or an `as-str` written directly on a template that names a place, as in `(ref (head-of v))`, is a false `L0510` (rm-63e4).
+
+A template that is a block, written before an operator, is a rustc error of its own (rm-8aae).
+
+The check can miss a borrow read out of a generic struct that the program builds at more than one type, as `(second (:in (:in b)))` reads one with `(defstruct (box a) :in a)` and `b` bound to `(->box (->box (pair 1 text)))`. rustc reports the lifetime errors the compiler does not see, mapped back to the source and the names the program wrote.

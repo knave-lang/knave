@@ -1,4 +1,8 @@
+use std::ops::RangeInclusive;
+
 use super::name_key::NameKey;
+use super::saved_key::SavedKey;
+use super::saved_lengths::{SavedLengths, SavedLengthsBuilder};
 use super::saved_namespace::SavedNamespace;
 use super::saved_texts::{SavedTexts, SavedTextsBuilder};
 use crate::core::Namespace;
@@ -7,6 +11,7 @@ use crate::core::Namespace;
 #[serde(bound(deserialize = "'de: 'static"))]
 pub(super) struct SavedKeys {
     texts: SavedTexts,
+    lengths: SavedLengths,
 }
 
 impl SavedKeys {
@@ -22,22 +27,35 @@ impl SavedKeys {
     pub(super) fn count(&self) -> usize {
         self.texts.count()
     }
+
+    pub(super) fn named_within(
+        self,
+        namespace: Namespace,
+        lengths: RangeInclusive<usize>,
+    ) -> impl Iterator<Item = &'static str> {
+        let tag = SavedNamespace::of(namespace).code();
+        let positions = self.lengths.positions_within(tag, lengths);
+        positions.map(move |position| self.texts.text(position))
+    }
 }
 
 #[derive(serde::Serialize)]
 pub(super) struct SavedKeysBuilder {
     texts: SavedTextsBuilder,
+    lengths: SavedLengthsBuilder,
 }
 
 impl SavedKeysBuilder {
     pub(super) fn for_count(count: usize) -> Self {
         Self {
             texts: SavedTextsBuilder::for_count(count),
+            lengths: SavedLengthsBuilder::default(),
         }
     }
 
     pub(super) fn add(&mut self, key: NameKey<'_>) {
         self.texts.add(key);
+        self.lengths.add(key.tagged());
     }
 }
 
@@ -128,8 +146,19 @@ mod tests {
     }
 
     #[test]
-    fn a_saved_key_table_is_three_slices_wide() {
-        assert_eq!(size_of::<SavedKeys>(), 3 * size_of::<&[u8]>());
+    fn a_saved_key_table_is_four_slices_wide() {
+        assert_eq!(size_of::<SavedKeys>(), 4 * size_of::<&[u8]>());
+    }
+
+    #[test]
+    fn a_length_range_finds_the_names_of_its_namespace() {
+        let keys = KeysFixture::saved(&[
+            ("map", Namespace::Value),
+            ("filter", Namespace::Value),
+            ("vec", Namespace::Type),
+        ]);
+        let found: Vec<&str> = keys.named_within(Namespace::Value, 2..=4).collect();
+        assert_eq!(found, ["map"]);
     }
 
     #[test]

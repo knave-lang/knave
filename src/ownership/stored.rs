@@ -42,7 +42,7 @@ impl<'p> StoredClosures<'p> {
             };
             (closures.diagnostics(), closures.stored_parameters())
         };
-        program.ownership.stored_function_parameters = stored;
+        program.ownership.lambdas.stored_parameters = stored;
         diagnostics
     }
 
@@ -424,7 +424,8 @@ mod tests {
             StoredClosures::check(&mut program);
             program
                 .ownership
-                .stored_function_parameters
+                .lambdas
+                .stored_parameters
                 .iter()
                 .any(|binding| program.bindings.get(*binding).name() == parameter)
         }

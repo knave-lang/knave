@@ -13,7 +13,8 @@ impl<'a> StoredFunctions<'a> {
     pub fn stores(&self, binding: BindingId) -> bool {
         self.program
             .ownership
-            .stored_function_parameters
+            .lambdas
+            .stored_parameters
             .contains(&binding)
     }
 }

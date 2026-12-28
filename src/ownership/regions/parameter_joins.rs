@@ -1,4 +1,4 @@
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::body_flows::BodyFlows;
 use super::lambda_flows::FunctionFlows;
@@ -89,17 +89,26 @@ impl<'r> ParameterJoins<'r> {
     }
 
     fn joined_by_store(&mut self, site: &StoreSite) -> StoredFlows {
-        let values = self.body.bound(site.value);
-        if values.is_empty() {
+        let sources = self.body.bound(site.value);
+        if sources.is_empty() {
             return StoredFlows::default();
         }
-        let targets = self.body.bound(site.target);
-        match site.target.field_place() {
+        let (looked_up_keys, values) =
+            (sources.into_iter()).partition(|source| site.looked_up_through == Some(*source));
+        let targets = self.body.bound(site.target.expr());
+        match site.target.expr().field_place() {
             Some(place) if !self.reaches_the_caller(place.root_type) => Self::kept_in_the_function(
                 values,
+                looked_up_keys,
                 targets.contains(&place.root).then_some(place.root),
             ),
-            _ => StoredFlows { values, targets },
+            _ => StoredFlows::new(
+                values,
+                looked_up_keys,
+                (targets.into_iter())
+                    .map(|target| (target, site.target.crossed_from(target)))
+                    .collect(),
+            ),
         }
     }
 
@@ -109,12 +118,10 @@ impl<'r> ParameterJoins<'r> {
 
     fn kept_in_the_function(
         mut values: FxHashSet<BindingId>,
+        looked_up_keys: FxHashSet<BindingId>,
         changed_parameter: Option<BindingId>,
     ) -> StoredFlows {
         values.extend(changed_parameter);
-        StoredFlows {
-            values,
-            targets: FxHashSet::default(),
-        }
+        StoredFlows::new(values, looked_up_keys, FxHashMap::default())
     }
 }

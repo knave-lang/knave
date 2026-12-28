@@ -87,4 +87,8 @@ impl EmittedValue for ExpressionStatement<'_> {
     fn outlives_its_statement(&self) -> bool {
         false
     }
+
+    fn precedes_other_statements(&self) -> bool {
+        matches!(self.position, Position::Leading)
+    }
 }

@@ -42,7 +42,7 @@ mod tests {
                 .filter(|binding| bindings.get(*binding).kind() == BindingKind::Local)
                 .find(|binding| bindings.get(*binding).name() == local)
                 .expect("the program binds the local");
-            bindings.origin(binding)
+            bindings.origins().of(binding)
         }
     }
 

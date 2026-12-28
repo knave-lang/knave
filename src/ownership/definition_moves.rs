@@ -17,7 +17,7 @@ impl<'a> DefinitionMoves<'a> {
     pub(super) fn new(results: ClosureResults<'a>, rules: MoveRules<'a>) -> Self {
         let program = results.program();
         Self {
-            owned_functions: OwnedFunctions::except(&program.ownership.stored_function_parameters),
+            owned_functions: OwnedFunctions::except(&program.ownership.lambdas.stored_parameters),
             results,
             rules,
         }

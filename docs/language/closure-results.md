@@ -180,6 +180,8 @@ When the closure has neither form because its value or its result meets another 
 
 Its help suggests `defn`, whose result can borrow from its arguments.
 
+When the borrowed value is a local of a nested block, such as a `let` local, a `local` inside a `when` or a `loop`, or a `match` binder, the label says that the local is dropped at the end of its block, and the error gives no `defn` help, because a `defn` cannot appear inside a block.
+
 The closure returns a parameter's borrow when the parameter reaches its result through the forms that the `L0510` check follows, except that a call's result reaches the parameter when any argument that the result can borrow reaches it, as `maybe` reaches `(unwrap-or maybe "none")`.
 
 `L0510` reports a call only when every such argument borrows a local, because a generic callee's result can borrow from one of its arguments alone.

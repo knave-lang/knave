@@ -5,7 +5,6 @@ use super::callee_ties::CalleeTies;
 use super::held_references::HeldReferences;
 use super::matched_part::MatchedPart;
 use super::parameter_ties::ParameterTies;
-use super::stored_arguments::Store;
 use crate::core::BindingId;
 use crate::ownership::borrowed_fields::BorrowedFields;
 use crate::types::{
@@ -68,13 +67,16 @@ impl<'r> ReferenceFlows<'r> {
         (lambda.body.tail()).map_or_else(FxHashSet::default, |tail| self.of(tail))
     }
 
-    pub(super) fn store_arguments(&mut self, call: PassedCall<'_>) {
-        for Store { target, value } in CalleeTies::of(self.ties, call.callee).stores() {
-            let references = self.passed(call, value);
-            match call.arguments[target].value.place_root() {
-                Some(root) if !self.parameters.contains(&root) => self.held.hold(root, references),
-                _ => self.held.let_leave(references),
-            }
+    pub(super) fn store_argument(
+        &mut self,
+        call: PassedCall<'_>,
+        position: usize,
+        target: &TypedExpr,
+    ) {
+        let references = self.passed(call, position);
+        match target.place_root() {
+            Some(root) if !self.parameters.contains(&root) => self.held.hold(root, references),
+            _ => self.held.let_leave(references),
         }
     }
 

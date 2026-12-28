@@ -29,6 +29,9 @@
   (set! (at more 0) 3)
   more)
 
+(defn moved-first! (points)
+  (set! (:x (at points 0)) 3))
+
 (defn looked-up (scores) (get scores 0))
 
 (defn borrowed (text)

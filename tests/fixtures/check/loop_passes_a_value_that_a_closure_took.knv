@@ -1,0 +1,30 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def delay
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn sizes ()
+  (let (items (vec 1 2 3))
+    (loop (left (len items)
+           size (delay (fn () 0)))
+      (if (> left 3)
+        size
+        (let (next (delay (fn () (len items))))
+          (recur (len items) next))))))
+
+(defn last-size ()
+  (let (items (vec 1 2 3))
+    (loop (left (len items)
+           made (fn () (len items)))
+      (if (> left 0)
+        (recur (- left (len items)) made)
+        made))))
+
+(defn main ()
+  (println (force (sizes)))
+  (println ((last-size))))

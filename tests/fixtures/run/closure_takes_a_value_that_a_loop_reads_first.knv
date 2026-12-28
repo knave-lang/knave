@@ -1,0 +1,48 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def delay
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn called-at-once ()
+  (let (items (vec 1 2 3))
+    (loop (left (len items))
+      (if (> left 0)
+        (recur (- left 1))
+        (run-once (fn () (len items)))))))
+
+(defn two-parameters (word)
+  (let (name (str word))
+    (loop (index 0
+           size (len name))
+      (if (< index size)
+        (recur (+ index 1) size)
+        (run-once (fn () (len name)))))))
+
+(defn kept ()
+  (let (items (vec 1 2 3))
+    (loop (left (len items))
+      (if (> left 0)
+        (recur (- left 1))
+        (delay (fn () (len items)))))))
+
+(defn returned ()
+  (let (items (vec 1 2 3))
+    (loop (left (len items))
+      (if (> left 0)
+        (recur (- left 1))
+        (fn () (len items))))))
+
+(defn main ()
+  (println (force (called-at-once)))
+  (println (force (two-parameters "abc")))
+  (println (force (kept)))
+  (println ((returned))))

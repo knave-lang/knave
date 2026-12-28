@@ -370,16 +370,16 @@ impl<'a> MoveChecker<'a> {
 
     fn call(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {
         match &callee.kind {
-            TypedExprKind::Fn(lambda) => self.closure(lambda),
-            TypedExprKind::Leaf(TypedLeaf::Global(_, _) | TypedLeaf::Rust(_)) => {}
-            _ => {
-                let usage = self.callee_usage(callee);
-                self.expr(callee, usage);
-            }
+            TypedExprKind::Fn(_)
+            | TypedExprKind::Leaf(TypedLeaf::Global(_, _) | TypedLeaf::Rust(_)) => {}
+            _ => self.expr(callee, self.callee_usage(callee)),
         }
         for (position, argument) in arguments.iter().enumerate() {
             let usage = self.argument_usage(callee, position, argument);
             self.expr(&argument.value, usage);
+        }
+        if let TypedExprKind::Fn(immediate) = &callee.kind {
+            self.closure(immediate);
         }
     }
 

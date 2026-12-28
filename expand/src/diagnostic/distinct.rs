@@ -62,7 +62,8 @@ impl DiagnosticKey {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diagnostic::Help;
+    use crate::core::ModulePath;
+    use crate::diagnostic::{Help, PlacedName};
     use crate::source::{SourceId, Span};
 
     struct DistinctFixture;
@@ -75,6 +76,11 @@ mod tests {
                 "cannot find `name` in this scope",
                 Label::new(span, "not found in this scope"),
             )
+        }
+
+        fn unimplemented_for_the_point_of(module: &str) -> Diagnostic {
+            let point = PlacedName::new(&ModulePath::new(module), "point").to_string();
+            Self::unbound().with_note(format!("`{point}` does not implement `eq`"))
         }
 
         fn kept(diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
@@ -103,5 +109,12 @@ mod tests {
         let first = DistinctFixture::unbound().with_note("in this expansion of `left`");
         let second = DistinctFixture::unbound().with_note("in this expansion of `right`");
         assert_eq!(DistinctFixture::kept(vec![first, second]).len(), 2);
+    }
+
+    #[test]
+    fn keeps_one_of_two_copies_that_print_alike_for_types_of_two_modules() {
+        let first = DistinctFixture::unimplemented_for_the_point_of("map");
+        let second = DistinctFixture::unimplemented_for_the_point_of("screen");
+        assert_eq!(DistinctFixture::kept(vec![first, second]).len(), 1);
     }
 }

@@ -97,9 +97,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
     fn needs_no_following(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
         let is_spared = self.spared == SparedTemporaries::Plain && self.drops_plainly(temporary);
         !MethodReceivers::is_copied_out_of_a_borrow(path)
-            && (is_spared
-                || self.is_an_item(temporary)
-                || self.needs_its_own_owner(temporary, path))
+            && (is_spared || self.needs_its_own_owner(temporary, path))
     }
 
     fn needs_its_own_owner(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
@@ -111,7 +109,7 @@ impl<'r, 'p> ReleasedTemporary<'r, 'p> {
     fn may_take_another_type_in_place(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
         !self.names.leave_lasting_values_in_place()
             && !matches!(temporary.kind, TypedExprKind::Borrow(..))
-            && ExpectedType::new(self.rules).may_differ_at(path)
+            && (self.is_an_item(temporary) || ExpectedType::new(self.rules).may_differ_at(path))
     }
 
     fn lends_a_kept_part(self, temporary: &TypedExpr, path: &[&TypedExpr]) -> bool {
@@ -334,6 +332,9 @@ mod tests {
             (defn text-copied-out ()
               (local x (deref (ref (ref (:text (->texted :file (make-file) :text \"a\")))))) (len x))
             (defstruct texted :file file :text (ref str))
+            (defn part-of-an-item ()
+              (local x (unwrap (some (ref (:name (at (vec (->named :file (make-file) :name (make-text))) 0))))))
+              (len x))
             (defn main ())";
 
         fn new() -> Self {
@@ -371,7 +372,15 @@ mod tests {
         }
 
         fn used_binder(&self) -> &TypedBinder {
-            let call = self.program.last_let_value("used-argument");
+            self.first_parameter("used-argument")
+        }
+
+        fn unused_binder(&self) -> &TypedBinder {
+            self.first_parameter("unused-argument")
+        }
+
+        fn first_parameter(&self, function: &str) -> &TypedBinder {
+            let call = self.program.last_let_value(function);
             let lambda = TypedLambda::inlinable_literal(TestProgram::callee(call));
             &lambda.expect("the callee is a literal").params[0]
         }
@@ -620,6 +629,16 @@ mod tests {
         let texted = "(->texted :file (make-file) :text \"a\")";
         assert!(fixture.releases("item-copied-out", counted));
         assert!(fixture.releases("text-copied-out", texted));
+    }
+
+    #[test]
+    fn a_part_of_an_item_releases_the_item_only_without_a_use() {
+        let fixture = ReleaseFixture::new();
+        let item = "(at (vec (->named :file (make-file) :name (make-text))) 0)";
+        let releases = |names| fixture.releases_value("part-of-an-item", item, names);
+        assert!(releases(BoundNames::Parameter(fixture.unused_binder())));
+        assert!(!releases(BoundNames::Parameter(fixture.used_binder())));
+        assert!(!releases(BoundNames::Local(fixture.unused_binder())));
     }
 
     #[test]

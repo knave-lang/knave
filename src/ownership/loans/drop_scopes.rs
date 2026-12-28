@@ -162,7 +162,7 @@ impl<'w> DropScopes<'w> {
         let Some(scope) = self.open.pop() else {
             return;
         };
-        if scope.dropped.is_empty() {
+        if scope.dropped.is_empty() && !matches!(value, LeftValue::OfArm(..)) {
             return;
         }
         let carried = if self.uses(&value) {

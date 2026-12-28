@@ -25,3 +25,25 @@ grown5
 call
 end5
 a later argument reads a place lent as mut8
+grown1
+size
+grown6
+leased
+grown6
+call
+end6
+a later argument reads a parameter lent as mut11
+grown7
+leased
+grown7
+size
+call
+end7
+an earlier argument changes the place14
+counted
+grown7
+size
+grown8
+call
+end of a count7
+a later argument changes a place that no temporary borrows16

@@ -40,6 +40,49 @@
   (push! ys n)
   n)
 
+(type fill-beside!
+  (fn ((mut (vec int))
+       (mut (vec int))
+       (mut (vec int)))
+    int))
+
+(defn fill-beside! (ys xs zs)
+  (fill-both! ys
+              (grown! xs
+                      (leased (ref (->lease :of (same (grown! zs 6))))))
+              (+ (len (grown! ys 1)) (size zs))))
+
+(type fill-after!
+  (fn (int (mut (vec int))
+           (mut (vec int))
+           int)
+    int))
+
+(defn fill-after! (m xs ys n)
+  (println "call")
+  (push! xs n)
+  (push! ys n)
+  (+ m n))
+
+(defstruct count
+  :of int)
+
+(impl destructor count
+  (drop (c)
+    (println "end of a count" (:of c))))
+
+(type count-of
+  (fn ((ref (vec int))) count))
+
+(defn count-of (xs)
+  (->count :of (len xs)))
+
+(type counted (fn ((ref count)) int))
+
+(defn counted (c)
+  (println "counted")
+  (:of c))
+
 (defn main ()
   (local xs (vec 1))
   (local ys (vec 1 2))
@@ -59,4 +102,19 @@
                        (grown! (mut xs)
                                (leased (ref (->lease :of (same (grown! (mut zs)
                                                                        6))))))
-                       (+ (size ys) (size zs)))))
+                       (+ (size ys) (size zs))))
+  (println "a later argument reads a parameter lent as mut"
+           (fill-beside! (mut ys)
+                         (mut xs)
+                         (mut zs)))
+  (println "an earlier argument changes the place"
+           (fill-after! (len (grown! (mut zs) 7))
+                        (mut ys)
+                        (grown! (mut xs)
+                                (leased (ref (->lease :of (ref zs)))))
+                        (size ys)))
+  (println "a later argument changes a place that no temporary borrows"
+           (fill-both! (mut ys)
+                       (grown! (mut xs)
+                               (counted (ref (count-of (ref zs)))))
+                       (+ (size ys) (len (grown! (mut zs) 8))))))

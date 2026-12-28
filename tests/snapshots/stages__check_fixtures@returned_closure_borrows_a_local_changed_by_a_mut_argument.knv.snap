@@ -11,15 +11,3 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
   |
   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
   = note: run `knave doc L0525` for an explanation
-
-error[L0525]: `v` is dropped while a borrow of it is still in use
- --> check/returned_closure_borrows_a_local_changed_by_a_mut_argument.knv:8:26
-  |
-6 |         g (greeter (let (v (vec (as-str (str "zz"))))
-  |                          - this local is dropped at the end of its block
-7 |                      (push! v (as-str s))
-8 |                      (at v 1))))
-  |                          ^ this borrows `v`
-  |
-  = help: bind `v` outside the block that drops it, or keep an owned copy instead of the borrow
-  = note: run `knave doc L0525` for an explanation

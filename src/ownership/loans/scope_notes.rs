@@ -2,8 +2,9 @@ use std::ptr;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::value_results::ValueResults;
 use crate::core::BindingId;
-use crate::types::{TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
+use crate::types::{TypedBlock, TypedExpr};
 
 pub enum ScopeNote<'n> {
     Lasting(Vec<&'n TypedExpr>),
@@ -57,19 +58,8 @@ impl ScopeNotes {
 
     fn discard(&mut self, value: &TypedExpr) {
         self.discarded.insert(ptr::from_ref(value));
-        for result in Self::results_of(value) {
+        for result in ValueResults::of(value) {
             self.discard(result);
-        }
-    }
-
-    fn results_of(value: &TypedExpr) -> Vec<&TypedExpr> {
-        match &value.kind {
-            TypedExprKind::Control(control) => control.results(),
-            TypedExprKind::Call(callee, _) => TypedLambda::inlinable_literal(callee)
-                .and_then(|lambda| lambda.body.tail())
-                .into_iter()
-                .collect(),
-            _ => Vec::new(),
         }
     }
 }

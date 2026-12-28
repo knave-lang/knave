@@ -1,0 +1,59 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defstruct order
+  :id int
+  :lines (vec int))
+
+(derive order clone)
+
+(def second-of
+  (rust "{1}" (fn (int int) int)))
+
+(def head-of
+  (rust "{0}[0]"
+    (fn ((ref (vec int))) int)))
+
+(def doubled
+  (rust "({0} * 2)" (fn (int) int)))
+
+(def copy-of
+  (rust "({0}.clone())"
+    (fn ((ref order)) order)))
+
+(defn x-of ((p (ref point)))
+  (ref (:x p)))
+
+(defn lines-of (o) (:lines o))
+
+(defn of-the-used-argument ((n int))
+  (x-of (->point :x (second-of 1 n) :y 1)))
+
+(defn of-a-copied-place ((v (ref (vec int))))
+  (x-of (->point :x (head-of v) :y 1)))
+
+(defn of-an-operand ((n int))
+  (x-of (->point :x (doubled n) :y 1)))
+
+(defn of-a-method-call ((o (ref order)))
+  (lines-of (copy-of o)))
+
+(defn order-of (n)
+  (->order :id n :lines (vec n)))
+
+(defn of-a-function-call (n)
+  (lines-of (order-of n)))
+
+(defn of-a-closure-that-reads-a-local ((n int))
+  (let (same (fn (x) x))
+    (x-of (->point :x (same n) :y 1))))
+
+(defn main ()
+  (println (of-the-used-argument 1))
+  (println (of-a-copied-place (ref (vec 1))))
+  (println (of-an-operand 1))
+  (local o (->order :id 1 :lines (vec 2)))
+  (println (len (of-a-method-call (ref o))))
+  (println (len (of-a-function-call 1)))
+  (println (of-a-closure-that-reads-a-local 1)))

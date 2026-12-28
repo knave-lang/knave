@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/returned_borrow_stored_in_a_temporary.knv
+---
+a
+b
+c
+d
+e
+f
+g
+h

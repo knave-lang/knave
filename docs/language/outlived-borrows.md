@@ -6,6 +6,8 @@ A borrow that is still in use after its value is dropped is an error, `L0525`. T
 
 The error follows the borrow through the result of a function or of a closure bound by a `local`, and names the parameter that the result borrows from.
 
+A borrow that the function itself returns is `L0510` instead, where `docs/language/borrows-of-locals.md` says that `check` reports it.
+
 A temporary is dropped at the end of the statement, the condition or branch of an `if`, the `match` arm, the first values of a `loop` or the `recur` that builds it, unless an `owner` keeps it, as `docs/language/loans.md` says.
 
 A `loop` keeps a temporary that Rust extends to the `let` of a first value, as in each of these:
@@ -34,6 +36,8 @@ The borrow is still in use in each of these cases:
 A borrow that a block gives to nothing, a borrow of a `local` in any other value that the program never reads again, and a borrow in a `local` that a later `set!` replaces before the next read are no error.
 
 Code after a call whose template is one `panic!`, `todo!`, `unimplemented!` or `unreachable!`, or one call of `std::process::exit` or `std::process::abort`, never runs, so no borrow there is an error.
+
+Rust copies the inner borrow out of a borrowed element or field when a call takes that inner borrow, so the container may be dropped. So `(tidy (do (println "x") (at (vec s) 0)))` runs when `tidy` takes a `str` and `s` is one.
 
 ## Borrows that `check` does not follow
 

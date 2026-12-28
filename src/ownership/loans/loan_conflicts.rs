@@ -123,7 +123,7 @@ impl<'p> LoanConflicts<'p> {
             LoanRules::new(self.program, ties, SideBySideBorrows::new(self.program))
         });
         let facts = body.facts(BodyWalk::new(rules).keeping(kept.clone()));
-        OutlivedBorrows::new(self.program, rules, &body.definition.value).problems(&facts, labeled)
+        OutlivedBorrows::new(self.program, rules, body.definition).problems(&facts, labeled)
     }
 }
 

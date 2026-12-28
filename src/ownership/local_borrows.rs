@@ -195,7 +195,8 @@ impl<'e> LocalBorrows<'e> {
         };
         let dropped = match borrowed.place_root() {
             Some(root) => owned.of(root),
-            None => constants.dropped_temporary(borrowed),
+            None => (constants.dropped_temporary(borrowed))
+                .or_else(|| (self.lending_fields).and_then(|_| constants.dropped_struct(borrowed))),
         }?;
         Some(DroppedBorrow { dropped, borrowed })
     }

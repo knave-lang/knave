@@ -312,6 +312,44 @@
     (add-unless-empty! seen "Bo" (as-str own)))
   (println (at seen 1)))
 
+(defstruct nicknamed
+  :name string
+  :nick (ref str))
+
+(defn tidy (s) (trim s))
+
+(defn text-read-from-a-dropped-vector (s (n int))
+  (println (tidy (if (> n 1) (at (vec s) 0) "none")))
+  (println (tidy (match n (1 "one") (_ (at (vec s s) 1)))))
+  (println (tidy (if (> n 1)
+                   (do (println "nested") (at (vec s) 0))
+                   "none")))
+  (println (shown (do (local names (vec s)) (at names 0))))
+  (println (tidy (do
+                   (println "first")
+                   (unwrap (first (vec s)))))))
+
+(defn text-of-a-dropped-struct (s (n int))
+  (println (tidy (do
+                   (local own (->nicknamed :name (str n) :nick s))
+                   (ref (:nick own))))))
+
+(defstruct held
+  :id int
+  :size int)
+
+(defn id-of ((h (ref held)))
+  (ref (:id h)))
+
+(defn struct-that-rust-promotes ((n int))
+  (local two 2)
+  (println (if (> n 1)
+             (id-of (->held :id (rust "{{ 1 }}" i64) :size 1))
+             (ref two)))
+  (println (if (> n 1)
+             (id-of (->held :id ((fn () 8)) :size 1))
+             (ref two))))
+
 (defn main ()
   (while-the-local-lives)
   (holder-ends-with-the-block)
@@ -339,4 +377,7 @@
   (template-names-a-place)
   (match-keeps-the-value-a-template-borrows)
   (last-step-replaces-the-borrow)
-  (function-only-reads-a-dropped-local))
+  (function-only-reads-a-dropped-local)
+  (text-read-from-a-dropped-vector " Zoe " 2)
+  (struct-that-rust-promotes 2)
+  (text-of-a-dropped-struct " Bo " 2))

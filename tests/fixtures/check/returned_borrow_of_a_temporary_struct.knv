@@ -1,0 +1,11 @@
+(defstruct order
+  :id int
+  :lines (vec int))
+
+(defn lines-of (o) (:lines o))
+
+(defn fresh-lines ()
+  (lines-of (->order :id 7 :lines (vec 3 4))))
+
+(defn main ()
+  (println (len (fresh-lines))))

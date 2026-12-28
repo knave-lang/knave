@@ -1,0 +1,55 @@
+(defstruct view
+  :text (ref str)
+  :n int)
+
+(defstruct point
+  :x int
+  :y int)
+
+(deftrait named
+  (named (fn ((ref self)) (ref str))))
+
+(impl named view (named (o) (:text o)))
+
+(defn x-of ((p (ref point)))
+  (ref (:x p)))
+
+(defn same ((o (ref (option int)))) o)
+
+(defn by-a-closure ()
+  (named (->view :text ((fn () "lit")) :n 1)))
+
+(defn by-a-closure-with-an-argument ()
+  (named (->view :text ((fn (z) "text") "q")
+                 :n 1)))
+
+(defn number-by-a-closure ()
+  (x-of (->point :x ((fn (q) 4) 3) :y 1)))
+
+(defn by-a-loop ()
+  (x-of (->point :x (loop () 3) :y 0)))
+
+(defn in-a-written-borrow ()
+  (ref (some ((fn () 5)))))
+
+(defn in-an-option ()
+  (same (some ((fn () 6)))))
+
+(defn after-an-effect ()
+  (x-of (->point :x (do (println "counting") ((fn () 7)))
+                 :y 0)))
+
+(defn in-a-branch (c)
+  (if c
+    (x-of (->point :x ((fn () 8)) :y 0))
+    (x-of (->point :x 9 :y 0))))
+
+(defn main ()
+  (println (by-a-closure))
+  (println (by-a-closure-with-an-argument))
+  (println (number-by-a-closure))
+  (println (by-a-loop))
+  (println (unwrap-or (deref (in-a-written-borrow)) 0))
+  (println (unwrap-or (deref (in-an-option)) 0))
+  (println (after-an-effect))
+  (println (in-a-branch true)))

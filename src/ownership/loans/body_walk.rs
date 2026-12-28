@@ -8,6 +8,7 @@ use super::call_site::CallSite;
 use super::call_walk::CallWalk;
 use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
+use super::coerced_results::CoercedResults;
 use super::control_walk::ControlWalk;
 use super::drop_scopes::{DropScopes, ScopeForm};
 use super::expression_walk::ExpressionWalk;
@@ -37,6 +38,7 @@ pub struct BodyWalk<'w> {
     builder: BodyBuilder<'w>,
     closures: Vec<Closure<'w>>,
     next_turn: Option<NextTurn<'w>>,
+    coerced: CoercedResults,
 }
 
 impl<'w> BodyWalk<'w> {
@@ -46,6 +48,7 @@ impl<'w> BodyWalk<'w> {
             builder: BodyBuilder::default(),
             closures: Vec::new(),
             next_turn: None,
+            coerced: CoercedResults::default(),
         }
     }
 
@@ -109,7 +112,7 @@ impl<'w> BodyWalk<'w> {
                 self.storing_call(call, ArgumentStores::of_assignment(assignment), at)
             }
             _ if let Some(call) = PassedCall::of(expr) => {
-                let stores = self.rules.drops().stores_of(call);
+                let stores = self.rules.drops().arguments().stores_of(call);
                 self.storing_call(call, stores, at)
             }
             _ if let Some(update) = StructUpdate::of(expr) => self.struct_updated(&update, at),
@@ -167,6 +170,9 @@ impl<'w> BodyWalk<'w> {
     ) -> Walked {
         let site = CallSite::new(call.callee, call.arguments, self.rules);
         let stores = stores.into_iter().collect();
+        for coerced in self.rules.drops().arguments().coerced_by(call) {
+            self.coerced.add(coerced);
+        }
         match site.repeated_lambda() {
             Some(lambda) => LoopWalk::new(self).repeated(lambda, call.arguments, at),
             None => {
@@ -270,7 +276,9 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
         if walked.holds_nothing() {
             walked
         } else if self.rules.borrow_holding_types().include(&expr.ty) {
-            walked.beneath(self.rules.traced().kept.layers_coerced_away(expr))
+            walked
+                .beneath(self.rules.traced().kept.layers_coerced_away(expr))
+                .beneath(self.coerced.layers_dropped_from(expr))
         } else {
             Walked::at(walked.end)
         }

@@ -139,3 +139,60 @@ error[L0525]: a temporary value is dropped while a borrow of it is still in use
    |
    = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
    = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_temporary.knv:80:32
+   |
+78 |     (println (tidy (do
+   |  __________________-
+79 | |                    (println "x")
+80 | |                    (as-str (at (vec (str n)) 0))))))
+   | |________________________________^^^^^^^^^^^^^____- the result of `tidy` borrows from its parameter `s`
+   |                                  |
+   |                                  this temporary value is dropped before its borrow ends
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_temporary.knv:85:42
+   |
+83 |     (println (tidy (do
+   |  __________________-
+84 | |                    (println "x")
+85 | |                    (unwrap (some (as-str (str n))))))))
+   | |__________________________________________^^^^^^^___- the result of `tidy` borrows from its parameter `s`
+   |                                            |
+   |                                            this temporary value is dropped before its borrow ends
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_temporary.knv:90:21
+   |
+90 |              (id-of (->held :id (+ n 1) :size 1))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `id-of` borrows from its parameter `h`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_temporary.knv:93:21
+   |
+93 |              (id-of (->held :id (if (> n 2) 1 3) :size 1))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends, and the result of `id-of` borrows from its parameter `h`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_temporary.knv:96:21
+   |
+96 |                (id-of (->held :id (match n (2 1) (_ 3))
+   |  _____________________^
+97 | |                             :size 1))
+   | |____________________________________^ this temporary value is dropped before its borrow ends, and the result of `id-of` borrows from its parameter `h`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

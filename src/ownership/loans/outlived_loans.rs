@@ -1,4 +1,5 @@
 use std::cell::OnceCell;
+use std::ptr;
 
 use rustc_hash::FxHashSet;
 
@@ -25,6 +26,15 @@ pub enum OutlivedStorage<'b> {
         borrowed: Span,
     },
     Temporary(&'b TypedExpr),
+}
+
+impl OutlivedStorage<'_> {
+    pub fn is_among(&self, temporaries: &[&TypedExpr]) -> bool {
+        match self {
+            Self::Local { .. } => false,
+            Self::Temporary(value) => (temporaries.iter()).any(|other| ptr::eq(*other, *value)),
+        }
+    }
 }
 
 pub struct OutlivedLoans<'b> {

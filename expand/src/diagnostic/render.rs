@@ -214,7 +214,7 @@ impl<'a> DiagnosticRenderer<'a> {
 mod tests {
     use super::DiagnosticRenderer;
     use crate::diagnostic::{
-        Diagnostic, DiagnosticCode, Diagnostics, Explanation, Label, Suggestion,
+        Diagnostic, DiagnosticCode, Diagnostics, Explanation, Help, Label, Suggestion,
     };
     use crate::language::Language;
     use crate::source::{SourceMap, Span};
@@ -445,10 +445,10 @@ mod tests {
             "a title",
             Label::new(Span::new(source, 7..16), "a label"),
         )
-        .with_quoting_help(
-            "bind it: `(let (value {form}) ...)`",
+        .with_help(Help::quoting(
+            "bind it: `(let (value {form}) ...)`".to_string(),
             Span::new(source, 7..16),
-        );
+        ));
         let rendered = DiagnosticRenderer::plain(&sources).render(&diagnostic);
         assert!(
             rendered.contains("bind it: `(let (value (+ a 1)) ...)`"),

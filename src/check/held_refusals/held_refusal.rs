@@ -48,7 +48,7 @@ impl HeldRefusal {
     }
 
     pub(super) fn reports(&self, error: &Diagnostic) -> bool {
-        self.error.code() == error.code() && self.error.primary().span() == error.primary().span()
+        self.error.reports_the_error_of(error)
     }
 
     pub(super) fn is_repeated_by(&self, error: &Diagnostic) -> bool {

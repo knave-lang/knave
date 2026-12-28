@@ -39,7 +39,7 @@ pub use similar_name::SimilarName;
 use std::rc::Rc;
 
 use crate::core::Namespace;
-use crate::source::{SourceId, Span};
+use crate::source::SourceId;
 
 #[derive(Clone, Debug)]
 pub struct Diagnostic {
@@ -125,10 +125,6 @@ impl Diagnostic {
         self
     }
 
-    pub fn with_quoting_help(self, help: impl Into<String>, form: Span) -> Self {
-        self.with_help(Help::quoting(help.into(), form))
-    }
-
     pub fn with_suggestion(self, help: impl Into<String>, suggestion: Suggestion) -> Self {
         self.with_help(Help::new(help.into()).with_suggestion(suggestion))
     }
@@ -159,6 +155,10 @@ impl Diagnostic {
 
     pub fn code(&self) -> Option<&DiagnosticCode> {
         self.report.code.as_ref()
+    }
+
+    pub fn reports_the_error_of(&self, other: &Self) -> bool {
+        self.code() == other.code() && self.primary().span() == other.primary().span()
     }
 
     pub fn title(&self) -> &str {

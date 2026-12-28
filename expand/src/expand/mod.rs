@@ -28,6 +28,7 @@ mod expanded_call;
 pub(crate) mod expanded_module;
 mod expansion;
 mod expansion_limit;
+mod expansion_work;
 mod expression;
 mod failed_definition;
 mod field_bound_form;
@@ -152,6 +153,7 @@ use docstring_notes::DocstringNotes;
 use documented_terms::DocumentedTerms;
 use duplicate_definitions::DuplicateDefinitions;
 use evaluated_forms::EvaluatedForms;
+pub use expansion_work::ExpansionWork;
 pub use generated_entry::GeneratedEntry;
 use globals::GlobalTable;
 pub use input_terms::InputTerms;
@@ -199,11 +201,6 @@ pub struct Program {
     pub shadowed_names: ShadowedNames,
     pub warnings: Diagnostics,
     pub expansion: ExpansionWork,
-}
-
-#[derive(Clone, Copy, Default)]
-pub struct ExpansionWork {
-    pub lowered_forms: usize,
 }
 
 impl Program {

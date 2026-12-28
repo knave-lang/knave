@@ -122,7 +122,7 @@ impl<'w, 'b, 'p, 'e> LocalOwners<'w, 'b, 'p, 'e> {
         if let Some(value) = bound.filter(|value| self.holds_own_value(value)) {
             return Some(ReachedValue::of(value).bound_to(owner, value));
         }
-        (!owner.ty.is_reference())
+        (!self.lenders.holders.reads_through_a_stored_reference(owner))
             .then(|| self.dropped_owner_of(owner))
             .flatten()
     }

@@ -28,7 +28,14 @@
                    (ref (first halves)))))
     (g)))
 
+(defn field-of-a-field ()
+  (local text (str "leaf"))
+  (let (g (hello (let (held (->boxed :inner (->boxed :inner (as-str text))))
+                   (ref (:inner (:inner held))))))
+    (g)))
+
 (defn main ()
   (half-of-a-pair)
   (field-bound-again)
-  (half-of-a-copy))
+  (half-of-a-copy)
+  (field-of-a-field))

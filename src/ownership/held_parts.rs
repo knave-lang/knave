@@ -50,6 +50,10 @@ impl<'p> HeldParts<'p> {
         }
     }
 
+    pub fn reads_through_a_stored_reference(&self, read: &TypedExpr) -> bool {
+        self.fields.reads_through_a_stored_reference(read)
+    }
+
     fn reads_a_copy(&self, read: &TypedExpr) -> bool {
         self.fields.added_reference(read) == AddedReference::ToACopy
     }

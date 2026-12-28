@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/kept_closure_takes_a_reference_to_a_field_behind_a_reference.knv
+---
+hi leaf
+hi leaf

@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/opaque_value_beside_a_borrow_in_a_temporary.knv
+---
+drop tag
+6
+drop tag
+3
+drop tag
+3
+drop tag
+abc
+3
+abc
+drop tag
+3
+drop tag
+3
+3
+3
+drop tag
+3

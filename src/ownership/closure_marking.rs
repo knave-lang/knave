@@ -225,4 +225,213 @@ mod tests {
             [false, false, false]
         );
     }
+
+    #[test]
+    fn a_borrow_set_into_an_earlier_local_keeps_the_closure_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) view word) (set! view (as-str name)) (let (size (delay (fn () (len name)))) (println view) size))"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_borrow_pushed_into_an_earlier_local_keeps_the_closure_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) views (vec word)) (push! views (as-str name)) (let (size (delay (fn () (len name)))) (println (len views)) size))"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_borrow_stored_through_a_borrow_keeps_the_closure_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) views (vec word) lent (mut views)) (push! lent (as-str name)) (let (size (delay (fn () (len name)))) (println (len views)) size))"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_borrow_stored_by_a_closure_keeps_the_next_one_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) view word store! (fn () (set! view (as-str name)))) (store!) (let (size (delay (fn () (len name)))) (println view) size))"
+            ),
+            [false, false]
+        );
+    }
+
+    #[test]
+    fn a_borrow_stored_through_a_shared_borrow_keeps_the_closure_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word (ref str))",
+                "(let (name (str word) views (new-cell (vec word))) (stash views (as-str name)) (delay (fn () (len name))))"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_shared_borrow_of_a_vector_stores_nothing_in_it() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word (ref str))",
+                "(let (name (str word) views (vec word)) (println (both-sizes views (as-str name))) (let (size (delay (fn () (len name)))) (println (len views)) size))"
+            ),
+            [true]
+        );
+    }
+
+    #[test]
+    fn a_changed_value_that_holds_no_borrow_stores_none() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) sizes (vec 1)) (add-size! sizes (as-str name)) (let (size (delay (fn () (len name)))) (println (len sizes)) size))"
+            ),
+            [true]
+        );
+    }
+
+    #[test]
+    fn a_changed_value_does_not_store_its_own_borrow() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word (ref str))",
+                "(let (tags (vec (->tag :view word))) (push! tags (->tag :view word)) (delay (fn () (len tags))))"
+            ),
+            [true]
+        );
+    }
+
+    #[test]
+    fn a_value_passed_as_a_borrow_beside_the_closure_keeps_it_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word)) (beside (as-str name) (fn () (len name))))"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_borrow_passed_after_a_nested_call_keeps_its_closure_borrowing() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word)) (around (delay (fn () (len name))) (as-str name)))"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_borrow_passed_to_an_earlier_call_leaves_the_closure_a_move() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word)) (println (as-str name)) (delay (fn () (len name))))"
+            ),
+            [true]
+        );
+    }
+
+    #[test]
+    fn a_temporary_with_a_destructor_keeps_its_borrow_until_its_form_ends() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word)) (beside-any (size-of-tag (->tag :view (as-str name))) (fn () (len name))))"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_temporary_without_a_destructor_keeps_no_borrow() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word)) (beside-any (size-of-glimpse (->glimpse :view (as-str name))) (fn () (len name))))"
+            ),
+            [true]
+        );
+    }
+
+    #[test]
+    fn a_temporary_of_an_earlier_form_keeps_no_borrow() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word)) (println (size-of-tag (->tag :view (as-str name)))) (delay (fn () (len name))))"
+            ),
+            [true]
+        );
+    }
+
+    #[test]
+    fn a_temporary_of_an_earlier_let_keeps_no_borrow() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) early (size-of-tag (->tag :view (as-str name)))) (println early) (delay (fn () (len name))))"
+            ),
+            [true]
+        );
+    }
+
+    #[test]
+    fn a_temporary_that_a_let_borrows_keeps_its_borrow() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) kept (ref (->tag :view (as-str name)))) (println (:view kept)) (delay (fn () (len name))))"
+            ),
+            [false]
+        );
+    }
+
+    #[test]
+    fn a_matched_temporary_keeps_the_borrow_of_a_part_that_no_name_takes() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word)) (match (some (->tag :view (as-str name))) ((some _) (delay (fn () (len name)))) (none (delay (fn () 0)))))"
+            ),
+            [false, true]
+        );
+    }
+
+    #[test]
+    fn an_opaque_value_that_a_closure_reads_stores_no_borrow() {
+        assert_eq!(
+            SharingFixture::moves(
+                "",
+                "(let (number 5 early (count-up (fn () (+ number 1))) kept (delay (fn () (+ number (peek early)))) later (delay (fn () (+ number (peek kept))))) (println (peek kept)) kept)"
+            ),
+            [true, true, false]
+        );
+    }
+
+    #[test]
+    fn a_part_with_a_destructor_keeps_the_borrow_of_a_local_that_no_later_form_reads() {
+        assert_eq!(
+            SharingFixture::moves(
+                "(word str)",
+                "(let (name (str word) kept (some (->tag :view (as-str name)))) (let (size (delay (fn () (len name)))) (println name) size))"
+            ),
+            [false]
+        );
+    }
 }

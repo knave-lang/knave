@@ -1,9 +1,8 @@
 use std::collections::BTreeSet;
 
-use rustc_hash::FxHashSet;
-
 use super::captured_holders::CapturedHolders;
 use super::closure::Closure;
+use super::late_drops::LateDrops;
 use super::loan_id::LoanId;
 use super::loan_kind::SharedLoan;
 use super::loan_place::LoanPlace;
@@ -19,20 +18,20 @@ pub struct SharedCaptures<'b, 'c, 'w> {
     holders: CapturedHolders<'c, 'w>,
     beside: LoansBesideClosures<'b>,
     lent: LoansByRoot,
-    dropped_late: FxHashSet<BindingId>,
+    drops: &'b LateDrops<'b>,
 }
 
 impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
     pub fn new(
         closures: &'c [TakingClosure<'w>],
         beside: LoansBesideClosures<'b>,
-        dropped_late: FxHashSet<BindingId>,
+        drops: &'b LateDrops<'b>,
     ) -> Self {
         Self {
             holders: CapturedHolders::among(closures, &beside),
             lent: LoansByRoot::of(beside.loans),
             beside,
-            dropped_late,
+            drops,
         }
     }
 
@@ -79,11 +78,37 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
 
     fn outlives(&self, loan: LoanId, closure: &Closure<'_>) -> bool {
         let lent_at = self.beside.loans.loan(loan).made_at();
-        if lent_at == closure.made_at() || !self.reaches(lent_at, closure, |_| false) {
+        if lent_at == closure.made_at() {
             return false;
         }
+        let reached = self.with_loans_of_its_holders(loan);
+        self.are_received_around(closure, &reached)
+            || self.are_kept_by_a_temporary(closure, &reached)
+            || (self.reaches(lent_at, closure, |_| false)
+                && self.are_used_later(&reached, lent_at, closure))
+    }
+
+    fn are_received_around(&self, closure: &Closure<'_>, reached: &BTreeSet<LoanId>) -> bool {
+        (self.beside.calls.iter())
+            .filter(|(call, _)| call.evaluates(closure.made_at()))
+            .any(|(_, received)| !received.is_disjoint(reached))
+    }
+
+    fn are_kept_by_a_temporary(&self, closure: &Closure<'_>, reached: &BTreeSet<LoanId>) -> bool {
+        (self.beside.temporaries.iter())
+            .filter(|(temporary, _)| temporary.is_alive_at(closure.made_at()))
+            .filter(|(temporary, _)| self.drops.use_loans_in_a(&temporary.ty))
+            .any(|(_, held)| !held.is_disjoint(reached))
+    }
+
+    fn are_used_later(
+        &self,
+        reached: &BTreeSet<LoanId>,
+        lent_at: PointId,
+        closure: &Closure<'_>,
+    ) -> bool {
         let after = self.points_after(closure, |point| point == lent_at);
-        self.with_loans_of_its_holders(loan).iter().any(|held| {
+        reached.iter().any(|held| {
             self.beside.returned.contains(held)
                 || self.beside.holders.holders(*held).any(|holder| {
                     after.iter().any(|facts| Self::uses(facts, holder))
@@ -105,7 +130,7 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
     }
 
     fn is_dropped_after(&self, holder: BindingId, lent_at: PointId, closure: &Closure<'_>) -> bool {
-        self.dropped_late.contains(&holder)
+        self.drops.use_loans_of(holder)
             && self.reaches(lent_at, closure, |point| self.moves(point, holder))
     }
 

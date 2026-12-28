@@ -16,6 +16,10 @@ impl TypedMatch {
         }
     }
 
+    pub fn takes_a_temporary_apart(&self) -> bool {
+        !self.value.is_place() && self.sole_name().is_none()
+    }
+
     pub fn reachable_arms(&self) -> impl Iterator<Item = &TypedArm> {
         let unreachable = &self.coverage.unreachable_positions;
         let arms = self.arms.iter().enumerate();

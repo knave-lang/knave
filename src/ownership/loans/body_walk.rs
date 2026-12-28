@@ -1,3 +1,4 @@
+use super::arm_entry::ArmEntry;
 use super::arm_exit::ArmExit;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
@@ -16,12 +17,13 @@ use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
+use super::temporary::Temporary;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::source::Span;
 use crate::types::{
-    PassedCall, TypedArm, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
+    PassedCall, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedMatch, TypedStructExpr,
 };
 
 pub struct BodyWalk<'w> {
@@ -141,6 +143,13 @@ impl<'w> BodyWalk<'w> {
 
     fn borrowed(&mut self, kind: ReferenceKind, inner: &'w TypedExpr, at: PointId) -> Walked {
         let read = self.place_root(inner, at);
+        if !inner.is_place() {
+            let temporary = Temporary::new(read.end, &inner.ty, &read.held).outliving_its_let();
+            self.builder
+                .lender(read.end)
+                .receipts()
+                .add_temporary(temporary);
+        }
         let held = (self.rules().stored_references()).held_by_a_borrow_of(inner, read.held);
         match LoanPlace::of(inner) {
             Some(place) => {
@@ -200,22 +209,11 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn matched(&mut self, matched: &'w TypedMatch, at: PointId) -> Walked {
-        let value = self.expr(&matched.value, at);
-        let stored = self.rules().stored_references();
-        let arms: Vec<Walked> = matched
-            .arms
-            .iter()
+        let entry = ArmEntry::new(matched, self.expr(&matched.value, at));
+        entry.keep_a_temporary(self);
+        let arms: Vec<Walked> = (matched.arms.iter())
             .map(|arm| {
-                let bound = self.builder.join(&[value.end]);
-                if let Some(place) = self.moved_by(arm, &matched.value) {
-                    self.builder
-                        .lender(bound)
-                        .move_out(place, matched.value.span);
-                }
-                for binder in arm.pattern.binders() {
-                    let held = stored.held_by_part(&binder.ty, &matched.value.ty, &value.held);
-                    self.builder.define(bound, binder, &held);
-                }
+                let bound = entry.enter(arm, self);
                 let left = self.block(&arm.body, bound);
                 if !self.discarded.include(arm) {
                     let exit = ArmExit::new(arm, matched, left.held.clone());
@@ -225,15 +223,6 @@ impl<'w> BodyWalk<'w> {
             })
             .collect();
         self.joined(arms)
-    }
-
-    fn moved_by(&self, arm: &'w TypedArm, scrutinee: &'w TypedExpr) -> Option<LoanPlace> {
-        let takes_a_value = arm
-            .pattern
-            .binders()
-            .into_iter()
-            .any(|binder| self.rules.moves(&binder.ty));
-        LoanPlace::of(scrutinee).filter(|_| takes_a_value)
     }
 
     fn joined(&mut self, branches: impl IntoIterator<Item = Walked>) -> Walked {
@@ -258,7 +247,8 @@ impl<'w> BodyWalk<'w> {
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.expr_holding(expr, at);
-        if self.rules.borrow_holding_types().include(&expr.ty) {
+        let may_hide_a_borrow = self.rules.ties().may_hide_a_borrow(&expr.ty);
+        if may_hide_a_borrow || self.rules.borrow_holding_types().include(&expr.ty) {
             walked.beneath(self.rules.kept_borrows().layers_coerced_away(expr))
         } else {
             Walked::at(walked.end)
@@ -275,9 +265,20 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                     let read = self.expr(value, walked.end);
                     let bound = self.moved_after(read, value);
                     self.builder.define(bound.end, binder, &bound.held);
+                    self.builder
+                        .lender(bound.end)
+                        .receipts()
+                        .end_let(walked.end, bound.end);
                     Walked::at(bound.end)
                 }
-                TypedBodyItem::Expr(value) => self.expr(value, walked.end),
+                TypedBodyItem::Expr(value) => {
+                    let read = self.expr(value, walked.end);
+                    self.builder
+                        .lender(read.end)
+                        .receipts()
+                        .end_statement(walked.end, read.end);
+                    read
+                }
             })
     }
 

@@ -1,5 +1,5 @@
 use super::kept_by_result::KeptByResult;
-use crate::types::{ClosureHolders, PassedCall, TemplateTies, TypedExpr};
+use crate::types::{ClosureHolders, PassedCall, TemplateTies, Type, TypedExpr};
 
 pub trait CallTies {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies>;
@@ -8,5 +8,9 @@ pub trait CallTies {
 
     fn closure_holders(&self) -> ClosureHolders {
         ClosureHolders::KnownToHold
+    }
+
+    fn may_hide_a_borrow(&self, _ty: &Type) -> bool {
+        false
     }
 }

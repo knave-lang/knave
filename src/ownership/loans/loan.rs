@@ -1,4 +1,5 @@
 use super::lending::Lending;
+use super::loan_kind::SharedLoan;
 use super::loan_names::LoanNames;
 use super::point_id::PointId;
 
@@ -14,6 +15,11 @@ impl Loan {
 
     pub fn lending(&self) -> &Lending {
         &self.lending
+    }
+
+    pub fn is_exclusive(&self) -> bool {
+        let access = self.lending.access();
+        access.excluding(access.place(), &SharedLoan).is_some()
     }
 
     pub fn made_at(&self) -> PointId {

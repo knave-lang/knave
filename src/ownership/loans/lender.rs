@@ -6,7 +6,10 @@ use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::receipts::Receipts;
+use super::temporary::Temporary;
 use crate::source::Span;
+use crate::types::TypedExpr;
 
 pub struct Lender<'l> {
     graph: &'l mut ControlFlowGraph,
@@ -36,6 +39,15 @@ impl<'l> Lender<'l> {
 
     pub fn move_out(&mut self, place: LoanPlace, span: Span) {
         self.access(PlaceAccess::new(place, &Move, span));
+    }
+
+    pub fn lend_temporary(&mut self, value: &TypedExpr, held: &Holdings) {
+        let temporary = Temporary::new(self.point, &value.ty, held);
+        self.loans.receipts_mut().add_temporary(temporary);
+    }
+
+    pub fn receipts(self) -> &'l mut Receipts {
+        self.loans.receipts_mut()
     }
 
     fn access(&mut self, access: PlaceAccess) {

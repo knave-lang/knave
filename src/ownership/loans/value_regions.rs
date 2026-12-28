@@ -10,7 +10,7 @@ use super::loan_id::LoanId;
 use super::loan_layers::LoanLayers;
 use crate::core::BindingId;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct ValueRegions {
     loans: FxHashMap<BindingId, LoanLayers>,
     sources: FxHashMap<BindingId, BTreeSet<HeldValue>>,
@@ -25,6 +25,13 @@ impl ValueRegions {
             .or_default()
             .extend(held.values());
         self.captures.extend(held.captures());
+    }
+
+    pub fn store(&mut self, binding: BindingId, loan: LoanId) -> bool {
+        let is_new = !self.holds(binding, LoanDepth::DEEPEST, loan);
+        let layers = self.loans.entry(binding).or_default();
+        layers.insert(LoanDepth::DEEPEST, loan);
+        is_new
     }
 
     pub fn resolved(mut self) -> Self {

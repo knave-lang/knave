@@ -2,11 +2,13 @@ use super::lending::Lending;
 use super::loan::Loan;
 use super::loan_id::LoanId;
 use super::point_id::PointId;
+use super::receipts::Receipts;
 use crate::core::BindingId;
 
 #[derive(Default)]
 pub struct LoanTable {
     loans: Vec<Loan>,
+    receipts: Receipts,
 }
 
 impl LoanTable {
@@ -14,6 +16,14 @@ impl LoanTable {
         let loan = LoanId::new(self.loans.len());
         self.loans.push(Loan::new(lending, point));
         loan
+    }
+
+    pub fn receipts(&self) -> &Receipts {
+        &self.receipts
+    }
+
+    pub fn receipts_mut(&mut self) -> &mut Receipts {
+        &mut self.receipts
     }
 
     pub fn loan(&self, loan: LoanId) -> &Loan {

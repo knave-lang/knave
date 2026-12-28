@@ -9,12 +9,19 @@ A closure that reaches the result of a function or of a closure is a `move` clos
 - It changes a local of its returning closure that the returning closure reads after the closure is made. The change and the read can each be direct or through another closure.
 - It reaches the result only through an opaque Rust type with no `yielded` mark, and something else still uses what it captures. That is so in each of these cases:
   - A borrow of a capture that is not Copy is used after the closure is made, or the closure captures that borrow too. The use can be direct or through any value that holds the borrow, such as another closure, an opaque value or a pipeline.
+  - The call that takes the closure, or a call around it, also takes a borrow of a capture that is not Copy, before or after the closure.
   - Another closure that changes a Copy capture, or any other `mut` borrow of it, is used after the closure is made.
   - It captures a local that it changes or a parameter that the function changes for its caller, and a later use or another closure reads that local or parameter.
   - It captures a value that holds a closure which changes a capture, directly or through other values, and a later use or another closure uses that value or what its closure captures.
   - It captures an opaque value, directly or through other values, and a later use or another closure uses that opaque value or a capture that is not Copy of a closure in it.
 
-The end of the scope of a closure, an opaque value or a value with a destructor counts as a use of each borrow that it holds.
+A local that a `set!` changes, or that a call can change, holds each borrow that the `set!` or the call takes, beside the borrows that it already held.
+
+The end of the scope of a closure, an opaque value, a value with a destructor or a value of a Rust type without `(drop none)` counts as a use of each borrow that it holds. So does the end of the scope of a value that holds one of these in a part, a field or a payload.
+
+A temporary that a call borrows, or that a `match` takes apart, is in scope until the form of the body that makes it ends. One that a `let` borrows with a written `ref` is in scope as long as the local.
+
+The compiler cannot see which borrows a program's `deftype` or a `defenum` with a `rust` clause holds, so the result of a call counts as holding each borrow that the call takes when its type is or holds one of these.
 
 In these cases the closure borrows its captures, because a copy would leave the outer local unchanged or moved, or would hide the change from the later read, or because the capture cannot move while it is borrowed.
 
@@ -85,6 +92,8 @@ A closure that moves only captures of such types, alone or inside a `pair` or an
 When the closure is instead put into a variant such as `some` or a struct that `new` builds, or is the item of an `assoc`, or is the value of a `do`, an `if` or a `match`, its kind is what its other captures decide, and rustc judges a second call.
 
 A use of a capture that a returned closure has taken is then `L0501`.
+
+The first value of a loop parameter is read before the body of the loop, so it is no use of a capture that a closure in the body takes. A value that a `recur` passes is one.
 
 Its help says to bind a clone before the closure. For a function, and for a value that the program changes and that another closure uses, the help says to use it in only one closure.
 

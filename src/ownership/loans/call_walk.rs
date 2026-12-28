@@ -4,6 +4,7 @@ use super::call_site::CallSite;
 use super::expression_walk::ExpressionWalk;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
+use super::receiving_call::ReceivingCall;
 use super::walked::Walked;
 
 pub struct CallWalk<'c, 'w> {
@@ -37,7 +38,13 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             ArgumentValues::new(self.site.arguments(), passings, rules.stored_references());
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
-        let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
+        let mut lender = self.walk.builder().lender(point);
+        let passed = values.pass(evaluated.held, &mut lender);
+        lender.receipts().add_call(ReceivingCall {
+            begun: at,
+            made: point,
+            called: called.held.clone(),
+        });
         (Walked::holding(point, called.held), passed)
     }
 }

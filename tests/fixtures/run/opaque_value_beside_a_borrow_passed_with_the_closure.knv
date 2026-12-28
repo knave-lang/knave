@@ -1,0 +1,91 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(def count-with
+  (rust "{{ let items = {0}; let value = ({1})(); let count = items.len() as i64; move || value + count }}"
+    (where (a)
+      (fn ((ref (vec a)) (fn () int))
+        (thunk int)))))
+
+(def count-then
+  (rust "{{ let value = ({0})(); let count = {1}.len() as i64; move || value + count }}"
+    (where (a)
+      (fn ((fn () int) (ref (vec a)))
+        (thunk int)))))
+
+(def add-size
+  (rust "{{ let kept = {0}; let count = {1}.len() as i64; move || kept() + count }}"
+    (where (a)
+      (fn ((thunk int) (ref (vec a)))
+        (thunk int)))))
+
+(def add-both
+  (rust "{{ let sum = ({0})() + ({1})(); move || sum }}"
+    (fn ((fn () int) (fn () int))
+      (thunk int))))
+
+(deftype (lines item)
+  (rust "impl std::iter::Iterator<Item = {0}>"))
+
+(def map-all
+  (rust "{0}.iter().map({1}).collect::<Vec<_>>().into_iter()"
+    (where (a b)
+      (fn ((ref (vec a)) (fn ((ref a)) b))
+        (lines b)))))
+
+(def total
+  (rust "{0}.sum::<i64>()"
+    (fn ((lines int)) int)))
+
+(defn of-a-local ()
+  (let (items (vec 1 2))
+    (count-with items (fn () (len items)))))
+
+(defn of-an-owned-parameter ((items (vec int)))
+  (count-with items (fn () (len items))))
+
+(defn bound-first ()
+  (let (items (vec 1 2)
+        size (count-with items (fn () (len items))))
+    size))
+
+(defn with-a-written-borrow ()
+  (let (items (vec 1 2))
+    (count-with (ref items)
+      (fn () (len items)))))
+
+(defn after-the-closure ()
+  (let (items (vec 1 2))
+    (count-then (fn () (len items)) items)))
+
+(defn around-another-call ()
+  (let (items (vec 1 2))
+    (add-size (run-once (fn () (len items)))
+              items)))
+
+(defn beside-another-closure ()
+  (let (items (vec 1 2))
+    (add-both (fn () (len items))
+      (fn () (len items)))))
+
+(defn shares ()
+  (let (items (vec 10 20))
+    (map-all items
+      (fn (item) (* (deref item) (len items))))))
+
+(defn main ()
+  (println (force (of-a-local)))
+  (println (force (of-an-owned-parameter (vec 1 2))))
+  (println (force (bound-first)))
+  (println (force (with-a-written-borrow)))
+  (println (force (after-the-closure)))
+  (println (force (around-another-call)))
+  (println (force (beside-another-closure)))
+  (println (total (shares))))

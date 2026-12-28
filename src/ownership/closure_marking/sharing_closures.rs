@@ -1,6 +1,6 @@
 mod capture_taking;
+mod every_binder;
 mod holder_result_ties;
-mod late_drops;
 
 use rustc_hash::FxHashSet;
 
@@ -8,12 +8,14 @@ use crate::core::BindingId;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::lambda_address::LambdaAddress;
 use crate::ownership::loans::{
-    BodyFacts, BodyWalk, LoanRules, LoansBesideClosures, SharedCaptures, TakingClosure,
+    BodyFacts, BodyWalk, LateDrops, LoanRules, SharedCaptures, StoredLoans, StoringLocals,
+    TakingClosure,
 };
+use crate::types::owners::PlainDrop;
 use crate::types::{TypedLambda, TypedProgram};
 use capture_taking::CaptureTaking;
+use every_binder::EveryBinder;
 use holder_result_ties::HolderResultTies;
-use late_drops::LateDrops;
 
 pub struct SharingClosures {
     sharing: FxHashSet<LambdaAddress>,
@@ -22,7 +24,12 @@ pub struct SharingClosures {
 struct SharingSearch<'p> {
     rules: LoanRules<'p>,
     taking: CaptureTaking<'p>,
-    late_drops: LateDrops<'p>,
+    plain_drop: PlainDrop<'p>,
+}
+
+struct LocalsOfFunction<'p> {
+    storing: StoringLocals,
+    drops: LateDrops<'p>,
 }
 
 impl SharingClosures {
@@ -34,7 +41,7 @@ impl SharingClosures {
         let search = SharingSearch {
             rules: LoanRules::new(program, HolderResultTies::new(program), EveryBorrowKept),
             taking: CaptureTaking::new(program, destroyed),
-            late_drops: LateDrops::new(program, destroyed),
+            plain_drop: PlainDrop::new(program),
         };
         Self {
             sharing: (functions.iter())
@@ -50,20 +57,33 @@ impl SharingClosures {
 
 impl SharingSearch<'_> {
     fn within(&self, lambda: &TypedLambda) -> Vec<LambdaAddress> {
+        let binders = EveryBinder::within(lambda);
+        let locals = LocalsOfFunction {
+            storing: StoringLocals::among(&binders, &self.rules),
+            drops: LateDrops::among(&binders, &self.plain_drop),
+        };
+        self.beside(lambda, &locals)
+    }
+
+    fn beside(&self, lambda: &TypedLambda, locals: &LocalsOfFunction<'_>) -> Vec<LambdaAddress> {
         let facts = BodyWalk::new(&self.rules).walk(lambda);
-        let mut sharing = self.sharing_in(&facts, lambda);
+        let mut sharing = self.sharing_in(&facts, locals);
         for closure in facts.closures() {
-            sharing.extend(self.within(closure.lambda()));
+            sharing.extend(self.beside(closure.lambda(), locals));
         }
         sharing
     }
 
-    fn sharing_in(&self, facts: &BodyFacts<'_>, lambda: &TypedLambda) -> Vec<LambdaAddress> {
+    fn sharing_in(
+        &self,
+        facts: &BodyFacts<'_>,
+        locals: &LocalsOfFunction<'_>,
+    ) -> Vec<LambdaAddress> {
         let closures = self.taking_closures(facts);
         let shared = SharedCaptures::new(
             &closures,
-            LoansBesideClosures::from(facts),
-            self.late_drops.in_body(lambda),
+            StoredLoans::from(facts).held_after_flowing_into(&locals.storing),
+            &locals.drops,
         );
         (closures.iter())
             .filter(|taking| shared.are_taken_by(taking))

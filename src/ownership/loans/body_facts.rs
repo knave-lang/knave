@@ -8,12 +8,12 @@ use super::loan_conflict::LoanConflict;
 use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
-use super::loans_beside_closures::LoansBesideClosures;
 use super::loans_by_root::LoansByRoot;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
 use super::result_loans::ResultLoans;
+use super::stored_loans::StoredLoans;
 use super::value_origins::ValueOrigins;
 use super::value_regions::ValueRegions;
 
@@ -130,13 +130,14 @@ impl<'w> BodyFacts<'w> {
     }
 }
 
-impl<'b> From<&'b BodyFacts<'_>> for LoansBesideClosures<'b> {
+impl<'b> From<&'b BodyFacts<'_>> for StoredLoans<'b> {
     fn from(facts: &'b BodyFacts<'_>) -> Self {
         Self {
             graph: &facts.graph,
             loans: &facts.loans,
-            holders: HoldersByLoan::of(&facts.regions),
-            returned: facts.regions.of_holdings(&facts.exits.returned),
+            closures_made: facts.closures.iter().map(Closure::made_at).collect(),
+            regions: facts.regions.clone(),
+            returned: &facts.exits.returned,
         }
     }
 }

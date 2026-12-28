@@ -1,0 +1,77 @@
+(deftype (lines item)
+  (rust "impl std::iter::Iterator<Item = {0}>"))
+
+(def one-line
+  (rust "vec![({0})()].into_iter()"
+    (fn ((fn () int)) (lines int))))
+
+(def two-lines
+  (rust "vec![{0}, ({1})()].into_iter()"
+    (fn (int (fn () int)) (lines int))))
+
+(def total
+  (rust "{0}.sum::<i64>()"
+    (fn ((lines int)) int)))
+
+(def keep
+  (rust "std::iter::once_with({0})"
+    (fn ((fn () int)) (lines int))))
+
+(defstruct tag
+  :view (ref str))
+
+(impl destructor tag
+  (drop (self) (println "drop tag")))
+
+(defn size-of ((tag (ref tag)))
+  (len (:view tag)))
+
+(defn earlier-argument (word)
+  (let (name (str word))
+    (two-lines (size-of (->tag :view (as-str name)))
+      (fn () (len name)))))
+
+(defn matched-argument (word)
+  (let (name (str word))
+    (match (size-of (->tag :view (as-str name)))
+      (3 (one-line (fn () (len name))))
+      (_ (one-line (fn () 0))))))
+
+(defn matched-value (word)
+  (let (name (str word))
+    (match (some (->tag :view (as-str name)))
+      ((some _) (one-line (fn () (len name))))
+      (none (one-line (fn () 0))))))
+
+(defn matched-value-before-a-read (word)
+  (let (name (str word))
+    (match (some (->tag :view (as-str name)))
+      (_ (let (size (one-line (fn () (len name))))
+           (println name)
+           size)))))
+
+(defn written-borrow (word)
+  (let (name (str word)
+        tag (ref (->tag :view (as-str name))))
+    (println (:view tag))
+    (one-line (fn () (len name)))))
+
+(defn ended-with-its-let (word)
+  (let (name (str word)
+        size (size-of (->tag :view (as-str name))))
+    (println size)
+    (keep (fn () (len name)))))
+
+(defn ended-with-its-form (word)
+  (let (name (str word))
+    (println (size-of (->tag :view (as-str name))))
+    (keep (fn () (len name)))))
+
+(defn main ()
+  (println (total (earlier-argument "abc")))
+  (println (total (matched-argument "abc")))
+  (println (total (matched-value "abc")))
+  (println (total (matched-value-before-a-read "abc")))
+  (println (total (written-borrow "abc")))
+  (println (total (ended-with-its-let "abc")))
+  (println (total (ended-with-its-form "abc"))))

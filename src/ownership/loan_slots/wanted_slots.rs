@@ -24,6 +24,16 @@ impl WantedSlots {
             .any(|slot| Slot::TOP.within(*slot).is_some())
     }
 
+    pub fn take_the_reference_and_all_beneath(&self) -> bool {
+        self.take_the_reference() && !self.name_a_part_beneath()
+    }
+
+    fn name_a_part_beneath(&self) -> bool {
+        self.slots
+            .iter()
+            .any(|slot| slot.is_exact() && *slot != Slot::TOP)
+    }
+
     pub fn reaching(&self, links: &SlotLinks) -> Self {
         let sources = links.reversed();
         Self {

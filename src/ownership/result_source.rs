@@ -90,7 +90,10 @@ impl<'e, 't> KeptArgument<'e, 't> {
             TypedExprKind::Borrow(_, value) => value,
             _ => &self.argument.value,
         };
-        !lent.is_place() && self.wanted_under(PositionTie::Lent).take_the_reference()
+        !lent.is_place()
+            && self
+                .wanted_under(PositionTie::Lent)
+                .take_the_reference_and_all_beneath()
     }
 
     fn wanted_under(&self, tie: PositionTie) -> WantedSlots {

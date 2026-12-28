@@ -198,6 +198,7 @@ impl Expander<'_> {
         let origin = self.macro_origin(binding, call_site);
         let call = ExpandedCall {
             binding,
+            calling_module: self.current_module,
             defining_module: self.kind(binding).defining_module(),
             written_by,
             head_writer,

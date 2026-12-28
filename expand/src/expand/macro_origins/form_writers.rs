@@ -21,7 +21,7 @@ impl FormWriters {
 
     pub(super) fn record(&mut self, expansion: Scope, call: &ExpandedCall<'_>) {
         let template_writer = self.templates.get(&call.binding).copied();
-        let mut modules: Vec<ModuleId> = Self::project_module(call).into_iter().collect();
+        let mut modules: Vec<ModuleId> = Self::other_project_module(call).into_iter().collect();
         for writer in [call.written_by, template_writer] {
             for module in self.modules_behind(writer) {
                 if !modules.contains(module) {
@@ -34,9 +34,10 @@ impl FormWriters {
         }
     }
 
-    fn project_module(call: &ExpandedCall<'_>) -> Option<ModuleId> {
-        call.defining_module
-            .filter(|_| !call.origin.through_prelude)
+    fn other_project_module(call: &ExpandedCall<'_>) -> Option<ModuleId> {
+        let other_module =
+            (call.defining_module).filter(|_| call.defining_module != call.calling_module);
+        other_module.filter(|_| !call.origin.through_prelude)
     }
 
     pub fn modules_behind(&self, writer: Option<Scope>) -> &[ModuleId] {
@@ -67,6 +68,10 @@ mod tests {
             ModuleId::new(0)
         }
 
+        fn caller() -> ModuleId {
+            ModuleId::new(3)
+        }
+
         fn own() -> ModuleId {
             ModuleId::new(1)
         }
@@ -84,6 +89,7 @@ mod tests {
             let origin = OriginsFixture::origin("program-macro", OriginsFixture::call_site());
             self.record(&ExpandedCall {
                 binding: called,
+                calling_module: Some(Self::caller()),
                 defining_module: Some(module),
                 written_by,
                 head_writer: None,
@@ -96,6 +102,7 @@ mod tests {
                 OriginsFixture::joined_origin("prelude-macro", OriginsFixture::call_site());
             self.record(&ExpandedCall {
                 binding: Self::CALLED,
+                calling_module: Some(Self::caller()),
                 defining_module: Some(Self::prelude()),
                 written_by,
                 head_writer: None,
@@ -124,6 +131,14 @@ mod tests {
         let mut fixture = WritersFixture::default();
         let prelude = fixture.prelude_expansion(None);
         assert!(fixture.behind(prelude).is_empty());
+    }
+
+    #[test]
+    fn a_macro_that_its_own_module_calls_has_no_other_module_behind_it() {
+        let mut fixture = WritersFixture::default();
+        let caller = WritersFixture::caller();
+        let own = fixture.expansion(WritersFixture::CALLED, caller, None);
+        assert!(fixture.behind(own).is_empty());
     }
 
     #[test]

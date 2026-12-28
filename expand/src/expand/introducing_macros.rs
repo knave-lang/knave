@@ -146,6 +146,7 @@ mod tests {
             let origin = OriginsFixture::origin("program-macro", OriginsFixture::call_site());
             let call = ExpandedCall {
                 binding: Self::CALLED,
+                calling_module: None,
                 defining_module: None,
                 written_by: None,
                 head_writer: None,
@@ -159,6 +160,7 @@ mod tests {
                 OriginsFixture::joined_origin("prelude-macro", OriginsFixture::call_site());
             let call = ExpandedCall {
                 binding: Self::CALLED,
+                calling_module: None,
                 defining_module: None,
                 written_by: None,
                 head_writer: Some(head_writer),

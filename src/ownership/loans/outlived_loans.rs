@@ -63,11 +63,11 @@ impl<'b> OutlivedLoans<'b> {
         let mut lent = self.lent_by_locals(&ending.dropped);
         lent.extend(Self::lent_by_temporaries(&ending.dropped));
         lent.into_iter()
-            .filter(|_| self.is_reached(ending.point))
             .filter_map(|(loan, lent)| {
                 let kept = self.kept_after(loan, ending)?;
                 Some(OutlivedLoan { lent, kept })
             })
+            .filter(|_| self.is_reached(ending.point))
             .collect()
     }
 

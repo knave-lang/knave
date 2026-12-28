@@ -166,7 +166,6 @@ mod received;
 mod recorded_regions;
 mod reference_param_at_value;
 mod refusals;
-mod refused_ownership;
 mod regions;
 mod repeats;
 mod required_kinds;
@@ -282,7 +281,6 @@ pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
 use recorded_regions::RecordedRegions;
-pub use refused_ownership::RefusedOwnership;
 pub use signatures::{
     DeclaredSignature, DeclaredSignatures, MethodSignature, OpaqueBorrows, ResultTie,
     SharedLifetimes, UntiedImplementors,
@@ -299,7 +297,7 @@ impl OwnershipChecker {
     pub fn check(
         program: &mut TypedProgram,
         instantiations: &InstantiationReport,
-    ) -> Result<OwnershipVerdict, RefusedOwnership> {
+    ) -> OwnershipVerdict {
         Self::findings(program, instantiations).enforced(program)
     }
 

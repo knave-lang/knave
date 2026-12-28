@@ -3,9 +3,11 @@ mod changed_copies;
 mod checked_program;
 mod failing_definitions;
 mod final_errors;
+mod held_refusals;
 mod ownership_run;
 mod refused_check;
 mod refused_program;
+mod refused_typing;
 mod run_memory;
 
 use std::marker::PhantomData;
@@ -225,19 +227,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn attempt(&mut self, inherited: InheritedRules) -> Result<CheckedProgram, Diagnostics> {
-        match self.typed_with_known_copies_on_refusal(inherited) {
-            Ok(mut checked) => {
-                self.inferred_expressions += checked.program.checking.inferred_expressions;
-                self.learned.latest = checked.learned.clone();
-                self.failing_definitions = FailingDefinitions::of(&checked.program);
-                checked
-                    .program
-                    .warnings
-                    .extend(self.program.warnings.clone());
-                self.carried =
-                    std::mem::take(&mut self.carried).followed_by(checked.ownership.take_errors());
-                Ok(checked)
-            }
+        match (self.typed_with_known_copies_on_refusal(inherited)).or_else(RefusedCheck::held) {
+            Ok(checked) => Ok(self.carrying_errors_of(checked)),
             Err(mut refused) => {
                 let unreached = refused.run.unreached.clone();
                 self.learned.latest = self.learned.latest.knowing(unreached);
@@ -248,6 +239,16 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
                 Err(std::mem::take(&mut self.carried).with_the_latest_run_replaced_by(refused))
             }
         }
+    }
+
+    fn carrying_errors_of(&mut self, mut checked: CheckedProgram) -> CheckedProgram {
+        self.inferred_expressions += checked.program.checking.inferred_expressions;
+        self.learned.latest = checked.learned.clone();
+        self.failing_definitions = FailingDefinitions::of(&checked.program);
+        (checked.program.warnings).extend(self.program.warnings.clone());
+        let found = checked.ownership.take_errors();
+        self.carried = std::mem::take(&mut self.carried).followed_by(found, &checked.program);
+        checked
     }
 
     fn typed_with_known_copies_on_refusal(
@@ -270,7 +271,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
             };
             owned(learned, &InferredCopies::default()).or_else(|refused| {
                 match self.unlearned_copies(&refused) {
-                    Some(copied) => owned(&learned.knowing(refused.run.unreached.clone()), copied),
+                    Some(copied) => owned(&refused.known_beside(learned), copied),
                     None => Err(refused),
                 }
             })
@@ -278,8 +279,8 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
     }
 
     fn unlearned_copies<'r>(&self, refused: &'r RefusedCheck) -> Option<&'r InferredCopies> {
-        let copied = &refused.run.inferred_copies;
-        (self.inferred_copies.is_empty() && !copied.is_empty()).then_some(copied)
+        (refused.inferred_copies())
+            .filter(|copied| self.inferred_copies.is_empty() && !copied.is_empty())
     }
 
     fn run(&self, pins: &FxHashMap<BindingId, Type>, inherited: InheritedRules) -> CheckRun<'_> {

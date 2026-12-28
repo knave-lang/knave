@@ -5,8 +5,10 @@ use rustc_hash::FxHashSet;
 use super::checked_program::CheckedProgram;
 use super::failing_definitions::FailingDefinitions;
 use super::refused_check::RefusedCheck;
+use super::refused_typing::RefusedTyping;
+use crate::diagnostic::Diagnostics;
 use crate::expand::Program;
-use crate::ownership::{CopyBoundGenerics, OwnershipGate, OwnershipVerdict, RefusedOwnership};
+use crate::ownership::{CopyBoundGenerics, KeptValueReports, OwnershipGate, OwnershipVerdict};
 use crate::types::constants::ConstantEvaluation;
 use crate::types::{
     CheckedRun, DefinitionGraph, FieldReadSettlement, GenericId, InferredCopies, InheritedRules,
@@ -39,22 +41,21 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
             learned,
         } = checked;
         match self.judged(&mut program, copied) {
-            Ok((ownership, instantiations)) => Ok(CheckedProgram {
+            Ok((ownership, instantiations)) => RefusedCheck::unless_owned(CheckedProgram {
                 program,
                 learned,
                 ownership,
                 instantiations,
                 inherited: inherited.clone(),
             }),
-            Err(refused) => Err(RefusedCheck {
+            Err((diagnostics, kept_values)) => Err(RefusedCheck::Typing(RefusedTyping {
                 failing_definitions: Some(Box::new(FailingDefinitions::of(&program))),
-                kept_values: refused.kept_values,
+                kept_values,
                 run: RefusedRun {
-                    diagnostics: refused.diagnostics,
-                    inferred_copies: refused.inferred_copies,
+                    diagnostics,
                     unreached: learned.unreached().clone(),
                 },
-            }),
+            })),
         }
     }
 
@@ -62,10 +63,11 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         &self,
         typed: &mut TypedProgram,
         copied: &InferredCopies,
-    ) -> Result<(OwnershipVerdict, InstantiationReport), RefusedOwnership> {
+    ) -> Result<(OwnershipVerdict, InstantiationReport), (Diagnostics, KeptValueReports)> {
         typed.ownership.constants = ConstantEvaluation::of(typed);
         let instantiations = InstantiationReport::of(self.program, self.graph, typed);
-        FieldReadSettlement::new(&instantiations, self.program).settle(typed)?;
+        (FieldReadSettlement::new(&instantiations, self.program).settle(typed))
+            .map_err(|unsettled| (unsettled, KeptValueReports::default()))?;
         let assumed = CopyBoundGenerics::new(typed, &instantiations).under(copied);
         typed.ownership.single_instantiations =
             self.single_instantiations(&instantiations, assumed);
@@ -87,27 +89,15 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
     fn verdict(
         typed: &mut TypedProgram,
         instantiations: &InstantiationReport,
-    ) -> Result<OwnershipVerdict, RefusedOwnership> {
-        let unnameable = std::mem::take(&mut typed.unnameable_types);
-        let mut refused = match Gate::verdict(typed, instantiations) {
-            Ok(verdict) if unnameable.is_empty() => return Ok(verdict),
-            Ok(verdict) => Self::refused(verdict),
-            Err(refused) => refused,
-        };
-        let mut diagnostics = unnameable;
-        diagnostics.extend(refused.diagnostics);
-        diagnostics.extend(std::mem::take(&mut typed.warnings));
-        refused.diagnostics = diagnostics;
-        Err(refused)
-    }
-
-    fn refused(verdict: OwnershipVerdict) -> RefusedOwnership {
-        let mut diagnostics = verdict.postponed;
-        diagnostics.extend(verdict.part_moves.into_decided());
-        RefusedOwnership {
-            diagnostics,
-            kept_values: verdict.kept_values,
-            inferred_copies: InferredCopies::default(),
+    ) -> Result<OwnershipVerdict, (Diagnostics, KeptValueReports)> {
+        let mut unnameable = std::mem::take(&mut typed.unnameable_types);
+        let verdict = Gate::verdict(typed, instantiations);
+        if unnameable.is_empty() {
+            return Ok(verdict);
         }
+        let (errors, kept_values) = verdict.into_decided_errors();
+        unnameable.extend(errors);
+        unnameable.extend(std::mem::take(&mut typed.warnings));
+        Err((unnameable, kept_values))
     }
 }

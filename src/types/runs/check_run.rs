@@ -86,7 +86,6 @@ impl<'r> CheckRun<'r> {
                 ControlFlow::Break(Err(diagnostics)) => {
                     return Err(RefusedRun {
                         diagnostics,
-                        inferred_copies: InferredCopies::default(),
                         unreached: facts.learned().unreached().clone(),
                     });
                 }

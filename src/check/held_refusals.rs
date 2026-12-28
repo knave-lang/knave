@@ -1,0 +1,224 @@
+mod held_refusal;
+mod value_types;
+
+use held_refusal::HeldRefusal;
+
+use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::types::TypedProgram;
+
+#[derive(Default)]
+pub(super) struct HeldRefusals {
+    refusals: Vec<HeldRefusal>,
+}
+
+impl HeldRefusals {
+    pub(super) fn is_empty(&self) -> bool {
+        self.refusals.is_empty()
+    }
+
+    pub(super) fn judged_again(self, found: Diagnostics, program: &TypedProgram) -> Self {
+        let mut refusals: Vec<HeldRefusal> = (self.refusals.into_iter())
+            .filter_map(|refusal| refusal.judged_again(&found, program))
+            .collect();
+        let new_errors: Vec<HeldRefusal> = (found.in_source_order().into_iter())
+            .filter(|error| !refusals.iter().any(|refusal| refusal.is_repeated_by(error)))
+            .map(|error| HeldRefusal::new(error.clone(), program))
+            .collect();
+        refusals.extend(new_errors);
+        Self { refusals }
+    }
+
+    pub(super) fn include(&self, error: &Diagnostic) -> bool {
+        (self.refusals.iter()).any(|refusal| refusal.reports(error))
+    }
+
+    pub(super) fn into_certain_errors(self) -> Diagnostics {
+        (self.refusals.into_iter())
+            .filter(HeldRefusal::is_certain)
+            .map(HeldRefusal::into_error)
+            .collect()
+    }
+
+    pub(super) fn into_errors(self) -> Diagnostics {
+        (self.refusals.into_iter())
+            .map(HeldRefusal::into_error)
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rustc_hash::FxHashSet;
+
+    use super::HeldRefusals;
+    use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics, Label};
+    use crate::source::Span;
+    use crate::types::{SingleInstantiations, Type, TypedExprKind, TypedProgram, TypedSource};
+
+    struct HeldFixture {
+        program: TypedProgram,
+        value: Span,
+    }
+
+    impl HeldFixture {
+        const OPEN: &str = "(defn keep (x)       x)";
+        const OPEN_PART: &str = "(defn keep (x) (some x))";
+        const FUNCTION_PART: &str = "(defn keep (x) (some (fn () x)))";
+        const KNOWN: &str = "(defn keep ((x int)) x)";
+        const LITERAL: &str = "(defn keep () 1)";
+
+        fn of(source: &str) -> Self {
+            let source = TypedSource::expand(source);
+            let keep = source.binding_named("keep");
+            let program = source.typed();
+            let mut definitions = (program.modules.iter()).flat_map(|module| &module.definitions);
+            let definition = (definitions.find(|definition| definition.binding == keep))
+                .expect("the program defines keep");
+            let TypedExprKind::Fn(lambda) = &definition.value.kind else {
+                unreachable!("keep is a function")
+            };
+            let value = lambda.body.items[0].expr().span;
+            Self { program, value }
+        }
+
+        fn pinned(mut self) -> Self {
+            let generics = self.program.generics.keys();
+            let types = generics.map(|generic| (*generic, Type::unit())).collect();
+            self.program.ownership.single_instantiations =
+                SingleInstantiations::new(types, FxHashSet::default());
+            self
+        }
+
+        fn error(&self, code: DiagnosticCode) -> Diagnostics {
+            Diagnostic::error(code, "refused", Label::new(self.value, "here")).into()
+        }
+
+        fn moved(&self) -> Diagnostics {
+            self.error(DiagnosticCode::USE_AFTER_MOVE)
+        }
+
+        fn place(&self, length: usize) -> Span {
+            Span::new(self.value.source(), 0..length)
+        }
+
+        fn caused(&self, code: DiagnosticCode, place: Span, cause: Span) -> Diagnostics {
+            Diagnostic::error(code, "refused", Label::new(place, "here"))
+                .with_label(Label::new(cause, "this local"))
+                .into()
+        }
+
+        fn borrowed(&self, place: Span, cause: Span) -> Diagnostics {
+            self.caused(DiagnosticCode::LOCAL_BORROW, place, cause)
+        }
+
+        fn left_of_both(&self, earlier: Diagnostics, later: Diagnostics) -> usize {
+            (HeldRefusals::default().judged_again(earlier, &self.program))
+                .judged_again(later, &self.program)
+                .into_errors()
+                .len()
+        }
+
+        fn held(&self) -> HeldRefusals {
+            HeldRefusals::default().judged_again(self.moved(), &self.program)
+        }
+
+        fn left_after(&self, later: &Self, found: Diagnostics) -> usize {
+            (self.held().judged_again(found, &later.program))
+                .into_errors()
+                .len()
+        }
+    }
+
+    #[test]
+    fn a_later_run_that_learns_the_type_refutes_an_error() {
+        let (open, known) = (
+            HeldFixture::of(HeldFixture::OPEN),
+            HeldFixture::of(HeldFixture::KNOWN),
+        );
+        assert_eq!(open.left_after(&known, Diagnostics::default()), 0);
+    }
+
+    #[test]
+    fn a_later_run_that_finds_an_error_again_reports_it_once() {
+        let (open, known) = (
+            HeldFixture::of(HeldFixture::OPEN),
+            HeldFixture::of(HeldFixture::KNOWN),
+        );
+        assert_eq!(open.left_after(&known, known.moved()), 1);
+    }
+
+    #[test]
+    fn a_later_run_that_learns_nothing_about_the_value_refutes_nothing() {
+        let open = HeldFixture::of(HeldFixture::OPEN);
+        let known = HeldFixture::of(HeldFixture::KNOWN);
+        let gone = HeldFixture::of(HeldFixture::LITERAL);
+        for (first, later) in [
+            (&open, &open),
+            (&known, &known),
+            (&known, &open),
+            (&open, &gone),
+        ] {
+            assert_eq!(first.left_after(later, Diagnostics::default()), 1);
+        }
+    }
+
+    #[test]
+    fn an_error_of_another_code_joins_the_held_error() {
+        let known = HeldFixture::of(HeldFixture::KNOWN);
+        let other = known.error(DiagnosticCode::LOCAL_BORROW);
+        assert_eq!(known.left_after(&known, other), 2);
+    }
+
+    #[test]
+    fn a_later_error_with_the_same_cause_is_the_same_mistake() {
+        let known = HeldFixture::of(HeldFixture::KNOWN);
+        let [earlier, later, cause] = [1, 2, 3].map(|length| known.place(length));
+        let left = known.left_of_both(known.borrowed(earlier, cause), known.borrowed(later, cause));
+        assert_eq!(left, 1);
+    }
+
+    #[test]
+    fn a_later_error_with_another_code_or_cause_is_another_mistake() {
+        let known = HeldFixture::of(HeldFixture::KNOWN);
+        let [earlier, later, cause, other_cause] = [1, 2, 3, 4].map(|length| known.place(length));
+        let later_errors = [
+            known.caused(DiagnosticCode::USE_AFTER_MOVE, later, cause),
+            known.borrowed(later, other_cause),
+        ];
+        let left =
+            later_errors.map(|error| known.left_of_both(known.borrowed(earlier, cause), error));
+        assert_eq!(left, [2, 2]);
+    }
+
+    #[test]
+    fn two_errors_without_a_cause_are_two_mistakes() {
+        let known = HeldFixture::of(HeldFixture::KNOWN);
+        let [earlier, later] = [1, 2].map(|length| {
+            let place = known.place(length);
+            known.borrowed(place, place)
+        });
+        assert_eq!(known.left_of_both(earlier, later), 2);
+    }
+
+    #[test]
+    fn an_error_found_again_at_a_known_type_becomes_certain() {
+        let open = HeldFixture::of(HeldFixture::OPEN).pinned();
+        let known = HeldFixture::of(HeldFixture::KNOWN);
+        let held = open.held().judged_again(known.moved(), &known.program);
+        assert_eq!(held.into_certain_errors().len(), 1);
+    }
+
+    #[test]
+    fn only_an_error_whose_type_no_later_run_learns_is_certain() {
+        let certain_errors = [
+            HeldFixture::of(HeldFixture::OPEN).pinned(),
+            HeldFixture::of(HeldFixture::OPEN_PART).pinned(),
+            HeldFixture::of(HeldFixture::OPEN),
+            HeldFixture::of(HeldFixture::KNOWN).pinned(),
+            HeldFixture::of(HeldFixture::LITERAL),
+            HeldFixture::of(HeldFixture::FUNCTION_PART).pinned(),
+        ]
+        .map(|first| first.held().into_certain_errors().len());
+        assert_eq!(certain_errors, [0, 0, 1, 1, 0, 1]);
+    }
+}

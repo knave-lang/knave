@@ -1,0 +1,50 @@
+use crate::source::Span;
+use crate::types::{ProgramDefinitions, Type, TypedExpr, TypedProgram};
+
+#[derive(PartialEq)]
+pub(super) struct ValueTypes(Vec<Type>);
+
+impl ValueTypes {
+    pub(super) fn at(value: Span, program: &TypedProgram) -> Self {
+        let mut types = Vec::new();
+        let definitions = ProgramDefinitions::new(program).iter();
+        for definition in definitions.filter(|definition| definition.span.contains(value)) {
+            Self::collect(&definition.value, value, &mut types);
+        }
+        Self(types)
+    }
+
+    fn collect(expr: &TypedExpr, value: Span, types: &mut Vec<Type>) {
+        if expr.span == value {
+            types.push(expr.ty.clone());
+        }
+        for child in expr.children() {
+            Self::collect(child, value, types);
+        }
+    }
+
+    pub(super) fn hold_a_function(&self) -> bool {
+        self.0.iter().any(Self::holds_a_function)
+    }
+
+    fn holds_a_function(ty: &Type) -> bool {
+        matches!(ty, Type::Function(..)) || ty.parts().into_iter().any(Self::holds_a_function)
+    }
+
+    pub(super) fn are_learned_after(&self, program: &TypedProgram) -> bool {
+        self.0.iter().any(|ty| Self::is_learned_after(ty, program))
+    }
+
+    fn is_learned_after(ty: &Type, program: &TypedProgram) -> bool {
+        if let Type::Generic(generic) = ty {
+            let pins = &program.ownership.single_instantiations;
+            let literals = program.generic_origins.literals();
+            return pins.type_of(*generic).is_some() || literals.contains_key(generic);
+        }
+        (ty.parts().into_iter()).any(|part| Self::is_learned_after(part, program))
+    }
+
+    pub(super) fn are_known(&self) -> bool {
+        !self.0.is_empty() && self.0.iter().all(Type::is_concrete)
+    }
+}

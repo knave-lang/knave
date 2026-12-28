@@ -84,10 +84,9 @@ impl<'b> OutlivedLoans<'b> {
 
     fn kept_after(&self, loan: LoanId, ending: &ScopeEnding<'_>) -> Option<KeptBy> {
         let stored = (self.stored).get_or_init(|| StoredValues::of(self.graph, self.regions));
-        if stored.reach_through(&ending.carried, loan, ending.point) {
-            return Some(KeptBy::Value);
-        }
-        stored.holder_after(ending.point, loan)
+        stored.holder_after(ending.point, loan).or_else(|| {
+            (stored.reach_through(&ending.carried, loan, ending.point)).then_some(KeptBy::Value)
+        })
     }
 }
 

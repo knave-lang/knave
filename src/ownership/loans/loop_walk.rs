@@ -1,8 +1,9 @@
 use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
-use super::drop_scopes::{DropScopes, EndedScopes, ScopeForm};
+use super::drop_scopes::{DropScopes, EndedScopes, LeftValue, ScopeForm};
 use super::expression_walk::ExpressionWalk;
 use super::extended_temporaries::ExtendedTemporaries;
+use super::holdings::Holdings;
 use super::point_id::PointId;
 use super::scope_notes::ScopeNote;
 use super::walked::Walked;
@@ -29,7 +30,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         self.walk.builder().loops().enter(head, &lambda.params);
         let body = self.walk.block(&lambda.body, head);
         self.walk.builder().loops().leave();
-        self.scopes().leave(&body, lambda.body.tail());
+        self.scopes().leave(&body, lambda.body.tail().into());
         body
     }
 
@@ -40,27 +41,44 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         at: PointId,
     ) -> PointId {
         for argument in arguments {
-            self.scopes()
-                .note(ScopeNote::Lasting(ExtendedTemporaries::of(&argument.value)));
+            let extended = ExtendedTemporaries::of(&argument.value, self.walk.rules());
+            self.scopes().note(ScopeNote::Extended(extended));
         }
         self.scopes().enter(ScopeForm::Statement);
         let started = self.bound(&lambda.params, arguments, at);
-        self.scopes().leave(&Walked::at(started), None);
+        self.scopes().leave(&started, LeftValue::Unused);
         for parameter in &lambda.params {
             self.scopes().declare(parameter);
         }
-        started
+        started.end
     }
 
     pub fn recur(mut self, arguments: &'w [TypedArgument], at: PointId) -> Walked {
         let Some(parameters) = self.walk.builder().loops().innermost_parameters() else {
             return Walked::at(at);
         };
-        let again = self.bound(parameters, arguments, at);
-        self.scopes()
-            .end_open(EndedScopes::InTurn, &Walked::at(again));
-        self.walk.builder().loops().return_to_innermost(again);
-        Walked::at(again)
+        self.scopes().enter(ScopeForm::Statement);
+        let assigned = self.bound(parameters, arguments, at);
+        let left = Self::left_by_assigning(parameters, arguments);
+        self.scopes().leave(&assigned, left);
+        let again = Walked::at(assigned.end);
+        self.scopes().end_open(EndedScopes::InTurn, &again);
+        self.walk.builder().loops().return_to_innermost(again.end);
+        again
+    }
+
+    fn left_by_assigning(
+        parameters: &[TypedBinder],
+        arguments: &[TypedArgument],
+    ) -> LeftValue<'static> {
+        let changed = (parameters.iter().zip(arguments))
+            .filter(|(parameter, argument)| !argument.passes_local(parameter.binding))
+            .count();
+        if changed > 1 {
+            LeftValue::Assigned
+        } else {
+            LeftValue::Unused
+        }
     }
 
     fn bound(
@@ -68,22 +86,30 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         parameters: &'w [TypedBinder],
         arguments: &'w [TypedArgument],
         at: PointId,
-    ) -> PointId {
+    ) -> Walked {
         let rules = self.walk.rules();
         let passings = arguments
             .iter()
             .zip(parameters)
-            .map(|(argument, parameter)| <dyn Passing>::of(argument, Some(&parameter.ty), rules))
+            .map(|(argument, parameter)| {
+                <dyn Passing>::to_the_next_turn(argument, parameter, rules)
+            })
             .collect();
         let values = ArgumentValues::new(arguments, passings, rules.stored_references());
         let evaluated = values.evaluate(self.walk, at);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, builder, point);
-        for (parameter, passed) in parameters.iter().zip(passed) {
-            builder.define(point, parameter, &passed.all());
+        let mut bound = Holdings::default();
+        for (position, passed) in passed.into_iter().enumerate() {
+            let parameter = &parameters[position];
+            if !arguments[position].passes_local(parameter.binding) {
+                let held = passed.into_all();
+                builder.define(point, parameter, &held);
+                bound = bound.merged(held);
+            }
         }
-        point
+        Walked::holding(point, bound)
     }
 
     fn scopes(&mut self) -> &mut DropScopes<'w> {

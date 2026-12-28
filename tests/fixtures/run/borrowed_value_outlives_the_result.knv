@@ -7,6 +7,10 @@
 (defstruct page
   :title string)
 
+(defstruct duo
+  :left string
+  :right string)
+
 (defstruct tag
   :label (ref str))
 
@@ -139,6 +143,53 @@
                turn
                (recur kept name (+ turn 1))))))
 
+(defn make-duo ()
+  (->duo :left (str "Ana") :right (str "Bo")))
+
+(defn loop-keeps-a-part-of-a-first-value ()
+  (println (loop (left (:left (make-duo))
+                  title (:title (ref (->page :title (str "Zoe"))))
+                  name (at (vec (str "Cy")) 0)
+                  both (pair (ref (str "Di")) 1)
+                  turn 0)
+             (if (> turn 1)
+               (+ (len left)
+                  (len title)
+                  (len name)
+                  (match both ((pair key _) (len key))))
+               (recur left title name both (+ turn 1))))))
+
+(defn loop-passes-on-an-unread-value ()
+  (println (loop (unread (some (as-str (str "Zoe")))
+                  turn 0)
+             (if (> turn 1)
+               turn
+               (recur unread (+ turn 1))))))
+
+(defn recur-stores-an-unread-borrow ()
+  (println (loop (turn 0
+                  unread "none")
+             (local own (str turn))
+             (if (< turn 2)
+               (recur (+ turn 1) (shown (as-str own)))
+               turn))))
+
+(defn sure-match-keeps-its-value ()
+  (match (ref (make-duo))
+    ((duo left right) (println left right)))
+  (match (:left (make-duo))
+    (left (println left)))
+  (match (:title (ref (->page :title (str "Zoe"))))
+    (title (println title)))
+  (println (match (at (vec (str "Ana") (str "Bo")) 0)
+             (name (len name))))
+  (match (at (at (vec (vec (str "Cy"))) 0) 0)
+    (name (println name)))
+  (match (pair (ref (str "Di")) 1)
+    ((pair name turn) (println name turn)))
+  (match (->tag :label (ref (str "Ed")))
+    ((tag label) (println label))))
+
 (defn main ()
   (while-the-local-lives)
   (holder-ends-with-the-block)
@@ -152,4 +203,8 @@
   (part-beside-a-dropped-borrow)
   (value-read-out-of-a-borrow)
   (new-value-read-through-a-local)
-  (loop-keeps-its-first-values))
+  (loop-keeps-its-first-values)
+  (loop-keeps-a-part-of-a-first-value)
+  (loop-passes-on-an-unread-value)
+  (recur-stores-an-unread-borrow)
+  (sure-match-keeps-its-value))

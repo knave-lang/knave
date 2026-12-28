@@ -9,9 +9,13 @@ use super::passed_holdings::PassedHoldings;
 use super::stored_references::StoredReferences;
 use crate::core::ReferenceKind;
 use crate::source::Span;
-use crate::types::{Borrow, ChangedRoot, Type, TypedArgument};
+use crate::types::{Borrow, ChangedRoot, Type, TypedArgument, TypedBinder};
 
 pub trait Passing {
+    fn is_evaluated(&self) -> bool {
+        true
+    }
+
     fn takes_the_place(&self) -> bool;
 
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings;
@@ -35,6 +39,8 @@ pub struct Holds;
 
 pub struct Collapses;
 
+pub struct Stays;
+
 impl Lends {
     const SHARED: Self = Self { kind: &SharedLoan };
     const MUTABLE: Self = Self { kind: &MutableLoan };
@@ -54,6 +60,18 @@ impl dyn Passing {
             Borrow::Collapse(_) => <dyn Passing>::collapsed(argument),
             Borrow::Passthrough => <dyn Passing>::through_reference(argument, parameter),
             _ => <dyn Passing>::unadjusted(argument, rules),
+        }
+    }
+
+    pub fn to_the_next_turn(
+        argument: &TypedArgument,
+        parameter: &TypedBinder,
+        rules: &LoanRules<'_>,
+    ) -> &'static dyn Passing {
+        if argument.passes_local(parameter.binding) {
+            &Stays
+        } else {
+            <dyn Passing>::of(argument, Some(&parameter.ty), rules)
         }
     }
 
@@ -170,6 +188,20 @@ impl Passing for Moves {
 }
 
 impl Passing for Copies {
+    fn takes_the_place(&self) -> bool {
+        false
+    }
+
+    fn pass(&self, _argument: PassedArgument<'_>, _lender: &mut Lender<'_>) -> PassedHoldings {
+        PassedHoldings::kept(Holdings::default())
+    }
+}
+
+impl Passing for Stays {
+    fn is_evaluated(&self) -> bool {
+        false
+    }
+
     fn takes_the_place(&self) -> bool {
         false
     }

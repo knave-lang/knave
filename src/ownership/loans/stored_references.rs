@@ -149,7 +149,7 @@ impl<'r> StoredReferences<'r> {
         }
     }
 
-    fn are_borrowed_by(&self, read: &TypedExpr) -> bool {
+    pub fn are_borrowed_by(&self, read: &TypedExpr) -> bool {
         matches!(
             &read.kind,
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label))

@@ -6,6 +6,7 @@ use super::lent_temporary::LentTemporary;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::stored_references::StoredReferences;
+use super::walked::Walked;
 use crate::types::{Borrow, TypedArgument};
 
 pub struct ArgumentValues<'w> {
@@ -39,6 +40,7 @@ impl<'w> ArgumentValues<'w> {
         };
         for (position, argument) in self.arguments.iter().enumerate() {
             let walked = match self.passings.get(position) {
+                Some(passing) if !passing.is_evaluated() => Walked::at(evaluated.end),
                 Some(passing) if passing.takes_the_place() => {
                     walk.place_root(&argument.value, evaluated.end)
                 }

@@ -45,6 +45,19 @@
     (in-a-self-call (shown (as-str (str "Zoe")))
                     (- turn 1))))
 
+(defn in-an-unread-recur ()
+  (println (loop (turn 0
+                  unread "none")
+             (if (< turn 2)
+               (recur (+ turn 1)
+                      (shown (as-str (str "Zoe"))))
+               turn))))
+
+(defn in-an-unread-self-call ((unread (ref str)))
+  (if (> (len "mm") 1)
+    (println "done")
+    (in-an-unread-self-call (shown (as-str (str "Zoe"))))))
+
 (defn main ()
   (in-a-branch)
   (in-an-arm)
@@ -53,4 +66,6 @@
   (in-a-recur)
   (in-a-set)
   (in-a-sure-match)
-  (in-a-self-call "none" 2))
+  (in-a-self-call "none" 2)
+  (in-an-unread-recur)
+  (in-an-unread-self-call "none"))

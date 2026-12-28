@@ -1,33 +1,126 @@
 use super::loan_place::LoanPlace;
-use crate::types::TypedExpr;
+use super::loan_rules::LoanRules;
+use crate::core::{TemplateExpression, UnaryOperator};
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope, TemporaryValue};
+use crate::types::{Borrow, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedStructExpr};
 
-#[derive(Default)]
-pub struct ExtendedTemporaries<'e> {
+pub struct ExtendedTemporaries<'r, 'e> {
+    rules: &'r LoanRules<'r>,
     found: Vec<&'e TypedExpr>,
 }
 
-impl<'e> ExtendedTemporaries<'e> {
-    pub fn of(value: &'e TypedExpr) -> Vec<&'e TypedExpr> {
-        let mut search = Self::default();
-        search.loans_of(value);
+impl<'r, 'e> ExtendedTemporaries<'r, 'e> {
+    pub fn of(value: &'e TypedExpr, rules: &'r LoanRules<'r>) -> Vec<&'e TypedExpr> {
+        let mut search = Self {
+            rules,
+            found: Vec::new(),
+        };
+        search.bound(value);
         search.found
     }
 
-    fn loans_of(&mut self, value: &'e TypedExpr) {
-        LendingExpression::new(value)
-            .for_each_loan(TemporaryScope::Binding, |loan| self.take(loan));
+    fn bound(&mut self, value: &'e TypedExpr) {
+        match &value.kind {
+            TypedExprKind::Borrow(_, borrowed) => self.borrowed(borrowed),
+            TypedExprKind::Struct(TypedStructExpr::Field(..))
+                if (self.rules.stored_references()).are_borrowed_by(value) =>
+            {
+                self.place(LoanPlace::owner_at_the_root(value));
+            }
+            _ => match PassedCall::of(value) {
+                Some(call) => self.templates(call, |search, expression| {
+                    search.bound_template(expression, call.arguments);
+                }),
+                None => LendingExpression::new(value)
+                    .for_each_loan(TemporaryScope::Binding, |loan| self.take(loan)),
+            },
+        }
     }
 
     fn take(&mut self, loan: Loan<'e>) {
-        match loan {
-            Loan::Operand(value, TemporaryScope::Binding) => self.loans_of(value),
-            Loan::Place(value, TemporaryScope::Binding) => {
-                let owner = LoanPlace::owner_at_the_root(value);
-                if TemporaryValue::is_built_by(owner) {
-                    self.found.push(owner);
+        if let Loan::Operand(value, TemporaryScope::Binding) = loan {
+            self.bound(value);
+        }
+    }
+
+    fn borrowed(&mut self, value: &'e TypedExpr) {
+        self.place(LoanPlace::owner_at_the_root(value));
+        self.bound(value);
+    }
+
+    fn place(&mut self, root: &'e TypedExpr) {
+        if TemporaryValue::is_built_by(root) {
+            self.found.push(root);
+        }
+        match &root.kind {
+            TypedExprKind::Borrow(_, borrowed) => self.borrowed(borrowed),
+            _ => {
+                if let Some(call) = PassedCall::of(root) {
+                    self.templates(call, |search, expression| {
+                        search.template_place(expression, call.arguments);
+                    });
                 }
-                self.loans_of(value);
+            }
+        }
+    }
+
+    fn templates(
+        &mut self,
+        call: PassedCall<'e>,
+        mut search: impl FnMut(&mut Self, &TemplateExpression<'_>),
+    ) {
+        let rules = self.rules;
+        (rules.drops().places()).for_each_expression(call, |expression| search(self, expression));
+    }
+
+    fn bound_template(
+        &mut self,
+        expression: &TemplateExpression<'_>,
+        arguments: &'e [TypedArgument],
+    ) {
+        match expression.unwrapped() {
+            TemplateExpression::Placeholder(position) => {
+                if let Some(argument) = arguments.get(*position) {
+                    self.bound_argument(argument);
+                }
+            }
+            TemplateExpression::Reference { value, .. } => {
+                self.template_place(value, arguments);
+                self.bound_template(value, arguments);
+            }
+            TemplateExpression::Tuple(parts) | TemplateExpression::Array(parts) => {
+                for part in parts {
+                    self.bound_template(part, arguments);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn bound_argument(&mut self, argument: &'e TypedArgument) {
+        if matches!(argument.borrow, Borrow::Shared | Borrow::Mutable) {
+            self.borrowed(&argument.value);
+        } else {
+            self.bound(&argument.value);
+        }
+    }
+
+    fn template_place(
+        &mut self,
+        expression: &TemplateExpression<'_>,
+        arguments: &'e [TypedArgument],
+    ) {
+        match expression.unwrapped() {
+            TemplateExpression::Placeholder(position) => {
+                if let Some(argument) = arguments.get(*position) {
+                    self.place(LoanPlace::owner_at_the_root(&argument.value));
+                }
+            }
+            TemplateExpression::Field(owner)
+            | TemplateExpression::Index(owner, _)
+            | TemplateExpression::Reference { value: owner, .. }
+            | TemplateExpression::Unary(UnaryOperator::Dereference, owner) => {
+                self.template_place(owner, arguments);
             }
             _ => {}
         }

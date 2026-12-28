@@ -1,4 +1,4 @@
-use super::drop_scopes::{DropScopes, ScopeForm};
+use super::drop_scopes::{DropScopes, LeftValue, ScopeForm};
 use super::expression_walk::ExpressionWalk;
 use super::moved_value::MovedValue;
 use super::point_id::PointId;
@@ -18,7 +18,7 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
     pub fn walk(mut self, block: &'w TypedBlock, at: PointId) -> Walked {
         self.scopes().enter(ScopeForm::Block(block));
         let walked = self.items(block, at);
-        self.scopes().leave(&walked, block.tail());
+        self.scopes().leave(&walked, block.tail().into());
         walked
     }
 
@@ -36,7 +36,7 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
         self.scopes().note(ScopeNote::Discarded(value));
         self.scopes().enter(ScopeForm::Statement);
         let walked = self.walk.expr(value, at);
-        self.scopes().leave(&walked, None);
+        self.scopes().leave(&walked, LeftValue::Unused);
         walked
     }
 
@@ -48,7 +48,7 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
         let read = self.walk.expr(value, at);
         let bound = MovedValue::new(value).after(read, self.walk);
         self.walk.builder().define(bound.end, binder, &bound.held);
-        self.scopes().leave(&bound, None);
+        self.scopes().leave(&bound, LeftValue::Unused);
         self.scopes().declare(binder);
         Walked::at(bound.end)
     }

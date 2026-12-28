@@ -16,6 +16,12 @@ pub enum ScopeForm<'f> {
     Turns,
 }
 
+pub enum LeftValue<'v> {
+    Unused,
+    Of(&'v TypedExpr),
+    Assigned,
+}
+
 pub enum EndedScopes {
     InTurn,
     Every,
@@ -50,6 +56,12 @@ enum ScopeKind {
     Turns,
 }
 
+impl<'v> From<Option<&'v TypedExpr>> for LeftValue<'v> {
+    fn from(value: Option<&'v TypedExpr>) -> Self {
+        value.map_or(Self::Unused, Self::Of)
+    }
+}
+
 impl Default for DropScopes<'_> {
     fn default() -> Self {
         Self {
@@ -62,7 +74,12 @@ impl Default for DropScopes<'_> {
 
 impl<'w> DropScopes<'w> {
     pub fn note(&mut self, note: ScopeNote<'_>) {
-        self.notes.add(note, self.innermost().homes.owners);
+        let homes = self.innermost().homes;
+        let home = match note {
+            ScopeNote::Extended(_) => homes.locals,
+            _ => homes.owners,
+        };
+        self.notes.add(note, home);
     }
 
     pub fn enter(&mut self, form: ScopeForm<'_>) {
@@ -95,18 +112,22 @@ impl<'w> DropScopes<'w> {
         self.open[home].dropped.temporaries.push(held);
     }
 
-    pub fn leave(&mut self, left: &Walked, value: Option<&TypedExpr>) {
+    pub fn leave(&mut self, left: &Walked, value: LeftValue<'_>) {
         let Some(scope) = self.open.pop() else {
             return;
         };
         if scope.dropped.is_empty() {
             return;
         }
-        let discarded = value.is_none_or(|value| self.notes.discards(value));
-        let carried = if discarded {
-            Holdings::default()
-        } else {
+        let is_used = match value {
+            LeftValue::Unused => false,
+            LeftValue::Of(value) => !self.notes.discards(value),
+            LeftValue::Assigned => true,
+        };
+        let carried = if is_used {
             left.held.clone()
+        } else {
+            Holdings::default()
         };
         self.end(left.end, scope.dropped, carried);
     }

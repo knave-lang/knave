@@ -1,9 +1,11 @@
 use super::block_walk::BlockWalk;
-use super::drop_scopes::{DropScopes, ScopeForm};
+use super::drop_scopes::{DropScopes, LeftValue, ScopeForm};
 use super::expression_walk::ExpressionWalk;
+use super::extended_temporaries::ExtendedTemporaries;
 use super::holdings::Holdings;
 use super::loan_place::LoanPlace;
 use super::point_id::PointId;
+use super::scope_notes::ScopeNote;
 use super::walked::Walked;
 use crate::types::{TypedArm, TypedControl, TypedExpr, TypedMatch};
 
@@ -34,7 +36,7 @@ impl<'c, 'w> ControlWalk<'c, 'w> {
     fn alone(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
         self.scopes().enter(ScopeForm::Statement);
         let walked = self.walk.expr(value, at);
-        self.scopes().leave(&walked, Some(value));
+        self.scopes().leave(&walked, LeftValue::Of(value));
         walked
     }
 
@@ -60,16 +62,18 @@ impl<'c, 'w> ControlWalk<'c, 'w> {
     fn bound_apart(&mut self, matched: &'w TypedMatch, at: PointId) -> Walked {
         let arm = &matched.arms[0];
         self.scopes().enter(ScopeForm::Block(&arm.body));
+        let extended = ExtendedTemporaries::of(&matched.value, self.walk.rules());
+        self.scopes().note(ScopeNote::Extended(extended));
         self.scopes().enter(ScopeForm::Binding);
         let value = self.walk.expr(&matched.value, at);
         let bound = self.bound(arm, &matched.value, &value);
-        self.scopes().leave(&Walked::at(bound), None);
+        self.scopes().leave(&Walked::at(bound), LeftValue::Unused);
         self.body(arm, bound)
     }
 
     fn body(&mut self, arm: &'w TypedArm, at: PointId) -> Walked {
         let walked = BlockWalk::new(self.walk).items(&arm.body, at);
-        self.scopes().leave(&walked, arm.body.tail());
+        self.scopes().leave(&walked, arm.body.tail().into());
         walked
     }
 

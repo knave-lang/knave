@@ -16,16 +16,13 @@ impl<'w> NextTurn<'w> {
     pub fn values_from(&self, arguments: &[TypedArgument]) -> Option<Vec<usize>> {
         self.tail_calls
             .include(arguments)
-            .then(|| self.read_in_the_next_turn(arguments))
+            .then(|| self.assigned_to_parameters(arguments))
     }
 
-    fn read_in_the_next_turn(&self, arguments: &[TypedArgument]) -> Vec<usize> {
+    fn assigned_to_parameters(&self, arguments: &[TypedArgument]) -> Vec<usize> {
         (self.lambda.params.iter().zip(arguments).enumerate())
             .filter(|(_, (parameter, argument))| {
-                !matches!(parameter.ty, Type::Mut(..))
-                    && !argument.passes_local(parameter.binding)
-                    && (self.lambda.body.expressions())
-                        .any(|expr| expr.mentions_local(parameter.binding))
+                !matches!(parameter.ty, Type::Mut(..)) && !argument.passes_local(parameter.binding)
             })
             .map(|(position, _)| position)
             .collect()

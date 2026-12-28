@@ -1,0 +1,94 @@
+(defstruct guard
+  :name string)
+
+(impl destructor guard
+  (drop (g) (println "drop" (:name g))))
+
+(type weight (fn ((ref guard)) int))
+
+(defn weight (g)
+  (println "weight" (:name g))
+  (len (:name g)))
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs n)
+  (println "grown")
+  (push! xs n)
+  xs)
+
+(type size (fn ((ref (vec int))) int))
+
+(defn size (xs)
+  (println "size")
+  (len xs))
+
+(type fill-both!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill-both! (xs ys n)
+  (println "call")
+  (push! xs n)
+  (push! ys n)
+  n)
+
+(type fill-with!
+  (fn ((fn ((mut (vec int)) (mut (vec int)) int)
+         int)
+       (mut (vec int))
+       (mut (vec int)))
+    int))
+
+(defn fill-with! (fill! xs ys)
+  (fill! ys
+         (grown! xs
+                 (weight (ref (->guard :name (str "parameter")))))
+         (size ys)))
+
+(defstruct crates
+  :full (vec int)
+  :empty (vec int))
+
+(defn main ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (println (fill-both! (mut ys)
+                       (grown! (mut xs)
+                               (weight (ref (->guard :name (str "function")))))
+                       (size ys)))
+  (println (fill-both! (grown! (mut xs)
+                               (weight (ref (->guard :name (str "swapped")))))
+                       (mut ys)
+                       (size ys)))
+  (local fill!
+    (fn ((a (mut (vec int)))
+         (b (mut (vec int)))
+         (n int))
+      (println "call")
+      (push! a n)
+      (push! b n)
+      n))
+  (println (fill! (mut ys)
+                  (grown! (mut xs)
+                          (weight (ref (->guard :name (str "closure")))))
+                  (size ys)))
+  (println (fill-with! fill-both! (mut xs) (mut ys)))
+  (local held
+    (->crates :full (vec 1 2 3) :empty (vec)))
+  (println (fill-both! (mut (:full held))
+                       (grown! (mut (:empty held))
+                               (weight (ref (->guard :name (str "field")))))
+                       (size (:full held))))
+  (println (fill-both! (mut ys)
+                       (grown! (mut xs)
+                               (weight (ref (->guard :name (str "first")))))
+                       (+ (weight (ref (->guard :name (str "later"))))
+                          (size ys))))
+  (println (fill-both! (mut ys)
+                       (grown! (grown! (mut xs)
+                                       (weight (ref (->guard :name (str "inner")))))
+                               (weight (ref (->guard :name (str "outer")))))
+                       (size ys))))

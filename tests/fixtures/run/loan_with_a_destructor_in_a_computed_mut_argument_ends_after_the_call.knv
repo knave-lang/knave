@@ -1,0 +1,62 @@
+(defstruct lease
+  :of (ref (vec int)))
+
+(impl destructor lease
+  (drop (l) (println "end" (len (:of l)))))
+
+(type leased (fn ((ref lease)) int))
+
+(defn leased (l)
+  (println "leased")
+  (len (:of l)))
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs n)
+  (println "grown" n)
+  (push! xs n)
+  xs)
+
+(type same
+  (fn ((ref (vec int))) (ref (vec int))))
+
+(defn same (xs) xs)
+
+(type size (fn ((ref (vec int))) int))
+
+(defn size (xs)
+  (println "size")
+  (len xs))
+
+(type fill-both!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill-both! (xs ys n)
+  (println "call")
+  (push! xs n)
+  (push! ys n)
+  n)
+
+(defn main ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local zs (vec 1 2 3))
+  (println "a later argument reads the place"
+           (fill-both! (mut ys)
+                       (grown! (mut xs)
+                               (leased (ref (->lease :of (ref zs)))))
+                       (+ (size ys) (size zs))))
+  (println "a later argument changes the place"
+           (fill-both! (mut ys)
+                       (grown! (mut xs)
+                               (leased (ref (->lease :of (ref zs)))))
+                       (+ (size ys) (len (grown! (mut zs) 4)))))
+  (println "a later argument reads a place lent as mut"
+           (fill-both! (mut ys)
+                       (grown! (mut xs)
+                               (leased (ref (->lease :of (same (grown! (mut zs)
+                                                                       6))))))
+                       (+ (size ys) (size zs)))))

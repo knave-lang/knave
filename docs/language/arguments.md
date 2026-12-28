@@ -22,7 +22,7 @@ If a trait that Rust's prelude brings into every file has a method of that name,
 
 The call also names its trait when another trait in scope in the emitted Rust module has a method with a receiver and the same Rust name, because Rust could pick that trait's method: `(grade c)` emits `Shaped::grade(&c)` when a trait `graded` with a method `grade` is in scope too.
 
-A trait is in scope in a module that defines it, and in a module that calls one of its methods that have a receiver, because the emitter writes a Rust `use` of the trait there.
+A trait is in scope in a module that defines it, and in a module that calls one of its methods that have a receiver, because the emitter writes its `use` there.
 
 The method's name alone decides both cases, so the call names its trait even when the struct or enum does not implement the other trait.
 
@@ -30,7 +30,7 @@ On a value whose type comes from Rust, such as a number, text or a vector, the c
 
 On a value whose type is a type parameter, the call names its trait too, because Rust may give the parameter a method of the same name, through a bound such as `ord` or through `Into`, which every type has: `(size x)` emits `Measured::size(x)` for `x : (ref a)`.
 
-These rules are the same for a local, a parameter, a field and an indexed element, and for each receiver: a `self` method takes the value, as in `Shaped::abs(x)`, a `(ref self)` one takes `&x`, and a `(mut self)` one takes `&mut x`.
+These rules hold for a local, a parameter, a field and an indexed element: a `self` method takes the value, as in `Shaped::abs(x)`, a `(ref self)` one takes `&x`, and a `(mut self)` one takes `&mut x`.
 
 A call on a `(box shaped)` whose boxed value has the method passes that value, as in `Shaped::label(&*b)`.
 
@@ -46,13 +46,13 @@ A trait call evaluates its arguments first when one of them reads a place that a
 
 A receiver that the method takes by value, and a borrowed one that is not a local or a field, gets its own `let` before them, so the receiver still runs first: `let call_argument_0 = &crates[0];`.
 
-A `(mut self)` receiver counts as such an earlier argument when the call names its trait, because Rust starts a written `&mut` before the arguments: `(extend! c (size c))` emits `{ let call_argument_1 = c.size(); Grown::extend(&mut c, call_argument_1) }`.
+A `(mut self)` receiver counts as one when the call names its trait, because Rust starts a written `&mut` before the arguments: `(extend! c (size c))` emits `{ let call_argument_1 = c.size(); Grown::extend(&mut c, call_argument_1) }`.
 
-A method call starts that borrow after its arguments, so `(grow! c (size c))` stays `c.grow(c.size())`, and only an argument that changes the receiver, as in `(grow! c (grow! c 1))`, runs first.
+A method call starts that borrow after its arguments, so `(grow! c (size c))` stays `c.grow(c.size())`, and only one that changes the receiver, as in `(grow! c (grow! c 1))`, runs first.
 
 A temporary that one of those arguments lends gets its own `let` in the block.
 
-A `match` binds the arguments instead, because it keeps their temporaries until the statement ends, in three cases:
+A `match`, which keeps temporaries until the statement ends, binds the arguments in three cases:
 
 - The method's result may borrow from a computed argument.
 - A computed argument is an iterator or a function.
@@ -60,11 +60,11 @@ A `match` binds the arguments instead, because it keeps their temporaries until 
 
 That `match` gives a value around a function its parameter's type with `std::convert::identity`.
 
-A local or a field passed as `mut`, such as `(mut xs)`, stays in the call.
+A place passed as `mut`, such as `(mut xs)`, stays in the call.
 
 A template that writes `{0}` before a method may take its receiver by value, so its indexed element keeps the borrow: `"{0}.into_iter().count()"` on `(at rows 0)` emits `(&rows[0]).into_iter().count()`.
 
-The compiler does not check a marker against the method, so `"{&0}.into_iter().count()"` on `(at rows 0)` fails in rustc.
+No check compares a marker with the method, so `"{&0}.into_iter().count()"` on `(at rows 0)` fails in rustc.
 
 When the receiver's type in the template's signature is `(ref a)` with `a` a type variable, a written `(ref r)` receiver whose `r` is already a shared reference therefore passes `r`, and `a` is `r`'s referent when the referent has every trait the signature gives `a`, as Rust's method call picks it, even when an expected result type has already fixed `a`.
 
@@ -216,19 +216,21 @@ A call that mutably borrows a variable evaluates its other arguments first.
 
 A borrow has no side effect, so the observable order stays the same.
 
-A computed `mut` argument, such as `(grown! (mut xs) 1)`, runs before the call too when a later argument does: `(f! (mut ys) (grown! (mut xs) 1) (size ys))` runs `grown!` before `size`.
+A computed `mut` argument runs before the call too when a later argument does: `(f! (mut ys) (grown! (mut xs) 1) (size ys))` runs `grown!` before `size`.
 
-It also runs before the call when it uses a place that an earlier argument lends as `mut`, as in `(f! (mut ys) (grown! (mut xs) (len ys)))`.
+So does one that uses a place that an earlier argument lends as `mut`, as in `(f! (mut ys) (grown! (mut xs) (len ys)))`.
 
-It stays in the call when a later argument that runs before the call uses a place that its result borrows.
+A `match` binds it if it holds a temporary with a destructor, as in a trait method call, so the temporary drops after the call: `(f! (mut ys) (grown! (mut xs) (id-of (ref (make "a")))) (size ys))` emits `match grown(&mut xs, id_of(&make("a"))) { .. }`.
 
-In a call of a function or a closure, an argument that is not `mut` gets a `let` in three cases, together with each such argument before it:
+It stays in the call when a later argument that runs before the call uses a place that its result or such a temporary borrows.
+
+In a function or closure call, an argument that is not `mut` gets a `let` in three cases, together with each such argument before it:
 
 - A later argument that is not `mut`, or the argument itself, uses the place that a `mut` argument lends, as in `(fill! (mut xs) (fn (x) (+ x 1)) (len xs))`.
 - A later argument changes a `mut` parameter that the call passes on, as in `(view-count! s (fn (x) (+ x 1)) (grown! xs (bump! s)))`.
 - A later argument, or the argument itself, uses the closure that is called, and the closure changes what it captures, as in `(add! 1 (fn (x) (+ x 1)) (add! 2 inc 3))`.
 
-Otherwise, an argument that names or writes a function stays in the call, because a `let` would lose the type of its parameter: `(view! (mut ys) trim (grown! (mut xs) (len ys)))` emits `let call_argument_2 = ..;` before `view(&mut ys, |argument_0: &str| argument_0.trim(), call_argument_2)`.
+Otherwise, an argument that names or writes a function stays in the call, because a `let` would lose its type: `(view! (mut ys) trim (grown! (mut xs) (len ys)))` emits `let call_argument_2 = ..;` before `view(&mut ys, |argument_0: &str| argument_0.trim(), call_argument_2)`.
 
 A trait method call always keeps such an argument.
 
@@ -240,11 +242,11 @@ In a `match`, only the used ones do, unless one borrows from those forms.
 
 An argument that builds a value around a function gets a `let` with the type of its parameter: `(fill! (mut xs) (some (fn (x) (+ x 1))) (len xs))` emits `let call_argument_1: Option<fn(i64) -> i64> = Some(|x: i64| x + 1);`.
 
-That type holds the borrow that the compiler infers for the parameter: `let call_argument_1: &Option<fn(i64) -> i64> = &Some(inc);` for a `fill!` with no written type, and `&Vec<fn(i64) -> i64>` for a parameter `&[fn(i64) -> i64]`, which Rust coerces at the call.
+That type holds the borrow inferred for the parameter: `let call_argument_1: &Option<fn(i64) -> i64> = &Some(inc);` for a `fill!` with no written type, and `&Vec<fn(i64) -> i64>` for a parameter `&[fn(i64) -> i64]`, which Rust coerces at the call.
 
-In a call of a function or a closure, that `let` has no type when Rust finds the type alone, as in `(fill-each! (mut xs) (vec inc (fn (x) (* x 2))) (len xs))`.
+In a function or closure call, that `let` has no type when Rust finds it alone, as in `(fill-each! (mut xs) (vec inc (fn (x) (* x 2))) (len xs))`.
 
-Two fields of one struct are two places, so `(f! (mut (:a s)) (grown! (mut (:b s)) 1))` emits `f(&mut s.a, grown(&mut s.b, 1))`, with no `let`.
+Two fields are two places, so `(f! (mut (:a s)) (grown! (mut (:b s)) 1))` emits `f(&mut s.a, grown(&mut s.b, 1))`, with no `let`.
 
 A call that passes a `mut` parameter on to a `mut` parameter evaluates first each later argument that passes the same parameter to a `mut` parameter, so `(f! s (bump! s))` emits `let call_argument_1 = bump(s);` before `f(s, call_argument_1)`.
 

@@ -7,21 +7,21 @@ use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{PassedCall, Type, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
 
-pub(super) struct HeldLoans<'p> {
+pub struct HeldLoans<'p> {
     program: &'p TypedProgram,
     ties: OnceCell<ResultTies<'p>>,
 }
 
 impl<'p> HeldLoans<'p> {
-    pub(super) fn new(program: &'p TypedProgram) -> Self {
+    pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
             ties: OnceCell::new(),
         }
     }
 
-    pub(super) fn of_mutable_value<'e>(&self, value: &'e TypedExpr) -> Vec<HeldLoan<'e>> {
-        self.held_by(value, ReferenceKind::Mutable)
+    pub fn are_broken(&self, holder: &TypedExpr, later: &TypedExpr) -> bool {
+        (self.held_by(holder, ReferenceKind::Mutable).iter()).any(|loan| loan.is_broken_by(later))
     }
 
     fn held_by<'e>(&self, value: &'e TypedExpr, kind: ReferenceKind) -> Vec<HeldLoan<'e>> {
@@ -41,6 +41,7 @@ impl<'p> HeldLoans<'p> {
         let parts = match (&value.kind, PassedCall::of(value)) {
             (_, Some(call)) => return self.arguments_held_by_the_result(call, kind),
             (TypedExprKind::Control(control @ TypedControl::If(..)), _) => control.results(),
+            (TypedExprKind::Borrow(borrowed, lent), _) => return vec![(lent, *borrowed)],
             _ => value.children(),
         };
         parts.into_iter().map(|part| (part, kind)).collect()
@@ -71,6 +72,7 @@ impl<'p> HeldLoans<'p> {
     fn kind_lent_to(parameter: Option<&Type>, result: ReferenceKind) -> ReferenceKind {
         match parameter {
             Some(Type::Ref(..)) => ReferenceKind::Shared,
+            Some(Type::Mut(..)) => ReferenceKind::Mutable,
             _ => result,
         }
     }

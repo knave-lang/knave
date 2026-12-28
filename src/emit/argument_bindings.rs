@@ -25,23 +25,29 @@ impl ArgumentBindings {
         call: PassedCall,
         written: &mut dyn CallArguments,
     ) -> Self {
-        let mut bindings = Self::default();
+        let mut bindings = Self::started_for(early);
         for (position, argument) in call.arguments.iter().enumerate() {
-            if !early.include(position) {
+            let Some(scope) = early.scope_of(position) else {
                 (bindings.passed).push(written.in_the_call(position, argument));
-            } else if let Some(preceded) = written.function_after_statements(&argument.value) {
-                bindings.run(Self::step_before(
-                    &preceded,
-                    early.scope(),
-                    written.writer(),
-                ));
+                continue;
+            };
+            if let Some(preceded) = written.function_after_statements(&argument.value) {
+                bindings.run(Self::step_before(&preceded, scope, written.writer()));
                 let function = argument.with_expression(preceded.function().clone());
                 (bindings.passed).push(written.in_the_call(position, &function));
             } else {
                 let bound = BoundArgument::at(position, call, written);
-                bindings.run(bound.step(early.scope(), written));
+                bindings.run(bound.step(scope, written));
                 bindings.passed.push(bound.name());
             }
+        }
+        bindings
+    }
+
+    fn started_for(early: &EarlyArguments) -> Self {
+        let mut bindings = Self::default();
+        if early.need_a_block() {
+            bindings.run(EarlyStep::Block(Vec::new()));
         }
         bindings
     }

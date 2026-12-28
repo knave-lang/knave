@@ -64,11 +64,9 @@ impl<'a> ConflictingArguments<'a> {
         (early.iter().enumerate())
             .filter(|(_, computed)| self.takes_mutably(**computed))
             .any(|(order, computed)| {
-                let loans = held.of_mutable_value(&self.arguments[*computed].value);
-                early[order + 1..].iter().any(|later| {
-                    let later = &self.arguments[*later].value;
-                    loans.iter().any(|loan| loan.is_broken_by(later))
-                })
+                let computed = &self.arguments[*computed].value;
+                (early[order + 1..].iter())
+                    .any(|later| held.are_broken(computed, &self.arguments[*later].value))
             })
     }
 

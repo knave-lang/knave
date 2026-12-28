@@ -1,6 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use super::conflicting_arguments::ConflictingArguments;
+use super::early_positions::EarlyPositions;
 use super::held_loans::HeldLoans;
 use crate::core::BindingId;
 use crate::types::{PassedCall, TypedExprKind, TypedLeaf};
@@ -20,14 +21,17 @@ impl<'a> PlainCallArguments<'a> {
         }
     }
 
-    pub(super) fn bound_early(&self, held: &HeldLoans) -> Vec<usize> {
+    pub(super) fn bound_early(&self, held: &HeldLoans) -> EarlyPositions {
         let taken = self.taken_beside_a_loan();
         let last = (taken.last().copied()).max(self.conflicts.last_behind_a_loan());
         let in_order = Self::up_to(last, self.conflicts.movable_beside(&taken));
+        let beside_a_loan = EarlyPositions::only_beside_a_loan(taken);
         if self.conflicts.break_a_held_loan(&in_order, held) {
-            taken
+            beside_a_loan
         } else {
-            in_order
+            let mut taken_mutably = in_order.clone();
+            taken_mutably.retain(|position| self.conflicts.takes_mutably(*position));
+            beside_a_loan.in_order_with(in_order, taken_mutably)
         }
     }
 

@@ -5,6 +5,7 @@ mod visible_drops;
 use visible_drops::VisibleDrops;
 
 use super::given_function::GivenFunction;
+use crate::ownership::block_calls::HeldLoans;
 use crate::types::{OpaqueTypes, PassedCall, Type, TypedExprKind, TypedProgram};
 
 pub(super) struct LendingArguments<'a> {
@@ -23,7 +24,24 @@ impl<'a> LendingArguments<'a> {
             || self.drop_a_temporary_visibly(movable)
     }
 
-    fn drop_a_temporary_visibly(&self, positions: &[usize]) -> bool {
+    pub(super) fn keep_a_broken_loan(&self, kept: &[usize], early: &[usize]) -> bool {
+        (kept.iter()).any(|holder| {
+            (early.iter())
+                .filter(|later| *later > holder)
+                .any(|later| self.keeps_a_loan_broken_by(*holder, *later))
+        })
+    }
+
+    fn keeps_a_loan_broken_by(&self, holder: usize, later: usize) -> bool {
+        let later = &self.call.arguments[later].value;
+        let loans = HeldLoans::new(self.program);
+        VisibleDrops::among(self.program, |temporary| {
+            self.may_lend(&temporary.ty) && loans.are_broken(temporary, later)
+        })
+        .follow_argument(self.call, holder)
+    }
+
+    pub(super) fn drop_a_temporary_visibly(&self, positions: &[usize]) -> bool {
         let drops = VisibleDrops::new(self.program);
         (positions.iter()).any(|position| drops.follow_argument(self.call, *position))
     }

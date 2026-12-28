@@ -23,6 +23,7 @@ use super::function_borrow::FunctionBorrow;
 use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::item_store::ItemStore;
+use super::lending_arguments::LendingArguments;
 use super::let_annotation::LetAnnotation;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::locals::LocalNames;
@@ -1414,7 +1415,8 @@ impl<'a> ExpressionEmitter<'a> {
             CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
             CallForm::BlockOfArguments(early) => {
                 self.locals.enter();
-                let early = EarlyArguments::of_plain_call(early);
+                let lending = LendingArguments::new(self.program, call);
+                let early = EarlyArguments::of_plain_call(&lending, early);
                 let mut written = PlainArguments::new(self.program, self, callee);
                 let bindings = ArgumentBindings::of(&early, call, &mut written);
                 let code = bindings.around(|passed| self.call_code(callee, passed));

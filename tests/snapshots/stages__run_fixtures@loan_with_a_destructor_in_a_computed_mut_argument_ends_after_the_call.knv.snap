@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/loan_with_a_destructor_in_a_computed_mut_argument_ends_after_the_call.knv
+---
+leased
+grown3
+size
+size
+call
+end3
+a later argument reads the place5
+size
+grown4
+leased
+grown4
+call
+end4
+a later argument changes the place7
+size
+size
+grown6
+leased
+grown5
+call
+end5
+a later argument reads a place lent as mut8

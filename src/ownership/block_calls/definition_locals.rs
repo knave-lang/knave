@@ -81,7 +81,7 @@ impl<'p> DefinitionLocals<'p> {
             return CallForm::Template(template);
         }
         let early = PlainCallArguments::of(call, &self.mutable).bound_early(&self.held_loans);
-        if early.is_empty() {
+        if early.are_none() {
             CallForm::Plain
         } else {
             CallForm::BlockOfArguments(early)

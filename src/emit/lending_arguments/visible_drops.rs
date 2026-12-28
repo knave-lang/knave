@@ -8,14 +8,23 @@ pub(super) struct VisibleDrops<'p> {
     program: &'p TypedProgram,
     plain: PlainValues<'p>,
     taken: TakenArguments<'p>,
+    counted: Box<dyn Fn(&TypedExpr) -> bool + 'p>,
 }
 
 impl<'p> VisibleDrops<'p> {
     pub(super) fn new(program: &'p TypedProgram) -> Self {
+        Self::among(program, |_| true)
+    }
+
+    pub(super) fn among(
+        program: &'p TypedProgram,
+        counted: impl Fn(&TypedExpr) -> bool + 'p,
+    ) -> Self {
         Self {
             program,
             plain: PlainValues::new(program),
             taken: TakenArguments::new(program),
+            counted: Box::new(counted),
         }
     }
 
@@ -48,7 +57,7 @@ impl<'p> VisibleDrops<'p> {
     }
 
     fn is_visible_temporary(&self, value: &TypedExpr) -> bool {
-        !value.is_place() && !self.plain.include(value)
+        !value.is_place() && !self.plain.include(value) && (self.counted)(value)
     }
 
     fn lends(&self, call: PassedCall, position: usize) -> bool {

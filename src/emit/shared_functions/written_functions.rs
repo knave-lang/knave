@@ -5,7 +5,7 @@ use super::type_places::TypePlaces;
 use crate::core::BindingId;
 use crate::emit::item_kind::ItemKind;
 use crate::emit::plan::EmitPlan;
-use crate::ownership::Subtree;
+use crate::ownership::{LambdaAddress, Subtree};
 use crate::types::{
     PassedCall, Type, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
 };
@@ -56,7 +56,8 @@ impl<'a> WrittenFunctions<'a> {
 
     fn of_closure(closure: &TypedExpr, lambda: &TypedLambda) -> Option<HeldFunctions> {
         let captures_nothing = Subtree::first_capture(closure).is_none();
-        captures_nothing.then(|| HeldFunctions::bare(FunctionSource::Closure(lambda)))
+        captures_nothing
+            .then(|| HeldFunctions::bare(FunctionSource::Closure(LambdaAddress::of(lambda))))
     }
 
     fn takes_no_borrow(lambda: &TypedLambda) -> bool {

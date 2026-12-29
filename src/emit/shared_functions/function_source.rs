@@ -1,8 +1,8 @@
 use crate::core::BindingId;
-use crate::types::TypedLambda;
+use crate::ownership::LambdaAddress;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum FunctionSource {
     Named(BindingId),
-    Closure(*const TypedLambda),
+    Closure(LambdaAddress),
 }

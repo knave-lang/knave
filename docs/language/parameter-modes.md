@@ -18,6 +18,8 @@ When every function given for `f` takes only a borrow, a second use of `x` is on
 
 The `(mut _)` help appears only when that edit alone type-checks. Otherwise the help is the usual `clone`, as when a caller passes `x` a new value such as `(vec 1)`, one call passes the value twice, or `twice` also passes `x` to a definition whose parameter has no written type.
 
+A closure bound to a name, as in `(local add (fn (v) (push! v 1)))`, takes `v` by value in its type, so `(twice add xs)` also gets the `clone` help. A closure written in the call, or one whose parameter is written `(v (mut _))`, keeps the `(mut _)` help.
+
 The moves of a caller's value into such an `x` report nothing beside that error. If `x` itself has no second use, the first of them reports it, with the same help.
 
 A `(mut xs)` passed to a parameter that is owned only because the body passes it on to such an `x` is an `L0506` with the same help, and only when no `L0501` gives that help.

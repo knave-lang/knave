@@ -1,0 +1,99 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_to_a_closure_bound_to_a_local.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/value_lent_to_a_closure_bound_to_a_local.knv:3:6
+  |
+2 |   (f x)
+  |      - value moved here
+3 |   (f x))
+  |      ^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+2 -   (f x)
+2 +   (f (clone x))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+ --> check/value_lent_to_a_closure_bound_to_a_local.knv:7:10
+  |
+6 |   (f x)
+  |      - value moved here
+7 |   (push! x 2)
+  |          ^ value used here after it moved
+  |
+  = help: change the value in place instead of moving it, so both uses see the change
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_to_a_closure_bound_to_a_local.knv:12:6
+   |
+11 |   (f x)
+   |      - value moved here
+12 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: write the type of `x` as a borrow, because every function that `read-twice` passes it to only reads it
+   |
+10 - (defn read-twice (f x)
+10 + (defn read-twice (f (x (ref _)))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `changed`
+  --> check/value_lent_to_a_closure_bound_to_a_local.knv:23:17
+   |
+ 2 |   (f x)
+   |      - `change-twice!` owns `x` because of this use
+...
+22 |   (change-twice! add-one! changed)
+   |                           ------- value moved here
+23 |   (println (len changed))
+   |                 ^^^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+22 -   (change-twice! add-one! changed)
+22 +   (change-twice! add-one! (clone changed))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `grown`
+  --> check/value_lent_to_a_closure_bound_to_a_local.knv:28:17
+   |
+ 6 |   (f x)
+   |      - `show-and-grow!` owns `x` because of this use
+...
+27 |   (show-and-grow! show grown)
+   |                        ----- value moved here
+28 |   (println (len grown))
+   |                 ^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+27 -   (show-and-grow! show grown)
+27 +   (show-and-grow! show (clone grown))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `written`
+  --> check/value_lent_to_a_closure_bound_to_a_local.knv:36:17
+   |
+15 |   (f x)
+   |      - `change-as-written!` owns `x` because of this use
+...
+35 |   (change-as-written! add-two! written)
+   |                                ------- value moved here
+36 |   (println (len written)))
+   |                 ^^^^^^^ value used here after it moved
+   |
+help: write the type of `x` as a borrow, because every function that `change-as-written!` passes it to borrows it
+   |
+14 - (defn change-as-written! (f x)
+14 + (defn change-as-written! ((f (fn-mut ((mut _)) _)) (x (mut _)))
+   |
+   = note: run `knave doc L0501` for an explanation

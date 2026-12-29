@@ -10,6 +10,7 @@ mod lent_parameters;
 mod mode_mismatch;
 mod mutable_places;
 mod parameter_place;
+mod taken_mode;
 mod written_modes;
 
 pub use function_modes::FunctionModes;

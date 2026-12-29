@@ -3,8 +3,8 @@ use rustc_hash::FxHashMap;
 use super::argument_passes::ArgumentPasses;
 use super::function_modes::FunctionModes;
 use super::parameter_place::ParameterPlace;
+use super::taken_mode::TakenMode;
 use crate::core::BindingId;
-use crate::ownership::functions::ParamMode;
 use crate::ownership::named_callee::NamedCallee;
 use crate::types::{TypedArgument, TypedExpr, TypedExprKind, TypedProgram};
 
@@ -51,9 +51,9 @@ impl<'p> LentParameters<'p> {
             .any(|taker| self.modes.is_inferred(taker))
     }
 
-    pub fn mode_taken_by(&self, function: &TypedExpr, position: usize) -> Option<ParamMode> {
+    pub fn mode_taken_by(&self, function: &TypedExpr, position: usize) -> Option<TakenMode> {
         if let TypedExprKind::Fn(lambda) = &function.kind {
-            return self.modes.closure_mode(lambda, position);
+            return (self.modes.closure_mode(lambda, position)).map(TakenMode::AsLent);
         }
         let function = NamedCallee::of(function)?;
         self.modes.mode_at(ParameterPlace { function, position })

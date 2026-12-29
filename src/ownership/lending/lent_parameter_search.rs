@@ -3,8 +3,8 @@ use rustc_hash::FxHashSet;
 use super::lent_parameter::{Lender, LentParameter};
 use super::lent_parameters::LentParameters;
 use super::parameter_place::ParameterPlace;
+use super::taken_mode::TakenMode;
 use crate::core::BindingId;
-use crate::ownership::functions::ParamMode;
 use crate::ownership::named_callee::NamedCallee;
 use crate::types::TypedExpr;
 
@@ -12,7 +12,7 @@ pub struct LentParameterSearch<'s> {
     parameters: &'s LentParameters<'s>,
     followed: FxHashSet<BindingId>,
     followed_functions: FxHashSet<ParameterPlace>,
-    modes: Vec<ParamMode>,
+    modes: Vec<TakenMode>,
     lenders: Vec<Lender>,
 }
 

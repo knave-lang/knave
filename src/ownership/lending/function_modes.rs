@@ -1,4 +1,5 @@
 use super::parameter_place::ParameterPlace;
+use super::taken_mode::TakenMode;
 use crate::core::BindingId;
 use crate::ownership::functions::{FunctionTable, ParamMode};
 use crate::ownership::inferred_modes::InferredModes;
@@ -44,16 +45,28 @@ impl<'p> FunctionModes<'p> {
             .is_some_and(|slot| slot.inferable)
     }
 
-    pub fn mode_at(&self, place: ParameterPlace) -> Option<ParamMode> {
+    pub fn mode_at(&self, place: ParameterPlace) -> Option<TakenMode> {
         match self.parameter_at(place) {
-            Some(parameter) => self.inferred.modes().get(&parameter).copied(),
-            None => self.closure_mode(&self.functions.get(place.function)?.lambda, place.position),
+            Some(parameter) => {
+                (self.inferred.modes().get(&parameter).copied()).map(TakenMode::AsLent)
+            }
+            None => self.local_closure_mode(place),
         }
     }
 
     pub fn closure_mode(&self, lambda: &TypedLambda, position: usize) -> Option<ParamMode> {
         let parameter = lambda.params.get(position)?;
         Some((self.inference).closure_parameter_mode(lambda, parameter, self.inferred.modes()))
+    }
+
+    fn local_closure_mode(&self, place: ParameterPlace) -> Option<TakenMode> {
+        let closure = &self.functions.get(place.function)?.lambda;
+        let mode = self.closure_mode(closure, place.position)?;
+        let parameter = closure.params.get(place.position)?;
+        Some(match ParamMode::of_reference(&parameter.ty) {
+            Some(_) => TakenMode::AsLent(mode),
+            None => TakenMode::TypedByValue(mode),
+        })
     }
 
     pub fn owning_uses(&self, parameter: BindingId, function: BindingId) -> Vec<Span> {

@@ -77,6 +77,18 @@ mod tests {
     }
 
     #[test]
+    fn an_argument_that_a_text_repeats_in_a_loop_is_deferred() {
+        for text in [
+            "while {0} {{ {1}; }}",
+            "for item in {0} {{ {1}; }}",
+            "loop {{ {0}; {1}; }}",
+        ] {
+            let template = DeferralFixture::template(text, &[]);
+            assert!(DeferredArguments::of(&template).defers(1), "{text}");
+        }
+    }
+
+    #[test]
     fn an_argument_that_every_text_runs_once_is_not_deferred() {
         let template = DeferralFixture::template("{0} + {1}", &["{0}.map(|x| {1})"]);
         assert!(!DeferredArguments::of(&template).defers(0));

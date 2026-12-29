@@ -1,0 +1,43 @@
+(def stop!
+  (rust "std::process::exit(2)" (fn () int)))
+
+(defstruct counter
+  :v int)
+
+(type own-items (fn ((vec int)) int))
+
+(defn own-items (v) (len v))
+
+(type counted
+  (fn ((ref (vec int)) int) int))
+
+(defn counted (items count)
+  (+ (len items) count))
+
+(type add! (fn ((mut int) int) unit))
+
+(defn add! (n more)
+  (set! n (+ (deref n) more)))
+
+(defn main ()
+  (local v (vec 1 2 3))
+  (println (counted v
+                    (if (> (len v) 3)
+                      (do (println (own-items v)) (stop!))
+                      1)))
+  (local n 1)
+  (local r (mut n))
+  (local k
+    (if (> (deref r) 5)
+      (do (println (+ n 1)) (stop!))
+      1))
+  (add! r k)
+  (println n)
+  (local c (->counter 1))
+  (local field (mut (:v c)))
+  (local more
+    (if (> (deref field) 5)
+      (do (println (+ (:v c) 1)) (stop!))
+      1))
+  (add! field more)
+  (println (:v c)))

@@ -77,9 +77,17 @@ impl<'p> PlainDrop<'p> {
             Type::Generic(_) if self.copy.is_copy(ty) => DropEffect::Plain,
             Type::Generic(_) => DropEffect::Unknown,
             Type::Named(..) if !reached.insert(ty.clone()) => DropEffect::Plain,
-            Type::Named(..) if self.has_destructor(ty) => DropEffect::RunsDestructor,
-            Type::Named(..) if self.copy.is_copy(ty) => DropEffect::Plain,
-            Type::Named(..) => self.remembered_effect_of_parts(ty, reached),
+            Type::Named(..) => self.effect_of_named(ty, reached),
+        }
+    }
+
+    fn effect_of_named(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> DropEffect {
+        if self.has_destructor(ty) {
+            DropEffect::RunsDestructor
+        } else if self.copy.is_copy(ty) {
+            DropEffect::Plain
+        } else {
+            self.remembered_effect_of_parts(ty, reached)
         }
     }
 

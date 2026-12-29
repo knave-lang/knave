@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use super::expansion_limit::ExpansionLimit;
+use super::expression::pattern_heads::PatternHeads;
 use super::failed_definition::DeclaredName;
 use super::macro_call_lookup::MacroCallLookup;
 use super::problems::ExpandProblems;
@@ -190,7 +191,7 @@ impl NameComparison for Expander<'_> {
     }
 
     fn is_pattern_head(&self, head: &Symbol) -> bool {
-        self.resolve_pattern_head_use(head)
+        PatternHeads::new(self).resolve_use(head)
     }
 }
 

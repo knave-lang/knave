@@ -2168,10 +2168,8 @@ impl<'a> ExpressionEmitter<'a> {
         let test = PrefixedCode::of("!", self.expr(test)).into_head();
         let mut fragments = vec![Fragment::Text("if ".to_string())];
         fragments.extend(test.fragments);
-        fragments.push(Fragment::Text(" {".to_string()));
-        fragments.push(Fragment::Indented(self.branch(branch)));
-        fragments.push(Fragment::Newline);
-        fragments.push(Fragment::Text("}".to_string()));
+        fragments.push(Fragment::Text(" ".to_string()));
+        fragments.extend(Fragment::braced(self.branch(branch)));
         Code::block(fragments)
     }
 

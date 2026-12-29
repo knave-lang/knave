@@ -41,11 +41,6 @@ impl PrecededCode {
         contents.extend(self.code.fragments);
         Code::block(Fragment::braced(contents))
     }
-
-    pub fn into_plain_code(self) -> Code {
-        debug_assert!(self.statements.is_empty());
-        self.code
-    }
 }
 
 #[cfg(test)]
@@ -88,7 +83,7 @@ mod tests {
 
     #[test]
     fn gives_back_its_plain_code() {
-        let code = PrecededCode::plain(Code::atom("total")).into_plain_code();
+        let code = PrecededCode::plain(Code::atom("total")).into_body();
         assert_eq!(code.text(), "total");
     }
 }

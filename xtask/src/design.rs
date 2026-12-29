@@ -206,9 +206,7 @@ mod tests {
     use std::ops::Range;
 
     use super::DesignRules;
-    use crate::fork_point::ForkPoint;
-    use crate::git::Git;
-    use crate::ratchet_gate::RatchetGate;
+    use crate::ratchet_gate::RatchetGateFixture;
     use crate::temporary_repository::TemporaryRepository;
 
     struct FolderBranch {
@@ -240,14 +238,7 @@ mod tests {
         }
 
         fn refusals(&self) -> String {
-            let root = self.repository.root();
-            let fork_point = ForkPoint::resolve(&Git::new(root), "HEAD").expect("HEAD resolves");
-            RatchetGate::new(root, fork_point)
-                .checks(&[&DesignRules])
-                .expect("the gate measures")
-                .iter()
-                .map(|check| check.details())
-                .collect()
+            RatchetGateFixture::refusals(self.repository.root(), &DesignRules)
         }
     }
 

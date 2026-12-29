@@ -1,5 +1,7 @@
 use super::lexeme::Lexeme;
 use super::lexeme_trail::LexemeTrail;
+use super::match_arm::MatchArm;
+use super::pattern_bars::PatternBars;
 use super::template_point::TemplatePoint;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -18,6 +20,9 @@ pub(super) enum TemplateRegion {
     WhileLetValue,
     BranchHead,
     BranchLetPattern,
+    MatchHead,
+    Arm(MatchArm),
+    Guard(PatternBars),
 }
 
 impl TemplateRegion {
@@ -28,8 +33,9 @@ impl TemplateRegion {
     const IN: Lexeme<'static> = Lexeme::Word("in");
     const LET: Lexeme<'static> = Lexeme::Word("let");
 
-    pub fn before(self, lexeme: Lexeme<'_>) -> Self {
+    pub fn before(self, lexeme: Lexeme<'_>, trail: &LexemeTrail<'_>) -> Self {
         match self {
+            Self::Arm(arm) => Self::Arm(arm.before(lexeme, trail)),
             Self::ClosureHead { start } => Self::closure_head_before(lexeme, start),
             Self::ClosureHeadThenMinus { start } => Self::closure_minus_before(lexeme, start),
             _ => self.loop_head_before(lexeme),
@@ -65,7 +71,8 @@ impl TemplateRegion {
     pub fn closes_with(self, symbol: char) -> bool {
         matches!(
             self,
-            Self::Bracket { closer } | Self::DeferredBlock { closer, .. } if closer == symbol
+            Self::Bracket { closer }
+                | Self::DeferredBlock { closer, .. } if closer == symbol
         )
     }
 
@@ -87,6 +94,7 @@ impl TemplateRegion {
                 | Self::WhileCondition { .. }
                 | Self::WhileLetValue
                 | Self::BranchHead
+                | Self::MatchHead
         )
     }
 

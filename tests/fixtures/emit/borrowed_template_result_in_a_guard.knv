@@ -1,0 +1,43 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def verdict
+  (rust "if {0}.len() > 0 {{ \"yes\" }} else if {0}.is_empty() {{ \"no\" }} else {{ \"x\" }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(def points-in-a-loop
+  (rust "{{ let mut t = 0; for i in 0..2 {{ t += match i {{ 0 | 1 if {0}.len() > 0 => 5, _ => 1 }}; }} t }}"
+    (fn ((ref str)) usize)))
+
+(def matches-in-a-loop
+  (rust "{{ let mut t = 0; for i in 0..2 {{ if !matches!((i, 0), (0, _) | (_, 0) if {0}.len() > 5) {{ t += 1; }} }} t }}"
+    (fn ((ref str)) usize)))
+
+(def points-of-one-pattern
+  (rust "{{ let mut t = 0; for i in 0..2 {{ t += match i {{ 0 if {0}.len() > 0 => 5, _ => 1 }}; }} t }}"
+    (fn ((ref str)) usize)))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text) (str text))
+
+(defn after-alternatives ()
+  (println (points-in-a-loop (verdict (as-str (announced "k")))))
+  (println (points-in-a-loop (longer (as-str (announced "k")) "l"))))
+
+(defn in-a-matches-macro ()
+  (println (matches-in-a-loop (verdict (as-str (announced "k")))))
+  (println (matches-in-a-loop (longer (as-str (announced "k")) "l"))))
+
+(defn after-one-pattern ()
+  (println (points-of-one-pattern (verdict (as-str (announced "k")))))
+  (println (points-of-one-pattern (longer (as-str (announced "k")) "l"))))
+
+(defn main ()
+  (after-alternatives)
+  (in-a-matches-macro)
+  (after-one-pattern))

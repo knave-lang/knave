@@ -15,6 +15,7 @@ impl ScannedPlaceholders {
         for body in self.bodies_from(condition) {
             *body = PlaceholderBody {
                 assigns_again: true,
+                is_deferred: true,
                 ..around
             };
         }

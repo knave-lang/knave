@@ -468,4 +468,69 @@ mod tests {
             "loop {{ let owner; log(\"{{\"); f({0}); }}"
         );
     }
+
+    #[test]
+    fn a_guard_after_alternatives_assigns_its_owner_again() {
+        for arm in [
+            "0 | 1",
+            "(0, _) | (_, 0)",
+            "Some(0 | 1)",
+            "| 0 | 1",
+            "7 => {{ 2 }} 0 | 1",
+            "7 => 'a: {{ 2 }} 0 | 1",
+            "7 => if a {{ 2 }} else {{ 3 }} 0 | 1",
+            "7 => a | b, 0 | 1",
+        ] {
+            assert_eq!(
+                OwnersFixture::with_owner(&format!(
+                    "loop {{{{ match n {{{{ {arm} if {{0}} => 5, _ => 1 }}}} }}}}"
+                )),
+                format!(
+                    "loop {{{{ let mut owner; match n {{{{ {arm} if {{0}} => 5, _ => 1 }}}} }}}}"
+                )
+            );
+        }
+    }
+
+    #[test]
+    fn an_argument_that_runs_at_most_once_in_a_match_assigns_its_owner_once() {
+        for arm in [
+            "0 if {0}",
+            "| 0 if {0}",
+            "0 | 1 => {0}, _ if false",
+            "0 | 1 => 2, 7 if {0}",
+            "0 | 1 => {{ 2 }} 7 if {0}",
+            "7 => {{ a }}.or(b | c) == {0}, _ if false",
+            "7 => {{ a }}? | {0}, _ if false",
+            "7 => a | if b {{ {0} }} else {{ c }}, _ if false",
+            "7 if a | b | {0}",
+        ] {
+            assert_eq!(
+                OwnersFixture::with_owner(&format!(
+                    "loop {{{{ match n {{{{ {arm} => 5, _ => 1 }}}} }}}}"
+                )),
+                format!("loop {{{{ let owner; match n {{{{ {arm} => 5, _ => 1 }}}} }}}}")
+            );
+        }
+    }
+
+    #[test]
+    fn a_guard_of_a_pattern_macro_assigns_its_owner_again() {
+        for macro_name in ["matches!", "assert_matches!", "debug_assert_matches!"] {
+            assert_eq!(
+                OwnersFixture::with_owner(&format!(
+                    "loop {{{{ {macro_name}(n, 0 | 1 if {{0}}) }}}}"
+                )),
+                format!("loop {{{{ let mut owner; {macro_name}(n, 0 | 1 if {{0}}) }}}}")
+            );
+        }
+    }
+
+    #[test]
+    fn a_macro_without_a_pattern_has_no_guard() {
+        assert_eq!(
+            OwnersFixture::with_owner("loop {{ call!(n, 0 | 1, if {0} {{ 1 }} else {{ 2 }}) }}"),
+            "loop {{ let owner; call!(n, 0 | 1, if {0} {{ 1 }} else {{ 2 }}) }}"
+        );
+    }
 }

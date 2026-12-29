@@ -1,0 +1,99 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def verdict
+  (rust "if {0}.len() > 0 {{ \"yes\" }} else if {0}.is_empty() {{ \"no\" }} else {{ \"x\" }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(def points-in-a-closure
+  (rust "Some(1).map_or(0, |i| match i {{ 0 | 1 if {0}.len() > 0 => 5, _ => 1 }})"
+    (fn ((ref str)) usize)))
+
+(def points-in-a-loop
+  (rust "{{ let mut t = 0; for i in 0..2 {{ t += match i {{ 0 | 1 if {0}.len() > 0 => 5, _ => 1 }}; }} t }}"
+    (fn ((ref str)) usize)))
+
+(def points-of-a-pair
+  (rust "{{ let mut t = 0; for i in 0..2 {{ t += match (i, 0) {{ (0, _) | (_, 0) if {0}.len() > 5 => 5, _ => 1 }}; }} t }}"
+    (fn ((ref str)) usize)))
+
+(def points-of-an-inner-pattern
+  (rust "{{ let mut t = 0; for i in 0..2 {{ t += match Some(i) {{ Some(0 | 1) if {0}.len() > 0 => 5, _ => 1 }}; }} t }}"
+    (fn ((ref str)) usize)))
+
+(def matches-in-a-loop
+  (rust "{{ let mut t = 0; for i in 0..2 {{ if !matches!((i, 0), (0, _) | (_, 0) if {0}.len() > 5) {{ t += 1; }} }} t }}"
+    (fn ((ref str)) usize)))
+
+(def steps-while-a-match-holds
+  (rust "{{ let mut t = 0; while match t {{ 0 | 1 if {0}.len() > 0 => true, _ => false }} {{ t += 1; }} t }}"
+    (fn ((ref str)) usize)))
+
+(def points-of-one-pattern
+  (rust "{{ let mut t = 0; for i in 0..2 {{ t += match i {{ 0 if {0}.len() > 0 => 5, _ => 1 }}; }} t }}"
+    (fn ((ref str)) usize)))
+
+(def points-after-a-bar
+  (rust "{{ let mut t = 0; for i in 0..2 {{ t += match i {{ | 0 | 1 if {0}.len() > 0 => 5, _ => 1 }}; }} t }}"
+    (fn ((ref str)) usize)))
+
+(def points-after-a-bar-once
+  (rust "match 1 {{ | 0 | 1 if {0}.len() > 0 => 5, _ => 1 }}"
+    (fn ((ref str)) usize)))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn in-a-closure ()
+  (println (points-in-a-closure (verdict (as-str (announced "k")))))
+  (println (points-in-a-closure (longer (as-str (announced "k")) "l"))))
+
+(defn in-a-loop ()
+  (println (points-in-a-loop (verdict (as-str (announced "k")))))
+  (println (points-in-a-loop (longer (as-str (announced "k")) "l"))))
+
+(defn after-two-patterns-that-both-match ()
+  (println (points-of-a-pair (verdict (as-str (announced "k")))))
+  (println (points-of-a-pair (longer (as-str (announced "k")) "l"))))
+
+(defn after-an-inner-pattern ()
+  (println (points-of-an-inner-pattern (verdict (as-str (announced "k")))))
+  (println (points-of-an-inner-pattern (longer (as-str (announced "k")) "l"))))
+
+(defn in-a-matches-macro ()
+  (println (matches-in-a-loop (verdict (as-str (announced "k")))))
+  (println (matches-in-a-loop (longer (as-str (announced "k")) "l"))))
+
+(defn in-a-while-condition ()
+  (println (steps-while-a-match-holds (verdict (as-str (announced "k")))))
+  (println (steps-while-a-match-holds (longer (as-str (announced "k")) "l"))))
+
+(defn after-one-pattern ()
+  (println (points-of-one-pattern (verdict (as-str (announced "k")))))
+  (println (points-of-one-pattern (longer (as-str (announced "k")) "l"))))
+
+(defn after-a-pattern-that-starts-with-a-bar ()
+  (println (points-after-a-bar (verdict (as-str (announced "k")))))
+  (println (points-after-a-bar (longer (as-str (announced "k")) "l"))))
+
+(defn after-a-bar-outside-a-loop ()
+  (println (points-after-a-bar-once (verdict (as-str (announced "k")))))
+  (println (points-after-a-bar-once (longer (as-str (announced "k")) "l"))))
+
+(defn main ()
+  (in-a-closure)
+  (in-a-loop)
+  (after-two-patterns-that-both-match)
+  (after-an-inner-pattern)
+  (in-a-matches-macro)
+  (in-a-while-condition)
+  (after-one-pattern)
+  (after-a-pattern-that-starts-with-a-bar)
+  (after-a-bar-outside-a-loop))

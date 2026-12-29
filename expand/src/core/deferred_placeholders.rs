@@ -13,7 +13,7 @@ impl DeferredPlaceholders {
         }
         let mut deferred: Vec<usize> = PlaceholderScan::of(pieces)
             .into_iter()
-            .filter(|(_, body)| body.is_deferred())
+            .filter(|(_, body)| body.is_deferred)
             .map(|(index, _)| index)
             .collect();
         deferred.sort_unstable();
@@ -158,5 +158,23 @@ mod tests {
     #[test]
     fn a_bar_inside_a_string_is_no_closure() {
         assert!(DeferralFixture::deferred("format!(\"|{{}}|\", {0})").is_empty());
+    }
+
+    #[test]
+    fn a_guard_after_alternatives_outside_a_body_is_not_deferred() {
+        assert!(DeferralFixture::deferred("match {0} {{ 0 | 1 if {1} => 2, _ => 3 }}").is_empty());
+    }
+
+    #[test]
+    fn a_guard_after_alternatives_that_start_with_a_bar_is_deferred() {
+        assert_eq!(
+            DeferralFixture::deferred("match {0} {{ | 0 | 1 if {1} => 2, _ => 3 }}"),
+            [1]
+        );
+    }
+
+    #[test]
+    fn a_guard_after_one_pattern_that_starts_with_a_bar_is_not_deferred() {
+        assert!(DeferralFixture::deferred("match {0} {{ | 0 if {1} => 2, _ => 3 }}").is_empty());
     }
 }

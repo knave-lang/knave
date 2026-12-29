@@ -1,5 +1,7 @@
+use super::bracket_pairs::BracketPairs;
 use super::lexeme::Lexeme;
 use super::lexeme_trail::LexemeTrail;
+use super::match_arm::MatchArm;
 use super::open_regions::OpenRegions;
 use super::piece::Piece;
 use super::placeholder_body::PlaceholderBody;
@@ -21,10 +23,9 @@ impl<'t> PlaceholderScan<'t> {
     const GENERIC_OPENER: char = '<';
     const GENERIC_CLOSER: char = '>';
     const RESULT_ARROW_START: Lexeme<'static> = Lexeme::Symbol('-');
+    const ARM_END: char = ',';
     const RAW_NAME_MARK: Lexeme<'static> = Lexeme::Symbol('#');
-    const OPENERS: &'static str = "([{";
-    const CLOSERS: &'static str = ")]}";
-    const BLOCK_OPENER: char = '{';
+    const BLOCK_CLOSER: char = '}';
     const EXPRESSION_ENDS: &'static str = ",;";
 
     pub fn of(pieces: &'t [Piece]) -> Vec<(usize, PlaceholderBody)> {
@@ -71,9 +72,9 @@ impl<'t> PlaceholderScan<'t> {
     }
 
     fn read(&mut self, lexeme: Lexeme<'t>, end: TemplatePoint) {
-        if let Some(condition) = self.regions.advance(lexeme) {
+        if let Some(condition) = self.regions.advance(lexeme, &self.trail) {
             self.placeholders
-                .move_before_the_loop(condition, self.regions.body());
+                .move_before_the_loop(condition, PlaceholderBody::inside(&self.regions));
         }
         if self.ends_generics(lexeme) {
             self.regions.pop();
@@ -100,13 +101,17 @@ impl<'t> PlaceholderScan<'t> {
         self.after_expression_start = lexeme.starts_expression()
             || self
                 .regions
-                .innermost_is(|region| matches!(region, TemplateRegion::ClosureHead { .. }));
+                .innermost_first()
+                .next()
+                .is_some_and(|region| matches!(region, TemplateRegion::ClosureHead { .. }));
         self.trail.follow(lexeme);
     }
 
     fn read_code(&mut self, lexeme: Lexeme<'t>, end: TemplatePoint) {
         match lexeme {
-            Lexeme::Argument(index) => self.placeholders.add(index, self.regions.body()),
+            Lexeme::Argument(index) => self
+                .placeholders
+                .add(index, PlaceholderBody::inside(&self.regions)),
             Lexeme::Word(word) => self.read_word(word, end),
             Lexeme::Symbol(symbol) => self.read_symbol(symbol, end),
             Lexeme::Name | Lexeme::Number(_) | Lexeme::Text | Lexeme::Character => {}
@@ -114,14 +119,16 @@ impl<'t> PlaceholderScan<'t> {
     }
 
     fn read_word(&mut self, word: &str, end: TemplatePoint) {
-        let head = match word {
-            "while" => TemplateRegion::WhileCondition { start: end },
-            "for" => TemplateRegion::ForPattern,
-            "loop" => TemplateRegion::LoopHead,
-            "if" | "match" if self.regions.reads_a_condition() => TemplateRegion::BranchHead,
-            _ => return,
-        };
-        self.regions.push(head);
+        match word {
+            "while" => self
+                .regions
+                .push(TemplateRegion::WhileCondition { start: end }),
+            "for" => self.regions.push(TemplateRegion::ForPattern),
+            "loop" => self.regions.push(TemplateRegion::LoopHead),
+            "match" => self.regions.push(TemplateRegion::MatchHead),
+            "if" => self.regions.arm().start_condition(),
+            _ => {}
+        }
     }
 
     fn read_symbol(&mut self, symbol: char, end: TemplatePoint) {
@@ -133,12 +140,21 @@ impl<'t> PlaceholderScan<'t> {
             self.read_bar(end);
         } else if symbol == Self::GENERIC_OPENER {
             self.open_generics();
-        } else if Self::OPENERS.contains(symbol) {
-            self.open(symbol, start, end);
-        } else if Self::CLOSERS.contains(symbol) {
+        } else if let Some(closer) = BracketPairs::closer_of(symbol) {
+            self.open(closer, start, end);
+        } else if BracketPairs::is_closer(symbol) {
             self.close(symbol, start);
         } else if Self::EXPRESSION_ENDS.contains(symbol) && !self.closure_parameters {
-            self.end_closure_expressions(start);
+            self.end_expression(symbol, start);
+        } else if self.trail.ends_an_arm_arrow(Lexeme::Symbol(symbol)) {
+            self.regions.arm().start_value();
+        }
+    }
+
+    fn end_expression(&mut self, symbol: char, end: TemplatePoint) {
+        self.end_closure_expressions(end);
+        if symbol == Self::ARM_END {
+            self.regions.arm().start_pattern();
         }
     }
 
@@ -154,11 +170,15 @@ impl<'t> PlaceholderScan<'t> {
 
     fn is_in_generics(&self) -> bool {
         self.regions
-            .innermost_is(|region| region.closes_with(Self::GENERIC_CLOSER))
+            .innermost_first()
+            .next()
+            .is_some_and(|region| region.closes_with(Self::GENERIC_CLOSER))
     }
 
     fn read_bar(&mut self, end: TemplatePoint) {
-        if self.closure_parameters {
+        if self.regions.arm().reads_a_pattern() {
+            self.regions.arm().read_bar(&self.trail);
+        } else if self.closure_parameters {
             self.closure_parameters = false;
             self.regions
                 .push(TemplateRegion::ClosureHead { start: end });
@@ -167,32 +187,42 @@ impl<'t> PlaceholderScan<'t> {
         }
     }
 
-    fn open(&mut self, opener: char, start: TemplatePoint, end: TemplatePoint) {
-        let closer = Self::closer_of(opener);
-        let region = if opener == Self::BLOCK_OPENER && self.leaves_head(start) {
-            TemplateRegion::DeferredBlock { closer, start: end }
+    fn open(&mut self, closer: char, start: TemplatePoint, end: TemplatePoint) {
+        if closer == Self::BLOCK_CLOSER {
+            self.open_block(start, end);
         } else {
-            TemplateRegion::Bracket { closer }
-        };
-        self.regions.push(region);
+            self.regions.push(TemplateRegion::Bracket { closer });
+        }
+        if self.trail.calls_a_pattern_macro() {
+            self.regions.push(TemplateRegion::Arm(MatchArm::Subject));
+        }
     }
 
-    fn leaves_head(&mut self, block: TemplatePoint) -> bool {
+    fn open_block(&mut self, block: TemplatePoint, start: TemplatePoint) {
+        let closer = Self::BLOCK_CLOSER;
+        match self.end_head(block) {
+            Some(TemplateRegion::MatchHead) => {
+                self.regions.push(TemplateRegion::Bracket { closer });
+                self.regions.push(TemplateRegion::Arm(MatchArm::START));
+            }
+            None | Some(TemplateRegion::BranchHead) => {
+                self.regions.push(TemplateRegion::Bracket { closer });
+            }
+            Some(_) => self
+                .regions
+                .push(TemplateRegion::DeferredBlock { closer, start }),
+        }
+    }
+
+    fn end_head(&mut self, block: TemplatePoint) -> Option<TemplateRegion> {
         if self.regions.reads_a_condition() && self.trail.ends_operand() {
             self.end_closure_expressions(block);
         }
         let head = self
             .regions
-            .pop_if(|region| region.is_ended_by_a_block_after(&self.trail));
-        if let Some(head) = head {
-            self.end_region(head, block);
-        }
-        head.is_some_and(|head| head != TemplateRegion::BranchHead)
-    }
-
-    fn closer_of(opener: char) -> char {
-        let position = Self::OPENERS.find(opener).unwrap_or_default();
-        Self::CLOSERS[position..].chars().next().unwrap_or_default()
+            .pop_if(|region| region.is_ended_by_a_block_after(&self.trail))?;
+        self.end_region(head, block);
+        Some(head)
     }
 
     fn close(&mut self, closer: char, end: TemplatePoint) {

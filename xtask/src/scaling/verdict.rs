@@ -1,9 +1,8 @@
-use std::fmt::Display;
-
 use super::growth::Growth;
 use super::known_slowdown::KnownSlowdown;
 use super::subject_growth::SubjectGrowth;
 use crate::failure::TaskFailure;
+use crate::listed_problem::ListedProblem;
 
 pub struct ScalingVerdict<'a> {
     slowdowns: Vec<&'a SubjectGrowth>,
@@ -35,8 +34,8 @@ impl<'a> ScalingVerdict<'a> {
             .slowdowns
             .iter()
             .filter(|slowdown| !self.known.iter().any(|known| known.covers(slowdown)));
-        Self::listed(
-            format!(
+        ListedProblem::of(
+            &format!(
                 "These counts reach the growth exponent {}, and `KnownSlowdown::ALL` does not \
                  list them. Only the project owner approves a new entry:",
                 Growth::MAXIMUM_GROWTH_EXPONENT
@@ -50,19 +49,14 @@ impl<'a> ScalingVerdict<'a> {
             .known
             .iter()
             .filter(|known| !self.slowdowns.iter().any(|slowdown| known.covers(slowdown)));
-        Self::listed(
-            format!(
+        ListedProblem::of(
+            &format!(
                 "These counts no longer reach the growth exponent {}. Remove their entries from \
                  `KnownSlowdown::ALL`:",
                 Growth::MAXIMUM_GROWTH_EXPONENT
             ),
             stale,
         )
-    }
-
-    fn listed(heading: String, items: impl Iterator<Item = impl Display>) -> Option<String> {
-        let list: String = items.map(|item| format!("\n- {item}")).collect();
-        (!list.is_empty()).then(|| format!("{heading}{list}"))
     }
 
     fn pass_line(&self) -> String {

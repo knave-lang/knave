@@ -3,9 +3,8 @@ use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
-use serde_json::{Map, Value};
-
 use super::callgrind::Callgrind;
+use super::counter_report::CounterReport;
 use super::measured_run::MeasuredRun;
 use super::results::Counters;
 use super::run_outcome::RunOutcome;
@@ -17,8 +16,6 @@ pub struct CounterRun {
 }
 
 impl CounterRun {
-    const COUNTERS_FLAG: &'static str = "--counters";
-
     pub fn new(executable: PathBuf, language_name: String) -> Self {
         Self {
             executable,
@@ -55,7 +52,7 @@ impl CounterRun {
                 Callgrind::SEARCH_PATH,
                 env::var_os(Callgrind::SEARCH_PATH).unwrap_or_default(),
             )
-            .arg(Self::COUNTERS_FLAG)
+            .arg(CounterReport::FLAG)
             .arg(run.command().name())
             .arg(run.program().file_name().unwrap_or_default())
             .current_dir(run.directory())
@@ -64,19 +61,8 @@ impl CounterRun {
     }
 
     fn read_report(run: &MeasuredRun, stderr: &[u8]) -> Result<Counters, TaskFailure> {
-        String::from_utf8_lossy(stderr)
-            .lines()
-            .last()
-            .and_then(Self::parse_report)
+        CounterReport::read(&String::from_utf8_lossy(stderr))
             .ok_or_else(|| TaskFailure::counters_malformed(run, stderr))
-    }
-
-    fn parse_report(line: &str) -> Option<Counters> {
-        let report: Map<String, Value> = serde_json::from_str(line).ok()?;
-        report
-            .into_iter()
-            .map(|(counter, value)| Some((counter, value.as_u64()?)))
-            .collect()
     }
 }
 

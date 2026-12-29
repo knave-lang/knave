@@ -13,6 +13,7 @@ mod compiler_variant;
 mod corpus;
 mod counted_run;
 mod counter_comparison;
+mod counter_report;
 mod counter_run;
 mod entry_point_check;
 mod failure;

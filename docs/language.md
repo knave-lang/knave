@@ -36,6 +36,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [macros](language/macros.md) | how macros run, `defmacro`, `template`, `defrule` and hygiene |
 | [infer](language/infer.md) | the text that `infer` returns |
 | [literals](language/literals.md) | the type that a number or string literal takes |
+| [type-arguments](language/type-arguments.md) | when a call writes the type argument of a type parameter that only its result names |
 | [growing-types](language/growing-types.md) | generic code whose types grow without end, `L0473` |
 | [closure-kinds](language/closure-kinds.md) | whether a closure is `Fn`, `FnMut` or `FnOnce`, and the type that a `let` writes for a value that holds one |
 | [shared-functions](language/shared-functions.md) | the `fn` type that a `let` gets when `set!`, `push!` or `assoc` puts a second function into it, and the shapes that get none |
@@ -62,7 +63,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [rust-types](language/rust-types.md) | `deftype`, and `deftrait` with a `rust` clause |
 | [traits](language/traits.md) | `deftrait`, `impl`, methods, destructors and trait objects |
 | [rust-templates](language/rust-templates.md) | `rust` templates, their clauses, placeholders and `lent` rendering, `L0483` |
-| [natives](language/natives.md) | the `(native name)` clause of a prelude template, `L0265` |
+| [natives](language/natives.md) | the `(native name)` clause of a prelude template, `L0265`, `L0607` |
 | [io-and-time](language/io-and-time.md) | files, standard input, time, and the result of `main` |
 | [collections](language/collections.md) | vectors, slices, maps and iterators |
 | [standard-types](language/standard-types.md) | the table of the prelude's types and functions |

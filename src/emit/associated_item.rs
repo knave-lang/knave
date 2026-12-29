@@ -48,7 +48,8 @@ mod tests {
     use super::AssociatedItem;
     use crate::emit::closure_hold::ClosureHold;
     use crate::emit::held_closures::HeldClosures;
-    use crate::types::{DeclaredHolders, TypedExprKind, TypedProgramFixture};
+    use crate::typed_fixtures::TypedProgramFixture;
+    use crate::types::{DeclaredHolders, TypedExprKind};
 
     struct ItemFixture {
         source: TypedProgramFixture,

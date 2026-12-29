@@ -1,0 +1,56 @@
+(type run-of
+  (where ((a number))
+    (fn () (iterator a))))
+
+(def owned
+  (rust "{0}.into_iter()"
+    (where (a) (fn ((vec a)) (iterator a)))))
+
+(defn run-of () (owned (vec 1 2)))
+
+(type item-total
+  (fn ((iterator float)) int))
+
+(defn item-total (xs) (count xs))
+
+(type runs-of
+  (where ((a number))
+    (fn () (vec (iterator a)))))
+
+(defn runs-of () (vec (run-of)))
+
+(defn written-type-of-a-let ()
+  (let ((runs (vec (iterator float))) (runs-of))
+    (println (len runs))))
+
+(defn parameter-of-a-closure ()
+  (let (f (fn ((xs (iterator float)))
+            (println (count xs))))
+    (f (run-of))))
+
+(defn assigned-parameter-of-a-closure ()
+  (let (f (fn ((xs (iterator float)))
+            (println (count xs))
+            (set! xs (run-of))
+            (println (count xs))))
+    (f (run-of))))
+
+(defn closure-called-in-place ()
+  ((fn ((xs (iterator float)))
+     (println (count xs)))
+   (run-of)))
+
+(defn each-round-of-a-loop ()
+  (loop ((xs (iterator float)) (run-of)
+         n 0)
+    (if (< n 2)
+      (recur (run-of) (+ n 1))
+      (println n " " (count xs)))))
+
+(defn main ()
+  (written-type-of-a-let)
+  (parameter-of-a-closure)
+  (assigned-parameter-of-a-closure)
+  (closure-called-in-place)
+  (each-round-of-a-loop)
+  (println (item-total (run-of))))

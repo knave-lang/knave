@@ -6,4 +6,5 @@ input_file: tests/fixtures/agree/user_template_runs_a_borrow_in_a_closure.knv
 Checker: rejected: L0469 in `or-else`
 CheckerWithoutOwnership: rejected: L0469 in `or-else`
 CompiledDebug: rejected: L0469 in `or-else`
+Interpreted: rejected: L0469 in `or-else`
 NeedlessTypeProbe: unsupported: check refuses the program with every signature declared

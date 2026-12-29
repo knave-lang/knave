@@ -1,0 +1,14 @@
+(use code module-symbol symbol)
+
+(def native-add
+  (macro (_)
+    (symbol (module-symbol (quote prelude/number)) "add")))
+
+(type combined
+  (fn ((fn (int int) int) int) int))
+
+(defn combined (combine total)
+  (combine total (combine total 1)))
+
+(defn main ()
+  (println (combined (native-add) 20)))

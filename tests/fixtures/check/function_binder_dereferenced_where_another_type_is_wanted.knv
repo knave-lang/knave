@@ -1,0 +1,30 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(type shared
+  (fn ((ref (fn (int) int)) int) int))
+
+(defn shared (_f n) n)
+
+(defn as-a-reference ((chosen (ref step)))
+  (match chosen
+    ((run key) (shared (deref key) 50))
+    (idle 0)))
+
+(defn as-an-operand ((chosen (ref step)))
+  (match chosen
+    ((run key) (+ 1 (deref key)))
+    (idle 0)))
+
+(defn as-text ((chosen (ref step)))
+  (match chosen
+    ((run key) (println (deref key)))
+    (idle (println 0))))
+
+(defn as-an-integer ((chosen (ref step)))
+  (match chosen
+    ((run key) (let ((kept int) (deref key)) kept))
+    (idle 0)))
+
+(defn main () (println "unreachable"))

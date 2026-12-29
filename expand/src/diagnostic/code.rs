@@ -267,6 +267,7 @@ diagnostic_codes! {
     BAD_TEMPLATE = "L0603",
     RUST_ERROR = "L0604",
     UNCAPTURABLE_CHANGED_COPY = "L0606",
+    UNINTERPRETED_FORM = "L0607",
 }
 
 impl DiagnosticCode {

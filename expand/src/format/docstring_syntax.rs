@@ -83,6 +83,9 @@ impl DocstringSyntax {
 use std::sync::OnceLock;
 
 #[cfg(test)]
+use crate::expand::FixtureRuntime;
+
+#[cfg(test)]
 pub struct DocstringSyntaxFixture;
 
 #[cfg(test)]
@@ -92,7 +95,7 @@ impl DocstringSyntaxFixture {
         SYNTAX
             .get_or_init(|| {
                 DocstringSyntax::of_prelude(
-                    &PreludeState::load(PreludeState::build().save().leak())
+                    &PreludeState::load(PreludeState::build(&FixtureRuntime).save().leak())
                         .expect("the saved prelude loads"),
                 )
             })

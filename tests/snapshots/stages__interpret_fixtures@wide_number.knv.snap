@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/interpret/wide_number.knv
+---
+error[L0607]: the interpreter cannot run a number of this type
+ --> interpret/wide_number.knv:2:22
+  |
+2 |   (local n (the u128 3))
+  |                      ^ the program reaches it here
+  |
+  = help: compile the program instead, with `knave run`
+  = note: run `knave doc L0607` for an explanation

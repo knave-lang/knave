@@ -2,6 +2,8 @@
 mod child_input;
 #[path = "support/example_blocks.rs"]
 mod example_blocks;
+#[path = "support/naming_exception.rs"]
+mod naming_exception;
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -12,41 +14,12 @@ use knave::diagnostic::DiagnosticCode;
 use knave::expand::Expander;
 use knave::modules::ModuleSources;
 use knave::reader::{Form, FormKind, Reader};
+use knave::run::MacroInterpreter;
 use knave::source::SourceMap;
 
 use child_input::ChildInput;
 use example_blocks::ExampleBlocks;
-
-struct NamingException {
-    name: &'static str,
-    reason: &'static str,
-}
-
-impl NamingException {
-    const ALL: &[NamingException] = &[
-        Self::of("<", "a comparison operator returns `bool` without `?`"),
-        Self::of("<=", "a comparison operator returns `bool` without `?`"),
-        Self::of("=", "a comparison operator returns `bool` without `?`"),
-        Self::of(">", "a comparison operator returns `bool` without `?`"),
-        Self::of(">=", "a comparison operator returns `bool` without `?`"),
-        Self::of("not=", "a comparison operator returns `bool` without `?`"),
-        Self::of("not", "the logical operator returns `bool` without `?`"),
-        Self::of("set!", "a macro: no value type shows its `mut` place"),
-        Self::of("sort!", "a macro: no value type shows its `mut` vector"),
-        Self::of(
-            "push-at!",
-            "a kernel form: no value type shows its `mut` target",
-        ),
-    ];
-
-    const fn of(name: &'static str, reason: &'static str) -> Self {
-        Self { name, reason }
-    }
-
-    fn excuses(name: &str) -> bool {
-        Self::ALL.iter().any(|exception| exception.name == name)
-    }
-}
+use naming_exception::NamingException;
 
 struct PreludeNaming {
     compiler: Compiler,
@@ -399,7 +372,7 @@ impl ValueProbe {
         let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let module_sources = ModuleSources::new(directory.clone(), directory);
         let mut diagnosed = DiagnosedLines::default();
-        let Err(diagnostics) = Expander::new(&mut sources, module_sources)
+        let Err(diagnostics) = Expander::new(&mut sources, module_sources, &MacroInterpreter)
             .expand(ModulePath::new(Self::MODULE), entry)
         else {
             return diagnosed;

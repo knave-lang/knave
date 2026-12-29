@@ -1,0 +1,111 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type ports
+  (where ((a number)) (fn () (vec a))))
+
+(defn ports () (vec 1 2))
+
+(deftrait fresh (make (fn () self)))
+
+(impl fresh float (make () 4.5))
+
+(type build
+  (where ((a fresh)) (fn () a)))
+
+(defn build () (make))
+
+(deftrait shape
+  (area (fn ((ref self)) float))
+
+  (grow (fn ((mut self)) unit)))
+
+(defstruct sq
+  :w float)
+
+(impl shape sq
+  (area (s) (:w s))
+
+  (grow (s) (set! (:w s) 9.5)))
+
+(type mkb (fn () (box shape)))
+
+(defn mkb () (box (->sq 1.5)))
+
+(type tag-of
+  (where (a) (fn ((ref a)) string)))
+
+(defn tag-of (_) (str "shape"))
+
+(type grow-twice
+  (fn ((mut (box shape))) unit))
+
+(defn grow-twice (s)
+  (grow s)
+  (grow s))
+
+(type item-count
+  (where (a) (fn ((vec a)) int)))
+
+(defn item-count (xs) (len xs))
+
+(defn printed-parameter ()
+  (let (b (mkb)
+        f (fn ((s (ref (box shape))) (x float))
+            (println (tag-of s) " " x)))
+    (f (ref b) (port))))
+
+(defn parameter-with-a-trait-bound ()
+  (let (b (mkb)
+        f (fn ((s (ref (box shape))) (x float))
+            (println (tag-of s) " " x)))
+    (f (ref b) (build))))
+
+(defn returned-parameter ()
+  (let (b (mkb)
+        f (fn ((s (ref (box shape))) (x float))
+            (println (tag-of s))
+            x))
+    (println (f (ref b) (port)))))
+
+(defn beside-a-mutable-borrow ()
+  (let (b (mkb)
+        f (fn ((s (mut (box shape))) (x float))
+            (grow-twice s)
+            (println x)))
+    (f (mut b) (port))
+    (println (area b))))
+
+(defn list-that-a-generic-function-takes ()
+  (let (b (mkb)
+        f (fn ((s (ref (box shape))) (x (vec float)))
+            (println (tag-of s) " " (item-count x))))
+    (f (ref b) (ports))))
+
+(type checked
+  (fn (float) (option float)))
+
+(defn checked (x)
+  (if (> x 1.0) (some x) none))
+
+(defn closure-with-a-try-called-in-place ()
+  (let (b (mkb))
+    (println (some? ((fn ((s (ref (box shape))) (x float))
+                       (println (tag-of s)
+                                " "
+                                (try (checked 2.5)))
+                       (some x))
+                     (ref b)
+                     (port))))))
+
+(defn main ()
+  (printed-parameter)
+  (parameter-with-a-trait-bound)
+  (returned-parameter)
+  (beside-a-mutable-borrow)
+  (list-that-a-generic-function-takes)
+  (closure-with-a-try-called-in-place))

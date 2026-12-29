@@ -1,0 +1,39 @@
+(defn cut (s) (trim s))
+
+(defn keep (action) (some action))
+
+(defn relay (action) (keep action))
+
+(defn alias (action)
+  (let (again action) (some again)))
+
+(defn inside (action)
+  (fn () (some? (some action))))
+
+(defn matched (action)
+  (match action (found (some found))))
+
+(defn repeat (turns action)
+  (if (= turns 0)
+    (some action)
+    (repeat (- turns 1) action)))
+
+(defn turning (action)
+  (loop (turns 0
+         held action)
+    (when (< turns 2)
+      (recur (+ turns 1) held))))
+
+(defn replace (action other)
+  (let (held action)
+    (set! held other)
+    (some held)))
+
+(defn main ()
+  (println (some? (relay cut)))
+  (println (some? (alias cut)))
+  (println ((inside cut)))
+  (println (some? (matched cut)))
+  (println (some? (repeat 2 cut)))
+  (turning cut)
+  (println (some? (replace cut cut))))

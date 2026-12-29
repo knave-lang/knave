@@ -1,0 +1,31 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn cut (s) (trim s))
+
+(defn ignore (action) (println "ignored"))
+
+(defn use-it (action)
+  (println (action " used ")))
+
+(defn relay (action) (use-it action))
+
+(defn use-twice (action)
+  (let (again action)
+    (println (again " again "))
+    (println (again " twice "))))
+
+(defn count-down (turns action)
+  (if (= turns 0)
+    (println (action " done "))
+    (count-down (- turns 1) action)))
+
+(defn main ()
+  (println (len (vec cut)))
+  (println (:size (->shelf cut 1)))
+  (ignore cut)
+  (relay cut)
+  (use-twice cut)
+  (count-down 2 cut)
+  (let (unused cut) (println "unused")))

@@ -1,0 +1,76 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_that_returns_its_text_leaves_a_defn_on_a_way_round.knv
+---
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn_on_a_way_round.knv:33:26
+   |
+33 |   (println (some? (relay cut)))
+   |                          ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn_on_a_way_round.knv:34:26
+   |
+34 |   (println (some? (alias cut)))
+   |                          ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn_on_a_way_round.knv:35:21
+   |
+35 |   (println ((inside cut)))
+   |                     ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn_on_a_way_round.knv:36:28
+   |
+36 |   (println (some? (matched cut)))
+   |                            ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn_on_a_way_round.knv:37:29
+   |
+37 |   (println (some? (repeat 2 cut)))
+   |                             ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn_on_a_way_round.knv:38:12
+   |
+38 |   (turning cut)
+   |            ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn_on_a_way_round.knv:39:28
+   |
+39 |   (println (some? (replace cut cut))))
+   |                            ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn_on_a_way_round.knv:39:32
+   |
+39 |   (println (some? (replace cut cut))))
+   |                                ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation

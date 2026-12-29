@@ -1,0 +1,10 @@
+(defn cut (s) (trim s))
+
+(defn width (s) (len (trim s)))
+
+(defn main ()
+  (let (f cut) (println (f " b")))
+  (let (f width) (println (f " ab ")))
+  (let (f cut)
+    (set! f cut)
+    (println (f " set "))))

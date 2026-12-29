@@ -44,10 +44,6 @@ impl<'a> FunctionValues<'a> {
         callee.is_some_and(|callee| self.templates.is_template(callee))
     }
 
-    pub(super) fn declared_params(&self, binding: BindingId) -> Option<&[Type]> {
-        self.function_params.get(&binding).map(Vec::as_slice)
-    }
-
     pub(super) fn used_params(&self, binding: BindingId, used: &[Type]) -> Option<Vec<Type>> {
         let declared = self.function_params.get(&binding)?;
         Some(GenericBinding::of_each(declared, used).substitute(declared))

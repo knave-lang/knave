@@ -1,0 +1,27 @@
+(defn cut (s) (trim s))
+
+(defn keep (action) (some action))
+
+(defn in-a-closure (action)
+  (fn ()
+    (let (again action)
+      (some? (some again)))))
+
+(defn in-an-arm (turns action)
+  (match turns
+    (0 (let (again action) (some again)))
+    (_ none)))
+
+(defn in-a-branch (turns action)
+  (if (= turns 0)
+    (let (again action) (some again))
+    none))
+
+(defn through-a-parameter (action take)
+  (some? (take action)))
+
+(defn main ()
+  (println ((in-a-closure cut)))
+  (println (some? (in-an-arm 0 cut)))
+  (println (some? (in-a-branch 0 cut)))
+  (println (through-a-parameter cut keep)))

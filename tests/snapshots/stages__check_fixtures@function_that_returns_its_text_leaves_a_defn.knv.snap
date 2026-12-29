@@ -1,0 +1,58 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_that_returns_its_text_leaves_a_defn.knv
+---
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn.knv:20:28
+   |
+20 |   (println (some? (in-some cut)))
+   |                            ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn.knv:21:25
+   |
+21 |   (println (len (in-vec cut)))
+   |                         ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn.knv:22:29
+   |
+22 |   (println (:size (in-shelf cut)))
+   |                             ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn.knv:23:29
+   |
+23 |   (println (second (in-pair cut)))
+   |                             ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn.knv:24:21
+   |
+24 |   (let (_kept (bare cut)) (println 1))
+   |                     ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_leaves_a_defn.knv:26:19
+   |
+26 |     (put! actions cut)
+   |                   ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation

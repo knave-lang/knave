@@ -1,0 +1,14 @@
+(defn cut (s) (trim s))
+
+(defn width (s) (len (trim s)))
+
+(defn keep (action) (some action))
+
+(defn main ()
+  (let (f cut) (println (some? (keep f))))
+  (let (f width)
+    (println (some? (keep f)))
+    (println (f " b")))
+  (let (f (fn (s) (trim s)))
+    (set! f cut)
+    (println (some? (keep f)))))

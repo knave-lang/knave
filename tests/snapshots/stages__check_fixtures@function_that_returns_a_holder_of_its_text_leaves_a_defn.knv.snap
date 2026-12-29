@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_that_returns_a_holder_of_its_text_leaves_a_defn.knv
+---
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_a_holder_of_its_text_leaves_a_defn.knv:11:25
+   |
+11 |   (println (some? (keep opt)))
+   |                         ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_a_holder_of_its_text_leaves_a_defn.knv:12:25
+   |
+12 |   (println (some? (keep view-of))))
+   |                         ^^^^^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation

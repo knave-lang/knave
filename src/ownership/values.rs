@@ -1,13 +1,19 @@
+mod function_matcher;
+mod function_parameter;
+mod function_receivers;
+mod function_results;
+mod function_uses;
+mod kept_functions;
 mod lost_change;
 mod matched_function;
 mod released_parameters;
+mod value_place;
 mod value_site;
 
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::constructor_fields::ConstructorFields;
 use super::copied_reads::CopiedMutReads;
 use super::function_value::FunctionParts;
 use super::function_values::FunctionValues;
@@ -17,14 +23,18 @@ use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
     AccessPath, CopyRules, GenericId, GenericParam, PassedCallMut, SpelledApart, Type,
-    TypeDeclarations, TypeDisplay, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedModule, TypedProgram,
+    TypeDeclarations, TypeDisplay, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
+    TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedModule, TypedProgram,
     TypedStructExpr,
 };
 
+use function_matcher::FunctionMatcher;
+use function_results::FunctionResults;
+use kept_functions::KeptFunctions;
 use lost_change::LostChange;
 use matched_function::{FunctionFit, MatchedFunction};
 use released_parameters::ReleasedParameters;
+use value_place::ValuePlace;
 use value_site::ValueSite;
 
 pub struct FunctionValueModes<'a> {
@@ -32,10 +42,9 @@ pub struct FunctionValueModes<'a> {
     generics: &'a FxHashMap<GenericId, GenericParam>,
     bindings: &'a mut BindingArena,
     copied_reads: &'a CopiedMutReads,
-    constructor_fields: ConstructorFields,
-    function_values: FunctionValues<'a>,
-    adjustments: ParameterAdjustments<'a>,
-    released: ReleasedParameters,
+    kept: KeptFunctions<'a>,
+    function_params: &'a FxHashMap<BindingId, Vec<Type>>,
+    matcher: FunctionMatcher<'a>,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -46,19 +55,21 @@ impl<'a> FunctionValueModes<'a> {
         copied_reads: &CopiedMutReads,
     ) -> Vec<Diagnostic> {
         let released = ReleasedParameters::of(program, function_params);
+        let copy = CopyRules::new(&program.declarations, &program.generics);
+        let kept = KeptFunctions::of(&program.modules, &program.template_borrows);
         let types = program.declarations.types();
         let mut values = FunctionValueModes {
             types,
             generics: &program.generics,
             bindings: &mut program.bindings,
             copied_reads,
-            constructor_fields: ConstructorFields::of(&program.modules),
-            function_values: FunctionValues::new(function_params, &program.template_borrows),
-            adjustments: ParameterAdjustments::new(
-                CopyRules::new(&program.declarations, &program.generics),
-                types,
+            kept,
+            function_params,
+            matcher: FunctionMatcher::new(
+                FunctionValues::new(function_params, &program.template_borrows),
+                ParameterAdjustments::new(copy, types),
+                FunctionResults::new(types, released),
             ),
-            released,
             diagnostics: Vec::new(),
         };
         let replaced = program.ownership.field_copies.checked().readers();
@@ -77,11 +88,8 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn definition(&mut self, definition: &mut TypedDefinition) {
-        let current = self
-            .function_values
-            .declared_params(definition.binding)
-            .map(<[Type]>::to_vec);
-        self.expr(&mut definition.value, current.as_deref());
+        let current = self.function_params.get(&definition.binding);
+        self.expr(&mut definition.value, current.map(Vec::as_slice));
     }
 
     fn expr(&mut self, expr: &mut TypedExpr, current: Option<&[Type]>) {
@@ -90,10 +98,11 @@ impl<'a> FunctionValueModes<'a> {
             return;
         }
         let ty = expr.ty.clone();
+        let places = self.kept.argument_places(expr);
         if let Some(PassedCallMut { callee, arguments }) = PassedCallMut::of(&mut expr.kind) {
-            let expected = self.expected_params(callee);
-            let sites = self.argument_sites(callee, arguments.len());
-            self.arguments(arguments, expected.as_deref(), &sites, current);
+            self.lend_views_to(callee);
+            let expected = self.matcher.expected_params(callee);
+            self.arguments(arguments, expected.as_deref(), &places, current);
             if !matches!(callee.kind, TypedExprKind::Leaf(_)) {
                 self.expr(callee, current);
             }
@@ -105,11 +114,19 @@ impl<'a> FunctionValueModes<'a> {
         }
     }
 
+    fn lend_views_to(&self, callee: &mut TypedExpr) {
+        if self.kept.are_called_by(callee)
+            && let Some(lent) = self.matcher.with_lent_views(&callee.ty)
+        {
+            callee.ty = lent;
+        }
+    }
+
     fn nested_expr(&mut self, kind: &mut TypedExprKind, ty: &Type, current: Option<&[Type]>) {
         match kind {
             TypedExprKind::Recur(arguments) => {
-                let sites = vec![ValueSite::Argument; arguments.len()];
-                self.arguments(arguments, current, &sites, current)
+                let places = vec![ValuePlace::unsure(ValueSite::Argument); arguments.len()];
+                self.arguments(arguments, current, &places, current)
             }
             TypedExprKind::Struct(structure) => self.structure(structure, ty, current),
             TypedExprKind::Variant(_, arguments, _) => self.expressions(arguments, current),
@@ -207,61 +224,57 @@ impl<'a> FunctionValueModes<'a> {
             .find(|(name, _)| name.as_ref() == label.name.as_ref())
             .expect("the type checker checked every field");
         let expected = expected.clone();
-        if !self.compare(value, &expected, ValueSite::Field(Rc::clone(&label.name))) {
+        let place = ValuePlace::keeping(ValueSite::Field(Rc::clone(&label.name)));
+        if !self.compare(value, &expected, place) {
             self.expr(value, current);
         }
     }
 
     fn block(&mut self, block: &mut TypedBlock, current: Option<&[Type]>) {
-        for item in &mut block.items {
+        let mut items = block.items.as_mut_slice();
+        while let Some((item, after)) = items.split_first_mut() {
             match item {
                 TypedBodyItem::Let(binder, value) => {
-                    let expected = binder.ty.clone();
-                    if !self.compare(value, &expected, ValueSite::Local(binder.binding)) {
+                    if !self.let_function(binder, value, after) {
                         self.expr(value, current);
                     }
                 }
                 TypedBodyItem::Expr(expr) => self.expr(expr, current),
             }
+            items = after;
         }
     }
 
-    fn argument_sites(&self, callee: &TypedExpr, count: usize) -> Vec<ValueSite> {
-        (0..count)
-            .map(|position| ValueSite::of_argument(&self.constructor_fields, callee, position))
-            .collect()
+    fn let_function(
+        &mut self,
+        binder: &TypedBinder,
+        value: &mut TypedExpr,
+        after: &[TypedBodyItem],
+    ) -> bool {
+        let place = self.kept.let_place(binder, after);
+        if place.keeps_the_function() && self.matcher.can_write_the_type_of(value) {
+            self.kept.keep_in(binder.binding);
+        }
+        self.compare(value, &binder.ty, place)
     }
 
     fn arguments(
         &mut self,
         arguments: &mut [TypedArgument],
         expected: Option<&[Type]>,
-        sites: &[ValueSite],
+        places: &[ValuePlace],
         current: Option<&[Type]>,
     ) {
         for (position, argument) in arguments.iter_mut().enumerate() {
             let handled = expected
                 .and_then(|parameters| parameters.get(position))
                 .is_some_and(|expected| {
-                    self.compare(&mut argument.value, expected, sites[position].clone())
+                    self.compare(&mut argument.value, expected, places[position].clone())
                 });
             if !handled {
                 self.expr(&mut argument.value, current);
             }
         }
-    }
-
-    fn expected_params(&self, callee: &TypedExpr) -> Option<Vec<Type>> {
-        let Type::Function(_, parameters, _) = &callee.ty else {
-            return None;
-        };
-        let used = match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
-                self.function_values.used_params(*binding, parameters)
-            }
-            _ => None,
-        };
-        Some(used.unwrap_or_else(|| parameters.clone()))
     }
 
     fn field_types(&self, binding: BindingId, ty: &Type) -> Vec<(std::rc::Rc<str>, Type)> {
@@ -278,10 +291,8 @@ impl<'a> FunctionValueModes<'a> {
         definition.instantiated_fields(arguments)
     }
 
-    fn compare(&mut self, value: &mut TypedExpr, expected: &Type, site: ValueSite) -> bool {
-        let Some(matched) = (self.function_values.recognize(value))
-            .and_then(|function| MatchedFunction::of(function, expected, &self.adjustments))
-        else {
+    fn compare(&mut self, value: &mut TypedExpr, expected: &Type, place: ValuePlace) -> bool {
+        let Some(matched) = self.matcher.matched_in(&place, value, expected) else {
             return false;
         };
         match matched.fit() {
@@ -293,7 +304,10 @@ impl<'a> FunctionValueModes<'a> {
             }
             FunctionFit::Wrapped(adjustments) => {
                 match (self.copied_reads).lost_change(matched.parts().binding(), adjustments) {
-                    Some(lost) => self.changing_value(value, LostChange::new(&matched, lost, site)),
+                    Some(lost) => {
+                        let lost = LostChange::new(&matched, lost, place.into_site());
+                        self.changing_value(value, lost)
+                    }
                     None => *value = matched.wrapped(adjustments, self.bindings, value.span),
                 }
                 true
@@ -305,13 +319,7 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn stored(&mut self, value: &mut TypedExpr) {
-        let Some(matched) = (self.function_values.recognize(value)).and_then(|function| {
-            MatchedFunction::of(
-                function.without_written_lifetimes(),
-                &value.ty.without_written_lifetimes(),
-                &self.adjustments,
-            )
-        }) else {
+        let Some(matched) = self.matcher.matched_alone(value) else {
             return;
         };
         let FunctionFit::Wrapped(adjustments) = matched.fit() else {
@@ -325,10 +333,7 @@ impl<'a> FunctionValueModes<'a> {
     }
 
     fn loses_by_a_wrapper(&self, parts: &FunctionParts, adjustments: &[Adjustment]) -> bool {
-        parts.may_return_a_borrow(self.types)
-            || self
-                .released
-                .may_leave_a_borrow_in_the_result_of(parts, self.types)
+        self.matcher.may_return_its_parameter(parts)
             || self
                 .copied_reads
                 .lost_change(parts.binding(), adjustments)

@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/local_that_holds_a_text_function_leaves_its_let.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/local_that_holds_a_text_function_leaves_its_let.knv:8:11
+  |
+8 |   (let (f cut) (println (some? (keep f))))
+  |           ^^^ this parameter owns its value, which is dropped when the function returns
+  |
+  = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+  = note: run `knave doc L0510` for an explanation
+
+error[L0503]: this value is a reference to text, but this use needs owned text
+  --> check/local_that_holds_a_text_function_leaves_its_let.knv:11:17
+   |
+11 |     (println (f " b")))
+   |                 ^^^^ this needs owned text
+   |
+   = note: run `knave doc L0503` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/local_that_holds_a_text_function_leaves_its_let.knv:13:13
+   |
+13 |     (set! f cut)
+   |             ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation

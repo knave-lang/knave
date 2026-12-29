@@ -22,12 +22,20 @@ impl MatchedFunction {
         expected: &Type,
         adjustments: &ParameterAdjustments,
     ) -> Option<Self> {
-        let expected = adjustments.with_lent_views(expected)?;
-        let fit = Self::fit_of(&function, &expected, adjustments);
+        let lent = adjustments.with_lent_views(expected)?;
+        Self::of_owned_views(function, &lent, adjustments)
+    }
+
+    pub(super) fn of_owned_views(
+        function: FunctionValue,
+        expected: &Type,
+        adjustments: &ParameterAdjustments,
+    ) -> Option<Self> {
+        expected.parameters()?;
         Some(Self {
+            fit: Self::fit_of(&function, expected, adjustments),
             function,
-            expected,
-            fit,
+            expected: expected.clone(),
         })
     }
 

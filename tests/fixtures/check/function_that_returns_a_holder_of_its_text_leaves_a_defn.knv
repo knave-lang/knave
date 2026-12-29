@@ -1,0 +1,12 @@
+(defstruct view
+  :text (ref str))
+
+(defn opt (s) (some (trim s)))
+
+(defn view-of (s) (->view (trim s)))
+
+(defn keep (action) (some action))
+
+(defn main ()
+  (println (some? (keep opt)))
+  (println (some? (keep view-of))))

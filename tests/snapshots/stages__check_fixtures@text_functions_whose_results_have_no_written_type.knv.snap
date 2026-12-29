@@ -1,0 +1,37 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/text_functions_whose_results_have_no_written_type.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/text_functions_whose_results_have_no_written_type.knv:8:20
+  |
+8 |     (push! actions pieces)
+  |                    ^^^^^^ this parameter owns its value, which is dropped when the function returns
+  |
+  = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+  = note: run `knave doc L0510` for an explanation
+
+error[L0520]: the result of `measure` keeps a borrow of a closure's own parameter
+  --> check/text_functions_whose_results_have_no_written_type.knv:10:11
+   |
+ 3 | (defn measure (s)
+   |                - the returned closure keeps this borrow of `s`
+...
+10 |   (let (f measure)
+   |           ^^^^^^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
+   |
+   = help: capture the value instead of passing it to the closure, so it outlives the closure's result
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `measure` keeps a borrow of a closure's own parameter
+  --> check/text_functions_whose_results_have_no_written_type.knv:11:13
+   |
+ 3 | (defn measure (s)
+   |                - the returned closure keeps this borrow of `s`
+...
+11 |     (set! f measure)
+   |             ^^^^^^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
+   |
+   = help: capture the value instead of passing it to the closure, so it outlives the closure's result
+   = note: run `knave doc L0520` for an explanation

@@ -1,0 +1,27 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn cut (s) (trim s))
+
+(defn in-some (action) (some action))
+
+(defn in-vec (action) (vec action))
+
+(defn in-shelf (action) (->shelf action 1))
+
+(defn in-pair (action) (pair action 1))
+
+(defn bare (action) action)
+
+(defn put! (actions action) (push! actions action))
+
+(defn main ()
+  (println (some? (in-some cut)))
+  (println (len (in-vec cut)))
+  (println (:size (in-shelf cut)))
+  (println (second (in-pair cut)))
+  (let (_kept (bare cut)) (println 1))
+  (let (actions (vec))
+    (put! actions cut)
+    (println (len actions))))

@@ -1,0 +1,12 @@
+(defn pieces (s) (split s ","))
+
+(defn measure (s)
+  (fn () (len (trim s))))
+
+(defn main ()
+  (let (actions (vec))
+    (push! actions pieces)
+    (println (len actions)))
+  (let (f measure)
+    (set! f measure)
+    (println 1)))

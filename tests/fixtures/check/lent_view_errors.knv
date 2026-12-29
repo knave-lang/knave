@@ -1,0 +1,58 @@
+(defstruct point
+  :x int)
+
+(def owned-view
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (slice a) "&[{0}]")))
+
+(def mut-view
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (mut (slice a)) "&[{0}]")))
+
+(def view-of-a-parameter
+  (rust "std::convert::identity({0})"
+    (where (a) (fn (a) a))
+    (lent (ref a) "&std::convert::identity({0})")))
+
+(def view-of-other-text
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref str) "std::any::type_name_of_val({0})")))
+
+(def view-of-other-items
+  (rust "vec![{0}]"
+    (fn (int) (vec int))
+    (lent (ref (slice bool)) "&[{0}]")))
+
+(def view-of-another-container
+  (rust "vec![{0}]"
+    (fn (int) (vec int))
+    (lent (ref (option int)) "&Some({0})")))
+
+(def view-of-one-item-type
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (slice int)) "&[{0}]")))
+
+(def view-of-one-type
+  (rust "f({0})"
+    (where (a) (fn (a) a))
+    (lent (ref point) "&f({0})")))
+
+(def view-of-another-parameter
+  (rust "vec![{0}]"
+    (where (a b) (fn (a (ref b)) (vec a)))
+    (lent (ref (slice b)) "&[{0}]")))
+
+(def view-with-two-items
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (slice a a)) "&[{0}]")))
+
+(defn main ()
+  (println (len ((rust "vec![{0}]"
+                   (where (a) (fn (a) (vec a)))
+                   (lent (ref a) "&[{0}]"))
+                 1))))

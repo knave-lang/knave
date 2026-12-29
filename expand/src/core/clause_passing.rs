@@ -6,3 +6,15 @@ pub struct ClausePassing {
     pub new_operands: ArgumentPositions,
     pub dropped_operands: ArgumentPositions,
 }
+
+impl ClausePassing {
+    pub fn is_exact(&self) -> bool {
+        [
+            &self.dropped_borrows,
+            &self.new_operands,
+            &self.dropped_operands,
+        ]
+        .into_iter()
+        .all(|changed| changed.arguments().next().is_none())
+    }
+}

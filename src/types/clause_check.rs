@@ -1,10 +1,12 @@
+mod clause_operands;
+mod form_scheme;
+mod lent_check;
+
 use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::changed_operand::{ChangedOperand, OperandChange};
 use super::chooser_bounds::ChooserBounds;
-use super::copy::CopyRules;
 use super::declarations::Declarations;
 use super::display::TypeDisplay;
 use super::problems::ClauseProblems;
@@ -12,6 +14,9 @@ use super::template_clauses::ClauseTarget;
 use super::ty::{GenericId, GenericParam, Scheme, Type};
 use crate::core::{RustClause, RustTemplate};
 use crate::diagnostic::{Diagnostic, Diagnostics};
+use clause_operands::ClauseOperands;
+use form_scheme::FormScheme;
+pub(super) use lent_check::LentCheck;
 
 pub(super) struct ClauseCheck<'c> {
     declarations: &'c Declarations,
@@ -152,57 +157,17 @@ impl<'c> ClauseCheck<'c> {
         target: &ClauseTarget,
     ) -> Vec<(usize, Diagnostic)> {
         let generics = Self::clause_generics(scheme, target);
-        let copies = CopyRules::new(self.declarations, &generics);
-        Self::changed_operands(written)
-            .filter_map(|changed| {
-                let passed = self.target_argument_type(scheme, target, changed.argument)?;
-                (!copies.is_copy(&passed)).then(|| {
-                    (
-                        changed.argument,
-                        self.uncopied_problem(changed, &passed, &copies),
-                    )
-                })
+        ClauseOperands::new(self.declarations, &generics, self.display)
+            .uncopied(written, |argument| {
+                self.target_argument_type(scheme, target, argument)
             })
-            .collect()
-    }
-
-    fn changed_operands(written: &RustClause) -> impl Iterator<Item = ChangedOperand> + '_ {
-        let passing = &written.passing;
-        let made = passing
-            .new_operands
-            .arguments()
-            .map(|argument| (argument, OperandChange::Made));
-        let dropped = passing
-            .dropped_operands
-            .arguments()
-            .map(|argument| (argument, OperandChange::Dropped));
-        made.chain(dropped)
-            .map(|(argument, change)| ChangedOperand {
-                argument,
-                change,
-                clause: written.target.span(),
-            })
-    }
-
-    fn uncopied_problem(
-        &self,
-        changed: ChangedOperand,
-        passed: &Type,
-        copies: &CopyRules,
-    ) -> Diagnostic {
-        let needed = self.display.needed(copies.copy_trait(), None, passed);
-        ClauseProblems::uncopied_operand(changed, &self.display.show(passed), needed.name())
     }
 
     fn clause_generics(
         scheme: &Scheme,
         target: &ClauseTarget,
     ) -> FxHashMap<GenericId, GenericParam> {
-        let mut generics: FxHashMap<GenericId, GenericParam> = scheme
-            .params
-            .iter()
-            .map(|param| (param.id, param.clone()))
-            .collect();
+        let mut generics = FormScheme::new(scheme).generics();
         if let (ClauseTarget::Trait(bound), Some(chooser)) = (target, scheme.clause_chooser())
             && let Some(param) = generics.get_mut(&chooser.id)
         {
@@ -219,19 +184,16 @@ impl<'c> ClauseCheck<'c> {
     ) -> Option<Type> {
         match target {
             ClauseTarget::Type(target) => self.argument_type(scheme, target, argument),
-            ClauseTarget::Trait(_) => Self::parameter_type(scheme, argument),
+            ClauseTarget::Trait(_) => FormScheme::new(scheme).parameter(argument).cloned(),
         }
-    }
-
-    fn parameter_type(scheme: &Scheme, argument: usize) -> Option<Type> {
-        let Type::Function(_, parameters, _) = &scheme.body else {
-            return None;
-        };
-        parameters.get(argument).cloned()
     }
 
     fn argument_type(&self, scheme: &Scheme, target: &Type, argument: usize) -> Option<Type> {
         let solved = self.chooser_bounds.settled_parameters(scheme, target)?;
-        Some(Self::parameter_type(scheme, argument)?.substitute(&solved))
+        Some(
+            FormScheme::new(scheme)
+                .parameter(argument)?
+                .substitute(&solved),
+        )
     }
 }

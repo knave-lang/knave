@@ -170,12 +170,12 @@ impl<'a> TypeArgumentSearch<'a> {
                 self.expr(otherwise, place);
             }
             TypedControl::Match(matched) => {
-                let outer = self.function_types;
-                if self.closure_reach().misses_the_parts_of(matched) {
-                    self.function_types = FunctionTypes::Spelled;
-                }
-                self.expr(&matched.value, Place::Open);
-                self.function_types = outer;
+                let function_types = if self.closure_reach().misses_the_parts_of(matched) {
+                    FunctionTypes::Spelled
+                } else {
+                    self.function_types
+                };
+                self.expr_with_function_types(function_types, &matched.value, Place::Open);
                 for arm in &matched.arms {
                     self.block(&arm.body, place);
                 }
@@ -202,11 +202,26 @@ impl<'a> TypeArgumentSearch<'a> {
         let spells = place == Place::Open
             && value.holds_written_type()
             && self.closure_reach().misses(binder.binding, later);
-        let outer = self.function_types;
-        if spells {
-            self.function_types = FunctionTypes::Spelled;
-        }
-        self.expr(value.let_block_value().unwrap_or(value), place);
+        let function_types = if spells {
+            FunctionTypes::Spelled
+        } else {
+            self.function_types
+        };
+        self.expr_with_function_types(
+            function_types,
+            value.let_block_value().unwrap_or(value),
+            place,
+        );
+    }
+
+    fn expr_with_function_types(
+        &mut self,
+        function_types: FunctionTypes,
+        expr: &TypedExpr,
+        place: Place,
+    ) {
+        let outer = std::mem::replace(&mut self.function_types, function_types);
+        self.expr(expr, place);
         self.function_types = outer;
     }
 

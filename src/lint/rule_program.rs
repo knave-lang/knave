@@ -18,6 +18,8 @@ use crate::expand::SavedPrelude;
 use crate::expand::{RuleEntries, RuleGlobal, SavedRules};
 #[cfg(test)]
 use crate::modules::ModuleSources;
+#[cfg(test)]
+use crate::run::MacroInterpreter;
 use crate::source::SourceMap;
 
 pub struct RuleProgram {
@@ -75,7 +77,11 @@ impl RuleProgram {
     pub fn of_source_rules(name: &str) -> Self {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(Self::SOURCE_RULES);
         let module_sources = ModuleSources::new(root, PathBuf::new());
-        let saved = SavedPrelude::build_with_rules(module_sources, &ModulePath::new(name));
+        let saved = SavedPrelude::build_with_rules(
+            module_sources,
+            &ModulePath::new(name),
+            &MacroInterpreter,
+        );
         Self::new(SavedPrelude::rules(saved.leak()).expect("the saved lint rules load"))
     }
 }

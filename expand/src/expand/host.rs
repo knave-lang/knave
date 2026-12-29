@@ -360,6 +360,7 @@ mod tests {
     use super::Expander;
     use crate::core::{BindingInfo, BindingKind, Builtin};
     use crate::diagnostic::{Diagnostic, DiagnosticCode};
+    use crate::expand::FixtureRuntime;
     use crate::expand::macro_origin::MacroOrigin;
     use crate::interpret::{GlobalValues, Host, Interpreter, SourceQueries, StepBudget, Value};
     use crate::modules::ModuleSources;
@@ -381,6 +382,7 @@ mod tests {
             Expander::new(
                 &mut self.sources,
                 ModuleSources::new(PathBuf::new(), PathBuf::new()),
+                &FixtureRuntime,
             )
         }
 

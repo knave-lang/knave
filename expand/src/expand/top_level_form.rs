@@ -59,6 +59,7 @@ mod tests {
 
     use super::Expander;
     use crate::core::ModulePath;
+    use crate::expand::FixtureRuntime;
     use crate::modules::ModuleSources;
     use crate::source::SourceMap;
 
@@ -89,6 +90,7 @@ mod tests {
             let mut session = Expander::new(
                 &mut self.sources,
                 ModuleSources::new(PathBuf::new(), PathBuf::new()),
+                &FixtureRuntime,
             )
             .open(ModulePath::new(Self::ENTRY), &[entry])
             .unwrap_or_else(|_| panic!("the entry expands"));

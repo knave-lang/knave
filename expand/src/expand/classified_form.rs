@@ -42,6 +42,7 @@ mod tests {
 
     use super::*;
     use crate::core::Namespace;
+    use crate::expand::FixtureRuntime;
     use crate::modules::ModuleSources;
     use crate::source::SourceMap;
 
@@ -69,6 +70,7 @@ mod tests {
             Expander::new(
                 &mut self.sources,
                 ModuleSources::new(PathBuf::new(), PathBuf::new()),
+                &FixtureRuntime,
             )
             .classify(
                 ModulePath::new(Self::MODULE),

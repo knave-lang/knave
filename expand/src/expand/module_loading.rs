@@ -456,6 +456,7 @@ impl Expander<'_> {
 mod tests {
     use crate::core::{CorePrinter, ModulePath};
     use crate::expand::Expander;
+    use crate::expand::FixtureRuntime;
     use crate::expand::expanded_module::ExpandedModule;
     use crate::source::SourceMap;
 
@@ -475,11 +476,12 @@ mod tests {
     fn a_module_records_the_source_it_was_loaded_from() {
         let mut sources = SourceMap::default();
         let entry = sources.add(ExpandedModule::MODULE, "(defn main () (println 1))");
-        let program = Expander::with_prelude(
+        let program = Expander::new(
             &mut sources,
             ExpandedModule::module_sources(),
-            ExpandedModule::saved_prelude(),
+            &FixtureRuntime,
         )
+        .with_prelude(ExpandedModule::saved_prelude())
         .expand(ModulePath::new(ExpandedModule::MODULE), entry)
         .unwrap_or_else(|_| panic!("the program expands"));
         assert_eq!(program.entry_module().source, entry);

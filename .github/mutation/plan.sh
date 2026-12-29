@@ -63,7 +63,7 @@ else
   nightly_range
 fi
 git diff --find-renames "$base" "$head" > "$DIFF"
-changed_sources=$(git diff --name-only "$base" "$head" -- 'src/*.rs' 'expand/src/*.rs' 'xtask/src/*.rs' 'xtask/agree/src/*.rs' | wc -l)
+changed_sources=$(git diff --name-only "$base" "$head" -- 'src/*.rs' 'expand/src/*.rs' 'semantics/src/*.rs' 'xtask/src/*.rs' 'xtask/agree/src/*.rs' | wc -l)
 {
   echo "base=$base"
   echo "skipped<<SKIPPED_SLICES"

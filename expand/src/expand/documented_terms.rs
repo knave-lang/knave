@@ -86,8 +86,8 @@ mod tests {
     use super::DocumentedTerms;
     use crate::core::ModulePath;
     use crate::diagnostic::Diagnostic;
-    use crate::expand::Expander;
     use crate::expand::module_notes::NotesCheckpoint;
+    use crate::expand::{Expander, FixtureRuntime};
     use crate::modules::ModuleSources;
     use crate::source::{SourceId, SourceMap, Span};
 
@@ -115,6 +115,7 @@ mod tests {
             let mut expander = Expander::new(
                 &mut self.sources,
                 ModuleSources::new(PathBuf::new(), PathBuf::new()),
+                &FixtureRuntime,
             );
             let module = expander.load_source_module(ModulePath::new(Self::MODULE), &[entry]);
             read(&expander.documented_terms(module, NotesCheckpoint::START))

@@ -293,7 +293,7 @@ mod tests {
 
     use super::*;
     use crate::core::{ItemKind, Leaf};
-    use crate::expand::ResultPrinter;
+    use crate::expand::{FixtureRuntime, ResultPrinter};
     use crate::interpret::{Interpreter, StepBudget, Value};
     use crate::modules::ModuleSources;
     use crate::reader::{FormKind, Symbol};
@@ -382,6 +382,7 @@ mod tests {
             Expander::new(
                 &mut self.sources,
                 ModuleSources::new(PathBuf::new(), PathBuf::new()),
+                &FixtureRuntime,
             )
         }
 

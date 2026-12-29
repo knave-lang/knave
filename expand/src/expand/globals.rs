@@ -5,11 +5,12 @@ use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use super::Expander;
 use super::budget_arena::BudgetId;
 use super::compile_time_check::program_only_problems::ProgramOnlyProblems;
+use super::macro_runtime::MacroRun;
 use super::problems::ExpandProblems;
 use super::top_level_check::TopLevelCheck;
 use crate::core::{BindingId, Declaration, Expr};
 use crate::diagnostic::Diagnostic;
-use crate::interpret::{Interpreter, Value};
+use crate::interpret::Value;
 use crate::reader::Form;
 use crate::scope::{LargestCandidates, Phase};
 use crate::source::Span;
@@ -225,7 +226,7 @@ impl Expander<'_> {
         if let Some(value) = self.tables.globals.values.get(&binding) {
             return Ok(value.clone());
         }
-        if let Some(value) = self.saved_values.global(binding) {
+        if let Some(value) = self.macro_code.saved_global(binding) {
             self.tables.globals.values.insert(binding, value.clone());
             return Ok(value);
         }
@@ -237,7 +238,8 @@ impl Expander<'_> {
         }
         let result = self.lowered_global(binding, span).and_then(|expr| {
             let steps = self.form_budgets.current().steps();
-            Interpreter::new(self, span, steps).evaluate(&expr)
+            let runtime = self.macro_code.runtime();
+            runtime.evaluate(&expr, MacroRun::new(self, span, steps))
         });
         self.tables.globals.evaluating.remove(&binding);
         let value = result?;
@@ -286,7 +288,7 @@ mod tests {
     use crate::core::{
         BindingArena, BindingInfo, BindingKind, ExprKind, Leaf, Literal, ModuleId, ModulePath,
     };
-    use crate::expand::PreludeState;
+    use crate::expand::{FixtureRuntime, PreludeState};
     use crate::modules::ModuleSources;
     use crate::source::{SourceId, SourceMap};
 
@@ -296,12 +298,13 @@ mod tests {
         const ENTRY: &str = "global-user";
 
         fn with_loaded_expander(run: impl FnOnce(&mut Expander<'_>, SourceId)) {
-            let state = PreludeState::load(PreludeState::build().save().leak())
+            let state = PreludeState::load(PreludeState::build(&FixtureRuntime).save().leak())
                 .expect("the saved prelude loads");
             let mut sources = SourceMap::default();
             let entry = sources.add(Self::ENTRY, "");
             let module_sources = ModuleSources::new(PathBuf::new(), PathBuf::new());
-            let mut expander = Expander::with_prelude(&mut sources, module_sources, state);
+            let mut expander =
+                Expander::new(&mut sources, module_sources, &FixtureRuntime).with_prelude(state);
             expander.load_source_module(ModulePath::new(Self::ENTRY), &[entry]);
             run(&mut expander, entry);
         }

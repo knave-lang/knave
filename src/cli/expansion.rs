@@ -13,6 +13,7 @@ use crate::expand::{
     ClassifiedForm, EvaluatedModule, EvaluationSession, Expander, ExpansionSession, LoadedModule,
     Program,
 };
+use crate::run::MacroInterpreter;
 use crate::source::{SourceId, SourceMap, Span};
 
 pub struct Expansion<'a> {
@@ -96,11 +97,8 @@ impl<'a> Expansion<'a> {
     }
 
     fn expander(&mut self, file: &ProgramFile) -> Expander<'_> {
-        Expander::with_prelude(
-            self.sources,
-            file.module_sources(),
-            EmbeddedPrelude::state(),
-        )
+        Expander::new(self.sources, file.module_sources(), &MacroInterpreter)
+            .with_prelude(EmbeddedPrelude::state())
     }
 
     fn report(&self, diagnostics: &Diagnostics) -> ExitStatus {

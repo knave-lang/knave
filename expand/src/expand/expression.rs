@@ -16,7 +16,7 @@ use crate::core::{
     PatternArguments, PatternKind, PatternPart, ReferenceKind, StructExpr, StructForm, VariantInfo,
 };
 use crate::diagnostic::Diagnostic;
-use crate::reader::{Form, FormKind, Symbol};
+use crate::reader::{Form, FormKind, FormWriter, Symbol};
 use crate::scope::{Scope, ScopeKind};
 use crate::source::Span;
 use crate::stack::DeepRecursion;
@@ -200,7 +200,7 @@ impl Expander<'_> {
         if let Some(failed) = self.failed_macro_use(form) {
             return Ok(failed);
         }
-        let callee = self.lower_callee(form, &items[0])?;
+        let callee = (self.lower_callee(form, &items[0])?).passed_by(FormWriter::of(form));
         let arguments = self.lower_arguments(&items[1..])?;
         Ok(Expr::new(
             ExprKind::Call(Box::new(callee), arguments),

@@ -1,0 +1,12 @@
+(use passing_module/greet_each label-left)
+
+(defstruct person
+  :name string)
+
+(defstruct couple
+  :left person
+  :right person)
+
+(defn main ()
+  (println (label-left (->couple (->person (str "Ada"))
+                                 (->person (str "Bo"))))))

@@ -1,0 +1,11 @@
+(use passing_module/owner owner-name)
+(use passing_module/hidden origin)
+
+(defstruct (box a)
+  :owner a)
+
+(defn boxed-name (x)
+  (owner-name (->box x)))
+
+(defn main ()
+  (println (boxed-name (origin))))

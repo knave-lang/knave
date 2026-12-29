@@ -1,0 +1,7 @@
+(export newborn)
+
+(defstruct child
+  :name string
+  :age int)
+
+(defn newborn () (->child (str "o") 0))

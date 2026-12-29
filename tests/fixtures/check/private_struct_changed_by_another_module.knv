@@ -1,0 +1,9 @@
+(use passing_module/rename rename!)
+
+(defstruct user
+  :name string)
+
+(defn main ()
+  (let (user (->user (str "Ada")))
+    (rename! user)
+    (println (:name user))))

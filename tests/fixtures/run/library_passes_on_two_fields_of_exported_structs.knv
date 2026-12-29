@@ -1,0 +1,11 @@
+(use passing_module/greet_each both both-times)
+(use passing_module/holders ->cat ->dog ->duo ->mixed)
+
+(defn main ()
+  (let (duo (->duo (->cat (str "a"))
+                   (->cat (str "b")))
+        mixed (->mixed (->cat (str "c"))
+                       (->dog (str "d"))))
+    (println (both duo))
+    (println (both mixed))
+    (both-times mixed 2)))

@@ -1,0 +1,6 @@
+(export log)
+
+(use passing_module/greet hello)
+
+(defmacro log (x)
+  (template (println (hello (unquote x)))))

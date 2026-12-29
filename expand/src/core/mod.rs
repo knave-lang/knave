@@ -33,6 +33,7 @@ mod keyword;
 mod lambda_origin;
 mod lexeme;
 mod lint_facts;
+mod literal;
 mod macro_arguments;
 #[cfg(test)]
 mod made_ids;
@@ -57,6 +58,7 @@ mod passing_allowance;
 mod passing_difference;
 mod passing_relaxation;
 mod path_part;
+mod pattern;
 mod piece;
 mod piece_literals;
 mod placeholder_order;
@@ -119,8 +121,8 @@ pub use deferred_placeholders::DeferredPlaceholders;
 pub use drop_trait::DropTrait;
 pub use effect_free_operator::EffectFreeOperator;
 pub use expr::{
-    Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
-    PathStep, Pattern, PatternArguments, PatternKind, PatternPart, Push, StructExpr,
+    Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, PathStep, Push,
+    StructExpr,
 };
 pub use expression_operators::{BinaryOperator, UnaryOperator};
 pub use field_label::{FieldLabel, FieldSpelling};
@@ -134,6 +136,7 @@ pub use kernel::{
 pub use keyword::Keyword;
 pub use lambda_origin::LambdaOrigin;
 pub use lint_facts::{Import, ImportedName, LintFacts, Provenance, WrittenName, WrittenUse};
+pub use literal::Literal;
 pub use map_operation::MapOperation;
 pub use member_owners::MemberOwners;
 pub use mismatch_help::MismatchHelp;
@@ -160,6 +163,7 @@ pub use parameter_marks::{ParameterMark, ParameterMarks};
 pub use passed_arguments::PassedArguments;
 pub use passing_allowance::PassingAllowance;
 pub use passing_difference::{PassingAspect, PassingDifference};
+pub use pattern::{Pattern, PatternArguments, PatternKind, PatternPart};
 pub use piece::Piece;
 pub use piece_literals::PieceLiterals;
 pub use placeholder_order::PlaceholderOrder;

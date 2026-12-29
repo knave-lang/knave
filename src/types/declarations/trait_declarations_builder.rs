@@ -55,10 +55,11 @@ impl<'a> TraitDeclarationsBuilder<'a> {
         bindings.extend(infos);
         let newest_first = bindings.ids().rev();
         for (binding, field_trait) in newest_first.zip(field_traits.into_iter().rev()) {
+            let shared = field_trait.shared_as(binding);
             let (field, rust_trait) = field_trait.into_rust_trait();
             self.traits.table.add(binding, rust_trait);
             let field_traits = &mut self.traits.rust_paths.field_traits;
-            field_traits.bindings_mut().record(field, binding);
+            field_traits.bindings_mut().record(field, shared);
         }
     }
 

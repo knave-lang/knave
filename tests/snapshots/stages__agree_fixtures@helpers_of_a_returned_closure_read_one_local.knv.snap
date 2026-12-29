@@ -6,4 +6,5 @@ input_file: tests/fixtures/agree/helpers_of_a_returned_closure_read_one_local.kn
 Checker: accepted
 CheckerWithoutOwnership: accepted
 CompiledDebug: ran: Code(0), stdout "9\n", stderr ""
+Interpreted: unsupported: L0607 in `sizes`
 NeedlessTypeProbe: accepted

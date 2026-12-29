@@ -1,0 +1,17 @@
+(defn total-to ((n int) (total int))
+  (if (< 0 n)
+    (total-to (- n 1) (+ total n))
+    total))
+
+(defn main ()
+  (println (total-to 100000 0))
+  (println (loop (i 0
+                  sum 0)
+             (if (< i 5)
+               (recur (+ i 1) (+ sum i))
+               sum)))
+  (local walk
+    (fn ((n int))
+      (loop (left n)
+        (if (< 0 left) (recur (- left 1)) left))))
+  (println (walk 3)))

@@ -1,0 +1,41 @@
+(defstruct user
+  :name string
+  :age u16)
+
+(defstruct sorter
+  :key (fn ((ref user)) u16)
+  :label string)
+
+(defstruct (mapper a)
+  :run (fn (a) a)
+  :label string)
+
+(defn call-key ((key (fn ((ref user)) u16))
+                (someone (ref user)))
+  (key someone))
+
+(defn sort-value ((chosen (ref sorter))
+                  (someone (ref user)))
+  (match chosen
+    ((sorter key _) (key someone))))
+
+(defn passed-sort-value ((chosen (ref sorter))
+                         (someone (ref user)))
+  (match chosen
+    ((sorter :key key) (call-key key someone))))
+
+(defn map-twice ((chosen (ref (mapper int)))
+                 (value int))
+  (match chosen
+    ((mapper run _) (run (run value)))))
+
+(defn main ()
+  (let (ana (->user :name (str "ana") :age 34)
+        by-age (->sorter :key :age :label (str "age"))
+        double (->mapper :run (fn (x) (* x 2))
+                         :label (str "double")))
+    (println (:label by-age))
+    (println (:label double))
+    (println (sort-value by-age ana))
+    (println (passed-sort-value by-age ana))
+    (println (map-twice double 5))))

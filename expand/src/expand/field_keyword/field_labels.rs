@@ -72,6 +72,7 @@ mod tests {
         TypeExprKind,
     };
     use crate::expand::Expander;
+    use crate::expand::FixtureRuntime;
     use crate::expand::expanded_module::ExpandedModule;
     use crate::source::SourceMap;
 
@@ -93,11 +94,9 @@ mod tests {
 
         fn new(sources: &'s mut SourceMap, user_text: &str) -> Self {
             let shapes = sources.add("shapes", Self::SHAPES);
-            let mut expander = Expander::with_prelude(
-                sources,
-                ExpandedModule::module_sources(),
-                ExpandedModule::saved_prelude(),
-            );
+            let mut expander =
+                Expander::new(sources, ExpandedModule::module_sources(), &FixtureRuntime)
+                    .with_prelude(ExpandedModule::saved_prelude());
             let shapes = expander.load_source_module(ModulePath::new("shapes"), &[shapes]);
             let user = (expander.sources).add("user", format!("{}{user_text}", Self::IMPORTS));
             let user = expander.load_source_module(ModulePath::new("user"), &[user]);

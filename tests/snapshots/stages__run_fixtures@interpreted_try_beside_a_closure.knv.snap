@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_try_beside_a_closure.knv
+---
+6
+low
+low

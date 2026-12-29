@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/interpret/prelude_operation.knv
+---
+error[L0607]: the interpreter has no native `mul`
+ --> interpret/prelude_operation.knv:3:12
+  |
+3 |   (println (* 2 3)))
+  |            ^^^^^^^ the program reaches it here
+  |
+  = help: compile the program instead, with `knave run`
+  = note: run `knave doc L0607` for an explanation

@@ -1,0 +1,8 @@
+(type add-one!
+  (fn ((mut (vec int))) unit))
+
+(defn add-one! (items) (push! items 1))
+
+(defn main ()
+  (local change add-one!)
+  (println "not printed"))

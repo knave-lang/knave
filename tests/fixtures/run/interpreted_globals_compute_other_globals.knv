@@ -1,0 +1,9 @@
+(def base 40)
+
+(def answer (+ base 2))
+
+(def greeting "hi")
+
+(defn main ()
+  (println answer greeting answer)
+  (println (- answer base)))

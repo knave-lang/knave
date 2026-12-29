@@ -1,0 +1,68 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(defn start-before-an-integer ((chosen (ref step)))
+  (match chosen
+    ((run key) (add key 3 chosen))
+    (idle 0)))
+
+(defn add ((action int) n chosen)
+  (if (= n 0)
+    (start-before-an-integer chosen)
+    (+ action n)))
+
+(defn start-before-a-hole ((chosen (ref step)))
+  (match chosen
+    ((run key) (act-through-a-hole key 3 chosen))
+    (idle 0)))
+
+(defn act-through-a-hole ((action (fn (_) int)) n chosen)
+  (if (= n 0)
+    (start-before-a-hole chosen)
+    (action n)))
+
+(defn start-before-a-parameter ((chosen (ref step)))
+  (match chosen
+    ((run key) (act key 3 chosen))
+    (idle 0)))
+
+(defn act (action n chosen)
+  (if (= n 0)
+    (start-before-a-parameter chosen)
+    (action n)))
+
+(defn act-on-a-result ((make (fn (int) (fn (int) int)))
+                       n chosen)
+  (if (= n 0)
+    (start-after-a-result chosen)
+    ((make 1) n)))
+
+(defn start-after-a-result ((chosen (ref step)))
+  (match chosen
+    ((run key) (act-on-a-result (fn (_) key) 3 chosen))
+    (idle 0)))
+
+(defn start-before-a-result ((chosen (ref step)))
+  (match chosen
+    ((run key) (act-on-a-later-result (fn (_) key) 3 chosen))
+    (idle 0)))
+
+(defn act-on-a-later-result ((make (fn (int) (fn (int) int)))
+                             (n int)
+                             (chosen (ref step)))
+  (if (= n 0)
+    (start-before-a-result chosen)
+    ((make 1) n)))
+
+(defn act-on-its-own-result ((make (fn (int) (fn (int) int)))
+                             (n int)
+                             (chosen (ref step)))
+  (if (= n 0)
+    ((make 1) 3)
+    (+ 1
+       (match chosen
+         ((run key) (act-on-its-own-result (fn (_) key) 0 chosen))
+         (idle 0)))))
+
+(defn main () (println "unreachable"))

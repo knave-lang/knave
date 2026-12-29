@@ -299,10 +299,11 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
 #[cfg(test)]
 mod tests {
-    use super::{CheckRuns, CheckedProgram, ProgramChecker};
+    use super::{CheckRuns, CheckedProgram, ProgramChecker, TypedProgram};
     use crate::core::BindingId;
     use crate::ownership::EnforcedOwnership;
-    use crate::types::{InheritedRules, LearnedFacts, TypedSource};
+    use crate::typed_fixtures::TypedSource;
+    use crate::types::{InheritedRules, LearnedFacts};
 
     struct RunsFixture {
         source: TypedSource,
@@ -537,20 +538,16 @@ mod tests {
             unpinned.expect("the source checks").checking.rounds
         }
 
+        fn typed(&self) -> TypedProgram {
+            self.runs().typed().expect("the source checks")
+        }
+
         fn type_text_walks(&self) -> usize {
-            self.runs()
-                .typed()
-                .expect("the source checks")
-                .checking
-                .type_text_walks
+            self.typed().checking.type_text_walks
         }
 
         fn closure_type_count(&self) -> usize {
-            self.runs()
-                .typed()
-                .expect("the source checks")
-                .closure_types
-                .len()
+            self.typed().closure_types.len()
         }
 
         fn learned_in_place_change_count(&self) -> usize {

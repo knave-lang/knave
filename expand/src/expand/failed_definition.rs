@@ -231,6 +231,7 @@ mod tests {
 
     use super::*;
     use crate::core::ModulePath;
+    use crate::expand::FixtureRuntime;
     use crate::modules::ModuleSources;
     use crate::source::SourceMap;
 
@@ -253,6 +254,7 @@ mod tests {
             let mut expander = Expander::new(
                 &mut self.sources,
                 ModuleSources::new(PathBuf::new(), PathBuf::new()),
+                &FixtureRuntime,
             );
             for (path, id) in ids {
                 expander.load_source_module(ModulePath::new(path), &[id]);

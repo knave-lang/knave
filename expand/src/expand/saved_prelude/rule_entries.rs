@@ -26,11 +26,12 @@ impl RuleEntries {
 mod tests {
     use super::super::SavedPrelude;
     use super::RuleEntry;
+    use crate::expand::FixtureRuntime;
 
     #[test]
     fn each_entry_has_the_binding_at_its_place_among_all_entries() {
-        let rules =
-            SavedPrelude::rules(SavedPrelude::build().leak()).expect("the saved lint rules load");
+        let rules = SavedPrelude::rules(SavedPrelude::build(&FixtureRuntime).leak())
+            .expect("the saved lint rules load");
         let entries = rules.entries();
         let named: Vec<_> = RuleEntry::NAMED
             .map(|(entry, _)| entries.binding(entry))

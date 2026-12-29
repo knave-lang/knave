@@ -8,6 +8,7 @@ mod rule_global;
 mod saved_rules;
 mod undefined_read;
 
+use super::MacroRuntime;
 use super::prelude_state::{PreludeState, UnreadablePrelude};
 use crate::core::ModulePath;
 use crate::modules::{EmbeddedModules, ModuleSources};
@@ -30,26 +31,34 @@ struct SavedSections<'s> {
 }
 
 impl SavedPrelude {
-    pub fn build() -> Vec<u8> {
+    pub fn build(runtime: &dyn MacroRuntime) -> Vec<u8> {
         let lint = ModulePath::new(EmbeddedModules::LINT);
-        Self::encoded_sections(LonePreludeModule::expanded(&lint))
+        Self::encoded_sections(&LonePreludeModule::expanded(&lint, runtime), runtime)
     }
 
-    pub fn build_with_rules(module_sources: ModuleSources, path: &ModulePath) -> Vec<u8> {
-        Self::encoded_sections(LonePreludeModule::expanded_from(module_sources, path))
+    pub fn build_with_rules(
+        module_sources: ModuleSources,
+        path: &ModulePath,
+        runtime: &dyn MacroRuntime,
+    ) -> Vec<u8> {
+        let rules = LonePreludeModule::expanded_from(module_sources, path, runtime);
+        Self::encoded_sections(&rules, runtime)
     }
 
-    fn encoded_sections(lint: LonePreludeModule) -> Vec<u8> {
+    fn encoded_sections(lint: &LonePreludeModule, runtime: &dyn MacroRuntime) -> Vec<u8> {
         let sections = SavedSections {
-            vocabulary: &Self::encoded(&Self::vocabulary_with_defaults(&lint)),
-            rules: &Self::encoded(&RuleTables::of(&lint)),
-            state: &PreludeState::build().save(),
+            vocabulary: &Self::encoded(&Self::vocabulary_with_defaults(lint, runtime)),
+            rules: &Self::encoded(&RuleTables::of(lint)),
+            state: &PreludeState::build(runtime).save(),
         };
         Self::encoded(&sections)
     }
 
-    fn vocabulary_with_defaults(lint: &LonePreludeModule) -> ProjectVocabulary {
-        ProjectFileModule::expanded()
+    fn vocabulary_with_defaults(
+        lint: &LonePreludeModule,
+        runtime: &dyn MacroRuntime,
+    ) -> ProjectVocabulary {
+        ProjectFileModule::expanded(runtime)
             .vocabulary()
             .with_lint_defaults(&lint.notes(LintDefaults::NOTE))
             .unwrap_or_else(|problem| panic!("{}", problem.message(lint)))
@@ -83,11 +92,12 @@ mod tests {
     use super::SavedPrelude;
     use super::project_file_module::ProjectFileModule;
     use crate::diagnostic::DiagnosticCode;
+    use crate::expand::FixtureRuntime;
     use crate::project::{DependencySection, LintLevel, Section};
 
     #[test]
     fn the_saved_vocabulary_holds_the_default_level_that_prelude_lint_states() {
-        let saved = SavedPrelude::build().leak();
+        let saved = SavedPrelude::build(&FixtureRuntime).leak();
         let vocabulary =
             SavedPrelude::project_vocabulary(saved).expect("the saved vocabulary loads");
         assert_eq!(
@@ -108,7 +118,7 @@ mod tests {
 
     #[test]
     fn the_saved_prelude_reads_back_each_section() {
-        let saved = SavedPrelude::build().leak();
+        let saved = SavedPrelude::build(&FixtureRuntime).leak();
         assert!(SavedPrelude::state(saved).is_ok());
         assert!(SavedPrelude::project_vocabulary(saved).is_ok());
         assert!(SavedPrelude::rules(saved).is_ok());
@@ -117,14 +127,14 @@ mod tests {
     #[test]
     fn two_builds_of_the_saved_prelude_match() {
         assert!(
-            SavedPrelude::build() == SavedPrelude::build(),
+            SavedPrelude::build(&FixtureRuntime) == SavedPrelude::build(&FixtureRuntime),
             "the two builds differ"
         );
     }
 
     #[test]
     fn the_prelude_names_its_project_head_and_each_section() {
-        let vocabulary = ProjectFileModule::expanded().vocabulary();
+        let vocabulary = ProjectFileModule::expanded(&FixtureRuntime).vocabulary();
         assert_eq!(vocabulary.head(), "defproject");
         let sections = [
             Section::Dependency(DependencySection::Libraries),

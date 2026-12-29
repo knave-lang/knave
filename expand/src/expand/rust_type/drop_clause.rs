@@ -55,7 +55,7 @@ mod tests {
 
     use crate::core::{CorePrinter, ModulePath};
     use crate::diagnostic::DiagnosticCode;
-    use crate::expand::Expander;
+    use crate::expand::{Expander, FixtureRuntime};
     use crate::modules::ModuleSources;
     use crate::source::SourceMap;
 
@@ -86,7 +86,7 @@ mod tests {
             let mut sources = SourceMap::default();
             let entry = sources.add(self.module, self.source.as_str());
             let module_sources = ModuleSources::new(PathBuf::from("."), PathBuf::from("."));
-            let program = Expander::new(&mut sources, module_sources)
+            let program = Expander::new(&mut sources, module_sources, &FixtureRuntime)
                 .expand(ModulePath::new(self.module), entry)
                 .map_err(|errors| {
                     (errors.in_source_order().into_iter())

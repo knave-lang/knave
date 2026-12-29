@@ -7,6 +7,7 @@ use knave::expand::{Expander, Program};
 use knave::lint::{BinderOrigins, ReadBack};
 use knave::modules::ModuleSources;
 use knave::reader::Form;
+use knave::run::MacroInterpreter;
 use knave::source::SourceMap;
 
 pub struct ReadBackAgreement {
@@ -57,6 +58,7 @@ impl ReadBackAgreement {
         let program = Expander::new(
             &mut sources,
             ModuleSources::new(directory.clone(), directory),
+            &MacroInterpreter,
         )
         .expand(ModulePath::new(Self::MODULE), entry)
         .unwrap_or_else(|_| panic!("the fixture expands"));

@@ -331,7 +331,8 @@ mod tests {
     use crate::emit::RustEmitter;
     use crate::ownership::OwnershipChecker;
     use crate::source::{SourceId, Span};
-    use crate::types::{DefinitionTable, TypedProgram, TypedSource};
+    use crate::typed_fixtures::TypedSource;
+    use crate::types::{DefinitionTable, TypedProgram};
 
     struct ModuleWalkFixture {
         program: TypedProgram,

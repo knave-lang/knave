@@ -59,9 +59,10 @@ mod tests {
     use crate::emit::plan::EmitPlan;
     use crate::emit::unsized_parameters::UnsizedParameters;
     use crate::ownership::OwnershipChecker;
+    use crate::typed_fixtures::TypedSource;
     use crate::types::{
         BoxedPayload, DefinitionTable, GenericId, InstantiationReport, PayloadPosition, Type,
-        TypedProgram, TypedSource,
+        TypedProgram,
     };
 
     struct MeasureFixture {

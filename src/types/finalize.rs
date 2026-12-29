@@ -5,7 +5,7 @@ use super::enclosing_definition::EnclosingDefinition;
 use super::finalizer_sources::FinalizerSources;
 use super::finalizer_state::FinalizerState;
 use super::literal_defaults::NumberLiterals;
-use super::number_literals::{LiteralRange, WrittenNumber};
+use super::literal_ranges::{LiteralRange, WrittenNumbers};
 use super::passing::PassedCallMut;
 use super::pasted_type::SuggestedType;
 use super::problems::TypeProblems;
@@ -244,7 +244,7 @@ impl<'c> Finalizer<'c> {
     }
 
     fn check_literals(&mut self, expr: &TypedExpr) {
-        WrittenNumber::visit_directly_in(expr, &mut |written| {
+        WrittenNumbers::directly_in(expr).visit(&mut |written| {
             let problem = LiteralRange::new(&self.state, self.sources).problem(&written);
             if let Some(problem) = problem {
                 self.state.reports.diagnostics.push(problem);

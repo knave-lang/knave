@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use crate::types::number_literals::WrittenNumber;
+use crate::types::literal_ranges::WrittenNumbers;
 use crate::types::{GenericId, Type, TypedExpr};
 
 #[derive(Default)]
@@ -16,7 +16,7 @@ impl LiteralGenerics {
     }
 
     fn expr(&mut self, expr: &TypedExpr) {
-        WrittenNumber::visit_directly_in(expr, &mut |written| self.note(written.ty));
+        WrittenNumbers::directly_in(expr).visit(&mut |written| self.note(written.ty));
         for child in expr.children() {
             self.expr(child);
         }

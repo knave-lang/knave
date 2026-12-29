@@ -12,6 +12,7 @@ use crate::expand::{Expander, Program};
 use crate::interpret::StepBudget;
 use crate::modules::ModuleSources;
 use crate::reader::Form;
+use crate::run::MacroInterpreter;
 use crate::scope::ScopeSupply;
 use crate::source::{SourceId, SourceMap, Span};
 
@@ -28,7 +29,7 @@ impl ExpandedSource {
         let mut sources = SourceMap::default();
         let entry = sources.add(Self::MODULE, text);
         let module_sources = ModuleSources::new(PathBuf::from("."), PathBuf::from("."));
-        let program = Expander::new(&mut sources, module_sources)
+        let program = Expander::new(&mut sources, module_sources, &MacroInterpreter)
             .expand(ModulePath::new(Self::MODULE), entry)
             .expect("the source expands");
         Self {

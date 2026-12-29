@@ -89,7 +89,7 @@ mod tests {
 
     use crate::core::ModulePath;
     use crate::diagnostic::DiagnosticCode;
-    use crate::expand::Expander;
+    use crate::expand::{Expander, FixtureRuntime};
     use crate::modules::ModuleSources;
     use crate::source::SourceMap;
 
@@ -102,7 +102,7 @@ mod tests {
             let mut sources = SourceMap::default();
             let entry = sources.add(Self::MODULE, source);
             let module_sources = ModuleSources::new(PathBuf::from("."), PathBuf::from("."));
-            Expander::new(&mut sources, module_sources)
+            Expander::new(&mut sources, module_sources, &FixtureRuntime)
                 .expand(ModulePath::new(Self::MODULE), entry)
                 .err()
                 .iter()

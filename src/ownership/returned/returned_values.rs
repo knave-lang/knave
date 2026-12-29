@@ -2,7 +2,6 @@ use super::borrow_path::BorrowPath;
 use super::computed_values::ComputedValues;
 use super::emitted_value::EmittedValue;
 use super::generic_flows::GenericFlows;
-use super::returning_function::FunctionForm;
 use crate::types::{DefinitionTable, Pipelines, TypedExpr, TypedProgram};
 
 pub struct ReturnedValues<'p> {
@@ -22,10 +21,9 @@ impl<'p> ReturnedValues<'p> {
         }
     }
 
-    pub fn is_dropped_by(&self, form: FunctionForm, lent: &'p TypedExpr) -> bool {
+    pub fn dangle_from(&self, lent: &'p TypedExpr) -> bool {
         !self.path.may_hold_a_borrow(&lent.ty)
-            && (self.computed.include(&EmittedValue::of(lent, self.flows))
-                || form == FunctionForm::OneTypeDefinition && self.computed.include_by_type(lent))
+            && self.is_dropped(&EmittedValue::of(lent, self.flows))
     }
 
     pub fn is_dropped(&self, choice: &EmittedValue<'p>) -> bool {

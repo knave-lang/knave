@@ -132,6 +132,23 @@
   (let (made (fn (m) (str "a" m)))
     (beside-a-copy (ref (made 1)) s)))
 
+(defstruct label
+  :name string)
+
+(deftrait chooser
+  (choose
+    (fn ((ref self) (ref str)) (ref str))))
+
+(impl chooser label
+  (choose (self text)
+    (if (> (len text) 9)
+      (as-str (:name self))
+      text)))
+
+(defn larger-of-two-fields ((c (ref label)))
+  (choose c
+          (as-str (max (:name c) (:name c)))))
+
 (defn main ()
   (println (mapped "z" 1))
   (println (mapped-to-a-literal "z" 1))
@@ -150,4 +167,5 @@
   (println (second (beside-a-number "z" 1)))
   (println (second (beside-a-copied-text "z" 1)))
   (println (second (beside-a-copied-text-in-a-closure "z" 1)))
-  (println (second (beside-the-text-of-a-closure "z"))))
+  (println (second (beside-the-text-of-a-closure "z")))
+  (println (larger-of-two-fields (ref (->label :name (str "z"))))))

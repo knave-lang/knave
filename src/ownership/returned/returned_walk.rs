@@ -6,7 +6,6 @@ use super::returned_arguments::ReturnedArguments;
 use super::returned_callback::ReturnedCallback;
 use super::returned_calls::ReturnedCalls;
 use super::returned_values::ReturnedValues;
-use super::returning_function::{FunctionForm, ReturningFunction};
 use super::unread_arguments::UnreadArguments;
 use crate::core::BindingId;
 use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr};
@@ -14,7 +13,6 @@ use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
 pub struct ReturnedWalk<'w, 'p> {
     calls: &'w ReturnedCalls<'p>,
     values: &'w ReturnedValues<'p>,
-    form: FunctionForm,
     bound: FxHashMap<BindingId, &'p TypedExpr>,
     unread: UnreadArguments<'p>,
     followed: FxHashSet<BindingId>,
@@ -23,15 +21,14 @@ pub struct ReturnedWalk<'w, 'p> {
 
 impl<'w, 'p> ReturnedWalk<'w, 'p> {
     pub fn within(
-        function: ReturningFunction<'p>,
+        function: &'p TypedLambda,
         calls: &'w ReturnedCalls<'p>,
         values: &'w ReturnedValues<'p>,
     ) -> Self {
         Self {
             calls,
             values,
-            form: function.form,
-            bound: (function.lambda.body.let_bindings())
+            bound: (function.body.let_bindings())
                 .map(|(binder, value)| (binder.binding, value))
                 .collect(),
             unread: UnreadArguments::default(),
@@ -98,7 +95,7 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     }
 
     fn collect_if_dropped(&mut self, lent: &'p TypedExpr) {
-        if self.values.is_dropped_by(self.form, lent) {
+        if self.values.dangle_from(lent) {
             self.temporaries.push(lent);
         }
     }
@@ -156,14 +153,8 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     fn follow_a_callback(&mut self, callback: &ReturnedCallback<'p>, first_slot: usize) {
         if let Some(lambda) = self.called_lambda(callback.closure()) {
             (self.unread).let_parameters_read(lambda, callback.slots_by_parameter(first_slot));
-            self.follow_the_result_of(lambda);
+            self.follow_each(lambda.body.tail());
         }
-    }
-
-    fn follow_the_result_of(&mut self, closure: &'p TypedLambda) {
-        let calling_form = std::mem::replace(&mut self.form, FunctionForm::Closure);
-        self.follow_each(closure.body.tail());
-        self.form = calling_form;
     }
 
     fn called_lambda(&mut self, closure: &'p TypedExpr) -> Option<&'p TypedLambda> {

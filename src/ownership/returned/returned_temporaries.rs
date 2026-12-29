@@ -91,7 +91,8 @@ impl<'p> ReturnedTemporaries<'p> {
     fn temporaries_returned_by(&self, function: ReturningFunction<'p>) -> Vec<Span> {
         (function.lambda.body.tail().into_iter())
             .flat_map(|result| {
-                ReturnedWalk::within(function, &self.calls, &self.values).temporaries_of(result)
+                ReturnedWalk::within(function.lambda, &self.calls, &self.values)
+                    .temporaries_of(result)
             })
             .map(|temporary| temporary.span)
             .collect()

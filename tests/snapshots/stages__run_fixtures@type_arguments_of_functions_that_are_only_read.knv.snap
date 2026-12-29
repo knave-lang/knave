@@ -3,6 +3,8 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/type_arguments_of_functions_that_are_only_read.knv
 ---
+30
+30
 02
 30
 0

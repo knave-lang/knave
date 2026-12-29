@@ -88,6 +88,13 @@
             (weight 1)))
     (println (len (:held (assoc c :held v))))))
 
+(defn replaced-in-an-arm-of-its-match (step)
+  (let (o (the (option (fn (int) int)) (none-of)))
+    (match o
+      ((some _) (println 1))
+      (none (set! o (some (fn (x) (+ x (the int step)))))))
+    (println (some? o))))
+
 (defn replaced-after-a-match (step)
   (let (o (the (option (fn (int) int)) (none-of)))
     (println (match o ((some _) 1) (none 0)))
@@ -107,4 +114,5 @@
   (replaced-in-a-closure 2)
   (chosen-after-a-local 2)
   (replaced-by-an-update 2)
+  (replaced-in-an-arm-of-its-match 2)
   (replaced-after-a-match 2))

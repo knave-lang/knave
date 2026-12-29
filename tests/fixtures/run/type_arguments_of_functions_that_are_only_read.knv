@@ -13,6 +13,17 @@
   :held a
   :weight int)
 
+(defn measured-through-a-borrow (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        g (fn (x) (+ x (the int step))))
+    (println (g 1) (len (ref v)))))
+
+(defn measured-in-a-typed-struct (step)
+  (let (c (the (cell (vec (fn (int) int)))
+               (new cell (held (empty)) (weight 1)))
+        g (fn (x) (+ x (the int step))))
+    (println (g 1) (len (:held c)))))
+
 (defn measured (step)
   (let (v (the (vec (fn (int) int)) (empty)))
     (println (len v) (the int step))))
@@ -55,6 +66,8 @@
                (none 0)))))
 
 (defn main ()
+  (measured-through-a-borrow 2)
+  (measured-in-a-typed-struct 2)
   (measured 2)
   (measured-beside-a-closure 2)
   (measured-in-a-branch 2)

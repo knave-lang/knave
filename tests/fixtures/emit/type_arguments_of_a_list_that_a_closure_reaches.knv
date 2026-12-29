@@ -39,6 +39,14 @@
   (push! xs x)
   (len xs))
 
+(type keep (where (a) (fn (a) a)))
+
+(defn keep (x) x)
+
+(type adder (fn (int) (fn (int) int)))
+
+(defn adder (step) (fn (x) (+ x step)))
+
 (defn pushed (step)
   (let (v (the (vec (fn (int) int)) (empty)))
     (push! v (fn (x) (+ x (the int step))))
@@ -233,6 +241,17 @@
         (push! (fn (x) (+ x (the int step)))))
     (println (len v))))
 
+(defn pushed-from-a-call (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (push! v (adder step))
+    (println (len v))))
+
+(defn pushed-after-a-call-gives-it-back (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        w (keep v))
+    (push! w (fn (x) (+ x (the int step))))
+    (println (len w))))
+
 (defn main ()
   (pushed 2)
   (replaced-by-a-list 2)
@@ -265,4 +284,6 @@
   (pushed-through-an-inner-borrow 2)
   (pushed-in-a-value 2)
   (pushed-in-a-match-of-its-length 2)
-  (pushed-in-a-pipeline 2))
+  (pushed-in-a-pipeline 2)
+  (pushed-from-a-call 2)
+  (pushed-after-a-call-gives-it-back 2))

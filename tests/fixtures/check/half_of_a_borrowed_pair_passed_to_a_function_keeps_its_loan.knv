@@ -1,0 +1,10 @@
+(defn same ((lent (ref string))) lent)
+
+(defn main ()
+  (local own
+    (pair (str "Zoe") (str "Bo")))
+  (local kept
+    (same (match (ref own)
+            ((pair left right) left))))
+  (set! own (pair (str "Di") (str "Ed")))
+  (println (len kept)))

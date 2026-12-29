@@ -1,0 +1,7 @@
+(defn main ()
+  (local seen (vec "Bo"))
+  (do
+    (local own (str "Zoe"))
+    (local others (vec (as-str own)))
+    (extend! seen others))
+  (println (len seen)))

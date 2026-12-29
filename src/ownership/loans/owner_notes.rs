@@ -56,7 +56,6 @@ impl<'r> OwnerNotes<'r> {
                 notes.push(ScopeNote::JoinedToALet(block));
                 notes
             }
-            Some(_) if self.may_be_written_alone(value) => vec![ScopeNote::Joined(block)],
             _ if self.program.type_holds_borrow(&value.ty) => {
                 vec![ScopeNote::Lent(block, LentLocals::of(self.program, block))]
             }

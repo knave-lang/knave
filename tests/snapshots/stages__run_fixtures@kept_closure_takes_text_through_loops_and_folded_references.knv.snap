@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/kept_closure_takes_text_through_loops_and_folded_references.knv
+---
+hi b
+hi b
+hi b
+hi b
+hi b

@@ -1,0 +1,14 @@
+(export place-of)
+
+(defstruct point
+  :latitude f64)
+
+(defstruct town
+  :at point)
+
+(type place-of
+  (where ((a (has :at (ref point))))
+    (fn ((ref a)) f64)))
+
+(defn place-of (marked)
+  (:latitude (:at marked)))

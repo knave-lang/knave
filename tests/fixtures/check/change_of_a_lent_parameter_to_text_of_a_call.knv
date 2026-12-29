@@ -1,0 +1,9 @@
+(defn bump! (x v)
+  (let (before (ref x))
+    (set! x v)
+    (println before)))
+
+(defn main ()
+  (local k "a")
+  (bump! k "b")
+  (println k))

@@ -41,8 +41,8 @@ impl<'p> CycleDescription<'p> {
     }
 
     fn display(&self) -> TypeDisplay<'p> {
-        TypeDisplay::new(&self.program.bindings, &self.program.generics)
-            .with_projections(self.program.declarations.traits().table().projections())
+        let program = self.program;
+        TypeDisplay::of_declarations(&program.bindings, &program.generics, &program.declarations)
     }
 
     fn used_type(&self, step: &InstantiationStep, grown: usize) -> Type {

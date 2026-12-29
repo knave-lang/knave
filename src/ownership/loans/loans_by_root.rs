@@ -11,7 +11,8 @@ pub struct LoansByRoot {
 impl LoansByRoot {
     pub fn of(loans: &LoanTable) -> Self {
         let mut lent_from: FxHashMap<BindingId, Vec<LoanId>> = FxHashMap::default();
-        for (loan, root) in loans.lent_roots() {
+        for loan in loans.ids() {
+            let root = loans.loan(loan).lending().lent().root();
             lent_from.entry(root).or_default().push(loan);
         }
         Self { lent_from }

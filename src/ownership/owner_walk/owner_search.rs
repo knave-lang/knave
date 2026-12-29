@@ -175,7 +175,7 @@ mod tests {
             let chained = self.program.definition("chained");
             let moving = [chained.scheme.params[0].id];
             let program = self.program.program();
-            let signatures = CallSignatures::of(&program.modules, &program.template_borrows);
+            let signatures = CallSignatures::of(&program.modules, &program.templates.borrows);
             let search = OwnerSearch::new(YieldedClosures::new(program, &signatures), &moving);
             let last = self.program.last_let_value("chained");
             let is_found = search.reaches_value(&ScopedValue::whole(last, &CallScope::of(chained)));

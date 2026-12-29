@@ -1,7 +1,7 @@
 use super::call_origins::CallOrigins;
 use super::introduced_names::IntroducedNames;
 use super::introducing_macros::IntroducingMacros;
-use super::macro_origins::MacroOrigins;
+use super::macro_origins::{FormWriters, MacroOrigins};
 use super::saved_call_origins::SavedCallOrigins;
 use super::saved_introductions::SavedIntroductions;
 use super::saved_origin_rows::SavedOriginRows;
@@ -18,6 +18,7 @@ impl SavedOrigins {
             calls: CallOrigins::over(SavedCallOrigins::new(self.rows)),
             introduced: IntroducedNames::over(SavedIntroductions::new(self.rows)),
             introducing_macros: IntroducingMacros::default(),
+            form_writers: FormWriters::default(),
         }
     }
 }

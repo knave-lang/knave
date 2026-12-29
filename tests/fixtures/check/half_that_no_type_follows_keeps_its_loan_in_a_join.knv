@@ -1,0 +1,99 @@
+(type snd
+  (where (a b) (fn ((pair a b)) b)))
+
+(defn snd (p)
+  (let-match ((pair _ b) p) b))
+
+(defn either-branch ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local r
+    (if (= (len x) 1) (first p) (snd p)))
+  (set! y (str "z"))
+  (println r x y))
+
+(defn either-arm ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local r
+    (match (some 1)
+      ((some 2) (first p))
+      (_ (snd p))))
+  (set! y (str "z"))
+  (println r x y))
+
+(defn either-local ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local a (first p))
+  (local b (snd p))
+  (local r (if (= (len x) 1) a b))
+  (set! y (str "z"))
+  (println r x y))
+
+(defn either-turn ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local r
+    (loop (kept (first p)
+           i 0)
+      (if (< i 2)
+        (recur (snd p) (+ i 1))
+        kept)))
+  (set! y (str "z"))
+  (println r x y))
+
+(defn either-argument ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local r
+    (unwrap-or (some (first p)) (snd p)))
+  (set! y (str "z"))
+  (println r x y))
+
+(defn half-of-a-new-pair ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local r
+    (second (pair (first p) (snd p))))
+  (set! y (str "z"))
+  (println r x y))
+
+(defn through-a-mapped-option ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local r
+    (if (= (len x) 1)
+      (first p)
+      (unwrap (map-some (some (second p)) (fn (q) q)))))
+  (set! y (str "z"))
+  (println r x y))
+
+(defn through-a-local-closure ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local other
+    (fn ((q (pair (ref str) (ref str))))
+      (second q)))
+  (local r
+    (if (= (len x) 1) (first p) (other p)))
+  (set! y (str "z"))
+  (println r x y))
+
+(defn main ()
+  (either-branch)
+  (either-arm)
+  (either-local)
+  (either-turn)
+  (either-argument)
+  (half-of-a-new-pair)
+  (through-a-mapped-option)
+  (through-a-local-closure))

@@ -1,0 +1,11 @@
+(defstruct (box t)
+  :v t)
+
+(defn f () (let (b (->box 1)) (:v b)))
+
+(defn zero () 0)
+
+(defn main ()
+  (println (f))
+  (println (+ (zero) 1))
+  (println (+ (zero) (the i32 4))))

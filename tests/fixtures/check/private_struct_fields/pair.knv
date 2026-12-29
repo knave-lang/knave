@@ -1,0 +1,15 @@
+(export left margin-of pair-of)
+
+(defstruct pair
+  :left int
+  :right int)
+
+(defstruct margin
+  :left int)
+
+(defn pair-of (value) (->pair value value))
+
+(defmacro left (value)
+  (template (:left (unquote value))))
+
+(defn margin-of (value) (->margin value))

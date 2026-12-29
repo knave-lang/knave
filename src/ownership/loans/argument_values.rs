@@ -1,16 +1,15 @@
-use super::argument_passing::{PassedArgument, Passing};
 use super::evaluated_argument::{ArgumentValue, EvaluatedArgument};
 use super::expression_walk::ExpressionWalk;
+use super::fitted_passing::FittedPassing;
 use super::lender::Lender;
 use super::passed_holdings::PassedHoldings;
+use super::place_holdings::PlaceHoldings;
+use super::place_walk::{PlaceWalk, WalkedPlace};
 use super::point_id::PointId;
-use super::stored_references::StoredReferences;
-use crate::types::TypedArgument;
+use crate::types::TypedExpr;
 
 pub struct ArgumentValues<'w> {
-    arguments: &'w [TypedArgument],
-    passings: Vec<&'static dyn Passing>,
-    stored: StoredReferences<'w>,
+    passings: Vec<FittedPassing<'w>>,
 }
 
 pub struct EvaluatedArguments {
@@ -19,25 +18,17 @@ pub struct EvaluatedArguments {
 }
 
 impl<'w> ArgumentValues<'w> {
-    pub fn new(
-        arguments: &'w [TypedArgument],
-        passings: Vec<&'static dyn Passing>,
-        stored: StoredReferences<'w>,
-    ) -> Self {
-        Self {
-            arguments,
-            passings,
-            stored,
-        }
+    pub fn new(passings: Vec<FittedPassing<'w>>) -> Self {
+        Self { passings }
     }
 
     pub fn evaluate(&self, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> EvaluatedArguments {
         let mut evaluated = EvaluatedArguments {
             end: at,
-            arguments: Vec::with_capacity(self.arguments.len()),
+            arguments: Vec::with_capacity(self.passings.len()),
         };
-        for position in 0..self.arguments.len() {
-            let argument = self.evaluate_one(position, walk, evaluated.end);
+        for passing in &self.passings {
+            let argument = Self::evaluate_one(passing, walk, evaluated.end);
             evaluated.end = argument.evaluated_at;
             evaluated.arguments.push(argument);
         }
@@ -45,29 +36,33 @@ impl<'w> ArgumentValues<'w> {
     }
 
     fn evaluate_one(
-        &self,
-        position: usize,
+        passing: &FittedPassing<'w>,
         walk: &mut dyn ExpressionWalk<'w>,
         at: PointId,
     ) -> EvaluatedArgument {
-        let argument = &self.arguments[position];
-        let passing = self.passings.get(position);
-        let walked = match passing {
-            Some(passing) if passing.takes_the_place() => {
-                walk.place_root(passing.evaluated_value(argument), at)
-            }
-            _ => walk.expr(&argument.value, at),
+        let value = passing.evaluated_value();
+        let walked = if passing.takes_the_place() {
+            PlaceWalk::new(walk).walk(value, at)
+        } else {
+            Self::read(value, walk, at)
         };
-        let value = match passing {
-            Some(passing) if !passing.waits_for_the_call() => ArgumentValue::Lent(passing.pass(
-                PassedArgument::new(argument, walked.held, &self.stored),
-                &mut walk.builder().lender(walked.end),
-            )),
-            _ => ArgumentValue::Waiting(walked.held),
+        let value = if passing.waits_for_the_call() {
+            ArgumentValue::Waiting(walked.held)
+        } else {
+            let mut lender = walk.builder().lender(walked.end);
+            ArgumentValue::Lent(passing.pass(walked.held, &mut lender))
         };
         EvaluatedArgument {
             evaluated_at: walked.end,
             value,
+        }
+    }
+
+    fn read(value: &'w TypedExpr, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> WalkedPlace {
+        let read = walk.expr(value, at);
+        WalkedPlace {
+            end: read.end,
+            held: PlaceHoldings::from(read.held),
         }
     }
 
@@ -76,18 +71,14 @@ impl<'w> ArgumentValues<'w> {
         evaluated: Vec<EvaluatedArgument>,
         lender: &mut Lender<'_>,
     ) -> Vec<PassedHoldings> {
-        self.arguments
-            .iter()
-            .zip(&self.passings)
-            .zip(evaluated)
-            .map(|((argument, passing), evaluated)| {
+        (self.passings.iter().zip(evaluated))
+            .map(|(passing, evaluated)| {
                 let passed = match evaluated.value {
                     ArgumentValue::Lent(passed) => passed,
-                    ArgumentValue::Waiting(held) => {
-                        passing.pass(PassedArgument::new(argument, held, &self.stored), lender)
-                    }
+                    ArgumentValue::Waiting(held) => passing.pass(held, lender),
                 };
-                lender.receive(&passed.all(), evaluated.evaluated_at, argument.value.span);
+                let span = passing.argument().value.span;
+                lender.receive(&passed.received(), evaluated.evaluated_at, span);
                 passed
             })
             .collect()

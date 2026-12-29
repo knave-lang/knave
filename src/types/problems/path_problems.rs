@@ -37,13 +37,17 @@ impl PathProblems {
     }
 
     pub(in crate::types) fn borrowed_base(borrowed: &BorrowedStruct, base: Span) -> Diagnostic {
-        let name = borrowed.name();
-        let shown = borrowed.shown();
+        let BorrowedStruct {
+            name,
+            shown,
+            access,
+            ..
+        } = borrowed;
         let refused = Self::borrowed(name, Label::new(base, format!("this base is a `{shown}`")))
             .with_help(format!(
                 "this form moves its base and returns it, so the base must be an owned `{name}`"
             ));
-        match borrowed.access() {
+        match access {
             ReferenceKind::Mutable => {
                 refused.with_help(format!("to change the `{shown}` in place, use `set!`"))
             }
@@ -57,14 +61,15 @@ impl PathProblems {
     ) -> Diagnostic {
         Self::borrowed_base(borrowed, base).with_help(format!(
             "bind an owned `{}` first, as in `(let (owned (clone base)) ...)`, and update `owned`",
-            borrowed.name()
+            borrowed.name
         ))
     }
 
-    pub fn borrowed_inside(name: &str, step: Span) -> Diagnostic {
+    pub(in crate::types) fn borrowed_inside(borrowed: &BorrowedStruct, step: Span) -> Diagnostic {
+        let BorrowedStruct { name, written, .. } = borrowed;
         let reached = format!("the path reaches this field through a shared borrow of a `{name}`");
         Self::borrowed(name, Label::new(step, reached)).with_help(format!(
-            "a path changes the `{name}` in place, so what holds it, such as a vector, must own it or hold a `(mut {name})`"
+            "a path changes the `{name}` in place, so what holds it, such as a vector, must own it or hold a `(mut {written})`"
         ))
     }
 

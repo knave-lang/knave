@@ -1,0 +1,23 @@
+(defstruct (boxed a)
+  :inner a)
+
+(type hello
+  (fn ((ref str)) (fn () unit)))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn greet (text)
+  (local other (str "other"))
+  (let (g (hello
+            (let (halves (pair
+                           (ref (let-match ((boxed :inner inner) (->boxed
+                                                                   :inner text))
+                                  inner))
+                           (as-str other)))
+              (first halves))))
+    (g)))
+
+(defn main ()
+  (local text (str "leaf"))
+  (greet (as-str text)))

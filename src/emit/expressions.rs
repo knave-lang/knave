@@ -39,6 +39,7 @@ use super::prefixed_code::PrefixedCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::prologue::Prologue;
+use super::received_copy::ReceivedCopy;
 use super::result_parameters::ResultParameters;
 use super::scoped_lifts::ScopedLifts;
 use super::stored_functions::StoredFunctions;
@@ -1567,7 +1568,7 @@ impl<'a> ExpressionEmitter<'a> {
         types: TypeArguments<'_>,
         span: Span,
     ) -> Code {
-        if SyntheticTemplate::MAP_UPDATE.is_written_as(&template.template) {
+        if *template.template == *SyntheticTemplate::MAP_UPDATE.text() {
             return self.map_update_call(arguments);
         }
         if let Some(assignment) = self.compound_assignment(template, arguments, &types, span) {
@@ -1915,7 +1916,7 @@ impl<'a> ExpressionEmitter<'a> {
     ) -> Option<Code> {
         let span = argument.value.span;
         let reborrowed = role.reborrowed_reference(argument);
-        match CopiedOut::of(argument, |value| self.is_borrowed_index_call(value)) {
+        match ReceivedCopy::of(argument, role, |value| self.is_borrowed_index_call(value)) {
             Some(copied) => Some(self.copied_out(&argument.value, copied, context)),
             None => self
                 .dereferenced_field(argument, role)
@@ -1924,16 +1925,15 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn copied_out(&mut self, value: &TypedExpr, copied: CopiedOut, context: TypeContext) -> Code {
-        let span = value.span;
         match copied {
             CopiedOut::IndexedPlace { dereferences } => {
-                let element = self.place(value, context).spanned(span);
+                let element = self.place(value, context).spanned(value.span);
                 PrefixedCode::of(&"*".repeat(dereferences), element)
             }
             CopiedOut::DereferencedPlace(place) => self.place(place, context),
             CopiedOut::CollapsedPlace(place) => self.expr_in(place, context),
         }
-        .spanned(span)
+        .spanned(value.span)
     }
 
     fn dereferenced_field(&mut self, argument: &TypedArgument, role: ArgumentRole) -> Option<Code> {

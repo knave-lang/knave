@@ -1,0 +1,16 @@
+(type show-both
+  (fn ((ref str) (fn () (ref str)))
+    (ref str)))
+
+(defn show-both (shown make)
+  (println (make))
+  shown)
+
+(defn main ()
+  (local x (str "a"))
+  (local z (str "z"))
+  (local r
+    (show-both (as-str x)
+      (fn () (as-str z))))
+  (set! z (str "c"))
+  (println r x z))

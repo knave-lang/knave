@@ -32,7 +32,7 @@ impl<C: FieldStepTyping> FieldSteps for C {
         label: &FieldLabel,
     ) -> Result<EnteredField, Diagnostic> {
         let refuse_borrowed =
-            |borrowed: &BorrowedStruct| PathProblems::borrowed_inside(borrowed.name(), label.span);
+            |borrowed: &BorrowedStruct| PathProblems::borrowed_inside(borrowed, label.span);
         let step = FieldStep {
             label,
             refuse_borrowed: &refuse_borrowed,
@@ -58,7 +58,7 @@ impl FieldStep<'_> {
     }
 
     fn unknown_in<C: FieldStepTyping>(&self, context: &C, owner: BindingId) -> Diagnostic {
-        let similar = context.closest_field_of(owner, &self.label.name);
-        TypeProblems::unknown_field(&context.binding_name(owner), self.label, similar)
+        let similar = (context.field_visibility()).closest_field_of(owner, self.label);
+        TypeProblems::unknown_field(&context.shown_name(owner), self.label, similar)
     }
 }

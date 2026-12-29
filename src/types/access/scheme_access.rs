@@ -7,7 +7,6 @@ use super::{BindingAccess, DeclarationAccess, FactAccess, GenericAccess, Substit
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
-use crate::types::TextSpelling;
 use crate::types::entry_success::EntrySuccess;
 use crate::types::explanation_sources::ExplanationSources;
 use crate::types::forms::{GlobalReferences, ReportedErrors, SchemeInstantiation};
@@ -23,6 +22,7 @@ use crate::types::problems::{DestructorProblems, TypeProblems};
 use crate::types::result_reopening::ResultReopening;
 use crate::types::scheme_environment::SchemeEnvironment;
 use crate::types::ty::{Scheme, Type, TypeVar};
+use crate::types::type_paster::TypePaster;
 use crate::types::type_variables::TypeVariables;
 use crate::types::variable_linking::VariableLinking;
 
@@ -71,8 +71,10 @@ where
             .scheme(binding)
             .expect("a trait method has a scheme before any call");
         let display = self.passing_tables().display();
-        let replacement = (display.with_text(TextSpelling::Representation))
-            .scheme(&ReceiverScheme::new(scheme, method.trait_binding()).written());
+        let replacement = TypePaster::paste_scheme_as_code(
+            &display,
+            &ReceiverScheme::new(scheme, method.trait_binding()).written(),
+        );
         Some(TypeProblems::selfless_method_call(
             self.bindings().get(method.trait_binding()).name(),
             name,

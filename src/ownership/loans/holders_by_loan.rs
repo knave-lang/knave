@@ -3,7 +3,6 @@ use std::collections::BTreeSet;
 use rustc_hash::FxHashMap;
 
 use super::loan_id::LoanId;
-use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 
 pub struct HoldersByLoan {
@@ -11,9 +10,9 @@ pub struct HoldersByLoan {
 }
 
 impl HoldersByLoan {
-    pub fn of(regions: &ValueRegions) -> Self {
+    pub fn of(held: impl IntoIterator<Item = (BindingId, LoanId)>) -> Self {
         let mut holders: FxHashMap<LoanId, BTreeSet<BindingId>> = FxHashMap::default();
-        for (value, loan) in regions.held() {
+        for (value, loan) in held {
             holders.entry(loan).or_default().insert(value);
         }
         Self { holders }

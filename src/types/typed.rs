@@ -1,3 +1,8 @@
+mod call_arguments;
+mod closure_type;
+mod pending_checks;
+mod pending_mode_check;
+
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -9,20 +14,24 @@ use super::fields::{AccessPath, FieldOrder, FieldPlace};
 use super::named_functions::{NamedFunction, WrappedFunction};
 use super::ownership_facts::OwnershipFacts;
 use super::runs::CheckWork;
-use super::template_clauses::TemplateClauses;
-use super::templates::TemplateBorrows;
+use super::templates::TemplateRecords;
 pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
-use super::unifier::LiteralKind;
 use super::{Declarations, ImplSelection, StructuralUses, arm_coverage::ArmCoverage};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
     ModuleId, ModulePath, ReferenceKind, RustTemplate,
 };
 use crate::diagnostic::Diagnostics;
+use crate::scope::Scope;
 use crate::source::Span;
+
+pub use call_arguments::CallArguments;
+pub use closure_type::ClosureType;
+pub use pending_checks::PendingChecks;
+pub use pending_mode_check::PendingModeCheck;
 
 #[derive(Clone, Debug)]
 pub struct TypedExpr {
@@ -80,7 +89,7 @@ impl TypedExpr {
 pub enum TypedExprKind {
     Leaf(TypedLeaf),
     Fn(Rc<TypedLambda>),
-    Call(Box<TypedExpr>, Vec<TypedArgument>),
+    Call(Box<TypedExpr>, CallArguments<TypedArgument>),
     Recur(Vec<TypedArgument>),
     Try {
         value: Box<TypedExpr>,
@@ -181,6 +190,7 @@ pub struct TypedBinder {
     pub span: Span,
     pub annotated: bool,
     pub written_view: bool,
+    pub bound_by: Option<Scope>,
 }
 
 #[derive(Clone, Debug)]
@@ -210,20 +220,6 @@ pub struct LetValue {
 }
 
 #[derive(Clone, Debug)]
-pub struct PendingModeCheck {
-    pub callee: BindingId,
-    pub position: usize,
-    pub kind: ReferenceKind,
-    pub span: Span,
-}
-
-#[derive(Clone, Debug)]
-pub struct ClosureType {
-    pub definition: BindingId,
-    pub ty: Type,
-}
-
-#[derive(Clone, Debug)]
 pub struct TypedDefinition {
     pub binding: BindingId,
     pub scheme: Scheme,
@@ -249,18 +245,18 @@ pub struct TypedProgram {
     pub entry_function: Option<BindingId>,
     pub bindings: BindingArena,
     pub macros: super::macros::MacroFacts,
+    pub coercions: super::coercions::Coercions,
     pub declarations: Declarations,
     pub structural_uses: StructuralUses,
     pub conversions: Vec<TypedConversion>,
     pub synthetic_bindings: FxHashSet<BindingId>,
     pub generics: FxHashMap<GenericId, GenericParam>,
+    pub generic_origins: super::generic_registry::GenericOrigins,
+    pub associated_types: super::generic_registry::AssociatedTypeNames,
     pub implied_bounds: FxHashMap<GenericId, Vec<Bound>>,
-    pub associated_generics: FxHashMap<GenericId, Rc<str>>,
-    pub template_borrows: TemplateBorrows,
-    pub template_clauses: TemplateClauses,
-    pub pending_mode_checks: Vec<PendingModeCheck>,
+    pub templates: TemplateRecords,
+    pub pending_checks: PendingChecks,
     pub ownership: OwnershipFacts,
-    pub literal_generics: FxHashMap<GenericId, LiteralKind>,
     pub unnameable_types: Diagnostics,
     pub closure_types: Vec<ClosureType>,
     pub type_texts: super::type_text::TypeTexts,
@@ -479,28 +475,15 @@ impl TypedProgram {
 
     pub fn entry_signatures(&self) -> String {
         let display = self.type_display();
-        let structs = self
-            .entry_module()
-            .structs
-            .iter()
+        let entry = self.entry_module();
+        let structs = (entry.structs.iter())
             .filter_map(|binding| self.inferred_derive_line(*binding))
             .chain(
-                self.entry_module()
-                    .enums
-                    .iter()
-                    .filter_map(|binding| self.inferred_enum_derive_line(*binding)),
+                (entry.enums.iter()).filter_map(|binding| self.inferred_enum_derive_line(*binding)),
             )
-            .chain(
-                self.entry_module()
-                    .enums
-                    .iter()
-                    .filter_map(|binding| self.inferred_enum_box_line(*binding)),
-            )
+            .chain((entry.enums.iter()).filter_map(|binding| self.inferred_enum_box_line(*binding)))
             .collect::<String>();
-        let definitions: String = self
-            .entry_module()
-            .definitions
-            .iter()
+        let definitions: String = (entry.definitions.iter())
             .filter_map(|definition| self.signature_line(&display, definition))
             .map(|line| format!("{line}\n"))
             .collect();
@@ -509,7 +492,8 @@ impl TypedProgram {
 
     pub fn signature(&self, binding: BindingId, text: TextSpelling) -> Option<String> {
         let answers = |answering: BindingId| {
-            answering == binding || self.bindings.answering_macro(answering) == Some(binding)
+            answering == binding
+                || self.bindings.origins().answering_macro(answering) == Some(binding)
         };
         let definition = (self.modules.iter().flat_map(|module| &module.definitions))
             .find(|definition| answers(definition.binding))?;
@@ -533,13 +517,14 @@ impl TypedProgram {
 
     fn type_display(&self) -> TypeDisplay<'_> {
         TypeDisplay::of_declarations(&self.bindings, &self.generics, &self.declarations)
+            .outside_messages()
     }
 
     fn writable_name(&self, binding: BindingId) -> Option<&str> {
-        if !self.bindings.origin(binding).is_introduced() {
+        if !self.bindings.origins().of(binding).is_introduced() {
             return Some(self.bindings.get(binding).name());
         }
-        let answering = self.bindings.answering_macro(binding)?;
+        let answering = self.bindings.origins().answering_macro(binding)?;
         Some(self.bindings.get(answering).name())
     }
 

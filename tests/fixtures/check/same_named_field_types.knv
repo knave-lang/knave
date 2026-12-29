@@ -1,0 +1,5 @@
+(use same_named_field_types/map place-of)
+(use same_named_field_types/screen pin)
+
+(defn main ()
+  (println (place-of (pin))))

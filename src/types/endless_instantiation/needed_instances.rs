@@ -31,7 +31,7 @@ impl<'p> NeededInstances<'p> {
             NeedTarget::Trait(binding) => {
                 let boxed = need.ty().parts().into_iter();
                 let instances = boxed.flat_map(|held| self.required().of_object(*binding, held));
-                Self::at(need.site(), instances.collect())
+                Self::at(need.site().call, instances.collect())
             }
         }
     }
@@ -42,11 +42,11 @@ impl<'p> NeededInstances<'p> {
         };
         if let Some(method) = self.implementations.declared_method(binding) {
             let compiled = self.of_method(&method, need.ty());
-            return Self::at(need.site(), compiled.into_iter().collect());
+            return Self::at(need.site().call, compiled.into_iter().collect());
         }
         match &definition.value.kind {
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self.of_template(template, need),
-            _ => Self::at(need.site(), vec![Instance::of(definition, need.ty())]),
+            _ => Self::at(need.site().call, vec![Instance::of(definition, need.ty())]),
         }
     }
 

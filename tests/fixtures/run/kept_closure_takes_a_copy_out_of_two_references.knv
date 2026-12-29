@@ -1,0 +1,82 @@
+(defstruct (boxed a)
+  :inner a)
+
+(type hello
+  (where ('a)
+    (fn ((ref 'a str)) (fn () unit))))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(type second-of
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'b str))))
+
+(defn second-of (both) (second both))
+
+(defn from-an-unwrapped-item (text)
+  (let (g (hello (at (ref (vec (unwrap (deref (ref (some (as-str text)))))))
+                     0)))
+    (g)))
+
+(defn from-a-pattern-in-a-pattern (text)
+  (let (g (hello
+            (unwrap
+              (deref
+                (ref
+                  (some
+                    (let-match ((pair kept _) (let-match ((pair _ inner) (pair
+                                                                           1
+                                                                           (pair
+                                                                             (as-str
+                                                                               text)
+                                                                             1)))
+                                                inner))
+                      kept)))))))
+    (g)))
+
+(defn from-a-match (text)
+  (let (g (hello (unwrap (deref (ref (some (unwrap (match (some 1)
+                                                     ((some _)
+                                                      (some (as-str text)))
+                                                     (none (some (as-str text)))))))))))
+    (g)))
+
+(defn from-fields-in-a-pattern (text)
+  (let (g (hello
+            (let-match ((pair _ kept) (pair
+                                        1
+                                        (:inner (deref
+                                                  (ref
+                                                    (->boxed
+                                                      :inner (:inner (deref
+                                                                       (ref
+                                                                         (->boxed
+                                                                           :inner (as-str
+                                                                                    text)))))))))))
+              kept)))
+    (g)))
+
+(defn from-a-half-of-an-item (text)
+  (let (g (hello (second-of
+                   (deref (unwrap (first (deref (ref (pair (some (ref (pair "a"
+                                                                            (as-str
+                                                                              text))))
+                                                           1)))))))))
+    (g)))
+
+(defn from-a-half-of-a-half (text)
+  (let (g (hello (second-of (first (ref (ref (pair (pair (as-str (str "a"))
+                                                         (as-str text))
+                                                   (as-str text))))))))
+    (g)))
+
+(defn main ()
+  (local text (str "leaf"))
+  (from-an-unwrapped-item (ref text))
+  (from-a-pattern-in-a-pattern (ref text))
+  (from-a-match (ref text))
+  (from-fields-in-a-pattern (ref text))
+  (from-a-half-of-an-item (ref text))
+  (from-a-half-of-a-half (ref text)))

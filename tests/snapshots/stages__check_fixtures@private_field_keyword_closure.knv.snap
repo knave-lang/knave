@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/private_field_keyword_closure.knv
+---
+error[L0482]: the field `:y` of `point` is private to `private_struct_fields/point`
+ --> check/private_field_keyword_closure.knv:4:53
+  |
+4 |   (println (sum (map (iter (vec (origin) (origin))) :y))))
+  |                                                     ^^ `point` is not exported
+  |
+  = help: export `point` from `private_struct_fields/point`, or export a function that reads `:y`
+  = note: run `knave doc L0482` for an explanation

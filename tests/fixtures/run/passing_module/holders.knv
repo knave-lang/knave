@@ -1,0 +1,17 @@
+(export cat dog duo mixed)
+
+(defstruct cat
+  :name string)
+
+(defstruct dog
+  :name string)
+
+(defstruct duo
+  :left cat
+  :right cat)
+
+(defstruct mixed
+  :left cat
+  :right dog)
+
+(export ->cat ->dog ->duo ->mixed)

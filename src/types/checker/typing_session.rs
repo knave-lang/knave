@@ -81,7 +81,7 @@ mod tests {
                 borrow: Borrow::None,
             };
             let callee = Box::new(Self::leaf(TypedLeaf::Global(reader, None)));
-            Self::unit_expression(TypedExprKind::Call(callee, vec![argument]))
+            Self::unit_expression(TypedExprKind::Call(callee, vec![argument].into()))
         }
 
         fn field_reader(&mut self, label: &str) -> BindingId {

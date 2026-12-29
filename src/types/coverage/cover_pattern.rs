@@ -282,6 +282,7 @@ mod tests {
                 span: Span::new(SourceId::new(0), 0..0),
                 annotated: false,
                 written_view: false,
+                bound_by: None,
             })
         }
     }

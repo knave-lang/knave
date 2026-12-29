@@ -98,7 +98,7 @@ mod tests {
         }
 
         fn list_of(items: Vec<Form>) -> Form {
-            Form::new(FormKind::List(items), Self::span())
+            Form::new(FormKind::List(items.into()), Self::span())
         }
 
         fn symbol(name: &str) -> Form {

@@ -138,7 +138,7 @@ impl<'p> ModuleTable<'p> {
         if import.provenance == Provenance::ThroughMacroCall {
             parts.push(SpannedForms::symbol(Self::MACRO_CALL, span));
         }
-        if self.program.call_origins.is_macro_call(span) {
+        if self.program.macro_calls.origins.is_macro_call(span) {
             parts.push(SpannedForms::symbol(Self::REBUILT, span));
         }
         SpannedForms::list(parts, span)

@@ -4,7 +4,7 @@ use super::field_read_site::FieldReadSite;
 use crate::core::{FieldLabel, Keyword};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
-use crate::types::problems::TypeProblems;
+use crate::types::problems::{OwnerName, TypeProblems};
 use crate::types::refusal_wording::RefusalWording;
 use crate::types::shown_read_mismatch::ShownReadMismatch;
 use crate::types::unifier::LiteralKind;
@@ -88,17 +88,19 @@ impl FieldOwnerProblems {
         TypeProblems::with_similar_field(absent, field, similar)
     }
 
-    pub(in crate::types) fn unshared_written(field: &FieldLabel, owner: &str) -> Diagnostic {
+    pub(in crate::types) fn unshared_written(field: &FieldLabel, owner: &OwnerName) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::UNSHARED_FIELD_BOUND,
             format!(
-                "only `{owner}` has a field `{}`",
+                "only `{}` has a field `{}`",
+                owner.shown,
                 field.spelled(&field.name)
             ),
             Label::new(field.span, Self::BOUND_NAMES_IT),
         )
         .with_help(format!(
-            "write `{owner}` in the signature in place of the bound variable"
+            "write `{}` in the signature in place of the bound variable",
+            owner.written
         ))
     }
 

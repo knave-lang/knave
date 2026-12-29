@@ -1,7 +1,7 @@
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_scope::LoopScope;
-use crate::types::{TypedArm, TypedExpr, TypedExprKind};
+use crate::types::{TypedExpr, TypedExprKind};
 
 pub struct ValuePlaces<'w> {
     rules: &'w LoanRules<'w>,
@@ -21,15 +21,6 @@ impl<'w> ValuePlaces<'w> {
             && !read.ty.is_reference()
             && !self.rules.moves(&read.ty);
         is_copied.then_some(place)
-    }
-
-    pub fn moved_by(&self, arm: &TypedArm, scrutinee: &TypedExpr) -> Option<LoanPlace> {
-        let takes_a_value = arm
-            .pattern
-            .binders()
-            .into_iter()
-            .any(|binder| self.rules.moves(&binder.ty));
-        LoanPlace::of(scrutinee).filter(|_| takes_a_value)
     }
 }
 

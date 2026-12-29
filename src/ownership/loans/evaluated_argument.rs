@@ -1,5 +1,5 @@
-use super::holdings::Holdings;
 use super::passed_holdings::PassedHoldings;
+use super::place_holdings::PlaceHoldings;
 use super::point_id::PointId;
 
 pub struct EvaluatedArgument {
@@ -9,5 +9,5 @@ pub struct EvaluatedArgument {
 
 pub enum ArgumentValue {
     Lent(PassedHoldings),
-    Waiting(Holdings),
+    Waiting(PlaceHoldings),
 }

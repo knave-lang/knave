@@ -1,0 +1,10 @@
+(export chamonix town)
+
+(defstruct point
+  :latitude f64)
+
+(defstruct town
+  :x point)
+
+(defn chamonix ()
+  (->town :x (->point :latitude 45.9)))

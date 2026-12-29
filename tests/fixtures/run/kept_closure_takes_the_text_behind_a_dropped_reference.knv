@@ -1,0 +1,30 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn from-a-field ()
+  (local y (str "b"))
+  (let (g (hello (unwrap (some (ref (:inner (at (vec (ref (->boxed :inner (as-str
+                                                                            y))))
+                                                0)))))))
+    (g)))
+
+(defn from-a-matched-reference ()
+  (local y (str "b"))
+  (let (g (hello (match (ref (unwrap (some (first (pair (as-str y) 1)))))
+                   (v v))))
+    (g)))
+
+(defn from-two-borrows ()
+  (local y (str "b"))
+  (let (g (hello (if (= (len y) 1)
+                   (ref (as-str y))
+                   (ref "l"))))
+    (g)))
+
+(defn main ()
+  (from-a-field)
+  (from-a-matched-reference)
+  (from-two-borrows))

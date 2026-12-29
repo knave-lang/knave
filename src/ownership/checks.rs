@@ -14,7 +14,7 @@ use crate::core::{BindingId, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, PassedCall, PastedType, Pipelines, Type, TypeDisplay, TypePaster, TypedArgument,
+    Borrow, PassedCall, Pipelines, SuggestedType, Type, TypeDisplay, TypedArgument,
     TypedAssignment, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
 };
 
@@ -230,19 +230,19 @@ impl<'a> OwnershipNeeds<'a> {
             macro_name: Rc::clone(macro_name),
             field: Rc::clone(&label.name),
             field_span: label.span,
-            field_type: self.pasted(value.ty.referent()),
+            field_type: self.suggested(value.ty.referent()),
             used: self.field_read_use(site),
         })
     }
 
-    fn pasted(&self, ty: &Type) -> PastedType {
+    fn suggested(&self, ty: &Type) -> SuggestedType {
         let program = self.program;
         let display = TypeDisplay::of_declarations(
             &program.bindings,
             &program.generics,
             &program.declarations,
         );
-        TypePaster::paste(&display, ty)
+        SuggestedType::of(&display, ty)
     }
 
     fn field_read_use(&self, site: PassingSite<'_>) -> FieldReadUse<'a> {

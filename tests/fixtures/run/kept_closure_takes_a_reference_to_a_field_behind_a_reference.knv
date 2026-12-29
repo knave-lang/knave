@@ -1,0 +1,18 @@
+(defstruct (boxed a)
+  :inner a)
+
+(type hello
+  (fn ((ref (ref str))) (fn () unit)))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (local halves (pair (as-str text) 1))
+  (let (from-a-borrow (hello (let (held (ref halves))
+                               (ref (first held))))
+        from-a-field (hello (let (held (->boxed :inner (ref halves)))
+                              (ref (first (:inner held))))))
+    (from-a-borrow)
+    (from-a-field)))

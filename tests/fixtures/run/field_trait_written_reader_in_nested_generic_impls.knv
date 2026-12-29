@@ -1,0 +1,30 @@
+(defstruct spot
+  :x int)
+
+(defstruct mark
+  :x int)
+
+(defstruct (cell a)
+  :value a)
+
+(defstruct (crate-of a)
+  :inner (cell a))
+
+(type x-of
+  (where ((a (has :x int)))
+    (fn ((ref a)) int)))
+
+(defn x-of (value) (:x value))
+
+(deftrait measured
+  (measure (fn ((ref self)) int)))
+
+(impl measured (cell a)
+  (measure (self) (x-of (:value self))))
+
+(impl measured (crate-of a)
+  (measure (self) (measure (:inner self))))
+
+(defn main ()
+  (println (measure (->crate-of (->cell (->spot 1)))))
+  (println (measure (->crate-of (->cell (->mark 2))))))

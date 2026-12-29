@@ -1,0 +1,7 @@
+(export define-choice)
+
+(defstruct point
+  :x f64)
+
+(defmacro define-choice (name)
+  (template (defenum (unquote name) (held point))))

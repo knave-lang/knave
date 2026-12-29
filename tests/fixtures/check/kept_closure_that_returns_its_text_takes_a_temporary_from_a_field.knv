@@ -1,0 +1,10 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn greeter (name) (fn () name))
+
+(defn main ()
+  (local x (str "a"))
+  (let (g (greeter (at (:inner (->boxed :inner (vec (as-str (str "zz")))))
+                       0)))
+    (println (g) x)))

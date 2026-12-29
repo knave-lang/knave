@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_kept_closure_takes_text_that_a_pattern_or_a_let_reads.knv
+---
+error[L0520]: the result of `hello` keeps a borrow of a temporary
+ --> check/returned_kept_closure_takes_text_that_a_pattern_or_a_let_reads.knv:5:58
+  |
+1 |   (defn hello (name)
+  |                ---- the returned closure keeps this borrow of `name`
+...
+5 |     (hello (deref (let-match ((pair kept _) (unwrap (first (vec (pair (ref text)
+  |  __________________________________________________________^
+6 | |                                                                     1)))))
+  | |_______________________________________________________________________^ this temporary is dropped when the function returns, while the result still borrows it
+  |
+  = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+  = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `hello` keeps a borrow of a temporary
+  --> check/returned_kept_closure_takes_text_that_a_pattern_or_a_let_reads.knv:10:53
+   |
+ 1 | (defn hello (name)
+   |              ---- the returned closure keeps this borrow of `name`
+...
+10 |   (hello (let (kept (unwrap (first (deref (ref (ref (vec text)))))))
+   |                                                     ^^^^^^^^^^ this temporary is dropped when the function returns, while the result still borrows it
+   |
+   = help: take the value as a parameter of the function that returns this result, so the caller keeps it alive
+   = note: run `knave doc L0520` for an explanation

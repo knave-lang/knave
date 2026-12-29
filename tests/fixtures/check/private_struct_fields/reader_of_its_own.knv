@@ -1,0 +1,16 @@
+(export origin show-all)
+
+(defstruct point
+  :x int
+  :y int)
+
+(defstruct pixel
+  :x int)
+
+(defn origin () (->point 41 2))
+
+(defn own-x (value) (:x value))
+
+(defn show-all ()
+  (println (own-x (->point 1 2))
+           (own-x (->pixel 3))))

@@ -118,6 +118,7 @@ impl SetAsideProblems {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::diagnostic::Help;
     use crate::source::SourceId;
 
     struct SetAsideFixture;
@@ -251,7 +252,7 @@ mod tests {
             "a title",
             Label::new(span, "a label"),
         )
-        .with_quoting_help("bind it: `{form}`", span);
+        .with_help(Help::quoting("bind it: `{form}`".to_string(), span));
         let names = ["karl"];
         let warning = SetAsideProblems::set_aside(&SetAsideFixture::input(&names), &error);
         let rendered = warning.helps()[0].rendered(|quoted| (quoted == span).to_string());

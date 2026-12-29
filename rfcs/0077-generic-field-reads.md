@@ -1,6 +1,6 @@
 # RFC 0077: Field reads generic over every struct with the field
 
-**Status:** Accepted. Amended 2026-12-23: the project owner decided that a reader whose read meets a literal copies for structs with different number types, so Rule 2.12 and the fixtures for the switch no longer refuse it.
+**Status:** Accepted. Amended 2026-12-23: the project owner decided that a reader whose read meets a literal copies for structs with different number types, so Rule 2.12 and the fixtures for the switch no longer refuse it. Superseded by 0111 in part: its statements that a read by name checks no visibility.
 **Date:** 2026-11-19
 
 Code references are against `origin/main` at `0c579cb4a`. Each knave output marked "on `main`" comes from the release binary of that commit. Each emitted Rust block marked "after the build" is the shape this RFC asks for, and the prototype compiled and ran it with rustc 2024.

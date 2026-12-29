@@ -7,11 +7,20 @@ use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use crate::source::Span;
 
+#[derive(Clone)]
 pub struct Lending {
     place: LoanPlace,
     kind: &'static dyn LoanKind,
     span: Span,
     extent: LentExtent,
+}
+
+impl PartialEq for Lending {
+    fn eq(&self, other: &Self) -> bool {
+        self.place == other.place
+            && self.kind.is_exclusive() == other.kind.is_exclusive()
+            && self.span == other.span
+    }
 }
 
 impl Lending {
@@ -24,23 +33,20 @@ impl Lending {
         }
     }
 
-    pub fn of_referent(self) -> Self {
-        Self {
-            extent: LentExtent::Referent,
-            ..self
-        }
+    pub fn over(self, extent: LentExtent) -> Self {
+        Self { extent, ..self }
     }
 
     pub fn lent(&self) -> LentPlace<'_> {
-        LentPlace::new(&self.place, self.extent, self.span)
+        LentPlace::new(&self.place, (self.kind, self.extent), self.span)
     }
 
     pub fn excluding(&self, access: &PlaceAccess) -> Option<&'static dyn Access> {
         access.excluding(&self.place, self.kind)
     }
 
-    pub fn is_exclusive(&self) -> bool {
-        self.kind.is_exclusive()
+    pub fn overlaps(&self, place: &LoanPlace) -> bool {
+        self.place.overlaps(place)
     }
 
     pub fn access(&self) -> PlaceAccess {

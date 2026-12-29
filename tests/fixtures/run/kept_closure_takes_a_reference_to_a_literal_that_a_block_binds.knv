@@ -1,0 +1,9 @@
+(type hello
+  (fn ((ref (ref str))) (fn () unit)))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (let (g (hello (ref (let (kept "leaf") kept))))
+    (g)))

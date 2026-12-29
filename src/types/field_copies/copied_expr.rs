@@ -33,7 +33,7 @@ impl<'b> CopiedExpr<'b> {
             }
             other => self.composite(other),
         };
-        Expr::new(kind, expr.span())
+        Expr::new(kind, expr.span()).passed_by(expr.passing_expansion())
     }
 
     fn composite(&mut self, kind: &ExprKind) -> ExprKind {
@@ -211,7 +211,7 @@ impl<'b> CopiedExpr<'b> {
 
     fn fresh(&mut self, binding: BindingId) -> BindingId {
         let copy = self.bindings.add(self.bindings.get(binding).clone());
-        let origin = self.bindings.origin(binding);
+        let origin = self.bindings.origins().of(binding);
         self.bindings.set_origin(copy, origin);
         self.renamed.insert(binding, copy);
         copy

@@ -1,0 +1,28 @@
+(type hello
+  (where ('a)
+    (fn ((ref 'a str)) (fn () unit))))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn greet (q)
+  (local y (str "b"))
+  (let (g (hello (let (half (let-match ((pair first-half _) (ref (pair q
+                                                                       (as-str
+                                                                         y))))
+                              first-half)
+                       same half)
+                   same)))
+    (g)))
+
+(defn greet-chosen (text)
+  (let (g (hello (let-match ((pair half _) (if (= (len text) 4)
+                                             (ref (pair text 1))
+                                             (ref (pair text 2))))
+                   half)))
+    (g)))
+
+(defn main ()
+  (local text (str "leaf"))
+  (greet (as-str text))
+  (greet-chosen (as-str text)))

@@ -1,0 +1,9 @@
+(use reads_beside_a_same_named_owner/map chamonix)
+(use reads_beside_a_same_named_owner/screen origin)
+
+(defn first-x (places)
+  (prn (:x (at places 0))))
+
+(defn main ()
+  (first-x (vec (ref (chamonix))))
+  (first-x (vec (ref (origin)))))

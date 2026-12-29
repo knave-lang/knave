@@ -1,0 +1,8 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (let (g (hello (at (deref (at (vec (ref (vec (as-str (str "zz")))))
+                                0))
+                     0)))
+    (g)))

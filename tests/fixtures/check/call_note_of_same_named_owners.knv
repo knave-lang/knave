@@ -1,0 +1,17 @@
+(use call_note_of_same_named_owners/map marked)
+(use call_note_of_same_named_owners/screen drawn)
+
+(defstruct badge
+  :name u8)
+
+(type double (fn (u8) u8))
+
+(defn double (count) (* count 2))
+
+(defn doubled-name (x)
+  (double (:name x)))
+
+(defn main ()
+  (println (doubled-name (marked)))
+  (println (doubled-name (drawn)))
+  (println (doubled-name (->badge 1))))

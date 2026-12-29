@@ -34,7 +34,7 @@ impl InlineTemplates {
         ties: Option<TemplateTies>,
     ) {
         self.widen_scheme(&template.template, scheme);
-        self.widen_ties(&template.template, ties);
+        self.widen_template(&template.template, scheme, ties);
     }
 
     pub fn record_carried(&mut self, template: &Rc<RustTemplate>, carried: Option<&Scheme>) {
@@ -51,11 +51,11 @@ impl InlineTemplates {
         }
     }
 
-    fn widen_ties(&mut self, text: &Rc<str>, ties: Option<TemplateTies>) {
+    fn widen_template(&mut self, text: &Rc<str>, scheme: &Scheme, ties: Option<TemplateTies>) {
         match self.written.get_mut(text) {
-            Some(known) => known.widen(ties),
+            Some(known) => known.widen(scheme, ties),
             None => {
-                let template = RegisteredTemplate::declared(text, ties);
+                let template = RegisteredTemplate::inline(text, scheme, ties);
                 self.written.insert(Rc::clone(text), template);
             }
         }
@@ -70,6 +70,13 @@ impl InlineTemplates {
             .as_ref()?
             .get(text)
             .and_then(InlineScheme::single)
+    }
+
+    pub fn signatures(&self, template: &RustTemplate) -> &[Scheme] {
+        self.written
+            .get(&template.template)
+            .filter(|_| !Self::is_compiler(template))
+            .map_or(&[], RegisteredTemplate::signatures)
     }
 
     pub fn read<T>(

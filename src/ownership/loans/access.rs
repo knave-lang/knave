@@ -4,6 +4,11 @@ use crate::diagnostic::Diagnostic;
 pub trait Access {
     fn verb(&self) -> &'static str;
     fn excludes_shared_loans(&self) -> bool;
+
+    fn changes_the_place(&self) -> bool {
+        false
+    }
+
     fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic;
 }
 
@@ -18,6 +23,10 @@ pub struct Copying;
 impl Access for Change {
     fn verb(&self) -> &'static str {
         "change"
+    }
+
+    fn changes_the_place(&self) -> bool {
+        true
     }
 
     fn excludes_shared_loans(&self) -> bool {

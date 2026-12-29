@@ -38,9 +38,9 @@ impl DesignRules {
     const STAGE_ORDER: [Stage; 9] = [
         Stage::new("expand/src", "reader"),
         Stage::new("expand/src", "expand"),
-        Stage::new("src", "types"),
-        Stage::new("src", "ownership"),
-        Stage::new("src", "run"),
+        Stage::new("semantics/src", "types"),
+        Stage::new("semantics/src", "ownership"),
+        Stage::new("semantics/src", "run"),
         Stage::new("src", "lint"),
         Stage::new("src", "emit"),
         Stage::new("src", "build"),

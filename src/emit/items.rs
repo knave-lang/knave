@@ -1300,7 +1300,8 @@ mod tests {
     use crate::emit::plan::EmitPlan;
     use crate::emit::unsized_parameters::UnsizedParameters;
     use crate::ownership::OwnershipChecker;
-    use crate::types::{DefinitionTable, TypedProgram, TypedSource};
+    use crate::typed_fixtures::TypedSource;
+    use crate::types::{DefinitionTable, TypedProgram};
 
     struct ModuleFragmentsFixture {
         program: TypedProgram,

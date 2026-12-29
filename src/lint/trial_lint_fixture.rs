@@ -16,6 +16,7 @@ use crate::expand::{Expander, Program};
 use crate::modules::ModuleSources;
 use crate::ownership::EnforcedOwnership;
 use crate::project::LintLevel;
+use crate::run::MacroInterpreter;
 use crate::source::{SourceId, SourceMap};
 use crate::types::{BodyFailures, TypedProgram};
 
@@ -140,6 +141,7 @@ impl TrialLintFixture {
         let program = Expander::new(
             &mut sources,
             ModuleSources::new(directory.clone(), directory),
+            &MacroInterpreter,
         )
         .expand(ModulePath::new(module), entry)
         .expect("the source expands");

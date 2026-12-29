@@ -85,13 +85,7 @@ jobs:
         run: nix develop .#ci -c cargo clippy --workspace --all-targets -- -D warnings
       - name: Lint without debug assertions
         if: env.SKIP_CHECKS != 'true'
-        run: nix develop .#ci -c cargo clippy --workspace --all-targets --config 'profile.dev.package.knave.debug-assertions=false' --config 'profile.dev.package.knave-expand.debug-assertions=false' -- -D warnings
-      - name: Package the published crates
-        if: env.SKIP_CHECKS != 'true'
-        run: nix develop .#ci -c cargo package --locked --package knave-expand --package knave
-      - name: Install the packaged crate without a warning
-        if: env.SKIP_CHECKS != 'true'
-        run: nix develop .#ci -c bash .github/install/packaged-install.sh
+        run: nix develop .#ci -c cargo clippy --workspace --all-targets --config 'profile.dev.package.knave.debug-assertions=false' --config 'profile.dev.package.knave-expand.debug-assertions=false' --config 'profile.dev.package.knave-semantics.debug-assertions=false' -- -D warnings
       - name: Check out the pull request's head, as prepush measures it
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
@@ -161,6 +155,42 @@ jobs:
       - name: Lint the emitted Rust
         run: nix develop .#ci -c cargo xtask coverage emitted-lints
 
+  packaging:
+    name: packaging
+    needs: push-scope
+    if: ${{ !cancelled() && needs.push-scope.outputs.release != 'true' && needs.push-scope.outputs.repeated != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/dev-shell
+        with:
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          build-cache: check
+      - name: Package the published crates
+        run: nix develop .#ci -c cargo package --locked --package knave-expand --package knave-semantics --package knave
+
+  packaged-install:
+    name: packaged install
+    needs: push-scope
+    if: ${{ !cancelled() && needs.push-scope.outputs.release != 'true' && needs.push-scope.outputs.repeated != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/dev-shell
+        with:
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          build-cache: check
+      - name: Package the published crates, which the packaging job verifies
+        run: nix develop .#ci -c cargo package --locked --no-verify --package knave-expand --package knave-semantics --package knave
+      - name: Install the packaged crate without a warning
+        run: nix develop .#ci -c bash .github/install/packaged-install.sh
+
   agreement:
     name: agreement
     needs: push-scope
@@ -224,13 +254,13 @@ jobs:
   # A skipped required check counts as passing, so this job runs after a failed need and fails itself.
   cargo-gate:
     name: cargo (ubuntu-latest)
-    needs: [push-scope, lint, coverage-shard, emitted-lints]
+    needs: [push-scope, lint, packaging, packaged-install, coverage-shard, emitted-lints]
     if: ${{ !cancelled() && needs.push-scope.outputs.release != 'true' && needs.push-scope.outputs.repeated != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Refuse a failed need
-        if: needs.lint.result != 'success' || needs.coverage-shard.result != 'success' || needs.emitted-lints.result != 'success'
+        if: needs.lint.result != 'success' || needs.packaging.result != 'success' || needs.packaged-install.result != 'success' || needs.coverage-shard.result != 'success' || needs.emitted-lints.result != 'success'
         run: exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

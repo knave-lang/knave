@@ -76,6 +76,7 @@ mod tests {
     use super::super::SavedPrelude;
     use super::{LonePreludeModule, RuleGlobal, RuleTables, SavedRules};
     use crate::core::{BindingId, ModulePath};
+    use crate::expand::FixtureRuntime;
     use crate::modules::{EmbeddedModules, ModuleSources};
     use crate::source::{SourceId, SourceMap};
 
@@ -85,7 +86,8 @@ mod tests {
         const BROKEN: &str = "../tests/fixtures/expand/broken_lint_rules";
 
         fn load() -> SavedRules {
-            SavedPrelude::rules(SavedPrelude::build().leak()).expect("the saved lint rules load")
+            SavedPrelude::rules(SavedPrelude::build(&FixtureRuntime).leak())
+                .expect("the saved lint rules load")
         }
 
         fn source_names() -> Vec<String> {
@@ -101,7 +103,11 @@ mod tests {
         fn broken_rules() -> LonePreludeModule {
             let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(Self::BROKEN);
             let module_sources = ModuleSources::new(root, PathBuf::new());
-            LonePreludeModule::expanded_from(module_sources, &ModulePath::new("undefined-read"))
+            LonePreludeModule::expanded_from(
+                module_sources,
+                &ModulePath::new("undefined-read"),
+                &FixtureRuntime,
+            )
         }
     }
 
@@ -120,7 +126,8 @@ mod tests {
 
     #[test]
     fn the_saved_sources_are_those_the_lint_module_expanded_from() {
-        let lint = LonePreludeModule::expanded(&ModulePath::new(EmbeddedModules::LINT));
+        let lint =
+            LonePreludeModule::expanded(&ModulePath::new(EmbeddedModules::LINT), &FixtureRuntime);
         let expanded = SavedRulesFixture::names_in(lint.sources());
         assert_eq!(SavedRulesFixture::source_names(), expanded);
     }

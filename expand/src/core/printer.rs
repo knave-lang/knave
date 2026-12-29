@@ -1,13 +1,16 @@
+mod template_parts;
+
 use rustc_hash::FxHashMap;
 
 use super::{
     Arm, Binder, BindingArena, BindingId, Block, BodyItem, ClosureKind, Control, CoreModule,
     EnumRust, Expr, ExprKind, FieldLabel, Item, ItemKind, KernelConstants, KernelForm, KeyedPath,
     Lambda, Leaf, Literal, MapOperation, ParameterMarks, Pattern, PatternArguments, PatternKind,
-    PatternPart, RustTemplate, RustTraitImplementor, RustTypeDeclaration, StructExpr, TypeBinder,
-    TypeBound, TypeExpr, TypeExprKind, VariantDeclaration, VariantPayload,
+    PatternPart, RustTraitImplementor, RustTypeDeclaration, StructExpr, TypeBinder, TypeBound,
+    TypeExpr, TypeExprKind, VariantDeclaration, VariantPayload,
 };
 use crate::stack::DeepRecursion;
+use template_parts::TemplateParts;
 
 pub struct CorePrinter<'a> {
     bindings: &'a BindingArena,
@@ -213,7 +216,10 @@ impl<'a> CorePrinter<'a> {
             Leaf::Literal(literal) => self.literal(literal),
             Leaf::Var(binding) => self.name(*binding),
             Leaf::Quote(form) => Self::list("quote", vec![form.to_string()]),
-            Leaf::Rust(template) => self.rust(template),
+            Leaf::Rust(template) => Self::list(
+                "rust",
+                TemplateParts::of(template).printed(|type_expr| self.type_expr(type_expr)),
+            ),
         }
     }
 
@@ -317,18 +323,6 @@ impl<'a> CorePrinter<'a> {
                 Self::list("field", vec![self.expr(value), label.name.to_string()])
             }
         }
-    }
-
-    fn rust(&mut self, template: &RustTemplate) -> String {
-        let mut parts = vec![
-            format!("{:?}", template.template),
-            self.type_expr(&template.type_expr),
-        ];
-        for (words, clause) in template.worded_clauses() {
-            let target = self.type_expr(&clause.target);
-            parts.push(format!("({words}{target} {:?})", clause.template));
-        }
-        Self::list("rust", parts)
     }
 
     fn block_items(&mut self, block: &Block) -> Vec<String> {

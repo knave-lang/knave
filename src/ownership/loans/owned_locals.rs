@@ -19,11 +19,11 @@ impl OwnedLocals {
         self.bound.contains(&binding)
     }
 
-    pub fn replace(&self, binding: BindingId) -> bool {
+    pub fn is_replaced(&self, binding: BindingId) -> bool {
         self.replaced.contains(&binding)
     }
 
-    pub fn replace_none(&self) -> bool {
+    pub fn none_is_replaced(&self) -> bool {
         self.replaced.is_empty()
     }
 }
@@ -42,10 +42,10 @@ mod tests {
         let mut locals = OwnedLocals::default();
         locals.bind(REPLACED);
         locals.bind(KEPT);
-        assert!(locals.replace_none());
+        assert!(locals.none_is_replaced());
         locals.bind(REPLACED);
-        assert!(!locals.replace_none());
-        assert!(locals.replace(REPLACED) && !locals.replace(KEPT));
+        assert!(!locals.none_is_replaced());
+        assert!(locals.is_replaced(REPLACED) && !locals.is_replaced(KEPT));
         assert!(locals.include(KEPT) && !locals.include(CAPTURED));
     }
 }

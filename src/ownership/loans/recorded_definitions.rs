@@ -36,10 +36,10 @@ impl RecordedDefinitions {
         &self,
         held: impl Iterator<Item = (BindingId, LoanId)>,
     ) -> FxHashSet<LoanId> {
-        if self.locals.replace_none() {
+        if self.locals.none_is_replaced() {
             return FxHashSet::default();
         }
-        held.filter(|(binding, _)| self.locals.replace(*binding))
+        held.filter(|(binding, _)| self.locals.is_replaced(*binding))
             .map(|(_, loan)| loan)
             .filter(|loan| !self.restored.contains(loan))
             .collect()

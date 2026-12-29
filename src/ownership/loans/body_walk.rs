@@ -64,7 +64,7 @@ impl<'w> BodyWalk<'w> {
 
     fn bind_replaced_parameters(&mut self, lambda: &TypedLambda) {
         for parameter in &lambda.params {
-            if self.builder.locals().owned().replace(parameter.binding) {
+            if self.builder.locals().owned().is_replaced(parameter.binding) {
                 (self.builder).define(PointId::ENTRY, parameter.binding, &Holdings::default());
             }
         }

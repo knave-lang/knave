@@ -36,7 +36,7 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
-    use crate::expand::Expander;
+    use crate::expand::{Expander, FixtureRuntime};
     use crate::modules::ModuleSources;
     use crate::source::SourceMap;
 
@@ -58,6 +58,7 @@ mod tests {
             let mut expander = Expander::new(
                 &mut self.sources,
                 ModuleSources::new(PathBuf::new(), PathBuf::new()),
+                &FixtureRuntime,
             );
             expander.load_source_module(ModulePath::new(Self::MODULE), &[entry]);
             let bindings = expander.bindings();
@@ -75,6 +76,7 @@ mod tests {
             let expander = Expander::new(
                 &mut self.sources,
                 ModuleSources::new(PathBuf::new(), PathBuf::new()),
+                &FixtureRuntime,
             );
             let empty = ModuleRegistry::default();
             NotesModule::new(&empty, expander.bindings()).find()

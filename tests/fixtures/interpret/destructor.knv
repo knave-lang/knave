@@ -1,0 +1,9 @@
+(defstruct file
+  :name string)
+
+(impl destructor file
+  (drop (self) (println "closed")))
+
+(defn main ()
+  (local f (->file (str "a")))
+  (println (:name f)))

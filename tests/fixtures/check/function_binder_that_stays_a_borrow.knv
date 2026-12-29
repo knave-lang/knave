@@ -1,0 +1,57 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(defstruct (duo a)
+  :first a
+  :second a)
+
+(defenum (holder a) (held a))
+
+(defn double ((x int)) (* x 2))
+
+(defn act (kept) (kept 3))
+
+(defn call-it ((action (fn (int) int)))
+  (action 3))
+
+(defn join-last! ((chosen (mut step)) (flag bool))
+  (match chosen
+    ((run key) (some (match flag (true double) (false key))))
+    (idle none)))
+
+(defn join-first! ((chosen (mut step)) (flag bool))
+  (match chosen
+    ((run key) (some (match flag (true key) (false double))))
+    (idle none)))
+
+(defn hold-last ((chosen (ref step)))
+  (match chosen
+    ((run key) (:first (->duo :first double :second key)))
+    (idle double)))
+
+(defn hold-first ((chosen (ref step)))
+  (match chosen
+    ((run key) (:second (->duo :first key :second double)))
+    (idle double)))
+
+(defn call-joined ((chosen (ref step)) (flag bool))
+  (match chosen
+    ((run key) ((if flag key double) 3))
+    (idle 0)))
+
+(defn call-renamed ((chosen (ref step)))
+  (match chosen
+    ((run key) (let (kept key) (kept 3)))
+    (idle 0)))
+
+(defn pass-undeclared ((chosen (ref step)))
+  (match chosen
+    ((run key) (act key))
+    (idle 0)))
+
+(defn pass-generic ((chosen (ref (holder (fn (int) int)))))
+  (match chosen
+    ((held action) (call-it action))))
+
+(defn main () (println "unreachable"))

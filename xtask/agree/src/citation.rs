@@ -17,6 +17,9 @@ impl Citation {
     }
 
     pub fn summary(&self) -> String {
+        if self.rejections.is_empty() {
+            return self.judgement.to_string();
+        }
         let cited: Vec<String> = self.rejections.iter().map(Rejection::to_string).collect();
         format!("{}: {}", self.judgement, cited.join(", "))
     }
@@ -29,8 +32,20 @@ impl Citation {
     }
 
     pub fn is_explained_by(&self, classes: &KnownClasses) -> bool {
-        self.rejections
-            .iter()
-            .all(|rejection| classes.know(rejection.code.as_ref()))
+        !self.rejections.is_empty()
+            && (self.rejections.iter()).all(|rejection| classes.know(rejection.code.as_ref()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Citation;
+    use crate::known_classes::KnownClasses;
+
+    #[test]
+    fn a_citation_of_no_rejection_states_its_judgement_and_no_class_explains_it() {
+        let citation = Citation::new("the two runs end differently", Vec::new());
+        assert_eq!(citation.summary(), "the two runs end differently");
+        assert!(!citation.is_explained_by(&KnownClasses::BEFORE_THE_LOAN_RULE));
     }
 }

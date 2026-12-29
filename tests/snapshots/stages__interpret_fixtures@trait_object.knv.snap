@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/interpret/trait_object.knv
+---
+error[L0607]: the interpreter cannot run a trait object
+  --> interpret/trait_object.knv:12:22
+   |
+12 |     (the (box shape) (box (->square 2))))
+   |                      ^^^^^^^^^^^^^^^^^^ the program reaches it here
+   |
+   = help: compile the program instead, with `knave run`
+   = note: run `knave doc L0607` for an explanation

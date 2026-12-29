@@ -73,7 +73,8 @@ impl ModuleDeclaration<'_> {
 mod tests {
     use super::ModuleDeclarations;
     use crate::emit::module_items::ModuleItems;
-    use crate::types::{TypedProgram, TypedSource};
+    use crate::typed_fixtures::TypedSource;
+    use crate::types::TypedProgram;
 
     struct ModuleDeclarationsFixture {
         program: TypedProgram,

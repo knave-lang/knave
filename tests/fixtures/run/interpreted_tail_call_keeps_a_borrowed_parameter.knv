@@ -1,0 +1,17 @@
+(defn count-up! ((n (mut int)) (left int))
+  (if (< 0 left)
+    (do
+      (set! n (+ (deref n) 1))
+      (count-up! n (- left 1)))
+    (println left)))
+
+(defn swap-roles ((a int) (b int) (left int))
+  (if (< 0 left)
+    (swap-roles b a (- left 1))
+    (println a " " b)))
+
+(defn main ()
+  (local n 0)
+  (count-up! (mut n) 3)
+  (println n)
+  (swap-roles 1 2 3))

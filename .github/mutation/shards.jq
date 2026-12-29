@@ -1,7 +1,7 @@
 def seconds:
   if startswith("expand/src/format/") then 450
-  elif startswith("src/types/") then 150
-  elif startswith("src/ownership/") then 205
+  elif startswith("semantics/src/types/") then 150
+  elif startswith("semantics/src/ownership/") then 205
   elif startswith("src/emit/") then 270
   elif startswith("src/cli/") then 75
   elif startswith("xtask/agree/") then 90

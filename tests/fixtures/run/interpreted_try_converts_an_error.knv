@@ -1,0 +1,46 @@
+(defenum fault
+  (negative string)
+  (wrapped int))
+
+(defenum report
+  quiet
+  (from-fault fault))
+
+(type checked
+  (fn (int) (result int fault)))
+
+(defn checked (n)
+  (if (< n 0)
+    (err (fault/negative (str "below")))
+    (ok n)))
+
+(type raised
+  (fn (int) (result int fault)))
+
+(defn raised (n)
+  (ok (+ (try (checked n)) 1)))
+
+(type reported
+  (fn (int) (result int report)))
+
+(defn reported (n)
+  (local checked-value (try (checked n)))
+  (local raised-value (try (raised checked-value)))
+  (ok (+ raised-value 10)))
+
+(defn show ((outcome (result int report)))
+  (match outcome
+    ((ok n) (println "ok " n))
+    ((err (report/from-fault (fault/negative text)))
+     (println "negative " text))
+    ((err (report/from-fault (fault/wrapped n)))
+     (println "wrapped " n))
+    ((err report/quiet) (println "quiet"))))
+
+(defn main ()
+  (show (reported 1))
+  (show (reported (- 0 1)))
+  (match (raised (- 0 2))
+    ((ok n) (println n))
+    ((err (fault/negative text)) (println "raised " text))
+    ((err (fault/wrapped n)) (println "wrapped " n))))

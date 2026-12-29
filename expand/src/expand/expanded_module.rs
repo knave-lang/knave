@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use super::{Expander, PreludeState, Program};
 use crate::core::ModulePath;
+use crate::expand::FixtureRuntime;
 use crate::modules::ModuleSources;
 use crate::source::SourceMap;
 
@@ -20,18 +21,20 @@ impl ExpandedModule {
 
     pub fn of_entry(path: &str, text: &str) -> Program {
         Self::expanded_by(path, text, |sources, module_sources| {
-            Expander::new(sources, module_sources)
+            Expander::new(sources, module_sources, &FixtureRuntime)
         })
     }
 
     pub fn of_entry_on_saved_prelude(path: &str, text: &str) -> Program {
         Self::expanded_by(path, text, |sources, module_sources| {
-            Expander::with_prelude(sources, module_sources, Self::saved_prelude())
+            Expander::new(sources, module_sources, &FixtureRuntime)
+                .with_prelude(Self::saved_prelude())
         })
     }
 
     pub fn saved_prelude() -> PreludeState {
-        PreludeState::load(PreludeState::build().save().leak()).expect("the saved prelude loads")
+        PreludeState::load(PreludeState::build(&FixtureRuntime).save().leak())
+            .expect("the saved prelude loads")
     }
 
     pub fn module_sources() -> ModuleSources {

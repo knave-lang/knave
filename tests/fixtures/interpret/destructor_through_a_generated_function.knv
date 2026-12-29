@@ -1,0 +1,15 @@
+(defstruct file
+  :name string)
+
+(impl destructor file
+  (drop (self) (println "closed")))
+
+(defmacro define-opener (name)
+  (template (defn (unquote name) ()
+              (->file (str "a")))))
+
+(define-opener open-file)
+
+(defn main ()
+  (println "not printed")
+  (println (:name (open-file))))

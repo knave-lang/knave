@@ -7,7 +7,7 @@ use super::loan_rules::LoanRules;
 use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
 use crate::ownership::kept_by_result::KeptByResult;
-use crate::ownership::loan_slots::{SlotLinks, SlotMove};
+use crate::ownership::loan_slots::SlotLinks;
 use crate::types::{PassedCall, PositionTie, TemplateTies};
 
 pub struct CallResult<'c> {
@@ -79,11 +79,7 @@ impl<'c> CallResult<'c> {
     }
 
     fn held_by_result(&self, position: usize, passed: PassedHoldings) -> Option<Holdings> {
-        let held = match self.tie_at(position)? {
-            PositionTie::HeldBeneath => passed.beneath(),
-            PositionTie::LentOutermost => passed.all().moved(&SlotMove::TOP_ONLY.into()),
-            PositionTie::Lent | PositionTie::Held => passed.all(),
-        };
+        let held = passed.tied_by(self.tie_at(position)?);
         (!held.is_empty()).then_some(held)
     }
 

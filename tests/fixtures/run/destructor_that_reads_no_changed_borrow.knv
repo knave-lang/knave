@@ -70,9 +70,58 @@
   (push! s 3)
   (println "refilled " (len s)))
 
+(defstruct (owner item)
+  :item item)
+
+(impl destructor (owner item)
+  (drop (self) (println "drop owner")))
+
+(type copied-beside
+  (where ((a clone))
+    (fn ((ref a)) (pair (owner a) (ref a)))))
+
+(defn copied-beside (shown)
+  (pair (->owner :item (clone shown)) shown))
+
+(type copied-apart
+  (where ((a clone) b)
+    (fn ((ref a) (ref b))
+      (pair (owner a) (ref b)))))
+
+(defn copied-apart (shown other)
+  (pair (->owner :item (clone shown)) other))
+
+(defn copied-out-of-a-reference ()
+  (local s (vec 1 2))
+  (local r (copied-beside (ref s)))
+  (println (len (second r)))
+  (push! s 3)
+  (println "copied " (len s)))
+
+(defn outer-reference-of-a-read-borrow ()
+  (local s (vec 1 2))
+  (local found (some (ref s)))
+  (local r (copied-beside (ref found)))
+  (println (some? (second r)))
+  (set! found none)
+  (println "outer " (some? found)))
+
+(defn borrow-of-another-type-parameter ()
+  (local s (vec 1 2))
+  (local other (vec 1))
+  (local found (some (ref other)))
+  (local r
+    (copied-apart (ref s) (ref found)))
+  (println (some? (second r)))
+  (push! other 3)
+  (println "apart " (len other)))
+
 (defn main ()
   (owned-destructor-beside-a-borrow)
   (borrow-passed-beside-the-read-one)
   (replaced-by-another-value)
   (released-by-an-assignment)
-  (taken-then-replaced))
+  (taken-then-replaced)
+  (copied-out-of-a-reference)
+  (outer-reference-of-a-read-borrow)
+  (borrow-of-another-type-parameter))

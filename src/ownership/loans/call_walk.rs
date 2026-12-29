@@ -42,9 +42,9 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     fn note_reads_by_destructors(&mut self, passed: &[PassedHoldings]) {
         let reads = &self.walk.rules().types().destructor_reads;
-        for position in reads.arguments_read_in_the_result_of(self.site.callee()) {
+        for (position, tie) in reads.arguments_read_in_the_result_of(self.site.callee()) {
             let drops = &mut self.walk.builder().exits().drops;
-            drops.read_by_a_destructor(&passed[position].received());
+            drops.read_by_a_destructor(&passed[position].clone().tied_by(tie));
         }
     }
 

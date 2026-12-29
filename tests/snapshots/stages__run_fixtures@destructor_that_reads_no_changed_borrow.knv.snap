@@ -21,3 +21,12 @@ take
 drop view
 refilled 3
 drop view
+2
+copied 3
+drop owner
+true
+outer false
+drop owner
+true
+apart 2
+drop owner

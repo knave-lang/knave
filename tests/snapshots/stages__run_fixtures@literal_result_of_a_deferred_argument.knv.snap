@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_result_of_a_deferred_argument.knv
+---
+k
+a
+k
+k
+a
+k
+k
+a
+k
+a
+b

@@ -1,0 +1,37 @@
+(def from-a-borrowed-closure
+  (rust "if (&|| {0}.len())() > 0 {{ \"a\" }} else {{ \"b\" }}"
+    (where ('a 'b)
+      (fn ((ref 'b str)) (ref 'a str)))))
+
+(def over-a-block
+  (rust "{{ let mut t = 0; for _ in {{ 0..2 }} {{ t += {0}.len(); }} if t > 0 {{ \"a\" }} else {{ \"b\" }} }}"
+    (where ('a 'b)
+      (fn ((ref 'b str)) (ref 'a str)))))
+
+(def over-a-struct-pattern
+  (rust "{{ let mut t = 0; for std::ops::Range {{ start, end }} in [0..2, 1..3] {{ t += end - start + {0}.len(); }} if t > 0 {{ \"a\" }} else {{ \"b\" }} }}"
+    (where ('a 'b)
+      (fn ((ref 'b str)) (ref 'a str)))))
+
+(def beside-generics
+  (rust "if Some(1).map_or(0, |_| std::convert::identity::<Result<usize, u8>>(Ok({0}.len())).unwrap_or(0)) > 0 {{ \"a\" }} else {{ \"b\" }}"
+    (where ('a 'b)
+      (fn ((ref 'b str)) (ref 'a str)))))
+
+(def from-an-async-closure
+  (rust "if std::mem::size_of_val(&async || {0}.len()) > 99 {{ \"a\" }} else {{ \"b\" }}"
+    (where ('a 'b)
+      (fn ((ref 'b str)) (ref 'a str)))))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn main ()
+  (println (from-a-borrowed-closure (as-str (announced "k"))))
+  (println (over-a-block (as-str (announced "k"))))
+  (println (over-a-struct-pattern (as-str (announced "k"))))
+  (println (beside-generics (as-str (announced "k"))))
+  (println (from-an-async-closure (as-str (announced "k")))))

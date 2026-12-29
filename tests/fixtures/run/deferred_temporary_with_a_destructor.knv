@@ -1,0 +1,30 @@
+(defstruct noisy
+  :size i32)
+
+(impl destructor noisy
+  (drop (self) (println "drop")))
+
+(def pick
+  (rust "if {0}.size > 0 {{ \"yes\" }} else if {0}.size < 0 {{ \"no\" }} else {{ \"x\" }}"
+    (where ('a)
+      (fn ((ref 'a noisy)) (ref 'a str)))))
+
+(def length-in-a-loop
+  (rust "{{ let mut t = 0; for _ in 0..2 {{ t += {0}.len(); println!(\"after\"); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def length-in-a-closure
+  (rust "Some(1).map_or(0, |_| {{ let n = {0}.len(); println!(\"after\"); n }})"
+    (fn ((ref str)) usize)))
+
+(def length-once
+  (rust "{{ let mut t = 0; t += {0}.len(); println!(\"after\"); t }}"
+    (fn ((ref str)) usize)))
+
+(defn make ((size i32))
+  (->noisy :size size))
+
+(defn main ()
+  (println (length-in-a-loop (pick (ref (make 1)))))
+  (println (length-in-a-closure (pick (ref (make 1)))))
+  (println (length-once (pick (ref (make 1))))))

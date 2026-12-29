@@ -136,6 +136,8 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A template that binds its arguments runs none of them inside its closures or loops, so `L0521` does not cover it.
 
+  The signature decides whether the result borrows an argument, not the text, so a template that returns only literals gives the argument a lifetime of its own, as `(where ('a 'b) (fn ((ref 'b str)) (ref 'a str)))` does.
+
   An argument whose parameter the result does not borrow, as `{1}` in `{0}.iter().find(|s| s.len() == {1}.len())` with a result that borrows only `{0}`, may lend a temporary, and the temporary lives until the closure returns.
 
   No `owner` is lifted out of an argument that a template runs inside a closure or a loop.
@@ -143,6 +145,8 @@ Any lifetime or aliasing error that slips past these checks, such as one through
   When such an argument holds a template that binds its own arguments and whose result borrows a lent temporary, the outer template declares that inner template's `owner` first in the closure or loop body that runs the argument, or in the `async` block that holds the argument inside such a body.
 
   So `(length-thrice (longer (as-str (announced "k")) "l"))`, with `"{{ let mut total = 0; for _ in 0..3 {{ total += {0}.len(); }} total }}"` as `length-thrice`, emits `for _ in 0..3 { let owner; total += ...; }`, and the value is built and dropped once per iteration.
+
+  Such a temporary lives until that run of the body ends, so a value with a destructor drops after the rest of the body has run.
 
   An argument that the outer template writes twice gets an `owner` for each use, and no `owner` takes a name that the outer template writes.
 

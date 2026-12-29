@@ -1,0 +1,49 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/deferred_argument_of_a_literal_result.knv
+---
+error[L0521]: the result of `from-a-borrowed-closure` borrows a temporary that does not live long enough
+  --> check/deferred_argument_of_a_literal_result.knv:31:37
+   |
+31 |   (println (from-a-borrowed-closure (as-str (announced "k"))))
+   |                                     ^^^^^^^^^^^^^^^^^^^^^^^^ `from-a-borrowed-closure` runs this argument inside a closure or a loop, which drops its temporary before the result is used
+   |
+   = help: bind the value with `let` before the call and pass its name, so it lives as long as the result; the value is then built once, before the call
+   = note: run `knave doc L0521` for an explanation
+
+error[L0521]: the result of `over-a-block` borrows a temporary that does not live long enough
+  --> check/deferred_argument_of_a_literal_result.knv:32:26
+   |
+32 |   (println (over-a-block (as-str (announced "k"))))
+   |                          ^^^^^^^^^^^^^^^^^^^^^^^^ `over-a-block` runs this argument inside a closure or a loop, which drops its temporary before the result is used
+   |
+   = help: bind the value with `let` before the call and pass its name, so it lives as long as the result; the value is then built once, before the call
+   = note: run `knave doc L0521` for an explanation
+
+error[L0521]: the result of `over-a-struct-pattern` borrows a temporary that does not live long enough
+  --> check/deferred_argument_of_a_literal_result.knv:33:35
+   |
+33 |   (println (over-a-struct-pattern (as-str (announced "k"))))
+   |                                   ^^^^^^^^^^^^^^^^^^^^^^^^ `over-a-struct-pattern` runs this argument inside a closure or a loop, which drops its temporary before the result is used
+   |
+   = help: bind the value with `let` before the call and pass its name, so it lives as long as the result; the value is then built once, before the call
+   = note: run `knave doc L0521` for an explanation
+
+error[L0521]: the result of `beside-generics` borrows a temporary that does not live long enough
+  --> check/deferred_argument_of_a_literal_result.knv:34:29
+   |
+34 |   (println (beside-generics (as-str (announced "k"))))
+   |                             ^^^^^^^^^^^^^^^^^^^^^^^^ `beside-generics` runs this argument inside a closure or a loop, which drops its temporary before the result is used
+   |
+   = help: bind the value with `let` before the call and pass its name, so it lives as long as the result; the value is then built once, before the call
+   = note: run `knave doc L0521` for an explanation
+
+error[L0521]: the result of `from-an-async-closure` borrows a temporary that does not live long enough
+  --> check/deferred_argument_of_a_literal_result.knv:35:35
+   |
+35 |   (println (from-an-async-closure (as-str (announced "k")))))
+   |                                   ^^^^^^^^^^^^^^^^^^^^^^^^ `from-an-async-closure` runs this argument inside a closure or a loop, which drops its temporary before the result is used
+   |
+   = help: bind the value with `let` before the call and pass its name, so it lives as long as the result; the value is then built once, before the call
+   = note: run `knave doc L0521` for an explanation

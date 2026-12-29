@@ -6,4 +6,5 @@ input_file: tests/fixtures/agree/local_named_like_an_unreached_function.knv
 Checker: rejected: L0501 in `w`
 CheckerWithoutOwnership: accepted
 CompiledDebug: rejected: L0501 in `w`
+Interpreted: rejected: L0501 in `w`
 NeedlessTypeProbe: unsupported: check refuses the program with every signature declared

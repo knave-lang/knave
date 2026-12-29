@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_write_to_a_call_reaches_the_borrow_it_returns.knv
+---
+9

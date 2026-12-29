@@ -1,0 +1,21 @@
+(type first-of
+  (fn (int) (result int string)))
+
+(defn first-of (n)
+  (local read
+    (fn ((m int))
+      (the (result int string)
+           (if (< m 0) (err (str "low")) (ok m)))))
+  (local value
+    (match (read n)
+      ((ok m) m)
+      ((err text) (println text) 0)))
+  (ok (+ value (try (read n)))))
+
+(defn main ()
+  (match (first-of 3)
+    ((ok n) (println n))
+    ((err e) (println e)))
+  (match (first-of -3)
+    ((ok n) (println n))
+    ((err e) (println e))))

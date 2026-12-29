@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/interpret/trait_call.knv
+---
+error[L0607]: the interpreter cannot run a call of a trait's method
+  --> interpret/trait_call.knv:11:13
+   |
+11 |   (println (name-of (ref (->car (str "Leaf"))))))
+   |             ^^^^^^^ the program reaches it here
+   |
+   = help: compile the program instead, with `knave run`
+   = note: run `knave doc L0607` for an explanation

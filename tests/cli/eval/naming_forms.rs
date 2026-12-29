@@ -168,3 +168,11 @@ fn eval_sets_aside_a_signature_whose_bound_is_a_broken_trait() {
     let form = "(type z (where ((a t)) (fn (a) int)))\n(defn z (x) 1)";
     NamingForm::beside(BROKEN_TRAIT, "eval_signature_bound", form).assert_adds_no_note();
 }
+
+#[test]
+fn eval_runs_a_form_whose_note_names_a_broken_function_without_documenting_it() {
+    let form = "(use code add-module-note list)\n(use prelude/macros defmacro)\n(defmacro remark (name)\n  (add-module-note (quote remarks) (list \"about\" name))\n  3)";
+    let remark = NamingForm::beside(BROKEN_FUNCTION, "eval_remark", form);
+    let outcome = remark.evaluation.outcome("(remark f)");
+    assert_eq!(outcome.assert_exit_code(0).stdout(), "3\n");
+}

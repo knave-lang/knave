@@ -86,3 +86,10 @@ fn eval_reports_a_failed_use_whose_name_a_pattern_holds() {
     );
     assert_eq!(evaluation.transcript("(k)"), evaluation.check());
 }
+
+#[test]
+fn eval_runs_a_match_on_a_boolean_beside_a_failed_use() {
+    let module = "(use nothere red)\n(defn h (x)\n  (match x (true 1) (false 2)))\n";
+    let evaluation = Evaluation::of("eval_boolean_beside_failed", module);
+    assert_snapshot!(evaluation.transcript("(h false)"));
+}

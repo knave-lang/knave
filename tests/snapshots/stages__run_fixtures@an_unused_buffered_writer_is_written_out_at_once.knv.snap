@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/an_unused_buffered_writer_is_written_out_at_once.knv
+---
+dropped
+let
+dropfirst
+body
+end

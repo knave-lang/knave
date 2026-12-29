@@ -9,6 +9,8 @@ pub trait LiftPlacement {
 
     fn position(&self) -> &TreePosition;
 
+    fn temporary<'e>(&self, node: &'e TypedExpr) -> &'e TypedExpr;
+
     fn take(&self, root: &mut TypedExpr, name: String) -> LiftedTemporary;
 
     fn place(&self, temporary: LiftedTemporary, temporaries: &mut LiftedTemporaries);

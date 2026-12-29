@@ -71,6 +71,13 @@ impl LiftPlacement for AssignedInPlace {
         &self.site
     }
 
+    fn temporary<'e>(&self, node: &'e TypedExpr) -> &'e TypedExpr {
+        match (self.lend, &node.kind) {
+            (LendSite::WrittenBorrow, TypedExprKind::Borrow(_, owned)) => owned,
+            _ => node,
+        }
+    }
+
     fn take(&self, root: &mut TypedExpr, name: String) -> LiftedTemporary {
         let node = self.site.node_mut(root);
         let placeholder = RustLeaf::new(name.as_str()).typed(node.ty.clone(), node.span);

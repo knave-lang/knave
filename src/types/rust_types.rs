@@ -8,7 +8,7 @@ use super::prelude_maps::PreludeMaps;
 use super::template_spelling::TemplateSpelling;
 use super::ty::Type;
 use crate::core::{
-    BindingId, ParameterMark, ParameterMarks, ParsedTemplate, PrintFormat, RustDrop,
+    BindingId, ParameterMark, ParameterMarks, ParsedTemplate, PrintFormat, RustDrop, TemplateCode,
 };
 
 pub use opaque_types::OpaqueTypes;
@@ -68,6 +68,13 @@ impl RustType {
 
     pub fn is_opaque(&self) -> bool {
         self.template.text().starts_with(Self::OPAQUE_PREFIX)
+    }
+
+    pub fn names_a_borrow(&self) -> bool {
+        self.is_opaque()
+            || (self.clauses.iter().map(|(_, template)| template))
+                .chain([&self.template])
+                .any(|template| TemplateCode::of(template).names_a_borrow())
     }
 
     pub fn is_uninhabited(&self) -> bool {

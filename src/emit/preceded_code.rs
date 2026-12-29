@@ -15,8 +15,12 @@ impl PrecededCode {
         Self::new(Vec::new(), code)
     }
 
+    pub fn has_statements(&self) -> bool {
+        !self.statements.is_empty()
+    }
+
     pub fn needs_binding(&self) -> bool {
-        !self.statements.is_empty() || !self.code.is_plain_name()
+        self.has_statements() || !self.code.is_plain_name()
     }
 
     pub fn bind(self, binding: &str) -> Vec<Fragment> {
@@ -70,6 +74,12 @@ mod tests {
     #[test]
     fn a_name_with_statements_needs_a_binding() {
         assert!(PrecededFixture::with_statement("owner").needs_binding());
+    }
+
+    #[test]
+    fn tells_whether_statements_precede_the_code() {
+        assert!(PrecededFixture::with_statement("owner").has_statements());
+        assert!(!PrecededCode::plain(Code::atom("next()")).has_statements());
     }
 
     #[test]

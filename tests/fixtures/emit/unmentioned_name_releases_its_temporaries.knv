@@ -1,0 +1,35 @@
+(deftype lock (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref lock)) guard)))
+
+(type same
+  (where ('a)
+    (fn ((ref 'a guard)) (ref 'a guard))))
+
+(defn same (g) g)
+
+(type release-each
+  (fn ((ref lock) (ref str) bool) unit))
+
+(defn release-each (l name flag)
+  (let (unread (same (lock-it l)))
+    (println "released"))
+  (local chosen
+    (if flag
+      (same (lock-it l))
+      (same (lock-it l))))
+  (let (read (same (lock-it l)))
+    (println "kept" (some? (some read))))
+  (let (plain (as-str (str name "!")))
+    (println "plain")))
+
+(def new-lock
+  (rust "Box::leak(Box::new(std::sync::Mutex::new(7)))"
+    (fn () lock)))
+
+(defn main ()
+  (release-each (new-lock) "text" true))

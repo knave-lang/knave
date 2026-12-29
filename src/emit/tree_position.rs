@@ -28,6 +28,14 @@ impl TreePosition {
         }
     }
 
+    pub fn path<'e>(&self, root: &'e TypedExpr) -> Vec<&'e TypedExpr> {
+        let mut path = vec![root];
+        for index in &self.children {
+            path.push(path[path.len() - 1].children()[*index]);
+        }
+        path
+    }
+
     pub fn node_mut<'e>(&self, root: &'e mut TypedExpr) -> &'e mut TypedExpr {
         self.children.iter().fold(root, |node, index| {
             node.children_mut()
@@ -70,6 +78,20 @@ mod tests {
         fn text(&self, expr: &TypedExpr) -> &'static str {
             self.program.text(expr)
         }
+    }
+
+    #[test]
+    fn a_path_holds_each_expression_from_the_root_to_the_position() {
+        let fixture = PositionFixture::new();
+        let sum = fixture.sum();
+        let inner = PositionFixture::last_child(sum);
+        let innermost = PositionFixture::last_child(inner);
+        let path = TreePosition::along(&[sum, inner, innermost]).path(sum);
+        let texts = path.iter().map(|expr| fixture.text(expr));
+        assert_eq!(
+            texts.collect::<Vec<_>>(),
+            ["(pick 1 (pick 2 3))", "(pick 2 3)", "3"]
+        );
     }
 
     #[test]

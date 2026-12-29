@@ -1,0 +1,23 @@
+(deftype loud (rust "std::io::BufWriter<std::io::Stdout>"))
+
+(def make-loud
+  (rust "{{ use std::io::Write; let mut loud = std::io::BufWriter::new(std::io::stdout()); loud.write_all(b\"dropped\\n\").unwrap(); loud }}"
+    (fn () loud)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(defstruct noisy
+  :name string)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop" (:name self))))
+
+(defn main ()
+  (let (p (peek (make-loud)))
+    (println "let"))
+  (let (p (peek (->noisy :name (str "first"))))
+    (println "body"))
+  (println "end"))

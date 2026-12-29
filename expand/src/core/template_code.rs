@@ -8,6 +8,9 @@ pub struct TemplateCode<'t> {
 }
 
 impl<'t> TemplateCode<'t> {
+    const REFERENCE: Lexeme<'static> = Lexeme::Symbol('&');
+    const LIFETIME_MARK: Lexeme<'static> = Lexeme::Symbol('\'');
+    const STATIC_LIFETIME: Lexeme<'static> = Lexeme::Word("static");
     const BLOCK: Lexeme<'static> = Lexeme::Symbol('{');
     const CLOSURE_BAR: Lexeme<'static> = Lexeme::Symbol('|');
     const MACRO_MARK: Lexeme<'static> = Lexeme::Symbol('!');
@@ -32,6 +35,17 @@ impl<'t> TemplateCode<'t> {
             })
             .collect();
         Self { lexemes }
+    }
+
+    pub fn names_a_borrow(&self) -> bool {
+        (0..self.lexemes.len()).any(|position| {
+            let next = self.lexemes.get(position + 1);
+            match self.lexemes[position] {
+                Self::REFERENCE => next != Some(&Self::LIFETIME_MARK),
+                Self::LIFETIME_MARK => next != Some(&Self::STATIC_LIFETIME),
+                _ => false,
+            }
+        })
     }
 
     pub fn surely_writes(&self, argument: usize) -> bool {
@@ -69,6 +83,36 @@ mod tests {
         fn surely_writes(text: &str, argument: usize) -> bool {
             let template = ParsedTemplate::parse(text).expect("a valid template");
             TemplateCode::of(&template).surely_writes(argument)
+        }
+
+        fn names_a_borrow(text: &str) -> bool {
+            let template = ParsedTemplate::parse(text).expect("a valid template");
+            TemplateCode::of(&template).names_a_borrow()
+        }
+    }
+
+    #[test]
+    fn a_reference_or_a_lifetime_that_is_not_static_names_a_borrow() {
+        for text in [
+            "&str",
+            "Vec<&{0}>",
+            "Ref<'_, i64>",
+            "(&'a str, i64)",
+            "&&'static str",
+        ] {
+            assert!(CodeFixture::names_a_borrow(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_static_lifetime_and_a_type_without_a_lifetime_name_no_borrow() {
+        for text in [
+            "std::fs::File",
+            "&'static str",
+            "MutexGuard<'static, {0}>",
+            "*const u8",
+        ] {
+            assert!(!CodeFixture::names_a_borrow(text), "{text}");
         }
     }
 

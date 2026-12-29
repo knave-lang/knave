@@ -94,9 +94,31 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
 ## Borrows of temporaries
 
-- A borrow of a value that a call or a constructor builds lives as long as the binding that holds it.
+- A borrow of a value that a call or a constructor builds lives as long as the binding that holds it, except where the rule for a name that is never mentioned ends it sooner.
 
   When a `local`, or a temporary that a call or a template binds, holds a borrow of such a value, and Rust would drop the value at the end of the statement, the value goes into an `owner` binding.
+
+  A temporary has an effect when its drop can run code that the program can see, such as a `destructor` or the drop of a program's own `deftype`. A closure, a trait object, an iterator, a type parameter that is not `copy` and a prelude type whose `deftype` does not write `(drop none)` count too.
+
+  If a definition never mentions the name of a `let` or a `local`, the statement goes into its own Rust block, so each `owner` drops before the body runs. `(let (p (pair (peek (lock-it c)) 1)) (println (free? c)))` emits `{ let owner = ...; let p = (peek(&owner), 1); }` ahead of the `println!`.
+
+  The statement gets the block only when each of these conditions holds:
+
+  - One of the temporaries that the statement keeps has an effect, and the drop of the name's own type has none.
+  - The way from the statement to each `owner` passes only through calls, structs, cases, fields, written `ref`s, `try` and the branches of an `if`.
+  - Each callee on the way is a definition, a trait method or a `rust` template, and not a local.
+  - No temporary holds a borrow, and no other argument or part on the way can store one.
+  - Each field read and each written `ref` on the way is inside an argument of a call.
+
+  An argument or a part can store the borrow when it is passed as `mut`, or when its type holds a reference, a function, a trait object or a Rust type without `(drop none)`.
+
+  A temporary holds a borrow when its type holds a reference, a function, a trait object, an iterator or a Rust type whose text names a reference or a lifetime other than `'static`.
+
+  A Rust type that borrows from the program writes that lifetime in its text, as in `(deftype view (rust "std::slice::Iter<'_, i64>"))`. If the text leaves the lifetime out, rustc can refuse a program in which a template stores a borrow of the temporary.
+
+  A `rust` template in the definition that writes the emitted name mentions it, as `(rust "**xyz" i64)` mentions `xyz`.
+
+  In every other case the temporaries live until the body ends. So `(let (x (push-view! v (peek (lock-it c)))) ...)` keeps the lock, and so does `(let (x (ref (lock-it c))) ...)`.
 
   By default the `let` first declares `owner` and the value is assigned to it where it is written, as `{ owner = value; &owner }`, so every form runs where and as often as it is written: a value in a branch of an `if` or a `match`, the last form of a block or an argument of a template runs only when its code does.
 

@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_lock_that_no_name_uses_is_released_at_once.knv
+---
+lettrue
+unnamedtrue
+builttrue
+branchtrue
+localtrue
+usedfalse7
+capturedfalse7
+read by Rustfalse7
+written reffalse
+block
+in a blockfalse
+true
+bothtruetrue

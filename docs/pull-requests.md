@@ -4,7 +4,7 @@
 
 1. If the branch has no pull request, open one with `gh pr create --draft`.
 2. You MAY push to a draft pull request at any time.
-3. When the working commands pass and the CRAP forecast passes, run `gh pr ready`.
+3. When the working commands pass and each CRAP forecast that this file requires passes, run `gh pr ready`.
 4. Run `gh pr checks --watch --interval 60`.
 5. When the head is otherwise ready to merge, test the mutants, as the section "When to test the mutants" says.
 
@@ -335,7 +335,9 @@ gh run download "$run" --name callgrind-profiles --dir target/scratch/profiles
 
 **The CRAP forecast predicts which of the branch's changed functions fail CI's CRAP gate.** The `CRAP forecast` workflow runs the forecast on GitHub's runners. NEVER run the forecast locally.
 
-**Dispatch the workflow at these times:**
+**If a pull request changes no `.rs` file, it needs no CRAP forecast before `gh pr ready`.** Check with `git diff --name-only origin/main...HEAD`.
+
+**If a pull request changes a `.rs` file, dispatch the workflow at these times:**
 
 - once before `gh pr ready`
 - after each push that holds a commit that adds or changes a function

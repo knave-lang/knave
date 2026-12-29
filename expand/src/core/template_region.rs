@@ -68,14 +68,20 @@ impl TemplateRegion {
             Self::Arm(arm) => Self::Arm(arm.before(lexeme, trail, end)),
             Self::ClosureHead(body) => Self::closure_head_before(lexeme, advance(body), end),
             Self::ClosureHeadThenMinus(body) => Self::closure_minus_before(lexeme, body),
+            Self::WhileCondition(body) => Self::while_condition_before(lexeme, advance(body)),
+            Self::Guard { bars, body } => Self::guard_before(lexeme, bars, advance(body)),
+            _ => self.closure_body_before(advance).head_before(lexeme),
+        }
+    }
+
+    fn closure_body_before(self, advance: impl FnOnce(UnbracedBody) -> UnbracedBody) -> Self {
+        match self {
             Self::ClosureBlock { body, inside } => Self::ClosureBlock {
                 body: advance(body),
                 inside,
             },
             Self::ClosureExpression(body) => Self::ClosureExpression(advance(body)),
-            Self::WhileCondition(body) => Self::while_condition_before(lexeme, advance(body)),
-            Self::Guard { bars, body } => Self::guard_before(lexeme, bars, advance(body)),
-            _ => self.head_before(lexeme),
+            _ => self,
         }
     }
 

@@ -1,0 +1,179 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type ports
+  (where ((a number)) (fn () (vec a))))
+
+(defn ports () (vec 1 2))
+
+(type weigh (fn (float) float))
+
+(defn weigh (x) (+ x 0.5))
+
+(type total
+  (fn ((ref (slice float))) float))
+
+(defn total (xs) (at xs 0))
+
+(type measure (fn ((ref (vec u8))) int))
+
+(defn measure (xs) (len xs))
+
+(defstruct reading
+  :value float
+  :samples (vec float))
+
+(defenum signal
+  (level float)
+  (span u8 u8)
+  silent)
+
+(type parameter-of-a-function (fn () float))
+
+(defn parameter-of-a-function ()
+  (weigh (port)))
+
+(type borrowed-parameter-of-a-function (fn () int))
+
+(defn borrowed-parameter-of-a-function ()
+  (measure (ports)))
+
+(type coerced-parameter-of-a-function (fn () float))
+
+(defn coerced-parameter-of-a-function ()
+  (total (ports)))
+
+(type parameter-of-a-closure (fn () float))
+
+(defn parameter-of-a-closure ()
+  (let (double (fn ((x float)) (* x 2.0)))
+    (double (port))))
+
+(type parameter-of-a-closure-called-in-place (fn () float))
+
+(defn parameter-of-a-closure-called-in-place ()
+  ((fn ((x float)) (* x 3.0)) (port)))
+
+(type parameter-that-is-a-function
+  (fn ((fn (float) float)) float))
+
+(defn parameter-that-is-a-function (change)
+  (change (port)))
+
+(type field-of-a-struct (fn () reading))
+
+(defn field-of-a-struct ()
+  (new reading
+    (value (port))
+    (samples (ports))))
+
+(type field-of-an-updated-struct (fn (reading) reading))
+
+(defn field-of-an-updated-struct (r)
+  (assoc r :value (port)))
+
+(type part-of-a-variant (fn () signal))
+
+(defn part-of-a-variant ()
+  (signal/span (port) (port)))
+
+(type written-type-of-a-let (fn () float))
+
+(defn written-type-of-a-let ()
+  (let ((x float) (port)
+        xs (the (vec float) (ports)))
+    (+ x (total (ref xs)))))
+
+(type assigned-local (fn () float))
+
+(defn assigned-local ()
+  (let ((x float) 1.5)
+    (println x)
+    (set! x (port))
+    x))
+
+(type assigned-field (fn () float))
+
+(defn assigned-field ()
+  (let (r (field-of-a-struct))
+    (set! (:value r) (port))
+    (:value r)))
+
+(type result-of-a-function (fn () float))
+
+(defn result-of-a-function () (port))
+
+(type result-of-each-branch (fn (int) u8))
+
+(defn result-of-each-branch (n)
+  (if (> n 1)
+    (port)
+    (match n
+      (1 (port))
+      (_ (let (m (* n 2)) (println m) (port))))))
+
+(type result-of-a-closure
+  (fn ((fn () float)) float))
+
+(defn result-of-a-closure (read) (read))
+
+(deftrait fresh (make (fn () self)))
+
+(impl fresh bool (make () true))
+
+(type built
+  (where ((a fresh)) (fn () a)))
+
+(defn built () (make))
+
+(type test-of-an-if (fn () float))
+
+(defn test-of-an-if ()
+  (if (built) 1.5 2.5))
+
+(type next-round (fn (int float) float))
+
+(defn next-round (rounds x)
+  (if (= rounds 0)
+    x
+    (recur (- rounds 1) (port))))
+
+(type show (fn (signal) string))
+
+(defn show (s)
+  (match s
+    ((signal/level x) (str x))
+    ((signal/span low high) (str low "-" high))
+    (signal/silent (str "silent"))))
+
+(type assigned-parameter (fn (float) float))
+
+(defn assigned-parameter (x)
+  (println x)
+  (set! x (port))
+  x)
+
+(defn main ()
+  (println (parameter-of-a-function))
+  (println (borrowed-parameter-of-a-function))
+  (println (coerced-parameter-of-a-function))
+  (println (parameter-of-a-closure))
+  (println (parameter-of-a-closure-called-in-place))
+  (println (parameter-that-is-a-function weigh))
+  (println (:value (field-of-an-updated-struct (field-of-a-struct))))
+  (println (show (part-of-a-variant))
+           (show (signal/level 1.5))
+           (show signal/silent))
+  (println (written-type-of-a-let))
+  (println (assigned-local))
+  (println (assigned-field))
+  (println (result-of-a-function))
+  (println (result-of-each-branch 0))
+  (println (result-of-a-closure (fn () (do (println "read") (port)))))
+  (println (test-of-an-if))
+  (println (next-round 2 1.5))
+  (println (assigned-parameter 1.5)))

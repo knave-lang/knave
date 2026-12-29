@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_of_a_read_inside_a_stored_value.knv
+---
+2.5
+2.5
+-80
+1.5
+-80
+2.5
+2.5
+2.5
+2.5
+2.5
+2.5
+2
+80
+80-80
+80
+-2.5
+80
+-802.5
+-80
+80
+-80

@@ -12,11 +12,12 @@ readonly UNPACKED
 readonly LOG="$UNPACKED/install.log"
 
 main() {
-  local knave expand
+  local knave expand semantics
   knave=$(unpack_crate knave)
   expand=$(unpack_crate knave-expand)
+  semantics=$(unpack_crate knave-semantics)
   cd "$UNPACKED"
-  install_knave "$knave" "$expand"
+  install_knave "$knave" "$expand" "$semantics"
   refuse_warnings
 }
 
@@ -29,9 +30,10 @@ unpack_crate() {
 }
 
 install_knave() {
-  local knave=$1 expand=$2
+  local knave=$1 expand=$2 semantics=$3
   cargo install --debug --color never --path "$knave" --root "$UNPACKED/root" --target-dir "$TARGET" \
-    --config "patch.crates-io.knave-expand.path=\"$expand\"" 2>&1 | tee "$LOG"
+    --config "patch.crates-io.knave-expand.path=\"$expand\"" \
+    --config "patch.crates-io.knave-semantics.path=\"$semantics\"" 2>&1 | tee "$LOG"
 }
 
 refuse_warnings() {

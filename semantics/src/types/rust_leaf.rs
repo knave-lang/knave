@@ -1,0 +1,57 @@
+use std::rc::Rc;
+
+use super::ty::Type;
+use super::typed::{Borrow, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::core::{ClosureKind, RustTemplate, TextOrigin, TypeExpr, TypeExprKind};
+use crate::source::Span;
+
+pub struct RustLeaf {
+    text: String,
+}
+
+impl RustLeaf {
+    pub fn new(text: impl Into<String>) -> Self {
+        Self { text: text.into() }
+    }
+
+    pub fn typed(self, ty: Type, span: Span) -> TypedExpr {
+        let template = RustTemplate {
+            template: Rc::from(self.text),
+            type_expr: TypeExpr::new(TypeExprKind::Hole, span),
+            clauses: Vec::new(),
+            lent: None,
+            native: None,
+            origin: TextOrigin::Embedded,
+        };
+        TypedExpr {
+            kind: TypedExprKind::Leaf(TypedLeaf::Rust(Rc::new(template))),
+            ty,
+            span,
+        }
+    }
+
+    pub fn called_with(self, argument: TypedExpr, result: Type) -> TypedExpr {
+        let span = argument.span;
+        self.called_with_all(vec![argument], result, span)
+    }
+
+    pub fn called_with_all(self, arguments: Vec<TypedExpr>, result: Type, span: Span) -> TypedExpr {
+        let parameters = arguments
+            .iter()
+            .map(|argument| argument.ty.clone())
+            .collect();
+        let callee_type = Type::Function(ClosureKind::Fn, parameters, Box::new(result.clone()));
+        let arguments = arguments
+            .into_iter()
+            .map(|value| TypedArgument {
+                value,
+                borrow: Borrow::None,
+            })
+            .collect::<Vec<_>>();
+        TypedExpr {
+            kind: TypedExprKind::Call(Box::new(self.typed(callee_type, span)), arguments.into()),
+            ty: result,
+            span,
+        }
+    }
+}

@@ -1,0 +1,9 @@
+(type lend
+  (where (a) (fn ((mut a)) (mut a))))
+
+(defn lend (place) place)
+
+(defn main ()
+  (local total 1)
+  (set! (lend (mut total)) 9)
+  (println total))

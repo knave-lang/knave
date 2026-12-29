@@ -1,0 +1,254 @@
+use rustc_hash::{FxHashMap, FxHashSet};
+
+use super::definition_records::DefinitionRecords;
+use super::enclosing_definition::EnclosingDefinition;
+use super::finalizer_sources::FinalizerSources;
+use super::finalizer_state::FinalizerState;
+use super::literal_defaults::NumberLiterals;
+use super::literal_ranges::{LiteralRange, WrittenNumbers};
+use super::passing::PassedCallMut;
+use super::pasted_type::SuggestedType;
+use super::problems::TypeProblems;
+use super::ty::{Type, TypeVar};
+use super::type_slot::TypeSlot;
+use super::type_slots::TypeSlots;
+use super::type_text_writer::TypeTextWriter;
+use super::type_variables::TypeVariables;
+use super::typed::{LetValue, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::core::{BindingId, Literal};
+use crate::diagnostic::Diagnostic;
+use crate::source::Span;
+
+#[derive(Clone, Copy)]
+enum OpenSite {
+    WrittenValue(Span),
+    Elsewhere(Span),
+}
+
+impl OpenSite {
+    fn span(self) -> Span {
+        match self {
+            Self::WrittenValue(span) | Self::Elsewhere(span) => span,
+        }
+    }
+
+    fn of_slot(self, slot: TypeSlot) -> Self {
+        match slot {
+            TypeSlot::Binder(span) | TypeSlot::LiteralPattern(span) => Self::Elsewhere(span),
+            TypeSlot::Value | TypeSlot::WrappedFunction => self,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Enclosure {
+    Form(Span),
+    Binder(Span),
+    AnnotatedBinder(Span),
+}
+
+impl Enclosure {
+    fn of_child(parent_span: Span, let_value: Option<LetValue>) -> Self {
+        match let_value {
+            Some(value) if value.annotated => Self::AnnotatedBinder(value.binder_span),
+            Some(value) => Self::Binder(value.binder_span),
+            None => Self::Form(parent_span),
+        }
+    }
+
+    fn site_of(enclosure: Option<Self>, span: Span) -> OpenSite {
+        match enclosure {
+            Some(Self::AnnotatedBinder(binder_span)) => OpenSite::Elsewhere(binder_span),
+            Some(Self::Form(form_span)) if form_span == span => OpenSite::Elsewhere(span),
+            Some(Self::Binder(binder_span)) if span.contains(binder_span) => {
+                OpenSite::Elsewhere(span)
+            }
+            _ => OpenSite::WrittenValue(span),
+        }
+    }
+}
+
+pub(super) struct Finalizer<'c> {
+    state: FinalizerState<'c>,
+    sources: FinalizerSources<'c>,
+    reported: FxHashSet<TypeVar>,
+    unresolved: Vec<(TypeVar, Diagnostic)>,
+    recorded: DefinitionRecords,
+    inside_operand: bool,
+    enclosure: Option<Enclosure>,
+}
+
+impl<'c> Finalizer<'c> {
+    pub(super) fn new(state: FinalizerState<'c>, sources: FinalizerSources<'c>) -> Self {
+        Self {
+            state,
+            sources,
+            reported: FxHashSet::default(),
+            unresolved: Vec::new(),
+            recorded: DefinitionRecords::default(),
+            inside_operand: false,
+            enclosure: None,
+        }
+    }
+
+    pub(super) fn definitions(
+        mut self,
+        order: impl Iterator<Item = BindingId>,
+        definitions: &mut FxHashMap<BindingId, TypedDefinition>,
+    ) {
+        for binding in order {
+            if let Some(definition) = definitions.get_mut(&binding) {
+                self.definition(definition);
+                self.defer_unresolved(binding);
+            }
+        }
+        (self.state.open_annotations).note_open_after_finalizer(self.state.unifier);
+    }
+
+    fn definition(&mut self, definition: &mut TypedDefinition) {
+        self.enclosure = Some(Enclosure::Form(definition.span));
+        self.expr(&mut definition.value);
+        self.enclosure = None;
+        self.finalize_type(
+            &mut definition.scheme.body,
+            OpenSite::Elsewhere(definition.span),
+        );
+        let closures = self.recorded.take_closure_types(definition.binding);
+        self.state.records.closure_types.extend(closures);
+        if self.state.records.holds_infer_forms {
+            self.state.records.checking.type_text_walks += 1;
+            let enclosing = EnclosingDefinition::new(definition.binding, &definition.scheme);
+            self.write_type_texts(&mut definition.value, &enclosing);
+            let operands = self.recorded.take_operands();
+            self.state
+                .records
+                .type_texts
+                .keep_operands(definition.binding, operands);
+        }
+    }
+
+    fn defer_unresolved(&mut self, definition: BindingId) {
+        for (var, problem) in std::mem::take(&mut self.unresolved) {
+            (self.state.open_annotations).defer(definition, vec![var], problem);
+        }
+    }
+
+    fn write_type_texts(&mut self, expr: &mut TypedExpr, enclosing: &EnclosingDefinition) {
+        if let TypedExprKind::Infer(operand) = &mut expr.kind {
+            let text = TypeTextWriter::new(&mut self.state, self.sources, enclosing).write(operand);
+            self.finalize_operand(operand, enclosing);
+            self.recorded.keep_operand(expr.span, operand);
+            expr.kind = TypedExprKind::Leaf(TypedLeaf::Literal(Literal::String(text)));
+            return;
+        }
+        for child in expr.children_mut() {
+            self.write_type_texts(child, enclosing);
+        }
+    }
+
+    fn finalize_operand(&mut self, operand: &mut TypedExpr, enclosing: &EnclosingDefinition) {
+        self.inside_operand = true;
+        self.expr(operand);
+        self.inside_operand = false;
+        self.write_type_texts(operand, enclosing);
+        self.recorded.forget_closures();
+    }
+
+    fn expr(&mut self, expr: &mut TypedExpr) {
+        let enclosure = self.enclosure;
+        let site = Enclosure::site_of(enclosure, expr.span);
+        self.report_index_problems(expr);
+        if let Some(PassedCallMut { callee, arguments }) = PassedCallMut::of(&mut expr.kind) {
+            let mut literals = self.number_literals();
+            if literals.holds_open_literal(&callee.ty) {
+                literals.default_literals(&callee.ty, callee.span);
+            }
+            self.enclosure = Some(Enclosure::Form(expr.span));
+            for argument in arguments.iter_mut() {
+                self.child(&mut argument.value);
+            }
+            self.finalize_type(&mut expr.ty, site);
+            self.child(callee);
+            self.sources
+                .view_argument_borrows(self.state.unifier)
+                .write_borrows(callee, arguments);
+        } else {
+            self.children(expr);
+            self.finalize_own_types(expr, site);
+            self.sources.impl_selector().record(expr);
+        }
+        self.enclosure = enclosure;
+        self.check_literals(expr);
+    }
+
+    fn report_index_problems(&mut self, expr: &TypedExpr) {
+        let problems = self
+            .sources
+            .index_checks(&self.state.records.templates.borrows)
+            .problems(expr);
+        self.state.reports.diagnostics.extend(problems);
+    }
+
+    fn children(&mut self, expr: &mut TypedExpr) {
+        let parent_span = expr.span;
+        expr.visit_children_mut(&mut |let_value, child| {
+            self.enclosure = Some(Enclosure::of_child(parent_span, let_value));
+            self.child(child);
+        });
+    }
+
+    fn finalize_own_types(&mut self, expr: &mut TypedExpr, site: OpenSite) {
+        TypeSlots::of(expr).visit(&mut |slot, ty| self.finalize_type(ty, site.of_slot(slot)));
+    }
+
+    fn child(&mut self, expr: &mut TypedExpr) {
+        self.expr(expr);
+        self.recorded.note_closure(expr);
+    }
+
+    fn finalize_type(&mut self, ty: &mut Type, site: OpenSite) {
+        for var in TypeVariables::new(self.state.unifier).free_in(ty) {
+            self.default_var(var, site, ty);
+        }
+        *ty = self.state.unifier.resolve(ty);
+    }
+
+    fn default_var(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
+        match self.state.unifier.literal_kind(var) {
+            Some(kind) => (self.number_literals()).default_literal(var, kind, site.span()),
+            None => self.report_unresolved(var, site, ty),
+        }
+    }
+
+    fn number_literals(&mut self) -> NumberLiterals<'_, 'c> {
+        NumberLiterals::new(&mut self.state)
+    }
+
+    fn report_unresolved(&mut self, var: TypeVar, site: OpenSite, ty: &Type) {
+        if !self.inside_operand && self.reported.insert(var) {
+            let problem = self.missing_annotation(site, ty);
+            self.unresolved.push((var, problem));
+        }
+    }
+
+    fn missing_annotation(&self, site: OpenSite, ty: &Type) -> Diagnostic {
+        match site {
+            OpenSite::WrittenValue(span) => {
+                let open = self.state.unifier.resolve(ty);
+                let open_type =
+                    SuggestedType::of(&self.sources.display(self.state.generics), &open);
+                TypeProblems::cannot_infer_value(&open_type, span)
+            }
+            OpenSite::Elsewhere(span) => TypeProblems::cannot_infer(span),
+        }
+    }
+
+    fn check_literals(&mut self, expr: &TypedExpr) {
+        WrittenNumbers::directly_in(expr).visit(&mut |written| {
+            let problem = LiteralRange::new(&self.state, self.sources).problem(&written);
+            if let Some(problem) = problem {
+                self.state.reports.diagnostics.push(problem);
+            }
+        });
+    }
+}

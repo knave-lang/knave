@@ -1,0 +1,51 @@
+(defstruct holder
+  :target (mut int))
+
+(defstruct point
+  :x int
+  :y int)
+
+(defstruct lens
+  :focus (mut point))
+
+(defn raise! ((n (mut int)))
+  (set! n (+ (deref n) 1)))
+
+(defn shift! ((p (mut point)))
+  (set! (:x p) (+ (:x p) 1)))
+
+(defn raise-held! ((h (mut holder)))
+  (raise! (:target h)))
+
+(defn raise-total ()
+  (local total 1)
+  (do
+    (local held (->holder (mut total)))
+    (raise! (:target held))
+    (raise-held! (mut held))
+    (local raise-again!
+      (fn () (raise! (:target held))))
+    (raise-again!)
+    (raise-again!))
+  (println total))
+
+(defn replace-total ()
+  (local total 1)
+  (do
+    (local held (->holder (mut total)))
+    (set! (:target held) 7))
+  (println total))
+
+(defn shift-point ()
+  (local spot (->point 1 2))
+  (do
+    (local held (->lens (mut spot)))
+    (set! (:x (:focus held)) 9)
+    (shift! (:focus held))
+    (println (:x (:focus held))))
+  (println (:x spot) (:y spot)))
+
+(defn main ()
+  (raise-total)
+  (replace-total)
+  (shift-point))

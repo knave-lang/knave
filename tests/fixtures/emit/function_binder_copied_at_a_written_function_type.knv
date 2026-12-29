@@ -1,0 +1,61 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(defstruct job
+  :act (fn (int) int))
+
+(defn double ((x int)) (* x 2))
+
+(defn call-it ((action (fn (int) int)) (x int))
+  (action x))
+
+(type get-action
+  (fn ((ref step)) (fn (int) int)))
+
+(defn get-action (chosen)
+  (match chosen
+    ((run key) key)
+    (idle double)))
+
+(defn store ((chosen (ref step)))
+  (match chosen
+    ((run key) (->job :act key))
+    (idle (->job :act double))))
+
+(defn count-uses ((chosen (ref step)) (flag bool))
+  (match chosen
+    ((run key)
+     (let ((kept (fn (int) int)) key
+           (held (option (fn (int) int))) (some key))
+       (do
+         (println (key 1))
+         (println (call-it key 2))
+         (println (kept 3))
+         (println (match held
+                    ((some action) (action 4))
+                    (none 0)))
+         (println ((fn ((action (fn (int) int)))
+                     (action 5))
+                   key))
+         (println ((if flag (deref key) double) 6))
+         (println ((if flag double (deref key)) 6)))))
+    (idle (println "idle"))))
+
+(defn change-the-copy! ((chosen (mut step)))
+  (match chosen
+    ((run key)
+     (let ((kept (fn (int) int)) key)
+       (println (kept 50))
+       (set! kept double)
+       (println (kept 50))
+       (println (key 50))))
+    (idle (println "idle"))))
+
+(defn main ()
+  (let (chosen (step/run (fn (x) (+ x 1))))
+    (count-uses chosen true)
+    (count-uses step/idle true)
+    (println ((get-action chosen) 7))
+    (println ((:act (store chosen)) 8))
+    (change-the-copy! (mut chosen))))

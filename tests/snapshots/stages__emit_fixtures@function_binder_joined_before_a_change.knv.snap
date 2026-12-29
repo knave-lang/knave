@@ -1,0 +1,365 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/emit/function_binder_joined_before_a_change.knv
+---
+#[derive(Clone)]
+enum Step {
+    Run(fn(i64) -> i64),
+    Idle,
+}
+
+fn double(x: i64) -> i64 {
+    x * 2
+}
+
+fn replace(slot: &mut fn(i64) -> i64) {
+    *slot = double
+}
+
+fn show_change(chosen: Step) {
+    match chosen {
+        Step::Run(action) => println!("{}", action(50)),
+        Step::Idle => println!("idle"),
+    }
+}
+
+fn replace_first_branch(chosen: &mut Step, other: &mut fn(i64) -> i64, flag: bool) {
+    match chosen {
+        Step::Run(action) => {
+            let place = if flag { action } else { other };
+            replace(place)
+        }
+        Step::Idle => println!("idle"),
+    }
+}
+
+fn set_first_branch(chosen: &mut Step, other: &mut fn(i64) -> i64, flag: bool) {
+    match chosen {
+        Step::Run(action) => {
+            let place = if flag { action } else { other };
+            *place = double
+        }
+        Step::Idle => println!("idle"),
+    }
+}
+
+fn replace_last_branch(chosen: &mut Step, other: &mut fn(i64) -> i64, flag: bool) {
+    match chosen {
+        Step::Run(action) => {
+            let place = if flag { other } else { action };
+            replace(place)
+        }
+        Step::Idle => println!("idle"),
+    }
+}
+
+fn set_last_branch(chosen: &mut Step, other: &mut fn(i64) -> i64, flag: bool) {
+    match chosen {
+        Step::Run(action) => {
+            let place = if flag { other } else { action };
+            *place = double
+        }
+        Step::Idle => println!("idle"),
+    }
+}
+
+fn replace_first_clause(chosen: &mut Step, other: &mut fn(i64) -> i64, flag: bool) {
+    match chosen {
+        Step::Run(action) => {
+            let place = if flag { action } else { other };
+            replace(place)
+        }
+        Step::Idle => println!("idle"),
+    }
+}
+
+fn set_last_clause(chosen: &mut Step, other: &mut fn(i64) -> i64, flag: bool) {
+    match chosen {
+        Step::Run(action) => {
+            let place = if flag { other } else { action };
+            *place = double
+        }
+        Step::Idle => println!("idle"),
+    }
+}
+
+fn replace_first_arm(chosen: &mut Step, other: &mut fn(i64) -> i64, flag: bool) {
+    match chosen {
+        Step::Run(action) => {
+            let place = match flag {
+                true => action,
+                false => other,
+            };
+            replace(place)
+        }
+        Step::Idle => println!("idle"),
+    }
+}
+
+fn set_first_arm(chosen: &mut Step, other: &mut fn(i64) -> i64, flag: bool) {
+    match chosen {
+        Step::Run(action) => {
+            let place = match flag {
+                true => action,
+                false => other,
+            };
+            *place = double
+        }
+        Step::Idle => println!("idle"),
+    }
+}
+
+fn replace_last_arm(chosen: &mut Step, other: &mut fn(i64) -> i64, flag: bool) {
+    match chosen {
+        Step::Run(action) => {
+            let place = match flag {
+                true => other,
+                false => action,
+            };
+            replace(place)
+        }
+        Step::Idle => println!("idle"),
+    }
+}
+
+fn set_nested_branch(chosen: &mut Step, other: &mut fn(i64) -> i64, flag: bool) {
+    match chosen {
+        Step::Run(action) => {
+            let place = if flag {
+                action
+            } else if !flag {
+                other
+            } else {
+                action
+            };
+            *place = double
+        }
+        Step::Idle => println!("idle"),
+    }
+}
+
+fn main() {
+    crate::rt::restore_default_sigpipe();
+    crate::rt::PanicReport::install();
+    let mut other: fn(i64) -> i64 = |x: i64| x;
+    {
+        let mut chosen = Step::Run(|x: i64| x + 1);
+        replace_first_branch(&mut chosen, &mut other, true);
+        show_change(chosen)
+    }
+    {
+        let mut chosen = Step::Run(|x: i64| x + 1);
+        set_first_branch(&mut chosen, &mut other, true);
+        show_change(chosen)
+    }
+    {
+        let mut chosen = Step::Run(|x: i64| x + 1);
+        replace_last_branch(&mut chosen, &mut other, false);
+        show_change(chosen)
+    }
+    {
+        let mut chosen = Step::Run(|x: i64| x + 1);
+        set_last_branch(&mut chosen, &mut other, false);
+        show_change(chosen)
+    }
+    {
+        let mut chosen = Step::Run(|x: i64| x + 1);
+        replace_first_clause(&mut chosen, &mut other, true);
+        show_change(chosen)
+    }
+    {
+        let mut chosen = Step::Run(|x: i64| x + 1);
+        set_last_clause(&mut chosen, &mut other, false);
+        show_change(chosen)
+    }
+    {
+        let mut chosen = Step::Run(|x: i64| x + 1);
+        replace_first_arm(&mut chosen, &mut other, true);
+        show_change(chosen)
+    }
+    {
+        let mut chosen = Step::Run(|x: i64| x + 1);
+        set_first_arm(&mut chosen, &mut other, true);
+        show_change(chosen)
+    }
+    {
+        let mut chosen = Step::Run(|x: i64| x + 1);
+        replace_last_arm(&mut chosen, &mut other, false);
+        show_change(chosen)
+    }
+    {
+        let mut chosen = Step::Run(|x: i64| x + 1);
+        set_nested_branch(&mut chosen, &mut other, true);
+        show_change(chosen)
+    }
+    println!("{}", other(50));
+    show_change(Step::Idle);
+    {
+        let mut chosen = Step::Run(|x: i64| x + 1);
+        set_first_branch(&mut chosen, &mut other, false);
+        show_change(chosen)
+    }
+    println!("{}", other(50))
+}
+
+mod rt {
+    #[cfg(unix)]
+    pub fn restore_default_sigpipe() {
+        const SIGPIPE: i32 = 13;
+        const DEFAULT_HANDLER: usize = 0;
+        unsafe extern "C" {
+            fn signal(signal: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(SIGPIPE, DEFAULT_HANDLER);
+        }
+    }
+
+    #[cfg(not(unix))]
+    pub fn restore_default_sigpipe() {}
+
+    pub struct PanicReport;
+
+    mod panic_hook {
+        pub struct PanicSpanEncoding;
+
+        impl PanicSpanEncoding {
+            pub const PAYLOAD_BITS: usize = 5;
+            pub const CONTINUES: usize = 1 << Self::PAYLOAD_BITS;
+            pub const FIRST_SYMBOL: u8 = b'#';
+            pub const ARITHMETIC: usize = 1;
+            pub const INDEX: usize = 2;
+            pub const CALL: usize = 4;
+        }
+
+        struct PanicSpan {
+            kinds: usize,
+            start: (usize, usize),
+            end: (usize, usize),
+            file: &'static str,
+            source: (usize, usize),
+        }
+
+        impl super::PanicReport {
+            const INDEX_PANIC: &'static str = "index out of bounds: the len is ";
+            const ARITHMETIC_PANICS: [&'static str; 9] = [
+                "attempt to add with overflow",
+                "attempt to subtract with overflow",
+                "attempt to multiply with overflow",
+                "attempt to divide with overflow",
+                "attempt to divide by zero",
+                "attempt to calculate the remainder with overflow",
+                "attempt to calculate the remainder with a divisor of zero",
+                "attempt to shift left with overflow",
+                "attempt to shift right with overflow",
+            ];
+
+            pub fn install() {
+                std::panic::set_hook(Box::new(Self::print));
+            }
+
+            fn print(panic: &std::panic::PanicHookInfo) {
+                let thread = std::thread::current();
+                let name = thread.name().unwrap_or("<unnamed>");
+                let message = panic_message(panic.payload());
+                let location = panic
+                    .location()
+                    .map(|location| Self::source_of(location, message))
+                    .unwrap_or_default();
+                Self::write(&format!(
+                    "thread '{name}' panicked at {location}:\n{message}\n"
+                ));
+                if std::env::var_os("RUST_BACKTRACE").is_some_and(|value| value != "0") {
+                    let backtrace = std::backtrace::Backtrace::force_capture();
+                    Self::write(&format!("stack backtrace:\n{backtrace}"));
+                }
+            }
+
+            fn write(report: &str) {
+                std::io::Write::write_all(&mut std::io::stderr(), report.as_bytes()).unwrap_or(());
+            }
+
+            fn source_of(location: &std::panic::Location, message: &str) -> String {
+                let position = (location.line() as usize, location.column() as usize);
+                if location.file() != file!() {
+                    return location.to_string();
+                }
+                match Self::span_at(position, Self::kind_of(message)) {
+                    Some(PanicSpan {
+                        file,
+                        source: (line, column),
+                        ..
+                    }) => format!("{file}:{line}:{column}"),
+                    None => location.to_string(),
+                }
+            }
+
+            fn kind_of(message: &str) -> usize {
+                if message.starts_with(Self::INDEX_PANIC) {
+                    PanicSpanEncoding::INDEX
+                } else if Self::ARITHMETIC_PANICS.contains(&message) {
+                    PanicSpanEncoding::ARITHMETIC
+                } else {
+                    PanicSpanEncoding::CALL
+                }
+            }
+
+            fn span_at(position: (usize, usize), kind: usize) -> Option<PanicSpan> {
+                let starting = || Self::spans().filter(|span| span.start == position);
+                let mut able = starting().filter(|span| span.kinds & kind != 0);
+                let named = if kind == PanicSpanEncoding::INDEX {
+                    able.next()
+                } else {
+                    able.last()
+                };
+                named
+                    .or_else(|| Self::spans().find(|span| span.start < position && position < span.end))
+                    .or_else(|| starting().last())
+            }
+
+            fn spans() -> impl Iterator<Item = PanicSpan> {
+                let mut numbers = Self::numbers();
+                let mut end_line = 1;
+                std::iter::from_fn(move || {
+                    let kinds = numbers.next()?;
+                    end_line += numbers.next()?;
+                    Some(PanicSpan {
+                        kinds,
+                        start: (end_line - numbers.next()?, numbers.next()?),
+                        end: (end_line, numbers.next()?),
+                        file: Self::FILES[numbers.next()?],
+                        source: (numbers.next()?, numbers.next()?),
+                    })
+                })
+            }
+
+            fn numbers() -> impl Iterator<Item = usize> {
+                let mut symbols = Self::ENCODED
+                    .bytes()
+                    .map(|symbol| usize::from(symbol - PanicSpanEncoding::FIRST_SYMBOL));
+                std::iter::from_fn(move || {
+                    let mut number = 0;
+                    for shift in (0..).step_by(PanicSpanEncoding::PAYLOAD_BITS) {
+                        let symbol = symbols.next()?;
+                        number |= (symbol % PanicSpanEncoding::CONTINUES) << shift;
+                        if symbol < PanicSpanEncoding::CONTINUES {
+                            break;
+                        }
+                    }
+                    Some(number)
+                })
+            }
+        }
+
+        pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
+            payload
+                .downcast_ref::<&str>()
+                .copied()
+                .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+                .unwrap_or("Box<dyn Any>")
+        }
+    }
+}
+
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_binder_joined_before_a_change.knv"]; const ENCODED: &'static str = r"'$#$-#$-'$#,:#%+'(#()#(>'##,-#(@$##(-#(;'$%$%#($'&#)-#+,'##06#+1'##(6#+&'$%$%#*$'&#.4#.-'$#P$V$#/@'##W$Y$#/G$'##P$Z$#/?'##A[$#/6'$#:J$#0.'$&()#.&'$($%#-$'&#.4#5-'%#?C$#79'##F$L$#7>'##V$[$#7E$'##<]$#75'$#07#8,'##8=#85'##0>#8+'$&A-#7)'$#:J$#9.'$)()#5&'$+$%#2$'&#.4#>-'%#?C$#@9'##F$L$#@>'##V$[$#@E$'##<]$#@5'$#16#A1'##9?#A7'##0?#A+'$&A-#@)'$#:J$#B.'$)()#>&'$+$%#;$'&#.4#G$-'%#?C$#I$9'##F$K$#I$>'##U$[$#I$D$'##<]$#I$5'$#07#J$,'##8=#J$5'##0>#J$+'$&A-#I$)'$#:J$#K$.'$)()#G$&'$+$%#D$$'&#.4#P$-'%#?C$#R$9'##F$K$#R$>'##U$[$#R$D$'##<]$#R$5'$#16#S$1'##9?#S$7'##0?#S$+'$&A-#R$)'$#:J$#T$.'$)()#P$&'$+$%#M$$'&#.4#Y$-'%#?C$#[$<'##F$L$#[$A'##V$[$#[$O$'##<]$#[$5'$#07#\$,'##8=#\$5'##0>#\$+'$&A-#[$)'$#:J$#]$.'$)()#Y$&'$+$%#V$$'&#.4#b$-'%#?C$#D%<'##F$K$#D%A'##U$[$#D%N$'##<]$#D%5'$#16#E%1'##9?#E%7'##0?#E%+'$&A-#D%)'$#:J$#F%.'$)()#b$&'$+$%#_$$'&#.4#K%-'%#BF$#M%<'$#<B#M%G$'$#=B#M%V$'$&<1#M%5'$#07#N%,'##8=#N%5'##0>#N%+'$)A-#M%)'$#:J$#O%.'$,()#K%&'$.$%#H%$'&#.4#T%-'%#BF$#V%<'$#<B#V%G$'$#=B#V%V$'$&<1#V%5'$#16#W%1'##9?#W%7'##0?#W%+'$)A-#V%)'$#:J$#X%.'$,()#T%&'$.$%#Q%$'&#.4#]%-'%#BF$#_%<'$#<A#_%G$'$#=C$#_%U$'$&<1#_%5'$#07#`%,'##8=#`%5'##0>#`%+'$)A-#_%)'$#:J$#a%.'$,()#]%&'$.$%#Z%$'&#.4#F&-'%#?C$#H&9'$#4:#H&>'$#;?#H&N$'##:?#H&I$'$#49#H&T$'%#4:#H&Z$'$)<1#H&5'$#16#I&1'##9?#I&7'##0?#I&+'$,A-#H&)'$#:J$#J&.'$/()#F&&'$1$%#C&$'(#Q$R$#M&K$'##H$R$#M&C$'%#P$Q$#N&J$'##T$U$#N&L$$##P$U$#N&G$'##G$U$#N&?'##=V$#N&5'$#,@#O&+'##AL$#O&A'##N$X$#O&N$'##Z$^$#O&Z$'##,_$#O&*'$#,7#P&+'##8>#P&7'##,?#P&*'$'()#N&('%#P$Q$#Q&J$'##T$U$#Q&L$$##P$U$#Q&G$'##G$U$#Q&?'##=V$#Q&5'$#,<#R&+'##=H$#R&='##J$T$#R&J$'##V$Z$#R&V$'##,[$#R&*'$#,7#S&+'##8>#S&7'##,?#S&*'$'()#Q&('%#P$Q$#T&J$'##T$U$#T&L$$##P$U$#T&G$'##G$U$#T&?'##=V$#T&5'$#,?#U&+'##@K$#U&@'##M$W$#U&M$'##Y$^$#U&Y$'##,_$#U&*'$#,7#V&+'##8>#V&7'##,?#V&*'$'()#T&('%#P$Q$#W&J$'##T$U$#W&L$$##P$U$#W&G$'##G$U$#W&?'##=V$#W&5'$#,;#X&+'##<G$#X&<'##I$S$#X&I$'##U$Z$#X&U$'##,[$#X&*'$#,7#Y&+'##8>#Y&7'##,?#Y&*'$'()#W&('%#P$Q$#Z&J$'##T$U$#Z&L$$##P$U$#Z&G$'##G$U$#Z&?'##=V$#Z&5'$#,@#[&+'##AL$#[&A'##N$X$#[&N$'##Z$^$#[&Z$'##,_$#[&*'$#,7#\&+'##8>#\&7'##,?#\&*'$'()#Z&('%#P$Q$#]&J$'##T$U$#]&L$$##P$U$#]&G$'##G$U$#]&?'##=V$#]&5'$#,;#^&+'##<G$#^&<'##I$S$#^&I$'##U$Z$#^&U$'##,[$#^&*'$#,7#_&+'##8>#_&7'##,?#_&*'$'()#]&('%#P$Q$#`&J$'##T$U$#`&L$$##P$U$#`&G$'##G$U$#`&?'##=V$#`&5'$#,=#a&+'##>I$#a&>'##K$U$#a&K$'##W$[$#a&W$'##,\$#a&*'$#,7#b&+'##8>#b&7'##,?#b&*'$'()#`&('%#P$Q$#C'J$'##T$U$#C'L$$##P$U$#C'G$'##G$U$#C'?'##=V$#C'5'$#,9#D'+'##:E$#D':'##G$Q$#D'G$'##S$W$#D'S$'##,X$#D'*'$#,7#E'+'##8>#E'7'##,?#E'*'$'()#C'('%#P$Q$#F'J$'##T$U$#F'L$$##P$U$#F'G$'##G$U$#F'?'##=V$#F'5'$#,<#G'+'##=H$#G'='##J$T$#G'J$'##V$[$#G'V$'##,\$#G'*'$#,7#H'+'##8>#H'7'##,?#H'*'$'()#F'('%#P$Q$#I'J$'##T$U$#I'L$$##P$U$#I'G$'##G$U$#I'?'##=V$#I'5'$#,=#J'+'##>I$#J'>'##K$U$#J'K$'##W$[$#J'W$'##,\$#J'*'$#,7#K'+'##8>#K'7'##,?#K'*'$'()#I'('$#7<#L'2'##=?#L'8'##7@#L'1'##(A#L'('$#(3#M')'##4>#M'5'##(?#M'('%#P$Q$#N'J$'##T$U$#N'L$$##P$U$#N'G$'##G$U$#N'?'##=V$#N'5'$#,<#O'+'##=H$#O'='##J$T$#O'J$'##V$[$#O'V$'##,\$#O'*'$#,7#P'+'##8>#P'7'##,?#P'*'$'()#N'('$#7<#Q'2'##=?#Q'8'##7@#Q'1'##(A#Q'('$a$$%#L&$"; }

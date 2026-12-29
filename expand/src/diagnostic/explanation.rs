@@ -1,4 +1,5 @@
 use super::DiagnosticCode;
+use super::lint_explanations::LintExplanations;
 use super::project_explanations::ProjectExplanations;
 use crate::language::Language;
 
@@ -232,6 +233,7 @@ super::written_explanations::written_explanations! {
     "L0480",
     "L0481",
     "L0482",
+    "L0483",
     "L0501",
     "L0503",
     "L0505",
@@ -257,11 +259,7 @@ super::written_explanations::written_explanations! {
     "L0603",
     "L0604",
     "L0606",
-    "L0803",
-    "L0804",
-    "L0805",
-    "L0809",
-    "L0811",
+    "L0607",
 }
 
 pub struct Explanation {
@@ -280,12 +278,8 @@ impl Explanation {
 
     pub fn pointer_to(code: &DiagnosticCode) -> Option<String> {
         let Self { code, .. } = Self::of_code(code.as_str())?;
-        Some(format!(
-            "run `{} {} {}` for an explanation",
-            Language::NAME,
-            Self::LOOKUP_COMMAND,
-            code.as_str()
-        ))
+        let (name, command, code) = (Language::NAME, Self::LOOKUP_COMMAND, code.as_str());
+        Some(format!("run `{name} {command} {code}` for an explanation"))
     }
 
     pub fn all() -> impl Iterator<Item = Self> {
@@ -307,7 +301,9 @@ impl Explanation {
     }
 
     fn written() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
-        Self::WRITTEN.iter().chain(ProjectExplanations::WRITTEN)
+        (Self::WRITTEN.iter())
+            .chain(ProjectExplanations::WRITTEN)
+            .chain(LintExplanations::WRITTEN)
     }
 }
 

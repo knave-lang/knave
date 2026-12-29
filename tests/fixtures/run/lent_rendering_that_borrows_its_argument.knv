@@ -1,0 +1,44 @@
+(def greeting-for
+  (rust "String::from({0})"
+    (fn ((ref str)) (own str))
+    (lent (ref str) "{0}")))
+
+(type change!
+  (fn ((mut (own str)) (ref str)) unit))
+
+(defn change! (name text)
+  (set! name (str text "-" text)))
+
+(type both
+  (fn ((ref str) (own str)) int))
+
+(defn both (text name)
+  (+ (len text) (len name)))
+
+(type bump!
+  (fn ((mut int) (ref str) int) int))
+
+(defn bump! (total text step)
+  (set! total
+        (+ (deref total) (len text)))
+  (+ (deref total) step))
+
+(type trimmed
+  (fn ((ref str)) (ref str)))
+
+(defn trimmed (text) text)
+
+(defn main ()
+  (local name (str "Leaf" 1))
+  (change! name
+           (ref (greeting-for (ref name))))
+  (println name)
+  (local total 0)
+  (println (bump! total
+                  (ref (greeting-for (trimmed (ref (str name "x")))))
+                  total))
+  (println ((fn ((text (ref str)))
+              (+ (len text) (len text)))
+            (ref (greeting-for (trimmed (ref (str name "x")))))))
+  (println (both (ref (greeting-for (ref name)))
+                 name)))

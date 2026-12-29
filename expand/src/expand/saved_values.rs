@@ -5,6 +5,7 @@ use serde::de::DeserializeOwned;
 
 use super::saved_index::{BindingIndex, SavedWords};
 use crate::core::BindingId;
+use crate::interpret::{Closure, Value};
 
 #[derive(Default, Serialize)]
 pub struct ValueTables {
@@ -81,12 +82,32 @@ impl<T: DeserializeOwned> SavedValues<T> {
     }
 }
 
+#[derive(Default)]
+pub(super) struct SavedCompileTimeValues {
+    macros: SavedValues<Closure>,
+    globals: SavedValues<Value>,
+}
+
+impl SavedCompileTimeValues {
+    pub(super) fn new(macros: SavedValues<Closure>, globals: SavedValues<Value>) -> Self {
+        Self { macros, globals }
+    }
+
+    pub(super) fn macro_closure(&self, binding: BindingId) -> Option<Closure> {
+        self.macros.value_of(binding)
+    }
+
+    pub(super) fn global(&self, binding: BindingId) -> Option<Value> {
+        self.globals.value_of(binding)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
 
     use crate::core::{BindingId, BindingKind, ModulePath};
-    use crate::expand::{Expander, PreludeState};
+    use crate::expand::{Expander, FixtureRuntime, PreludeState};
     use crate::interpret::Closure;
     use crate::modules::ModuleSources;
     use crate::source::SourceMap;
@@ -100,7 +121,7 @@ mod tests {
         const UNUSED: &str = "assoc-in";
 
         fn loaded_state() -> PreludeState {
-            PreludeState::load(PreludeState::build().save().leak())
+            PreludeState::load(PreludeState::build(&FixtureRuntime).save().leak())
                 .expect("the saved prelude loads")
         }
 
@@ -119,7 +140,8 @@ mod tests {
             let mut sources = SourceMap::default();
             let entry = sources.add(Self::ENTRY, Self::CALLS_DEFN);
             let module_sources = ModuleSources::new(PathBuf::new(), PathBuf::new());
-            let mut expander = Expander::with_prelude(&mut sources, module_sources, state);
+            let mut expander =
+                Expander::new(&mut sources, module_sources, &FixtureRuntime).with_prelude(state);
             expander.load_source_module(ModulePath::new(Self::ENTRY), &[entry]);
             bindings.map(|binding| expander.tables.macros.holds_ready(binding))
         }

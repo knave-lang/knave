@@ -1,0 +1,39 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_of_a_read_in_reordered_parts.knv
+---
+4
+-4
+0
+2
+-2
+-4
+2
+-2
+2
+2.5
+2
+-2
+2.5
+2
+-0.5
+-2
+3.5
+1
+2
+1
+-2
+2
+-2
+2.5
+2
+-2
+0
+5
+1.5
+-2
+2
+-2
+2
+-2

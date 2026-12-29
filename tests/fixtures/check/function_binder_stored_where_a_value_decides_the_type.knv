@@ -1,0 +1,69 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(defstruct both
+  :left (fn (int) int)
+  :right (fn (int) int))
+
+(defstruct (cell a)
+  :value a)
+
+(defstruct (duo a)
+  :first a
+  :second a)
+
+(defn double ((x int)) (* x 2))
+
+(type held-double
+  (fn () (option (fn (int) int))))
+
+(defn held-double () (some double))
+
+(defn change-an-updated-copy! ((chosen (mut both)))
+  (match chosen
+    ((both left right)
+     (match (assoc (->cell :value (deref right)) :value left)
+       ((cell kept) (do (set! kept double) (kept 50)))))))
+
+(defn update-a-constructor ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (match (assoc (->cell :value double) :value key)
+       ((cell kept) (kept 3))))
+    (idle 0)))
+
+(defn update-a-local ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (let (base (->cell :value double))
+       (match (assoc base :value key)
+         ((cell kept) (kept 3)))))
+    (idle 0)))
+
+(defn update-a-local-with-a-type ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (let ((base (cell (fn (int) int))) (->cell :value double))
+       (match (assoc base :value key)
+         ((cell kept) (kept 3)))))
+    (idle 0)))
+
+(defn update-a-held-function ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (match (assoc (->cell :value (held-double))
+                   :value (some key))
+       ((cell (some kept)) (kept 3))
+       (_ 0)))
+    (idle 0)))
+
+(defn store-beside-a-held-function ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (match (->duo :first (held-double) :second (some key))
+       ((duo _ (some kept)) (kept 3))
+       (_ 0)))
+    (idle 0)))
+
+(defn main () (println "unreachable"))

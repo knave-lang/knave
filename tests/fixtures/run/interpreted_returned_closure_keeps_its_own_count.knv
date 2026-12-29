@@ -1,0 +1,9 @@
+(defn counter ((start int))
+  (local n start)
+  (fn () (set! n (+ n 1)) n))
+
+(defn main ()
+  (local tick (counter 5))
+  (println (tick))
+  (println (tick))
+  (println ((counter 1))))

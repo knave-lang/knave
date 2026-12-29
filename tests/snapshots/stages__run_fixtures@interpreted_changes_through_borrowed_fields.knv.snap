@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_changes_through_borrowed_fields.knv
+---
+2changed6b
+15
+done
+0
+26

@@ -86,7 +86,7 @@ mod tests {
     use std::path::PathBuf;
 
     use crate::core::{ModuleId, ModulePath, Namespace};
-    use crate::expand::Expander;
+    use crate::expand::{Expander, FixtureRuntime};
     use crate::modules::ModuleSources;
     use crate::reader::{Form, FormKind, Symbol};
     use crate::source::{SourceId, SourceMap, Span};
@@ -118,6 +118,7 @@ mod tests {
             let mut expander = Expander::new(
                 &mut self.sources,
                 ModuleSources::new(PathBuf::new(), PathBuf::new()),
+                &FixtureRuntime,
             );
             let module = expander.load_source_module(ModulePath::new(Self::MODULE), &[entry]);
             let mut form = Form::new(FormKind::Symbol(Symbol::new(name)), Span::new(entry, 0..0));

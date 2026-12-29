@@ -1,0 +1,17 @@
+(def greeting
+  (rust "String::from(\"hello\")"
+    (own str)
+    (lent (ref str) "\"hello\"")))
+
+(type width (fn ((ref str)) int))
+
+(defn width (text) (len text))
+
+(type copied-text
+  (fn ((ref (own str))) (own str)))
+
+(defn copied-text (text) (clone text))
+
+(defn main ()
+  (println (width (ref greeting)))
+  (println (copied-text greeting)))

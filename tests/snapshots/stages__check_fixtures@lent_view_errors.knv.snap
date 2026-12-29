@@ -1,0 +1,102 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/lent_view_errors.knv
+---
+error[L0483]: this `lent` rendering can never be used
+ --> check/lent_view_errors.knv:7:11
+  |
+7 |     (lent (slice a) "&[{0}]")))
+  |           ^^^^^^^^^ this is not a shared borrow
+  |
+  = help: write a shared borrow of the form's result, or of the slice or `str` that a borrow of it meets
+  = note: run `knave doc L0483` for an explanation
+
+error[L0483]: this `lent` rendering can never be used
+  --> check/lent_view_errors.knv:12:11
+   |
+12 |     (lent (mut (slice a)) "&[{0}]")))
+   |           ^^^^^^^^^^^^^^^ this is not a shared borrow
+   |
+   = help: write a shared borrow of the form's result, or of the slice or `str` that a borrow of it meets
+   = note: run `knave doc L0483` for an explanation
+
+error[L0483]: this `lent` rendering can never be used
+  --> check/lent_view_errors.knv:17:11
+   |
+17 |     (lent (ref a) "&std::convert::identity({0})")))
+   |           ^^^^^^^ this borrows no type that has a name, so no parameter's type decides for it
+   |
+   = help: write a shared borrow of the form's result, or of the slice or `str` that a borrow of it meets
+   = note: run `knave doc L0483` for an explanation
+
+error[L0483]: this `lent` rendering can never be used
+  --> check/lent_view_errors.knv:22:11
+   |
+22 |     (lent (ref str) "std::any::type_name_of_val({0})")))
+   |           ^^^^^^^^^ a borrow of this form's result is `(ref (vec a))`, which does not meet this type
+   |
+   = help: write a shared borrow of the form's result, or of the slice or `str` that a borrow of it meets
+   = note: run `knave doc L0483` for an explanation
+
+error[L0483]: this `lent` rendering can never be used
+  --> check/lent_view_errors.knv:27:11
+   |
+27 |     (lent (ref (slice bool)) "&[{0}]")))
+   |           ^^^^^^^^^^^^^^^^^^ a borrow of this form's result is `(ref (vec int))`, which does not meet this type
+   |
+   = help: write a shared borrow of the form's result, or of the slice or `str` that a borrow of it meets
+   = note: run `knave doc L0483` for an explanation
+
+error[L0483]: this `lent` rendering can never be used
+  --> check/lent_view_errors.knv:32:11
+   |
+32 |     (lent (ref (option int)) "&Some({0})")))
+   |           ^^^^^^^^^^^^^^^^^^ a borrow of this form's result is `(ref (vec int))`, which does not meet this type
+   |
+   = help: write a shared borrow of the form's result, or of the slice or `str` that a borrow of it meets
+   = note: run `knave doc L0483` for an explanation
+
+error[L0483]: this `lent` rendering can never be used
+  --> check/lent_view_errors.knv:37:11
+   |
+37 |     (lent (ref (slice int)) "&[{0}]")))
+   |           ^^^^^^^^^^^^^^^^^ a borrow of this form's result is `(ref (vec a))`, which does not meet this type
+   |
+   = help: write a shared borrow of the form's result, or of the slice or `str` that a borrow of it meets
+   = note: run `knave doc L0483` for an explanation
+
+error[L0483]: this `lent` rendering can never be used
+  --> check/lent_view_errors.knv:42:11
+   |
+42 |     (lent (ref point) "&f({0})")))
+   |           ^^^^^^^^^^^ a borrow of this form's result is `(ref a)`, which does not meet this type
+   |
+   = help: write a shared borrow of the form's result, or of the slice or `str` that a borrow of it meets
+   = note: run `knave doc L0483` for an explanation
+
+error[L0483]: this `lent` rendering can never be used
+  --> check/lent_view_errors.knv:47:11
+   |
+47 |     (lent (ref (slice b)) "&[{0}]")))
+   |           ^^^^^^^^^^^^^^^ a borrow of this form's result is `(ref (vec a))`, which does not meet this type
+   |
+   = help: write a shared borrow of the form's result, or of the slice or `str` that a borrow of it meets
+   = note: run `knave doc L0483` for an explanation
+
+error[L0415]: `slice` takes 1 type argument but 2 were given
+  --> check/lent_view_errors.knv:52:16
+   |
+52 |     (lent (ref (slice a a)) "&[{0}]")))
+   |                ^^^^^^^^^^^ expected 1 type argument
+   |
+   = note: run `knave doc L0415` for an explanation
+
+error[L0483]: this `lent` rendering can never be used
+  --> check/lent_view_errors.knv:57:26
+   |
+57 |                    (lent (ref a) "&[{0}]"))
+   |                          ^^^^^^^ this borrows no type that has a name, so no parameter's type decides for it
+   |
+   = help: write a shared borrow of the form's result, or of the slice or `str` that a borrow of it meets
+   = note: run `knave doc L0483` for an explanation

@@ -33,6 +33,8 @@ mod expression;
 mod failed_definition;
 mod field_bound_form;
 mod field_keyword;
+#[cfg(test)]
+mod fixture_runtime;
 mod form_budget;
 mod generated_entry;
 mod globals;
@@ -53,9 +55,11 @@ mod local_file_diagnosis;
 mod located_places;
 mod macro_call;
 mod macro_call_lookup;
+mod macro_code;
 mod macro_function;
 mod macro_origin;
 mod macro_origins;
+mod macro_runtime;
 mod macro_trial;
 #[cfg(test)]
 mod macro_value_limits;
@@ -141,7 +145,7 @@ use crate::core::{
     BindingArena, BindingId, BindingKind, CoreModule, ModuleId, ModulePath, ModulePaths, Namespace,
 };
 use crate::diagnostic::{DefinitionErrors, Diagnostics};
-use crate::interpret::{Closure, Interpreter, Value};
+use crate::interpret::Value;
 use crate::modules::{ModuleOrigin, ModuleRegistry, ModuleSources};
 use crate::reader::Form;
 use crate::scope::{BindingTable, Phase, ScopeSupply, Scopes};
@@ -154,6 +158,8 @@ use documented_terms::DocumentedTerms;
 use duplicate_definitions::DuplicateDefinitions;
 use evaluated_forms::EvaluatedForms;
 pub use expansion_work::ExpansionWork;
+#[cfg(test)]
+pub use fixture_runtime::FixtureRuntime;
 pub use generated_entry::GeneratedEntry;
 use globals::GlobalTable;
 pub use input_terms::InputTerms;
@@ -161,8 +167,10 @@ use lint_records::{CompileTimeRoots, LintHandOff, MacroReferences, MemberTables,
 use loaded_text_modules::LoadedTextModules;
 use macro_call::MacroTable;
 pub use macro_call_lookup::MacroCallLookup;
+use macro_code::MacroCode;
 pub use macro_origin::MacroOrigin;
 pub use macro_origins::{MacroCalls, MacroOrigins};
+pub use macro_runtime::{MacroRun, MacroRuntime};
 use module_notes::{ModuleNotes, NotesCheckpoint};
 pub use module_survey::ModuleSurvey;
 use names::NameContext;
@@ -180,7 +188,6 @@ pub use result_printer::{GeneratedFunction, ResultPrinter};
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
 pub use saved_definitions::{DefinitionValues, ExportedDefinitions, PendingDefinitions};
 pub use saved_prelude::{RuleEntries, RuleEntry, RuleGlobal, SavedPrelude, SavedRules};
-use saved_values::SavedValues;
 pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
@@ -271,11 +278,11 @@ pub struct Expander<'s> {
     name_context: NameContext,
     uninstalled_prelude: UninstalledPrelude,
     saved_definitions: SavedDefinitions,
-    saved_macros: SavedValues<Closure>,
-    saved_globals: SavedValues<Value>,
+    macro_code: MacroCode<'s>,
     expansion: ExpansionWork,
     evaluated_forms: EvaluatedForms,
     recorded_inputs: RecordedInputs,
+    known_templates: rust_form::KnownTemplates,
     declared_definitions: Vec<failed_definition::DeclaredName>,
     rejected_definitions: rejected_definitions::RejectedDefinitions,
     running_calls: running_calls::RunningCalls,
@@ -328,7 +335,11 @@ impl ExpansionTables {
 }
 
 impl<'s> Expander<'s> {
-    pub fn new(sources: &'s mut SourceMap, module_sources: ModuleSources) -> Self {
+    pub fn new(
+        sources: &'s mut SourceMap,
+        module_sources: ModuleSources,
+        runtime: &'s dyn MacroRuntime,
+    ) -> Self {
         Self {
             sources,
             module_sources,
@@ -346,11 +357,11 @@ impl<'s> Expander<'s> {
             name_context: NameContext::default(),
             uninstalled_prelude: UninstalledPrelude::default(),
             saved_definitions: SavedDefinitions::default(),
-            saved_macros: SavedValues::default(),
-            saved_globals: SavedValues::default(),
+            macro_code: MacroCode::new(runtime),
             expansion: ExpansionWork::default(),
             evaluated_forms: EvaluatedForms::default(),
             recorded_inputs: RecordedInputs::default(),
+            known_templates: Default::default(),
             declared_definitions: Vec::new(),
             rejected_definitions: Default::default(),
             running_calls: running_calls::RunningCalls::default(),
@@ -378,14 +389,10 @@ impl<'s> Expander<'s> {
             .collect()
     }
 
-    pub fn with_prelude(
-        sources: &'s mut SourceMap,
-        module_sources: ModuleSources,
-        prelude: PreludeState,
-    ) -> Self {
+    pub fn with_prelude(self, prelude: PreludeState) -> Self {
         Self {
             uninstalled_prelude: UninstalledPrelude::new(prelude),
-            ..Self::new(sources, module_sources)
+            ..self
         }
     }
 
@@ -502,14 +509,10 @@ impl<'s> Expander<'s> {
     fn noted_term(&mut self, accessor: &Value, note: Form) -> Option<NotedTerm> {
         let span = note.span();
         let steps = self.form_budgets.current().steps();
-        let term = Interpreter::new(self, span, steps)
-            .call(accessor, vec![Value::Form(note)], span)
-            .ok()?;
-        let term = term.as_form()?;
-        Some(NotedTerm {
-            term: term.as_symbol()?.clone(),
-            span: term.span(),
-        })
+        let runtime = self.macro_code.runtime();
+        let run = MacroRun::new(self, span, steps);
+        let term = runtime.call(accessor, vec![Value::Form(note)], run).ok()?;
+        NotedTerm::written_as(term.as_form()?)
     }
 
     fn take_modules(&mut self) -> Vec<CoreModule> {

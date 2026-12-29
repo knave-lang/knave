@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_beside_an_untyped_template.knv
+---
+81.5
+4
+3000000001
+81.5
+81.5
+1.5
+1.5
+1.5
+81.5
+1.5
+81.5

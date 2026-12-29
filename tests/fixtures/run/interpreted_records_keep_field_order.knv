@@ -1,0 +1,38 @@
+(defstruct point
+  :x int
+  :y int)
+
+(defenum shape
+  dot
+  (circle point int)
+  (square point int))
+
+(defn noted ((text str) (n int))
+  (println text)
+  n)
+
+(defn describe ((s (ref shape)))
+  (match s
+    (shape/dot (println "dot"))
+    ((shape/circle (point x _) 3) (println "circle of 3 at " x))
+    ((shape/circle p r)
+     (println "circle " (:x p) " " (:y p) " " r))
+    ((shape/square p side) (println "square " (:x p) " " side))))
+
+(defn main ()
+  (local p
+    (->point :y (noted "y" 2) :x (noted "x" 1)))
+  (local q (assoc p :x (noted "new x" 9)))
+  (local r
+    (assoc (->point 1 (noted "base" 2))
+           :y (noted "new y" 4)))
+  (println (:x p)
+           (:y p)
+           (:x q)
+           (:y q)
+           (:x r)
+           (:y r))
+  (describe (ref shape/dot))
+  (describe (ref (shape/circle p 3)))
+  (describe (ref (shape/circle q 4)))
+  (describe (ref (shape/square r 5))))

@@ -35,7 +35,7 @@
 
 **If a top-level form of the module has an error, `eval` sets the form aside, and runs the evaluated forms unless they reach it** ([RFC 0109](../../rfcs/0109-eval-sets-aside-broken-definitions.md)).
 
-1. `eval` checks the module without the evaluated forms, as `check` does. A module that checks takes this one round.
+1. `eval` checks the module without the evaluated forms, as `check` does. A module that checks takes this one round. A lint at level `deny` is an error of the module, as `check` prints it.
 2. `eval` locates each error at a top-level form of the module, by the prompt's rule of [locating an error](prompt.md). An error inside the evaluated forms, or at no top-level form, is the evaluated forms' own error.
 3. A form reaches each top-level form that defines a name it uses, directly or through other top-level forms. It also reaches these forms:
    - each `impl`, `derive` and `type` signature of a trait, a type or a name that it uses and that the module defines or imports
@@ -45,8 +45,6 @@
    - through a `use`, the module that the `use` loads, and every module that one loads
 4. If the evaluated forms have an error of their own or reach a form that has an error, `eval` reports those errors as `check` prints them, runs nothing and exits 1.
 5. Otherwise `eval` sets aside each form that has an error and each form that reaches one, and starts again from step 1 with the rest. A removal can break another definition: `(def nothing none)` is `L0407` once the only use that fixes its type is set aside.
-
-**A lint at level `deny` stops every form,** wherever it is in the module, as it stops `check`.
 
 **Each error that `eval` does not report as an error is a `note` with no code,** such as `` `eval` set aside `f`, which does not check ``. The note marks the error's place and carries the error's title. A form set aside only because it reaches another one gets no note. The program's exit code stands.
 
@@ -60,7 +58,7 @@ Here `(g 1)` prints `2` beside a note about `f`. `(f 1)` and `(h 1)` report the 
 
 | Exit code | When |
 | --- | --- |
-| 1 | the forms have errors or reach a form of the module that has one, or a lint at level `deny` reports |
+| 1 | the forms have errors or reach a form of the module that has one, a lint at level `deny` included |
 | 2 | a usage error |
 | 128 + N | signal N stops the program: `eval` dies by signal N, as `env` does, so a closed output in `knave eval f '(g)' \| head -1` shows 141 |
 | the program's code | otherwise |

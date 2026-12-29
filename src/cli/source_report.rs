@@ -33,6 +33,12 @@ impl<'a> SourceReport<'a> {
         LintReport::new(self.sources, self.output, self.lint_levels)
     }
 
+    pub fn leveled(&self, diagnostics: &Diagnostics) -> Diagnostics {
+        LeveledDiagnostics::new(diagnostics, self.lint_levels)
+            .shown()
+            .into_owned()
+    }
+
     pub fn report(&self, diagnostics: &Diagnostics) -> ExitStatus {
         let leveled = LeveledDiagnostics::new(diagnostics, self.lint_levels);
         self.output.report(self.sources, &leveled.shown())

@@ -1,5 +1,6 @@
 mod color;
 mod definitions;
+mod denied_lints;
 mod diagnostics;
 mod evaluation;
 mod failed_names;

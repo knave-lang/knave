@@ -32,7 +32,7 @@ impl<'a> EvaluationRounds<'a> {
     pub fn settle(mut self, terminal: &mut Terminal) -> Result<ExpandedEvaluation, ExitStatus> {
         loop {
             let (program, round) = self.expand(terminal)?;
-            match Self::checked(program, terminal) {
+            match self.checked(program, terminal) {
                 Ok((program, warnings)) => {
                     self.report_module(terminal, &warnings)?;
                     return Ok(ExpandedEvaluation::new(program, warnings, round.forms));
@@ -54,6 +54,7 @@ impl<'a> EvaluationRounds<'a> {
     }
 
     fn checked(
+        &self,
         program: Result<Program, Diagnostics>,
         terminal: &mut Terminal,
     ) -> Result<(Program, Diagnostics), Diagnostics> {
@@ -61,6 +62,10 @@ impl<'a> EvaluationRounds<'a> {
         let typed = terminal
             .checking()
             .check_unreported::<EnforcedOwnership>(&program)?;
+        if self.inputs.module.is_reported() {
+            let leveled = terminal.source_report().leveled(&typed.warnings);
+            leveled.into_result(())?;
+        }
         Ok((program, typed.warnings))
     }
 
@@ -82,7 +87,8 @@ impl<'a> EvaluationRounds<'a> {
         round: &EvaluationRound<ExpandedForms>,
         diagnostics: &Diagnostics,
     ) -> RoundErrors {
-        RoundErrors::located(diagnostics, &self.locator(round), |source| {
+        let leveled = terminal.source_report().leveled(diagnostics);
+        RoundErrors::located(&leveled, &self.locator(round), |source| {
             terminal.source_file(source).name().to_string()
         })
     }

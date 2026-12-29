@@ -5,50 +5,59 @@ input_file: tests/fixtures/emit/function_after_statements_beside_a_read_of_a_rec
 ---
 fn function_uses_no_local() -> i64 {
     let mut xs: Vec<i64> = vec![1_i64];
-    {
+    match (
         {
             let size: i64 = crate::rt::length(xs.len());
             println!("{}", size);
-        }
-        let call_argument_2 = crate::rt::length(xs.len());
-        Viewed::see(
+        },
+        crate::rt::length(xs.len()),
+    ) {
+        ((), call_argument_2) => Viewed::see(
             &mut xs,
             |argument_0: &str| argument_0.trim(),
             call_argument_2,
-        )
+        ),
     }
 }
 
 fn function_uses_a_local(text: &str) -> i64 {
     let mut xs: Vec<i64> = vec![1_i64];
-    {
-        let prefix = text;
-        println!("{}", prefix);
-        let call_argument_2 = crate::rt::length(xs.len());
-        Viewed::see(
+    match (
+        {
+            let prefix = text;
+            println!("{}", prefix);
+            prefix
+        },
+        crate::rt::length(xs.len()),
+    ) {
+        (prefix, call_argument_2) => Viewed::see(
             &mut xs,
             |x: &str| {
                 println!("{}", crate::rt::length(prefix.len()));
                 x.trim()
             },
             call_argument_2,
-        )
+        ),
     }
 }
 
 fn receiver_is_a_type_parameter<A: Viewed + Counted>(mut xs: A, text: &str) -> i64 {
-    {
-        let prefix = text;
-        println!("{}", prefix);
-        let call_argument_2 = Counted::count_of(&xs);
-        Viewed::see(
+    match (
+        {
+            let prefix = text;
+            println!("{}", prefix);
+            prefix
+        },
+        Counted::count_of(&xs),
+    ) {
+        (prefix, call_argument_2) => Viewed::see(
             &mut xs,
             |x: &str| {
                 println!("{}", crate::rt::length(prefix.len()));
                 x.trim()
             },
             call_argument_2,
-        )
+        ),
     }
 }
 
@@ -73,18 +82,22 @@ fn struct_has_no_other_method_of_that_name(mut c: Crate, text: &str) -> i64 {
 
 fn rust_has_the_name_of_the_method(text: &str) -> i64 {
     let mut xs: Vec<i64> = vec![1_i64];
-    {
-        let prefix = text;
-        println!("{}", prefix);
-        let call_argument_2 = crate::rt::length(xs.len());
-        Grown::extend(
+    match (
+        {
+            let prefix = text;
+            println!("{}", prefix);
+            prefix
+        },
+        crate::rt::length(xs.len()),
+    ) {
+        (prefix, call_argument_2) => Grown::extend(
             &mut xs,
             |x: &str| {
                 println!("{}", crate::rt::length(prefix.len()));
                 x.trim()
             },
             call_argument_2,
-        )
+        ),
     }
 }
 
@@ -95,45 +108,44 @@ enum Chain {
 
 fn function_is_alone() -> i64 {
     let mut xs: Vec<i64> = vec![1_i64];
-    {
-        let call_argument_2 = crate::rt::length(xs.len());
-        Viewed::see(
+    match crate::rt::length(xs.len()) {
+        call_argument_2 => Viewed::see(
             &mut xs,
             |argument_0: &str| argument_0.trim(),
             call_argument_2,
-        )
+        ),
     }
 }
 
 fn arm_opens_a_box(links: Chain) -> i64 {
     let mut xs: Vec<i64> = vec![1_i64];
-    {
+    match (
         {
             let Chain::Link(n, next) = links;
             let next = *next;
             println!("{}{}", n, next.is_none());
-        }
-        let call_argument_2 = crate::rt::length(xs.len());
-        Viewed::see(
+        },
+        crate::rt::length(xs.len()),
+    ) {
+        ((), call_argument_2) => Viewed::see(
             &mut xs,
             |argument_0: &str| argument_0.trim(),
             call_argument_2,
-        )
+        ),
     }
 }
 
 fn number_follows_statements() -> i64 {
     let mut xs: Vec<i64> = vec![1_i64];
-    {
-        let call_argument_2 = {
-            println!("count");
-            crate::rt::length(xs.len())
-        };
-        Viewed::see(
+    match {
+        println!("count");
+        crate::rt::length(xs.len())
+    } {
+        call_argument_2 => Viewed::see(
             &mut xs,
             |argument_0: &str| argument_0.trim(),
             call_argument_2,
-        )
+        ),
     }
 }
 
@@ -373,4 +385,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_after_statements_beside_a_read_of_a_receiver.knv"]; const ENCODED: &'static str = r"'$#D$I$#E$5'##?J$#E$0'&#R$T$#H$?'##@[$#H$:'$#?C$#I$7'##0D$#I$.'%#T$V$#K$1'##B]$#K$,'%#07#F$,'$#0T$#J$.'&.()#F$&'$1$%#D$$'&#D$I$#Q$5'##?J$#Q$0'%#9=#T$<'$#;A#U$7'##,B#U$.'$#T$V$#Y$1'##B]$#Y$,'%#07#R$,'%#U$[$#W$>'##C$b$#W$9'##4C%#W$0'$#45#X$6###4<#X$0'$&01#V$.'&/()#R$&'$2$%#P$$''#9=#b$<'$#;A#C%7'##,B#C%.'$#T$W$#G%6'##BX$#G%,'%#07#`$,'%#U$[$#E%>'##C$b$#E%9'##4C%#E%0'$#45#F%6###4<#F%0'$&01#D%.'&/()#`$&'$1$%#_$$'&#$0#I%/'$#03#J%.''#()#Y%,'%#=A#[%<'$#?E$#\%7'##0F$#\%.'%#U$[$#^%>'##C$b$#^%9'##4C%#^%0'$#45#_%6###4<#_%0'$&01#]%.'$*,-#Z%,'$#,-#`%6#$$,(#`%,##-()#Y%&'$/$%#X%$'&#D$I$#F&5'##?J$#F&0'%#9=#I&?'$#;A#J&:'##,B#J&1'$#T$V$#N&4'##B]$#N&/'%#07#G&/'%#U$[$#L&A'##C$b$#L&<'##4C%#L&3'$#45#M&9###4<#M&3'$&01#K&1'&/()#G&&'$2$%#E&$'&#$.#P&-'$#-0#P&9'##2D$#P&=''#D$I$#U&5'##?J$#U&0'%#T$V$#V&>'##B]$#V&9'%#07#V&,'$#0T$#V&3'&*()#V&&'$-$%#T&$'&#D$I$#[&5'##?J$#[&0'&#K$P$#]&3'%#AB#^&L$'##D$H$#^&U$###D$R$#^&N$'##0S$#^&C$'%#T$V$#_&1'##B]$#_&,'%#07#\&,'$#0T$#^&\$'&/()#\&&'$2$%#Z&$'&#D$I$#D'5'##?J$#D'0'&#0A#F'0'$#BD$#F'G$'##0K$#F'B'$&B-#F','%#07#E','$#0T$#E'/'&-()#E'&'$0$%#C'$'(#7M$#I'0'##7O$#I'/'##(P$#I'&'$#7L$#J'0'##M$P$#J'G$'##7Q$#J'/'##(R$#J'&'$#7S$#K'0'##Y$^$#K'S$'##T$_$#K'N$'##a$D%#K'V$'##7E%#K'/'##(F%#K'&'&#,S$#L'0'##D%E%#L'J%'##T$G%#L'Y$'##I%L%#M'Y$'$$,(#L'/'#&()#L'&'$#7V$#N'0'##W$Z$#N'Q$'##7[$#N'/'##(\$#N'&'$#7H$#O'0'##7J$#O'/'##(K$#O'&'$#7F$#P'0'##S$T$#P'M$'##_$C%#P'O$'##G$E%#P'A'##7F%#P'/'##(G%#P'&'$#7P$#Q'0'##7R$#Q'/'##(S$#Q'&'$1$%#H'$'3#,0#-/'##H$O$#-8'##P$W$#-@'##H$X$#-7'##6_$#-2###,`$#-('$#,-#.('$&()#,&'(#,0#9/'##H$O$#98'##P$W$#9@'##H$X$#97'##6_$#92###,`$#9('$#,-#:('$&()#8&'(#>B#@:'##,I$#@5'$%()#@&'(#,7#N%.'##L$S$#O%4'##T$[$#O%<'##L$\$#O%3'##:C%#O%.###,C%#N%('$#,-#P%('$&()#M%&'(#,7#S%4'$%()#S%&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_after_statements_beside_a_read_of_a_receiver.knv"]; const ENCODED: &'static str = r"'$#D$I$#E$5'##?J$#E$0'&#R$T$#H$?'##@[$#H$:'$#?C$#I$7'##0D$#I$.'%#>@#K$1'$$,(#K$,'%#07#F$,'$#0T$#J$.'&/()#F$&'$2$%#D$$'&#D$I$#Q$5'##?J$#Q$0'&#=A#T$<'$#?E$#U$7'##0F$#U$.'&#>@#Y$1'$$,(#Y$,'%#07#R$,'%#U$[$#W$>'##C$b$#W$9'##4C%#W$0'$#45#X$6###4<#X$0'$&01#V$.'&3()#R$&'$6$%#P$$'(#=A#b$<'$#?E$#C%7'##0F$#C%.'&#>A#G%6'$$,(#G%,'%#07#`$,'%#U$[$#E%>'##C$b$#E%9'##4C%#E%0'$#45#F%6###4<#F%0'$&01#D%.'&3()#`$&'$5$%#_$$'&#$0#I%/'$#03#J%.''#()#Y%,'%#=A#[%<'$#?E$#\%7'##0F$#\%.'%#U$[$#^%>'##C$b$#^%9'##4C%#^%0'$#45#_%6###4<#_%0'$&01#]%.'$*,-#Z%,'$#,-#`%6#$$,(#`%,##-()#Y%&'$/$%#X%$'&#D$I$#F&5'##?J$#F&0'&#=A#I&?'$#?E$#J&:'##0F$#J&1'&#>@#N&4'$$,(#N&/'%#07#G&/'%#U$[$#L&A'##C$b$#L&<'##4C%#L&3'$#45#M&9###4<#M&3'$&01#K&1'&3()#G&&'$6$%#E&$'&#$.#P&-'$#-0#P&9'##2D$#P&=''#D$I$#U&5'##?J$#U&0'$#@B#V&>'##.I$#V&9'%#07#V&,'$#0T$#V&3'&)()#V&&'$,$%#T&$'&#D$I$#[&5'##?J$#[&0'&#K$P$#]&3'%#AB#^&L$'##D$H$#^&U$###D$R$#^&N$'##0S$#^&C$'%#>@#_&1'$$,(#_&,'%#07#\&,'$#0T$#^&\$'&0()#\&&'$3$%#Z&$'&#D$I$#D'5'##?J$#D'0'%#,=#F'0'$#>@#F'G$'##,G$#F'B'$&.)#F','%#07#E','$#0T$#E'/'&,()#E'&'$/$%#C'$'(#7M$#I'0'##7O$#I'/'##(P$#I'&'$#7L$#J'0'##M$P$#J'G$'##7Q$#J'/'##(R$#J'&'$#7S$#K'0'##Y$^$#K'S$'##T$_$#K'N$'##a$D%#K'V$'##7E%#K'/'##(F%#K'&'&#,S$#L'0'##D%E%#L'J%'##T$G%#L'Y$'##I%L%#M'Y$'$$,(#L'/'#&()#L'&'$#7V$#N'0'##W$Z$#N'Q$'##7[$#N'/'##(\$#N'&'$#7H$#O'0'##7J$#O'/'##(K$#O'&'$#7F$#P'0'##S$T$#P'M$'##_$C%#P'O$'##G$E%#P'A'##7F%#P'/'##(G%#P'&'$#7P$#Q'0'##7R$#Q'/'##(S$#Q'&'$1$%#H'$'3#,0#-/'##H$O$#-8'##P$W$#-@'##H$X$#-7'##6_$#-2###,`$#-('$#,-#.('$&()#,&'(#,0#9/'##H$O$#98'##P$W$#9@'##H$X$#97'##6_$#92###,`$#9('$#,-#:('$&()#8&'(#>B#@:'##,I$#@5'$%()#@&'(#,7#N%.'##L$S$#O%4'##T$[$#O%<'##L$\$#O%3'##:C%#O%.###,C%#N%('$#,-#P%('$&()#M%&'(#,7#S%4'$%()#S%&"; }

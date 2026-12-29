@@ -9,9 +9,8 @@ struct Crate {
 }
 
 fn boxed_grown(b: &mut Box<dyn Grown>) {
-    {
-        let call_argument_1 = Grown::size(&**b);
-        Grown::grow(&mut **b, call_argument_1)
+    match Grown::size(&**b) {
+        call_argument_1 => Grown::grow(&mut **b, call_argument_1),
     }
     Grown::grow(&mut **b, 1)
 }
@@ -25,15 +24,16 @@ fn main() {
     crate::rt::PanicReport::install();
     let mut c = Crate { weight: 5 };
     c.grow(c.size());
-    {
-        let call_argument_1 = c.size();
-        Grown::extend(&mut c, call_argument_1)
+    match c.size() {
+        call_argument_1 => Grown::extend(&mut c, call_argument_1),
     }
-    println!("{}", {
-        let call_argument_1 = "kept";
-        let call_argument_2 = c.size();
-        Grown::max(&mut c, call_argument_1, call_argument_2)
-    });
+    println!(
+        "{}",
+        match ("kept", c.size()) {
+            (call_argument_1, call_argument_2) =>
+                Grown::max(&mut c, call_argument_1, call_argument_2),
+        }
+    );
     lent_extend(&mut c);
     let mut b: Box<dyn Grown> = Box::new(c);
     boxed_grown(&mut b)
@@ -221,4 +221,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_whose_arguments_read_its_receiver.knv"]; const ENCODED: &'static str = r"'$#$0#0/'$#03#1.'(#N$R$#B5'##BS$#B/($#8@#B-'$&()#B&($#4<#C$-'##>?#C$/'##(@#C$&'$)$%#A$'&#67#I$/'##9:#I$7###9A#I$1'##(B#I$&'$%$%#H$$'(#D$E$#L$@'##4G$#L$/'$#()#M$-'##/0#M$5###/7#M$/###(8#M$&'%#BC$#N$7###BJ$#N$1'$#:@#N$/'$&()#N$&'%#BH$#O$7'$#BC$#O$D$###BJ$#O$>'$#7=#O$5'$'7)#O$/'#'(*#O$&'$#(3#P$''##4:#P$4'##(;#P$&'$#M$N$#Q$E$'##D$O$#Q$@'$#(3#R$''##4:#R$4'##(;#R$&'$4$%#K$$'.#,7#40'$%()#4&'%#,7#69'##:;#6E$###,;#63'$%()#6&'%#,7#8;'##:;#8G$###,;#85'$%()#8&'%#,7#;.'##:;#;:###,;#;('$#,0#<('$&()#:&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_whose_arguments_read_its_receiver.knv"]; const ENCODED: &'static str = r"'$#$0#0/'$#03#1.''#:>#B5'##.?#B/($#K$S$#B-'$%()#B&($#4<#C$-'##>?#C$/'##(@#C$&'$($%#A$'&#67#I$/'##9:#I$7###9A#I$1'##(B#I$&'$%$%#H$$'(#D$E$#L$@'##4G$#L$/'$#()#M$-'##/0#M$5###/7#M$/###(8#M$&'$#./#N$7###.6#N$1'$#M$S$#N$/'$%()#N$&'&#39#O$7'##;<#O$D$###;C$#O$>'%#?E$#O$5'%',(#O$/'#)()#O$&'$#(3#P$''##4:#P$4'##(;#P$&'$#M$N$#Q$E$'##D$O$#Q$@'$#(3#R$''##4:#R$4'##(;#R$&'$5$%#K$$'.#,7#40'$%()#4&'%#,7#69'##:;#6E$###,;#63'$%()#6&'%#,7#8;'##:;#8G$###,;#85'$%()#8&'%#,7#;.'##:;#;:###,;#;('$#,0#<('$&()#:&"; }

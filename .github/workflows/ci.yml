@@ -147,7 +147,7 @@ jobs:
   emitted-lints:
     name: emitted lints
     needs: push-scope
-    if: ${{ !cancelled() && needs.push-scope.outputs.release != 'true' && needs.push-scope.outputs.repeated != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    if: ${{ !cancelled() && needs.push-scope.outputs.release != 'true' && needs.push-scope.outputs.repeated != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

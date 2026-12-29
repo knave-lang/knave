@@ -21,9 +21,8 @@ fn add_both(left: &mut i64, n: i64, right: &mut i64) {
 
 fn max_behind_two(c: &&Crate) -> i64 {
     let mut xs: Vec<i64> = vec![1_i64, 2_i64];
-    {
-        let call_argument_2 = crate::rt::length(xs.len());
-        <Crate as Filled>::max(c, &mut xs, call_argument_2)
+    match crate::rt::length(xs.len()) {
+        call_argument_2 => <Crate as Filled>::max(c, &mut xs, call_argument_2),
     }
 }
 
@@ -32,32 +31,43 @@ fn main() {
     crate::rt::PanicReport::install();
     let mut c = Crate { weight: 5 };
     let mut xs: Vec<i64> = vec![1_i64, 2_i64];
-    println!("{}", {
-        let call_argument_2 = crate::rt::length(xs.len());
-        c.fill(&mut xs, call_argument_2)
-    });
-    println!("{}", {
-        let call_argument_2 = crate::rt::length(xs.len());
-        Filled::max(&c, &mut xs, call_argument_2)
-    });
-    println!("{}", {
-        let call_argument_0 = c;
-        let call_argument_2 = crate::rt::length(xs.len());
-        call_argument_0.spend(&mut xs, call_argument_2)
-    });
-    println!("{}", {
-        let call_argument_0 = c;
-        let call_argument_2 = crate::rt::length(xs.len());
-        Filled::min(call_argument_0, &mut xs, call_argument_2)
-    });
-    println!("{}", {
-        let call_argument_2 = crate::rt::length(xs.len());
-        c.grow(&mut xs, call_argument_2)
-    });
-    println!("{}", {
-        let call_argument_2 = crate::rt::length(xs.len());
-        Filled::extend(&mut c, &mut xs, call_argument_2)
-    });
+    println!(
+        "{}",
+        match crate::rt::length(xs.len()) {
+            call_argument_2 => c.fill(&mut xs, call_argument_2),
+        }
+    );
+    println!(
+        "{}",
+        match crate::rt::length(xs.len()) {
+            call_argument_2 => Filled::max(&c, &mut xs, call_argument_2),
+        }
+    );
+    println!(
+        "{}",
+        match (c, crate::rt::length(xs.len())) {
+            (call_argument_0, call_argument_2) => call_argument_0.spend(&mut xs, call_argument_2),
+        }
+    );
+    println!(
+        "{}",
+        match (c, crate::rt::length(xs.len())) {
+            (call_argument_0, call_argument_2) =>
+                Filled::min(call_argument_0, &mut xs, call_argument_2),
+        }
+    );
+    println!(
+        "{}",
+        match crate::rt::length(xs.len()) {
+            call_argument_2 => c.grow(&mut xs, call_argument_2),
+        }
+    );
+    println!(
+        "{}",
+        match crate::rt::length(xs.len()) {
+            call_argument_2 => Filled::extend(&mut c, &mut xs, call_argument_2),
+        }
+    );
     println!("{}", c.fill(&mut xs, 3));
     println!(
         "{}",
@@ -65,20 +75,25 @@ fn main() {
     );
     let mut crates = vec![c];
     crates.push(c);
-    println!("{}", {
-        let call_argument_0 = &crates[0];
-        let call_argument_2 = crate::rt::length(xs.len());
-        call_argument_0.fill(&mut xs, call_argument_2)
-    });
-    println!("{}", {
-        let call_argument_0 = &crates[0];
-        let call_argument_2 = crate::rt::length(xs.len());
-        Filled::max(call_argument_0, &mut xs, call_argument_2)
-    });
-    println!("{}", {
-        let call_argument_2 = crate::rt::length(xs.len());
-        c.fill(&mut xs, call_argument_2)
-    });
+    println!(
+        "{}",
+        match (&crates[0], crate::rt::length(xs.len())) {
+            (call_argument_0, call_argument_2) => call_argument_0.fill(&mut xs, call_argument_2),
+        }
+    );
+    println!(
+        "{}",
+        match (&crates[0], crate::rt::length(xs.len())) {
+            (call_argument_0, call_argument_2) =>
+                Filled::max(call_argument_0, &mut xs, call_argument_2),
+        }
+    );
+    println!(
+        "{}",
+        match crate::rt::length(xs.len()) {
+            call_argument_2 => c.fill(&mut xs, call_argument_2),
+        }
+    );
     let lent = &c;
     println!("{}", max_behind_two(&lent));
     let mut p = Pair { left: 1, right: 2 };
@@ -304,4 +319,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_with_two_arguments_in_conflict.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#03#%.''#$/#)/'$#.1#*,'$#/2#+-''#)-#1,'##01#11'##(1#1&'$#).#2,'##12#22'##(2#2&'$&$%#0$'&#D$I$#R%5'##K$P$#R%7'##?Q$#R%0'%#T$V$#S%<'##B]$#S%7'$#F$M$#S%.'$&()#S%&'$)$%#Q%$'(#D$E$#V%@'##4G$#V%/'$#D$I$#W%5'##K$P$#W%7'##?Q$#W%0'%#T$V$#X%F$'##B]$#X%A'$#,-#X%6'##3:#X%8'$&7)#X%/'#&(*#X%&'%#T$V$#Y%E$'##B]$#Y%@'$#8:#Y%5'##<C$#Y%7'$&7)#Y%/'#&(*#Y%&'%#BC$#Z%7'$#T$V$#Z%G$'##B]$#Z%B'$#BI$#Z%9'$'7)#Z%/'#'(*#Z%&'%#BC$#[%5'$#T$V$#[%E$'##B]$#[%@'$#I$P$#[%7'$'7)#[%/'#'(*#[%&'%#T$V$#\%F$'##B]$#\%A'$#,-#\%6'##3:#\%8'$&7)#\%/'#&(*#\%&'%#T$V$#]%H$'##B]$#]%C$'$#;A#]%8'##C$J$#]%:'$&7)#]%/'#&(*#]%&'$#78#^%6'##>E$#^%8'##G$H$#^%A###7I$#^%/'##(J$#^%&'&#:<#_%7'##P$R$#_%>'##>Y$#_%9'##[$b$#_%B'$$,(#_%/'#&()#_%&'$#>?#`%9'##9@#`%4'$#(.#a%-'##45#a%4###(6#a%&'%#C$I$#b%:)##BL$#b%6'$#T$V$#b%R$'##B]$#b%M$'$#AH$#b%D$'$'7)#b%/'#'(*#b%&'%#C$I$#C&9%##C$L$#C&5'##BL$#C&5'$#T$V$#C&Q$'##B]$#C&L$'$#I$P$#C&C$'$'7)#C&/'#'(*#C&&'%#T$V$#D&L$'##B]$#D&G$'$#,-#D&6'##3:#D&>'$&7)#D&/'#&(*#D&&'$#35#E&2'$#7E$#F&0'##F$K$#F&?'##7L$#F&/'##(M$#F&&'$#AB#G&='##K$L$#G&F$'##4N$#G&/'$#(0#H&''##1<#H&1'##>?#I&1'##AM$#J&1'##(N$#H&&'$#7=#K&2'##@G$#K&<$##7G$#K&/'##(H$#K&&'$\$$%#U%$'1#,.#Q$/'##48#Q$2###,9#Q$('$#>@#R$-'##,G$#R$('$&()#P$&'%#,.#U$/'##48#U$2###,9#U$('$#>@#V$-'##,G$#V$('$&()#T$&'%#,.#Y$/'##48#Y$2###,9#Y$('$#>@#Z$-'##,G$#Z$('$&()#X$&'%#,.#]$/'##48#]$2###,9#]$('$#>@#^$-'##,G$#^$('$&()#\$&'%#,.#a$/'##48#a$2###,9#a$('$#,7#b$.'##:>#b$:###,>#b$('$#>@#C%-'##,G$#C%('$'()#`$&'%#,.#F%/'##48#F%2###,9#F%('$#,7#G%.'##:>#G%:###,>#G%('$#>@#H%-'##,G$#H%('$'()#E%&'%#,.#K%/'##48#K%2###,9#K%('$#>@#L%-'##,G$#L%('$&()#J%&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_with_two_arguments_in_conflict.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#03#%.''#$/#)/'$#.1#*,'$#/2#+-''#)-#1,'##01#11'##(1#1&'$#).#2,'##12#22'##(2#2&'$&$%#0$'&#D$I$#R%5'##K$P$#R%7'##?Q$#R%0'$#@B#S%<'##.I$#S%7'$#Y$`$#S%.'$%()#S%&'$($%#Q%$'(#D$E$#V%@'##4G$#V%/'$#D$I$#W%5'##K$P$#W%7'##?Q$#W%0'&#D$F$#X%F$'##2M$#X%A'$#C$D$#X%6'##J$Q$#X%8'%&,(#X%/'#(()#X%&'&#D$F$#Y%E$'##2M$#Y%@'$#O$Q$#Y%5'##S$Z$#Y%7'%&,(#Y%/'#(()#Y%&'&#34#Z%7'##H$J$#Z%G$'##6Q$#Z%B'$#L%S%#Z%9'%&,(#Z%/'#(()#Z%&'&#34#[%5'##H$J$#[%E$'##6Q$#[%@'%#Q$X$#[%7'%',(#[%/'#)()#[%&'&#D$F$#\%F$'##2M$#\%A'$#C$D$#\%6'##J$Q$#\%8'%&,(#\%/'#(()#\%&'&#D$F$#]%H$'##2M$#]%C$'$#R$X$#]%8'##Z$a$#]%:'%&,(#]%/'#(()#]%&'$#78#^%6'##>E$#^%8'##G$H$#^%A###7I$#^%/'##(J$#^%&'&#:<#_%7'##P$R$#_%>'##>Y$#_%9'##[$b$#_%B'$$,(#_%/'#&()#_%&'$#>?#`%9'##9@#`%4'$#(.#a%-'##45#a%4###(6#a%&'&#4:#b%:)##3=#b%6'##Q$S$#b%R$'##?Z$#b%M$'$#K%R%#b%D$'%&,(#b%/'#(()#b%&'&#4:#C&9%##4=#C&5'##3=#C&5'##Q$S$#C&Q$'##?Z$#C&L$'%#Q$X$#C&C$'%',(#C&/'#)()#C&&'&#D$F$#D&L$'##2M$#D&G$'$#C$D$#D&6'##J$Q$#D&>'%&,(#D&/'#(()#D&&'$#35#E&2'$#7E$#F&0'##F$K$#F&?'##7L$#F&/'##(M$#F&&'$#AB#G&='##K$L$#G&F$'##4N$#G&/'$#(0#H&''##1<#H&1'##>?#I&1'##AM$#J&1'##(N$#H&&'$#7=#K&2'##@G$#K&<$##7G$#K&/'##(H$#K&&'$L%$%#U%$'1#,.#Q$/'##48#Q$2###,9#Q$('$#>@#R$-'##,G$#R$('$&()#P$&'%#,.#U$/'##48#U$2###,9#U$('$#>@#V$-'##,G$#V$('$&()#T$&'%#,.#Y$/'##48#Y$2###,9#Y$('$#>@#Z$-'##,G$#Z$('$&()#X$&'%#,.#]$/'##48#]$2###,9#]$('$#>@#^$-'##,G$#^$('$&()#\$&'%#,.#a$/'##48#a$2###,9#a$('$#,7#b$.'##:>#b$:###,>#b$('$#>@#C%-'##,G$#C%('$'()#`$&'%#,.#F%/'##48#F%2###,9#F%('$#,7#G%.'##:>#G%:###,>#G%('$#>@#H%-'##,G$#H%('$'()#E%&'%#,.#K%/'##48#K%2###,9#K%('$#>@#L%-'##,G$#L%('$&()#J%&"; }

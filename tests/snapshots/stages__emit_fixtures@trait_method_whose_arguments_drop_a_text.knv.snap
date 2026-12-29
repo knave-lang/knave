@@ -20,31 +20,48 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     let mut xs: Vec<i64> = vec![1_i64, 2_i64];
-    println!("{}", {
-        let call_argument_1 = text_length("ab".to_string().as_str());
-        let call_argument_2 = Shaped::size(&xs);
-        Shaped::weigh(&mut xs, call_argument_1, call_argument_2)
-    });
-    println!("{}", {
-        let call_argument_1 = name_length(&Crate {
-            name: "c".to_string(),
-        });
-        let call_argument_2 = Shaped::size(&xs);
-        Shaped::weigh(&mut xs, call_argument_1, call_argument_2)
-    });
-    println!("{}", {
-        let call_argument_1 = crate::rt::count(xs.iter().filter(|n: &&i64| **n > 1));
-        let call_argument_2 = Shaped::size(&xs);
-        Shaped::weigh(&mut xs, call_argument_1, call_argument_2)
-    });
-    println!("{}", {
-        let call_argument_1 = {
-            println!("text");
-            text_length("ab".to_string().as_str())
-        };
-        let call_argument_2 = Shaped::size(&xs);
-        Shaped::weigh(&mut xs, call_argument_1, call_argument_2)
-    })
+    println!(
+        "{}",
+        match (text_length("ab".to_string().as_str()), Shaped::size(&xs)) {
+            (call_argument_1, call_argument_2) =>
+                Shaped::weigh(&mut xs, call_argument_1, call_argument_2),
+        }
+    );
+    println!(
+        "{}",
+        match (
+            name_length(&Crate {
+                name: "c".to_string()
+            }),
+            Shaped::size(&xs)
+        ) {
+            (call_argument_1, call_argument_2) =>
+                Shaped::weigh(&mut xs, call_argument_1, call_argument_2),
+        }
+    );
+    println!(
+        "{}",
+        match (
+            crate::rt::count(xs.iter().filter(|n: &&i64| **n > 1)),
+            Shaped::size(&xs)
+        ) {
+            (call_argument_1, call_argument_2) =>
+                Shaped::weigh(&mut xs, call_argument_1, call_argument_2),
+        }
+    );
+    println!(
+        "{}",
+        match (
+            {
+                println!("text");
+                text_length("ab".to_string().as_str())
+            },
+            Shaped::size(&xs)
+        ) {
+            (call_argument_1, call_argument_2) =>
+                Shaped::weigh(&mut xs, call_argument_1, call_argument_2),
+        }
+    )
 }
 
 trait Shaped {
@@ -254,4 +271,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_whose_arguments_drop_a_text.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#.4#%,''#:@#7?'##(G$#7:'$%$%#7$'&#:>#;B'##(E$#;='$%$%#;$'(#D$I$#>5'##K$P$#>7'##?Q$#>0'%#BM$#@8'##N$^$#@L$###N$G%#@D$'##BH%#@7'$#O$R$#A='##BS$#A7'$#:A#?7'$'7)#?/'#'(*#?&'%#BM$#C$8'$#6E$#C$X$'$%N$-#C$D$'#%B.#C$7'$#O$R$#D$='##BS$#D$7'$#:A#B7'$)7)#B/'#)(*#B&'%#S$U$#F$L$###S$\$#F$F$'##P%R%#G$K$'##O%R%#G$K$'##U%V%#G$U$###O%V%#G$H$'##D%V%#G$@###S$W%#F$>'##BX%#F$7'$#O$R$#H$='##BS$#H$7'$#:A#E$7'$'7)#E$/'#'(*#E$&'&#0@#K$9'$#0;#L$:'##<L$#L$N$###<U$#L$F$'##0V$#L$9'$&B-#J$7'$#O$R$#M$='##BS$#M$7'$#:A#I$7'$*7)#I$/'#*(*#I$&'$@$%#=$',#>B#.6'##,I$#.1'$%()#.&'%#,0#1/'##6;#12###,<#1('$#,-#2+'##05#2-$##,5#2('$&()#0&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_whose_arguments_drop_a_text.knv"]; const ENCODED: &'static str = r"'$#$0#$/'$#.4#%,''#:@#7?'##(G$#7:'$%$%#7$'&#:>#;B'##(E$#;='$%$%#;$'(#D$I$#>5'##K$P$#>7'##?Q$#>0'&#3>#@8'##?O$#@L$###?X$#@D$'##3Y$#@7'##H%K%#A='##[$L%#A7'%#BI$#?7'%',(#?/'#)()#?&''#0;#C$8'$#:I$#C$X$'$%<1#C$D$'#%02#C$7'$#=@#D$='$$0,#D$7'%#BI$#B7'%,,(#B/'#.()#B&''#AC$#F$L$###AJ$#F$F$'##^$`$#G$K$'##]$`$#G$K$'##C%D%#G$U$###]$D%#G$H$'##R$D%#G$@###AE%#F$>'##0F%#F$7'$#=@#H$='$$0,#H$7'%#BI$#E$7'%*,(#E$/'#,()#E$&'(#4D$#K$9'$#4?#L$:'##@P$#L$N$###@Y$#L$F$'##4Z$#L$9'$&01#J$7'$#=@#M$='$$0,#M$7'%#BI$#I$7'%-,(#I$/'#/()#I$&'$Q$$%#=$',#>B#.6'##,I$#.1'$%()#.&'%#,0#1/'##6;#12###,<#1('$#,-#2+'##05#2-$##,5#2('$&()#0&"; }

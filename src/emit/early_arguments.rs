@@ -1,7 +1,6 @@
 use super::argument_scope::ArgumentScope;
-use super::lending_arguments::LendingArguments;
 use crate::ownership::{ConflictingArguments, ReceiverLoan};
-use crate::types::{PassedCall, TypedProgram};
+use crate::types::PassedCall;
 
 pub(super) struct EarlyArguments {
     positions: Vec<usize>,
@@ -9,39 +8,21 @@ pub(super) struct EarlyArguments {
 }
 
 impl EarlyArguments {
-    fn none() -> Self {
-        Self::new(Vec::new(), ArgumentScope::Block)
-    }
-
     pub(super) fn of_plain_call(positions: Vec<usize>) -> Self {
         Self::new(positions, ArgumentScope::Block)
     }
 
-    pub(super) fn of_trait_call(
-        program: &TypedProgram,
-        call: PassedCall,
-        receiver: ReceiverLoan,
-    ) -> Self {
+    pub(super) fn of_trait_call(call: PassedCall, receiver: ReceiverLoan) -> Self {
         let conflicts = ConflictingArguments::of_trait_method(call, receiver);
-        let Some(last_conflict) = conflicts.last_behind_a_loan() else {
-            return Self::none();
+        let early = match conflicts.last_behind_a_loan() {
+            Some(_) => conflicts.movable().collect(),
+            None => Vec::new(),
         };
-        let movable: Vec<usize> = conflicts.movable().collect();
-        let conflicting = Self::up_to(last_conflict, movable.clone());
-        if LendingArguments::new(program, call).need_a_match(&conflicting, &movable) {
-            Self::new(movable, ArgumentScope::Match)
-        } else {
-            Self::new(conflicting, ArgumentScope::Block)
-        }
+        Self::new(early, ArgumentScope::Match)
     }
 
     fn new(positions: Vec<usize>, scope: ArgumentScope) -> Self {
         Self { positions, scope }
-    }
-
-    fn up_to(last_conflict: usize, mut positions: Vec<usize>) -> Vec<usize> {
-        positions.retain(|position| *position <= last_conflict);
-        positions
     }
 
     pub(super) fn include(&self, position: usize) -> bool {

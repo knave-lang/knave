@@ -15,9 +15,10 @@ struct Shelf {
 }
 
 fn fill_box(b: &mut Box<dyn Grown>, xs: &mut Vec<i64>) -> i64 {
-    {
-        let call_argument_1 = pushed(xs, Grown::weigh(&**b));
-        Grown::fill(&mut **b, call_argument_1, 3)
+    match (pushed(xs, Grown::weigh(&**b)), 3) {
+        (call_argument_1, call_argument_2) => {
+            Grown::fill(&mut **b, call_argument_1, call_argument_2)
+        }
     }
 }
 
@@ -26,30 +27,41 @@ fn main() {
     crate::rt::PanicReport::install();
     let mut n: i64 = 5;
     let mut xs: Vec<i64> = vec![1_i64];
-    println!("{}", {
-        let call_argument_1 = pushed(&mut xs, Grown::weigh(&n));
-        Grown::fill(&mut n, call_argument_1, 3)
-    });
-    println!("{}", {
-        let call_argument_2 = Grown::weigh(&n);
-        Grown::fill(&mut n, &mut xs, call_argument_2)
-    });
-    println!("{}", {
-        let call_argument_2 = Grown::weigh(&n);
-        Reshaped::max(&mut n, |text: &str| text.trim(), call_argument_2)
-    });
-    println!("{}", {
-        let call_argument_1 = Grown::weigh(&n).to_string();
-        Reshaped::extend(&mut n, call_argument_1)
-    });
+    println!(
+        "{}",
+        match (pushed(&mut xs, Grown::weigh(&n)), 3) {
+            (call_argument_1, call_argument_2) =>
+                Grown::fill(&mut n, call_argument_1, call_argument_2),
+        }
+    );
+    println!(
+        "{}",
+        match Grown::weigh(&n) {
+            call_argument_2 => Grown::fill(&mut n, &mut xs, call_argument_2),
+        }
+    );
+    println!(
+        "{}",
+        match Grown::weigh(&n) {
+            call_argument_2 => Reshaped::max(&mut n, |text: &str| text.trim(), call_argument_2),
+        }
+    );
+    println!(
+        "{}",
+        match Grown::weigh(&n).to_string() {
+            call_argument_1 => Reshaped::extend(&mut n, call_argument_1),
+        }
+    );
     let mut shelf = Shelf {
         count: 7,
         items: vec![1_i64],
     };
-    println!("{}", {
-        let call_argument_2 = Grown::weigh(&shelf.count);
-        Grown::fill(&mut shelf.count, &mut shelf.items, call_argument_2)
-    });
+    println!(
+        "{}",
+        match Grown::weigh(&shelf.count) {
+            call_argument_2 => Grown::fill(&mut shelf.count, &mut shelf.items, call_argument_2),
+        }
+    );
     let mut b: Box<dyn Grown> = Box::new(4_i64);
     println!("{}", fill_box(&mut b, &mut xs))
 }
@@ -261,4 +273,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_that_takes_borrowing_arguments.knv"]; const ENCODED: &'static str = r"'$#(*#L$-'##01#L$0###(2#L$&'$#(*#M$&'$&$%#K$$'&#$0#O$/'$#/2#P$-'$#/7#Q$-'(#BH$#X$0'##I$K$#X$8'##Z$^$#X$B'##M$_$#X$;'##B`$#X$/($#8@#X$-'##S$T$#X$F$'$&()#X$&'$($%#W$$'(#9:#[$/'$#D$I$#\$5'##?J$#\$0'%#BH$#]$9'##N$P$#]$A'##I$P$#]$A'##_$a$#]$K$'##R$b$#]$D$'##BC%#]$8'$#8>#]$6'##Q$R$#]$O$'$&7)#]$/'#&(*#]$&'%#O$Q$#^$H$'##BR$#^$A'$#8>#^$6'##@G$#^$8'$&7)#^$/'#&(*#^$&'%#O$Q$#a$<'##BR$#a$5'$#:@#_$5'##O$S$#`$F$###O$Z$#`$@'##BZ$#`$5'$&7)#_$/'#&(*#_$&'%#O$Q$#b$F$'##BR$#b$?###B^$#b$:'$#=C$#b$8'$&7)#b$/'#&(*#b$&'%#34#C%C$'$#8=#C%Q$'##3>#C%L$'$&8)#C%3'%#O$[$#F%='##B\$#F%6'$#8H$#D%6'##J$Z$#E%6'$&7)#D%/'#&(*#D%&'$#M$R$#H%>'##D$S$#H%9'$#7?#I%0'##@F$#I%:'##H$O$#I%B'##7P$#I%/'##(Q$#I%&'$B$%#Z$$'1#,1#,1'$%()#,&'%#,.#//'##48#/2###,9#/('$#-1#0.'##48#00'##,8#0('$#>@#1-'##,G$#1('$'()#.&'(#-1#@.'##48#@0'##,8#@('$#>E$#A.'##F$M$#A6'##>N$#A-'##,U$#A('$&()#?&'%#-1#D$.'##F$J$#D$5'##4Q$#D$0'##,Q$#D$('$#,0#E$('$&()#C$&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/trait_method_that_takes_borrowing_arguments.knv"]; const ENCODED: &'static str = r"'$#(*#L$-'##01#L$0###(2#L$&'$#(*#M$&'$&$%#K$$'&#$0#O$/'$#/2#P$-'$#/7#Q$-''#/5#X$0'##68#X$8'##G$K$#X$B'##:L$#X$;'##/M$#X$/'##O$P$#X$F$(%#<D$#X$-'$&(-#X$&'$($)#W$$')#9:#[$/'$#D$I$#\$5'##?J$#\$0'&#39#]$9'##?A#]$A'##:A#]$A'##P$R$#]$K$'##C$S$#]$D$'##3T$#]$8'##V$W$#]$O$'%#@F$#]$6'%',(#]$/'#)()#]$&'&#?A#^$H$'##2B#^$A'$#O$U$#^$6'##W$^$#^$8'%&,(#^$/'#(()#^$&'&#?A#a$<'##2B#a$5'$#Q$W$#_$5'##F%J%#`$F$###F%Q%#`$@'##Y$Q%#`$5'%&,(#_$/'#(()#_$&'&#?A#b$F$'##2B#b$?###2N$#b$:'$#T$Z$#b$8'%&,(#b$/'#(()#b$&'%#34#C%C$'$#8=#C%Q$'##3>#C%L$'$&8)#C%3'&#?K$#F%='##2L$#F%6'$#O$_$#D%6'##a$Q%#E%6'%&,(#D%/'#(()#D%&'$#M$R$#H%>'##D$S$#H%9'$#7?#I%0'##@F$#I%:'##H$O$#I%B'##7P$#I%/'##(Q$#I%&'$M$$%#Z$$'1#,1#,1'$%()#,&'%#,.#//'##48#/2###,9#/('$#-1#0.'##48#00'##,8#0('$#>@#1-'##,G$#1('$'()#.&'(#-1#@.'##48#@0'##,8#@('$#>E$#A.'##F$M$#A6'##>N$#A-'##,U$#A('$&()#?&'%#-1#D$.'##F$J$#D$5'##4Q$#D$0'##,Q$#D$('$#,0#E$('$&()#C$&"; }

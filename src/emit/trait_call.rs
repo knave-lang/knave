@@ -34,7 +34,7 @@ impl<'w, 'a> TraitCall<'w, 'a> {
 
     pub(super) fn code(self, program: &TypedProgram, call: PassedCall) -> Code {
         let form = self.form(program, call.arguments);
-        let early = EarlyArguments::of_trait_call(program, call, form.receiver_loan());
+        let early = EarlyArguments::of_trait_call(call, form.receiver_loan());
         let callee = self.callee(form, call.arguments);
         let mut arguments = TraitArguments::new(program, self.writer, form);
         ArgumentBindings::of(&early, call, &mut arguments).around(|passed| match form {

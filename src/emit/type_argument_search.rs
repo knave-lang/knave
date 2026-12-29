@@ -15,16 +15,16 @@ use crate::types::{
     TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 
-pub(super) struct StatedPlaces<'a> {
+pub(super) struct TypeArgumentSearch<'a> {
     callees: &'a GenericCallees<'a>,
     declared: DeclaredPlaces<'a>,
     function_types: FunctionTypes,
     loop_parameters: Vec<Place>,
-    spans: FxHashMap<Span, FunctionTypes>,
+    open_functions: FxHashMap<Span, FunctionTypes>,
 }
 
-impl<'a> StatedPlaces<'a> {
-    pub(super) fn written_in(
+impl<'a> TypeArgumentSearch<'a> {
+    pub(super) fn open_functions_in(
         callees: &'a GenericCallees<'a>,
         value: &TypedExpr,
     ) -> FxHashMap<Span, FunctionTypes> {
@@ -33,10 +33,10 @@ impl<'a> StatedPlaces<'a> {
             declared: DeclaredPlaces::new(callees),
             function_types: FunctionTypes::Inferred,
             loop_parameters: Vec::new(),
-            spans: FxHashMap::default(),
+            open_functions: FxHashMap::default(),
         };
         search.definition(value);
-        search.spans
+        search.open_functions
     }
 
     fn definition(&mut self, value: &TypedExpr) {
@@ -117,7 +117,7 @@ impl<'a> StatedPlaces<'a> {
             Place::Open => false,
         };
         if !states {
-            self.spans.insert(expr.span, self.function_types);
+            self.open_functions.insert(expr.span, self.function_types);
         }
     }
 
@@ -244,15 +244,15 @@ impl<'a> StatedPlaces<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::StatedPlaces;
+    use super::TypeArgumentSearch;
     use crate::emit::generic_callees::GenericCallees;
     use crate::emit::test_program::TestProgram;
 
-    struct PlacesFixture {
+    struct SearchFixture {
         program: TestProgram,
     }
 
-    impl PlacesFixture {
+    impl SearchFixture {
         const SOURCE: &str = "
             (type port (where ((a number)) (fn () a)))
             (defn port () 80)
@@ -297,7 +297,7 @@ mod tests {
             let plan = self.program.plan();
             let callees = GenericCallees::new(self.program.program(), &plan);
             let closure = self.program.last_let_value(function);
-            !StatedPlaces::written_in(&callees, closure).is_empty()
+            !TypeArgumentSearch::open_functions_in(&callees, closure).is_empty()
         }
 
         fn assert_only_a_boxed_trait_leaves_types_out(&self, place: &str) {
@@ -308,22 +308,22 @@ mod tests {
 
     #[test]
     fn an_untyped_parameter_states_no_type_for_a_value_that_it_stores() {
-        PlacesFixture::new().assert_only_a_boxed_trait_leaves_types_out("change");
+        SearchFixture::new().assert_only_a_boxed_trait_leaves_types_out("change");
     }
 
     #[test]
     fn an_untyped_function_parameter_states_no_type_for_its_argument() {
-        PlacesFixture::new().assert_only_a_boxed_trait_leaves_types_out("function");
+        SearchFixture::new().assert_only_a_boxed_trait_leaves_types_out("function");
     }
 
     #[test]
     fn an_untyped_parameter_states_no_type_for_its_next_value() {
-        PlacesFixture::new().assert_only_a_boxed_trait_leaves_types_out("round");
+        SearchFixture::new().assert_only_a_boxed_trait_leaves_types_out("round");
     }
 
     #[test]
     fn a_closure_called_in_place_states_its_types_unless_it_holds_a_try() {
-        let fixture = PlacesFixture::new();
+        let fixture = SearchFixture::new();
         assert!(!fixture.writes_an_argument("call-in-place"));
         assert!(fixture.writes_an_argument("call-in-place-with-a-try"));
     }

@@ -2,13 +2,13 @@ use rustc_hash::FxHashMap;
 
 use super::function_types::FunctionTypes;
 use super::generic_callees::GenericCallees;
-use super::stated_places::StatedPlaces;
+use super::type_argument_search::TypeArgumentSearch;
 use crate::source::Span;
 use crate::types::TypedExpr;
 
 #[derive(Default)]
 pub(super) struct OpenInstantiations {
-    spans: FxHashMap<Span, FunctionTypes>,
+    functions: FxHashMap<Span, FunctionTypes>,
 }
 
 impl OpenInstantiations {
@@ -17,11 +17,11 @@ impl OpenInstantiations {
             return Self::default();
         }
         Self {
-            spans: StatedPlaces::written_in(callees, value),
+            functions: TypeArgumentSearch::open_functions_in(callees, value),
         }
     }
 
     pub(super) fn of_function(&self, function: Span) -> Option<FunctionTypes> {
-        self.spans.get(&function).copied()
+        self.functions.get(&function).copied()
     }
 }

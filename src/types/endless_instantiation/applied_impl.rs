@@ -2,6 +2,7 @@ use super::{ImplSource, Instance};
 use crate::core::BindingId;
 use crate::types::ty::Type;
 use crate::types::typed_trait::TypedTrait;
+use crate::types::typed_trait_impl::TypedTraitImpl;
 use crate::types::typed_trait_method::TypedTraitMethod;
 
 pub(super) struct AppliedImpl<'p> {
@@ -21,6 +22,14 @@ impl<'p> AppliedImpl<'p> {
 
     pub(super) fn declaring(&self) -> Option<&'p TypedTrait> {
         self.source.declaring
+    }
+
+    pub(super) fn implementation(&self) -> &'p TypedTraitImpl {
+        self.source.implementation
+    }
+
+    pub(super) fn arguments(&self) -> &[Type] {
+        &self.arguments
     }
 
     pub(super) fn only_method(&self) -> Option<Instance> {

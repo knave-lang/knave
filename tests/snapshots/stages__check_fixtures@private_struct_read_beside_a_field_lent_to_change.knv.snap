@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/private_struct_read_beside_a_field_lent_to_change.knv
+---
+error[L0482]: the field `:age` of `pine` is private to `private_struct_read_beside_a_field_lent_to_change`
+  --> check/passing_module/grow.knv:34:18
+   |
+34 |   (set-to-five! (:age x)))
+   |                  ^^^^ `pine` is not exported
+   |
+   = help: export `pine` from `private_struct_read_beside_a_field_lent_to_change`, or export a function that reads `:age`
+   = note: run `knave doc L0482` for an explanation

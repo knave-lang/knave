@@ -1,0 +1,8 @@
+(use passing_module/greet hello)
+
+(defstruct user
+  :name string
+  :age int)
+
+(defn main ()
+  (println (hello (->user (str "Ada") 3))))

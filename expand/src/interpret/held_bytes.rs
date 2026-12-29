@@ -52,7 +52,7 @@ mod tests {
     fn a_list_holds_itself_and_each_form_of_its_tree() {
         let symbol = Form::new(FormKind::Symbol(Symbol::new("ab")), HeldForms::span());
         let list = Form::new(
-            FormKind::List(vec![symbol, HeldForms::text(3)]),
+            FormKind::List(vec![symbol, HeldForms::text(3)].into()),
             HeldForms::span(),
         );
         assert_eq!(HeldBytes::of_form(&list), 64 + (64 + 2) + (64 + 3));

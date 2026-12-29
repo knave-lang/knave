@@ -1,0 +1,4 @@
+(use passing_module/hidden_sapling grow-with)
+(use passing_module/log_growth log-growth!)
+
+(defn main () (grow-with log-growth!))

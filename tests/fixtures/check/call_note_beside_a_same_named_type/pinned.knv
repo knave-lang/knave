@@ -1,4 +1,4 @@
-(export lat pinned)
+(export lat pinned town)
 
 (defstruct point
   :lat f64)

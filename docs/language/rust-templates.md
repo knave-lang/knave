@@ -133,7 +133,7 @@ The `vec` macro writes this clause, so `(leaves (vec "Leaf" "Ariya"))` emits `le
 
 Any program may write it, inline too. A second one is `L0210`. In `(lent "template")`, `lent` is a target type.
 
-The view is a shared borrow of the type of the form's result, or the borrow that such a borrow shrinks to: `(ref (slice a))` for a `(vec a)` and `(ref str)` for an `(own str)`. Any other view is `L0482`.
+The view is a shared borrow of the type of the form's result, or the borrow that such a borrow shrinks to: `(ref (slice a))` for a `(vec a)` and `(ref str)` for an `(own str)`. Any other view is `L0483`.
 
 The names of the `where` are in scope in both parts.
 

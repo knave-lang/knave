@@ -1,0 +1,4 @@
+(use passing_module/greet_repeatedly crawl)
+(use passing_module/holders a-nest)
+
+(defn main () (crawl (ref (a-nest))))

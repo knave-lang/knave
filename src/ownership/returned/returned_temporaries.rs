@@ -1,15 +1,17 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::computed_values::ComputedValues;
+use super::temporary_holders::TemporaryHolders;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::dropped_value::DroppedValue;
 use crate::ownership::problems::OwnershipProblems;
 use crate::ownership::result_ties::ResultTies;
+use crate::types::owners::BuiltParts;
 use crate::types::{
-    Borrow, PassedCall, ProgramDefinitions, Type, TypedArgument, TypedDefinition, TypedExpr,
-    TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
+    Borrow, DefinitionTable, PassedCall, ProgramDefinitions, Type, TypedArgument, TypedDefinition,
+    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub struct ReturnedTemporaries<'p> {
@@ -43,20 +45,32 @@ impl<'p> ReturnedTemporaries<'p> {
     }
 
     fn problems(&self) -> Diagnostics {
+        let definitions = DefinitionTable::of(self.program);
+        let parts = BuiltParts::new(self.program, &definitions);
+        let holders = TemporaryHolders::new(self.program, &parts);
         ProgramDefinitions::new(self.program)
             .judged_of_user()
-            .filter(|definition| self.is_emitted_at_one_type(definition))
-            .filter_map(TypedDefinition::with_lambda)
-            .filter_map(|(_, lambda)| lambda.body.tail())
-            .flat_map(|result| ReturnedWalk::of(self).temporaries_of(result))
+            .filter(|definition| self.is_emitted(definition))
+            .flat_map(|definition| {
+                (self.returned_by(definition).into_iter())
+                    .chain(holders.lent_to_results_in(definition))
+            })
             .map(|temporary| DroppedValue::Temporary(temporary.span))
             .map(|dropped| OwnershipProblems::local_borrow(dropped.span(), &dropped))
             .collect()
     }
 
-    fn is_emitted_at_one_type(&self, definition: &TypedDefinition) -> bool {
-        definition.scheme.params.is_empty()
-            && !(self.program.ownership.reach.unreached).include(definition.binding)
+    fn is_emitted(&self, definition: &TypedDefinition) -> bool {
+        !(self.program.ownership.reach.unreached).include(definition.binding)
+    }
+
+    fn returned_by(&self, definition: &'p TypedDefinition) -> Vec<&'p TypedExpr> {
+        let has_one_type = definition.scheme.params.is_empty();
+        (definition.with_lambda())
+            .filter(|_| has_one_type)
+            .and_then(|(_, lambda)| lambda.body.tail())
+            .map(|result| ReturnedWalk::of(self).temporaries_of(result))
+            .unwrap_or_default()
     }
 
     fn dropped(&self, lent: &'p TypedExpr) -> Option<&'p TypedExpr> {

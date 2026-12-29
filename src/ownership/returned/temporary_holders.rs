@@ -1,0 +1,253 @@
+use rustc_hash::FxHashSet;
+
+use super::computed_values::ComputedValues;
+use super::nested_lambdas::NestedLambdas;
+use crate::core::BindingId;
+use crate::ownership::bound_locals::{BoundLocal, BoundLocals};
+use crate::ownership::call_result_sources::CallResultSources;
+use crate::ownership::held_parts::HeldParts;
+use crate::ownership::loan_slots::{AddedReference, CoercedReferences, FieldReads, WantedSlots};
+use crate::ownership::parameter_owner::ParameterOwner;
+use crate::ownership::result_source::ResultSource;
+use crate::types::owners::BuiltParts;
+use crate::types::{
+    TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    TypedStructExpr,
+};
+
+pub struct TemporaryHolders<'b, 'p> {
+    program: &'p TypedProgram,
+    sources: CallResultSources<'p>,
+    held: HeldParts<'p>,
+    fields: FieldReads<'p>,
+    computed: ComputedValues<'p>,
+    parts: &'b BuiltParts<'p>,
+}
+
+impl<'b, 'p> TemporaryHolders<'b, 'p> {
+    pub fn new(program: &'p TypedProgram, parts: &'b BuiltParts<'p>) -> Self {
+        Self {
+            program,
+            sources: CallResultSources::new(program),
+            held: HeldParts::new(program),
+            fields: FieldReads::new(program),
+            computed: ComputedValues::new(program),
+            parts,
+        }
+    }
+
+    pub fn lent_to_results_in(&self, definition: &'p TypedDefinition) -> Vec<&'p TypedExpr> {
+        (ReturnedValue::of_function(definition).into_iter())
+            .chain(Self::returned_by_closures_in(definition))
+            .filter(|returned| self.program.type_holds_borrow(&returned.value.ty))
+            .flat_map(|returned| HolderWalk::new(self, &returned).lent_to(&returned))
+            .collect()
+    }
+
+    fn returned_by_closures_in(
+        definition: &'p TypedDefinition,
+    ) -> impl Iterator<Item = ReturnedValue<'p>> {
+        (NestedLambdas::inside(&definition.value)
+            .with_owners()
+            .into_iter())
+        .filter(|(_, owner)| matches!(owner, ParameterOwner::Closure))
+        .filter_map(|(closure, _)| ReturnedValue::of_closure(closure))
+    }
+
+    fn is_dropped(&self, value: &TypedExpr) -> bool {
+        self.program.type_holds_borrow(&value.ty)
+            && (matches!(value.kind, TypedExprKind::Control(_)) || self.computed.include(value))
+    }
+
+    fn lends_its_owner(&self, read: &TypedExpr) -> bool {
+        self.fields.added_reference(read) == AddedReference::ToTheField
+    }
+
+    fn copies_a_stored_reference(&self, read: &TypedExpr) -> bool {
+        self.fields.added_reference(read) == AddedReference::ToACopy
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ResultType {
+    WrittenInRust,
+    InferredByRust,
+}
+
+struct ReturnedValue<'p> {
+    body: &'p TypedBlock,
+    value: &'p TypedExpr,
+    wanted: WantedSlots,
+    result: ResultType,
+}
+
+impl<'p> ReturnedValue<'p> {
+    fn of_function(definition: &'p TypedDefinition) -> Option<Self> {
+        let body = &definition.with_lambda()?.1.body;
+        let value = body.tail()?;
+        let written = definition.scheme.body.function_result()?;
+        Some(Self {
+            body,
+            value,
+            wanted: CoercedReferences::between(&value.ty, written).behind(&WantedSlots::all()),
+            result: ResultType::WrittenInRust,
+        })
+    }
+
+    fn of_closure(closure: &'p TypedLambda) -> Option<Self> {
+        Some(Self {
+            body: &closure.body,
+            value: closure.body.tail()?,
+            wanted: WantedSlots::all(),
+            result: ResultType::InferredByRust,
+        })
+    }
+}
+
+struct HolderWalk<'w, 'p> {
+    holders: &'w TemporaryHolders<'w, 'p>,
+    bound: BoundLocals<'w, 'p, 'p>,
+    followed: FxHashSet<(BindingId, WantedSlots)>,
+    result: ResultType,
+    lent: Vec<&'p TypedExpr>,
+}
+
+impl<'w, 'p> HolderWalk<'w, 'p> {
+    fn new(holders: &'w TemporaryHolders<'w, 'p>, returned: &ReturnedValue<'p>) -> Self {
+        Self {
+            holders,
+            bound: BoundLocals::in_body(returned.body, holders.parts),
+            followed: FxHashSet::default(),
+            result: returned.result,
+            lent: Vec::new(),
+        }
+    }
+
+    fn lent_to(mut self, returned: &ReturnedValue<'p>) -> Vec<&'p TypedExpr> {
+        self.follow(returned.value, &returned.wanted);
+        self.lent
+    }
+
+    fn follow(&mut self, value: &'p TypedExpr, wanted: &WantedSlots) {
+        if !wanted.is_empty() && self.holders.program.type_holds_borrow(&value.ty) {
+            self.follow_a_borrower(value, wanted);
+        }
+    }
+
+    fn follow_a_borrower(&mut self, value: &'p TypedExpr, wanted: &WantedSlots) {
+        match &value.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
+                self.follow_a_name((*binding, value), wanted);
+            }
+            TypedExprKind::Borrow(_, lent) => self.follow_a_loan(lent, wanted),
+            TypedExprKind::Control(control) => {
+                for result in control.results() {
+                    self.follow_as(result, value, wanted);
+                }
+            }
+            TypedExprKind::Call(callee, _) if let TypedExprKind::Fn(run) = &callee.kind => {
+                if let Some(result) = run.body.tail() {
+                    self.follow_as(result, value, wanted);
+                }
+            }
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _))
+                if wanted.take_the_reference() && self.holders.lends_its_owner(value) =>
+            {
+                self.collect_an_owner(owner);
+            }
+            TypedExprKind::Struct(TypedStructExpr::Field(..))
+                if wanted.take_the_reference() && self.returns_a_copy(value) =>
+            {
+                self.lent.push(value);
+            }
+            TypedExprKind::Struct(_)
+            | TypedExprKind::Variant(..)
+            | TypedExprKind::Deref(_)
+            | TypedExprKind::Try { .. } => {
+                for (part, wanted) in self.holders.held.of(value, wanted) {
+                    self.follow(part, &wanted);
+                }
+            }
+            _ => self.follow_a_call(value, wanted),
+        }
+    }
+
+    fn follow_a_name(&mut self, (binding, name): (BindingId, &'p TypedExpr), wanted: &WantedSlots) {
+        if self.followed.insert((binding, wanted.clone())) {
+            self.follow_a_binding(name, wanted);
+        }
+    }
+
+    fn follow_a_binding(&mut self, name: &'p TypedExpr, wanted: &WantedSlots) {
+        match self.bound.of(name) {
+            Some(BoundLocal::Value(bound)) => self.follow_as(bound, name, wanted),
+            Some(BoundLocal::LoopBinder(looped)) => self.follow_as(looped.start, name, wanted),
+            Some(
+                BoundLocal::Whole(_, taken)
+                | BoundLocal::PartOf(_, taken)
+                | BoundLocal::Untraced(taken),
+            ) => {
+                let wanted = (self.holders.held).of_the_match(taken, name, wanted);
+                self.follow(taken.matched(), &wanted);
+            }
+            Some(BoundLocal::Unresolved) | None => {}
+        }
+    }
+
+    fn follow_as(&mut self, value: &'p TypedExpr, read_as: &TypedExpr, wanted: &WantedSlots) {
+        let coerced = CoercedReferences::between(&value.ty, &read_as.ty);
+        self.follow(value, &coerced.behind(wanted));
+    }
+
+    fn follow_a_call(&mut self, call: &'p TypedExpr, wanted: &WantedSlots) {
+        for source in (self.holders.sources.of(call, wanted))
+            .into_iter()
+            .flatten()
+        {
+            self.follow_an_argument(&source);
+        }
+    }
+
+    fn follow_an_argument(&mut self, source: &ResultSource<'p>) {
+        let argument = source.argument();
+        if argument.ty.is_reference() {
+            self.follow(argument, source.wanted());
+        } else if source.lives_with_its_result() {
+            self.collect(argument);
+        } else {
+            self.follow(argument, source.wanted());
+        }
+    }
+
+    fn follow_a_loan(&mut self, lent: &'p TypedExpr, wanted: &WantedSlots) {
+        if wanted.take_the_reference() {
+            self.collect(lent);
+        } else {
+            self.follow(lent, &wanted.of_the_referent());
+        }
+    }
+
+    fn collect(&mut self, lent: &'p TypedExpr) {
+        match &lent.kind {
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
+                self.collect_an_owner(owner);
+            }
+            _ if self.holders.is_dropped(lent) => self.lent.push(lent),
+            _ => {}
+        }
+    }
+
+    fn collect_an_owner(&mut self, owner: &'p TypedExpr) {
+        match owner.ty.depth_of_references_and_muts().checked_sub(1) {
+            Some(crossed) => {
+                let innermost = CoercedReferences::from(crossed).behind(&WantedSlots::all());
+                self.follow(owner, &innermost);
+            }
+            None => self.collect(owner),
+        }
+    }
+
+    fn returns_a_copy(&self, read: &TypedExpr) -> bool {
+        self.result == ResultType::WrittenInRust && self.holders.copies_a_stored_reference(read)
+    }
+}

@@ -1,0 +1,55 @@
+(defstruct user
+  :name string
+  :age int)
+
+(defstruct team
+  :lead user
+  :all (vec user))
+
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn name-of (person) (:name person))
+
+(defn in-a-vector (person)
+  (:name (at (vec (ref person)) 0)))
+
+(defn in-a-filtered-vector (people)
+  (:name (unwrap (last (collect (filter (iter people)
+                                  (fn (person) (> (:age person) 30))))))))
+
+(defn in-a-struct (person)
+  (:name (:left (->sides :left (ref person) :right 1))))
+
+(defn in-a-struct-under-a-name (person)
+  (local entry (->sides :left (ref person) :right 1))
+  (:name (:left entry)))
+
+(defn given-to-a-function (person)
+  (name-of (at (vec (ref person)) 0)))
+
+(defn field-of-a-field (group)
+  (:name (:lead (at (vec (ref group)) 0))))
+
+(defn item-of-a-field (group)
+  (at (:all (at (vec (ref group)) 0)) 0))
+
+(defn in-a-closure (person)
+  (local read
+    (fn (i)
+      (:name (at (vec (ref person)) i))))
+  (println (read 0)))
+
+(defn main ()
+  (println (in-a-vector (->user :name (str "ann") :age 1)))
+  (println (in-a-filtered-vector (vec (->user :name (str "bob") :age 40))))
+  (println (in-a-struct (->user :name (str "cat") :age 1)))
+  (println (in-a-struct-under-a-name (->user :name (str "dan") :age 1)))
+  (println (given-to-a-function (->user :name (str "eve") :age 1)))
+  (local group
+    (->team :lead (->user :name (str "fay") :age 1)
+            :all (vec (->user :name (str "gus") :age 1))))
+  (println (field-of-a-field group))
+  (println (:name (item-of-a-field group)))
+  (in-a-closure (->user :name (str "hal") :age 1)))

@@ -140,6 +140,15 @@ impl<'e, 't> KeptArgument<'e, 't> {
     }
 
     fn extra_layers(&self) -> usize {
-        ExtraLayers::of(self.argument, self.parameter).count()
+        match self.argument.borrow {
+            Borrow::Passthrough => self.layers_above_the_innermost_reference(),
+            _ => ExtraLayers::of(self.argument, self.parameter).count(),
+        }
+    }
+
+    fn layers_above_the_innermost_reference(&self) -> usize {
+        let written = self.parameter.map_or(0, Type::depth_of_references_and_muts);
+        let passed = self.argument.value.ty.depth_of_references_and_muts();
+        passed.saturating_sub(written.max(1))
     }
 }

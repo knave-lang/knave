@@ -60,7 +60,17 @@ A temporary that a call borrows is the error too: with `(defn lines-of (o) (:lin
 
 The check follows such a borrow through the forms above and a `let`, in a top-level function with no type parameter that `main` reaches or that a file with no `main` holds.
 
-It reports only a temporary that Rust cannot promote, because a part of it is a local or runs code, and only one that holds no borrow, so `(text-of (->view :text name))` runs when `text-of` returns the `str` field.
+It reports only a temporary that Rust cannot promote, because a part of it is a local or runs code.
+
+A temporary that holds a borrow is the error only where the result borrows the temporary itself.
+
+So `(at (vec (ref name)) 0)` is the error at the `vec`, because `at` returns a borrow of the item.
+
+`(deref (at (vec (ref name)) 0))` runs, and so does `(text-of (->view :text name))` when `text-of` returns the `str` field.
+
+A field read through a reference that the temporary holds borrows what that reference points at. So `(:name (at (vec (ref user)) 0))` runs.
+
+The check follows such a temporary in every function and closure, also through a `match` and a `loop`.
 
 A call of a `rust` template is such a temporary only when the root of its text builds a value: a call, a method call, a macro, a cast, a tuple, an array or an operator other than `*`, also in parentheses.
 
@@ -75,10 +85,10 @@ rustc still reports these returned borrows of a temporary:
 - one that passes through a closure, a trait method, a generic function or a callback (rm-8e19)
 - one of a `let`-bound field, an `assoc` or a `try` (rm-f778), or of a constant that a block computes (rm-e878)
 - one of a field read straight off a call or a built struct (rm-42a4)
-- one inside a pair, a map or another stored value (rm-13d2), or of a struct that holds borrows (rm-bce6)
+- one inside a pair, a map or another stored value (rm-13d2)
 - one of a field of a value that a template builds, as `{0}.clone().name` does (rm-63e4)
 - one that an iterator holds (rm-b87d)
-- one that a generic function returns at two types (rm-47ef), or that a block reads out of a vector (rm-358a)
+- one that a generic function returns at two types (rm-47ef)
 
 A `ref` or an `as-str` written directly on a template that names a place, as in `(ref (head-of v))`, is a false `L0510` (rm-63e4).
 

@@ -4,6 +4,7 @@ mod local_borrows_in_run;
 mod nested_lambdas;
 mod returned_problems;
 mod returned_temporaries;
+mod temporary_holders;
 
 pub use local_borrow_in_run::{DroppedStorage, LocalBorrowInRun};
 pub use local_borrows_in_run::LocalBorrowsInRun;

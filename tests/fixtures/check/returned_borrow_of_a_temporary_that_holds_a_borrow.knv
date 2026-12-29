@@ -1,0 +1,99 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defstruct view
+  :text (ref str)
+  :items (vec int))
+
+(defn first-of-a-map (name)
+  (local years (vec 1998 2003))
+  (at (collect (map (iter years)
+                 (fn (year) (ref name))))
+      0))
+
+(defn last-of-a-vector (name)
+  (unwrap (last (vec (ref name)))))
+
+(defn matched-in-a-vector (name)
+  (match (pair (at (vec (ref name)) 0) 1)
+    ((pair item count) item)))
+
+(defn named-in-a-loop (name)
+  (loop (count 0
+         item (at (vec (ref name)) 0))
+    (if (> count 2)
+      item
+      (recur (+ count 1) item))))
+
+(defn half-inside-a-pair (name)
+  (local years (vec 1998 2003))
+  (local entry
+    (->sides :left (ref name) :right (ref years)))
+  (first (pair (:left entry) 1)))
+
+(defn read-by-a-closure (name)
+  (let (item (fn (i) (at (vec (ref name)) i)))
+    (println (item 0))))
+
+(defn field-of-a-built-struct (name)
+  (:items (->view :text (as-str name) :items (vec 1 2))))
+
+(defn item-of-a-built-field (name)
+  (at (:left (->sides :left (vec (ref name)) :right 1))
+      0))
+
+(defn item-of-a-chosen-vector (name count)
+  (at (if (> count 1)
+        (vec (ref name))
+        (vec (ref name) (ref name)))
+      0))
+
+(defn half-of-a-replaced-pair (spare)
+  (local entry
+    (pair (at (vec (deref spare)) 0) 1))
+  (set! entry (pair spare 2))
+  (first entry))
+
+(defn half-beside-another-borrow (name spare count)
+  (local entry (->sides :left (ref name) :right 1))
+  (if (> count 1) (:left entry) spare))
+
+(type half-with-a-written-type
+  (where ('a)
+    (fn ((ref 'a string))
+      (ref 'a (ref 'a string)))))
+
+(defn half-with-a-written-type (name)
+  (local entry (->sides :left name :right 1))
+  (:left entry))
+
+(defn half-matched-behind-a-reference (name)
+  (local count (vec 1))
+  (match (ref (pair (ref name) (ref count)))
+    ((pair left right) left)))
+
+(defn half-matched-in-a-built-field (name)
+  (local count (vec 1))
+  (match (:left (->sides :left (pair (ref name) 1)
+                         :right (ref count)))
+    ((pair left right) left)))
+
+(defn main ()
+  (println (first-of-a-map (str "leaf")))
+  (println (last-of-a-vector (str "stem")))
+  (println (matched-in-a-vector (str "root")))
+  (println (named-in-a-loop (str "bark")))
+  (println (half-inside-a-pair (str "seed")))
+  (read-by-a-closure (str "twig"))
+  (println (len (field-of-a-built-struct (str "cone"))))
+  (println (item-of-a-built-field (str "moss")))
+  (println (item-of-a-chosen-vector (str "fern") 1))
+  (local text (str "reed"))
+  (println (half-of-a-replaced-pair (ref (ref text))))
+  (println (half-beside-another-borrow (str "sage")
+                                       (ref (ref text))
+                                       1))
+  (println (half-with-a-written-type (ref text)))
+  (println (half-matched-behind-a-reference (str "iris")))
+  (println (half-matched-in-a-built-field (str "lily"))))

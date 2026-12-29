@@ -101,12 +101,10 @@ impl ReachRecord {
             return;
         }
         match defined {
-            Defined::Global(binding) => self.add_definer(binding),
-            Defined::Import(binding) if self.writes_a_watched_form() => self.add_definer(binding),
-            Defined::Import(_) => {}
+            Defined::Import(_) | Defined::NamesOfImport(_) if !self.writes_a_watched_form() => {}
+            Defined::Global(binding) | Defined::Import(binding) => self.add_definer(binding),
             Defined::FieldsOf(form) => self.names.declare_fields(form, self.current),
             Defined::NamesOf(names) => self.names.give(names, self.current),
-            Defined::NamesOfImport(_) if !self.writes_a_watched_form() => {}
             Defined::NamesOfImport(names) => {
                 self.names.cases_mut().import(self.current);
                 self.names.give(names, self.current);

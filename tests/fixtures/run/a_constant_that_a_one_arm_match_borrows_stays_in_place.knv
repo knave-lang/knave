@@ -44,6 +44,16 @@
                                1))
     a))
 
+(type leaves
+  (fn ((ref (slice int)))
+    (ref (slice int))))
+
+(defn leaves (sizes) sizes)
+
+(defn lent-as-a-slice ()
+  (let-match ((pair a _) (pair (leaves (vec 1 2)) 1))
+    a))
+
 (defn computed-by-rust ()
   (let-match ((pair a _) (pair (vec (ref (largest))) 1))
     a))
@@ -68,6 +78,7 @@
     (println (at (given-by-one-arm 3) 0)
              (at (given-by-one-branch 3) 0))
     (println (> (deref (at (computed-by-rust) 0)) 0))
+    (println (len (lent-as-a-slice)))
     (println (len points)
              (len sums)
              (len sevens))))

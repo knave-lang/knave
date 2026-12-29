@@ -466,6 +466,13 @@
   pairs a type or a trait's name with its own template, and a call takes the
   first clause that its type matches.
 
+  One `(lent view \"template\")` clause gives the text for a new value that a
+  call lends to a parameter of the type `view`, as `&[1, 2]` for a vector.
+  It takes effect when it is a literal, or `&` before an array or a tuple that
+  lists each argument once and in order. Any other use of an argument, as in
+  `&{0}.trim()`, keeps the first template, because the text does not show
+  whether a call returns a borrow of its argument.
+
   (rust \"1 + 2\" i64)
   => 3")
 

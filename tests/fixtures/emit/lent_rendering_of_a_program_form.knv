@@ -1,0 +1,109 @@
+(def pair-of
+  (rust "vec![{0}, {1}]"
+    (where (a) (fn (a a) (vec a)))
+    (int "Vec::from([{0}, {1}])")
+    (lent (ref (slice a)) "&[{0}, {1}]")))
+
+(def nothing
+  (rust "Vec::new()"
+    (where (a) (vec a))
+    (lent (ref (slice a)) "&[]")))
+
+(def greeting-for
+  (rust "String::from({0})"
+    (fn ((ref str)) (own str))
+    (lent (ref str) "{0}")))
+
+(def greeting
+  (rust "String::from(\"hello\")"
+    (own str)
+    (lent (ref str) "\"hello\"")))
+
+(def shouted
+  (rust "str::to_uppercase({0})"
+    (fn ((ref str)) (own str))
+    (lent (ref str) "&{0}.to_uppercase()")))
+
+(def wrapped
+  (rust "Vec::from([{0}])"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (slice a)) "&vec![{0}]")))
+
+(def pairs-of
+  (rust "vec![({0}, {1}), (0, 1)]"
+    (fn (int int) (vec (pair int int)))
+    (lent (ref (slice (pair int int)))
+          "&[({0}, {1}), (0, 1)]")))
+
+(def beside-an-empty-text
+  (rust "vec![{0}, String::new()]"
+    (fn ((own str)) (vec (own str)))
+    (lent (ref (slice (own str)))
+          "&[{0}, String::new()]")))
+
+(def bracketed
+  (rust "vec![{0}, 0, {0}]"
+    (fn (int) (vec int))
+    (lent (ref (slice int)) "&[{0}, 0, {0}]")))
+
+(def backwards
+  (rust "Vec::from([{0}, {1}])"
+    (fn (int int) (vec int))
+    (lent (ref (slice int)) "&[{1}, {0}]")))
+
+(type total
+  (fn ((ref (slice int))) int))
+
+(defn total (values) (len values))
+
+(type pair-count
+  (fn ((ref (slice (pair int int)))) int))
+
+(defn pair-count (pairs) (len pairs))
+
+(type text-count
+  (fn ((ref (slice (own str)))) int))
+
+(defn text-count (texts) (len texts))
+
+(defstruct point
+  :x int)
+
+(def same-point
+  (rust "std::convert::identity({0})"
+    (fn (point) point)
+    (lent (ref point) "&std::hint::black_box({0})")))
+
+(type left-of (fn ((ref point)) int))
+
+(defn left-of (place) (:x place))
+
+(type kept-whole
+  (where ((c clone)) (fn ((ref c)) c)))
+
+(defn kept-whole (value) (clone value))
+
+(type width (fn ((ref str)) int))
+
+(defn width (text) (len text))
+
+(defn main ()
+  (println (total (pair-of 1 2)))
+  (local numbers (pair-of 1 2))
+  (println (total numbers))
+  (println (len (kept-whole (pair-of 1 2))))
+  (println (len (kept-whole (pair-of "Leaf" "Ariya"))))
+  (println (total nothing))
+  (println (width (ref greeting)))
+  (println (width (ref (shouted "Leaf"))))
+  (println (width (ref (greeting-for "Leaf"))))
+  (println (total ((rust "Vec::from([{0}])"
+                     (where (a) (fn (a) (vec a)))
+                     (lent (ref (slice a)) "&[{0}]"))
+                   7)))
+  (println (total (wrapped 7)))
+  (println (pair-count (pairs-of 3 4)))
+  (println (text-count (beside-an-empty-text (str "Leaf" 1))))
+  (println (left-of (same-point (->point 5))))
+  (println (total (bracketed (total numbers))))
+  (println (total (backwards (total numbers) (total nothing)))))

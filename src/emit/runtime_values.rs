@@ -42,6 +42,9 @@ impl<'p> RuntimeValues<'p> {
         let PassedCall { callee, arguments } = call;
         match self.callees.of(callee) {
             CalleeDefinition::Function => true,
+            CalleeDefinition::Template { template, .. } if template.lent.is_some() => {
+                self.any_is_read(arguments)
+            }
             CalleeDefinition::Template { .. } => {
                 self.clauses
                     .read_selected_template(callee, false, |template| {
@@ -52,7 +55,7 @@ impl<'p> RuntimeValues<'p> {
             CalleeDefinition::Unknown => match &callee.kind {
                 TypedExprKind::Leaf(TypedLeaf::Local(_)) => true,
                 TypedExprKind::Fn(lambda) => self.block_reads(&lambda.body),
-                _ => (arguments.iter()).any(|argument| self.reads(&argument.value)),
+                _ => self.any_is_read(arguments),
             },
         }
     }
@@ -66,6 +69,10 @@ impl<'p> RuntimeValues<'p> {
                 }
                 None => UnpromotedCalls::include(part),
             })
+    }
+
+    fn any_is_read(&self, arguments: &[TypedArgument]) -> bool {
+        (arguments.iter()).any(|argument| self.reads(&argument.value))
     }
 
     fn block_reads(&self, block: &TypedBlock) -> bool {
@@ -128,6 +135,7 @@ mod tests {
             "(negated (seven))",
             "(wrapped n)",
             "(+ n 1)",
+            "(vec 1 n)",
             "(->point :x 1 :y n)",
             "(->point :x (seven) :y 1)",
             "(->point :x (:x spot) :y 1)",
@@ -166,6 +174,7 @@ mod tests {
             "(if (> n 1) 7 (refused))",
             "(if (> n 1) (refused) 7)",
             "(largest)",
+            "(vec 1 2)",
             "((fn (x) (println x) 7) 1)",
         ] {
             assert!(!ValueFixture::includes(value), "{value}");

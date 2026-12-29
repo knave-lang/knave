@@ -94,13 +94,9 @@ impl<'t> TemplateShape<'t> {
     }
 
     fn runs_nothing_ahead(&self) -> bool {
-        std::iter::once(&self.template.template)
-            .chain(self.template.clauses.iter().map(|clause| &clause.template))
-            .all(|text| {
-                self.admits(
-                    &ParsedTemplate::parse(text).expect("the expansion checked the template"),
-                )
-            })
+        self.template.texts().all(|text| {
+            self.admits(&ParsedTemplate::parse(text).expect("the expansion checked the template"))
+        })
     }
 
     fn admits(&self, parsed: &ParsedTemplate) -> bool {

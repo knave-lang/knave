@@ -150,6 +150,7 @@ Any lifetime or aliasing error that slips past these checks, such as one through
   - The type of the temporary holds no borrow, and its drop does nothing that a program can see. A type with a `destructor`, a function type, a trait object, a type parameter that is not `copy`, and a Rust type that is neither `copy` nor declared with `(drop none)` may do something.
   - The temporary is certainly no constant: a function computes it, or a part of it reads a local. Rust keeps a constant such as `(+ 2 3)` for the whole program.
   - Each value that a block, an `if` or a `match` can give is certainly no constant either. Rust keeps the `7` of `(match n (_ 7))` for the whole program, and so it does with the `7` of an `if` whose other branch never returns.
+  - A template with a [lent rendering](rust-templates.md#lent-rendering) builds it only from parts of which one is certainly no constant, because Rust keeps the `&[1, 2]` of `(leaves (vec 1 2))` for the whole program.
   - No template names it as a place, as `{0}[0]` does, and no template builds it in a closure or a loop.
 
   Any other temporary stays in place and drops at the end of the `let`, so `(let-match ((pair _ k) (pair (peek (lock-it c)) 1)) ...)` releases the lock before the body runs.

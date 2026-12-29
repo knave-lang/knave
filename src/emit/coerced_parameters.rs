@@ -1,14 +1,17 @@
 use super::argument_role::ArgumentRole;
+use super::declared_parameters::DeclaredParameters;
 use super::plan::EmitPlan;
-use crate::types::{Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub(super) struct CoercedParameters<'a> {
-    plan: &'a EmitPlan<'a>,
+    declared: DeclaredParameters<'a>,
 }
 
 impl<'a> CoercedParameters<'a> {
-    pub(super) fn new(plan: &'a EmitPlan<'a>) -> Self {
-        Self { plan }
+    pub(super) fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
+        Self {
+            declared: DeclaredParameters::new(program, plan),
+        }
     }
 
     pub(super) fn role(
@@ -38,9 +41,8 @@ impl<'a> CoercedParameters<'a> {
         let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = &callee.kind else {
             return false;
         };
-        self.plan
-            .definition(*function)
-            .and_then(|definition| definition.scheme.body.parameters()?.get(position))
+        (self.declared.of_definition(*function))
+            .get(position)
             .is_some_and(Type::is_concrete)
     }
 }

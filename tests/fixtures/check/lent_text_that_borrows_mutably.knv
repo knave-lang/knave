@@ -1,0 +1,16 @@
+(def numbers
+  (rust "vec![{0}]"
+    (fn (int) (vec int))
+    (lent (ref (slice int)) "&mut [{0}]")))
+
+(def nothing
+  (rust "String::new()"
+    (own str)
+    (lent (ref str) "&mut String::new()")))
+
+(def nothing-in-parentheses
+  (rust "String::new()"
+    (own str)
+    (lent (ref str) "(&mut String::new())")))
+
+(defn main ())

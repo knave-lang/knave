@@ -1,0 +1,105 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(defn double ((x int)) (* x 2))
+
+(defn act-first ((action (fn (int) int)) n chosen)
+  (if (= n 0)
+    (start-second chosen)
+    (action n)))
+
+(defn start-second ((chosen (ref step)))
+  (match chosen
+    ((run key) (act-first key 3 chosen))
+    (idle 0)))
+
+(defn start-first ((chosen (ref step)))
+  (match chosen
+    ((run key) (act-second key 4 chosen))
+    (idle 0)))
+
+(defn act-second ((action (fn (int) int)) n chosen)
+  (if (= n 0)
+    (start-first chosen)
+    (action n)))
+
+(defn start-three ((chosen (ref step)))
+  (match chosen
+    ((run key) (pass-on key 5 chosen))
+    (idle 0)))
+
+(defn pass-on ((action (fn (int) int)) n chosen)
+  (act-third action n chosen))
+
+(defn act-third ((action (fn (int) int)) n chosen)
+  (if (= n 0)
+    (start-three chosen)
+    (action n)))
+
+(defn act-after-itself ((chosen (ref step))
+                        (action (fn (int) int))
+                        (n int))
+  (if (= n 0)
+    (action 5)
+    (+ 1
+       (match chosen
+         ((run key) (act-after-itself chosen key (- n 1)))
+         (idle 0)))))
+
+(defn start-with-a-borrow ((chosen (ref step)))
+  (match chosen
+    ((run key) (count-down key 7 chosen))
+    (idle 0)))
+
+(defn count-down ((_action (ref (fn (int) int)))
+                  n chosen)
+  (if (= n 0) (start-with-a-borrow chosen) n))
+
+(defn act-outside-the-group ((make (fn (int) (fn (int) int)))
+                             (n int))
+  ((make 1) n))
+
+(defn start-outside-the-group ((chosen (ref step)))
+  (match chosen
+    ((run key) (act-outside-the-group (fn (_) key) 3))
+    (idle 0)))
+
+(type act-signed
+  (fn ((fn (int) (fn (int) int))
+       int
+       (ref step))
+    int))
+
+(defn act-signed (make n chosen)
+  (if (= n 0)
+    (start-signed chosen)
+    ((make 1) n)))
+
+(defn start-signed ((chosen (ref step)))
+  (match chosen
+    ((run key) (act-signed (fn (_) key) 4 chosen))
+    (idle 0)))
+
+(defn act-on-a-copy ((make (fn (int) (fn (int) int)))
+                     n chosen)
+  (if (= n 0)
+    (start-with-a-copy chosen)
+    ((make 1) n)))
+
+(defn start-with-a-copy ((chosen (ref step)))
+  (match chosen
+    ((run key) (act-on-a-copy (fn (_) (deref key)) 5 chosen))
+    (idle 0)))
+
+(defn main ()
+  (let (chosen (step/run (fn (x) (+ x 1))))
+    (println (start-second chosen))
+    (println (start-first chosen))
+    (println (start-three chosen))
+    (println (act-after-itself chosen double 1))
+    (println (start-with-a-borrow chosen))
+    (println (start-outside-the-group chosen))
+    (println (start-signed chosen))
+    (println (start-with-a-copy chosen))
+    (println (start-first step/idle))))

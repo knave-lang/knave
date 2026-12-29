@@ -25,6 +25,7 @@ use super::item_store::ItemStore;
 use super::lent_renderings::LentRenderings;
 use super::let_annotation::LetAnnotation;
 use super::lifted_statement_writer::LiftedStatementWriter;
+use super::literal_pattern::LiteralPattern;
 use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
 use super::matches_call::MatchesCall;
@@ -66,13 +67,12 @@ use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgu
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
 use crate::core::{
     BinderRenames, BindingId, BindingKind, FieldLabel, Literal, ModuleId, ParsedTemplate,
-    PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
+    ReferenceKind, RustTemplate, VariantInfo,
 };
 use crate::diagnostic::Diagnostic;
 use crate::ownership::{
     CallForm, ConflictingArguments, DefinitionLocals, StructUpdateOrder, TailLoop,
 };
-use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
     AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, CopiedOut, FieldOrder,
@@ -204,12 +204,9 @@ impl TiedLetWriter for ExpressionEmitter<'_> {
 
 impl<'a> ExpressionEmitter<'a> {
     const ETA_PARAMETER: &'static str = "argument_";
-    const STRING_GUARD_BINDING: &'static str = "text";
     const BOX_BINDING: &'static str = "inner";
     const COMPARED_OPERANDS: usize = 2;
     const VIEW_DEPTH_ALLOWANCE: usize = 1;
-    const INTEGER_CONVERSION: &'static str = "from_literal";
-    const FLOAT_CONVERSION: &'static str = "from_float_literal";
 
     pub fn new(
         program: &'a TypedProgram,
@@ -767,7 +764,10 @@ impl<'a> ExpressionEmitter<'a> {
             TypedPatternKind::Struct(binding, _) => {
                 self.struct_shape(*binding, &self.parts(pattern, place))
             }
-            TypedPatternKind::Literal(literal, ty) => self.literal_shape(literal, ty, place),
+            TypedPatternKind::Literal(literal, ty) => {
+                let types = self.types();
+                LiteralPattern::new(literal, ty, place).shape(&mut self.locals, &types)
+            }
         }
     }
 
@@ -854,38 +854,6 @@ impl<'a> ExpressionEmitter<'a> {
         match sure {
             true => format!("let {pattern} = {expression};"),
             false => format!("let {pattern} = {expression} else {{ unreachable!() }};"),
-        }
-    }
-
-    fn literal_shape(
-        &mut self,
-        literal: &Literal,
-        ty: &Type,
-        place: PatternPlace<'_>,
-    ) -> PatternShape {
-        match literal {
-            Literal::Number(number) => {
-                let code = Code::atom(NumberLiteral::new(number, ty).digits());
-                PatternShape::plain(code)
-            }
-            Literal::Bool(value) => {
-                let code = Code::atom(value.to_string());
-                PatternShape::plain(code)
-            }
-            Literal::String(text) if matches!(ty, Type::Primitive(PrimitiveType::String)) => {
-                let binding = self.locals.temporary(Self::STRING_GUARD_BINDING);
-                PatternShape {
-                    guard: Code::atom(binding.clone()),
-                    binding: Code::atom(place.hidden(&binding).binding()),
-                    destructure: Code::atom("_"),
-                    guards: vec![Code::atom(format!("{binding} == {text:?}"))],
-                    prologue: Vec::new(),
-                }
-            }
-            Literal::String(text) => {
-                let code = Code::atom(format!("{text:?}"));
-                PatternShape::plain(code)
-            }
         }
     }
 
@@ -1314,19 +1282,11 @@ impl<'a> ExpressionEmitter<'a> {
         match (literal, ty) {
             (Literal::String(text), _) => Code::atom(format!("{text:?}")),
             (Literal::Bool(value), _) => Code::atom(value.to_string()),
-            (Literal::Number(number), Type::Generic(_)) => self.converted_literal(number, ty),
+            (Literal::Number(number), Type::Generic(_)) => {
+                NumberLiteral::new(number, ty).converted(&self.types())
+            }
             (Literal::Number(number), _) => NumberLiteral::new(number, ty).code(context),
         }
-    }
-
-    fn converted_literal(&self, number: &Number, ty: &Type) -> Code {
-        let conversion = match number.value() {
-            NumberValue::Integer(_) => Self::INTEGER_CONVERSION,
-            NumberValue::Float(_) => Self::FLOAT_CONVERSION,
-        };
-        let parameter = self.types().show(ty, TypePosition::Value);
-        let text = number.text().trim_start_matches('+');
-        Code::atom(format!("{parameter}::{conversion}({text})"))
     }
 
     fn global(&mut self, binding: BindingId, ty: &Type, span: Span) -> Code {
@@ -1338,7 +1298,15 @@ impl<'a> ExpressionEmitter<'a> {
             let types = self.definition_type_arguments(binding, ty);
             return self.rust_value(&template, ty, types, span);
         }
-        self.global_paths().value(binding)
+        let path = self.global_paths().value(binding);
+        let Some(instantiation) = self.expected_types.open_instantiation(span) else {
+            return path;
+        };
+        let types = self.definition_type_arguments(binding, ty);
+        (instantiation.written(&types)).map_or_else(
+            || path.clone(),
+            |arguments| Code::atom(format!("{}::<{arguments}>", path.text())),
+        )
     }
 
     fn trait_paths(&self) -> TraitPaths<'a> {
@@ -1491,7 +1459,7 @@ impl<'a> ExpressionEmitter<'a> {
             callee.kind,
             TypedExprKind::Struct(TypedStructExpr::Field(..))
         );
-        let callee = self.expr(callee);
+        let callee = self.expr(crate::types::FunctionCopy::called_binder(callee));
         let callee = if callee.is_atomic() && !reads_field {
             callee
         } else {

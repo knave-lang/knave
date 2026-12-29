@@ -10,6 +10,7 @@ use crate::types::expectation::Expectation;
 use crate::types::passing::ParameterSlot;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) struct FunctionValueWrapping<'c, C> {
     context: &'c mut C,
@@ -64,7 +65,7 @@ where
             argument.borrow = Borrow::None;
         }
         for param in &wrapped.params {
-            self.context.bind_local(param.binding, param.ty.clone());
+            (self.context).bind_local(param.binding, param.ty.clone(), WrittenExtent::Nowhere);
         }
         self.context.fit(
             Expectation::plain(expected_result.as_ref()),
@@ -165,6 +166,7 @@ mod tests {
     use crate::types::problems::TypeProblems;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
+    use crate::types::written_parameters::WrittenExtent;
 
     #[derive(Default)]
     struct WrappingFixture {
@@ -296,7 +298,7 @@ mod tests {
     }
 
     impl LocalScope for WrappingFixture {
-        fn bind_local(&mut self, binding: BindingId, _ty: Type) {
+        fn bind_local(&mut self, binding: BindingId, _ty: Type, _extent: WrittenExtent) {
             self.bound_locals.push(binding);
         }
     }

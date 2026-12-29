@@ -1,0 +1,46 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(defn double (x) (* x 2))
+
+(defn replace! ((slot (mut (fn (int) int))))
+  (set! slot double))
+
+(defn set-step! ((chosen (mut step)))
+  (match chosen
+    ((run action)
+     (do
+       (println (action 5))
+       (set! action double)
+       (println (action 5))))
+    (idle (println "idle"))))
+
+(defn pass-step! ((chosen (mut step)))
+  (match chosen
+    ((run action) (replace! action))
+    (idle (println "idle"))))
+
+(defn set-owned-step! ((chosen step))
+  (match chosen
+    ((run action)
+     (do
+       (println (action 5))
+       (set! action double)
+       (println (action 5))))
+    (idle (println "idle"))))
+
+(defn take-step ((chosen (ref step)))
+  (match chosen
+    ((run action) (action 7))
+    (idle 0)))
+
+(defn main ()
+  (let (first (step/run (fn (x) (+ x 1)))
+        second (step/run (fn (x) (+ x 1))))
+    (set-step! (mut first))
+    (println (take-step first))
+    (pass-step! (mut second))
+    (println (take-step second))
+    (println (take-step step/idle))
+    (set-owned-step! (step/run (fn (x) (+ x 1))))))

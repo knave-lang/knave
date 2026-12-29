@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_binder_passed_to_an_unsigned_function.knv
+---
+3
+4
+0
+5

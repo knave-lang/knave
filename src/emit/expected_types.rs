@@ -1,4 +1,6 @@
 use super::generic_callees::GenericCallees;
+use super::open_instantiation::OpenInstantiation;
+use super::open_instantiations::OpenInstantiations;
 use super::open_literals::OpenLiterals;
 use super::shared_functions::{Assemblies, SharedFunctions};
 use super::slice_coercions::SliceCoercions;
@@ -9,6 +11,7 @@ use crate::types::{TypedDefinition, TypedExpr, TypedProgram};
 
 #[derive(Default)]
 pub(super) struct ExpectedTypes<'a> {
+    open_instantiations: OpenInstantiations,
     open_literals: OpenLiterals,
     slice_coercions: Option<SliceCoercions<'a>>,
     shared_functions: SharedFunctions,
@@ -26,6 +29,7 @@ impl<'a> ExpectedTypes<'a> {
         let item = &definition.value;
         let assemblies = Assemblies::new(program, callees);
         Self {
+            open_instantiations: OpenInstantiations::of(program, callees, item),
             open_literals: OpenLiterals::of(program, callees, item),
             slice_coercions: Some(SliceCoercions::of(program, callees.plan(), item)),
             shared_functions: SharedFunctions::of(assemblies, definition),
@@ -42,6 +46,10 @@ impl<'a> ExpectedTypes<'a> {
         } else {
             context
         }
+    }
+
+    pub(super) fn open_instantiation(&self, function: Span) -> Option<&OpenInstantiation> {
+        self.open_instantiations.of_function(function)
     }
 
     pub(super) fn array_template(

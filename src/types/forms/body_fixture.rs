@@ -16,11 +16,13 @@ use crate::types::bounds::BoundOrigins;
 use crate::types::expectation::Expectation;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
+use crate::types::written_parameters::WrittenExtent;
 
 #[derive(Default)]
 pub(in crate::types) struct BodyFixture {
     pub(in crate::types) fitted: Vec<Type>,
     pub(in crate::types) bound: Vec<(BindingId, Type)>,
+    pub(in crate::types) written: Vec<(BindingId, WrittenExtent)>,
     pub(in crate::types) stack_marks: Vec<usize>,
     pub(in crate::types) copied: Option<BindingId>,
     pub(in crate::types) copies: Vec<Type>,
@@ -133,8 +135,9 @@ impl AnnotationLowering for BodyFixture {
 }
 
 impl LocalScope for BodyFixture {
-    fn bind_local(&mut self, binding: BindingId, ty: Type) {
+    fn bind_local(&mut self, binding: BindingId, ty: Type, extent: WrittenExtent) {
         self.bound.push((binding, ty));
+        self.written.push((binding, extent));
     }
 }
 

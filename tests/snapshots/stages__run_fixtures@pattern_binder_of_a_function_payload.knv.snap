@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/pattern_binder_of_a_function_payload.knv
+---
+34
+by age
+34
+0

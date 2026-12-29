@@ -1,4 +1,7 @@
-use super::{ChildTyping, ExpressionForm, Obligations, TypeFitting, UnknownResolution, Unknowns};
+use super::{
+    ChildTyping, ExpressionForm, FunctionCopying, Obligations, TypeFitting, UnknownResolution,
+    Unknowns,
+};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -20,7 +23,7 @@ impl<'e> Dereference<'e> {
 
 impl<C> ExpressionForm<C> for Dereference<'_>
 where
-    C: ChildTyping + TypeFitting + Unknowns + UnknownResolution + Obligations,
+    C: ChildTyping + FunctionCopying + TypeFitting + Unknowns + UnknownResolution + Obligations,
 {
     fn type_against(
         &self,
@@ -28,6 +31,13 @@ where
         _hint: Option<Expectation>,
     ) -> Result<TypedExpr, Diagnostic> {
         let value = context.type_child(self.value)?;
+        if context.binds_function(&value) {
+            let copy = context.copy_bound_function(value);
+            return Ok(TypedExpr {
+                span: self.span,
+                ..copy
+            });
+        }
         let referent = context.fresh();
         context.require_copy(
             &referent,
@@ -57,7 +67,8 @@ mod tests {
     use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
-        ChildTyping, ExpressionForm, Obligations, TypeFitting, UnknownResolution, Unknowns,
+        ChildTyping, ExpressionForm, FunctionCopying, Obligations, TypeFitting, UnknownResolution,
+        Unknowns,
     };
     use crate::types::ty::Type;
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
@@ -90,6 +101,16 @@ mod tests {
 
         fn inner() -> Type {
             Type::Primitive(PrimitiveType::I64)
+        }
+    }
+
+    impl FunctionCopying for DereferenceFixture {
+        fn copy_bound_function(&self, value: TypedExpr) -> TypedExpr {
+            value
+        }
+
+        fn binds_function(&self, _value: &TypedExpr) -> bool {
+            false
         }
     }
 

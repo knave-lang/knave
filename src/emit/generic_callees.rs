@@ -1,25 +1,30 @@
 use rustc_hash::FxHashMap;
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
 use super::generic_positions::GenericPositions;
 use super::plan::EmitPlan;
+use super::result_only_functions::ResultOnlyFunctions;
 use super::shared_functions::SharingStructs;
 use crate::core::BindingId;
 use crate::types::TypedProgram;
 
 pub(super) struct GenericCallees<'a> {
+    program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
     sharing_structs: SharingStructs,
     positions: RefCell<FxHashMap<BindingId, Option<Rc<GenericPositions>>>>,
+    result_only: OnceCell<ResultOnlyFunctions>,
 }
 
 impl<'a> GenericCallees<'a> {
-    pub(super) fn new(program: &TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
+    pub(super) fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
         Self {
+            program,
             plan,
             sharing_structs: SharingStructs::among(program.declarations.types().structs()),
             positions: RefCell::new(FxHashMap::default()),
+            result_only: OnceCell::new(),
         }
     }
 
@@ -29,6 +34,11 @@ impl<'a> GenericCallees<'a> {
 
     pub(super) fn sharing_structs(&self) -> &SharingStructs {
         &self.sharing_structs
+    }
+
+    pub(super) fn result_only(&self) -> &ResultOnlyFunctions {
+        self.result_only
+            .get_or_init(|| ResultOnlyFunctions::of(self.program, self.plan))
     }
 
     pub(super) fn positions_of(&self, callee: BindingId) -> Option<Rc<GenericPositions>> {

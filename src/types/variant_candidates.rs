@@ -1,3 +1,4 @@
+use super::declared_types::DeclaredPartTypes;
 use super::display::NameDisplay;
 use super::expectation::Expectation;
 use super::passing::PassingTables;
@@ -10,6 +11,7 @@ use super::variant_names::VariantNames;
 use super::variant_payloads::VariantPayloads;
 use super::variant_site::VariantSite;
 use super::variant_target::VariantTarget;
+use super::written_parameters::WrittenParts;
 use crate::core::{BindingId, BindingKind, QualifiedName, VariantInfo};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -27,23 +29,32 @@ impl<'a> VariantCandidates<'a> {
     pub(super) fn variant_site(
         &mut self,
         binding: BindingId,
-        expected: Option<&Type>,
+        hint: Option<&Expectation>,
     ) -> VariantSite {
         let info = self.variant_info(binding);
-        let type_arguments = match expected.map(|expected| self.unifier.shallow(expected)) {
-            Some(Type::Named(expected_owner, arguments)) if expected_owner == info.owner => {
-                arguments
+        let expected =
+            hint.map(|hint| (self.unifier.shallow(hint.expected), hint.extent_of_parts()));
+        let types = self.tables.declarations.types();
+        let declared = DeclaredPartTypes::new(types).of_payload(info.owner, info.index);
+        let (type_arguments, written) = match expected {
+            Some((Type::Named(expected_owner, arguments), extent))
+                if expected_owner == info.owner =>
+            {
+                (arguments, WrittenParts::of_declared(&declared, extent))
             }
-            _ => self.fresh_arguments(info.owner),
+            _ => (
+                self.fresh_arguments(info.owner),
+                WrittenParts::with_fresh_arguments(&declared),
+            ),
         };
-        let shape = self.tables.declarations.types().enums.variant_shape(info);
+        let shape = types.enums.variant_shape(info);
         let stored = shape.storage(&type_arguments, self.unifier);
-        let payload = VariantPayloads::new(self.tables.declarations.types())
-            .seen_by_patterns(info.owner, info.index, stored);
+        let payload = VariantPayloads::new(types).seen_by_patterns(info.owner, info.index, stored);
         VariantSite {
             info,
             type_arguments,
             payload,
+            written,
         }
     }
 
@@ -160,6 +171,7 @@ mod tests {
     use super::super::ty::Type;
     use crate::core::{BindingId, PatternArguments, VariantInfo};
     use crate::diagnostic::FinishedMessage;
+    use crate::types::expectation::Expectation;
 
     struct VariantCandidatesFixture {
         passing: PassingFixture,
@@ -259,7 +271,8 @@ mod tests {
         let mut fixture = VariantCandidatesFixture::new();
         let red = fixture.case("light/red");
         let expected = Type::Named(fixture.case("paint"), vec![Type::bool()]);
-        let site = (fixture.passing.variant_candidates()).variant_site(red, Some(&expected));
+        let site = (fixture.passing.variant_candidates())
+            .variant_site(red, Some(&Expectation::plain(&expected)));
         assert!(site.type_arguments.is_empty());
     }
 }

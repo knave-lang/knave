@@ -1,0 +1,121 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(defstruct job
+  :act (fn (int) int)
+  :fallback (fn (int) int)
+  :count int)
+
+(defstruct (keeper 'a)
+  :kept (ref 'a (fn (int) int)))
+
+(defn double ((x int)) (* x 2))
+
+(defn shared-number ((_action (ref (fn (int) int))) (x int))
+  x)
+
+(defn take-step ((chosen (ref step)))
+  (match chosen
+    ((run action) (action 5))
+    (idle 0)))
+
+(defn keep-field-through-if ((chosen (ref step)) (work (ref job)))
+  (match chosen
+    ((run action)
+     (match work
+       ((job act _ _)
+        (let ((kept (ref (fn (int) int))) (if (> (:count work) 0) action act))
+          (shared-number kept 5)))))
+    (idle 0)))
+
+(defn keep-through-do ((chosen (ref step)))
+  (match chosen
+    ((run action)
+     (let ((kept (ref (fn (int) int))) (do (println "keeping") action))
+       (shared-number kept 6)))
+    (idle 0)))
+
+(type get-through-if
+  (fn ((ref job) bool)
+    (ref (fn (int) int))))
+
+(defn get-through-if (work flag)
+  (match work
+    ((job act fallback _) (if flag act fallback))))
+
+(type get-through-do
+  (fn ((ref job)) (ref (fn (int) int))))
+
+(defn get-through-do (work)
+  (match work
+    ((job act _ _) (do (println "getting") act))))
+
+(type get-through-let
+  (fn ((ref job)) (ref (fn (int) int))))
+
+(defn get-through-let (work)
+  (match work
+    ((job act _ _) (let (number 1) (println number) act))))
+
+(type get-through-nested-forms
+  (fn ((ref job) int)
+    (ref (fn (int) int))))
+
+(defn get-through-nested-forms (work number)
+  (match work
+    ((job act fallback _)
+     (match number
+       (0 act)
+       (1 (do (println "one") (if (> number 0) act fallback)))
+       (_ (cond
+            ((> number 5) act)
+            (else (let (count 2) (println count) fallback))))))))
+
+(defn hold-through-if ((work (ref job)))
+  (match work
+    ((job act fallback _)
+     (let (held (->keeper :kept (if (> 1 0) act fallback)))
+       (shared-number (:kept held) 7)))))
+
+(defn change-through-if! ((chosen (mut step))
+                          (other (mut (fn (int) int))))
+  (match chosen
+    ((run action)
+     (let ((place (mut (fn (int) int))) (if true action other))
+       (set! place double)))
+    (idle (println "idle"))))
+
+(defn share-changeable-through-if ((chosen (mut step)) (flag bool))
+  (match chosen
+    ((run action)
+     (let ((kept (ref (fn (int) int))) (if flag action action))
+       (shared-number kept 12)))
+    (idle 0)))
+
+(defn share-beside-its-own-borrow ((chosen (ref step)) (flag bool))
+  (match chosen
+    ((run action)
+     (let (kept (match flag
+                  (true action)
+                  (false (ref action))))
+       (shared-number kept 7)))
+    (idle 0)))
+
+(defn main ()
+  (let (chosen (step/run (fn (x) (+ x 1)))
+        work (->job :act double :fallback (fn (x) x) :count 2)
+        (other (fn (int) int)) double)
+    (println (keep-field-through-if chosen work))
+    (println (keep-through-do chosen))
+    (println (keep-through-do step/idle))
+    (println (shared-number (get-through-if work true) 8))
+    (println (shared-number (get-through-do work) 9))
+    (println (shared-number (get-through-let work) 10))
+    (println (shared-number (get-through-nested-forms work 1) 11))
+    (println (hold-through-if work))
+    (println (share-beside-its-own-borrow chosen false))
+    (change-through-if! (mut chosen) (mut other))
+    (println (share-changeable-through-if (mut chosen) true))
+    (println (take-step chosen))
+    (println (other 4))))

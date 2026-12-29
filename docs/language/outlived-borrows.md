@@ -12,6 +12,8 @@ A borrow that the function itself returns is `L0510` instead, where `docs/langua
 
 A temporary is dropped at the end of the statement, the condition or branch of an `if`, the `match` arm, the first values of a `loop` or the `recur` that builds it, unless an `owner` keeps it, as `docs/language/loans.md` says.
 
+The `owner` that a statement of a block needs is dropped at the end of that block, even when a `local` binds the block. So `(local names (do (local seen (vec "Bo")) (extend! seen (split (shown (as-str (str "Zoe"))) ",")) seen))` with a later `(len names)` is an error.
+
 A `loop` keeps a temporary that Rust extends to the `let` of a first value, as in each of these:
 
 - `(loop (name (ref (str "Zoe"))) ...)`
@@ -58,10 +60,11 @@ Rust copies the inner borrow out of a borrowed element or field when a call take
 rustc checks these borrows, and `check` does not follow them:
 
 - a borrow that a closure stores in a value it captures
-- a borrow that a function, or a closure bound by a `local`, stores in its own parameter, as `(local add (fn ((v (mut (vec (ref str)))) (x (ref str))) (push! v x)))` does
+- a borrow that a function, or a closure bound by a `local`, stores in its own parameter, as `(local add (fn ((v (mut (vec (ref str)))) (x (ref str))) (push! v x)))` and `(defn keep (seen) (push! seen (shown (as-str (str "Zoe")))))` do
 - a borrow that a `rust` template stores in another way than the rule above, such as in a map, under `&`, in a closure of its text, or while it returns a value
 - a borrow in an iterator that `extend!` takes from a `map`, from a function of the program, from a `local`, or from a call with two borrowed arguments, such as `split` with a borrowed text and a borrowed pattern
 - a borrow of a temporary that the value of a `def` itself keeps, unless a block of that value builds the temporary, as in `(def names (vec (shown (as-str (str "Zoe")))))`
+- a borrow of a temporary in the value of a `def`, when a template that binds its arguments takes the borrow and no block of that value holds the call, as in `(def size (len (longer (shown (as-str (str "Zoe"))) "z")))`
 - a borrow of a value built only from literals that a closure bound by a `local` gives to another `local`, as in `(local kept (id-in (->held :id 1)))`, when the block does not give `kept` to the code around it
 - a borrow stored through a `local` that holds a `mut` borrow
 - a borrow that `collect` puts in the vector it builds
@@ -70,7 +73,7 @@ rustc checks these borrows, and `check` does not follow them:
 - a borrow of a name that itself holds a borrow, when a closure captures the name or a `match` arm binds it
 - a borrow of a temporary that is itself a borrow, such as `(ref (as-str own))`
 - a borrow that `ref` takes again of a value read with `deref`, as `(ref (deref (same (ref (->held :id 1)))))` does
-- a borrow read from a field of a struct that the same expression builds, inside another such read, as in `(:lent (->holder :lent (:lent (->holder :lent (ref (->held :id 1))))))`
+- a borrow read from a field of a struct that the same expression builds, inside another such read, when a block of several steps binds it to a `local` and gives that `local` to another, as in `(local kept (do (println "x") (local lent (:lent (->holder :lent (:lent (->holder :lent (ref (->held :id (len "ab")))))))) lent))`
 - a borrow that one parameter lends to another in a function that also stores into the lending parameter
 
 A closure in one of the cases that `docs/language/closure-results.md` lists needs a borrow that outlives the function, so its call gets `L0512` instead.

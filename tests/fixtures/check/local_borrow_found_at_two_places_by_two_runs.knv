@@ -1,0 +1,12 @@
+(defn whole (text) text)
+
+(defn returned-from-a-defn ()
+  (local own (str "own"))
+  (local names (vec (as-str own)))
+  (local same (fn (s) s))
+  (local both
+    (pair (as-str own) (whole (at names 0))))
+  (same (second both)))
+
+(defn main ()
+  (println (returned-from-a-defn)))

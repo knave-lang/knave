@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/reused_local_of_a_generic_parameter_pinned_to_a_vector.knv
+---
+error[L0501]: use of moved value `y`
+ --> check/reused_local_of_a_generic_parameter_pinned_to_a_vector.knv:1:33
+  |
+1 | (defn dup (x) (let (y x) (vec y y)))
+  |                               - ^ value used here after it moved
+  |                               |
+  |                               value moved here
+  |
+help: clone the value if both places need it
+  |
+1 - (defn dup (x) (let (y x) (vec y y)))
+1 + (defn dup (x) (let (y x) (vec (clone y) y)))
+  |
+  = note: run `knave doc L0501` for an explanation

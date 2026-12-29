@@ -1,4 +1,9 @@
-(use prelude/internal/macros head-of)
+(use prelude/internal/macros add-docstring-note
+                             documented-terms-key head-of
+                             value-doc-key
+                             value-docstring-note)
+
+(use prelude/internal/rule-expansion match-or-fail)
 
 (use prelude/internal/shape-marker-problems clashing-header-shape-marker
                                             extra-header-shape-marker
@@ -12,10 +17,11 @@
                                     sole-marker?)
 
 (use code add-module-note definition-symbol empty? fail
-          first keyword-name list list? prepend rest string?
-          symbol?)
+          first keyword-name len list list? nth prepend rest
+          string? symbol? value-eq)
 
-(export documented-name noted-docstring stated-header-shape)
+(export document-term documents-a-term? malformed-document
+        noted-docstring stated-header-shape)
 
 (def stated-header-shape
   (fn (shape markers)
@@ -56,6 +62,41 @@
           (check-shape-markers more (prepend marker seen))))
       (unknown-header-shape-marker marker
                                    (sole-marker? more seen)))))
+
+(def documents-a-term?
+  (fn (parts)
+    (if (value-eq (len parts) 2)
+      (if (string? (nth parts 1))
+        (symbol? (header-name (first parts)))
+        false)
+      false)))
+
+(def document-term
+  (fn (header text)
+    (add-docstring-note (value-docstring-note (header-name header) header text))
+    (quote (do))))
+
+(def malformed-document
+  (fn (form)
+    (note-named-terms (rest form))
+    (match-or-fail (quote (header text)) form)
+    (documented-name (nth form 1))
+    (noted-docstring (fn () (do))
+                     (nth form 2))))
+
+(def note-named-terms
+  (fn (parts)
+    (if (empty? parts)
+      (do)
+      (do
+        (note-named-term (header-name (first parts)))
+        (note-named-terms (rest parts))))))
+
+(def note-named-term
+  (fn (name)
+    (if (symbol? name)
+      (add-module-note documented-terms-key (value-doc-key name))
+      (do))))
 
 (def documented-name
   (fn (header)

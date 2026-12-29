@@ -1,3 +1,4 @@
+mod attached_forms;
 mod color;
 mod definitions;
 mod denied_lints;

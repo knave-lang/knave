@@ -89,8 +89,10 @@ impl<'s> EvaluationSession<'s> {
             }
             if let Some(documented) = expander.noted_term(notes.noted_term(), note) {
                 expander.spending(writer, |expander| {
-                    DocumentedTerms::NAMESPACES
-                        .map(|namespace| expander.namespace_binding(&documented.term, namespace))
+                    let subjects = DocumentedTerms::NAMESPACES
+                        .map(|namespace| expander.namespace_binding(&documented.term, namespace));
+                    let subjects = || subjects.into_iter().flatten().collect();
+                    expander.records.reach.attach(subjects);
                 });
             }
         }

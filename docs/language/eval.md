@@ -38,7 +38,7 @@
 1. `eval` checks the module without the evaluated forms, as `check` does. A module that checks takes this one round. A lint at level `deny` is an error of the module, as `check` prints it. A type that only the evaluated forms would fix is an error too.
 2. `eval` locates each error at a top-level form of the module, by the prompt's rule of [locating an error](prompt.md). An error inside the evaluated forms, or at no top-level form, is the evaluated forms' own error.
 3. A form reaches each top-level form that defines a name it uses, directly or through other top-level forms. It also reaches these forms:
-   - each `impl`, `derive` and `type` signature of a trait, a type or a name that it uses and that the module defines or imports
+   - each `impl`, `derive`, `type` and `document` of a trait, a type or a name that it uses and that the module defines or imports. Such a form belongs to every name that its text lets `eval` find, even when the form is malformed: `(type f)` belongs to `f`. An `impl` whose trait `eval` does not find belongs to the traits of the methods that it writes
    - as a `document`, the definition of the term that it documents
    - the `use` that fails to import a name that one of its patterns writes, because the name could be a case of an enum
    - the struct that declares a field it reads, unless several forms declare a field of that name

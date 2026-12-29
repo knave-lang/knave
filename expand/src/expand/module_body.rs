@@ -5,6 +5,7 @@ use std::rc::Rc;
 pub(super) use pending_item::PendingItem;
 use pending_item::TypeDefinitionKind;
 
+use super::attached_subjects::AttachedSubjects;
 use super::budget_arena::BudgetId;
 use super::context::DefinitionContext;
 use super::declared_rows::RowForm;
@@ -547,6 +548,8 @@ impl Expander<'_> {
         item: PendingItem,
         core: &mut CoreModule,
     ) -> Result<(), Diagnostic> {
+        let subjects = AttachedSubjects::new(&self.tables, module);
+        self.records.reach.attach(|| subjects.of(&item));
         match item {
             PendingItem::Def {
                 binding,
@@ -617,7 +620,6 @@ impl Expander<'_> {
         let shape = Shape::new(KernelForm::Definition(DefinitionForm::Type), form);
         let items = shape.exactly(3)?;
         let binding = self.signature_binding(module, &shape, &items[1])?;
-        self.records.reach.attach(|| vec![binding]);
         let signature = self.lower_type(&items[2])?;
         core.items.push(Item {
             kind: ItemKind::Signature(binding, signature),
@@ -897,7 +899,6 @@ impl Expander<'_> {
         let items = shape.at_least(2)?;
         let target =
             self.resolve_use(shape.symbol(&items[1])?, Namespace::Type, items[1].span())?;
-        self.records.reach.attach(|| vec![target]);
         if !matches!(
             self.kind(target),
             BindingKind::Struct(owner) | BindingKind::Enum(owner) if owner == module
@@ -1230,8 +1231,6 @@ impl Expander<'_> {
         let items = shape.at_least(3)?;
         let trait_binding = self.impl_trait(&shape, &items[1])?;
         let implementor = self.impl_type(&shape, &items[2], scope)?;
-        let subjects = || [vec![trait_binding], implementor.named_bindings()].concat();
-        self.records.reach.attach(subjects);
         let trait_name = self.tables.bindings.get(trait_binding).name().to_string();
         let Some(trait_methods) = self.tables.trait_methods.get(&trait_binding).cloned() else {
             return Err(ImplProblems::trait_with_errors(&shape, form, &trait_name));

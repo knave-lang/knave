@@ -1,3 +1,4 @@
+mod attached_subjects;
 mod binder_form;
 mod binder_introductions;
 mod binder_reach;

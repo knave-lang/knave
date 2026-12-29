@@ -10,7 +10,7 @@ pub struct EmittedValue<'p> {
 
 impl<'p> EmittedValue<'p> {
     pub fn of_text(value: &'p TypedExpr, flows: GenericFlows<'p>) -> Option<Self> {
-        Self::is_typed_as_text(value).then(|| Self::of(value, flows))
+        matches!(value.ty, Type::Primitive(PrimitiveType::String)).then(|| Self::of(value, flows))
     }
 
     pub fn of(value: &'p TypedExpr, flows: GenericFlows<'p>) -> Self {
@@ -26,7 +26,6 @@ impl<'p> EmittedValue<'p> {
 
     fn values_given_by(value: &'p TypedExpr, flows: GenericFlows<'p>) -> Vec<&'p TypedExpr> {
         match &value.kind {
-            _ if value.ty.is_reference() => Vec::new(),
             TypedExprKind::Control(control) => control.results(),
             TypedExprKind::Call(callee, arguments) => {
                 flows.given_back_whole(PassedCall { callee, arguments })
@@ -45,13 +44,5 @@ impl<'p> EmittedValue<'p> {
 
     pub fn is_a_reference(&self) -> bool {
         self.is_a_reference
-    }
-
-    pub fn is_a_text(&self) -> bool {
-        Self::is_typed_as_text(self.value)
-    }
-
-    fn is_typed_as_text(value: &TypedExpr) -> bool {
-        matches!(value.ty, Type::Primitive(PrimitiveType::String))
     }
 }

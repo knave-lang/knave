@@ -29,7 +29,7 @@ impl<'p> ReturnedValues<'p> {
     }
 
     pub fn is_dropped(&self, choice: &EmittedValue<'p>) -> bool {
-        !self.path.may_hold_a_borrow(&choice.value().ty) && self.computed.include(choice)
+        self.computed.include(choice)
     }
 
     pub fn text(&self, value: &'p TypedExpr) -> Option<EmittedValue<'p>> {

@@ -178,7 +178,6 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
 
     fn follow_a_text(&mut self, text: &EmittedValue<'p>) {
         match &text.value().kind {
-            _ if !text.is_a_text() => self.follow(text.value()),
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.follow_a_name(*binding),
             TypedExprKind::Control(_) => {
                 for result in text.choices() {

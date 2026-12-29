@@ -1,0 +1,5 @@
+(defn main ()
+  (let (name (str "Leaf")
+        text (as-str name)
+        size (fn (make) (len ((make)))))
+    (println (size (fn () (let (kept text) (fn () kept)))))))

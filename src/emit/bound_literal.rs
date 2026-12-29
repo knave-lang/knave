@@ -1,12 +1,12 @@
 use super::type_context::TypeContext;
-use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::TypedExpr;
+use crate::types::owners::LetBlockLiteral;
 
 pub(super) struct BoundLiteral;
 
 impl BoundLiteral {
     pub(super) fn of(expr: &TypedExpr) -> Option<&TypedExpr> {
-        expr.let_block_value()
-            .filter(|value| matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Literal(_))))
+        LetBlockLiteral::of(expr)
     }
 
     pub(super) fn template_argument_context(

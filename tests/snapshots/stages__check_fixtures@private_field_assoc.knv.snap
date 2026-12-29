@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/private_field_assoc.knv
+---
+error[L0482]: the field `:y` of `point` is private to `private_struct_fields/point`
+ --> check/private_field_assoc.knv:4:29
+  |
+4 |   (describe (assoc (origin) :y 8)))
+  |                             ^^ `point` is not exported
+  |
+  = help: export `point` from `private_struct_fields/point`, or export a function that reads `:y`
+  = note: run `knave doc L0482` for an explanation

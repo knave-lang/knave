@@ -65,7 +65,7 @@ impl<'a> MoveChecker<'a> {
             copy: CopyRules::new(&program.declarations, &program.generics),
             undivided: &rules.undivided,
             bindings: &program.bindings,
-            template_borrows: &program.template_borrows,
+            template_borrows: &program.templates.borrows,
             stored_definitions: &rules.stored_definitions,
             changed: ChangedValues::default(),
             moved: MovedValues::default(),

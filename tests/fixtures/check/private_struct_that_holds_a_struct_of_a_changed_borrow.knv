@@ -1,0 +1,11 @@
+(use passing_module/set_spot ->slot move-spot! slot)
+
+(defstruct pine
+  :name string
+  :inner slot)
+
+(defn main ()
+  (let (spot 1)
+    (let (pine (->pine (str "p") (->slot (mut spot))))
+      (move-spot! pine))
+    (println spot)))

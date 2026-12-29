@@ -1,6 +1,6 @@
 use super::{
     ChildTyping, DeclaredFieldReads, FieldMoves, LiteralKinds, PastedTypes, PlainTypeDisplays,
-    StructConstructionTyping, TypeFitting, UnknownResolution, UpdateBounds,
+    PrivateFields, StructConstructionTyping, TypeFitting, UnknownResolution, UpdateBounds,
 };
 
 pub(in crate::types) trait StructUpdateTyping:
@@ -13,6 +13,7 @@ pub(in crate::types) trait StructUpdateTyping:
     + UnknownResolution
     + PastedTypes
     + PlainTypeDisplays
+    + PrivateFields
     + UpdateBounds
 {
 }
@@ -27,6 +28,7 @@ impl<C> StructUpdateTyping for C where
         + UnknownResolution
         + PastedTypes
         + PlainTypeDisplays
+        + PrivateFields
         + UpdateBounds
 {
 }

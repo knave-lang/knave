@@ -1,0 +1,68 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defstruct cat
+  :name string)
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn named (owner)
+  (fn () (println (:name owner))))
+
+(defn read-by-at ()
+  (local y (str "at"))
+  (let (g (hello (at (deref (at (vec (ref (vec (as-str y)))) 0))
+                     0)))
+    (g)))
+
+(defn read-by-first ()
+  (local y (str "first"))
+  (let (g (hello (unwrap (first (deref (at (vec (ref (vec (as-str y)))) 0))))))
+    (g)))
+
+(defn read-by-get ()
+  (local y (str "get"))
+  (let (g (hello (unwrap (get (deref (at (vec (ref (vec (as-str y)))) 0))
+                              0))))
+    (g)))
+
+(defn read-from-a-field ()
+  (local y (str "field"))
+  (let (g (hello (at (deref (:inner (->boxed :inner (ref (vec (as-str y))))))
+                     0)))
+    (g)))
+
+(defn read-from-a-field-without-a-dereference ()
+  (local y (str "field alone"))
+  (let (g (hello (at (:inner (->boxed :inner (ref (vec (as-str y)))))
+                     0)))
+    (g)))
+
+(defn read-through-two-dereferences ()
+  (local y (str "two"))
+  (let (g (hello (at (deref (deref (at (vec (ref (ref (vec (as-str y)))))
+                                       0)))
+                     0)))
+    (g)))
+
+(defn read-from-a-borrowed-vector ()
+  (local y (str "borrowed"))
+  (let (g (hello (at (ref (vec (as-str y))) 0)))
+    (g)))
+
+(defn read-as-a-struct ()
+  (local y (->cat :name (str "struct")))
+  (let (g (named (at (deref (at (vec (ref (vec (ref y)))) 0))
+                     0)))
+    (g)))
+
+(defn main ()
+  (read-by-at)
+  (read-by-first)
+  (read-by-get)
+  (read-from-a-field)
+  (read-from-a-field-without-a-dereference)
+  (read-through-two-dereferences)
+  (read-from-a-borrowed-vector)
+  (read-as-a-struct))

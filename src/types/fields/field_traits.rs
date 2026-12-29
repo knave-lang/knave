@@ -42,6 +42,7 @@ impl FieldTraits {
 mod tests {
     use super::FieldTraits;
     use crate::core::BindingId;
+    use crate::types::fields::shared_field::SharedField;
 
     const HAS_NAME: BindingId = BindingId::from_index(0);
 
@@ -52,7 +53,8 @@ mod tests {
     impl FieldTraitsFixture {
         fn new() -> Self {
             let mut field_traits = FieldTraits::default();
-            field_traits.bindings_mut().record("name".into(), HAS_NAME);
+            let shared = SharedField::new(HAS_NAME, Box::new([]));
+            field_traits.bindings_mut().record("name".into(), shared);
             Self { field_traits }
         }
     }

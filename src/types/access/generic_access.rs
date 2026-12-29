@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use super::{BindingAccess, DeclarationAccess};
 use crate::core::{BindingId, TypeExpr};
 use crate::diagnostic::Diagnostic;
@@ -48,14 +46,5 @@ impl<C: GenericAccess + DeclarationAccess> DeclaredFieldReads for C {
         let copy_rules = CopyRules::new(self.declarations(), self.generics().params());
         let definition = self.declarations().types().structs.get(owner)?;
         OpenRead::new(copy_rules).instantiated(definition, field, arguments)
-    }
-
-    fn closest_field_of(&self, owner: BindingId, field: &str) -> Option<Rc<str>> {
-        (self.declarations().types().structs.get(owner))
-            .and_then(|definition| definition.closest_field(field))
-    }
-
-    fn closest_declared_field(&self, field: &str) -> Option<Rc<str>> {
-        self.declarations().types().structs.closest_field(field)
     }
 }

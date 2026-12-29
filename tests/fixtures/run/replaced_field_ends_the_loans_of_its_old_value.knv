@@ -1,0 +1,62 @@
+(use kernel new)
+
+(defstruct (both a b)
+  :one a
+  :other b)
+
+(defn replaced-in-the-call ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local z (str "c"))
+  (local r
+    (unwrap-or (some (as-str z))
+               (:other (assoc (->both :one (as-str z) :other (as-str x))
+                              :other (as-str y)))))
+  (set! x (str "d"))
+  (println r x y z))
+
+(defn replaced-in-a-local ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local z (str "c"))
+  (local old
+    (->both :one (vec (as-str z))
+            :other (vec (as-str x))))
+  (local new
+    (assoc old :other (vec (as-str y))))
+  (local r (at (:other new) 0))
+  (set! x (str "d"))
+  (println r x y z))
+
+(defn updated ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local z (str "c"))
+  (local old
+    (->both :one (vec (as-str z))
+            :other (vec (as-str x))))
+  (local new
+    (update old
+            :other (fn (_) (vec (as-str y)))))
+  (local r (at (:other new) 0))
+  (set! x (str "d"))
+  (println r x y z))
+
+(defn listed-in-a-new-value ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local z (str "c"))
+  (local old
+    (->both :one (vec (as-str z))
+            :other (vec (as-str x))))
+  (local made
+    (new _ old (other (vec (as-str y)))))
+  (local r (at (:other made) 0))
+  (set! x (str "d"))
+  (println r x y z))
+
+(defn main ()
+  (replaced-in-the-call)
+  (replaced-in-a-local)
+  (updated)
+  (listed-in-a-new-value))

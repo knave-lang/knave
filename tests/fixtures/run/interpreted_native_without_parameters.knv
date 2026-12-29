@@ -1,0 +1,11 @@
+(use code list module-symbol symbol)
+
+(def ready-text
+  (macro (_)
+    (list (quote rust)
+          "format!(\"ready\")"
+          (quote string)
+          (list (symbol (module-symbol (quote prelude/number)) "native")
+                (quote format)))))
+
+(defn main () (println (ready-text)))

@@ -1,4 +1,4 @@
-(export define-owner pin)
+(export define-owner pin point)
 
 (defstruct point
   :x i64)

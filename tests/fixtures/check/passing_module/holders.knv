@@ -1,0 +1,54 @@
+(export a-nest first-secret last-secret open open-pair
+        open-trio second-secret secret-first secret-last
+        secret-second)
+
+(defstruct secret
+  :name string)
+
+(defstruct open
+  :name string)
+
+(defstruct open-pair
+  :left open
+  :right open)
+
+(defstruct secret-first
+  :left secret
+  :right open)
+
+(defstruct secret-second
+  :left open
+  :right secret)
+
+(defstruct open-trio
+  :left open
+  :middle open
+  :right open)
+
+(defstruct secret-last
+  :left open
+  :middle open
+  :right secret)
+
+(defstruct (nest a)
+  :name string
+  :value a
+  :next (vec (nest (nest a))))
+
+(defn an-open () (->open (str "o")))
+
+(defn a-secret () (->secret (str "s")))
+
+(defn first-secret ()
+  (->secret-first (a-secret) (an-open)))
+
+(defn second-secret ()
+  (->secret-second (an-open) (a-secret)))
+
+(defn last-secret ()
+  (->secret-last (an-open)
+                 (an-open)
+                 (a-secret)))
+
+(defn a-nest ()
+  (->nest (str "n") 1 (vec)))

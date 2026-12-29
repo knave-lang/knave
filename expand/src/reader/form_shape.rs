@@ -54,7 +54,10 @@ mod tests {
     fn a_stored_count_stops_at_the_largest() {
         let span = Span::new(SourceId::new(0), 0..1);
         let leaf = Form::new(FormKind::Symbol(Symbol::new("leaf")), span);
-        let list = Form::new(FormKind::List(vec![leaf; FormShape::LARGEST_STORED]), span);
+        let list = Form::new(
+            FormKind::List(vec![leaf; FormShape::LARGEST_STORED].into()),
+            span,
+        );
         assert_eq!(
             FormShape::from(&list).stored_form_count(),
             FormShape::LARGEST_STORED

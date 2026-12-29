@@ -9,12 +9,18 @@ use super::pipelines::Pipelines;
 use super::registered_template::RegisteredTemplate;
 use super::rust_types::RustTypeTable;
 use super::template_author::TemplateAuthor;
+use super::template_clauses::TemplateClauses;
 use super::template_ties::TemplateTies;
 use super::ty::Scheme;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{BindingId, Conversion, ParsedTemplate, Piece, RustTemplate};
 
 pub type Conversions = Rc<[(usize, Conversion)]>;
+
+pub struct TemplateRecords {
+    pub borrows: TemplateBorrows,
+    pub clauses: TemplateClauses,
+}
 
 pub enum TemplateName<'a> {
     Declared(BindingId, &'a Rc<str>, TemplateAuthor),
@@ -169,13 +175,14 @@ mod tests {
             }
             let program = source.typed();
             let mut unsettled: Vec<String> = program
-                .template_borrows
+                .templates
+                .borrows
                 .registered()
                 .filter(|(_, template)| template.ties().is_none())
                 .map(|(binding, _)| program.bindings.get(*binding).name().to_string())
                 .collect();
             unsettled.sort_unstable();
-            let registered = program.template_borrows.registered().count();
+            let registered = program.templates.borrows.registered().count();
             (templates.len(), registered, unsettled)
         }
     }
@@ -208,7 +215,7 @@ mod tests {
                (println (+ (len hashed) (len sorted) (len none)) shown))",
         )
         .typed();
-        let written: Vec<_> = program.template_borrows.inline().written().collect();
+        let written: Vec<_> = program.templates.borrows.inline().written().collect();
         let unsettled: Vec<&str> = written
             .iter()
             .filter(|(_, template)| template.ties().is_none())

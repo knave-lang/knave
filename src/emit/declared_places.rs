@@ -71,7 +71,8 @@ impl<'a> DeclaredPlaces<'a> {
     fn is_declared_parameter(&self, callee: &TypedExpr, position: usize) -> bool {
         let definition = CalleeDefinitions::new(self.plan).of(callee);
         matches!(definition, CalleeDefinition::Function)
-            && CoercedParameters::new(self.plan).declares_concrete_parameter(callee, position)
+            && CoercedParameters::new(self.program, self.plan)
+                .declares_concrete_parameter(callee, position)
     }
 
     pub(super) fn of_assigned(&self, target: &TypedExpr) -> Place {

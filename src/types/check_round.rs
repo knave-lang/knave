@@ -1,21 +1,20 @@
 mod ended_round;
+mod read_growth;
 
 use std::ops::ControlFlow;
-use std::rc::Rc;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
 use super::bounds::ImplBoundSeeds;
-use super::field_copies::CopyPlan;
 use super::pinning::KnownUnreached;
 use super::runs::CheckWork;
-use super::settled_read::SettledRead;
-use super::settlement::RoundFailure;
+use super::settlement::{PrivateReadVerdict, RoundFailure};
 use super::typed::TypedProgram;
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
 
 pub(super) use ended_round::EndedRound;
+pub(super) use read_growth::ReadGrowth;
 
 pub(super) enum CheckRound {
     Checked(Box<TypedProgram>),
@@ -54,6 +53,5 @@ impl CheckRound {
 pub(super) enum RoundGrowth {
     ImplBounds(ImplBoundSeeds),
     VectorBases(FxHashSet<Span>),
-    SettledReads(FxHashMap<Span, SettledRead>),
-    Copies(Rc<CopyPlan>),
+    Reads(ReadGrowth, PrivateReadVerdict),
 }

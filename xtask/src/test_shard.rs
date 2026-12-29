@@ -98,9 +98,11 @@ impl TestShard {
                 "saved_prelude_emit_fixtures",
                 "saved_prelude_corpus_fixtures",
             ]),
-            Self::Run => {
-                ShardTests::NamedStageTests(&["run_fixtures", "saved_prelude_run_fixtures"])
-            }
+            Self::Run => ShardTests::NamedStageTests(&[
+                "interpreted_run_fixtures",
+                "run_fixtures",
+                "saved_prelude_run_fixtures",
+            ]),
             Self::Stages => ShardTests::StageTestsLeft,
             Self::Rest => ShardTests::TestsBesideStages,
         }
@@ -134,6 +136,7 @@ mod tests {
                 "stages",
                 "--",
                 "--exact",
+                "interpreted_run_fixtures",
                 "run_fixtures",
                 "saved_prelude_run_fixtures"
             ]

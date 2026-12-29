@@ -1,0 +1,5 @@
+(type main (fn () (result unit string)))
+
+(defn main ()
+  (println "not printed")
+  (ok (do)))

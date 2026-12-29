@@ -29,7 +29,7 @@ impl<'a> PassedArgument<'a> {
         let parameter = self.parameter;
         let argument = self.argument;
         let ExprKind::Fn(lambda) = argument.kind() else {
-            let expected = parameter.clone().without_reference();
+            let expected = parameter.referent().clone();
             let value = if context.contains_box_object(&expected) {
                 context.type_child_guided_by(argument, &Expectation::plain(&expected))?
             } else {

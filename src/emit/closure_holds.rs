@@ -136,7 +136,7 @@ impl<'a> ClosureHolds<'a> {
     fn of_result(&self, callee: &TypedExpr, arguments: &[TypedArgument]) -> ClosureHold {
         let captures =
             (arguments.iter()).any(|argument| Subtree::first_capture(&argument.value).is_some());
-        if captures || !self.program.template_borrows.is_template(callee) {
+        if captures || !self.program.templates.borrows.is_template(callee) {
             ClosureHold::Settled
         } else {
             ClosureHold::Unknown
@@ -149,7 +149,7 @@ impl<'a> ClosureHolds<'a> {
                 Some(&self.plan.definition(*function)?.scheme.body)
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                let templates = self.program.template_borrows.inline();
+                let templates = self.program.templates.borrows.inline();
                 Some(&templates.carried_scheme(template)?.body)
             }
             _ => None,
@@ -158,7 +158,7 @@ impl<'a> ClosureHolds<'a> {
 
     fn of_argument(&self, callee: &TypedExpr, position: usize, value: &TypedExpr) -> HeldClosures {
         let held = self.of(value);
-        if self.program.template_borrows.receives(callee, position) {
+        if self.program.templates.borrows.receives(callee, position) {
             held.moved_whole()
         } else {
             held

@@ -1,17 +1,19 @@
 use std::rc::Rc;
 
 use crate::core::{
-    BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, ReferenceKind, WritingModule,
+    BindingArena, BindingId, BindingKind, Expr, FieldLabel, FieldSpelling, Literal, ReferenceKind,
+    WritingModule,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::declarations::Declarations;
 use crate::types::expectation::Expectation;
-use crate::types::fields::FieldRead;
+use crate::types::fields::{FieldRead, FieldVisibility};
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     Bindings, ChildTyping, DeclaredFieldReads, ExpectedChildTyping, ExpressionForm, FieldMoves,
-    LiteralKinds, PastedTypes, PlainTypeDisplays, StructConstruction, StructDeclarations,
-    StructUpdate, TypeArguments, TypeFitting, UnknownResolution, UpdateBounds,
+    LiteralKinds, PastedTypes, PlainTypeDisplays, PrivateFields, StructConstruction,
+    StructDeclarations, StructUpdate, TypeArguments, TypeFitting, UnknownResolution, UpdateBounds,
 };
 use crate::types::pasted_type::PastedType;
 use crate::types::problems::{BorrowedStruct, OwnerName, PathProblems, TypeProblems};
@@ -26,6 +28,8 @@ pub(in crate::types) struct StructFixture {
     pub(in crate::types) moved: usize,
     pub(in crate::types) expected: Vec<Type>,
     pub(in crate::types) fitted: Vec<Type>,
+    declarations: Declarations,
+    bindings: BindingArena,
 }
 
 impl StructFixture {
@@ -33,7 +37,6 @@ impl StructFixture {
     pub(in crate::types) const LINE: BindingId = BindingId::from_index(1);
     pub(in crate::types) const NAME: &str = "point";
     pub(in crate::types) const SHOWN: &str = "shown";
-    pub(in crate::types) const SIMILAR: &str = "similar";
 
     pub(in crate::types) fn of(base: Type) -> Self {
         Self {
@@ -43,6 +46,8 @@ impl StructFixture {
             moved: 0,
             expected: Vec::new(),
             fitted: Vec::new(),
+            declarations: Declarations::default(),
+            bindings: BindingArena::default(),
         }
     }
 
@@ -159,14 +164,6 @@ impl DeclaredFieldReads for StructFixture {
     ) -> Option<FieldRead> {
         unreachable!("an update reads no field")
     }
-
-    fn closest_field_of(&self, _owner: BindingId, _field: &str) -> Option<Rc<str>> {
-        unreachable!("an update of a known struct names its own fields")
-    }
-
-    fn closest_declared_field(&self, _field: &str) -> Option<Rc<str>> {
-        Some(Rc::from(Self::SIMILAR))
-    }
 }
 
 impl ExpectedChildTyping for StructFixture {
@@ -240,6 +237,12 @@ impl PastedTypes for StructFixture {
 impl PlainTypeDisplays for StructFixture {
     fn show(&self, _ty: &Type) -> String {
         Self::SHOWN.to_string()
+    }
+}
+
+impl PrivateFields for StructFixture {
+    fn field_visibility(&self) -> FieldVisibility<'_> {
+        FieldVisibility::new(&self.declarations, &self.bindings)
     }
 }
 

@@ -26,6 +26,8 @@ It never clones.
 
 The compiler writes each adjustment in the emitted Rust, except the slice and `str` ones: Rust's deref coercion already makes `&Vec<T>` meet `&[T]`, `&mut Vec<T>` meet `&mut [T]` and `&String` meet `&str`, so no syntax changes.
 
+A new value that a call lends to a parameter is the exception: the `rust` form that builds it can state a [lent rendering](rust-templates.md#lent-rendering), so `(leaves (vec "Leaf" "Ariya"))` emits `leaves(&["Leaf", "Ariya"])` where `leaves` takes a slice.
+
 A closure's result is not a coercion site in Rust, so a closure whose `(ref string)` result meets `(ref str)` calls the prelude's `as-str`: with a `(fn ((iterator (ref user))) (iterator (ref str)))` signature, `(map users :name)` emits `users.map(|value: &User| value.name.as_str())`.
 
 The first of several arguments that share a type variable is not a coercion site either, because Rust fixes the variable from it. So a written `ref` of a `string` that shares a type variable with a `(ref str)` argument calls `as-str` too.
@@ -102,7 +104,7 @@ A value meets an expected type in four places:
 At each of them, the compiler adds one borrow, removes borrows, or copies a Copy value out of a borrow. It never clones. It decides each adjustment after inference, when every type is known.
 
 - The rule applies to the outer reference only. `(vec (ref person))` never becomes `(vec person)`.
-- A `(ref (vec a))` value meets a `(ref (slice a))` type as Rust's deref coercion does. The compiler writes no new syntax. A `(mut (vec a))` value meets a `(mut (slice a))` type the same way.
+- A `(ref (vec a))` value meets a `(ref (slice a))` type as Rust's deref coercion does. The compiler writes no new syntax, except where a [lent rendering](rust-templates.md#lent-rendering) builds the value. A `(mut (vec a))` value meets a `(mut (slice a))` type the same way.
 - A vector parameter takes the slice when no use needs the vector, as Clippy's `ptr_arg` asks of hand-written Rust.
 
   A shared vector parameter, inferred or written as `(ref (vec a))`, takes `(ref (slice a))`, and a mutable one, inferred or written as `(mut (vec a))`, takes `(mut (slice a))`.

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/library_passes_a_field_to_a_written_has_bound_of_its_own_module.knv
+---
+<Bo>

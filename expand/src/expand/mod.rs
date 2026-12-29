@@ -141,7 +141,7 @@ use crate::core::{
     BindingArena, BindingId, BindingKind, CoreModule, ModuleId, ModulePath, ModulePaths, Namespace,
 };
 use crate::diagnostic::{DefinitionErrors, Diagnostics};
-use crate::interpret::{Closure, Interpreter, Value};
+use crate::interpret::{Interpreter, Value};
 use crate::modules::{ModuleOrigin, ModuleRegistry, ModuleSources};
 use crate::reader::Form;
 use crate::scope::{BindingTable, Phase, ScopeSupply, Scopes};
@@ -162,7 +162,7 @@ use loaded_text_modules::LoadedTextModules;
 use macro_call::MacroTable;
 pub use macro_call_lookup::MacroCallLookup;
 pub use macro_origin::MacroOrigin;
-use macro_origins::MacroOrigins;
+pub use macro_origins::{MacroCalls, MacroOrigins};
 use module_notes::{ModuleNotes, NotesCheckpoint};
 pub use module_survey::ModuleSurvey;
 use names::NameContext;
@@ -180,7 +180,7 @@ pub use result_printer::{GeneratedFunction, ResultPrinter};
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
 pub use saved_definitions::{DefinitionValues, ExportedDefinitions, PendingDefinitions};
 pub use saved_prelude::{RuleEntries, RuleEntry, RuleGlobal, SavedPrelude, SavedRules};
-use saved_values::SavedValues;
+use saved_values::SavedCompileTimeValues;
 pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
@@ -195,7 +195,7 @@ pub struct Program {
     pub entry: ProgramEntry,
     pub bindings: BindingArena,
     pub scopes: ScopeSupply,
-    pub call_origins: Rc<dyn MacroCallLookup>,
+    pub macro_calls: MacroCalls,
     pub compile_time_roots: CompileTimeRoots,
     pub pending_definitions: PendingDefinitions,
     pub shadowed_names: ShadowedNames,
@@ -271,11 +271,11 @@ pub struct Expander<'s> {
     name_context: NameContext,
     uninstalled_prelude: UninstalledPrelude,
     saved_definitions: SavedDefinitions,
-    saved_macros: SavedValues<Closure>,
-    saved_globals: SavedValues<Value>,
+    saved_values: SavedCompileTimeValues,
     expansion: ExpansionWork,
     evaluated_forms: EvaluatedForms,
     recorded_inputs: RecordedInputs,
+    known_templates: rust_form::KnownTemplates,
     declared_definitions: Vec<failed_definition::DeclaredName>,
     rejected_definitions: rejected_definitions::RejectedDefinitions,
     running_calls: running_calls::RunningCalls,
@@ -346,11 +346,11 @@ impl<'s> Expander<'s> {
             name_context: NameContext::default(),
             uninstalled_prelude: UninstalledPrelude::default(),
             saved_definitions: SavedDefinitions::default(),
-            saved_macros: SavedValues::default(),
-            saved_globals: SavedValues::default(),
+            saved_values: SavedCompileTimeValues::default(),
             expansion: ExpansionWork::default(),
             evaluated_forms: EvaluatedForms::default(),
             recorded_inputs: RecordedInputs::default(),
+            known_templates: Default::default(),
             declared_definitions: Vec::new(),
             rejected_definitions: Default::default(),
             running_calls: running_calls::RunningCalls::default(),
@@ -425,7 +425,7 @@ impl<'s> Expander<'s> {
             compile_time_roots: CompileTimeRoots::new(self.tables.globals.macro_helpers(), named),
             pending_definitions,
             shadowed_names,
-            call_origins: Rc::new(std::mem::take(&mut self.tables.macro_origins.calls)),
+            macro_calls: std::mem::take(&mut self.tables.macro_origins).into_calls(),
             warnings: DefinitionErrors::keep_first_calls(self.problems.take_warnings()),
             expansion: self.expansion,
         };

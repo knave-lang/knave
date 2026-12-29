@@ -1,0 +1,13 @@
+(export ->slot move-spot! slot)
+
+(defstruct slot
+  :spot (mut int))
+
+(type set-to-five!
+  (fn ((mut int)) unit))
+
+(defn set-to-five! (spot) (set! spot 5))
+
+(defn move-spot! (x)
+  (println (:name x))
+  (set-to-five! (:spot (:inner x))))

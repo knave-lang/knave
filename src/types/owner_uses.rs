@@ -158,7 +158,7 @@ mod tests {
             let returned = lambda.body.tail().expect("the function returns a value");
             let program = self.typed.program();
             let copy = CopyRules::new(&program.declarations, &program.generics);
-            OwnerUses::new(&program.template_borrows, &copy)
+            OwnerUses::new(&program.templates.borrows, &copy)
                 .move_within(returned, lambda.params[0].binding)
                 .is_some()
         }

@@ -1,0 +1,10 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local y (str "b"))
+  (let (g (hello (let (kept (let (turn 1)
+                              (let (items (vec (as-str y) (as-str y)))
+                                (unwrap (get items 0)))))
+                   kept)))
+    (g)))

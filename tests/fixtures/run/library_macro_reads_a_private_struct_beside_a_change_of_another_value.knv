@@ -1,0 +1,8 @@
+(use passing_module/log_then_grow log-then-grow!)
+
+(defstruct pine
+  :name string
+  :age int)
+
+(defn main ()
+  (println (log-then-grow! (->pine (str "p") 1))))

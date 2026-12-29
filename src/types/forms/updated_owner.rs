@@ -32,6 +32,19 @@ impl<'e> UpdatedOwner<'e> {
         owner: &Type,
         span: Span,
     ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
+        let (binding, arguments) = self.struct_of(context, owner, span)?;
+        match context.field_visibility().refusal(binding, self.fields) {
+            Some(private) => Err(private),
+            None => Ok((binding, arguments)),
+        }
+    }
+
+    fn struct_of<C: StructUpdateTyping>(
+        &self,
+        context: &mut C,
+        owner: &Type,
+        span: Span,
+    ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
         match context.resolve(owner) {
             Type::Named(binding, arguments) if context.is_struct(binding) => {
                 Ok((binding, arguments))
@@ -75,7 +88,7 @@ impl<'e> UpdatedOwner<'e> {
     ) -> Result<(BindingId, Vec<Type>), Diagnostic> {
         let candidates = context.structs_with_fields(self.fields);
         let [binding] = candidates.as_slice() else {
-            return Err(self.undecided(context));
+            return Err(self.undecided(context, &candidates));
         };
         let arguments = context.fresh_arguments(*binding);
         let expected = Type::Named(*binding, arguments.clone());
@@ -83,12 +96,24 @@ impl<'e> UpdatedOwner<'e> {
         Ok((*binding, arguments))
     }
 
-    fn undecided<C: StructUpdateTyping>(&self, context: &C) -> Diagnostic {
+    fn undecided<C: StructUpdateTyping>(
+        &self,
+        context: &C,
+        candidates: &[BindingId],
+    ) -> Diagnostic {
+        let visibility = context.field_visibility();
+        let private = (candidates.is_empty())
+            .then(|| visibility.refusal_of_hidden_declarer(self.fields))
+            .flatten();
+        private.unwrap_or_else(|| self.undeclared_or_ambiguous(context))
+    }
+
+    fn undeclared_or_ambiguous<C: StructUpdateTyping>(&self, context: &C) -> Diagnostic {
         let undeclared =
             (self.fields.iter()).find(|label| context.structs_with_fields(&[label]).is_empty());
         match undeclared {
             Some(label) => {
-                let similar = context.closest_declared_field(&label.name);
+                let similar = context.field_visibility().closest_field(label);
                 FieldOwnerProblems::undeclared(label, similar)
             }
             None => {

@@ -46,18 +46,23 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [lifetimes](language/lifetimes.md) | the lifetimes in an emitted signature or type |
 | [borrows-of-locals](language/borrows-of-locals.md) | which returned borrow of a local or a temporary is `L0510` |
 | [loans](language/loans.md) | how long a borrow lasts, and temporaries and `owner` bindings |
+| [loans-beneath-references](language/loans-beneath-references.md) | which loans a borrow keeps from behind its reference, and what a reference to a reference lends |
+| [lost-borrows](language/lost-borrows.md) | what a value lends after a call or a store that hides which borrow it takes, and the loans of a replaced field |
 | [moves-and-updates](language/moves-and-updates.md) | moves, field reads, `set!`, `assoc` and `update` |
 | [parameter-modes](language/parameter-modes.md) | whether an unwritten parameter is copied, borrowed, changed or owned, and which types are Copy |
+| [dropped-temporaries](language/dropped-temporaries.md) | which temporaries of an argument a closure result keeps, and which the argument drops before the call, `L0520` |
 | [arguments](language/arguments.md) | how a call passes each argument, and in which order |
 | [adjustment](language/adjustment.md) | the borrow, dereference or copy where a value meets an expected type, and bare text |
 | [try](language/try.md) | `try`, `let-try`, `try->` and error conversion |
 | [match](language/match.md) | patterns, arms and `let-match` |
+| [match-names](language/match-names.md) | a name that a borrow leaves a `match` arm with |
 | [enums](language/enums.md) | `enum`, `defenum`, cases and boxed payloads |
 | [structs](language/structs.md) | `defstruct`, constructors, field reads, and the traits that a struct gets |
 | [printing](language/printing.md) | printed forms, `show`, `display` and `println` |
 | [rust-types](language/rust-types.md) | `deftype`, and `deftrait` with a `rust` clause |
 | [traits](language/traits.md) | `deftrait`, `impl`, methods, destructors and trait objects |
-| [rust-templates](language/rust-templates.md) | `rust` templates, their clauses and placeholders |
+| [rust-templates](language/rust-templates.md) | `rust` templates, their clauses, placeholders and `lent` rendering, `L0483` |
+| [natives](language/natives.md) | the `(native name)` clause of a prelude template, `L0265`, `L0607` |
 | [io-and-time](language/io-and-time.md) | files, standard input, time, and the result of `main` |
 | [collections](language/collections.md) | vectors, slices, maps and iterators |
 | [standard-types](language/standard-types.md) | the table of the prelude's types and functions |

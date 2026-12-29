@@ -1,0 +1,5 @@
+(use passing_module/greet_pair both)
+(use passing_module/holders second-secret)
+
+(defn main ()
+  (println (both (second-secret))))

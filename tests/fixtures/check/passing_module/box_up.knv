@@ -1,0 +1,18 @@
+(export greet-boxed)
+
+(defstruct (box a)
+  :inside a)
+
+(defstruct (crate a)
+  :inside a)
+
+(defn greet (x) (println (:name x)))
+
+(defn older (x) (+ 1 (:age x)))
+
+(defn older-inside (holder)
+  (older (:inside holder)))
+
+(defn greet-boxed (x)
+  (greet x)
+  (println (older-inside (->box x))))

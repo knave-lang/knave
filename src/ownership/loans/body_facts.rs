@@ -13,6 +13,7 @@ use super::outlived_binder::OutlivedBinder;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
+use super::point_id::PointId;
 use super::result_flows::ResultFlows;
 use super::result_loans::ResultLoans;
 use super::value_origins::ValueOrigins;
@@ -151,7 +152,7 @@ impl<'b> LiveLoanFinder<'b> {
             .filter_map(|loan| {
                 Some(LiveLoan::new(
                     self.loans.loan(loan),
-                    self.holder(loan, facts)?,
+                    self.holder(loan, facts.point())?,
                 ))
             })
             .collect();
@@ -159,8 +160,7 @@ impl<'b> LiveLoanFinder<'b> {
         live
     }
 
-    fn holder(&self, loan: LoanId, facts: &PointFacts<'_>) -> Option<LoanHolder> {
-        let point = facts.point();
+    fn holder(&self, loan: LoanId, point: PointId) -> Option<LoanHolder> {
         self.holders
             .holders(loan)
             .find(|value| self.values.holds_before(point, *value))

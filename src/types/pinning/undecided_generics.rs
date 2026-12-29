@@ -30,7 +30,7 @@ impl<'r> UndecidedGenerics<'r> {
 
     fn record_component(&mut self, component: &[BindingId]) {
         let members: Vec<(BindingId, &FunctionUses)> = (component.iter())
-            .filter_map(|member| Some((*member, self.report.uses_of(*member)?)))
+            .filter_map(|member| Some((*member, self.report.uses().of(*member)?)))
             .collect();
         let functions = || members.iter().map(|(_, function)| *function);
         let literals = functions().flat_map(|function| function.target().literals().iter());

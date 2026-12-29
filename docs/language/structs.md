@@ -59,9 +59,13 @@ A field read names its struct only through the value's type.
 
 When that type is still unknown, the read finds the struct by the field's name: one struct that declares the field fixes the type, none is `L0408`, `` no struct has a field `:size` ``, with the closest field that some struct declares, and an integer or float literal that nothing has fixed is `L0410`, `` `int` has no fields ``, before any struct counts.
 
-When two or more structs share the field name, the read gives the value's type a field bound instead, so `(defn hello (x) (str "hello " (:name x)))` accepts every struct with a `:name`.
+A read by name takes the only struct that declares the field when the label's module can see that struct, as [Files, imports and exports](modules.md#files-imports-and-exports) says. An error about the read suggests no private field.
+
+When several structs share the field name, or the only one is private to another module, the read gives the value's type a field bound instead, so `(defn hello (x) (str "hello " (:name x)))` accepts every struct with a `:name`.
 
 Once the calls are known, the structs that reach the function are the structs of its calls, its function values and the generic callers that pass the value on. A use inside a function that no call from `main` reaches does not count.
+
+When an `impl` passes a value of its type parameter on, every struct that the parameter stands for reaches the function wherever the program needs that `impl`: in a call of any of its methods, in a trait object, or to meet a trait bound.
 
 A function that one struct reaches, at any type arguments, takes that struct as if no other struct declared the field, and emits no trait.
 
@@ -78,6 +82,20 @@ A signature may also name the struct, as `(type volume (fn ((ref cube)) int))` g
 The bound holds for every struct whose field `:name` reads as the written type, where the type is written as the field is declared, so `string` stands for a `(ref string)` read.
 
 Each call must pass such a struct, else `L0404` says what the struct reads and what the bound reads, as `` `user` reads `:n` as `(option int)`, but the `has` bound reads it as `(ref str)` ``, and a bound on a field that only one struct declares is `L0420`.
+
+A read by name and a written bound may read a struct if one of these modules sees it:
+
+- the module of the field label
+- a module that wrote the code that passes the value, which is the module of the definition that holds the call, or the module of a macro whose template wrote the call
+
+So `(defn hello (x) (str "hi " (:name x)))` in a library reads a private `user` of the module that calls `(hello (->user "ana"))`. Through a chain of generic functions, the call that fixes the type of the struct decides.
+
+A struct that none of these modules sees is `L0482` at that call, once for each read and struct, if `main` reaches the call. A second label marks the read.
+
+Two kinds of label count only their own module, and a private struct is `L0482` at the label:
+
+- a label in a place that the function changes, by `set!` or by a call that takes the place by `mut`, while every other read of the same value keeps the rule above
+- a label whose own definition fixes the type, as in a closure that the definition calls
 
 The function emits one Rust trait for the field, `trait HasName { fn name(&self) -> &str; }`, in a module `field_traits` at the crate root, with an impl beside each struct that reaches it and one for a shared or mutable reference to any type that has the field, and reads `field_traits::HasName::name(x)`.
 

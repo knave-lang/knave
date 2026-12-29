@@ -1,0 +1,17 @@
+(use passing_module/owner log-name owner-name size-of)
+
+(defstruct user
+  :name string)
+
+(defstruct pet
+  :owner user
+  :size int)
+
+(defstruct crate
+  :size float)
+
+(defn main ()
+  (println (owner-name (->pet (->user (str "Ada")) 3)))
+  (println (size-of (->pet (->user (str "Cy")) 4))
+           (size-of (->crate 2.5)))
+  (log-name (->user (str "Bob"))))

@@ -13,6 +13,7 @@ mod mut_borrow_problems;
 mod open_item_problems;
 mod owner_name;
 mod path_problems;
+mod private_field_problems;
 #[allow(clippy::module_inception)]
 mod problems;
 mod quoted_names;
@@ -37,6 +38,7 @@ pub(super) use mut_borrow_problems::MutBorrowProblems;
 pub(super) use open_item_problems::OpenItemProblems;
 pub(super) use owner_name::OwnerName;
 pub(super) use path_problems::PathProblems;
+pub(super) use private_field_problems::PrivateFieldProblems;
 pub(super) use problems::{MismatchContext, ProjectionNames, TypeProblems};
 pub(super) use quoted_names::QuotedNames;
 pub(super) use result_literal_default_problems::ResultLiteralDefaultProblems;

@@ -228,6 +228,7 @@ where
             ty,
             span: param.span,
             annotated: param.annotation.is_some() || written_by_signature,
+            bound_by: None,
         })
     }
 }

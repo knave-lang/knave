@@ -1,0 +1,13 @@
+(export three three-backwards)
+
+(defn hello (x) (str "hi " (:name x)))
+
+(defn three (x)
+  (str (hello (:left x))
+       (hello (:middle x))
+       (hello (:right x))))
+
+(defn three-backwards (x)
+  (str (hello (:right x))
+       (hello (:middle x))
+       (hello (:left x))))

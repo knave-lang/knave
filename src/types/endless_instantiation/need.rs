@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
-use super::NeedTarget;
+use super::{NeedSite, NeedTarget};
 use crate::source::Span;
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedExpr;
@@ -11,12 +11,12 @@ use crate::types::typed::TypedExpr;
 pub(super) struct Need {
     target: NeedTarget,
     ty: Type,
-    site: Span,
+    site: NeedSite,
     argument_sites: Rc<[Span]>,
 }
 
 impl Need {
-    pub(super) fn of(used: &TypedExpr, site: Span, argument_sites: Rc<[Span]>) -> Option<Self> {
+    pub(super) fn of(used: &TypedExpr, site: NeedSite, argument_sites: Rc<[Span]>) -> Option<Self> {
         Some(Self {
             target: NeedTarget::named_by(used)?,
             ty: used.ty.clone(),
@@ -46,7 +46,7 @@ impl Need {
         &self.ty
     }
 
-    pub(super) fn site(&self) -> Span {
+    pub(super) fn site(&self) -> NeedSite {
         self.site
     }
 
@@ -54,6 +54,6 @@ impl Need {
         self.argument_sites
             .get(position)
             .copied()
-            .unwrap_or(self.site)
+            .unwrap_or(self.site.call)
     }
 }

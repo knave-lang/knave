@@ -1,0 +1,22 @@
+(export bind-method expanded-call quoted-call)
+
+(use code expand-call first)
+(use passing_module/call_through call-through)
+(use passing_module/next_x next-x)
+(use passing_module/shown_x ->box)
+
+(defstruct point
+  :x int
+  :y int)
+
+(defn origin () (->point 41 2))
+
+(defmacro quoted-call ()
+  (quote (next-x (origin))))
+
+(defmacro expanded-call ()
+  (first (expand-call (quote (call-through next-x (origin))))))
+
+(defmacro bind-method (method)
+  (template (let (reader (unquote method))
+              (reader (ref (->box (origin)))))))

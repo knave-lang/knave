@@ -116,7 +116,7 @@ impl ReadBackAgreement {
             .iter()
             .filter(|module| module.id == entry);
         let arena = &self.program.bindings;
-        let origins = BinderOrigins::new(arena, self.program.call_origins.as_ref());
+        let origins = BinderOrigins::new(arena, self.program.macro_calls.origins.as_ref());
         ReadBack::new(arena, origins, &mut self.program.scopes)
             .definitions(entry_module)
             .into_iter()

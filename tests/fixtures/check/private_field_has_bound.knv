@@ -1,0 +1,9 @@
+(use private_struct_fields/point origin)
+
+(type y-of
+  (where ((a (has :y int)))
+    (fn ((ref a)) int)))
+
+(defn y-of (value) (:y value))
+
+(defn main () (println (y-of (origin))))

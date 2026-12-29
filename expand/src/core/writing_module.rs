@@ -1,6 +1,8 @@
 use super::ModuleId;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub struct WritingModule([u8; Self::BYTES]);
 
 impl WritingModule {

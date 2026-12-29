@@ -8,16 +8,16 @@ use crate::types::access::BindingAccess;
 use crate::types::collection::Collection;
 use crate::types::declarations::{Declarations, DeclaredTypes};
 use crate::types::declared_types::DeclaredPartTypes;
+use crate::types::fields::{DeclaringStructs, FieldVisibility};
 use crate::types::forms::{
     BoxCoercion, BoxedTypes, CollectionLookups, CopyValues, IteratorItems, IteratorShapes,
-    MapKeyTraits, MissingTraitReports, OptionShapes, PairParts, PairShapes, ReferentCollections,
-    ShallowResolution, SliceShapes, StructBases, StructDeclarations, TraitSatisfaction, TrySources,
-    VectorShapes,
+    MapKeyTraits, MissingTraitReports, OptionShapes, PairParts, PairShapes, PrivateFields,
+    ReferentCollections, ShallowResolution, SliceShapes, StructBases, StructDeclarations,
+    TraitSatisfaction, TrySources, VectorShapes,
 };
 use crate::types::positional_read::{PairPart, PositionalRead};
 use crate::types::prelude_types::PreludeTypes;
 use crate::types::problems::TypeProblems;
-use crate::types::structs::StructDefinition;
 use crate::types::try_source::TrySource;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::TypedExpr;
@@ -160,15 +160,13 @@ impl<C: DeclarationAccess + ShallowResolution> StructDeclarations for C {
     }
 
     fn structs_with_fields(&self, fields: &[&FieldLabel]) -> Vec<BindingId> {
-        let declares_every_field = |definition: &StructDefinition| {
-            fields
-                .iter()
-                .all(|label| definition.field(&label.name).is_some())
-        };
-        (self.declarations().types().structs.iter())
-            .filter(|(_, definition)| declares_every_field(definition))
-            .map(|(binding, _)| binding)
-            .collect()
+        DeclaringStructs::of(self.declarations().types(), fields).seen()
+    }
+}
+
+impl<C: DeclarationAccess + BindingAccess> PrivateFields for C {
+    fn field_visibility(&self) -> FieldVisibility<'_> {
+        FieldVisibility::new(self.declarations(), self.bindings())
     }
 }
 

@@ -1,4 +1,4 @@
-(export pin)
+(export marker pin)
 
 (defstruct point
   :x i64)

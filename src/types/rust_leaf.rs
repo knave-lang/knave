@@ -46,9 +46,9 @@ impl RustLeaf {
                 value,
                 borrow: Borrow::None,
             })
-            .collect();
+            .collect::<Vec<_>>();
         TypedExpr {
-            kind: TypedExprKind::Call(Box::new(self.typed(callee_type, span)), arguments),
+            kind: TypedExprKind::Call(Box::new(self.typed(callee_type, span)), arguments.into()),
             ty: result,
             span,
         }

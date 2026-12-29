@@ -7,12 +7,12 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::declarations::Declarations;
 use crate::types::expectation::Expectation;
-use crate::types::fields::{FieldBounds, FieldRead, OpenFieldReads};
+use crate::types::fields::{FieldBounds, FieldRead, FieldVisibility, OpenFieldReads};
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     Bindings, ChildTyping, DeclaredFieldReads, ExpressionForm, FieldAccess, FieldReadSources,
-    LiteralKinds, MacroFieldReads, PlainTypeDisplays, ShallowResolution, StructDeclarations,
-    TypeArguments, TypeFitting,
+    LiteralKinds, MacroFieldReads, PlainTypeDisplays, PrivateFields, ShallowResolution,
+    StructDeclarations, TypeArguments, TypeFitting,
 };
 use crate::types::open_read_facts::OpenReadFacts;
 use crate::types::problems::OwnerName;
@@ -37,7 +37,9 @@ impl FieldFixture {
     pub(in crate::types) const POINT: BindingId = BindingId::from_index(0);
     pub(in crate::types) const NAME: &str = "point";
     pub(in crate::types) const SHOWN: &str = "shown";
-    pub(in crate::types) const SIMILAR: &str = "y";
+    pub(in crate::types) const SIMILAR: &str = "ages";
+    pub(in crate::types) const WITHOUT_THE_FIELD: &str =
+        "(export mark) (defstruct mark :ages i64) (defn main ())";
 
     pub(in crate::types) fn of(owner: Type) -> Self {
         Self {
@@ -65,8 +67,24 @@ impl FieldFixture {
         let mut typed = TypedProgramFixture::new(source);
         Self {
             declarations: std::mem::take(&mut typed.program_mut().declarations),
+            bindings: std::mem::take(&mut typed.program_mut().bindings),
             ..Self::open()
         }
+    }
+
+    pub(in crate::types) fn of_struct_without_the_field() -> Self {
+        let fixture = Self::open_beside(Self::WITHOUT_THE_FIELD);
+        Self {
+            owner: Type::Named(fixture.struct_with(Self::SIMILAR), Vec::new()),
+            declares_the_field: false,
+            ..fixture
+        }
+    }
+
+    fn struct_with(&self, field: &str) -> BindingId {
+        (self.declarations.types().structs.iter())
+            .find_map(|(binding, declared)| declared.field(field).map(|_| binding))
+            .expect("the source declares the field")
     }
 
     pub(in crate::types) fn point() -> Type {
@@ -79,7 +97,7 @@ impl FieldFixture {
 
     pub(in crate::types) fn label() -> FieldLabel {
         FieldLabel {
-            name: Rc::from("x"),
+            name: Rc::from("age"),
             span: FormFixtures::span(),
             spelling: FieldSpelling::Keyword,
             written_in: WritingModule::default(),
@@ -138,7 +156,7 @@ impl StructDeclarations for FieldFixture {
     }
 
     fn is_struct(&self, binding: BindingId) -> bool {
-        binding == Self::POINT
+        binding == Self::POINT || self.declarations.types().structs.get(binding).is_some()
     }
 
     fn names_struct(&self, _ty: &Type) -> bool {
@@ -183,6 +201,12 @@ impl FieldReadSources for FieldFixture {
     }
 }
 
+impl PrivateFields for FieldFixture {
+    fn field_visibility(&self) -> FieldVisibility<'_> {
+        FieldVisibility::new(&self.declarations, &self.bindings)
+    }
+}
+
 impl DeclaredFieldReads for FieldFixture {
     fn declared_read(
         &self,
@@ -194,14 +218,6 @@ impl DeclaredFieldReads for FieldFixture {
             read: Self::declared(),
             kind: ReadKind::Value,
         })
-    }
-
-    fn closest_field_of(&self, _owner: BindingId, _field: &str) -> Option<Rc<str>> {
-        Some(Rc::from(Self::SIMILAR))
-    }
-
-    fn closest_declared_field(&self, _field: &str) -> Option<Rc<str>> {
-        Some(Rc::from(Self::SIMILAR))
     }
 }
 

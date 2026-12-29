@@ -3,12 +3,16 @@ use std::ptr;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::lasting_temporary::{LastingTemporary, TemporaryStorage};
+use super::open_scope::{OpenScope, ScopeKind};
 use super::value_results::ValueResults;
 use crate::core::BindingId;
-use crate::types::{TypedBlock, TypedExpr};
+use crate::types::{TypedBlock, TypedExpr, TypedExprKind};
 
 pub enum ScopeNote<'n> {
+    Bound(Vec<LastingTemporary<'n>>),
     Lasting(Vec<LastingTemporary<'n>>),
+    Extended(Vec<LastingTemporary<'n>>),
+    Repeated(&'n TypedBlock),
     Discarded(&'n TypedExpr),
     Joined(&'n TypedBlock),
     Lent(&'n TypedBlock, FxHashSet<BindingId>),
@@ -31,17 +35,20 @@ pub struct ScopeNotes {
     lasting: FxHashMap<*const TypedExpr, LastingHome>,
     forms: FxHashMap<*const TypedBlock, BlockForm>,
     discarded: FxHashSet<*const TypedExpr>,
+    repeated: FxHashSet<*const TypedExpr>,
 }
 
 impl ScopeNotes {
-    pub fn add(&mut self, note: ScopeNote<'_>, scope: usize) {
+    pub fn add(&mut self, note: ScopeNote<'_>, scope: &OpenScope<'_>) {
         match note {
-            ScopeNote::Lasting(temporaries) => {
-                for LastingTemporary { value, storage } in temporaries {
-                    let home = LastingHome { scope, storage };
-                    self.lasting.entry(value).or_insert(home);
+            ScopeNote::Bound(_) if scope.kind == ScopeKind::Joined => {}
+            ScopeNote::Bound(temporaries) | ScopeNote::Lasting(temporaries) => {
+                if let Some(owners) = scope.homes.owners {
+                    self.keep(temporaries, owners);
                 }
             }
+            ScopeNote::Extended(temporaries) => self.keep(temporaries, scope.homes.locals),
+            ScopeNote::Repeated(body) => self.repeat(body),
             ScopeNote::Discarded(value) => self.discard(value),
             ScopeNote::Joined(block) => self.form(block, BlockForm::Joined),
             ScopeNote::Lent(block, lent) => self.form(block, BlockForm::Lent(lent)),
@@ -52,12 +59,42 @@ impl ScopeNotes {
         self.lasting.get(&ptr::from_ref(temporary)).copied()
     }
 
+    pub fn names(&self, value: &TypedExpr) -> bool {
+        (self.home_of(value)).is_some_and(|home| home.storage == TemporaryStorage::Owner)
+    }
+
     pub fn form_of(&self, block: &TypedBlock) -> Option<BlockForm> {
         self.forms.get(&ptr::from_ref(block)).cloned()
     }
 
     pub fn discards(&self, value: &TypedExpr) -> bool {
         self.discarded.contains(&ptr::from_ref(value))
+    }
+
+    pub fn repeats_after(&self, tail: &TypedExpr) -> bool {
+        self.repeated.contains(&ptr::from_ref(tail))
+    }
+
+    fn keep(&mut self, temporaries: Vec<LastingTemporary<'_>>, scope: usize) {
+        for LastingTemporary { value, storage } in temporaries {
+            let home = LastingHome { scope, storage };
+            self.lasting.entry(value).or_insert(home);
+        }
+    }
+
+    fn repeat(&mut self, body: &TypedBlock) {
+        if let Some(tail) = body.tail() {
+            self.repeat_tail(tail);
+        }
+    }
+
+    fn repeat_tail(&mut self, tail: &TypedExpr) {
+        self.repeated.insert(ptr::from_ref(tail));
+        if let TypedExprKind::Control(control) = &tail.kind {
+            for result in control.results() {
+                self.repeat_tail(result);
+            }
+        }
     }
 
     fn form(&mut self, block: &TypedBlock, form: BlockForm) {

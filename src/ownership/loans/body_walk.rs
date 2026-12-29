@@ -10,10 +10,11 @@ use super::closure::Closure;
 use super::closure_captures::ClosureCaptures;
 use super::coerced_results::CoercedResults;
 use super::control_walk::ControlWalk;
-use super::drop_scopes::{DropScopes, ScopeForm};
+use super::drop_scopes::DropScopes;
 use super::expression_walk::ExpressionWalk;
 use super::held_value::HeldValue;
 use super::holdings::Holdings;
+use super::lambda_walk::LambdaWalk;
 use super::lending::Lending;
 use super::lent_extent::LentExtent;
 use super::lent_temporary::LentTemporary;
@@ -22,6 +23,7 @@ use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_walk::LoopWalk;
 use super::next_turn::NextTurn;
+use super::owner_placement::OwnerPlacement;
 use super::point_id::PointId;
 use super::struct_update::StructUpdate;
 use super::update_walk::UpdateWalk;
@@ -29,8 +31,8 @@ use super::walked::Walked;
 use crate::core::{BindingId, ReferenceKind};
 use crate::source::Span;
 use crate::types::{
-    PassedCall, TypedBlock, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
-    TypedLeaf, TypedStructExpr,
+    PassedCall, TypedBlock, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedStructExpr,
 };
 
 pub struct BodyWalk<'w> {
@@ -60,21 +62,17 @@ impl<'w> BodyWalk<'w> {
     }
 
     pub fn walk_function(
-        self,
+        mut self,
         definition: &TypedDefinition,
         lambda: &'w TypedLambda,
     ) -> BodyFacts<'w> {
-        Self {
-            next_turn: Some(NextTurn::of(definition, lambda)),
-            ..self
-        }
-        .walk(lambda)
+        self.next_turn = Some(NextTurn::of(definition, lambda));
+        let tail = LambdaWalk::new(&mut self, lambda).function(definition.binding);
+        self.builder.into_facts(tail.held, self.closures)
     }
 
     pub fn walk(mut self, lambda: &'w TypedLambda) -> BodyFacts<'w> {
-        let form = ScopeForm::of_block(&lambda.body, self.rules);
-        self.builder.scopes().enter(form);
-        let tail = BlockWalk::new(&mut self).items(&lambda.body, PointId::ENTRY);
+        let tail = LambdaWalk::new(&mut self, lambda).closure();
         self.builder.into_facts(tail.held, self.closures)
     }
 
@@ -190,18 +188,11 @@ impl<'w> BodyWalk<'w> {
     fn lent_without_its_borrows(&mut self, value: &'w TypedExpr) -> Option<LentTemporary<'w>> {
         if self.rules.borrow_holding_types().include(&value.ty) {
             None
-        } else if self.builder.scopes().names(value) {
+        } else if self.builder.scopes().notes().names(value) {
             Some(LentTemporary::named(value))
         } else {
             LentTemporary::owning(value)
         }
-    }
-
-    fn may_lift_temporaries(&self, expr: &TypedExpr) -> bool {
-        matches!(
-            expr.kind,
-            TypedExprKind::Call(..) | TypedExprKind::Control(TypedControl::Block(_))
-        ) && self.rules.borrow_holding_types().include(&expr.ty)
     }
 
     fn dereferenced(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
@@ -263,11 +254,10 @@ impl<'w> BodyWalk<'w> {
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        if self.may_lift_temporaries(expr)
-            && let Some(note) = self.rules.drops().notes_of(expr)
-        {
-            self.builder.scopes().note(note);
-        }
+        OwnerPlacement::new(self).walk(expr, at)
+    }
+
+    fn unscoped(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.expr_holding(expr, at);
         if walked.holds_nothing() {
             walked

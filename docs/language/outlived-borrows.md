@@ -22,6 +22,11 @@ A `loop` keeps a temporary that Rust extends to the `let` of a first value, as i
 
 A sole `match` arm that always matches emits a `let`, so a temporary of the matched value is dropped before the arm runs, as in `(match (shown (as-str (str "Zoe"))) (name ...))`, unless Rust extends it to that `let`, as in `(match (ref (str "Zoe")) (name ...))`.
 
+The value of a `match` and the last step of a function or a `loop` that repeats declare no `owner` around them, so an `owner` that they need is dropped with the value, as in each of these errors:
+
+- `(match (split (shown (as-str (str "Zoe"))) ",") (parts (println (count parts))))`
+- `(match (some (longer (shown (as-str (str "Zoe"))) "z")) ((some q) (println q)) (none (println 1)))`
+
 A name that a `match` arm binds is dropped at the end of its arm.
 
 When the emitted Rust declares that name before its statement, as `docs/language/loans.md` says, the name lives until the end of the statement or as long as the `local` that the statement binds. So `(println (match (str "tt") (y (shown (as-str y)))))` runs, and `(push! seen (match (str "tt") (y (shown (as-str y)))))` with a later `(len seen)` is an error.
@@ -67,6 +72,8 @@ rustc checks these borrows, and `check` does not follow them:
 - a borrow of a temporary in the value of a `def`, when a template that binds its arguments takes the borrow and no block of that value holds the call, as in `(def size (len (longer (shown (as-str (str "Zoe"))) "z")))`
 - a borrow of a value built only from literals that a closure bound by a `local` gives to another `local`, as in `(local kept (id-in (->held :id 1)))`, when the block does not give `kept` to the code around it
 - a borrow stored through a `local` that holds a `mut` borrow
+- a borrow of a temporary or of another `local`, when a template that binds its arguments takes the borrow and gives its result to a closure bound by a `local`, as in `(g (longer (as-str (str "Zoe")) "z"))` with `(local g (fn ((s (ref str))) s))`
+- a borrow of a temporary in a `local` with a written type, when the value calls a template that binds its arguments and whose text ends in a method call without arguments, such as `{1}.trim_start_matches({0}).trim()`, and a block gives that `local` to the code around it
 - a borrow that `collect` puts in the vector it builds
 - a borrow that a struct in a `local` held before a `set!` replaced the struct, which rustc still counts
 - a borrow in a part, such as `(second both)`, of a value that holds several borrows side by side
@@ -76,4 +83,4 @@ rustc checks these borrows, and `check` does not follow them:
 - a borrow read from a field of a struct that the same expression builds, inside another such read, when a block of several steps binds it to a `local` and gives that `local` to another, as in `(local kept (do (println "x") (local lent (:lent (->holder :lent (:lent (->holder :lent (ref (->held :id (len "ab")))))))) lent))`
 - a borrow that one parameter lends to another in a function that also stores into the lending parameter
 
-A closure in one of the cases that `docs/language/closure-results.md` lists needs a borrow that outlives the function, so its call gets `L0512` instead.
+A closure in one of the cases that `docs/language/closure-results.md` lists needs a borrow that outlives the function, so a call that gives it a shorter borrow gets `L0512` instead, unless the borrow is in the list above.

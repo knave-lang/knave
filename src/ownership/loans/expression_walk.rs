@@ -7,6 +7,8 @@ use crate::types::{TypedBlock, TypedExpr, TypedExprKind, TypedStructExpr};
 pub trait ExpressionWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked;
 
+    fn unscoped(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked;
+
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked;
 
     fn rules(&self) -> &'w LoanRules<'w>;

@@ -4,24 +4,15 @@ use super::arm_exit::ArmExit;
 use super::holdings::Holdings;
 use super::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use super::loan_id::LoanId;
-use super::loan_rules::LoanRules;
+use super::new_scope::NewScope;
+use super::open_scope::{OpenScope, ScopeKind};
 use super::point_id::PointId;
 use super::scope_ending::{DroppedStorage, HeldTemporary, ScopeEnding};
-use super::scope_notes::{BlockForm, LastingHome, ScopeNote, ScopeNotes};
+use super::scope_form::ScopeForm;
+use super::scope_notes::{LastingHome, ScopeNote, ScopeNotes};
 use super::walked::Walked;
 use crate::core::BindingId;
-use crate::types::{TypedArm, TypedBinder, TypedBlock, TypedExpr, TypedMatch};
-
-pub enum ScopeForm<'f> {
-    Statement,
-    Operand,
-    Binding,
-    Block {
-        block: &'f TypedBlock,
-        gives_a_borrow: bool,
-    },
-    Turns,
-}
+use crate::types::{TypedArm, TypedBinder, TypedExpr, TypedMatch};
 
 pub enum LeftValue<'v> {
     Unused,
@@ -45,30 +36,6 @@ pub struct DropScopes<'w> {
     notes: ScopeNotes,
     kept: FxHashSet<BindingId>,
     left: LeftScopes<'w>,
-}
-
-#[derive(Default)]
-struct OpenScope<'w> {
-    homes: StorageHomes,
-    lent: FxHashSet<BindingId>,
-    dropped: DroppedStorage<'w>,
-    kind: ScopeKind,
-}
-
-#[derive(Clone, Copy, Default)]
-struct StorageHomes {
-    locals: usize,
-    temporaries: usize,
-    owners: usize,
-    kept: usize,
-}
-
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-enum ScopeKind {
-    #[default]
-    Plain,
-    Joined,
-    Turns,
 }
 
 impl<'v> From<Option<&'v TypedExpr>> for LeftValue<'v> {
@@ -106,62 +73,35 @@ impl<'w> From<DropScopes<'w>> for LeftScopes<'w> {
     }
 }
 
-impl<'f> ScopeForm<'f> {
-    pub fn of_block(block: &'f TypedBlock, rules: &LoanRules<'_>) -> Self {
-        let gives_a_borrow =
-            (block.tail()).is_some_and(|tail| rules.borrow_holding_types().include(&tail.ty));
-        Self::Block {
-            block,
-            gives_a_borrow,
-        }
-    }
-}
-
 impl<'w> DropScopes<'w> {
     pub fn note(&mut self, note: ScopeNote<'_>) {
-        let home = self.innermost().homes.owners;
-        self.notes.add(note, home);
+        self.notes.add(note, OpenScope::innermost(&self.open));
+    }
+
+    pub fn notes(&self) -> &ScopeNotes {
+        &self.notes
     }
 
     pub fn enter(&mut self, form: ScopeForm<'_>) {
-        let scope = match form {
-            ScopeForm::Binding if self.innermost().kind == ScopeKind::Joined => self.joined(),
-            ScopeForm::Statement => self.leading_statement(),
-            ScopeForm::Operand | ScopeForm::Binding => self.statement(),
-            ScopeForm::Block {
-                block,
-                gives_a_borrow,
-            } => {
-                let mut scope = self.block_scope(block);
-                if gives_a_borrow && self.innermost().kind != ScopeKind::Turns {
-                    scope.homes.kept = self.innermost().homes.kept;
-                }
-                scope
-            }
-            ScopeForm::Turns => self.block(ScopeKind::Turns),
-        };
+        let scope = NewScope::within(&self.open, &self.notes).of(form);
         self.open.push(scope);
     }
 
     pub fn declare(&mut self, local: &'w TypedBinder) {
-        let block = self.innermost().homes.locals;
+        let block = OpenScope::innermost(&self.open).homes.locals;
         let home = if self.kept.contains(&local.binding) {
-            self.innermost().homes.kept
+            OpenScope::innermost(&self.open).homes.kept
         } else if self.open[block].lent.contains(&local.binding) {
-            self.open[block].homes.owners
+            self.open[block].homes.owners.unwrap_or(block)
         } else {
             block
         };
         self.open[home].dropped.locals.push(local);
     }
 
-    pub fn names(&self, value: &TypedExpr) -> bool {
-        (self.notes.home_of(value)).is_some_and(|home| home.storage == TemporaryStorage::Owner)
-    }
-
     pub fn hold(&mut self, value: &'w TypedExpr, loan: LoanId) {
         let home = (self.notes.home_of(value)).unwrap_or(LastingHome {
-            scope: self.innermost().homes.temporaries,
+            scope: OpenScope::innermost(&self.open).homes.temporaries,
             storage: TemporaryStorage::Unnamed,
         });
         let temporary = LastingTemporary {
@@ -227,64 +167,6 @@ impl<'w> DropScopes<'w> {
                 dropped,
                 carried,
             });
-        }
-    }
-
-    fn innermost(&self) -> &OpenScope<'w> {
-        self.open.last().expect("the root scope stays open")
-    }
-
-    fn leading_statement(&self) -> OpenScope<'w> {
-        let mut statement = self.statement();
-        statement.homes.kept = self.open.len();
-        statement.homes.owners = self.innermost().homes.locals;
-        statement
-    }
-
-    fn block_scope(&self, block: &TypedBlock) -> OpenScope<'w> {
-        match self.notes.form_of(block) {
-            Some(BlockForm::Joined) => self.joined(),
-            Some(BlockForm::Lent(lent)) => self.lent_block(lent),
-            None => self.block(ScopeKind::Plain),
-        }
-    }
-
-    fn statement(&self) -> OpenScope<'w> {
-        OpenScope {
-            homes: StorageHomes {
-                temporaries: self.open.len(),
-                ..self.innermost().homes
-            },
-            ..OpenScope::default()
-        }
-    }
-
-    fn joined(&self) -> OpenScope<'w> {
-        OpenScope {
-            homes: self.innermost().homes,
-            kind: ScopeKind::Joined,
-            ..OpenScope::default()
-        }
-    }
-
-    fn lent_block(&self, lent: FxHashSet<BindingId>) -> OpenScope<'w> {
-        let mut block = self.block(ScopeKind::Plain);
-        block.homes.owners = self.innermost().homes.owners;
-        block.lent = lent;
-        block
-    }
-
-    fn block(&self, kind: ScopeKind) -> OpenScope<'w> {
-        let own = self.open.len();
-        OpenScope {
-            homes: StorageHomes {
-                locals: own,
-                temporaries: own,
-                owners: own,
-                kept: own,
-            },
-            kind,
-            ..OpenScope::default()
         }
     }
 }

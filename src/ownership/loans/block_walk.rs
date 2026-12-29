@@ -1,10 +1,11 @@
-use super::drop_scopes::{DropScopes, LeftValue, ScopeForm};
+use super::drop_scopes::{DropScopes, LeftValue};
 use super::expression_walk::ExpressionWalk;
 use super::moved_value::MovedValue;
 use super::point_id::PointId;
+use super::scope_form::ScopeForm;
 use super::scope_notes::ScopeNote;
 use super::walked::Walked;
-use crate::types::{TypedBinder, TypedBlock, TypedBodyItem, TypedExpr};
+use crate::types::{TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda};
 
 pub struct BlockWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -28,9 +29,44 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
         (block.items.iter().enumerate()).fold(Walked::at(at), |walked, (position, item)| match item
         {
             TypedBodyItem::Let(binder, value) => self.bound(binder, value, walked.end),
-            TypedBodyItem::Expr(value) if position == last => self.walk.expr(value, walked.end),
+            TypedBodyItem::Expr(value) if position == last => self.tail(value, walked.end),
             TypedBodyItem::Expr(value) => self.statement(value, walked.end),
         })
+    }
+
+    pub fn statement_or_items(&mut self, block: &'w TypedBlock, at: PointId) -> Walked {
+        match block.items.as_slice() {
+            [TypedBodyItem::Expr(only)] => self.tail_statement(only, at),
+            _ => self.items(block, at),
+        }
+    }
+
+    pub fn unlifted(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
+        self.scopes().enter(ScopeForm::Unlifted);
+        let walked = self.walk.expr(value, at);
+        self.scopes().leave(&walked, LeftValue::Of(value));
+        walked
+    }
+
+    fn tail(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
+        if Self::is_written_into_the_block(value) {
+            self.unlifted(value, at)
+        } else {
+            self.tail_statement(value, at)
+        }
+    }
+
+    fn is_written_into_the_block(value: &TypedExpr) -> bool {
+        matches!(&value.kind, TypedExprKind::Call(callee, _)
+            if TypedLambda::inlinable_literal(callee).is_some())
+    }
+
+    fn tail_statement(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
+        if self.scopes().notes().repeats_after(value) {
+            self.unlifted(value, at)
+        } else {
+            self.walk.expr(value, at)
+        }
     }
 
     fn statement(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
@@ -42,7 +78,7 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
     }
 
     fn bound(&mut self, binder: &'w TypedBinder, value: &'w TypedExpr, at: PointId) -> Walked {
-        for note in self.walk.rules().drops().notes_of_a_local(value) {
+        for note in self.walk.rules().drops().notes().of_a_local(value) {
             self.scopes().note(note);
         }
         self.scopes().enter(ScopeForm::Binding);

@@ -28,6 +28,10 @@ impl<'e> TailCalls<'e> {
         &self.calls
     }
 
+    pub fn repeat(&self) -> bool {
+        !self.calls.is_empty()
+    }
+
     pub fn include(&self, arguments: &[TypedArgument]) -> bool {
         self.calls.iter().any(|call| std::ptr::eq(*call, arguments))
     }

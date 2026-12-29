@@ -1,4 +1,5 @@
 use super::argument_passing::{PassedArgument, Passing};
+use super::block_walk::BlockWalk;
 use super::body_builder::BodyBuilder;
 use super::expression_walk::ExpressionWalk;
 use super::holdings::Holdings;
@@ -7,12 +8,14 @@ use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::stored_references::StoredReferences;
 use super::walked::Walked;
+use crate::core::DeferredArguments;
 use crate::types::{Borrow, TypedArgument};
 
 pub struct ArgumentValues<'w> {
     arguments: &'w [TypedArgument],
     passings: Vec<&'static dyn Passing>,
     stored: StoredReferences<'w>,
+    deferred: Option<DeferredArguments>,
 }
 
 pub struct EvaluatedArguments {
@@ -30,7 +33,12 @@ impl<'w> ArgumentValues<'w> {
             arguments,
             passings,
             stored,
+            deferred: None,
         }
+    }
+
+    pub fn deferring(self, deferred: Option<DeferredArguments>) -> Self {
+        Self { deferred, ..self }
     }
 
     pub fn evaluate(&self, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> EvaluatedArguments {
@@ -44,12 +52,19 @@ impl<'w> ArgumentValues<'w> {
                 Some(passing) if passing.takes_the_place() => {
                     walk.place_root(&argument.value, evaluated.end)
                 }
+                _ if self.defer(position) => {
+                    BlockWalk::new(walk).unlifted(&argument.value, evaluated.end)
+                }
                 _ => walk.expr(&argument.value, evaluated.end),
             };
             evaluated.end = walked.end;
             evaluated.held.push(walked.held);
         }
         evaluated
+    }
+
+    fn defer(&self, position: usize) -> bool {
+        (self.deferred.as_ref()).is_some_and(|deferred| deferred.defers(position))
     }
 
     pub fn pass(

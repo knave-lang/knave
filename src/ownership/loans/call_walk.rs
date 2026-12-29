@@ -64,7 +64,8 @@ impl<'c, 'w> CallWalk<'c, 'w> {
             self.site.call().arguments,
             passings,
             rules.stored_references(),
-        );
+        )
+        .deferring(rules.drops().calls().deferred_by(self.site.call().callee));
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, self.walk.builder(), point);

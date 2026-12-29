@@ -1,0 +1,263 @@
+(def longer
+  (rust "if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}"
+    (where ('t)
+      (fn ((ref 't str) (ref 't str))
+        (ref 't str)))))
+
+(defn shown ((name (ref str))) name)
+
+(def gathered
+  (rust "{1}.chain({0}).collect::<Vec<{a}>>()"
+    (where (a)
+      (fn ((iterator a) (iterator a)) (vec a)))))
+
+(defn stored! ((seen (mut (vec int)))
+               (name (ref str))
+               (n int))
+  (push! seen n)
+  (len name))
+
+(defn same (value) value)
+
+(defn parts-of-a-local-in-a-sure-match ()
+  (local own (str "Zoe,Di"))
+  (match (split (shown (as-str own)) ",")
+    (q (println (count q)))))
+
+(defn parts-of-a-local-as-a-first-value-of-a-loop ()
+  (local own (str "Zoe,Di"))
+  (loop (i 0
+         q (split (shown (as-str own)) ","))
+    (if (< i 1)
+      (recur (+ i 1) q)
+      (println (count q)))))
+
+(defn parts-of-a-local-in-an-argument-of-a-called-literal ()
+  (local own (str "Zoe,Di"))
+  ((fn (q) (println (count q)))
+   (split (shown (as-str own)) ",")))
+
+(defn template-of-a-local-in-a-sure-match ()
+  (local own (str "Zoe,Di"))
+  (match (longer (shown (as-str own)) "z")
+    (q (println q))))
+
+(defn template-of-a-local-as-a-first-value-of-a-loop ()
+  (local own (str "Zoe,Di"))
+  (loop (i 0
+         q (longer (shown (as-str own)) "z"))
+    (if (< i 1)
+      (recur (+ i 1) q)
+      (println q))))
+
+(defn template-of-a-local-in-an-argument-of-a-called-literal ()
+  (local own (str "Zoe,Di"))
+  ((fn (q) (println q))
+   (longer (shown (as-str own)) "z")))
+
+(defn function-of-a-local-in-a-sure-match ()
+  (local own (str "Zoe,Di"))
+  (match (shown (longer (as-str own) "z"))
+    (q (println q))))
+
+(defn function-of-a-local-as-a-first-value-of-a-loop ()
+  (local own (str "Zoe,Di"))
+  (loop (i 0
+         q (shown (longer (as-str own) "z")))
+    (if (< i 1)
+      (recur (+ i 1) q)
+      (println q))))
+
+(defn function-of-a-local-in-an-argument-of-a-called-literal ()
+  (local own (str "Zoe,Di"))
+  ((fn (q) (println q))
+   (shown (longer (as-str own) "z"))))
+
+(defn loop-in-an-argument ()
+  (println (loop (i 0
+                  name (longer (shown (as-str (str "Zoe")))
+                               "z"))
+             (if (< i 1)
+               (recur (+ i 1) name)
+               (len name)))))
+
+(defn loop-before-another-form ()
+  (loop (i 0
+         name (longer (shown (as-str (str "Zoe")))
+                      "z"))
+    (if (< i 1)
+      (recur (+ i 1) name)
+      (println name)))
+  (println "after"))
+
+(defn loop-in-a-branch ()
+  (if (> (len "mm") 1)
+    (loop (i 0
+           name (longer (shown (as-str (str "Zoe")))
+                        "z"))
+      (if (< i 1)
+        (recur (+ i 1) name)
+        (println name)))
+    (println "none")))
+
+(defn loop-in-a-local ()
+  (local size
+    (loop (i 0
+           name (longer (shown (as-str (str "Zoe")))
+                        "z"))
+      (if (< i 1)
+        (recur (+ i 1) name)
+        (len name))))
+  (println size))
+
+(defn called-literal-in-an-argument ()
+  (println ((fn (name) (len name))
+            (longer (shown (as-str (str "Zoe")))
+                    "z"))))
+
+(defn loop-that-is-a-whole-arm ()
+  (match (some 1)
+    ((some _)
+     (loop (i 0
+            name (longer (shown (as-str (str "Zoe")))
+                         "z"))
+       (if (< i 1)
+         (recur (+ i 1) name)
+         (println name))))
+    (none (println "none"))))
+
+(defn loop-that-is-a-whole-closure ()
+  (local size
+    (fn ()
+      (loop (i 0
+             name (longer (shown (as-str (str "Zoe")))
+                          "z"))
+        (if (< i 1)
+          (recur (+ i 1) name)
+          (len name)))))
+  (println (size)))
+
+(defn match-in-a-local ()
+  (local name
+    (match (longer (shown (as-str (str "Zoe")))
+                   "z")
+      (kept (println "kept") kept)))
+  (println name))
+
+(defn parts-in-a-refutable-match ()
+  (match (some (split (shown (as-str (str "Zoe,Di")))
+                      ","))
+    ((some parts) (println (count parts)))
+    (none (println "none"))))
+
+(defn form-inside-a-loop ()
+  (loop (i 0)
+    (println (len (longer (shown (as-str (str "Zoe")))
+                          "z")))
+    (if (< i 1) (recur (+ i 1)) (println i))))
+
+(defn argument-moved-before-a-matched-call ()
+  (local seen (vec 1))
+  (match (stored! seen
+                  (longer (shown (as-str (str "Zoe")))
+                          "z")
+                  (len seen))
+    (n (println n))))
+
+(defn argument-moved-before-a-closure-call ()
+  (local total 0)
+  (local add
+    (fn ((name (ref str)) (n int))
+      (set! total (+ total n))
+      (+ n (len name))))
+  (match (add (longer (shown (as-str (str "Zoe")))
+                      "z")
+              (add "a" 1))
+    (n (println n))))
+
+(defn call-with-a-written-type ()
+  (println (len (do
+                  (local (name (ref str))
+                    (same (longer (shown (as-str (str "Zoe")))
+                                  "z")))
+                  name))))
+
+(defn temporary-with-a-written-type ()
+  (println (do
+             (local (name (ref str))
+               (as-str (str "Zoe")))
+             name)))
+
+(defn local-of-a-written-type ()
+  (local kept
+    (do
+      (local (name (ref str))
+        (as-str (str "Zoe")))
+      name))
+  (println kept))
+
+(defn local-of-two-written-types ()
+  (local kept
+    (do
+      (local (outer (ref str))
+        (do
+          (local (name (ref str))
+            (as-str (str "Zoe")))
+          name))
+      outer))
+  (println kept))
+
+(defn gathered-with-a-written-type ()
+  (println (len (do
+                  (local (names (vec (ref str)))
+                    (gathered (split (shown (as-str (str "Zoe,Di")))
+                                     ",")
+                              (split "a" ",")))
+                  names))))
+
+(defn called-literal-gives-the-borrow ()
+  (println (len ((fn (name) (println "given") name)
+                 (longer (as-str (str "Zoe")) "z")))))
+
+(defn loop-gives-the-borrow ()
+  (println (len (loop (i 0
+                       name (shown (longer (as-str (str "Zoe")) "z")))
+                  (if (< i 1) (recur (+ i 1) name) name)))))
+
+(defn condition ()
+  (if (> (len (longer (shown (as-str (str "Zoe")))
+                      "z"))
+         1)
+    (println "long")
+    (println "short")))
+
+(defn main ()
+  (parts-of-a-local-in-a-sure-match)
+  (parts-of-a-local-as-a-first-value-of-a-loop)
+  (parts-of-a-local-in-an-argument-of-a-called-literal)
+  (template-of-a-local-in-a-sure-match)
+  (template-of-a-local-as-a-first-value-of-a-loop)
+  (template-of-a-local-in-an-argument-of-a-called-literal)
+  (function-of-a-local-in-a-sure-match)
+  (function-of-a-local-as-a-first-value-of-a-loop)
+  (function-of-a-local-in-an-argument-of-a-called-literal)
+  (loop-in-an-argument)
+  (loop-before-another-form)
+  (loop-in-a-branch)
+  (loop-in-a-local)
+  (called-literal-in-an-argument)
+  (loop-that-is-a-whole-arm)
+  (loop-that-is-a-whole-closure)
+  (match-in-a-local)
+  (parts-in-a-refutable-match)
+  (form-inside-a-loop)
+  (argument-moved-before-a-matched-call)
+  (argument-moved-before-a-closure-call)
+  (call-with-a-written-type)
+  (temporary-with-a-written-type)
+  (local-of-a-written-type)
+  (local-of-two-written-types)
+  (gathered-with-a-written-type)
+  (called-literal-gives-the-borrow)
+  (loop-gives-the-borrow)
+  (condition))

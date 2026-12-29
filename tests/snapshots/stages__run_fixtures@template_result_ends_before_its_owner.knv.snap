@@ -1,0 +1,39 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_result_ends_before_its_owner.knv
+---
+2
+2
+2
+Zoe,Di
+Zoe,Di
+Zoe,Di
+Zoe,Di
+Zoe,Di
+Zoe,Di
+3
+Zoe
+after
+Zoe
+3
+3
+Zoe
+3
+kept
+Zoe
+2
+3
+3
+1
+3
+5
+3
+Zoe
+Zoe
+Zoe
+3
+given
+3
+3
+long

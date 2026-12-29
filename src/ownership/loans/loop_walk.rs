@@ -1,13 +1,14 @@
 use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
-use super::drop_scopes::{DropScopes, EndedScopes, LeftValue, ScopeForm};
+use super::drop_scopes::{DropScopes, EndedScopes, LeftValue};
 use super::expression_walk::ExpressionWalk;
 use super::extended_temporaries::ExtendedTemporaries;
 use super::holdings::Holdings;
 use super::point_id::PointId;
+use super::scope_form::ScopeForm;
 use super::scope_notes::ScopeNote;
 use super::walked::Walked;
-use crate::types::{TypedArgument, TypedBinder, TypedLambda};
+use crate::types::{TailCalls, TypedArgument, TypedBinder, TypedLambda};
 
 pub struct LoopWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -25,6 +26,9 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         at: PointId,
     ) -> Walked {
         self.scopes().enter(ScopeForm::Turns);
+        if TailCalls::of(None, lambda).repeat() {
+            self.scopes().note(ScopeNote::Repeated(&lambda.body));
+        }
         let started = self.started(lambda, arguments, at);
         let head = self.walk.builder().join(&[started]);
         self.walk.builder().loops().enter(head, &lambda.params);
@@ -42,7 +46,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
     ) -> PointId {
         for argument in arguments {
             let extended = ExtendedTemporaries::of(&argument.value, self.walk.rules());
-            self.scopes().note(ScopeNote::Lasting(extended));
+            self.scopes().note(ScopeNote::Extended(extended));
         }
         self.scopes().enter(ScopeForm::Operand);
         let started = self.bound(&lambda.params, arguments, at);

@@ -1,0 +1,199 @@
+(def longer
+  (rust "if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}"
+    (where ('t)
+      (fn ((ref 't str) (ref 't str))
+        (ref 't str)))))
+
+(defn shown ((name (ref str))) name)
+
+(def counted-or
+  (rust "{0}.unwrap_or_else(|| {1})"
+    (fn ((option int) int) int)))
+
+(def latter
+  (rust "std::cmp::max({1}, {0})"
+    (where ('t)
+      (fn ((ref 't str) (ref 't str))
+        (ref 't str)))))
+
+(defn kept! ((seen (mut (vec int)))
+             (name (ref str))
+             (n int))
+  (push! seen n)
+  name)
+
+(def size-in-a-def
+  (match (longer (shown (as-str (str "Zoe")))
+                 "z")
+    (name (len name))))
+
+(defn kept-last! ((seen (mut (vec int)))
+                  (n int)
+                  (name (ref str)))
+  (push! seen n)
+  name)
+
+(defn refutable-match ()
+  (match (some (longer (shown (as-str (str "Zoe")))
+                       "z"))
+    ((some name) (println name))
+    (none (println "none"))))
+
+(defn value-of-a-match-read-at-once ()
+  (match (len (longer (shown (as-str (str "Zoe")))
+                      "z"))
+    (0 (println "none"))
+    (n (println n))))
+
+(defn match-after-another-form ()
+  (println "x")
+  (println (match (longer (shown (as-str (str "Zoe")))
+                          "z")
+             (name (len name)))))
+
+(defn loop-at-the-end-of-an-arm ()
+  (match (some 1)
+    ((some n)
+     (println n)
+     (loop (i 0
+            name (longer (shown (as-str (str "Zoe")))
+                         "z"))
+       (if (< i 1)
+         (recur (+ i 1) name)
+         (println name))))
+    (none (println "none"))))
+
+(defn exit-of-a-loop ()
+  (loop (i 0)
+    (if (< i 1)
+      (recur (+ i 1))
+      (println (len (longer (shown (as-str (str "Zoe")))
+                            "z"))))))
+
+(defn block-at-the-exit-of-a-loop ()
+  (loop (i 0)
+    (if (< i 1)
+      (recur (+ i 1))
+      (do
+        (println "x")
+        (println (len (longer (shown (as-str (str "Zoe")))
+                              "z")))))))
+
+(defn arm-at-the-exit-of-a-loop ()
+  (loop (i 0)
+    (match (- 1 i)
+      (0
+       (println (len (longer (shown (as-str (str "Zoe")))
+                             "z"))))
+      (_ (recur (+ i 1))))))
+
+(defn test-of-a-loop ()
+  (loop (i 0)
+    (if (< i
+           (len (longer (shown (as-str (str "Zoe")))
+                        "z")))
+      (recur (+ i 1))
+      (println i))))
+
+(defn number-of-a-recur ()
+  (loop (i 0)
+    (if (< i 1)
+      (recur (+ i
+                (len (longer (shown (as-str (str "Zoe")))
+                             "z"))))
+      (println i))))
+
+(defn exit-of-a-repeated-function ((i int))
+  (if (< i 1)
+    (exit-of-a-repeated-function (+ i 1))
+    (len (longer (shown (as-str (str "Zoe")))
+                 "z"))))
+
+(defn exit-of-a-repeated-closure ()
+  (local size
+    (fn ((n int))
+      (if (< n 1)
+        (recur (+ n 1))
+        (len (longer (shown (as-str (str "Zoe")))
+                     "z")))))
+  (println (size 0)))
+
+(defn argument-moved-before-its-call ()
+  (local seen (vec 1))
+  (println (len (kept! seen
+                       (shown (as-str (str "Zoe")))
+                       (len seen)))))
+
+(defn local-with-a-written-type ()
+  (println (len (do
+                  (local (name (ref str))
+                    (longer (shown (as-str (str "Zoe")))
+                            "z"))
+                  name))))
+
+(defn branch-with-a-written-type ()
+  (println (len (do
+                  (local (name (ref str))
+                    (if (> (len "mm") 1)
+                      (longer (shown (as-str (str "Zoe")))
+                              "z")
+                      "none"))
+                  name))))
+
+(defn called-literal-with-a-written-type ()
+  (println (len (do
+                  (local (name (ref str))
+                    ((fn (q) (println "x") q)
+                     (longer (shown (as-str (str "Zoe")))
+                             "z")))
+                  name))))
+
+(defn path-call-with-a-written-type ()
+  (println (len (do
+                  (local (name (ref str))
+                    (latter (shown (as-str (str "Zoe")))
+                            "z"))
+                  name))))
+
+(defn written-type-in-an-argument-of-a-called-literal ()
+  (println ((fn (q) (println "x") (len q))
+            (do
+              (local (name (ref str))
+                (as-str (str "Zoe")))
+              name))))
+
+(defn written-type-in-a-moved-argument ()
+  (local seen (vec 1))
+  (println (kept-last! seen
+                       (len seen)
+                       (do
+                         (local (name (ref str))
+                           (as-str (str "Zoe")))
+                         name))))
+
+(defn argument-run-in-a-closure ()
+  (println (counted-or none
+                       (len (longer (shown (as-str (str "Zoe")))
+                                    "z")))))
+
+(defn main ()
+  (refutable-match)
+  (value-of-a-match-read-at-once)
+  (match-after-another-form)
+  (loop-at-the-end-of-an-arm)
+  (exit-of-a-loop)
+  (block-at-the-exit-of-a-loop)
+  (arm-at-the-exit-of-a-loop)
+  (test-of-a-loop)
+  (number-of-a-recur)
+  (println (exit-of-a-repeated-function 0))
+  (exit-of-a-repeated-closure)
+  (argument-moved-before-its-call)
+  (local-with-a-written-type)
+  (branch-with-a-written-type)
+  (called-literal-with-a-written-type)
+  (path-call-with-a-written-type)
+  (written-type-in-an-argument-of-a-called-literal)
+  (written-type-in-a-moved-argument)
+  (argument-run-in-a-closure)
+  (println size-in-a-def))

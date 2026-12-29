@@ -92,13 +92,19 @@ impl dyn Passing {
     ) -> Option<&'static dyn Passing> {
         match argument.borrow {
             Borrow::None => Some(<dyn Passing>::unadjusted(argument, rules)),
-            Borrow::Shared => Some(&Lends::SHARED),
-            Borrow::Mutable => Some(&Lends::MUTABLE),
-            Borrow::Reborrow => Some(<dyn Passing>::reborrowed(parameter)),
             Borrow::Deref(_) => Some(&Copies),
             Borrow::Collapse(_) => <dyn Passing>::collapsed(argument),
             Borrow::Passthrough => <dyn Passing>::through_reference(argument, parameter),
-            Borrow::Pending(_) => None,
+            _ => <dyn Passing>::lent(argument.borrow, parameter),
+        }
+    }
+
+    fn lent(borrow: Borrow, parameter: Option<&Type>) -> Option<&'static dyn Passing> {
+        match borrow {
+            Borrow::Shared => Some(&Lends::SHARED),
+            Borrow::Mutable => Some(&Lends::MUTABLE),
+            Borrow::Reborrow => Some(<dyn Passing>::reborrowed(parameter)),
+            _ => None,
         }
     }
 
@@ -450,6 +456,14 @@ mod tests {
             ["change `v`"]
         );
         assert_eq!(fixture.outcome_of(read, &argument).accesses, ["borrow `v`"]);
+    }
+
+    #[test]
+    fn a_value_passed_through_that_is_no_reference_has_no_known_passing() {
+        let fixture = PassingFixture::new();
+        let rules = LoanRules::from(LoanPremises::from(fixture.source.program()));
+        let argument = fixture.argument("v", Borrow::Passthrough);
+        assert!(<dyn Passing>::known(&argument, None, &rules).is_none());
     }
 
     #[test]

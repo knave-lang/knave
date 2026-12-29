@@ -24,6 +24,7 @@ mod drop_trait;
 mod early_drops;
 mod early_exit;
 mod effect_free_operator;
+mod enclosing_bodies;
 mod expr;
 mod expression_operators;
 mod expression_tree;
@@ -99,6 +100,7 @@ mod unnamed_part_path;
 mod wide_integer;
 mod writing_module;
 mod written_types;
+mod written_use;
 
 pub use access::Access;
 pub use argument_arrangement::ArgumentArrangement;

@@ -22,6 +22,12 @@ impl LocalDefinitions {
         bindings
     }
 
+    pub fn within(&mut self, value: &TypedExpr) -> Rc<FxHashSet<BindingId>> {
+        let mut bindings = FxHashSet::default();
+        self.expr(value, &mut bindings);
+        Rc::new(bindings)
+    }
+
     fn collect(&mut self, lambda: &TypedLambda) -> FxHashSet<BindingId> {
         let mut bindings = lambda.binders().map(|binder| binder.binding).collect();
         for expr in lambda.body.expressions() {

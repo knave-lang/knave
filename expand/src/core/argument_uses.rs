@@ -1,9 +1,11 @@
 use std::collections::BTreeSet;
 
+use super::enclosing_bodies::{EnclosingBodies, EnclosingBody};
 use super::lexeme::Lexeme;
 use super::placeholder_order::PlaceholderOrder;
 use super::template::ParsedTemplate;
 use super::template_lexemes::TemplateLexemes;
+use super::written_use::WrittenUse;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ArgumentUse {
@@ -11,180 +13,116 @@ pub enum ArgumentUse {
     Cloned,
     Unknown,
     Taken,
-    TakenInside,
-    TakenTwice,
+    TakenAgain,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SingleUse {
     Lent,
+    Cloned,
     Unknown,
     TakenAt(usize),
-    Cloned,
+    TakenAgain,
 }
 
-pub struct ArgumentUses<'t> {
-    template: &'t ParsedTemplate,
-    lexemes: Vec<Lexeme<'t>>,
+struct PlacedUse {
+    position: usize,
+    used: SingleUse,
+    may_run_again: bool,
 }
 
-impl<'t> ArgumentUses<'t> {
-    const REFERENCE: Lexeme<'static> = Lexeme::Symbol('&');
-    const MUTABLE: Lexeme<'static> = Lexeme::Word("mut");
-    const CLONE: [Lexeme<'static>; 2] = [Lexeme::Symbol('.'), Lexeme::Word("clone")];
-    const MOVE: Lexeme<'static> = Lexeme::Word("move");
-    const PARAMETERS: Lexeme<'static> = Lexeme::Symbol('|');
-    const GROUP_START: Lexeme<'static> = Lexeme::Symbol('(');
-    const GROUP_END: Lexeme<'static> = Lexeme::Symbol(')');
+pub struct ArgumentUses {
+    uses: Vec<PlacedUse>,
+    binds_arguments_first: bool,
+}
 
-    pub fn of(template: &'t ParsedTemplate) -> Self {
+impl ArgumentUses {
+    pub fn of(template: &ParsedTemplate, argument: usize) -> Self {
+        let lexemes = TemplateLexemes::of(template.pieces()).in_code;
+        let bodies = EnclosingBodies::of(&lexemes);
+        let is_borrowed = template.borrows(argument);
+        let uses = (0..lexemes.len())
+            .filter(|position| lexemes[*position] == Lexeme::Argument(argument))
+            .map(|position| {
+                let written = if is_borrowed {
+                    WrittenUse::Lent
+                } else {
+                    WrittenUse::at(position, &lexemes)
+                };
+                PlacedUse::new(position, written, &bodies.innermost_first(position))
+            })
+            .collect();
         Self {
-            template,
-            lexemes: TemplateLexemes::of(template.pieces()).in_code,
+            uses,
+            binds_arguments_first: PlaceholderOrder::of(template).repeats_or_reorders_arguments(),
         }
     }
 
-    pub fn strongest(&self, argument: usize) -> ArgumentUse {
-        if self.template.borrows(argument) {
-            return ArgumentUse::Lent;
+    pub fn may_evaluate_again(&self) -> bool {
+        !self.binds_arguments_first && self.uses.iter().any(|placed| placed.may_run_again)
+    }
+
+    pub fn strongest(&self) -> ArgumentUse {
+        if self.include(SingleUse::TakenAgain) {
+            return ArgumentUse::TakenAgain;
         }
-        let uses = self.uses_of(argument);
-        match Self::takers(&uses) {
-            0 => Self::strongest_without_a_taker(&uses),
-            1 if uses.contains(&SingleUse::Cloned) => ArgumentUse::TakenTwice,
-            1 if self.is_written_inside_a_moving_closure(argument) => ArgumentUse::TakenInside,
-            1 => ArgumentUse::Taken,
-            _ => ArgumentUse::TakenTwice,
+        match self.takers().first() {
+            Some(taker) if self.is_used_beside(*taker) => ArgumentUse::TakenAgain,
+            Some(_) => ArgumentUse::Taken,
+            None if self.include(SingleUse::Unknown) => ArgumentUse::Unknown,
+            None if self.include(SingleUse::Cloned) => ArgumentUse::Cloned,
+            None => ArgumentUse::Lent,
         }
     }
 
-    fn uses_of(&self, argument: usize) -> Vec<SingleUse> {
-        (self.positions_of(argument))
-            .map(|position| self.use_at(position))
+    fn include(&self, sought: SingleUse) -> bool {
+        self.uses.iter().any(|placed| placed.used == sought)
+    }
+
+    fn takers(&self) -> BTreeSet<usize> {
+        (self.uses.iter())
+            .filter_map(|placed| match placed.used {
+                SingleUse::TakenAt(taker) => Some(taker),
+                _ => None,
+            })
             .collect()
     }
 
-    fn positions_of(&self, argument: usize) -> impl Iterator<Item = usize> {
-        (0..self.lexemes.len())
-            .filter(move |position| self.lexemes[*position] == Lexeme::Argument(argument))
+    fn is_used_beside(&self, taker: usize) -> bool {
+        (self.uses.iter())
+            .filter(|placed| placed.used != SingleUse::TakenAt(taker))
+            .any(|placed| placed.used != SingleUse::Lent || placed.position > taker)
     }
+}
 
-    fn strongest_without_a_taker(uses: &[SingleUse]) -> ArgumentUse {
-        if uses.contains(&SingleUse::Unknown) {
-            ArgumentUse::Unknown
-        } else if uses.contains(&SingleUse::Cloned) {
-            ArgumentUse::Cloned
-        } else {
-            ArgumentUse::Lent
+impl PlacedUse {
+    fn new(position: usize, written: WrittenUse, bodies: &[EnclosingBody]) -> Self {
+        Self {
+            position,
+            used: SingleUse::within(written, position, bodies),
+            may_run_again: !bodies.is_empty(),
+        }
+    }
+}
+
+impl SingleUse {
+    fn within(written: WrittenUse, position: usize, bodies: &[EnclosingBody]) -> Self {
+        match written {
+            WrittenUse::Discarded => Self::Lent,
+            WrittenUse::Cloned => Self::Cloned,
+            WrittenUse::Unknown => Self::Unknown,
+            WrittenUse::Lent => (bodies.iter()).fold(Self::Lent, Self::enclosed_in),
+            WrittenUse::Moved => (bodies.iter()).fold(Self::TakenAt(position), Self::enclosed_in),
         }
     }
 
-    fn is_written_inside_a_moving_closure(&self, argument: usize) -> bool {
-        !PlaceholderOrder::of(self.template).repeats_or_reorders_arguments()
-            && (self.positions_of(argument))
-                .any(|position| self.moving_closure_around(position).is_some())
-    }
-
-    fn takers(uses: &[SingleUse]) -> usize {
-        let taken_at: BTreeSet<usize> = (uses.iter())
-            .filter_map(|single| match single {
-                SingleUse::TakenAt(position) => Some(*position),
-                _ => None,
-            })
-            .collect();
-        taken_at.len()
-    }
-
-    fn use_at(&self, position: usize) -> SingleUse {
-        let (before, after) = self.around_groups(position);
-        if after.starts_with(&Self::CLONE) {
-            return SingleUse::Cloned;
+    fn enclosed_in(self, body: &EnclosingBody) -> Self {
+        match (self, body) {
+            (Self::Lent, EnclosingBody::MovingClosure(start)) => Self::TakenAt(*start),
+            (Self::Lent, _) => Self::Lent,
+            (Self::TakenAt(_), EnclosingBody::Macro) | (Self::Unknown, _) => Self::Unknown,
+            _ => Self::TakenAgain,
         }
-        if let Some(closure) = self.moving_closure_around(position) {
-            return SingleUse::TakenAt(closure);
-        }
-        match after.first() {
-            Some(&Self::GROUP_START) => SingleUse::Lent,
-            next if !Self::ends_a_value(next) => SingleUse::Unknown,
-            _ if Self::ends_with_a_reference(before) => SingleUse::Lent,
-            _ if Self::starts_a_value(before.last()) => SingleUse::TakenAt(position),
-            _ => SingleUse::Unknown,
-        }
-    }
-
-    fn around_groups(&self, position: usize) -> (&[Lexeme<'t>], &[Lexeme<'t>]) {
-        let mut before = &self.lexemes[..position];
-        let mut after = &self.lexemes[position + 1..];
-        while let ([outside @ .., Self::GROUP_START], [Self::GROUP_END, rest @ ..]) =
-            (before, after)
-            && !Self::ends_a_callee(outside.last())
-        {
-            (before, after) = (outside, rest);
-        }
-        (before, after)
-    }
-
-    fn ends_a_callee(lexeme: Option<&Lexeme<'_>>) -> bool {
-        matches!(
-            lexeme,
-            Some(Lexeme::Word(_) | Lexeme::Argument(_) | Lexeme::Symbol(')' | ']' | '>' | '!'))
-        )
-    }
-
-    fn ends_with_a_reference(before: &[Lexeme<'_>]) -> bool {
-        matches!(
-            before,
-            [.., Self::REFERENCE] | [.., Self::REFERENCE, Self::MUTABLE]
-        )
-    }
-
-    fn starts_a_value(lexeme: Option<&Lexeme<'_>>) -> bool {
-        matches!(
-            lexeme,
-            None | Some(
-                Lexeme::Symbol('(' | '[' | '{' | '}' | ',' | ';' | ':' | '=' | '>' | '|')
-                    | Lexeme::Word("return" | "break")
-            )
-        )
-    }
-
-    fn ends_a_value(lexeme: Option<&Lexeme<'_>>) -> bool {
-        matches!(
-            lexeme,
-            None | Some(Lexeme::Symbol(')' | ']' | '}' | ',' | ';'))
-        )
-    }
-
-    fn moving_closure_around(&self, position: usize) -> Option<usize> {
-        (0..position)
-            .filter(|start| self.lexemes[*start] == Self::MOVE)
-            .find(|start| {
-                let body = self.closure_body_after(*start);
-                body <= position && !self.ends_between(body, position)
-            })
-    }
-
-    fn closure_body_after(&self, start: usize) -> usize {
-        let parameters = start + 1;
-        if self.lexemes.get(parameters) != Some(&Self::PARAMETERS) {
-            return parameters;
-        }
-        let body = parameters + 1;
-        let closing = (self.lexemes[body..].iter()).position(|lexeme| *lexeme == Self::PARAMETERS);
-        closing.map_or(self.lexemes.len(), |closing| body + closing + 1)
-    }
-
-    fn ends_between(&self, body: usize, position: usize) -> bool {
-        let mut open_brackets = 0_usize;
-        for lexeme in &self.lexemes[body..position] {
-            match lexeme {
-                Lexeme::Symbol('(' | '[' | '{') => open_brackets += 1,
-                Lexeme::Symbol(')' | ']' | '}' | ',' | ';') if open_brackets == 0 => return true,
-                Lexeme::Symbol(')' | ']' | '}') => open_brackets -= 1,
-                _ => {}
-            }
-        }
-        false
     }
 }
 
@@ -198,7 +136,7 @@ mod tests {
     impl UseFixture {
         fn use_of_the_first(text: &str) -> ArgumentUse {
             let template = ParsedTemplate::parse(text).expect("a valid template");
-            ArgumentUses::of(&template).strongest(0)
+            ArgumentUses::of(&template, 0).strongest()
         }
 
         fn assert_each(expected: ArgumentUse, texts: &[&str]) {
@@ -232,6 +170,12 @@ mod tests {
                 "f(move || 1, {0}())",
                 "(move || 1, [{0}()])",
                 "for _ in 0..3 {{ {0}(); }}",
+                "{{ let _ = {0}; 1 }}",
+                "{{ let _: Box<dyn Fn()> = {0}; 1 }}",
+                "{{ _ = {0}; 1 }}",
+                "move || {{ let _ = {0}; }}",
+                "match {1} {{ _ => ({0})() }}",
+                "!({0})()",
             ],
         );
     }
@@ -248,46 +192,34 @@ mod tests {
                 "f::<i64>({0})",
                 "{1}.max({0})",
                 "1 + f({0})",
-                "vec![{0}]",
                 "[{0}, {1}]",
                 "({0}, 1)",
-                "|| {0}",
                 "Kept {{ work: {0} }}",
                 "{{ let work = {0}; work() }}",
+                "{{ let mut work = {0}; work() }}",
                 "{{ let work: Box<dyn Fn()> = {0}; work() }}",
+                "{{ let mut work: Box<dyn Fn() -> [i64; 3]> = {0}; work() }}",
+                "{{ let work = f([1; 2]); let next = {0}; next() }}",
                 "{{ f(); {0} }}",
                 "{{ if {1} {{ f() }} {0} }}",
-                "match {1} {{ 0 => {0}, _ => f() }}",
+                "Kept {{ size: 1, work: {0}, year: 2 }}",
                 "return {0}",
-                "move |x: [i64; {0}]| x",
+                "return ({0})",
+                "loop {{ break; }} {0}",
                 "{{ {0}(); {0} }}",
-                "({0}, {0}.work)",
-            ],
-        );
-    }
-
-    #[test]
-    fn a_text_that_writes_an_argument_once_in_a_moving_closure_takes_it_inside() {
-        UseFixture::assert_each(
-            ArgumentUse::TakenInside,
-            &[
+                "{{ let work = &{0}; work(); {0} }}",
                 "move || {0}()",
                 "move |x| f(x, {0}(x))",
-                "move |x, y| {0}(x, y)",
                 "move |x| {{ let y = x; {0}(y) }}",
                 "Box::new(move || &{0})",
                 "(1, move || [1, {0}()])",
                 "async move {{ {0}() }}",
                 "move || {0}({1})",
+                "move || {&0}()",
+                "move || ({0}(), {0}())",
+                "({1}, move || {0}())",
+                "move || for _ in 0..2 {{ {0}(); }}",
             ],
-        );
-    }
-
-    #[test]
-    fn a_text_that_binds_its_arguments_first_takes_one_into_a_moving_closure() {
-        UseFixture::assert_each(
-            ArgumentUse::Taken,
-            &["move || ({0}(), {0}())", "({1}, move || {0}())"],
         );
     }
 
@@ -302,6 +234,20 @@ mod tests {
                 "match {0} {{ work => work() }}",
                 "*{0}",
                 "{{ let work = {0} as fn(); work() }}",
+                "{{ let ref work = {0}; work() }}",
+                "{{ let Some(work) = {0}; work() }}",
+                "{{ let (work, _) = {0}; work() }}",
+                "{{ work = {0}; work() }}",
+                "{{ {0}; 1 }}",
+                "[{0}; 3]",
+                "match {1} {{ 0 => {0}, _ => f() }}",
+                "match ({0}) {{ work => work() }}",
+                "vec![{0}]",
+                "vec![f({0})]",
+                "vec![move || {0}()]",
+                "std::ptr::addr_of!({0}).is_null()",
+                "&raw const {0}",
+                "({0}.work, {0}())",
             ],
         );
     }
@@ -320,14 +266,41 @@ mod tests {
     }
 
     #[test]
-    fn a_text_that_takes_an_argument_beside_another_use_of_its_own_copies_it() {
+    fn a_text_that_takes_an_argument_beside_another_use_or_in_a_body_that_repeats_takes_it_again() {
         UseFixture::assert_each(
-            ArgumentUse::TakenTwice,
+            ArgumentUse::TakenAgain,
             &[
                 "({0}, {0})",
                 "({0}.clone(), {0})",
                 "(move || {0}(), move || {0}())",
+                "({0}, {0}())",
+                "({0}, {0}.work)",
+                "(move || {0}(), {0}())",
+                "|| {0}",
+                "|| f({0})",
+                "move || {0}",
+                "move || f({0})",
+                "move || move || {0}()",
+                "for _ in 0..2 {{ f({0}); }}",
+                "for _ in 0..2 {{ f(move || {0}()); }}",
             ],
         );
+    }
+
+    #[test]
+    fn an_argument_may_be_evaluated_again_only_in_a_body_of_the_text() {
+        for (text, may_evaluate_again) in [
+            ("{0}()", false),
+            ("{{ let work = {0}; for _ in 0..2 {{ work(); }} }}", false),
+            ("move || ({0}(), {0}())", false),
+            ("move || {0}()", true),
+            ("|| {0}()", true),
+            ("for _ in 0..2 {{ {0}(); }}", true),
+            ("vec![{0}()]", true),
+        ] {
+            let template = ParsedTemplate::parse(text).expect("a valid template");
+            let uses = ArgumentUses::of(&template, 0);
+            assert_eq!(uses.may_evaluate_again(), may_evaluate_again, "{text}");
+        }
     }
 }

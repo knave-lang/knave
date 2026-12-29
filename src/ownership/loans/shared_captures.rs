@@ -10,6 +10,7 @@ use super::local_uses::LocalUses;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_id::PointId;
+use super::repeating_place::RepeatingPlace;
 use super::taking_closure::TakingClosure;
 use super::temporary_scope::TemporaryScope;
 use crate::core::BindingId;
@@ -38,6 +39,7 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
     pub fn are_taken_by(&self, taking: &TakingClosure<'_>) -> bool {
         let TakingClosure { closure, taken, .. } = taking;
         CopiedClosures::new(&self.holders, self.beside.graph).include(taking)
+            || self.are_taken_again_by_a_closure(taking)
             || self.are_used_after(closure, taken.changed_locals())
             || self.are_held_by_a_used_value(taking)
             || (taken.moved_or_changed().iter())
@@ -47,7 +49,22 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
     }
 
     pub fn are_taken_around(&self, taking: &TakingClosure<'_>) -> bool {
-        taking.hand_overs.is_enclosed && !self.holders.may_be_copied(taking)
+        matches!(
+            &taking.hand_overs.made_in,
+            Some(place @ RepeatingPlace::TemplateArgument(_)) if self.leave(place, taking)
+        )
+    }
+
+    fn are_taken_again_by_a_closure(&self, taking: &TakingClosure<'_>) -> bool {
+        matches!(
+            &taking.hand_overs.made_in,
+            Some(place @ RepeatingPlace::ClosureBody(_)) if self.leave(place, taking)
+        )
+    }
+
+    fn leave(&self, place: &RepeatingPlace, taking: &TakingClosure<'_>) -> bool {
+        !self.holders.may_be_copied(taking)
+            && (taking.taken.moved_or_changed().iter()).any(|taken| !place.binds(taken.root()))
     }
 
     fn are_held_by_a_used_value(&self, taking: &TakingClosure<'_>) -> bool {

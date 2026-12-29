@@ -17,12 +17,12 @@ impl<'s, 'c, 'w> CopiedClosures<'s, 'c, 'w> {
 
     pub fn include(&self, taking: &TakingClosure<'_>) -> bool {
         !self.holders.may_be_copied(taking)
-            && (self.is_copied_by_a_template(taking) || self.is_used_after_a_hand_over(taking))
+            && (self.is_handed_over_repeatedly(taking) || self.is_used_after_a_hand_over(taking))
     }
 
-    fn is_copied_by_a_template(&self, taking: &TakingClosure<'_>) -> bool {
+    fn is_handed_over_repeatedly(&self, taking: &TakingClosure<'_>) -> bool {
         taking.hand_overs.is_copied_in_place
-            || (taking.hand_overs.copied_locals.iter())
+            || (taking.hand_overs.repeated_locals.iter())
                 .any(|local| self.holders.hold(*local, taking))
     }
 
@@ -42,8 +42,7 @@ impl<'s, 'c, 'w> CopiedClosures<'s, 'c, 'w> {
     }
 
     fn is_used_after(&self, point: PointId, handed: &ValueUse) -> bool {
-        let after =
-            (self.graph).reached_after(point, |later| self.graph.defines(later, handed.binding));
+        let after = self.graph.reached_after(point, |_| false);
         (after.into_iter())
             .any(|later| LocalUses::of(handed.binding).repeat(handed, &self.graph.facts(later)))
     }

@@ -62,7 +62,7 @@ impl<'a> ClosurePasses<'a> {
         }
         self.templates
             .read_template(callee, ArgumentUse::Taken, |parsed, _| {
-                ArgumentUses::of(parsed).strongest(position)
+                ArgumentUses::of(parsed, position).strongest()
             })
     }
 

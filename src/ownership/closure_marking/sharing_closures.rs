@@ -1,4 +1,6 @@
+mod argument_runs;
 mod capture_taking;
+mod closures_in_value;
 mod every_binder;
 mod hand_overs;
 mod holder_result_ties;

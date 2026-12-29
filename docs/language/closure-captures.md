@@ -16,9 +16,17 @@ A closure that reaches the result of a function or of a closure is a `move` clos
   - It captures an opaque value, directly or through other values, and a later use or another closure uses that opaque value or a capture that is not Copy of a closure in it.
   - It captures a value of a Rust type that the compiler does not know to be Copy or not, and a later use or another closure uses that value.
   - It captures a `mut` borrow, or a value behind one, and a later use or another closure uses the local that holds that borrow. The borrow can be the local itself or sit in a field of it at any depth.
-  - A local holds it, something takes it from that local, and the local is used again, in a later form, in the same call or in a later pass of a loop. This case covers only a use that is not `L0501`: the closure owns no capture but takes a `mut` borrow, or the compiler cannot tell from the text of a template that the template takes the closure.
-  - The text of a template uses it more than once and takes it, or calls its `clone`.
-  - The call writes it in place, and the text of the template uses it once, in a `move` closure. That `move` closure then owns the captures.
+  - A local holds it, something takes it from that local, and the local is used again, in a later form, in the same call or in a later pass of a loop. This case covers only a use that is not `L0501`: the closure owns no capture but takes a `mut` borrow.
+  - The text of a template takes it and also uses it in another way, calls its `clone`, or uses it in a way that the compiler cannot tell.
+  - A local holds it, and something takes it from that local in a place that can run again and that does not bind the local. A plain call takes nothing.
+  - It is written in a place that can run again, and it takes a value that this place does not bind.
+
+These places can run again:
+
+- The body of a closure. The body runs once when the closure is an argument for a `fn-once` parameter of a function, but the type of a template does not show that.
+- An argument of a template, when its placeholder stands in a closure, in the body of a loop or in a macro of the text. A placeholder does not, when the text uses its arguments more than once or out of order, because each argument is then bound to a name first.
+
+A `loop` form is not in this list, because a later pass that uses a taken value again is `L0501`. When the argument of a template can run again and stands in a `move` closure of the text, that `move` closure owns the captures.
 
 A local that a `set!` changes, or that a call can change, holds each borrow that the `set!` or the call takes, beside the borrows that it already held.
 
@@ -73,9 +81,11 @@ A pass of a closure to a closure that a `let` or a `local` binds lends it. Wheth
 | The text | What the call does to the closure |
 | --- | --- |
 | calls it, as `{0}()`, borrows it, as `&{0}`, or calls its `clone` | lends it |
-| binds it, as `let work = {0};`, gives it back, as `{0}`, or passes it on to a function or a method | takes it |
+| discards it, as `let _ = {0};` | lends it |
+| binds it to a plain name, as `let work = {0};`, or gives it back, as `{0}` or `return {0}` | takes it |
+| passes it on to a function or a method, or puts it into a tuple, an array or a struct literal | takes it |
 | uses it in a `move` closure, as `move || {0}()` | takes it |
-| uses it in a way that the compiler cannot tell, as `match {0} { work => work }` | counts as lending it |
+| uses it in any other way, as `match {0} { work => work }`, `let ref work = {0};` or an argument of a macro | counts as lending it, and the closure borrows |
 
 An alias, a `pair` and every other value that a closure goes into takes the closure too. A closure that owns a capture is not Copy, so a use of its local after something took it is `L0501`. The way out is to write a second closure over a clone of the captured value.
 

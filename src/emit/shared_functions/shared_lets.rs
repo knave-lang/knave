@@ -1,14 +1,17 @@
 use rustc_hash::FxHashMap;
 
 use super::let_entry_search::LetEntrySearch;
-use super::shared_type::SharedType;
+use super::shared_let::SharedLet;
 use crate::core::BindingId;
+use crate::emit::held_closures::HeldClosures;
+use crate::emit::let_annotation::LetAnnotation;
 use crate::emit::plan::EmitPlan;
-use crate::types::{Type, TypedBinder, TypedExpr, TypedProgram};
+use crate::emit::unnamed_type::UnnamedType;
+use crate::types::{TypedBinder, TypedExpr, TypedProgram};
 
 #[derive(Default)]
 pub(in crate::emit) struct SharedLets {
-    types: FxHashMap<BindingId, Type>,
+    lets: FxHashMap<BindingId, SharedLet>,
 }
 
 impl SharedLets {
@@ -17,21 +20,36 @@ impl SharedLets {
         plan: &EmitPlan<'_>,
         definition: &TypedExpr,
     ) -> Self {
-        let written = SharedType::new(program);
-        let shared = LetEntrySearch::new(program, plan).shared_types(definition);
         Self {
-            types: (shared.into_iter())
-                .map(|(binding, ty)| (binding, written.written(ty)))
-                .collect(),
+            lets: LetEntrySearch::new(program, plan).shared_lets(definition),
         }
     }
 
-    pub(in crate::emit) fn annotated(&self, binder: &TypedBinder) -> Option<TypedBinder> {
-        let ty = self.types.get(&binder.binding)?;
-        Some(TypedBinder {
+    pub(in crate::emit) fn annotated(
+        &self,
+        binder: TypedBinder,
+        annotation: &LetAnnotation<'_>,
+    ) -> TypedBinder {
+        let Some(shared) = self.lets.get(&binder.binding) else {
+            return binder;
+        };
+        let unshared = if annotation.is_emitted(&binder) {
+            binder.ty.clone()
+        } else {
+            UnnamedType::in_place_of_functions(&binder.ty)
+        };
+        TypedBinder {
             annotated: true,
-            ..binder.with_type(ty.clone())
-        })
+            ty: shared.written_over(&unshared),
+            ..binder
+        }
+    }
+
+    pub(in crate::emit) fn settled(&self, local: BindingId, held: HeldClosures) -> HeldClosures {
+        match self.lets.get(&local) {
+            Some(shared) => shared.settled(held),
+            None => held,
+        }
     }
 }
 
@@ -67,7 +85,7 @@ mod tests {
             let definition = program.definition_value("main");
             let plan = program.plan();
             SharedLets::of(program.program(), &plan, definition)
-                .types
+                .lets
                 .len()
         }
     }

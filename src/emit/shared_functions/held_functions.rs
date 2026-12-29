@@ -1,5 +1,6 @@
 use super::function_source::FunctionSource;
 use super::held_function::HeldFunction;
+use super::shared_places::SharedPlaces;
 
 #[derive(Clone, Default)]
 pub(super) struct HeldFunctions {
@@ -50,8 +51,11 @@ impl HeldFunctions {
         }
     }
 
-    pub(super) fn share_a_place_with(&self, written: &Self) -> bool {
-        (written.functions.iter()).any(|held| self.clashes_with(held) && self.begin_as_item(held))
+    pub(super) fn places_shared_with(&self, written: &Self) -> SharedPlaces {
+        let shared = (written.functions.iter())
+            .filter(|held| self.clashes_with(held) && self.begin_as_item(held))
+            .map(|held| held.place().to_vec());
+        SharedPlaces::new(shared.collect())
     }
 
     fn clashes_with(&self, held: &HeldFunction) -> bool {

@@ -1,4 +1,6 @@
 use super::held_functions::HeldFunctions;
+use super::shared_let::SharedLet;
+use super::shared_type::SharedType;
 use crate::types::Type;
 
 pub(super) struct LetEntries<'a> {
@@ -28,7 +30,8 @@ impl<'a> LetEntries<'a> {
         }
     }
 
-    pub(super) fn shared_type(&self) -> Option<&'a Type> {
-        (self.is_known && self.held.share_a_place_with(&self.written)).then_some(self.ty)
+    pub(super) fn shared_let(&self, written: &SharedType<'_>) -> Option<SharedLet> {
+        let places = (self.is_known).then(|| self.held.places_shared_with(&self.written))?;
+        (!places.is_empty()).then(|| SharedLet::new(written.written(self.ty), places))
     }
 }

@@ -1,0 +1,22 @@
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn count-actions ((actions (ref (vec (fn () int)))))
+  (println (len actions)))
+
+(defn main ()
+  (let (held (pair (pair (vec) (vec)) (the u8 1)))
+    (count-actions (first (first held)))
+    (set! held
+          (pair (pair (vec seven) (vec))
+                (the u8 2)))
+    (count-actions (first (first held)))
+    (set! held
+          (pair (pair (vec eight) (vec))
+                (the u8 3)))
+    (count-actions (first (first held)))
+    (push! (second (first held)) seven)
+    (push! (second (first held)) eight)
+    (println (len (second (first held)))
+             (second held))))

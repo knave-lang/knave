@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::held_functions::HeldFunctions;
 use super::let_entries::LetEntries;
+use super::shared_let::SharedLet;
 use super::shared_type::SharedType;
 use super::type_places::TypePlaces;
 use super::written_functions::WrittenFunctions;
@@ -29,15 +30,19 @@ impl<'a> LetEntrySearch<'a> {
         }
     }
 
-    pub(super) fn shared_types(mut self, definition: &'a TypedExpr) -> Vec<(BindingId, &'a Type)> {
+    pub(super) fn shared_lets(
+        mut self,
+        definition: &'a TypedExpr,
+    ) -> FxHashMap<BindingId, SharedLet> {
         for (binder, value) in definition.let_bindings() {
             self.begin(binder, value);
         }
         if !self.lets.is_empty() {
             self.read(definition);
         }
+        let written = SharedType::new(self.program);
         (self.lets.iter())
-            .filter_map(|(binding, entries)| Some((*binding, entries.shared_type()?)))
+            .filter_map(|(binding, entries)| Some((*binding, entries.shared_let(&written)?)))
             .collect()
     }
 

@@ -1,0 +1,38 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/mut_parameter_lent_once_to_function_values.knv
+---
+error[L0501]: use of moved value `x`
+  --> check/mut_parameter_lent_once_to_function_values.knv:14:15
+   |
+12 |   (f x)
+   |      - value moved here
+13 |   (when (> rounds 0)
+14 |     (repeat f x (- rounds 1))))
+   |               ^ value used here after it moved
+   |
+help: write the type of `x` as a borrow, because every function that `repeat` passes it to only reads it
+   |
+11 - (defn repeat (f x rounds)
+11 + (defn repeat (f (x (ref _)) rounds)
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `items`
+  --> check/mut_parameter_lent_once_to_function_values.knv:18:10
+   |
+ 7 | (defn once (f x) (f x))
+   |                     - `once` owns `x` because of this use
+...
+17 |   (once show-count items)
+   |                    ----- value moved here
+18 |   (push! items 1))
+   |          ^^^^^ value used here after it moved
+   |
+help: write the type of `x` as a borrow, because every function that `once` passes it to only reads it
+   |
+ 7 - (defn once (f x) (f x))
+ 7 + (defn once (f (x (ref _))) (f x))
+   |
+   = note: run `knave doc L0501` for an explanation

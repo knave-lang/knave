@@ -7,8 +7,8 @@ use super::bound_part::BoundPart;
 use super::destructor_move::DestructorMove;
 use super::destructor_move_problems::DestructorMoveProblems;
 use super::destructor_rules::DestructorRules;
-use super::found_move::FoundMove;
 use super::method_definitions::MethodDefinitions;
+use super::move_reconciliation::FoundMove;
 use super::moved_value_problems::CopyBound;
 use super::part_borrow::PartBorrow;
 use super::taken_parts::TakenParts;
@@ -79,6 +79,7 @@ impl<'p> DestructorMoves<'p> {
             FoundMove {
                 diagnostic: DestructorMoveProblems::bound_part(&part),
                 is_decided: taken.binder.ty.is_concrete(),
+                moved_parameter: None,
             },
             vec![&matched.value],
         ))
@@ -113,6 +114,7 @@ impl<'p> DestructorMoves<'p> {
             FoundMove {
                 diagnostic: DestructorMoveProblems::updated_value(&updated),
                 is_decided: types.iter().all(|ty| ty.is_concrete()),
+                moved_parameter: None,
             },
             update.moves().iter().map(|moved| moved.base).collect(),
         ))

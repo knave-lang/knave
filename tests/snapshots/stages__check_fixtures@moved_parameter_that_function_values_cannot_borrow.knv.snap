@@ -1,0 +1,128 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/moved_parameter_that_function_values_cannot_borrow.knv
+---
+error[L0501]: use of moved value `x`
+  --> check/moved_parameter_that_function_values_cannot_borrow.knv:15:6
+   |
+14 |   (println (len (vec x)))
+   |                      - value moved here
+15 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+14 -   (println (len (vec x)))
+14 +   (println (len (vec (clone x))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `given`
+  --> check/moved_parameter_that_function_values_cannot_borrow.knv:35:17
+   |
+11 | (defn give (f x) (f x))
+   |                     - `give` owns `x` because of this use
+...
+34 |   (println (len (give take-all given)))
+   |                                ----- value moved here
+35 |   (println (len given))
+   |                 ^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+34 -   (println (len (give take-all given)))
+34 +   (println (len (give take-all (clone given))))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `kept`
+  --> check/moved_parameter_that_function_values_cannot_borrow.knv:38:17
+   |
+14 |   (println (len (vec x)))
+   |                      - `keep` owns `x` because of this use
+...
+37 |   (keep show-count kept)
+   |                    ---- value moved here
+38 |   (println (len kept))
+   |                 ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+37 -   (keep show-count kept)
+37 +   (keep show-count (clone kept))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `passed`
+  --> check/moved_parameter_that_function_values_cannot_borrow.knv:41:17
+   |
+18 |   (f x))
+   |      - `exact` owns `x` because of this use
+...
+40 |   (exact show-count passed)
+   |                     ------ value moved here
+41 |   (println (len passed))
+   |                 ^^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+40 -   (exact show-count passed)
+40 +   (exact show-count (clone passed))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `rebuilt`
+  --> check/moved_parameter_that_function_values_cannot_borrow.knv:44:17
+   |
+22 |     (rebuild f (vec rounds) (- rounds 1))
+   |                ------------ `rebuild` owns `x` because this gives it a new value
+...
+43 |   (rebuild show-count rebuilt 2)
+   |                       ------- value moved here
+44 |   (println (len rebuilt))
+   |                 ^^^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+43 -   (rebuild show-count rebuilt 2)
+43 +   (rebuild show-count (clone rebuilt) 2)
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `changed`
+  --> check/moved_parameter_that_function_values_cannot_borrow.knv:48:17
+   |
+25 | (defn change (f x) (f x))
+   |                       - `change` owns `x` because of this use
+...
+46 |   (change push-one! changed)
+   |                     ------- value moved here
+47 |   (change show-next 5)
+48 |   (println (len changed))
+   |                 ^^^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+46 -   (change push-one! changed)
+46 +   (change push-one! (clone changed))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `made`
+  --> check/moved_parameter_that_function_values_cannot_borrow.knv:51:17
+   |
+30 | (define-caller call-made)
+   | ------------------------- `call-made` owns `x` because of this use
+...
+50 |   (call-made show-count made)
+   |                         ---- value moved here
+51 |   (println (len made)))
+   |                 ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+50 -   (call-made show-count made)
+50 +   (call-made show-count (clone made))
+   |
+   = note: run `knave doc L0501` for an explanation

@@ -1,0 +1,16 @@
+(defn show-count (items)
+  (println (len items)))
+
+(defn twice (f x)
+  (f x)
+  (f x))
+
+(defn grow! (items)
+  (push! items 1)
+  (twice show-count items)
+  (push! items 2))
+
+(defn main ()
+  (local xs (vec 1))
+  (grow! (mut xs))
+  (println (len xs)))

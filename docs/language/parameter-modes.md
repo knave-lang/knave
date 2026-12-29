@@ -12,6 +12,16 @@ A type whose size the compiler cannot compute, such as a type parameter, counts 
 
 A use through a call follows the called function's mode, and the modes are recomputed until nothing changes.
 
+A parameter passed to a function value is owned, because a function type without a written borrow takes its argument by value: `(defn twice (f x) (f x) (f x))` owns `x`, whatever function the callers give for `f` (decision rm-5467).
+
+When every function given for `f` takes only a borrow, a second use of `x` is one `L0501`, whose help writes the type, as `(x (ref _))`, or as `(f (fn-mut ((mut _)) _))` and `(x (mut _))` when `twice` or a function given for `f` changes the value. The function keyword is `fn-once` when the body calls `f` once.
+
+The `(mut _)` help appears only when that edit alone type-checks. Otherwise the help is the usual `clone`, as when a caller passes `x` a new value such as `(vec 1)`, one call passes the value twice, or `twice` also passes `x` to a definition whose parameter has no written type.
+
+The moves of a caller's value into such an `x` report nothing beside that error. If `x` itself has no second use, the first of them reports it, with the same help.
+
+A `(mut xs)` passed to a parameter that is owned only because the body passes it on to such an `x` is an `L0506` with the same help, and only when no `L0501` gives that help.
+
 A `set!` of the whole parameter is a `mut` use, and so is passing the parameter or one of its fields to a `mut` parameter, for every type ([RFC 0060](../../rfcs/0060-set-infers-mut.md)): `(defn bump! (x) (set! x (+ x 1)))` emits `fn bump(x: &mut i64) { *x += 1 }`, `(bump! total)` emits `bump(&mut total)`, and `total` changes.
 
 `(defn grow! (b) (add! (:items b) 1))`, where `add!` pushes onto its first parameter, emits `fn grow(b: &mut Bag)` and `add(&mut b.items, 1)`.

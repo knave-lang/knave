@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/mut_parameter_lent_twice_to_a_changing_function.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/mut_parameter_lent_twice_to_a_changing_function.knv:3:6
+  |
+2 |   (f x 1)
+  |      - value moved here
+3 |   (f x 2))
+  |      ^ value used here after it moved
+  |
+help: write the type of `x` as a borrow, because every function that `twice!` passes it to borrows it
+  |
+1 - (defn twice! (f x)
+1 + (defn twice! ((f (fn-mut ((mut _) _) _)) (x (mut _)))
+  |
+  = note: run `knave doc L0501` for an explanation

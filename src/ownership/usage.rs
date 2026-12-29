@@ -13,14 +13,22 @@ pub struct UsageCollector<'a> {
     tracked: FxHashMap<BindingId, ValueKind>,
     required: FxHashMap<BindingId, ParamMode>,
     callees: FxHashSet<BindingId>,
-    owning_uses: FxHashMap<BindingId, Span>,
+    owning_uses: Vec<(BindingId, Span)>,
 }
 
 pub struct Usage {
     pub required: FxHashMap<BindingId, ParamMode>,
     pub kinds: FxHashMap<BindingId, ValueKind>,
     pub callees: FxHashSet<BindingId>,
-    pub owning_uses: FxHashMap<BindingId, Span>,
+    pub owning_uses: Vec<(BindingId, Span)>,
+}
+
+impl Usage {
+    pub fn first_owning_use(&self, parameter: BindingId) -> Option<Span> {
+        (self.owning_uses.iter())
+            .find(|(owned, _)| *owned == parameter)
+            .map(|(_, span)| *span)
+    }
 }
 
 impl<'a> UsageCollector<'a> {
@@ -37,7 +45,7 @@ impl<'a> UsageCollector<'a> {
             tracked,
             required: FxHashMap::default(),
             callees: FxHashSet::default(),
-            owning_uses: FxHashMap::default(),
+            owning_uses: Vec::new(),
         }
     }
 
@@ -76,7 +84,7 @@ impl ModeDemands for UsageCollector<'_> {
         let required = self.required.entry(binding).or_insert(ParamMode::Copy);
         *required = kind.stronger(*required, needed);
         if needed == ParamMode::Own {
-            self.owning_uses.entry(binding).or_insert(span);
+            self.owning_uses.push((binding, span));
         }
     }
 

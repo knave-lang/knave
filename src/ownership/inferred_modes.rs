@@ -29,7 +29,7 @@ impl InferredModes {
 
     pub fn raise(&mut self, usage: Usage, copied: &CopiedParameters) -> bool {
         let mut changed = false;
-        for (parameter, needed) in usage.required {
+        for (&parameter, &needed) in &usage.required {
             let current = self.modes[&parameter];
             let stronger = usage.kinds[&parameter].stronger(current, needed);
             if stronger == current {
@@ -39,8 +39,8 @@ impl InferredModes {
             for shared in copied.sharing(parameter) {
                 self.modes.insert(shared, stronger);
                 if stronger == ParamMode::Own {
-                    let owning_use = usage.owning_uses[&parameter];
-                    self.first_owning_uses.insert(shared, owning_use);
+                    let owning_use = usage.first_owning_use(parameter);
+                    (self.first_owning_uses).extend(owning_use.map(|span| (shared, span)));
                 }
             }
         }

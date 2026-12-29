@@ -1,4 +1,4 @@
-use super::found_move::FoundMove;
+use super::move_reconciliation::FoundMove;
 use crate::diagnostic::Diagnostics;
 
 #[derive(Default)]
@@ -32,13 +32,5 @@ impl PartMoveReports {
     pub fn into_all(mut self) -> Diagnostics {
         self.decided.extend(self.undecided);
         self.decided
-    }
-
-    pub fn split_decided(self) -> (Diagnostics, Self) {
-        let undecided = Self {
-            decided: Diagnostics::default(),
-            undecided: self.undecided,
-        };
-        (self.decided, undecided)
     }
 }

@@ -1,0 +1,47 @@
+(defn push-one! (items) (push! items 1))
+
+(defn show-count (items)
+  (println (len items)))
+
+(defn pass-twice (f x) (f x x))
+
+(defn lend-to-both (f x y)
+  (f x)
+  (f y))
+
+(defn lend-a-temporary (f x) (f x))
+
+(defn lend-a-borrow (f x) (f x))
+
+(defn give-a-borrow ((items (ref (vec int))))
+  (lend-a-borrow push-one! items))
+
+(defn lend-beside-itself (f x y) (f x y))
+
+(defn lend-and-show (f x)
+  (f x)
+  (show-count x))
+
+(defn main ()
+  (local twice (vec 1))
+  (pass-twice (fn (p q) (push! p (len q)))
+              twice)
+  (println (len twice))
+  (local first (vec 1))
+  (lend-to-both push-one! first (vec 2))
+  (println (len first))
+  (local given (vec 1))
+  (lend-a-temporary push-one! given)
+  (lend-a-temporary push-one! (vec 2))
+  (println (len given))
+  (local borrowed (vec 1))
+  (give-a-borrow borrowed)
+  (lend-a-borrow push-one! borrowed)
+  (println (len borrowed))
+  (local beside (vec 1))
+  (lend-beside-itself (fn (p q) (push! p (len q)))
+                      beside beside)
+  (println (len beside))
+  (local shown (vec 1))
+  (lend-and-show push-one! shown)
+  (println (len shown)))

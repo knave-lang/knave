@@ -99,6 +99,11 @@ impl Suggestion {
         }
     }
 
+    pub fn and(mut self, other: Self) -> Self {
+        self.edits.extend(other.edits);
+        self
+    }
+
     pub fn edits(&self) -> &[Edit] {
         &self.edits
     }

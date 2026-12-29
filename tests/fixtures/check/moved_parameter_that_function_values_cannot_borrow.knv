@@ -1,0 +1,51 @@
+(defn show-count (items)
+  (println (len items)))
+
+(defn take-all (items) (vec items))
+
+(defn push-one! (items) (push! items 1))
+
+(defn show-next (count)
+  (println (+ count 1)))
+
+(defn give (f x) (f x))
+
+(defn keep (f x)
+  (println (len (vec x)))
+  (f x))
+
+(defn exact ((f (fn ((vec int)) unit)) x)
+  (f x))
+
+(defn rebuild (f x rounds)
+  (if (> rounds 0)
+    (rebuild f (vec rounds) (- rounds 1))
+    (f x)))
+
+(defn change (f x) (f x))
+
+(defmacro define-caller (name)
+  (template (defn (unquote name) (f x) (f x))))
+
+(define-caller call-made)
+
+(defn main ()
+  (local given (vec 1))
+  (println (len (give take-all given)))
+  (println (len given))
+  (local kept (vec 1))
+  (keep show-count kept)
+  (println (len kept))
+  (local passed (vec 1))
+  (exact show-count passed)
+  (println (len passed))
+  (local rebuilt (vec 1))
+  (rebuild show-count rebuilt 2)
+  (println (len rebuilt))
+  (local changed (vec 1))
+  (change push-one! changed)
+  (change show-next 5)
+  (println (len changed))
+  (local made (vec 1))
+  (call-made show-count made)
+  (println (len made)))

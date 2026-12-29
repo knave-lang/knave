@@ -1,5 +1,5 @@
-use super::found_move::FoundMove;
 use super::move_problem::MoveProblem;
+use super::move_reconciliation::FoundMove;
 use crate::types::TypedExpr;
 
 pub struct DestructorMove<'p> {

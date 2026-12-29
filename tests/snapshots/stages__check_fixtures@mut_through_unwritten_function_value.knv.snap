@@ -11,10 +11,10 @@ error[L0501]: use of moved value `items`
 5 |   (f items))
   |      ^^^^^ value used here after it moved
   |
-help: clone the value if both places need it
+help: write the type of `items` as a borrow, because every function that `twice!` passes it to borrows it
   |
-4 -   (f items)
-4 +   (f (clone items))
+3 - (defn twice! (f items)
+3 + (defn twice! ((f (fn-mut ((mut _)) _)) (items (mut _)))
   |
   = note: run `knave doc L0501` for an explanation
 

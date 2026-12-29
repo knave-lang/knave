@@ -106,6 +106,14 @@
   (println (second opened))
   (push! s 3))
 
+(defn left-beside-a-moved-part ()
+  (local s (vec 1 2))
+  (local parts
+    (pair (vec 1) (->view :shown (ref s))))
+  (match parts
+    ((pair numbers _) (println (len (take numbers)))))
+  (push! s 3))
+
 (defn main ()
   (moved-on-one-branch true)
   (part-moved-by-a-match)
@@ -123,4 +131,5 @@
                  (local v (->view :shown (ref s)))
                  (println (len (:shown v)))
                  (push! s 3)))
-    (inside)))
+    (inside))
+  (left-beside-a-moved-part))

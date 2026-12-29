@@ -133,6 +133,15 @@
   (set! plain (str "c"))
   (println "another lifetime ends early " plain))
 
+(defn a-let-around-a-lending-let-ends ()
+  (local s (vec 1 2))
+  (local size
+    (let (shown (let (v (->view :shown (ref s)))
+                  (:shown v)))
+      (len shown)))
+  (push! s size)
+  (println "a let around a let ends" (len s)))
+
 (defn main ()
   (scope-ends)
   (a-call-takes-it)
@@ -146,4 +155,5 @@
   (a-loop-returns-it)
   (an-underscore-binds-nothing)
   (a-plain-part-lends-to-no-destructor)
-  (another-lifetime-lends-to-no-destructor))
+  (another-lifetime-lends-to-no-destructor)
+  (a-let-around-a-lending-let-ends))

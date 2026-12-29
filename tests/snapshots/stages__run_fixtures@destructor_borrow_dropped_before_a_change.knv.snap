@@ -50,3 +50,5 @@ drop view
 b
 another lifetime ends early c
 drop owner
+drop view
+a let around a let ends3

@@ -19,7 +19,14 @@
   (local picked (if early items (vec 3)))
   (println first-item (len picked)))
 
+(defn out-of-the-other-branch (early)
+  (local items (vec 1 2))
+  (local first-item (at items 0))
+  (local picked (if early (vec 3) items))
+  (println first-item (len picked)))
+
 (defn main ()
   (into-an-option)
   (into-a-field)
-  (out-of-a-branch true))
+  (out-of-a-branch true)
+  (out-of-the-other-branch true))

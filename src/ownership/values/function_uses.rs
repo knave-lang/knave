@@ -12,33 +12,52 @@ pub(super) struct FunctionUses<'r> {
     receivers: &'r FunctionReceivers<'r>,
     names: FxHashSet<BindingId>,
     passed: FxHashSet<FunctionParameter>,
-    is_stored: bool,
+    may_be_stored: bool,
     escapes: bool,
 }
 
 impl<'r> FunctionUses<'r> {
-    pub(super) fn of(
-        function: BindingId,
+    pub(super) fn of_local(
+        local: BindingId,
         receivers: &'r FunctionReceivers<'r>,
         items: &[TypedBodyItem],
     ) -> Self {
-        let mut uses = Self {
+        let mut uses = Self::new(local, receivers);
+        uses.may_be_stored = true;
+        uses.read(items);
+        uses
+    }
+
+    pub(super) fn of_parameter(
+        parameter: BindingId,
+        receivers: &'r FunctionReceivers<'r>,
+        items: &[TypedBodyItem],
+    ) -> Self {
+        let mut uses = Self::new(parameter, receivers);
+        uses.read(items);
+        uses
+    }
+
+    fn new(function: BindingId, receivers: &'r FunctionReceivers<'r>) -> Self {
+        Self {
             receivers,
             names: FxHashSet::from_iter([function]),
             passed: FxHashSet::default(),
-            is_stored: false,
+            may_be_stored: false,
             escapes: false,
-        };
-        while uses.finds_a_name(items) {}
-        uses
+        }
+    }
+
+    fn read(&mut self, items: &[TypedBodyItem]) {
+        while self.finds_a_name(items) {}
     }
 
     pub(super) fn may_hold_a_function(ty: &Type) -> bool {
         matches!(ty.referent(), Type::Function(..) | Type::Generic(_))
     }
 
-    pub(super) fn is_stored(&self) -> bool {
-        self.is_stored
+    pub(super) fn receiving_parameters(self) -> Option<FxHashSet<FunctionParameter>> {
+        (!self.escapes).then_some(self.passed)
     }
 
     pub(super) fn stays_in(&self, kept: &FxHashSet<FunctionParameter>) -> bool {
@@ -70,15 +89,23 @@ impl<'r> FunctionUses<'r> {
     }
 
     fn expr(&mut self, expr: &TypedExpr) {
-        if let Some(call) = PassedCall::of(expr) {
-            self.call(&call);
+        if self.escapes {
+            return;
         }
+        match PassedCall::of(expr) {
+            Some(call) => self.call(&call),
+            None => self.uncalled(expr),
+        }
+        if let TypedExprKind::Assign(assignment) = &expr.kind {
+            self.assignment(assignment);
+        }
+    }
+
+    fn uncalled(&mut self, expr: &TypedExpr) {
         match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) => {
-                self.is_stored |= self.names.contains(local);
+            TypedExprKind::Leaf(TypedLeaf::Local(local)) if self.names.contains(local) => {
+                self.store();
             }
-            TypedExprKind::Assign(assignment) => self.assignment(assignment),
-            TypedExprKind::Call(..) => {}
             TypedExprKind::Fn(lambda) => self.items(&lambda.body.items),
             TypedExprKind::Control(TypedControl::Block(TypedBlock { items })) => self.items(items),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
@@ -88,6 +115,10 @@ impl<'r> FunctionUses<'r> {
             }
             _ => self.children(expr),
         }
+    }
+
+    fn store(&mut self) {
+        self.escapes |= !self.may_be_stored;
     }
 
     fn children(&mut self, expr: &TypedExpr) {
@@ -130,7 +161,7 @@ impl<'r> FunctionUses<'r> {
             FunctionReceiver::Parameter(parameter) => {
                 self.passed.insert(parameter);
             }
-            FunctionReceiver::Field(_) | FunctionReceiver::Template => self.is_stored = true,
+            FunctionReceiver::Field(_) | FunctionReceiver::Template => self.store(),
             FunctionReceiver::Unknown => self.escapes = true,
         }
     }

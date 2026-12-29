@@ -4,6 +4,7 @@ mod function_receivers;
 mod function_results;
 mod function_uses;
 mod kept_functions;
+mod kept_parameters;
 mod lost_change;
 mod matched_function;
 mod released_parameters;
@@ -271,8 +272,9 @@ impl<'a> FunctionValueModes<'a> {
         for (position, argument) in arguments.iter_mut().enumerate() {
             let handled = expected
                 .and_then(|parameters| parameters.get(position))
-                .is_some_and(|expected| {
-                    self.compare(&mut argument.value, expected, places[position].clone())
+                .zip(places.get(position))
+                .is_some_and(|(expected, place)| {
+                    self.compare(&mut argument.value, expected, place.clone())
                 });
             if !handled {
                 self.expr(&mut argument.value, current);

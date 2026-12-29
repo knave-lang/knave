@@ -1,8 +1,9 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
 use super::function_parameter::FunctionParameter;
 use super::function_receivers::{FunctionReceiver, FunctionReceivers};
 use super::function_uses::FunctionUses;
+use super::kept_parameters::KeptParameters;
 use super::value_place::ValuePlace;
 use super::value_site::ValueSite;
 use crate::core::BindingId;
@@ -32,35 +33,28 @@ impl<'a> KeptFunctions<'a> {
         modules: &[TypedModule],
         receivers: &FunctionReceivers,
     ) -> FxHashSet<FunctionParameter> {
-        let mut uses: FxHashMap<FunctionParameter, FunctionUses> = (modules.iter())
+        let candidates = (modules.iter())
             .flat_map(|module| &module.definitions)
             .filter_map(TypedDefinition::with_lambda)
-            .flat_map(|(definition, lambda)| Self::uses_in(definition, lambda, receivers))
-            .filter(|(_, uses)| !uses.is_stored())
+            .flat_map(|(definition, lambda)| Self::candidates_in(definition, lambda, receivers))
             .collect();
-        loop {
-            let kept: FxHashSet<FunctionParameter> = uses.keys().copied().collect();
-            uses.retain(|_, uses| uses.stays_in(&kept));
-            if uses.len() == kept.len() {
-                return kept;
-            }
-        }
+        KeptParameters::among(candidates)
     }
 
-    fn uses_in<'p>(
+    fn candidates_in<'p>(
         definition: &'p TypedDefinition,
         lambda: &'p TypedLambda,
         receivers: &'p FunctionReceivers<'p>,
-    ) -> impl Iterator<Item = (FunctionParameter, FunctionUses<'p>)> {
+    ) -> impl Iterator<Item = (FunctionParameter, FxHashSet<FunctionParameter>)> {
         (lambda.params.iter().enumerate())
             .filter(|(_, param)| FunctionUses::may_hold_a_function(&param.ty))
-            .map(move |(position, param)| {
+            .filter_map(move |(position, param)| {
                 let parameter = FunctionParameter {
                     function: definition.binding,
                     position,
                 };
-                let uses = FunctionUses::of(param.binding, receivers, &lambda.body.items);
-                (parameter, uses)
+                let uses = FunctionUses::of_parameter(param.binding, receivers, &lambda.body.items);
+                Some((parameter, uses.receiving_parameters()?))
             })
     }
 
@@ -68,6 +62,9 @@ impl<'a> KeptFunctions<'a> {
         let Some(PassedCall { callee, arguments }) = PassedCall::of(call) else {
             return Vec::new();
         };
+        if !(arguments.iter()).any(|argument| argument.value.function_value().is_some()) {
+            return Vec::new();
+        }
         if self.assigns_an_unkept_function(call) {
             return vec![ValuePlace::unsure(ValueSite::Argument); arguments.len()];
         }
@@ -100,7 +97,7 @@ impl<'a> KeptFunctions<'a> {
 
     pub(super) fn let_place(&self, binder: &TypedBinder, after: &[TypedBodyItem]) -> ValuePlace {
         let site = ValueSite::Local(binder.binding);
-        let uses = FunctionUses::of(binder.binding, &self.receivers, after);
+        let uses = FunctionUses::of_local(binder.binding, &self.receivers, after);
         if uses.stays_in(&self.parameters) {
             ValuePlace::keeping(site)
         } else {

@@ -1,4 +1,7 @@
+use std::rc::Rc;
+
 use super::access_linker::AccessLinker;
+use super::call_parameters::CallParameters;
 use super::call_sites::CallSites;
 use super::definition_linker::DefinitionLinker;
 use super::error_conversions::ErrorConversions;
@@ -7,6 +10,7 @@ use super::function_body::FunctionBody;
 use super::linked_leaf::LinkedLeaf;
 use super::linked_literal::LinkedLiteral;
 use super::links::Links;
+use super::passage::Passage;
 use super::pattern_linker::PatternLinker;
 use super::record_linker::RecordLinker;
 use super::scopes::{ScopeLayout, Scopes};
@@ -21,6 +25,7 @@ use crate::source::Span;
 use crate::types::{
     TryErrorConversion, Type, TypedArgument, TypedBlock, TypedBodyItem, TypedControl,
     TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedProgram,
+    Unborrowed,
 };
 
 pub struct BodyLinker<'l, 'p> {
@@ -63,7 +68,7 @@ impl<'l, 'p> BodyLinker<'l, 'p> {
 
     pub fn constant(mut self, value: &TypedExpr) -> Result<Function, Diagnostic> {
         self.scopes.enter(&[]);
-        let body = self.link(value)?;
+        let body = self.link(value, &value.ty)?;
         Ok(Function {
             slots: self.scopes.leave().slots,
             body,
@@ -77,8 +82,10 @@ impl<'l, 'p> BodyLinker<'l, 'p> {
         ty: &Type,
     ) -> Result<(Node, ScopeLayout), Diagnostic> {
         self.scopes.enter(&lambda.params);
-        self.bodies.push(FunctionBody::of(ty, tail_loop));
-        let body = self.block(&lambda.body, Position::Tail)?;
+        let function = FunctionBody::of(lambda, ty, tail_loop);
+        let result = function.result().clone();
+        self.bodies.push(function);
+        let body = self.block(&lambda.body, &result, Position::Tail)?;
         self.bodies.pop();
         Ok((body, self.scopes.leave()))
     }
@@ -97,75 +104,96 @@ impl<'l, 'p> BodyLinker<'l, 'p> {
         })))
     }
 
-    fn block(&mut self, block: &TypedBlock, position: Position) -> Result<Node, Diagnostic> {
+    fn block(
+        &mut self,
+        block: &TypedBlock,
+        taken: &Type,
+        position: Position,
+    ) -> Result<Node, Diagnostic> {
         let last = block.items.len().saturating_sub(1);
         let nodes = (block.items.iter().enumerate())
             .map(|(index, item)| match item {
                 TypedBodyItem::Let(binder, value) => {
-                    let value = Box::new(self.link(value)?);
+                    let value = Box::new(self.link(value, &binder.ty)?);
                     let slot = self.scopes.bind(binder.binding);
                     Ok(Node::Store(Store::Let(slot, value)))
                 }
-                TypedBodyItem::Expr(expr) if index == last => self.link_at(expr, position),
-                TypedBodyItem::Expr(expr) => self.link(expr),
+                TypedBodyItem::Expr(expr) if index == last => self.link_at(expr, taken, position),
+                TypedBodyItem::Expr(expr) => self.link(expr, &expr.ty),
             })
             .collect::<Result<_, Diagnostic>>()?;
         Ok(Node::Control(Control::Sequence(nodes)))
     }
 
-    fn link_at(&mut self, expr: &TypedExpr, position: Position) -> Result<Node, Diagnostic> {
-        match (&expr.kind, position) {
+    fn link_at(
+        &mut self,
+        expr: &TypedExpr,
+        taken: &Type,
+        position: Position,
+    ) -> Result<Node, Diagnostic> {
+        let held = match (&expr.kind, position) {
             (_, Position::Tail)
-                if let Some((tail_loop, arguments)) =
-                    (self.bodies.last()).and_then(|body| body.recurrence(expr)) =>
+                if let Some((recurrence, parameters)) = (self.bodies.last())
+                    .and_then(|body| Some((body.recurrence(expr)?, body.parameters()))) =>
             {
-                self.recur(&tail_loop, arguments)
+                self.recur(recurrence, &parameters)
             }
-            (TypedExprKind::Control(control), _) => self.control(control, position),
+            (TypedExprKind::Control(control), _) => self.control(control, &expr.ty, position),
             _ => self.expression(expr),
-        }
+        }?;
+        Ok(Passage::between(&expr.ty, taken).of(held))
     }
 
     fn recur(
         &mut self,
-        tail_loop: &TailLoop,
-        arguments: &[TypedArgument],
+        (tail_loop, arguments): (Rc<TailLoop>, &[TypedArgument]),
+        parameters: &[Type],
     ) -> Result<Node, Diagnostic> {
-        (tail_loop.parameters().iter().zip(arguments))
-            .map(|(parameter, argument)| {
-                let node = AccessLinker::new(self).argument(argument)?;
-                Ok(if tail_loop.writes_through(*parameter, argument) {
-                    NextParameter::WrittenThrough(node)
+        (tail_loop.parameters().iter().zip(parameters))
+            .zip(arguments)
+            .map(|((parameter, ty), argument)| {
+                if tail_loop.writes_through(*parameter, argument) {
+                    (self.link(&argument.value, ty.referent())).map(NextParameter::WrittenThrough)
                 } else {
-                    NextParameter::Rebound(node)
-                })
+                    self.link(&argument.value, ty).map(NextParameter::Rebound)
+                }
             })
             .collect::<Result<_, Diagnostic>>()
             .map(|next| Node::Control(Control::Recur(next)))
     }
 
-    fn control(&mut self, control: &TypedControl, position: Position) -> Result<Node, Diagnostic> {
+    fn control(
+        &mut self,
+        control: &TypedControl,
+        taken: &Type,
+        position: Position,
+    ) -> Result<Node, Diagnostic> {
         match control {
-            TypedControl::Block(block) => self.block(block, position),
+            TypedControl::Block(block) => self.block(block, taken, position),
             TypedControl::If(test, then, otherwise) => {
                 Ok(Node::Control(Control::If(Box::new(Branches {
-                    test: self.link(test)?,
-                    then: self.link_at(then, position)?,
-                    otherwise: self.link_at(otherwise, position)?,
+                    test: self.link(test, Unborrowed::of(&test.ty))?,
+                    then: self.link_at(then, taken, position)?,
+                    otherwise: self.link_at(otherwise, taken, position)?,
                 }))))
             }
-            TypedControl::Match(matched) => self.select(matched, position),
+            TypedControl::Match(matched) => self.select(matched, taken, position),
         }
     }
 
-    fn select(&mut self, matched: &TypedMatch, position: Position) -> Result<Node, Diagnostic> {
-        let value = Box::new(self.link(&matched.value)?);
+    fn select(
+        &mut self,
+        matched: &TypedMatch,
+        taken: &Type,
+        position: Position,
+    ) -> Result<Node, Diagnostic> {
+        let value = Box::new(self.link(&matched.value, &matched.value.ty)?);
         let arms = (matched.arms.iter())
             .map(|arm| {
-                let pattern = PatternLinker::new(&self.program.bindings, &mut self.scopes)
-                    .link(&arm.pattern)
+                let pattern = PatternLinker::new(self.program, &mut self.scopes)
+                    .link(&arm.pattern, &matched.value.ty)
                     .map_err(|form| self.refused(form, arm.pattern.span))?;
-                let body = self.block(&arm.body, position)?;
+                let body = self.block(&arm.body, taken, position)?;
                 Ok(Arm { pattern, body })
             })
             .collect::<Result<_, Diagnostic>>()?;
@@ -188,7 +216,7 @@ impl<'l, 'p> BodyLinker<'l, 'p> {
                 (self.records()).structure(structure, &expr.ty, expr.span)
             }
             TypedExprKind::Variant(binding, arguments, order) => {
-                (self.records()).variant(*binding, (arguments, order), expr.span)
+                (self.records()).variant(*binding, (arguments, order), expr)
             }
             _ => AccessLinker::new(self).link(expr),
         }
@@ -224,20 +252,18 @@ impl<'l, 'p> BodyLinker<'l, 'p> {
         span: Span,
     ) -> Result<Node, Diagnostic> {
         let span = self.sites.user_call(span);
+        let function = Unborrowed::of(&callee.ty);
+        let parameters = CallParameters::of(function, arguments);
         if let Some(definition) = self.definition(callee)? {
-            return Ok(definition.called(self.arguments(arguments)?, span));
+            let taken = definition.taken(&parameters);
+            let arguments = AccessLinker::new(self).arguments(arguments, &taken)?;
+            return Ok(definition.called(arguments, span));
         }
         Ok(Node::Call(Box::new(Call {
-            callee: Callee::Closure(self.link(callee)?),
-            arguments: self.arguments(arguments)?,
+            callee: Callee::Closure(self.link(callee, function)?),
+            arguments: AccessLinker::new(self).arguments(arguments, &parameters)?,
             span,
         })))
-    }
-
-    fn arguments(&mut self, arguments: &[TypedArgument]) -> Result<Vec<Node>, Diagnostic> {
-        (arguments.iter())
-            .map(|argument| AccessLinker::new(self).argument(argument))
-            .collect()
     }
 
     fn propagate(
@@ -250,14 +276,14 @@ impl<'l, 'p> BodyLinker<'l, 'p> {
                 ErrorConversions::new(self.program).conversion(conversion, &value.ty, body.result())
             })
             .unwrap_or_else(|| unreachable!("a checked `try` converts its error"));
-        let value = Box::new(self.link(value)?);
+        let value = Box::new(self.link(value, Unborrowed::of(&value.ty))?);
         Ok(Node::Control(Control::Try(value, conversion)))
     }
 }
 
 impl ExpressionLinking for BodyLinker<'_, '_> {
-    fn link(&mut self, expr: &TypedExpr) -> Result<Node, Diagnostic> {
-        self.link_at(expr, Position::Inner)
+    fn link(&mut self, expr: &TypedExpr, taken: &Type) -> Result<Node, Diagnostic> {
+        self.link_at(expr, taken, Position::Inner)
     }
 
     fn refused(&self, form: UninterpretedForm, span: Span) -> Diagnostic {

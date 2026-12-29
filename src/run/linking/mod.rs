@@ -1,13 +1,16 @@
 mod access_linker;
 mod body_linker;
+mod call_parameters;
 mod call_sites;
 mod definition_linker;
 mod error_conversions;
 mod expression_linking;
 mod function_body;
+mod held_borrows;
 mod linked_leaf;
 mod linked_literal;
 mod links;
+mod passage;
 mod pattern_linker;
 mod program_linker;
 mod record_linker;

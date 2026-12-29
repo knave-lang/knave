@@ -52,10 +52,10 @@ impl Value {
         Rc::new(RefCell::new(self))
     }
 
-    pub fn through_references(self) -> Self {
+    pub fn into_place(self) -> Place {
         match self {
-            Self::Reference(place) => place.read(),
-            other => other,
+            Self::Reference(place) => place,
+            _ => unreachable!("linking follows a value only where its type is a `mut` type"),
         }
     }
 
@@ -67,10 +67,7 @@ impl Value {
     }
 
     pub fn part(&self, part: usize) -> Self {
-        match self {
-            Self::Reference(place) => Self::Reference(place.part(part)),
-            other => other.as_record().parts[part].clone(),
-        }
+        self.as_record().parts[part].clone()
     }
 
     pub fn is_same_literal(&self, literal: &Value) -> bool {
@@ -98,7 +95,6 @@ impl Place {
             cell,
             path: Vec::new(),
         }
-        .referent()
     }
 
     pub fn part(&self, part: usize) -> Self {
@@ -108,7 +104,6 @@ impl Place {
             cell: Rc::clone(&self.cell),
             path,
         }
-        .referent()
     }
 
     pub fn read(&self) -> Value {
@@ -121,13 +116,6 @@ impl Place {
     pub fn write(&self, value: Value) {
         let mut root = self.cell.borrow_mut();
         *(self.path.iter()).fold(&mut *root, |value, part| value.part_mut(*part)) = value;
-    }
-
-    fn referent(self) -> Self {
-        match self.read() {
-            Value::Reference(place) => place,
-            _ => self,
-        }
     }
 }
 
@@ -169,22 +157,22 @@ mod tests {
     }
 
     #[test]
-    fn a_place_whose_value_is_a_reference_is_the_place_it_refers_to() {
-        let owner = ValueFixture::integer(1).into_cell();
-        let reference = Value::Reference(Place::of_cell(Rc::clone(&owner))).into_cell();
-        Place::of_cell(reference).write(ValueFixture::integer(5));
-        ValueFixture::assert_is(&owner.borrow(), 5);
+    fn a_write_to_a_place_that_holds_a_reference_replaces_the_reference() {
+        let first = ValueFixture::integer(1).into_cell();
+        let second = ValueFixture::integer(2).into_cell();
+        let holder = Value::Reference(Place::of_cell(Rc::clone(&first))).into_cell();
+        Place::of_cell(Rc::clone(&holder)).write(Value::Reference(Place::of_cell(second)));
+        let held = holder.borrow().clone();
+        ValueFixture::assert_is(&held.into_place().read(), 2);
+        ValueFixture::assert_is(&first.borrow(), 1);
     }
 
     #[test]
-    fn a_part_of_a_reference_refers_to_that_part() {
-        let cell = ValueFixture::pair().into_cell();
-        let part = Value::Reference(Place::of_cell(Rc::clone(&cell))).part(0);
-        let Value::Reference(place) = &part else {
-            panic!("a part of a reference is a reference");
-        };
-        place.write(ValueFixture::integer(7));
-        ValueFixture::assert_is(&part.through_references(), 7);
+    fn a_write_to_the_place_of_a_reference_changes_what_it_refers_to() {
+        let owner = ValueFixture::integer(1).into_cell();
+        let reference = Value::Reference(Place::of_cell(Rc::clone(&owner)));
+        reference.into_place().write(ValueFixture::integer(5));
+        ValueFixture::assert_is(&owner.borrow(), 5);
     }
 
     #[test]

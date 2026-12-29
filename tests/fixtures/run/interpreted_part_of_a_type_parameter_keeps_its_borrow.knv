@@ -1,0 +1,31 @@
+(defn add! ((n (mut int)))
+  (set! n (+ (deref n) 5)))
+
+(type with-some
+  (where (a)
+    (fn ((option a) (fn (a) unit)) unit)))
+
+(defn with-some (held change!)
+  (match held
+    ((some part) (change! part))
+    (none (do))))
+
+(type with-some-or
+  (where (a)
+    (fn ((option a) a (fn (a) unit)) unit)))
+
+(defn with-some-or (held default change!)
+  (change! (match held
+             ((some part) part)
+             (none default))))
+
+(defn main ()
+  (local bound 1)
+  (with-some (some (mut bound)) add!)
+  (println bound)
+  (local returned 1)
+  (local unused 2)
+  (with-some-or (some (mut returned))
+                (mut unused)
+                add!)
+  (println returned " " unused))

@@ -32,7 +32,7 @@ pub enum Leaf {
 
 pub enum Access {
     Borrow(Box<Node>),
-    Read(Box<Node>),
+    Follow(Box<Node>),
     Part(Box<Node>, usize),
 }
 

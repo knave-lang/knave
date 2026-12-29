@@ -7,6 +7,7 @@ use super::node::{
 };
 use super::node_evaluation::{Evaluated, Interruption, NodeEvaluation};
 use super::panic::Panic;
+use super::pattern::Matched;
 use super::program_calls::ProgramCalls;
 use super::record_evaluation::RecordEvaluation;
 use super::value::{CapturedCell, Closure, Place, Value};
@@ -43,8 +44,8 @@ impl<'m, 'r> Evaluation<'m> {
     fn access(&mut self, access: &'r Access) -> Evaluated {
         match access {
             Access::Borrow(place) => Ok(Value::Reference(self.place(place)?)),
-            Access::Read(value) => Ok(self.value(value)?.through_references()),
-            Access::Part(owner, part) => Ok(self.value(owner)?.part(*part).through_references()),
+            Access::Follow(reference) => Ok(self.value(reference)?.into_place().read()),
+            Access::Part(owner, part) => Ok(self.value(owner)?.part(*part)),
         }
     }
 
@@ -105,7 +106,7 @@ impl<'m, 'r> Evaluation<'m> {
         callee: &'r Node,
         arguments: &'r [Node],
     ) -> Evaluated<Result<Value, Panic>> {
-        let callee = self.value(callee)?.through_references();
+        let callee = self.value(callee)?;
         let arguments = self.values(arguments)?;
         let Value::Closure(closure) = callee else {
             unreachable!("a checked program calls a function only");
@@ -129,7 +130,7 @@ impl<'m, 'r> Evaluation<'m> {
             match parameter {
                 NextParameter::Rebound(_) => self.frame.bind(slot, value),
                 NextParameter::WrittenThrough(_) => {
-                    Place::of_cell(self.frame.cell(slot)).write(value);
+                    self.frame.value(slot).into_place().write(value)
                 }
             }
         }
@@ -137,7 +138,7 @@ impl<'m, 'r> Evaluation<'m> {
     }
 
     fn propagate(&mut self, value: &'r Node, conversion: ErrorConversion) -> Evaluated {
-        let value = self.value(value)?.through_references();
+        let value = self.value(value)?;
         if value.as_record().variant == Value::FIRST_VARIANT {
             return Ok(value.part(0));
         }
@@ -154,7 +155,9 @@ impl<'m, 'r> Evaluation<'m> {
         match node {
             Node::Leaf(Leaf::Local(slot)) => Ok(Place::of_cell(self.frame.cell(*slot))),
             Node::Access(Access::Part(owner, part)) => Ok(self.place(owner)?.part(*part)),
-            Node::Access(Access::Read(inner) | Access::Borrow(inner)) => self.place(inner),
+            Node::Access(Access::Follow(reference)) => {
+                Ok(self.place(reference)?.read().into_place())
+            }
             _ => Ok(Place::of_cell(self.value(node)?.into_cell())),
         }
     }
@@ -174,16 +177,16 @@ impl<'m, 'r> Evaluation<'m> {
     }
 
     fn branch(&mut self, branches: &'r Branches) -> Evaluated {
-        match self.value(&branches.test)?.through_references() {
+        match self.value(&branches.test)? {
             Value::Bool(true) => self.value(&branches.then),
             _ => self.value(&branches.otherwise),
         }
     }
 
     fn select(&mut self, value: &'r Node, arms: &'r [Arm]) -> Evaluated {
-        let value = self.value(value)?;
+        let matched = Matched::Held(self.value(value)?);
         let arm = (arms.iter())
-            .find(|arm| arm.pattern.matches(value.clone(), &mut self.frame))
+            .find(|arm| arm.pattern.matches(&matched, &mut self.frame))
             .unwrap_or_else(|| unreachable!("a checked `match` covers every value"));
         self.value(&arm.body)
     }

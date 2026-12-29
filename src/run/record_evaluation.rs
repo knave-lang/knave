@@ -49,7 +49,7 @@ impl<'e, 'r> RecordEvaluation<'e, 'r> {
     }
 
     fn parts_of(&mut self, base: &'r Node) -> Evaluated<Vec<Value>> {
-        let base = self.nodes.value(base)?.through_references();
+        let base = self.nodes.value(base)?;
         Ok(base.as_record().parts.clone())
     }
 

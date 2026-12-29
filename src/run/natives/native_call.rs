@@ -29,9 +29,7 @@ impl Native {
     ) -> Result<Value, Panic> {
         (self.function)(&mut NativeCall {
             text: &self.text,
-            arguments: (arguments.into_iter())
-                .map(Value::through_references)
-                .collect(),
+            arguments,
             output,
         })
     }

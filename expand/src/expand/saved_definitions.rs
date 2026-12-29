@@ -344,7 +344,7 @@ mod tests {
 
     use super::{DefinitionSaver, SavedDefinitions};
     use crate::core::{BindingId, BindingKind, ItemKind, ModulePath};
-    use crate::expand::{Expander, PreludeState, Program};
+    use crate::expand::{Expander, FixtureRuntime, PreludeState, Program};
     use crate::modules::ModuleSources;
     use crate::source::SourceMap;
 
@@ -369,7 +369,7 @@ mod tests {
             let mut sources = SourceMap::default();
             let entry = sources.add(LoadedProgram::FILE, text);
             let module_sources = ModuleSources::new(PathBuf::new(), PathBuf::new());
-            let program = Expander::new(&mut sources, module_sources)
+            let program = Expander::new(&mut sources, module_sources, &FixtureRuntime)
                 .expand(ModulePath::new(LoadedProgram::MODULE), entry)
                 .unwrap_or_else(|_| panic!("the module expands"));
             Self { program }
@@ -436,7 +436,7 @@ mod tests {
             (defn main () (println (one a b)))";
 
         fn state() -> PreludeState {
-            PreludeState::load(PreludeState::build().save().leak())
+            PreludeState::load(PreludeState::build(&FixtureRuntime).save().leak())
                 .expect("the saved prelude loads")
         }
 
@@ -445,7 +445,8 @@ mod tests {
             let mut sources = SourceMap::default();
             let entry = sources.add(Self::FILE, text);
             let module_sources = ModuleSources::new(PathBuf::new(), PathBuf::new());
-            Expander::with_prelude(&mut sources, module_sources, state)
+            Expander::new(&mut sources, module_sources, &FixtureRuntime)
+                .with_prelude(state)
                 .expand(ModulePath::new(Self::MODULE), entry)
                 .unwrap_or_else(|_| panic!("the program expands"))
         }

@@ -27,7 +27,8 @@ impl RefusedProgram {
 mod tests {
     use crate::check::CheckRuns;
     use crate::ownership::EnforcedOwnership;
-    use crate::types::{LearnedFacts, TypedSource};
+    use crate::typed_fixtures::TypedSource;
+    use crate::types::LearnedFacts;
 
     const ERROR_IN_AN_UNUSED_CALLER: &str = "
         (defstruct (duo a b) :size a :width b)

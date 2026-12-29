@@ -1,0 +1,73 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/computed_mut_argument_whose_place_a_later_argument_uses.knv
+---
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/computed_mut_argument_whose_place_a_later_argument_uses.knv:37:32
+   |
+36 |               (change! (mut xs) 1)
+   |                             -- the call borrows `xs` here
+37 |               (+ (len ys) (len xs))))
+   |                                ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/computed_mut_argument_whose_place_a_later_argument_uses.knv:51:41
+   |
+50 |                        (grown! (mut xs) 1)
+   |                                     -- the call borrows `xs` here
+51 |                        (+ (len ys) (len xs))))
+   |                                         ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/computed_mut_argument_whose_place_a_later_argument_uses.knv:54:41
+   |
+52 |   (println (fill-both! (grown! (mut xs) 1)
+   |                                     -- the call borrows `xs` here
+53 |                        (mut ys)
+54 |                        (+ (len ys) (len xs))))
+   |                                         ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `zs` changes while the call still borrows it
+  --> check/computed_mut_argument_whose_place_a_later_argument_uses.knv:57:48
+   |
+56 |                        (sized! (mut xs) (ref zs))
+   |                                              -- the call borrows `zs` here
+57 |                        (+ (len ys) (grow! (mut zs)))))
+   |                                                ^^ `zs` changes here
+   |
+   = help: bind a `clone` of `zs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/computed_mut_argument_whose_place_a_later_argument_uses.knv:62:41
+   |
+60 |                          ((some x) (grown! (mut xs) x))
+   |                                                 -- the call borrows `xs` here
+61 |                          (none (grown! (mut xs) 0)))
+62 |                        (+ (len ys) (len xs))))
+   |                                         ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `xs` is borrowed while the call still borrows it as `mut`
+  --> check/computed_mut_argument_whose_place_a_later_argument_uses.knv:67:41
+   |
+65 |                          (grown! (mut xs) 1)
+   |                                       -- the call borrows `xs` here
+66 |                          (grown! (mut xs) 2))
+67 |                        (+ (len ys) (len xs))))
+   |                                         ^^ `xs` is borrowed here
+   |
+   = help: bind the argument that uses `xs` to a local before the call, and pass the local
+   = note: run `knave doc L0518` for an explanation

@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -12,8 +12,9 @@ use super::loan_slots::{
 use super::signature_ties::SignatureTies;
 use crate::core::BindingId;
 use crate::types::{
-    LifetimeTies, ParameterRole, PassedCall, Pipelines, Regions, ResultRegions, TemplateTies, Type,
-    TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    LifetimeTies, ParameterRole, Parameterized, PassedCall, Pipelines, ProgramDefinitions, Regions,
+    ResultRegions, TemplateTies, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf, TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -23,12 +24,14 @@ pub struct ResultTies<'p> {
     ties_by_function: RefCell<FxHashMap<BindingId, TemplateTies>>,
     links_by_parameter: RefCell<FxHashMap<(BindingId, usize), Rc<SlotLinks>>>,
     links_by_template: TemplateLinks,
+    passed_functions: OnceCell<FxHashSet<BindingId>>,
 }
 
 impl CallTies for ResultTies<'_> {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
         if let TypedExprKind::Leaf(TypedLeaf::Local(closure)) = call.callee.kind {
-            return self.closure_ties(closure);
+            return (self.closure_ties(closure))
+                .or_else(|| self.passed_function_ties(closure, &call.callee.ty));
         }
         match self.callees.function(call.callee) {
             Some((definition, lambda)) => Some(self.remembered_ties(definition, lambda)),
@@ -64,6 +67,7 @@ impl<'p> ResultTies<'p> {
             ties_by_function: RefCell::default(),
             links_by_parameter: RefCell::default(),
             links_by_template: TemplateLinks::default(),
+            passed_functions: OnceCell::new(),
         }
     }
 
@@ -123,6 +127,25 @@ impl<'p> ResultTies<'p> {
         let forms = self.regions().closure_forms();
         let lent = forms.lent_positions.get(&closure)?;
         Some(TemplateTies::new(lent, &[]))
+    }
+
+    fn passed_function_ties(&self, function: BindingId, ty: &Type) -> Option<TemplateTies> {
+        let Type::Function(_, parameters, result) = ty else {
+            return None;
+        };
+        let lent = LifetimeTies::lent_positions(parameters, result)?;
+        (self.passed_functions())
+            .contains(&function)
+            .then(|| TemplateTies::new(&lent, &[]))
+    }
+
+    fn passed_functions(&self) -> &FxHashSet<BindingId> {
+        self.passed_functions.get_or_init(|| {
+            (ProgramDefinitions::new(self.program).judged_of_user())
+                .filter_map(TypedDefinition::with_lambda)
+                .flat_map(|(_, lambda)| lambda.parameter_bindings())
+                .collect()
+        })
     }
 
     fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {

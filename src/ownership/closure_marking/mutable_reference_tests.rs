@@ -61,3 +61,11 @@ fn an_owned_field_read_later_moves() {
     );
     assert_eq!(moves, [true]);
 }
+
+#[test]
+fn a_local_that_holds_a_mut_borrow_beside_an_earlier_closure_keeps_the_next_one_borrowing() {
+    let moves = LabeledFixture::moves_in(
+        "(let (label (:label q) size (fn () (len label)) kept (delay (fn () (len label)))) (println (size)) kept)",
+    );
+    assert_eq!(moves, [false, false]);
+}

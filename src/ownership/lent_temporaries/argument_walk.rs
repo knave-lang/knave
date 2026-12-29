@@ -104,8 +104,6 @@ impl<'w, 'b, 'p, 'e, M: Memory> ArgumentWalk<'w, 'b, 'p, 'e, M> {
     }
 
     fn dropped_clone(&self, source: &ResultSource<'e>) -> Option<ReachedValue<'e>> {
-        #[cfg(test)]
-        tests::InnermostVisits::count(source.argument());
         let clone = self.lenders.clones.lent_by(source)?;
         self.temporaries.dropped(clone)
     }
@@ -177,99 +175,5 @@ impl<'w, 'b, 'p, 'e, M: Memory> ArgumentWalk<'w, 'b, 'p, 'e, M> {
         let owners = LocalOwners::of_a_call(self.lenders, locals);
         ArgumentWalk::new(owners, DropScope::Call, &self.memory.of_another_walk())
             .first_temporary(sources)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::cell::Cell;
-
-    use crate::ownership::OwnershipChecker;
-    use crate::types::{InstantiationReport, TypedExpr, TypedSource};
-
-    thread_local! {
-        static VISITS: Cell<usize> = const { Cell::new(0) };
-    }
-
-    pub struct InnermostVisits;
-
-    impl InnermostVisits {
-        pub fn count(argument: &TypedExpr) {
-            if argument.is_place() {
-                VISITS.with(|visits| visits.set(visits.get() + 1));
-            }
-        }
-
-        fn take() -> usize {
-            VISITS.with(Cell::take)
-        }
-    }
-
-    struct NestedCalls {
-        level: &'static str,
-    }
-
-    impl NestedCalls {
-        const DEPTH: usize = 6;
-
-        fn assert_that_depth_adds_no_visit(&self) {
-            let [shallow, deep] = self.visits_at_two_depths();
-            assert_eq!(shallow, deep);
-        }
-
-        fn assert_that_each_level_adds_one_search(&self) {
-            let [shallow, deep] = self.visits_at_two_depths();
-            assert_eq!(deep - shallow, Self::DEPTH);
-        }
-
-        fn visits_at_two_depths(&self) -> [usize; 2] {
-            let visits = [Self::DEPTH, 2 * Self::DEPTH].map(|depth| self.visits(depth));
-            assert!(visits[0] > 0);
-            visits
-        }
-
-        fn visits(&self, depth: usize) -> usize {
-            InnermostVisits::take();
-            let mut program = TypedSource::expand(&self.source(depth)).typed();
-            OwnershipChecker::check(&mut program, &InstantiationReport::default())
-                .expect("the argument lends no temporary");
-            InnermostVisits::take()
-        }
-
-        fn source(&self, depth: usize) -> String {
-            let innermost = "(as-str y)".to_string();
-            let argument = (0..depth).fold(innermost, |nested, _| self.level.replace('_', &nested));
-            format!(
-                "(type same (fn ((ref str)) (ref str)))
-                (defn same (text) text)
-                (defn hello (name) (fn () (println \"hi\" name)))
-                (defn main ()
-                  (local y (str \"b\"))
-                  (local f (hello {argument}))
-                  (f))"
-            )
-        }
-    }
-
-    #[test]
-    fn a_call_with_a_written_tie_follows_its_argument_once() {
-        NestedCalls { level: "(same _)" }.assert_that_depth_adds_no_visit();
-    }
-
-    #[test]
-    fn a_template_follows_its_argument_once() {
-        NestedCalls { level: "(trim _)" }.assert_that_depth_adds_no_visit();
-    }
-
-    #[test]
-    fn an_if_between_calls_follows_each_choice_once() {
-        let level = "(same (if (= 1 1) _ \"k\"))";
-        NestedCalls { level }.assert_that_depth_adds_no_visit();
-    }
-
-    #[test]
-    fn a_template_that_drops_its_argument_early_is_searched_once() {
-        let level = "(same (unwrap (get (hash-map 1 _) 1)))";
-        NestedCalls { level }.assert_that_each_level_adds_one_search();
     }
 }

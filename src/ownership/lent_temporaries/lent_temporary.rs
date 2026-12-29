@@ -238,3 +238,209 @@ impl OwnedParameterSearch<'_, '_, '_, '_, '_> {
             .to_string()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use super::super::drop_point::DropPoint;
+    use super::super::memory::Memory;
+    use super::super::question::Question;
+    use super::super::walk_memory::WalkMemory;
+    use super::{KeptArgument, LentTemporary, LocalOwners};
+    use crate::ownership::OwnershipChecker;
+    use crate::ownership::call_result_sources::CallResultSources;
+    use crate::ownership::kept_call::KeptCall;
+    use crate::ownership::result_scope::ResultScope;
+    use crate::types::owners::BuiltParts;
+    use crate::types::{
+        DefinitionTable, InstantiationReport, TypedBodyItem, TypedDefinition, TypedExpr,
+        TypedProgram, TypedSource,
+    };
+
+    #[derive(Default)]
+    struct CountingMemory {
+        answers: WalkMemory,
+        visits: Rc<Cell<usize>>,
+    }
+
+    impl CountingMemory {
+        fn counting(&self, answers: WalkMemory) -> Self {
+            Self {
+                answers,
+                visits: Rc::clone(&self.visits),
+            }
+        }
+    }
+
+    impl Memory for CountingMemory {
+        fn of_another_walk(&self) -> Self {
+            self.counting(self.answers.of_another_walk())
+        }
+
+        fn of_the_walk_at(&self, point: &DropPoint) -> Self {
+            self.counting(self.answers.of_the_walk_at(point))
+        }
+
+        fn answer_once<T>(
+            &self,
+            question: Question,
+            follow: impl FnOnce() -> Option<T>,
+        ) -> Option<T> {
+            self.visits.set(self.visits.get() + 1);
+            self.answers.answer_once(question, follow)
+        }
+
+        fn search_once<T>(
+            &self,
+            call: &TypedExpr,
+            search: impl FnOnce() -> Option<T>,
+        ) -> Option<T> {
+            self.answers.search_once(call, search)
+        }
+    }
+
+    struct NestedArgument {
+        argument: fn(usize) -> String,
+    }
+
+    impl NestedArgument {
+        const DEPTH: usize = 6;
+        const LINEAR_GROWTH: usize = 2;
+        const QUADRATIC_GROWTH: usize = 4;
+
+        fn assert_growth_at_twice_the_depth(&self, growth: usize) {
+            let [shallow, deep] = [Self::DEPTH, 2 * Self::DEPTH].map(|depth| self.visits(depth));
+            assert!(shallow > 0);
+            assert!(deep <= growth * shallow, "{shallow} visits grew to {deep}");
+        }
+
+        fn visits(&self, depth: usize) -> usize {
+            let mut program = TypedSource::expand(&self.source(depth)).typed();
+            OwnershipChecker::check(&mut program, &InstantiationReport::default())
+                .expect("the argument lends no temporary");
+            Self::visits_in(&program)
+        }
+
+        fn visits_in(program: &TypedProgram) -> usize {
+            let definitions = DefinitionTable::of(program);
+            let parts = BuiltParts::new(program, &definitions);
+            let lent = LentTemporary::new(program, CallResultSources::new(program), &parts);
+            let call = Self::kept_call(program);
+            let called = (definitions.called_function(call)).expect("the call names a function");
+            let kept = KeptCall {
+                call,
+                argument: &called.arguments[0],
+                outliving: call,
+            };
+            let scope = lent.argument_scope(kept, ResultScope::Statement);
+            let locals = (scope.walked_locals(), scope.argument_locals());
+            let owners = LocalOwners::of_a_call(&lent.lenders, locals);
+            let memory = CountingMemory::default();
+            let reached = KeptArgument::new(owners, &scope, &called.lambda.params[0])
+                .temporary(&lent.emitted_parameters, &memory);
+            assert!(reached.is_none());
+            memory.visits.get()
+        }
+
+        fn kept_call(program: &TypedProgram) -> &TypedExpr {
+            (program.modules.iter())
+                .flat_map(|module| &module.definitions)
+                .filter(|definition| program.bindings.get(definition.binding).name() == "main")
+                .filter_map(TypedDefinition::with_lambda)
+                .flat_map(|(_, main)| &main.body.items)
+                .find_map(|item| match item {
+                    TypedBodyItem::Let(local, value)
+                        if program.bindings.get(local.binding).name() == "f" =>
+                    {
+                        Some(value)
+                    }
+                    _ => None,
+                })
+                .expect("`main` binds the kept closure to `f`")
+        }
+
+        fn source(&self, depth: usize) -> String {
+            let argument = (self.argument)(depth);
+            format!(
+                "(type same (fn ((ref str)) (ref str)))
+                (defn same (text) text)
+                (type pick (where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str))))
+                (defn pick (a b) a)
+                (defstruct (boxed a) :inner a)
+                (defn hello ((name (ref str))) (fn () (println \"hi\" name)))
+                (defn main ()
+                  (local y (str \"b\"))
+                  (local f (hello {argument}))
+                  (f))"
+            )
+        }
+
+        fn nested(level: &str, depth: usize) -> String {
+            let innermost = "(as-str y)".to_string();
+            (0..depth).fold(innermost, |nested, _| level.replace('_', &nested))
+        }
+
+        fn locals_read_twice(first: &str, read: &str, depth: usize) -> String {
+            let bindings: String = (1..=depth)
+                .map(|index| {
+                    let twice = read.replace('_', &format!("v{}", index - 1));
+                    format!(" v{index} {twice}")
+                })
+                .collect();
+            format!("(let (v0 {first}{bindings}) v{depth})")
+        }
+    }
+
+    #[test]
+    fn a_call_with_a_written_tie_follows_its_argument_once() {
+        let argument = |depth| NestedArgument::nested("(same _)", depth);
+        NestedArgument { argument }.assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+    }
+
+    #[test]
+    fn a_template_follows_its_argument_once() {
+        let argument = |depth| NestedArgument::nested("(trim _)", depth);
+        NestedArgument { argument }.assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+    }
+
+    #[test]
+    fn an_if_between_calls_follows_each_choice_once() {
+        let argument = |depth| NestedArgument::nested("(same (if (= 1 1) _ \"k\"))", depth);
+        NestedArgument { argument }.assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+    }
+
+    #[test]
+    fn a_template_that_drops_its_argument_early_is_searched_once() {
+        let argument =
+            |depth| NestedArgument::nested("(same (unwrap (get (hash-map 1 _) 1)))", depth);
+        NestedArgument { argument }
+            .assert_growth_at_twice_the_depth(NestedArgument::QUADRATIC_GROWTH);
+    }
+
+    #[test]
+    fn a_local_that_a_call_reads_twice_is_followed_once() {
+        let argument = |depth| NestedArgument::locals_read_twice("(as-str y)", "(pick _ _)", depth);
+        NestedArgument { argument }.assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+    }
+
+    #[test]
+    fn a_local_that_an_if_reads_twice_is_followed_once() {
+        let argument =
+            |depth| NestedArgument::locals_read_twice("(as-str y)", "(if (= 1 1) _ _)", depth);
+        NestedArgument { argument }.assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+    }
+
+    #[test]
+    fn a_struct_field_that_an_if_reads_twice_is_followed_once() {
+        let argument = |depth| {
+            NestedArgument::locals_read_twice(
+                "(:inner (->boxed :inner (as-str y)))",
+                "(if (= 1 1) _ _)",
+                depth,
+            )
+        };
+        NestedArgument { argument }.assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+    }
+}

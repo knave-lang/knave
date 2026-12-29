@@ -85,10 +85,10 @@ jobs:
         run: nix develop .#ci -c cargo clippy --workspace --all-targets -- -D warnings
       - name: Lint without debug assertions
         if: env.SKIP_CHECKS != 'true'
-        run: nix develop .#ci -c cargo clippy --workspace --all-targets --config 'profile.dev.package.knave.debug-assertions=false' --config 'profile.dev.package.knave-expand.debug-assertions=false' -- -D warnings
+        run: nix develop .#ci -c cargo clippy --workspace --all-targets --config 'profile.dev.package.knave.debug-assertions=false' --config 'profile.dev.package.knave-expand.debug-assertions=false' --config 'profile.dev.package.knave-semantics.debug-assertions=false' -- -D warnings
       - name: Package the published crates
         if: env.SKIP_CHECKS != 'true'
-        run: nix develop .#ci -c cargo package --locked --package knave-expand --package knave
+        run: nix develop .#ci -c cargo package --locked --package knave-expand --package knave-semantics --package knave
       - name: Install the packaged crate without a warning
         if: env.SKIP_CHECKS != 'true'
         run: nix develop .#ci -c bash .github/install/packaged-install.sh

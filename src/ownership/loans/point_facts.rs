@@ -2,6 +2,7 @@ use super::indexed_points::IndexedPoints;
 use super::loan_id::LoanId;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::value_use::ValueUse;
 use crate::core::BindingId;
 use crate::source::Span;
 
@@ -28,12 +29,8 @@ impl<'p> PointFacts<'p> {
             .map(|used| used.span)
     }
 
-    pub fn used_values(&self) -> impl Iterator<Item = BindingId> + 'p {
-        self.facts
-            .used
-            .at(self.point)
-            .iter()
-            .map(|used| used.binding)
+    pub fn used(&self) -> &'p [ValueUse] {
+        self.facts.used.at(self.point)
     }
 
     pub fn received(&self) -> &'p [LoanId] {

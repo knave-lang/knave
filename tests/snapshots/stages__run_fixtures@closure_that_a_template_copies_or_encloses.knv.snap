@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_a_template_copies_or_encloses.knv
+---
+3
+made
+3
+3
+drop abc
+3
+drop abc
+3
+3
+3
+3

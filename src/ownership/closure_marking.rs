@@ -1,5 +1,7 @@
 mod closure_marks;
 #[cfg(test)]
+mod hand_over_tests;
+#[cfg(test)]
 mod lent_field_tests;
 #[cfg(test)]
 mod live_result_tests;
@@ -45,7 +47,7 @@ impl<'d> ClosureMarking<'d> {
         let functions = returned.functions_with_undecided_closures();
         let sharing = SharingClosures::within(&functions, program, self.destroyed);
         let moving = returned.without(program, |closure| sharing.include(closure));
-        ClosureMarks::of(&moving, program).write(program);
+        ClosureMarks::of(&moving, &sharing, program).write(program);
     }
 }
 

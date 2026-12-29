@@ -88,8 +88,8 @@ impl<'b> StoredLoans<'b> {
 
     fn received_by(&self, call: &ReceivingCall) -> BTreeSet<LoanId> {
         let facts = self.graph.facts(call.made_at());
-        let passed = (facts.used_values())
-            .map(|value| Holdings::from(HeldValue::of(value)))
+        let passed = (facts.used().iter())
+            .map(|used| Holdings::from(HeldValue::of(used.binding)))
             .fold(call.called(), Holdings::merged);
         let mut received = self.regions.of_holdings(&passed);
         received.extend(facts.received());

@@ -1,8 +1,9 @@
 use super::closure_results::{ClosureResults, HandedOver};
 use super::moved_captures::MovedCaptures;
 use super::owned_bindings::OwnedBindings;
+use super::owned_functions::OwnedFunctions;
 use crate::core::BindingId;
-use crate::types::{PassedCall, TypedBlock, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::{PassedCall, TypedBlock, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub(super) struct OwnedClosures<'a, 'k, 'p> {
     captures: MovedCaptures<'a>,
@@ -19,7 +20,21 @@ impl<'a, 'k, 'p> OwnedClosures<'a, 'k, 'p> {
         }
     }
 
-    pub(super) fn record_bound_in(&mut self, body: &TypedBlock) {
+    pub(super) fn bound_in(
+        captures: MovedCaptures<'a>,
+        results: ClosureResults<'p>,
+        functions: &[&TypedLambda],
+    ) -> OwnedBindings<'p> {
+        let stored = &results.program().ownership.stored_function_parameters;
+        let given = OwnedFunctions::except(stored);
+        let parameters = (functions.iter()).flat_map(|function| given.passed_to(function));
+        let mut bound = OwnedBindings::new(results).owning(parameters);
+        let mut closures = OwnedClosures::new(captures, &mut bound);
+        (functions.iter()).for_each(|function| closures.record_bound_in(&function.body));
+        bound
+    }
+
+    fn record_bound_in(&mut self, body: &TypedBlock) {
         for (binder, value) in body.let_bindings() {
             self.record(binder.binding, value);
         }

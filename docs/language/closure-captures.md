@@ -16,6 +16,9 @@ A closure that reaches the result of a function or of a closure is a `move` clos
   - It captures an opaque value, directly or through other values, and a later use or another closure uses that opaque value or a capture that is not Copy of a closure in it.
   - It captures a value of a Rust type that the compiler does not know to be Copy or not, and a later use or another closure uses that value.
   - It captures a `mut` borrow, or a value behind one, and a later use or another closure uses the local that holds that borrow. The borrow can be the local itself or sit in a field of it at any depth.
+  - A local holds it, something takes it from that local, and the local is used again, in a later form, in the same call or in a later pass of a loop. This case covers only a use that is not `L0501`: the closure owns no capture but takes a `mut` borrow, or the compiler cannot tell from the text of a template that the template takes the closure.
+  - The text of a template uses it more than once and takes it, or calls its `clone`.
+  - The call writes it in place, and the text of the template uses it once, in a `move` closure. That `move` closure then owns the captures.
 
 A local that a `set!` changes, or that a call can change, holds each borrow that the `set!` or the call takes, beside the borrows that it already held.
 

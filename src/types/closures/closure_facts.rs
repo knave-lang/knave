@@ -21,7 +21,7 @@ pub struct CaptureFacts {
 
 impl ClosureFacts {
     pub fn is_move(&self) -> bool {
-        self.capture_mode == CaptureMode::ByMove
+        self.capture_mode != CaptureMode::ByUse
     }
 
     pub fn first_moved_capture(&self) -> Option<(BindingId, Span)> {

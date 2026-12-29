@@ -10,7 +10,6 @@ use super::lambda_nesting::LambdaNesting;
 use super::moved_captures::MovedCaptures;
 use super::owned_bindings::OwnedBindings;
 use super::owned_closures::OwnedClosures;
-use super::owned_functions::OwnedFunctions;
 use super::reachable_changes::ReachableChanges;
 use super::returned_closures::{ClosuresReturnedBy, ReturnedClosures};
 use super::undivided_values::UndividedValues;
@@ -83,24 +82,11 @@ impl<'p, 'k> HostSearches<'p, 'k> {
             helpers: HelperClosures::bound_in(&returning.body, &addresses),
             closures,
             captures: self.captures,
-            bound: self.owned_in(outermost, returning),
+            bound: OwnedClosures::bound_in(self.captures, self.results, &[outermost, returning]),
             outermost,
             program: self.program,
             kinds: &self.kinds,
         }
-    }
-
-    fn owned_in(&self, outermost: &TypedLambda, returning: &TypedLambda) -> OwnedBindings<'k> {
-        let mut bound = OwnedBindings::new(self.results);
-        let functions = OwnedFunctions::except(&self.program.ownership.stored_function_parameters);
-        for parameter in [outermost, returning]
-            .into_iter()
-            .flat_map(|function| functions.passed_to(function))
-        {
-            bound.record_owned(parameter);
-        }
-        OwnedClosures::new(self.captures, &mut bound).record_bound_in(&outermost.body);
-        bound
     }
 }
 

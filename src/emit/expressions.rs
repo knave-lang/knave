@@ -2033,7 +2033,7 @@ impl<'a> ExpressionEmitter<'a> {
         let body = self.closure_body(lambda, result_annotation.is_some());
         self.locals.leave();
         self.tail_loop = previous;
-        let capture = if lambda.facts.is_move() { "move " } else { "" };
+        let capture = lambda.facts.capture_mode.keyword();
         let result = result_annotation.unwrap_or_default();
         let head = Code::atom(format!("{capture}|{}| {result}", params.join(", ")));
         Code::joined(vec![head, body], Precedence::Operator)

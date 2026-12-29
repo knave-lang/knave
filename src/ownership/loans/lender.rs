@@ -6,6 +6,7 @@ use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::receipt_writer::ReceiptWriter;
+use super::value_use::ValueUse;
 use crate::ownership::loan_slots::Slot;
 use crate::source::Span;
 
@@ -55,7 +56,8 @@ impl<'l> Lender<'l> {
             .graph
             .receive(point, passed.loans().map(|(_, loan)| loan));
         for value in passed.known().values() {
-            self.records.graph.using(point, value.binding(), span);
+            let used = ValueUse::receipt(value.binding(), span);
+            self.records.graph.using(point, used);
         }
     }
 }

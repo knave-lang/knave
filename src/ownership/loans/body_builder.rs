@@ -12,6 +12,7 @@ use super::losses::Losses;
 use super::point_id::PointId;
 use super::receipts::Receipts;
 use super::value_regions::ValueRegions;
+use super::value_use::ValueUse;
 use crate::core::BindingId;
 use crate::source::Span;
 use crate::types::TypedBinder;
@@ -34,7 +35,7 @@ impl<'w> BodyBuilder<'w> {
 
     pub fn read(&mut self, at: PointId, binding: BindingId, span: Span) -> PointId {
         let point = self.graph.join(&[at]);
-        self.graph.using(point, binding, span);
+        self.graph.using(point, ValueUse::read(binding, span));
         point
     }
 

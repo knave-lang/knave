@@ -1,5 +1,6 @@
 mod capture_taking;
 mod every_binder;
+mod hand_overs;
 mod holder_result_ties;
 mod live_results;
 mod read_sources;
@@ -12,26 +13,37 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
+use crate::ownership::closure_results::ClosureResults;
 use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::lambda_address::LambdaAddress;
 use crate::ownership::loans::{
     BodyFacts, BodyWalk, BorrowHoldingTypes, KeptReads, LateDrops, LoanPremises, LoanRules,
     PossibleBorrows, SharedCaptures, StoredLoans, StoringLocals, TakingClosure, WholeValues,
 };
+use crate::ownership::moved_captures::MovedCaptures;
+use crate::ownership::owned_bindings::OwnedBindings;
+use crate::ownership::owned_closures::OwnedClosures;
 use crate::ownership::result_ties::ResultTies;
+use crate::ownership::undivided_values::UndividedValues;
 use crate::types::owners::PlainDrop;
-use crate::types::{TypedLambda, TypedProgram};
+use crate::types::{CopyRules, DefinitionTable, TypedLambda, TypedProgram};
 use capture_taking::CaptureTaking;
 use every_binder::EveryBinder;
+use hand_overs::HandOvers;
 use holder_result_ties::HolderResultTies;
 use live_results::LiveResults;
 use sharing_search_caution::SharingSearchCaution;
 
+#[derive(Default)]
 pub struct SharingClosures {
     sharing: FxHashSet<LambdaAddress>,
+    enclosed: FxHashSet<LambdaAddress>,
 }
 
 struct SharingSearch<'p> {
+    program: &'p TypedProgram,
+    captures: MovedCaptures<'p>,
+    results: ClosureResults<'p>,
     rules: LoanRules<'p>,
     taking: CaptureTaking<'p>,
     plain_drop: PlainDrop<'p>,
@@ -40,6 +52,8 @@ struct SharingSearch<'p> {
 struct LocalsOfFunction<'p> {
     storing: StoringLocals,
     drops: LateDrops<'p>,
+    owned: OwnedBindings<'p>,
+    hand_overs: HandOvers<'p>,
 }
 
 impl SharingClosures {
@@ -56,67 +70,101 @@ impl SharingClosures {
             kept: KeptReads::new(program, EveryBorrowKept),
             borrow_holding: BorrowHoldingTypes::cautioned(program, caution),
         };
+        let copy = CopyRules::new(&program.declarations, &program.generics);
+        let undivided = UndividedValues::new(program.declarations.types(), destroyed);
+        let definitions = DefinitionTable::of(program);
         let search = SharingSearch {
+            program,
+            captures: MovedCaptures::of_returned(&copy, &undivided),
+            results: ClosureResults::new(program, &definitions),
             rules: LoanRules::from(premises),
             taking: CaptureTaking::new(program, destroyed),
             plain_drop: PlainDrop::new(program),
         };
-        Self {
-            sharing: (functions.iter())
-                .flat_map(|function| search.within(function))
-                .collect(),
+        let mut found = Self::default();
+        for function in functions {
+            search.within(function, &mut found);
         }
+        found
     }
 
     pub fn include(&self, closure: &TypedLambda) -> bool {
         self.sharing.contains(&LambdaAddress::of(closure))
     }
+
+    pub fn is_enclosed(&self, closure: LambdaAddress) -> bool {
+        self.enclosed.contains(&closure)
+    }
 }
 
 impl SharingSearch<'_> {
-    fn within(&self, lambda: &TypedLambda) -> Vec<LambdaAddress> {
+    fn within(&self, lambda: &TypedLambda, found: &mut SharingClosures) {
         let binders = EveryBinder::within(lambda);
         let locals = LocalsOfFunction {
             storing: StoringLocals::among(&binders, &self.rules),
             drops: LateDrops::among(&binders, &self.plain_drop),
+            owned: OwnedClosures::bound_in(self.captures, self.results, &[lambda]),
+            hand_overs: HandOvers::within(lambda, self.program),
         };
         let borrows = PossibleBorrows::new(&self.rules);
-        let mut sharing = self.beside(lambda, &locals);
-        sharing.extend(LiveResults::closures_beside(lambda, &self.taking, borrows));
-        sharing
+        self.beside(lambda, &locals, found);
+        (found.sharing).extend(LiveResults::closures_beside(lambda, &self.taking, borrows));
     }
 
-    fn beside(&self, lambda: &TypedLambda, locals: &LocalsOfFunction<'_>) -> Vec<LambdaAddress> {
+    fn beside(
+        &self,
+        lambda: &TypedLambda,
+        locals: &LocalsOfFunction<'_>,
+        found: &mut SharingClosures,
+    ) {
         let facts = BodyWalk::new(&self.rules).walk(lambda);
-        let mut sharing = self.sharing_in(&facts, locals);
+        self.sort_closures_of(&facts, locals, found);
         for closure in facts.closures() {
-            sharing.extend(self.beside(closure.lambda(), locals));
+            self.beside(closure.lambda(), locals, found);
         }
-        sharing
     }
 
-    fn sharing_in(
+    fn sort_closures_of(
         &self,
         facts: &BodyFacts<'_>,
         locals: &LocalsOfFunction<'_>,
-    ) -> Vec<LambdaAddress> {
-        let closures = self.taking_closures(facts);
+        found: &mut SharingClosures,
+    ) {
+        let closures = self.taking_closures(facts, locals);
         let shared = SharedCaptures::new(
             &closures,
             StoredLoans::from(facts).held_after_flowing_into(&locals.storing),
             &locals.drops,
         );
-        (closures.iter())
-            .filter(|taking| shared.are_taken_by(taking))
-            .map(|taking| LambdaAddress::of(taking.closure.lambda()))
-            .collect()
+        for taking in &closures {
+            let closure = LambdaAddress::of(taking.closure.lambda());
+            if shared.are_taken_by(taking) {
+                found.sharing.insert(closure);
+            } else if shared.are_taken_around(taking) {
+                found.enclosed.insert(closure);
+            }
+        }
     }
 
-    fn taking_closures<'w>(&self, facts: &BodyFacts<'w>) -> Vec<TakingClosure<'w>> {
+    fn taking_closures<'w>(
+        &self,
+        facts: &BodyFacts<'w>,
+        locals: &LocalsOfFunction<'_>,
+    ) -> Vec<TakingClosure<'w>> {
         (facts.closures().iter())
-            .map(|closure| TakingClosure {
-                closure: *closure,
-                taken: self.taking.of(closure.lambda()),
+            .map(|closure| {
+                let owned = self.captures.when_made(closure.lambda(), &locals.owned);
+                let owns_a_capture = !owned.is_empty();
+                TakingClosure {
+                    closure: *closure,
+                    taken: self.taking.of(closure.lambda()),
+                    owns_a_capture,
+                    hand_overs: if owns_a_capture {
+                        locals.hand_overs.of_an_owning(closure.lambda())
+                    } else {
+                        locals.hand_overs.of_a_borrowing(closure.lambda())
+                    },
+                }
             })
             .collect()
     }

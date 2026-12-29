@@ -1,10 +1,12 @@
 use super::captured_holders::CapturedHolders;
 use super::closure::Closure;
+use super::copied_closures::CopiedClosures;
 use super::late_drops::LateDrops;
 use super::loan_id::LoanId;
 use super::loan_place::LoanPlace;
 use super::loans_beside_closures::LoansBesideClosures;
 use super::loans_by_root::LoansByRoot;
+use super::local_uses::LocalUses;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_id::PointId;
@@ -34,13 +36,18 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
     }
 
     pub fn are_taken_by(&self, taking: &TakingClosure<'_>) -> bool {
-        let TakingClosure { closure, taken } = taking;
-        self.are_used_after(closure, taken.changed_locals())
+        let TakingClosure { closure, taken, .. } = taking;
+        CopiedClosures::new(&self.holders, self.beside.graph).include(taking)
+            || self.are_used_after(closure, taken.changed_locals())
             || self.are_held_by_a_used_value(taking)
             || (taken.moved_or_changed().iter())
                 .flat_map(|place| self.loans_of(place))
                 .chain((taken.copies().iter()).flat_map(|copy| self.loans_excluding(copy)))
                 .any(|loan| self.outlives(loan, closure))
+    }
+
+    pub fn are_taken_around(&self, taking: &TakingClosure<'_>) -> bool {
+        taking.hand_overs.is_enclosed && !self.holders.may_be_copied(taking)
     }
 
     fn are_held_by_a_used_value(&self, taking: &TakingClosure<'_>) -> bool {
@@ -63,7 +70,11 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
 
     fn are_used_after(&self, closure: &Closure<'_>, locals: &[BindingId]) -> bool {
         let after = self.points_after(closure, |_| false);
-        (after.iter()).any(|facts| locals.iter().any(|local| Self::uses(facts, *local)))
+        (after.iter()).any(|facts| {
+            locals
+                .iter()
+                .any(|local| LocalUses::of(*local).are_at(facts))
+        })
     }
 
     fn loans_of(&self, place: &LoanPlace) -> impl Iterator<Item = LoanId> {
@@ -122,8 +133,11 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
     fn is_used_later(&self, loan: LoanId, closure: &Closure<'_>) -> bool {
         let lent_at = self.beside.loans.loan(loan).made_at();
         let after = self.points_after(closure, |point| point == lent_at);
-        (self.beside.holders.holders(loan))
-            .any(|holder| after.iter().any(|facts| Self::uses(facts, holder)))
+        (self.beside.holders.holders(loan)).any(|holder| {
+            after
+                .iter()
+                .any(|facts| LocalUses::of(holder).are_at(facts))
+        })
     }
 
     fn reaches(&self, start: PointId, closure: &Closure<'_>) -> bool {
@@ -141,10 +155,5 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
         (after.into_iter())
             .map(|point| self.beside.graph.facts(point))
             .collect()
-    }
-
-    fn uses(facts: &PointFacts<'_>, local: BindingId) -> bool {
-        facts.use_of(local).is_some()
-            || (facts.accesses().iter()).any(|access| access.place().root() == local)
     }
 }

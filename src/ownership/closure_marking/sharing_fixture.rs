@@ -1,6 +1,6 @@
 use crate::ownership::OwnershipChecker;
 use crate::ownership::lambda_source::LambdaSource;
-use crate::types::{InstantiationReport, TypedExpr, TypedExprKind};
+use crate::types::{CaptureMode, InstantiationReport, TypedExpr, TypedExprKind};
 
 pub struct SharingFixture;
 
@@ -8,6 +8,11 @@ impl SharingFixture {
     const DECLARATIONS: &str = r#"
         (deftype (thunk result) (rust "impl Fn() -> {0}"))
         (def delay (rust "{0}" (where (a) (fn ((fn () a)) (thunk a)))))
+        (def run-once (rust "{{ let value = {0}(); move || value }}" (where (a) (fn ((fn () a)) (thunk a)))))
+        (def matched (rust "match {0} {{ work => work }}" (where (a) (fn ((fn () a)) (thunk a)))))
+        (def cloned (rust "{0}.clone()" (where (a) (fn ((fn () a)) (thunk a)))))
+        (def inside (rust "move || {0}()" (where (a) (fn ((fn () a)) (thunk a)))))
+        (def called (rust "{0}()" (fn ((ref (fn () int))) int)))
         (def count-up (rust "{0}" (where (a) (fn ((fn-mut () a)) (thunk a)))))
         (def force (rust "{0}()" (where (a) (fn ((thunk a)) a))))
         (def peek (rust "{0}()" (where (a) (fn ((ref (thunk a))) a))))
@@ -77,7 +82,7 @@ impl SharingFixture {
 
     fn collect_moves(expr: &TypedExpr, moves: &mut Vec<bool>) {
         if let TypedExprKind::Fn(closure) = &expr.kind {
-            moves.push(closure.facts.is_move());
+            moves.push(closure.facts.capture_mode == CaptureMode::ByMove);
         }
         for child in expr.children() {
             Self::collect_moves(child, moves);

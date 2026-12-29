@@ -27,6 +27,7 @@ impl ExpressionLine for CaptureModeLine<'_> {
         }
         let mode = match lambda.facts.capture_mode {
             CaptureMode::ByMove => "captures by move",
+            CaptureMode::ByEnclosingMove => "captures by the move of the closure around it",
             CaptureMode::ByUse => "captures by use",
         };
         Some(format!("closure: {mode}"))

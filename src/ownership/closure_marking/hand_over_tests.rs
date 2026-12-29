@@ -1,0 +1,211 @@
+use super::sharing_fixture::SharingFixture;
+
+struct HandOverFixture;
+
+impl HandOverFixture {
+    fn over_a_mut_borrow(body: &str) -> Vec<bool> {
+        SharingFixture::moves(
+            "(q (labeled (mut (vec int)) int))",
+            &format!("(let (size (fn () (len (:label q)))) {body})"),
+        )
+    }
+
+    fn over_a_text(body: &str) -> Vec<bool> {
+        SharingFixture::moves(
+            "(word str)",
+            &format!("(let (name (str word) size (fn () (len name))) {body})"),
+        )
+    }
+
+    fn over_a_number(body: &str) -> Vec<bool> {
+        SharingFixture::moves(
+            "(number int)",
+            &format!("(let (next (fn () (+ number 1))) {body})"),
+        )
+    }
+}
+
+#[test]
+fn a_closure_handed_over_once_moves() {
+    let moves = HandOverFixture::over_a_mut_borrow("(delay size)");
+    assert_eq!(moves, [true]);
+}
+
+#[test]
+fn a_closure_called_after_a_template_took_it_borrows() {
+    let moves =
+        HandOverFixture::over_a_mut_borrow("(let (kept (delay size)) (println (size)) kept)");
+    assert_eq!(moves, [false]);
+}
+
+#[test]
+fn a_closure_called_only_before_a_template_takes_it_moves() {
+    let moves = HandOverFixture::over_a_mut_borrow("(println (size)) (delay size)");
+    assert_eq!(moves, [true]);
+}
+
+#[test]
+fn a_closure_called_after_a_template_that_only_calls_it_moves() {
+    let moves =
+        HandOverFixture::over_a_mut_borrow("(let (kept (run-once size)) (println (size)) kept)");
+    assert_eq!(moves, [true]);
+}
+
+#[test]
+fn a_closure_lent_by_a_written_borrow_moves() {
+    let moves = HandOverFixture::over_a_mut_borrow("(println (called (ref size))) (delay size)");
+    assert_eq!(moves, [true]);
+}
+
+#[test]
+fn a_closure_called_after_an_alias_took_it_borrows() {
+    let moves = HandOverFixture::over_a_mut_borrow(
+        "(let (alias size kept (delay alias)) (println (size)) kept)",
+    );
+    assert_eq!(moves, [false]);
+}
+
+#[test]
+fn a_closure_used_only_through_its_alias_moves() {
+    let moves = HandOverFixture::over_a_mut_borrow("(let (alias size) (delay alias))");
+    assert_eq!(moves, [true]);
+}
+
+#[test]
+fn a_closure_called_after_a_pair_took_it_borrows() {
+    let moves = HandOverFixture::over_a_mut_borrow(
+        "(let (sizes (pair size 1) kept (delay (first sizes))) (println (size)) kept)",
+    );
+    assert_eq!(moves, [false]);
+}
+
+#[test]
+fn a_closure_that_each_pass_of_a_loop_hands_over_borrows() {
+    let moves = HandOverFixture::over_a_mut_borrow(
+        "(loop (i 0) (let (kept (delay size)) (if (< i 2) (recur (+ i 1)) kept)))",
+    );
+    assert_eq!(moves[0], false);
+}
+
+#[test]
+fn a_closure_that_another_closure_hands_over_borrows() {
+    let moves =
+        HandOverFixture::over_a_mut_borrow("(delay (fn () (+ (force (delay size)) (size))))");
+    assert_eq!(moves[0], false);
+}
+
+#[test]
+fn a_closure_behind_a_captured_closure_that_is_handed_over_again_borrows() {
+    let moves = HandOverFixture::over_a_mut_borrow(
+        "(let (twice (fn () (* 2 (size))) kept (delay twice)) (println (twice)) kept)",
+    );
+    assert_eq!(moves, [false, false]);
+}
+
+#[test]
+fn a_closure_that_owns_a_capture_moves_beside_a_reported_use() {
+    let moves = HandOverFixture::over_a_text("(let (kept (delay size)) (println (size)) kept)");
+    assert_eq!(moves, [true]);
+}
+
+#[test]
+fn a_closure_that_owns_a_capture_borrows_beside_a_use_that_no_check_can_report() {
+    let moves = HandOverFixture::over_a_text("(let (kept (matched size)) (println (size)) kept)");
+    assert_eq!(moves, [false]);
+}
+
+#[test]
+fn a_closure_that_owns_a_capture_moves_through_an_unknown_text() {
+    let moves = HandOverFixture::over_a_text("(matched size)");
+    assert_eq!(moves, [true]);
+}
+
+#[test]
+fn a_closure_in_a_local_that_a_template_copies_borrows() {
+    let moves = HandOverFixture::over_a_text("(cloned size)");
+    assert_eq!(moves, [false]);
+}
+
+#[test]
+fn a_closure_that_a_template_copies_in_place_borrows() {
+    let moves = SharingFixture::moves(
+        "(word str)",
+        "(let (name (str word)) (cloned (fn () (len name))))",
+    );
+    assert_eq!(moves, [false]);
+}
+
+#[test]
+fn a_closure_that_ends_a_form_which_a_template_copies_borrows() {
+    let moves = SharingFixture::moves(
+        "(word str)",
+        "(let (name (str word)) (cloned (do (println 1) (fn () (len name)))))",
+    );
+    assert_eq!(moves, [false]);
+}
+
+#[test]
+fn a_closure_inside_a_copied_closure_borrows_when_it_is_used_again() {
+    let moves = HandOverFixture::over_a_mut_borrow(
+        "(cloned (fn () (let (kept (delay size)) (+ (size) (force kept)))))",
+    );
+    assert_eq!(moves[0], false);
+}
+
+#[test]
+fn a_closure_beside_a_copied_one_moves() {
+    let moves = SharingFixture::moves(
+        "(word str)",
+        "(let (name (str word) size (delay (fn () (len name)))) (println (force (cloned (fn () 1)))) size)",
+    );
+    assert_eq!(moves, [true, false]);
+}
+
+#[test]
+fn a_closure_over_a_number_moves_however_often_it_is_handed_over() {
+    let moves = HandOverFixture::over_a_number(
+        "(let (kept (delay next) other (cloned next)) (println (next)) kept)",
+    );
+    assert_eq!(moves, [true]);
+}
+
+#[test]
+fn a_closure_over_a_closure_over_a_number_moves_however_often_it_is_handed_over() {
+    let moves = HandOverFixture::over_a_number(
+        "(let (twice (fn () (* 2 (next))) kept (delay twice)) (println (twice)) kept)",
+    );
+    assert_eq!(moves, [true, true]);
+}
+
+#[test]
+fn a_closure_written_inside_a_moving_closure_leaves_move_to_it() {
+    let moves = SharingFixture::moves(
+        "(word str)",
+        "(let (name (str word)) (inside (fn () (len name))))",
+    );
+    assert_eq!(moves, [false]);
+}
+
+#[test]
+fn a_closure_in_a_local_that_a_moving_closure_takes_moves() {
+    let moves = HandOverFixture::over_a_text("(inside size)");
+    assert_eq!(moves, [true]);
+}
+
+#[test]
+fn a_cloned_closure_that_is_called_later_borrows() {
+    let moves = HandOverFixture::over_a_text("(let (kept (cloned size)) (println (size)) kept)");
+    assert_eq!(moves, [false]);
+}
+
+#[test]
+fn a_closure_over_a_number_inside_a_moving_closure_is_written_as_move() {
+    let moves = SharingFixture::moves("(number int)", "(inside (fn () (+ number 1)))");
+    assert_eq!(moves, [true]);
+}
+
+#[test]
+fn a_closure_that_wraps_a_moving_one_inside_a_moving_closure_leaves_move_to_it() {
+    let moves = HandOverFixture::over_a_text("(inside (fn () (size)))");
+    assert_eq!(moves, [true, false]);
+}

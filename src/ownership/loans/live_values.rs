@@ -41,8 +41,8 @@ impl<'g> LiveRanges<'g> {
             for successor in facts.successors() {
                 predecessors[successor.index()].push(point);
             }
-            for used in facts.used_values() {
-                uses.entry(used).or_default().push(point);
+            for used in facts.used() {
+                uses.entry(used.binding).or_default().push(point);
             }
         }
         Self {
@@ -78,6 +78,7 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::point_id::PointId;
+    use crate::ownership::loans::value_use::ValueUse;
     use crate::source::{SourceId, Span};
 
     #[test]
@@ -88,7 +89,10 @@ mod tests {
         graph.define(defined, value);
         let head = graph.join(&[defined]);
         let used = graph.join(&[head]);
-        graph.using(used, value, Span::new(SourceId::new(0), 0..1));
+        graph.using(
+            used,
+            ValueUse::read(value, Span::new(SourceId::new(0), 0..1)),
+        );
         let back = graph.join(&[used]);
         graph.link(back, head);
         let after = graph.join(&[back]);
@@ -108,7 +112,10 @@ mod tests {
         let start = graph.join(&[PointId::ENTRY]);
         let rebound = graph.join(&[start]);
         graph.define(rebound, value);
-        graph.using(rebound, value, Span::new(SourceId::new(0), 0..1));
+        graph.using(
+            rebound,
+            ValueUse::read(value, Span::new(SourceId::new(0), 0..1)),
+        );
         let live = LiveValues::of(&graph.finished(), [value]);
         assert!(live.holds_before(rebound, value));
         assert!(live.holds_before(start, value));

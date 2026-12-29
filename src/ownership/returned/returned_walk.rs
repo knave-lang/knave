@@ -16,7 +16,9 @@ pub struct ReturnedWalk<'w, 'p> {
     values: &'w ReturnedValues<'p>,
     bound: BoundValues<'p>,
     unread: UnreadArguments<'p>,
-    followed: FxHashSet<BindingId>,
+    names_followed_as_values: FxHashSet<BindingId>,
+    names_followed_for_items: FxHashSet<BindingId>,
+    followed_bodies: FxHashSet<*const TypedLambda>,
     temporaries: Vec<&'p TypedExpr>,
 }
 
@@ -31,7 +33,9 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
             values,
             bound: BoundValues::within(function),
             unread: UnreadArguments::default(),
-            followed: FxHashSet::default(),
+            names_followed_as_values: FxHashSet::default(),
+            names_followed_for_items: FxHashSet::default(),
+            followed_bodies: FxHashSet::default(),
             temporaries: Vec::new(),
         }
     }
@@ -80,11 +84,15 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     }
 
     fn follow_a_name(&mut self, binding: BindingId) {
-        if self.followed.insert(binding) {
+        if self.names_followed_as_values.insert(binding) {
             self.follow_each(self.bound.value_of(binding));
-            for argument in self.unread.take_what_is_read_by(binding) {
-                self.follow_an_argument(argument);
-            }
+            self.follow_what_is_read_by(binding);
+        }
+    }
+
+    fn follow_what_is_read_by(&mut self, parameter: BindingId) {
+        for argument in self.unread.take_what_is_read_by(parameter) {
+            self.follow_an_argument(argument);
         }
     }
 
@@ -112,7 +120,9 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
 
     fn follow_the_items_of(&mut self, iterator: &'p TypedExpr) {
         match &iterator.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(name)) if self.followed.insert(*name) => {
+            TypedExprKind::Leaf(TypedLeaf::Local(name))
+                if self.names_followed_for_items.insert(*name) =>
+            {
                 if let Some(bound) = self.bound.value_of(*name) {
                     self.follow_the_items_of(bound);
                 }
@@ -150,19 +160,21 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     }
 
     fn follow_a_callback(&mut self, callback: &ReturnedCallback<'p>, first_slot: usize) {
-        if let Some(lambda) = self.called_lambda(callback.closure()) {
-            (self.unread).let_parameters_read(lambda, callback.slots_by_parameter(first_slot));
+        let Some(lambda) = self.bound.lambda_of(callback.closure()) else {
+            return;
+        };
+        (self.unread).let_parameters_read(lambda, callback.slots_by_parameter(first_slot));
+        self.follow_what_followed_parameters_read(lambda);
+        if self.followed_bodies.insert(lambda) {
             self.follow_each(lambda.body.tail());
         }
     }
 
-    fn called_lambda(&mut self, closure: &'p TypedExpr) -> Option<&'p TypedLambda> {
-        match &closure.kind {
-            TypedExprKind::Fn(lambda) => Some(lambda),
-            TypedExprKind::Leaf(TypedLeaf::Local(name)) if self.followed.insert(*name) => {
-                self.bound.value_of(*name)?.lambda_value()
+    fn follow_what_followed_parameters_read(&mut self, lambda: &TypedLambda) {
+        for parameter in &lambda.params {
+            if self.names_followed_as_values.contains(&parameter.binding) {
+                self.follow_what_is_read_by(parameter.binding);
             }
-            _ => None,
         }
     }
 

@@ -23,7 +23,9 @@ impl<'p> UnreadArguments<'p> {
         slots_by_parameter: Vec<Vec<usize>>,
     ) {
         for (parameter, slots) in lambda.params.iter().zip(slots_by_parameter) {
-            self.slots_by_parameter.insert(parameter.binding, slots);
+            (self.slots_by_parameter.entry(parameter.binding))
+                .or_default()
+                .extend(slots);
         }
     }
 

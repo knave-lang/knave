@@ -135,6 +135,12 @@ mod tests {
               (let (made (fn (m) (tidy (as-str (str \"a\" m))))) (if (> n 1) (made 1) (made 2))))
             (defn main () (println (chosen 1)))";
 
+        const TEMPORARY_BEHIND_THE_ITEMS_OF_A_NAME: &str = "
+            (defn same (x) x)
+            (defn chosen ((s (ref str)) (n int))
+              (let (parts (split s (as-str (str n)))) (if (> n 1) (same parts) parts)))
+            (defn main () (println (count (chosen \"a\" 1))))";
+
         const TEMPORARY_OF_A_LOOP: &str = "
             (defn tidy (s) (trim s))
             (defn main ()
@@ -209,6 +215,27 @@ mod tests {
     fn a_closure_that_the_result_calls_many_times_is_followed_once() {
         let source = ReturnedFixture::TEMPORARY_OF_A_CLOSURE_CALLED_TWICE;
         assert_eq!(ReturnedFixture::count_returned_by_definitions(source), 1);
+    }
+
+    #[test]
+    fn a_name_that_is_read_for_its_items_is_still_followed_as_a_value() {
+        let source = ReturnedFixture::TEMPORARY_BEHIND_THE_ITEMS_OF_A_NAME;
+        assert_eq!(ReturnedFixture::count_returned_by_definitions(source), 1);
+    }
+
+    #[test]
+    fn an_argument_that_nested_calls_of_one_closure_read_is_followed_once() {
+        let counts = ReturnedFixture::counts_at_two_depths(|depth| {
+            let nested = (0..depth).fold(ReturnedFixture::CREATED.to_string(), |inner, _| {
+                format!("(read-twice {inner} picked)")
+            });
+            format!(
+                "(defn chosen ((s (ref str)) (n int))
+                  (let (picked (fn (left right) (if (> n 1) left right)))
+                    (if (> n 2) (read-twice s picked) {nested})))"
+            )
+        });
+        assert_eq!(counts, [1, 1]);
     }
 
     #[test]

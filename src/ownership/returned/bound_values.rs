@@ -3,7 +3,7 @@ use std::cell::OnceCell;
 use rustc_hash::FxHashMap;
 
 use crate::core::BindingId;
-use crate::types::{TypedExpr, TypedLambda};
+use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedLeaf};
 
 pub struct BoundValues<'p> {
     lambda: &'p TypedLambda,
@@ -22,6 +22,14 @@ impl<'p> BoundValues<'p> {
         (self.by_binding.get_or_init(|| self.index()))
             .get(&binding)
             .copied()
+    }
+
+    pub fn lambda_of(&self, closure: &'p TypedExpr) -> Option<&'p TypedLambda> {
+        match &closure.kind {
+            TypedExprKind::Fn(lambda) => Some(lambda),
+            TypedExprKind::Leaf(TypedLeaf::Local(name)) => self.value_of(*name)?.lambda_value(),
+            _ => None,
+        }
     }
 
     fn index(&self) -> FxHashMap<BindingId, &'p TypedExpr> {

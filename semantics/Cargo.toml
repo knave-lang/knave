@@ -1,0 +1,16 @@
+[package]
+name = "knave-semantics"
+version.workspace = true
+edition = "2024"
+description = "The type, ownership and interpreter stages of knave"
+license = "MIT"
+repository.workspace = true
+rust-version.workspace = true
+include = ["/src/", "/prelude/runtime/show.rs", "/LICENSE"]
+
+[dependencies]
+knave-expand = { workspace = true }
+rustc-hash = { workspace = true }
+
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu"]

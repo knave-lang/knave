@@ -17,7 +17,7 @@ permissions:
 
 env:
   CACHIX_CACHE: rslisp
-  CRATES: knave-expand knave
+  CRATES: knave-expand knave-semantics knave
   RELEASE_NOTES: release-notes
   CRATES_IO_API: https://crates.io/api/v1/crates
   CRATES_IO_USER_AGENT: knave-release (https://github.com/knave-lang/knave)

@@ -1,0 +1,137 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type weigh (fn (float) float))
+
+(defn weigh (x) (+ x 0.5))
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x _) x)
+
+(def absolute
+  (rust "{0}.abs()" (fn (float) float)))
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type cell-of
+  (where ((a number)) (fn () (cell a))))
+
+(defn cell-of ()
+  (new cell (held 3) (weight 1)))
+
+(type built
+  (where ((a fresh)) (fn () a)))
+
+(deftrait fresh (make (fn () self)))
+
+(impl fresh (vec float)
+  (make () (vec 1.5 2.5)))
+
+(defn built () (make))
+
+(type total
+  (fn ((ref (slice float))) float))
+
+(defn total (xs) (at xs 0))
+
+(type value-or
+  (where (a) (fn ((option a) a) a)))
+
+(defn value-or (o x) (unwrap-or o x))
+
+(defn let-that-a-later-line-settles ()
+  (let (n (port)) (println (weigh n))))
+
+(defn parameter-of-a-generic-function ()
+  (println (weigh (same (port) 1.5))))
+
+(defn argument-of-a-template ()
+  (println (absolute (port))))
+
+(defn operand ()
+  (println (+ (port) (the u8 5)))
+  (println (< (port) (the float 90.5))))
+
+(defn part-of-a-generic-type ()
+  (println (weigh (value-or (some (port)) 1.5)))
+  (println (weigh (:held (new cell (held (port)) (weight 1))))))
+
+(defn owner-of-a-field ()
+  (println (weigh (:held (cell-of)))))
+
+(defn updated-owner ()
+  (println (weigh (:held (assoc (cell-of) :weight 2)))))
+
+(defn matched-value ()
+  (println (match (port) (80 "eighty") (_ "other"))))
+
+(defn assigned-local-without-a-written-type ()
+  (let (n (weigh 1.5))
+    (println n)
+    (set! n (port))
+    (println n)))
+
+(defn assigned-generic-field ()
+  (let (c (the (cell float) (cell-of)))
+    (set! (:held c) (port))
+    (println (:held c))))
+
+(defn borrow-that-rust-coerces ()
+  (println (total (built))))
+
+(defn statement ()
+  (the float (port))
+  (println "done"))
+
+(impl fresh string
+  (make () (str "made")))
+
+(type length-of (fn ((ref string)) int))
+
+(defn length-of (s) (len s))
+
+(defn borrowed-text ()
+  (println (length-of (ref (built)))))
+
+(type getter
+  (where ((a number)) (fn () (fn () a))))
+
+(defn getter () (fn () 3))
+
+(defn called-value ()
+  (println (weigh ((getter)))))
+
+(defn assigned-element ()
+  (let (xs (vec (weigh 1.5)))
+    (push! xs 2.5)
+    (set! (at xs 0) (port))
+    (println (at xs 0))))
+
+(defn unused-value (is-ready)
+  (if is-ready (port) (weigh 1.5))
+  (println "unused"))
+
+(defn main ()
+  (let-that-a-later-line-settles)
+  (parameter-of-a-generic-function)
+  (argument-of-a-template)
+  (operand)
+  (part-of-a-generic-type)
+  (owner-of-a-field)
+  (updated-owner)
+  (matched-value)
+  (assigned-local-without-a-written-type)
+  (assigned-generic-field)
+  (borrow-that-rust-coerces)
+  (statement)
+  (borrowed-text)
+  (called-value)
+  (assigned-element)
+  (unused-value true))

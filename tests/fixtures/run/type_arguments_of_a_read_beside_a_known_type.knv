@@ -1,0 +1,305 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type fill
+  (where ((a number)) (fn () (cell a))))
+
+(defn fill ()
+  (new cell (held (port)) (weight 1)))
+
+(type ports
+  (where ((a number)) (fn () (vec a))))
+
+(defn ports () (vec (port)))
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(def absolute
+  (rust "{0}.abs()"
+    (where ((a number)) (fn (a) a))))
+
+(defstruct (both a b)
+  :first a
+  :second b)
+
+(type first-of
+  (where (a b) (fn ((both a b)) a)))
+
+(defn first-of (values)
+  (match values ((both first _) first)))
+
+(defstruct (pair a)
+  :left a
+  :right a)
+
+(defenum (span a) (between a a))
+
+(type width (fn ((span float)) float))
+
+(defn width (s)
+  (match s
+    ((span/between start end) (+ start end))))
+
+(type run-between
+  (where (a) (fn (a (fn () a) a) a)))
+
+(defn run-between (x f y) (f))
+
+(defn settled-by-a-later-part ()
+  (let (n (port))
+    (println (absolute (same (same n 2.5) (take 2.5)))))
+  (let (n (port)
+        m (port))
+    (println (- (same (same n m) (take 2.5))))
+    (println (- n) (- m)))
+  (let (n (port)
+        m (port))
+    (println m)
+    (set! m (do (println (take n)) n))
+    (println (- m)))
+  (let (n (port)
+        m (port))
+    (println n m)
+    (set! m (do (set! n 2.5) n))
+    (println (- m)))
+  (let (c (fill))
+    (println (absolute (same (same (:held c) 2.5) (take 2.5))))))
+
+(defn left-open-by-a-later-part ()
+  (let (n (port))
+    (println (same (+ n n) (take 2.5)))
+    (println (- n)))
+  (let (n (port)
+        m (port))
+    (println (- n))
+    (let (d (new both (first n) (second m)))
+      (println (same (same (:first d) 2.5) (take 2.5)))
+      (println (- (:second d)))
+      (println (take (:second d)))))
+  (let (n (port)
+        m (port))
+    (println (- n))
+    (let (d (new both (first n) (second m)))
+      (println (same (same (first-of d) 2.5)
+                     (take 2.5)))
+      (println (- m))
+      (println (take m)))))
+
+(defn in-an-operand-before-a-store ()
+  (let (n (port))
+    (println (- (+ (+ n n) (do (set! n 2.5) n))))
+    (println (take n)))
+  (let (n (port))
+    (println (- (+ n (same n 2.5)))))
+  (let (n (port))
+    (let (z (+ n (do (set! n 2.5) n)))
+      (println (- z))))
+  (let (n (port)
+        m (port))
+    (println (same (+ n (same n 2.5)) m))
+    (println (- m))))
+
+(defn beside-a-block-that-binds-a-local ()
+  (let (n (port)
+        m (port))
+    (println (same m (let (t n) (same t t))))
+    (println (- m))
+    (println (take n)))
+  (let (n (port))
+    (println n)
+    (set! n (let (t n) (same t t)))
+    (println (- n))
+    (println (take n)))
+  (let (n (port))
+    (println (same (let (t (+ (take 2.5) n)) (same t t))
+                   n))
+    (println (- n)))
+  (let (n (port)
+        m (port))
+    (println (- (same m
+                      ((fn () (do (println 1.5) (+ n m)))))))
+    (println (take n) (take m))))
+
+(defn in-a-settled-operand ()
+  (let (n (port))
+    (println (- (+ (same n 2.5) n))))
+  (let (n (port))
+    (println (- (+ n (take n)))))
+  (let (n (port))
+    (println (= (< n (same n 2.5)) (< (take 1.5) 2)))))
+
+(defn beside-call ()
+  (let (n (port))
+    (println (same (- n) (take n))))
+  (let (n (port))
+    (println (same (take n) (- n)))))
+
+(defn beside-operator ()
+  (let (n (port))
+    (println (+ (- n) (take n))))
+  (let (n (port))
+    (println (+ (take n) (- n)))))
+
+(defn beside-test-and-a-branch ()
+  (let (n (port))
+    (println (if (< (- n) 1) (take n) 1.5)))
+  (let (n (port))
+    (println (if (< (take n) 1) (- n) 1.5))))
+
+(defn beside-two-branches ()
+  (let (n (port))
+    (println (if (< 1 2) (- n) (take n))))
+  (let (n (port))
+    (println (if (< 1 2) (take n) (- n)))))
+
+(defn beside-arms ()
+  (let (n (port))
+    (println (match 1 (1 (- n)) (_ (take n)))))
+  (let (n (port))
+    (println (match 1 (1 (take n)) (_ (- n))))))
+
+(defn beside-block ()
+  (let (n (port))
+    (println (do (println (- n)) (take n))))
+  (let (n (port))
+    (println (do (println (take n)) (- n)))))
+
+(defn beside-struct ()
+  (let (n (port))
+    (println (:left (new pair (left (- n)) (right (take n))))))
+  (let (n (port))
+    (println (:left (new pair (left (take n)) (right (- n)))))))
+
+(defn beside-updated-struct ()
+  (let (n (port))
+    (println (:left (assoc (new pair (left (- n)) (right 1.5))
+                           :left (take n)))))
+  (let (n (port))
+    (println (:left (assoc (new pair (left (take n)) (right 1.5))
+                           :left (- n))))))
+
+(defn beside-vector ()
+  (let (n (port))
+    (println (len (vec (- n) (take n)))))
+  (let (n (port))
+    (println (len (vec (take n) (- n))))))
+
+(defn beside-updated-vector ()
+  (let (n (port))
+    (println (at (assoc (vec (- n)) 0 (take n)) 0)))
+  (let (n (port))
+    (println (at (assoc (vec (take n)) 0 (- n)) 0))))
+
+(defn beside-map ()
+  (let (n (port))
+    (println (len (hash-map 1 (- n) 2 (take n)))))
+  (let (n (port))
+    (println (len (hash-map 1 (take n) 2 (- n))))))
+
+(defn beside-updated-map ()
+  (let (n (port))
+    (println (len (assoc (hash-map 1 (- n)) 2 (take n)))))
+  (let (n (port))
+    (println (len (assoc (hash-map 1 (take n)) 2 (- n))))))
+
+(defn beside-variant ()
+  (let (n (port))
+    (println (width (span/between (- n) (take n)))))
+  (let (n (port))
+    (println (width (span/between (take n) (- n))))))
+
+(defn beside-option-and-its-default ()
+  (let (n (port))
+    (println (unwrap-or (some (- n)) (take n))))
+  (let (n (port))
+    (println (unwrap-or (some (take n)) (- n)))))
+
+(defn beside-recursion ()
+  (let (n (port))
+    (println (loop (i 0
+                    x 1.5
+                    y 1.5)
+               (if (< i 1)
+                 (recur (+ i 1) (- n) (take n))
+                 (+ x y)))))
+  (let (n (port))
+    (println (loop (i 0
+                    x 1.5
+                    y 1.5)
+               (if (< i 1)
+                 (recur (+ i 1) (take n) (- n))
+                 (+ x y))))))
+
+(defn beside-index-and-a-stored-element ()
+  (let (n (port))
+    (let (ys (vec 1.5))
+      (push! ys 3.5)
+      (set! (at ys (do (println (- n)) 0))
+            (take n))
+      (println (at ys 0))))
+  (let (n (port))
+    (let (ys (vec 1.5))
+      (push! ys 3.5)
+      (set! (at ys (do (println (take n)) 0))
+            (- n))
+      (println (at ys 0)))))
+
+(defn beside-printed-values ()
+  (let (n (port))
+    (println (- n) (take n)))
+  (let (n (port))
+    (println (take n) (- n))))
+
+(defn beside-a-closure-argument ()
+  (let (n (port))
+    (println (run-between (- n) (fn () (take n)) 1.5)))
+  (let (n (port))
+    (println (run-between 1.5 (fn () (- n)) (take n)))))
+
+(defn inside-a-closure-before-a-known-type ()
+  (let (n (port)
+        f (fn () (- n)))
+    (println (f) (take n)))
+  (let (n (port)
+        f (fn () (take n)))
+    (println (f) (- n))))
+
+(defn main ()
+  (settled-by-a-later-part)
+  (left-open-by-a-later-part)
+  (in-an-operand-before-a-store)
+  (beside-a-block-that-binds-a-local)
+  (in-a-settled-operand)
+  (beside-call)
+  (beside-operator)
+  (beside-test-and-a-branch)
+  (beside-two-branches)
+  (beside-arms)
+  (beside-block)
+  (beside-struct)
+  (beside-updated-struct)
+  (beside-vector)
+  (beside-updated-vector)
+  (beside-map)
+  (beside-updated-map)
+  (beside-variant)
+  (beside-option-and-its-default)
+  (beside-recursion)
+  (beside-index-and-a-stored-element)
+  (beside-printed-values)
+  (beside-a-closure-argument)
+  (inside-a-closure-before-a-known-type))

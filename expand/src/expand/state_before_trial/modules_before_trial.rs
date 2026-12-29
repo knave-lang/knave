@@ -28,7 +28,7 @@ mod tests {
 
     use super::ModulesBeforeTrial;
     use crate::core::{ModuleId, ModulePath};
-    use crate::expand::Expander;
+    use crate::expand::{Expander, FixtureRuntime};
     use crate::modules::ModuleSources;
     use crate::source::SourceMap;
 
@@ -40,7 +40,7 @@ mod tests {
         fn new(sources: &'s mut SourceMap) -> Self {
             let module_sources = ModuleSources::new(PathBuf::new(), PathBuf::new());
             Self {
-                expander: Expander::new(sources, module_sources),
+                expander: Expander::new(sources, module_sources, &FixtureRuntime),
             }
         }
 

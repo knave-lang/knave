@@ -1,0 +1,14 @@
+(defenum (holder f) (held f))
+
+(type count-borrow
+  (where (f) (fn ((ref f)) int)))
+
+(defn count-borrow (_value) 1)
+
+(defn main ()
+  (let (base 10
+        adder (holder/held (fn (n) (+ n base))))
+    (match (ref adder)
+      ((held run) (println (count-borrow run))))
+    (match adder
+      ((held run) (println (run 5))))))

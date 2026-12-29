@@ -1,0 +1,22 @@
+(defstruct user
+  :name string
+  :age u16)
+
+(defenum rule
+  (by-key (fn ((ref user)) u16))
+  (labeled :key (fn ((ref user)) u16)
+           :label str)
+  none)
+
+(defn apply-rule ((chosen (ref rule))
+                  (someone (ref user)))
+  (match chosen
+    ((by-key key) (key someone))
+    ((labeled key label) (do (println label) (key someone)))
+    (none 0)))
+
+(defn main ()
+  (let (ana (->user :name (str "ana") :age 34))
+    (println (apply-rule (rule/by-key :age) ana))
+    (println (apply-rule (rule/labeled :key :age :label "by age") ana))
+    (println (apply-rule rule/none ana))))

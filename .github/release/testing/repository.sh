@@ -174,7 +174,7 @@ expect_only_the_version_changed() {
 }
 
 version_change_from_to() {
-  printf -- '-version = "%s"\n+version = "%s"\n' "$1" "$2" "$1" "$2" "$1" "$2" "=$1" "=$2"
+  printf -- '-version = "%s"\n+version = "%s"\n' "$1" "$2" "$1" "$2" "$1" "$2" "$1" "$2" "=$1" "=$2" "=$1" "=$2"
 }
 
 expect_committer_of_the_bot() {

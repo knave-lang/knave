@@ -1,0 +1,57 @@
+(defstruct job
+  :act (fn (int) int)
+  :count int)
+
+(defn double ((x int)) (* x 2))
+
+(defn shared-number ((_action (ref (fn (int) int))) (x int))
+  x)
+
+(defn replace! ((slot (mut (fn (int) int))))
+  (set! slot double))
+
+(defn get-act ((work (ref job)))
+  (match work ((job act _) act)))
+
+(defn get-some ((work (ref job)))
+  (match work ((job act _) (some act))))
+
+(defn get-slot! ((work (mut job)))
+  (match work ((job act _) act)))
+
+(defn get-some-slot! ((work (mut job)))
+  (match work ((job act _) (some act))))
+
+(defn use-twice ((work (ref job)))
+  (let (kept (get-some work)
+        first kept
+        second kept)
+    (match (pair first second)
+      ((pair (some left) (some right))
+       (+ (shared-number left 1) (shared-number right 2)))
+      (_ 0))))
+
+(defn replace-returned! ((work (mut job)))
+  (let (place (get-slot! work))
+    (replace! place)))
+
+(defn set-returned! ((work (mut job)))
+  (let (place (get-slot! work))
+    (set! place (fn (x) (- x 1)))))
+
+(defn replace-held! ((work (mut job)))
+  (match (get-some-slot! work)
+    ((some place) (replace! place))
+    (none (println "none"))))
+
+(defn main ()
+  (let (work (->job :act (fn (x) (+ x 1)) :count 1))
+    (println (:count work))
+    (println (shared-number (get-act work) 5))
+    (println (use-twice work))
+    (replace-returned! (mut work))
+    (println ((:act work) 50))
+    (set-returned! (mut work))
+    (println ((:act work) 50))
+    (replace-held! (mut work))
+    (println ((:act work) 50))))

@@ -10,6 +10,7 @@ use super::expansion_limit::ExpansionLimit;
 use super::form_budget::FormBudget;
 use super::macro_call_lookup::MacroCallLookup;
 use super::macro_origin::MacroOrigin;
+use super::macro_runtime::MacroRun;
 use super::problems::ExpandProblems;
 use super::returned_arguments::ReturnedArguments;
 use super::shape::{Shape, WrittenDefiner};
@@ -18,7 +19,7 @@ use crate::core::{
     BindingId, BindingKind, DefinitionForm, Expr, KernelForm, Lambda, ModulePath, Namespace,
 };
 use crate::diagnostic::Diagnostic;
-use crate::interpret::{Closure, Env, Interpreter, LocalBindings, PassedLimit, Value};
+use crate::interpret::{Closure, Env, LocalBindings, PassedLimit, Value};
 use crate::modules::ModuleSources;
 use crate::reader::{Form, FormWriter};
 use crate::scope::{Phase, Scope, ScopeKind};
@@ -210,11 +211,9 @@ impl Expander<'_> {
         self.running_calls.enter(introduction);
         let steps = self.form_budgets.current().steps();
         let reported = self.problems.mark();
-        let result = Interpreter::new(self, call_site, steps).call(
-            &Value::Closure(closure),
-            vec![Value::Form(input)],
-            call_site,
-        );
+        let runtime = self.macro_code.runtime();
+        let run = MacroRun::new(self, call_site, steps);
+        let result = runtime.call(&Value::Closure(closure), vec![Value::Form(input)], run);
         let located = self.running_calls.leave();
         self.expansion_depth -= 1;
         self.problems
@@ -404,7 +403,7 @@ impl Expander<'_> {
     }
 
     fn decode_saved_macro(&mut self, binding: BindingId) -> Option<Rc<Closure>> {
-        let closure = Rc::new(self.saved_values.macro_closure(binding)?);
+        let closure = Rc::new(self.macro_code.saved_closure(binding)?);
         let ready = MacroState::Ready(Rc::clone(&closure));
         self.tables.macros.states.insert(binding, ready);
         Some(closure)

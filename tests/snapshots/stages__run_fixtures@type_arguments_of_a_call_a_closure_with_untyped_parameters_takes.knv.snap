@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_of_a_call_a_closure_with_untyped_parameters_takes.knv
+---
+1.5 80
+1.5 4.5
+1.5
+80
+80
+9.5
+1.5 2
+1.5 80
+1.5 2.5
+true

@@ -8,12 +8,26 @@ pub struct PatternPlace<'t> {
     ty: &'t Type,
     holder: Holder,
     guard_box: GuardBox,
+    binding_mode: BindingMode,
 }
 
 pub struct HiddenName<'n> {
     name: &'n str,
     holder: Holder,
     guard_box: GuardBox,
+}
+
+pub struct CopiedName<'n> {
+    name: &'n str,
+    ty: &'n Type,
+    binding_mode: BindingMode,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum BindingMode {
+    Move,
+    WrittenRef,
+    InheritedRef,
 }
 
 #[derive(Clone, Copy)]
@@ -36,6 +50,7 @@ impl<'t> PatternPlace<'t> {
             ty,
             holder: Holder::Owned.through(ty),
             guard_box: GuardBox::Arm,
+            binding_mode: BindingMode::Move,
         }
     }
 
@@ -44,6 +59,7 @@ impl<'t> PatternPlace<'t> {
         match self.holder {
             Holder::Owned if has_destructor => Self {
                 holder: Holder::WithDestructor,
+                binding_mode: BindingMode::WrittenRef,
                 ..self
             },
             _ => self,
@@ -66,12 +82,14 @@ impl<'t> PatternPlace<'t> {
             ty,
             holder: self.holder.through(ty),
             guard_box: self.guard_box,
+            binding_mode: self.binding_mode.through(self.ty),
         }
     }
 
     pub fn in_guard(self) -> Self {
         Self {
             guard_box: GuardBox::Nested,
+            binding_mode: BindingMode::InheritedRef,
             ..self
         }
     }
@@ -81,6 +99,55 @@ impl<'t> PatternPlace<'t> {
             name,
             holder: self.holder,
             guard_box: self.guard_box,
+        }
+    }
+
+    pub fn copied<'n>(&self, name: &'n str) -> CopiedName<'n>
+    where
+        't: 'n,
+    {
+        CopiedName {
+            name,
+            ty: self.ty,
+            binding_mode: self.binding_mode,
+        }
+    }
+}
+
+impl CopiedName<'_> {
+    pub fn binding(&self) -> String {
+        match self.binding_mode {
+            BindingMode::Move => format!("{}{}", Self::written_layers(self.ty), self.name),
+            BindingMode::WrittenRef => format!("ref {}", self.name),
+            BindingMode::InheritedRef => self.name.to_string(),
+        }
+    }
+
+    pub fn value(&self) -> String {
+        match self.binding_mode {
+            BindingMode::Move => self.name.to_string(),
+            BindingMode::WrittenRef | BindingMode::InheritedRef => {
+                let layers = 1 + self.ty.depth_of_references_and_muts();
+                format!("{}{}", "*".repeat(layers), self.name)
+            }
+        }
+    }
+
+    fn written_layers(ty: &Type) -> String {
+        match ty {
+            Type::Ref(_, inner) => format!("&{}", Self::written_layers(inner)),
+            Type::Mut(_, inner) => format!("&mut {}", Self::written_layers(inner)),
+            _ => String::new(),
+        }
+    }
+}
+
+impl BindingMode {
+    fn through(self, holder: &Type) -> Self {
+        if holder.is_reference() {
+            Self::InheritedRef
+        } else {
+            self
         }
     }
 }

@@ -1,0 +1,21 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_of_a_pair_and_a_returned_function.knv
+---
+-80
+80.5
+80.5
+80.5
+80
+80.5
+80.5
+-6
+3.5
+-4
+4.5
+-80
+80.5
+3
+3
+1

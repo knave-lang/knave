@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/last_collected_field_keeps_its_owner.knv
+---
+4

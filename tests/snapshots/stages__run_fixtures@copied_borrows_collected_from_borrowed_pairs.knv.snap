@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/copied_borrows_collected_from_borrowed_pairs.knv
+---
+collected

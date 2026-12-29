@@ -1,0 +1,13 @@
+(defstruct car
+  :make string
+  :year i64)
+
+(defn length-of-the-make (c)
+  (len (let (n 1)
+         (match (last (collect (map (iter (vec 1 2))
+                                 (fn (i) (:make c)))))
+           ((some make) make)
+           (none (:make c))))))
+
+(defn main ()
+  (println (length-of-the-make (->car :make (str "Leaf") :year 1998))))

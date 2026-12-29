@@ -84,3 +84,41 @@ impl<'e> DropScope<'e> {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::DropScope;
+    use crate::core::Literal;
+    use crate::source::{SourceId, Span};
+    use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
+
+    struct ScopeFixture;
+
+    impl ScopeFixture {
+        fn value() -> TypedExpr {
+            TypedExpr {
+                kind: TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Bool(true))),
+                ty: Type::bool(),
+                span: Span::new(SourceId::new(0), 0..1),
+            }
+        }
+    }
+
+    #[test]
+    fn a_scope_has_the_key_of_its_own_value_alone() {
+        let [first, second] = [ScopeFixture::value(), ScopeFixture::value()];
+        let scopes = || {
+            [
+                DropScope::Call,
+                DropScope::LoopStart(&first),
+                DropScope::LoopStart(&second),
+                DropScope::LiftedFrom(&first),
+                DropScope::LiftedFrom(&second),
+            ]
+        };
+        for (position, scope) in scopes().into_iter().enumerate() {
+            let equal = scopes().map(|other| scope.key() == other.key());
+            assert_eq!(equal, std::array::from_fn(|index| index == position));
+        }
+    }
+}

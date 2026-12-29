@@ -76,3 +76,12 @@ fn a_mut_borrow_of_a_copy_made_after_the_closure_leaves_it_a_move() {
     );
     assert_eq!(moves, [true]);
 }
+
+#[test]
+fn a_late_drop_of_a_borrow_made_after_the_closure_leaves_it_a_move() {
+    let moves = SharingFixture::moves(
+        "(start int)",
+        "(let (count start kept (delay (fn () count)) counter (->counter :count (mut count))) kept)",
+    );
+    assert_eq!(moves, [true]);
+}

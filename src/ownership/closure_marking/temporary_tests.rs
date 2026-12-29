@@ -47,3 +47,36 @@ fn a_borrow_of_another_local_in_a_temporary_leaves_the_closure_a_move() {
     );
     assert_eq!(moves, [true]);
 }
+
+#[test]
+fn a_written_borrow_of_a_temporary_outlasts_the_call_that_takes_it() {
+    let moves = TemporaryFixture::moves_in(
+        "(pair (size-of-tag (ref (->tag :view (text-of name)))) (delay (fn () (len name))))",
+    );
+    assert_eq!(moves, [false]);
+}
+
+#[test]
+fn a_matched_temporary_outlasts_its_match() {
+    let moves = TemporaryFixture::moves_in(
+        "(pair (match (some (->tag :view (text-of name))) ((some _) 1) (none 0)) (delay (fn () (len name))))",
+    );
+    assert_eq!(moves, [false]);
+}
+
+#[test]
+fn an_opaque_temporary_over_a_borrow_outlasts_the_call_that_takes_it() {
+    let moves = TemporaryFixture::moves_in(
+        "(pair (peek (measuring (text-of name))) (delay (fn () (len name))))",
+    );
+    assert_eq!(moves, [false]);
+}
+
+#[test]
+fn a_temporary_that_hides_a_borrow_outlasts_the_call_that_takes_it() {
+    let moves = SharingFixture::moves(
+        "",
+        "(let (number (new-cell 5)) (pair (count-guards (guarding number)) (delay (fn () (read number)))))",
+    );
+    assert_eq!(moves, [false]);
+}

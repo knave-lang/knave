@@ -40,6 +40,7 @@ impl SharingFixture {
         (defn size-of-glimpse ((glimpse (ref glimpse))) (len (:view glimpse)))
         (defn add-size! (sizes text) (push! sizes (len text)))
         (defn guarding ((number (ref (cell int)))) (->holding-a-guard :guard (look number)))
+        (defn count-guards ((held (ref holding-a-guard))) 1)
         (defn maybe-guarding ((number (ref (cell int)))) (maybe-guard/held (look number)))
         (defn chain-of ((number (ref (cell int)))) (chain/link (read number) (box chain/done)))
         (deftype (sink item) (rust "impl Fn({0}) -> usize"))

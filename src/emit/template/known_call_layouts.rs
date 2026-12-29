@@ -1,15 +1,13 @@
 use std::rc::Rc;
 
 use super::call_layout::TemplateCallLayout;
-use crate::core::{BindingId, RustTemplate};
+use crate::core::BindingId;
 use crate::emit::memo::Memo;
-
-type InlineTexts = (Rc<str>, Option<Rc<str>>);
 
 #[derive(Default)]
 pub struct KnownCallLayouts {
     of_callees: Memo<BindingId, TemplateCallLayout>,
-    of_inline_templates: Memo<InlineTexts, TemplateCallLayout>,
+    of_inline_templates: Memo<Rc<str>, TemplateCallLayout>,
 }
 
 impl KnownCallLayouts {
@@ -23,14 +21,9 @@ impl KnownCallLayouts {
 
     pub fn of_inline_template(
         &self,
-        template: &RustTemplate,
+        text: &Rc<str>,
         layout_of: impl FnOnce() -> TemplateCallLayout,
     ) -> TemplateCallLayout {
-        let lent = template.lent.as_ref();
-        let texts = (
-            Rc::clone(&template.template),
-            lent.map(|lent| Rc::clone(&lent.template)),
-        );
-        (self.of_inline_templates).get_or_insert_with(&texts, layout_of)
+        self.of_inline_templates.get_or_insert_with(text, layout_of)
     }
 }

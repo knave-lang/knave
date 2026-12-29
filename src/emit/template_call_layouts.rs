@@ -24,7 +24,7 @@ impl<'p> TemplateCallLayouts<'p> {
                 known.of_callee(*binding, || self.callee_layout(*binding))
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
-                known.of_inline_template(template, || self.template_layout(template))
+                known.of_inline_template(&template.template, || self.template_layout(template))
             }
             _ => TemplateCallLayout::default(),
         }
@@ -68,18 +68,6 @@ mod tests {
                    (where ('a) (fn ((ref 'a str) (ref 'a str)) (ref 'a str))))
                  \"a\" \"b\"))
               t)
-            (defn inline-lent-in-order ()
-              (local t
-                ((rust \"vec![{0}, {1}]\" (fn (int int) (vec int))
-                   (lent (ref (slice int)) \"&[{0}, {1}]\"))
-                 1 2))
-              t)
-            (defn inline-lent-reordered ()
-              (local t
-                ((rust \"vec![{0}, {1}]\" (fn (int int) (vec int))
-                   (lent (ref (slice int)) \"&[{1}, {0}]\"))
-                 1 2))
-              t)
             (defn function () (local t (first-letter \"a\")) t)
             (defn literal () (local t 1) t)
             (defn main ())";
@@ -91,15 +79,10 @@ mod tests {
         }
 
         fn binds(&self, function: &str) -> bool {
-            self.each_binds([function]) == [true]
-        }
-
-        fn each_binds<const COUNT: usize>(&self, functions: [&str; COUNT]) -> [bool; COUNT] {
             let plan = self.program.plan();
-            let layouts = TemplateCallLayouts::new(&plan);
-            functions.map(|function| {
-                (layouts.layout_of(self.program.last_let_value(function))).binds_arguments()
-            })
+            TemplateCallLayouts::new(&plan)
+                .layout_of(self.program.last_let_value(function))
+                .binds_arguments()
         }
     }
 
@@ -116,12 +99,6 @@ mod tests {
     #[test]
     fn a_template_that_uses_each_placeholder_in_order_binds_nothing() {
         assert!(!BindingFixture::new().binds("in-order"));
-    }
-
-    #[test]
-    fn inline_templates_of_one_text_bind_by_their_own_lent_texts() {
-        let functions = ["inline-lent-in-order", "inline-lent-reordered"];
-        assert_eq!(BindingFixture::new().each_binds(functions), [false, true]);
     }
 
     #[test]

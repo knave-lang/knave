@@ -46,7 +46,7 @@ impl RustTemplate {
     }
 
     pub fn texts(&self) -> impl Iterator<Item = &Rc<str>> {
-        std::iter::once(&self.template).chain(self.stated_clauses().map(|clause| &clause.template))
+        std::iter::once(&self.template).chain(self.clauses.iter().map(|clause| &clause.template))
     }
 
     pub fn worded_clauses(&self) -> impl Iterator<Item = (String, &RustClause)> {

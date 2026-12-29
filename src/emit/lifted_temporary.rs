@@ -1,12 +1,18 @@
 use super::fragment::Fragment;
-use super::lifted_declaration::LiftedDeclaration;
+use super::let_statement::LetStatement;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use crate::core::BindingId;
 use crate::types::{RustLeaf, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct LiftedTemporary {
-    declaration: LiftedDeclaration,
+    declaration: Declaration,
     value: Option<TypedExpr>,
+}
+
+enum Declaration {
+    Temporary(String),
+    Local(TypedBinder),
+    KeptBinder(TypedBinder),
 }
 
 impl LiftedTemporary {
@@ -14,20 +20,30 @@ impl LiftedTemporary {
 
     pub fn bound(name: String, value: TypedExpr) -> Self {
         Self {
-            declaration: LiftedDeclaration::Temporary(name),
+            declaration: Declaration::Temporary(name),
             value: Some(value),
         }
     }
 
-    pub fn declared(declaration: LiftedDeclaration) -> Self {
+    pub fn declared(name: String) -> Self {
         Self {
-            declaration,
+            declaration: Declaration::Temporary(name),
+            value: None,
+        }
+    }
+
+    pub fn kept_binder(binder: TypedBinder) -> Self {
+        Self {
+            declaration: Declaration::KeptBinder(binder),
             value: None,
         }
     }
 
     pub fn local(&self) -> Option<BindingId> {
-        self.declaration.local()
+        match &self.declaration {
+            Declaration::Temporary(_) => None,
+            Declaration::Local(binder) | Declaration::KeptBinder(binder) => Some(binder.binding),
+        }
     }
 
     pub fn declared_local(binder: TypedBinder, value: TypedExpr) -> (Self, TypedExpr) {
@@ -37,21 +53,22 @@ impl LiftedTemporary {
             span: binder.span,
         };
         let assignment = Self::assignment(local, value);
-        (Self::declared(LiftedDeclaration::Local(binder)), assignment)
+        let declaration = Self {
+            declaration: Declaration::Local(binder),
+            value: None,
+        };
+        (declaration, assignment)
     }
 
     pub fn declared_apart(self) -> (Self, Option<TypedExpr>) {
-        let LiftedDeclaration::Temporary(name) = self.declaration else {
+        let Declaration::Temporary(name) = self.declaration else {
             return (self, None);
         };
         let assignment = self.value.map(|value| {
             let temporary = RustLeaf::new(name.clone()).typed(value.ty.clone(), value.span);
             Self::assignment(temporary, value)
         });
-        (
-            Self::declared(LiftedDeclaration::Temporary(name)),
-            assignment,
-        )
+        (Self::declared(name), assignment)
     }
 
     fn assignment(target: TypedExpr, value: TypedExpr) -> TypedExpr {
@@ -60,7 +77,16 @@ impl LiftedTemporary {
     }
 
     pub fn statement(&self, emitter: &mut impl LiftedStatementWriter) -> Vec<Fragment> {
-        (self.declaration).statement(self.value.as_ref(), emitter)
+        let binding = match &self.declaration {
+            Declaration::Temporary(name) => name.clone(),
+            Declaration::Local(binder) => emitter.local_binding(binder),
+            Declaration::KeptBinder(binder) => emitter.kept_binder(binder),
+        };
+        let statement = match &self.value {
+            Some(value) => LetStatement::new(binding, emitter.lifted_value(value)),
+            None => LetStatement::declared(binding),
+        };
+        statement.fragments()
     }
 
     #[cfg(test)]

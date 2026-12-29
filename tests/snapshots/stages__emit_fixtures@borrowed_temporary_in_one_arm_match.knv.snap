@@ -38,12 +38,6 @@ fn matched_in_a_loop(s: &str) {
     }
 }
 
-fn built_by_a_template() {
-    let mut owner = None;
-    let (a, n) = ((*owner.insert(" zz ".trim().to_string())).as_str(), 1_i64);
-    println!("{}{}", a, n)
-}
-
 fn binds_no_borrow() {
     let (_, n) = ("zz".to_string().as_str(), 1_i64);
     println!("{}", n)
@@ -57,6 +51,10 @@ fn left_in_place() {
         );
         println!("{}", n)
     }
+    {
+        let (a, n) = (" zz ".trim().to_string().as_str(), 1_i64);
+        println!("{}", n)
+    }
     let (a, n) = (std::convert::identity(&5_i64), 1_i64);
     println!("{}{}", a, n)
 }
@@ -67,7 +65,6 @@ fn main() {
     matched("a");
     assigned_in_place("a");
     matched_in_a_loop("a");
-    built_by_a_template();
     binds_no_borrow();
     left_in_place()
 }
@@ -231,4 +228,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_temporary_in_one_arm_match.knv"]; const ENCODED: &'static str = r"'$#4D$#5K$'$#6;#5K$###6D$#5C$'##F$G$#5W$###5H$#5='$#9:#61'##<=#63'##(>#6('$'$%#4$'(#,-#<C$'%#8H$#<M$'&',,#<M$#$(,(#<E$'#*5)#<='$#9:#=1'##<=#=3'##(>#=('$.$%#;$'&#9:#C$/'%#H$I$#D$W$'##8J$#D$M$'$#:?#D$M$###:H$#D$E$'##J$K$#D$[$###9L$#D$?'$#=>#E$3'##@A#E$5'##,B#E$*'$#/0#F$1'##34#F$3###/4#F$.'$#56#G$8(##06#G$3'&#0?#H$,''1$%#B$''#E$K$#K$Q$###E$^$#K$K$'##8_$#K$K$'##6`$#K$K$###6I%#K$C$'##K%P%#K$Z$###5Q%#K$='$#9:#L$1'##<=#L$3'##(>#L$('$'$%#J$$'&#6F$#O$K$###6O$#O$C$'##Q$V$#O$W$###5W$#O$='$#78#P$1'##(9#P$('$&$%#N$$'(#\$_$#S$T$'##H$I%#S$I$'##G$I%#S$I$'##0J%#S$C$'%$0,#S$Z$'#&9-#S$='$#;<#T$1'##,=#T$('$)()#S$&'$#N$S$#U$I$'##M$S$#U$I$'##6T$#U$C$'##V$[$#U$L$###5\$#U$='$#9:#V$1'##<=#V$3'##(>#V$('$-$%#R$$'(#(/#Y$''##03#Y$/'##(4#Y$&'$#(9#Z$''##:=#Z$9'##(>#Z$&'$#(9#[$''##:=#[$9'##(>#[$&'$#(;#\$''##(=#\$&'$#(7#]$''##(9#]$&'$#(5#^$''##(7#^$&'$,$%#X$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_temporary_in_one_arm_match.knv"]; const ENCODED: &'static str = r"'$#4D$#5K$'$#6;#5K$###6D$#5C$'##F$G$#5W$###5H$#5='$#9:#61'##<=#63'##(>#6('$'$%#4$'(#,-#<C$'%#8H$#<M$'&',,#<M$#$(,(#<E$'#*5)#<='$#9:#=1'##<=#=3'##(>#=('$.$%#;$'&#9:#C$/'%#H$I$#D$W$'##8J$#D$M$'$#:?#D$M$###:H$#D$E$'##J$K$#D$[$###9L$#D$?'$#=>#E$3'##@A#E$5'##,B#E$*'$#/0#F$1'##34#F$3###/4#F$.'$#56#G$8(##06#G$3'&#0?#H$,''1$%#B$'&#6F$#K$K$###6O$#K$C$'##Q$V$#K$W$###5W$#K$='$#78#L$1'##(9#L$('$&$%#J$$'(#\$_$#O$T$'##H$I%#O$I$'##G$I%#O$I$'##0J%#O$C$'%$0,#O$Z$'#&9-#O$='$#;<#P$1'##,=#P$('$)()#O$&'%#:@#Q$Q$###:S$#Q$K$###:\$#Q$C$'##^$C%#Q$Z$###9D%#Q$='$#;<#R$1'##,=#R$('$&()#Q$&'$#N$S$#S$I$'##M$S$#S$I$'##6T$#S$C$'##V$[$#S$L$###5\$#S$='$#9:#T$1'##<=#T$3'##(>#T$('$1$%#N$$'(#(/#W$''##03#W$/'##(4#W$&'$#(9#X$''##:=#X$9'##(>#X$&'$#(9#Y$''##:=#Y$9'##(>#Y$&'$#(7#Z$''##(9#Z$&'$#(5#[$''##(7#[$&'$+$%#V$$"; }

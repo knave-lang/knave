@@ -1,4 +1,3 @@
-use super::lifted_declaration::LiftedDeclaration;
 use super::lifted_temporary::LiftedTemporary;
 use super::tree_position::TreePosition;
 use crate::types::TypedBinder;
@@ -21,6 +20,6 @@ impl KeptBinder {
     }
 
     pub fn declared(self) -> LiftedTemporary {
-        LiftedTemporary::declared(LiftedDeclaration::KeptBinder(self.binder))
+        LiftedTemporary::kept_binder(self.binder)
     }
 }

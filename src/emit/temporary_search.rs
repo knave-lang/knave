@@ -186,9 +186,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn placement(&self, in_place: AssignedInPlace) -> Box<dyn LiftPlacement> {
-        if (self.owners).end_drops_early(self.path[self.path.len() - 1]) {
-            Box::new(in_place.keeping_statement_drops())
-        } else if self.binds_before() {
+        if self.binds_before() {
             Box::new(BoundBefore::new(TreePosition::along(&self.path)))
         } else {
             Box::new(in_place)

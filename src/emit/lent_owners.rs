@@ -34,20 +34,13 @@ impl<'p> LentOwners<'p> {
             Self::Plain(owners) => owners.admit(path),
         }
     }
-
-    pub fn end_drops_early(&self, temporary: &TypedExpr) -> bool {
-        match self {
-            Self::Every => false,
-            Self::Plain(owners) => owners.drops().may_have_an_effect_within(temporary),
-        }
-    }
 }
 
 impl<'p> PlainOwners<'p> {
     fn admit(&self, path: &[&TypedExpr]) -> bool {
         let temporary = path[path.len() - 1];
         !self.program.type_holds_borrow(&temporary.ty)
-            && self.drops().have_no_effect_after(temporary)
+            && !self.drops().may_have_an_effect_within(temporary)
             && self.values().include(temporary)
             && !path.windows(2).any(|step| self.defers(step[0], step[1]))
     }

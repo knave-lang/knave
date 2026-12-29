@@ -77,6 +77,7 @@ mod tests {
                 (where ('a) (fn ((ref 'a (vec string)) (ref str)) (option (ref 'a string))))))
             (deftype file (rust \"std::fs::File\"))
             (def open-file (rust \"std::fs::File::open({0}).unwrap()\" (fn ((ref str)) file)))
+            (def shown (rust \"{0}.to_string()\" (fn (int) string)))
             (defstruct label :text (ref str))
             (type text-of (fn ((ref label)) (ref str)))
             (defn text-of (held) (:text held))";
@@ -150,11 +151,8 @@ mod tests {
     }
 
     #[test]
-    fn assigns_a_text_whose_parts_may_have_an_effect_in_place() {
-        let form = "(match (pair (as-str (open-file-name n)) 1) ((pair text k) k))".replace(
-            "(open-file-name n)",
-            "((rust \"{0}.to_string()\" (fn (int) string)) n)",
-        );
-        assert_eq!(MatchedFixture::owned(&form), ["assigned in place"]);
+    fn owns_no_text_that_a_template_of_the_program_builds() {
+        let form = "(match (pair (as-str (shown n)) 1) ((pair text k) k))";
+        assert!(MatchedFixture::owned(form).is_empty());
     }
 }

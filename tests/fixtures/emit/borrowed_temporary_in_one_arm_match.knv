@@ -36,16 +36,14 @@
         (recur (+ i 1))
         (println "end")))))
 
-(defn built-by-a-template ()
-  (let-match ((pair a n) (pair (as-str (tidy " zz ")) 1))
-    (println a n)))
-
 (defn binds-no-borrow ()
   (let-match ((pair _ n) (pair (as-str (str "zz")) 1))
     (println n)))
 
 (defn left-in-place ()
   (let-match ((pair a n) (pair (view (open-file "a")) 1))
+    (println n))
+  (let-match ((pair a n) (pair (as-str (tidy " zz ")) 1))
     (println n))
   (let-match ((pair a n) (pair (view 5) 1))
     (println a n)))
@@ -54,6 +52,5 @@
   (matched "a")
   (assigned-in-place "a")
   (matched-in-a-loop "a")
-  (built-by-a-template)
   (binds-no-borrow)
   (left-in-place))

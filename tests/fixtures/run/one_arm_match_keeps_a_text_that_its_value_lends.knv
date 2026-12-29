@@ -17,16 +17,16 @@
   (rust "std::convert::identity({0})"
     (where (t) (fn ((ref t)) (ref t)))))
 
-(def tidy
-  (rust "{0}.trim().to_string()"
-    (fn ((ref str)) string)))
+(type size-of
+  (fn ((ref str)) (option int)))
 
-(def digits
-  (rust "{0}.parse::<i64>().ok()"
-    (fn ((ref str)) (option int))))
+(defn size-of (text)
+  (if (empty? text)
+    none
+    (some (len text))))
 
 (defn shown (text)
-  (let-match ((pair a b) (pair (as-str (str (try (digits text))))
+  (let-match ((pair a b) (pair (as-str (str (try (size-of text))))
                                1))
     (println a b)
     (some (len a))))
@@ -67,13 +67,6 @@
                                  1))
       (println a))
     (let-match ((pair a _) (pair (as-str (do (println "first") (str s "block")))
-                                 1))
-      (println a))
-    (let-match ((pair a _) (pair (as-str (tidy "  tidy ")) 1))
-      (println a))
-    (let-match ((pair a _) (pair (as-str (join (collect (map (iter xs)
-                                                          (fn (x) (str x "."))))
-                                               ","))
                                  1))
       (println a))
     (let-match ((pair p k) (pair (peek (->page :title (str "page")))

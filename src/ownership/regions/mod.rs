@@ -28,6 +28,7 @@ mod lending_closure_choice;
 mod lending_closures;
 mod lending_parameters;
 mod local_borrow_calls;
+mod local_flows;
 mod looked_up_key;
 mod meeting_names;
 mod meeting_values;

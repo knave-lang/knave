@@ -15,7 +15,8 @@ use super::store_sites::StoreSites;
 use super::value_parameters::ValueParameters;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, StoredFlows, TailCalls, Type, TypedExprKind, TypedLambda, TypedProgram,
+    DefinitionTable, MentionedGenerics, StoredFlows, TailCalls, Type, TypedExprKind, TypedLambda,
+    TypedProgram,
 };
 
 pub(super) struct ResultBorrows<'a> {
@@ -158,6 +159,15 @@ impl<'a> ResultBorrows<'a> {
         self.open_callees.borrow_mut().widen(callee, &parameters)
     }
 
+    fn holds_results_of(callee: &Type, position: usize) -> bool {
+        let callback = (callee.parameters()).and_then(|parameters| parameters.get(position));
+        let returned = callback.and_then(Type::function_result);
+        let result = callee.function_result();
+        returned.zip(result).is_some_and(|(returned, result)| {
+            (MentionedGenerics::of(returned).ids().iter()).any(|generic| result.mentions(*generic))
+        })
+    }
+
     fn callee_lambda(&self, callee: BindingId) -> Option<&'a TypedLambda> {
         match &self.definitions.definition(callee)?.value.kind {
             TypedExprKind::Fn(lambda) => Some(lambda),
@@ -195,6 +205,12 @@ impl RegionRules for ResultBorrows<'_> {
 
     fn stores_of(&self, definition: BindingId) -> Rc<DefinitionStores> {
         self.definition_stores(definition)
+    }
+
+    fn result_may_hold_results_of(&self, callee: BindingId, position: usize) -> bool {
+        self.definitions
+            .definition(callee)
+            .is_some_and(|definition| Self::holds_results_of(&definition.scheme.body, position))
     }
 
     fn is_parameter_of_a_value(&self, parameter: BindingId) -> bool {

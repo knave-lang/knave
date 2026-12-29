@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_given_to_a_map_returns_a_borrow_of_a_parameter.knv
+---
+1
+twig
+2
+cone
+3
+leaf
+4
+stem

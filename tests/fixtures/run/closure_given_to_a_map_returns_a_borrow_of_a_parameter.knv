@@ -1,0 +1,33 @@
+(defn call-with (f item) (f item))
+
+(defn half-of-a-mapped-pair (count name)
+  (local years (vec 1998 2003))
+  (println (deref count))
+  (match (pair (first (unwrap (last (collect (map (iter (vec 1 2))
+                                               (fn (i)
+                                                 (pair (ref name)
+                                                       (ref years))))))))
+               (ref years))
+    ((pair left right) left)))
+
+(defn mapped-beside-a-call-of-a-closure (count name)
+  (println (deref count))
+  (local same (fn (i) (ref name)))
+  (first (unwrap (last (collect (map (iter (vec 1 2))
+                                  (fn (i) (pair (same i) i))))))))
+
+(defn mapped-by-a-named-closure (count name)
+  (println (deref count))
+  (local halves
+    (fn (i) (pair (ref name) 1)))
+  (first (unwrap (last (collect (map (iter (vec 1 2)) halves))))))
+
+(defn passed-to-a-function (count name)
+  (println (deref count))
+  (call-with (fn (i) (ref name)) 1))
+
+(defn main ()
+  (println (half-of-a-mapped-pair (ref 1) (str "twig")))
+  (println (mapped-beside-a-call-of-a-closure (ref 2) (str "cone")))
+  (println (mapped-by-a-named-closure (ref 3) (str "leaf")))
+  (println (passed-to-a-function (ref 4) (str "stem"))))

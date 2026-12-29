@@ -33,6 +33,10 @@ impl RegionRules for KeptBorrowRules<'_> {
         self.rules.stores_of(definition)
     }
 
+    fn result_may_hold_results_of(&self, callee: BindingId, position: usize) -> bool {
+        self.rules.result_may_hold_results_of(callee, position)
+    }
+
     fn is_parameter_of_a_value(&self, parameter: BindingId) -> bool {
         self.rules.is_parameter_of_a_value(parameter)
     }

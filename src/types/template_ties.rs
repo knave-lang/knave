@@ -60,8 +60,9 @@ impl TemplateTies {
                 .filter(|position| !lifetime.contains(*position)),
         );
         let partial = TiedPositions::of(
-            Self::held_in_part(&held, parameters, result)
-                .filter(|position| !lifetime.contains(*position) && !adapted.contains(*position)),
+            (held.positions())
+                .filter(|position| !lifetime.contains(*position) && !adapted.contains(*position))
+                .filter(|position| Self::is_held_in_part(&parameters[*position], result)),
         );
         Some(Self {
             lifetime,
@@ -86,17 +87,11 @@ impl TemplateTies {
             .filter(|position| parameters[*position].is_reference())
     }
 
-    fn held_in_part(
-        held: &TiedPositions,
-        parameters: &[Type],
-        result: &Type,
-    ) -> impl Iterator<Item = usize> {
-        held.positions().filter(|position| {
-            let parameter = &parameters[*position];
-            !TypeLifetimes::of(parameter).all().is_empty()
-                || (MentionedGenerics::of(parameter).ids().iter())
+    fn is_held_in_part(parameter: &Type, result: &Type) -> bool {
+        !TypeLifetimes::of(parameter).all().is_empty()
+            || parameter != result
+                && (MentionedGenerics::of(parameter).ids().iter())
                     .any(|generic| !result.mentions(*generic))
-        })
     }
 
     pub fn keeping(&self, keeps: impl Fn(usize, PositionTie) -> bool) -> Self {

@@ -1,5 +1,6 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
+use super::bound_values::BoundValues;
 use super::direct_loans::DirectLoans;
 use super::returned_calls::ReturnedCalls;
 use crate::core::BindingId;
@@ -11,7 +12,7 @@ use crate::types::{
 pub struct DirectWalk<'w, 'p> {
     calls: &'w ReturnedCalls<'p>,
     loans: &'w DirectLoans<'p>,
-    bound: FxHashMap<BindingId, &'p TypedExpr>,
+    bound: BoundValues<'p>,
     followed: FxHashSet<BindingId>,
     temporaries: Vec<&'p TypedExpr>,
 }
@@ -25,9 +26,7 @@ impl<'w, 'p> DirectWalk<'w, 'p> {
         Self {
             calls,
             loans,
-            bound: (lambda.body.let_bindings())
-                .map(|(binder, value)| (binder.binding, value))
-                .collect(),
+            bound: BoundValues::within(lambda),
             followed: FxHashSet::default(),
             temporaries: Vec::new(),
         }
@@ -68,7 +67,7 @@ impl<'w, 'p> DirectWalk<'w, 'p> {
 
     fn follow_a_name(&mut self, binding: BindingId) {
         if self.followed.insert(binding) {
-            self.follow_each(self.bound.get(&binding).copied());
+            self.follow_each(self.bound.value_of(binding));
         }
     }
 

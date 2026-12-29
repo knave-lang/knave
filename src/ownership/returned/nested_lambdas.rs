@@ -13,21 +13,17 @@ impl<'e, 't> NestedLambdas<'e, 't> {
     }
 
     pub fn with_owners(&self) -> Vec<(&'e TypedLambda, ParameterOwner)> {
-        self.parent
-            .children()
-            .into_iter()
-            .flat_map(|child| self.lambdas_in(child))
-            .collect()
+        let mut found = Vec::new();
+        self.add_to(&mut found);
+        found
     }
 
-    fn lambdas_in(&self, child: &'e TypedExpr) -> Vec<(&'e TypedLambda, ParameterOwner)> {
-        let nested = NestedLambdas::inside(child, self.templates).with_owners();
-        match &child.kind {
-            TypedExprKind::Fn(lambda) => {
-                let own = (lambda.as_ref(), self.owner_of(lambda));
-                std::iter::once(own).chain(nested).collect()
+    fn add_to(&self, found: &mut Vec<(&'e TypedLambda, ParameterOwner)>) {
+        for child in self.parent.children() {
+            if let TypedExprKind::Fn(lambda) = &child.kind {
+                found.push((lambda, self.owner_of(lambda)));
             }
-            _ => nested,
+            NestedLambdas::inside(child, self.templates).add_to(found);
         }
     }
 

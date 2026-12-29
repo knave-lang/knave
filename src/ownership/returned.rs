@@ -1,5 +1,6 @@
 mod argument_parts;
 mod borrow_path;
+mod bound_values;
 mod call_flow;
 mod computed_values;
 mod direct_loans;

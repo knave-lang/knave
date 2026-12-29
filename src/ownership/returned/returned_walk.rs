@@ -1,5 +1,6 @@
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
+use super::bound_values::BoundValues;
 use super::emitted_value::EmittedValue;
 use super::returned_argument::ReturnedArgument;
 use super::returned_arguments::ReturnedArguments;
@@ -13,7 +14,7 @@ use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
 pub struct ReturnedWalk<'w, 'p> {
     calls: &'w ReturnedCalls<'p>,
     values: &'w ReturnedValues<'p>,
-    bound: FxHashMap<BindingId, &'p TypedExpr>,
+    bound: BoundValues<'p>,
     unread: UnreadArguments<'p>,
     followed: FxHashSet<BindingId>,
     temporaries: Vec<&'p TypedExpr>,
@@ -28,9 +29,7 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
         Self {
             calls,
             values,
-            bound: (function.body.let_bindings())
-                .map(|(binder, value)| (binder.binding, value))
-                .collect(),
+            bound: BoundValues::within(function),
             unread: UnreadArguments::default(),
             followed: FxHashSet::default(),
             temporaries: Vec::new(),
@@ -82,7 +81,7 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
 
     fn follow_a_name(&mut self, binding: BindingId) {
         if self.followed.insert(binding) {
-            self.follow_each(self.bound.get(&binding).copied());
+            self.follow_each(self.bound.value_of(binding));
             for argument in self.unread.take_what_is_read_by(binding) {
                 self.follow_an_argument(argument);
             }
@@ -114,7 +113,7 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     fn follow_the_items_of(&mut self, iterator: &'p TypedExpr) {
         match &iterator.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(name)) if self.followed.insert(*name) => {
-                if let Some(bound) = self.bound.get(name).copied() {
+                if let Some(bound) = self.bound.value_of(*name) {
                     self.follow_the_items_of(bound);
                 }
             }
@@ -161,7 +160,7 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
         match &closure.kind {
             TypedExprKind::Fn(lambda) => Some(lambda),
             TypedExprKind::Leaf(TypedLeaf::Local(name)) if self.followed.insert(*name) => {
-                self.bound.get(name)?.lambda_value()
+                self.bound.value_of(*name)?.lambda_value()
             }
             _ => None,
         }

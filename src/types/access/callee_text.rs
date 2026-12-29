@@ -50,4 +50,10 @@ where
             _ => WrittenExtent::Nowhere,
         }
     }
+
+    fn annotates_function(&self, callee: &TypedExpr, position: usize) -> bool {
+        let written = &self.collected().checking_facts.written_parameters;
+        matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(function, _))
+            if written.annotates_function_at(function, position))
+    }
 }

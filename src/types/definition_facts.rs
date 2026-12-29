@@ -1,6 +1,6 @@
 use super::collected_facts::CollectedFacts;
 use super::graph::Definition;
-use super::written_parameters::WrittenExtent;
+use super::written_parameters::{WrittenExtent, WrittenParameter};
 use crate::core::{
     BindingId, BodyItem, Expr, ExprKind, Lambda, Leaf, StructExpr, TypeExpr, TypeExprKind,
 };
@@ -68,17 +68,17 @@ impl<'a> DefinitionFacts<'a> {
     fn lambda_parameters(
         lambda: &Lambda,
         signature: Option<&TypeExpr>,
-    ) -> Vec<Option<WrittenExtent>> {
+    ) -> Vec<Option<WrittenParameter>> {
         let signed = signature.map_or(WrittenExtent::Nowhere, WrittenExtent::of_text);
         let parameters = lambda.params.iter().enumerate();
         parameters
             .map(|(position, param)| {
                 if let Some(annotation) = &param.annotation {
-                    return Some(WrittenExtent::of_text(annotation));
+                    return Some(WrittenParameter::annotated(annotation));
                 }
                 signature
                     .filter(|signature| Self::signature_parameter_is_written(signature, position))
-                    .map(|_| signed)
+                    .map(|_| WrittenParameter::signed(signed))
             })
             .collect()
     }

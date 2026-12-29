@@ -252,4 +252,8 @@ impl CalleeTexts for ArgumentListFixture {
     fn written_parameter(&self, _callee: &TypedExpr, _position: usize) -> WrittenExtent {
         WrittenExtent::Whole
     }
+
+    fn annotates_function(&self, _callee: &TypedExpr, _position: usize) -> bool {
+        false
+    }
 }

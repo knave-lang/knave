@@ -108,7 +108,7 @@ A type is written where the source text holds it. A text with a `_` at any depth
 
 An argument copies the function only when one of these callees writes a `fn` type at its position:
 
-- a definition or a trait method, through its signature or a type on its parameter
+- a definition or a trait method, through its signature or a type on its parameter, also where the definitions call each other or themselves
 - a parameter, a local or a field whose own type is written
 - a closure called where it stands, through a type on its parameter
 - `recur`, through the written type of the parameter or the `loop` name

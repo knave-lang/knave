@@ -3,18 +3,20 @@ use rustc_hash::FxHashMap;
 use crate::core::BindingId;
 
 mod written_extent;
+mod written_parameter;
 mod written_parts;
 pub(super) use written_extent::WrittenExtent;
+pub(super) use written_parameter::WrittenParameter;
 pub(super) use written_parts::WrittenParts;
 
 #[derive(Default)]
 pub(super) struct WrittenParameters {
-    written: FxHashMap<BindingId, Vec<Option<WrittenExtent>>>,
+    written: FxHashMap<BindingId, Vec<Option<WrittenParameter>>>,
     values: FxHashMap<BindingId, WrittenExtent>,
 }
 
 impl WrittenParameters {
-    pub(super) fn record(&mut self, binding: BindingId, written: Vec<Option<WrittenExtent>>) {
+    pub(super) fn record(&mut self, binding: BindingId, written: Vec<Option<WrittenParameter>>) {
         self.written.insert(binding, written);
     }
 
@@ -29,10 +31,17 @@ impl WrittenParameters {
             .is_none_or(Option::is_some)
     }
 
+    pub(super) fn annotates_function_at(&self, callee: BindingId, position: usize) -> bool {
+        self.written
+            .get(&callee)
+            .and_then(|written| written.get(position).copied().flatten())
+            .is_some_and(WrittenParameter::is_annotated_as_function)
+    }
+
     pub(super) fn extent_at(&self, callee: BindingId, position: usize) -> WrittenExtent {
         if let Some(written) = self.written.get(&callee) {
             let written = written.get(position).copied().flatten();
-            return written.unwrap_or(WrittenExtent::Nowhere);
+            return written.map_or(WrittenExtent::Nowhere, WrittenParameter::extent);
         }
         (self.values.get(&callee).copied()).unwrap_or(WrittenExtent::Nowhere)
     }
@@ -46,7 +55,7 @@ impl WrittenParameters {
 mod tests {
     use super::WrittenParameters;
     use crate::core::BindingId;
-    use crate::types::written_parameters::WrittenExtent;
+    use crate::types::written_parameters::{WrittenExtent, WrittenParameter};
 
     struct WrittenFixture;
 
@@ -59,7 +68,8 @@ mod tests {
 
         fn parameters() -> WrittenParameters {
             let mut parameters = WrittenParameters::default();
-            parameters.record(Self::PICK, vec![Some(WrittenExtent::Whole), None]);
+            let written = WrittenParameter::signed(WrittenExtent::Whole);
+            parameters.record(Self::PICK, vec![Some(written), None]);
             parameters.record_value(Self::VALUE, WrittenExtent::Whole);
             parameters
         }

@@ -66,8 +66,14 @@ impl<'a> PassedArgument<'a> {
     }
 
     fn writes_a_function(&self, context: &impl CalleeTexts) -> bool {
-        matches!(self.parameter, Type::Function(..))
-            && self.written_extent(context) != WrittenExtent::Nowhere
+        self.written_extent(context).writes_function(self.parameter)
+            || self.callee_annotates_a_function(context)
+    }
+
+    fn callee_annotates_a_function(&self, context: &impl CalleeTexts) -> bool {
+        self.site
+            .callee
+            .is_some_and(|callee| context.annotates_function(callee, self.site.position))
     }
 
     fn written_extent(&self, context: &impl CalleeTexts) -> WrittenExtent {

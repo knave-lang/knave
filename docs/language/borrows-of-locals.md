@@ -66,7 +66,9 @@ A call of a closure or a trait method creates a temporary, so `(tidy (as-str (la
 
 A callback's result is part of the call's result when the callee's type gives both the same type parameter, or when the callback returns a type with no type parameter that the callee's type ties to the result. The result type of `map-some` names the type that its callback returns, so `(map-some value (fn (n) (tidy (as-str (str n)))))` is the error at the `str`.
 
-A callback's parameter holds what the callee's type says it reads. The first parameter of the callback of `reduce` holds the start, so `(reduce items (as-str (str n)) (fn (longest item) (tidy longest)))` is the error at the `str`.
+The check follows an argument into a callback's parameter only through a type parameter that the callee's type gives to both. The first parameter of the callback of `reduce` holds the start, so `(reduce items (as-str (str n)) (fn (longest item) (tidy longest)))` is the error at the `str`.
+
+A callback's parameter that owns its value is a local, so `(map-some (some (->tag :name (str n))) (fn (tag) (as-str (:name tag))))` is the error at the `as-str`.
 
 The check follows a value into a call only when the value's type holds one borrow, or borrows nested in each other, as `(vec (ref str))` does. A pair of texts holds two borrows side by side, and its type does not say which one the call returns.
 
@@ -100,7 +102,8 @@ Within a struct or a case, a template is a part that runs code when its text rea
 
 rustc still reports these returned borrows of a temporary:
 
-- one of a field that a callback reads from its parameter, as `(fn (tag) (as-str (:name tag)))` does
+- one of a field that a callback reads from a parameter that holds a reference, as `(fn (tag) (as-str (:name tag)))` does over the items of a vector (rm-af7e)
+- one that a callback reads from a parameter whose type the callee writes as a reference, as with the type `(where (b) (fn ((ref str) (fn ((ref str)) b)) b))` (rm-af7e)
 - one of a `let`-bound field, an `assoc` or a `try` (rm-f778), or of a constant that a block computes (rm-e878)
 - one of a field read straight off a call or a built struct (rm-42a4)
 - one inside a pair, a map or another stored value (rm-13d2), or of a struct that holds borrows (rm-bce6)
@@ -112,7 +115,7 @@ rustc still reports these returned borrows of a temporary:
 - one that a `match` pattern binds to a name, as in `(match (some (as-str (str n))) ((some m) m) (none s))` (rm-0a6d)
 - one that a call of a `rust` template that the program writes, or of a method of a Rust trait that the program declares, gives back or creates (rm-e2ee)
 
-A `ref` that a function with no type parameters passes to a template that only clones it, as in `(both (ref (str n)) s)` with the text `({0}.clone(), {1})`, is a false `L0510` when the function returns the pair directly.
+A `ref` that a function with no type parameters passes to a template that only clones it, as in `(both (ref (str n)) s)` with the text `({0}.clone(), {1})`, is a false `L0510` when the function returns the pair directly (rm-a069).
 
 A `ref` or an `as-str` written directly on a template that names a place, as in `(ref (head-of v))`, is a false `L0510` (rm-63e4).
 

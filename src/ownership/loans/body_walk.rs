@@ -1,3 +1,4 @@
+use super::assignment_walk::AssignmentWalk;
 use super::body_builder::BodyBuilder;
 use super::body_facts::BodyFacts;
 use super::bound_local::BoundLocal;
@@ -53,8 +54,20 @@ impl<'w> BodyWalk<'w> {
     }
 
     pub fn finished(mut self, lambda: &'w TypedLambda) -> FinishedBody<'w> {
+        for parameter in &lambda.params {
+            self.builder.locals().owned().bind(parameter.binding);
+        }
         let tail = self.block(&lambda.body, PointId::ENTRY);
+        self.bind_replaced_parameters(lambda);
         self.returning(tail.held)
+    }
+
+    fn bind_replaced_parameters(&mut self, lambda: &TypedLambda) {
+        for parameter in &lambda.params {
+            if self.builder.locals().owned().replace(parameter.binding) {
+                (self.builder).define(PointId::ENTRY, parameter.binding, &Holdings::default());
+            }
+        }
     }
 
     pub fn walk_beside(
@@ -90,6 +103,9 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn end_of(&mut self, expr: &'w TypedExpr, at: PointId) -> PointId {
+        if let TypedExprKind::Assign(assignment) = &expr.kind {
+            return AssignmentWalk::new(self, assignment).walk(at);
+        }
         let site = PassedCall::of(expr).map(CallSite::new);
         match site.filter(|site| site.repeated_lambda().is_none()) {
             Some(site) => CallWalk::new(self, site).passed(at).0.end,
@@ -123,8 +139,10 @@ impl<'w> BodyWalk<'w> {
     fn value(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                let point = self.builder.read(at, *binding, expr.span);
-                Walked::holding(point, HeldValue::of(*binding).into())
+                let value = HeldValue::of(*binding);
+                let point = self.builder.join(&[at]);
+                self.builder.lender(point).use_value(value, expr.span);
+                Walked::holding(point, value.into())
             }
             TypedExprKind::Fn(lambda) => {
                 self.closures.push(Closure::new(lambda, expr.span));
@@ -193,7 +211,7 @@ impl<'w> BodyWalk<'w> {
 
     fn reborrows(&self, read: &TypedExpr, held: &PlaceHoldings) -> bool {
         read.ty.is_reference()
-            && !held.is_empty()
+            && !held.root().is_empty()
             && !self.rules.values().fields().copies_a_reference(read)
     }
 
@@ -263,7 +281,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                     let read = self.expr(value, walked.end);
                     let bound = self.moved_after(read, value);
                     let held = BoundLocal::new(binder, value).holding(bound.held, self.rules);
-                    self.builder.define(bound.end, binder, &held);
+                    self.builder.define(bound.end, binder.binding, &held);
                     Walked::at(bound.end)
                 }
                 TypedBodyItem::Expr(value) => self.expr(value, walked.end),

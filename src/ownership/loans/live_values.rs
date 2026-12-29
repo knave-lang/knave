@@ -1,6 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::point_graph::PointGraph;
+use super::live_ranges::LiveRanges;
 use super::point_id::PointId;
 use crate::core::BindingId;
 
@@ -9,8 +9,7 @@ pub struct LiveValues {
 }
 
 impl LiveValues {
-    pub fn of(graph: &PointGraph, values: impl IntoIterator<Item = BindingId>) -> Self {
-        let ranges = LiveRanges::of(graph);
+    pub fn of(ranges: &LiveRanges<'_>, values: impl IntoIterator<Item = BindingId>) -> Self {
         let values: FxHashSet<BindingId> = values.into_iter().collect();
         Self {
             live_before: values
@@ -27,56 +26,13 @@ impl LiveValues {
     }
 }
 
-struct LiveRanges<'g> {
-    graph: &'g PointGraph,
-    predecessors: Vec<Vec<PointId>>,
-    uses: FxHashMap<BindingId, Vec<PointId>>,
-}
-
-impl<'g> LiveRanges<'g> {
-    fn of(graph: &'g PointGraph) -> Self {
-        let mut predecessors: Vec<Vec<PointId>> = graph.points().map(|_| Vec::new()).collect();
-        let mut uses: FxHashMap<BindingId, Vec<PointId>> = FxHashMap::default();
-        for (point, facts) in graph.points() {
-            for successor in facts.successors() {
-                predecessors[successor.index()].push(point);
-            }
-            for used in graph.used_values(point) {
-                uses.entry(used).or_default().push(point);
-            }
-        }
-        Self {
-            graph,
-            predecessors,
-            uses,
-        }
-    }
-
-    fn before_uses_of(&self, value: BindingId) -> FxHashSet<PointId> {
-        let mut live: FxHashSet<PointId> = self
-            .uses
-            .get(&value)
-            .into_iter()
-            .flatten()
-            .copied()
-            .collect();
-        let mut pending: Vec<PointId> = live.iter().copied().collect();
-        while let Some(point) = pending.pop() {
-            for before in &self.predecessors[point.index()] {
-                if !self.graph.defines(*before, value) && live.insert(*before) {
-                    pending.push(*before);
-                }
-            }
-        }
-        live
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::LiveValues;
     use crate::core::BindingId;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
+    use crate::ownership::loans::held_value::HeldValue;
+    use crate::ownership::loans::live_ranges::LiveRanges;
     use crate::ownership::loans::point_id::PointId;
     use crate::source::{SourceId, Span};
 
@@ -88,11 +44,15 @@ mod tests {
         graph.define(defined, value);
         let head = graph.join(&[defined]);
         let used = graph.join(&[head]);
-        graph.using(used, value, Span::new(SourceId::new(0), 0..1));
+        graph.using(
+            used,
+            HeldValue::of(value),
+            Span::new(SourceId::new(0), 0..1),
+        );
         let back = graph.join(&[used]);
         graph.link(back, head);
         let after = graph.join(&[back]);
-        let live = LiveValues::of(&graph.finished(), [value]);
+        let live = LiveValues::of(&LiveRanges::of(&graph.finished()), [value]);
         assert!(!live.holds_before(defined, value));
         assert!(live.holds_before(head, value));
         assert!(live.holds_before(used, value));
@@ -105,12 +65,37 @@ mod tests {
     fn a_value_defined_and_used_at_one_point_is_live_before_it() {
         let value = BindingId::from_index(7);
         let mut graph = ControlFlowGraph::default();
-        let start = graph.join(&[PointId::ENTRY]);
+        let bound = graph.join(&[PointId::ENTRY]);
+        graph.define(bound, value);
+        let start = graph.join(&[bound]);
         let rebound = graph.join(&[start]);
         graph.define(rebound, value);
-        graph.using(rebound, value, Span::new(SourceId::new(0), 0..1));
-        let live = LiveValues::of(&graph.finished(), [value]);
+        graph.using(
+            rebound,
+            HeldValue::of(value),
+            Span::new(SourceId::new(0), 0..1),
+        );
+        let live = LiveValues::of(&LiveRanges::of(&graph.finished()), [value]);
         assert!(live.holds_before(rebound, value));
         assert!(live.holds_before(start, value));
+    }
+
+    #[test]
+    fn a_value_bound_on_one_branch_is_not_live_before_it_is_bound() {
+        let value = BindingId::from_index(7);
+        let mut graph = ControlFlowGraph::default();
+        let decided = graph.join(&[PointId::ENTRY]);
+        let bound = graph.join(&[decided]);
+        graph.define(bound, value);
+        let other = graph.join(&[decided]);
+        let joined = graph.join(&[bound, other]);
+        graph.using(
+            joined,
+            HeldValue::of(value),
+            Span::new(SourceId::new(0), 0..1),
+        );
+        let live = LiveValues::of(&LiveRanges::of(&graph.finished()), [value]);
+        assert!(live.holds_before(joined, value));
+        assert!(!live.holds_before(decided, value));
     }
 }

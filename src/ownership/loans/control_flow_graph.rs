@@ -1,3 +1,4 @@
+use super::held_value::HeldValue;
 use super::indexed_points::IndexedPoints;
 use super::loan_id::LoanId;
 use super::place_access::PlaceAccess;
@@ -48,8 +49,8 @@ impl ControlFlowGraph {
         self.defined.push(point, binding);
     }
 
-    pub fn using(&mut self, point: PointId, binding: BindingId, span: Span) {
-        self.used.push(point, ValueUse { binding, span });
+    pub fn using(&mut self, point: PointId, value: HeldValue, span: Span) {
+        self.used.push(point, ValueUse { value, span });
     }
 
     pub fn receive(&mut self, point: PointId, loans: impl IntoIterator<Item = LoanId>) {

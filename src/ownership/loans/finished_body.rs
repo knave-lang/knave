@@ -69,6 +69,7 @@ impl<'w> FinishedBody<'w> {
                 (lost.held_by(binding).into_iter()).map(move |loan| (binding, loan))
             })
             .collect();
+        (self.record.definitions).restore(self.record.restored.iter().map(|(_, loan)| *loan));
         if values.reach(&self.record.returned) {
             self.record.returned = self.record.returned.merged(lost.returned());
         }

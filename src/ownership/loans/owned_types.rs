@@ -1,0 +1,32 @@
+use super::type_memo::TypeMemo;
+use crate::ownership::instantiated_copies::InstantiatedCopies;
+use crate::types::owners::PlainDrop;
+use crate::types::{CopyRules, Type, TypedProgram};
+
+pub struct OwnedTypes<'p> {
+    copy: InstantiatedCopies<'p>,
+    moved: TypeMemo,
+    drops: PlainDrop<'p>,
+}
+
+impl<'p> OwnedTypes<'p> {
+    pub fn new(program: &'p TypedProgram) -> Self {
+        Self {
+            copy: InstantiatedCopies::new(program),
+            moved: TypeMemo::default(),
+            drops: PlainDrop::new(program),
+        }
+    }
+
+    pub fn move_when_read(&self, ty: &Type) -> bool {
+        self.moved.answer(ty, |ty| !self.copy.is_copy(ty))
+    }
+
+    pub fn drop_plainly(&self, ty: &Type) -> bool {
+        self.drops.is_plain(ty)
+    }
+
+    pub fn copy_rules(&self) -> &CopyRules<'p> {
+        self.copy.rules()
+    }
+}

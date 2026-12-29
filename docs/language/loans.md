@@ -36,6 +36,20 @@ A loan lives wherever a value that holds it is still used, and from the loan to 
 
 While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a `mut` loan also stops every other borrow of its place.
 
+A `set!` of a whole local replaces its value, as Rust's assignment does. The local then holds the loans of the new value, and a loan that only the old value held ends.
+
+So after `(set! x (vec (as-str y)))`, `y` cannot change while `x` is still used, and after `(set! x (vec "q"))` it can.
+
+Five writes do not end the loans of the old value:
+
+- a `set!` of a field or an element
+- a `set!` through a parameter or a local that is itself a `mut` reference
+- a `set!` in a closure that captures the local
+- a `set!` written inside another operand of a call or a built value that already read the local, as in `(longer (clone x) (do (set! x (vec "q")) (vec "r")))`
+- a `set!` of a local that loses a borrow anywhere in the body, even after the `set!`, as a `push!` of a borrow into it does; [lost-borrows.md](lost-borrows.md) lists each case
+
+A `set!` of a local whose value has a destructor, or may have one, also uses the old value, because Rust drops the old value there. The check counts this use even when the old value has moved out.
+
 A read by value never moves a parameter that is Copy by the rule for type parameters in `docs/language/closure-kinds.md`.
 
 So `(defn clamp (low high) (local floor (fn () low)) (if (> low high) high (floor)))` accepts `(clamp 1 5)`.

@@ -1,0 +1,51 @@
+use rustc_hash::FxHashSet;
+
+use crate::core::BindingId;
+
+#[derive(Default)]
+pub struct OwnedLocals {
+    bound: FxHashSet<BindingId>,
+    replaced: FxHashSet<BindingId>,
+}
+
+impl OwnedLocals {
+    pub fn bind(&mut self, binding: BindingId) {
+        if !self.bound.insert(binding) {
+            self.replaced.insert(binding);
+        }
+    }
+
+    pub fn include(&self, binding: BindingId) -> bool {
+        self.bound.contains(&binding)
+    }
+
+    pub fn replace(&self, binding: BindingId) -> bool {
+        self.replaced.contains(&binding)
+    }
+
+    pub fn replace_none(&self) -> bool {
+        self.replaced.is_empty()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::OwnedLocals;
+    use crate::core::BindingId;
+
+    const REPLACED: BindingId = BindingId::from_index(1);
+    const KEPT: BindingId = BindingId::from_index(2);
+    const CAPTURED: BindingId = BindingId::from_index(3);
+
+    #[test]
+    fn only_a_local_bound_twice_is_replaced() {
+        let mut locals = OwnedLocals::default();
+        locals.bind(REPLACED);
+        locals.bind(KEPT);
+        assert!(locals.replace_none());
+        locals.bind(REPLACED);
+        assert!(!locals.replace_none());
+        assert!(locals.replace(REPLACED) && !locals.replace(KEPT));
+        assert!(locals.include(KEPT) && !locals.include(CAPTURED));
+    }
+}

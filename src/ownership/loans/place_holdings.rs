@@ -8,7 +8,11 @@ pub struct PlaceHoldings {
 }
 
 impl PlaceHoldings {
-    pub fn is_empty(&self) -> bool {
+    pub fn root(&self) -> &Holdings {
+        &self.root
+    }
+
+    fn is_empty(&self) -> bool {
         self.root.is_empty()
     }
 

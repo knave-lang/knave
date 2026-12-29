@@ -26,6 +26,7 @@ impl<'w> ArgumentValues<'w> {
             end: at,
             held: Vec::with_capacity(self.passings.len()),
         };
+        let pending = walk.builder().locals().pending().count();
         for passing in &self.passings {
             let value = &passing.argument().value;
             let walked = if passing.takes_the_place() {
@@ -34,8 +35,10 @@ impl<'w> ArgumentValues<'w> {
                 Self::read(value, walk, evaluated.end)
             };
             evaluated.end = walked.end;
+            walk.builder().locals().pending().hold(walked.held.root());
             evaluated.held.push(walked.held);
         }
+        walk.builder().locals().pending().release_to(pending);
         evaluated
     }
 

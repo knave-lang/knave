@@ -5,20 +5,18 @@ use super::finished_body::FinishedBody;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_table::LoanTable;
+use super::local_values::LocalValues;
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::losses::Losses;
 use super::point_id::PointId;
-use super::value_regions::ValueRegions;
 use crate::core::BindingId;
-use crate::source::Span;
-use crate::types::TypedBinder;
 
 #[derive(Default)]
 pub struct BodyBuilder<'w> {
     graph: ControlFlowGraph,
     loans: LoanTable,
-    regions: ValueRegions,
+    locals: LocalValues,
     loops: LoopHeads<'w>,
     losses: Losses<'w>,
     arms: ArmExits<'w>,
@@ -29,19 +27,15 @@ impl<'w> BodyBuilder<'w> {
         self.graph.join(before)
     }
 
-    pub fn read(&mut self, at: PointId, binding: BindingId, span: Span) -> PointId {
-        let point = self.graph.join(&[at]);
-        self.graph.using(point, binding, span);
-        point
+    pub fn define(&mut self, point: PointId, binding: BindingId, held: &Holdings) {
+        self.locals.define(point, binding, held);
+        if !self.locals.pending().are_read_from(binding) {
+            self.graph.define(point, binding);
+        }
     }
 
-    pub fn define(&mut self, point: PointId, binder: &TypedBinder, held: &Holdings) {
-        self.graph.define(point, binder.binding);
-        self.regions.flow_into(binder.binding, held);
-        let lost = held.lost();
-        if !lost.is_empty() {
-            (self.losses.defined.entry(binder.binding).or_default()).extend(lost);
-        }
+    pub fn locals(&mut self) -> &mut LocalValues {
+        &mut self.locals
     }
 
     pub fn lender(&mut self, point: PointId) -> Lender<'_> {
@@ -63,14 +57,19 @@ impl<'w> BodyBuilder<'w> {
 
 impl<'w> From<BodyBuilder<'w>> for FinishedBody<'w> {
     fn from(built: BodyBuilder<'w>) -> Self {
-        let regions = built.regions.resolved();
+        let locals = built.locals.resolved();
+        let losses = Losses {
+            defined: locals.lost,
+            ..built.losses
+        };
         let record = BodyRecord {
-            outlived: built.arms.outlived_binders(&regions, &built.loans),
+            outlived: built.arms.outlived_binders(&locals.regions, &built.loans),
             loans: built.loans,
-            regions,
+            regions: locals.regions,
+            definitions: locals.definitions,
             ..BodyRecord::default()
         };
-        Self::new(built.graph, record, built.losses)
+        Self::new(built.graph, record, losses)
     }
 }
 

@@ -90,7 +90,7 @@ impl dyn Passing {
     fn unadjusted(argument: &TypedArgument, rules: &LoanRules<'_>) -> &'static dyn Passing {
         let may_move_a_place =
             argument.borrow == Borrow::None && PlaceWalk::follows(&argument.value);
-        if may_move_a_place && rules.moves(&argument.value.ty) {
+        if may_move_a_place && rules.owned_types().move_when_read(&argument.value.ty) {
             &Moves
         } else {
             &Holds

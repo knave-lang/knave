@@ -23,6 +23,10 @@ impl<'a> WholeWrite<'a> {
         OwnedPlace::of(self.place)?.field_place()
     }
 
+    pub fn replaced_local(&self) -> Option<&'a TypedExpr> {
+        OwnedPlace::of(self.place)?.local()
+    }
+
     fn local_of(place: &TypedExpr) -> Option<BindingId> {
         match place.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => Some(local),

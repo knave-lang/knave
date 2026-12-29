@@ -15,10 +15,18 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
 
     fn held_by_a_lost_borrow(&self) -> &Holdings;
 
+    fn expr_beside(&mut self, held: &Holdings, expr: &'w TypedExpr, at: PointId) -> Walked {
+        let pending = self.builder().locals().pending().count();
+        self.builder().locals().pending().hold(held);
+        let walked = self.expr(expr, at);
+        self.builder().locals().pending().release_to(pending);
+        walked
+    }
+
     fn moved_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {
-        let rules = self.rules();
+        let owned = self.rules().owned_types();
         let point = self.builder().join(&[read.end]);
-        if let Some(place) = LoanPlace::of(value).filter(|_| rules.moves(&value.ty)) {
+        if let Some(place) = LoanPlace::of(value).filter(|_| owned.move_when_read(&value.ty)) {
             self.builder().lender(point).move_out(place, value.span);
         }
         Walked::holding(point, read.held)

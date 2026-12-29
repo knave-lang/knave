@@ -2,6 +2,7 @@ use std::collections::VecDeque;
 
 use rustc_hash::FxHashSet;
 
+use super::held_value::HeldValue;
 use super::indexed_points::IndexedPoints;
 use super::point_facts::PointFacts;
 use super::point_id::PointId;
@@ -44,8 +45,12 @@ impl PointGraph {
         self.facts.defined.at(point).contains(&binding)
     }
 
-    pub fn used_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
-        self.facts.used.at(point).iter().map(|used| used.binding)
+    pub fn defined_values(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
+        self.facts.defined.at(point).iter().copied()
+    }
+
+    pub fn used_values(&self, point: PointId) -> impl Iterator<Item = HeldValue> + '_ {
+        self.facts.used.at(point).iter().map(|used| used.value)
     }
 
     pub fn reachable_from(&self, start: PointId) -> FxHashSet<PointId> {

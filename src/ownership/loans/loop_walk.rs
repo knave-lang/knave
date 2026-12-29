@@ -58,7 +58,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let passed = values.pass(evaluated.held, &mut builder.lender(point));
         for (parameter, passed) in parameters.iter().zip(passed) {
             let held = outlived.kept_as(&parameter.ty, passed.all());
-            builder.define(point, parameter, &held);
+            builder.define(point, parameter.binding, &held);
         }
         point
     }

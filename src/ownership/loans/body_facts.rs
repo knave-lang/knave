@@ -3,19 +3,23 @@ use super::body_record::BodyRecord;
 use super::closure::Closure;
 use super::holders_by_loan::HoldersByLoan;
 use super::live_loan::LiveLoan;
+use super::live_ranges::LiveRanges;
 use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
 use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
+use super::loan_scope::LoanScope;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
 use super::outlived_binder::OutlivedBinder;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
+use super::point_id::PointId;
 use super::result_flows::ResultFlows;
 use super::result_loans::ResultLoans;
 use super::value_origins::ValueOrigins;
+use crate::core::BindingId;
 
 struct LiveLoanFinder<'b> {
     loans: &'b LoanTable,
@@ -23,6 +27,7 @@ struct LiveLoanFinder<'b> {
     result: ResultLoans,
     lent: LoansByRoot,
     holders: HoldersByLoan,
+    scope: LoanScope,
 }
 
 pub struct BodyFacts<'w> {
@@ -83,9 +88,11 @@ impl<'w> BodyFacts<'w> {
         let returned = self.record.regions.of_holdings(&self.record.returned);
         let restored = self.record.restored.iter().copied();
         let holders = HoldersByLoan::of(self.record.regions.held().chain(restored));
+        let ranges = LiveRanges::of(&self.graph);
         LiveLoanFinder {
             loans: &self.record.loans,
-            values: LiveValues::of(&self.graph, holders.holding_values()),
+            scope: LoanScope::of(&ranges, &self.record),
+            values: LiveValues::of(&ranges, holders.holding_values()),
             result: ResultLoans::of(&self.graph, &self.record.loans, &returned),
             lent: LoansByRoot::of(&self.record.loans),
             holders,
@@ -161,9 +168,7 @@ impl<'b> LiveLoanFinder<'b> {
 
     fn holder(&self, loan: LoanId, facts: &PointFacts<'_>) -> Option<LoanHolder> {
         let point = facts.point();
-        self.holders
-            .holders(loan)
-            .find(|value| self.values.holds_before(point, *value))
+        self.live_holder(loan, point)
             .map(LoanHolder::Value)
             .or_else(|| facts.received().contains(&loan).then_some(LoanHolder::Call))
             .or_else(|| {
@@ -171,6 +176,13 @@ impl<'b> LiveLoanFinder<'b> {
                     .holds_at(loan, point)
                     .then_some(LoanHolder::Result)
             })
+    }
+
+    fn live_holder(&self, loan: LoanId, point: PointId) -> Option<BindingId> {
+        self.holders
+            .holders(loan)
+            .find(|value| self.values.holds_before(point, *value))
+            .filter(|_| self.scope.includes(loan, point))
     }
 }
 

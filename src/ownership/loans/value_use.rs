@@ -1,7 +1,7 @@
-use crate::core::BindingId;
+use super::held_value::HeldValue;
 use crate::source::Span;
 
 pub struct ValueUse {
-    pub binding: BindingId,
+    pub value: HeldValue,
     pub span: Span,
 }

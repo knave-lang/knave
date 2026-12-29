@@ -1,0 +1,6 @@
+(defn label-of (text) (vec text))
+
+(defn beside (label) (label "label"))
+
+(defn main ()
+  (println (len (beside label-of))))

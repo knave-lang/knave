@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/unused_caller_of_another_type_beside_a_moved_local.knv
+---
+error[L0501]: use of moved value `v`
+  --> check/unused_caller_of_another_type_beside_a_moved_local.knv:15:27
+   |
+15 |   (let (v (vec 1)) (vec v v)))
+   |                         - ^ value used here after it moved
+   |                         |
+   |                         value moved here
+   |
+help: clone the value if both places need it
+   |
+15 -   (let (v (vec 1)) (vec v v)))
+15 +   (let (v (vec 1)) (vec (clone v) v)))
+   |
+   = note: run `knave doc L0501` for an explanation

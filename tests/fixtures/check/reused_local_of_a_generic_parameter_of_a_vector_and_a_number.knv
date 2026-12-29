@@ -1,0 +1,5 @@
+(defn dup (x) (let (y x) (vec y y)))
+
+(defn main ()
+  (println (len (dup (vec 1))))
+  (println (len (dup 1))))

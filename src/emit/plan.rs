@@ -1,27 +1,23 @@
-use knave_expand::mangle::NameMangler;
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
+use self::naming::{EntryNaming, ItemAssignment, ItemDescriptions};
 use super::entry_point::EntryPoint;
 use super::item_info::ItemInfo;
-use super::item_kind::ItemKind;
-use super::item_order::ItemOrder;
-use super::item_visibilities::ItemVisibilities;
-use super::main_body_name::MainBodyName;
 use super::module_declarations::ModuleDeclarations;
 use super::module_index::ModuleIndex;
 use super::module_name::ModuleName;
 use super::planned_definitions::PlannedDefinitions;
 use super::planned_items::PlannedItems;
-use super::problems::EmitProblems;
 use super::template::plan_templates::PlanTemplates;
 use super::trait_scope::TraitScope;
 use super::trait_scopes::TraitScopes;
 use crate::core::{BindingId, ModuleId, ModulePath};
-use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::diagnostic::Diagnostics;
 use crate::types::{
-    DefinitionLookup, DefinitionTable, ProgramReach, Type, TypedDefinition, TypedExprKind,
-    TypedProgram,
+    DefinitionLookup, DefinitionTable, ProgramReach, TypedDefinition, TypedProgram,
 };
+
+mod naming;
 
 pub type EmittedModule = (ModuleId, Vec<String>);
 
@@ -30,7 +26,6 @@ pub struct EmitPlan<'p> {
     entry: EntryPoint,
     definitions: PlannedDefinitions<'p>,
     reach: &'p ProgramReach,
-    visibilities: ItemVisibilities,
     items: PlannedItems,
     module_index: ModuleIndex<'p>,
     emitted_modules: FxHashSet<ModuleId>,
@@ -39,40 +34,29 @@ pub struct EmitPlan<'p> {
 }
 
 impl<'p> EmitPlan<'p> {
-    const ENTRY_RUST_NAME: &'static str = "main";
-    const FIRST_RENAME_SUFFIX: usize = 2;
-
     pub fn build(
         program: &'p TypedProgram,
         reach: &'p ProgramReach,
         definitions: DefinitionTable<'p>,
     ) -> Result<Self, Diagnostics> {
+        let definitions = PlannedDefinitions::new(program, definitions);
+        let descriptions = ItemDescriptions::new(program, reach, &definitions);
+        let entry = EntryNaming::new(program, &definitions, &descriptions).entry_point(reach);
+        let items = ItemAssignment::new(program, &entry, &descriptions).items(reach)?;
+        let declarations = ModuleDeclarations::new(program, items.by_module());
+        let emitted_modules = declarations.walked_modules();
+        let bodies = declarations.bodies();
         let mut plan = Self {
             program,
-            entry: EntryPoint::new(reach.main),
-            definitions: PlannedDefinitions::new(program, definitions),
+            entry,
+            definitions,
             reach,
-            visibilities: ItemVisibilities::new(
-                program
-                    .modules
-                    .iter()
-                    .flat_map(|module| module.exports.iter().copied())
-                    .collect(),
-                reach.used_from_other_modules.clone(),
-            ),
-            items: PlannedItems::default(),
+            items,
             module_index: ModuleIndex::new(program),
-            emitted_modules: FxHashSet::default(),
+            emitted_modules,
             trait_scopes: TraitScopes::new(program),
             templates: PlanTemplates::default(),
         };
-        plan.entry.name_body(plan.choose_main_body_name());
-        plan.assign_items()?;
-        plan.items
-            .group_by_module(program.ownership.field_copies.placed());
-        let declarations = ModuleDeclarations::new(program, plan.items.by_module());
-        plan.emitted_modules = declarations.walked_modules();
-        let bodies = declarations.bodies();
         plan.record_trait_uses(bodies);
         Ok(plan)
     }
@@ -93,23 +77,8 @@ impl<'p> EmitPlan<'p> {
         &self.templates
     }
 
-    fn choose_main_body_name(&self) -> Option<String> {
-        let main = self.definition(self.entry.function()?)?;
-        let Type::Function(_, _, result) = &main.value.ty else {
-            return None;
-        };
-        (self.program.declarations.types().enums()).result_error(result)?;
-        let taken = (self.reach.reached.iter())
-            .filter(|binding| !self.entry.is(**binding))
-            .filter(|binding| !self.program.synthetic_bindings.contains(*binding))
-            .map(|binding| self.item_info(*binding))
-            .filter(|info| info.module == self.program.entry)
-            .map(|info| info.name);
-        Some(MainBodyName::beside(taken.collect()).unused())
-    }
-
     pub fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
-        self.definitions.definition(binding)
+        self.definitions.get(binding)
     }
 
     pub fn items_of(&self, module: ModuleId) -> &[BindingId] {
@@ -188,131 +157,6 @@ impl<'p> EmitPlan<'p> {
                 self.program.bindings.get(*binding).name(),
             )
         })
-    }
-
-    fn assign_items(&mut self) -> Result<(), Diagnostics> {
-        let mut taken: FxHashMap<(ModuleId, String), BindingId> = FxHashMap::default();
-        let mut diagnostics = Diagnostics::default();
-        for binding in ItemOrder::new(self.program, &self.entry).of(&self.reach.reached) {
-            let info = self.item_info(binding);
-            let key = (info.module, info.name.clone());
-            match taken
-                .get(&key)
-                .copied()
-                .or_else(|| self.shadowed_rust_type(&info))
-            {
-                Some(other) if self.yields_name(binding, other) => {
-                    let renamed = Self::next_free_name(info, &taken);
-                    self.claim(&mut taken, binding, renamed);
-                }
-                Some(other) => diagnostics.push(self.collision(&info.name, other, binding)),
-                None => self.claim(&mut taken, binding, info),
-            }
-        }
-        diagnostics.into_result(())
-    }
-
-    fn yields_name(&self, binding: BindingId, holder: BindingId) -> bool {
-        self.entry.is(holder) || self.program.bindings.origins().of(binding).is_introduced()
-    }
-
-    fn claim(
-        &mut self,
-        taken: &mut FxHashMap<(ModuleId, String), BindingId>,
-        binding: BindingId,
-        info: ItemInfo,
-    ) {
-        taken.insert((info.module, info.name.clone()), binding);
-        self.items.insert(binding, info);
-    }
-
-    fn next_free_name(
-        info: ItemInfo,
-        taken: &FxHashMap<(ModuleId, String), BindingId>,
-    ) -> ItemInfo {
-        let separator = Self::rename_separator(&info);
-        let name = (Self::FIRST_RENAME_SUFFIX..)
-            .map(|suffix| format!("{}{separator}{suffix}", info.name))
-            .find(|candidate| !taken.contains_key(&(info.module, candidate.clone())))
-            .expect("an unbounded range holds a free name");
-        ItemInfo { name, ..info }
-    }
-
-    fn rename_separator(info: &ItemInfo) -> &'static str {
-        if matches!(info.kind, ItemKind::Struct | ItemKind::Enum) {
-            ""
-        } else {
-            "_"
-        }
-    }
-
-    fn shadowed_rust_type(&self, info: &ItemInfo) -> Option<BindingId> {
-        let is_type = matches!(info.kind, ItemKind::Struct | ItemKind::Enum);
-        let rust_types = self.program.declarations.types().rust_types();
-        self.reach.used_rust_types.iter().copied().find(|binding| {
-            is_type
-                && rust_types
-                    .get(*binding)
-                    .is_some_and(|rust_type| rust_type.leading_name() == info.name)
-        })
-    }
-
-    fn item_info(&self, binding: BindingId) -> ItemInfo {
-        let name = self.program.bindings.get(binding).name();
-        let (module, kind) = match self.definitions.entry(binding) {
-            Some(entry) => (entry.module, self.definition_kind(entry.definition)),
-            None => (
-                self.reach.type_modules[&binding],
-                self.named_type_kind(binding),
-            ),
-        };
-        let rust_name = match (kind, self.entry.is(binding), self.entry.body_name()) {
-            (ItemKind::Function, true, Some(body)) => body.to_string(),
-            (ItemKind::Function, true, None) => Self::ENTRY_RUST_NAME.to_string(),
-            (ItemKind::Function, ..) => {
-                let copies = self.program.ownership.field_copies.placed();
-                (copies.rust_name(binding)).map_or_else(|| NameMangler::value(name), str::to_string)
-            }
-            (ItemKind::Const | ItemKind::Static, ..) => NameMangler::constant(name),
-            (ItemKind::Struct | ItemKind::Enum, ..) => NameMangler::type_name(name),
-        };
-        ItemInfo {
-            module,
-            name: rust_name,
-            kind,
-            visibility: self.visibilities.of(binding),
-        }
-    }
-
-    fn named_type_kind(&self, binding: BindingId) -> ItemKind {
-        match self.program.declarations.types().enums().get(binding) {
-            Some(_) => ItemKind::Enum,
-            None => ItemKind::Struct,
-        }
-    }
-
-    fn definition_kind(&self, definition: &TypedDefinition) -> ItemKind {
-        match &definition.value.kind {
-            TypedExprKind::Fn(_) => ItemKind::Function,
-            _ if self.definitions.is_const_evaluable(&definition.value) => ItemKind::Const,
-            _ => ItemKind::Static,
-        }
-    }
-
-    fn collision(&self, rust_name: &str, first: BindingId, second: BindingId) -> Diagnostic {
-        let first_info = self.program.bindings.get(first);
-        let second_info = self.program.bindings.get(second);
-        let span = second_info
-            .span()
-            .or(first_info.span())
-            .expect("user definitions have spans");
-        EmitProblems::name_collision(
-            rust_name,
-            first_info.name(),
-            second_info.name(),
-            span,
-            first_info.span(),
-        )
     }
 }
 

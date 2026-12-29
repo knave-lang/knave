@@ -21,7 +21,7 @@ impl<'p> PlannedDefinitions<'p> {
         self.table.entry(binding)
     }
 
-    pub fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
+    pub fn get(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
         self.table.definition(binding)
     }
 

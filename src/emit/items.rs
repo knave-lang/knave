@@ -730,7 +730,7 @@ impl<'a> ItemEmitter<'a> {
 
     fn main_wrapper(&self, span: Span) -> Vec<Fragment> {
         let entry = self.plan.entry();
-        let body = entry.body_name().expect("a result main has a body name");
+        let body = entry.rust_name();
         vec![Fragment::Spanned(
             span,
             vec![

@@ -1,5 +1,5 @@
-use super::entry_point::EntryPoint;
 use crate::core::BindingId;
+use crate::emit::entry_point::EntryPoint;
 use crate::types::TypedProgram;
 
 pub struct ItemOrder<'p> {

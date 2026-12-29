@@ -6,10 +6,12 @@ pub struct EntryPoint {
 }
 
 impl EntryPoint {
-    pub fn new(function: Option<BindingId>) -> Self {
+    const RUST_NAME: &'static str = "main";
+
+    pub fn new(function: Option<BindingId>, body_name: Option<String>) -> Self {
         Self {
             function,
-            body_name: None,
+            body_name,
         }
     }
 
@@ -25,11 +27,7 @@ impl EntryPoint {
         self.is(binding) && self.body_name.is_some()
     }
 
-    pub fn body_name(&self) -> Option<&str> {
-        self.body_name.as_deref()
-    }
-
-    pub fn name_body(&mut self, body_name: Option<String>) {
-        self.body_name = body_name;
+    pub fn rust_name(&self) -> &str {
+        self.body_name.as_deref().unwrap_or(Self::RUST_NAME)
     }
 }

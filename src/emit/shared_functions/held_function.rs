@@ -16,7 +16,7 @@ impl HeldFunction {
         }
     }
 
-    pub(super) fn as_pointer(self) -> Self {
+    pub(super) fn into_pointer(self) -> Self {
         Self {
             is_pointer: true,
             ..self

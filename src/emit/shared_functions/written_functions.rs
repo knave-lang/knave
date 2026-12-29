@@ -82,6 +82,6 @@ impl<'a> WrittenFunctions<'a> {
         HeldFunctions::joined(
             (parts.into_iter()).map(|(part, item)| Some(self.of(item)?.within(part))),
         )
-        .map(HeldFunctions::as_pointers_if_bare_items_differ)
+        .map(HeldFunctions::with_different_items_joined)
     }
 }

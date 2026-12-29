@@ -38,14 +38,14 @@ impl HeldFunctions {
         }
     }
 
-    pub(super) fn as_pointers_if_bare_items_differ(self) -> Self {
+    pub(super) fn with_different_items_joined(self) -> Self {
         let mut bare_items = self.functions.iter().filter(|held| held.place().len() == 1);
         if !bare_items.any(|held| self.clashes_with(held)) {
             return self;
         }
         Self {
             functions: (self.functions.into_iter())
-                .map(HeldFunction::as_pointer)
+                .map(HeldFunction::into_pointer)
                 .collect(),
         }
     }

@@ -8,6 +8,7 @@ mod native_refusal;
 mod native_signature;
 mod native_table;
 mod operands;
+mod rust_string;
 #[expect(
     clippy::disallowed_types,
     reason = "the emitted program's `Show` covers a map with any hasher"

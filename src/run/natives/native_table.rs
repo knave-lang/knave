@@ -7,7 +7,7 @@ use super::native_call::NativeFunction;
 use super::native_refusal::NativeRefusal;
 use super::native_signature::NativeSignature;
 use super::operands::Operands;
-use crate::core::PrimitiveType;
+use crate::core::{ParsedTemplate, PrimitiveType};
 use crate::types::Type;
 
 pub struct NativeTable;
@@ -22,10 +22,7 @@ struct NativeRow {
 enum NativeForm {
     Arithmetic,
     Comparison,
-    Format {
-        rust_macro: &'static str,
-        result: PrimitiveType,
-    },
+    Format(PrimitiveType),
     StringLiteral,
 }
 
@@ -49,10 +46,7 @@ impl NativeTable {
         NativeRow {
             name: "format",
             function: Formatting::format,
-            form: NativeForm::Format {
-                rust_macro: "format",
-                result: PrimitiveType::String,
-            },
+            form: NativeForm::Format(PrimitiveType::String),
         },
         NativeRow {
             name: "string-literal",
@@ -62,28 +56,28 @@ impl NativeTable {
         NativeRow {
             name: "print",
             function: Formatting::print,
-            form: NativeForm::printing("print"),
+            form: NativeForm::Format(PrimitiveType::Unit),
         },
         NativeRow {
             name: "print-line",
             function: Formatting::print_line,
-            form: NativeForm::printing("println"),
+            form: NativeForm::Format(PrimitiveType::Unit),
         },
         NativeRow {
             name: "print-error",
             function: Formatting::print_error,
-            form: NativeForm::printing("eprint"),
+            form: NativeForm::Format(PrimitiveType::Unit),
         },
         NativeRow {
             name: "print-error-line",
             function: Formatting::print_error_line,
-            form: NativeForm::printing("eprintln"),
+            form: NativeForm::Format(PrimitiveType::Unit),
         },
     ];
 
     pub fn native(
         name: &str,
-        template: &str,
+        template: &ParsedTemplate,
         signature: &NativeSignature,
     ) -> Result<Native, NativeRefusal> {
         let row = (Self::ROWS.iter())
@@ -102,17 +96,10 @@ impl NativeTable {
 }
 
 impl NativeForm {
-    const fn printing(rust_macro: &'static str) -> Self {
-        Self::Format {
-            rust_macro,
-            result: PrimitiveType::Unit,
-        }
-    }
-
-    fn text(self, template: &str) -> Option<FormatText> {
+    fn text(self, template: &ParsedTemplate) -> Option<FormatText> {
         match self {
             Self::Arithmetic | Self::Comparison => Some(FormatText::default()),
-            Self::Format { rust_macro, .. } => FormatText::of_macro(template, rust_macro),
+            Self::Format(_) => FormatText::of_macro(template),
             Self::StringLiteral => FormatText::of_string_literal(template),
         }
     }
@@ -128,7 +115,7 @@ impl NativeForm {
         match self {
             Self::Arithmetic => operands.shared_number(),
             Self::Comparison => operands.shared_number().map(|_| PrimitiveType::Bool),
-            Self::Format { result, .. } => printed().then_some(result),
+            Self::Format(result) => printed().then_some(result),
             Self::StringLiteral => printed().then_some(PrimitiveType::String),
         }
     }
@@ -137,7 +124,7 @@ impl NativeForm {
 #[cfg(test)]
 mod tests {
     use super::{NativeRefusal, NativeSignature, NativeTable};
-    use crate::core::PrimitiveType;
+    use crate::core::{ParsedTemplate, PrimitiveType};
     use crate::types::Type;
 
     struct TableFixture;
@@ -155,7 +142,8 @@ mod tests {
                 parameters: (parameters.iter()).map(|p| Type::Primitive(*p)).collect(),
                 result: Type::Primitive(result),
             };
-            NativeTable::native(name, template, &signature).err()
+            let template = ParsedTemplate::parse(template).expect("a valid template");
+            NativeTable::native(name, &template, &signature).err()
         }
     }
 
@@ -213,12 +201,19 @@ mod tests {
     }
 
     #[test]
-    fn a_format_native_reads_only_the_template_of_its_macro() {
-        let signature: (&[PrimitiveType], _) = (&[], PrimitiveType::String);
+    fn a_format_native_takes_only_a_template_whose_placeholders_fit() {
+        let signature: (&[PrimitiveType], _) = (&[PrimitiveType::I64], PrimitiveType::String);
+        let refusal = |template| TableFixture::refusal("format", template, signature);
+        assert_eq!(refusal("format!(\"{{}}\", {0})"), None);
         assert_eq!(
-            TableFixture::refusal("format", "println!(\"a\")", signature),
+            refusal("format!(\"{{}}\", {1})"),
             Some(NativeRefusal::OtherTemplate)
         );
+    }
+
+    #[test]
+    fn a_string_literal_native_takes_an_owned_literal() {
+        let signature: (&[PrimitiveType], _) = (&[], PrimitiveType::String);
         assert_eq!(
             TableFixture::refusal("string-literal", "\"a\".to_string()", signature),
             None

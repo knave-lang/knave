@@ -28,7 +28,7 @@ impl<'p> TemplateLinker<'p> {
         let signature = Self::signature(ty);
         let span = self.sites.reported(span);
         match &template.native {
-            Some(clause) => Self::native(clause, &template.template, &signature)
+            Some(clause) => (self.native(clause, template, &signature))
                 .map(LinkedLeaf::Native)
                 .map_err(|refusal| Self::refused(clause.name(), refusal, span)),
             None if self.is_text_view(template, &signature) => Ok(LinkedLeaf::TextView),
@@ -50,11 +50,16 @@ impl<'p> TemplateLinker<'p> {
     }
 
     fn native(
+        &self,
         clause: &NativeClause,
-        template: &str,
+        template: &RustTemplate,
         signature: &NativeSignature,
     ) -> Result<Native, NativeRefusal> {
-        NativeTable::native(clause.name(), template, signature)
+        (self.program.template_borrows.inline()).read(template, |registered| {
+            registered.read(Err(NativeRefusal::OtherTemplate), |parsed, _| {
+                NativeTable::native(clause.name(), parsed, signature)
+            })
+        })
     }
 
     fn refused(name: &str, refusal: NativeRefusal, span: Span) -> Diagnostic {

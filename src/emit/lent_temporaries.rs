@@ -150,17 +150,12 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
             .iter()
             .map(|item| {
                 self.lift_local(item, |binder| {
-                    if names.keep_each_temporary() {
-                        BoundNames::KeptWithEachTemporary
-                    } else if lent.lends(binder.binding) {
-                        BoundNames::AlwaysUsed
-                    } else {
-                        BoundNames::InBlock(BlockLocal {
-                            binder,
-                            reach: &reach,
-                            block_names: &names,
-                        })
-                    }
+                    let local = BlockLocal {
+                        binder,
+                        reach: &reach,
+                        block_names: &names,
+                    };
+                    Self::inner_names(local, &lent)
                 })
             })
             .collect();
@@ -172,6 +167,16 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
             kept.keep(item, local);
         }
         Some(kept)
+    }
+
+    fn inner_names<'b>(local: BlockLocal<'b, 'p>, lent: &LentLocals) -> BoundNames<'b, 'p> {
+        if local.block_names.keep_each_temporary() {
+            BoundNames::KeptWithEachTemporary
+        } else if lent.lends(local.binder.binding) {
+            BoundNames::AlwaysUsed
+        } else {
+            BoundNames::InBlock(local)
+        }
     }
 
     fn lift_local<'b, 'l>(

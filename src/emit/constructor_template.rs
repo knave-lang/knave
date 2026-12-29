@@ -14,6 +14,10 @@ impl<'t> ConstructorTemplate<'t> {
             .then_some(Self { text })
     }
 
+    pub(super) fn of_tuple(text: &'t str, expression: &TemplateExpression) -> Option<Self> {
+        TupleTemplate::places_only_arguments(expression).then_some(Self { text })
+    }
+
     pub(super) fn text(&self) -> &'t str {
         self.text
     }

@@ -1,0 +1,67 @@
+(defstruct duo
+  :a (vec int)
+  :b (vec int))
+
+(defn numbers () (vec 1 2))
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (items item)
+  (println "grown" item)
+  (push! items item)
+  items)
+
+(type sum-beside!
+  (fn ((mut (vec int))
+       (iterator int)
+       (mut (vec int)))
+    int))
+
+(defn sum-beside! (left items right)
+  (push! left 1)
+  (push! right 1)
+  (sum items))
+
+(type passed-back!
+  (fn ((mut (vec int))
+       (ref (vec int))
+       (mut (vec int)))
+    (ref (vec int))))
+
+(defn passed-back! (left kept right)
+  (push! left 1)
+  (push! right 1)
+  kept)
+
+(type sum-of-a-parameter!
+  (fn ((mut duo)) int))
+
+(defn sum-of-a-parameter! (d)
+  (sum-beside! (mut (:a d))
+               (map (iter (numbers))
+                 (fn (x) (* 2 (deref x))))
+               (grown! (mut (:b d)) 3)))
+
+(defn main ()
+  (local d (->duo (vec 1) (vec 1)))
+  (local other (vec 1))
+  (local next (fn (n) (+ n 1)))
+  (println (sum-beside! (mut (:a d))
+                        (map (iter (numbers))
+                          (fn (x) (* 2 (deref x))))
+                        (grown! (mut (:b d)) 3)))
+  (println (sum-of-a-parameter! (mut d)))
+  (println (sum-beside! (mut (:a d))
+                        (map (iter (numbers))
+                          (fn (x) (* 2 (deref x))))
+                        (grown! (mut other) (len (:b d)))))
+  (println (sum-beside! (mut (:a d))
+                        (map (iter (numbers))
+                          (fn (x) (* 2 (deref x))))
+                        (grown! (mut (:b d))
+                                (next (len (:b d))))))
+  (println (len (passed-back! (mut (:a d))
+                              (vec 1 2)
+                              (grown! (mut (:b d)) 3)))))

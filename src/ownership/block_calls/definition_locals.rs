@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::borrowed_functions::BorrowedFunctions;
 use super::call_form::CallForm;
+use super::certain_uses::CertainUses;
 use super::conflicting_arguments::ConflictingArguments;
 use super::mutable_locals::MutableLocals;
 use super::reused_locals::ReusedLocals;
@@ -76,7 +77,7 @@ impl<'p> DefinitionLocals<'p> {
         if let Some(template) = template_of(call.callee) {
             return CallForm::Template(template);
         }
-        match ConflictingArguments::of(call).last(&self.mutable) {
+        match ConflictingArguments::of(call).last(&self.mutable, CertainUses::of(self.program)) {
             Some(last) => CallForm::BlockOfArguments { last },
             None => CallForm::Plain,
         }

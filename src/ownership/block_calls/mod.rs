@@ -1,5 +1,6 @@
 mod borrowed_functions;
 mod call_form;
+mod certain_uses;
 mod conflicting_arguments;
 mod definition_locals;
 mod mutable_locals;

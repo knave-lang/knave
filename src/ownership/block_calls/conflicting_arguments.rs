@@ -1,7 +1,9 @@
 use rustc_hash::FxHashSet;
 
+use super::certain_uses::CertainUses;
 use crate::core::BindingId;
 use crate::ownership::ChangedLocals;
+use crate::ownership::loans::LoanPlace;
 use crate::types::{
     ChangedRoot, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
 };
@@ -21,9 +23,14 @@ impl<'a> ConflictingArguments<'a> {
         }
     }
 
-    pub(super) fn last(&self, mutable_locals: &FxHashSet<BindingId>) -> Option<usize> {
+    pub(super) fn last(
+        &self,
+        mutable_locals: &FxHashSet<BindingId>,
+        uses: CertainUses<'_>,
+    ) -> Option<usize> {
         self.last_mentioning_a_mutable_callee(mutable_locals)
             .max(self.last_mentioning_a_lent_place())
+            .max(self.last_computed_from_a_lent_place(uses))
             .max(self.last_changing_a_passed_on_place())
     }
 
@@ -54,14 +61,33 @@ impl<'a> ConflictingArguments<'a> {
         let lent: Vec<BindingId> = self
             .arguments
             .iter()
-            .filter_map(ChangedRoot::of_new_loan)
+            .filter_map(ChangedRoot::place_of_new_loan)
+            .filter_map(TypedExpr::place_root)
             .collect();
         (0..self.arguments.len()).rposition(|position| {
-            !self.stays_in_the_call(position)
+            !self.takes_mutably(position)
                 && lent
                     .iter()
                     .any(|binding| self.arguments[position].value.mentions_local(*binding))
         })
+    }
+
+    fn last_computed_from_a_lent_place(&self, uses: CertainUses<'_>) -> Option<usize> {
+        (0..self.arguments.len()).rposition(|position| {
+            self.is_a_computed_loan(position)
+                && (self.places_lent_before(position))
+                    .any(|lent| uses.overlap(&self.arguments[position].value, &lent))
+        })
+    }
+
+    fn is_a_computed_loan(&self, position: usize) -> bool {
+        self.takes_mutably(position) && !self.stays_in_the_call(position)
+    }
+
+    fn places_lent_before(&self, position: usize) -> impl Iterator<Item = LoanPlace> {
+        (self.arguments[..position].iter())
+            .filter_map(ChangedRoot::place_of_new_loan)
+            .filter_map(LoanPlace::of)
     }
 
     fn last_changing_a_passed_on_place(&self) -> Option<usize> {

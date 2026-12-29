@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/computed_mut_argument_that_uses_a_lent_place_runs_before_the_call.knv
+---
+grown1
+23
+grown2
+grow3
+45
+grown2
+27
+grown2
+39

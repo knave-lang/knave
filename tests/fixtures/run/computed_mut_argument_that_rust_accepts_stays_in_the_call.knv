@@ -1,0 +1,64 @@
+(defstruct duo
+  :a (vec int)
+  :b (vec int))
+
+(defn numbers () (vec 1 2))
+
+(def stop!
+  (rust "std::process::exit(0)" (fn () int)))
+
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (items item)
+  (println "grown" item)
+  (push! items item)
+  items)
+
+(type sum-after!
+  (fn ((iterator int)
+       (mut (vec int))
+       (mut (vec int)))
+    int))
+
+(defn sum-after! (items left right)
+  (push! left 1)
+  (push! right 1)
+  (sum items))
+
+(type sum-beside!
+  (fn ((mut (vec int))
+       (iterator int)
+       (mut (vec int)))
+    int))
+
+(defn sum-beside! (left items right)
+  (push! left 1)
+  (push! right 1)
+  (sum items))
+
+(type size-of-b (fn (duo) int))
+
+(defn size-of-b (d) (len (:b d)))
+
+(defn main ()
+  (local v (vec 1))
+  (local w (vec 1))
+  (println (sum-after! (map (iter (numbers))
+                         (fn (x) (* 2 (deref x))))
+                       (grown! (mut v) (len w))
+                       (mut w)))
+  (println (sum-beside! (mut w)
+                        (map (iter (numbers))
+                          (fn (x) (* 2 (deref x))))
+                        (grown! (mut v)
+                                (if (> (len v) 9)
+                                  (do (println (len w)) (stop!))
+                                  5))))
+  (local d (->duo (vec 1) (vec 1 2)))
+  (println (sum-beside! (mut (:a d))
+                        (map (iter (numbers))
+                          (fn (x) (* 2 (deref x))))
+                        (grown! (mut v)
+                                (size-of-b (assoc d :a (vec 3)))))))

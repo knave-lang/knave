@@ -125,6 +125,7 @@ pub use kept_reads::KeptReads;
 pub use labeled_spans::LabeledSpans;
 pub use loan_conflicts::LoanConflicts;
 pub use loan_facts::LoanFacts;
+pub use loan_place::LoanPlace;
 pub use loan_problems::LoanProblems;
 pub use loan_rules::LoanRules;
 pub use passed_flows::PassedFlows;

@@ -194,6 +194,14 @@ A borrow has no side effect, so the observable order stays the same.
 
 A computed `mut` argument, such as `(tapped! (mut ys) 1)`, is one of those other arguments, so `(fill! (mut xs) (tapped! (mut ys) 1) (said (len xs)))` runs `tapped!` before `said`.
 
+A computed `mut` argument stays in the call unless a `let` keeps the order or rustc would surely refuse it there.
+
+rustc refuses it when a call or a borrow in it uses a place that overlaps one that an earlier argument lends as `mut`: the same place, a part of it, or the whole that holds it.
+
+So `(fill! (mut xs) (tapped! (mut ys) (len xs)) 4)` emits a `let` for `tapped(..)`, while `(tapped! (mut (:b d)) 1)` after `(mut (:a d))` stays in the call.
+
+A use inside an `if`, a `match`, a `do`, a closure or a Rust template of the program is not sure, so the argument stays in the call and rustc can refuse it.
+
 Every other borrow that a parameter's type takes, including one that a computed argument returns, begins where its argument stands and lasts until the call, so a later argument that changes its place, or reads the place of a `mut` one, is `L0518`: `(str s (bump! s))`.
 
 This rule reads the written type of a Rust template and not its text. A template `{0}.len() as i64 + {1}` of type `(fn ((ref (vec int)) int) int)` finishes with its `ref` argument before its second one runs, and a later argument that changes the vector is still `L0518`.

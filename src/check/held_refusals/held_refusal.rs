@@ -25,22 +25,25 @@ impl HeldRefusal {
         if later.finds_again(&self.error) {
             return Some(Self::new(self.error, later.program()));
         }
-        (!self.goes_away_in(later)).then_some(self)
+        let is_gone = self.goes_away_in(later) || self.uses_up_a_new_error_of(later);
+        (!is_gone).then_some(self)
     }
 
-    fn goes_away_in(&self, later: &mut LaterRun<'_>) -> bool {
-        if later.finds_a_borrow_around(&self.error) {
-            return true;
-        }
-        if !self.learns_its_type_in(later.program()) {
-            return false;
-        }
-        if self.types.hold_a_function() {
-            later.take_new_error_near(&self.error).is_some()
-        } else {
-            (Refutation::of_errors_like(&self.error))
-                .is_some_and(|refutation| refutation.is_shown_by(later.program(), &self.error))
-        }
+    fn goes_away_in(&self, later: &LaterRun<'_>) -> bool {
+        later.finds_a_borrow_around(&self.error) || self.is_refuted_in(later.program())
+    }
+
+    fn is_refuted_in(&self, program: &TypedProgram) -> bool {
+        !self.types.hold_a_function()
+            && self.learns_its_type_in(program)
+            && (Refutation::of_errors_like(&self.error))
+                .is_some_and(|refutation| refutation.is_shown_by(program, &self.error))
+    }
+
+    fn uses_up_a_new_error_of(&self, later: &mut LaterRun<'_>) -> bool {
+        self.types.hold_a_function()
+            && self.learns_its_type_in(later.program())
+            && later.use_up_new_error_near(&self.error)
     }
 
     fn learns_its_type_in(&self, program: &TypedProgram) -> bool {

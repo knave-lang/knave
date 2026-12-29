@@ -39,13 +39,15 @@ impl<'r> LaterRun<'r> {
                 .any(|error| is_a_borrow(error) && error.primary().span().contains(place))
     }
 
-    pub(super) fn take_new_error_near(&mut self, held: &Diagnostic) -> Option<&'r Diagnostic> {
+    pub(super) fn use_up_new_error_near(&mut self, held: &Diagnostic) -> bool {
         let nearby = self.definitions_around(held.primary().span());
         let position = (self.unused_new_errors.iter()).position(|error| {
             let place = error.primary().span();
             error.code() == held.code() && nearby.iter().any(|near| near.contains(place))
-        })?;
-        Some(self.unused_new_errors.remove(position))
+        });
+        position
+            .map(|used| self.unused_new_errors.remove(used))
+            .is_some()
     }
 
     fn definitions_around(&self, place: Span) -> Vec<Span> {

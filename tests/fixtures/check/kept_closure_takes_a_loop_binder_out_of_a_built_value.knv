@@ -1,0 +1,11 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local y (str "b"))
+  (let (g (hello (deref (unwrap (loop (kept (ref (as-str y))
+                                       turn 0)
+                                  (if (= turn 1)
+                                    (some kept)
+                                    (recur kept (+ turn 1))))))))
+    (g)))

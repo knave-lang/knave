@@ -1,0 +1,10 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn main ()
+  (local x (str "a"))
+  (local w (pair (as-str x) 1))
+  (local held
+    (pair (ref (:inner (->boxed :inner w)))
+          1))
+  (println (first (first held))))

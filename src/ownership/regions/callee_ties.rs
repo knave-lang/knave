@@ -44,7 +44,7 @@ impl<'c> CalleeTies<'c> {
     }
 
     fn holds_beneath_a_reference(&self, position: usize) -> bool {
-        let templates = &self.ties.program().template_borrows;
+        let templates = &self.ties.program().templates.borrows;
         let tie = |ties: Option<&TemplateTies>| ties.and_then(|ties| ties.tie_at(position));
         templates.read_template(self.callee, None, |_, ties| tie(ties))
             == Some(PositionTie::HeldBeneath)

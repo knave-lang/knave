@@ -1,0 +1,8 @@
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local rows
+    (vec (pair (as-str x) (str "k"))))
+  (local r (second (at rows 0)))
+  (set! x (str "c"))
+  (println r x y))

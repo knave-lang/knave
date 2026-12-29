@@ -1,0 +1,16 @@
+(defstruct (both a b)
+  :one a
+  :other b)
+
+(defn put! (xs v) (push! xs v))
+
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local v (vec (first p)))
+  (put! v
+        (:other (->both :one (as-str x) :other (as-str y))))
+  (local r (deref (at v 0)))
+  (set! y (str "d"))
+  (println r x y))

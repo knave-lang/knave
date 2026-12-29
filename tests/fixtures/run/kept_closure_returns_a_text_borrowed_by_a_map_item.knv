@@ -1,0 +1,22 @@
+(defstruct (boxed a)
+  :inner a)
+
+(type typed
+  (where ('a)
+    (fn ((ref 'a str)) (fn () (ref 'a str)))))
+
+(defn typed (name) (fn () name))
+
+(defn main ()
+  (local text (str "leaf"))
+  (let (from-a-field (typed (:inner (unwrap (get (hash-map
+                                                   1
+                                                   (ref (->boxed :inner (as-str text))))
+                                                 1))))
+        from-a-pattern (typed (let-match ((pair _ items) (pair 1
+                                                               (hash-map
+                                                                 1
+                                                                 (ref (some (as-str
+                                                                              text))))))
+                                (unwrap (deref (unwrap (get items 1)))))))
+    (println (from-a-field) (from-a-pattern) text)))

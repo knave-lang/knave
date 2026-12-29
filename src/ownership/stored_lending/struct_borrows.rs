@@ -1,7 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::ownership::loans::StoredParts;
+use crate::ownership::loan_slots::StoredParts;
 use crate::types::{
     Borrow, DefinitionTable, PassedCall, Pipelines, PositionTie, StoredLenders, TemplateTies, Type,
     TypedArgument, TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
@@ -166,7 +166,7 @@ impl<'a> StructBorrows<'a> {
     fn ties(&self, callee: &TypedExpr) -> CalleeTies<'a> {
         CalleeTies {
             lenders: self.lenders,
-            template: (self.program.template_borrows)
+            template: (self.program.templates.borrows)
                 .read_template(callee, None, |_, ties| ties.cloned()),
         }
     }

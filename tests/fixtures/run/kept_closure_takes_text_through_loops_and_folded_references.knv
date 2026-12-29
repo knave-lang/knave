@@ -1,0 +1,48 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn through-a-turn (text)
+  (local y (str "b"))
+  (let (g (hello (loop (kept (ref (as-str y))
+                        turn 0)
+                   (if (= turn 1)
+                     kept
+                     (recur kept (+ turn 1))))))
+    (g)))
+
+(defn through-a-block-and-a-local (text)
+  (local y (str "b"))
+  (let (g (hello (do
+                   (local kept
+                     (let (items (vec (as-str y)))
+                       (at items 0)))
+                   kept)))
+    (g)))
+
+(defn through-a-folded-field (text)
+  (local y (str "b"))
+  (let (g (hello (deref (ref (:inner (ref (->boxed :inner (ref (as-str
+                                                                 y)))))))))
+    (g)))
+
+(defn through-a-folded-block (text)
+  (local y (str "b"))
+  (let (g (hello (deref (ref (let (items (ref (vec (as-str y) (as-str y))))
+                               (unwrap (first items)))))))
+    (g)))
+
+(defn through-a-let (text)
+  (local y (str "b"))
+  (let (g (hello (let (kept (ref (as-str y))) kept)))
+    (g)))
+
+(defn main ()
+  (local text (str "leaf"))
+  (through-a-turn (as-str text))
+  (through-a-block-and-a-local (as-str text))
+  (through-a-folded-field (as-str text))
+  (through-a-folded-block (as-str text))
+  (through-a-let (as-str text)))

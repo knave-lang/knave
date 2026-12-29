@@ -17,6 +17,17 @@ impl SingleInstantiations {
         self.types.get(&generic)
     }
 
+    pub fn settle_references_of(&self, ty: &Type) -> bool {
+        match ty.innermost_referent() {
+            Type::Generic(generic) => self.types.contains_key(generic),
+            _ => true,
+        }
+    }
+
+    pub fn instantiated(&self, ty: &Type) -> Type {
+        ty.substitute(&self.types)
+    }
+
     pub fn is_undecided(&self, generic: GenericId) -> bool {
         self.undecided.contains(&generic)
     }

@@ -1,0 +1,28 @@
+(type hello
+  (where ('a)
+    (fn ((ref 'a str)) (fn () unit))))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn through-a-chosen-start (text)
+  (local y (str "b"))
+  (let (g (hello (loop (kept (match (some (ref "l"))
+                               ((some found) found)
+                               (none (ref (as-str y))))
+                        turn 0)
+                   (if (= turn 1)
+                     kept
+                     (recur kept (+ turn 1))))))
+    (g)))
+
+(defn through-a-folded-option (text)
+  (local y (str "b"))
+  (let (g (hello (unwrap (deref (ref (some (unwrap (get (ref (hash-map 1 text))
+                                                        1))))))))
+    (g)))
+
+(defn main ()
+  (local text (str "leaf"))
+  (through-a-chosen-start (as-str text))
+  (through-a-folded-option (as-str text)))

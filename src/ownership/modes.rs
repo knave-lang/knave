@@ -145,7 +145,7 @@ impl<'a> ModeInference<'a> {
         if self.copied_beside_changes.contains(&slot.binding) {
             ValueKind::SmallCopy
         } else {
-            ValueKind::of(slot, self.copies.rules())
+            ValueKind::of(&slot.ty, self.copies.rules())
         }
     }
 }

@@ -277,6 +277,13 @@ impl Type {
         }
     }
 
+    pub fn function_result(&self) -> Option<&Type> {
+        match self {
+            Self::Function(_, _, result) => Some(result),
+            _ => None,
+        }
+    }
+
     pub fn shares_head_with(&self, other: &Type) -> bool {
         let same_constructor = match (self, other) {
             (Type::Named(left, _), Type::Named(right, _)) => left == right,

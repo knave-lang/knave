@@ -1,4 +1,4 @@
-use super::loans::StoredParts;
+use super::loan_slots::StoredParts;
 use crate::types::{Type, TypeDeclarations, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub(super) struct BorrowedFields<'a> {

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/reference_in_a_generic_field_outlives_the_struct.knv
+---
+aa1

@@ -1,0 +1,15 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn half-of (text)
+  (hello (let (halves (ref (deref (:inner (ref (->boxed :inner (ref (pair
+                                                                      text
+                                                                      1))))))))
+           (first halves))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (let (g (half-of (as-str text))) (g)))

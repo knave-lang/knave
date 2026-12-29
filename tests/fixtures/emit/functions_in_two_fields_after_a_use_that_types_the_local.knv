@@ -1,0 +1,40 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn call (held)
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn call-all ((held (ref (vec (duo (fn () int))))))
+  (for-each held call))
+
+(defn passed ()
+  (let (held (vec))
+    (call-all (ref held))
+    (push! held (->duo seven eight))
+    (println (len held))))
+
+(defn walked ()
+  (let (held (vec))
+    (for-each held call)
+    (push! held (->duo seven eight))
+    (println (len held))))
+
+(defn matched ()
+  (let (held none)
+    (match (ref held)
+      ((some found) (call found))
+      (none (println 0)))
+    (set! held (some (->duo seven eight)))
+    (println (some? held))))
+
+(defn main ()
+  (println (:first (->duo 1 2)))
+  (passed)
+  (walked)
+  (matched))

@@ -1,0 +1,37 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (kept a)
+  :held (duo a)
+  :size int)
+
+(defenum (room a)
+  (full a)
+  hollow)
+
+(defstruct (trio a)
+  :first a
+  :last a
+  :spare (room a))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn measured ()
+  (let (held (vec))
+    (println (len held))
+    (push! held (->duo seven eight))
+    (println (len held))))
+
+(defn main ()
+  (measured)
+  (match (->kept (->duo seven eight) 1)
+    ((kept :held (duo :first first :last last) :size size)
+     (println (first) (last) size)))
+  (match (->trio seven eight room/hollow)
+    ((trio :first first :last last :spare _)
+     (println (first) (last))))
+  (println (:first (->duo 1 2))
+           (:size (->kept (->duo 1 2) 3))))

@@ -25,6 +25,7 @@ The emitted Rust holds no cast in each of these cases:
 
 - One function reaches the parameter, even through each field: `(->duo seven seven)` emits `make_duo(seven, seven)`.
 - Rust knows the type of the struct from its place, such as a `let` or a `def` with a written type, a parameter, a field with a declared type, or the result of a closure that goes to such a place.
+- An earlier use can tell Rust the type of a local that starts empty: after `(let (held (vec)) (for-each held call) ...)`, `(push! held (->duo seven eight))` holds no cast. Only a use such as `(len held)` leaves the type open.
 - Rust reads a `vec` of two different functions before every other function of the struct, because rustc gives such a `vec` the `fn` type: `(->crew :others (vec seven eight) :lead seven)` holds no cast. Rust reads a closure that is itself an argument of a call after the other arguments.
 - A function that the source does not write in the struct value reaches the parameter, such as a `let`, a parameter, a stored function or the result of a call.
 - A closure that captures a value reaches the parameter.

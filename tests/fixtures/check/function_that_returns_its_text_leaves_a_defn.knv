@@ -16,6 +16,12 @@
 
 (defn put! (actions action) (push! actions action))
 
+(defn first-step (action) (second-step action))
+
+(defn second-step (action) (last-step action))
+
+(defn last-step (action) (some action))
+
 (defn main ()
   (println (some? (in-some cut)))
   (println (len (in-vec cut)))
@@ -24,4 +30,5 @@
   (let (_kept (bare cut)) (println 1))
   (let (actions (vec))
     (put! actions cut)
-    (println (len actions))))
+    (println (len actions)))
+  (println (some? (first-step cut))))

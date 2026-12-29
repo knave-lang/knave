@@ -1,32 +1,33 @@
 use super::built_temporaries::BuiltTemporaries;
 use super::drop_point::DropPoint;
 use super::drop_scope::DropScope;
+use super::followed_read::FollowedRead;
 use super::lenders::Lenders;
 use super::local_owners::LocalOwners;
+use super::memory::Memory;
 use super::passed::Passed;
 use super::question::Question;
 use super::reached_value::ReachedValue;
 use super::read::{Binding, BoundRead, Read};
 use super::reads::Reads;
-use super::walk_memory::WalkMemory;
 use crate::ownership::bound_locals::BoundLocals;
 use crate::ownership::result_source::ResultSource;
 use crate::types::{TypedExpr, TypedExprKind};
 
-pub struct ArgumentWalk<'w, 'b, 'p, 'e> {
+pub(super) struct ArgumentWalk<'w, 'b, 'p, 'e, M> {
     lenders: &'w Lenders<'p>,
     owners: LocalOwners<'w, 'b, 'p, 'e>,
     reads: Reads<'w, 'b, 'p, 'e>,
     temporaries: BuiltTemporaries<'w, 'b, 'p, 'e>,
     passed: Passed,
-    memory: &'w WalkMemory,
+    memory: &'w M,
 }
 
-impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
+impl<'w, 'b, 'p, 'e, M: Memory> ArgumentWalk<'w, 'b, 'p, 'e, M> {
     pub(super) fn new(
         owners: LocalOwners<'w, 'b, 'p, 'e>,
         scope: DropScope<'e>,
-        memory: &'w WalkMemory,
+        memory: &'w M,
     ) -> Self {
         let reads = owners.reads_in(scope);
         Self {
@@ -47,21 +48,20 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     }
 
     fn follow(&self, read: Read<'e>) -> Option<ReachedValue<'e>> {
-        match self.temporaries.question_of(&read) {
-            Some(question) => self.answer_once(question, read),
+        match self.question_of(&read) {
+            Some(question) => (self.memory).answer_once(question, || self.reached_by(read)),
             None => self.reached_by(read),
         }
     }
 
-    fn answer_once(&self, question: Question, read: Read<'e>) -> Option<ReachedValue<'e>> {
-        if self.memory.has_settled(&question) {
-            return None;
-        }
-        let reached = self.reached_by(read);
-        if self.temporaries.settle_what_they_enclose() {
-            self.memory.settle(question);
-        }
-        reached
+    fn question_of(&self, read: &Read<'e>) -> Option<Question> {
+        Some(Question {
+            read: FollowedRead::of(read)?,
+            asked_in_a_call: (self.reads.drop_points())
+                .map(|points| points.asked_with(self.passed)),
+            views: self.temporaries.views(),
+            text: self.temporaries.text(),
+        })
     }
 
     fn reached_by(&self, read: Read<'e>) -> Option<ReachedValue<'e>> {
@@ -147,9 +147,10 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
 
     fn first_dropped_at(&self, points: &[DropPoint<'w, 'p, 'e>]) -> Option<ReachedValue<'e>> {
         points.iter().find_map(|point| {
+            let memory = self.memory.of_the_walk_at(point);
             (point.values().iter()).find_map(|(value, wanted)| {
                 let owners = LocalOwners::at_a_drop_point(point, self.lenders);
-                ArgumentWalk::new(owners, DropScope::LiftedFrom(value), self.memory)
+                ArgumentWalk::new(owners, DropScope::LiftedFrom(value), &memory)
                     .follow(Read::of(value, wanted.clone()))
             })
         })
@@ -160,7 +161,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         if !points.end_before_the_result() {
             return None;
         }
-        (self.memory).first_search_of(call, || {
+        (self.memory).search_once(call, || {
             let sources = self.lenders.sources.dropped_early(call);
             (!sources.is_empty()).then(|| self.first_within(call, sources))?
         })
@@ -174,7 +175,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
         let in_the_call = BoundLocals::in_value(call, self.lenders.parts);
         let locals = (&in_the_call, &in_the_call);
         let owners = LocalOwners::of_a_call(self.lenders, locals);
-        ArgumentWalk::new(owners, DropScope::Call, &self.memory.within_a_call())
+        ArgumentWalk::new(owners, DropScope::Call, &self.memory.of_another_walk())
             .first_temporary(sources)
     }
 }

@@ -2,7 +2,7 @@ use super::lifted_lets::LiftedLets;
 use crate::ownership::loan_slots::{CoercedReferences, WantedSlots};
 use crate::types::TypedExpr;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) enum Passed {
     ByCoercion(CoercedReferences),
     ToALet,

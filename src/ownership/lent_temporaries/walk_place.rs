@@ -24,10 +24,6 @@ impl<'w, 'b, 'p, 'e> WalkPlace<'w, 'b, 'p, 'e> {
         matches!(self, Self::DropPoint(_))
     }
 
-    pub(super) fn drops_all_that_it_encloses(self) -> bool {
-        matches!(self, Self::DropPoint(point) if point.drops_all_that_it_encloses())
-    }
-
     pub(super) fn followed(
         self,
         value: &TypedExpr,

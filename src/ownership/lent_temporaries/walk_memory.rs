@@ -3,37 +3,59 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
+use super::drop_point::DropPoint;
+use super::memory::Memory;
 use super::question::Question;
-use super::reached_value::ReachedValue;
 use crate::types::TypedExpr;
 
 #[derive(Default)]
 pub(super) struct WalkMemory {
-    settled: RefCell<FxHashSet<Question>>,
+    settled: Rc<RefCell<FxHashSet<Question>>>,
+    settled_where_all_is_dropped: Rc<RefCell<FxHashSet<Question>>>,
     searched_calls: Rc<RefCell<FxHashSet<*const TypedExpr>>>,
 }
 
 impl WalkMemory {
-    pub(super) fn within_a_call(&self) -> Self {
+    fn has_settled(&self, question: &Question) -> bool {
+        self.settled.borrow().contains(question)
+            || (self.settled_where_all_is_dropped.borrow()).contains(question)
+    }
+}
+
+impl Memory for WalkMemory {
+    fn of_another_walk(&self) -> Self {
         Self {
-            settled: RefCell::default(),
+            searched_calls: Rc::clone(&self.searched_calls),
+            ..Self::default()
+        }
+    }
+
+    fn of_the_walk_at(&self, point: &DropPoint) -> Self {
+        let settled_where_all_is_dropped = Rc::clone(&self.settled_where_all_is_dropped);
+        let settled = if point.drops_all_that_it_encloses() {
+            Rc::clone(&settled_where_all_is_dropped)
+        } else {
+            Rc::default()
+        };
+        Self {
+            settled,
+            settled_where_all_is_dropped,
             searched_calls: Rc::clone(&self.searched_calls),
         }
     }
 
-    pub(super) fn has_settled(&self, question: &Question) -> bool {
-        self.settled.borrow().contains(question)
+    fn answer_once<T>(&self, question: Question, follow: impl FnOnce() -> Option<T>) -> Option<T> {
+        if self.has_settled(&question) {
+            return None;
+        }
+        let answer = follow();
+        if answer.is_none() {
+            self.settled.borrow_mut().insert(question);
+        }
+        answer
     }
 
-    pub(super) fn settle(&self, question: Question) {
-        self.settled.borrow_mut().insert(question);
-    }
-
-    pub(super) fn first_search_of<'e>(
-        &self,
-        call: &'e TypedExpr,
-        search: impl FnOnce() -> Option<ReachedValue<'e>>,
-    ) -> Option<ReachedValue<'e>> {
+    fn search_once<T>(&self, call: &TypedExpr, search: impl FnOnce() -> Option<T>) -> Option<T> {
         let is_first = (self.searched_calls.borrow_mut()).insert(std::ptr::from_ref(call));
         is_first.then(search).flatten()
     }

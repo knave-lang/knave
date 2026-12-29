@@ -1,6 +1,6 @@
 use super::block_locals::BlockLocals;
 use super::drop_point::DropPoint;
-use super::drop_scope::DropScope;
+use super::drop_scope::{DropScope, ScopeKey};
 use super::dropped_temporaries::DroppedTemporaries;
 use super::lenders::Lenders;
 use super::lifted_lets::LiftedLets;
@@ -24,6 +24,10 @@ impl<'w, 'p, 'e> DropPoints<'w, 'p, 'e> {
 
     pub(super) fn end_before_the_result(&self) -> bool {
         self.scope.ends_before_the_result()
+    }
+
+    pub(super) fn asked_with(&self, passed: Passed) -> (ScopeKey, Passed) {
+        (self.scope.key(), passed)
     }
 
     pub(super) fn at_the_owner(&self, lifted: &'e TypedExpr) -> Vec<DropPoint<'w, 'p, 'e>> {

@@ -9,7 +9,22 @@ pub(super) enum DropScope<'e> {
     LiftedFrom(&'e TypedExpr),
 }
 
+#[derive(PartialEq, Eq, Hash)]
+pub(super) enum ScopeKey {
+    Call,
+    LoopStart(*const TypedExpr),
+    LiftedFrom(*const TypedExpr),
+}
+
 impl<'e> DropScope<'e> {
+    pub(super) fn key(self) -> ScopeKey {
+        match self {
+            Self::Call => ScopeKey::Call,
+            Self::LoopStart(start) => ScopeKey::LoopStart(start),
+            Self::LiftedFrom(value) => ScopeKey::LiftedFrom(value),
+        }
+    }
+
     pub(super) fn of_an_argument(
         argument: &'e TypedExpr,
         call: &TypedExpr,

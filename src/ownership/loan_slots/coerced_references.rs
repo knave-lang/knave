@@ -3,7 +3,7 @@ use super::slot_move::SlotMove;
 use super::wanted_slots::WantedSlots;
 use crate::types::Type;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct CoercedReferences(usize);
 
 impl CoercedReferences {

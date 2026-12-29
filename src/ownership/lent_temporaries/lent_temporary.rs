@@ -6,6 +6,7 @@ use super::lenders::Lenders;
 use super::lent_value::LentValue;
 use super::local_owners::LocalOwners;
 use super::owned_clones::OwnedClones;
+use super::walk_memory::WalkMemory;
 use crate::core::BindingId;
 use crate::ownership::bound_locals::{BoundLocal, BoundLocals};
 use crate::ownership::call_result_sources::CallResultSources;
@@ -66,8 +67,8 @@ impl<'p> LentTemporary<'p> {
     ) -> Option<LentValue<'e>> {
         let locals = (scope.walked_locals(), scope.argument_locals());
         let owners = LocalOwners::of_a_call(&self.lenders, locals);
-        let reached =
-            KeptArgument::new(owners, scope, parameter).temporary(&self.emitted_parameters)?;
+        let reached = KeptArgument::new(owners, scope, parameter)
+            .temporary(&self.emitted_parameters, &WalkMemory::default())?;
         let kind = self.kind_of_kept(scope, result, reached.value());
         Some(LentValue::of(reached, kind))
     }
@@ -104,8 +105,8 @@ impl<'p> LentTemporary<'p> {
         let owned_parameters = result.owned_parameters();
         let locals = (function_locals, scope.argument_locals());
         let owners = LocalOwners::of_a_function(&self.lenders, &owned_parameters, locals);
-        let reached =
-            KeptArgument::new(owners, scope, parameter).temporary(&self.emitted_parameters)?;
+        let reached = KeptArgument::new(owners, scope, parameter)
+            .temporary(&self.emitted_parameters, &WalkMemory::default())?;
         let value = reached.value();
         let search = OwnedParameterSearch {
             lent: self,

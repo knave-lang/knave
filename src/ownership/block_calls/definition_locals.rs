@@ -1,5 +1,10 @@
+use std::cell::OnceCell;
+
 use rustc_hash::FxHashSet;
 
+use super::argument_lender::ArgumentLender;
+use super::argument_lenders::ArgumentLenders;
+use super::argument_placement::ArgumentPlacement;
 use super::borrowed_functions::BorrowedFunctions;
 use super::call_form::CallForm;
 use super::certain_uses::CertainUses;
@@ -15,6 +20,7 @@ pub struct DefinitionLocals<'p> {
     mutable: FxHashSet<BindingId>,
     borrowed_functions: BorrowedFunctions<'p>,
     reused: ReusedLocals,
+    lenders: OnceCell<ArgumentLenders<'p>>,
 }
 
 impl<'p> DefinitionLocals<'p> {
@@ -24,6 +30,7 @@ impl<'p> DefinitionLocals<'p> {
             mutable: FxHashSet::default(),
             borrowed_functions: BorrowedFunctions::none_in(program),
             reused: ReusedLocals::default(),
+            lenders: OnceCell::new(),
         }
     }
 
@@ -40,6 +47,7 @@ impl<'p> DefinitionLocals<'p> {
             mutable: mutable.into_set(),
             borrowed_functions,
             reused,
+            lenders: OnceCell::new(),
         }
     }
 
@@ -78,8 +86,32 @@ impl<'p> DefinitionLocals<'p> {
             return CallForm::Template(template);
         }
         match ConflictingArguments::of(call).last(&self.mutable, CertainUses::of(self.program)) {
-            Some(last) => CallForm::BlockOfArguments { last },
+            Some(last) => CallForm::BlockOfArguments(self.placements(call, last)),
             None => CallForm::Plain,
+        }
+    }
+
+    fn placements(&self, call: PassedCall, last: usize) -> Vec<ArgumentPlacement> {
+        let conflicts = ConflictingArguments::of(call);
+        (call.arguments.iter().enumerate())
+            .map(|(position, argument)| {
+                if position > last || conflicts.stays_in_the_call(position) {
+                    ArgumentPlacement::InTheCall
+                } else if conflicts.takes_mutably(position) {
+                    self.placement_of_a_computed_loan(&argument.value)
+                } else {
+                    ArgumentPlacement::AfterItsTemporaries
+                }
+            })
+            .collect()
+    }
+
+    fn placement_of_a_computed_loan(&self, loan: &TypedExpr) -> ArgumentPlacement {
+        let lenders = (self.lenders).get_or_init(|| ArgumentLenders::new(self.program));
+        match lenders.of(loan) {
+            ArgumentLender::Caller => ArgumentPlacement::BeforeTheCall,
+            ArgumentLender::Argument => ArgumentPlacement::AfterItsTemporaries,
+            ArgumentLender::Unknown => ArgumentPlacement::InTheCall,
         }
     }
 }

@@ -267,9 +267,7 @@ use uncoerced_parameters::UncoercedMethodParameters;
 use values::FunctionValueModes;
 use written_modes::WrittenModes;
 
-pub use block_calls::{
-    BorrowedFunctions, CallForm, ConflictingArguments, DefinitionLocals, TailLoop,
-};
+pub use block_calls::{ArgumentPlacement, BorrowedFunctions, CallForm, DefinitionLocals, TailLoop};
 pub use changed_locals::ChangedLocals;
 pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;

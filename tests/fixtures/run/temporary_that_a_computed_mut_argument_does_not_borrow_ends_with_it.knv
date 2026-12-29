@@ -1,0 +1,81 @@
+(defstruct lease
+  :of (ref (vec int)))
+
+(impl destructor lease
+  (drop (l) (println "end" (len (:of l)))))
+
+(type leased
+  (fn ((ref (vec int))) lease))
+
+(defn leased (xs) (->lease :of xs))
+
+(type hold!
+  (fn ((mut (vec int)) (ref lease))
+    (mut (vec int))))
+
+(defn hold! (xs l)
+  (println "hold" (len (:of l)))
+  (push! xs 1)
+  xs)
+
+(type keep!
+  (where ('a)
+    (fn ((mut 'a (vec int)) (ref 'a lease))
+      (mut 'a (vec int)))))
+
+(defn keep! (xs l)
+  (println "keep" (len (:of l)))
+  xs)
+
+(deftrait holding
+  (hold-self!
+    (fn ((mut self) (ref lease))
+      (mut (vec int)))))
+
+(impl holding (vec int)
+  (hold-self! (xs l)
+    (println "hold self" (len (:of l)))
+    (push! xs 1)
+    xs))
+
+(type grown! (fn ((mut (vec int))) int))
+
+(defn grown! (xs)
+  (println "grown")
+  (push! xs 1)
+  (len xs))
+
+(type fill-both!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill-both! (xs ys n)
+  (println "call")
+  (push! xs n)
+  (push! ys n)
+  n)
+
+(defn main ()
+  (local xs (vec 1))
+  (local ys (vec 1 2))
+  (local zs (vec 1 2 3))
+  (println (fill-both! (mut ys)
+                       (hold! (mut xs) (ref (leased (ref zs))))
+                       (+ (len ys) (grown! (mut zs)))))
+  (println (fill-both! (mut ys)
+                       (hold-self! (mut xs)
+                                   (ref (leased (ref zs))))
+                       (+ (len ys) (grown! (mut zs)))))
+  (println (fill-both! (mut ys)
+                       (do
+                         (local l (leased (ref zs)))
+                         (local held (hold! (mut xs) (ref l)))
+                         held)
+                       (+ (len ys) (grown! (mut zs)))))
+  (println (fill-both! (mut ys)
+                       (match (ref (leased (ref zs)))
+                         (l (hold! (mut xs) l)))
+                       (+ (len ys) (grown! (mut zs)))))
+  (println (fill-both! (mut ys)
+                       (keep! (mut xs) (ref (leased (ref zs))))
+                       (+ (len ys) (len zs)))))

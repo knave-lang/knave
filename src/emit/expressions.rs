@@ -35,6 +35,7 @@ use super::pattern_emission::PatternEmission;
 use super::pattern_parts::PatternParts;
 use super::pattern_place::PatternPlace;
 use super::pattern_shape::PatternShape;
+use super::placed_arguments::PlacedArguments;
 use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
 use super::prefixed_code::PrefixedCode;
@@ -69,7 +70,7 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::ownership::{
-    CallForm, ConflictingArguments, DefinitionLocals, StructUpdateOrder, TailLoop,
+    ArgumentPlacement, CallForm, DefinitionLocals, StructUpdateOrder, TailLoop,
 };
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
@@ -1437,7 +1438,7 @@ impl<'a> ExpressionEmitter<'a> {
                 TraitCall::new(self, paths, method).code(program, arguments)
             }
             CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
-            CallForm::BlockOfArguments { last } => self.call_with_temporaries(call, last),
+            CallForm::BlockOfArguments(placements) => self.placed_call(call, &placements),
             CallForm::Plain => self.plain_call(call),
         }
     }
@@ -1506,31 +1507,27 @@ impl<'a> ExpressionEmitter<'a> {
         ArgumentList::of(arguments).after(callee)
     }
 
-    fn call_with_temporaries(&mut self, call: PassedCall, last: usize) -> Code {
+    fn placed_call(&mut self, call: PassedCall, placements: &[ArgumentPlacement]) -> Code {
         self.locals.enter();
-        let conflicts = ConflictingArguments::of(call);
-        let PassedCall { callee, arguments } = call;
-        let mut statements = Vec::new();
-        let mut codes = Vec::new();
-        for (position, argument) in arguments.iter().enumerate() {
-            let moves = !conflicts.stays_in_the_call(position) && position <= last;
-            if !moves {
-                codes.push(self.call_argument(callee, position, argument));
+        let mut placed = PlacedArguments::default();
+        for (position, (argument, placement)) in call.arguments.iter().zip(placements).enumerate() {
+            let code = |emitter: &mut Self, argument: &TypedArgument| {
+                emitter.call_argument(call.callee, position, argument)
+            };
+            if matches!(placement, ArgumentPlacement::InTheCall) {
+                placed.keep_in_the_call(code(self, argument));
                 continue;
             }
             let temporary = self.locals.temporary(&format!("call_argument_{position}"));
-            let value = self.preceded(argument, |emitter, argument| {
-                emitter.call_argument(callee, position, argument)
-            });
-            statements.push(Fragment::Newline);
-            statements.extend(value.bind(&temporary));
-            codes.push(Code::atom(temporary));
+            let value = match placement {
+                ArgumentPlacement::AfterItsTemporaries => self.preceded(argument, code),
+                _ => PrecededCode::plain(code(self, argument)),
+            };
+            placed.bind(temporary, value);
         }
-        let call = self.call_code(callee, codes);
+        let block = placed.block(|codes| self.call_code(call.callee, codes));
         self.locals.leave();
-        statements.push(Fragment::Newline);
-        statements.extend(call.fragments);
-        Code::block(Fragment::braced(statements))
+        block
     }
 
     fn called_templates(&self) -> CalledTemplates<'a> {

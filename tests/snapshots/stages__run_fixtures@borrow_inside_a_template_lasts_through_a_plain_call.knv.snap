@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_inside_a_template_lasts_through_a_plain_call.knv
+---
+322
+243
+544
+565

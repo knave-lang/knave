@@ -202,6 +202,10 @@ So `(fill! (mut xs) (tapped! (mut ys) (len xs)) 4)` emits a `let` for `tapped(..
 
 A use inside an `if`, a `match`, a `do`, a closure or a Rust template of the program is not sure, so the argument stays in the call and rustc can refuse it.
 
+A computed `mut` argument also stays in the call if its result may borrow what the text of a Rust template of the program makes or owns, such as `vec![{0}].as_mut()`. A `let` would drop that value before the call, so the later arguments run first.
+
+In a `let`, a temporary that the result does not borrow ends with the argument. `(fill! (mut xs) (hold! (mut ys) (ref (->lease :of (ref zs)))) (grow! (mut zs)))` drops the lease before `grow!` runs if the type of `hold!` ties its result to `ys` alone. A temporary that the result borrows lasts until the call ends.
+
 Every other borrow that a parameter's type takes, including one that a computed argument returns, begins where its argument stands and lasts until the call, so a later argument that changes its place, or reads the place of a `mut` one, is `L0518`: `(str s (bump! s))`.
 
 This rule reads the written type of a Rust template and not its text. A template `{0}.len() as i64 + {1}` of type `(fn ((ref (vec int)) int) int)` finishes with its `ref` argument before its second one runs, and a later argument that changes the vector is still `L0518`.

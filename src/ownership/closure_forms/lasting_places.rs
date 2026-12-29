@@ -79,7 +79,7 @@ impl<'e> LastingPlaces<'e> {
     fn keeps_arguments(&self, call: PassedCall) -> bool {
         let form = (self.locals).call_form(call, |callee| self.calls.template_of(callee));
         match form {
-            CallForm::InlinedLiteral(_) | CallForm::BlockOfArguments { .. } => false,
+            CallForm::InlinedLiteral(_) | CallForm::BlockOfArguments(_) => false,
             _ if Self::calls_a_literal(call) || self.may_store_an_argument(call) => false,
             CallForm::Template(template) => template.keeps_temporaries(),
             CallForm::TraitMethod(_) | CallForm::Plain => true,

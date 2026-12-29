@@ -1,13 +1,18 @@
+mod argument_lender;
+mod argument_lenders;
+mod argument_placement;
 mod borrowed_functions;
 mod call_form;
 mod certain_uses;
 mod conflicting_arguments;
 mod definition_locals;
+mod local_source;
 mod mutable_locals;
 mod reused_locals;
 mod tail_loop;
 mod trait_method_callee;
 
+pub use argument_placement::ArgumentPlacement;
 pub use borrowed_functions::BorrowedFunctions;
 pub use call_form::CallForm;
 pub use conflicting_arguments::ConflictingArguments;

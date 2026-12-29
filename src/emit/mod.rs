@@ -117,6 +117,7 @@ mod pattern_emission;
 mod pattern_parts;
 mod pattern_place;
 mod pattern_shape;
+mod placed_arguments;
 mod plan;
 mod planned_definitions;
 mod planned_items;

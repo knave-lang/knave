@@ -1,7 +1,12 @@
+mod fixed_result_call;
+mod runtime_callee;
+mod runtime_signature;
+mod written_callee;
+
 use std::rc::Rc;
 
+use self::fixed_result_call::FixedResultCall;
 use super::called_templates::CalledTemplates;
-use super::fixed_result_call::FixedResultCall;
 use super::plan::EmitPlan;
 use crate::core::RustTemplate;
 use crate::types::{Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};

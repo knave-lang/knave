@@ -1,4 +1,4 @@
-use super::template::Identifier;
+use crate::emit::template::Identifier;
 
 pub(super) struct WrittenCallee<'t> {
     path: &'t str,

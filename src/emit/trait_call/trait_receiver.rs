@@ -1,7 +1,7 @@
 use super::indexed_element::IndexedElement;
-use super::rust_prelude_methods::RustPreludeMethods;
-use super::trait_method::TraitMethod;
-use super::trait_scope::TraitScope;
+use crate::emit::rust_prelude_methods::RustPreludeMethods;
+use crate::emit::trait_method::TraitMethod;
+use crate::emit::trait_scope::TraitScope;
 use crate::types::{RustDefinedTypes, Type, TypedProgram};
 
 #[derive(Clone, Debug, PartialEq, Eq)]

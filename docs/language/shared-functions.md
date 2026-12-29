@@ -144,7 +144,9 @@ rustc also reports these functions with no second function beside them:
 - **A closure whose text parameter has no written type, in a place that stores it**, because the emitted closure takes the unsized `str`:
   - The place is a holder, an element of a `vec`, a `def`, an argument of a positional constructor, or a `let` that `set!` gives a second closure, as in `(some (fn (t) (width t)))` with `(defn width ((t (ref str))) (len t))`.
   - The program compiles where the closure names the type, as in `(fn ((t (ref str))) (width t))`, or stands alone in a `let`.
-- **A closure whose text parameter has no written type, passed to a parameter of type `(fn (str) int)`**, for the same reason, as in `(call-it (fn (t) (width t)) "abc")` with `(defn call-it ((f (fn (str) int)) (t str)) (f t))`. The program compiles where `call-it` writes no type for `f`, or writes `(fn ((ref str)) int)` and `(ref str)`.
+- **A closure whose text parameter has no written type, passed to a `defn` that gives the parameter no borrowed text**, for the same reason:
+  - The `defn` never calls the parameter, as in `(skip (fn (t) (width t)))` with `(defn skip (f) (println 1))`. The program compiles where the closure names the type.
+  - The `defn` declares the parameter as `(fn (str) int)`, as in `(call-it (fn (t) (width t)) "abc")` with `(defn call-it ((f (fn (str) int)) (t str)) (f t))`. The program compiles where `call-it` declares `(fn ((ref str)) int)` and `(ref str)`.
 - **A named function alone in a `vec` that a trait method reads**, when the trait is implemented for a `vec` of a `fn` type, because the `vec` gets no type: `(let (held (vec)) (push! held seven) (println (measure (ref held))))` with `(impl measured (vec (fn () int)) (measure (self) (len self)))`. The program compiles where a second function reaches the `vec`.
 - **A closure that takes a function and returns it**, as in `(let (h (fn ((g (fn () int))) g)) ...)`, for the same reason, because the closure borrows the function.
 - **The result of a `defn` that returns a function or a holder of one, in a place whose type the compiler writes**, because `(defn made () (some seven))` returns `Option<impl Fn() -> i64>` and the place takes `Option<fn() -> i64>`:
@@ -153,6 +155,7 @@ rustc also reports these functions with no second function beside them:
 - **A function parameter of a `defn`, in a place whose type the compiler writes**, when every call passes functions, because the parameter is an `impl Fn`:
   - The place is a loop binding, or a holder that goes to another `defn` or to a positional constructor, as in `(defn pass-on (f) (shown (some f)))` and `(->shelf (some f) 1)`.
   - Both take the bare parameter, as in `(call-it f)`.
+  - The place is also the result of a closure that the `defn` returns, as in `(defn give (x) (fn () x))` with `(give seven)`.
 - **A closure parameter whose type holds a function and a borrow**, as in `(fn ((held (pair (fn () int) (ref str)))) (second held))`, because the emitted parameter names an `impl Fn` type, which Rust does not allow in a closure.
 - **A closure that returns a closure, in a holder in the result of a `defn`**, as in `(defn kept () (some (fn () (fn () 2))))`, because the emitted result names a `fn` type that the inner closure does not take. The holder is also a positional constructor that keeps its type parameter, as in `(->crew (fn () (fn () 2)) (vec))` with `(defstruct (crew a) :lead a :others (vec a))`.
 

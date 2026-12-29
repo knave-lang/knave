@@ -53,9 +53,9 @@
 
 ## CI failures
 
-**The `front-end instruction counts` job posts a comparison of instruction counts and counters.** The job also fails when a corpus program's `allocator.allocated_bytes`, `allocator.allocations` or `allocator.peak_live_bytes` rises more than 1% and no `Counters-Accepted:` trailer in a commit of the pull request names the program. The instruction counts leave out the allocator's own work, and the method text in the job's run summary, linked as `Every stage` from the counts comment, says what else they leave out, so those three counters are what show allocation growth. The job starts after the `front-end base counts` job and reads the base counts from it. The job's gate steps are `Check allocation growth`, `Check instruction growth`, `Check scaling` and `Check footprint`. If either job fails in another step, its tooling broke: treat the failure as a CI failure.
+**The `front-end instruction counts` job posts a comparison of instruction counts and counters.** The job also fails when a corpus program's `allocator.allocated_bytes`, `allocator.allocations` or `allocator.peak_live_bytes` rises more than 1% and no `Counters-Accepted:` trailer in a commit of the pull request names the program. The instruction counts leave out the allocator's own work, and the method text in the job's run summary, linked as `Every stage` from the counts comment, says what else they leave out, so those three counters are what show allocation growth. The job starts after the `front-end base counts` job and reads the base counts from it. The job's gate steps are `Check allocation growth`, `Check instruction growth` and `Check scaling`. If either job fails in another step, its tooling broke: treat the failure as a CI failure.
 
-**No gate reads the `Since the accepted baseline` section of the counts comment and of the run summary.** The section compares the pull request with the commit that carries the `bench-baseline` tag. `Check allocation growth` and `Check instruction growth` compare with the base counts, and `Check scaling` and `Check footprint` read no base counts.
+**No gate reads the `Since the accepted baseline` section of the counts comment and of the run summary.** The section compares the pull request with the commit that carries the `bench-baseline` tag. `Check allocation growth` and `Check instruction growth` compare with the base counts, and `Check scaling` reads no base counts.
 
 **The job measures two commands on each corpus program, and gates each one as a program of its own.** `<program>` names the counts of `knave emit`. `<program>:lint` names the counts of `knave lint`. A trailer that names `<program>` accepts nothing for `<program>:lint`. A trailer that names `<program>:lint` accepts nothing for `<program>`.
 
@@ -85,7 +85,7 @@ If the base commit is a release commit with no saved counts, the job looks for i
 
 **To run the scaling tests before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask scaling`.** `cargo xtask scaling` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler.
 
-**The `Check footprint` step prints how much CPU, memory and disk the sessions of `knave` take, and does not fail on a target yet.** The step runs `cargo xtask footprint` with the compilers that the job already built. The command prints each row of the Footprint targets table of `rfcs/0063-interpreter.md` with its target. A row that misses its target shows `missed`. The step fails only when a measurement fails, such as when a command that it measures exits nonzero. The rmap item rm-3985 makes the step fail on a missed target.
+**The `footprint` job prints how much CPU, memory and disk the sessions of `knave` take, and does not fail on a target yet.** The job runs on each push to `main` except a release commit, and never on a pull request or in a merge group. It builds the compilers with `cargo xtask bench measure`, then runs `cargo xtask footprint`. The command prints each row of the Footprint targets table of `rfcs/0063-interpreter.md` with its target. A row that misses its target shows `missed`. The job fails only when a build or a measurement fails, such as when a command that it measures exits nonzero. The rmap item rm-3985 makes the job fail on a missed target.
 
 **For the CPU of `check` and `test`, the command compares only with the 0.25 s of the target, and not with today's path.** Today's path costs about 1.1 s on GitHub's runner, so a cycle that meets the 0.25 s also costs less than today's path.
 
@@ -180,6 +180,7 @@ If the job is missing there or shows `skipped`, read the section "Repeated check
 **These jobs run on `main` in both cases:**
 
 - `front-end instruction history`
+- `footprint`
 - `test build cache`
 - `lint` and `coverage (rest)`, which save the build caches
 

@@ -56,18 +56,9 @@ impl<'w> ClosureCaptures<'w> {
             .fold(Holdings::default(), Holdings::merged)
     }
 
-    pub fn taken(&self) -> Vec<BindingId> {
-        if !self.is_move_closure() {
-            let moved = &self.lambda.facts.moved_captures;
-            return moved.iter().map(|(binding, _)| *binding).collect();
-        }
-        let own = LocalDefinitions::default().of(self.lambda);
-        let copied = self.lambda.facts.copied_captures();
-        CaptureUses::in_body_of(self.lambda)
-            .into_iter()
-            .map(|captured| captured.place.root())
-            .filter(|root| !own.contains(root) && !copied.contains(root))
-            .collect()
+    pub fn taken(&self) -> impl Iterator<Item = BindingId> + 'w {
+        let moved = &self.lambda.facts.moved_captures;
+        moved.iter().map(|(binding, _)| *binding)
     }
 
     fn uses_split_by_result_captures(&self) -> (Vec<CaptureUse<'w>>, Vec<CaptureUse<'w>>) {
@@ -122,8 +113,7 @@ impl<'w> ClosureCaptures<'w> {
     }
 
     fn moves(&self, capture: BindingId) -> bool {
-        let moved = &self.lambda.facts.moved_captures;
-        moved.iter().any(|(binding, _)| *binding == capture)
+        self.taken().any(|taken| taken == capture)
     }
 
     fn strongest_kind(uses: &[CaptureUse<'_>], place: &LoanPlace) -> &'static dyn LoanKind {

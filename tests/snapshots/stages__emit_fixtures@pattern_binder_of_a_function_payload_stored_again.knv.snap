@@ -19,7 +19,7 @@ enum Rule<'a> {
     None,
 }
 
-fn relabel<'a>(chosen: &'a Rule<'a>) -> Rule<'a> {
+fn relabel<'a>(chosen: &Rule<'a>) -> Rule<'a> {
     match chosen {
         Rule::ByKey(key) => Rule::Labeled {
             key: *key,

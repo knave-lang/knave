@@ -49,3 +49,40 @@ impl<'p, 'u> BodySearch<'p, 'u> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::BodySearch;
+    use crate::emit::test_program::TestProgram;
+
+    struct SearchFixture;
+
+    impl SearchFixture {
+        fn finds_a_referenced_borrow(source: &'static str) -> bool {
+            let program = TestProgram::new(source);
+            BodySearch::new(program.program(), &mut BTreeSet::new())
+                .of(program.definition("size"))
+                .finds_a_referenced_borrow()
+        }
+    }
+
+    #[test]
+    fn a_reference_to_a_borrow_ends_a_block() {
+        assert!(SearchFixture::finds_a_referenced_borrow(
+            "(type size (fn ((ref str)) int))
+             (defn size (text) (len (do (ref text))))
+             (defn main () (println (size \"a\")))"
+        ));
+    }
+
+    #[test]
+    fn a_borrow_ends_a_block() {
+        assert!(!SearchFixture::finds_a_referenced_borrow(
+            "(type size (fn ((ref str)) int))
+             (defn size (text) (len (do text)))
+             (defn main () (println (size \"a\")))"
+        ));
+    }
+}

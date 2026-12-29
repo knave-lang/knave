@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_passed_type_parameter.knv
+---
+(type total (where ((a number)) (fn (a) a)))
+(type relay (where ((a number)) (fn (a) a)))
+(type main (fn () unit))

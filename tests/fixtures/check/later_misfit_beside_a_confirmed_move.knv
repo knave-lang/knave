@@ -1,0 +1,7 @@
+(defn dup (x)
+  (let (y (some x)) (vec y y)))
+
+(defn spare (x) (+ x 9999999999999999999))
+
+(defn main ()
+  (println (len (dup (str "a")))))

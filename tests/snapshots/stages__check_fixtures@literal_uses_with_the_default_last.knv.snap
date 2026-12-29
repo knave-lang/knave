@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_uses_default_last.knv
+---
+(type total (where ((a number)) (fn (a) a)))
+(type main (fn () unit))

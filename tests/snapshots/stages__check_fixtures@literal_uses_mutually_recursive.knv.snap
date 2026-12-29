@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_mutually_recursive.knv
+---
+(type bounce (where ((a partial-ord number)) (fn (a) a)))
+(type rebound (where ((a partial-ord number)) (fn (a) a)))
+(type main (fn () unit))

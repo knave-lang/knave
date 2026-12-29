@@ -70,14 +70,17 @@ impl<'a> Generalization<'a> {
             return None;
         }
         let name = ParameterNames::at(position);
-        let mut bounds = rules.generic_bounds(self.variables().self_plain_bounds(var));
+        let mut own_bounds = self.variables().self_plain_bounds(var);
+        own_bounds.extend(rules.disputed_bound(var).cloned());
+        let mut bounds = rules.generic_bounds(own_bounds);
         bounds
             .iter_mut()
             .for_each(|bound| bound.origins.replace_reads(InferredRead::generalized));
         let param =
             GenericDeclarations::new(self.generics, self.unifier).generalize(var, &name, bounds);
         if let Some(literal) = literal {
-            self.generics.origins_mut().mark_literal(param.id, literal);
+            let origin = rules.literal_origin(var, literal);
+            self.generics.origins_mut().mark_literal(param.id, origin);
         }
         Some(param)
     }

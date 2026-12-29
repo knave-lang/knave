@@ -246,7 +246,6 @@ mod reopened_positions;
 mod reports;
 mod result_borrow_source;
 mod result_regions;
-mod result_reopening;
 mod result_span;
 mod returned_call;
 mod returned_let;
@@ -421,6 +420,7 @@ pub use inline_schemes::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes}
 pub use lent_places::LentPlaces;
 pub use lifetime_ties::LifetimeTies;
 pub use literal_primitives::LiteralPrimitives;
+pub use literal_ranges::LiteralMisfits;
 pub use main_result::MainResult;
 pub use map_type::MapType;
 pub use mode_demands::ModeDemands;
@@ -438,7 +438,7 @@ pub use passing::{
 pub use pasted_type::{PastedType, SuggestedType};
 pub use pattern_part_types::PatternPartTypes;
 pub use payload_position::PayloadPosition;
-pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics, UnreachedBodies};
+pub use pinning::{InstantiationReport, OriginSearch, Pinning, UndecidedGenerics, UnreachedBodies};
 pub use pipelines::Pipelines;
 pub use position_tie::PositionTie;
 pub use program_definitions::ProgramDefinitions;

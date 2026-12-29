@@ -21,6 +21,10 @@ const SHAPES_WITH_A_TYPO: &str =
 const WRITE_FILE: &str = "(def write-file (rust \"std::fs::write({0}, {1}).unwrap()\" (fn ((ref str) (ref str)) unit)))\n";
 const SHAPES_WITHOUT_SQUARE: &str =
     "(write-file \"shapes.knv\" \"(export circle)\\n(defn circle (r) r)\\n\")\n";
+const PROMPT_LITERAL_OF_TWO_TYPES: &str = "(defn bar (x) (+ 1 2 3 x))\n(defn first () (println (bar 5)))\n(defn second () (println (bar 5.5)))\n(first)\n(second)\n";
+const PROMPT_LITERAL_MISFIT: &str =
+    "(defn add-big (x) (+ x 300))\n(defn caller () (println (add-big (the u8 5))))\n(add-big 5)\n";
+const PROMPT_EDITED_LITERAL: &str = "(defn add-some (x) (+ x 3))\n(defn caller () (println (add-some (the u8 5))))\n(caller)\n(defn add-some (x) (+ x 300))\n(caller)\n";
 
 struct RedefinitionSession;
 
@@ -154,5 +158,29 @@ fn repl_helps_an_expression_whose_error_lies_in_a_changed_module() {
     assert_snapshot!(RedefinitionSession::transcript(
         "repl_expression_module_typo",
         &input
+    ));
+}
+
+#[test]
+fn repl_takes_a_definition_that_brings_a_second_type_to_a_literal() {
+    assert_snapshot!(RedefinitionSession::transcript(
+        "repl_literal_of_two_types",
+        PROMPT_LITERAL_OF_TWO_TYPES
+    ));
+}
+
+#[test]
+fn repl_rejects_a_definition_that_brings_a_type_a_literal_does_not_fit() {
+    assert_snapshot!(RedefinitionSession::transcript(
+        "repl_literal_misfit",
+        PROMPT_LITERAL_MISFIT
+    ));
+}
+
+#[test]
+fn repl_sets_aside_a_caller_whose_type_an_edited_literal_does_not_fit() {
+    assert_snapshot!(RedefinitionSession::transcript(
+        "repl_edited_literal",
+        PROMPT_EDITED_LITERAL
     ));
 }

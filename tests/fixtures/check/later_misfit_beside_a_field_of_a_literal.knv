@@ -1,0 +1,8 @@
+(defstruct (box t)
+  :v t)
+
+(defn f () (let (b (->box 1)) (:v b)))
+
+(defn spare (x) (+ x 9999999999999999999))
+
+(defn main () (println (f)))

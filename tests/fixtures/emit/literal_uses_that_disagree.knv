@@ -1,0 +1,19 @@
+(defn bar (x) (+ 1 2 3 x))
+
+(defn foo (x) (bar x))
+
+(defn port () 80)
+
+(defn half (x) (* x 0.5))
+
+(defn flip (x) (+ (neg x) 1))
+
+(defn agreed (x) (+ x 1))
+
+(defn main ()
+  (println (foo 5) (bar 55.5))
+  (println (port) (the u16 (port)))
+  (println (half 1.0)
+           (half (the f32 1.0)))
+  (println (flip 1) (flip 1.5))
+  (println (agreed (the u8 1))))

@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_uses_decide_each_type_alone.knv
+---
+2
+3.5
+00
+2
+2.5
+4
+2.5

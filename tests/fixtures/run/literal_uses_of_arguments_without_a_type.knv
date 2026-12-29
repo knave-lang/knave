@@ -1,0 +1,14 @@
+(defn total (xs)
+  (reduce (iter xs) 0 (fn (a b) (+ a b))))
+
+(defn default-of (choice) (unwrap-or choice 7))
+
+(defn main ()
+  (println (total (vec 1.5))
+           (total (vec)))
+  (println (total (if true (vec) (vec))))
+  (println (default-of (some 1.5))
+           (default-of none))
+  (println (default-of (match true (true none) (false none))))
+  (let ((narrow u8) (default-of none))
+    (println narrow)))

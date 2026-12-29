@@ -1,5 +1,6 @@
 mod associated_type_names;
 mod generic_origins;
+mod literal_origin;
 
 use rustc_hash::FxHashMap;
 
@@ -8,6 +9,7 @@ use super::ty::{Bound, GenericId, GenericParam};
 
 pub use associated_type_names::AssociatedTypeNames;
 pub use generic_origins::GenericOrigins;
+pub use literal_origin::LiteralOrigin;
 
 #[derive(Default)]
 pub(super) struct GenericRegistry {
@@ -56,7 +58,7 @@ impl From<GenericRegistry> for DeclaredGenerics {
     fn from(registry: GenericRegistry) -> Self {
         Self {
             params: registry.params,
-            origins: registry.origins,
+            origins: registry.origins.with_disputed_as_type_parameters(),
             associated_types: registry.associated_types,
         }
     }
@@ -64,7 +66,7 @@ impl From<GenericRegistry> for DeclaredGenerics {
 
 #[cfg(test)]
 mod tests {
-    use super::GenericRegistry;
+    use super::{GenericRegistry, LiteralOrigin};
     use crate::core::BindingId;
     use crate::types::declarations::DeclaredGenerics;
     use crate::types::ty::{Bound, GenericId};
@@ -118,7 +120,8 @@ mod tests {
     fn the_declared_generics_keep_each_parameter_and_its_origin() {
         let mut fixture = RegistryFixture::new();
         let generic = fixture.declared("item");
-        (fixture.registry.origins_mut()).mark_literal(generic, LiteralKind::Integer);
+        (fixture.registry.origins_mut())
+            .mark_literal(generic, LiteralOrigin::Open(LiteralKind::Integer));
         let declared = DeclaredGenerics::from(fixture.registry);
         assert_eq!(
             declared.origins.literal(generic),

@@ -1,0 +1,8 @@
+(defn add-big (x) (+ x 300))
+
+(defn twice (x) (add-big (add-big x)))
+
+(defn shifted (y) (twice (+ y 1)))
+
+(defn main ()
+  (println (shifted (the u8 5))))

@@ -1,0 +1,28 @@
+(defenum (parcel t)
+  (packed (option t))
+  sealed)
+
+(defstruct (holder t)
+  :content (option t))
+
+(defn held-or (held)
+  (match held
+    ((holder :content content) (unwrap-or content 3))))
+
+(defn parcel-or (parcel)
+  (match parcel
+    ((parcel/packed content) (unwrap-or content 4))
+    (parcel/sealed 5)))
+
+(defn total (xs)
+  (reduce (iter xs) 0 (fn (a b) (+ a b))))
+
+(defn main ()
+  (println (parcel-or (parcel/packed (some 1.5))))
+  (println (parcel-or (parcel/packed none)))
+  (println (parcel-or parcel/sealed))
+  (println (held-or (->holder (some 1.5))))
+  (println (held-or (->holder none)))
+  (println (held-or (->holder :content none)))
+  (println (total (ref (vec 1.5))))
+  (println (total (ref (vec)))))

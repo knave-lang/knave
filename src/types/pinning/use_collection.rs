@@ -2,11 +2,12 @@ use rustc_hash::FxHashMap;
 
 use crate::core::BindingId;
 use crate::source::Span;
-use crate::types::function_uses::{PassingWriter, UseKind, UseSite};
+use crate::types::function_uses::{CollectedUse, PassingWriter, UseKind, UseSite};
 use crate::types::instantiation_target::InstantiationTarget;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::typed::{
-    TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    TypedArgument, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf,
+    TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -28,28 +29,28 @@ impl UsingCode {
     }
 }
 
-pub(super) struct UseCollection<'t> {
+pub(super) struct UseCollection<'t, 'r> {
     typed: &'t TypedProgram,
-    targets: &'t FxHashMap<BindingId, InstantiationTarget>,
-    groups: &'t FxHashMap<BindingId, usize>,
-    sites: FxHashMap<BindingId, Vec<UseSite>>,
+    targets: &'r FxHashMap<BindingId, InstantiationTarget>,
+    groups: &'r FxHashMap<BindingId, usize>,
+    uses: FxHashMap<BindingId, Vec<CollectedUse<'t>>>,
 }
 
-impl<'t> UseCollection<'t> {
+impl<'t, 'r> UseCollection<'t, 'r> {
     pub(super) fn new(
         typed: &'t TypedProgram,
-        targets: &'t FxHashMap<BindingId, InstantiationTarget>,
-        groups: &'t FxHashMap<BindingId, usize>,
+        targets: &'r FxHashMap<BindingId, InstantiationTarget>,
+        groups: &'r FxHashMap<BindingId, usize>,
     ) -> Self {
         Self {
             typed,
             targets,
             groups,
-            sites: FxHashMap::default(),
+            uses: FxHashMap::default(),
         }
     }
 
-    pub(super) fn collected(mut self) -> FxHashMap<BindingId, Vec<UseSite>> {
+    pub(super) fn collected(mut self) -> FxHashMap<BindingId, Vec<CollectedUse<'t>>> {
         for definition in ProgramDefinitions::new(self.typed).reached() {
             let operands = self.typed.type_texts.operands_of(definition.binding);
             for checked in std::iter::once(&definition.value)
@@ -58,13 +59,13 @@ impl<'t> UseCollection<'t> {
                 self.expr(checked, UsingCode::of_definition(definition.binding));
             }
         }
-        self.sites
+        self.uses
     }
 
-    fn expr(&mut self, expr: &TypedExpr, code: UsingCode) {
+    fn expr(&mut self, expr: &'t TypedExpr, code: UsingCode) {
         if let TypedExprKind::Call(callee, arguments) = &expr.kind {
             let code = code.written_by(code.writer.within(expr));
-            self.callee(callee, code, expr.span);
+            self.callee(callee, code, (expr.span, arguments));
             for argument in arguments {
                 self.expr(&argument.value, code);
             }
@@ -78,13 +79,14 @@ impl<'t> UseCollection<'t> {
                 actual: named.ty.clone(),
                 kind: UseKind::Value,
             };
-            self.record(named.binding, site);
+            let arguments = &[];
+            self.record(named.binding, CollectedUse { site, arguments });
             return;
         }
         self.parts(expr, code);
     }
 
-    fn parts(&mut self, expr: &TypedExpr, code: UsingCode) {
+    fn parts(&mut self, expr: &'t TypedExpr, code: UsingCode) {
         match &expr.kind {
             TypedExprKind::Fn(lambda) => self.block(&lambda.body, code),
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block, code),
@@ -102,7 +104,7 @@ impl<'t> UseCollection<'t> {
         }
     }
 
-    fn block(&mut self, block: &TypedBlock, code: UsingCode) {
+    fn block(&mut self, block: &'t TypedBlock, code: UsingCode) {
         for item in &block.items {
             match item {
                 TypedBodyItem::Let(binder, value) => {
@@ -114,7 +116,12 @@ impl<'t> UseCollection<'t> {
         }
     }
 
-    fn callee(&mut self, callee: &TypedExpr, code: UsingCode, call: Span) {
+    fn callee(
+        &mut self,
+        callee: &'t TypedExpr,
+        code: UsingCode,
+        (call, arguments): (Span, &'t [TypedArgument]),
+    ) {
         match &callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 let site = UseSite {
@@ -124,24 +131,24 @@ impl<'t> UseCollection<'t> {
                     actual: callee.ty.clone(),
                     kind: UseKind::Call,
                 };
-                self.record(*binding, site);
+                self.record(*binding, CollectedUse { site, arguments });
             }
             _ => self.expr(callee, code),
         }
     }
 
-    fn record(&mut self, function: BindingId, site: UseSite) {
-        let target = self
-            .typed
-            .ownership
-            .field_copies
-            .started()
-            .reader_of(function);
-        if self.groups.get(&site.enclosing) == self.groups.get(&target) {
+    fn reader_of(&self, function: BindingId) -> BindingId {
+        let copies = &self.typed.ownership.field_copies;
+        copies.started().reader_of(function)
+    }
+
+    fn record(&mut self, function: BindingId, used: CollectedUse<'t>) {
+        let target = self.reader_of(function);
+        if self.groups.get(&used.site.enclosing) == self.groups.get(&target) {
             return;
         }
         if self.targets.contains_key(&target) {
-            self.sites.entry(target).or_default().push(site);
+            self.uses.entry(target).or_default().push(used);
         }
     }
 }

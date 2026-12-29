@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_result_beside_settled_parameter.knv
+---
+(type size (where ((a partial-eq number) (b number)) (fn (a) b)))
+(type relay (where ((a number)) (fn (i32) a)))
+(type main (fn () unit))

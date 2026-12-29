@@ -1,0 +1,30 @@
+---
+source: tests/cli/repl/redefinition.rs
+expression: "RedefinitionSession::transcript(\"repl_edited_literal\", PROMPT_EDITED_LITERAL)"
+---
+exit code: Some(0)
+--- stdout
+8
+--- stderr
+warning[L0249]: set aside `caller` after `<input 4>`
+ --> <input 2>:1:36
+  |
+1 | (defn caller () (println (add-some (the u8 5))))
+  |                                    ^^^^^^^^^^ this argument is `u8`
+  |
+ ::: <input 4>:1:25
+  |
+1 | (defn add-some (x) (+ x 300))
+  |                         --- out of range for `u8`
+  |
+  = note: error[L0406]: the literal `300` does not fit in `u8`
+  = help: enter `caller` again to use it
+  = note: run `knave doc L0249` for an explanation
+error[L0201]: cannot find `caller` in this scope
+ --> <input 5>:1:2
+  |
+1 | (caller)
+  |  ^^^^^^ not found in this scope
+  |
+  = note: `<input 4>` set aside `caller`: the literal `300` does not fit in `u8`
+  = note: run `knave doc L0201` for an explanation

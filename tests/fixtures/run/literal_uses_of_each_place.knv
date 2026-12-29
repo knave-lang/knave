@@ -1,0 +1,29 @@
+(defn big? (x) (> x 100))
+
+(defn port () 80)
+
+(defn twice (x) (inc (inc x)))
+
+(defn next (x)
+  (let (step (fn (y) (+ y 1))) (step x)))
+
+(defn name-of (x)
+  (match x
+    (0 "zero")
+    (1 "one")
+    (_ "many")))
+
+(defn ping (x)
+  (if (<= x 0) x (pong (- x 1))))
+
+(defn pong (x)
+  (if (<= x 0) x (ping (- x 1))))
+
+(defn main ()
+  (prn (big? 5) (big? 5.5))
+  (let ((narrow u16) (port))
+    (prn narrow (port)))
+  (prn (twice (the u8 1)) (twice 2.5))
+  (prn (next 1) (next 1.5))
+  (prn (name-of 1) (name-of (the u8 0)))
+  (prn (ping 2) (ping 1.5)))

@@ -1,0 +1,12 @@
+(defn note (x)
+  (println (+ x 1))
+  0)
+
+(defn mix (x y)
+  (println (+ x 1))
+  (+ y 0.5))
+
+(defn main ()
+  (println (note 1) (note 2.5))
+  (println (mix 1 2.0))
+  (println (mix (the u8 3) 2.0)))

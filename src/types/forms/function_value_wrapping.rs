@@ -1,13 +1,12 @@
 use super::{
-    BoxedTypes, FunctionValueWrappers, FunctionValues, LiteralDefaultNotes, LocalScope,
-    ReferenceLayers, ReportedErrors, TypeFitting, UnknownResolution,
+    BoxedTypes, FunctionValueWrappers, FunctionValues, LocalScope, ReferenceLayers, ReportedErrors,
+    TypeFitting, UnknownResolution,
 };
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::access::FormContext;
 use crate::types::expectation::Expectation;
-use crate::types::passing::ParameterSlot;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::written_parameters::WrittenExtent;
@@ -28,7 +27,6 @@ where
         + BoxedTypes
         + ReportedErrors
         + ReferenceLayers
-        + LiteralDefaultNotes
         + FunctionValueWrappers
         + LocalScope
         + TypeFitting,
@@ -91,20 +89,10 @@ where
         if self.context.follows_reported_error(function.binding) {
             return Ok(());
         }
-        for (position, (expected, found)) in expected.iter().zip(found).enumerate() {
+        for (expected, found) in expected.iter().zip(found) {
             if !found.is_reference() {
                 let item = self.context.referent(expected);
-                self.context
-                    .fit(Expectation::plain(&item), found, function.span)
-                    .map_err(|diagnostic| {
-                        self.context.note_literal_default(
-                            ParameterSlot {
-                                function: function.binding,
-                                position,
-                            },
-                            diagnostic,
-                        )
-                    })?;
+                (self.context).fit(Expectation::plain(&item), found, function.span)?;
             }
         }
         Ok(())
@@ -158,11 +146,10 @@ mod tests {
     use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
-        BoxedTypes, FunctionValueWrappers, LiteralDefaultNotes, LocalScope, ReferenceLayers,
-        ReportedErrors, TypeFitting, UnknownResolution,
+        BoxedTypes, FunctionValueWrappers, LocalScope, ReferenceLayers, ReportedErrors,
+        TypeFitting, UnknownResolution,
     };
     use crate::types::named_functions::{FunctionValueWrapper, PreparedFunctionValue};
-    use crate::types::passing::ParameterSlot;
     use crate::types::problems::TypeProblems;
     use crate::types::ty::{Type, TypeVar};
     use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
@@ -269,16 +256,6 @@ mod tests {
     impl ReferenceLayers for WrappingFixture {
         fn referent(&self, ty: &Type) -> Type {
             ty.innermost_referent().clone()
-        }
-    }
-
-    impl LiteralDefaultNotes for WrappingFixture {
-        fn note_literal_default(
-            &mut self,
-            slot: ParameterSlot,
-            diagnostic: Diagnostic,
-        ) -> Diagnostic {
-            diagnostic.with_note(format!("position {}", slot.position))
         }
     }
 
@@ -478,7 +455,7 @@ mod tests {
     }
 
     #[test]
-    fn a_refused_item_notes_its_position() {
+    fn a_refused_item_is_an_error() {
         let mut fixture = WrappingFixture::refusing(WrappingFixture::point());
         let parameter = WrappingFixture::function(
             vec![Type::bool(), Type::shared(WrappingFixture::point())],
@@ -486,8 +463,7 @@ mod tests {
         );
         let found =
             WrappingFixture::function(vec![Type::bool(), WrappingFixture::line()], Type::bool());
-        let error = fixture.wrap_global(&parameter, found).unwrap_err();
-        assert_eq!(error.notes(), ["position 1"]);
+        assert!(fixture.wrap_global(&parameter, found).is_err());
     }
 
     #[test]

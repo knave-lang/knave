@@ -3,8 +3,8 @@ use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
 use super::generic_positions::GenericPositions;
+use super::open_functions::OpenFunctions;
 use super::plan::EmitPlan;
-use super::result_only_functions::ResultOnlyFunctions;
 use crate::core::BindingId;
 use crate::types::TypedProgram;
 
@@ -12,7 +12,7 @@ pub(super) struct GenericCallees<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
     positions: RefCell<FxHashMap<BindingId, Option<Rc<GenericPositions>>>>,
-    result_only: OnceCell<ResultOnlyFunctions>,
+    open_functions: OnceCell<OpenFunctions>,
 }
 
 impl<'a> GenericCallees<'a> {
@@ -21,7 +21,7 @@ impl<'a> GenericCallees<'a> {
             program,
             plan,
             positions: RefCell::new(FxHashMap::default()),
-            result_only: OnceCell::new(),
+            open_functions: OnceCell::new(),
         }
     }
 
@@ -29,9 +29,9 @@ impl<'a> GenericCallees<'a> {
         self.plan
     }
 
-    pub(super) fn result_only(&self) -> &ResultOnlyFunctions {
-        self.result_only
-            .get_or_init(|| ResultOnlyFunctions::of(self.program, self.plan))
+    pub(super) fn open_functions(&self) -> &OpenFunctions {
+        self.open_functions
+            .get_or_init(|| OpenFunctions::of(self.program, self.plan))
     }
 
     pub(super) fn positions_of(&self, callee: BindingId) -> Option<Rc<GenericPositions>> {

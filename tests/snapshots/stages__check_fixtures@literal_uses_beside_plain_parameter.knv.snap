@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_beside_plain_parameter.knv
+---
+(type total (where ((a number) (b show)) (fn (a (ref b)) a)))
+(type main (fn () unit))

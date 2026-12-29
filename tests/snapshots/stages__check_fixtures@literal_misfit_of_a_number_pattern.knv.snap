@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_of_a_number_pattern.knv
+---
+error[L0406]: the literal `300` does not fit in `u8`
+ --> check/literal_misfit_of_a_number_pattern.knv:5:18
+  |
+2 |   (match x (300 "big") (_ "many")))
+  |             --- out of range for `u8`
+...
+5 |   (println (size (the u8 7))))
+  |                  ^^^^^^^^^^ this argument is `u8`
+  |
+  = note: run `knave doc L0406` for an explanation

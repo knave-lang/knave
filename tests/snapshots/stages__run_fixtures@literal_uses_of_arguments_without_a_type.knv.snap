@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_uses_of_arguments_without_a_type.knv
+---
+1.50
+0
+1.57
+7
+7

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_parameter_beside_settled_result.knv
+---
+(type size (where ((a partial-eq number) (b number)) (fn (a) b)))
+(type main (fn () unit))

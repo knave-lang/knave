@@ -52,7 +52,7 @@ impl<'a> VectorParameters<'a> {
 #[cfg(test)]
 mod tests {
     use super::VectorParameters;
-    use crate::types::generic_registry::GenericRegistry;
+    use crate::types::generic_registry::{GenericRegistry, LiteralOrigin};
     use crate::types::rust_types::RustTypeTable;
     use crate::types::ty::Type;
     use crate::types::unifier::{LiteralKind, Unifier};
@@ -164,7 +164,7 @@ mod tests {
         fixture
             .generics
             .origins_mut()
-            .mark_literal(year, LiteralKind::Integer);
+            .mark_literal(year, LiteralOrigin::Open(LiteralKind::Integer));
         assert!(!fixture.may_be_a_vector(&Type::Generic(year)));
     }
 }

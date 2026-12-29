@@ -1,0 +1,5 @@
+(use literal_misfits/scale add-big narrow)
+
+(defn main ()
+  (println (narrow))
+  (println (add-big (the u8 2))))

@@ -1,11 +1,7 @@
-mod literal_default;
-#[allow(clippy::module_inception)]
-mod literal_defaults;
-mod literal_uses;
+mod disputed_literals;
+mod disputed_variables;
 mod number_literals;
-mod result_literal_default;
 
-pub use literal_default::LiteralDefault;
-pub use literal_defaults::LiteralDefaults;
+pub use disputed_literals::DisputedLiterals;
+pub(super) use disputed_variables::DisputedVariables;
 pub(super) use number_literals::NumberLiterals;
-pub use result_literal_default::ResultLiteralDefault;

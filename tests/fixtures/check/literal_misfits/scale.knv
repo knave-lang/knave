@@ -1,0 +1,5 @@
+(export add-big narrow)
+
+(defn add-big (x) (+ x 300))
+
+(defn narrow () (add-big (the u8 1)))

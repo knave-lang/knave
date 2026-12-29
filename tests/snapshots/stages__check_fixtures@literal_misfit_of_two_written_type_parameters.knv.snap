@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_of_two_written_type_parameters.knv
+---
+error[L0406]: the literal `300` does not fit in `i8`
+ --> check/literal_misfit_of_two_written_type_parameters.knv:6:29
+  |
+1 | (defn add-big (x) (+ x 300))
+  |                        --- out of range for `i8`
+...
+6 | (defn first-go (x) (add-big x))
+  |                             ^ this argument is `a`, which can be `i8`
+  |
+  = note: run `knave doc L0406` for an explanation

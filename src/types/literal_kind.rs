@@ -14,12 +14,6 @@ impl LiteralKind {
         }
     }
 
-    pub fn defaulting_to(default: PrimitiveType) -> Option<Self> {
-        [Self::Integer, Self::Float]
-            .into_iter()
-            .find(|kind| kind.default_type() == default)
-    }
-
     pub fn accepts(self, primitive: PrimitiveType) -> bool {
         match self {
             LiteralKind::Integer => primitive.is_integer() || primitive.is_float(),

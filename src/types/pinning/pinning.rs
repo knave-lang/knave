@@ -7,7 +7,9 @@ use super::use_collection::UseCollection;
 use crate::core::BindingId;
 use crate::expand::Program;
 use crate::types::endless_instantiation::{ImplArgumentSearch, ImplArguments};
-use crate::types::function_uses::{DefinitionUses, FunctionUses, UseResolution, UseSite};
+use crate::types::function_uses::{
+    CollectedUse, DefinitionUses, FunctionUses, ResolvedUses, UseResolution,
+};
 use crate::types::graph::DefinitionGraph;
 use crate::types::instantiation_target::InstantiationTarget;
 use crate::types::ty::{GenericId, Type};
@@ -26,9 +28,12 @@ impl InstantiationReport {
     pub fn of(program: &Program, graph: &DefinitionGraph, typed: &TypedProgram) -> Self {
         let targets = InstantiationTarget::all_of(typed, &WrittenSignatures::of(program));
         let groups = graph.component_indexes();
-        let sites = UseCollection::new(typed, &targets, &groups).collected();
-        let entries = Self::entries(targets, sites);
-        let (entries, substitutions) = UseResolution::new(entries).resolve(graph);
+        let uses = UseCollection::new(typed, &targets, &groups).collected();
+        let entries = Self::entries(targets, uses);
+        let ResolvedUses {
+            entries,
+            substitutions,
+        } = UseResolution::new(entries).resolve(graph);
         Self {
             uses: DefinitionUses::new(entries),
             substitutions,
@@ -62,11 +67,12 @@ impl InstantiationReport {
 
     fn entries(
         targets: FxHashMap<BindingId, InstantiationTarget>,
-        mut sites: FxHashMap<BindingId, Vec<UseSite>>,
+        mut uses: FxHashMap<BindingId, Vec<CollectedUse<'_>>>,
     ) -> BTreeMap<BindingId, FunctionUses> {
         (targets.into_iter())
             .map(|(binding, target)| {
-                let used_at = sites.remove(&binding).unwrap_or_default();
+                let collected = uses.remove(&binding).unwrap_or_default();
+                let used_at = collected.into_iter().map(|used| used.site).collect();
                 (binding, FunctionUses::new(target, used_at))
             })
             .collect()

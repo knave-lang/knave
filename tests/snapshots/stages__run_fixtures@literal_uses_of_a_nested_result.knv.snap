@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_uses_of_a_nested_result.knv
+---
+(vec 1 1) (vec 1.0 1.0)
+(some 4) (some 2.5)

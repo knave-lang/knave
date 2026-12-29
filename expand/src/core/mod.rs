@@ -118,7 +118,8 @@ pub use clause_comparison::ClauseComparison;
 pub use clause_passing::ClausePassing;
 pub use clone_trait::CloneTrait;
 pub use consulted_traits::{
-    BorrowTrait, ConsultedTraits, CopyTrait, EqualityTrait, HashTrait, OrderTrait,
+    BorrowTrait, ConsultedTraits, CopyTrait, EqualityTrait, FloatingTrait, HashTrait, NumberTrait,
+    OrderTrait,
 };
 pub use conversion::Conversion;
 pub use declaration::Declaration;

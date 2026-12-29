@@ -13,11 +13,10 @@ pub(super) struct OpenInstantiations {
 
 impl OpenInstantiations {
     pub(super) fn of(program: &TypedProgram, callees: &GenericCallees, value: &TypedExpr) -> Self {
-        let result_only = callees.result_only();
-        if result_only.is_empty() {
+        if callees.open_functions().is_empty() {
             return Self::default();
         }
-        let search = TypeArgumentSearch::new(program, callees.plan(), result_only);
+        let search = TypeArgumentSearch::new(program, callees);
         Self {
             functions: search.open_functions_in(value),
         }

@@ -31,7 +31,7 @@ impl DefinitionUses {
     }
 
     pub(in crate::types) fn has_none_of(&self, binding: BindingId) -> bool {
-        self.of(binding).is_none_or(FunctionUses::is_unused)
+        (self.of(binding)).is_none_or(|uses| uses.sites().is_empty())
     }
 
     pub(in crate::types) fn functions_over(&self, parameter: GenericId) -> &[BindingId] {

@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_of_an_argument_with_its_own_signature.knv
+---
+error[L0406]: the literal `1000` does not fit in `u8`
+ --> check/literal_misfit_of_an_argument_with_its_own_signature.knv:8:21
+  |
+5 | (defn add-big (x) (+ x 1000))
+  |                        ---- out of range for `u8`
+...
+8 |   (println (add-big (narrow 5)))
+  |                     ^^^^^^^^^^ this argument is `u8`
+  |
+  = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `1000` does not fit in `i8`
+ --> check/literal_misfit_of_an_argument_with_its_own_signature.knv:9:21
+  |
+5 | (defn add-big (x) (+ x 1000))
+  |                        ---- out of range for `i8`
+...
+9 |   (println (add-big (+ 1 (the i8 5)))))
+  |                     ^^^^^^^^^^^^^^^^ this argument is `i8`
+  |
+  = note: run `knave doc L0406` for an explanation

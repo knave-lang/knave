@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_brought_by_a_local.knv
+---
+error[L0406]: the literal `300` does not fit in `u8`
+ --> check/literal_misfit_brought_by_a_local.knv:5:23
+  |
+1 | (defn add-big (x) (+ x 300))
+  |                        --- out of range for `u8`
+...
+5 |     (println (add-big n))
+  |                       ^ this argument is `u8`
+  |
+  = note: run `knave doc L0406` for an explanation

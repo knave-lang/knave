@@ -11,7 +11,8 @@ use crate::ownership::{CopyBoundGenerics, DecidedErrors, OwnershipGate, Ownershi
 use crate::types::constants::ConstantEvaluation;
 use crate::types::{
     CheckedRun, DefinitionGraph, FieldReadSettlement, GenericId, InferredCopies, InheritedRules,
-    InstantiationReport, RefusedRun, SingleInstantiations, TypedProgram, UndecidedGenerics,
+    InstantiationReport, LiteralMisfits, OriginSearch, RefusedRun, SingleInstantiations,
+    TypedProgram, UndecidedGenerics,
 };
 
 pub(super) struct OwnershipRun<'r, Gate: OwnershipGate> {
@@ -69,6 +70,8 @@ impl<'r, Gate: OwnershipGate> OwnershipRun<'r, Gate> {
         typed.ownership.constants = ConstantEvaluation::of(typed);
         let instantiations = InstantiationReport::of(self.program, self.graph, typed);
         FieldReadSettlement::new(&instantiations, self.program).settle(typed)?;
+        let misfits = LiteralMisfits::of(&instantiations, typed);
+        misfits.reported(|| OriginSearch::new(self.program, self.graph, typed))?;
         let assumed = CopyBoundGenerics::new(typed, &instantiations).under(copied);
         typed.ownership.single_instantiations =
             self.single_instantiations(&instantiations, assumed);

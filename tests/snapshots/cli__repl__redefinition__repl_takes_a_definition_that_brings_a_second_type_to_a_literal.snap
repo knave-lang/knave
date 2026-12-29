@@ -1,0 +1,9 @@
+---
+source: tests/cli/repl/redefinition.rs
+expression: "RedefinitionSession::transcript(\"repl_literal_of_two_types\",\nPROMPT_LITERAL_OF_TWO_TYPES)"
+---
+exit code: Some(0)
+--- stdout
+11
+11.5
+--- stderr

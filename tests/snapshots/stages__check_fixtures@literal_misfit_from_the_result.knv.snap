@@ -1,0 +1,26 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_misfit_from_the_result.knv
+---
+error[L0406]: the literal `300` does not fit in `u8`
+ --> check/literal_misfit_from_the_result.knv:6:21
+  |
+1 | (defn port () 300)
+  |               --- out of range for `u8`
+...
+6 |   (let ((narrow u8) (port)
+  |                     ^^^^^^ this call of `port` gives `u8`
+  |
+  = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `400` does not fit in `u8`
+ --> check/literal_misfit_from_the_result.knv:7:28
+  |
+3 | (defn ports () (vec 1 400))
+  |                       --- out of range for `u8`
+...
+7 |         (several (vec u8)) (ports))
+  |                            ^^^^^^^ this call of `ports` gives `(vec u8)`
+  |
+  = note: run `knave doc L0406` for an explanation

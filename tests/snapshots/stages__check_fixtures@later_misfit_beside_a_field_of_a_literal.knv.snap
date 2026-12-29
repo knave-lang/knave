@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/later_misfit_beside_a_field_of_a_literal.knv
+---
+error[L0406]: the literal `9999999999999999999` does not fit in `int`
+ --> check/later_misfit_beside_a_field_of_a_literal.knv:6:22
+  |
+6 | (defn spare (x) (+ x 9999999999999999999))
+  |                      ^^^^^^^^^^^^^^^^^^^ out of range for `int`
+  |
+  = note: run `knave doc L0406` for an explanation

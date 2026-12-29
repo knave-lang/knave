@@ -1,0 +1,5 @@
+(def bad (+ 9223372036854775807 1))
+
+(defn spare (x) (+ x 9999999999999999999))
+
+(defn main () (println bad))

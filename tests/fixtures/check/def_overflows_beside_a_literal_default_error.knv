@@ -1,8 +1,0 @@
-(def bad (+ 9223372036854775807 1))
-
-(defn port () 8080)
-
-(defn main ()
-  (println (+ (port) bad))
-  (local narrow (the u16 (port)))
-  (println narrow))

@@ -1,17 +1,23 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::literal_origin::LiteralOrigin;
 use crate::types::ty::GenericId;
 use crate::types::unifier::LiteralKind;
 
 #[derive(Default)]
 pub struct GenericOrigins {
-    literals: FxHashMap<GenericId, LiteralKind>,
+    literals: FxHashMap<GenericId, LiteralOrigin>,
     inferred: FxHashSet<GenericId>,
 }
 
 impl GenericOrigins {
-    pub(in crate::types) fn mark_literal(&mut self, generic: GenericId, literal: LiteralKind) {
+    pub(in crate::types) fn mark_literal(&mut self, generic: GenericId, literal: LiteralOrigin) {
         self.literals.insert(generic, literal);
+    }
+
+    pub(super) fn with_disputed_as_type_parameters(mut self) -> Self {
+        self.literals.retain(|_, literal| literal.is_open());
+        self
     }
 
     pub(in crate::types) fn mark_inferred(&mut self, generic: GenericId) {
@@ -19,7 +25,7 @@ impl GenericOrigins {
     }
 
     pub fn literal(&self, generic: GenericId) -> Option<LiteralKind> {
-        self.literals.get(&generic).copied()
+        (self.literals.get(&generic)).map(|literal| literal.kind())
     }
 
     pub fn is_literal(&self, generic: GenericId) -> bool {
@@ -37,7 +43,7 @@ impl GenericOrigins {
 
 #[cfg(test)]
 mod tests {
-    use super::GenericOrigins;
+    use super::{GenericOrigins, LiteralOrigin};
     use crate::types::ty::GenericId;
     use crate::types::unifier::LiteralKind;
 
@@ -56,7 +62,7 @@ mod tests {
     #[test]
     fn a_generic_marked_as_a_literal_reads_back_its_literal() {
         let mut origins = GenericOrigins::default();
-        origins.mark_literal(Generics::marked(), LiteralKind::Float);
+        origins.mark_literal(Generics::marked(), LiteralOrigin::Open(LiteralKind::Float));
         assert_eq!(
             origins.literal(Generics::marked()),
             Some(LiteralKind::Float)
@@ -68,10 +74,24 @@ mod tests {
     fn only_a_generic_marked_as_a_literal_is_a_literal() {
         let mut origins = GenericOrigins::default();
         assert!(!origins.has_literals());
-        origins.mark_literal(Generics::marked(), LiteralKind::Float);
+        origins.mark_literal(Generics::marked(), LiteralOrigin::Open(LiteralKind::Float));
         assert!(origins.has_literals());
         assert!(origins.is_literal(Generics::marked()));
         assert!(!origins.is_literal(Generics::unmarked()));
+    }
+
+    #[test]
+    fn only_a_disputed_literal_becomes_a_type_parameter() {
+        let mut origins = GenericOrigins::default();
+        origins.mark_literal(Generics::marked(), LiteralOrigin::Open(LiteralKind::Float));
+        origins.mark_literal(
+            Generics::unmarked(),
+            LiteralOrigin::Disputed(LiteralKind::Integer),
+        );
+        assert!(origins.is_literal(Generics::unmarked()));
+        let settled = origins.with_disputed_as_type_parameters();
+        assert!(settled.is_literal(Generics::marked()));
+        assert!(!settled.is_literal(Generics::unmarked()));
     }
 
     #[test]

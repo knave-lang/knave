@@ -3,7 +3,6 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::projection::ProjectionTable;
-use super::result_reopening::ResultReopening;
 use super::ty::{Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
@@ -40,14 +39,10 @@ impl<'u> UnificationTrial<'u> {
     }
 
     fn copy_variable(&self, var: TypeVar, copy: &mut Unifier) -> Type {
-        let copied = match self.unifier.literal_kind(var) {
+        match self.unifier.literal_kind(var) {
             Some(kind) => copy.fresh_literal(kind),
             None => copy.fresh(),
-        };
-        if let (Type::Var(copied), Some(result)) = (&copied, self.unifier.defaulted_result(var)) {
-            copy.note_defaulted_result(*copied, result);
         }
-        copied
     }
 }
 
@@ -59,7 +54,6 @@ mod tests {
     use crate::core::{BindingId, PrimitiveType};
     use crate::source::{SourceId, Span};
     use crate::types::projection::ProjectionTable;
-    use crate::types::result_reopening::{DefaultedResult, ResultReopening};
     use crate::types::ty::Type;
     use crate::types::unifier::{LiteralKind, Unifier};
 
@@ -71,7 +65,6 @@ mod tests {
 
     impl TrialFixture {
         const PAIR: BindingId = BindingId::from_index(0);
-        const COUNT: BindingId = BindingId::from_index(1);
         const BYTE: Type = Type::Primitive(PrimitiveType::U8);
 
         fn accepts(&self, left: &Type, right: &Type) -> bool {
@@ -81,18 +74,6 @@ mod tests {
 
         fn pair(first: Type, second: Type) -> Type {
             Type::Named(Self::PAIR, vec![first, second])
-        }
-
-        fn defaulted_result(&mut self) -> Type {
-            let result = self.unifier.fresh_literal(LiteralKind::Integer);
-            if let Type::Var(var) = result {
-                let defaulted = DefaultedResult {
-                    function: Self::COUNT,
-                    default: PrimitiveType::I64,
-                };
-                self.unifier.note_defaulted_result(var, defaulted);
-            }
-            result
         }
     }
 
@@ -129,13 +110,5 @@ mod tests {
         let literal = fixture.unifier.fresh_literal(LiteralKind::Integer);
         assert!(fixture.accepts(&literal, &TrialFixture::BYTE));
         assert!(!fixture.accepts(&literal, &Type::bool()));
-    }
-
-    #[test]
-    fn a_defaulted_result_keeps_its_default_in_a_trial() {
-        let mut fixture = TrialFixture::default();
-        let result = fixture.defaulted_result();
-        assert!(fixture.accepts(&result, &Type::Primitive(PrimitiveType::I64)));
-        assert!(!fixture.accepts(&result, &TrialFixture::BYTE));
     }
 }

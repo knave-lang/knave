@@ -6,6 +6,8 @@
 
   `(let (n (port)) (println (take n)))` emits `let n = port::<f64>();`, because the `let` states no type. What later code does with `n` does not count: Rust types the program in an order that a reader does not see.
 
+- A call also writes the type argument of a number type that its arguments hold only inside a larger type, if none of them states the type. With `(defn default-of (choice) (unwrap-or choice 7))` called with an `int` and a `float`, `(println (default-of none))` emits `default_of::<i64>(None)`.
+
 - `(take (port))` emits `take(port())`, because the parameter of `take` is a `float`.
 - Each of these places states its type, if the type that the Rust there declares names no type parameter:
 

@@ -1,0 +1,7 @@
+(type add-big (fn (u8) u8))
+
+(defn add-big (x) (+ x 300))
+
+(defn main ()
+  (println (the u8 400))
+  (println (add-big 1)))

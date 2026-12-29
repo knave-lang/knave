@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_value_passed_on.knv
+---
+(type double (where ((a number)) (fn (a) a)))
+(type raise (where ((a number)) (fn (a) a)))
+(type main (fn () unit))

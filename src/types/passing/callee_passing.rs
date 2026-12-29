@@ -5,11 +5,10 @@ use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
     ArgumentPassings, Bindings, BorrowedItemsExplanations, CalleeParameterFacts, CalleePassings,
-    DeferredCallChecks, LiteralDefaultNotes, PastedTypes, ShallowResolution, TypeFitting,
-    UnknownResolution,
+    DeferredCallChecks, PastedTypes, ShallowResolution, TypeFitting, UnknownResolution,
 };
 use crate::types::pasted_type::PastedType;
-use crate::types::problems::{AssumedCollectionProblems, LiteralDefaultProblems};
+use crate::types::problems::AssumedCollectionProblems;
 use crate::types::ty::Type;
 use crate::types::typed::PendingModeCheck;
 use crate::types::typed::{Borrow, TypedExpr, TypedExprKind, TypedLeaf};
@@ -96,7 +95,6 @@ where
         }
         self.context
             .pass_to_parameter(parameter, value)
-            .map_err(|diagnostic| self.explain_literal_default(slot, diagnostic))
             .inspect_err(|diagnostic| {
                 self.request_parameter_call_label(slot, &value.ty, diagnostic)
             })
@@ -127,23 +125,6 @@ where
         let count = self.context.written_parameter_count(slot.function);
         let parameter = self.context.pasted_as_code(&self.context.resolve(found));
         parameter.signature_with_only_parameter(count, slot.position)
-    }
-
-    pub(in crate::types) fn explain_literal_default(
-        &self,
-        slot: ParameterSlot,
-        diagnostic: Diagnostic,
-    ) -> Diagnostic {
-        if diagnostic.code() != Some(&DiagnosticCode::MISMATCHED_TYPES) {
-            return diagnostic;
-        }
-        let Some(default) = self.context.literal_default(slot.function, slot.position) else {
-            return diagnostic;
-        };
-        let function = self.context.binding_name(slot.function);
-        diagnostic
-            .with_note(LiteralDefaultProblems::note(default, &function))
-            .with_help(LiteralDefaultProblems::help(&function))
     }
 
     fn request_parameter_call_label(
@@ -182,11 +163,5 @@ impl<C: FormContext> CalleePassings for C {
         value: &TypedExpr,
     ) -> Result<Borrow, Diagnostic> {
         CalleePassing::new(self).pass_call_argument(site, parameter, value)
-    }
-}
-
-impl<C: FormContext> LiteralDefaultNotes for C {
-    fn note_literal_default(&mut self, slot: ParameterSlot, diagnostic: Diagnostic) -> Diagnostic {
-        CalleePassing::new(self).explain_literal_default(slot, diagnostic)
     }
 }

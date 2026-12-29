@@ -1,0 +1,17 @@
+(defn add-big (x) (+ x 300))
+
+(defn call-with-big (f) (f 400))
+
+(type go
+  (where ((a number)) (fn (a) a)))
+
+(defn go (x) (add-big x))
+
+(type visit
+  (where ((a number)) (fn ((fn (a) a)) a)))
+
+(defn visit (f) (call-with-big f))
+
+(defn main ()
+  (println (go 5))
+  (println (visit (fn ((x int)) x))))

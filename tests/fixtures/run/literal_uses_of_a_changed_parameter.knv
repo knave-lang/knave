@@ -1,0 +1,8 @@
+(defn bump! (x) (set! x (+ x 1)))
+
+(defn main ()
+  (let (count 1
+        ratio 1.5)
+    (bump! count)
+    (bump! ratio)
+    (println count ratio)))

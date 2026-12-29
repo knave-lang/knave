@@ -3,12 +3,6 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/infer_operand_literal_use.knv
 ---
-error[L0401]: mismatched types
- --> check/infer_operand_literal_use.knv:7:11
-  |
-7 |   (listen (port)))
-  |           ^^^^^^ expected `u16`, found `int`
-  |
-  = note: the result of `port` defaulted to `int`, because uses of `port` take its result as `u16` and as `int`
-  = help: give `port` one result type with a `type` signature, and use that type at every call
-  = note: run `knave doc L0401` for an explanation
+(type port (where ((a number)) (fn () a)))
+(type listen (fn (u16) u16))
+(type main (fn () unit))

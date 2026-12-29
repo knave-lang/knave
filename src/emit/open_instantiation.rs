@@ -1,23 +1,42 @@
 use std::rc::Rc;
 
+use rustc_hash::FxHashSet;
+
 use super::function_types::FunctionTypes;
-use super::result_only_functions::ResultOnlyParameters;
+use super::open_functions::OpenFunction;
 use super::type_arguments::TypeArguments;
+use super::types::RustTypes;
+use crate::types::GenericId;
 
 pub(super) struct OpenInstantiation {
-    parameters: Rc<ResultOnlyParameters>,
+    function: Rc<OpenFunction>,
+    parameters: FxHashSet<GenericId>,
     function_types: FunctionTypes,
 }
 
 impl OpenInstantiation {
-    pub(super) fn new(parameters: Rc<ResultOnlyParameters>, function_types: FunctionTypes) -> Self {
+    pub(super) fn new(
+        function: Rc<OpenFunction>,
+        parameters: FxHashSet<GenericId>,
+        function_types: FunctionTypes,
+    ) -> Self {
         Self {
+            function,
             parameters,
             function_types,
         }
     }
 
     pub(super) fn written(&self, types: &TypeArguments) -> Option<String> {
-        self.parameters.written(types, self.function_types)
+        let arguments: Vec<String> = (self.function.scheme().params.iter())
+            .map(|param| {
+                (self.parameters.contains(&param.id))
+                    .then(|| types.nameable_type(&param.name, self.function_types))
+                    .flatten()
+                    .map_or_else(|| RustTypes::INFERRED.to_string(), |rust| rust.text())
+            })
+            .collect();
+        let settles = (arguments.iter()).any(|argument| argument != RustTypes::INFERRED);
+        settles.then(|| arguments.join(", "))
     }
 }

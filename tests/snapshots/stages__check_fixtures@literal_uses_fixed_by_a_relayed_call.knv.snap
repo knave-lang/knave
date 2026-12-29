@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_uses_fixed_by_a_relayed_call.knv
+---
+(type total (where ((a display) (b number)) (fn ((ref (slice a)) b) b)))
+(type relay (fn ((ref (slice str)) float) float))
+(type main (fn () unit))

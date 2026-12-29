@@ -1,0 +1,8 @@
+(defn port () 300)
+
+(defn ports () (vec 1 400))
+
+(defn main ()
+  (let ((narrow u8) (port)
+        (several (vec u8)) (ports))
+    (println narrow (len several))))

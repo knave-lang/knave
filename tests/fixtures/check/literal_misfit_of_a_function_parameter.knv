@@ -1,0 +1,4 @@
+(defn call-with-big (f) (f 300))
+
+(defn main ()
+  (call-with-big (fn ((x u8)) (println x))))

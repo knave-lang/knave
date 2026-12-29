@@ -1,0 +1,15 @@
+(defn add-big (x) (+ x 300))
+
+(type first-go
+  (where ((a number)) (fn (a) a)))
+
+(defn first-go (x) (add-big x))
+
+(type second-go
+  (where ((b number)) (fn (b) b)))
+
+(defn second-go (x) (add-big x))
+
+(defn main ()
+  (println (first-go 5))
+  (println (second-go 5)))

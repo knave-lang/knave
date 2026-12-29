@@ -15,11 +15,11 @@ use crate::types::generalization::{
 };
 use crate::types::global_types::GlobalTypes;
 use crate::types::instantiation::Instantiation;
+use crate::types::literal_defaults::DisputedVariables;
 use crate::types::literal_parameters::LiteralParameters;
 use crate::types::obligations::{ObligationPass, ObligationSolver};
 use crate::types::pinnable_variables::PinnableVariables;
 use crate::types::problems::{DestructorProblems, TypeProblems};
-use crate::types::result_reopening::ResultReopening;
 use crate::types::scheme_environment::SchemeEnvironment;
 use crate::types::ty::{Scheme, Type, TypeVar};
 use crate::types::type_paster::TypePaster;
@@ -90,13 +90,7 @@ where
     }
 
     fn global_type(&mut self, binding: BindingId) -> Type {
-        let instantiated = self.global_types().of(binding);
-        let literal_defaults = self.collected().literals.literal_defaults();
-        if !literal_defaults.defaults_result_of(binding) {
-            return instantiated;
-        }
-        self.unifier_mut()
-            .reopen_defaulted_result(instantiated, binding)
+        self.global_types().of(binding)
     }
 }
 
@@ -135,8 +129,13 @@ where
         } else {
             self.collected().literals.literal_parameters()
         };
-        let inclusions = Rc::clone(self.declarations().traits().table.inclusions());
-        GeneralizationRules::new(pinnable, literal_parameters, inclusions)
+        let traits = &self.declarations().traits().table;
+        let inferred = &self.schemes().component;
+        let disputed = self.collected().literals.disputed();
+        let number_bounds = DisputedVariables::new(disputed, self.unifier(), traits)
+            .bounds_in((checked.iter()).map(|member| (*member, inferred.expected(*member))));
+        GeneralizationRules::new(pinnable, literal_parameters, Rc::clone(traits.inclusions()))
+            .keeping_disputed(number_bounds)
     }
 
     fn variable_linking(&mut self) -> VariableLinking<'_> {

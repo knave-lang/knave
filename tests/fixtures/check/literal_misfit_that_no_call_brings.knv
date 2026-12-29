@@ -1,0 +1,9 @@
+(defn add-big (x) (+ x 9999999999999999999))
+
+(defn relay (x) (add-big x))
+
+(defn main ()
+  (println (add-big (+ 1 2)))
+  (println (add-big (if true 1 2)))
+  (println (add-big 5.5))
+  (println (relay 5)))

@@ -100,7 +100,7 @@ impl<'p> DestructorReads<'p> {
 
     fn links_into(&self, holder: &Type, position: usize, part: &DroppedPart) -> SlotLinks {
         match part.declared() {
-            Some(declared) => self.links.into_holder(holder, declared),
+            Some(declared) => self.links.links_into(holder, declared),
             None if self.program.is_box(holder) => SlotMove::STAY.into(),
             None => {
                 let argument = Slot::TOP.step(SlotStep::Argument(position));

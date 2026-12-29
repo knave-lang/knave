@@ -84,7 +84,7 @@ impl<'p> PartLinks<'p> {
         })
     }
 
-    pub fn into_holder(&self, holder: &Type, declared: &Type) -> SlotLinks {
+    pub fn links_into(&self, holder: &Type, declared: &Type) -> SlotLinks {
         let holder = self.holder(holder);
         holder.map_or_else(SlotLinks::everywhere, |holder| {
             holder.moves_of(&self.slots.of(declared)).built().clone()

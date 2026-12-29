@@ -61,7 +61,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [rust-types](language/rust-types.md) | `deftype`, and `deftrait` with a `rust` clause |
 | [traits](language/traits.md) | `deftrait`, `impl`, methods, destructors and trait objects |
 | [rust-templates](language/rust-templates.md) | `rust` templates, their clauses, placeholders and `lent` rendering, `L0483` |
-| [natives](language/natives.md) | the `(native name)` clause of a prelude template, `L0265` |
+| [natives](language/natives.md) | the `(native name)` clause of a prelude template, `L0265`, `L0607` |
 | [io-and-time](language/io-and-time.md) | files, standard input, time, and the result of `main` |
 | [collections](language/collections.md) | vectors, slices, maps and iterators |
 | [standard-types](language/standard-types.md) | the table of the prelude's types and functions |

@@ -1,0 +1,27 @@
+(defn name-of (n)
+  (match n
+    (1 "one")
+    (-2 "minus two")
+    (_ "many")))
+
+(defn yes-or-no (b)
+  (match b (true "yes") (false "no")))
+
+(defn main ()
+  (println (name-of 1)
+           (name-of -2)
+           (name-of 7))
+  (println (yes-or-no true)
+           (yes-or-no (< 2 1)))
+  (println 1.5 " " (+ 0.1 0.2) " " (- 1.0 3.0) " " true)
+  (local small (the u8 250))
+  (println (+ small 5) " " (- small 250))
+  (println (the f32 0.1)
+           " "
+           (+ (the f32 0.1) 0.2))
+  (print "no newline")
+  (print "\n")
+  (eprint "to ")
+  (eprintln "standard error {}" 1)
+  (println)
+  (println "br{ace}s \"q\" \\ \t é"))

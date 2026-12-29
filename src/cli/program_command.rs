@@ -18,6 +18,7 @@ use super::test::{TestCommand, TestSelection};
 use crate::source::TextPosition;
 
 #[derive(Subcommand)]
+#[command(defer = true)]
 pub enum ProgramCommand {
     #[command(about = "Compile a program to a native binary")]
     Build {

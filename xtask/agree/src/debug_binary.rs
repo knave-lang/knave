@@ -5,7 +5,7 @@ use std::time::Duration;
 use crate::panic_report::PanicReport;
 use crate::subject_program::SubjectProgram;
 use crate::timed_command::{Completion, TimedCommand};
-use crate::verdict::{ExitKind, RunOutcome, Verdict};
+use crate::verdict::{RunOutcome, Verdict};
 
 pub struct DebugBinary {
     path: PathBuf,
@@ -24,11 +24,7 @@ impl DebugBinary {
             .run(limit)
         {
             Ok(Completion::Finished(finished)) => Verdict::Ran(PanicReport::outcome(finished)),
-            Ok(Completion::TimedOut) => Verdict::Ran(RunOutcome {
-                stdout: Vec::new(),
-                stderr: Vec::new(),
-                exit: ExitKind::TimedOut,
-            }),
+            Ok(Completion::TimedOut) => Verdict::Ran(RunOutcome::timed_out()),
             Err(error) => Verdict::Unsupported(format!("cannot run the program: {error}")),
         }
     }

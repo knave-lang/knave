@@ -1,6 +1,9 @@
 use super::collected_facts::CollectedFacts;
 use super::graph::Definition;
-use crate::core::{BindingId, BodyItem, Expr, ExprKind, Leaf, StructExpr, TypeExpr, TypeExprKind};
+use super::written_parameters::{WrittenExtent, WrittenParameter};
+use crate::core::{
+    BindingId, BodyItem, Expr, ExprKind, Lambda, Leaf, StructExpr, TypeExpr, TypeExprKind,
+};
 
 pub(super) struct DefinitionFacts<'a> {
     collected: &'a mut CollectedFacts,
@@ -44,29 +47,40 @@ impl<'a> DefinitionFacts<'a> {
     }
 
     fn record_written_parameters(&mut self, binding: BindingId, value: &Expr) {
-        let ExprKind::Fn(lambda) = value.kind() else {
-            return;
-        };
-        let signature = self
-            .collected
-            .signatures
-            .get(&binding)
-            .map(|(signature, _)| signature);
-        let written = lambda
-            .params
-            .iter()
-            .enumerate()
+        let signature = self.collected.signatures.get(&binding);
+        let signature = signature.map(|(signature, _)| signature);
+        let written_parameters = &mut self.collected.checking_facts.written_parameters;
+        match value.kind() {
+            ExprKind::Fn(lambda) => {
+                written_parameters.record(binding, Self::lambda_parameters(lambda, signature));
+            }
+            ExprKind::Leaf(Leaf::Rust(template)) => {
+                let written = WrittenExtent::of_text(&template.type_expr);
+                written_parameters.record_value(binding, written);
+            }
+            _ => {
+                let written = signature.map_or(WrittenExtent::Nowhere, WrittenExtent::of_text);
+                written_parameters.record_value(binding, written);
+            }
+        }
+    }
+
+    fn lambda_parameters(
+        lambda: &Lambda,
+        signature: Option<&TypeExpr>,
+    ) -> Vec<Option<WrittenParameter>> {
+        let signed = signature.map_or(WrittenExtent::Nowhere, WrittenExtent::of_text);
+        let parameters = lambda.params.iter().enumerate();
+        parameters
             .map(|(position, param)| {
-                param.annotation.is_some()
-                    || signature.is_some_and(|signature| {
-                        Self::signature_parameter_is_written(signature, position)
-                    })
+                if let Some(annotation) = &param.annotation {
+                    return Some(WrittenParameter::annotated(annotation));
+                }
+                signature
+                    .filter(|signature| Self::signature_parameter_is_written(signature, position))
+                    .map(|_| WrittenParameter::signed(signed))
             })
-            .collect();
-        self.collected
-            .checking_facts
-            .written_parameters
-            .record(binding, written);
+            .collect()
     }
 
     fn signature_parameter_is_written(signature: &TypeExpr, position: usize) -> bool {

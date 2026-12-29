@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_binder_passed_where_the_full_type_is_written.knv
+---
+4
+4
+4
+4
+4
+0

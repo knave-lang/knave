@@ -1,0 +1,11 @@
+(defstruct file
+  :name string)
+
+(impl destructor file
+  (drop (self) (println "closed")))
+
+(defmacro define-main ()
+  (template (defn main ()
+              (println (:name (->file (str "a")))))))
+
+(define-main)

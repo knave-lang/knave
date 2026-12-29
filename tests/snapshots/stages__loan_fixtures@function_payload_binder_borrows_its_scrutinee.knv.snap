@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/loans/function_payload_binder_borrows_its_scrutinee.knv
+---
+main
+  7:17 borrow `chosen`: no live loan
+  10:16 change `chosen`: `chosen` lent at 7:17, held by `action`

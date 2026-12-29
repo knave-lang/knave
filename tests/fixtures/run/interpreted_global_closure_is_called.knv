@@ -1,0 +1,10 @@
+(def step 2)
+
+(def change
+  (if (< step 3)
+    (fn (x) (+ x step))
+    (fn (x) (- x step))))
+
+(defn main ()
+  (println (change 3))
+  (println (change (change 3))))

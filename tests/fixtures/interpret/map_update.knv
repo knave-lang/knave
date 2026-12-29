@@ -1,0 +1,12 @@
+(use kernel fn)
+
+(type updated
+  (fn ((hash-map string int))
+    (hash-map string int)))
+
+(defn updated (ages)
+  (assoc ages (str "ann") 3))
+
+(defn main ()
+  (local change updated)
+  (println "not printed"))

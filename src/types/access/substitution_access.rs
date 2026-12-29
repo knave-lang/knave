@@ -152,8 +152,8 @@ impl<C: SubstitutionAccess> VariantOwners for C {
 }
 
 impl<C: SubstitutionAccess + DeclarationAccess> VariantSites for C {
-    fn variant_site(&mut self, binding: BindingId, expected: Option<&Type>) -> VariantSite {
-        self.variant_candidates().variant_site(binding, expected)
+    fn variant_site(&mut self, binding: BindingId, hint: Option<&Expectation>) -> VariantSite {
+        self.variant_candidates().variant_site(binding, hint)
     }
 
     fn is_result_ok(&self, info: VariantInfo) -> bool {

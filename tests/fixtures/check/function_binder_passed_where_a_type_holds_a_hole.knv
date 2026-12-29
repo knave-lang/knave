@@ -1,0 +1,150 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(defn double ((x int)) (* x 2))
+
+(defn act (kept) (kept 3))
+
+(type call-it (fn ((fn (int) int)) int))
+
+(defn call-it (action) (action 3))
+
+(defn get-act () act)
+
+(defn change-then-act (kept)
+  (do (set! kept double) (kept 3)))
+
+(defn through-an-alias ((chosen (ref step)))
+  (match chosen
+    ((run key) (let ((f _) act) (f key)))
+    (idle 0)))
+
+(defn through-a-signed-function ((chosen (ref step)))
+  (match chosen
+    ((run key) (let ((f _) call-it) (f key)))
+    (idle 0)))
+
+(defn through-a-branch ((chosen (ref step)) (flag bool))
+  (match chosen
+    ((run key) (let ((f _) (if flag act call-it)) (f key)))
+    (idle 0)))
+
+(defn through-a-call-result ((chosen (ref step)))
+  (match chosen
+    ((run key) (let ((f _) (get-act)) (f key)))
+    (idle 0)))
+
+(defn change-a-copy! ((chosen (mut step)))
+  (match chosen
+    ((run key) (let ((f _) change-then-act) (f key)))
+    (idle 0)))
+
+(defn through-a-hole-for-the-parameter ((chosen (ref step)))
+  (match chosen
+    ((run key) (let ((f (fn (_) int)) call-it) (f key)))
+    (idle 0)))
+
+(defn through-a-hole-inside-the-parameter ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (let ((f (fn ((fn (_) int)) int)) call-it)
+       (f key)))
+    (idle 0)))
+
+(defn through-a-hole-for-the-result ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (let ((f (fn ((fn (int) int)) _)) call-it)
+       (f key)))
+    (idle 0)))
+
+(defn through-a-closure-parameter ((chosen (ref step)))
+  (match chosen
+    ((run key) ((fn ((action _)) (action 3)) key))
+    (idle 0)))
+
+(defn through-a-let-of-the-name ((chosen (ref step)))
+  (match chosen
+    ((run key) (let ((kept (fn (_) int)) key) (kept 3)))
+    (idle 0)))
+
+(defn start ((chosen (ref step)))
+  (go call-it chosen))
+
+(type go (fn (_ (ref step)) int))
+
+(defn go (given chosen)
+  (match chosen
+    ((run key) (given key))
+    (idle (start chosen))))
+
+(type go-with-a-hole-beside
+  (fn ((fn ((fn (int) int)) int) _) int))
+
+(defn go-with-a-hole-beside (given (chosen (ref step)))
+  (match chosen
+    ((run key) (given key))
+    (idle 0)))
+
+(type call-it-with
+  (fn ((fn (int) int) _) int))
+
+(defn call-it-with (action x) (action x))
+
+(defn through-a-definition-with-a-hole-beside ((chosen (ref step)))
+  (match chosen
+    ((run key) (call-it-with key 3))
+    (idle 0)))
+
+(defn through-a-parameter-with-a-hole-beside ((given (fn ((fn (int) int)) _))
+                                              (chosen (ref step)))
+  (match chosen
+    ((run key) (+ 1 (given key)))
+    (idle 0)))
+
+(defn through-a-closure-parameter-with-a-hole-inside ((chosen (ref step)))
+  (match chosen
+    ((run key) ((fn ((action (fn (_) int))) (action 3)) key))
+    (idle 0)))
+
+(type give-back
+  (fn ((ref step) (fn (int) int)) _))
+
+(defn give-back (chosen other)
+  (match chosen
+    ((run key) key)
+    (idle other)))
+
+(deftrait user
+  (use-it
+    (fn (self (fn (_) int)) int)))
+
+(impl user int
+  (use-it (start action)
+    (+ start (action 3))))
+
+(defn through-a-trait-method ((chosen (ref step)))
+  (match chosen
+    ((run key) (use-it 1 key))
+    (idle 0)))
+
+(defstruct holder
+  :held (fn (_) int))
+
+(defenum shelf (keep (fn (_) int)))
+
+(defn through-a-declared-field ((chosen (ref step)))
+  (match chosen
+    ((run key) (do (->holder :held key) 1))
+    (idle 0)))
+
+(defn through-a-declared-payload ((chosen (ref step)))
+  (match chosen
+    ((run key) (do (shelf/keep key) 1))
+    (idle 0)))
+
+(defn call-a-payload-with-a-hole ((stored (ref shelf)))
+  (match stored ((keep key) (key 3))))
+
+(defn main () (println "unreachable"))

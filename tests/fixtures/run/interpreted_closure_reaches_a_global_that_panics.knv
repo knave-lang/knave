@@ -1,0 +1,8 @@
+(def small (the u8 255))
+
+(defn larger () (+ small 1))
+
+(defn main ()
+  (println "before")
+  (local grow (fn () (larger)))
+  (println (grow)))

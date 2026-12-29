@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_borrowed_parts_change.knv
+---
+202
+7 20
+40

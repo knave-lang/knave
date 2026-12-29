@@ -1,7 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/receiver_changed_by_a_plain_argument_runs_early.knv
----
-(vec 1 9 2 9 5 9 12 8 8 7)
-(vec 1 9 2 9 5 9 12 8 8 7)

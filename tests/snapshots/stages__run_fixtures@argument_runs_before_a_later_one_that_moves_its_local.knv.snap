@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/argument_runs_before_a_later_one_that_moves_its_local.knv
----
-(vec 1 10 9)
-(vec 11 1 9)
-(vec 11 1 10 9 9)

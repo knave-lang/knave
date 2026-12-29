@@ -18,7 +18,7 @@ impl<'e> LastingPlaces<'e> {
     pub(super) fn in_value(
         program: &'e TypedProgram,
         calls: &'e CallBorrows<'e>,
-        value: &'e TypedExpr,
+        value: &TypedExpr,
     ) -> Self {
         Self {
             program,
@@ -79,9 +79,7 @@ impl<'e> LastingPlaces<'e> {
     fn keeps_arguments(&self, call: PassedCall) -> bool {
         let form = (self.locals).call_form(call, |callee| self.calls.template_of(callee));
         match form {
-            CallForm::InlinedLiteral(_)
-            | CallForm::TemplateAfterArguments { .. }
-            | CallForm::BlockOfArguments { .. } => false,
+            CallForm::InlinedLiteral(_) | CallForm::BlockOfArguments { .. } => false,
             _ if Self::calls_a_literal(call) || self.may_store_an_argument(call) => false,
             CallForm::Template(template) => template.keeps_temporaries(),
             CallForm::TraitMethod(_) | CallForm::Plain => true,

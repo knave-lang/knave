@@ -50,7 +50,7 @@ fn counted(values: &[i64]) -> i64 {
 fn add_field(b: &mut Bag) {
     {
         let call_argument_1 = bump(&mut b.items);
-        add(&mut b.items, call_argument_1);
+        add(&mut b.items, call_argument_1)
     }
 }
 
@@ -65,7 +65,7 @@ fn fill_bag(f: Filler, b: &mut Bag) {
 fn add_nested(s: &mut Shelf) {
     {
         let call_argument_1 = counted(&s.bag.items);
-        add(&mut s.bag.items, call_argument_1);
+        add(&mut s.bag.items, call_argument_1)
     }
 }
 

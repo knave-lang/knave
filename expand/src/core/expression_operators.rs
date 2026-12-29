@@ -119,14 +119,6 @@ impl BinaryOperator {
         matches!(self, Self::Divide | Self::Remainder)
     }
 
-    pub fn may_overflow(self) -> bool {
-        self.divides()
-            || matches!(
-                self,
-                Self::Add | Self::Subtract | Self::Multiply | Self::ShiftLeft | Self::ShiftRight
-            )
-    }
-
     pub fn short_circuits(self) -> bool {
         matches!(self, Self::And | Self::Or)
     }

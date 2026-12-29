@@ -1,19 +1,15 @@
-use super::user_bindings::UserBindings;
 use crate::core::BindingId;
+use crate::modules::ModuleSources;
 use crate::types::{TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub struct UserRust<'p> {
     program: &'p TypedProgram,
-    bindings: UserBindings<'p>,
 }
 
 impl<'p> UserRust<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
-        Self {
-            program,
-            bindings: UserBindings::of(program),
-        }
+        Self { program }
     }
 
     pub fn implements(&self, function: &TypedExpr) -> bool {
@@ -34,14 +30,14 @@ impl<'p> UserRust<'p> {
 
     pub fn names_type(&self, binding: BindingId) -> bool {
         let rust_types = self.program.declarations.types().rust_types();
-        rust_types.get(binding).is_some() && self.bindings.contain(binding)
+        rust_types.get(binding).is_some() && self.writes(binding)
     }
 
     pub fn writes_the_value_of(&self, definition: &TypedDefinition) -> bool {
         matches!(
             definition.value.kind,
             TypedExprKind::Leaf(TypedLeaf::Rust(_))
-        ) && self.bindings.contain(definition.binding)
+        ) && self.writes(definition.binding)
             && !self.declares_method(definition.binding)
     }
 
@@ -49,7 +45,7 @@ impl<'p> UserRust<'p> {
         match function.kind {
             TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.program.template_borrows.is_template(function)
-                    && self.bindings.contain(binding)
+                    && self.writes(binding)
                     && !self.declares_method(binding)
             }
             _ => false,
@@ -59,7 +55,7 @@ impl<'p> UserRust<'p> {
     pub(super) fn names_trait(&self, binding: BindingId) -> bool {
         let written_in_knave = self.program.declarations.traits().definitions();
         !(written_in_knave.iter()).any(|definition| definition.binding == binding)
-            && self.bindings.contain(binding)
+            && self.writes(binding)
     }
 
     fn declares_method(&self, binding: BindingId) -> bool {
@@ -70,5 +66,12 @@ impl<'p> UserRust<'p> {
     pub(super) fn writes_template(&self, function: &TypedExpr) -> bool {
         matches!(function.kind, TypedExprKind::Leaf(TypedLeaf::Rust(_)))
             && (self.program.macros).is_template_of_the_program(function.span)
+    }
+
+    fn writes(&self, binding: BindingId) -> bool {
+        let defining = self.program.bindings.get(binding).kind().defining_module();
+        (self.program.modules.iter())
+            .find(|module| Some(module.id) == defining)
+            .is_none_or(|module| !ModuleSources::is_prelude(&module.path))
     }
 }

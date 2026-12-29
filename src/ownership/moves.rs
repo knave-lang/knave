@@ -4,6 +4,7 @@ use rustc_hash::FxHashSet;
 
 use super::bound_closure_kinds::BoundClosureKinds;
 use super::bound_field_moves::BoundFieldMoves;
+use super::closure_passes::ClosurePasses;
 use super::copied_owners::CopiedOwners;
 use super::deferred_closure_locals::DeferredClosureLocals;
 use super::lambda_parameters::LambdaParameters;
@@ -19,6 +20,7 @@ use super::moved_value_problems::MovedValueProblems;
 use super::moved_values::{FieldPath, MoveSite, MovedField, MovedValues};
 use super::moving_read::MovingRead;
 use super::mutation::ChangedValues;
+use super::owned_bindings::OwnedBindings;
 use super::pending_diagnostic::PendingDiagnostic;
 use super::repeats::{NextPass, RepeatingBody};
 use super::stored_definitions::StoredDefinitions;
@@ -55,8 +57,8 @@ pub struct MoveChecker<'a> {
 }
 
 impl<'a> MoveChecker<'a> {
-    pub(super) fn new(rules: &'a MoveRules<'a>, closure_kinds: BoundClosureKinds<'a>) -> Self {
-        let program = rules.program;
+    pub(super) fn new(rules: &'a MoveRules<'a>, owned: OwnedBindings<'a>) -> Self {
+        let program = owned.results().program();
         Self {
             program,
             copy: CopyRules::new(&program.declarations, &program.generics),
@@ -68,7 +70,7 @@ impl<'a> MoveChecker<'a> {
             moved: MovedValues::default(),
             repeating: None,
             moved_by_earlier_pass: MovedValues::default(),
-            closure_kinds,
+            closure_kinds: BoundClosureKinds::new(owned, ClosurePasses::new(program)),
             deferred_locals: DeferredClosureLocals::default(),
             reported: FxHashSet::default(),
             parameters: LambdaParameters::default(),
@@ -85,8 +87,8 @@ impl<'a> MoveChecker<'a> {
         self.report()
     }
 
-    pub fn check_value(mut self, value: &TypedExpr, usage: ReadUsage) -> MoveReport {
-        self.expr(value, usage);
+    pub fn check_value(mut self, value: &TypedExpr) -> MoveReport {
+        self.expr(value, ReadUsage::Move);
         self.report()
     }
 
@@ -94,7 +96,6 @@ impl<'a> MoveChecker<'a> {
         MoveReport {
             problems: self.bound_field_moves.settle(self.diagnostics),
             inferred_copies: self.copied_owners.into_copies(),
-            moved: self.moved,
         }
     }
 

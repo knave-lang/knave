@@ -7,7 +7,6 @@ use crate::types::TypedProgram;
 use crate::types::owners::MovingOwners;
 
 pub(super) struct MoveRules<'a> {
-    pub(super) program: &'a TypedProgram,
     pub(super) stored_definitions: StoredDefinitions,
     pub(super) undivided: UndividedValues<'a>,
     pub(super) moving_owners: &'a MovingOwners<'a>,
@@ -20,7 +19,6 @@ impl<'a> MoveRules<'a> {
         moving_owners: &'a MovingOwners<'a>,
     ) -> Self {
         Self {
-            program,
             stored_definitions: StoredDefinitions::of(program),
             undivided: UndividedValues::new(program.declarations.types(), destroyed),
             moving_owners,

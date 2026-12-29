@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::lone_prelude_module::LonePreludeModule;
 use crate::core::ModulePath;
+use crate::expand::MacroRuntime;
 use crate::modules::EmbeddedModules;
 use crate::project::{LevelKeys, ProjectRoles, ProjectVocabulary};
 use crate::reader::Form;
@@ -13,9 +14,9 @@ pub struct ProjectFileModule {
 }
 
 impl ProjectFileModule {
-    pub fn expanded() -> Self {
+    pub fn expanded(runtime: &dyn MacroRuntime) -> Self {
         let path = ModulePath::new(EmbeddedModules::PROJECT_SHAPES);
-        Self::of(&LonePreludeModule::expanded(&path))
+        Self::of(&LonePreludeModule::expanded(&path, runtime))
     }
 
     pub fn vocabulary(&self) -> ProjectVocabulary {
@@ -38,10 +39,11 @@ impl ProjectFileModule {
 #[cfg(test)]
 mod tests {
     use super::ProjectFileModule;
+    use crate::expand::FixtureRuntime;
 
     #[test]
     fn the_macros_are_the_ones_the_module_defines() {
-        let macros = ProjectFileModule::expanded().macros;
+        let macros = ProjectFileModule::expanded(&FixtureRuntime).macros;
         assert!(macros.contains("defproject"));
         assert!(!macros.contains("header-shape"));
     }

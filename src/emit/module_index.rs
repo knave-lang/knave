@@ -32,7 +32,8 @@ impl<'p> ModuleIndex<'p> {
 #[cfg(test)]
 mod tests {
     use super::ModuleIndex;
-    use crate::types::{TypedProgram, TypedSource};
+    use crate::typed_fixtures::TypedSource;
+    use crate::types::TypedProgram;
 
     struct ModuleIndexFixture {
         program: TypedProgram,

@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use super::Expander;
 use crate::core::{CoreModule, Expr, ExprKind, ItemKind, Leaf, ModulePath, Native, RustDrop};
+use crate::expand::FixtureRuntime;
 use crate::modules::{EmbeddedModules, ModuleSources};
 use crate::reader::{Form, Reader};
 use crate::source::SourceMap;
@@ -115,7 +116,7 @@ impl ExpandedNatives {
         let mut sources = SourceMap::default();
         let entry = sources.add("fixture", text);
         let module_sources = ModuleSources::new(PathBuf::from("."), PathBuf::from("."));
-        let program = Expander::new(&mut sources, module_sources)
+        let program = Expander::new(&mut sources, module_sources, &FixtureRuntime)
             .expand(ModulePath::new("fixture"), entry)
             .expect("the source expands");
         let mut natives = Self { names: Vec::new() };

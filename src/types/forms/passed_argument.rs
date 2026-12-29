@@ -1,5 +1,5 @@
 use super::{ArgumentListTyping, CalleePassings, CalleeTexts, ExpectedFunction};
-use crate::core::{Expr, ExprKind};
+use crate::core::{Expr, ExprKind, Lambda};
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
@@ -33,35 +33,49 @@ impl<'a> PassedArgument<'a> {
         &self,
         context: &mut C,
     ) -> Result<TypedExpr, Diagnostic> {
-        let parameter = self.parameter;
-        let argument = self.argument;
-        let ExprKind::Fn(lambda) = argument.kind() else {
-            let expected = parameter.clone().without_reference();
-            let value = if context.contains_box_object(&expected) {
-                context.type_child_guided_by(argument, &Expectation::plain(&expected))?
-            } else {
-                context.type_child(argument)?
-            };
-            let value = if self.writes_a_function(context) {
-                context.copy_bound_function(value)
-            } else {
-                value
-            };
-            let value = context.wrap_function_value(parameter, value)?;
-            return context.iterate_argument(parameter, &self.site, value);
-        };
-        match context.shallow(parameter) {
+        match self.argument.kind() {
+            ExprKind::Fn(lambda) => self.infer_closure(context, lambda),
+            _ => self.infer_value(context),
+        }
+    }
+
+    fn infer_closure<C: ArgumentListTyping>(
+        &self,
+        context: &mut C,
+        lambda: &Lambda,
+    ) -> Result<TypedExpr, Diagnostic> {
+        match context.shallow(self.parameter) {
             Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
                 let expected = ExpectedFunction {
                     parameters: &parameters,
                     result: &result,
                     context: MismatchContext::Plain,
                     written: true,
-                    written_parts: self.written_extent(context).of_parts(parameter),
+                    written_parts: self.written_extent(context).of_parts(self.parameter),
                 };
-                context.type_closure_argument(lambda, argument.span(), expected)
+                context.type_closure_argument(lambda, self.argument.span(), expected)
             }
-            _ => context.type_child(argument),
+            _ => context.type_child(self.argument),
+        }
+    }
+
+    fn infer_value<C: ArgumentListTyping>(&self, context: &mut C) -> Result<TypedExpr, Diagnostic> {
+        let value = self.type_value(context)?;
+        let value = if self.writes_a_function(context) {
+            context.copy_bound_function(value)
+        } else {
+            value
+        };
+        let value = context.wrap_function_value(self.parameter, value)?;
+        context.iterate_argument(self.parameter, &self.site, value)
+    }
+
+    fn type_value<C: ArgumentListTyping>(&self, context: &mut C) -> Result<TypedExpr, Diagnostic> {
+        let expected = self.parameter.clone().without_reference();
+        if context.contains_box_object(&expected) {
+            context.type_child_guided_by(self.argument, &Expectation::plain(&expected))
+        } else {
+            context.type_child(self.argument)
         }
     }
 

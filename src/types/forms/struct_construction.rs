@@ -36,7 +36,7 @@ impl<C: StructConstructionTyping> ExpressionForm<C> for StructConstruction<'_> {
         let arguments = context.fresh_arguments(self.binding);
         let fields = StructFields::declared_by(context, self.binding, &arguments);
         let typed_fields = fields.type_values(context, self.fields)?;
-        fields.require_every_field(self.fields, self.span)?;
+        fields.require_every_field(context, self.fields, self.span)?;
         Ok(TypedExpr {
             kind: TypedExprKind::Struct(TypedStructExpr::New(self.binding, typed_fields)),
             ty: Type::Named(self.binding, arguments),

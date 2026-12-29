@@ -132,7 +132,7 @@ mod tests {
             ];
             let callee = FormFixtures::typed_leaf(Literal::Bool(true), Type::unit());
             let typed = TypedExpr {
-                kind: TypedExprKind::Call(Box::new(callee), arguments),
+                kind: TypedExprKind::Call(Box::new(callee), arguments.into()),
                 ty: call.signature.result.clone(),
                 span: call.span,
             };

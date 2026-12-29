@@ -1,0 +1,6 @@
+(export point summit)
+
+(defstruct point
+  :x f64)
+
+(defn summit () (->point :x 6.9))

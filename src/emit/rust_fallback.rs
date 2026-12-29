@@ -1,11 +1,11 @@
 use crate::core::PrimitiveType;
 use crate::reader::{Number, NumberValue};
-use crate::types::Type;
+use crate::types::{Type, TypedBinder};
 
 pub(super) struct RustFallback;
 
 impl RustFallback {
-    pub(super) const INTEGER: PrimitiveType = PrimitiveType::I32;
+    const INTEGER: PrimitiveType = TypedBinder::RUST_INTEGER_FALLBACK;
     const FLOAT: PrimitiveType = PrimitiveType::F64;
 
     pub(super) fn gives(number: &Number, ty: &Type) -> bool {

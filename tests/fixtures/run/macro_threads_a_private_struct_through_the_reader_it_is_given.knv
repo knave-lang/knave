@@ -1,0 +1,5 @@
+(use passing_module/hidden_point origin thread-on)
+(use passing_module/next_x next-x)
+
+(defn main ()
+  (println (thread-on (origin) next-x)))

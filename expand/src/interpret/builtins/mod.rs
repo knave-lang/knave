@@ -412,7 +412,7 @@ mod tests {
         fn tree_past_a_sixteenth_of_the_limit() -> Form {
             let leaf = Form::new(FormKind::Symbol(Symbol::new("leaf")), Self::span());
             let leaves = vec![leaf; ValueLimits::LIST_VALUES / Self::COPIES];
-            Form::new(FormKind::List(leaves), Self::span())
+            Form::new(FormKind::List(leaves.into()), Self::span())
         }
 
         fn meter() -> WorkMeter {

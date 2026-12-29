@@ -4,7 +4,7 @@ use super::kept_value_report::KeptValueReport;
 use super::reached_storage::ReachedStorage;
 use super::storage_place::StoragePlace;
 use crate::diagnostic::Diagnostic;
-use crate::ownership::lent_temporary::ReachedValue;
+use crate::ownership::lent_temporaries::ReachedValue;
 use crate::ownership::returned::LocalBorrowsInRun;
 use crate::types::TypedExpr;
 

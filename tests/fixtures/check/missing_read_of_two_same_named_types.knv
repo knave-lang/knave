@@ -1,0 +1,23 @@
+(use missing_read_of_two_same_named_types/map define-town)
+
+(defstruct point
+  :y i64)
+
+(define-town town point)
+
+(define-town city point)
+
+(defn spot (x) (:at x))
+
+(type show
+  (where (a) (fn ((ref a)) unit)))
+
+(defn show (x)
+  (local place (spot x))
+  (println "shown"))
+
+(defn main ()
+  (show (->town (err (->point 1))))
+  (local place
+    (spot (->city (err (->point 1)))))
+  (println "done"))

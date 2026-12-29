@@ -1,0 +1,7 @@
+(export show)
+
+(defstruct tree
+  :name string
+  :age int)
+
+(defn show (x) (println (:name x)))

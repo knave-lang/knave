@@ -261,7 +261,7 @@ mod tests {
 
         fn calls_and_closures(&self) -> (usize, usize) {
             let program = self.program.program();
-            let signatures = CallSignatures::of(&program.modules, &program.template_borrows);
+            let signatures = CallSignatures::of(&program.modules, &program.templates.borrows);
             let closures = YieldedClosures::new(program, &signatures);
             let scope = CallScope::of(self.program.definition("chained"));
             let chained = ScopedValue::whole(self.program.last_let_value("chained"), &scope);
@@ -298,7 +298,7 @@ mod tests {
             panic!("the local holds a struct");
         };
         let typed = program.program();
-        let signatures = CallSignatures::of(&typed.modules, &typed.template_borrows);
+        let signatures = CallSignatures::of(&typed.modules, &typed.templates.borrows);
         let closures = YieldedClosures::new(typed, &signatures);
         let yielded = [0, 1].map(|position| {
             let part = ValuePart::held_by(duo, position);

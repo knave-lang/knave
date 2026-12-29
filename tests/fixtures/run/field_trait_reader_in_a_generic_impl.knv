@@ -1,0 +1,20 @@
+(defstruct spot
+  :x int)
+
+(defstruct mark
+  :x int)
+
+(defstruct (cell a)
+  :value a)
+
+(defn x-of (value) (:x value))
+
+(deftrait measured
+  (measure (fn ((ref self)) int)))
+
+(impl measured (cell a)
+  (measure (self) (x-of (:value self))))
+
+(defn main ()
+  (println (measure (->cell (->spot 1)))
+           (measure (->cell (->mark 1)))))

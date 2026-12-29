@@ -388,7 +388,7 @@ mod tests {
         }
 
         fn list(&self, name: &str) -> Form {
-            Form::new(FormKind::List(vec![self.symbol(name)]), self.span())
+            Form::new(FormKind::List(vec![self.symbol(name)].into()), self.span())
         }
 
         fn span(&self) -> Span {
@@ -534,7 +534,7 @@ mod tests {
             .entry
             .function
             .expect("the entry names its function");
-        assert!(program.bindings.origin(function).is_introduced());
+        assert!(program.bindings.origins().of(function).is_introduced());
     }
 
     #[test]

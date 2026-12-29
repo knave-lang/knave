@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/template_written_with_two_types_lets_its_argument_change.knv
+---
+1
+a

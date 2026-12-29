@@ -1,0 +1,12 @@
+(defstruct (duo 'a 'b)
+  :left (ref 'a str)
+  :right (ref 'b str))
+
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local s (str "a"))
+  (let (g (greeter (:right (assoc (->duo :left "k" :right (as-str (str "zz")))
+                                  :left "l"))))
+    (g)))

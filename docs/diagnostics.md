@@ -52,6 +52,12 @@ help: a function with a similar name exists
 
 **Print a type by its shown name.** A type the compiler prints, in a message, a label, a note, a help or a list of implementors, is `int` or `float`, never `i64` or `f64`. A name the user wrote prints as written: a message that quotes a written `i64` keeps `i64`. Relayed rustc text keeps Rust's spelling.
 
+**Print every type of a message through `TypeDisplay`.** **Print a struct or an enum that the message names on its own through `NameDisplay`, which `TypeDisplay` also uses.** The rule also covers an enum that a message names as the first part of a case, as in `shape/circle`. The rule does not cover the last part of a case alone, such as `circle`. If the help tells the user to write the name as code, print the bare name instead. If a help or an edit gives the user code to write that holds a type, print that type through `TypePaster::paste_as_code`, which prints bare names. If a help names a type that the user writes in a named place, as in ``give it the owned type `point` ``, print that type in the same way. If one message both talks about a type and gives it as code, print it through `SuggestedType`: `shown` is the type that the message talks about, and `written` is the code. `NameDisplay` records the module of each name in the text. `FinishedMessage` reads the title, the labels, the notes and the helps together. It writes the module path before each name that types from different modules share, as in ``expected `map/point`, found `screen/point` ``. It leaves every other name bare.
+
+**If a text that `TypeDisplay` or `NameDisplay` prints goes outside a diagnostic, such as an `infer` text, call that type's `outside_messages`.** Such a text never passes through `FinishedMessage`.
+
+**If a message compares types, print the compared types through `SpelledApart`.** It spells text by its representation where two of them would print alike.
+
 **If a name does not resolve, show at most one suggestion.** The first of these rules that finds a name decides:
 
 1. A `foreign-names` statement of the prelude or the program names the unknown name, as [Foreign names](language/foreign-names.md) says. The help names the languages that use the name, as in ``to build a vector, knave uses `vec`, which Clojure, Common Lisp, Scheme and Racket call `vector` ``.

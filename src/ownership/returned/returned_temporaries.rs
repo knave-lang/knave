@@ -65,7 +65,7 @@ impl<'p> ReturnedTemporaries<'p> {
     }
 
     fn functions_in(&self, definition: &'p TypedDefinition) -> Vec<ReturningFunction<'p>> {
-        let closures = (NestedLambdas::inside(&definition.value, &self.program.template_borrows)
+        let closures = (NestedLambdas::inside(&definition.value, &self.program.templates.borrows)
             .with_owners()
             .into_iter())
         .filter(|(_, owner)| matches!(owner, ParameterOwner::Closure))

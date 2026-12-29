@@ -1,0 +1,27 @@
+(use private_struct_fields/reader_of_its_own origin
+                                             show-all)
+
+(defstruct spot
+  :x int)
+
+(defstruct mark
+  :x int)
+
+(defstruct (cell a)
+  :value a)
+
+(defn x-of (value) (:x value))
+
+(deftrait measured
+  (measure (fn ((ref self)) int))
+
+  (seven (fn ((ref self)) int) 7))
+
+(impl measured (cell a)
+  (measure (self) (x-of (:value self))))
+
+(defn main ()
+  (show-all)
+  (println (x-of (->spot 1))
+           (x-of (->mark 2)))
+  (println (seven (->cell (origin)))))

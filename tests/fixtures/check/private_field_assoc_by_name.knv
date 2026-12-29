@@ -1,0 +1,6 @@
+(use private_struct_fields/point describe origin)
+
+(defn raise (value) (assoc value :y 8))
+
+(defn main ()
+  (describe (raise (origin))))

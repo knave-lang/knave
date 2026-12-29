@@ -10,13 +10,12 @@ use crate::types::bounds::BoundOrigins;
 use crate::types::collected_facts::CollectedFacts;
 use crate::types::collection_assumption::CollectionAssumption;
 use crate::types::copy_requirement::CopyRequirement;
-use crate::types::expected_borrow::ExpectedBorrow;
 use crate::types::field_copies::CopyContext;
 use crate::types::forms::{
     BorrowedItemsExplanations, CalleeParameterFacts, ChangedArguments, CollectionAssumptions,
-    CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues, ExpectedBorrows, FieldMoves,
-    LiteralParameterDefaults, MacroOriginLookups, Obligations, PastedTypes, PlaceReads,
-    PlainTypeDisplays, ProgramRustTypeLookups, SmallCopies, StringViewRules, TypeArguments,
+    CopyDemands, CopyOnlyUnknowns, CopyTypes, CopyValues, FieldMoves, LiteralParameterDefaults,
+    MacroOriginLookups, Obligations, PastedTypes, PlaceReads, PlainTypeDisplays,
+    ProgramRustTypeLookups, SmallCopies, StringViewRules, TypeArguments,
 };
 use crate::types::literal_defaults::LiteralDefault;
 use crate::types::literal_parameters::LiteralParameters;
@@ -80,7 +79,7 @@ impl<C: FactAccess> CollectionAssumptions for C {
     }
 }
 
-impl<C: FactAccess> CopyDemands for C {
+impl<C: FactAccess + SubstitutionAccess> CopyDemands for C {
     fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
         self.collected().literals.copied_again_at(binding)
     }
@@ -171,12 +170,6 @@ impl<C: FactAccess + SubstitutionAccess> FieldMoves for C {
     }
 }
 
-impl<C: FactAccess + SubstitutionAccess> ExpectedBorrows for C {
-    fn fit_borrow(&self, value: TypedExpr, expected: &Type) -> TypedExpr {
-        ExpectedBorrow::new(self.passing_tables(), self.unifier()).fit(value, expected)
-    }
-}
-
 impl<C: FactAccess + SubstitutionAccess> StringViewRules for C {
     fn string_views(&self) -> StringViews<'_> {
         StringViews::new(self.unifier(), self.place_types())
@@ -190,8 +183,8 @@ impl<C: FactAccess> PlainTypeDisplays for C {
 }
 
 impl<C: FactAccess> PastedTypes for C {
-    fn pasted(&self, ty: &Type) -> PastedType {
-        TypePaster::paste(&self.passing_tables().display(), ty)
+    fn pasted_as_code(&self, ty: &Type) -> PastedType {
+        TypePaster::paste_as_code(&self.passing_tables().display(), ty)
     }
 }
 

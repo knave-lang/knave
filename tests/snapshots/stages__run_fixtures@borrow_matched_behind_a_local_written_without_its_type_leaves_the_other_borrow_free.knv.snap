@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_matched_behind_a_local_written_without_its_type_leaves_the_other_borrow_free.knv
+---
+bcb

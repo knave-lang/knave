@@ -1,0 +1,5 @@
+(use passing_module/hidden_call bind-method)
+(use passing_module/shown_x shown)
+
+(defn main ()
+  (println (bind-method shown)))

@@ -5,7 +5,7 @@ use super::update_fix::UpdateFix;
 use crate::source::Span;
 
 pub struct UpdatedValue<'n> {
-    pub taken: &'n [TakenFields<'n>],
+    pub taken: &'n [TakenFields],
     pub span: Span,
     pub fix: &'n UpdateFix,
     pub map: Option<&'n MapField>,

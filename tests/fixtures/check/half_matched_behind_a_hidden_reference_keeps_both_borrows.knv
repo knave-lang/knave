@@ -1,0 +1,34 @@
+(defstruct (boxed a)
+  :inner a)
+
+(def first-given
+  (rust "[{0}, {1}][0]"
+    (where (a) (fn (a a) a))))
+
+(defn through-a-call ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local b (->boxed :inner p))
+  (local r
+    (let-match ((pair half _) (unwrap (some (first-given (:inner b)
+                                                         (:inner b)))))
+      half))
+  (set! y (str "c"))
+  (println r x y))
+
+(defn in-a-nested-pattern ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local b (->boxed :inner p))
+  (local r
+    (match (some (first-given (:inner b) (:inner b)))
+      ((some (pair half _)) half)
+      (none "q")))
+  (set! x (str "c"))
+  (println r x y))
+
+(defn main ()
+  (through-a-call)
+  (in-a-nested-pattern))

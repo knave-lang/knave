@@ -56,7 +56,7 @@ impl<'s, 'a> ImplementorListing<'s, 'a> {
         let groups = groups
             .into_iter()
             .map(|(binding, entries)| ImplementorGroup {
-                constructor: self.sources.bindings.get(binding).name().to_string(),
+                constructor: self.sources.names.show(binding),
                 parameter: self.group_parameter(binding),
                 arguments: entries.into_iter().map(|(_, shown)| shown).collect(),
             })

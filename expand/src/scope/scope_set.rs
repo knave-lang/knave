@@ -500,7 +500,7 @@ mod tests {
     #[test]
     fn a_set_shows_its_scopes() {
         let (set, _) = Scopes::new().set_of(2);
-        assert_eq!(format!("{set:?}"), "{Scope(0), Scope(1)}");
+        assert_eq!(format!("{set:?}"), "{Scope(1), Scope(2)}");
     }
 
     #[test]

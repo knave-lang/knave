@@ -1,0 +1,9 @@
+(use reads_beside_same_named_owners/map summit)
+(use reads_beside_same_named_owners/screen origin)
+
+(defn first-x (places)
+  (str (:x (at places 0))))
+
+(defn main ()
+  (println (first-x (vec (ref (summit)))))
+  (println (first-x (vec (ref (origin))))))

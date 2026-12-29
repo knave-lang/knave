@@ -1,0 +1,20 @@
+(export define-holder label make-inner point)
+
+(defstruct label
+  :text string
+  :x int)
+
+(defstruct point
+  :start label
+  :id int)
+
+(impl destructor point
+  (drop (self) (println "inner")))
+
+(defn make-inner ()
+  (->point :start (->label :text (str "o") :x 1) :id 1))
+
+(defmacro define-holder (name)
+  (template (defstruct (unquote name)
+              :inner point
+              :title string)))

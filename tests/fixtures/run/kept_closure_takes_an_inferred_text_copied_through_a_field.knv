@@ -1,0 +1,24 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(type hello-typed
+  (fn ((ref str)) (fn () unit)))
+
+(defn hello-typed (name)
+  (fn () (println (str "hi " name))))
+
+(defn into-an-inferred-parameter (text)
+  (let (g (hello (:inner (->boxed :inner (at (vec text) 0)))))
+    (g)))
+
+(defn into-a-typed-parameter (text)
+  (let (g (hello-typed (:inner (->boxed :inner (at (vec text) 0)))))
+    (g)))
+
+(defn main ()
+  (local text (str "leaf"))
+  (into-an-inferred-parameter (as-str text))
+  (into-a-typed-parameter (as-str text)))

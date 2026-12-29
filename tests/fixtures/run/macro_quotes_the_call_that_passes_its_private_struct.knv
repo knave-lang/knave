@@ -1,0 +1,3 @@
+(use passing_module/hidden_call quoted-call)
+
+(defn main () (println (quoted-call)))

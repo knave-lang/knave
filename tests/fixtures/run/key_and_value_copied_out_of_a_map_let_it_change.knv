@@ -1,0 +1,10 @@
+(defn main ()
+  (local x (str "a"))
+  (local names
+    (sorted-map (as-str x) (as-str x)))
+  (local key
+    (deref (unwrap (max (keys names)))))
+  (local value
+    (deref (unwrap (max (vals names)))))
+  (set! names (sorted-map))
+  (println key value (len names)))

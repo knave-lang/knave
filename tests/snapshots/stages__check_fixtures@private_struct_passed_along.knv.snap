@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/private_struct_passed_along.knv
+---
+(type twice (fn (point) unit))
+(type main (fn () unit))

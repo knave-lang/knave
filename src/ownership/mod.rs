@@ -66,6 +66,7 @@ mod functions;
 mod gate;
 mod held;
 mod held_closures;
+mod held_parts;
 mod held_view_arguments;
 mod helper_closure;
 mod helper_closures;
@@ -92,9 +93,10 @@ mod lambda_source;
 mod later_change_reads;
 mod lent_borrow_problems;
 mod lent_borrows;
-mod lent_temporary;
+mod lent_temporaries;
 mod lent_text;
 mod lent_text_origin;
+mod loan_slots;
 mod loans;
 mod local_borrows;
 mod map_field;
@@ -124,7 +126,6 @@ mod named_callee;
 mod named_closure;
 mod names;
 mod needs_ownership_problems;
-mod one_lifetime_structs;
 mod operand_types;
 mod outer_captures;
 mod owned_bindings;
@@ -166,7 +167,6 @@ mod received;
 mod recorded_regions;
 mod reference_param_at_value;
 mod refusals;
-mod refused_ownership;
 mod regions;
 mod repeats;
 mod required_kinds;
@@ -197,7 +197,6 @@ mod taken_whole;
 mod takers;
 mod tested_parts;
 mod text;
-mod tied_parts;
 mod trait_slices;
 mod typed_part;
 mod uncoerced_parameters;
@@ -276,13 +275,12 @@ pub use changes::InPlaceChanges;
 pub use copy_bound_generics::CopyBoundGenerics;
 pub use gate::{EnforcedOwnership, OwnershipGate, TextReportOwnership, WaivedOwnership};
 pub use kept_values::KeptValueReports;
-pub use loans::{LabeledSpans, LoanConflicts, LoanFacts};
+pub use loans::{BorrowHoldingTypes, LabeledSpans, LoanConflicts, LoanFacts};
 pub use mutation::ChangedValues;
 pub use part_move_reports::PartMoveReports;
 pub use postponed_errors::PostponedErrors;
 pub use reach_search::ReachSearch;
 use recorded_regions::RecordedRegions;
-pub use refused_ownership::RefusedOwnership;
 pub use signatures::{
     DeclaredSignature, DeclaredSignatures, MethodSignature, OpaqueBorrows, ResultTie,
     SharedLifetimes, UntiedImplementors,
@@ -291,7 +289,7 @@ pub use subtree::Subtree;
 pub use text::TextDecisions;
 use text::TextRewrite;
 pub use update_order::StructUpdateOrder;
-pub use verdict::{OwnershipErrors, OwnershipVerdict};
+pub use verdict::{DecidedErrors, OwnershipErrors, OwnershipVerdict};
 
 pub struct OwnershipChecker;
 
@@ -299,7 +297,7 @@ impl OwnershipChecker {
     pub fn check(
         program: &mut TypedProgram,
         instantiations: &InstantiationReport,
-    ) -> Result<OwnershipVerdict, RefusedOwnership> {
+    ) -> OwnershipVerdict {
         Self::findings(program, instantiations).enforced(program)
     }
 

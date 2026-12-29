@@ -1,0 +1,11 @@
+(export label-last)
+
+(type label-of
+  (where ((a (has :name string)))
+    (fn ((ref a)) string)))
+
+(defn label-of (x)
+  (str "<" (:name x) ">"))
+
+(defn label-last (x)
+  (label-of (:last x)))

@@ -1,0 +1,9 @@
+(use push_target_named_like_the_pushed_item/map ->point)
+(use push_target_named_like_the_pushed_item/screen origin)
+
+(defn add-point! (places)
+  (push! places (->point 1)))
+
+(defn main ()
+  (local place (origin))
+  (add-point! (mut place)))

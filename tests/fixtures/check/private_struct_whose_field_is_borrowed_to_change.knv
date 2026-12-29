@@ -1,0 +1,10 @@
+(use passing_module/borrow_age birthday!)
+
+(defstruct pine
+  :name string
+  :age int)
+
+(defn main ()
+  (let (p (->pine (str "p") 1))
+    (birthday! p)
+    (println (:age p))))

@@ -1,10 +1,11 @@
 use rustc_hash::FxHashSet;
 
+use super::coercions::Coercions;
 use super::macros::MacroFacts;
 use super::runs::CheckWork;
 use super::structural_uses::StructuralUses;
 use super::template_clauses::TemplateClauses;
-use super::templates::TemplateBorrows;
+use super::templates::{TemplateBorrows, TemplateRecords};
 use super::type_text::TypeTexts;
 use super::typed::ClosureType;
 use crate::core::BindingId;
@@ -15,10 +16,10 @@ pub(super) struct TypingRecords {
     pub(super) type_texts: TypeTexts,
     pub(super) holds_infer_forms: bool,
     pub(super) macros: MacroFacts,
+    pub(super) coercions: Coercions,
     pub(super) unnameable_types: Diagnostics,
     pub(super) structural_uses: StructuralUses,
-    pub(super) template_borrows: TemplateBorrows,
-    pub(super) template_clauses: TemplateClauses,
+    pub(super) templates: TemplateRecords,
     pub(super) changed_structs: FxHashSet<BindingId>,
     pub(super) checking: CheckWork,
 }
@@ -30,10 +31,13 @@ impl TypingRecords {
             type_texts: TypeTexts::default(),
             holds_infer_forms: false,
             macros: MacroFacts::default(),
+            coercions: Coercions::default(),
             unnameable_types: Diagnostics::default(),
             structural_uses: StructuralUses::default(),
-            template_borrows,
-            template_clauses: TemplateClauses::default(),
+            templates: TemplateRecords {
+                borrows: template_borrows,
+                clauses: TemplateClauses::default(),
+            },
             changed_structs: FxHashSet::default(),
             checking: CheckWork::default(),
         }

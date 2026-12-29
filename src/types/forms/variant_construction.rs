@@ -31,7 +31,7 @@ impl<'e> VariantConstruction<'e> {
     ) -> Result<(), Diagnostic> {
         match self.keyword_on_value_payload(context, site) {
             Some(label) => Err(TypeProblems::label_on_positional_payload(
-                &context.binding_name(self.binding),
+                &context.owner_name(self.binding),
                 label,
                 site.info.arity,
             )),
@@ -137,7 +137,7 @@ mod tests {
     use crate::types::forms::{
         Bindings, ExpectedChildTyping, ExpressionForm, ShallowResolution, VariantSites,
     };
-    use crate::types::problems::TypeProblems;
+    use crate::types::problems::{OwnerName, TypeProblems};
     use crate::types::ty::{GenericId, Type, TypeVar};
     use crate::types::typed::{TryErrorConversion, TypedExpr, TypedExprKind};
     use crate::types::variant_site::VariantSite;
@@ -291,6 +291,14 @@ mod tests {
             Self::NAME.to_string()
         }
 
+        fn shown_name(&self, binding: BindingId) -> String {
+            self.binding_name(binding)
+        }
+
+        fn owner_name(&self, binding: BindingId) -> OwnerName {
+            OwnerName::unqualified(&self.binding_name(binding))
+        }
+
         fn binding_kind(&self, _binding: BindingId) -> BindingKind {
             BindingKind::Local
         }
@@ -388,7 +396,7 @@ mod tests {
     #[test]
     fn a_keyword_on_a_value_payload_gets_the_by_position_help() {
         let refusal = TypeProblems::label_on_positional_payload(
-            VariantFixture::NAME,
+            &OwnerName::unqualified(VariantFixture::NAME),
             &VariantFixture::label(),
             1,
         );

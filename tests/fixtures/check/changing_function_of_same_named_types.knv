@@ -1,0 +1,13 @@
+(use changing_function_of_same_named_types/map summit)
+
+(use changing_function_of_same_named_types/screen origin
+                                                  x-of)
+
+(defn climb! (from marked)
+  (set! from (summit))
+  (println (x-of marked)))
+
+(defn take-both (f here there) (f here there))
+
+(defn main ()
+  (take-both climb! (summit) (origin)))

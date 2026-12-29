@@ -48,7 +48,7 @@ impl TextRewrite {
             arguments.rewrite(&mut definition.value);
             placement.place(&mut definition.value);
         }
-        placement.register(&mut program.template_borrows, types.rust_types());
+        placement.register(&mut program.templates.borrows, types.rust_types());
     }
 
     pub fn viewed_parameter_modes<'m>(

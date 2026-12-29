@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/halves_that_no_type_follows_leave_other_text_free.knv
+---
+bzb
+aabz
+aabz
+az

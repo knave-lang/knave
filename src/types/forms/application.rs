@@ -1,6 +1,6 @@
 use super::{
     ArgumentTyping, BoxCoercion, CalleeFunctions, ChangeNotes, ChildTyping, ExpressionForm,
-    TypeCoercions, TypeFitting, UnknownResolution,
+    FunctionCopying, TypeCoercions, TypeFitting, UnknownResolution,
 };
 use crate::core::{BindingId, Expr};
 use crate::diagnostic::Diagnostic;
@@ -70,6 +70,7 @@ impl<'e> Application<'e> {
 impl<C> ExpressionForm<C> for Application<'_>
 where
     C: ChildTyping
+        + FunctionCopying
         + CalleeFunctions
         + ChangeNotes
         + ArgumentTyping
@@ -85,6 +86,7 @@ where
     ) -> Result<TypedExpr, Diagnostic> {
         let expected = hint.map(|hint| hint.expected);
         let callee = context.type_child(self.callee)?;
+        let callee = context.copy_bound_function(callee);
         let FunctionShape { parameters, result } = self.function_shape(context, &callee)?;
         let coercion = BoxObjectCoercion::between(context, expected, &result);
         if coercion.is_none() {
@@ -176,7 +178,7 @@ mod tests {
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::{
         ArgumentTyping, BoxCoercion, CalleeFunctions, ChangeNotes, ChildTyping, ExpressionForm,
-        TypeCoercions, TypeFitting, UnknownResolution,
+        FunctionCopying, TypeCoercions, TypeFitting, UnknownResolution,
     };
     use crate::types::function_shape::FunctionShape;
     use crate::types::ty::{Type, TypeVar};
@@ -241,6 +243,16 @@ mod tests {
 
         fn unknown() -> Type {
             Type::Var(TypeVar::new(0))
+        }
+    }
+
+    impl FunctionCopying for ApplicationFixture {
+        fn copy_bound_function(&self, value: TypedExpr) -> TypedExpr {
+            value
+        }
+
+        fn binds_function(&self, _value: &TypedExpr) -> bool {
+            false
         }
     }
 

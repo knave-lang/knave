@@ -1,0 +1,102 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(defstruct caller
+  :call (fn ((fn (int) int) int) int))
+
+(deftrait user
+  (use-it
+    (fn (self (fn (int) int)) int)))
+
+(impl user int
+  (use-it (start action)
+    (+ start (action 3))))
+
+(defn double ((x int)) (* x 2))
+
+(type apply-to
+  (fn ((fn (int) int) int) int))
+
+(defn apply-to (action x) (action x))
+
+(type renamed-apply
+  (fn ((fn (int) int) int) int))
+
+(def renamed-apply apply-to)
+
+(type call-signed
+  (fn ((fn ((fn (int) int) int) int)
+       (ref step))
+    int))
+
+(defn call-signed (given chosen)
+  (match chosen
+    ((run key) (given key 7))
+    (idle 0)))
+
+(defn call-given ((given (fn ((fn (int) int) int) int))
+                  (chosen (ref step)))
+  (match chosen
+    ((run key) (given key 1))
+    (idle 0)))
+
+(defn call-field ((held (ref caller))
+                  (chosen (ref step)))
+  (match chosen
+    ((run key) ((:call held) key 2))
+    (idle 0)))
+
+(defn call-local ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (let ((given (fn ((fn (int) int) int) int)) apply-to)
+       (given key 3)))
+    (idle 0)))
+
+(defn call-definition ((chosen (ref step)))
+  (match chosen
+    ((run key) (renamed-apply key 4))
+    (idle 0)))
+
+(defn call-signed-definition ((chosen (ref step)))
+  (match chosen
+    ((run key) (apply-to key 8))
+    (idle 0)))
+
+(defn call-method ((chosen (ref step)))
+  (match chosen
+    ((run key) (use-it 10 key))
+    (idle 0)))
+
+(defn call-literal ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     ((fn ((action (fn (int) int)) (x int))
+        (action x))
+      key 5))
+    (idle 0)))
+
+(defn call-after-a-recur ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (loop ((action (fn (int) int)) double
+            count 1)
+       (if (> count 0)
+         (recur key (- count 1))
+         (action 6))))
+    (idle 0)))
+
+(defn main ()
+  (let (chosen (step/run (fn (x) (+ x 1)))
+        held (->caller :call apply-to))
+    (println (call-given apply-to chosen))
+    (println (call-signed apply-to chosen))
+    (println (call-field held chosen))
+    (println (call-local chosen))
+    (println (call-definition chosen))
+    (println (call-signed-definition chosen))
+    (println (call-method chosen))
+    (println (call-literal chosen))
+    (println (call-after-a-recur chosen))
+    (println (call-given apply-to step/idle))))

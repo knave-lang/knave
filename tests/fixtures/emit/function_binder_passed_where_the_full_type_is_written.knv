@@ -1,0 +1,50 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(defn double ((x int)) (* x 2))
+
+(defn act (kept) (kept 3))
+
+(type call-it (fn ((fn (int) int)) int))
+
+(defn call-it (action) (action 3))
+
+(defn through-an-alias ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (let ((f (fn ((fn (int) int)) int)) act)
+       (f key)))
+    (idle 0)))
+
+(defn through-a-signed-function ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (let ((f (fn ((fn (int) int)) int)) call-it)
+       (f key)))
+    (idle 0)))
+
+(type go
+  (fn ((fn ((fn (int) int)) int) (ref step))
+    int))
+
+(defn go (given chosen)
+  (match chosen
+    ((run key) (given key))
+    (idle 0)))
+
+(type give-back
+  (fn ((ref step)) (fn (int) int)))
+
+(defn give-back (chosen)
+  (match chosen
+    ((run key) key)
+    (idle double)))
+
+(defn main ()
+  (let (chosen (step/run (fn (x) (+ x 1))))
+    (println (through-an-alias chosen))
+    (println (through-a-signed-function chosen))
+    (println (go call-it chosen))
+    (println ((give-back chosen) 3))
+    (println (go call-it step/idle))))

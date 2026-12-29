@@ -8,7 +8,7 @@ use super::forms::{
     PatternMatch, Propagation, Recurrence, Sequence, ShallowResolution, StructConstruction,
     StructUpdate, TypeTextRequest, VariableReference, VariantConstruction,
 };
-use super::problems::{MismatchContext, TypeProblems};
+use super::problems::TypeProblems;
 use super::ty::Type;
 use super::typed::TypedExpr;
 use crate::core::{Control, Expr, ExprKind, Lambda, Leaf, StructExpr};
@@ -86,14 +86,15 @@ impl<'e> FormSelection<'e> {
         lambda: &Lambda,
         shape: &'s Type,
     ) -> Option<ExpectedFunction<'s>> {
-        let context = self.expectation?.context.clone();
+        let expectation = self.expectation?;
         match shape {
             Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
                 Some(ExpectedFunction {
                     parameters,
                     result,
-                    written: matches!(context, MismatchContext::Signature { .. }),
-                    context,
+                    context: expectation.context.clone(),
+                    origin: expectation.origin,
+                    extent_of_parts: expectation.extent_of_parts(),
                 })
             }
             _ => None,
@@ -160,8 +161,7 @@ impl<'e> FormSelection<'e> {
     }
 
     fn hint(&self) -> Option<Expectation<'e>> {
-        self.expectation
-            .map(|expectation| Expectation::plain(expectation.expected))
+        self.expectation.map(Expectation::without_context)
     }
 
     fn type_operation(&self, session: &mut TypingSession<'_>) -> Result<TypedExpr, Diagnostic> {

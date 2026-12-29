@@ -14,6 +14,7 @@ use super::upgrade::UpgradeCommand;
 const DEV_HELP: &str = "Edit the crates that only tests build with";
 
 #[derive(Subcommand)]
+#[command(defer = true)]
 pub enum ProjectCommand {
     #[command(about = "Add a crate to the project's dependencies, at the version Cargo picks")]
     Add {

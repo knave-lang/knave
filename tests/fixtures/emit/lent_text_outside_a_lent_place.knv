@@ -1,0 +1,39 @@
+(def two
+  (rust "vec![{0}, {1}]"
+    (where (a) (fn (a a) (vec a)))))
+
+(def two-with-a-reordered-text
+  (rust "vec![{0}, {1}]"
+    (where (a) (fn (a a) (vec a)))
+    (lent (ref (slice a)) "&[{1}, {0}]")))
+
+(def twice
+  (rust "vec![{0}, {0}]"
+    (where ((a copy)) (fn (a) (vec a)))))
+
+(def twice-with-a-repeated-text
+  (rust "vec![{0}, {0}]"
+    (where ((a copy)) (fn (a) (vec a)))
+    (lent (ref (slice a)) "&[{0}, {0}]")))
+
+(type label (fn (int) (own str)))
+
+(defn label (number) (str "leaf " number))
+
+(type first-word
+  (fn ((ref str)) (ref str)))
+
+(defn first-word (text) (subs text 0 4))
+
+(defn main ()
+  (local n 1)
+  (println (len (two (first-word (ref (label n))) "b")))
+  (println (len (two-with-a-reordered-text (first-word (ref (label n)))
+                                           "b")))
+  (println (len ((rust "vec![{0}, {1}]"
+                   (where (a) (fn (a a) (vec a)))
+                   (lent (ref (slice a)) "&[{1}, {0}]"))
+                 (first-word (ref (label n)))
+                 "b")))
+  (println (len (twice (first-word (ref (label n))))))
+  (println (len (twice-with-a-repeated-text (first-word (ref (label n)))))))

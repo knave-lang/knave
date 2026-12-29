@@ -80,7 +80,7 @@ help: a function with a similar name exists
 | `L03xx` | Macros |
 | `L04xx` | Types |
 | `L05xx` | Ownership |
-| `L06xx` | Emitting and building |
+| `L06xx` | Emitting, building and running in the interpreter |
 | `L07xx` | The project file |
 | `L08xx` | Lints, whatever reports them; the project file's `lints` section sets each lint's level |
 

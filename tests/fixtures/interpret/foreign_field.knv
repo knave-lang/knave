@@ -1,0 +1,2 @@
+(defn main ()
+  (println (first (pair 1 2))))

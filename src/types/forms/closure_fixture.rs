@@ -9,7 +9,7 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::bounds::BoundOrigins;
 use crate::types::copy::copying_use::CopyingUse;
-use crate::types::expectation::Expectation;
+use crate::types::expectation::{Expectation, ExpectedOrigin};
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
     AnnotationLowering, ChildTyping, ClosureResultViewing, CopyDemands, ExpectedChildTyping,
@@ -24,6 +24,7 @@ use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{
     TypedBinder, TypedBlock, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda,
 };
+use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) struct Fit {
     pub(in crate::types) expected: Type,
@@ -38,9 +39,11 @@ pub(in crate::types) struct ClosureFixture {
     pub(in crate::types) copied: Option<BindingId>,
     pub(in crate::types) copies: Vec<Type>,
     pub(in crate::types) bound: Vec<(BindingId, Type)>,
+    pub(in crate::types) written: Vec<(BindingId, WrittenExtent)>,
     pub(in crate::types) fits: Vec<Fit>,
     pub(in crate::types) frames: Vec<RecurTarget>,
     pub(in crate::types) tail: Option<(Type, Option<Span>)>,
+    pub(in crate::types) tail_origin: Option<ExpectedOrigin>,
     pub(in crate::types) views: Vec<(Type, Type)>,
     pub(in crate::types) solved: Option<(Type, Type)>,
     pub(in crate::types) inferring: InferredSpan,
@@ -105,14 +108,31 @@ impl ClosureFixture {
     pub(in crate::types) fn expecting<'a>(
         parameters: &'a [Type],
         result: &'a Type,
-        written: bool,
+        origin: ExpectedOrigin,
     ) -> ExpectedFunction<'a> {
         ExpectedFunction {
             parameters,
             result,
             context: Self::signature(),
-            written,
+            origin,
+            extent_of_parts: WrittenExtent::Whole,
         }
+    }
+
+    pub(in crate::types) fn extent_of_unannotated(origin: ExpectedOrigin) -> WrittenExtent {
+        let mut fixture = Self::default();
+        let parameters = [Self::text()];
+        let result = Self::text();
+        let expected = Self::expecting(&parameters, &result, origin);
+        fixture.type_closure(vec![Self::parameter(Self::FIRST, None)], Some(expected));
+        fixture.written[0].1
+    }
+
+    pub(in crate::types) fn origin_of_tail(origin: ExpectedOrigin) -> Option<ExpectedOrigin> {
+        let mut fixture = Self::default();
+        let result = Self::text();
+        fixture.type_closure(Vec::new(), Some(Self::expecting(&[], &result, origin)));
+        fixture.tail_origin
     }
 
     pub(in crate::types) fn unknown(index: usize) -> Type {
@@ -169,6 +189,7 @@ impl ExpectedChildTyping for ClosureFixture {
         expectation: Expectation,
     ) -> Result<TypedExpr, Diagnostic> {
         self.tail = Some((expectation.expected.clone(), self.inferring.innermost()));
+        self.tail_origin = Some(expectation.origin);
         let mut typed = FormFixtures::typed_leaf(Literal::Bool(true), Self::text());
         typed.span = child.span();
         Ok(typed)
@@ -185,8 +206,9 @@ impl AnnotationLowering for ClosureFixture {
 }
 
 impl LocalScope for ClosureFixture {
-    fn bind_local(&mut self, binding: BindingId, ty: Type) {
+    fn bind_local(&mut self, binding: BindingId, ty: Type, extent: WrittenExtent) {
         self.bound.push((binding, ty));
+        self.written.push((binding, extent));
     }
 }
 

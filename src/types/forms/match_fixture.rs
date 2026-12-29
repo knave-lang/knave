@@ -25,6 +25,7 @@ use crate::types::typed::{
     TypedPatternKind,
 };
 use crate::types::unifier::{Unifier, UnifyError};
+use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) const SHAPE: BindingId = BindingId::from_index(10);
 pub(in crate::types) const COLOR: BindingId = BindingId::from_index(11);
@@ -185,7 +186,7 @@ impl AnnotationLowering for MatchFixture {
 }
 
 impl LocalScope for MatchFixture {
-    fn bind_local(&mut self, _binding: BindingId, _ty: Type) {
+    fn bind_local(&mut self, _binding: BindingId, _ty: Type, _extent: WrittenExtent) {
         panic!("the fixture's arms bind no local")
     }
 }

@@ -1,0 +1,6 @@
+(defn step ((n (ref u8)))
+  (- (deref n) 1))
+
+(defn main ()
+  (println "before")
+  (println (step (ref 0))))

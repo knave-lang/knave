@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_records_keep_field_order.knv
+---
+y
+x
+new x
+base
+new y
+129214
+dot
+circle of 3 at 1
+circle 9 2 4
+square 1 5

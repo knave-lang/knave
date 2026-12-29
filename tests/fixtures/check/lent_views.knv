@@ -1,0 +1,41 @@
+(defstruct point
+  :x int)
+
+(type start (fn () point))
+
+(defn start () (->point 0))
+
+(def copied
+  (rust "std::convert::identity({0})"
+    (fn (point) point)
+    (lent (ref point) "&std::convert::identity({0})")))
+
+(def items
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (vec a)) "&vec![{0}]")))
+
+(def text
+  (rust "String::from({0})"
+    (fn ((ref str)) (own str))
+    (lent (ref str) "{0}")))
+
+(type total
+  (fn ((ref (slice int))) int))
+
+(defn total (values) (len values))
+
+(defn from-open-result ()
+  (total ((rust "vec![{0}]"
+            (fn (int) (vec _))
+            (lent (ref (slice int)) "&[{0}]"))
+          1)))
+
+(defn from-open-view ()
+  (total ((rust "vec![{0}]"
+            (fn (int) (vec int))
+            (lent (ref (slice _)) "&[{0}]"))
+          1)))
+
+(defn main ()
+  (println (:x (copied (start)))))

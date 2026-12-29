@@ -22,6 +22,7 @@ mod constructor_template;
 mod converted_argument;
 mod declared_binder;
 mod declared_locals;
+mod declared_parameters;
 mod declared_payloads;
 mod declared_traits;
 mod destructured_wrapper;
@@ -67,6 +68,7 @@ mod kept_block;
 mod kept_declarations;
 mod lender_lifetimes;
 mod lent_locals;
+mod lent_renderings;
 mod lent_temporaries;
 mod let_annotation;
 mod let_binder;
@@ -141,10 +143,12 @@ mod rust_prelude_methods;
 mod rust_template_local;
 mod scanned_part;
 mod scoped_lifts;
+mod short_circuit;
 mod short_form;
 mod signature_parts;
 mod slice_coercions;
 mod slice_place;
+mod standalone_text;
 mod stored_functions;
 mod structural_impls;
 mod substitution;
@@ -201,7 +205,6 @@ use items::ItemEmitter;
 use panic_hook::PanicHook;
 use panic_span_table::PanicSpanTable;
 use plan::EmitPlan;
-use problems::EmitProblems;
 use unsized_parameters::UnsizedParameters;
 use writer::RustWriter;
 
@@ -238,9 +241,7 @@ pub struct RustEmitter;
 impl RustEmitter {
     #[inline(never)]
     pub fn emit(program: &TypedProgram, entry: Span) -> Result<EmittedCrate, Diagnostics> {
-        if program.ownership.reach.main.is_none() {
-            return Err(Diagnostics::from(EmitProblems::missing_main(entry)));
-        }
+        program.ownership.reach.required_main(entry)?;
         let definitions = DefinitionTable::of(program);
         let plan = EmitPlan::build(program, &program.ownership.reach, definitions)?;
         Self::emit_planned(program, &plan)

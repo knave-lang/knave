@@ -11,13 +11,13 @@ use crate::source::Span;
 use crate::types::access::FormContext;
 use crate::types::expectation::Expectation;
 use crate::types::function_frame::FunctionFrame;
-use crate::types::function_shape::FunctionShape;
 use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
-use crate::types::problems::MismatchContext;
+use crate::types::recur_target::RecurTarget;
 use crate::types::result_span::ResultSpan;
 use crate::types::returned_call::ReturnedCall;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedLambda};
+use crate::types::written_parameters::WrittenExtent;
 use crate::types::{ClosureFacts, ClosureKind};
 
 pub(in crate::types) struct ClosureLiteral<'e> {
@@ -77,15 +77,24 @@ impl ClosureLiteral<'_> {
         let mut params = Vec::new();
         for (position, param) in self.lambda.params.iter().enumerate() {
             let expected = self.expected_parameter(position);
-            params.push(ParameterBinding::new(context).bind(param, expected)?);
+            let extent = self.written_extent_of(param);
+            params.push(ParameterBinding::new(context).bind(param, expected, extent)?);
         }
         Ok(params)
+    }
+
+    fn written_extent_of(&self, param: &Binder) -> WrittenExtent {
+        match (&param.annotation, &self.expected) {
+            (Some(annotation), _) => WrittenExtent::of_text(annotation),
+            (None, Some(expected)) => expected.extent_of_parameters(),
+            (None, None) => WrittenExtent::Nowhere,
+        }
     }
 
     fn expected_parameter(&self, position: usize) -> Option<ExpectedParameter<'_>> {
         let expected = self.expected.as_ref()?;
         let parameter = expected.parameters.get(position)?;
-        Some(if expected.written {
+        Some(if expected.writes_parameters() {
             ExpectedParameter::Written(parameter)
         } else {
             ExpectedParameter::Inferred(parameter)
@@ -99,8 +108,22 @@ impl ClosureLiteral<'_> {
         }
     }
 
-    fn mismatch_context(&self) -> MismatchContext {
-        (self.expected.as_ref()).map_or(MismatchContext::Plain, |expected| expected.context.clone())
+    fn written_parameters(&self) -> Vec<WrittenExtent> {
+        (self.lambda.params.iter())
+            .map(|param| self.written_extent_of(param))
+            .collect()
+    }
+
+    fn expected_tail<'t>(&self, result: &'t Type) -> Expectation<'t> {
+        match &self.expected {
+            Some(expected) => Expectation {
+                expected: result,
+                context: expected.context.clone(),
+                origin: expected.origin.of_result(),
+                extent: expected.extent_of_parts,
+            },
+            None => Expectation::plain(result),
+        }
     }
 
     fn type_body<C>(
@@ -112,21 +135,21 @@ impl ClosureLiteral<'_> {
     where
         C: BodyTyping + TypeFitting + FunctionFrames + ClosureResultViewing + InferredSpanHolder,
     {
-        let frame = FunctionFrame::new(
-            Self::parameter_types(params),
-            result.clone(),
-            ReturnedCall::of(self.lambda),
-        );
+        let target = RecurTarget {
+            parameters: Self::parameter_types(params),
+            written: self.written_parameters(),
+            result: result.clone(),
+        };
+        let frame = FunctionFrame::new(target, ReturnedCall::of(self.lambda));
         let inferred = context.within_frame(frame, |context| {
             InferredSpan::around(context, self.span, |context| {
-                let tail = Expectation::new(result, self.mismatch_context());
+                let tail = self.expected_tail(result);
                 Body::new(&self.lambda.body).type_with(context, Some(tail))
             })
         });
         let (body, found) = inferred?;
         let result_span = ResultSpan::of_block(&body).unwrap_or(self.span);
-        let expectation = Expectation::new(result, self.mismatch_context());
-        context.fit(expectation, &found, result_span)?;
+        context.fit(self.expected_tail(result), &found, result_span)?;
         context.view_closure_result(body, result, &found)
     }
 
@@ -184,13 +207,14 @@ where
         &mut self,
         param: &Binder,
         expected: Option<ExpectedParameter>,
+        extent: WrittenExtent,
     ) -> Result<TypedBinder, Diagnostic> {
         let ty = match (&param.annotation, &expected) {
             (Some(annotation), _) => self.context.lower_annotation(annotation)?,
             (None, Some(expected)) => expected.ty().clone(),
             (None, None) => self.context.fresh(),
         };
-        self.context.bind_local(param.binding, ty.clone());
+        (self.context).bind_local(param.binding, ty.clone(), extent);
         (self.context).require_copy_when_copied(param.binding, &ty);
         let written_by_signature = matches!(
             expected,
@@ -214,15 +238,9 @@ impl<C: FormContext> ClosureArguments for C {
         &mut self,
         lambda: &Lambda,
         span: Span,
-        parameter: &FunctionShape,
+        expected: ExpectedFunction<'_>,
     ) -> Result<TypedExpr, Diagnostic> {
-        let expectation = ExpectedFunction {
-            parameters: &parameter.parameters,
-            result: &parameter.result,
-            context: MismatchContext::Plain,
-            written: true,
-        };
-        ClosureLiteral::new(lambda, span, Some(expectation)).type_against(self, None)
+        ClosureLiteral::new(lambda, span, Some(expected)).type_against(self, None)
     }
 }
 
@@ -230,10 +248,12 @@ impl<C: FormContext> ClosureArguments for C {
 mod tests {
     use crate::core::PrimitiveType;
     use crate::types::ClosureKind;
+    use crate::types::expectation::ExpectedOrigin;
     use crate::types::forms::closure_fixture::ClosureFixture;
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedBinder, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda};
+    use crate::types::written_parameters::WrittenExtent;
     use crate::types::{TypedProgram, TypedSource};
 
     #[test]
@@ -254,7 +274,8 @@ mod tests {
         let mut fixture = ClosureFixture::default();
         let parameters = [ClosureFixture::text(), ClosureFixture::number()];
         let result = ClosureFixture::text();
-        let expected = ClosureFixture::expecting(&parameters, &result, false);
+        let expected =
+            ClosureFixture::expecting(&parameters, &result, ExpectedOrigin::Surroundings);
         let typed = fixture.type_closure(ClosureFixture::unannotated(), Some(expected));
         assert_eq!(ClosureFixture::parameter_types(&typed), parameters.to_vec());
     }
@@ -264,7 +285,8 @@ mod tests {
         let mut fixture = ClosureFixture::default();
         let parameters = [ClosureFixture::text()];
         let result = ClosureFixture::text();
-        let expected = ClosureFixture::expecting(&parameters, &result, false);
+        let expected =
+            ClosureFixture::expecting(&parameters, &result, ExpectedOrigin::Surroundings);
         let written = ClosureFixture::parameter(ClosureFixture::FIRST, Some(PrimitiveType::I64));
         let typed = fixture.type_closure(vec![written], Some(expected));
         assert_eq!(
@@ -278,7 +300,8 @@ mod tests {
         let mut fixture = ClosureFixture::default();
         let parameters = [ClosureFixture::text(), ClosureFixture::number()];
         let result = ClosureFixture::text();
-        let expected = ClosureFixture::expecting(&parameters, &result, false);
+        let expected =
+            ClosureFixture::expecting(&parameters, &result, ExpectedOrigin::Surroundings);
         fixture.type_closure(ClosureFixture::unannotated(), Some(expected));
         assert_eq!(
             fixture.bound,
@@ -297,7 +320,8 @@ mod tests {
         };
         let parameters = [ClosureFixture::text(), ClosureFixture::number()];
         let result = ClosureFixture::text();
-        let expected = ClosureFixture::expecting(&parameters, &result, false);
+        let expected =
+            ClosureFixture::expecting(&parameters, &result, ExpectedOrigin::Surroundings);
         fixture.type_closure(ClosureFixture::unannotated(), Some(expected));
         assert_eq!(fixture.copies, vec![ClosureFixture::number()]);
     }
@@ -307,7 +331,7 @@ mod tests {
         let mut fixture = ClosureFixture::default();
         let parameters = [Type::shared(ClosureFixture::text())];
         let result = ClosureFixture::text();
-        let expected = ClosureFixture::expecting(&parameters, &result, true);
+        let expected = ClosureFixture::expecting(&parameters, &result, ExpectedOrigin::Signature);
         let typed = fixture.type_closure(ClosureFixture::unannotated(), Some(expected));
         let binder = ClosureFixture::binder(&typed);
         assert_eq!((binder.annotated, binder.written_view), (true, true));
@@ -318,7 +342,8 @@ mod tests {
         let mut fixture = ClosureFixture::default();
         let parameters = [Type::shared(ClosureFixture::text())];
         let result = ClosureFixture::text();
-        let expected = ClosureFixture::expecting(&parameters, &result, false);
+        let expected =
+            ClosureFixture::expecting(&parameters, &result, ExpectedOrigin::Surroundings);
         let typed = fixture.type_closure(ClosureFixture::unannotated(), Some(expected));
         let binder = ClosureFixture::binder(&typed);
         assert_eq!((binder.annotated, binder.written_view), (false, false));
@@ -329,7 +354,7 @@ mod tests {
         let mut fixture = ClosureFixture::default();
         let parameters = [ClosureFixture::unknown(0)];
         let result = ClosureFixture::text();
-        let expected = ClosureFixture::expecting(&parameters, &result, true);
+        let expected = ClosureFixture::expecting(&parameters, &result, ExpectedOrigin::Signature);
         let typed = fixture.type_closure(ClosureFixture::unannotated(), Some(expected));
         assert!(!ClosureFixture::binder(&typed).annotated);
     }
@@ -343,7 +368,7 @@ mod tests {
         };
         let parameters = [unknown];
         let result = ClosureFixture::text();
-        let expected = ClosureFixture::expecting(&parameters, &result, true);
+        let expected = ClosureFixture::expecting(&parameters, &result, ExpectedOrigin::Signature);
         let typed = fixture.type_closure(ClosureFixture::unannotated(), Some(expected));
         assert!(ClosureFixture::binder(&typed).annotated);
     }
@@ -357,11 +382,47 @@ mod tests {
     }
 
     #[test]
+    fn only_a_signature_writes_the_extent_of_an_unannotated_parameter() {
+        let extents = [
+            ExpectedOrigin::Signature,
+            ExpectedOrigin::CalleeParameter,
+            ExpectedOrigin::Surroundings,
+        ]
+        .map(ClosureFixture::extent_of_unannotated);
+        assert_eq!(
+            extents,
+            [
+                WrittenExtent::Whole,
+                WrittenExtent::Nowhere,
+                WrittenExtent::Nowhere
+            ]
+        );
+    }
+
+    #[test]
+    fn an_annotation_writes_the_extent_of_its_parameter() {
+        let mut fixture = ClosureFixture::default();
+        let written = ClosureFixture::parameter(ClosureFixture::FIRST, Some(PrimitiveType::I64));
+        fixture.type_closure(vec![written], None);
+        let extent = (ClosureFixture::FIRST, WrittenExtent::Whole);
+        assert_eq!(fixture.written, [extent]);
+        assert_eq!(fixture.frames[0].written, [WrittenExtent::Whole]);
+    }
+
+    #[test]
+    fn an_unexpected_closure_writes_no_unannotated_parameter() {
+        let mut fixture = ClosureFixture::default();
+        fixture.type_closure(ClosureFixture::unannotated(), None);
+        assert_eq!(fixture.frames[0].written, [WrittenExtent::Nowhere; 2]);
+    }
+
+    #[test]
     fn the_body_is_typed_in_a_frame_of_the_parameters_and_result() {
         let mut fixture = ClosureFixture::default();
         let parameters = [ClosureFixture::text(), ClosureFixture::number()];
         let result = ClosureFixture::number();
-        let expected = ClosureFixture::expecting(&parameters, &result, false);
+        let expected =
+            ClosureFixture::expecting(&parameters, &result, ExpectedOrigin::Surroundings);
         fixture.type_closure(ClosureFixture::unannotated(), Some(expected));
         let frame = &fixture.frames[0];
         assert_eq!(
@@ -375,7 +436,8 @@ mod tests {
         let mut fixture = ClosureFixture::default();
         let parameters = [ClosureFixture::text()];
         let result = ClosureFixture::number();
-        let expected = ClosureFixture::expecting(&parameters, &result, false);
+        let expected =
+            ClosureFixture::expecting(&parameters, &result, ExpectedOrigin::Surroundings);
         fixture.type_closure(
             vec![ClosureFixture::parameter(ClosureFixture::FIRST, None)],
             Some(expected),
@@ -388,11 +450,25 @@ mod tests {
     }
 
     #[test]
+    fn only_the_tail_of_a_signed_closure_is_signed() {
+        let origins = [ExpectedOrigin::Signature, ExpectedOrigin::CalleeParameter]
+            .map(ClosureFixture::origin_of_tail);
+        assert_eq!(
+            origins,
+            [
+                Some(ExpectedOrigin::Signature),
+                Some(ExpectedOrigin::Surroundings)
+            ]
+        );
+    }
+
+    #[test]
     fn the_tail_is_fitted_to_the_result_in_the_expected_context() {
         let mut fixture = ClosureFixture::default();
         let parameters = [ClosureFixture::text()];
         let result = ClosureFixture::number();
-        let expected = ClosureFixture::expecting(&parameters, &result, false);
+        let expected =
+            ClosureFixture::expecting(&parameters, &result, ExpectedOrigin::Surroundings);
         fixture.type_closure(
             vec![ClosureFixture::parameter(ClosureFixture::FIRST, None)],
             Some(expected),

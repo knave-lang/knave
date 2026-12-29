@@ -2,22 +2,48 @@ use rustc_hash::FxHashMap;
 
 use crate::core::BindingId;
 
+mod written_extent;
+mod written_parameter;
+mod written_parts;
+pub(super) use written_extent::WrittenExtent;
+pub(super) use written_parameter::WrittenParameter;
+pub(super) use written_parts::WrittenParts;
+
 #[derive(Default)]
 pub(super) struct WrittenParameters {
-    written: FxHashMap<BindingId, Vec<bool>>,
+    written: FxHashMap<BindingId, Vec<Option<WrittenParameter>>>,
+    values: FxHashMap<BindingId, WrittenExtent>,
 }
 
 impl WrittenParameters {
-    pub(super) fn record(&mut self, binding: BindingId, written: Vec<bool>) {
+    pub(super) fn record(&mut self, binding: BindingId, written: Vec<Option<WrittenParameter>>) {
         self.written.insert(binding, written);
+    }
+
+    pub(super) fn record_value(&mut self, binding: BindingId, written: WrittenExtent) {
+        self.values.insert(binding, written);
     }
 
     pub(super) fn written_at(&self, callee: BindingId, position: usize) -> bool {
         self.written
             .get(&callee)
             .and_then(|written| written.get(position))
-            .copied()
-            .unwrap_or(true)
+            .is_none_or(Option::is_some)
+    }
+
+    pub(super) fn annotates_function_at(&self, callee: BindingId, position: usize) -> bool {
+        self.written
+            .get(&callee)
+            .and_then(|written| written.get(position).copied().flatten())
+            .is_some_and(WrittenParameter::is_annotated_as_function)
+    }
+
+    pub(super) fn extent_at(&self, callee: BindingId, position: usize) -> WrittenExtent {
+        if let Some(written) = self.written.get(&callee) {
+            let written = written.get(position).copied().flatten();
+            return written.map_or(WrittenExtent::Nowhere, WrittenParameter::extent);
+        }
+        (self.values.get(&callee).copied()).unwrap_or(WrittenExtent::Nowhere)
     }
 
     pub(super) fn written_parameter_count(&self, callee: BindingId) -> usize {
@@ -29,18 +55,22 @@ impl WrittenParameters {
 mod tests {
     use super::WrittenParameters;
     use crate::core::BindingId;
+    use crate::types::written_parameters::{WrittenExtent, WrittenParameter};
 
     struct WrittenFixture;
 
     impl WrittenFixture {
         const PICK: BindingId = BindingId::from_index(0);
         const SUM: BindingId = BindingId::from_index(1);
+        const VALUE: BindingId = BindingId::from_index(2);
         const WRITTEN: usize = 0;
         const UNWRITTEN: usize = 1;
 
         fn parameters() -> WrittenParameters {
             let mut parameters = WrittenParameters::default();
-            parameters.record(Self::PICK, vec![true, false]);
+            let written = WrittenParameter::signed(WrittenExtent::Whole);
+            parameters.record(Self::PICK, vec![Some(written), None]);
+            parameters.record_value(Self::VALUE, WrittenExtent::Whole);
             parameters
         }
     }
@@ -73,5 +103,26 @@ mod tests {
     fn a_function_with_no_recorded_parameters_counts_none() {
         let parameters = WrittenFixture::parameters();
         assert_eq!(parameters.written_parameter_count(WrittenFixture::SUM), 0);
+    }
+
+    #[test]
+    fn an_unwritten_parameter_has_no_written_extent() {
+        let extent =
+            WrittenFixture::parameters().extent_at(WrittenFixture::PICK, WrittenFixture::UNWRITTEN);
+        assert_eq!(extent, WrittenExtent::Nowhere);
+    }
+
+    #[test]
+    fn a_value_with_a_signature_has_the_extent_of_that_text() {
+        let extent =
+            WrittenFixture::parameters().extent_at(WrittenFixture::VALUE, WrittenFixture::WRITTEN);
+        assert_eq!(extent, WrittenExtent::Whole);
+    }
+
+    #[test]
+    fn a_function_with_no_recorded_type_writes_no_parameter() {
+        let extent =
+            WrittenFixture::parameters().extent_at(WrittenFixture::SUM, WrittenFixture::WRITTEN);
+        assert_eq!(extent, WrittenExtent::Nowhere);
     }
 }

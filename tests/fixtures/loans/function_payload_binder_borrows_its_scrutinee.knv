@@ -1,0 +1,12 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(defn main ()
+  (let (chosen (step/run (fn (x) (+ x 1))))
+    (match (ref chosen)
+      ((run action)
+       (do
+         (set! chosen step/idle)
+         (println (action 5))))
+      (idle (println "idle")))))

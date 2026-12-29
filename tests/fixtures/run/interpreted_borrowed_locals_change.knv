@@ -1,0 +1,13 @@
+(defn main ()
+  (local a 1)
+  (local b 10)
+  (let (r (mut a))
+    (set! r (+ (deref r) 1))
+    (set! r (+ (deref r) 1)))
+  (println a b)
+  (local bumped
+    (fn ((n (mut int)))
+      (set! n (+ (deref n) 1))
+      (deref n)))
+  (println (bumped (mut b)))
+  (println b))

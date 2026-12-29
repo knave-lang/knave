@@ -10,6 +10,7 @@ use super::borrow_prefix::BorrowPrefix;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
 use super::declared_binder::DeclaredBinder;
+use super::declared_parameters::DeclaredParameters;
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
@@ -22,6 +23,7 @@ use super::function_borrow::FunctionBorrow;
 use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
 use super::item_store::ItemStore;
+use super::lent_renderings::LentRenderings;
 use super::let_annotation::LetAnnotation;
 use super::lifted_statement_writer::LiftedStatementWriter;
 use super::locals::LocalNames;
@@ -43,6 +45,7 @@ use super::prologue::Prologue;
 use super::received_copy::ReceivedCopy;
 use super::result_parameters::ResultParameters;
 use super::scoped_lifts::ScopedLifts;
+use super::short_circuit::ShortCircuit;
 use super::stored_functions::StoredFunctions;
 use super::template::Template;
 use super::template::type_names::TypeNames;
@@ -134,7 +137,7 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
     }
 }
 
-impl TraitCallWriter for ExpressionEmitter<'_> {
+impl<'a> TraitCallWriter<'a> for ExpressionEmitter<'a> {
     fn indexes_in_place(&self, value: &TypedExpr) -> bool {
         self.is_borrowed_index_call(value)
     }
@@ -150,6 +153,21 @@ impl TraitCallWriter for ExpressionEmitter<'_> {
         role: ArgumentRole,
     ) -> Code {
         self.argument(argument, context, role)
+    }
+
+    fn lent_argument<'t>(
+        &mut self,
+        argument: &TypedArgument,
+        parameter: &dyn Fn(DeclaredParameters<'a>) -> Option<&'t Type>,
+    ) -> Option<Code> {
+        let (template, form) =
+            LentRenderings::new(self.program, self.plan).at(argument, parameter)?;
+        let span = form.span;
+        let code = match PassedCall::of(form) {
+            Some(call) => self.rust_call(call.callee, &template, call.arguments, span),
+            None => self.rust_value(&template, &form.ty, self.callee_type_arguments(form), span),
+        };
+        Some(code.spanned(span))
     }
 }
 
@@ -1408,8 +1426,7 @@ impl<'a> ExpressionEmitter<'a> {
     fn call(&mut self, call: PassedCall, span: Span) -> Code {
         let PassedCall { callee, arguments } = call;
         let templates = self.called_templates();
-        let form = (self.definition_locals).call_form(call, |callee| templates.of(callee));
-        match form {
+        match (self.definition_locals).call_form(call, |callee| templates.of(callee)) {
             CallForm::InlinedLiteral(lambda) => self.inline_call(lambda, arguments),
             CallForm::TraitMethod(method) => {
                 let (program, paths) = (self.program, self.trait_paths());
@@ -1437,7 +1454,7 @@ impl<'a> ExpressionEmitter<'a> {
         arguments: &[TypedArgument],
         span: Span,
     ) -> Code {
-        if Self::is_inline_with_clauses(callee) {
+        if CalledTemplates::is_inline_with_clauses(callee) {
             return self.report_inline_clauses(callee.span);
         }
         super::call_order::CallOrder::of(&template.template, arguments).assert_kept();
@@ -1446,17 +1463,17 @@ impl<'a> ExpressionEmitter<'a> {
         self.template_call(array.as_ref().unwrap_or(template), arguments, types, span)
     }
 
-    fn is_inline_with_clauses(callee: &TypedExpr) -> bool {
-        matches!(&callee.kind, TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.clauses.is_empty())
-    }
-
     fn call_argument(
         &mut self,
         callee: &TypedExpr,
         position: usize,
         argument: &TypedArgument,
     ) -> Code {
-        let role = CoercedParameters::new(self.plan).role(callee, position, argument);
+        if let Some(lent) = self.lent_argument(argument, &|declared| declared.at(callee, position))
+        {
+            return lent;
+        }
+        let role = CoercedParameters::new(self.program, self.plan).role(callee, position, argument);
         let value = self.argument(argument, TypeContext::Known, role);
         match self.definition_locals.borrowed_functions().argument_borrow(
             callee,
@@ -1476,7 +1493,7 @@ impl<'a> ExpressionEmitter<'a> {
             callee.kind,
             TypedExprKind::Struct(TypedStructExpr::Field(..))
         );
-        let callee = self.expr(callee);
+        let callee = self.expr(crate::types::FunctionCopy::called_binder(callee));
         let callee = if callee.is_atomic() && !reads_field {
             callee
         } else {
@@ -2074,7 +2091,7 @@ impl<'a> ExpressionEmitter<'a> {
                     return Vec::new();
                 }
                 let binding = emitter.bind_value_parameter(param);
-                let value = emitter.annotated_binding_value(argument);
+                let value = emitter.annotated_binding_value(&param.ty, argument);
                 let mut statement = vec![
                     Fragment::Newline,
                     Fragment::Text(format!("let {binding} = ")),
@@ -2118,7 +2135,10 @@ impl<'a> ExpressionEmitter<'a> {
         InlinedLambda { parameters, body }
     }
 
-    fn annotated_binding_value(&mut self, argument: &TypedArgument) -> Code {
+    fn annotated_binding_value(&mut self, annotation: &Type, argument: &TypedArgument) -> Code {
+        if let Some(lent) = self.lent_argument(argument, &|_| Some(annotation)) {
+            return lent;
+        }
         let Some(value) = self.bound_value().emitted_alone(&argument.value) else {
             return self.argument(argument, TypeContext::Known, ArgumentRole::Ordinary);
         };
@@ -2145,12 +2165,7 @@ impl<'a> ExpressionEmitter<'a> {
         if Self::is_empty_block(then) && !Self::is_empty_block(otherwise) {
             return self.negated_conditional(test, otherwise);
         }
-        if let Some(operator) = Self::short_circuit_operator(then, otherwise) {
-            let value = if Self::boolean_literal(then) == Some(true) {
-                otherwise
-            } else {
-                then
-            };
+        if let Some(ShortCircuit { operator, value }) = ShortCircuit::of(then, otherwise) {
             return self.short_circuit(operator, test, value);
         }
         let test = self.expr(test).into_head();
@@ -2215,24 +2230,6 @@ impl<'a> ExpressionEmitter<'a> {
             code.parenthesized()
         } else {
             code
-        }
-    }
-
-    fn short_circuit_operator(then: &TypedExpr, otherwise: &TypedExpr) -> Option<RustOperator> {
-        match (
-            Self::boolean_literal(then),
-            Self::boolean_literal(otherwise),
-        ) {
-            (Some(true), None) => Some(RustOperator::or()),
-            (None, Some(false)) => Some(RustOperator::and()),
-            _ => None,
-        }
-    }
-
-    fn boolean_literal(expr: &TypedExpr) -> Option<bool> {
-        match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Bool(value))) => Some(*value),
-            _ => None,
         }
     }
 

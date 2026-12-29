@@ -2,8 +2,8 @@ use rustc_hash::FxHashMap;
 
 use super::held_functions::HeldFunctions;
 use super::let_entries::LetEntries;
+use super::shared_annotations::SharedAnnotations;
 use super::shared_let::SharedLet;
-use super::shared_type::SharedType;
 use super::type_places::TypePlaces;
 use super::written_functions::WrittenFunctions;
 use crate::core::{BindingId, ReferenceKind};
@@ -40,9 +40,9 @@ impl<'a> LetEntrySearch<'a> {
         if !self.lets.is_empty() {
             self.read(definition);
         }
-        let written = SharedType::new(self.program);
+        let annotations = SharedAnnotations::new(self.program);
         (self.lets.iter())
-            .filter_map(|(binding, entries)| Some((*binding, entries.shared_let(&written)?)))
+            .filter_map(|(binding, entries)| Some((*binding, entries.shared_let(&annotations)?)))
             .collect()
     }
 
@@ -52,7 +52,7 @@ impl<'a> LetEntrySearch<'a> {
         }
         if let Some(origin) = self.updated_let(value) {
             self.updated.insert(binder.binding, origin);
-        } else if SharedType::new(self.program).is_writable(&binder.ty)
+        } else if SharedAnnotations::new(self.program).can_annotate(&binder.ty)
             && let Some(held) = self.functions.of(value)
         {
             (self.lets).insert(binder.binding, LetEntries::beginning(&binder.ty, held));
@@ -131,7 +131,7 @@ impl<'a> LetEntrySearch<'a> {
         if let Some(origin) = self.origin(place)
             && let Some(entries) = self.lets.get_mut(&origin)
         {
-            entries.write(held);
+            entries.enter(held);
         }
     }
 }

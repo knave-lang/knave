@@ -19,7 +19,7 @@ impl<'a> TypePlaces<'a> {
         self.holders.payloads(variant)
     }
 
-    pub(super) fn written<'t>(&self, stored: &'t Type, payload: &Type) -> &'t Type {
+    pub(super) fn without_compiler_box<'t>(&self, stored: &'t Type, payload: &Type) -> &'t Type {
         let is_boxed_by_the_compiler = self.program.is_box(stored) && !self.program.is_box(payload);
         match stored {
             Type::Named(_, content) if is_boxed_by_the_compiler => &content[0],

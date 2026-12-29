@@ -71,7 +71,7 @@ impl<'a> WrittenFunctions<'a> {
             (declared.types().iter().zip(payloads)).map(|(part, payload)| {
                 Some(TypePlaces::in_part(
                     &holder,
-                    self.places.written(part, &payload.ty),
+                    self.places.without_compiler_box(part, &payload.ty),
                     self.of(payload)?,
                 ))
             }),

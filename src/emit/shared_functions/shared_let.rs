@@ -4,13 +4,13 @@ use crate::emit::held_closures::HeldClosures;
 use crate::types::Type;
 
 pub(super) struct SharedLet {
-    ty: Type,
+    annotation: Type,
     places: SharedPlaces,
 }
 
 impl SharedLet {
-    pub(super) fn new(ty: Type, places: SharedPlaces) -> Self {
-        Self { ty, places }
+    pub(super) fn new(annotation: Type, places: SharedPlaces) -> Self {
+        Self { annotation, places }
     }
 
     pub(super) fn settled(&self, held: HeldClosures) -> HeldClosures {
@@ -31,11 +31,11 @@ impl SharedLet {
         }
     }
 
-    pub(super) fn written_over(&self, unshared: &Type) -> Type {
-        Self::write(&self.ty, unshared, &self.places)
+    pub(super) fn annotation_over(&self, unshared: &Type) -> Type {
+        Self::lay_over(&self.annotation, unshared, &self.places)
     }
 
-    fn write(shared: &Type, unshared: &Type, places: &SharedPlaces) -> Type {
+    fn lay_over(shared: &Type, unshared: &Type, places: &SharedPlaces) -> Type {
         if places.holds_the_whole() {
             return shared.clone();
         }
@@ -43,7 +43,7 @@ impl SharedLet {
         unshared.map_parts(|part| {
             (shared_parts.next()).map_or_else(
                 || part.clone(),
-                |(position, shared)| Self::write(shared, part, &places.within(position)),
+                |(position, shared)| Self::lay_over(shared, part, &places.within(position)),
             )
         })
     }

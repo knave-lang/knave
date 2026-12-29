@@ -51,8 +51,8 @@ impl HeldFunctions {
         }
     }
 
-    pub(super) fn places_shared_with(&self, written: &Self) -> SharedPlaces {
-        let shared = (written.functions.iter())
+    pub(super) fn places_shared_with(&self, entered: &Self) -> SharedPlaces {
+        let shared = (entered.functions.iter())
             .filter(|held| self.clashes_with(held) && self.begin_as_item(held))
             .map(|held| held.place().to_vec());
         SharedPlaces::new(shared.collect())

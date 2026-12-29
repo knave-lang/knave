@@ -40,7 +40,7 @@ impl SharedLets {
         };
         TypedBinder {
             annotated: true,
-            ty: shared.written_over(&unshared),
+            ty: shared.annotation_over(&unshared),
             ..binder
         }
     }

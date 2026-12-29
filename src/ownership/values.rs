@@ -251,6 +251,9 @@ impl<'a> FunctionValueModes<'a> {
         value: &mut TypedExpr,
         after: &[TypedBodyItem],
     ) -> bool {
+        if value.function_value().is_none() {
+            return false;
+        }
         let place = self.kept.let_place(binder, after);
         if place.keeps_the_function() && self.matcher.can_write_the_type_of(value) {
             self.kept.keep_in(binder.binding);

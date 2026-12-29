@@ -1,6 +1,7 @@
 use super::body_builder::BodyBuilder;
 use super::loan_rules::LoanRules;
 use super::point_id::PointId;
+use super::possible_borrows::PossibleBorrows;
 use super::walked::Walked;
 use crate::types::{Type, TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedStructExpr};
 
@@ -24,8 +25,7 @@ pub trait ExpressionWalk<'w> {
     }
 
     fn may_hold_a_borrow(&self, ty: &Type) -> bool {
-        let rules = self.rules();
-        rules.caution().may_hide_a_borrow(ty) || rules.borrow_holding_types().include(ty)
+        PossibleBorrows::new(self.rules()).may_be_in(ty)
     }
 
     fn place_root(&mut self, place: &'w TypedExpr, at: PointId) -> Walked {

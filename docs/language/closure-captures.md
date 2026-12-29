@@ -8,7 +8,7 @@ A closure that reaches the result of a function or of a closure is a `move` clos
 - It reads a capture from outside that function or closure that is not Copy, directly or through another closure.
 - It changes a local of its returning closure that the returning closure reads after the closure is made. The change and the read can each be direct or through another closure.
 - It reaches the result only through an opaque Rust type with no `yielded` mark, and something else still uses what it captures. That is so in each of these cases:
-  - A borrow of a capture that is not Copy is used after the closure is made, or the closure captures that borrow too. The use can be direct or through any value that holds the borrow, such as another closure, an opaque value or a pipeline.
+  - An earlier form reads a capture that is not Copy, or a part of it, and leaves a result that can hold a borrow and is still in scope. Such a result is a reference, a closure, an opaque value, a pipeline, a name that a pattern binds to a borrowed part, or a value that holds one of these.
   - The call that takes the closure, or a call around it, also takes a borrow of a capture that is not Copy, before or after the closure.
   - Another closure that changes a Copy capture, or any other `mut` borrow of it, is used after the closure is made.
   - It captures a local that it changes or a parameter that the function changes for its caller, and a later use or another closure reads that local or parameter.
@@ -20,7 +20,7 @@ A local that a `set!` changes, or that a call can change, holds each borrow that
 
 The end of the scope of a closure, an opaque value, a value with a destructor or a value of a Rust type without `(drop none)` counts as a use of each borrow that it holds. So does the end of the scope of a value that holds one of these in a part, a field or a payload.
 
-A local holds a value from each write of it, or of a part of it, until a `let` or a call of a function takes the whole value on that path. A move of a part, a pattern and a call of a template end nothing, because a part of the value can stay behind. While a local may hold a value, the end of its scope uses every borrow that the local ever takes.
+A result is in scope until the scope of its local ends, even when its value moves earlier or nothing uses it again. The compiler does not ask whether the result holds a borrow of the capture. It asks only whether the form that made the result, or that stored a value in it, reads the capture, directly or through another such result.
 
 A temporary that a call borrows, or that a `match` takes apart, is in scope until the statement that makes it ends. The text of a template can make a temporary too, so a borrow that a call of a template takes is in use until that same statement ends, whatever the types of the call are.
 

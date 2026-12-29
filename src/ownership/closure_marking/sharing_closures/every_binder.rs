@@ -61,13 +61,13 @@ mod tests {
     }
 
     #[test]
-    fn a_matched_value_without_a_destructor_keeps_no_borrow() {
+    fn a_matched_value_that_holds_a_borrow_keeps_the_closure_borrowing() {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
                 "(let (name (str word)) (match (->glimpse :view (text-of name)) (kept (delay (fn () (len name))))))"
             ),
-            [true]
+            [false]
         );
     }
 }

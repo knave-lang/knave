@@ -1,7 +1,11 @@
 mod capture_taking;
 mod every_binder;
 mod holder_result_ties;
+mod live_results;
+mod read_sources;
+mod result_reads;
 mod sharing_search_caution;
+mod source_search;
 
 use std::rc::Rc;
 
@@ -10,14 +14,15 @@ use rustc_hash::FxHashSet;
 use crate::core::BindingId;
 use crate::ownership::lambda_address::LambdaAddress;
 use crate::ownership::loans::{
-    BodyFacts, BodyWalk, LateDrops, LoanPremises, LoanRules, SharedCaptures, StoredLoans,
-    StoringLocals, TakingClosure,
+    BodyFacts, BodyWalk, LateDrops, LoanPremises, LoanRules, PossibleBorrows, SharedCaptures,
+    StoredLoans, StoringLocals, TakingClosure,
 };
 use crate::types::owners::PlainDrop;
 use crate::types::{TypedLambda, TypedProgram};
 use capture_taking::CaptureTaking;
 use every_binder::EveryBinder;
 use holder_result_ties::HolderResultTies;
+use live_results::LiveResults;
 use sharing_search_caution::SharingSearchCaution;
 
 pub struct SharingClosures {
@@ -70,7 +75,10 @@ impl SharingSearch<'_> {
             storing: StoringLocals::among(&binders, &self.rules),
             drops: LateDrops::among(&binders, &self.plain_drop),
         };
-        self.beside(lambda, &locals)
+        let borrows = PossibleBorrows::new(&self.rules);
+        let mut sharing = self.beside(lambda, &locals);
+        sharing.extend(LiveResults::closures_beside(lambda, &self.taking, borrows));
+        sharing
     }
 
     fn beside(&self, lambda: &TypedLambda, locals: &LocalsOfFunction<'_>) -> Vec<LambdaAddress> {
@@ -125,13 +133,13 @@ mod tests {
     }
 
     #[test]
-    fn a_borrow_used_only_before_the_closure_leaves_it_a_move() {
+    fn a_borrow_used_only_before_the_closure_keeps_it_borrowing() {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
                 "(let (name (str word) view (text-of name)) (println view) (delay (fn () (len name))))"
             ),
-            [true]
+            [false]
         );
     }
 
@@ -191,13 +199,13 @@ mod tests {
     }
 
     #[test]
-    fn a_borrow_of_another_field_leaves_the_closure_a_move() {
+    fn a_borrow_of_another_field_keeps_the_closure_borrowing() {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
                 "(let (c (->car :make (str word) :year 1) year (ref (:year c)) size (delay (fn () (len (:make c))))) (println year) size)"
             ),
-            [true]
+            [false]
         );
     }
 
@@ -312,13 +320,13 @@ mod tests {
     }
 
     #[test]
-    fn a_consumed_opaque_value_keeps_no_borrow() {
+    fn an_opaque_value_that_a_function_took_keeps_the_closure_borrowing() {
         assert_eq!(
             SharingFixture::moves(
                 "(word str)",
                 "(let (name (str word) kept (measuring name) early (dispose kept) size (delay (fn () (len name)))) size)"
             ),
-            [true]
+            [false]
         );
     }
 
@@ -339,17 +347,6 @@ mod tests {
             SharingFixture::moves(
                 "(word str)",
                 "(let (name (str word) size (delay (fn () (len name))) view (as-str name)) (println view) size)"
-            ),
-            [true]
-        );
-    }
-
-    #[test]
-    fn a_borrow_that_nothing_uses_after_the_closure_leaves_it_a_move() {
-        assert_eq!(
-            SharingFixture::moves(
-                "(word str)",
-                "(let (name (str word) view (text-of name) size (delay (fn () (len name)))) size)"
             ),
             [true]
         );
@@ -469,8 +466,8 @@ mod tests {
     fn a_copy_of_a_local_that_an_earlier_closure_still_reads_leaves_the_closure_a_move() {
         assert_eq!(
             SharingFixture::moves(
-                "",
-                "(let (count 0 seen (fn () count) kept (delay (fn () count))) (println (seen)) kept)"
+                "(count int)",
+                "(let (seen (fn () count) kept (delay (fn () count))) (println (seen)) kept)"
             ),
             [false, true]
         );

@@ -1,4 +1,4 @@
-use super::access::PossibleMove;
+use super::access::Move;
 use super::expression_walk::ExpressionWalk;
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
@@ -30,7 +30,7 @@ impl<'m> ArmEntry<'m> {
         let stored = rules.stored_references();
         let bound = walk.builder().join(&[self.value.end]);
         if let Some(place) = self.moved_by(arm, rules) {
-            let access = PlaceAccess::new(place, &PossibleMove, scrutinee.span);
+            let access = PlaceAccess::new(place, &Move, scrutinee.span);
             walk.builder().lender(bound).access(access);
         }
         for binder in arm.pattern.binders() {

@@ -51,6 +51,7 @@ impl SharingFixture {
         (defenum noted-parts (both noted noted))
         (defn dispose (value) (gone value))
         (defn text-of ((text (ref string))) (as-str text))
+        (defn length-of ((text (ref string))) (len text))
         (defn read-cell ((number (ref (cell int)))) (read number))
         (def lend (rust "&*{0}.borrow()" (where ('a) (fn ((ref 'a (cell int))) (ref 'a int)))))
         (defn measuring (name) (delay (fn () (len name))))

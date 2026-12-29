@@ -34,10 +34,6 @@ impl ReceivingCall {
         self.points.begun < point && point < self.points.made
     }
 
-    pub fn is_template_call(&self) -> bool {
-        self.temporary_scope.is_some()
-    }
-
     pub fn temporary_scope(&self) -> Option<&TemporaryScope> {
         self.temporary_scope.as_ref()
     }

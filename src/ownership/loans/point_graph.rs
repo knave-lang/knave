@@ -45,20 +45,18 @@ impl PointGraph {
     }
 
     pub fn reachable_from(&self, start: PointId) -> FxHashSet<PointId> {
-        let mut reached = self.reached_after([start], |_| false);
+        let mut reached = self.reached_after(start, |_| false);
         reached.insert(start);
         reached
     }
 
     pub fn reached_after(
         &self,
-        starts: impl IntoIterator<Item = PointId>,
+        start: PointId,
         stops_at: impl Fn(PointId) -> bool,
     ) -> FxHashSet<PointId> {
         let mut reached = FxHashSet::default();
-        let mut pending: Vec<PointId> = (starts.into_iter())
-            .flat_map(|start| self.facts(start).successors())
-            .collect();
+        let mut pending: Vec<PointId> = self.facts(start).successors().collect();
         while let Some(point) = pending.pop() {
             if !stops_at(point) && reached.insert(point) {
                 pending.extend(self.facts(point).successors());

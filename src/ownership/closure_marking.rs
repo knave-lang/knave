@@ -1,8 +1,8 @@
 mod closure_marks;
 #[cfg(test)]
-mod holder_tests;
-#[cfg(test)]
 mod lent_field_tests;
+#[cfg(test)]
+mod live_result_tests;
 mod sharing_closures;
 #[cfg(test)]
 mod sharing_fixture;
@@ -442,39 +442,6 @@ mod tests {
             SharingFixture::moves(
                 "(word str)",
                 "(let (name (str word) size (delay (fn () (len name)))) (println (size-of-tag (->tag :view (as-str name)))) size)"
-            ),
-            [true]
-        );
-    }
-
-    #[test]
-    fn a_borrowed_local_that_moves_before_the_closure_leaves_it_a_move() {
-        assert_eq!(
-            SharingFixture::moves(
-                "(word str)",
-                "(let (name (str word) kept (->noted :view (text-of name) :note (str word)) seen (ref kept)) (println (:note seen)) (dispose kept) (delay (fn () (len name))))"
-            ),
-            [true]
-        );
-    }
-
-    #[test]
-    fn a_matched_local_that_moves_before_the_closure_leaves_it_a_move() {
-        assert_eq!(
-            SharingFixture::moves(
-                "(word str)",
-                "(let (name (str word) kept (some (->noted :view (text-of name) :note (str word)))) (match kept ((some _) (do (dispose kept) (delay (fn () (len name))))) (none (delay (fn () 0)))))"
-            ),
-            [true, true]
-        );
-    }
-
-    #[test]
-    fn a_matched_name_that_moves_before_the_closure_leaves_it_a_move() {
-        assert_eq!(
-            SharingFixture::moves(
-                "(word str)",
-                "(let (name (str word)) (match (some (->noted :view (text-of name) :note (str word))) (kept (do (dispose kept) (delay (fn () (len name)))))))"
             ),
             [true]
         );

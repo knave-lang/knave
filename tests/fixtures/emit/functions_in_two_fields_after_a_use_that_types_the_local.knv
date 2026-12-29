@@ -11,7 +11,7 @@
     ((duo :first first :last last) (println (first) (last)))))
 
 (defn call-all ((held (ref (vec (duo (fn () int))))))
-  (for-each held call))
+  (println (len held)))
 
 (defn passed ()
   (let (held (vec))

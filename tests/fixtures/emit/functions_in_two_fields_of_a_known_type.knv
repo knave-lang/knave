@@ -42,7 +42,7 @@
   (println (:first (->duo 1 2))
            (:lead (->crew 1 (vec 2))))
   (call (->duo seven eight))
-  (call (ref stored))
+  (let (held (ref stored)) (call held))
   (match (made)
     ((duo :first first :last last) (println (first) (last))))
   (call (->duo seven seven))

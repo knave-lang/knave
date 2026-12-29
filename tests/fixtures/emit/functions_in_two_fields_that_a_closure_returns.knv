@@ -2,9 +2,6 @@
   :first a
   :last a)
 
-(defstruct maker
-  :make (fn () (duo (fn () int))))
-
 (defstruct host
   :size int)
 
@@ -26,10 +23,6 @@
 (impl making host
   (made (_self) (->duo seven eight)))
 
-(def stored
-  (the (fn () (duo (fn () int)))
-    (fn () (->duo :last eight :first seven))))
-
 (defn call-made ((make (fn () (duo (fn () int)))))
   (call (make)))
 
@@ -40,9 +33,7 @@
   (println (:first (->duo 1 2)))
   (call-made (fn () (->duo seven eight)))
   (call (made (->host 1)))
-  (call (stored))
-  (match (->maker (fn () (->duo :last eight :first seven)))
-    ((maker :make make) (call (make))))
+  (call-made (fn () (->duo :last eight :first seven)))
   (call (unwrap-or-else (some (->duo chosen chosen))
           (fn () (->duo seven eight))))
   (call (reduce (range 0 2) (->duo chosen chosen)

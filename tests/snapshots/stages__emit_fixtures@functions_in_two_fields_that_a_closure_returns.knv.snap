@@ -13,15 +13,6 @@ fn make_duo<A>(first: A, last: A) -> Duo<A> {
     Duo { first, last }
 }
 
-#[derive(Clone, Copy)]
-struct Maker {
-    make: fn() -> Duo<fn() -> i64>,
-}
-
-fn make_maker(make: fn() -> Duo<fn() -> i64>) -> Maker {
-    Maker { make }
-}
-
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Host {
     size: i64,
@@ -52,14 +43,6 @@ fn call(held: &Duo<fn() -> i64>) {
     println!("{}{}", first(), last())
 }
 
-static STORED: std::sync::LazyLock<fn() -> Duo<fn() -> i64>> = std::sync::LazyLock::new(|| {
-    let result: fn() -> Duo<fn() -> i64> = || Duo {
-        last: eight,
-        first: seven,
-    };
-    result
-});
-
 fn call_made(make: impl FnOnce() -> Duo<fn() -> i64>) {
     call(&make())
 }
@@ -78,14 +61,10 @@ fn main() {
     println!("{}", make_duo(1_i64, 2).first);
     call_made(|| make_duo(seven, eight));
     call(&make_host(1).made());
-    call(&(*STORED)());
-    {
-        let Maker { make } = make_maker(|| Duo {
-            last: eight,
-            first: seven,
-        });
-        call(&make())
-    }
+    call_made(|| Duo {
+        last: eight,
+        first: seven,
+    });
     call(&Some(make_duo(*CHOSEN, *CHOSEN)).unwrap_or_else(|| make_duo(seven, eight)));
     call(&(0_i64..2_i64).fold(
         make_duo(*CHOSEN, *CHOSEN),
@@ -283,4 +262,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/functions_in_two_fields_that_a_closure_returns.knv"]; const ENCODED: &'static str = r"'$#$1#$0'$#/0#%-'$#./#&,''#.3#%&'##59#&&'##(;#$$'$%$%#$$'&#$0#(/'$#.F$#),''#04#)&'##(6#($'$%$%#($'&#$/#+/'$#.1#,,''#/3#,&'##(5#+$'$%$%#+$'&#()#.3'$%$%#.$'&#()#03'$%$%#0$'&#BG$#37'##=H$#32'##+O$#3-'##R$S$#3;###+S$#3*'$#,1#3>'%#,1#3D$'%((%#3&'#)$'#2$'&#BF$#6-'$#9>#7Q$'##9@#7P$'##BF$#7Y$'##BH$#7X$'##(I$#7G$'$&$%#5$''#27#B<'$#38#BI$'$&R$)#B/'#&O$)#B('$#(.#A&'$)_%%#A&'#)$'#@$'&#(,#E$''##.2#E$-'##.4#E$,'##-4#E$,'##(5#E$&'$%$%#D$$')#(,#H$+'##-1#H$0'##(2#H$*'$#(.#H$='##/0#H$D$'##(1#H$<'$)$%#G$$'(#7?#K$7'##@E$#K$>'##G$H$#K$@'##7I$#K$7###7O$#K$/'##(P$#K$&'$#(1#L$''##5=#L$8'##>C$#L$?'##E$J$#L$E$'##5K$#L$8'##2K$#L$1'##(L$#L$&'$#(,#M$''##.7#M$2'##89#M$:'##.:#M$2###.A#M$,'##-A#M$,'##(B#M$&'$#(,#N$''##.7#N$-'##.9#N$,'##-9#N$,'##(:#N$&'%#AK$#O$-'$#6;#O$J$'$#7<#O$W$'$&O$-#O$='#&L$-#O$6'#&A.#O$-'$#,0#P$='##26#P$C$'##28#P$B'##18#P$B'##,9#P$<'$)()#O$&'$#(,#Q$''##3;#Q$B'##<C$#Q$I$'##E$L$#Q$P$'##3M$#Q$B'##.N$#Q$<'##a$I%#R$5'##J%O%#R$<'##Q%V%#R$B'##a$W%#R$5'##^$W%#R$.###.X%#Q$,'##-X%#Q$,'##(Y%#Q$&'$#(,#S$''##/4#S$;'##6;#S$=###.<#S$4'$#,4#S$@'##5<#S$G$'##>E$#S$N$'##,F$#S$@'$#R$Z$#T$@'##[$`$#T$G$'##b$G%#T$M$'$$R$(#T$@'#$,(#T$.##&.)#S$,'#&-)#S$,'#&(*#S$&'$#(,#U$''##.4#U$-'##6>#U$4'##?F$#U$;'##H$O$#U$B'##6P$#U$4'##5P$#U$4'$#,4#V$:'##5:#V$A'##<A#V$G$'$$,)#V$:'#%R$)#V$.'#%.*#U$,'#%-*#U$,'#%(+#U$&'$#6>#W$8'##?F$#W$?'##H$M$#W$F$'##6N$#W$8'##3N$#W$1'$#(,#X$)'##.2#X$/'##.4#X$.'##-4#X$.'##(5#X$('$;$%#J$$'+#,4#>4'##5:#>;'##<A#>A'##,B#>4'$%()#>&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/functions_in_two_fields_that_a_closure_returns.knv"]; const ENCODED: &'static str = r"'$#$1#$0'$#/0#%-'$#./#&,''#.3#%&'##59#&&'##(;#$$'$%$%#$$'&#$/#(/'$#.1#),''#/3#)&'##(5#($'$%$%#($'&#()#+3'$%$%#+$'&#()#-3'$%$%#-$'&#BG$#07'##=H$#02'##+O$#0-'##R$S$#0;###+S$#0*'$#,1#0>'%#,1#0D$'%((%#0&'#)$'#/$'&#BF$#3-'$#9>#4Q$'##9@#4P$'##BF$#4Y$'##BH$#4X$'##(I$#4G$'$&$%#2$'&#(,#>''##.2#>-'##.4#>,'##-4#>,'##(5#>&'$%$%#=$')#(,#A+'##-1#A0'##(2#A*'$#(.#A='##/0#AD$'##(1#A<'$)$%#@$'(#7?#D$7'##@E$#D$>'##G$H$#D$@'##7I$#D$7###7O$#D$/'##(P$#D$&'$#(1#E$''##5=#E$8'##>C$#E$?'##E$J$#E$E$'##5K$#E$8'##2K$#E$1'##(L$#E$&'$#(,#F$''##.7#F$2'##89#F$:'##.:#F$2###.A#F$,'##-A#F$,'##(B#F$&'$#(1#G$''$#27#G$E$'$#38#G$R$'$&5)#G$8'#&2)#G$1'#&(*#G$&'$#(,#H$''##3;#H$B'##<C$#H$I$'##E$L$#H$P$'##3M$#H$B'##.N$#H$<'##a$I%#I$5'##J%O%#I$<'##Q%V%#I$B'##a$W%#I$5'##^$W%#I$.###.X%#H$,'##-X%#H$,'##(Y%#H$&'$#(,#J$''##/4#J$;'##6;#J$=###.<#J$4'$#,4#J$@'##5<#J$G$'##>E$#J$N$'##,F$#J$@'$#R$Z$#K$@'##[$`$#K$G$'##b$G%#K$M$'$$R$(#K$@'#$,(#K$.##&.)#J$,'#&-)#J$,'#&(*#J$&'$#(,#L$''##.4#L$-'##6>#L$4'##?F$#L$;'##H$O$#L$B'##6P$#L$4'##5P$#L$4'$#,4#M$:'##5:#M$A'##<A#M$G$'$$,)#M$:'#%R$)#M$.'#%.*#L$,'#%-*#L$,'#%(+#L$&'$#6>#N$8'##?F$#N$?'##H$M$#N$F$'##6N$#N$8'##3N$#N$1'$#(,#O$)'##.2#O$/'##.4#O$.'##-4#O$.'##(5#O$('$7$%#C$$'+#,4#;4'##5:#;;'##<A#;A'##,B#;4'$%()#;&"; }

@@ -38,8 +38,9 @@
     ((duo :first first :last last) (println (first) (last)))))
 
 (defn typed-by-the-first ()
-  (for-each (vec (->duo seven eight) (->duo eight seven))
-            call)
+  (let (held (vec (->duo seven eight) (->duo eight seven)))
+    (push! held (->duo seven seven))
+    (for-each held call))
   (let (held (vec))
     (push! held (->duo seven eight))
     (push! held (->duo eight seven))

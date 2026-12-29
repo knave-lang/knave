@@ -27,6 +27,8 @@ When a parameter holds a borrow, the `fn` type names no `'static`: two functions
 
 The same rule holds in the type of a struct that shares a type parameter: a parameter of the type `(duo (fn () (ref str)))` emits `Duo<fn() -> &'static str>`.
 
+It also holds in the type of a struct or an enum that holds such a struct at any depth: with `(defstruct (nest a) :in (duo a) :size int)`, `(->nest (->duo yes no) 1)` calls a constructor that returns `Nest<fn() -> &'static str>`.
+
 ## Where no type is written
 
 The emitted Rust holds no cast in each of these cases:
@@ -39,7 +41,7 @@ The emitted Rust holds no cast in each of these cases:
 - A closure that captures a value reaches the parameter.
 - One of the functions returns a function, because Rust has no `fn` type for its hidden result.
 
-The receiver of a Rust method, the base of an `assoc` and an entry of a `hash-map` or a `sorted-map` are places whose type Rust does not know, so `(unwrap (some (->duo seven eight)))` emits `Some(make_duo(seven as fn() -> i64, eight)).unwrap()`.
+The receiver of a Rust method, the base of an `assoc` that writes no function and an entry of a `hash-map` or a `sorted-map` are places whose type Rust does not know, so `(unwrap (some (->duo seven eight)))` emits `Some(make_duo(seven as fn() -> i64, eight)).unwrap()`.
 
 ## The constructor
 
@@ -69,6 +71,14 @@ rustc also refuses these struct values in every place:
 - One of two different functions is a parameter of the enclosing function or the result of a call, because the emitted type is `impl Fn`.
 - One of the functions is a closure that captures a value.
 
+With `(defstruct (solo a) :item a)` and `(defstruct (solos a) :s (solo a) :last a)`, rustc refuses a function inside the constructor of another struct, as in `(->solos (->solo seven) eight)`. It does so if every call of the inner constructor passes a function and the call uses no label, because the emitted result of `->solo` is then `Solo<impl Fn() -> i64>`.
+
+`(->solos (->solo :item seven) eight)` runs, and so does the first program if the file also holds `(->solo 1)`.
+
+rustc also refuses an `assoc` that writes a function, or a value that holds one, into a struct value of functions, as in `(assoc (->duo seven eight) :last seven)`, also when the base is a local.
+
+Such an `assoc` runs where it goes directly to a function or a constructor that names the `fn` type. `(assoc (->duo seven seven) :last seven)` runs too, because one function reaches the parameter.
+
 A function whose body only builds the struct value from its parameters, with a label for each field, is a constructor too: `(defn both (x y) (->duo :first x :last y))` takes two functions, as in `(both seven eight)`.
 
 rustc still refuses two functions that share a place outside one struct value, such as two struct values in one `vec` where only the second one takes a cast.
@@ -76,5 +86,7 @@ rustc still refuses two functions that share a place outside one struct value, s
 rustc also refuses the result of a function where a parameter or a field names the `fn` type, because the emitted result is `impl Fn`: with `(defn made () (->duo seven eight))`, `(made)` does not go to a parameter of the type `(duo (fn () int))`.
 
 The result of a constructor that names the `fn` type itself has the same limit, so `(->options (some seven) (some eight))` does not go to a parameter of the type `(options (fn () int))`.
+
+The constructor of a struct that holds a sharing struct is such a constructor if every call passes functions. rustc then refuses `(->deep (->nest (->duo seven eight) 1) 2)` with `(defstruct (deep a) :nest (nest a) :name int)`, and a call that passes `(->nest (->duo seven eight) 1)` to a function. With `yes` and `no`, both run, because the emitted result names the `fn` type.
 
 rustc also refuses the constructor of `(defstruct job :act (duo (fn () (ref str))))`, because the emitted result `Job<'_>` names a lifetime that no parameter gives. With `(fn () int)` in the field, the constructor runs.

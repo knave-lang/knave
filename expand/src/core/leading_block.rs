@@ -28,13 +28,22 @@ impl LeadingBlock {
             Self::ArmStart | Self::StatementStart if lexeme.starts_a_block_expression() => {
                 Self::Open
             }
-            Self::MacroPath if lexeme == Self::MACRO_MARK => Self::MacroMark,
-            Self::StatementStart | Self::MacroPath => Self::along_a_macro_path(lexeme),
-            Self::MacroMark if lexeme == Self::BLOCK_START => Self::Open,
+            Self::StatementStart | Self::MacroPath | Self::MacroMark => {
+                self.in_a_macro_call(lexeme)
+            }
             Self::Open if trail.follows(Self::BLOCK_END) => Self::after_the_block(lexeme, end),
             Self::FollowedByADot(dot) if lexeme == Self::DOT => Self::ContinuedAt(dot),
-            Self::ArmStart | Self::MacroMark | Self::FollowedByADot(_) => Self::Absent,
+            Self::ArmStart | Self::FollowedByADot(_) => Self::Absent,
             Self::Absent | Self::Open | Self::ContinuedAt(_) => self,
+        }
+    }
+
+    fn in_a_macro_call(self, lexeme: Lexeme<'_>) -> Self {
+        match self {
+            Self::MacroPath if lexeme == Self::MACRO_MARK => Self::MacroMark,
+            Self::MacroMark if lexeme == Self::BLOCK_START => Self::Open,
+            Self::MacroMark => Self::Absent,
+            _ => Self::along_a_macro_path(lexeme),
         }
     }
 

@@ -157,6 +157,7 @@ mod tests {
     impl ChangedPlace {
         const DECLARATIONS: &str = "
             (defstruct (tin a b) :item a :other b)
+            (defenum (duo a b) (both a b) neither)
             (defn same (x) x)
             (defn literal () (pair \"u\" \"v\"))";
 
@@ -168,6 +169,11 @@ mod tests {
         const TIN: Self = Self {
             ty: "(mut (tin (option (ref str)) (option (ref str))))",
             value: "(->tin (some \"a\") (some \"b\"))",
+        };
+
+        const DUO: Self = Self {
+            ty: "(mut (duo (ref str) (ref str)))",
+            value: "(duo/both \"a\" \"b\")",
         };
 
         const TEXT: Self = Self {
@@ -182,7 +188,7 @@ mod tests {
                 (defn go! ((p {ty})) {body})
                 (defn main ()
                   (prn (same 1))
-                  (let (m {value}) (go! m) (prn (:item (->tin 1 2)))))",
+                  (let (m {value}) (go! m) (prn (:item (->tin 1 2))) (prn (duo/both 1 2))))",
                 Self::DECLARATIONS
             ));
             let go = checked.lambda("go!");
@@ -213,6 +219,7 @@ mod tests {
             "(let (x (same (deref p))) (set! p x))",
             "(let (x (deref p)) (set! p (if (= 1 1) x (deref p))))",
             "(loop (x (deref p) n 1) (if (> n 0) (recur x (- n 1)) (set! p x)))",
+            "((fn () (let (x (deref p)) (set! p x))))",
         ]);
     }
 
@@ -229,6 +236,18 @@ mod tests {
             "(let (x (deref p)) (match x ((tin a b) (set! p (->tin a b)))))",
             "(let (x (deref p)) (set! p (assoc x :item (:item x))))",
             "(let (x (:item p)) (match x ((some t) (set! (:item p) (some t))) (none (do))))",
+            "(set! p (->tin :item (:item p) :other (:other p)))",
+        ]);
+        ChangedPlace::DUO.assert_restored_by(&[
+            "(let (x (deref p)) (match x ((both a b) (set! p (duo/both a b))) (_ (do))))",
+        ]);
+    }
+
+    #[test]
+    fn a_part_put_back_through_another_name_rearranges_nothing() {
+        ChangedPlace::TIN.assert_restored_by(&[
+            "(let (x (:item p) other-name p) (set! (:item other-name) x))",
+            "(let (x (:item p) other-name (mut p)) (set! (:item other-name) x))",
         ]);
     }
 
@@ -257,6 +276,11 @@ mod tests {
             "(let (x (deref p)) (set! (:item x) (:other x)) (set! p x))",
             "(let (x (deref p)) (set! p (assoc x :item (:other x))))",
             "(let (x (:other p)) (match x ((some t) (set! (:item p) (some t))) (none (do))))",
+            "(set! p (->tin :item (:item p) :other (:item p)))",
+            "(let (x (->tin (:other p) (:item p))) (set! p (assoc x :item (:item p))))",
+        ]);
+        ChangedPlace::DUO.assert_rearranged_by(&[
+            "(let (x (deref p)) (match x ((both a b) (set! p (duo/both a a))) (_ (do))))",
         ]);
     }
 

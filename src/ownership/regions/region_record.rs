@@ -209,6 +209,39 @@ mod tests {
         }
     }
 
+    struct StoringFixture;
+
+    impl StoringFixture {
+        fn stored_by(function: &str) -> Vec<String> {
+            let checked = CheckedProgram::of(&format!("{function} (defn main () (do))"));
+            let keep = checked.lambda("keep!");
+            let stored = (checked.program().ownership.regions).of(ParameterRole::StoredValue, keep);
+            (checked.parameter_names(keep, &stored).into_iter())
+                .map(str::to_owned)
+                .collect()
+        }
+    }
+
+    #[test]
+    fn a_changed_parameter_does_not_store_its_own_value() {
+        let stored = StoringFixture::stored_by(
+            "(defn keep! ((changed (mut (option (ref str)))) (next (option (ref str))))
+               (set! changed (if (= 1 1) (deref changed) next)))",
+        );
+        assert_eq!(stored, ["next"]);
+    }
+
+    #[test]
+    fn a_value_that_only_a_local_keeps_is_stored() {
+        let stored = StoringFixture::stored_by(
+            "(defn keep! ((text (option (ref str))))
+               (local kept (vec (some \"a\")))
+               (let (same (mut kept)) (set! (at same 0) text))
+               (prn kept))",
+        );
+        assert_eq!(stored, ["text"]);
+    }
+
     #[test]
     fn the_regions_of_sum_do_not_depend_on_whether_sum_is_called_or_passed_as_a_value() {
         let called = SumFixture::of(SumFixture::CALLED);

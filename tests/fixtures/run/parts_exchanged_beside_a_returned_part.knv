@@ -1,0 +1,11 @@
+(defn exchange! ((names (mut (pair (ref str) (ref str)))))
+  (let (former (first names))
+    (set! names (pair (second names) former))
+    former))
+
+(defn main ()
+  (let (city (str "Quebec")
+        river (str "Fraser"))
+    (let (names (pair (as-str city) (as-str river)))
+      (println (exchange! names))
+      (prn names))))

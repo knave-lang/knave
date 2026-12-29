@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/parts_exchanged_beside_a_returned_part.knv
+---
+Quebec
+(pair "Fraser" "Quebec")

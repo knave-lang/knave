@@ -47,20 +47,18 @@ impl<'r> GivenTypes<'r> {
     }
 
     fn with_impls(&self, parameter: GenericId, uses: Vec<SitedUse>) -> Vec<GivenType> {
-        let mut given = self.structs_then_callers_given_to_impl(parameter);
+        let mut given = self.given_to_impl_structs_first(parameter);
         given.extend(uses.iter().map(Self::given_in));
         given
     }
 
-    fn structs_then_callers_given_to_impl(&self, parameter: GenericId) -> Vec<GivenType> {
+    fn given_to_impl_structs_first(&self, parameter: GenericId) -> Vec<GivenType> {
         let definitions = self.report.generic_definitions();
         let given = self.report.impl_arguments().given_to(parameter).iter();
-        let sorted = given
+        let (structs, others): (Vec<_>, Vec<_>) = given
             .map(|given| GivenType::by_caller_over(given, |over| definitions.definition_over(over)))
-            .filter(|given| !matches!(given, GivenType::Other));
-        let (structs, callers): (Vec<_>, Vec<_>) =
-            sorted.partition(|given| matches!(given, GivenType::Struct(..)));
-        structs.into_iter().chain(callers).collect()
+            .partition(|given| matches!(given, GivenType::Struct(..)));
+        structs.into_iter().chain(others).collect()
     }
 
     fn given_in(used: &SitedUse) -> GivenType {

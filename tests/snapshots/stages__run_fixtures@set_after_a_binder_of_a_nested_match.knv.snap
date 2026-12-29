@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/set_after_a_binder_of_a_nested_match.knv
+---
+3
+5
+"seven "

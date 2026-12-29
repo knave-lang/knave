@@ -1,0 +1,30 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/set_beside_a_binder_of_a_nested_match.knv
+---
+error[L0518]: `p` changes while `whole` still borrows it
+ --> check/set_beside_a_binder_of_a_nested_match.knv:6:18
+  |
+5 |   (match (match (if first p p) (inner inner))
+  |                           - `whole` borrows `p` here
+6 |     (whole (set! p q) (look whole))))
+  |                  ^          ----- `whole` is used here, after the change
+  |                  |
+  |                  `p` changes here
+  |
+  = help: finish using `whole` before changing `p`, or copy what you need out of `p` first
+  = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `p` changes while `whole` still borrows it
+  --> check/set_beside_a_binder_of_a_nested_match.knv:10:18
+   |
+ 9 |   (match (match (do p) (inner inner))
+   |                     - `whole` borrows `p` here
+10 |     (whole (set! p q) (look whole))))
+   |                  ^          ----- `whole` is used here, after the change
+   |                  |
+   |                  `p` changes here
+   |
+   = help: finish using `whole` before changing `p`, or copy what you need out of `p` first
+   = note: run `knave doc L0518` for an explanation

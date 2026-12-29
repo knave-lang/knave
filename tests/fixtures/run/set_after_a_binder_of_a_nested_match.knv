@@ -1,0 +1,16 @@
+(defn look (value)
+  (println (len value)))
+
+(defn after-if! (first p q)
+  (match (match (if first p p) (inner inner))
+    (whole (look whole) (set! p q))))
+
+(defn after-do! (p q)
+  (match (match (do p) (inner inner))
+    (whole (look whole) (set! p q))))
+
+(defn main ()
+  (let (name (str "one"))
+    (after-if! true name (str "three"))
+    (after-do! name (str "seven "))
+    (prn name)))

@@ -6,16 +6,19 @@ use crate::types::{Borrow, Type, TypedArgument, TypedExpr, TypedExprKind, TypedL
 pub(super) struct ChangedTails<'r> {
     param_types: &'r FxHashMap<BindingId, Type>,
     copies: &'r FxHashSet<BindingId>,
+    lent: &'r FxHashSet<BindingId>,
 }
 
 impl<'r> ChangedTails<'r> {
     pub(super) fn new(
         param_types: &'r FxHashMap<BindingId, Type>,
         copies: &'r FxHashSet<BindingId>,
+        lent: &'r FxHashSet<BindingId>,
     ) -> Self {
         Self {
             param_types,
             copies,
+            lent,
         }
     }
 
@@ -38,7 +41,7 @@ impl<'r> ChangedTails<'r> {
             TypedExprKind::Control(control) => {
                 (control.tails().into_iter()).all(|tail| self.lends_every_end_of(tail))
             }
-            _ => self.is_shared(value) || self.changed_type_of(value).is_some(),
+            _ => self.is_shared(value) || self.is_changed(value),
         }
     }
 
@@ -47,8 +50,16 @@ impl<'r> ChangedTails<'r> {
             TypedExprKind::Control(control) => {
                 (control.tails().into_iter()).any(|tail| self.changes_an_end_of(tail))
             }
-            _ => self.changed_type_of(value).is_some(),
+            _ => self.is_changed(value),
         }
+    }
+
+    fn is_changed(&self, value: &TypedExpr) -> bool {
+        self.changed_type_of(value).is_some() || self.is_lent(value)
+    }
+
+    fn is_lent(&self, value: &TypedExpr) -> bool {
+        matches!(&value.kind, TypedExprKind::Leaf(TypedLeaf::Local(local)) if self.lent.contains(local))
     }
 
     fn is_shared(&self, value: &TypedExpr) -> bool {

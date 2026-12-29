@@ -18,14 +18,14 @@ impl<'a> SharedAnnotations<'a> {
     fn can_name_functions_of(&self, ty: &Type) -> bool {
         match ty {
             Type::Function(_, parameters, result) => {
-                !result.holds_function() && !(parameters.iter()).any(|part| self.is_borrowing(part))
+                let returns_a_function = result.holds_function();
+                let takes_a_function = parameters.iter().any(Type::holds_function);
+                let takes_a_borrow =
+                    (parameters.iter()).any(|parameter| self.program.type_holds_borrow(parameter));
+                !(returns_a_function || takes_a_function || takes_a_borrow)
             }
             _ => (ty.parts().into_iter()).all(|part| self.can_name_functions_of(part)),
         }
-    }
-
-    fn is_borrowing(&self, parameter: &Type) -> bool {
-        parameter.holds_function() || self.program.type_holds_borrow(parameter)
     }
 
     pub(super) fn annotation_of(&self, ty: &Type) -> Type {

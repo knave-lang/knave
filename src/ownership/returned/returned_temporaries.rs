@@ -6,7 +6,7 @@ use super::nested_lambdas::NestedLambdas;
 use super::returned_calls::ReturnedCalls;
 use super::returned_values::ReturnedValues;
 use super::returned_walk::ReturnedWalk;
-use super::returning_function::{FunctionForm, ReturningFunction};
+use super::returning_function::ReturningFunction;
 use crate::diagnostic::Diagnostics;
 use crate::ownership::dropped_value::DroppedValue;
 use crate::ownership::parameter_owner::ParameterOwner;
@@ -76,12 +76,12 @@ impl<'p> ReturnedTemporaries<'p> {
     }
 
     fn temporaries_lent_directly_by(&self, function: ReturningFunction<'p>) -> Vec<Span> {
-        if function.form != FunctionForm::OneTypeDefinition {
+        if !function.is_a_definition_of_one_type() {
             return Vec::new();
         }
-        (function.lambda.body.tail().into_iter())
+        (function.lambda().body.tail().into_iter())
             .flat_map(|result| {
-                DirectWalk::within(function.lambda, &self.calls, &self.direct)
+                DirectWalk::within(function.lambda(), &self.calls, &self.direct)
                     .temporaries_of(result)
             })
             .map(|temporary| temporary.span)
@@ -89,9 +89,9 @@ impl<'p> ReturnedTemporaries<'p> {
     }
 
     fn temporaries_returned_by(&self, function: ReturningFunction<'p>) -> Vec<Span> {
-        (function.lambda.body.tail().into_iter())
+        (function.lambda().body.tail().into_iter())
             .flat_map(|result| {
-                ReturnedWalk::within(function.lambda, &self.calls, &self.values)
+                ReturnedWalk::within(function.lambda(), &self.calls, &self.values)
                     .temporaries_of(result)
             })
             .map(|temporary| temporary.span)
@@ -146,8 +146,8 @@ mod tests {
             [2, 6].map(|depth| {
                 let source = format!(
                     "(defn tidy (s) (trim s))
-                    (def read-twice
-                      (rust \"{{1}}({{0}}, {{0}})\" (where (a b) (fn (a (fn (a a) b)) b))))
+                    (type read-twice (where ((a copy) b) (fn (a (fn (a a) b)) b)))
+                    (defn read-twice (value read) (read value value))
                     {}
                     (defn main () (println (chosen \"b\" 1)))",
                     function(depth)

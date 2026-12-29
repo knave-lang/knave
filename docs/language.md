@@ -47,6 +47,7 @@ These files hold the current rules of the language and of the Rust it emits, for
 | [loans](language/loans.md) | how long a borrow lasts, and temporaries and `owner` bindings |
 | [moves-and-updates](language/moves-and-updates.md) | moves, field reads, `set!`, `assoc` and `update` |
 | [parameter-modes](language/parameter-modes.md) | whether an unwritten parameter is copied, borrowed, changed or owned, and which types are Copy |
+| [lent-values](language/lent-values.md) | which help a value passed twice to a function value gets: a written borrow or `clone` |
 | [arguments](language/arguments.md) | how a call passes each argument, and in which order |
 | [adjustment](language/adjustment.md) | the borrow, dereference or copy where a value meets an expected type, and bare text |
 | [try](language/try.md) | `try`, `let-try`, `try->` and error conversion |

@@ -32,7 +32,11 @@ where
     ) -> Result<TypedExpr, Diagnostic> {
         let value = context.type_child(self.value)?;
         if context.binds_function(&value) {
-            return Ok(context.copy_bound_function(value));
+            let copy = context.copy_bound_function(value);
+            return Ok(TypedExpr {
+                span: self.span,
+                ..copy
+            });
         }
         let referent = context.fresh();
         context.require_copy(

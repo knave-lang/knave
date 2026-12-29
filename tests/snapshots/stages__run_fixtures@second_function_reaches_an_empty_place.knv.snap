@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_function_reaches_an_empty_place.knv
+---
+2
+true
+8
+2
+2

@@ -4,6 +4,7 @@ use super::held_closures::HeldClosures;
 use super::let_annotation::LetAnnotation;
 use super::let_binder::LetBinder;
 use super::plan::EmitPlan;
+use super::shared_functions::SharedLets;
 use super::written_closures::WrittenClosures;
 use crate::types::{
     TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedMatch,
@@ -15,6 +16,7 @@ pub(super) struct UnnamedClosures<'a> {
     plan: &'a EmitPlan<'a>,
     unsearched: Option<&'a TypedExpr>,
     holds: ClosureHolds<'a>,
+    shared_lets: SharedLets,
 }
 
 impl<'a> UnnamedClosures<'a> {
@@ -24,6 +26,7 @@ impl<'a> UnnamedClosures<'a> {
             plan,
             unsearched: None,
             holds: ClosureHolds::new(program, plan),
+            shared_lets: SharedLets::default(),
         }
     }
 
@@ -39,13 +42,28 @@ impl<'a> UnnamedClosures<'a> {
         if !value.ty.holds_function() {
             return binder;
         }
-        if let Some(definition) = self.unsearched.take() {
-            self.record_locals(definition);
+        self.search_definition();
+        if let Some(shared) = self.shared_lets.annotated(&binder) {
+            return shared;
         }
         TypedBinder {
             ty: WrittenClosures::new(self.holds.of(value.let_block_value().unwrap_or(value)))
                 .in_type(&binder.ty),
             ..binder
+        }
+    }
+
+    pub(super) fn shared(&mut self, binder: &TypedBinder) -> TypedBinder {
+        if binder.ty.holds_function() {
+            self.search_definition();
+        }
+        (self.shared_lets.annotated(binder)).unwrap_or_else(|| binder.clone())
+    }
+
+    fn search_definition(&mut self) {
+        if let Some(definition) = self.unsearched.take() {
+            self.shared_lets = SharedLets::of(self.program, self.plan, definition);
+            self.record_locals(definition);
         }
     }
 
@@ -72,7 +90,8 @@ impl<'a> UnnamedClosures<'a> {
 
     fn of_let(&self, binder: &TypedBinder, value: &TypedExpr) -> HeldClosures {
         let binder = LetBinder::new(self.program, self.plan).annotated(binder, value);
-        if LetAnnotation::new(self.program).is_emitted(&binder) {
+        let is_shared = self.shared_lets.annotated(&binder).is_some();
+        if is_shared || LetAnnotation::new(self.program).is_emitted(&binder) {
             HeldClosures::all(&binder.ty, ClosureHold::Settled)
         } else {
             self.holds.of(value)

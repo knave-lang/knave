@@ -1,0 +1,60 @@
+# Shared functions
+
+In Rust, each named function and each closure has a type of its own. A `fn` type fits every function that has the same parameters and result and captures nothing.
+
+The examples use `(defn seven () 7)`, `(defn eight () 8)` and `(defstruct (shelf a) :item a :size int)`.
+
+## Where the type goes
+
+If `set!`, `push!` or `assoc` puts a second function into a `let`, the emitted `let` names the `fn` type once: `(let (h (vec)) (push! h seven) (push! h eight) ...)` emits `let mut h: Vec<fn() -> i64> = Vec::new();`.
+
+The rule counts the functions of one place. A place is one of these:
+
+- the `let` itself
+- the elements of its `vec`
+- the values of its map
+- one type parameter of its enum or `pair`
+
+The rule covers a function that the source writes directly:
+
+- the name of a `defn` or of a positional constructor
+- a closure that captures nothing
+
+A directly written function stands at the place itself or inside `some`, `vec`, `pair` or an enum payload there.
+
+An `assoc` on a `let` counts for that `let`, also when another `let` binds the result: `(let (h (vec seven) k (assoc h 0 eight)) ...)` puts the type on `h`.
+
+If the result of the function holds a borrow, the type writes `_` for the result and rustc infers it: `let mut name: fn() -> _ = first_name;`.
+
+## Where no type goes
+
+A `let` that only one function reaches gets no type.
+
+A read of the place counts as no function. A read is one of these:
+
+- a `get`
+- a test such as `none?`
+- a call of a function that borrows the place and does not change it
+- a Rust template that takes no other function
+
+A `let` with a written type keeps that type.
+
+A place that starts with two functions side by side in one `vec` gets no type, because rustc gives such a `vec` the `fn` type: `(let (h (vec seven eight)) (push! h nine) ...)` emits `let mut h = vec![seven, eight];`.
+
+If a function that is not written directly reaches the `let`, the `let` gets no type, because the compiler cannot tell that a `fn` type fits.
+
+## What the rule does not cover
+
+rustc reports a second function in each of these cases, unless another part of the program gives the place its `fn` type:
+
+- **A closure that captures**, because it has no `fn` type.
+- **A `hash-map` or a `sorted-map` that starts with items**, as in `(let (h (hash-map "a" seven)) (set! h (assoc h "b" eight)) ...)`, because the type on the `let` does not reach the inserts.
+- **Two functions in the value that starts the `let`**, as in `(vec (some seven) (some eight))` or `(row/two seven eight)`, when no later function reaches the place.
+- **A function that is not written directly, after one that is**, as in `(push! h (some seven))` and then `(push! h (some (if c seven eight)))`. Such a function comes out of an `if`, a `match`, a `do`, a `the`, a call such as `box`, a `def` or another local.
+- **A function in a struct**, as in `(push! h (->shelf seven 1))` and `(push! h (->shelf eight 1))`, or in a field that `set!` replaces.
+- **A function that `insert-at!`, a `defn` or a mutable borrow puts into the place.**
+- **A function with a parameter that the source declares as a borrow**, as in `(defn width ((text (ref str))) (len text))`.
+- **A named function whose parameter the emitted Rust borrows, inside a holder**, as in `(some big?)` with `(defn big? (badge) (> (:size badge) 3))`.
+- **A function that takes or returns a function.**
+- **A function read from a field or an element**, beside a second function in a `vec`, a `hash-map` or a positional constructor, as in `(let (x (->shelf seven 1)) (vec (:item x) eight))`.
+- **An `assoc` on the call of a constructor**, as in `(assoc (->shelf seven 1) :item eight)`.

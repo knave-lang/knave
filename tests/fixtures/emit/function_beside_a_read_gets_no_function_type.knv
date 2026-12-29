@@ -1,0 +1,27 @@
+(defn seven () 7)
+
+(defn in-a-vec ()
+  (let (held (vec))
+    (push! held seven)
+    (match (get held 1)
+      ((some _) (println "held"))
+      (none (println "empty")))))
+
+(defn in-a-map ()
+  (let (held (hash-map))
+    (set! held (assoc held "b" seven))
+    (match (get held "b")
+      ((some _) (println "held"))
+      (none (println "empty")))))
+
+(defn beside-a-template ()
+  (let (held (vec))
+    (push! held seven)
+    (println ((rust "{0}.len()"
+                (fn ((ref (vec (fn () int)))) usize))
+              held))))
+
+(defn main ()
+  (in-a-vec)
+  (in-a-map)
+  (beside-a-template))

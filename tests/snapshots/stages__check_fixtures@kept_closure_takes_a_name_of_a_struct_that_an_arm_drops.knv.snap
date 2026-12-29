@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/kept_closure_takes_a_name_of_a_struct_that_an_arm_drops.knv
+---
+error[L0520]: the result of `hello` keeps a borrow of a temporary
+  --> check/kept_closure_takes_a_name_of_a_struct_that_an_arm_drops.knv:10:58
+   |
+ 4 |   (defn hello (name)
+   |                ---- the returned closure keeps this borrow of `name`
+...
+10 |                                                    (_ (ref (->boxed (as-str
+   |  __________________________________________________________^
+11 | |                                                                     y))))))
+   | |_______________________________________________________________________^ this temporary is dropped at the end of the statement
+   |
+   = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result
+   = note: run `knave doc L0520` for an explanation

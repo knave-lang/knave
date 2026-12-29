@@ -71,7 +71,7 @@ impl<'a> PassedArgument<'a> {
     }
 
     fn type_value<C: ArgumentListTyping>(&self, context: &mut C) -> Result<TypedExpr, Diagnostic> {
-        let expected = self.parameter.clone().without_reference();
+        let expected = self.parameter.referent().clone();
         if context.contains_box_object(&expected) {
             context.type_child_guided_by(self.argument, &Expectation::plain(&expected))
         } else {

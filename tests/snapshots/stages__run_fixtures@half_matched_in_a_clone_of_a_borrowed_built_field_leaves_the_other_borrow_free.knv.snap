@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_matched_in_a_clone_of_a_borrowed_built_field_leaves_the_other_borrow_free.knv
+---
+bcb

@@ -1,0 +1,23 @@
+(type swapped
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (pair (ref 'b str) (ref 'a str)))))
+
+(defn swapped (p)
+  (let-match ((pair a b) p) (pair b a)))
+
+(type second
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'b str))))
+
+(defn second (p)
+  (let-match ((pair a b) p) b))
+
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local r
+    (second (swapped (swapped (pair (as-str x) (as-str y))))))
+  (set! x (str "c"))
+  (println r x y))

@@ -79,7 +79,7 @@ impl<'a> ModeInference<'a> {
             FunctionTable::fixed_mode(slot, &self.copy)
         } else {
             let rebuilt = rebuilt.contains(&slot.binding) && !slot.ty.is_held_as_view();
-            ValueKind::of(slot, &self.copy).starting_mode(rebuilt)
+            ValueKind::of(&slot.ty, &self.copy).starting_mode(rebuilt)
         }
     }
 
@@ -93,7 +93,7 @@ impl<'a> ModeInference<'a> {
             .iter()
             .filter(|slot| slot.inferable && !slot.ty.is_held_as_view())
             .map(|slot| {
-                let kind = ValueKind::of(slot, &self.copy);
+                let kind = ValueKind::of(&slot.ty, &self.copy);
                 (slot.binding, kind.held_as(modes[&slot.binding]))
             })
             .collect();
@@ -127,7 +127,7 @@ impl<'a> ModeInference<'a> {
     fn next_value_mode(&self, slot: &ParamSlot, mode: ParamMode) -> ParamMode {
         let written_through = mode == ParamMode::Mut
             && slot.inferable
-            && ValueKind::of(slot, &self.copy) != ValueKind::Moving;
+            && ValueKind::of(&slot.ty, &self.copy) != ValueKind::Moving;
         if written_through {
             ParamMode::Copy
         } else {

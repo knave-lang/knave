@@ -1,0 +1,14 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn show (items)
+  (fn () (println (len items))))
+
+(defn main ()
+  (local y (str "leaf"))
+  (let (of-the-whole (match (vec (as-str y))
+                       (items (show (ref items))))
+        of-a-field (match (->boxed :inner (vec (as-str y)))
+                     ((boxed :inner items) (show (ref items)))))
+    (of-the-whole)
+    (of-a-field)))

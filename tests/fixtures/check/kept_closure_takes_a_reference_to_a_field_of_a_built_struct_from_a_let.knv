@@ -1,0 +1,11 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn hello (name) (fn () name))
+
+(defn main ()
+  (local y "b")
+  (local greet
+    (hello (let (inner (ref (:inner (->boxed y))))
+             inner)))
+  (println (greet)))

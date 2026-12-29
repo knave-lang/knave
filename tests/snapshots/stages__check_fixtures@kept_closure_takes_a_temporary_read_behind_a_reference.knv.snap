@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/kept_closure_takes_a_temporary_read_behind_a_reference.knv
+---
+error[L0520]: the result of `hello` keeps a borrow of a temporary
+ --> check/kept_closure_takes_a_temporary_read_behind_a_reference.knv:5:56
+  |
+1 | (defn hello (name)
+  |              ---- the returned closure keeps this borrow of `name`
+...
+5 |   (let (g (hello (at (deref (at (vec (ref (vec (as-str (str "zz")))))
+  |                                                        ^^^^^^^^^^ this temporary is dropped at the end of the statement
+  |
+  = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result
+  = note: run `knave doc L0520` for an explanation

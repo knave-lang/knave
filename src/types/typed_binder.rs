@@ -1,9 +1,12 @@
+use super::rust_types::OpaqueTypes;
 use super::ty::Type;
 use super::typed::{TypedBinder, TypedExpr};
 use crate::core::{BindingId, PrimitiveType, ReferenceKind, TypeExpr, TypeExprKind};
 use crate::source::Span;
 
 impl TypedBinder {
+    pub const RUST_INTEGER_FALLBACK: PrimitiveType = PrimitiveType::I32;
+
     pub fn new(binding: BindingId, ty: Type, span: Span) -> Self {
         Self {
             binding,
@@ -39,6 +42,25 @@ impl TypedBinder {
                 Type::Primitive(PrimitiveType::Str | PrimitiveType::String)
             ),
             Type::Mut(_, inner) => Self::signature_writes_a_view(inner),
+            _ => false,
+        }
+    }
+
+    pub fn shows_its_type(&self, opaque_types: OpaqueTypes<'_>) -> bool {
+        (self.annotated && !opaque_types.is_opaque(&self.ty))
+            || Self::holds_a_shown_integer(&self.ty, opaque_types)
+    }
+
+    fn holds_a_shown_integer(bound: &Type, opaque_types: OpaqueTypes<'_>) -> bool {
+        match bound {
+            Type::Primitive(primitive) => {
+                primitive.is_integer() && *primitive != Self::RUST_INTEGER_FALLBACK
+            }
+            Type::Named(_, arguments) => {
+                !opaque_types.is_opaque(bound)
+                    && (arguments.iter())
+                        .any(|argument| Self::holds_a_shown_integer(argument, opaque_types))
+            }
             _ => false,
         }
     }

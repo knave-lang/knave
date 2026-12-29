@@ -1,0 +1,12 @@
+(defn keep (name) (fn () name))
+
+(defn show (text)
+  (let (g (keep (let (items (match (len text)
+                              (1 (ref (vec text)))
+                              (_ (ref (vec text)))))
+                  (unwrap (get items 0)))))
+    (println (g))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (show (as-str text)))

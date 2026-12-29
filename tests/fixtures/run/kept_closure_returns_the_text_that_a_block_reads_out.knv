@@ -1,0 +1,71 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defstruct (labeled 'a)
+  :text (ref 'a str)
+  :other (ref 'a str))
+
+(type first-text
+  (where ('a 'b)
+    (fn ((ref (pair (ref 'a str) (ref 'b str))))
+      (ref 'a str))))
+
+(defn first-text (both) (first both))
+
+(type greeter
+  (where ('a)
+    (fn ((ref 'a str)) (fn () (ref 'a str)))))
+
+(defn greeter (name) (fn () name))
+
+(defn from-a-let ()
+  (local y (str "b"))
+  (let (g (greeter (let (v (first-text (ref (pair (as-str y) "l"))))
+                     v)))
+    (println (g))))
+
+(defn from-a-match ()
+  (local y (str "b"))
+  (let (g (greeter (match (first-text (ref (pair (as-str y) "l")))
+                     (v v))))
+    (println (g))))
+
+(defn from-an-if ()
+  (local y (str "b"))
+  (let (g (greeter (if (= (len y) 1)
+                     (first-text (ref (pair (as-str y) "l")))
+                     "l")))
+    (println (g))))
+
+(defn from-a-clone ()
+  (local y (str "b"))
+  (let (g (greeter (clone (ref (deref (unwrap (get (vec (as-str y)) 0)))))))
+    (println (g))))
+
+(defn from-a-field ()
+  (local y (str "b"))
+  (let (g (greeter (unwrap (some (ref (:inner (at (vec (ref (->boxed :inner (as-str
+                                                                              y))))
+                                                  0)))))))
+    (println (g))))
+
+(defn from-a-matched-reference ()
+  (local y (str "b"))
+  (let (g (greeter (match (ref (unwrap (some (first (pair (as-str y) 1)))))
+                     (v v))))
+    (println (g))))
+
+(defn from-a-struct-field ()
+  (local y (str "b"))
+  (let (g (greeter (:text (->labeled :text (as-str y)
+                                     :other (unwrap (first (vec "l")))))))
+    (println (g))))
+
+(defn main ()
+  (from-a-let)
+  (from-a-match)
+  (from-an-if)
+  (from-a-clone)
+  (from-a-field)
+  (from-a-matched-reference)
+  (from-a-struct-field))

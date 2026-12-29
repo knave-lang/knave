@@ -9,6 +9,7 @@ mod undecided_generics;
 mod unreached_bodies;
 mod unreached_functions;
 mod unreached_search;
+mod use_collection;
 
 pub(super) use given_type::GivenType;
 pub(super) use given_types::GivenTypes;

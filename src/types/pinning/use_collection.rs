@@ -1,0 +1,147 @@
+use rustc_hash::FxHashMap;
+
+use crate::core::BindingId;
+use crate::source::Span;
+use crate::types::function_uses::{PassingWriter, UseKind, UseSite};
+use crate::types::instantiation_target::InstantiationTarget;
+use crate::types::program_definitions::ProgramDefinitions;
+use crate::types::typed::{
+    TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+};
+
+#[derive(Clone, Copy)]
+struct UsingCode {
+    definition: BindingId,
+    writer: PassingWriter,
+}
+
+impl UsingCode {
+    fn of_definition(definition: BindingId) -> Self {
+        Self {
+            definition,
+            writer: PassingWriter::default(),
+        }
+    }
+
+    fn written_by(self, writer: PassingWriter) -> Self {
+        Self { writer, ..self }
+    }
+}
+
+pub(super) struct UseCollection<'t> {
+    typed: &'t TypedProgram,
+    targets: &'t FxHashMap<BindingId, InstantiationTarget>,
+    groups: &'t FxHashMap<BindingId, usize>,
+    sites: FxHashMap<BindingId, Vec<UseSite>>,
+}
+
+impl<'t> UseCollection<'t> {
+    pub(super) fn new(
+        typed: &'t TypedProgram,
+        targets: &'t FxHashMap<BindingId, InstantiationTarget>,
+        groups: &'t FxHashMap<BindingId, usize>,
+    ) -> Self {
+        Self {
+            typed,
+            targets,
+            groups,
+            sites: FxHashMap::default(),
+        }
+    }
+
+    pub(super) fn collected(mut self) -> FxHashMap<BindingId, Vec<UseSite>> {
+        for definition in ProgramDefinitions::new(self.typed).reached() {
+            let operands = self.typed.type_texts.operands_of(definition.binding);
+            for checked in std::iter::once(&definition.value)
+                .chain(operands.iter().map(|operand| &operand.value))
+            {
+                self.expr(checked, UsingCode::of_definition(definition.binding));
+            }
+        }
+        self.sites
+    }
+
+    fn expr(&mut self, expr: &TypedExpr, code: UsingCode) {
+        if let TypedExprKind::Call(callee, arguments) = &expr.kind {
+            let code = code.written_by(code.writer.within(expr));
+            self.callee(callee, code, expr.span);
+            for argument in arguments {
+                self.expr(&argument.value, code);
+            }
+            return;
+        }
+        if let Some(named) = expr.function_value() {
+            let site = UseSite {
+                enclosing: code.definition,
+                span: expr.span,
+                passing_expansion: code.writer.expansion(),
+                actual: named.ty.clone(),
+                kind: UseKind::Value,
+            };
+            self.record(named.binding, site);
+            return;
+        }
+        self.parts(expr, code);
+    }
+
+    fn parts(&mut self, expr: &TypedExpr, code: UsingCode) {
+        match &expr.kind {
+            TypedExprKind::Fn(lambda) => self.block(&lambda.body, code),
+            TypedExprKind::Control(TypedControl::Block(block)) => self.block(block, code),
+            TypedExprKind::Control(TypedControl::Match(matched)) => {
+                self.expr(&matched.value, code);
+                for arm in &matched.arms {
+                    self.block(&arm.body, code);
+                }
+            }
+            _ => {
+                for child in expr.children() {
+                    self.expr(child, code);
+                }
+            }
+        }
+    }
+
+    fn block(&mut self, block: &TypedBlock, code: UsingCode) {
+        for item in &block.items {
+            match item {
+                TypedBodyItem::Let(binder, value) => {
+                    let writer = PassingWriter::of_value_bound_to(binder);
+                    self.expr(value, code.written_by(writer));
+                }
+                TypedBodyItem::Expr(value) => self.expr(value, code),
+            }
+        }
+    }
+
+    fn callee(&mut self, callee: &TypedExpr, code: UsingCode, call: Span) {
+        match &callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
+                let site = UseSite {
+                    enclosing: code.definition,
+                    span: call,
+                    passing_expansion: code.writer.expansion(),
+                    actual: callee.ty.clone(),
+                    kind: UseKind::Call,
+                };
+                self.record(*binding, site);
+            }
+            _ => self.expr(callee, code),
+        }
+    }
+
+    fn record(&mut self, function: BindingId, site: UseSite) {
+        let target = self
+            .typed
+            .ownership
+            .field_copies
+            .started()
+            .reader_of(function);
+        if self.groups.get(&site.enclosing) == self.groups.get(&target) {
+            return;
+        }
+        if self.targets.contains_key(&target) {
+            self.sites.entry(target).or_default().push(site);
+        }
+    }
+}

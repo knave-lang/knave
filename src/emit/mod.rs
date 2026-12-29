@@ -186,7 +186,7 @@ mod written_closures;
 mod written_generics;
 mod written_type_call;
 
-pub use runtime::RuntimeModule;
+pub use runtime::TestMarkerVariable;
 pub use rust_prelude_methods::RustPreludeMethods;
 pub use writer::SpanMap;
 

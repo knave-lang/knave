@@ -1,17 +1,16 @@
+mod number_trait;
+mod test_marker_variable;
+
 use std::collections::BTreeSet;
+
+use number_trait::NumberTrait;
+pub use test_marker_variable::TestMarkerVariable;
 
 use super::emitted_code::EmittedCode;
 use super::runtime_function::RuntimeFunction;
 use super::runtime_part::RuntimePart;
 use super::runtime_source::RuntimeSource;
 use super::scanned_part::ScannedPart;
-use crate::language::Language;
-
-struct Conversion {
-    part: RuntimePart,
-    name: &'static str,
-    input: &'static str,
-}
 
 pub struct RuntimeModule {
     parts: BTreeSet<RuntimePart>,
@@ -67,22 +66,6 @@ impl RuntimeModule {
         (RuntimePart::Count, RuntimeSource::COUNT),
     ];
     const HOOK_PANIC_MESSAGE: &'static str = "use panic_hook::panic_message;";
-    const CONVERSIONS: &'static [Conversion] = &[
-        Conversion {
-            part: RuntimePart::FromLiteral,
-            name: "from_literal",
-            input: "i128",
-        },
-        Conversion {
-            part: RuntimePart::FromFloatLiteral,
-            name: "from_float_literal",
-            input: "f64",
-        },
-    ];
-    const NUMBER_TRAIT: &'static str = "pub trait Number:\n    Copy + PartialOrd + Add<Output = Self> + Sub<Output = Self> + Mul<Output = Self> + Div<Output = Self> + Rem<Output = Self>\n    + AddAssign + SubAssign + MulAssign + DivAssign + RemAssign\n";
-    const NUMBER_IMPLEMENTATIONS: &'static str = "macro_rules! numbers {\n    ($($number:ty),*) => {\n        $(\n            impl Number for $number ";
-    const NUMBER_IMPLEMENTATIONS_END: &'static str = "\n        )*\n    };\n}\n\nnumbers!(i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, f32, f64);";
-    const IMPLEMENTATION_INDENT: &'static str = "            ";
 
     pub fn of(code: &str) -> Option<RuntimeModule> {
         let code = EmittedCode::new(code);
@@ -145,9 +128,7 @@ impl RuntimeModule {
             sections.push(Self::HOOK_PANIC_MESSAGE.to_string());
         }
         if self.parts.contains(&RuntimePart::Number) {
-            sections.push(self.arithmetic_imports());
-            sections.push(self.number_trait());
-            sections.push(self.number_implementations());
+            sections.push(NumberTrait::new(&self.parts).source());
         }
         for (part, text) in Self::FIXED_PARTS {
             if self.parts.contains(&part) {
@@ -157,75 +138,14 @@ impl RuntimeModule {
         sections.join("\n\n")
     }
 
-    pub fn test_marker_variable() -> String {
-        format!("{}_TEST_MARKER", Language::NAME.to_ascii_uppercase())
-    }
-
     fn rendered(part: RuntimePart, text: &str) -> String {
         let text = text.trim_end();
         match part {
-            RuntimePart::RunMarker => format!(
-                "const TEST_MARKER_VARIABLE: &str = {:?};\n\n{text}",
-                Self::test_marker_variable()
-            ),
+            RuntimePart::RunMarker => {
+                format!("{}\n\n{text}", TestMarkerVariable::declaration())
+            }
             _ => text.to_string(),
         }
-    }
-
-    fn arithmetic_imports(&self) -> String {
-        let negation = if self.parts.contains(&RuntimePart::Signed) {
-            "Neg, "
-        } else {
-            ""
-        };
-        format!(
-            "use std::ops::{{Add, AddAssign, Div, DivAssign, Mul, MulAssign, {negation}Rem, RemAssign, Sub, SubAssign}};"
-        )
-    }
-
-    fn number_trait(&self) -> String {
-        let declarations: Vec<String> = self
-            .conversions()
-            .map(|conversion| {
-                format!(
-                    "    fn {}(value: {}) -> Self;",
-                    conversion.name, conversion.input
-                )
-            })
-            .collect();
-        format!("{}{}", Self::NUMBER_TRAIT, Self::body(&declarations, ""))
-    }
-
-    fn number_implementations(&self) -> String {
-        let indent = Self::IMPLEMENTATION_INDENT;
-        let definitions: Vec<String> = self
-            .conversions()
-            .map(|conversion| {
-                format!(
-                    "{indent}    fn {}(value: {}) -> Self {{\n{indent}        value as Self\n{indent}    }}",
-                    conversion.name, conversion.input
-                )
-            })
-            .collect();
-        format!(
-            "{}{}{}",
-            Self::NUMBER_IMPLEMENTATIONS,
-            Self::body(&definitions, indent),
-            Self::NUMBER_IMPLEMENTATIONS_END
-        )
-    }
-
-    fn conversions(&self) -> impl Iterator<Item = &'static Conversion> {
-        Self::CONVERSIONS
-            .iter()
-            .filter(|conversion| self.parts.contains(&conversion.part))
-    }
-
-    fn body(members: &[String], indent: &str) -> String {
-        if members.is_empty() {
-            return "{}".to_string();
-        }
-        format!("{{\n{}\n{indent}}}", members.join("\n\n"))
     }
 }
 

@@ -7,7 +7,7 @@ use super::standard_error::StandardError;
 use super::test_record::TestRecord;
 use super::test_report::{ProgramEnding, TestOutcome, TestReport};
 use super::value_marker::ValueMarker;
-use crate::emit::RuntimeModule;
+use crate::emit::TestMarkerVariable;
 
 pub struct TestRun<'a> {
     binary: &'a Path,
@@ -35,7 +35,7 @@ impl<'a> TestRun<'a> {
         let records = marker.records();
         let mut child = Command::new(self.binary)
             .args(&self.arguments)
-            .env(RuntimeModule::test_marker_variable(), marker.text())
+            .env(TestMarkerVariable::name(), marker.text())
             .stdout(Stdio::piped())
             .spawn()
             .map_err(|error| self.report_not_started(&error))?;

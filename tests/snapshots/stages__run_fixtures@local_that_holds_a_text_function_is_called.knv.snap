@@ -6,3 +6,6 @@ input_file: tests/fixtures/run/local_that_holds_a_text_function_is_called.knv
 b
 2
 set
+5b
+true
+true

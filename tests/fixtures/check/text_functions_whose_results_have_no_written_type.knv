@@ -3,10 +3,14 @@
 (defn measure (s)
   (fn () (len (trim s))))
 
+(defn trim-later (s) (fn () (trim s)))
+
 (defn main ()
   (let (actions (vec))
     (push! actions pieces)
     (println (len actions)))
   (let (f measure)
     (set! f measure)
-    (println 1)))
+    (println 1))
+  (let (f trim-later)
+    (println ((f " a ")))))

@@ -8,7 +8,7 @@ use super::value_place::ValuePlace;
 use super::value_site::ValueSite;
 use crate::core::BindingId;
 use crate::types::{
-    PassedCall, TemplateBorrows, Type, TypedBinder, TypedBodyItem, TypedDefinition, TypedExpr,
+    PassedCall, TemplateBorrows, TypedBinder, TypedBodyItem, TypedDefinition, TypedExpr,
     TypedExprKind, TypedLambda, TypedLeaf, TypedModule,
 };
 
@@ -78,8 +78,7 @@ impl<'a> KeptFunctions<'a> {
             return false;
         };
         let assigned = &assignment.place().value;
-        matches!(assigned.ty.referent(), Type::Function(..))
-            && matches!(assigned.kind, TypedExprKind::Leaf(TypedLeaf::Local(local)) if !self.locals.contains(&local))
+        matches!(assigned.kind, TypedExprKind::Leaf(TypedLeaf::Local(local)) if !self.locals.contains(&local))
     }
 
     fn argument_place(&self, callee: &TypedExpr, position: usize) -> ValuePlace {

@@ -2,9 +2,19 @@
 
 (defn width (s) (len (trim s)))
 
+(defn keep (value) (some value))
+
 (defn main ()
   (let (f cut) (println (f " b")))
   (let (f width) (println (f " ab ")))
   (let (f cut)
     (set! f cut)
-    (println (f " set "))))
+    (println (f " set ")))
+  (let (f cut
+        count 0)
+    (set! count (+ count 5))
+    (println count (f " b")))
+  (let (f cut)
+    (println (some? (keep (len (f " b"))))))
+  (let (f cut)
+    (println (some? (keep (fn () (len (f " b"))))))))

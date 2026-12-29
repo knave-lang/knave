@@ -4,34 +4,51 @@ expression: report
 input_file: tests/fixtures/check/text_functions_whose_results_have_no_written_type.knv
 ---
 error[L0510]: cannot return a borrow of a local value
- --> check/text_functions_whose_results_have_no_written_type.knv:8:20
-  |
-8 |     (push! actions pieces)
-  |                    ^^^^^^ this parameter owns its value, which is dropped when the function returns
-  |
-  = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
-  = note: run `knave doc L0510` for an explanation
+  --> check/text_functions_whose_results_have_no_written_type.knv:10:20
+   |
+10 |     (push! actions pieces)
+   |                    ^^^^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
 
 error[L0520]: the result of `measure` keeps a borrow of a closure's own parameter
-  --> check/text_functions_whose_results_have_no_written_type.knv:10:11
+  --> check/text_functions_whose_results_have_no_written_type.knv:12:11
    |
  3 | (defn measure (s)
    |                - the returned closure keeps this borrow of `s`
 ...
-10 |   (let (f measure)
+12 |   (let (f measure)
    |           ^^^^^^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
    |
    = help: capture the value instead of passing it to the closure, so it outlives the closure's result
    = note: run `knave doc L0520` for an explanation
 
 error[L0520]: the result of `measure` keeps a borrow of a closure's own parameter
-  --> check/text_functions_whose_results_have_no_written_type.knv:11:13
+  --> check/text_functions_whose_results_have_no_written_type.knv:13:13
    |
  3 | (defn measure (s)
    |                - the returned closure keeps this borrow of `s`
 ...
-11 |     (set! f measure)
+13 |     (set! f measure)
    |             ^^^^^^^ this value belongs to the closure's own parameter, which is dropped when the closure returns, while the result still borrows it
    |
    = help: capture the value instead of passing it to the closure, so it outlives the closure's result
    = note: run `knave doc L0520` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/text_functions_whose_results_have_no_written_type.knv:15:11
+   |
+15 |   (let (f trim-later)
+   |           ^^^^^^^^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0503]: this value is a reference to text, but this use needs owned text
+  --> check/text_functions_whose_results_have_no_written_type.knv:16:18
+   |
+16 |     (println ((f " a ")))))
+   |                  ^^^^^ this needs owned text
+   |
+   = note: run `knave doc L0503` for an explanation

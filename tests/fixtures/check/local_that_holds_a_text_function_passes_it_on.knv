@@ -1,5 +1,7 @@
 (defn cut (s) (trim s))
 
+(defn trimmed (s) (trim s))
+
 (defn keep (action) (some action))
 
 (defn late (action other)
@@ -7,6 +9,12 @@
     (println (some? (keep held)))
     (set! held action)
     (println 1)))
+
+(defn repeat (turns action)
+  (println turns)
+  (let (next cut)
+    (when (> turns 0)
+      (recur (- turns 1) next))))
 
 (defn main ()
   (late cut cut)
@@ -19,4 +27,9 @@
     (println (match f (found (some? (some found))))))
   (let (f cut
         take keep)
-    (println (some? (take f)))))
+    (println (some? (take f))))
+  (let (f cut
+        held trimmed)
+    (println (some? (keep held)))
+    (set! held f))
+  (repeat 1 cut))

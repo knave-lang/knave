@@ -1,6 +1,6 @@
 use knave_expand::mangle::NameMangler;
 
-use super::emitted_code::EmittedCode;
+use crate::emit::emitted_code::EmittedCode;
 
 pub struct ModuleName;
 

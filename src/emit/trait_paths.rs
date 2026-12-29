@@ -1,5 +1,5 @@
 use super::plan::EmitPlan;
-use super::trait_scope::TraitScope;
+use super::plan::traits::TraitScope;
 use super::type_parameters::TypeParameters;
 use crate::core::ModuleId;
 use crate::types::TraitMethodInfo;

@@ -4,8 +4,9 @@ use rustc_hash::FxHashMap;
 
 use super::declared_traits::DeclaredTraits;
 use super::trait_scope::TraitScope;
-use super::trait_use_search::TraitUseSearch;
 use crate::core::{BindingId, ModuleId};
+use crate::emit::planned_definitions::PlannedDefinitions;
+use crate::emit::trait_use_search::TraitUseSearch;
 use crate::types::{TypedExpr, TypedProgram};
 
 pub struct TraitScopes<'p> {
@@ -17,20 +18,30 @@ pub struct TraitScopes<'p> {
 impl<'p> TraitScopes<'p> {
     const NONE_USED: &'static BTreeSet<BindingId> = &BTreeSet::new();
 
-    pub(super) fn new(program: &'p TypedProgram) -> Self {
-        Self {
+    pub fn of_bodies(
+        program: &'p TypedProgram,
+        definitions: &PlannedDefinitions,
+        bodies: Vec<(ModuleId, BindingId)>,
+    ) -> Self {
+        let mut scopes = Self {
             program,
             used: FxHashMap::default(),
             declared: DeclaredTraits::new(program),
+        };
+        for (module, body) in bodies {
+            if let Some(definition) = definitions.get(body) {
+                scopes.record_uses(module, &definition.value);
+            }
         }
+        scopes
     }
 
-    pub(super) fn record_uses(&mut self, module: ModuleId, body: &TypedExpr) {
+    fn record_uses(&mut self, module: ModuleId, body: &TypedExpr) {
         let used = self.used.entry(module).or_default();
         TraitUseSearch::new(self.program).collect(body, used);
     }
 
-    pub(super) fn of_module(&self, module: ModuleId) -> TraitScope<'_> {
+    pub fn of_module(&self, module: ModuleId) -> TraitScope<'_> {
         let used = self.used.get(&module).unwrap_or(Self::NONE_USED);
         TraitScope::new(module, used, &self.declared)
     }

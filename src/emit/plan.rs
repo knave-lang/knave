@@ -1,25 +1,21 @@
-use rustc_hash::FxHashSet;
-
+use self::modules::{CratePaths, EmittedModule};
 use self::naming::{EntryNaming, ItemAssignment, ItemDescriptions};
+use self::traits::{TraitScope, TraitScopes};
 use super::entry_point::EntryPoint;
 use super::item_info::ItemInfo;
 use super::module_declarations::ModuleDeclarations;
-use super::module_index::ModuleIndex;
-use super::module_name::ModuleName;
 use super::planned_definitions::PlannedDefinitions;
 use super::planned_items::PlannedItems;
 use super::template::plan_templates::PlanTemplates;
-use super::trait_scope::TraitScope;
-use super::trait_scopes::TraitScopes;
-use crate::core::{BindingId, ModuleId, ModulePath};
+use crate::core::{BindingId, ModuleId};
 use crate::diagnostic::Diagnostics;
 use crate::types::{
     DefinitionLookup, DefinitionTable, ProgramReach, TypedDefinition, TypedProgram,
 };
 
+pub(super) mod modules;
 mod naming;
-
-pub type EmittedModule = (ModuleId, Vec<String>);
+pub(super) mod traits;
 
 pub struct EmitPlan<'p> {
     program: &'p TypedProgram,
@@ -27,8 +23,8 @@ pub struct EmitPlan<'p> {
     definitions: PlannedDefinitions<'p>,
     reach: &'p ProgramReach,
     items: PlannedItems,
-    module_index: ModuleIndex<'p>,
-    emitted_modules: FxHashSet<ModuleId>,
+    paths: CratePaths<'p>,
+    modules: Vec<EmittedModule>,
     trait_scopes: TraitScopes<'p>,
     templates: PlanTemplates,
 }
@@ -44,21 +40,20 @@ impl<'p> EmitPlan<'p> {
         let entry = EntryNaming::new(program, &definitions, &descriptions).entry_point(reach);
         let items = ItemAssignment::new(program, &entry, &descriptions).items(reach)?;
         let declarations = ModuleDeclarations::new(program, items.by_module());
-        let emitted_modules = declarations.walked_modules();
-        let bodies = declarations.bodies();
-        let mut plan = Self {
+        let paths = CratePaths::new(program);
+        let modules = paths.modules(&declarations.walked_modules());
+        let trait_scopes = TraitScopes::of_bodies(program, &definitions, declarations.bodies());
+        Ok(Self {
             program,
             entry,
             definitions,
             reach,
             items,
-            module_index: ModuleIndex::new(program),
-            emitted_modules,
-            trait_scopes: TraitScopes::new(program),
+            paths,
+            modules,
+            trait_scopes,
             templates: PlanTemplates::default(),
-        };
-        plan.record_trait_uses(bodies);
-        Ok(plan)
+        })
     }
 
     pub fn reached(&self) -> &[BindingId] {
@@ -85,69 +80,21 @@ impl<'p> EmitPlan<'p> {
         self.items.in_module(module)
     }
 
-    pub fn emitted_modules(&self) -> impl Iterator<Item = EmittedModule> + '_ {
-        (self.program.modules.iter())
-            .filter(|module| self.emitted_modules.contains(&module.id))
-            .map(|module| (module.id, Self::segments_of(&module.path)))
+    pub fn modules(&self) -> &[EmittedModule] {
+        &self.modules
     }
 
     pub fn path_to(&self, binding: BindingId, from: ModuleId) -> String {
-        let info = self
-            .items
-            .get(binding)
-            .expect("a path names a planned item");
-        if info.module == from {
-            return info.name.clone();
-        }
-        let mut segments = vec!["crate".to_string()];
-        segments.extend(self.module_segments(info.module));
-        segments.push(info.name.clone());
-        segments.join("::")
+        let item = self.items.get(binding);
+        (self.paths).to_item(item.expect("a path names a planned item"), from)
     }
 
     pub fn trait_path(&self, binding: BindingId, from: ModuleId) -> String {
-        let traits = &self.program.declarations.traits();
-        if let Some(path) = traits.rust_paths().written(binding) {
-            return path.to_string();
-        }
-        let definition = traits
-            .definitions()
-            .iter()
-            .find(|trait_definition| trait_definition.binding == binding)
-            .expect("a trait method names a trait definition");
-        if definition.module == from {
-            return definition.rust_name.to_string();
-        }
-        let mut segments = vec!["crate".to_string()];
-        segments.extend(self.module_segments(definition.module));
-        segments.push(definition.rust_name.to_string());
-        segments.join("::")
+        self.paths.to_trait(binding, from)
     }
 
-    pub(super) fn trait_scope(&self, module: ModuleId) -> TraitScope<'_> {
+    pub fn trait_scope(&self, module: ModuleId) -> TraitScope<'_> {
         self.trait_scopes.of_module(module)
-    }
-
-    fn record_trait_uses(&mut self, bodies: Vec<(ModuleId, BindingId)>) {
-        for (module, body) in bodies {
-            if let Some(definition) = self.definition(body) {
-                self.trait_scopes.record_uses(module, &definition.value);
-            }
-        }
-    }
-
-    fn module_segments(&self, module: ModuleId) -> Vec<String> {
-        if module == self.program.entry {
-            return Vec::new();
-        }
-        Self::segments_of(&self.module_index.module(module).path)
-    }
-
-    fn segments_of(path: &ModulePath) -> Vec<String> {
-        path.as_str()
-            .split(ModulePath::SEPARATOR)
-            .map(ModuleName::of)
-            .collect()
     }
 
     pub fn rust_names(&self) -> impl Iterator<Item = (&str, &str)> {
@@ -219,7 +166,7 @@ mod tests {
 
         fn walked(&self) -> Vec<ModuleId> {
             let plan = self.plan();
-            plan.emitted_modules().map(|(module, _)| module).collect()
+            plan.modules().iter().map(|module| module.id).collect()
         }
 
         fn modules_holding_items(&self) -> Vec<ModuleId> {

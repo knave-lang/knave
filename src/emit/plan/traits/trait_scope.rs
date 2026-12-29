@@ -10,7 +10,7 @@ pub struct TraitScope<'s> {
 }
 
 impl<'s> TraitScope<'s> {
-    pub(super) fn new(
+    pub fn new(
         module: ModuleId,
         used: &'s BTreeSet<BindingId>,
         declared: &'s DeclaredTraits<'s>,
@@ -22,16 +22,16 @@ impl<'s> TraitScope<'s> {
         }
     }
 
-    pub(super) fn imported(&self) -> impl Iterator<Item = BindingId> + '_ {
+    pub fn imported(&self) -> impl Iterator<Item = BindingId> + '_ {
         (self.used.iter().copied()).filter(|used| !self.declared.is_defined_in(*used, self.module))
     }
 
-    pub(super) fn includes(&self, trait_binding: BindingId) -> bool {
+    pub fn includes(&self, trait_binding: BindingId) -> bool {
         self.used.contains(&trait_binding)
             || self.declared.is_defined_in(trait_binding, self.module)
     }
 
-    pub(super) fn has_the_method_in_another_trait(
+    pub fn has_the_method_in_another_trait(
         &self,
         rust_name: &str,
         trait_binding: BindingId,

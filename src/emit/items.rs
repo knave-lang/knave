@@ -20,11 +20,11 @@ use super::item_lifetimes::ItemLifetimes;
 use super::literal_generics::LiteralGenerics;
 use super::locals::LocalNames;
 use super::main_start::MainStart;
-use super::module_index::ModuleIndex;
 use super::module_tree::ModuleTree;
 use super::outer_references::OuterReferences;
 use super::parameter_showings::ParameterShowings;
-use super::plan::{EmitPlan, EmittedModule};
+use super::plan::EmitPlan;
+use super::plan::modules::{EmittedModule, ModuleIndex};
 use super::result_capture::ResultCapture;
 use super::runtime::RuntimeModule;
 use super::structural_impls::StructuralImpls;
@@ -97,7 +97,7 @@ impl<'a> ItemEmitter<'a> {
         if let Some(main) = entry_function {
             MainStart::of(&mut entry_items[main]).run_first(&RuntimeModule::panic_report_call());
         }
-        let modules = self.module_fragments(self.plan.emitted_modules());
+        let modules = self.module_fragments(self.plan.modules());
         let runtime = RuntimeModule::of(&Self::text_of(&entry_items, &modules));
         let start_up_call = runtime.as_ref().and_then(RuntimeModule::start_up_call);
         if let (Some(call), Some(main)) = (start_up_call, entry_function) {
@@ -124,13 +124,13 @@ impl<'a> ItemEmitter<'a> {
         (items, entry_function.map(|index| leading_uses + index))
     }
 
-    fn module_fragments(&mut self, modules: impl Iterator<Item = EmittedModule>) -> Vec<Fragment> {
+    fn module_fragments(&mut self, modules: &[EmittedModule]) -> Vec<Fragment> {
         let mut tree = ModuleTree::default();
-        for (module, segments) in modules {
-            let declared = self.declared_items(module);
-            let (items, _) = self.with_use_lines(module, declared);
+        for module in modules {
+            let declared = self.declared_items(module.id);
+            let (items, _) = self.with_use_lines(module.id, declared);
             if !items.is_empty() {
-                tree.insert(&segments, items);
+                tree.insert(&module.segments, items);
             }
         }
         tree.top_modules()
@@ -729,8 +729,7 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn main_wrapper(&self, span: Span) -> Vec<Fragment> {
-        let entry = self.plan.entry();
-        let body = entry.rust_name();
+        let body = self.plan.entry().rust_name();
         vec![Fragment::Spanned(
             span,
             vec![
@@ -1297,6 +1296,7 @@ mod tests {
 
     use super::ItemEmitter;
     use crate::emit::emitted_types::EmittedTypes;
+    use crate::emit::fragment::Fragment;
     use crate::emit::plan::EmitPlan;
     use crate::emit::unsized_parameters::UnsizedParameters;
     use crate::ownership::OwnershipChecker;
@@ -1316,7 +1316,7 @@ mod tests {
             Self { program }
         }
 
-        fn walked_and_planned(&self) -> (usize, usize) {
+        fn fragments_of_first(&self, count: usize) -> Vec<Fragment> {
             let definitions = DefinitionTable::of(&self.program);
             let reach = &self.program.ownership.reach;
             let plan = EmitPlan::build(&self.program, reach, definitions)
@@ -1329,16 +1329,19 @@ mod tests {
                 &destroyed,
             );
             let mut emitter = ItemEmitter::new(&self.program, &plan, types);
-            let mut walked = 0;
-            emitter.module_fragments(plan.emitted_modules().inspect(|_| walked += 1));
-            (walked, plan.emitted_modules().count())
+            emitter.module_fragments(&plan.modules()[..count])
         }
     }
 
     #[test]
-    fn module_fragments_walks_exactly_the_modules_it_is_given() {
-        let (walked, planned) = ModuleFragmentsFixture::new().walked_and_planned();
-        assert!(planned > 0, "the fixture plans a module outside the entry");
-        assert_eq!(walked, planned);
+    fn module_fragments_writes_the_module_it_is_given() {
+        let fragments = ModuleFragmentsFixture::new().fragments_of_first(1);
+        assert!(!fragments.is_empty());
+    }
+
+    #[test]
+    fn module_fragments_writes_no_module_it_is_not_given() {
+        let fragments = ModuleFragmentsFixture::new().fragments_of_first(0);
+        assert!(fragments.is_empty());
     }
 }

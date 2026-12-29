@@ -144,6 +144,7 @@ rustc also reports these functions with no second function beside them:
 - **A closure whose text parameter has no written type, in a place that stores it**, because the emitted closure takes the unsized `str`:
   - The place is a holder, an element of a `vec`, a `def`, an argument of a positional constructor, or a `let` that `set!` gives a second closure, as in `(some (fn (t) (width t)))` with `(defn width ((t (ref str))) (len t))`.
   - The program compiles where the closure names the type, as in `(fn ((t (ref str))) (width t))`, or stands alone in a `let`.
+- **A named function alone in a `vec` that a trait method reads**, when the trait is implemented for a `vec` of a `fn` type, because the `vec` gets no type: `(let (held (vec)) (push! held seven) (println (measure (ref held))))` with `(impl measured (vec (fn () int)) (measure (self) (len self)))`. The program compiles where a second function reaches the `vec`.
 - **A closure that takes a function and returns it**, as in `(let (h (fn ((g (fn () int))) g)) ...)`, for the same reason, because the closure borrows the function.
 - **The result of a `defn` that returns a function or a holder of one, in a place whose type the compiler writes**, because `(defn made () (some seven))` returns `Option<impl Fn() -> i64>` and the place takes `Option<fn() -> i64>`:
   - The place is a parameter of another `defn`, an argument of a positional constructor, a loop binding or a `def`, as in `(shown (made))` with `(defn shown (value) (some? value))`, and `(def stored (made))`.

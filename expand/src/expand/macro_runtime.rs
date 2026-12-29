@@ -29,15 +29,18 @@ impl<'h> MacroRun<'h> {
         }
     }
 
+    #[inline]
     pub fn evaluate(self, expr: &Expr) -> Result<Value, Diagnostic> {
         self.into_interpreter().evaluate(expr)
     }
 
+    #[inline]
     pub fn call(self, callee: &Value, arguments: Vec<Value>) -> Result<Value, Diagnostic> {
         let call_site = self.call_site;
         self.into_interpreter().call(callee, arguments, call_site)
     }
 
+    #[inline]
     fn into_interpreter(self) -> Interpreter<'h> {
         Interpreter::new(self.host, self.call_site, self.steps)
     }

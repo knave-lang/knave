@@ -293,6 +293,16 @@ mod tests {
     }
 
     #[test]
+    fn a_unit_prints_only_as_a_shown_value() {
+        let prints = |template| {
+            FormatText::of_macro(template, "println")
+                .is_some_and(|text| text.prints(&[PrimitiveType::Unit]))
+        };
+        assert!(prints(r#"println!("{{}}", crate::rt::Shown({0}))"#));
+        assert!(!prints(r#"println!("{format 0}", {&0})"#));
+    }
+
+    #[test]
     fn a_format_text_undoes_each_escape() {
         assert_eq!(
             FormatFixture::printed(r#"println!("{{{{\n\r\t\0\\\"\u{{1b}}é}}}}")"#, &[]).as_deref(),

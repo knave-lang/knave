@@ -24,11 +24,10 @@ impl<'p> BoundValues<'p> {
             .copied()
     }
 
-    pub fn lambda_of(&self, closure: &'p TypedExpr) -> Option<&'p TypedLambda> {
-        match &closure.kind {
-            TypedExprKind::Fn(lambda) => Some(lambda),
-            TypedExprKind::Leaf(TypedLeaf::Local(name)) => self.value_of(*name)?.lambda_value(),
-            _ => None,
+    pub fn function_of(&self, callback: &'p TypedExpr) -> Option<&'p TypedExpr> {
+        match callback.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(name)) => self.function_of(self.value_of(name)?),
+            _ => Some(callback),
         }
     }
 

@@ -7,7 +7,8 @@ use crate::ownership::call_ties::CallTies;
 use crate::ownership::regions::UserRust;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{
-    DefinitionTable, LifetimeTies, PassedCall, TemplateTies, Type, TypedArgument, TypedProgram,
+    DefinitionTable, LifetimeTies, PassedCall, TemplateTies, Type, TypedArgument, TypedExpr,
+    TypedProgram,
 };
 
 pub struct ReturnedCalls<'p> {
@@ -30,13 +31,18 @@ impl<'p> ReturnedCalls<'p> {
     }
 
     pub fn returned_by(&self, call: PassedCall<'p>) -> ReturnedArguments<'p> {
-        let mut returned = self.flow_of(call, self.ties(call)).returned();
-        returned.callbacks.push(ReturnedCallback::callee_of(call));
+        let mut returned = self.flow_through(call.callee).returned_from(call.arguments);
+        returned.callbacks.extend(ReturnedCallback::callee_of(call));
         returned
     }
 
     pub fn returned_in_items_of(&self, call: PassedCall<'p>) -> ReturnedArguments<'p> {
-        self.flow_of(call, self.item_ties(call)).returned()
+        self.flow_of(call.callee, self.item_ties(call))
+            .returned_from(call.arguments)
+    }
+
+    pub fn flow_through(&self, callee: &'p TypedExpr) -> CallFlow<'p> {
+        self.flow_of(callee, self.ties(callee))
     }
 
     pub fn tied_arguments_of(&self, call: PassedCall<'p>) -> Vec<&'p TypedArgument> {
@@ -49,20 +55,21 @@ impl<'p> ReturnedCalls<'p> {
             .collect()
     }
 
-    fn flow_of(&self, call: PassedCall<'p>, ties: Option<TemplateTies>) -> CallFlow<'p> {
-        let known_ties = ties.filter(|_| !self.user_rust.implements(call.callee));
-        CallFlow::new(call, known_ties, self.flows.through(call.callee))
+    fn flow_of(&self, callee: &'p TypedExpr, ties: Option<TemplateTies>) -> CallFlow<'p> {
+        let known_ties = ties.filter(|_| !self.user_rust.implements(callee));
+        CallFlow::new(callee, known_ties, self.flows.through(callee))
     }
 
-    fn ties(&self, call: PassedCall<'p>) -> Option<TemplateTies> {
-        (self.methods.of(call.callee)).or_else(|| self.ties.of(call))
+    fn ties(&self, callee: &TypedExpr) -> Option<TemplateTies> {
+        let arguments = &[];
+        (self.methods.of(callee)).or_else(|| self.ties.of(PassedCall { callee, arguments }))
     }
 
     fn item_ties(&self, call: PassedCall<'p>) -> Option<TemplateTies> {
         let signature = (self.definitions.called_definition(call.callee))
             .map_or(&call.callee.ty, |definition| &definition.scheme.body);
         match signature {
-            _ if call.arguments.len() == 1 => self.ties(call),
+            _ if call.arguments.len() == 1 => self.ties(call.callee),
             Type::Function(_, parameters, items) => {
                 let lent = LifetimeTies::lent_positions(parameters, items)?;
                 Some(TemplateTies::new(&lent, &[]))

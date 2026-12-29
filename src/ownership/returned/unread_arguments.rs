@@ -1,4 +1,4 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::returned_argument::ReturnedArgument;
 use crate::core::BindingId;
@@ -29,9 +29,25 @@ impl<'p> UnreadArguments<'p> {
         }
     }
 
+    pub fn take_what_followed_parameters_read(
+        &mut self,
+        lambda: &TypedLambda,
+        followed: &FxHashSet<BindingId>,
+    ) -> Vec<ReturnedArgument<'p>> {
+        (lambda.params.iter())
+            .map(|parameter| parameter.binding)
+            .filter(|parameter| followed.contains(parameter))
+            .flat_map(|parameter| self.take_what_is_read_by(parameter))
+            .collect()
+    }
+
     pub fn take_what_is_read_by(&mut self, parameter: BindingId) -> Vec<ReturnedArgument<'p>> {
-        (self.slots_by_parameter.remove(&parameter).into_iter())
-            .flatten()
+        let slots = self.slots_by_parameter.remove(&parameter);
+        self.take(slots.unwrap_or_default())
+    }
+
+    pub fn take(&mut self, slots: Vec<usize>) -> Vec<ReturnedArgument<'p>> {
+        (slots.into_iter())
             .filter_map(|slot| self.unread[slot].take())
             .collect()
     }

@@ -3,43 +3,41 @@ use super::generic_flow::GenericFlow;
 use super::returned_argument::ReturnedArgument;
 use super::returned_arguments::ReturnedArguments;
 use super::returned_callback::ReturnedCallback;
-use crate::types::{PassedCall, PositionTie, TemplateTies, Type};
+use crate::types::{PositionTie, TemplateTies, Type, TypedArgument, TypedExpr};
 
 pub struct CallFlow<'p> {
-    call: PassedCall<'p>,
+    callee: &'p TypedExpr,
     ties: Option<TemplateTies>,
     generic: Option<GenericFlow<'p>>,
 }
 
 impl<'p> CallFlow<'p> {
     pub fn new(
-        call: PassedCall<'p>,
+        callee: &'p TypedExpr,
         ties: Option<TemplateTies>,
         generic: Option<GenericFlow<'p>>,
     ) -> Self {
         Self {
-            call,
+            callee,
             ties,
             generic,
         }
     }
 
-    pub fn returned(&self) -> ReturnedArguments<'p> {
+    pub fn returned_from(&self, arguments: &'p [TypedArgument]) -> ReturnedArguments<'p> {
         ReturnedArguments {
-            arguments: self.arguments(),
-            callbacks: (0..self.call.arguments.len())
-                .filter_map(|position| self.callback_at(position))
+            arguments: (arguments.iter().enumerate())
+                .map(|(position, argument)| {
+                    ReturnedArgument::new(argument, self.parts_at(position))
+                })
+                .collect(),
+            callbacks: (arguments.iter().enumerate())
+                .filter_map(|(position, argument)| self.callback_at(position, &argument.value))
                 .collect(),
         }
     }
 
-    fn arguments(&self) -> Vec<ReturnedArgument<'p>> {
-        (self.call.arguments.iter().enumerate())
-            .map(|(position, argument)| ReturnedArgument::new(argument, self.parts_at(position)))
-            .collect()
-    }
-
-    fn parts_at(&self, position: usize) -> ArgumentParts {
+    pub fn parts_at(&self, position: usize) -> ArgumentParts {
         if self.ties_the_contents_at(position) {
             ArgumentParts::WHOLE
         } else if self.gives_back_a_borrow_at(position) {
@@ -66,7 +64,7 @@ impl<'p> CallFlow<'p> {
             .is_some_and(|generic| generic.gives_back_a_borrow_at(position, self.callee_type()))
     }
 
-    fn callback_at(&self, position: usize) -> Option<ReturnedCallback<'p>> {
+    fn callback_at(&self, position: usize, closure: &'p TypedExpr) -> Option<ReturnedCallback<'p>> {
         let generic = self.generic.as_ref()?;
         let positions_by_parameter =
             if generic.gives_back_what_is_returned_by(position, self.callee_type()) {
@@ -76,7 +74,6 @@ impl<'p> CallFlow<'p> {
             } else {
                 return None;
             };
-        let closure = &self.call.arguments[position].value;
         Some(ReturnedCallback::new(closure, positions_by_parameter))
     }
 
@@ -85,6 +82,6 @@ impl<'p> CallFlow<'p> {
     }
 
     fn callee_type(&self) -> &'p Type {
-        &self.call.callee.ty
+        &self.callee.ty
     }
 }

@@ -66,13 +66,17 @@ A call of a closure or a trait method creates a temporary, so `(tidy (as-str (la
 
 A callback's result is part of the call's result when the callee's type gives both the same type parameter, or when the callback returns a type with no type parameter that the callee's type ties to the result. The result type of `map-some` names the type that its callback returns, so `(map-some value (fn (n) (tidy (as-str (str n)))))` is the error at the `str`.
 
+A callback can be the name of a function of the program, of the prelude or of a trait, or a name that a `let` binds to one. The call then gives back what a direct call of that function gives back, so `(map-some (some (as-str (str n))) trim)` is the error, as it is with `(fn (x) (trim x))`. `(map-some (some (as-str (str n))) len)` runs, because `len` returns no borrow.
+
+The check reports nothing for a callback whose function it cannot tell, such as a parameter or an `if` that chooses one of two functions.
+
 The check follows an argument into a callback's parameter only through a type parameter that the callee's type gives to both. The first parameter of the callback of `reduce` holds the start, so `(reduce items (as-str (str n)) (fn (longest item) (tidy longest)))` is the error at the `str`.
 
 A callback's parameter that owns its value is a local, so `(map-some (some (->tag :name (str n))) (fn (tag) (as-str (:name tag))))` is the error at the `as-str`.
 
 The check follows a value into a call only when the value's type holds one borrow, or borrows nested in each other, as `(vec (ref str))` does. A pair of texts holds two borrows side by side, and its type does not say which one the call returns.
 
-The type of a `rust` template that the program writes does not say whether its Rust keeps a borrow, so the check follows no argument, callback or text into a call of one.
+The type of a `rust` template that the program writes does not say whether its Rust keeps a borrow, so the check follows no argument, callback or text into a call of one, whether the program calls it or passes it as a callback.
 
 With `(def last-of (rust "{{ let _ = {0}; {1} }}" (where (a) (fn (a a) a))))`, a closure that returns `(last-of (as-str (str n)) s)` runs when `s` is a borrowed parameter.
 

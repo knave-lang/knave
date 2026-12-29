@@ -1,0 +1,70 @@
+(defn tidy (x) (trim x))
+
+(type apply-to
+  (where (a b) (fn (a (fn (a) b)) b)))
+
+(defn apply-to (value read) (read value))
+
+(type apply-two
+  (where (a b c)
+    (fn (a b (fn (a b) c)) c)))
+
+(defn apply-two (left right read) (read left right))
+
+(type keep-right (fn (str str) str))
+
+(defn keep-right (_ right) right)
+
+(def own
+  (rust "{0}.to_string()"
+    (fn ((ref str)) string)))
+
+(def fixed-text
+  (rust "{{ let _ = {0}; \"x\" }}"
+    (fn ((ref str)) (ref str))))
+
+(defn copied-items (n)
+  (collect (map (vec (str "a" n)) clone)))
+
+(defn length-of-a-payload ((n int))
+  (map-some (some (as-str (str "b" n)))
+            len))
+
+(defn owned-by-program-rust ((n int))
+  (apply-to (as-str (str "c" n)) own))
+
+(defn owned-payload-by-program-rust ((n int))
+  (map-some (some (as-str (str "d" n)))
+            own))
+
+(defn text-of-program-rust-in-a-closure ((n int))
+  (let (g (fn (m)
+            (apply-to (as-str (str "e" m)) fixed-text)))
+    (g n)))
+
+(defn parameter-by-a-program-function ((s (ref str)))
+  (apply-to s tidy))
+
+(defn items-of-a-parameter ((s (ref str)))
+  (collect (map (split s ",") tidy)))
+
+(defn right-of-two-arguments ((s (ref str)) (n int))
+  (apply-two (as-str (str "f" n)) s keep-right))
+
+(defn created-text-that-only-another-call-reads ((s (ref str)) (n int))
+  (println (len (apply-to (as-str (str " g" n)) tidy)))
+  (apply-to s tidy))
+
+(defn main ()
+  (println (join (the (vec string) (copied-items 1))
+                 "-"))
+  (println (unwrap (length-of-a-payload 1)))
+  (println (owned-by-program-rust 1))
+  (println (unwrap (owned-payload-by-program-rust 1)))
+  (println (text-of-program-rust-in-a-closure 1))
+  (println (parameter-by-a-program-function " s "))
+  (println (join (the (vec (ref str))
+                      (items-of-a-parameter " s , t "))
+                 "-"))
+  (println (right-of-two-arguments "s" 1))
+  (println (created-text-that-only-another-call-reads " s " 1)))

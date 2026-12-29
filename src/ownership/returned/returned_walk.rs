@@ -2,6 +2,7 @@ use rustc_hash::FxHashSet;
 
 use super::bound_values::BoundValues;
 use super::emitted_value::EmittedValue;
+use super::named_functions::NamedFunctions;
 use super::returned_argument::ReturnedArgument;
 use super::returned_arguments::ReturnedArguments;
 use super::returned_callback::ReturnedCallback;
@@ -16,6 +17,7 @@ pub struct ReturnedWalk<'w, 'p> {
     function: ReturningFunction<'p>,
     calls: &'w ReturnedCalls<'p>,
     values: &'w ReturnedValues<'p>,
+    named: NamedFunctions<'w, 'p>,
     bound: BoundValues<'p>,
     unread: UnreadArguments<'p>,
     names_followed_as_values: FxHashSet<BindingId>,
@@ -34,6 +36,7 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
             function,
             calls,
             values,
+            named: NamedFunctions::new(calls, values),
             bound: BoundValues::within(function.lambda()),
             unread: UnreadArguments::default(),
             names_followed_as_values: FxHashSet::default(),
@@ -49,7 +52,7 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     }
 
     fn follow(&mut self, value: &'p TypedExpr) {
-        if self.values.holds_a_borrow(value) {
+        if self.values.holds_a_borrow(&value.ty) {
             self.follow_a_borrower(value);
         } else if let Some(text) = self.values.text(value) {
             self.follow_a_text(&text);
@@ -89,13 +92,8 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     fn follow_a_name(&mut self, binding: BindingId) {
         if self.names_followed_as_values.insert(binding) {
             self.follow_each(self.bound.value_of(binding));
-            self.follow_what_is_read_by(binding);
-        }
-    }
-
-    fn follow_what_is_read_by(&mut self, parameter: BindingId) {
-        for argument in self.unread.take_what_is_read_by(parameter) {
-            self.follow_an_argument(argument);
+            let read = self.unread.take_what_is_read_by(binding);
+            self.follow_arguments(read);
         }
     }
 
@@ -111,10 +109,10 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     }
 
     fn follow_one_borrow_path(&mut self, value: &'p TypedExpr) {
-        if !self.values.holds_one_borrow_path(value) {
+        if !self.values.holds_one_borrow_path(&value.ty) {
             return;
         }
-        if self.values.holds_an_iterator(value) {
+        if self.values.holds_an_iterator(&value.ty) {
             self.follow_the_items_of(value);
         } else {
             self.follow(value);
@@ -144,12 +142,16 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     }
 
     fn follow_returned(&mut self, returned: &ReturnedArguments<'p>) {
-        for argument in &returned.arguments {
-            self.follow_an_argument(*argument);
-        }
+        self.follow_arguments(returned.arguments.iter().copied());
         let first_slot = self.unread.add_the_rest_of(&returned.arguments);
         for callback in &returned.callbacks {
             self.follow_a_callback(callback, first_slot);
+        }
+    }
+
+    fn follow_arguments(&mut self, arguments: impl IntoIterator<Item = ReturnedArgument<'p>>) {
+        for argument in arguments {
+            self.follow_an_argument(argument);
         }
     }
 
@@ -163,21 +165,26 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
     }
 
     fn follow_a_callback(&mut self, callback: &ReturnedCallback<'p>, first_slot: usize) {
-        let Some(lambda) = self.bound.lambda_of(callback.closure()) else {
+        let Some(function) = self.bound.function_of(callback.closure()) else {
             return;
         };
-        (self.unread).let_parameters_read(lambda, callback.slots_by_parameter(first_slot));
-        self.follow_what_followed_parameters_read(lambda);
-        if self.followed_bodies.insert(lambda) {
-            self.follow_each(lambda.body.tail());
+        let slots = callback.slots_by_parameter(first_slot);
+        match function.lambda_value() {
+            Some(lambda) => self.follow_a_lambda(lambda, slots),
+            None => {
+                let returned = (self.unread).take(self.named.slots_returned_by(function, slots));
+                self.follow_arguments(returned);
+            }
         }
     }
 
-    fn follow_what_followed_parameters_read(&mut self, lambda: &TypedLambda) {
-        for parameter in &lambda.params {
-            if self.names_followed_as_values.contains(&parameter.binding) {
-                self.follow_what_is_read_by(parameter.binding);
-            }
+    fn follow_a_lambda(&mut self, lambda: &'p TypedLambda, slots: Vec<Vec<usize>>) {
+        self.unread.let_parameters_read(lambda, slots);
+        let read = (self.unread)
+            .take_what_followed_parameters_read(lambda, &self.names_followed_as_values);
+        self.follow_arguments(read);
+        if self.followed_bodies.insert(lambda) {
+            self.follow_each(lambda.body.tail());
         }
     }
 

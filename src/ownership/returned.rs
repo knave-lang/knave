@@ -12,6 +12,7 @@ mod generic_flows;
 mod local_borrow_in_run;
 mod local_borrows_in_run;
 mod method_ties;
+mod named_functions;
 mod nested_lambdas;
 mod returned_argument;
 mod returned_arguments;

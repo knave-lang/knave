@@ -2,7 +2,7 @@ use super::borrow_path::BorrowPath;
 use super::computed_results::ComputedResults;
 use super::emitted_value::EmittedValue;
 use super::generic_flows::GenericFlows;
-use crate::types::{DefinitionTable, Pipelines, TypedExpr, TypedProgram};
+use crate::types::{DefinitionTable, Pipelines, Type, TypedExpr, TypedProgram};
 
 pub struct ReturnedValues<'p> {
     program: &'p TypedProgram,
@@ -34,15 +34,15 @@ impl<'p> ReturnedValues<'p> {
         EmittedValue::of_text(value, self.flows)
     }
 
-    pub fn holds_a_borrow(&self, value: &TypedExpr) -> bool {
-        self.program.type_holds_borrow(&value.ty)
+    pub fn holds_a_borrow(&self, ty: &Type) -> bool {
+        self.program.type_holds_borrow(ty)
     }
 
-    pub fn holds_an_iterator(&self, value: &TypedExpr) -> bool {
-        Pipelines::new(self.program.declarations.types().rust_types()).holds_an_iterator(&value.ty)
+    pub fn holds_an_iterator(&self, ty: &Type) -> bool {
+        Pipelines::new(self.program.declarations.types().rust_types()).holds_an_iterator(ty)
     }
 
-    pub fn holds_one_borrow_path(&self, value: &TypedExpr) -> bool {
-        self.path.is_the_only_one_of(&value.ty)
+    pub fn holds_one_borrow_path(&self, ty: &Type) -> bool {
+        self.path.is_the_only_one_of(ty)
     }
 }

@@ -1,4 +1,4 @@
-use crate::types::{PassedCall, TypedExpr};
+use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub struct ReturnedCallback<'p> {
     closure: &'p TypedExpr,
@@ -13,12 +13,18 @@ impl<'p> ReturnedCallback<'p> {
         }
     }
 
-    pub fn callee_of(call: PassedCall<'p>) -> Self {
+    pub fn callee_of(call: PassedCall<'p>) -> Option<Self> {
+        let is_a_closure = matches!(
+            call.callee.kind,
+            TypedExprKind::Fn(_) | TypedExprKind::Leaf(TypedLeaf::Local(_))
+        );
         let positions = 0..call.arguments.len();
-        Self::new(
-            call.callee,
-            positions.map(|position| vec![position]).collect(),
-        )
+        is_a_closure.then(|| {
+            Self::new(
+                call.callee,
+                positions.map(|position| vec![position]).collect(),
+            )
+        })
     }
 
     pub fn closure(&self) -> &'p TypedExpr {

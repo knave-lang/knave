@@ -132,6 +132,14 @@ mod tests {
               (let (parts (split s (as-str (str n)))) (if (> n 1) (same parts) parts)))
             (defn main () (println (count (chosen \"a\" 1))))";
 
+        const TEMPORARY_BEHIND_AN_ITERATOR_THAT_A_NAMED_CALLBACK_READS: &str = "
+            (type apply-to (where (a b) (fn (a (fn (a) b)) b)))
+            (defn apply-to (value read) (read value))
+            (type first-item (where (a) (fn ((iterator a)) a)))
+            (defn first-item (items) (unwrap (reduce items (fn (kept _) kept))))
+            (defn chosen ((n int)) (apply-to (split (as-str (str n)) \",\") first-item))
+            (defn main () (println (chosen 1)))";
+
         const TEMPORARY_OF_A_LOOP: &str = "
             (defn tidy (s) (trim s))
             (defn main ()
@@ -145,6 +153,8 @@ mod tests {
                     "(defn tidy (s) (trim s))
                     (type read-twice (where ((a copy) b) (fn (a (fn (a a) b)) b)))
                     (defn read-twice (value read) (read value value))
+                    (type either (fn (str str) str))
+                    (defn either (left right) (if (> 1 2) left right))
                     {}
                     (defn main () (println (chosen \"b\" 1)))",
                     function(depth)
@@ -257,6 +267,20 @@ mod tests {
             })
         });
         assert_eq!(counts, [1, 1]);
+    }
+
+    #[test]
+    fn an_argument_that_two_parameters_of_a_named_callback_read_is_followed_once() {
+        let counts = ReturnedFixture::counts_at_two_depths(|depth| {
+            ReturnedFixture::returning_nested(depth, |inner| format!("(read-twice {inner} either)"))
+        });
+        assert_eq!(counts, [1, 1]);
+    }
+
+    #[test]
+    fn an_iterator_that_a_named_callback_reads_is_not_followed() {
+        let source = ReturnedFixture::TEMPORARY_BEHIND_AN_ITERATOR_THAT_A_NAMED_CALLBACK_READS;
+        assert_eq!(ReturnedFixture::count_returned_by_definitions(source), 0);
     }
 
     #[test]

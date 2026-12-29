@@ -29,6 +29,13 @@ fn in_a_map() {
     }
 }
 
+fn beside_a_test() {
+    let mut held = None;
+    println!("{}", held.is_none());
+    held = Some(seven);
+    println!("{}", held.is_some())
+}
+
 fn beside_a_template() {
     let mut held = Vec::new();
     held.push(seven);
@@ -40,6 +47,7 @@ fn main() {
     crate::rt::PanicReport::install();
     in_a_vec();
     in_a_map();
+    beside_a_test();
     beside_a_template()
 }
 
@@ -202,4 +210,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_beside_a_read_gets_no_function_type.knv"]; const ENCODED: &'static str = r"'$#()#$3'$%$%#$$'&#7A#'1'$#(,#(/'##27#(4###(8#(('$#.2#)4###.9#)/'$#7G$#*4'$#4E$#+0'$&()#)('$*$%#&$'&#7W$#.1'$#(,#/.'$#;?#/:'$#8;#/?'##=B#/C$'%'/*#/3##'(*#/('$#.2#04'##7:#09###.;#0/'$#7G$#14'$#4E$#20'$&()#0('$.$%#-$'&#7A#51'$#(,#6/'##27#64###(8#6('$#7;#92###7A#71'##(B#7('$'$%#4$'(#(0#<''##(2#<&'$#(0#=''##(2#=&'$#(9#>''##(;#>&'$)$%#;$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_beside_a_read_gets_no_function_type.knv"]; const ENCODED: &'static str = r"'$#()#$3'$%$%#$$'&#7A#'1'$#(,#(/'##27#(4###(8#(('$#.2#)4###.9#)/'$#7G$#*4'$#4E$#+0'$&()#)('$*$%#&$'&#7W$#.1'$#(,#/.'$#;?#/:'$#8;#/?'##=B#/C$'%'/*#/3##'(*#/('$#.2#04'##7:#09###.;#0/'$#7G$#14'$#4E$#20'$&()#0('$.$%#-$'&#7;#51'$#7;#68###7E$#61'##(F$#6('$#(,#7.'##49#79'##/:#73###(:#7('$#7;#88###7E$#81'##(F$#8('$($%#4$'&#7A#;1'$#(,#</'##27#<4###(8#<('$#7;#?2###7A#=1'##(B#=('$'$%#:$'(#(0#B''##(2#B&'$#(0#C$''##(2#C$&'$#(5#D$''##(7#D$&'$#(9#E$''##(;#E$&'$*$%#A$"; }

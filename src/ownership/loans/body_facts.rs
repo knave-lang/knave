@@ -243,4 +243,15 @@ mod tests {
             "8:9 change `c.year`: `c.make` lent at 6:17, held by `m`; `d.make` lent at 7:17, held by `n`"
         );
     }
+
+    #[test]
+    fn a_pass_that_goes_back_to_the_start_never_reaches_the_code_after_the_loop() {
+        let source = LoanSource::new(
+            "(defn main ()\n  (local b (vec 1))\n  (local k (the (vec (ref (vec int))) (vec)))\n  (loop (i 0) (if (< i 2)\n    (do (set! k (vec (ref b))) (push! b i) (recur (+ i 1)))\n    (set! k (vec))))\n  (println (len k)))",
+        );
+        assert_eq!(
+            source.line_of("change `b`"),
+            "5:39 change `b`: no live loan"
+        );
+    }
 }

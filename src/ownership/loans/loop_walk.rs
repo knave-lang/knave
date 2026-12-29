@@ -35,7 +35,8 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         };
         let again = self.bound(parameters, arguments, at);
         self.walk.builder().loops().return_to_innermost(again);
-        Walked::at(again)
+        let never_reached = self.walk.builder().join(&[]);
+        Walked::at(never_reached)
     }
 
     fn bound(

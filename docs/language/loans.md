@@ -36,6 +36,8 @@ A loan lives wherever a value that holds it is still used, and from the loan to 
 
 While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a `mut` loan also stops every other borrow of its place.
 
+A pass that ends in `recur` never reaches the code after the loop, so a loan it makes lives there only if a later pass keeps it.
+
 A `set!` of a whole local replaces its value, as Rust's assignment does. The local then holds the loans of the new value, and a loan that only the old value held ends.
 
 So after `(set! x (vec (as-str y)))`, `y` cannot change while `x` is still used, and after `(set! x (vec "q"))` it can.

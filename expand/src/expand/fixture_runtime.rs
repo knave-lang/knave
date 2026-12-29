@@ -7,7 +7,7 @@ pub struct FixtureRuntime;
 
 impl MacroRuntime for FixtureRuntime {
     fn evaluate(&self, expr: &Expr, run: MacroRun<'_>) -> Result<Value, Diagnostic> {
-        run.into_interpreter().evaluate(expr)
+        run.evaluate(expr)
     }
 
     fn call(
@@ -16,7 +16,6 @@ impl MacroRuntime for FixtureRuntime {
         arguments: Vec<Value>,
         run: MacroRun<'_>,
     ) -> Result<Value, Diagnostic> {
-        let call_site = run.call_site();
-        run.into_interpreter().call(callee, arguments, call_site)
+        run.call(callee, arguments)
     }
 }

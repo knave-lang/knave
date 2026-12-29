@@ -248,6 +248,7 @@ mod tests {
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
+    use crate::ownership::loans::kept_loans::KeptLoans;
     use crate::ownership::loans::lender::Lender;
     use crate::ownership::loans::loan_id::LoanId;
     use crate::ownership::loans::loan_names::LoanNames;
@@ -330,7 +331,8 @@ mod tests {
             let passing = <dyn Passing>::of(&argument, None, &rules);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
-            let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
+            let mut kept = KeptLoans::default();
+            let mut lender = Lender::new(&mut graph, (&mut loans, &mut kept), PointId::ENTRY);
             let held = Holdings::from(HeldValue::of(self.source.binder("v").binding));
             let passed = passing.pass(PassedArgument::new(&argument, 0, held.into()), &mut lender);
             passed.received().known().values().next().is_some()
@@ -342,8 +344,9 @@ mod tests {
             let passing = <dyn Passing>::of(&argument, parameter, &rules);
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
+            let mut kept = KeptLoans::default();
             let passed = {
-                let mut lender = Lender::new(&mut graph, &mut loans, PointId::ENTRY);
+                let mut lender = Lender::new(&mut graph, (&mut loans, &mut kept), PointId::ENTRY);
                 let held = Holdings::from(HeldValue::of(Self::binding_of(&argument)));
                 passing.pass(PassedArgument::new(&argument, 0, held.into()), &mut lender)
             };

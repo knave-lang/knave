@@ -9,12 +9,13 @@ use super::loan_slots::{
     CalleeSignatures, FlowSource, FunctionResult, PassedFunctions, SlotLinks, SlotMove,
     TemplateLinks,
 };
+use super::shared_content::SharedContent;
 use super::signature_ties::SignatureTies;
 use crate::core::BindingId;
 use crate::types::{
-    Borrow, Lifetime, LifetimeTies, ParameterRole, PassedCall, Pipelines, PositionTie, Regions,
-    ResultRegions, TemplateTies, Type, TypedArgument, TypedDefinition, TypedExpr, TypedExprKind,
-    TypedLambda, TypedLeaf, TypedProgram,
+    LifetimeTies, ParameterRole, PassedCall, Pipelines, PositionTie, Regions, ResultRegions,
+    TemplateTies, Type, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    TypedProgram,
 };
 
 pub struct ResultTies<'p> {
@@ -42,11 +43,14 @@ impl CallTies for ResultTies<'_> {
     }
 
     fn lent_with_their_content(&self, call: PassedCall<'_>) -> Vec<usize> {
-        if (call.arguments.iter()).any(Self::may_lend_as_mutable) {
-            self.sharing_one_lifetime(call)
-        } else {
-            Vec::new()
-        }
+        let Some((definition, lambda)) = self.callees.function(call.callee) else {
+            return Vec::new();
+        };
+        let mut sharing = SharedContent::new(self.program).positions_in(call, lambda);
+        sharing.retain(|position| {
+            self.remembered_ties(definition, lambda).tie_at(*position) == Some(PositionTie::Lent)
+        });
+        sharing
     }
 
     fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
@@ -132,34 +136,6 @@ impl<'p> ResultTies<'p> {
         let forms = self.regions().closure_forms();
         let lent = forms.lent_positions.get(&closure)?;
         Some(TemplateTies::new(lent, &[]))
-    }
-
-    fn may_lend_as_mutable(argument: &TypedArgument) -> bool {
-        matches!(
-            argument.borrow,
-            Borrow::Mutable | Borrow::Reborrow | Borrow::Passthrough
-        )
-    }
-
-    fn sharing_one_lifetime(&self, call: PassedCall<'_>) -> Vec<usize> {
-        let Some((definition, lambda)) = self.callees.function(call.callee) else {
-            return Vec::new();
-        };
-        (lambda.params.iter().enumerate())
-            .filter(|(_, parameter)| self.shares_one_lifetime_with_its_content(&parameter.ty))
-            .map(|(position, _)| position)
-            .filter(|position| {
-                self.remembered_ties(definition, lambda).tie_at(*position)
-                    == Some(PositionTie::Lent)
-            })
-            .collect()
-    }
-
-    fn shares_one_lifetime_with_its_content(&self, parameter: &Type) -> bool {
-        matches!(
-            parameter,
-            Type::Mut(Lifetime::Elided, content) if self.program.borrow_lifetimes(content) > 0
-        )
     }
 
     fn opaque_result_captures(&self, callee: &TypedExpr) -> Vec<usize> {

@@ -1,5 +1,6 @@
 use super::closure::Closure;
 use super::holdings::Holdings;
+use super::kept_loans::KeptLoans;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::outlived_binder::OutlivedBinder;
@@ -9,6 +10,7 @@ use crate::core::BindingId;
 #[derive(Default)]
 pub struct BodyRecord<'w> {
     pub loans: LoanTable,
+    pub kept: KeptLoans,
     pub regions: ValueRegions,
     pub restored: Vec<(BindingId, LoanId)>,
     pub returned: Holdings,

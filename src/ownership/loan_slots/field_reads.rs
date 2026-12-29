@@ -1,7 +1,7 @@
-use std::iter;
 use std::rc::Rc;
 
 use super::added_reference::AddedReference;
+use super::crossed_references::CrossedReferences;
 use super::part_links::PartLinks;
 use super::part_moves::PartMoves;
 use super::part_source::{PartSource, TracedPart};
@@ -51,7 +51,7 @@ impl<'p> FieldReads<'p> {
                 self.stored.are_references_in(&owner.ty, label)
                     || self.reads_through_a_stored_reference(owner)
             }
-            _ => read.ty.crosses_a_shared_reference(),
+            _ => CrossedReferences::of(&read.ty).include_a_shared_one(),
         }
     }
 
@@ -65,7 +65,7 @@ impl<'p> FieldReads<'p> {
     }
 
     pub fn stored_references(&self, place: &TypedExpr) -> Vec<ReferenceKind> {
-        let mut crossed: Vec<ReferenceKind> = Self::references_of(&place.ty).collect();
+        let mut crossed: Vec<ReferenceKind> = CrossedReferences::of(&place.ty).kinds().collect();
         if self.added_reference(place) == AddedReference::ToTheField {
             crossed.remove(0);
         } else if let Some(stored) = crossed.first_mut().filter(|_| self.stores_a_mut(place)) {
@@ -106,20 +106,5 @@ impl<'p> FieldReads<'p> {
     fn into_argument(index: usize) -> SlotLinks {
         let argument = Slot::TOP.step(SlotStep::Argument(index));
         SlotMove::subtree(Slot::TOP, argument).into()
-    }
-
-    fn references_of(ty: &Type) -> impl Iterator<Item = ReferenceKind> {
-        iter::successors(Self::reference(ty), |(_, referent)| {
-            Self::reference(referent)
-        })
-        .map(|(kind, _)| kind)
-    }
-
-    fn reference(ty: &Type) -> Option<(ReferenceKind, &Type)> {
-        match ty {
-            Type::Ref(_, referent) => Some((ReferenceKind::Shared, referent)),
-            Type::Mut(_, referent) => Some((ReferenceKind::Mutable, referent)),
-            _ => None,
-        }
     }
 }

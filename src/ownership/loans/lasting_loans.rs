@@ -1,5 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::kept_loans::KeptLoans;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::point_graph::PointGraph;
@@ -10,8 +11,7 @@ pub struct LastingLoans {
 }
 
 impl LastingLoans {
-    pub fn of(graph: &PointGraph, loans: &LoanTable) -> Self {
-        let kept = loans.kept();
+    pub fn of(graph: &PointGraph, loans: &LoanTable, kept: &KeptLoans) -> Self {
         Self {
             points: (kept.ids())
                 .map(|id| {

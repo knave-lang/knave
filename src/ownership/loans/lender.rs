@@ -7,21 +7,26 @@ use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
-use crate::core::BindingId;
 use crate::ownership::loan_slots::Slot;
 use crate::source::Span;
 
 pub struct Lender<'l> {
     graph: &'l mut ControlFlowGraph,
     loans: &'l mut LoanTable,
+    kept: &'l mut KeptLoans,
     point: PointId,
 }
 
 impl<'l> Lender<'l> {
-    pub fn new(graph: &'l mut ControlFlowGraph, loans: &'l mut LoanTable, point: PointId) -> Self {
+    pub fn new(
+        graph: &'l mut ControlFlowGraph,
+        (loans, kept): (&'l mut LoanTable, &'l mut KeptLoans),
+        point: PointId,
+    ) -> Self {
         Self {
             graph,
             loans,
+            kept,
             point,
         }
     }
@@ -50,13 +55,7 @@ impl<'l> Lender<'l> {
     }
 
     pub fn kept(&mut self) -> &mut KeptLoans {
-        self.loans.kept_mut()
-    }
-
-    pub fn leave_out(&mut self, absent: impl Iterator<Item = BindingId>) {
-        for binding in absent {
-            self.graph.define(self.point, binding);
-        }
+        self.kept
     }
 
     pub fn receive(&mut self, passed: &Holdings, span: Span) {

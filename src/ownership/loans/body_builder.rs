@@ -3,6 +3,7 @@ use super::body_record::BodyRecord;
 use super::control_flow_graph::ControlFlowGraph;
 use super::finished_body::FinishedBody;
 use super::holdings::Holdings;
+use super::kept_loans::KeptLoans;
 use super::lender::Lender;
 use super::loan_table::LoanTable;
 use super::loop_heads::LoopHeads;
@@ -18,6 +19,7 @@ use crate::types::TypedBinder;
 pub struct BodyBuilder<'w> {
     graph: ControlFlowGraph,
     loans: LoanTable,
+    kept: KeptLoans,
     regions: ValueRegions,
     loops: LoopHeads<'w>,
     losses: Losses<'w>,
@@ -45,7 +47,7 @@ impl<'w> BodyBuilder<'w> {
     }
 
     pub fn lender(&mut self, point: PointId) -> Lender<'_> {
-        Lender::new(&mut self.graph, &mut self.loans, point)
+        Lender::new(&mut self.graph, (&mut self.loans, &mut self.kept), point)
     }
 
     pub fn loops(&mut self) -> LoopScope<'_, 'w> {
@@ -67,6 +69,7 @@ impl<'w> From<BodyBuilder<'w>> for FinishedBody<'w> {
         let record = BodyRecord {
             outlived: built.arms.outlived_binders(&regions, &built.loans),
             loans: built.loans,
+            kept: built.kept,
             regions,
             ..BodyRecord::default()
         };

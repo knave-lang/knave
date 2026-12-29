@@ -8,7 +8,7 @@ use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::ownership::loan_slots::PatternLinks;
 use crate::ownership::matched_place::MatchedPlace;
-use crate::types::{Type, TypedArm, TypedExpr, TypedMatch, TypedPattern};
+use crate::types::{Type, TypedArm, TypedBinder, TypedExpr, TypedMatch, TypedPattern};
 
 pub struct MatchWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -26,8 +26,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
             .iter()
             .map(|arm| {
                 let bound = self.walk.builder().join(&[value.end]);
-                let absent = SiblingArms::of(matched, arm).bindings();
-                self.walk.builder().lender(bound).leave_out(absent);
+                self.define_empty(SiblingArms::of(matched, arm).binders(), bound);
                 if let Some(place) = self.moved_by(arm, &matched.value) {
                     self.walk
                         .builder()
@@ -59,11 +58,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
         at: PointId,
     ) {
         if held.is_empty() || !self.binds_a_borrow(pattern) {
-            let nothing = Holdings::default();
-            for binder in pattern.binders() {
-                self.walk.builder().define(at, binder, &nothing);
-            }
-            return;
+            return self.define_empty(pattern.binders().into_iter(), at);
         }
         let values = self.walk.rules().values();
         let patterns = PatternLinks::new(values.fields().parts().program(), values);
@@ -75,6 +70,13 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
                 Holdings::default()
             };
             self.walk.builder().define(at, binder, &bound);
+        }
+    }
+
+    fn define_empty<'b>(&mut self, binders: impl Iterator<Item = &'b TypedBinder>, at: PointId) {
+        let nothing = Holdings::default();
+        for binder in binders {
+            self.walk.builder().define(at, binder, &nothing);
         }
     }
 

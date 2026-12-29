@@ -82,11 +82,6 @@ impl Type {
         matches!(self, Type::Ref(..) | Type::Mut(..))
     }
 
-    pub fn crosses_a_shared_reference(&self) -> bool {
-        matches!(self, Type::Ref(..))
-            || matches!(self, Type::Mut(_, inner) if inner.crosses_a_shared_reference())
-    }
-
     pub fn innermost_referent(&self) -> &Type {
         match self {
             Type::Ref(_, inner) => inner.innermost_referent(),

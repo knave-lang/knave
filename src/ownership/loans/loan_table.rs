@@ -1,4 +1,3 @@
-use super::kept_loans::KeptLoans;
 use super::lending::Lending;
 use super::loan::Loan;
 use super::loan_id::LoanId;
@@ -9,7 +8,6 @@ use crate::core::BindingId;
 pub struct LoanTable {
     lent: Vec<Loan>,
     captured: Vec<Loan>,
-    kept: KeptLoans,
 }
 
 impl LoanTable {
@@ -34,14 +32,6 @@ impl LoanTable {
             LoanId::Lent(index) => &self.lent[index],
             LoanId::Captured(index) => &self.captured[index],
         }
-    }
-
-    pub fn kept(&self) -> &KeptLoans {
-        &self.kept
-    }
-
-    pub fn kept_mut(&mut self) -> &mut KeptLoans {
-        &mut self.kept
     }
 
     pub fn ids(&self) -> impl Iterator<Item = LoanId> + use<> {

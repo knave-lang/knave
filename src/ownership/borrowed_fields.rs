@@ -1,4 +1,4 @@
-use super::loan_slots::StoredParts;
+use super::loan_slots::{CrossedReferences, StoredParts};
 use crate::types::{Type, TypeDeclarations, TypedExpr, TypedExprKind, TypedStructExpr};
 
 pub(super) struct BorrowedFields<'a> {
@@ -24,7 +24,7 @@ impl<'a> BorrowedFields<'a> {
             TypedExprKind::Struct(TypedStructExpr::Field(outer, label)) => {
                 self.parts.are_shared_in(&outer.ty, label) || self.is_shared(outer)
             }
-            _ => owner.ty.crosses_a_shared_reference(),
+            _ => CrossedReferences::of(&owner.ty).include_a_shared_one(),
         }
     }
 

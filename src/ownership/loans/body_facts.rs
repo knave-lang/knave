@@ -89,7 +89,7 @@ impl<'w> BodyFacts<'w> {
             loans: &self.record.loans,
             values: LiveValues::of(&self.graph, holders.holding_values()),
             result: ResultLoans::of(&self.graph, &self.record.loans, &returned),
-            lasting: LastingLoans::of(&self.graph, &self.record.loans),
+            lasting: LastingLoans::of(&self.graph, &self.record.loans, &self.record.kept),
             lent: LoansByRoot::of(&self.record.loans),
             holders,
         }

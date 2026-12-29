@@ -5,6 +5,7 @@ use serde::de::DeserializeOwned;
 
 use super::saved_index::{BindingIndex, SavedWords};
 use crate::core::BindingId;
+use crate::interpret::{Closure, Value};
 
 #[derive(Default, Serialize)]
 pub struct ValueTables {
@@ -78,6 +79,26 @@ impl<T: DeserializeOwned> SavedValues<T> {
         let end = self.index.word(row, ValueTables::END) as usize;
         let value = postcard::from_bytes(&self.encoded[start..end]);
         Some(value.expect("a saved prelude value decodes"))
+    }
+}
+
+#[derive(Default)]
+pub(super) struct SavedCompileTimeValues {
+    macros: SavedValues<Closure>,
+    globals: SavedValues<Value>,
+}
+
+impl SavedCompileTimeValues {
+    pub(super) fn new(macros: SavedValues<Closure>, globals: SavedValues<Value>) -> Self {
+        Self { macros, globals }
+    }
+
+    pub(super) fn macro_closure(&self, binding: BindingId) -> Option<Closure> {
+        self.macros.value_of(binding)
+    }
+
+    pub(super) fn global(&self, binding: BindingId) -> Option<Value> {
+        self.globals.value_of(binding)
     }
 }
 

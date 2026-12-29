@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/lent_rendering_that_borrows_its_argument.knv
+---
+Leaf1-Leaf1
+12
+24
+22

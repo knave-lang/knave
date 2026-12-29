@@ -1,0 +1,22 @@
+(deftrait shape
+  (area (fn ((ref self)) int)))
+
+(defstruct square
+  :side int)
+
+(impl shape square (area (s) (:side s)))
+
+(type weigh
+  (fn ((ref (box shape))) int))
+
+(defn weigh (item) (area item))
+
+(defn main ()
+  (local boxed
+    (the (box shape) (box (->square 3))))
+  (local shown
+    (fn ((item (ref (box shape)))
+         (values (ref (slice int))))
+      (prn values)
+      (weigh item)))
+  (println (shown boxed (vec 1 2))))

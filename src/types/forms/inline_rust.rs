@@ -62,6 +62,7 @@ mod tests {
                     FormFixtures::span(),
                 ),
                 clauses: Vec::new(),
+                lent: None,
                 native: None,
                 origin: TextOrigin::Written,
             })

@@ -1,0 +1,5 @@
+(defn cut (s) (trim s))
+
+(defn ignore (action) (println "ignored"))
+
+(defn main () (ignore cut))

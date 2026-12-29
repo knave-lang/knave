@@ -1,0 +1,67 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/text_function_that_leaves_the_block_of_its_let.knv
+---
+error[L0510]: cannot return a borrow of a local value
+  --> check/text_function_that_leaves_the_block_of_its_let.knv:10:33
+   |
+10 |   (println (some? (keep (let (f cut) (if first? f f))))))
+   |                                 ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/text_function_that_leaves_the_block_of_its_let.knv:13:33
+   |
+13 |   (println (some? (keep (let (f cut) f))))
+   |                                 ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/text_function_that_leaves_the_block_of_its_let.knv:14:33
+   |
+14 |   (println (some? (keep (let (f cut
+   |                                 ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/text_function_that_leaves_the_block_of_its_let.knv:18:33
+   |
+18 |   (println (some? (keep (let (f cut) (do f)))))
+   |                                 ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/text_function_that_leaves_the_block_of_its_let.knv:19:19
+   |
+19 |   (let (g (let (f cut) f))
+   |                   ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/text_function_that_leaves_the_block_of_its_let.knv:21:33
+   |
+21 |   (println (some? (keep (let (f opt) f))))
+   |                                 ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/text_function_that_leaves_the_block_of_its_let.knv:22:27
+   |
+22 |   (let (_f (ident (let (f cut) f)))
+   |                           ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation

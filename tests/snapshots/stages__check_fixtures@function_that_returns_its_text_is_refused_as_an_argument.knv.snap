@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_that_returns_its_text_is_refused_as_an_argument.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/function_that_returns_its_text_is_refused_as_an_argument.knv:5:23
+  |
+5 | (defn main () (ignore cut))
+  |                       ^^^ this parameter owns its value, which is dropped when the function returns
+  |
+  = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+  = note: run `knave doc L0510` for an explanation

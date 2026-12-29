@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_that_returns_its_text_is_called_by_a_defn.knv
+---
+true
+used
+used
+again
+twice
+done

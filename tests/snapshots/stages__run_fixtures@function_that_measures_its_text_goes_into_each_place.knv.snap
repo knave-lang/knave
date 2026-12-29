@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_that_measures_its_text_goes_into_each_place.knv
+---
+1
+1
+ignored
+true
+unused

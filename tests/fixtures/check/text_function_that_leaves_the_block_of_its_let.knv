@@ -1,0 +1,23 @@
+(defn cut (s) (trim s))
+
+(defn opt (s) (some (trim s)))
+
+(defn keep (action) (some action))
+
+(defn ident (value) value)
+
+(defn choose (first?)
+  (println (some? (keep (let (f cut) (if first? f f))))))
+
+(defn main ()
+  (println (some? (keep (let (f cut) f))))
+  (println (some? (keep (let (f cut
+                              g f)
+                          g))))
+  (choose true)
+  (println (some? (keep (let (f cut) (do f)))))
+  (let (g (let (f cut) f))
+    (println (some? (keep g))))
+  (println (some? (keep (let (f opt) f))))
+  (let (_f (ident (let (f cut) f)))
+    (println 1)))

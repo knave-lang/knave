@@ -1,0 +1,8 @@
+(defn cut (s) (trim s))
+
+(defn ignore (action) (println "ignored"))
+
+(defn rename (action)
+  (let (again action) (ignore again)))
+
+(defn main () (rename cut))

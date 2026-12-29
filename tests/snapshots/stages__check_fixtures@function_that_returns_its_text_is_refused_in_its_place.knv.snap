@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/function_that_returns_its_text_is_refused_in_its_place.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/function_that_returns_its_text_is_refused_in_its_place.knv:8:22
+  |
+8 |   (println (len (vec cut)))
+  |                      ^^^ this parameter owns its value, which is dropped when the function returns
+  |
+  = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+ --> check/function_that_returns_its_text_is_refused_in_its_place.knv:9:28
+  |
+9 |   (println (:size (->shelf cut 1)))
+  |                            ^^^ this parameter owns its value, which is dropped when the function returns
+  |
+  = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+  = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/function_that_returns_its_text_is_refused_in_its_place.knv:10:16
+   |
+10 |   (let (unused cut) (println "unused")))
+   |                ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation

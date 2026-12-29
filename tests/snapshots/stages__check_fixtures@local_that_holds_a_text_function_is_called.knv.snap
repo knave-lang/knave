@@ -1,0 +1,106 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/local_that_holds_a_text_function_is_called.knv
+---
+error[L0510]: cannot return a borrow of a local value
+ --> check/local_that_holds_a_text_function_is_called.knv:8:11
+  |
+8 |   (let (f cut) (println (f " b")))
+  |           ^^^ this parameter owns its value, which is dropped when the function returns
+  |
+  = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+  = note: run `knave doc L0510` for an explanation
+
+error[L0503]: this value is a reference to text, but this use needs owned text
+ --> check/local_that_holds_a_text_function_is_called.knv:8:28
+  |
+8 |   (let (f cut) (println (f " b")))
+  |                            ^^^^ this needs owned text
+  |
+  = note: run `knave doc L0503` for an explanation
+
+error[L0503]: this value is a reference to text, but this use needs owned text
+ --> check/local_that_holds_a_text_function_is_called.knv:9:30
+  |
+9 |   (let (f width) (println (f " ab ")))
+  |                              ^^^^^^ this needs owned text
+  |
+  = note: run `knave doc L0503` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/local_that_holds_a_text_function_is_called.knv:10:11
+   |
+10 |   (let (f cut)
+   |           ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/local_that_holds_a_text_function_is_called.knv:11:13
+   |
+11 |     (set! f cut)
+   |             ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0503]: this value is a reference to text, but this use needs owned text
+  --> check/local_that_holds_a_text_function_is_called.knv:12:17
+   |
+12 |     (println (f " set ")))
+   |                 ^^^^^^^ this needs owned text
+   |
+   = note: run `knave doc L0503` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/local_that_holds_a_text_function_is_called.knv:13:11
+   |
+13 |   (let (f cut
+   |           ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0503]: this value is a reference to text, but this use needs owned text
+  --> check/local_that_holds_a_text_function_is_called.knv:16:23
+   |
+16 |     (println count (f " b")))
+   |                       ^^^^ this needs owned text
+   |
+   = note: run `knave doc L0503` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/local_that_holds_a_text_function_is_called.knv:17:11
+   |
+17 |   (let (f cut)
+   |           ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0503]: this value is a reference to text, but this use needs owned text
+  --> check/local_that_holds_a_text_function_is_called.knv:18:35
+   |
+18 |     (println (some? (keep (len (f " b"))))))
+   |                                   ^^^^ this needs owned text
+   |
+   = note: run `knave doc L0503` for an explanation
+
+error[L0510]: cannot return a borrow of a local value
+  --> check/local_that_holds_a_text_function_is_called.knv:19:11
+   |
+19 |   (let (f cut)
+   |           ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation
+
+error[L0503]: this value is a reference to text, but this use needs owned text
+  --> check/local_that_holds_a_text_function_is_called.knv:20:42
+   |
+20 |     (println (some? (keep (fn () (len (f " b"))))))))
+   |                                          ^^^^ this needs owned text
+   |
+   = note: run `knave doc L0503` for an explanation

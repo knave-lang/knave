@@ -32,12 +32,13 @@ A `let`, an argument or a field refuses with `L0507` a named function whose sign
 
 ## Text parameters
 
-A function that returns a borrow of a text parameter with no written type, such as `(defn cut (s) (trim s))`, goes without such a closure into a place that keeps it: `(vec cut)` emits `vec![cut]`. These places keep a function:
+A function that returns a borrow of a text parameter with no written type, such as `(defn cut (s) (trim s))`, is a lending function. A `let`, a `vec`, a positional constructor and an argument refuse it with `L0510`, as in `(let (f cut) ...)`, `(vec cut)`, `(->shelf cut 1)` with `(defstruct (shelf a) :item a :size int)`, and `(ignore cut)` with `(defn ignore (action) (println "ignored"))`.
 
-- an element of a `vec` or a map, a field, an argument of a positional constructor and an enum payload
-- a parameter of a `defn` that only calls it, drops it or passes it to such a parameter
-- a `let` whose function goes only to calls and to the places of this list
+These places take the function:
 
-As any other argument, and in any other `let`, `knave` refuses the function with `L0510`, as in `(keep cut)` with `(defn keep (action) (some action))`, because the emitted `keep` gives the text one lifetime for all calls of `action`.
+- an enum payload, as in `(some cut)`
+- an argument of a `defn` that calls its parameter, as in `(use-it cut)` with `(defn use-it (action) (println (action " b")))`
 
-If the argument takes the function from a branch or a `def`, as in `(keep (if c cut cut))`, rustc reports it in place of `knave`.
+A function that returns no borrow of its text, such as `(defn width (s) (len (trim s)))`, goes into each of the places above without a closure: `(vec width)` emits `vec![width]`. A `let` takes it too, but a call through the `let` is `L0503`, as in `(let (f width) (f " ab "))`.
+
+If an argument takes the lending function from a branch or a `def`, as in `(keep (if c cut cut))` with `(defn keep (action) (some action))`, rustc reports it in place of `knave`.

@@ -1,0 +1,10 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn cut (s) (trim s))
+
+(defn main ()
+  (println (len (vec cut)))
+  (println (:size (->shelf cut 1)))
+  (let (unused cut) (println "unused")))

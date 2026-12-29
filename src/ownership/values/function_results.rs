@@ -1,6 +1,6 @@
 use super::released_parameters::ReleasedParameters;
 use crate::ownership::function_value::FunctionParts;
-use crate::types::{Pipelines, TypeDeclarations};
+use crate::types::TypeDeclarations;
 
 pub(super) struct FunctionResults<'a> {
     types: &'a TypeDeclarations,
@@ -20,11 +20,5 @@ impl<'a> FunctionResults<'a> {
     pub(super) fn may_hold_a_parameter_of(&self, function: &FunctionParts) -> bool {
         function.may_return_a_borrow(self.types)
             || (self.released).may_leave_a_borrow_in_the_result_of(function, self.types)
-    }
-
-    pub(super) fn are_writable_for(&self, function: &FunctionParts) -> bool {
-        let result = function.result();
-        let pipelines = Pipelines::new(self.types.rust_types());
-        !result.holds_function() && !pipelines.holds_an_iterator(result)
     }
 }

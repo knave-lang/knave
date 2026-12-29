@@ -1,0 +1,16 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn width (s) (len (trim s)))
+
+(defn ignore (action) (println "ignored"))
+
+(defn keep (action) (some action))
+
+(defn main ()
+  (println (len (vec width)))
+  (println (:size (->shelf width 1)))
+  (ignore width)
+  (println (some? (keep width)))
+  (let (unused width) (println "unused")))

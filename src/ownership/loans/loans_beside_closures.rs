@@ -13,5 +13,4 @@ pub struct LoansBesideClosures<'b> {
     pub calls: Vec<(&'b ReceivingCall, BTreeSet<LoanId>)>,
     pub temporaries: Vec<(&'b Temporary, BTreeSet<LoanId>)>,
     pub holders: HoldersByLoan,
-    pub returned: BTreeSet<LoanId>,
 }

@@ -36,7 +36,6 @@ impl<'b> StoredLoans<'b> {
                 .map(|temporary| (temporary, self.regions.of_holdings(&temporary.held)))
                 .collect(),
             holders: HoldersByLoan::of(&self.regions),
-            returned: self.regions.of_holdings(&self.body.exits.returned),
         }
     }
 

@@ -1,5 +1,3 @@
-use std::collections::BTreeSet;
-
 use super::captured_holders::CapturedHolders;
 use super::closure::Closure;
 use super::late_drops::LateDrops;
@@ -83,17 +81,15 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
         if lent_at == closure.made_at() {
             return false;
         }
-        let reached = self.with_loans_of_its_holders(loan);
-        self.are_received_around(closure, &reached)
-            || self.are_kept_by_a_temporary(closure, &reached)
+        self.is_received_around(closure, loan)
+            || self.is_kept_by_a_temporary(closure, loan)
             || (self.reaches(lent_at, closure)
-                && (self.are_dropped_later(&reached)
-                    || self.are_used_later(&reached, lent_at, closure)))
+                && (self.is_dropped_later(loan) || self.is_used_later(loan, closure)))
     }
 
-    fn are_received_around(&self, closure: &Closure<'_>, reached: &BTreeSet<LoanId>) -> bool {
+    fn is_received_around(&self, closure: &Closure<'_>, loan: LoanId) -> bool {
         (self.beside.calls.iter())
-            .filter(|(_, received)| !received.is_disjoint(reached))
+            .filter(|(_, received)| received.contains(&loan))
             .any(|(call, _)| {
                 call.evaluates(closure.made_at())
                     || (call.temporary_scope())
@@ -101,10 +97,10 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
             })
     }
 
-    fn are_kept_by_a_temporary(&self, closure: &Closure<'_>, reached: &BTreeSet<LoanId>) -> bool {
+    fn is_kept_by_a_temporary(&self, closure: &Closure<'_>, loan: LoanId) -> bool {
         (self.beside.temporaries.iter())
             .filter(|(temporary, _)| self.drops.use_loans_in_a(&temporary.ty))
-            .filter(|(_, held)| !held.is_disjoint(reached))
+            .filter(|(_, held)| held.contains(&loan))
             .any(|(temporary, _)| self.is_open_around(&temporary.scope, temporary.made, closure))
     }
 
@@ -119,36 +115,15 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
             && self.reaches(opened, closure)
     }
 
-    fn are_dropped_later(&self, reached: &BTreeSet<LoanId>) -> bool {
-        (reached.iter())
-            .flat_map(|loan| self.beside.holders.holders(*loan))
-            .any(|holder| self.drops.use_loans_of(holder))
+    fn is_dropped_later(&self, loan: LoanId) -> bool {
+        (self.beside.holders.holders(loan)).any(|holder| self.drops.use_loans_of(holder))
     }
 
-    fn are_used_later(
-        &self,
-        reached: &BTreeSet<LoanId>,
-        lent_at: PointId,
-        closure: &Closure<'_>,
-    ) -> bool {
+    fn is_used_later(&self, loan: LoanId, closure: &Closure<'_>) -> bool {
+        let lent_at = self.beside.loans.loan(loan).made_at();
         let after = self.points_after(closure, |point| point == lent_at);
-        reached.iter().any(|held| {
-            self.beside.returned.contains(held)
-                || (self.beside.holders.holders(*held))
-                    .any(|holder| after.iter().any(|facts| Self::uses(facts, holder)))
-        })
-    }
-
-    fn with_loans_of_its_holders(&self, loan: LoanId) -> BTreeSet<LoanId> {
-        let mut reached = BTreeSet::from([loan]);
-        let mut pending = vec![loan];
-        while let Some(held) = pending.pop() {
-            for holder in self.beside.holders.holders(held) {
-                let lent = self.lent.lent_from(holder).iter().copied();
-                pending.extend(lent.filter(|loan| reached.insert(*loan)));
-            }
-        }
-        reached
+        (self.beside.holders.holders(loan))
+            .any(|holder| after.iter().any(|facts| Self::uses(facts, holder)))
     }
 
     fn reaches(&self, start: PointId, closure: &Closure<'_>) -> bool {

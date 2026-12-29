@@ -90,4 +90,13 @@ mod tests {
             "main\n  5:29 change `v`: no live loan\nclosure at 5:15\n  5:29 change `v`: no live loan\n"
         );
     }
+
+    #[test]
+    fn a_field_read_through_a_mut_parameter_lends_nothing_in_the_loan_check() {
+        let source = LoanSource::new(
+            "(defstruct car :make string)\n\n(defn text-of ((text (ref string))) (as-str text))\n\n(defn renamed! ((c (mut car)))\n  (local make (text-of (:make c)))\n  (set! (:make c) (str \"b\"))\n  (println make))\n\n(defn main () (println 1))",
+        );
+        let change = source.line_of("change `c.make`");
+        assert!(change.ends_with("no live loan"), "{change}");
+    }
 }

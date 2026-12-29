@@ -61,7 +61,11 @@ impl<'s> LiveResults<'s> {
     fn expr(&mut self, expr: &TypedExpr) {
         match &expr.kind {
             TypedExprKind::Fn(lambda) => self.closure(lambda),
-            TypedExprKind::Control(control) => self.control(control),
+            TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
+            TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
+            TypedExprKind::Control(TypedControl::If(..)) => {
+                (expr.children().into_iter()).for_each(|part| self.expr(part))
+            }
             _ => match PassedCall::of(expr) {
                 Some(PassedCall { callee, arguments }) => self.call(callee, arguments),
                 None => self.scoped(|results| results.values(expr.children())),
@@ -78,18 +82,6 @@ impl<'s> LiveResults<'s> {
             self.closures_beside.insert(LambdaAddress::of(lambda));
         }
         self.function(lambda);
-    }
-
-    fn control(&mut self, control: &TypedControl) {
-        match control {
-            TypedControl::Block(block) => self.block(block),
-            TypedControl::If(condition, then, otherwise) => {
-                self.expr(condition);
-                self.expr(then);
-                self.expr(otherwise);
-            }
-            TypedControl::Match(matched) => self.matched(matched),
-        }
     }
 
     fn matched(&mut self, matched: &TypedMatch) {

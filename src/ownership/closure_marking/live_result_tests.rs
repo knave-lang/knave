@@ -119,3 +119,63 @@ fn a_local_that_a_loop_passes_on_does_not_keep_its_own_closure_borrowing() {
         "(loop (seen (vec word) index 0) (if (< index 1) (recur seen (+ index 1)) (delay (fn () (len seen)))))"
     ));
 }
+
+#[test]
+fn a_copy_field_beside_the_closure_leaves_it_a_move() {
+    assert!(LiveResultFixture::takes_the_car_in(
+        "(pair (:year c) (delay (fn () (:year c))))"
+    ));
+}
+
+#[test]
+fn a_local_that_holds_a_copy_field_leaves_the_closure_a_move() {
+    assert!(LiveResultFixture::takes_the_car_in(
+        "(let (year (:year c)) (println year) (delay (fn () (:year c))))"
+    ));
+}
+
+#[test]
+fn a_part_that_a_function_stores_keeps_the_closure_borrowing() {
+    assert!(!LiveResultFixture::takes_the_car_in(
+        "(let (views (vec \"a\")) (match c ((car :make make) (add-view! views (text-of make)))) (delay (fn () (:year c))))"
+    ));
+}
+
+#[test]
+fn a_part_stored_through_a_mut_parameter_keeps_the_closure_borrowing() {
+    let moves = SharingFixture::moves(
+        "(views (mut (vec (ref str)))) (c (mut car))",
+        "(match c ((car :make make) (push! views (text-of make)))) (delay (fn () (:year c)))",
+    );
+    assert_eq!(moves, [false]);
+}
+
+#[test]
+fn a_part_stored_in_a_matched_name_keeps_the_closure_borrowing() {
+    assert!(!LiveResultFixture::takes_the_car_in(
+        "(match (vec \"a\") (views (do (match c ((car :make make) (push! views (text-of make)))) (delay (fn () (:year c))))))"
+    ));
+}
+
+#[test]
+fn a_part_in_a_matched_temporary_keeps_the_closure_borrowing() {
+    assert!(!LiveResultFixture::takes_the_car_in(
+        "(match (some (->tag :view (match c ((car :make make) (text-of make))))) ((some _) (delay (fn () (:year c)))) (none (delay (fn () (:year c)))))"
+    ));
+}
+
+#[test]
+fn a_part_stored_inside_an_earlier_value_keeps_the_closure_borrowing() {
+    assert!(!LiveResultFixture::takes_the_car_in(
+        "(pair (let (views (vec \"a\")) (match c ((car :make make) (push! views (text-of make)))) views) (delay (fn () (:year c))))"
+    ));
+}
+
+#[test]
+fn a_result_keeps_a_closure_in_the_first_branch_borrowing() {
+    let moves = SharingFixture::moves(
+        "(word str)",
+        "(let (name (str word) view (text-of name)) (if (> 2 1) (delay (fn () (len name))) (delay (fn () 0))))",
+    );
+    assert_eq!(moves.first(), Some(&false));
+}

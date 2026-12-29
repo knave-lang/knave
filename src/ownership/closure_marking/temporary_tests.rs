@@ -39,3 +39,11 @@ fn a_borrow_in_a_matched_temporary_keeps_the_closure_borrowing() {
     );
     assert_eq!(moves.first(), Some(&false));
 }
+
+#[test]
+fn a_borrow_of_another_local_in_a_temporary_leaves_the_closure_a_move() {
+    let moves = TemporaryFixture::moves_in(
+        "(let (other (str \"b\")) (println (length-of name)) (pair (size-of-tag (->tag :view (text-of other))) (delay (fn () (len name)))))",
+    );
+    assert_eq!(moves, [true]);
+}

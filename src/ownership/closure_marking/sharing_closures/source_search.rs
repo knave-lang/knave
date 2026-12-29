@@ -81,9 +81,6 @@ impl<'s> SourceSearch<'s> {
     }
 
     fn call(&mut self, call: &PassedCall<'s>) {
-        if let TypedExprKind::Fn(lambda) = &call.callee.kind {
-            self.bind_each(&lambda.params, call.arguments);
-        }
         let read: BTreeSet<BindingId> = (call.arguments.iter())
             .flat_map(|argument| self.reads.passed_as(&argument.value))
             .collect();
@@ -102,8 +99,7 @@ impl<'s> SourceSearch<'s> {
     }
 
     fn may_store(&self, argument: &TypedArgument, parameter: Option<&Type>) -> bool {
-        matches!(parameter, Some(Type::Mut(..)))
-            || ChangedRoot::takes_mutably(argument, parameter)
+        ChangedRoot::takes_mutably(argument, parameter)
             || self.reads.may_be_hidden_in(&argument.value.ty)
     }
 

@@ -59,4 +59,9 @@
     (where (a) (fn (a) (vec a)) (vec a))
     (lent (ref (slice a)) "&[{0}]")))
 
+(def malformed-text
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (slice a)) "&[{0")))
+
 (defn main ())

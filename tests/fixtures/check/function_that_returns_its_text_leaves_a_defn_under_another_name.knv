@@ -20,8 +20,16 @@
 (defn through-a-parameter (action take)
   (some? (take action)))
 
+(defn bare (action) action)
+
+(defn ignore (action) (println "ignored"))
+
+(defn in-a-call (action)
+  (ignore (bare action)))
+
 (defn main ()
   (println ((in-a-closure cut)))
   (println (some? (in-an-arm 0 cut)))
   (println (some? (in-a-branch 0 cut)))
-  (println (through-a-parameter cut keep)))
+  (println (through-a-parameter cut keep))
+  (in-a-call cut))

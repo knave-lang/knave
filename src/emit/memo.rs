@@ -25,3 +25,27 @@ impl<K: Hash + Eq + Clone, V: Clone> Memo<K, V> {
         value
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use super::Memo;
+
+    #[test]
+    fn computes_the_value_of_a_key_once() {
+        let memo = Memo::default();
+        let computations = Cell::new(0);
+        let length_of = |text: &'static str| {
+            memo.get_or_insert_with(&text, || {
+                computations.set(computations.get() + 1);
+                text.len()
+            })
+        };
+
+        assert_eq!([length_of("pear"), length_of("pear")], [4, 4]);
+        assert_eq!(computations.get(), 1);
+        assert_eq!(length_of("fig"), 3);
+        assert_eq!(computations.get(), 2);
+    }
+}

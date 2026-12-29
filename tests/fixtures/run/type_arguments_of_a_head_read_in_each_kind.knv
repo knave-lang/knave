@@ -1,0 +1,166 @@
+(use kernel new)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(type takev
+  (fn ((ref (vec float))) int))
+
+(defn takev (xs) (len xs))
+
+(deftrait fresh (made (fn () self)))
+
+(type build
+  (where ((a fresh)) (fn () a)))
+
+(defn build () (made))
+
+(defstruct car
+  :price float
+  :doors int)
+
+(impl fresh car
+  (made ()
+    (new car (price 2.5) (doors 4))))
+
+(type price (fn ((ref car)) float))
+
+(defn price (k) (:price k))
+
+(impl fresh (cell float)
+  (made ()
+    (new cell (held 2.5) (weight 1))))
+
+(type held-of
+  (fn ((ref (cell float))) float))
+
+(defn held-of (c) (:held c))
+
+(defstruct (triple a)
+  :left a
+  :right a
+  :count int)
+
+(defenum (span a) (between a a))
+
+(type width (fn ((span float)) float))
+
+(defn width (s)
+  (match s
+    ((span/between start end) (- end start))))
+
+(type rows (fn () (vec (vec float))))
+
+(defn rows () (vec (vec 1.5)))
+
+(type cell-of
+  (where (a) (fn (a) (cell a))))
+
+(defn cell-of (x)
+  (new cell (held x) (weight 1)))
+
+(def add-second!
+  (rust "{{ *{0} += {2}; {1} }}"
+    (where ((a number))
+      (fn ((mut a) a a) a))))
+
+(defn in-a-store ()
+  (let (k (build)
+        total 1.5)
+    (set! total
+          (+ total (:price k) (price k)))
+    (println total))
+  (let (k (build)
+        xss (rows))
+    (set! (at (at xss 0)
+              (do (println (- (:price k))) 0))
+          (price k))
+    (println (len xss))))
+
+(defn in-a-call-and-an-operator ()
+  (let (k (build))
+    (println (same (+ (:price k) 1.5) (price k))))
+  (let (k (build))
+    (println (< (:price k) (price k))))
+  (let (k (build))
+    (println (:price k) (price k)))
+  (let (k (build)
+        total 1.5)
+    (println (add-second! (mut total)
+                          (price k)
+                          (:price k)))
+    (println total)))
+
+(defn in-a-control-form ()
+  (let (k (build))
+    (println (if (< (:price k) 1) (price k) 1.5)))
+  (let (k (build))
+    (println (if (< (take 1.5) 1)
+               (+ (:price k) 1.5)
+               (price k))))
+  (let (k (build))
+    (println (match (take 1.5)
+               (4 (+ (:price k) 1.5))
+               (_ (price k)))))
+  (let (k (build))
+    (println (match (:price k) (4 1.5) (_ (price k)))))
+  (let (k (build))
+    (println (do (println (:price k)) (price k))))
+  (let (k (build)
+        read (fn () (+ (:price k) 1.5)))
+    (println (read))
+    (println (price k)))
+  (let (k (build))
+    (println (loop (left 1.5
+                    right 2.5)
+               (if (< left 2)
+                 (recur (+ (:price k) 1.5) (price k))
+                 right)))))
+
+(defn in-a-new-value ()
+  (let (k (build))
+    (println (:right (new triple
+                       (left (:price k))
+                       (right (price k))
+                       (count 1)))))
+  (let (k (build))
+    (println (width (span/between (:price k) (price k)))))
+  (let (k (build))
+    (println (takev (clone (vec (:price k) (price k))))))
+  (let (k (build))
+    (println (len (hash-map 1 (:price k) 2 (price k))))))
+
+(defn in-an-updated-value ()
+  (let (k (build))
+    (println (held-of (assoc (cell-of (:price k))
+                             :held (price k)))))
+  (let (c (build))
+    (println (held-of (update c
+                              :held (fn (x) (+ x (held-of c)))))))
+  (let (k (build))
+    (println (takev (assoc (vec (:price k)) 0 (price k)))))
+  (let (k (build))
+    (println (len (assoc (hash-map 1 (:price k))
+                         2
+                         (price k)))))
+  (let (k (build))
+    (println (len (update (hash-map 1 2.5)
+                          1
+                          (fn (x) (price k))
+                          (:price k))))))
+
+(defn main ()
+  (in-a-store)
+  (in-a-call-and-an-operator)
+  (in-a-control-form)
+  (in-a-new-value)
+  (in-an-updated-value))

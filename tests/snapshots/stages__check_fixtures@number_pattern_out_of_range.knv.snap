@@ -1,0 +1,56 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/number_pattern_out_of_range.knv
+---
+error[L0406]: the literal `300` does not fit in `u8`
+ --> check/number_pattern_out_of_range.knv:9:6
+  |
+9 |     (300 "big")
+  |      ^^^ out of range for `u8`
+  |
+  = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `-1` does not fit in `u8`
+  --> check/number_pattern_out_of_range.knv:10:6
+   |
+10 |     (-1 "negative")
+   |      ^^ out of range for `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0406]: the literal `256` does not fit in `u8`
+  --> check/number_pattern_out_of_range.knv:17:24
+   |
+17 |     ((reading/measured 256) "full")
+   |                        ^^^ out of range for `u8`
+   |
+   = note: run `knave doc L0406` for an explanation
+
+error[L0441]: `300` does not fit every type `a` can be
+  --> check/number_pattern_out_of_range.knv:25:13
+   |
+25 |   (match x (300 "big") (_ "small")))
+   |             ^^^ `a` can be `i8`, which cannot hold this value
+   |
+   = note: `a` can be any of: i8, i16, i32, int, i128, isize, u8, u16, u32, u64, u128, usize, f32, float
+   = help: narrow `a` with a trait whose types all hold this value
+   = note: run `knave doc L0441` for an explanation
+
+error[L0414]: `0` cannot have type `a`
+  --> check/number_pattern_out_of_range.knv:31:13
+   |
+31 |   (match x (0 "zero") (_ "other")))
+   |             ^ this literal has type `a`
+   |
+   = note: `a` has no trait, so it can be any type, including `string`
+   = help: give `a` a numeric trait in the signature
+   = note: run `knave doc L0414` for an explanation
+
+error[L0406]: the literal `400` does not fit in `u8`
+  --> check/number_pattern_out_of_range.knv:35:22
+   |
+35 |                     (400 "big")
+   |                      ^^^ out of range for `u8`
+   |
+   = note: run `knave doc L0406` for an explanation

@@ -1,0 +1,25 @@
+(use kernel new)
+
+(deftrait container
+  (type item)
+  (size (fn ((ref self)) int)))
+
+(defstruct (stack a)
+  :items (vec a))
+
+(impl container (stack a)
+  (type item a)
+  (size (s) (len (:items s))))
+
+(type spare-of
+  (where ((c (container item)) item)
+    (fn ((ref c)) (option item))))
+
+(defn spare-of (c)
+  (println (size c))
+  none)
+
+(defn main ()
+  (let (s (the (stack int)
+               (new stack (items (vec 1 2)))))
+    (println (some? (spare-of (ref s))))))

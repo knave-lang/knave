@@ -1,0 +1,81 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type ports
+  (where ((a number)) (fn () (vec a))))
+
+(defn ports () (vec 1 2))
+
+(type weigh (fn (float) float))
+
+(defn weigh (x) (+ x 0.5))
+
+(type getter
+  (where ((a number)) (fn () (fn () a))))
+
+(defn getter () (fn () 3))
+
+(type getter-of
+  (where ((a number))
+    (fn (int) (fn (int) a))))
+
+(defn getter-of (_) (fn (_) 4))
+
+(defstruct (duo a b)
+  :one a
+  :two b)
+
+(def absolute
+  (rust "{0}.abs()"
+    (where ((a number)) (fn (a) a))))
+
+(defn part-of-a-pair ()
+  (let (m (port)
+        n (port))
+    (set! m (first (pair n 1)))
+    (println (- m))
+    (println (weigh n))
+    (println (weigh m)))
+  (let (n (port))
+    (println (weigh (first (pair n 3))))))
+
+(defn part-of-a-pair-in-a-local ()
+  (let (m (port)
+        n (port)
+        p (pair n (weigh 1.5)))
+    (set! m (first p))
+    (println (absolute m))
+    (println (weigh n))
+    (println (weigh m))))
+
+(defn result-of-a-returned-function ()
+  (let (f (getter)
+        s (+ (f) (f)))
+    (println (- s))
+    (println (weigh (f))))
+  (let (f (getter-of 1))
+    (println (- (f 1)))
+    (println (weigh (f 2)))))
+
+(defn field-of-a-struct-with-two-parameters ()
+  (let (n (port))
+    (println (- (:one (->duo :one n :two 1))))
+    (println (weigh n))))
+
+(defn stated-function-type ()
+  (println ((the (fn () float) (getter))))
+  (let ((f (fn () float)) (getter))
+    (println (f)))
+  (let (fs (vec (the (fn () float) (getter))))
+    (println (len fs))))
+
+(defn main ()
+  (part-of-a-pair)
+  (part-of-a-pair-in-a-local)
+  (result-of-a-returned-function)
+  (field-of-a-struct-with-two-parameters)
+  (stated-function-type))

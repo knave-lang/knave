@@ -1,7 +1,8 @@
 use super::EnumTable;
+use super::literal_ranges::WrittenNumber;
 use super::ty::Type;
 use super::typed::{TypedBinder, TypedPattern, TypedPatternKind};
-use crate::core::{BindingArena, BindingKind, VariantInfo};
+use crate::core::{BindingArena, BindingKind, Literal, VariantInfo};
 use crate::source::Span;
 
 impl TypedPattern {
@@ -42,6 +43,22 @@ impl TypedPattern {
                     .flat_map(TypedPattern::literal_types_mut)
                     .collect()
             }
+        }
+    }
+
+    pub(super) fn visit_numbers<'p>(&'p self, visit: &mut impl FnMut(WrittenNumber<'p>)) {
+        match &self.kind {
+            TypedPatternKind::Literal(Literal::Number(number), ty) => visit(WrittenNumber {
+                number,
+                ty,
+                span: self.span,
+            }),
+            TypedPatternKind::Variant(_, patterns) | TypedPatternKind::Struct(_, patterns) => {
+                for pattern in patterns {
+                    pattern.visit_numbers(visit);
+                }
+            }
+            _ => {}
         }
     }
 

@@ -32,3 +32,38 @@ error[L0403]: expected a function, found `(ref (fn (int) int))`
    |      ^^^^^^ this is called but is not a function
    |
    = note: run `knave doc L0403` for an explanation
+
+error[L0401]: mismatched types
+  --> check/function_binder_passed_within_a_recursive_group.knv:43:41
+   |
+43 |     ((run key) (act-on-a-result (fn (_) key) 3 chosen))
+   |                                         ^^^ expected `(fn (int) int)`, found `(ref (fn (int) int))`
+   |
+   = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/function_binder_passed_within_a_recursive_group.knv:51:1
+   |
+51 | / (defn act-on-a-later-result ((make (fn (int) (fn (int) int)))
+52 | |                              (n int)
+53 | |                              (chosen (ref step)))
+54 | |   (if (= n 0)
+55 | |     (start-before-a-result chosen)
+56 | |     ((make 1) n)))
+   | |__________________^ expected `(fn ((fn (int) (ref (fn (int) int))) _ (ref step)) int)`, found `(fn ((fn (int) (fn (int) int)) int (ref step)) int)`
+   |
+   = note: run `knave doc L0401` for an explanation
+
+error[L0401]: mismatched types
+  --> check/function_binder_passed_within_a_recursive_group.knv:58:1
+   |
+58 | / (defn act-on-its-own-result ((make (fn (int) (fn (int) int)))
+59 | |                              (n int)
+60 | |                              (chosen (ref step)))
+61 | |   (if (= n 0)
+...  |
+65 | |          ((run key) (act-on-its-own-result (fn (_) key) 0 chosen))
+66 | |          (idle 0)))))
+   | |_____________________^ expected `(fn ((fn (int) (ref (fn (int) int))) _ (ref step)) int)`, found `(fn ((fn (int) (fn (int) int)) int (ref step)) int)`
+   |
+   = note: run `knave doc L0401` for an explanation

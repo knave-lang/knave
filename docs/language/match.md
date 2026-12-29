@@ -119,7 +119,11 @@ So `(let ((f _) act) (f key))` and `(let ((f (fn ((fn (int) int)) _)) act) (f ke
 
 A constructor or an `assoc` copies the function where the declaration writes a `fn` type for the field or the payload. A field declared as a type parameter keeps the borrow, so `(assoc (->cell :v double) :v key)` is `L0401`.
 
-The type of a result or of a `let` reaches the name through an arm of a `match`, the last form of a function's body and a case such as `some`. It does not reach the name through `if`, `cond`, `do`, `let`, `vec` or the type parameter of a struct, and an argument's type does not reach into `some`. Those are `L0401`, and `(deref key)` repairs them.
+The type of a result or of a `let` reaches the name through an arm of a `match`, the last form of a function's body and a case such as `some`. It does not reach the name through `if`, `cond`, `do`, `let`, `vec` or the type parameter of a struct, and an argument's type does not reach into an arm of a `match` or into `some`. Those are `L0401`, and `(deref key)` repairs them.
+
+The type of a parameter also reaches the name that a closure argument returns, as in `(act (fn (_) key))`.
+
+Where definitions call each other or themselves, a type on a parameter reaches only a name that is itself the argument. There, a name that a closure argument returns is `L0401` unless the called definition has a signature. `(deref key)` in the closure repairs it.
 
 `set!` of a local or a field to the name and `push!` of the name are `L0401` too, also where the local, the field or the items have a written `fn` type. `(deref key)` repairs them.
 

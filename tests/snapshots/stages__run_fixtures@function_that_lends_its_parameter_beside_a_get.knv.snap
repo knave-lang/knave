@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_that_lends_its_parameter_beside_a_get.knv
+---
+false
+true
+true
+1
+true
+true
+true
+held
+false
+true

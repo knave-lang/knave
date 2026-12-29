@@ -1,0 +1,62 @@
+(defstruct badge
+  :label string)
+
+(defn label-of (badge) (:label badge))
+
+(defn in-a-map ()
+  (let (held (hash-map))
+    (set! held (assoc held "b" label-of))
+    (println (none? (get held "b")))))
+
+(defn in-a-new-map ()
+  (let (held (hash-map "b" (some label-of)))
+    (println (some? (get held "b")))))
+
+(defn in-a-sorted-map ()
+  (let (held (sorted-map))
+    (set! held (assoc held "b" label-of))
+    (println (some? (get held "b")))))
+
+(defn after-a-test ()
+  (let (held (hash-map))
+    (when (none? (get held "b"))
+      (set! held (assoc held "b" label-of)))
+    (println (len held))))
+
+(defn in-a-vec ()
+  (let (held (vec (some label-of)))
+    (println (some? (get held 0)))))
+
+(defn in-an-empty-vec ()
+  (let (held (vec))
+    (push! held (some label-of))
+    (println (some? (get held 0)))))
+
+(defn behind-a-borrow ()
+  (let (held (vec (some label-of)))
+    (println (some? (get (ref held) 0)))))
+
+(defn matched ()
+  (let (held (vec (some label-of)))
+    (match (get held 0)
+      ((some _) (println "held"))
+      (none (println "empty")))))
+
+(defn in-a-loop ()
+  (let (held (vec))
+    (loop (turn 0)
+      (when (< turn 2)
+        (println (some? (get held 0)))
+        (push! held (some label-of))
+        (recur (+ turn 1))))))
+
+(defn main ()
+  (in-a-map)
+  (in-a-new-map)
+  (in-a-sorted-map)
+  (after-a-test)
+  (in-a-vec)
+  (in-an-empty-vec)
+  (behind-a-borrow)
+  (matched)
+  (in-a-loop))

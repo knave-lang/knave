@@ -1,7 +1,0 @@
-(defn seven () 7)
-
-(defn main ()
-  (let (held (some seven))
-    (let (read (pair (unwrap (get (hash-map 1 (ref held)) 1))
-                     7))
-      (println (second read)))))

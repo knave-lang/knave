@@ -20,6 +20,8 @@ impl SlotType {
             _ if self == other => self,
             (Self::Unknown, _) => other,
             (_, Self::Unknown) => self,
+            (Self::ReadByRust, _) => other,
+            (_, Self::ReadByRust) => self,
             (Self::Captured | Self::Returned(_), _) | (_, Self::Captured | Self::Returned(_)) => {
                 Self::Captured
             }
@@ -88,6 +90,15 @@ mod tests {
                     assert!(from_the_left == from_the_right);
                 }
             }
+        }
+    }
+
+    #[test]
+    fn a_read_by_rust_raises_nothing() {
+        for kind in EveryKind::all() {
+            let after_a_read = SlotType::ReadByRust.joined(kind);
+            let known = kind != SlotType::Unknown;
+            assert!(after_a_read == if known { kind } else { SlotType::ReadByRust });
         }
     }
 

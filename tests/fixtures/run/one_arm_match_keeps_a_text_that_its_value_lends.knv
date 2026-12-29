@@ -79,6 +79,8 @@
     (let-match ((pair p k) (pair (peek (->page :title (str "page")))
                                  1))
       (println (:title p) k))
+    (let-match ((pair p k) (pair (peek (assoc xs 0 9)) 1))
+      (println (len p) k))
     (let-match ((pair p k) (pair (peek (some n)) (peek (+ n 1))))
       (println (unwrap (deref p)) (deref k)))
     (println (let-match ((pair a b) (pair (as-str (str "zz")) (as-str s)))

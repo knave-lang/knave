@@ -7,6 +7,7 @@ use crate::types::{
 };
 
 pub struct RuntimeValues<'p> {
+    program: &'p TypedProgram,
     callees: CalleeDefinitions<'p>,
     clauses: ClauseChoice<'p>,
 }
@@ -14,6 +15,7 @@ pub struct RuntimeValues<'p> {
 impl<'p> RuntimeValues<'p> {
     pub fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
         Self {
+            program,
             callees: CalleeDefinitions::new(plan),
             clauses: ClauseChoice::new(program),
         }
@@ -22,10 +24,10 @@ impl<'p> RuntimeValues<'p> {
     pub fn include(&self, value: &TypedExpr) -> bool {
         match &value.kind {
             _ if let Some(call) = PassedCall::of(value) => self.is_built_by_a_call(call),
+            TypedExprKind::Try { .. } => true,
             TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..))
-            | TypedExprKind::Variant(..) => {
-                value.children().into_iter().any(|part| self.reads(part))
-            }
+            | TypedExprKind::Variant(..)
+            | TypedExprKind::Assoc(..) => value.children().into_iter().any(|part| self.reads(part)),
             TypedExprKind::Control(TypedControl::Block(block)) => (value.let_block_value())
                 .map_or_else(|| self.block_reads(block), |only| self.reads(only)),
             TypedExprKind::Control(TypedControl::If(_, then, otherwise)) => {
@@ -41,6 +43,7 @@ impl<'p> RuntimeValues<'p> {
     fn is_built_by_a_call(&self, call: PassedCall) -> bool {
         let PassedCall { callee, arguments } = call;
         match self.callees.of(callee) {
+            _ if self.is_a_trait_method(callee) => true,
             CalleeDefinition::Function => true,
             CalleeDefinition::Template { template, .. } if template.lent.is_some() => {
                 self.any_is_read(arguments)
@@ -58,6 +61,12 @@ impl<'p> RuntimeValues<'p> {
                 _ => self.any_is_read(arguments),
             },
         }
+    }
+
+    fn is_a_trait_method(&self, callee: &TypedExpr) -> bool {
+        let methods = self.program.declarations.traits().methods();
+        matches!(&callee.kind, TypedExprKind::Leaf(TypedLeaf::Global(binding, _))
+            if methods.get(binding).is_some())
     }
 
     fn is_built_by_a_text(&self, text: &TemplateExpression, arguments: &[TypedArgument]) -> bool {
@@ -104,6 +113,10 @@ mod tests {
             (defn seven () 7)
             (def made (rust \"make()\" (fn () int)))
             (defstruct steps :go (fn (int) int))
+            (deftrait described (describe (fn ((ref self)) string)))
+            (impl described int (describe (self) (str (deref self))))
+            (type half (fn (int) (option int)))
+            (defn half (x) (if (even? x) (some (/ x 2)) none))
             (type negated-once (fn (int) int))
             (defn negated-once (x) (- 0 x))
             (def largest (rust \"<i64>::max_value()\" (fn () int)))
@@ -115,12 +128,12 @@ mod tests {
 
         fn includes(value: &str) -> bool {
             let source = format!(
-                "{}\n(defn main ()\n (local n (seven))\n (local f (fn () 1))\n (local spot (->point :x n :y 2))\n (local held {value}))",
+                "{}\n(defn probed ()\n (local n (seven))\n (local f (fn () 1))\n (local spot (->point :x n :y 2))\n (local held {value})\n (some n))\n(defn main ())",
                 Self::DEFINITIONS
             );
             let program = TestProgram::new(source.leak());
             let plan = program.plan();
-            RuntimeValues::new(program.program(), &plan).include(program.last_let_value("main"))
+            RuntimeValues::new(program.program(), &plan).include(program.last_let_value("probed"))
         }
     }
 
@@ -131,6 +144,10 @@ mod tests {
             "(f)",
             "(str \"a\")",
             "(made)",
+            "(describe n)",
+            "(describe 1)",
+            "(try (half n))",
+            "(try (half 2))",
             "(negated n)",
             "(negated (seven))",
             "(wrapped n)",
@@ -141,6 +158,8 @@ mod tests {
             "(->point :x (:x spot) :y 1)",
             "(->point :x (deref (ref n)) :y 1)",
             "(assoc spot :x 1)",
+            "(assoc (vec 1 n) 0 7)",
+            "(assoc (vec 1 2) 0 n)",
             "(some n)",
             "(if (> n 1) n (seven))",
             "(match n (1 (seven)) (_ n))",
@@ -164,6 +183,7 @@ mod tests {
             "(ignored n)",
             "(->point :x 1 :y 2)",
             "(some 1)",
+            "(assoc (vec 1 2) 0 7)",
             "(do (println 1) 7)",
             "(the int 5)",
             "(+ 1 (the int 5))",

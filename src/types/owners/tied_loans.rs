@@ -6,7 +6,8 @@ pub struct TiedLoans;
 impl TiedLoans {
     pub fn positions(program: &TypedProgram, call: &PassedCall<'_>) -> Vec<usize> {
         program
-            .template_borrows
+            .templates
+            .borrows
             .read_template(call.callee, Vec::new(), |_, ties| {
                 ties.map_or_else(Vec::new, |ties| Self::lent(call.arguments, ties))
             })

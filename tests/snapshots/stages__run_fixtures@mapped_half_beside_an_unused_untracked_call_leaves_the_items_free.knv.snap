@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/mapped_half_beside_an_unused_untracked_call_leaves_the_items_free.knv
+---
+b
+literalac

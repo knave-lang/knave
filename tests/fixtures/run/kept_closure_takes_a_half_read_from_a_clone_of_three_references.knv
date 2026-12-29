@@ -1,0 +1,32 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(type greeter
+  (where ('a)
+    (fn ((ref 'a str)) (fn () (ref 'a str)))))
+
+(defn greeter (name) (fn () name))
+
+(defn print-a-half ()
+  (local text (str "leaf"))
+  (let (g (hello (do
+                   (local halves
+                     (unwrap (get (clone (ref (ref (ref (hash-map
+                                                          1
+                                                          (pair (as-str text)
+                                                                "l"))))))
+                                  1)))
+                   (local half (first halves))
+                   half)))
+    (g)))
+
+(defn return-an-item ()
+  (local text (str "leaf"))
+  (let (g (greeter (let (item (at (clone (ref (ref (ref (vec (as-str text))))))
+                                  0))
+                     item)))
+    (println (g))))
+
+(defn main ()
+  (print-a-half)
+  (return-an-item))

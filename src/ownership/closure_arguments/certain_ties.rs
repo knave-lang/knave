@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use super::elided_ties::ElidedTies;
 use super::iterated_items::IteratedItems;
 use super::let_values::LetValues;
@@ -13,7 +15,7 @@ use crate::types::{
 };
 
 pub struct CertainTies<'p> {
-    ties: ResultTies<'p>,
+    ties: Rc<ResultTies<'p>>,
     of_templates: TemplateCallTies<'p>,
     items: IteratedItems<'p>,
     program: &'p TypedProgram,
@@ -22,12 +24,13 @@ pub struct CertainTies<'p> {
 
 impl<'p> CertainTies<'p> {
     pub fn new(
-        program: &'p TypedProgram,
+        ties: Rc<ResultTies<'p>>,
         items: IteratedItems<'p>,
         lets: &'p LetValues<'p>,
     ) -> Self {
+        let program = ties.program();
         Self {
-            ties: ResultTies::new(program),
+            ties,
             of_templates: TemplateCallTies::new(program, lets),
             items,
             program,
@@ -42,6 +45,14 @@ impl CallTies for CertainTies<'_> {
             .then(|| self.ties.of(call))
             .flatten()
             .map(|ties| self.whole_ties(call, ties))
+    }
+
+    fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.ties.leave_out(callee, position)
+    }
+
+    fn references_declared(&self, callee: &TypedExpr, position: usize) -> usize {
+        self.ties.references_declared(callee, position)
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {

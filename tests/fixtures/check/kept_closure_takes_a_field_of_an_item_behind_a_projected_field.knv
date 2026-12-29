@@ -1,0 +1,22 @@
+(defstruct (boxed a)
+  :inner a)
+
+(type hello
+  (where ('a)
+    (fn ((ref 'a str)) (fn () unit))))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local y (str "b"))
+  (let (g (hello
+            (let-match ((boxed :inner kept) (at (:inner (->boxed
+                                                          :inner (ref
+                                                                   (vec
+                                                                     (->boxed
+                                                                       :inner (as-str
+                                                                                y))))))
+                                                0))
+              kept)))
+    (g)))

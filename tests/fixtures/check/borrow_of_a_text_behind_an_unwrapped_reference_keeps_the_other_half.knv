@@ -1,0 +1,8 @@
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local w (pair (as-str x) (str "t")))
+  (local r
+    (second (unwrap (some (ref w)))))
+  (set! x (str "c"))
+  (println r x y))

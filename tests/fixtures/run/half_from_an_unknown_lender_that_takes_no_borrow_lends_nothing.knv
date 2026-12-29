@@ -1,0 +1,12 @@
+(type maker
+  (fn () (fn ((ref str)) (ref str))))
+
+(defn maker () (fn (text) text))
+
+(defn main ()
+  (local x (str "a"))
+  (local both
+    (pair (as-str x) ((maker) "b")))
+  (local kept (second both))
+  (push! x "z")
+  (println kept x))

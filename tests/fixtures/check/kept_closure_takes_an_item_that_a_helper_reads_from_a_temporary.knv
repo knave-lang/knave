@@ -1,0 +1,9 @@
+(defn item-in (items) (at items 0))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (let (g (hello (item-in (vec (as-str text) "stem"))))
+    (g)))

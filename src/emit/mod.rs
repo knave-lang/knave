@@ -128,6 +128,7 @@ mod prefixed_code;
 mod print_formats;
 mod problems;
 mod prologue;
+mod received_copy;
 mod receiver_role;
 mod result_capture;
 mod result_parameters;

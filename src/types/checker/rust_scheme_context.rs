@@ -24,7 +24,7 @@ impl RustSchemeContext for TypeChecker {
     }
 
     fn record_clauses(&mut self, binding: BindingId, clauses: Vec<(ClauseTarget, Rc<str>)>) {
-        self.records.template_clauses.add(binding, clauses);
+        self.records.templates.clauses.add(binding, clauses);
     }
 
     fn register_template(&mut self, binding: BindingId, text: &Rc<str>, scheme: &Scheme) {
@@ -32,7 +32,8 @@ impl RustSchemeContext for TypeChecker {
         let name = TemplateName::Declared(binding, text, prelude.template_author(binding));
         let rust_types = &self.declarations.types().rust_types;
         self.records
-            .template_borrows
+            .templates
+            .borrows
             .register(name, scheme, rust_types);
     }
 
@@ -49,7 +50,8 @@ mod tests {
     fn a_prelude_template_ties_what_its_iterator_captures() {
         let program = TypedSource::expand("(defn main () (println (count (range 1 3))))").typed();
         let range = program
-            .template_borrows
+            .templates
+            .borrows
             .registered()
             .find(|(binding, _)| program.bindings.get(**binding).name() == "range")
             .and_then(|(_, template)| template.ties())

@@ -1,0 +1,21 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (let (g (hello
+            (unwrap
+              (first
+                (let-match ((boxed :inner items) (at (second
+                                                       (pair
+                                                         "leaf"
+                                                         (vec (ref (->boxed
+                                                                     :inner (vec
+                                                                              (as-str
+                                                                                text)))))))
+                                                     0))
+                  items)))))
+    (g)))

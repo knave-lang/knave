@@ -53,7 +53,7 @@ impl LiteralState {
         assumption: CollectionAssumption,
         unifier: &Unifier,
     ) {
-        let referent = unifier.resolve(&target.ty).without_reference();
+        let referent = unifier.resolve(&target.ty).referent().clone();
         if matches!(referent, Type::Var(_)) {
             self.assumed_collections.assume(target, assumption);
         }

@@ -1,0 +1,7 @@
+(defn keep (name) (fn () name))
+
+(defn main ()
+  (local y (str "b"))
+  (let (g (keep (let (items (clone (ref (vec (as-str y)))))
+                  (at items 0))))
+    (println (g))))

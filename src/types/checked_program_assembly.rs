@@ -63,6 +63,7 @@ impl CheckedProgramAssembly {
             entry_function: program.entry.function,
             bindings: owners.bindings,
             macros: owners.records.macros,
+            coercions: owners.records.coercions,
             declarations: owners.declarations,
             structural_uses: owners.records.structural_uses,
             conversions: owners.deferred.conversions,
@@ -71,8 +72,7 @@ impl CheckedProgramAssembly {
             generic_origins: generics.origins,
             associated_types: generics.associated_types,
             implied_bounds: owners.implied_bounds.into_bounds(),
-            template_borrows: owners.records.template_borrows,
-            template_clauses: owners.records.template_clauses,
+            templates: owners.records.templates,
             pending_checks: PendingChecks {
                 modes: owners.deferred.mode_checks,
                 possibly_private_reads,

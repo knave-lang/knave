@@ -1,4 +1,5 @@
 mod access;
+mod argument_arrangement;
 mod argument_passing;
 mod argument_positions;
 mod arithmetic_operation;
@@ -21,6 +22,7 @@ mod declaration;
 mod deferred_arguments;
 mod deferred_placeholders;
 mod drop_trait;
+mod early_drops;
 mod early_exit;
 mod effect_free_operator;
 mod expr;
@@ -120,6 +122,7 @@ mod writing_module;
 mod written_types;
 
 pub use access::Access;
+pub use argument_arrangement::ArgumentArrangement;
 pub use argument_positions::ArgumentPositions;
 pub use arithmetic_operation::ArithmeticOperation;
 pub use arithmetic_operator::ArithmeticOperator;
@@ -141,6 +144,7 @@ pub use declaration::Declaration;
 pub use deferred_arguments::DeferredArguments;
 pub use deferred_placeholders::DeferredPlaceholders;
 pub use drop_trait::DropTrait;
+pub use early_drops::EarlyDrops;
 pub use effect_free_operator::EffectFreeOperator;
 pub use expr::{
     Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, PathStep, Push,

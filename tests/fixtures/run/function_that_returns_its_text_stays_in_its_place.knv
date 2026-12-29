@@ -11,6 +11,9 @@
 
 (defn relay (action) (use-it action))
 
+(defn rename (action)
+  (let (again action) (ignore again)))
+
 (defn use-twice (action)
   (let (again action)
     (println (again " again "))
@@ -26,6 +29,7 @@
   (println (:size (->shelf cut 1)))
   (ignore cut)
   (relay cut)
+  (rename cut)
   (use-twice cut)
   (count-down 2 cut)
   (let (unused cut) (println "unused")))

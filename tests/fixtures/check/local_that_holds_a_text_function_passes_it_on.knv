@@ -1,0 +1,22 @@
+(defn cut (s) (trim s))
+
+(defn keep (action) (some action))
+
+(defn late (action other)
+  (let (held other)
+    (println (some? (keep held)))
+    (set! held action)
+    (println 1)))
+
+(defn main ()
+  (late cut cut)
+  (let (f cut)
+    (loop (turn 0
+           held f)
+      (when (< turn 2)
+        (recur (+ turn 1) held))))
+  (let (f cut)
+    (println (match f (found (some? (some found))))))
+  (let (f cut
+        take keep)
+    (println (some? (take f)))))

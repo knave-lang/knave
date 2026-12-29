@@ -101,8 +101,11 @@ impl<'r> FunctionUses<'r> {
     }
 
     fn assignment(&mut self, assignment: &TypedAssignment) {
-        if self.is_the_function(&assignment.value().value) {
-            self.names.extend(assignment.place().value.place_root());
+        let (place, value) = (&assignment.place().value, &assignment.value().value);
+        if self.is_the_function(value) {
+            self.names.extend(place.place_root());
+        } else {
+            self.escapes |= self.is_the_function(place) && value.function_value().is_none();
         }
     }
 

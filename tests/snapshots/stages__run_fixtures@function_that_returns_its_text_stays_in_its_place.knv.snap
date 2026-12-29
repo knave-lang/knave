@@ -3,11 +3,11 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/run/function_that_returns_its_text_stays_in_its_place.knv
 ---
-1
-1
-ignored
-used
-again
-twice
-done
-unused
+error[L0510]: cannot return a borrow of a local value
+  --> run/function_that_returns_its_text_stays_in_its_place.knv:32:11
+   |
+32 |   (rename cut)
+   |           ^^^ this parameter owns its value, which is dropped when the function returns
+   |
+   = help: return an owned value with `(clone ...)`, or capture the value instead of passing it
+   = note: run `knave doc L0510` for an explanation

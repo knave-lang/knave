@@ -11,4 +11,7 @@
     (println (f " b")))
   (let (f (fn (s) (trim s)))
     (set! f cut)
-    (println (some? (keep f)))))
+    (println (some? (keep f))))
+  (let (f width)
+    (set! f (fn (s) (width s)))
+    (println (f " c"))))

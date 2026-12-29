@@ -2,10 +2,12 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::point_graph::PointGraph;
 use super::point_id::PointId;
+use super::value_use::UseRole;
 use crate::core::BindingId;
 
 pub struct LiveValues {
-    before_a_use: PointsOfValues,
+    before_a_direct_use: PointsOfValues,
+    before_an_enclosed_use: PointsOfValues,
     before_a_drop: PointsOfValues,
 }
 
@@ -14,9 +16,8 @@ impl LiveValues {
         let ranges = LiveRanges::of(graph);
         let values: FxHashSet<BindingId> = values.into_iter().collect();
         Self {
-            before_a_use: (values.iter())
-                .map(|value| (*value, ranges.before_a_use(*value)))
-                .collect(),
+            before_a_direct_use: ranges.before_each(&values, &ranges.direct_uses),
+            before_an_enclosed_use: ranges.before_each(&values, &ranges.enclosed_uses),
             before_a_drop: (values.iter())
                 .filter_map(|value| Some((*value, ranges.before_a_drop(*value)?)))
                 .collect(),
@@ -24,7 +25,12 @@ impl LiveValues {
     }
 
     pub fn is_used_after(&self, point: PointId, value: BindingId) -> bool {
-        Self::include(&self.before_a_use, point, value)
+        self.is_directly_used_after(point, value)
+            || Self::include(&self.before_an_enclosed_use, point, value)
+    }
+
+    pub fn is_directly_used_after(&self, point: PointId, value: BindingId) -> bool {
+        Self::include(&self.before_a_direct_use, point, value)
     }
 
     pub fn is_dropped_after(&self, point: PointId, value: BindingId) -> bool {
@@ -44,21 +50,27 @@ type PointsByValue = FxHashMap<BindingId, Vec<PointId>>;
 struct LiveRanges<'g> {
     graph: &'g PointGraph,
     predecessors: Vec<Vec<PointId>>,
-    uses: PointsByValue,
+    direct_uses: PointsByValue,
+    enclosed_uses: PointsByValue,
     drops: PointsByValue,
 }
 
 impl<'g> LiveRanges<'g> {
     fn of(graph: &'g PointGraph) -> Self {
         let mut predecessors: Vec<Vec<PointId>> = graph.points().map(|_| Vec::new()).collect();
-        let mut uses = PointsByValue::default();
+        let mut direct_uses = PointsByValue::default();
+        let mut enclosed_uses = PointsByValue::default();
         let mut drops = PointsByValue::default();
         for (point, facts) in graph.points() {
             for successor in facts.successors() {
                 predecessors[successor.index()].push(point);
             }
             for used in graph.values().used_at(point) {
-                uses.entry(used).or_default().push(point);
+                let uses = match used.role {
+                    UseRole::Direct => &mut direct_uses,
+                    UseRole::Enclosed => &mut enclosed_uses,
+                };
+                uses.entry(used.binding).or_default().push(point);
             }
             for dropped in graph.drops().at(point) {
                 drops.entry(dropped).or_default().push(point);
@@ -67,13 +79,16 @@ impl<'g> LiveRanges<'g> {
         Self {
             graph,
             predecessors,
-            uses,
+            direct_uses,
+            enclosed_uses,
             drops,
         }
     }
 
-    fn before_a_use(&self, value: BindingId) -> FxHashSet<PointId> {
-        (self.uses.get(&value)).map_or_else(FxHashSet::default, |uses| self.before(value, uses))
+    fn before_each(&self, values: &FxHashSet<BindingId>, uses: &PointsByValue) -> PointsOfValues {
+        (values.iter())
+            .filter_map(|value| Some((*value, self.before(*value, uses.get(value)?))))
+            .collect()
     }
 
     fn before_a_drop(&self, value: BindingId) -> Option<FxHashSet<PointId>> {

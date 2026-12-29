@@ -2,6 +2,7 @@ use super::body_flow::BodyFlow;
 use super::holdings::Holdings;
 use super::loan_table::LoanTable;
 use super::point_id::PointId;
+use super::received_loan::ReceivedLoan;
 use crate::core::BindingId;
 use crate::source::Span;
 
@@ -35,8 +36,9 @@ impl<'b> OperandEvaluation<'b> {
             return;
         }
         for point in first.until(self.next_point()) {
-            self.flow.graph.receive(point, held.captures().loans());
-            self.flow.graph.receive(point, ended.iter().copied());
+            let graph = &mut self.flow.graph;
+            graph.receive(point, held.captures().loans().map(ReceivedLoan::Enclosed));
+            graph.receive(point, ended.iter().copied().map(ReceivedLoan::Enclosed));
         }
     }
 }

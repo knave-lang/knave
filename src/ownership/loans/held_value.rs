@@ -5,6 +5,7 @@ use crate::core::BindingId;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum HeldRole {
     Value,
+    Enclosed,
     CallResult,
 }
 

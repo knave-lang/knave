@@ -1,7 +1,7 @@
 use super::indexed_points::IndexedPoints;
-use super::loan_id::LoanId;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::received_loan::ReceivedLoan;
 
 pub struct PointFacts<'p> {
     facts: &'p IndexedPoints,
@@ -17,7 +17,7 @@ impl<'p> PointFacts<'p> {
         self.point
     }
 
-    pub fn received(&self) -> &'p [LoanId] {
+    pub fn received(&self) -> &'p [ReceivedLoan] {
         self.facts.received.at(self.point)
     }
 

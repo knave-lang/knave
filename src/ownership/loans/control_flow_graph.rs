@@ -1,15 +1,15 @@
 use super::indexed_points::IndexedPoints;
-use super::loan_id::LoanId;
 use super::place_access::PlaceAccess;
 use super::point_graph::PointGraph;
 use super::point_id::PointId;
 use super::point_lists::PointLists;
+use super::received_loan::ReceivedLoan;
 use super::value_events::ValueEvents;
 
 pub struct ControlFlowGraph {
     points: usize,
     values: ValueEvents,
-    received: PointLists<LoanId>,
+    received: PointLists<ReceivedLoan>,
     accesses: PointLists<PlaceAccess>,
     successors: PointLists<PointId>,
 }
@@ -44,7 +44,7 @@ impl ControlFlowGraph {
         &mut self.values
     }
 
-    pub fn receive(&mut self, point: PointId, loans: impl IntoIterator<Item = LoanId>) {
+    pub fn receive(&mut self, point: PointId, loans: impl IntoIterator<Item = ReceivedLoan>) {
         for loan in loans {
             self.received.push(point, loan);
         }

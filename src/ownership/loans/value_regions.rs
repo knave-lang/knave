@@ -2,6 +2,9 @@ use std::collections::BTreeSet;
 
 use rustc_hash::FxHashMap;
 
+mod unenclosed_regions;
+
+pub use self::unenclosed_regions::UnenclosedRegions;
 use super::capture_sets::CaptureSets;
 use super::held_value::{HeldRole, HeldValue};
 use super::holdings::Holdings;
@@ -63,7 +66,7 @@ impl ValueRegions {
 
     fn placed(&self, value: HeldValue) -> impl Iterator<Item = (LoanDepth, LoanId)> + '_ {
         Some(value.binding())
-            .filter(|_| value.role() == HeldRole::Value)
+            .filter(|_| value.role() != HeldRole::CallResult)
             .into_iter()
             .flat_map(move |binding| self.kept_from(value, self.layers_of(binding)))
     }

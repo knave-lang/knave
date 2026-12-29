@@ -13,6 +13,9 @@ pub trait Access {
     fn depends_on_emitted_closure_kinds(&self) -> bool {
         false
     }
+    fn spares_enclosed_loans(&self) -> bool {
+        false
+    }
     fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic;
 }
 
@@ -28,6 +31,8 @@ impl Possible {
     pub const MOVE: Self = Self(&Move);
     pub const CHANGE: Self = Self(&Change);
 }
+
+pub struct UnstatedMove;
 
 pub struct Borrowing;
 
@@ -90,6 +95,24 @@ impl Access for Possible {
 
     fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic {
         self.0.conflict(wording)
+    }
+}
+
+impl Access for UnstatedMove {
+    fn verb(&self) -> &'static str {
+        Move.verb()
+    }
+
+    fn excludes_shared_loans(&self) -> bool {
+        Move.excludes_shared_loans()
+    }
+
+    fn spares_enclosed_loans(&self) -> bool {
+        true
+    }
+
+    fn conflict(&self, wording: &dyn ConflictWording) -> Diagnostic {
+        Move.conflict(wording)
     }
 }
 

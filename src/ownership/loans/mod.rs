@@ -102,6 +102,7 @@ mod point_id;
 mod point_index;
 mod point_lists;
 mod reached_part;
+mod received_loan;
 mod region_reach;
 mod repeated_function;
 mod result_loans;

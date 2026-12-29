@@ -3,7 +3,7 @@ use super::opaque_holder::OpaqueHolder;
 use super::point_id::PointId;
 use super::point_lists::PointLists;
 use super::value_index::ValueIndex;
-use super::value_use::ValueUse;
+use super::value_use::{UseRole, ValueUse};
 use crate::core::BindingId;
 use crate::source::Span;
 
@@ -21,7 +21,27 @@ impl ValueEvents {
     }
 
     pub fn using(&mut self, point: PointId, binding: BindingId, span: Span) {
-        self.used.push(point, ValueUse { binding, span });
+        let role = UseRole::Direct;
+        self.used.push(
+            point,
+            ValueUse {
+                binding,
+                role,
+                span,
+            },
+        );
+    }
+
+    pub fn using_enclosed(&mut self, point: PointId, binding: BindingId, span: Span) {
+        let role = UseRole::Enclosed;
+        self.used.push(
+            point,
+            ValueUse {
+                binding,
+                role,
+                span,
+            },
+        );
     }
 
     pub fn release(&mut self, point: PointId, binding: BindingId) {

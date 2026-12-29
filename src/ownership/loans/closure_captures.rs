@@ -5,7 +5,7 @@ use super::body_builder::BodyBuilder;
 use super::capture_holding::CaptureHolding;
 use super::closure_parts::ClosureParts;
 use super::copied_closures::CopiedClosures;
-use super::held_value::HeldValue;
+use super::held_value::HeldRole;
 use super::holdings::{CaptureLoans, Holdings};
 use super::lender::Lender;
 use super::lending::Lending;
@@ -128,7 +128,7 @@ impl<'w> ClosureCaptures<'w> {
             .filter(|part| self.rules.borrow_holding_types().include(part.captured()));
         let mut held = Holdings::default();
         for part in holders {
-            let value = Holdings::from(HeldValue::of(part.place().root()));
+            let value = Holdings::from(HeldRole::Enclosed.of(part.place().root()));
             lender.receive(&value, part.span());
             held = held.merged(value);
         }

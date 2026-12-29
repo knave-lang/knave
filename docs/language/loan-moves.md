@@ -39,6 +39,13 @@ A trait method is such a path: with `(deftrait feeder (feed (fn ((ref self) stri
 
 In every other form, such as the receiver in `{0}.len()` or the place under a `&mut`, the text does not say whether Rust moves the operand.
 
-The check then reports the move only if a later use still needs the loan. It does not report the loan that a returned closure or iterator keeps until its block ends, so a method that takes its receiver by value, as in `{0}.into_bytes()`, is an error of rustc there.
+The check then reports the move only if a later use still needs the loan. It passes over these loans, because Rust accepts a method such as `{0}.len()` beside them:
+
+- the loan that a returned closure or iterator keeps until its block ends
+- the loan of an argument that a program function kept in the closure or iterator it returned, as in `(defn sizer (s) (fn () (len s)))`
+- the loan of a borrow that a closure captured, as `r` in `(fn () (len r))`
+- the loans of a closure that the same call takes as another argument
+
+A method that takes its receiver by value, as in `{0}.into_bytes()`, is an error of rustc beside such a loan. The check still reports the loan of a written closure, of the closure that `(same (fn () (len s)))` returns, of a `ref` and of an iterator.
 
 A closure takes a capture by the same rules, so a closure that is not `move` and only compares `s` borrows `s`. When the text does not say whether an operand moves, the closure reports no move of the capture.

@@ -1,0 +1,34 @@
+(def text-length
+  (rust "{0}.len() as i64" (fn (string) int)))
+
+(def dropped
+  (rust "{{ drop({0}); 1 }}" (fn (string) int)))
+
+(defn sizer (s) (fn () (len s)))
+
+(defn beside-a-reference ()
+  (local name (str "ada"))
+  (local borrowed (ref name))
+  (local size (sizer borrowed))
+  (println (text-length name))
+  (println (len borrowed))
+  (println (size)))
+
+(defn beside-an-iterator ()
+  (local name (str "ada"))
+  (local sizes
+    (map (range 0 2)
+      (fn (i) (+ i (len name)))))
+  (println (text-length name))
+  (println (sum sizes)))
+
+(defn moved-beside-a-built-closure ()
+  (local name (str "ada"))
+  (local size (sizer name))
+  (println (dropped name))
+  (println (size)))
+
+(defn main ()
+  (beside-a-reference)
+  (beside-an-iterator)
+  (moved-beside-a-built-closure))

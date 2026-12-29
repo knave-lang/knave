@@ -1,0 +1,97 @@
+(def text-length
+  (rust "{0}.len() as i64" (fn (string) int)))
+
+(def has-room
+  (rust "{0}.capacity() >= 3" (fn (string) bool)))
+
+(defn sizer (s) (fn () (len s)))
+
+(defn same (f) f)
+
+(defn added (f n) (+ (f) n))
+
+(defn over-the-local ()
+  (local name (str "ada"))
+  (local size (sizer name))
+  (println (text-length name))
+  (println (size)))
+
+(defn over-the-room-of-the-local ()
+  (local name (str "ada"))
+  (local size (sizer name))
+  (println (has-room name))
+  (println (size)))
+
+(defn over-a-borrow ()
+  (local name (str "ada"))
+  (local size (sizer (ref name)))
+  (println (text-length name))
+  (println (size)))
+
+(defn over-a-named-borrow ()
+  (local name (str "ada"))
+  (local borrowed (ref name))
+  (local size (sizer borrowed))
+  (println (text-length name))
+  (println (size)))
+
+(defn in-a-let ()
+  (local name (str "ada"))
+  (let (size (sizer name))
+    (println (text-length name))
+    (println (size))))
+
+(defn passed-on ()
+  (local name (str "ada"))
+  (local size (same (sizer name)))
+  (println (text-length name))
+  (println (size)))
+
+(defn captured ()
+  (local name (str "ada"))
+  (local size (sizer name))
+  (local again (fn () (size)))
+  (println (text-length name))
+  (println (again)))
+
+(defn over-a-captured-borrow ()
+  (local name (str "ada"))
+  (local size
+    (let (borrowed (ref name))
+      (fn () (len borrowed))))
+  (println (text-length name))
+  (println (size)))
+
+(defn passed-with-a-built-closure ()
+  (local name (str "ada"))
+  (println (added (sizer name) (text-length name))))
+
+(defn passed-with-a-written-closure ()
+  (local name (str "ada"))
+  (println (added (fn () (len name))
+                  (text-length name))))
+
+(defn passed-with-a-returned-closure ()
+  (local name (str "ada"))
+  (println (added (same (fn () (len name)))
+                  (text-length name))))
+
+(defn passed-with-a-closure-over-a-borrow ()
+  (local name (str "ada"))
+  (println (added (let (borrowed (ref name))
+                    (fn () (len borrowed)))
+                  (text-length name))))
+
+(defn main ()
+  (over-the-local)
+  (over-the-room-of-the-local)
+  (over-a-borrow)
+  (over-a-named-borrow)
+  (in-a-let)
+  (passed-on)
+  (captured)
+  (over-a-captured-borrow)
+  (passed-with-a-built-closure)
+  (passed-with-a-written-closure)
+  (passed-with-a-returned-closure)
+  (passed-with-a-closure-over-a-borrow))

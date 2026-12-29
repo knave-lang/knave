@@ -1,12 +1,14 @@
 use super::access::{Access, CopiedRead};
 use super::body_flow::BodyFlow;
 use super::copied_closures::CopiedClosures;
+use super::held_value::HeldRole;
 use super::holdings::Holdings;
 use super::lending::Lending;
 use super::moved_part::MovedPart;
 use super::moving::Moving;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::received_loan::ReceivedLoan;
 use crate::source::Span;
 
 pub struct Lender<'l> {
@@ -60,13 +62,18 @@ impl<'l> Lender<'l> {
 
     pub fn receive(&mut self, passed: &Holdings, span: Span) {
         let point = self.point;
-        self.flow
-            .graph
-            .receive(point, passed.loans().map(|(_, loan)| loan));
+        self.flow.graph.receive(
+            point,
+            passed.loans().map(|(_, loan)| ReceivedLoan::Used(loan)),
+        );
         for value in passed.values() {
             if self.flow.regions.has_ended(value.binding()) {
                 let loans = self.flow.regions.loans_of(&Holdings::from(value));
-                self.flow.graph.receive(point, loans);
+                self.flow
+                    .graph
+                    .receive(point, loans.into_iter().map(ReceivedLoan::Used));
+            } else if value.role() == HeldRole::Enclosed {
+                (self.flow.graph.values()).using_enclosed(point, value.binding(), span);
             } else {
                 self.flow.graph.values().using(point, value.binding(), span);
             }

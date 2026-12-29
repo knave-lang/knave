@@ -1,7 +1,7 @@
 use std::iter;
 
 use super::capture_sets::CaptureSets;
-use super::held_value::HeldValue;
+use super::held_value::{HeldRole, HeldValue};
 use super::kept_captures::KeptCaptures;
 use super::layer_placement::LayerPlacement;
 use super::loan_depth::LoanDepth;
@@ -22,6 +22,8 @@ pub struct CaptureLoans {
 }
 
 pub struct OutermostLayer<'h>(pub &'h Holdings);
+
+pub struct EnclosedValues(pub Holdings);
 
 impl Holdings {
     pub fn narrowed(self, kept: KeptCaptures) -> Self {
@@ -138,6 +140,24 @@ impl From<OutermostLayer<'_>> for Holdings {
             loans: held.loans.outermost(),
             captures: held.captures.clone(),
             values: held.moved_values(LayerPlacement::outermost),
+        }
+    }
+}
+
+impl From<EnclosedValues> for Holdings {
+    fn from(EnclosedValues(held): EnclosedValues) -> Self {
+        let values = held.values().map(EnclosedValues::enclosed).collect();
+        Self { values, ..held }
+    }
+}
+
+impl EnclosedValues {
+    fn enclosed(value: HeldValue) -> HeldValue {
+        match value.role() {
+            HeldRole::Value => (HeldRole::Enclosed.of(value.binding()))
+                .narrowed(value.kept_captures())
+                .moved_to(value.placement()),
+            HeldRole::Enclosed | HeldRole::CallResult => value,
         }
     }
 }

@@ -1,5 +1,5 @@
 use super::held_value::HeldRole;
-use super::holdings::{Holdings, OutermostLayer};
+use super::holdings::{EnclosedValues, Holdings, OutermostLayer};
 use super::kept_captures::KeptCaptures;
 use super::loan_rules::LoanRules;
 use super::passed_holdings::PassedHoldings;
@@ -67,9 +67,9 @@ impl<'c> CallSite<'c> {
         &self,
         passed: &'a [PassedHoldings],
     ) -> impl Iterator<Item = &'a PassedHoldings> {
-        (self.kept.borrowed_arguments().iter())
-            .filter(|position| self.tied_at(**position).is_none())
-            .filter_map(|position| passed.get(*position))
+        (passed.iter().enumerate())
+            .filter(|(position, _)| self.lends_to_the_result(*position))
+            .map(|(_, passed)| passed)
     }
 
     pub fn result_holdings(&self, called: Holdings, passed: Vec<PassedHoldings>) -> Holdings {
@@ -82,6 +82,9 @@ impl<'c> CallSite<'c> {
                 .enumerate()
                 .fold(traced, |held, (position, passed)| {
                     match self.tie_at(position) {
+                        _ if self.lends_to_the_result(position) => {
+                            held.merged(Holdings::from(EnclosedValues(passed.into_all())))
+                        }
                         Some(PositionTie::Lent | PositionTie::Held) => {
                             held.merged(passed.into_all())
                         }
@@ -97,6 +100,10 @@ impl<'c> CallSite<'c> {
         } else {
             held.narrowed(KeptCaptures::Nothing)
         }
+    }
+
+    fn lends_to_the_result(&self, position: usize) -> bool {
+        self.kept.borrowed_arguments().contains(&position) && self.tied_at(position).is_none()
     }
 
     fn tie_at(&self, position: usize) -> Option<PositionTie> {

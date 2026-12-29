@@ -6,6 +6,7 @@ use super::loan_id::LoanId;
 use super::opaque_holder::OpaqueHolder;
 use super::open_locals::OpenLocals;
 use super::point_id::PointId;
+use super::received_loan::ReceivedLoan;
 use crate::core::BindingId;
 use crate::types::TypedBinder;
 
@@ -69,7 +70,9 @@ impl<'b, 'w> LocalScopes<'b, 'w> {
         value: &LeavingValue<'_>,
     ) {
         let used = self.loans_used_by(value);
-        self.flow.graph.receive(point, used);
+        self.flow
+            .graph
+            .receive(point, used.into_iter().map(ReceivedLoan::Used));
         for binding in owned {
             self.flow.regions.end(binding);
         }

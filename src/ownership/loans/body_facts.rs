@@ -17,14 +17,27 @@ use super::opaque_results::OpaqueResults;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
+use super::received_loan::ReceivedLoan;
 use super::result_loans::ResultLoans;
 use super::value_origins::ValueOrigins;
-use super::value_regions::ValueRegions;
+use super::value_regions::{UnenclosedRegions, ValueRegions};
 use crate::core::BindingId;
 
 struct AccessMoment<'a> {
     facts: &'a PointFacts<'a>,
     access: &'a PlaceAccess,
+}
+
+impl AccessMoment<'_> {
+    fn spares_enclosed_loans(&self) -> bool {
+        self.access.kind().spares_enclosed_loans()
+    }
+
+    fn receives(&self, loan: LoanId) -> bool {
+        let received = self.facts.received();
+        received.contains(&ReceivedLoan::Used(loan))
+            || (!self.spares_enclosed_loans() && received.contains(&ReceivedLoan::Enclosed(loan)))
+    }
 }
 
 struct LiveLoanFinder<'b> {
@@ -33,6 +46,8 @@ struct LiveLoanFinder<'b> {
     result: ResultLoans,
     lent: LoansByRoot,
     holders: HoldersByLoan,
+    called: &'b OpaqueResults,
+    unenclosed: &'b UnenclosedRegions,
     held_by_opaque_results: BTreeSet<LoanId>,
 }
 
@@ -40,6 +55,7 @@ pub struct BodyFacts<'w> {
     graph: LazyCell<PointGraph, Box<dyn FnOnce() -> PointGraph>>,
     loans: LoanTable,
     regions: ValueRegions,
+    unenclosed_regions: UnenclosedRegions,
     exits: BodyExits<'w>,
     closures: Vec<Closure<'w>>,
     opaque_results: OpaqueResults,
@@ -50,6 +66,7 @@ impl<'w> BodyFacts<'w> {
         Self {
             graph: LazyCell::new(Box::new(move || graph.finished())),
             loans,
+            unenclosed_regions: UnenclosedRegions::of(&regions),
             regions: regions.resolved(),
             exits: BodyExits::default(),
             closures: Vec::new(),
@@ -107,6 +124,8 @@ impl<'w> BodyFacts<'w> {
             result: ResultLoans::of(&self.graph, &self.loans, &returned),
             lent: LoansByRoot::of(&self.loans),
             holders,
+            called: &self.opaque_results,
+            unenclosed: &self.unenclosed_regions,
             held_by_opaque_results: self.regions.of_holdings(self.opaque_results.held()),
         }
     }
@@ -178,18 +197,15 @@ impl<'b> LiveLoanFinder<'b> {
     }
 
     fn holder(&self, loan: LoanId, moment: &AccessMoment<'_>) -> Option<LoanHolder> {
+        if moment.spares_enclosed_loans() && self.called.are_lent_by_a_call(loan) {
+            return None;
+        }
         let point = moment.facts.point();
         self.holders
             .holders(loan)
             .find(|value| self.holds_at(moment, *value, loan))
             .map(LoanHolder::Value)
-            .or_else(|| {
-                moment
-                    .facts
-                    .received()
-                    .contains(&loan)
-                    .then_some(LoanHolder::Call)
-            })
+            .or_else(|| moment.receives(loan).then_some(LoanHolder::Call))
             .or_else(|| {
                 self.result
                     .holds_at(loan, point)
@@ -199,6 +215,10 @@ impl<'b> LiveLoanFinder<'b> {
 
     fn holds_at(&self, moment: &AccessMoment<'_>, value: BindingId, loan: LoanId) -> bool {
         let point = moment.facts.point();
+        if moment.spares_enclosed_loans() {
+            return self.values.is_directly_used_after(point, value)
+                && self.unenclosed.may_hold(value, loan);
+        }
         self.values.is_used_after(point, value)
             || (!moment.access.kind().spares_opaque_results()
                 && self.held_by_opaque_results.contains(&loan)

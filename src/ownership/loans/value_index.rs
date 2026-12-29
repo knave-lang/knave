@@ -31,8 +31,8 @@ impl ValueIndex {
         self.released.at(point).contains(&binding)
     }
 
-    pub fn used_at(&self, point: PointId) -> impl Iterator<Item = BindingId> + '_ {
-        self.used.at(point).iter().map(|used| used.binding)
+    pub fn used_at(&self, point: PointId) -> &[ValueUse] {
+        self.used.at(point)
     }
 
     pub fn use_at(&self, point: PointId, binding: BindingId) -> Option<Span> {

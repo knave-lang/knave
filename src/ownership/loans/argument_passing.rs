@@ -1,4 +1,4 @@
-use super::access::{Access, Borrowing, Move, Possible};
+use super::access::{Access, Borrowing, Move, Possible, UnstatedMove};
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_kind::{LoanKind, MutableLoan, SharedLoan};
@@ -58,7 +58,7 @@ impl Lends {
 impl Moves {
     const SURELY: Self = Self { access: &Move };
     const POSSIBLY: Self = Self {
-        access: &Possible::MOVE,
+        access: &UnstatedMove,
     };
 }
 

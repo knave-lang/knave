@@ -1,7 +1,7 @@
 use super::call_arguments::CallArguments;
 use super::lasting_temporaries::LastingTemporaries;
 use super::lasting_temporary::LastingTemporary;
-use super::scope_notes::ScopeNote;
+use super::scope_notes::{BlockNote, ScopeNote};
 use crate::types::owners::LentLocals;
 use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
 
@@ -28,7 +28,8 @@ impl<'r> OwnerNotes<'r> {
     pub fn of<'e>(&self, value: &'e TypedExpr) -> Option<ScopeNote<'e>> {
         match &value.kind {
             TypedExprKind::Control(TypedControl::Block(block)) if value.holds_written_type() => {
-                (self.may_be_written_alone(value)).then_some(ScopeNote::Joined(block))
+                (self.may_be_written_alone(value))
+                    .then_some(ScopeNote::Block(block, BlockNote::Joined))
             }
             _ => PassedCall::of(value)
                 .filter(|call| self.calls.may_be_bound_by(call.callee))
@@ -53,11 +54,14 @@ impl<'r> OwnerNotes<'r> {
         match value.let_block_value() {
             Some(inner) if !value.holds_written_type() => {
                 let mut notes = self.of_its_block(inner);
-                notes.push(ScopeNote::JoinedToALet(block));
+                notes.push(ScopeNote::Block(block, BlockNote::JoinedToALet));
                 notes
             }
             _ if self.program.type_holds_borrow(&value.ty) => {
-                vec![ScopeNote::Lent(block, LentLocals::of(self.program, block))]
+                vec![ScopeNote::Block(
+                    block,
+                    BlockNote::Lent(LentLocals::of(self.program, block)),
+                )]
             }
             _ => Vec::new(),
         }

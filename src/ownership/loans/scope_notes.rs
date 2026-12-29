@@ -14,9 +14,13 @@ pub enum ScopeNote<'n> {
     Extended(Vec<LastingTemporary<'n>>),
     Repeated(&'n TypedBlock),
     Discarded(&'n TypedExpr),
-    Joined(&'n TypedBlock),
-    JoinedToALet(&'n TypedBlock),
-    Lent(&'n TypedBlock, FxHashSet<BindingId>),
+    Block(&'n TypedBlock, BlockNote),
+}
+
+pub enum BlockNote {
+    Joined,
+    JoinedToALet,
+    Lent(FxHashSet<BindingId>),
 }
 
 #[derive(Clone)]
@@ -44,6 +48,23 @@ pub struct ScopeNotes {
     repeated: FxHashSet<*const TypedExpr>,
 }
 
+impl BlockNote {
+    fn form_in(self, scope: &OpenScope<'_>) -> BlockForm {
+        match self {
+            Self::Joined => BlockForm::Joined {
+                owners: scope.homes.owners,
+            },
+            Self::JoinedToALet => BlockForm::Joined {
+                owners: scope.owners_of_a_let(),
+            },
+            Self::Lent(lent) => BlockForm::Lent {
+                lent,
+                owners: scope.owners_of_a_let(),
+            },
+        }
+    }
+}
+
 impl ScopeNotes {
     pub fn add(&mut self, note: ScopeNote<'_>, scope: &OpenScope<'_>) {
         match note {
@@ -53,18 +74,7 @@ impl ScopeNotes {
             ScopeNote::Extended(temporaries) => self.keep(temporaries, scope.homes.locals),
             ScopeNote::Repeated(body) => self.repeat(body),
             ScopeNote::Discarded(value) => self.discard(value),
-            ScopeNote::Joined(block) => {
-                let owners = scope.homes.owners;
-                self.form(block, BlockForm::Joined { owners });
-            }
-            ScopeNote::JoinedToALet(block) => {
-                let owners = scope.owners_of_a_let();
-                self.form(block, BlockForm::Joined { owners });
-            }
-            ScopeNote::Lent(block, lent) => {
-                let owners = scope.owners_of_a_let();
-                self.form(block, BlockForm::Lent { lent, owners });
-            }
+            ScopeNote::Block(block, note) => self.form(block, note.form_in(scope)),
         }
     }
 

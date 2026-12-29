@@ -23,22 +23,38 @@ impl<'s, 'w> NewScope<'s, 'w> {
 
     pub fn of(self, form: ScopeForm<'_>) -> OpenScope<'w> {
         match form {
-            ScopeForm::Binding if self.around.kind == ScopeKind::Joined => self.joined(),
+            ScopeForm::Binding => self.binding(),
             ScopeForm::Statement => self.leading_statement(),
-            ScopeForm::Operand | ScopeForm::Binding => self.statement(),
+            ScopeForm::Operand => self.statement(),
             ScopeForm::Block {
                 block,
                 gives_a_borrow,
             } => {
                 let mut scope = self.block_scope(block);
-                if gives_a_borrow && self.around.kind != ScopeKind::Turns {
-                    scope.homes.kept = self.around.homes.kept;
+                if gives_a_borrow {
+                    scope.homes.kept = self.kept_around(&scope);
                 }
                 scope
             }
             ScopeForm::Turns => self.turns(),
             ScopeForm::Unlifted => self.unlifted(),
             ScopeForm::BlockOfArguments => self.block_of_arguments(),
+        }
+    }
+
+    fn binding(&self) -> OpenScope<'w> {
+        if self.around.kind == ScopeKind::Joined {
+            self.joined()
+        } else {
+            self.statement()
+        }
+    }
+
+    fn kept_around(&self, scope: &OpenScope<'w>) -> usize {
+        if self.around.kind == ScopeKind::Turns {
+            scope.homes.kept
+        } else {
+            self.around.homes.kept
         }
     }
 

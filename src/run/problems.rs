@@ -53,5 +53,6 @@ impl UninterpretedForm {
     pub const NUMBER_OF_OPEN_TYPE: Self = Self("a number of this type");
     pub const FIELD_OF_FOREIGN_TYPE: Self = Self("a read of a field of this type");
     pub const VALUE_WITH_DESTRUCTOR: Self = Self("a value whose type has a destructor");
+    pub const MAIN_PARAMETER: Self = Self("a `main` that takes a parameter");
     pub const MAIN_RESULT: Self = Self("a `main` that returns a `result`");
 }

@@ -1,8 +1,8 @@
-use super::emitted_code::EmittedCode;
-use super::runtime::RuntimeModule;
-use super::runtime_part::RuntimePart;
 use super::runtime_signature::RuntimeSignature;
 use super::written_callee::WrittenCallee;
+use crate::emit::emitted_code::EmittedCode;
+use crate::emit::runtime::RuntimeModule;
+use crate::emit::runtime_part::RuntimePart;
 
 pub(super) struct RuntimeCallee<'t> {
     written: WrittenCallee<'t>,

@@ -55,6 +55,7 @@ use super::trait_method::TraitMethod;
 use super::trait_paths::TraitPaths;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
+use super::type_cast::TypeCast;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
 use super::unnamed_closures::UnnamedClosures;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
@@ -449,8 +450,9 @@ impl<'a> ExpressionEmitter<'a> {
                 self.variant(*binding, arguments, order)
             }
             TypedExprKind::Assoc(value, path, item) => self.assoc_block(value, path, item),
-            TypedExprKind::TraitObject(value, trait_binding) => {
-                self.trait_object(value, *trait_binding)
+            TypedExprKind::TraitObject(value, _) => {
+                let value = self.expr_in(value, TypeContext::Known);
+                TypeCast::of(value, &self.types().show(&expr.ty, TypePosition::Value))
             }
             _ => unreachable!("the caller matches a value form"),
         }
@@ -1133,26 +1135,6 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             value
         }
-    }
-
-    fn trait_object(&mut self, value: &TypedExpr, trait_binding: BindingId) -> Code {
-        let box_binding = self
-            .types
-            .rust_types()
-            .box_binding()
-            .expect("a trait object names the prelude's box type");
-        let shown = {
-            let types = self.types();
-            types.show(
-                &Type::Named(box_binding, vec![Type::TraitObject(trait_binding)]),
-                TypePosition::Value,
-            )
-        };
-        let value = self.expr_in(value, TypeContext::Known);
-        Code::joined_outside_delimiters(
-            vec![value, Code::atom(format!(" as {shown}"))],
-            Precedence::Operator,
-        )
     }
 
     fn box_new(&self, argument: Code) -> Code {

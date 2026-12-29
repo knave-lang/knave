@@ -169,6 +169,7 @@ mod tree_position;
 mod try_scope;
 mod type_anchor;
 mod type_arguments;
+mod type_cast;
 mod type_context;
 mod type_parameters;
 mod type_position;

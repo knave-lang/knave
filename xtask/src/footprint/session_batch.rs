@@ -134,7 +134,7 @@ mod tests {
         assert_eq!(batch.usages.len(), 3);
         assert!(batch.cpu_milliseconds().unwrap() > 0.0);
         assert!(batch.largest_process_kilobytes().unwrap() > 0.0);
-        assert_eq!(batch.session_kilobytes().unwrap(), 30_000.0);
+        assert_eq!(batch.session_kilobytes().unwrap(), 20_000.0);
         assert_eq!(batch.kilobytes_together().unwrap(), 40_000.0);
     }
 

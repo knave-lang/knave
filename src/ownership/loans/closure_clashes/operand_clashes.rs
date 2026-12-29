@@ -15,16 +15,20 @@ impl<'p> OperandClashes<'_, 'p> {
         let Some(call) = PassedCall::of(value) else {
             return Vec::new();
         };
-        let holds_each_operand = self.0.places.called_function(call.callee).is_some()
-            || self.0.forms.holds_each_operand(&call);
-        if !holds_each_operand {
+        let mut found = self.dropped_locals(&call);
+        let uses = self.uses_of_changed_places(&call);
+        if (found.is_empty() && uses.is_empty()) || !self.holds_each_operand(&call) {
             return Vec::new();
         }
-        let mut found = self.dropped_locals(&call);
         if !self.0.forms.reads_a_part(value) {
-            found.extend(self.uses_of_changed_places(&call));
+            found.extend(uses);
         }
         found
+    }
+
+    fn holds_each_operand(&self, call: &PassedCall<'p>) -> bool {
+        self.0.places.called_function(call.callee).is_some()
+            || self.0.forms.holds_each_operand(call)
     }
 
     fn uses_of_changed_places(&self, call: &PassedCall<'p>) -> Vec<Diagnostic> {

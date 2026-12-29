@@ -53,9 +53,6 @@ impl<'p> ClosureClashes<'p> {
         let Some((_, lambda)) = definition.with_lambda() else {
             return Vec::new();
         };
-        if !self.forms.include_block(&lambda.body) {
-            return Vec::new();
-        }
         let locals: Vec<_> = lambda.body.let_bindings().collect();
         let searched = SearchedFunction {
             program: self.program,
@@ -76,6 +73,9 @@ impl<'p> ClosureClashes<'p> {
         found.extend(TailCallClashes(&searched).found());
         found.extend((searched.path.values.iter()).flat_map(|value| operands.at(value)));
         found.extend((searched.path.blocks.iter()).flat_map(|block| moved.in_block(block)));
+        if !found.is_empty() && !self.forms.include_block(&lambda.body) {
+            found.clear();
+        }
         found
     }
 }

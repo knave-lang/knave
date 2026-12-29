@@ -13,6 +13,9 @@ pub struct MovedCaptures<'s, 'p>(pub &'s SearchedFunction<'s, 'p>);
 
 impl<'p> MovedCaptures<'_, 'p> {
     pub fn in_block(&self, block: &'p TypedBlock) -> Vec<Diagnostic> {
+        if self.0.named.is_empty() {
+            return Vec::new();
+        }
         (block.items.iter().enumerate())
             .flat_map(|(position, item)| {
                 let later = &block.items[position + 1..];

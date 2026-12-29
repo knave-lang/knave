@@ -9,6 +9,7 @@ use super::passing_allowance::PassingAllowance;
 use super::passing_difference::{PassingAspect, PassingDifference};
 use super::passing_relaxation::PassingRelaxation;
 use super::template::ParsedTemplate;
+use super::template_operation::TemplateOperation;
 
 #[derive(Default)]
 struct OperandChanges {
@@ -20,6 +21,8 @@ pub struct ClauseComparison<'t> {
     template: &'t ParsedTemplate,
     clause: &'t ParsedTemplate,
     allowance: &'t PassingAllowance,
+    template_operation: TemplateOperation<'t>,
+    clause_operation: TemplateOperation<'t>,
 }
 
 impl<'t> ClauseComparison<'t> {
@@ -32,14 +35,16 @@ impl<'t> ClauseComparison<'t> {
             template,
             clause,
             allowance,
+            template_operation: template.operation(),
+            clause_operation: clause.operation(),
         }
     }
 
     pub fn passing(&self) -> Result<ClausePassing, PassingDifference> {
-        if Self::is_unread(self.template) {
+        if Self::is_unread(&self.template_operation) {
             return Err(PassingDifference::UnreadTemplate);
         }
-        if Self::is_unread(self.clause) {
+        if Self::is_unread(&self.clause_operation) {
             return Err(PassingDifference::UnreadClause);
         }
         match self.compared_under(&self.allowance.exact()) {
@@ -50,12 +55,12 @@ impl<'t> ClauseComparison<'t> {
         }
     }
 
-    fn is_unread(template: &ParsedTemplate) -> bool {
-        template.operation().expression().is_err()
+    fn is_unread(operation: &TemplateOperation) -> bool {
+        operation.expression().is_err()
     }
 
     fn relaxed_if_plain(&self) -> Result<ClausePassing, PassingDifference> {
-        if !self.clause.operation().is_pure() {
+        if !self.clause_operation.is_pure() {
             return Err(PassingDifference::ImpureClause);
         }
         self.compared_under(self.allowance)
@@ -67,7 +72,7 @@ impl<'t> ClauseComparison<'t> {
     }
 
     fn skips_the_template_call(&self) -> bool {
-        self.template.operation().calls() && !self.clause.operation().calls()
+        self.template_operation.calls() && !self.clause_operation.calls()
     }
 
     fn compared_under(
@@ -158,7 +163,7 @@ impl<'t> ClauseComparison<'t> {
 
     fn call_difference(&self) -> Option<PassingDifference> {
         let calls_only_in_clause =
-            self.clause.operation().calls() && !self.template.operation().calls();
+            self.clause_operation.calls() && !self.template_operation.calls();
         calls_only_in_clause.then_some(PassingDifference::CallOnlyInClause)
     }
 }

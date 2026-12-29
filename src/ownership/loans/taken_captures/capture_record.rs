@@ -1,5 +1,4 @@
 use super::TakenCaptures;
-use crate::core::BindingId;
 use crate::ownership::loans::loan_place::LoanPlace;
 use crate::ownership::loans::place_access::PlaceAccess;
 
@@ -24,8 +23,9 @@ impl CaptureRecord {
         self.taken.moved_or_changed.push(place);
     }
 
-    pub fn add_possible_copy(&mut self, local: BindingId) {
-        self.taken.possibly_copied_locals.push(local);
+    pub fn add_unreported(&mut self, place: LoanPlace) {
+        self.taken.unreported_locals.push(place.root());
+        self.taken.moved_or_changed.push(place);
     }
 
     pub fn finished(self) -> TakenCaptures {

@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use crate::core::{BindingId, FieldLabel, FieldSpelling};
-use crate::types::{Type, TypeDeclarations};
+use crate::types::{FieldPlace, Type, TypeDeclarations};
 
 #[derive(Clone, Copy)]
 pub struct PartTypes<'a> {
@@ -23,6 +23,17 @@ impl<'a> PartTypes<'a> {
             }
             _ => None,
         }
+    }
+
+    pub fn along(&self, place: &FieldPlace<'_>) -> Vec<Type> {
+        let mut parts = vec![place.root_type.clone()];
+        for label in &place.path {
+            let Some(part) = parts.last().and_then(|owner| self.at(owner, label)) else {
+                break;
+            };
+            parts.push(part);
+        }
+        parts
     }
 
     pub fn named(&self, owner: &Type, name: &str) -> Option<Type> {

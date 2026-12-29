@@ -46,8 +46,8 @@ impl<'b, 'c, 'w> SharedCaptures<'b, 'c, 'w> {
     fn are_held_by_a_used_value(&self, taking: &TakingClosure<'_>) -> bool {
         (taking.taken.captured_locals().iter()).any(|holder| {
             let behind = self.holders.closures_behind(*holder);
-            let must_stay_shared = taking.taken.may_copy(*holder)
-                || (behind.iter()).any(|held| held.taken.change_or_may_copy_a_local());
+            let must_stay_shared = taking.taken.take_without_a_report(*holder)
+                || (behind.iter()).any(|held| held.taken.change_or_take_without_a_report());
             must_stay_shared
                 && (self.are_used_after(&taking.closure, &[*holder])
                     || behind.iter().any(|held| self.are_used_after_taken(held)))

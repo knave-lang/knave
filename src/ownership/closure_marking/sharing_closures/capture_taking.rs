@@ -5,11 +5,9 @@ use crate::ownership::definitions::LocalDefinitions;
 use crate::ownership::loans::{
     Borrowing, CaptureRecord, CaptureUse, CaptureUses, LoanPlace, PlaceAccess, TakenCaptures,
 };
+use crate::ownership::moved_captures::UnreportedMoves;
 use crate::ownership::part_types::PartTypes;
-use crate::ownership::undecided_copies::UndecidedCopies;
-use crate::types::{
-    CopyRules, FieldPlace, OpaqueTypes, Type, TypeDeclarations, TypedLambda, TypedProgram,
-};
+use crate::types::{CopyRules, OpaqueTypes, Type, TypeDeclarations, TypedLambda, TypedProgram};
 
 pub struct CaptureTaking<'a> {
     copy: CopyRules<'a>,
@@ -44,34 +42,27 @@ impl<'a> CaptureTaking<'a> {
             Some(place) => record.add_moved(place),
             None => record.add_copy(Self::copy_of(&captured)),
         }
-        if self.takes_a_value_that_rust_may_copy(&captured) {
-            record.add_possible_copy(captured.place.root());
+        if self.takes_without_a_report(&captured) {
+            record.add_unreported(captured.place.clone());
         }
-        if Self::is_changed(&captured) {
+        if captured.kind == ReferenceKind::Mutable {
             record.add_change(captured.place);
         }
     }
 
-    fn takes_a_value_that_rust_may_copy(&self, captured: &CaptureUse<'_>) -> bool {
-        self.holds_an_opaque_value(captured)
-            || (captured.read.field_place())
-                .and_then(|place| self.holders_along(&place).pop())
-                .is_some_and(|part| self.may_copy_only_in_rust(&part))
+    fn takes_without_a_report(&self, captured: &CaptureUse<'_>) -> bool {
+        (captured.read.field_place()).is_some_and(|place| {
+            self.opaque.occur_in(place.root_type)
+                || (self.parts.along(&place).last()).is_some_and(|taken| self.unreported(taken))
+        })
     }
 
-    fn holds_an_opaque_value(&self, captured: &CaptureUse<'_>) -> bool {
-        (captured.read.field_place()).is_some_and(|place| self.opaque.occur_in(place.root_type))
-    }
-
-    fn may_copy_only_in_rust(&self, ty: &Type) -> bool {
-        let undecided = UndecidedCopies::new(&self.copy, self.types);
-        let may_copy =
-            (self.copy.path_rules()).hold_when(ty, |part| undecided.include(part).then_some(true));
-        may_copy && !self.copy.is_copy(ty)
+    fn unreported(&self, taken: &Type) -> bool {
+        UnreportedMoves::new(&self.copy, self.types).include(taken)
     }
 
     fn moved_by(&self, captured: &CaptureUse<'_>) -> Option<LoanPlace> {
-        let holders = self.holders_along(&captured.read.field_place()?);
+        let holders = self.parts.along(&captured.read.field_place()?);
         let (taken, around) = holders.split_last()?;
         if self.copy.is_copy(taken) {
             return None;
@@ -85,28 +76,8 @@ impl<'a> CaptureTaking<'a> {
         PlaceAccess::new(captured.place.clone(), &Borrowing, captured.read.span)
     }
 
-    fn holders_along(&self, place: &FieldPlace<'_>) -> Vec<Type> {
-        let mut holders = vec![place.root_type.clone()];
-        for label in &place.path {
-            let Some(part) = holders
-                .last()
-                .and_then(|holder| self.parts.at(holder, label))
-            else {
-                break;
-            };
-            holders.push(part);
-        }
-        holders
-    }
-
     fn is_undivided(&self, holder: &Type) -> bool {
         matches!(holder, Type::Named(name, _) if self.destroyed.contains(name))
-    }
-
-    fn is_changed(captured: &CaptureUse<'_>) -> bool {
-        captured.kind == ReferenceKind::Mutable
-            || (captured.read.field_place())
-                .is_some_and(|place| matches!(place.root_type, Type::Mut(..)))
     }
 }
 

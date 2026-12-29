@@ -1,3 +1,7 @@
+mod unreported_moves;
+
+pub use unreported_moves::UnreportedMoves;
+
 use std::rc::Rc;
 
 use super::captured_extent::CapturedExtent;
@@ -69,10 +73,12 @@ impl<'a> MovedCaptures<'a> {
         bound: &OwnedBindings,
     ) -> Vec<MovedCapture<'l>> {
         let copies = PossibleCopies::new(self.copy, self.undivided.types(), bound);
+        let unreported = UnreportedMoves::new(self.copy, self.undivided.types());
         CapturedReads::of(closure)
             .into_iter()
             .filter_map(|captured| self.captured_part(captured))
-            .filter(|(captured, part)| Self::moves(captured, part, &copies))
+            .filter(|(captured, part)| !copies.may_copy(part, captured.place.root))
+            .filter(|(_, part)| !unreported.include(part))
             .flat_map(|(captured, part)| self.moved_parts(captured, part, &copies))
             .collect()
     }
@@ -136,14 +142,6 @@ impl<'a> MovedCaptures<'a> {
                 MatchedPlace::of(matched, self.undivided.types()).taken_when_tested(may_copy)
             }
         }
-    }
-
-    fn moves(captured: &CapturedRead, part: &Type, copies: &PossibleCopies) -> bool {
-        !Self::is_refused_in_a_returned_closure(part) && !copies.may_copy(part, captured.place.root)
-    }
-
-    fn is_refused_in_a_returned_closure(part: &Type) -> bool {
-        matches!(part, Type::Mut(..))
     }
 
     fn captured_part<'l>(&self, captured: CapturedRead<'l>) -> Option<(CapturedRead<'l>, Type)> {

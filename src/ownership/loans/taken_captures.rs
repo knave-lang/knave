@@ -12,7 +12,7 @@ pub struct TakenCaptures {
     moved_or_changed: Vec<LoanPlace>,
     copies: Vec<PlaceAccess>,
     changed_locals: Vec<BindingId>,
-    possibly_copied_locals: Vec<BindingId>,
+    unreported_locals: Vec<BindingId>,
 }
 
 impl TakenCaptures {
@@ -32,11 +32,11 @@ impl TakenCaptures {
         &self.changed_locals
     }
 
-    pub fn may_copy(&self, local: BindingId) -> bool {
-        self.possibly_copied_locals.contains(&local)
+    pub fn take_without_a_report(&self, local: BindingId) -> bool {
+        self.unreported_locals.contains(&local)
     }
 
-    pub fn change_or_may_copy_a_local(&self) -> bool {
-        !self.changed_locals.is_empty() || !self.possibly_copied_locals.is_empty()
+    pub fn change_or_take_without_a_report(&self) -> bool {
+        !self.changed_locals.is_empty() || !self.unreported_locals.is_empty()
     }
 }

@@ -3,6 +3,8 @@ mod closure_marks;
 mod lent_field_tests;
 #[cfg(test)]
 mod live_result_tests;
+#[cfg(test)]
+mod mutable_reference_tests;
 mod sharing_closures;
 #[cfg(test)]
 mod sharing_fixture;

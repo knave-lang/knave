@@ -1,0 +1,127 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct car
+  :make string
+  :year int)
+
+(defstruct yearbook
+  :years (mut (vec int)))
+
+(defstruct shelf
+  :yearbook yearbook)
+
+(defstruct rental
+  :car (mut car))
+
+(defstruct (labeled a)
+  :value a)
+
+(defn count-years ((book (ref yearbook)))
+  (len (:years book)))
+
+(defn read-later ((book yearbook))
+  (let (size (run-once (fn () (len (:years book)))))
+    (println (len (:years book)))
+    size))
+
+(defn kept-and-read-later ((book yearbook))
+  (let (size (keep (fn () (len (:years book)))))
+    (println (len (:years book)))
+    size))
+
+(defn changed-later! ((book yearbook))
+  (let (size (run-once (fn () (len (:years book)))))
+    (push! (:years book) 2030)
+    size))
+
+(defn car-changed-later! ((r rental))
+  (let (year (run-once (fn () (:year (:car r)))))
+    (set! (:year (:car r)) 2031)
+    year))
+
+(defn car-kept-and-read-later ((r rental))
+  (let (size (keep (fn () (len (:make (:car r))))))
+    (println (:year (:car r)))
+    size))
+
+(defn nested-read-later ((s shelf))
+  (let (size (run-once (fn () (len (:years (:yearbook s))))))
+    (println (len (:years (:yearbook s))))
+    size))
+
+(defn nested-kept-and-read-later ((s shelf))
+  (let (size (keep (fn () (len (:years (:yearbook s))))))
+    (println (len (:years (:yearbook s))))
+    size))
+
+(defn generic-read-later ((l (labeled (mut (vec int)))))
+  (let (size (run-once (fn () (len (:value l)))))
+    (println (len (:value l)))
+    size))
+
+(defn generic-kept-and-read-later ((l (labeled (mut (vec int)))))
+  (let (size (keep (fn () (len (:value l)))))
+    (println (len (:value l)))
+    size))
+
+(defn made-in-each-pass ((book yearbook))
+  (loop (pass 0)
+    (let (size (run-once (fn () (+ pass (len (:years book))))))
+      (if (< pass 2) (recur (+ pass 1)) size))))
+
+(defn holder-used-later ((book yearbook))
+  (let (size (run-once (fn () (len (:years book)))))
+    (println (count-years book))
+    size))
+
+(defn kept-and-holder-used-later ((book yearbook))
+  (let (size (keep (fn () (len (:years book)))))
+    (println (count-years book))
+    size))
+
+(defn local-read-later ((book yearbook))
+  (let (years (:years book)
+        size (run-once (fn () (len years))))
+    (println (len years))
+    size))
+
+(defn local-kept-and-read-later ((book yearbook))
+  (let (years (:years book)
+        size (keep (fn () (len years))))
+    (println (len years))
+    size))
+
+(defn main ()
+  (let (years (vec 1998 2004)
+        car (->car :make (str "mk") :year 1998))
+    (println (force (read-later (->yearbook :years (mut years)))))
+    (println (force (kept-and-read-later (->yearbook :years (mut years)))))
+    (println (force (changed-later! (->yearbook :years (mut years)))))
+    (println (force (car-changed-later! (->rental :car (mut car)))))
+    (println (force (car-kept-and-read-later (->rental :car (mut car)))))
+    (println (force (nested-read-later (->shelf :yearbook (->yearbook :years (mut
+                                                                               years))))))
+    (println (force (nested-kept-and-read-later
+                      (->shelf :yearbook (->yearbook :years (mut years))))))
+    (println (force (generic-read-later (->labeled :value (mut years)))))
+    (println (force (generic-kept-and-read-later (->labeled :value (mut
+                                                                     years)))))
+    (println (force (made-in-each-pass (->yearbook :years (mut years)))))
+    (println (force (holder-used-later (->yearbook :years (mut years)))))
+    (println (force (kept-and-holder-used-later (->yearbook :years (mut
+                                                                     years)))))
+    (println (force (local-read-later (->yearbook :years (mut years)))))
+    (println (force (local-kept-and-read-later (->yearbook :years (mut
+                                                                    years)))))))

@@ -1,29 +1,57 @@
+use super::body_shape::BodyShape;
 use super::lexeme::Lexeme;
 use super::lexeme_trail::LexemeTrail;
 use super::match_arm::MatchArm;
 use super::pattern_bars::PatternBars;
 use super::template_point::TemplatePoint;
+use super::unbraced_body::UnbracedBody;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum TemplateRegion {
-    Bracket { closer: char },
-    DeferredBlock { closer: char, start: TemplatePoint },
-    AsyncBlock { closer: char, start: TemplatePoint },
-    ClosureHead { start: TemplatePoint },
-    ClosureHeadThenMinus { start: TemplatePoint },
+    Bracket {
+        closer: char,
+    },
+    DeferredBlock {
+        closer: char,
+        start: TemplatePoint,
+    },
+    AsyncBlock {
+        closer: char,
+        start: TemplatePoint,
+    },
+    ClosureHead(UnbracedBody),
+    ClosureHeadThenMinus(UnbracedBody),
     ClosureResultType,
-    ClosureExpression { start: TemplatePoint },
+    ClosureBlock {
+        body: UnbracedBody,
+        inside: TemplatePoint,
+    },
+    ClosureExpression(UnbracedBody),
     LoopHead,
     ForPattern,
     ForIterator,
-    WhileCondition { start: TemplatePoint },
-    WhileLetPattern,
-    WhileLetValue,
+    WhileCondition(UnbracedBody),
+    WhileLetPattern {
+        start: TemplatePoint,
+    },
+    WhileLetValue {
+        start: TemplatePoint,
+    },
+    LetLoop {
+        start: TemplatePoint,
+    },
     BranchHead,
     BranchLetPattern,
     MatchHead,
     Arm(MatchArm),
-    Guard(PatternBars),
+    Guard {
+        bars: PatternBars,
+        body: UnbracedBody,
+    },
+    LetGuard {
+        bars: PatternBars,
+        start: TemplatePoint,
+    },
 }
 
 impl TemplateRegion {
@@ -34,37 +62,59 @@ impl TemplateRegion {
     const IN: Lexeme<'static> = Lexeme::Word("in");
     const LET: Lexeme<'static> = Lexeme::Word("let");
 
-    pub fn before(self, lexeme: Lexeme<'_>, trail: &LexemeTrail<'_>) -> Self {
+    pub fn before(self, lexeme: Lexeme<'_>, trail: &LexemeTrail<'_>, end: TemplatePoint) -> Self {
+        let advance = |body: UnbracedBody| body.before(lexeme, trail, end);
         match self {
-            Self::Arm(arm) => Self::Arm(arm.before(lexeme, trail)),
-            Self::ClosureHead { start } => Self::closure_head_before(lexeme, start),
-            Self::ClosureHeadThenMinus { start } => Self::closure_minus_before(lexeme, start),
-            _ => self.loop_head_before(lexeme),
+            Self::Arm(arm) => Self::Arm(arm.before(lexeme, trail, end)),
+            Self::ClosureHead(body) => Self::closure_head_before(lexeme, advance(body), end),
+            Self::ClosureHeadThenMinus(body) => Self::closure_minus_before(lexeme, body),
+            Self::ClosureBlock { body, inside } => Self::ClosureBlock {
+                body: advance(body),
+                inside,
+            },
+            Self::ClosureExpression(body) => Self::ClosureExpression(advance(body)),
+            _ => self.head_before(lexeme, advance),
         }
     }
 
-    fn closure_head_before(lexeme: Lexeme<'_>, start: TemplatePoint) -> Self {
+    fn closure_head_before(lexeme: Lexeme<'_>, body: UnbracedBody, inside: TemplatePoint) -> Self {
         match lexeme {
-            Self::BLOCK => Self::ClosureHead { start },
-            Self::MINUS => Self::ClosureHeadThenMinus { start },
-            _ => Self::ClosureExpression { start },
+            Self::BLOCK => Self::ClosureBlock { body, inside },
+            Self::MINUS => Self::ClosureHeadThenMinus(body),
+            _ => Self::ClosureExpression(body),
         }
     }
 
-    fn closure_minus_before(lexeme: Lexeme<'_>, start: TemplatePoint) -> Self {
+    fn closure_minus_before(lexeme: Lexeme<'_>, body: UnbracedBody) -> Self {
         match lexeme {
             Self::GREATER => Self::ClosureResultType,
-            _ => Self::ClosureExpression { start },
+            _ => Self::ClosureExpression(body),
         }
     }
 
-    fn loop_head_before(self, lexeme: Lexeme<'_>) -> Self {
+    fn head_before(
+        self,
+        lexeme: Lexeme<'_>,
+        advance: impl FnOnce(UnbracedBody) -> UnbracedBody,
+    ) -> Self {
         match (self, lexeme) {
             (Self::ForPattern, Self::IN) => Self::ForIterator,
-            (Self::WhileCondition { .. } | Self::WhileLetValue, Self::LET) => Self::WhileLetPattern,
-            (Self::WhileLetPattern, Self::EQUALS) => Self::WhileLetValue,
+            (Self::WhileCondition(body), Self::LET) => Self::WhileLetPattern {
+                start: body.start(),
+            },
+            (Self::WhileCondition(body), _) => Self::WhileCondition(advance(body)),
+            (Self::WhileLetValue { start }, Self::LET) => Self::WhileLetPattern { start },
+            (Self::WhileLetPattern { start }, Self::EQUALS) => Self::WhileLetValue { start },
             (Self::BranchHead, Self::LET) => Self::BranchLetPattern,
             (Self::BranchLetPattern, Self::EQUALS) => Self::BranchHead,
+            (Self::Guard { bars, body }, Self::LET) => Self::LetGuard {
+                bars,
+                start: body.start(),
+            },
+            (Self::Guard { bars, body }, _) => Self::Guard {
+                bars,
+                body: advance(body),
+            },
             _ => self,
         }
     }
@@ -80,37 +130,52 @@ impl TemplateRegion {
 
     pub fn is_ended_by_a_block_after(self, trail: &LexemeTrail<'_>) -> bool {
         match self {
-            Self::ClosureHead { .. } | Self::ClosureResultType | Self::LoopHead => true,
+            Self::ClosureResultType | Self::LoopHead => true,
             _ => self.reads_a_condition() && trail.ends_operand(),
         }
     }
 
     pub fn is_closure_expression(self) -> bool {
-        matches!(self, Self::ClosureExpression { .. })
+        matches!(self, Self::ClosureExpression(_) | Self::ClosureBlock { .. })
     }
 
     pub fn reads_a_condition(self) -> bool {
         matches!(
             self,
             Self::ForIterator
-                | Self::WhileCondition { .. }
-                | Self::WhileLetValue
+                | Self::WhileCondition(_)
+                | Self::WhileLetValue { .. }
                 | Self::BranchHead
                 | Self::MatchHead
         )
     }
 
-    pub fn unbraced_start(self) -> Option<TemplatePoint> {
+    pub fn body_start(self) -> Option<TemplatePoint> {
         match self {
-            Self::ClosureExpression { start } | Self::WhileCondition { start } => Some(start),
+            Self::DeferredBlock { start, .. }
+            | Self::AsyncBlock { start, .. }
+            | Self::WhileLetValue { start }
+            | Self::LetGuard { start, .. } => Some(start),
+            Self::ClosureExpression(body)
+            | Self::ClosureBlock { body, .. }
+            | Self::WhileCondition(body)
+            | Self::Guard { body, .. } => Some(body.start()),
             _ => None,
         }
     }
 
-    pub fn body_start(self) -> Option<TemplatePoint> {
+    pub fn body_at(self, end: TemplatePoint) -> Option<(TemplatePoint, BodyShape)> {
         match self {
-            Self::DeferredBlock { start, .. } | Self::AsyncBlock { start, .. } => Some(start),
-            _ => self.unbraced_start(),
+            Self::ClosureBlock { body, inside } if body.is_one_block(end) => {
+                Some((body.start(), BodyShape::Block { start: inside }))
+            }
+            Self::ClosureExpression(body)
+            | Self::ClosureBlock { body, .. }
+            | Self::WhileCondition(body)
+            | Self::Guard { body, .. } => Some((body.start(), body.shape_at(end))),
+            Self::LetLoop { start } => Some((start, BodyShape::LetLoop { end })),
+            Self::LetGuard { start, .. } => Some((start, BodyShape::LetGuard)),
+            _ => None,
         }
     }
 }

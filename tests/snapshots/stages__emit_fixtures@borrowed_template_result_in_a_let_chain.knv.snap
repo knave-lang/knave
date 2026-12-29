@@ -11,11 +11,11 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     println!("{}", {
-        let mut owner;
-        let mut owner_2;
-        {
-            let mut t = 0;
-            while ({
+        let mut t = 0;
+        loop {
+            let owner;
+            let owner_2;
+            if ({
                 let template_argument_0 = {
                     owner = announced("k");
                     &owner
@@ -47,32 +47,38 @@ fn main() {
                 .nth(t)
             {
                 t += 1;
+            } else {
+                break;
             }
-            t
         }
+        t
     });
     println!("{}", {
         let mut t = 0;
         for _ in 0..2 {
-            let mut owner;
-            while ({
-                let template_argument_0 = {
-                    owner = announced("o");
-                    &owner
-                }
-                .as_str();
-                let template_argument_1 = "p";
-                if template_argument_1.len() > template_argument_0.len() {
-                    template_argument_1
+            loop {
+                let owner;
+                if ({
+                    let template_argument_0 = {
+                        owner = announced("o");
+                        &owner
+                    }
+                    .as_str();
+                    let template_argument_1 = "p";
+                    if template_argument_1.len() > template_argument_0.len() {
+                        template_argument_1
+                    } else {
+                        template_argument_0
+                    }
+                })
+                .len()
+                    > t
+                    && let Some(n) = Some(1)
+                {
+                    t += n;
                 } else {
-                    template_argument_0
+                    break;
                 }
-            })
-            .len()
-                > t
-                && let Some(n) = Some(1)
-            {
-                t += n;
             }
         }
         t
@@ -238,4 +244,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_template_result_in_a_let_chain.knv"]; const ENCODED: &'static str = r"'$#(,#4@###(8#4;'$%$%#4$'/#@I$#7\$'##J$M$#7F%'##@N$#7[$'&'N$4#7[$##'N$=#7S$'$#N$Q$#7L%')/62#7K$'(#F$O$#8\$'##P$S$#8F%'##F$T$#8[$'&'R$8#8[$##'R$A#8S$'$#R$U$#8L%')/E$6#8K$'+K$7)#7/'#K$(*#7&'*#@I$#9E%'##J$M$#9O%'##@N$#9D%'&'N$4#9D%##'N$=#9\$'$#N$Q$#:\$')/62#9T$',<7)#9/'#<(*#9&'$I%$%#6$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_template_result_in_a_let_chain.knv"]; const ENCODED: &'static str = r"'$#(,#4@###(8#4;'$%$%#4$'/#@I$#7\$'##J$M$#7F%'##@N$#7[$'&'N$4#7[$##'N$=#7S$'$#N$Q$#7L%')/32#7K$'(#F$O$#8\$'##P$S$#8F%'##F$T$#8[$'&'R$8#8[$##'R$A#8S$'$#R$U$#8L%')/E$6#8K$'-M$7)#7/'#M$(*#7&'+#D$M$#9E%'##N$Q$#9O%'##D$R$#9D%'&'R$8#9D%##'R$A#9\$'$#R$U$#:\$')/76#9T$'/@7)#9/'#@(*#9&'$O%$%#6$"; }

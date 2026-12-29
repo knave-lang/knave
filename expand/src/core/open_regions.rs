@@ -31,16 +31,10 @@ impl OpenRegions {
             .is_some_and(TemplateRegion::reads_a_condition)
     }
 
-    pub fn advance(
-        &mut self,
-        lexeme: Lexeme<'_>,
-        trail: &LexemeTrail<'_>,
-    ) -> Option<TemplatePoint> {
-        let region = self.regions.last_mut()?;
-        let advanced = region.before(lexeme, trail);
-        let left = std::mem::replace(region, advanced);
-        left.unbraced_start()
-            .filter(|_| advanced == TemplateRegion::WhileLetPattern)
+    pub fn advance(&mut self, lexeme: Lexeme<'_>, trail: &LexemeTrail<'_>, end: TemplatePoint) {
+        if let Some(region) = self.regions.last_mut() {
+            *region = region.before(lexeme, trail, end);
+        }
     }
 
     pub fn innermost_first(&self) -> impl Iterator<Item = TemplateRegion> {

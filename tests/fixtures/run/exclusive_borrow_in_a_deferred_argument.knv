@@ -1,0 +1,35 @@
+(use kernel rust-type)
+
+(rust-type held "std::cell::RefMut<'static, i32>")
+
+(def lock
+  (rust "{{ thread_local! {{ static CELL: &'static std::cell::RefCell<i32> = Box::leak(Box::new(std::cell::RefCell::new(1))); }} CELL.with(|cell| *cell).borrow_mut() }}"
+    (fn () held)))
+
+(def pick
+  (rust "if **{0} > 0 {{ \"yes\" }} else if **{0} < 0 {{ \"no\" }} else {{ \"x\" }}"
+    (where ('a)
+      (fn ((ref 'a held)) (ref 'a str)))))
+
+(def length-of-a-while-let
+  (rust "{{ let mut t = 0; while let Some(c) = {0}.get(t..t + 1) {{ t += c.len(); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def points-of-a-guard
+  (rust "{{ let mut t = 0; for i in 0..2 {{ t += match (i, 0) {{ (0, _) | (_, 0) if {0}.len() > 5 => 5, _ => 1 }}; }} t }}"
+    (fn ((ref str)) usize)))
+
+(def points-of-a-matches
+  (rust "{{ let mut t = 0; for i in 0..2 {{ if !matches!((i, 0), (0, _) | (_, 0) if {0}.len() > 5) {{ t += 1; }} }} t }}"
+    (fn ((ref str)) usize)))
+
+(type grab (fn () held))
+
+(defn grab () (lock))
+
+(defn in-one-place ()
+  (println (length-of-a-while-let (pick (ref (grab)))))
+  (println (points-of-a-guard (pick (ref (grab)))))
+  (println (points-of-a-matches (pick (ref (grab))))))
+
+(defn main () (in-one-place))

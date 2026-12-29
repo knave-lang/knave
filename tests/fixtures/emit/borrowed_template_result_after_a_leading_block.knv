@@ -1,0 +1,26 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def scaled-in-a-closure
+  (rust "(0..2usize).map(|i| match i {{ 0 => 2, _ => 1 }} + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def kept-in-a-closure
+  (rust "(0..2usize).map(|i| {{ i + {0}.len() }}).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def trimmed-in-a-closure
+  (rust "(0..2usize).map(|i| match i {{ 0 => \"a \", _ => \"b\" }}.trim().len() + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text) (str text))
+
+(defn main ()
+  (println (scaled-in-a-closure (longer (as-str (announced "k")) "l")))
+  (println (kept-in-a-closure (longer (as-str (announced "m")) "n")))
+  (println (trimmed-in-a-closure (longer (as-str (announced "o")) "p"))))

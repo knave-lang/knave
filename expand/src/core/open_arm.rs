@@ -1,7 +1,10 @@
+use super::leading_block::LeadingBlock;
 use super::lexeme_trail::LexemeTrail;
 use super::match_arm::MatchArm;
 use super::pattern_bars::PatternBars;
+use super::template_point::TemplatePoint;
 use super::template_region::TemplateRegion;
+use super::unbraced_body::UnbracedBody;
 
 pub(super) struct OpenArm<'r> {
     regions: &'r mut Vec<TemplateRegion>,
@@ -20,8 +23,10 @@ impl<'r> OpenArm<'r> {
             .is_some_and(|region| matches!(region, TemplateRegion::Arm(MatchArm::Pattern(_))))
     }
 
-    pub fn start_pattern(&mut self) {
-        self.move_to(MatchArm::START);
+    pub fn read_comma(&mut self) {
+        if let Some(TemplateRegion::Arm(arm)) = self.regions.last_mut() {
+            *arm = arm.after_a_comma();
+        }
     }
 
     pub fn read_bar(&mut self, trail: &LexemeTrail<'_>) {
@@ -49,18 +54,19 @@ impl<'r> OpenArm<'r> {
         }
     }
 
-    pub fn start_condition(&mut self) {
+    pub fn start_condition(&mut self, start: TemplatePoint) {
         let condition = match self.regions.last() {
-            Some(TemplateRegion::Arm(MatchArm::Pattern(bars))) => TemplateRegion::Guard(*bars),
+            Some(TemplateRegion::Arm(MatchArm::Pattern(bars))) => TemplateRegion::Guard {
+                bars: *bars,
+                body: UnbracedBody::new(start),
+            },
             _ => TemplateRegion::BranchHead,
         };
         self.regions.push(condition);
     }
 
     pub fn start_value(&mut self) {
-        self.regions
-            .pop_if(|region| matches!(region, TemplateRegion::Guard(_)));
-        self.move_to(MatchArm::ValueStart);
+        self.move_to(MatchArm::Value(LeadingBlock::Unread));
     }
 
     fn move_to(&mut self, next: MatchArm) {

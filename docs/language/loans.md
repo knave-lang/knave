@@ -150,13 +150,17 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   An argument that the outer template writes twice gets an `owner` for each use, and no `owner` takes a name that the outer template writes.
 
-  A closure body without braces, or a `while` condition, becomes a block that declares the `owner`.
+  A closure body without braces, a `while` condition without a `let`, or the condition of a guard becomes a block that declares the `owner`.
 
-  The `owner` of each argument in a `while` condition that holds a `let`, before or after the `let`, is declared as `let mut owner;` before the loop, in the closure or loop body around it or else around the whole template, because the loop's body can use what the condition borrows.
+  If such a body starts with a block, as `match i {{ 0 => 2, _ => 1 }} + {0}.len()` does, and an operator, an index, a call or a cast follows that block, the body stands in parentheses in the new block, because Rust would otherwise end a statement after the leading block.
 
-  An argument in the guard of a pattern that holds a `|`, as in `0 | 1 if {0}.len() > 0` in a `match` or in `matches!`, gets `let mut owner;` in the same body, because Rust can test the guard once for each alternative.
+  A `while` loop whose condition holds a `let` and runs such an argument, before or after the `let`, becomes `loop { let owner; if CONDITION { BODY } else { break } }` with the label of the `while`, so the body can use what the condition borrows, and the value drops at the end of the pass, before the next pass builds its own.
 
-  A closure starts at a `|` that begins an expression, such as after `async` or `move`, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
+  An argument in a guard, in a `match` or in `matches!`, drops when that test of the guard ends, so when Rust tests the guard of `0 | 1 if {0}.len() > 0` once for each alternative, each value drops before the next test builds its own.
+
+  A guard that holds a `let` cannot stand in a block, so an argument in it gets no `owner`, and rustc refuses a template there whose result borrows a lent temporary.
+
+  A closure starts at a `|` that begins an expression, such as after `async` or `move`, its body goes on after a leading block, as in `|i| {{ i }} + {0}.len()`, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
 
   Outside a closure or a loop, a guard counts as a loop body only if its pattern starts with a `|` and holds another, as in `| 0 | 1 if {0}.len() > 0`, and an `async` block never does.
 

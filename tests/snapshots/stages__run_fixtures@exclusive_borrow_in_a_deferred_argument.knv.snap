@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/exclusive_borrow_in_a_deferred_argument.knv
+---
+3
+2
+2

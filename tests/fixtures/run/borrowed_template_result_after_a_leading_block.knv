@@ -1,0 +1,196 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def verdict
+  (rust "if {0}.len() > 0 {{ \"yes\" }} else if {0}.is_empty() {{ \"no\" }} else {{ \"x\" }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(def added-match-in-a-closure
+  (rust "(0..2usize).map(|i| match i {{ 0 => 2, _ => 1 }} + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def indexed-match-in-a-closure
+  (rust "(0..2usize).map(|i| match i {{ 0 => [1, 2], _ => [2, 1] }}[i % 2] + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def cast-match-in-a-closure
+  (rust "(0..2usize).map(|i| match i {{ 0 => 2u8, _ => 1 }} as usize + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def added-if-in-a-closure
+  (rust "(0..2usize).map(|i| if i == 0 {{ 2 }} else {{ 1 }} + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def indexed-if-in-a-closure
+  (rust "(0..2usize).map(|i| if i == 0 {{ [1, 2] }} else {{ [2, 1] }}[i % 2] + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def cast-if-in-a-closure
+  (rust "(0..2usize).map(|i| if i == 0 {{ 2u8 }} else {{ 1 }} as usize + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def added-unsafe-in-a-closure
+  (rust "(0..2usize).map(|i| unsafe {{ *std::ptr::from_ref(&2) }} + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def indexed-unsafe-in-a-closure
+  (rust "(0..2usize).map(|i| unsafe {{ *std::ptr::from_ref(&[1, 2]) }}[i % 2] + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def cast-unsafe-in-a-closure
+  (rust "(0..2usize).map(|i| unsafe {{ *std::ptr::from_ref(&2u8) }} as usize + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def added-block-in-a-closure
+  (rust "(0..2usize).map(|i| {{ 2 }} + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def indexed-block-in-a-closure
+  (rust "(0..2usize).map(|i| {{ [1, 2] }}[i % 2] + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def cast-block-in-a-closure
+  (rust "(0..2usize).map(|i| {{ 2u8 }} as usize + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def added-match-in-a-condition
+  (rust "{{ let mut i = 0usize; while match i {{ 0 => 2, _ => 1 }} + {0}.len() > i {{ i += 1; }} i }}"
+    (fn ((ref str)) usize)))
+
+(def indexed-match-in-a-condition
+  (rust "{{ let mut i = 0usize; while match i {{ 0 => [1, 2], _ => [2, 1] }}[i % 2] + {0}.len() > i {{ i += 1; }} i }}"
+    (fn ((ref str)) usize)))
+
+(def cast-match-in-a-condition
+  (rust "{{ let mut i = 0usize; while match i {{ 0 => 2u8, _ => 1 }} as usize + {0}.len() > i {{ i += 1; }} i }}"
+    (fn ((ref str)) usize)))
+
+(def added-if-in-a-condition
+  (rust "{{ let mut i = 0usize; while if i == 0 {{ 2 }} else {{ 1 }} + {0}.len() > i {{ i += 1; }} i }}"
+    (fn ((ref str)) usize)))
+
+(def indexed-if-in-a-condition
+  (rust "{{ let mut i = 0usize; while if i == 0 {{ [1, 2] }} else {{ [2, 1] }}[i % 2] + {0}.len() > i {{ i += 1; }} i }}"
+    (fn ((ref str)) usize)))
+
+(def cast-if-in-a-condition
+  (rust "{{ let mut i = 0usize; while if i == 0 {{ 2u8 }} else {{ 1 }} as usize + {0}.len() > i {{ i += 1; }} i }}"
+    (fn ((ref str)) usize)))
+
+(def added-unsafe-in-a-condition
+  (rust "{{ let mut i = 0usize; while unsafe {{ *std::ptr::from_ref(&2) }} + {0}.len() > i {{ i += 1; }} i }}"
+    (fn ((ref str)) usize)))
+
+(def indexed-unsafe-in-a-condition
+  (rust "{{ let mut i = 0usize; while unsafe {{ *std::ptr::from_ref(&[1, 2]) }}[i % 2] + {0}.len() > i {{ i += 1; }} i }}"
+    (fn ((ref str)) usize)))
+
+(def cast-unsafe-in-a-condition
+  (rust "{{ let mut i = 0usize; while unsafe {{ *std::ptr::from_ref(&2u8) }} as usize + {0}.len() > i {{ i += 1; }} i }}"
+    (fn ((ref str)) usize)))
+
+(def added-block-in-a-condition
+  (rust "{{ let mut i = 0usize; while {{ 2 }} + {0}.len() > i {{ i += 1; }} i }}"
+    (fn ((ref str)) usize)))
+
+(def indexed-block-in-a-condition
+  (rust "{{ let mut i = 0usize; while {{ [1, 2] }}[i % 2] + {0}.len() > i {{ i += 1; }} i }}"
+    (fn ((ref str)) usize)))
+
+(def cast-block-in-a-condition
+  (rust "{{ let mut i = 0usize; while {{ 2u8 }} as usize + {0}.len() > i {{ i += 1; }} i }}"
+    (fn ((ref str)) usize)))
+
+(def joined-match-in-a-guard
+  (rust "{{ let mut t = 0; for i in 0..2 {{ t += match i {{ 0 | 1 if match i {{ 0 => true, _ => false }} && {0}.len() > 0 => 5, _ => 1 }}; }} t }}"
+    (fn ((ref str)) usize)))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn match-in-a-closure ()
+  (println (added-match-in-a-closure (verdict (as-str (announced "k")))))
+  (println (added-match-in-a-closure (longer (as-str (announced "k")) "l")))
+  (println (indexed-match-in-a-closure (verdict (as-str (announced "k")))))
+  (println (indexed-match-in-a-closure (longer (as-str (announced "k")) "l")))
+  (println (cast-match-in-a-closure (verdict (as-str (announced "k")))))
+  (println (cast-match-in-a-closure (longer (as-str (announced "k")) "l"))))
+
+(defn if-in-a-closure ()
+  (println (added-if-in-a-closure (verdict (as-str (announced "k")))))
+  (println (added-if-in-a-closure (longer (as-str (announced "k")) "l")))
+  (println (indexed-if-in-a-closure (verdict (as-str (announced "k")))))
+  (println (indexed-if-in-a-closure (longer (as-str (announced "k")) "l")))
+  (println (cast-if-in-a-closure (verdict (as-str (announced "k")))))
+  (println (cast-if-in-a-closure (longer (as-str (announced "k")) "l"))))
+
+(defn unsafe-in-a-closure ()
+  (println (added-unsafe-in-a-closure (verdict (as-str (announced "k")))))
+  (println (added-unsafe-in-a-closure (longer (as-str (announced "k")) "l")))
+  (println (indexed-unsafe-in-a-closure (verdict (as-str (announced "k")))))
+  (println (indexed-unsafe-in-a-closure (longer (as-str (announced "k")) "l")))
+  (println (cast-unsafe-in-a-closure (verdict (as-str (announced "k")))))
+  (println (cast-unsafe-in-a-closure (longer (as-str (announced "k")) "l"))))
+
+(defn block-in-a-closure ()
+  (println (added-block-in-a-closure (verdict (as-str (announced "k")))))
+  (println (added-block-in-a-closure (longer (as-str (announced "k")) "l")))
+  (println (indexed-block-in-a-closure (verdict (as-str (announced "k")))))
+  (println (indexed-block-in-a-closure (longer (as-str (announced "k")) "l")))
+  (println (cast-block-in-a-closure (verdict (as-str (announced "k")))))
+  (println (cast-block-in-a-closure (longer (as-str (announced "k")) "l"))))
+
+(defn match-in-a-condition ()
+  (println (added-match-in-a-condition (verdict (as-str (announced "k")))))
+  (println (added-match-in-a-condition (longer (as-str (announced "k")) "l")))
+  (println (indexed-match-in-a-condition (verdict (as-str (announced "k")))))
+  (println (indexed-match-in-a-condition (longer (as-str (announced "k")) "l")))
+  (println (cast-match-in-a-condition (verdict (as-str (announced "k")))))
+  (println (cast-match-in-a-condition (longer (as-str (announced "k")) "l"))))
+
+(defn if-in-a-condition ()
+  (println (added-if-in-a-condition (verdict (as-str (announced "k")))))
+  (println (added-if-in-a-condition (longer (as-str (announced "k")) "l")))
+  (println (indexed-if-in-a-condition (verdict (as-str (announced "k")))))
+  (println (indexed-if-in-a-condition (longer (as-str (announced "k")) "l")))
+  (println (cast-if-in-a-condition (verdict (as-str (announced "k")))))
+  (println (cast-if-in-a-condition (longer (as-str (announced "k")) "l"))))
+
+(defn unsafe-in-a-condition ()
+  (println (added-unsafe-in-a-condition (verdict (as-str (announced "k")))))
+  (println (added-unsafe-in-a-condition (longer (as-str (announced "k")) "l")))
+  (println (indexed-unsafe-in-a-condition (verdict (as-str (announced "k")))))
+  (println (indexed-unsafe-in-a-condition (longer (as-str (announced "k"))
+                                                  "l")))
+  (println (cast-unsafe-in-a-condition (verdict (as-str (announced "k")))))
+  (println (cast-unsafe-in-a-condition (longer (as-str (announced "k")) "l"))))
+
+(defn block-in-a-condition ()
+  (println (added-block-in-a-condition (verdict (as-str (announced "k")))))
+  (println (added-block-in-a-condition (longer (as-str (announced "k")) "l")))
+  (println (indexed-block-in-a-condition (verdict (as-str (announced "k")))))
+  (println (indexed-block-in-a-condition (longer (as-str (announced "k")) "l")))
+  (println (cast-block-in-a-condition (verdict (as-str (announced "k")))))
+  (println (cast-block-in-a-condition (longer (as-str (announced "k")) "l"))))
+
+(defn match-in-a-guard ()
+  (println (joined-match-in-a-guard (verdict (as-str (announced "k")))))
+  (println (joined-match-in-a-guard (longer (as-str (announced "k")) "l"))))
+
+(defn main ()
+  (match-in-a-closure)
+  (if-in-a-closure)
+  (unsafe-in-a-closure)
+  (block-in-a-closure)
+  (match-in-a-condition)
+  (if-in-a-condition)
+  (unsafe-in-a-condition)
+  (block-in-a-condition)
+  (match-in-a-guard))

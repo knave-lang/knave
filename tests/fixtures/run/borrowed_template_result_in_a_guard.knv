@@ -45,6 +45,10 @@
   (rust "match 1 {{ | 0 | 1 if {0}.len() > 0 => 5, _ => 1 }}"
     (fn ((ref str)) usize)))
 
+(def points-of-a-guard-with-a-let
+  (rust "{{ let mut t = 0; for i in 0..2 {{ t += match i {{ 0 | 1 if let Some(n) = Some({0}.len()) => n, _ => 1 }}; }} t }}"
+    (fn ((ref str)) usize)))
+
 (type announced (fn ((ref str)) string))
 
 (defn announced (text)
@@ -87,6 +91,9 @@
   (println (points-after-a-bar-once (verdict (as-str (announced "k")))))
   (println (points-after-a-bar-once (longer (as-str (announced "k")) "l"))))
 
+(defn in-a-guard-with-a-let ()
+  (println (points-of-a-guard-with-a-let (verdict (as-str (announced "k"))))))
+
 (defn main ()
   (in-a-closure)
   (in-a-loop)
@@ -96,4 +103,5 @@
   (in-a-while-condition)
   (after-one-pattern)
   (after-a-pattern-that-starts-with-a-bar)
-  (after-a-bar-outside-a-loop))
+  (after-a-bar-outside-a-loop)
+  (in-a-guard-with-a-let))

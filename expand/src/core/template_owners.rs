@@ -1,42 +1,71 @@
 use std::collections::BTreeMap;
 
+use super::body_shape::BodyShape;
 use super::piece::Piece;
 use super::placeholder_body::PlaceholderBody;
 use super::placeholder_scan::PlaceholderScan;
+use super::template_edits::TemplateEdits;
 use super::template_point::TemplatePoint;
 
 pub struct TemplateOwners<'t> {
     pieces: &'t [Piece],
-    insertions: BTreeMap<TemplatePoint, String>,
+    edits: TemplateEdits<'t>,
 }
 
 impl<'t> TemplateOwners<'t> {
-    const OPENING_BRACE: &'static str = " {";
-    const CLOSING_BRACE: &'static str = " }";
     const INNER_ATTRIBUTE_OPENING: &'static str = "#![";
     const INNER_ATTRIBUTE_CLOSING: &'static str = "]";
+    const WHILE_LENGTH: usize = "while".len();
 
     pub fn new(pieces: &'t [Piece]) -> Self {
         Self {
             pieces,
-            insertions: BTreeMap::new(),
+            edits: TemplateEdits::new(pieces),
         }
     }
 
     pub fn declare(mut self, owners_by_argument: &[Vec<String>]) -> String {
-        for (argument, mut body) in PlaceholderScan::of(self.pieces) {
-            body.start.offset += self.inner_attributes_length(body.start);
+        let mut declarations: BTreeMap<TemplatePoint, (BodyShape, String)> = BTreeMap::new();
+        for (argument, PlaceholderBody { start, shape, .. }) in PlaceholderScan::of(self.pieces) {
             for owner in &owners_by_argument[argument] {
-                self.open(&body);
-                self.declare_in(&body, owner);
+                let (_, declared) = declarations
+                    .entry(start)
+                    .or_insert_with(|| (shape, String::new()));
+                declared.push_str(&format!(" let {owner};"));
             }
         }
-        self.text()
+        for (start, (shape, declared)) in declarations.into_iter().rev() {
+            self.declare_in(start, shape, &declared);
+        }
+        self.edits.text()
     }
 
-    fn inner_attributes_length(&self, start: TemplatePoint) -> usize {
+    fn declare_in(&mut self, start: TemplatePoint, shape: BodyShape, declared: &str) {
+        match shape {
+            BodyShape::Block { start } => self
+                .edits
+                .insert(self.after_inner_attributes(start), declared),
+            BodyShape::Expression { end } => {
+                self.edits.insert(start, &format!(" {{{declared}"));
+                self.edits.insert(end, " }");
+            }
+            BodyShape::ContinuedBlock { end } => {
+                self.edits.insert(start, &format!(" {{{declared} ("));
+                self.edits.insert(end, ") }");
+            }
+            BodyShape::LetLoop { end } => {
+                let opening = format!("loop {{{declared} if");
+                self.edits
+                    .replace_before(start, Self::WHILE_LENGTH, &opening);
+                self.edits.insert(end, " else { break } }");
+            }
+            BodyShape::LetGuard => unreachable!("`OwnableUses` leaves a guard with a `let` out"),
+        }
+    }
+
+    fn after_inner_attributes(&self, start: TemplatePoint) -> TemplatePoint {
         let Some(Piece::Literal(literal)) = self.pieces.get(start.piece) else {
-            return 0;
+            return start;
         };
         let block = &literal[start.offset..];
         let mut rest = block;
@@ -45,88 +74,16 @@ impl<'t> TemplateOwners<'t> {
         {
             rest = &rest[end + Self::INNER_ATTRIBUTE_CLOSING.len()..];
         }
-        block.len() - rest.len()
-    }
-
-    fn open(&mut self, body: &PlaceholderBody) {
-        if self.insertions.contains_key(&body.start) {
-            return;
+        TemplatePoint {
+            offset: start.offset + block.len() - rest.len(),
+            ..start
         }
-        let opening = body.unbraced_end.map_or("", |_| Self::OPENING_BRACE);
-        self.insertions.insert(body.start, opening.to_string());
-        if let Some(end) = body.unbraced_end {
-            self.insertions
-                .entry(end)
-                .or_default()
-                .push_str(Self::CLOSING_BRACE);
-        }
-    }
-
-    fn declare_in(&mut self, body: &PlaceholderBody, owner: &str) {
-        let mutability = if body.assigns_again { "mut " } else { "" };
-        self.insertions
-            .entry(body.start)
-            .or_default()
-            .push_str(&format!(" let {mutability}{owner};"));
-    }
-
-    fn text(&self) -> String {
-        let pieces = self.pieces.iter().enumerate();
-        let mut text: String = pieces
-            .map(|(position, piece)| self.piece_text(position, piece))
-            .collect();
-        text.push_str(&self.inserted_at(TemplatePoint::at_start_of(self.pieces.len())));
-        text
-    }
-
-    fn piece_text(&self, position: usize, piece: &Piece) -> String {
-        let Piece::Literal(literal) = piece else {
-            let inserted = self.inserted_at(TemplatePoint::at_start_of(position));
-            return inserted + &piece.written();
-        };
-        self.literal_with_insertions(position, literal)
-    }
-
-    fn literal_with_insertions(&self, position: usize, literal: &str) -> String {
-        let mut written = String::new();
-        let mut copied = 0;
-        let piece = TemplatePoint::at_start_of(position)..TemplatePoint::at_start_of(position + 1);
-        for (point, insertion) in self.insertions.range(piece) {
-            written.push_str(&literal[copied..point.offset]);
-            written.push_str(insertion);
-            copied = point.offset;
-        }
-        written.push_str(&literal[copied..]);
-        Piece::Literal(written).written()
-    }
-
-    fn inserted_at(&self, point: TemplatePoint) -> String {
-        let inserted = self.insertions.get(&point).cloned().unwrap_or_default();
-        Piece::Literal(inserted).written()
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::TemplateOwners;
-    use crate::core::ParsedTemplate;
-
-    struct OwnersFixture;
-
-    impl OwnersFixture {
-        fn declared(text: &str, owners_by_argument: &[&[&str]]) -> String {
-            let parsed = ParsedTemplate::parse(text).expect("a template");
-            let owners: Vec<Vec<String>> = owners_by_argument
-                .iter()
-                .map(|owners| owners.iter().map(ToString::to_string).collect())
-                .collect();
-            TemplateOwners::new(parsed.pieces()).declare(&owners)
-        }
-
-        fn with_owner(text: &str) -> String {
-            Self::declared(text, &[&["owner"]])
-        }
-    }
+    use crate::core::owners_fixture::OwnersFixture;
 
     #[test]
     fn a_template_without_owners_keeps_its_text() {
@@ -225,47 +182,10 @@ mod tests {
     }
 
     #[test]
-    fn an_owner_of_a_while_let_condition_outlives_the_loop() {
-        assert_eq!(
-            OwnersFixture::with_owner("loop {{ while let Some(x) = next({0}) {{ use(x); }} }}"),
-            "loop {{ let mut owner; while let Some(x) = next({0}) {{ use(x); }} }}"
-        );
-    }
-
-    #[test]
-    fn an_owner_of_a_let_chain_outlives_the_loop() {
-        assert_eq!(
-            OwnersFixture::declared(
-                "loop {{ while {0} && let Some(x) = next({1}) {{ use(x); }} }}",
-                &[&["first"], &["second"]]
-            ),
-            "loop {{ let mut first; let mut second; while {0} && let Some(x) = next({1}) {{ use(x); }} }}"
-        );
-    }
-
-    #[test]
-    fn an_owner_of_a_let_chain_outside_a_body_goes_around_the_template() {
-        assert_eq!(
-            OwnersFixture::with_owner("while {0} && let Some(x) = next() {{ use(x); }}"),
-            " {{ let mut owner;while {0} && let Some(x) = next() {{ use(x); }} }}"
-        );
-    }
-
-    #[test]
     fn a_closure_in_a_let_chain_keeps_its_owner() {
         assert_eq!(
             OwnersFixture::with_owner("while call(|| {0}) && let Some(x) = next() {{ use(x); }}"),
             "while call(|| {{ let owner; {0} }}) && let Some(x) = next() {{ use(x); }}"
-        );
-    }
-
-    #[test]
-    fn a_let_chain_in_a_while_condition_shares_the_block_of_the_condition() {
-        assert_eq!(
-            OwnersFixture::with_owner(
-                "while f(while {0} && let Some(x) = next() {{ }}) {{ g(); }}"
-            ),
-            "while {{ let mut owner; f(while {0} && let Some(x) = next() {{ }})  }}{{ g(); }}"
         );
     }
 
@@ -470,78 +390,6 @@ mod tests {
     }
 
     #[test]
-    fn a_guard_after_alternatives_assigns_its_owner_again() {
-        for arm in [
-            "0 | 1",
-            "(0, _) | (_, 0)",
-            "Some(0 | 1)",
-            "| 0 | 1",
-            "7 => {{ 2 }} 0 | 1",
-            "7 => 'a: {{ 2 }} 0 | 1",
-            "7 => if a {{ 2 }} else {{ 3 }} 0 | 1",
-            "7 => a | b, 0 | 1",
-        ] {
-            assert_eq!(
-                OwnersFixture::with_owner(&format!(
-                    "loop {{{{ match n {{{{ {arm} if {{0}} => 5, _ => 1 }}}} }}}}"
-                )),
-                format!(
-                    "loop {{{{ let mut owner; match n {{{{ {arm} if {{0}} => 5, _ => 1 }}}} }}}}"
-                )
-            );
-        }
-    }
-
-    #[test]
-    fn an_argument_that_runs_at_most_once_in_a_match_assigns_its_owner_once() {
-        for arm in [
-            "0 if {0}",
-            "| 0 if {0}",
-            "0 | 1 => {0}, _ if false",
-            "0 | 1 => 2, 7 if {0}",
-            "0 | 1 => {{ 2 }} 7 if {0}",
-            "7 => {{ a }}.or(b | c) == {0}, _ if false",
-            "7 => {{ a }}? | {0}, _ if false",
-            "7 => a | if b {{ {0} }} else {{ c }}, _ if false",
-            "7 if a | b | {0}",
-            "0 | 1 if a => {0}, _ if false",
-            "7 => Row {{ a }} | b | if {0} {{ 1 }} else {{ 2 }}, _ if false",
-            "7 => {{ a }}.b | if {0} {{ 1 }} else {{ 2 }}, _ if false",
-        ] {
-            assert_eq!(
-                OwnersFixture::with_owner(&format!(
-                    "loop {{{{ match n {{{{ {arm} => 5, _ => 1 }}}} }}}}"
-                )),
-                format!("loop {{{{ let owner; match n {{{{ {arm} => 5, _ => 1 }}}} }}}}")
-            );
-        }
-    }
-
-    #[test]
-    fn a_guard_of_a_pattern_macro_assigns_its_owner_again() {
-        for macro_name in ["matches!", "assert_matches!", "debug_assert_matches!"] {
-            assert_eq!(
-                OwnersFixture::with_owner(&format!(
-                    "loop {{{{ {macro_name}(n, 0 | 1 if {{0}}) }}}}"
-                )),
-                format!("loop {{{{ let mut owner; {macro_name}(n, 0 | 1 if {{0}}) }}}}")
-            );
-        }
-    }
-
-    #[test]
-    fn a_comparison_in_a_guard_does_not_end_the_guard() {
-        for operator in ["==", ">", ">="] {
-            assert_eq!(
-                OwnersFixture::with_owner(&format!(
-                    "loop {{{{ matches!(n, 0 | 1 if a {operator} {{0}}) }}}}"
-                )),
-                format!("loop {{{{ let mut owner; matches!(n, 0 | 1 if a {operator} {{0}}) }}}}")
-            );
-        }
-    }
-
-    #[test]
     fn values_outside_a_pattern_macro_have_no_guard() {
         for opening in ["call!", "matches ="] {
             assert_eq!(
@@ -568,18 +416,84 @@ mod tests {
     }
 
     #[test]
-    fn an_async_block_in_a_guard_assigns_its_owner_once() {
-        assert_eq!(
-            OwnersFixture::with_owner("loop {{ matches!(n, 0 | 1 if run(async {{ {0} }})) }}"),
-            "loop {{ matches!(n, 0 | 1 if run(async {{ let owner; {0} }})) }}"
-        );
-    }
-
-    #[test]
     fn an_async_closure_gets_a_block() {
         assert_eq!(
             OwnersFixture::with_owner("loop {{ keep(async || {0}); }}"),
             "loop {{ keep(async || {{ let owner; {0} }}); }}"
+        );
+    }
+
+    #[test]
+    fn an_owner_of_a_while_let_condition_belongs_to_the_pass() {
+        assert_eq!(
+            OwnersFixture::with_owner(
+                "'a: while let Some(x) = next({0}) {{ use(x); }} {{ last() }}"
+            ),
+            "'a: loop {{ let owner; if let Some(x) = next({0}) {{ use(x); }} else {{ break }} }} {{ last() }}"
+        );
+    }
+
+    #[test]
+    fn the_owners_around_the_let_of_a_chain_belong_to_the_pass() {
+        assert_eq!(
+            OwnersFixture::declared(
+                "while {0} && let Some(x) = next({1}) && let Some(y) = f({2}) {{ use({3}); }}",
+                &[&["first"], &["second"], &["third"], &["fourth"]]
+            ),
+            "loop {{ let first; let second; let third; \
+             if {0} && let Some(x) = next({1}) && let Some(y) = f({2}) \
+             {{ let fourth; use({3}); }} else {{ break }} }}"
+        );
+    }
+
+    #[test]
+    fn an_owner_in_the_body_of_a_while_let_loop_keeps_the_loop() {
+        assert_eq!(
+            OwnersFixture::with_owner("while let Some(x) = next() {{ use({0}); }}"),
+            "while let Some(x) = next() {{ let owner; use({0}); }}"
+        );
+    }
+
+    #[test]
+    fn a_let_chain_in_a_while_condition_keeps_its_owner() {
+        assert_eq!(
+            OwnersFixture::with_owner(
+                "while f(while {0} && let Some(x) = next() {{ }}) {{ g(); }}"
+            ),
+            "while f(loop {{ let owner; if {0} && let Some(x) = next() {{ }} else {{ break }} }}) {{ g(); }}"
+        );
+    }
+
+    #[test]
+    fn a_let_loop_that_ends_a_closure_ends_inside_the_block_of_the_closure() {
+        assert_eq!(
+            OwnersFixture::declared(
+                "keep(|| {0} + while let Some(x) = next({1}) {{ }}, 1)",
+                &[&["first"], &["second"]]
+            ),
+            "keep(|| {{ let first; {0} + loop {{ let second; if let Some(x) = next({1}) {{ }} \
+             else {{ break }} }} }}, 1)"
+        );
+    }
+
+    #[test]
+    fn an_owner_of_a_closure_whose_body_is_one_block_goes_in_that_block() {
+        for end in [")", ", 1)", "; 1)"] {
+            assert_eq!(
+                OwnersFixture::with_owner(&format!("keep(|n| {{{{ n + {{0}} }}}}{end}")),
+                format!("keep(|n| {{{{ let owner; n + {{0}} }}}}{end}")
+            );
+        }
+    }
+
+    #[test]
+    fn a_closure_ends_after_the_block_of_its_result_type() {
+        assert_eq!(
+            OwnersFixture::declared(
+                "loop {{ f = |n| -> u8 {{ {0} }} + {1}; }}",
+                &[&["first"], &["second"]]
+            ),
+            "loop {{ let second; f = |n| -> u8 {{ let first; {0} }} + {1}; }}"
         );
     }
 }

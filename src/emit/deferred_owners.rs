@@ -6,7 +6,7 @@ use super::lent_temporaries::LentTemporaries;
 use super::lifted_temporary::LiftedTemporary;
 use super::plan::EmitPlan;
 use super::template_call_layouts::TemplateCallLayouts;
-use crate::core::{ParsedTemplate, RustTemplate, SeparatedUses, TemplateOwners};
+use crate::core::{OwnableUses, ParsedTemplate, RustTemplate, SeparatedUses, TemplateOwners};
 use crate::types::{TypedArgument, TypedExpr, TypedProgram};
 
 pub struct OwnedCall {
@@ -68,13 +68,13 @@ impl<'p, 'n> DeferredOwners<'p, 'n> {
         }
         let parsed = ParsedTemplate::parse(&template.template)
             .expect("the expansion stage checked the template");
+        let ownable = OwnableUses::of(&parsed);
         let owned: Vec<Vec<OwnedArgument>> = arguments
             .iter()
             .enumerate()
             .map(|(position, argument)| {
                 if layout.defers_argument(position) {
-                    let uses = parsed.placeholders().filter(|used| *used == position);
-                    self.owned_uses(&parsed, argument, uses.count())
+                    self.owned_uses(&parsed, argument, ownable.of_argument(position))
                 } else {
                     vec![OwnedArgument::written(argument)]
                 }
@@ -97,24 +97,35 @@ impl<'p, 'n> DeferredOwners<'p, 'n> {
         &mut self,
         template: &ParsedTemplate,
         argument: &'e TypedArgument,
-        uses: usize,
+        ownable: impl Iterator<Item = bool>,
     ) -> Vec<OwnedArgument<'e>> {
-        let first = self.with_owners(template, argument);
-        let later_uses = if first.has_owners() { 1..uses } else { 0..0 };
-        std::iter::once(first)
-            .chain(later_uses.map(|_| self.with_owners(template, argument)))
-            .collect()
+        let ownable: Vec<bool> = ownable.collect();
+        let deferred = DeferredArgument::new(argument);
+        let uses: Vec<OwnedArgument> = ownable
+            .into_iter()
+            .map(|ownable| {
+                if ownable {
+                    self.with_owners(template, &deferred)
+                } else {
+                    OwnedArgument::written(argument)
+                }
+            })
+            .collect();
+        if uses.iter().any(OwnedArgument::has_owners) {
+            uses
+        } else {
+            vec![OwnedArgument::written(argument)]
+        }
     }
 
     fn with_owners<'e>(
         &mut self,
         template: &ParsedTemplate,
-        argument: &'e TypedArgument,
+        deferred: &DeferredArgument<'e>,
     ) -> OwnedArgument<'e> {
-        let deferred = DeferredArgument::new(argument);
         let (program, plan) = (self.program, self.plan);
         let mut names = |base: &str| self.name_absent_from(template, base);
-        let lifted = LentTemporaries::new(program, plan, &mut names).lift(&deferred);
+        let lifted = LentTemporaries::new(program, plan, &mut names).lift(deferred);
         let (temporaries, deferred) = lifted.into_parts();
         OwnedArgument {
             argument: deferred.into_argument(),

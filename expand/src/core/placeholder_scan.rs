@@ -2,20 +2,19 @@ use super::bracket_pairs::BracketPairs;
 use super::lexeme::Lexeme;
 use super::lexeme_trail::LexemeTrail;
 use super::match_arm::MatchArm;
-use super::open_regions::OpenRegions;
+use super::open_bodies::OpenBodies;
 use super::piece::Piece;
 use super::placeholder_body::PlaceholderBody;
-use super::scanned_placeholders::ScannedPlaceholders;
 use super::template_lexer::TemplateLexer;
 use super::template_point::TemplatePoint;
 use super::template_region::TemplateRegion;
+use super::unbraced_body::UnbracedBody;
 
 pub(super) struct PlaceholderScan<'t> {
-    regions: OpenRegions,
+    bodies: OpenBodies,
     after_expression_start: bool,
     trail: LexemeTrail<'t>,
     closure_parameters: bool,
-    placeholders: ScannedPlaceholders,
 }
 
 impl<'t> PlaceholderScan<'t> {
@@ -25,22 +24,22 @@ impl<'t> PlaceholderScan<'t> {
     const RESULT_ARROW_START: Lexeme<'static> = Lexeme::Symbol('-');
     const RAW_NAME_MARK: Lexeme<'static> = Lexeme::Symbol('#');
     const BLOCK_CLOSER: char = '}';
+    const ARROW_START_LENGTH: usize = '='.len_utf8();
     const EXPRESSION_ENDS: &'static str = ",;";
 
     pub fn of(pieces: &'t [Piece]) -> Vec<(usize, PlaceholderBody)> {
         let mut scan = Self {
-            regions: OpenRegions::default(),
+            bodies: OpenBodies::default(),
             after_expression_start: true,
             trail: LexemeTrail::default(),
             closure_parameters: false,
-            placeholders: ScannedPlaceholders::default(),
         };
         let mut lexer = TemplateLexer::default();
         for (position, piece) in pieces.iter().enumerate() {
             scan.read_piece(position, piece, &mut lexer);
         }
-        scan.end_template(TemplatePoint::at_start_of(pieces.len()));
-        scan.placeholders.into_bodies()
+        scan.bodies
+            .into_bodies(TemplatePoint::at_start_of(pieces.len()))
     }
 
     fn read_piece(&mut self, position: usize, piece: &'t Piece, lexer: &mut TemplateLexer) {
@@ -71,12 +70,9 @@ impl<'t> PlaceholderScan<'t> {
     }
 
     fn read(&mut self, lexeme: Lexeme<'t>, end: TemplatePoint) {
-        if let Some(condition) = self.regions.advance(lexeme, &self.trail) {
-            self.placeholders
-                .move_before_the_loop(condition, PlaceholderBody::inside(&self.regions));
-        }
+        self.bodies.regions_mut().advance(lexeme, &self.trail, end);
         if self.ends_generics(lexeme) {
-            self.regions.pop();
+            self.bodies.regions_mut().pop();
             self.follow(Lexeme::Name);
         } else if self.is_raw_name(lexeme) {
             self.follow(Lexeme::Name);
@@ -99,18 +95,17 @@ impl<'t> PlaceholderScan<'t> {
     fn follow(&mut self, lexeme: Lexeme<'t>) {
         self.after_expression_start = lexeme.starts_expression()
             || self
-                .regions
+                .bodies
+                .regions()
                 .innermost_first()
                 .next()
-                .is_some_and(|region| matches!(region, TemplateRegion::ClosureHead { .. }));
+                .is_some_and(|region| matches!(region, TemplateRegion::ClosureHead(_)));
         self.trail.follow(lexeme);
     }
 
     fn read_code(&mut self, lexeme: Lexeme<'t>, end: TemplatePoint) {
         match lexeme {
-            Lexeme::Argument(index) => self
-                .placeholders
-                .add(index, PlaceholderBody::inside(&self.regions)),
+            Lexeme::Argument(index) => self.bodies.add_placeholder(index),
             Lexeme::Word(word) => self.read_word(word, end),
             Lexeme::Symbol(symbol) => self.read_symbol(symbol, end),
             Lexeme::Name | Lexeme::Number(_) | Lexeme::Text | Lexeme::Character => {}
@@ -118,14 +113,13 @@ impl<'t> PlaceholderScan<'t> {
     }
 
     fn read_word(&mut self, word: &str, end: TemplatePoint) {
+        let regions = self.bodies.regions_mut();
         match word {
-            "while" => self
-                .regions
-                .push(TemplateRegion::WhileCondition { start: end }),
-            "for" => self.regions.push(TemplateRegion::ForPattern),
-            "loop" => self.regions.push(TemplateRegion::LoopHead),
-            "match" => self.regions.push(TemplateRegion::MatchHead),
-            "if" => self.regions.arm().start_condition(),
+            "while" => regions.push(TemplateRegion::WhileCondition(UnbracedBody::new(end))),
+            "for" => regions.push(TemplateRegion::ForPattern),
+            "loop" => regions.push(TemplateRegion::LoopHead),
+            "match" => regions.push(TemplateRegion::MatchHead),
+            "if" => regions.arm().start_condition(end),
             _ => {}
         }
     }
@@ -142,43 +136,67 @@ impl<'t> PlaceholderScan<'t> {
         } else if let Some(closer) = BracketPairs::closer_of(symbol) {
             self.open(closer, start, end);
         } else if BracketPairs::is_closer(symbol) {
-            self.close(symbol, start);
+            self.bodies.close(symbol, start..end);
         } else if Self::EXPRESSION_ENDS.contains(symbol) && !self.closure_parameters {
             self.end_expression(start);
         } else if self.trail.ends_an_arm_arrow(Lexeme::Symbol(symbol)) {
-            self.regions.arm().start_value();
+            self.end_pattern(TemplatePoint {
+                offset: start.offset - Self::ARROW_START_LENGTH,
+                ..start
+            });
         }
     }
 
     fn end_expression(&mut self, end: TemplatePoint) {
-        self.end_closure_expressions(end);
-        self.regions.arm().start_pattern();
+        self.bodies.end_closures(end);
+        self.end_guard(end);
+        self.bodies.regions_mut().arm().read_comma();
+    }
+
+    fn end_pattern(&mut self, end: TemplatePoint) {
+        self.end_guard(end);
+        self.bodies.regions_mut().arm().start_value();
+    }
+
+    fn end_guard(&mut self, end: TemplatePoint) {
+        self.bodies.end_if(
+            |region| {
+                matches!(
+                    region,
+                    TemplateRegion::Guard { .. } | TemplateRegion::LetGuard { .. }
+                )
+            },
+            end,
+        );
     }
 
     fn open_generics(&mut self) {
-        self.regions
+        self.bodies
+            .regions_mut()
             .pop_if(|region| region == TemplateRegion::ForPattern);
         if self.after_expression_start || self.trail.names_a_cast_type() || self.is_in_generics() {
-            self.regions.push(TemplateRegion::Bracket {
+            self.bodies.regions_mut().push(TemplateRegion::Bracket {
                 closer: Self::GENERIC_CLOSER,
             });
         }
     }
 
     fn is_in_generics(&self) -> bool {
-        self.regions
+        self.bodies
+            .regions()
             .innermost_first()
             .next()
             .is_some_and(|region| region.closes_with(Self::GENERIC_CLOSER))
     }
 
     fn read_bar(&mut self, end: TemplatePoint) {
-        if self.regions.arm().reads_a_pattern() {
-            self.regions.arm().read_bar(&self.trail);
+        if self.bodies.regions_mut().arm().reads_a_pattern() {
+            self.bodies.regions_mut().arm().read_bar(&self.trail);
         } else if self.closure_parameters {
             self.closure_parameters = false;
-            self.regions
-                .push(TemplateRegion::ClosureHead { start: end });
+            self.bodies
+                .regions_mut()
+                .push(TemplateRegion::ClosureHead(UnbracedBody::new(end)));
         } else if self.after_expression_start {
             self.closure_parameters = true;
         }
@@ -188,71 +206,45 @@ impl<'t> PlaceholderScan<'t> {
         if closer == Self::BLOCK_CLOSER {
             self.open_block(start, end);
         } else {
-            self.regions.push(TemplateRegion::Bracket { closer });
+            let bracket = TemplateRegion::Bracket { closer };
+            self.bodies.regions_mut().push(bracket);
         }
         if self.trail.calls_a_pattern_macro() {
-            self.regions.push(TemplateRegion::Arm(MatchArm::Subject));
+            let subject = TemplateRegion::Arm(MatchArm::Subject);
+            self.bodies.regions_mut().push(subject);
         }
     }
 
     fn open_block(&mut self, block: TemplatePoint, start: TemplatePoint) {
         let closer = Self::BLOCK_CLOSER;
-        match self.end_head(block) {
+        let ended_head = self.end_head(block);
+        let regions = self.bodies.regions_mut();
+        match ended_head {
             Some(TemplateRegion::MatchHead) => {
-                self.regions.push(TemplateRegion::Bracket { closer });
-                self.regions.push(TemplateRegion::Arm(MatchArm::START));
+                regions.push(TemplateRegion::Bracket { closer });
+                regions.push(TemplateRegion::Arm(MatchArm::START));
             }
             None if self.trail.starts_an_async_block() => {
-                self.regions
-                    .push(TemplateRegion::AsyncBlock { closer, start });
+                regions.push(TemplateRegion::AsyncBlock { closer, start });
             }
             None | Some(TemplateRegion::BranchHead) => {
-                self.regions.push(TemplateRegion::Bracket { closer });
+                regions.push(TemplateRegion::Bracket { closer });
             }
-            Some(_) => self
-                .regions
-                .push(TemplateRegion::DeferredBlock { closer, start }),
+            Some(TemplateRegion::WhileLetValue { start: condition }) => {
+                regions.push(TemplateRegion::LetLoop { start: condition });
+                regions.push(TemplateRegion::DeferredBlock { closer, start });
+            }
+            Some(_) => regions.push(TemplateRegion::DeferredBlock { closer, start }),
         }
     }
 
     fn end_head(&mut self, block: TemplatePoint) -> Option<TemplateRegion> {
-        if self.regions.reads_a_condition() && self.trail.ends_operand() {
-            self.end_closure_expressions(block);
+        if self.bodies.regions().reads_a_condition() && self.trail.ends_operand() {
+            self.bodies.end_closures(block);
         }
-        let head = self
-            .regions
-            .pop_if(|region| region.is_ended_by_a_block_after(&self.trail))?;
-        self.end_region(head, block);
-        Some(head)
-    }
-
-    fn close(&mut self, closer: char, end: TemplatePoint) {
-        while let Some(region) = self.regions.pop() {
-            if region.closes_with(closer) {
-                return;
-            }
-            self.end_region(region, end);
-        }
-    }
-
-    fn end_closure_expressions(&mut self, end: TemplatePoint) {
-        while let Some(region) = self.regions.pop_if(TemplateRegion::is_closure_expression) {
-            self.end_region(region, end);
-        }
-    }
-
-    fn end_template(&mut self, end: TemplatePoint) {
-        while let Some(region) = self.regions.pop() {
-            self.end_region(region, end);
-        }
-        self.placeholders
-            .end_bodies_from(TemplatePoint::default(), end);
-    }
-
-    fn end_region(&mut self, region: TemplateRegion, end: TemplatePoint) {
-        if let Some(start) = region.unbraced_start() {
-            self.placeholders.end_bodies_from(start, end);
-        }
+        let trail = &self.trail;
+        self.bodies
+            .end_if(|region| region.is_ended_by_a_block_after(trail), block)
     }
 }
 

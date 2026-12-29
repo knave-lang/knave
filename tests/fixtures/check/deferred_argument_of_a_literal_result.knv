@@ -23,6 +23,11 @@
     (where ('a)
       (fn ((ref 'a str)) (ref 'a str)))))
 
+(def beside-a-block-in-a-closure
+  (rust "if (0..2usize).map(|i| {{ i }} + {0}.len()).sum::<usize>() > 0 {{ \"a\" }} else {{ \"b\" }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
 (type announced (fn ((ref str)) string))
 
 (defn announced (text) (str text))
@@ -32,4 +37,5 @@
   (println (over-a-block (as-str (announced "k"))))
   (println (over-a-struct-pattern (as-str (announced "k"))))
   (println (beside-generics (as-str (announced "k"))))
-  (println (from-an-async-closure (as-str (announced "k")))))
+  (println (from-an-async-closure (as-str (announced "k"))))
+  (println (beside-a-block-in-a-closure (as-str (announced "k")))))

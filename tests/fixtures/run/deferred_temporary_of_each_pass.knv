@@ -1,0 +1,38 @@
+(defstruct noisy
+  :size i32)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop" (:size self))))
+
+(def pick
+  (rust "if {0}.size > 0 {{ \"yes\" }} else if {0}.size < 0 {{ \"no\" }} else {{ \"x\" }}"
+    (where ('a)
+      (fn ((ref 'a noisy)) (ref 'a str)))))
+
+(def length-of-a-while-let
+  (rust "{{ let mut t = 0; while let Some(c) = {0}.get(t..t + 1) {{ println!(\"body\"); t += c.len(); }} println!(\"after\"); t }}"
+    (fn ((ref str)) usize)))
+
+(def steps-around-a-let
+  (rust "{{ let mut t = 0; 'steps: while {0}.len() > t && let Some(n) = {1}.get(..1) {{ println!(\"body\"); t += n.len(); if t == 1 {{ continue 'steps; }} println!(\"last\"); break; }} println!(\"after\"); t }}"
+    (fn ((ref str) (ref str)) usize)))
+
+(def points-of-a-guard
+  (rust "{{ let mut t = 0; for i in 0..2 {{ t += match (i, 0) {{ (0, _) | (_, 0) if {0}.len() > 5 => 5, _ => 1 }}; println!(\"after\"); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def points-of-a-matches
+  (rust "{{ let mut t = 0; for i in 0..2 {{ if !matches!((i, 0), (0, _) | (_, 0) if {0}.len() > 5) {{ t += 1; }} println!(\"after\"); }} t }}"
+    (fn ((ref str)) usize)))
+
+(defn make ((size i32))
+  (println "make" size)
+  (->noisy :size size))
+
+(defn main ()
+  (println (length-of-a-while-let (pick (ref (make 1)))))
+  (println (steps-around-a-let (pick (ref (make 1)))
+                               (pick (ref (make 2)))))
+  (println (points-of-a-guard (pick (ref (make 1)))))
+  (println (points-of-a-matches (pick (ref (make 1))))))

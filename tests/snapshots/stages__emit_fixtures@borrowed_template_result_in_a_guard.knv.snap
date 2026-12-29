@@ -11,25 +11,27 @@ fn after_alternatives() {
     println!("{}", {
         let mut t = 0;
         for i in 0..2 {
-            let mut owner;
             t += match i {
                 0 | 1
-                    if ({
-                        let template_argument_0 = {
-                            owner = announced("k");
-                            &owner
-                        }
-                        .as_str();
-                        if template_argument_0.len() > 0 {
-                            "yes"
-                        } else if template_argument_0.is_empty() {
-                            "no"
-                        } else {
-                            "x"
-                        }
-                    })
-                    .len()
-                        > 0 =>
+                    if {
+                        let owner;
+                        ({
+                            let template_argument_0 = {
+                                owner = announced("k");
+                                &owner
+                            }
+                            .as_str();
+                            if template_argument_0.len() > 0 {
+                                "yes"
+                            } else if template_argument_0.is_empty() {
+                                "no"
+                            } else {
+                                "x"
+                            }
+                        })
+                        .len()
+                            > 0
+                    } =>
                 {
                     5
                 }
@@ -41,24 +43,26 @@ fn after_alternatives() {
     println!("{}", {
         let mut t = 0;
         for i in 0..2 {
-            let mut owner;
             t += match i {
                 0 | 1
-                    if ({
-                        let template_argument_0 = {
-                            owner = announced("k");
-                            &owner
-                        }
-                        .as_str();
-                        let template_argument_1 = "l";
-                        if template_argument_1.len() > template_argument_0.len() {
-                            template_argument_1
-                        } else {
-                            template_argument_0
-                        }
-                    })
-                    .len()
-                        > 0 =>
+                    if {
+                        let owner;
+                        ({
+                            let template_argument_0 = {
+                                owner = announced("k");
+                                &owner
+                            }
+                            .as_str();
+                            let template_argument_1 = "l";
+                            if template_argument_1.len() > template_argument_0.len() {
+                                template_argument_1
+                            } else {
+                                template_argument_0
+                            }
+                        })
+                        .len()
+                            > 0
+                    } =>
                 {
                     5
                 }
@@ -73,11 +77,10 @@ fn in_a_matches_macro() {
     println!("{}", {
         let mut t = 0;
         for i in 0..2 {
-            let mut owner;
-            if !matches!((i, 0), (0, _) | (_, 0) if ({
+            if !matches!((i, 0), (0, _) | (_, 0) if { let owner; ({
         let template_argument_0 = { owner = announced("k"); &owner }.as_str();
         if template_argument_0.len() > 0 { "yes" } else if template_argument_0.is_empty() { "no" } else { "x" }
-    }).len() > 5)
+    }).len() > 5 })
             {
                 t += 1;
             }
@@ -87,12 +90,11 @@ fn in_a_matches_macro() {
     println!("{}", {
         let mut t = 0;
         for i in 0..2 {
-            let mut owner;
-            if !matches!((i, 0), (0, _) | (_, 0) if ({
+            if !matches!((i, 0), (0, _) | (_, 0) if { let owner; ({
         let template_argument_0 = { owner = announced("k"); &owner }.as_str();
         let template_argument_1 = "l";
         if template_argument_1.len() > template_argument_0.len() { template_argument_1 } else { template_argument_0 }
-    }).len() > 5)
+    }).len() > 5 })
             {
                 t += 1;
             }
@@ -105,24 +107,26 @@ fn after_one_pattern() {
     println!("{}", {
         let mut t = 0;
         for i in 0..2 {
-            let owner;
             t += match i {
-                0 if ({
-                    let template_argument_0 = {
-                        owner = announced("k");
-                        &owner
-                    }
-                    .as_str();
-                    if template_argument_0.len() > 0 {
-                        "yes"
-                    } else if template_argument_0.is_empty() {
-                        "no"
-                    } else {
-                        "x"
-                    }
-                })
-                .len()
-                    > 0 =>
+                0 if {
+                    let owner;
+                    ({
+                        let template_argument_0 = {
+                            owner = announced("k");
+                            &owner
+                        }
+                        .as_str();
+                        if template_argument_0.len() > 0 {
+                            "yes"
+                        } else if template_argument_0.is_empty() {
+                            "no"
+                        } else {
+                            "x"
+                        }
+                    })
+                    .len()
+                        > 0
+                } =>
                 {
                     5
                 }
@@ -134,23 +138,25 @@ fn after_one_pattern() {
     println!("{}", {
         let mut t = 0;
         for i in 0..2 {
-            let owner;
             t += match i {
-                0 if ({
-                    let template_argument_0 = {
-                        owner = announced("k");
-                        &owner
-                    }
-                    .as_str();
-                    let template_argument_1 = "l";
-                    if template_argument_1.len() > template_argument_0.len() {
-                        template_argument_1
-                    } else {
-                        template_argument_0
-                    }
-                })
-                .len()
-                    > 0 =>
+                0 if {
+                    let owner;
+                    ({
+                        let template_argument_0 = {
+                            owner = announced("k");
+                            &owner
+                        }
+                        .as_str();
+                        let template_argument_1 = "l";
+                        if template_argument_1.len() > template_argument_0.len() {
+                            template_argument_1
+                        } else {
+                            template_argument_0
+                        }
+                    })
+                    .len()
+                        > 0
+                } =>
                 {
                     5
                 }
@@ -328,4 +334,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_template_result_in_a_guard.knv"]; const ENCODED: &'static str = r"'$#(,#=@###(8#=;'$%$%#=$'.#H$Q$#@S$'##R$U$#@]$'##H$V$#@R$'&'V$<#@R$##'V$E$#@J$'+0;:#@A'-@7)#@/'#@(*#@&',#H$Q$#AR$'##R$U$#A\$'##H$V$#AQ$'&'V$<#AQ$##'V$E$#AI$'$#V$Y$#Ab$')/;:#AA'-?7)#A/'#?(*#A&'$_$$%#?$'+#P$Y$#D$T$'##Z$]$#D$^$'##P$^$#D$S$'##F$H%#D$S$###F$Q%#D$K$'%&X$*#D$B')07)#D$/'#0(*#D$&')#P$Y$#E$S$'##Z$]$#E$]$'##P$^$#E$R$'##F$H%#E$R$###F$Q%#E$J$'$#F$I$#E$C%'%'X$*#E$B')17)#E$/'#1(*#E$&'$A$%#C$$'-#D$M$#H$X$'##N$Q$#H$b$'##D$R$#H$W$'&'R$8#H$W$##'R$A#H$O$'+096#H$F$'-?7)#H$/'#?(*#H$&'+#D$M$#I$W$'##N$Q$#I$a$'##D$R$#I$V$'&'R$8#I$V$##'R$A#I$N$'$#R$U$#I$G%')/96#I$F$'->7)#I$/'#>(*#I$&'$]$$%#G$$'(#(:#L$''##(<#L$&'$#(:#M$''##(<#M$&'$#(9#N$''##(;#N$&'$)$%#K$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/borrowed_template_result_in_a_guard.knv"]; const ENCODED: &'static str = r"'$#(,#=@###(8#=;'$%$%#=$'/#L$U$#@S$'##V$Y$#@]$'##L$Z$#@R$'&'Z$@#@R$##'Z$I$#@J$'+0<>#@A'.B7)#@/'#B(*#@&'-#L$U$#AR$'##V$Y$#A\$'##L$Z$#AQ$'&'Z$@#AQ$##'Z$I$#AI$'$#Z$]$#Ab$')/<>#AA'.A7)#A/'#A(*#A&'$C%$%#?$'*#P$Y$#D$T$'##Z$]$#D$^$'##P$^$#D$S$'##F$H%#D$S$###F$Q%#D$K$'%&E%*#D$B')/7)#D$/'#/(*#D$&'(#P$Y$#E$S$'##Z$]$#E$]$'##P$^$#E$R$'##F$H%#E$R$###F$Q%#E$J$'$#F$I$#E$C%'%'E%*#E$B')07)#E$/'#0(*#E$&'$?$%#C$$'.#H$Q$#H$X$'##R$U$#H$b$'##H$V$#H$W$'&'V$<#H$W$##'V$E$#H$O$'+08:#H$F$'.A7)#H$/'#A(*#H$&',#H$Q$#I$W$'##R$U$#I$a$'##H$V$#I$V$'&'V$<#I$V$##'V$E$#I$N$'$#V$Y$#I$G%')/8:#I$F$'.@7)#I$/'#@(*#I$&'$a$$%#G$$'(#(:#L$''##(<#L$&'$#(:#M$''##(<#M$&'$#(9#N$''##(;#N$&'$)$%#K$$"; }

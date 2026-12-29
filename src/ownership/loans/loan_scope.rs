@@ -12,6 +12,7 @@ use super::loan_id::LoanId;
 use super::point_graph::PointGraph;
 use super::point_id::PointId;
 use super::recorded_definitions::RecordedDefinitions;
+use super::value_use::UseKind;
 
 #[derive(Default)]
 pub struct LoanScope {
@@ -59,31 +60,32 @@ impl ScopedLoans {
     }
 
     fn held_at_each_point(&self, ranges: &LiveRanges<'_>, record: &BodyRecord<'_>) -> Vec<FactRow> {
-        let graph = ranges.graph();
-        let mut held: Vec<FactRow> = graph.points().map(|_| self.empty_row()).collect();
-        for (value, taken_at) in Self::taken_values(graph, &record.definitions) {
+        let mut held: Vec<FactRow> = (ranges.graph().points())
+            .map(|_| self.empty_row())
+            .collect();
+        for (value, read_at) in Self::reads(ranges.graph()) {
             let loans = self.placed_by(value, record);
-            for point in ranges.before(taken_at.into_iter(), value.binding()) {
+            for point in ranges.before(read_at.into_iter(), value.binding()) {
+                held[point.index()].absorb(&loans);
+            }
+        }
+        for (value, pending) in record.pending.values_in_transit() {
+            let loans = self.placed_by(*value, record);
+            for point in pending.points() {
                 held[point.index()].absorb(&loans);
             }
         }
         held
     }
 
-    fn taken_values(
-        graph: &PointGraph,
-        definitions: &RecordedDefinitions,
-    ) -> BTreeMap<HeldValue, Vec<PointId>> {
-        let mut taken: BTreeMap<HeldValue, Vec<PointId>> = BTreeMap::new();
+    fn reads(graph: &PointGraph) -> BTreeMap<HeldValue, Vec<PointId>> {
+        let mut reads: BTreeMap<HeldValue, Vec<PointId>> = BTreeMap::new();
         for (point, _) in graph.points() {
-            for value in graph.used_values(point) {
-                taken.entry(value).or_default().push(point);
+            for read in (graph.uses(point).iter()).filter(|used| used.kind == UseKind::Read) {
+                reads.entry(read.value).or_default().push(point);
             }
         }
-        for (point, value) in definitions.sources() {
-            taken.entry(*value).or_default().push(*point);
-        }
-        taken
+        reads
     }
 
     fn placed_by(&self, value: HeldValue, record: &BodyRecord<'_>) -> FactRow {
@@ -128,14 +130,19 @@ mod tests {
     use crate::core::BindingId;
     use crate::ownership::loans::body_record::BodyRecord;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
+    use crate::ownership::loans::defined_local::{DefinedLocal, DefinitionKind};
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::live_ranges::LiveRanges;
     use crate::ownership::loans::loan_id::LoanId;
+    use crate::ownership::loans::pending_operands::PendingOperands;
     use crate::ownership::loans::point_id::PointId;
+    use crate::ownership::loans::point_range::PointRange;
     use crate::ownership::loans::recorded_definitions::RecordedDefinitions;
     use crate::ownership::loans::value_regions::ValueRegions;
+    use crate::ownership::loans::value_use::ValueUse;
     use crate::source::{SourceId, Span};
+    use crate::types::Type;
 
     const VALUE: BindingId = BindingId::from_index(1);
     const LOAN: LoanId = LoanId::Lent(0);
@@ -145,6 +152,7 @@ mod tests {
         graph: ControlFlowGraph,
         regions: ValueRegions,
         definitions: RecordedDefinitions,
+        pending: PendingOperands,
     }
 
     impl ScopeFixture {
@@ -156,17 +164,20 @@ mod tests {
             let defined = self.after(point);
             self.graph.define(defined, VALUE);
             self.regions.flow_into(VALUE, held);
-            self.definitions.record(defined, VALUE, held);
+            let local = DefinedLocal {
+                binding: VALUE,
+                ty: &Type::unit(),
+                kind: DefinitionKind::Bound,
+            };
+            self.definitions.record(defined, local, held);
+            self.pending.carry(held, PointRange::at(defined));
             defined
         }
 
         fn read_after(&mut self, point: PointId) -> PointId {
             let read = self.after(point);
-            self.graph.using(
-                read,
-                HeldValue::of(VALUE),
-                Span::new(SourceId::new(0), 0..1),
-            );
+            let span = Span::new(SourceId::new(0), 0..1);
+            (self.graph).using(read, ValueUse::read(HeldValue::of(VALUE), span));
             read
         }
 
@@ -179,6 +190,7 @@ mod tests {
             let record = BodyRecord {
                 regions: self.regions.resolved(),
                 definitions: self.definitions,
+                pending: self.pending,
                 ..BodyRecord::default()
             };
             LoanScope::of(&LiveRanges::of(&graph), &record)
@@ -242,5 +254,22 @@ mod tests {
         assert!(scope.includes(LOAN, reset));
         assert!(!scope.includes(LOAN, head));
         assert!(scope.includes(LOAN, exit));
+    }
+
+    #[test]
+    fn a_reset_while_an_operand_holds_the_value_keeps_the_loan_until_the_call() {
+        let mut fixture = ScopeFixture::default();
+        let bound = fixture.defined_after(PointId::ENTRY, &Holdings::from(LOAN));
+        let operand = fixture.read_after(bound);
+        let reset = fixture.defined_after(operand, &Holdings::default());
+        let changed = fixture.joined(&[reset]);
+        let call = fixture.joined(&[changed]);
+        let after_call = fixture.joined(&[call]);
+        let past_the_call = fixture.joined(&[after_call]);
+        let pending = PointRange::new(operand, call);
+        (fixture.pending).hold(&Holdings::from(HeldValue::of(VALUE)), pending);
+        let scope = fixture.scope();
+        assert!(scope.includes(LOAN, changed));
+        assert!(!scope.includes(LOAN, past_the_call));
     }
 }

@@ -1,10 +1,11 @@
+use super::body_builder::BodyBuilder;
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
-use super::lender::Lender;
 use super::passed_holdings::PassedHoldings;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::{PlaceWalk, WalkedPlace};
 use super::point_id::PointId;
+use super::point_range::PointRange;
 use crate::types::TypedExpr;
 
 pub struct ArgumentValues<'w> {
@@ -13,7 +14,7 @@ pub struct ArgumentValues<'w> {
 
 pub struct EvaluatedArguments {
     pub end: PointId,
-    pub held: Vec<PlaceHoldings>,
+    pub operands: Vec<WalkedPlace>,
 }
 
 impl<'w> ArgumentValues<'w> {
@@ -24,9 +25,8 @@ impl<'w> ArgumentValues<'w> {
     pub fn evaluate(&self, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> EvaluatedArguments {
         let mut evaluated = EvaluatedArguments {
             end: at,
-            held: Vec::with_capacity(self.passings.len()),
+            operands: Vec::with_capacity(self.passings.len()),
         };
-        let pending = walk.builder().locals().pending().count();
         for passing in &self.passings {
             let value = &passing.argument().value;
             let walked = if passing.takes_the_place() {
@@ -35,10 +35,8 @@ impl<'w> ArgumentValues<'w> {
                 Self::read(value, walk, evaluated.end)
             };
             evaluated.end = walked.end;
-            walk.builder().locals().pending().hold(walked.held.root());
-            evaluated.held.push(walked.held);
+            evaluated.operands.push(walked);
         }
-        walk.builder().locals().pending().release_to(pending);
         evaluated
     }
 
@@ -50,11 +48,18 @@ impl<'w> ArgumentValues<'w> {
         }
     }
 
-    pub fn pass(&self, held: Vec<PlaceHoldings>, lender: &mut Lender<'_>) -> Vec<PassedHoldings> {
-        (self.passings.iter().zip(held))
-            .map(|(passing, held)| {
-                let passed = passing.pass(held, lender);
+    pub fn pass(
+        &self,
+        operands: Vec<WalkedPlace>,
+        (builder, point): (&mut BodyBuilder<'_>, PointId),
+    ) -> Vec<PassedHoldings> {
+        (self.passings.iter().zip(operands))
+            .map(|(passing, operand)| {
+                let mut lender = builder.lender(point);
+                let passed = passing.pass(operand.held, &mut lender);
                 lender.receive(&passed.received(), passing.argument().value.span);
+                let pending = PointRange::new(operand.end, point);
+                (builder.locals().pending()).hold(&passed.received(), pending);
                 passed
             })
             .collect()

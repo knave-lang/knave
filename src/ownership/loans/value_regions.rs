@@ -10,7 +10,7 @@ use super::slotted_loans::SlottedLoans;
 use crate::core::BindingId;
 use crate::ownership::loan_slots::Slot;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct ValueRegions {
     loans: FxHashMap<BindingId, SlottedLoans>,
     sources: FxHashMap<BindingId, BTreeSet<HeldValue>>,

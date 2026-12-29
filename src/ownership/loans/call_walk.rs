@@ -10,6 +10,7 @@ use super::lost_slots::LostSlots;
 use super::passed_flows::PassedFlows;
 use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
+use super::point_range::PointRange;
 use super::stored_borrows::StoredBorrows;
 use super::taken_parameter::TakenParameter;
 use super::walked::Walked;
@@ -102,8 +103,10 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         let values = ArgumentValues::new(passings);
         let evaluated = values.evaluate(self.walk, called.end);
         let point = self.walk.builder().join(&[evaluated.end]);
-        let passed = values.pass(evaluated.held, &mut self.walk.builder().lender(point));
+        let passed = values.pass(evaluated.operands, (self.walk.builder(), point));
         self.record_losses(point, &called.held, &passed);
+        let carried = PointRange::new(called.end, point);
+        (self.walk.builder().locals().pending()).carry(&called.held, carried);
         (Walked::holding(point, called.held), passed)
     }
 }

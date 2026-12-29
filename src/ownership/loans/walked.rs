@@ -1,6 +1,7 @@
 use super::body_builder::BodyBuilder;
 use super::holdings::Holdings;
 use super::point_id::PointId;
+use super::point_range::PointRange;
 use crate::ownership::loan_slots::SlotMove;
 
 pub struct Walked {
@@ -25,10 +26,10 @@ impl Walked {
             .into_iter()
             .map(|branch| (branch.end, branch.held))
             .unzip();
-        Self {
-            end: builder.join(&ends),
-            held: held.into_iter().fold(Holdings::default(), Holdings::merged),
-        }
+        let held = held.into_iter().fold(Holdings::default(), Holdings::merged);
+        let end = builder.join(&ends);
+        (builder.locals().pending()).carry(&held, PointRange::at(end));
+        Self { end, held }
     }
 
     pub fn beneath(self, layers: usize) -> Self {

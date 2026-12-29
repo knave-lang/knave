@@ -1,51 +1,96 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::defined_local::{DefinedLocal, DefinitionKind};
 use super::holdings::Holdings;
+use super::lasting_values::LastingValues;
 use super::lost_slots::LostSlots;
 use super::owned_locals::OwnedLocals;
-use super::pending_values::PendingValues;
+use super::owned_types::OwnedTypes;
+use super::pending_operands::PendingOperands;
 use super::point_id::PointId;
+use super::point_range::PointRange;
 use super::recorded_definitions::RecordedDefinitions;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
+use crate::types::Type;
 
 #[derive(Default)]
-pub struct LocalValues {
+pub struct LocalValues<'w> {
     regions: ValueRegions,
+    replacing: Vec<(BindingId, Holdings)>,
+    holding: FxHashMap<BindingId, &'w Type>,
     definitions: RecordedDefinitions,
     lost: FxHashMap<BindingId, LostSlots>,
-    pending: PendingValues,
+    pending: PendingOperands,
+    captured: FxHashSet<BindingId>,
 }
 
 pub struct ResolvedLocals {
     pub regions: ValueRegions,
+    pub lasting: LastingValues,
     pub definitions: RecordedDefinitions,
     pub lost: FxHashMap<BindingId, LostSlots>,
+    pub pending: PendingOperands,
 }
 
-impl LocalValues {
+impl<'w> LocalValues<'w> {
     pub fn owned(&mut self) -> &mut OwnedLocals {
         self.definitions.locals()
     }
 
-    pub fn define(&mut self, point: PointId, binding: BindingId, held: &Holdings) {
-        self.regions.flow_into(binding, held);
-        self.definitions.record(point, binding, held);
+    pub fn define(&mut self, point: PointId, local: DefinedLocal<'w>, held: &Holdings) {
+        self.definitions.record(point, local, held);
+        self.pending.carry(held, PointRange::at(point));
+        match local.kind {
+            DefinitionKind::Bound => self.regions.flow_into(local.binding, held),
+            DefinitionKind::Replaced if held.is_empty() => {}
+            DefinitionKind::Replaced => self.replacing.push((local.binding, held.clone())),
+        }
+        if !held.is_empty() {
+            self.holding.insert(local.binding, local.ty);
+        }
         let lost = held.lost();
         if !lost.is_empty() {
-            self.lost.entry(binding).or_default().extend(lost);
+            self.lost.entry(local.binding).or_default().extend(lost);
         }
     }
 
-    pub fn pending(&mut self) -> &mut PendingValues {
+    pub fn capture(&mut self, captured: BindingId) {
+        self.captured.insert(captured);
+    }
+
+    pub fn pending(&mut self) -> &mut PendingOperands {
         &mut self.pending
     }
 
-    pub fn resolved(self) -> ResolvedLocals {
+    pub fn resolved(self, types: &OwnedTypes<'_>) -> ResolvedLocals {
+        let lasting = self.lasting(types);
+        let mut regions = self.regions;
+        for (binding, held) in &self.replacing {
+            regions.flow_into(*binding, held);
+        }
         ResolvedLocals {
-            regions: self.regions.resolved(),
+            regions: regions.resolved(),
+            lasting,
             definitions: self.definitions,
             lost: self.lost,
+            pending: self.pending,
+        }
+    }
+
+    fn lasting(&self, types: &OwnedTypes<'_>) -> LastingValues {
+        if self.holding.is_empty() || self.definitions.replace_no_local() {
+            return LastingValues::default();
+        }
+        LastingValues {
+            unseen_holders: (self.holding.iter())
+                .filter(|(_, ty)| !types.drop_plainly(ty))
+                .map(|(binding, _)| *binding)
+                .chain(self.captured.iter().copied())
+                .collect(),
+            lost_lenders: FxHashSet::default(),
+            regions_without_replacements: (!self.replacing.is_empty())
+                .then(|| self.regions.clone().resolved()),
         }
     }
 }

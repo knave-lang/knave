@@ -1,6 +1,7 @@
 use super::arm_exits::ArmExits;
 use super::body_record::BodyRecord;
 use super::control_flow_graph::ControlFlowGraph;
+use super::defined_local::DefinedLocal;
 use super::finished_body::FinishedBody;
 use super::holdings::Holdings;
 use super::lender::Lender;
@@ -9,14 +10,14 @@ use super::local_values::LocalValues;
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::losses::Losses;
+use super::owned_types::OwnedTypes;
 use super::point_id::PointId;
-use crate::core::BindingId;
 
 #[derive(Default)]
 pub struct BodyBuilder<'w> {
     graph: ControlFlowGraph,
     loans: LoanTable,
-    locals: LocalValues,
+    locals: LocalValues<'w>,
     loops: LoopHeads<'w>,
     losses: Losses<'w>,
     arms: ArmExits<'w>,
@@ -27,14 +28,12 @@ impl<'w> BodyBuilder<'w> {
         self.graph.join(before)
     }
 
-    pub fn define(&mut self, point: PointId, binding: BindingId, held: &Holdings) {
-        self.locals.define(point, binding, held);
-        if !self.locals.pending().are_read_from(binding) {
-            self.graph.define(point, binding);
-        }
+    pub fn define(&mut self, point: PointId, local: DefinedLocal<'w>, held: &Holdings) {
+        self.locals.define(point, local, held);
+        self.graph.define(point, local.binding);
     }
 
-    pub fn locals(&mut self) -> &mut LocalValues {
+    pub fn locals(&mut self) -> &mut LocalValues<'w> {
         &mut self.locals
     }
 
@@ -55,9 +54,9 @@ impl<'w> BodyBuilder<'w> {
     }
 }
 
-impl<'w> From<BodyBuilder<'w>> for FinishedBody<'w> {
-    fn from(built: BodyBuilder<'w>) -> Self {
-        let locals = built.locals.resolved();
+impl<'w> From<(BodyBuilder<'w>, &OwnedTypes<'_>)> for FinishedBody<'w> {
+    fn from((built, types): (BodyBuilder<'w>, &OwnedTypes<'_>)) -> Self {
+        let locals = built.locals.resolved(types);
         let losses = Losses {
             defined: locals.lost,
             ..built.losses
@@ -67,6 +66,8 @@ impl<'w> From<BodyBuilder<'w>> for FinishedBody<'w> {
             loans: built.loans,
             regions: locals.regions,
             definitions: locals.definitions,
+            lasting: locals.lasting,
+            pending: locals.pending,
             ..BodyRecord::default()
         };
         Self::new(built.graph, record, losses)

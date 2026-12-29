@@ -40,13 +40,24 @@ A `set!` of a whole local replaces its value, as Rust's assignment does. The loc
 
 So after `(set! x (vec (as-str y)))`, `y` cannot change while `x` is still used, and after `(set! x (vec "q"))` it can.
 
-Five writes do not end the loans of the old value:
+Three writes do not end the loans of the old value:
 
 - a `set!` of a field or an element
 - a `set!` through a parameter or a local that is itself a `mut` reference
 - a `set!` in a closure that captures the local
-- a `set!` written inside another operand of a call or a built value that already read the local, as in `(longer (clone x) (do (set! x (vec "q")) (vec "r")))`
-- a `set!` of a local that loses a borrow anywhere in the body, even after the `set!`, as a `push!` of a borrow into it does; [lost-borrows.md](lost-borrows.md) lists each case
+
+A whole `set!` also keeps an old loan of `y` while the old value may still be used in a way that the check does not follow:
+
+- when another local whose value has a destructor, or may have one, holds a loan of `y`
+- when a closure captures a local that holds a loan of `y`
+- when a value loses a borrow of `y` anywhere in the body, even after the `set!`, as a `push!` of the borrow into another local does; [lost-borrows.md](lost-borrows.md) lists each case
+- while a call or a built value waits with a borrow of `y` from an earlier operand, as in `(longer (vec (as-str y)) (do (set! x (vec "q")) (push! y (char "b")) (vec "r")))`
+
+An operand that reads a local keeps the loans of the value it read until the call or the built value takes it, even when a later operand replaces the local with `set!`, as in `(longer (clone x) (do (set! x (vec "q")) (vec "r")))`.
+
+Inside the new value of a whole `set!`, a borrow that an operand takes also lives until the call or the built value takes it. So `(set! x (vec (as-str y) (do (push! y (char "b")) "r")))` is `L0518`.
+
+A value that one arm of an `if` or a `match` reads is live on that arm and not on the others. So in `(set! x (if long (do (push! y (char "c")) (vec "r")) (clone x)))`, `y` can change on the first arm.
 
 A `set!` of a local whose value has a destructor, or may have one, also uses the old value, because Rust drops the old value there. The check counts this use even when the old value has moved out.
 

@@ -1,6 +1,7 @@
 use super::argument_values::ArgumentValues;
 use super::call_site::CallSite;
 use super::call_walk::CallWalk;
+use super::defined_local::{DefinedLocal, DefinitionKind};
 use super::expression_walk::ExpressionWalk;
 use super::fitted_passing::FittedPassing;
 use super::lending::Lending;
@@ -52,21 +53,36 @@ impl<'c, 'w> AssignmentWalk<'c, 'w> {
 
     fn replaced(mut self, replaced: ReplacedLocal<'w>, at: PointId) -> PointId {
         let value = self.value();
+        self.walk
+            .builder()
+            .locals()
+            .pending()
+            .loans_mut()
+            .open_replacement();
         let evaluated = value.evaluate(self.walk, at);
         let dropped = self.dropped(replaced.local, evaluated.end);
         let point = self.walk.builder().join(&[dropped]);
-        let binding = replaced.place.root();
-        let mut lender = self.walk.builder().lender(point);
-        lender.lend(Lending::new(
+        let local = DefinedLocal {
+            binding: replaced.place.root(),
+            ty: &replaced.local.ty,
+            kind: DefinitionKind::Replaced,
+        };
+        self.walk.builder().lender(point).lend(Lending::new(
             replaced.place,
             &MutableLoan,
             replaced.local.span,
         ));
-        for passed in value.pass(evaluated.held, &mut lender) {
+        let passed = value.pass(evaluated.operands, (self.walk.builder(), point));
+        self.walk
+            .builder()
+            .locals()
+            .pending()
+            .loans_mut()
+            .close_replacement();
+        for passed in passed {
             self.receive(point, &passed);
-            let held =
-                OutlivedBorrows::new(self.walk.rules()).kept_as(&replaced.local.ty, passed.all());
-            self.walk.builder().define(point, binding, &held);
+            let held = OutlivedBorrows::new(self.walk.rules()).kept_as(local.ty, passed.all());
+            self.walk.builder().define(point, local, &held);
         }
         point
     }

@@ -23,6 +23,7 @@ use super::outlived_borrows::OutlivedBorrows;
 use super::place_holdings::PlaceHoldings;
 use super::place_walk::PlaceWalk;
 use super::point_id::PointId;
+use super::value_use::ValueUse;
 use super::walked::Walked;
 use crate::core::ReferenceKind;
 use crate::ownership::loan_slots::{ElidedLifetimes, Signature, SignatureLinks, SlotLinks};
@@ -58,16 +59,12 @@ impl<'w> BodyWalk<'w> {
             self.builder.locals().owned().bind(parameter.binding);
         }
         let tail = self.block(&lambda.body, PointId::ENTRY);
-        self.bind_replaced_parameters(lambda);
-        self.returning(tail.held)
-    }
-
-    fn bind_replaced_parameters(&mut self, lambda: &TypedLambda) {
         for parameter in &lambda.params {
             if self.builder.locals().owned().is_replaced(parameter.binding) {
-                (self.builder).define(PointId::ENTRY, parameter.binding, &Holdings::default());
+                (self.builder).define(PointId::ENTRY, parameter.into(), &Holdings::default());
             }
         }
+        self.returning(tail.held)
     }
 
     pub fn walk_beside(
@@ -89,7 +86,8 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn returning(self, returned: Holdings) -> FinishedBody<'w> {
-        FinishedBody::from(self.builder).returning(returned, self.closures)
+        FinishedBody::from((self.builder, self.rules.owned_types()))
+            .returning(returned, self.closures)
     }
 
     fn links_to_an_item(&self, site: &CallSite<'w>, position: usize, item: &Type) -> SlotLinks {
@@ -141,7 +139,8 @@ impl<'w> BodyWalk<'w> {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
                 let value = HeldValue::of(*binding);
                 let point = self.builder.join(&[at]);
-                self.builder.lender(point).use_value(value, expr.span);
+                let read = ValueUse::read(value, expr.span);
+                self.builder.lender(point).use_value(read);
                 Walked::holding(point, value.into())
             }
             TypedExprKind::Fn(lambda) => {
@@ -216,9 +215,9 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {
-        let point = self.builder.join(&[read.end]);
-        self.builder.lender(point).read(place, span);
-        Walked::holding(point, read.held)
+        let read = Walked::joined([read], &mut self.builder);
+        self.builder.lender(read.end).read(place, span);
+        read
     }
 
     fn control(&mut self, control: &'w TypedControl, at: PointId) -> Walked {
@@ -237,9 +236,9 @@ impl<'w> BodyWalk<'w> {
     }
 
     fn lend_after(&mut self, read: Walked, lending: Lending) -> Walked {
-        let point = self.builder.join(&[read.end]);
-        let lent = self.builder.lender(point).lend(lending);
-        Walked::holding(point, read.held.merged(lent))
+        let read = Walked::joined([read], &mut self.builder);
+        let lent = self.builder.lender(read.end).lend(lending);
+        Walked::holding(read.end, read.held.merged(lent))
     }
 }
 
@@ -281,7 +280,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                     let read = self.expr(value, walked.end);
                     let bound = self.moved_after(read, value);
                     let held = BoundLocal::new(binder, value).holding(bound.held, self.rules);
-                    self.builder.define(bound.end, binder.binding, &held);
+                    self.builder.define(bound.end, binder.into(), &held);
                     Walked::at(bound.end)
                 }
                 TypedBodyItem::Expr(value) => self.expr(value, walked.end),

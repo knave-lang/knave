@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/unused_caller_of_an_open_struct_beside_a_moved_local.knv
+---
+error[L0501]: use of moved value `y`
+  --> check/unused_caller_of_an_open_struct_beside_a_moved_local.knv:15:33
+   |
+15 | (defn dup (x) (let (y x) (vec y y)))
+   |                               - ^ value used here after it moved
+   |                               |
+   |                               value moved here
+   |
+help: clone the value if both places need it
+   |
+15 - (defn dup (x) (let (y x) (vec y y)))
+15 + (defn dup (x) (let (y x) (vec (clone y) y)))
+   |
+   = note: run `knave doc L0501` for an explanation

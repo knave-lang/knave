@@ -1,0 +1,17 @@
+(defn dup (x) (let (y x) (vec y y)))
+
+(defn dup-result (f x)
+  (let (y (f x)) (vec y y)))
+
+(defn dup-local (x)
+  (local y x)
+  (local z y)
+  (vec z z y))
+
+(defn main ()
+  (println (len (dup (the u16 7))))
+  (println (len (dup "Leaf")))
+  (println (len (dup-result (fn (year) (+ year 1)) 2024)))
+  (println (len (dup-result (fn (name) name) "Leaf")))
+  (println (len (dup-local 2.5)))
+  (println (len (dup-local "Leaf"))))

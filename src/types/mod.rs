@@ -401,7 +401,7 @@ pub use definition_entry::DefinitionEntry;
 pub use definition_lookup::DefinitionLookup;
 pub use definition_table::DefinitionTable;
 pub use destructors::Destructors;
-pub use display::{TextSpelling, TypeDisplay};
+pub use display::{NameDisplay, TextSpelling, TypeDisplay};
 pub use endless_instantiation::EndlessInstantiationCheck;
 pub use enum_table::EnumTable;
 pub use enums::{EnumDefinition, VariantDefinition, VariantPayload};
@@ -435,7 +435,7 @@ pub use passing::{
     ArgumentChange, ArgumentUsage, ExtraLayers, ParamMode, ParameterCopy, ParameterModes,
     ParameterRole, Parameterized, PassedCall, PassedCallMut, ReadUsage, StoredLenders,
 };
-pub use pasted_type::PastedType;
+pub use pasted_type::{PastedType, SuggestedType};
 pub use pattern_part_types::PatternPartTypes;
 pub use payload_position::PayloadPosition;
 pub use pinning::{InstantiationReport, Pinning, UndecidedGenerics, UnreachedBodies};

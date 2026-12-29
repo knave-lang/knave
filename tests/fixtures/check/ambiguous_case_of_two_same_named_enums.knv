@@ -1,0 +1,8 @@
+(defenum (option a)
+  (some a)
+  none)
+
+(defn pick (value)
+  (match value ((some _) 1) (none 2)))
+
+(defn main () (do))

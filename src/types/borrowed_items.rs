@@ -113,7 +113,7 @@ impl<'a> BorrowedItemsHelp<'a> {
         }
         self.borrow_owned_items(function, &mut parameters, &item);
         let signature = Type::Function(kind, parameters, result);
-        Some(TypePaster::paste(&self.display, &signature))
+        Some(TypePaster::paste_as_code(&self.display, &signature))
     }
 
     fn borrow_owned_items(&self, function: BindingId, parameters: &mut [Type], item: &Type) {

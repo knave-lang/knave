@@ -76,7 +76,7 @@ impl DefinitionReach {
             .function
             .filter(|_| module.id == program.entry.module);
         let private = !item.hidden && !module.exports().contains(binding);
-        let written = !program.bindings.origin(binding).is_introduced()
+        let written = !program.bindings.origins().of(binding).is_introduced()
             && Some(binding) != entry_function
             && !program.compile_time_roots.contains(binding);
         (private && written).then_some(binding)

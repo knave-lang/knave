@@ -24,7 +24,7 @@ use crate::types::problems::TypeProblems;
 use crate::types::text_views::TextViewRow;
 use crate::types::ty::{GenericId, GenericParam, Type};
 use crate::types::written_type_lowering::WrittenTypeLowering;
-use crate::types::{RustType, StructDefinition};
+use crate::types::{NameDisplay, RustType, StructDefinition};
 
 type LoweredFields = Vec<(Rc<str>, Type)>;
 
@@ -258,7 +258,7 @@ impl<'c> TypeDeclarationCollector<'c> {
         item: EnumItem<'_>,
         params: &[GenericParam],
     ) -> Option<Diagnostic> {
-        let enum_name = self.bindings.get(item.binding).name();
+        let enum_name = &NameDisplay::new(self.bindings).show(item.binding);
         item.binders
             .iter()
             .filter(|binder| !binder.lifetime)

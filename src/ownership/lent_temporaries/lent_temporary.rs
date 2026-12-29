@@ -318,8 +318,8 @@ mod tests {
 
         fn visits(&self, depth: usize) -> usize {
             let mut program = TypedSource::expand(&self.source(depth)).typed();
-            OwnershipChecker::check(&mut program, &InstantiationReport::default())
-                .expect("the argument lends no temporary");
+            let verdict = OwnershipChecker::check(&mut program, &InstantiationReport::default());
+            assert!(!verdict.is_refused());
             Self::visits_in(&program)
         }
 

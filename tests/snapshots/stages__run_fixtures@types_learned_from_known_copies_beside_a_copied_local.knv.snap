@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/types_learned_from_known_copies_beside_a_copied_local.knv
+---
+true
+1
+7
+2

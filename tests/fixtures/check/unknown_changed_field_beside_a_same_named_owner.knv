@@ -1,0 +1,15 @@
+(use unknown_changed_field_beside_a_same_named_owner/pa pinned)
+
+(use unknown_changed_field_beside_a_same_named_owner/pd define-owner
+                                                        pin)
+
+(define-owner point)
+
+(defn moved-north (x)
+  (local at (:at x))
+  (set! (:lat at) 2.0)
+  (:lat at))
+
+(defn main ()
+  (println (moved-north (->point (pin))))
+  (println (moved-north (pinned))))

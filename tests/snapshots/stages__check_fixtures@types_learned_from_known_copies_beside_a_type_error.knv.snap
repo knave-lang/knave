@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/types_learned_from_known_copies_beside_a_type_error.knv
+---
+error[L0401]: mismatched types
+  --> check/types_learned_from_known_copies_beside_a_type_error.knv:23:17
+   |
+23 |   (println (+ 1 "a"))
+   |                 ^^^ expected an integer, found `str`
+   |
+   = note: run `knave doc L0401` for an explanation

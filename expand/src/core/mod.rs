@@ -8,6 +8,8 @@ mod autoborrowed_receiver;
 mod binder_origin;
 mod binder_renames;
 mod binding;
+mod binding_id;
+mod binding_origins;
 mod builtin;
 mod clause_comparison;
 mod clause_passing;
@@ -34,6 +36,8 @@ mod lambda_origin;
 mod lexeme;
 mod lint_facts;
 mod macro_arguments;
+#[cfg(test)]
+mod made_ids;
 mod map_operation;
 mod member_owners;
 mod mismatch_help;
@@ -41,6 +45,7 @@ mod module;
 mod module_exports;
 mod module_id;
 mod module_path;
+mod module_paths;
 mod named_types;
 mod namespace;
 mod native;
@@ -100,9 +105,9 @@ pub use arithmetic_operator::ArithmeticOperator;
 pub use autoborrowed_receiver::AutoborrowedReceiver;
 pub use binder_origin::BinderOrigin;
 pub use binder_renames::BinderRenames;
-pub use binding::{
-    BindingArena, BindingId, BindingInfo, BindingKind, ModuleDefinitions, VariantInfo,
-};
+pub use binding::{BindingArena, BindingInfo, BindingKind, ModuleDefinitions, VariantInfo};
+pub use binding_id::BindingId;
+pub use binding_origins::BindingOrigins;
 pub use builtin::{Builtin, BuiltinModule};
 pub use clause_comparison::ClauseComparison;
 pub use clause_passing::ClausePassing;
@@ -147,6 +152,7 @@ pub use module::{
 pub(crate) use module_exports::ModuleExports;
 pub use module_id::ModuleId;
 pub use module_path::ModulePath;
+pub use module_paths::ModulePaths;
 pub use named_types::NamedTypes;
 pub use namespace::Namespace;
 pub use native::Native;

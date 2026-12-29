@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/replacement_of_a_parameter_pinned_to_a_bool_while_lent.knv
+---
+error[L0518]: `x` changes while `before` still borrows it
+ --> check/replacement_of_a_parameter_pinned_to_a_bool_while_lent.knv:3:11
+  |
+2 |   (let (before (ref x))
+  |                     - `before` borrows `x` here
+3 |     (set! x v)
+  |           ^ `x` changes here
+4 |     (println before)))
+  |              ------ `before` is used here, after the change
+  |
+  = help: finish using `before` before changing `x`, or copy what you need out of `x` first
+  = note: run `knave doc L0518` for an explanation

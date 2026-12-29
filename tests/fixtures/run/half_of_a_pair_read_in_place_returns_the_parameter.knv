@@ -1,0 +1,15 @@
+(defn beside-a-borrow-of-a-local (name)
+  (local years (vec 1998 2003))
+  (first (pair (ref name) (ref years))))
+
+(defn beside-a-number (name)
+  (second (pair 1 (ref name))))
+
+(defn behind-a-reference (name)
+  (let (halves (ref (pair (ref name) 1)))
+    (first halves)))
+
+(defn main ()
+  (println (beside-a-borrow-of-a-local (str "leaf")))
+  (println (beside-a-number (str "stem")))
+  (println (behind-a-reference (str "root"))))

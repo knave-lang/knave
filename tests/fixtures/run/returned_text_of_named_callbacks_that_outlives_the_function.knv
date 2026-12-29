@@ -1,3 +1,13 @@
+(defstruct label
+  :name string)
+
+(deftrait greeted
+  (greeting (fn ((ref self)) string)))
+
+(impl greeted label
+  (greeting (self)
+    (str "hi " (:name self))))
+
 (defn tidy (x) (trim x))
 
 (type apply-to
@@ -25,6 +35,10 @@
 
 (defn copied-items (n)
   (collect (map (vec (str "a" n)) clone)))
+
+(defn owned-by-a-trait-method (n)
+  (collect (map (vec (->label (str "h" n)))
+                greeting)))
 
 (defn length-of-a-payload ((n int))
   (map-some (some (as-str (str "b" n)))
@@ -57,6 +71,8 @@
 
 (defn main ()
   (println (join (the (vec string) (copied-items 1))
+                 "-"))
+  (println (join (the (vec string) (owned-by-a-trait-method 1))
                  "-"))
   (println (unwrap (length-of-a-payload 1)))
   (println (owned-by-program-rust 1))

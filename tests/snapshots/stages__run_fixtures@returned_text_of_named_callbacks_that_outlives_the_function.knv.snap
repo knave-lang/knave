@@ -4,6 +4,7 @@ expression: report
 input_file: tests/fixtures/run/returned_text_of_named_callbacks_that_outlives_the_function.knv
 ---
 a1
+hi h1
 2
 c1
 d1

@@ -31,15 +31,11 @@ impl<'w, 'p> NamedFunctions<'w, 'p> {
                 (parameters.iter().enumerate())
                     .map(|(position, parameter)| {
                         flow.parts_at(position).include_its_contents()
-                            && self.gives_back_one_borrow(parameter)
+                            && !self.values.holds_an_iterator(parameter)
                     })
                     .collect()
             }
             _ => Vec::new(),
         }
-    }
-
-    fn gives_back_one_borrow(&self, parameter: &Type) -> bool {
-        self.values.holds_one_borrow_path(parameter) && !self.values.holds_an_iterator(parameter)
     }
 }

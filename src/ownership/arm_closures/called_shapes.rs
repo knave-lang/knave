@@ -97,11 +97,7 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
         if !instantiations.is_pinned(definition.binding) {
             return definition.scheme.body.clone();
         }
-        let functions = definition.scheme.params.iter().filter_map(|param| {
-            let ty = instantiations.type_of(param.id)?;
-            matches!(ty, Type::Function(..)).then(|| (param.id, ty.clone()))
-        });
-        definition.scheme.body.substitute(&functions.collect())
+        instantiations.instantiated(&definition.scheme.body)
     }
 
     fn hides_functions_in_its_result(&self, definition: &TypedDefinition) -> bool {

@@ -3,8 +3,8 @@ use super::plan::EmitPlan;
 use super::short_form::ShortForm;
 use crate::ownership::OwnershipChecker;
 use crate::types::{
-    DefinitionTable, InstantiationReport, TypedArgument, TypedExpr, TypedExprKind, TypedProgram,
-    TypedProgramFixture,
+    DefinitionTable, InstantiationReport, TypedArgument, TypedDefinition, TypedExpr, TypedExprKind,
+    TypedProgram, TypedProgramFixture,
 };
 
 pub struct TestProgram {
@@ -45,6 +45,10 @@ impl TestProgram {
 
     pub fn last_let_value(&self, function: &str) -> &TypedExpr {
         self.fixture.last_let_value(function)
+    }
+
+    pub fn definition(&self, name: &str) -> &TypedDefinition {
+        self.fixture.definition(name)
     }
 
     pub fn arguments(call: &TypedExpr) -> &[TypedArgument] {

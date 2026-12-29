@@ -10,10 +10,6 @@ pub struct StoringConstructor<'p> {
 
 impl<'p> StoringConstructor<'p> {
     pub fn of(lambda: &'p TypedLambda) -> Option<Self> {
-        Self::building(lambda).filter(Self::stores_only_locals)
-    }
-
-    pub fn building(lambda: &'p TypedLambda) -> Option<Self> {
         let [TypedBodyItem::Expr(built)] = lambda.body.items.as_slice() else {
             return None;
         };
@@ -34,10 +30,6 @@ impl<'p> StoringConstructor<'p> {
         (self.fields.iter())
             .find(|(_, value)| Self::stored_local(value) == Some(parameter))
             .map(|(label, _)| label)
-    }
-
-    fn stores_only_locals(&self) -> bool {
-        (self.fields.iter()).all(|(_, value)| Self::stored_local(value).is_some())
     }
 
     fn stored_local(value: &TypedExpr) -> Option<BindingId> {

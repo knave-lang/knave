@@ -3,13 +3,12 @@ use crate::emit::item_kind::ItemKind;
 use crate::emit::plan::EmitPlan;
 use crate::emit::template::Template;
 use crate::ownership::Subtree;
-use crate::source::Span;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum FunctionSource {
     Named(BindingId),
-    Closure(Span),
+    Closure(*const TypedExpr),
     ArrayOfSeveral,
 }
 
@@ -26,11 +25,9 @@ impl<'a> FunctionSources<'a> {
     pub(super) fn written_at(&self, value: &TypedExpr) -> Option<FunctionSource> {
         match value.kind {
             _ if Self::returns_a_function(&value.ty) => None,
-            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
-                self.of_global(function, value.span)
-            }
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => self.of_global(function, value),
             TypedExprKind::Fn(_) if Subtree::first_capture(value).is_none() => {
-                Some(FunctionSource::Closure(value.span))
+                Some(FunctionSource::Closure(value))
             }
             _ => None,
         }
@@ -40,11 +37,11 @@ impl<'a> FunctionSources<'a> {
         matches!(ty, Type::Function(_, _, result) if result.holds_function())
     }
 
-    fn of_global(&self, function: BindingId, span: Span) -> Option<FunctionSource> {
+    fn of_global(&self, function: BindingId, value: &TypedExpr) -> Option<FunctionSource> {
         match self.plan.item(function).map(|item| item.kind) {
             Some(ItemKind::Function) => Some(FunctionSource::Named(function)),
             Some(_) => None,
-            None if self.is_emitted_as_closure(function) => Some(FunctionSource::Closure(span)),
+            None if self.is_emitted_as_closure(function) => Some(FunctionSource::Closure(value)),
             None => Some(FunctionSource::Named(function)),
         }
     }

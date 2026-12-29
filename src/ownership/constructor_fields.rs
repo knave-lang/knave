@@ -19,7 +19,7 @@ impl ConstructorFields {
                 let TypedExprKind::Fn(lambda) = &definition.value.kind else {
                     return None;
                 };
-                let constructor = StoringConstructor::building(lambda)?;
+                let constructor = StoringConstructor::of(lambda)?;
                 let names = lambda
                     .params
                     .iter()

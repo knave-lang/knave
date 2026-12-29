@@ -4,12 +4,11 @@ use super::assemblies::Assemblies;
 use super::assembly::Assembly;
 use super::assembly_form::AssemblyForm;
 use super::function_source::{FunctionSource, FunctionSources};
-use crate::source::Span;
 use crate::types::{GenericId, Type, TypeVar, TypedExpr};
 
 struct ReachingFunction {
     source: FunctionSource,
-    span: Span,
+    function: *const TypedExpr,
     field: usize,
 }
 
@@ -17,7 +16,7 @@ impl ReachingFunction {
     fn is_checked_last(&self, built: &Assembly<'_>) -> bool {
         built.form != AssemblyForm::Literal
             && matches!(self.source, FunctionSource::Closure(_))
-            && built.parts[self.field].1.span == self.span
+            && std::ptr::eq(built.parts[self.field].1, self.function)
     }
 }
 
@@ -44,7 +43,7 @@ impl<'a> FunctionPlaces<'a> {
         mut self,
         built: &Assembly<'_>,
         open: FxHashMap<GenericId, Type>,
-    ) -> Vec<Span> {
+    ) -> Vec<*const TypedExpr> {
         let places = (open.into_iter())
             .map(|(generic, ty)| (generic, self.with_places(&ty)))
             .collect();
@@ -69,9 +68,6 @@ impl<'a> FunctionPlaces<'a> {
     }
 
     fn fill(&mut self, place: &Type, value: &TypedExpr) {
-        if !place.has_vars() {
-            return;
-        }
         match (place, self.assemblies.of(value)) {
             (Type::Var(place), _) => self.reach(place.index(), value),
             (_, Some(assembly)) => self.fill_parts(place, value, &assembly),
@@ -84,7 +80,7 @@ impl<'a> FunctionPlaces<'a> {
             return self.reach_with_unknown_function(place);
         }
         if let Some(place) = self.place_of_several_functions(place, assembly) {
-            return self.record(place, FunctionSource::ArrayOfSeveral, value.span);
+            return self.record(place, FunctionSource::ArrayOfSeveral, value);
         }
         let places = Assembly::bound(&assembly.result, place);
         for (declared, part) in &assembly.parts {
@@ -109,18 +105,18 @@ impl<'a> FunctionPlaces<'a> {
 
     fn reach(&mut self, place: usize, value: &TypedExpr) {
         match self.sources.written_at(value) {
-            Some(source) => self.record(place, source, value.span),
+            Some(source) => self.record(place, source, value),
             None => {
                 self.with_unknown_function.insert(place);
             }
         }
     }
 
-    fn record(&mut self, place: usize, source: FunctionSource, span: Span) {
+    fn record(&mut self, place: usize, source: FunctionSource, function: &TypedExpr) {
         let field = self.field;
         self.reaching[place].push(ReachingFunction {
             source,
-            span,
+            function,
             field,
         });
     }
@@ -136,7 +132,10 @@ impl<'a> FunctionPlaces<'a> {
         }
     }
 
-    fn function_to_cast(reaching: &[ReachingFunction], built: &Assembly<'_>) -> Option<Span> {
+    fn function_to_cast(
+        reaching: &[ReachingFunction],
+        built: &Assembly<'_>,
+    ) -> Option<*const TypedExpr> {
         let (first, others) = reaching.split_first()?;
         let is_shared = others.iter().any(|other| other.source != first.source)
             && others.iter().any(|other| other.field != first.field);
@@ -145,6 +144,6 @@ impl<'a> FunctionPlaces<'a> {
             .find(|function| !function.is_checked_last(built));
         let is_typed =
             first_checked.is_some_and(|function| function.source == FunctionSource::ArrayOfSeveral);
-        (is_shared && !is_typed).then_some(first.span)
+        (is_shared && !is_typed).then_some(first.function)
     }
 }

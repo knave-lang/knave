@@ -33,7 +33,18 @@
     (set! held (some (->duo seven eight)))
     (println (some? held))))
 
+(defn passed-to-a-local-function ()
+  (let (held (vec)
+        show (fn ((all (ref (vec (duo (fn () int)))))
+                  (one (duo (fn () int))))
+               (call one)
+               (println (len all))))
+    (show (ref held) (->duo seven eight))
+    (push! held (->duo eight seven))
+    (println (len held))))
+
 (defn main ()
+  (passed-to-a-local-function)
   (println (:first (->duo 1 2)))
   (passed)
   (walked)

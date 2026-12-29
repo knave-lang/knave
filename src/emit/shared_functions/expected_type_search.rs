@@ -9,7 +9,6 @@ use crate::core::{BindingId, FieldLabel};
 use crate::emit::let_annotation::LetAnnotation;
 use crate::emit::unnamed_closures::UnnamedClosures;
 use crate::emit::unnamed_type::UnnamedType;
-use crate::source::Span;
 use crate::types::{
     GenericId, PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
     TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedStructExpr,
@@ -22,7 +21,7 @@ pub(super) struct ExpectedTypeSearch<'a> {
     untyped_positions: UntypedPositions<'a>,
     untyped_locals: UntypedLocals<'a>,
     recurring: Vec<BindingId>,
-    cast: FxHashSet<Span>,
+    cast: FxHashSet<*const TypedExpr>,
 }
 
 impl<'a> ExpectedTypeSearch<'a> {
@@ -39,7 +38,7 @@ impl<'a> ExpectedTypeSearch<'a> {
         }
     }
 
-    pub(super) fn functions_to_cast(mut self, declared: &Type) -> FxHashSet<Span> {
+    pub(super) fn functions_to_cast(mut self, declared: &Type) -> FxHashSet<*const TypedExpr> {
         self.expr(self.definition, declared);
         self.cast
     }

@@ -1,0 +1,85 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (crew a)
+  :lead a
+  :others (vec a))
+
+(defstruct (team a)
+  :lead a
+  :spare (option a)
+  :others (vec a))
+
+(defstruct (job a)
+  :act a
+  :size int)
+
+(def no-functions
+  (rust "Vec::<fn() -> i64>::new()"
+    (fn () (vec (fn () int)))))
+
+(defrule seven-and-eight
+  (() (->duo seven eight)))
+
+(defrule two-closures
+  (() (->duo (fn () 1) (fn () 2))))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn call (held)
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn one-function ()
+  (match (->duo seven seven)
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn typed-by-the-first ()
+  (for-each (vec (->duo seven eight) (->duo eight seven))
+            call)
+  (let (held (vec))
+    (push! held (->duo seven eight))
+    (push! held (->duo eight seven))
+    (println (len held)))
+  (let (job (->job none 1))
+    (set! (:act job)
+          (some (->duo seven eight)))
+    (set! (:act job)
+          (some (->duo eight seven)))
+    (println (some? (:act job)))))
+
+(defn written-by-a-macro ()
+  (match (seven-and-eight)
+    ((duo :first first :last last) (println (first) (last))))
+  (match (two-closures)
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn literal ()
+  (match (->crew :lead (fn () 2)
+                 :others (vec (fn () 1) (fn () 2)))
+    ((crew :lead lead :others others)
+     (println (lead) (len others)))))
+
+(defn beside-an-unknown-function ()
+  (let (local seven)
+    (match (->crew (fn () 1)
+                   (vec eight local eight))
+      ((crew :lead lead :others others)
+       (println (lead) (len others)))))
+  (match (->team :others (no-functions)
+                 :lead seven
+                 :spare (some eight))
+    ((team :lead lead :spare _ :others others)
+     (println (lead) (len others)))))
+
+(defn main ()
+  (println (:first (->duo 1 2))
+           (:act (->job 1 2)))
+  (one-function)
+  (typed-by-the-first)
+  (written-by-a-macro)
+  (literal)
+  (beside-an-unknown-function))

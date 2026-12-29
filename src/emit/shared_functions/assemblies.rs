@@ -56,7 +56,6 @@ impl<'a> Assemblies<'a> {
             TypedExprKind::Struct(TypedStructExpr::New(owner, fields)) => {
                 self.of_fields(*owner, fields)
             }
-            _ if matches!(value.ty, Type::Function(..)) => None,
             TypedExprKind::Leaf(leaf) => Some(Assembly {
                 result: self.holder_named(leaf)?,
                 parts: Vec::new(),
@@ -101,10 +100,7 @@ impl<'a> Assemblies<'a> {
     fn holder_named(&self, leaf: &TypedLeaf) -> Option<Type> {
         match leaf {
             TypedLeaf::Rust(_) => Some(UnnamedType::placeholder()),
-            TypedLeaf::Global(named, _) => match self.holders.payloads(*named) {
-                Some(variant) => Some(variant.holder()),
-                None => Some(self.plan.definition(*named)?.scheme.body.clone()),
-            },
+            TypedLeaf::Global(named, _) => Some(self.plan.definition(*named)?.scheme.body.clone()),
             TypedLeaf::Literal(_) | TypedLeaf::Local(_) => None,
         }
     }

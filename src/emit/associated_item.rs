@@ -1,6 +1,5 @@
 use super::held_arguments::HeldArguments;
 use super::held_closures::HeldClosures;
-use crate::core::{BindingId, FieldLabel};
 use crate::types::{AccessPath, AccessStep, DeclaredHolders, TypedExpr};
 
 pub(super) struct AssociatedItem<'a> {
@@ -15,19 +14,25 @@ impl<'a> AssociatedItem<'a> {
 
     pub(super) fn held_along(self, path: &AccessPath<TypedExpr>) -> HeldClosures {
         let holders = self.holders;
-        (path.steps().iter().rev()).fold(self.held, |held, step| match step {
-            AccessStep::Field(owner, label) => Self::in_field(holders, (*owner, label), &held),
-            AccessStep::Index(_) => HeldClosures::Parts(vec![held]),
-            AccessStep::MapKey(_) => HeldClosures::Parts(vec![HeldClosures::None, held]),
+        (path.steps().iter().rev()).fold(self.held, |held, step| match step.type_part() {
+            Some(part) => Self::in_type_part(part, held),
+            None => Self::in_field(holders, step, &held),
         })
+    }
+
+    fn in_type_part(part: usize, held: HeldClosures) -> HeldClosures {
+        let mut parts = vec![HeldClosures::None; part];
+        parts.push(held);
+        HeldClosures::Parts(parts)
     }
 
     fn in_field(
         holders: DeclaredHolders<'a>,
-        (owner, label): (BindingId, &FieldLabel),
+        step: &AccessStep<TypedExpr>,
         held: &HeldClosures,
     ) -> HeldClosures {
-        let Some(declared) = holders.field(owner, label) else {
+        let field = step.field();
+        let Some(declared) = field.and_then(|(owner, label)| holders.field(owner, label)) else {
             return HeldClosures::None;
         };
         let mut arguments = HeldArguments::default();

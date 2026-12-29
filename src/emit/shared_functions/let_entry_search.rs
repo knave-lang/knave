@@ -111,7 +111,7 @@ impl<'a> LetEntrySearch<'a> {
             && SyntheticTemplate::stores_item(template)
             && let [vector, item] = arguments
         {
-            let held = self.functions.of(&item.value).map(TypePlaces::in_element);
+            let held = (self.functions.of(&item.value)).and_then(TypePlaces::in_element);
             self.enter(&vector.value, held);
         } else if self.may_store_a_function(callee) {
             (arguments.iter())

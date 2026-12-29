@@ -1,0 +1,11 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn hello (name)
+  (fn () (println name)))
+
+(defn main ()
+  (local y (str "b"))
+  (local greet
+    (hello (clone (ref (:inner (->boxed :inner (ref (as-str y))))))))
+  (greet))

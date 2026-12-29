@@ -1,4 +1,5 @@
 mod kernel_application;
+pub(super) mod where_form;
 
 use super::Expander;
 use super::field_bound_form::FieldBoundForm;
@@ -13,11 +14,11 @@ use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, FormKind, Symbol};
 use crate::source::Span;
 use kernel_application::KernelApplication;
+use where_form::WhereForm;
 
 impl Expander<'_> {
     const FUNCTION_TYPE_PARTS: usize = 3;
     const LIFETIME_PREFIX: char = '\'';
-    const WHERE_PARTS: usize = 3;
     const WITH_PARTS: usize = 3;
 
     pub(super) fn lower_type(&mut self, form: &Form) -> Result<TypeExpr, Diagnostic> {
@@ -169,25 +170,12 @@ impl Expander<'_> {
         Ok(TypeExprKind::Reference(kind, lifetime, Box::new(inner)))
     }
 
-    fn lower_where(&mut self, form: &Form, items: &[Form]) -> Result<TypeExprKind, Diagnostic> {
-        let malformed =
-            || ExpandProblems::malformed_type(KernelType::Form(KernelTypeForm::Where), form.span());
-        if items.len() != Self::WHERE_PARTS {
-            return Err(malformed());
-        }
-        let parameterized = self.lower_parameters(items, malformed)?;
-        Ok(TypeExprKind::Where(
-            parameterized.binders,
-            Box::new(self.lower_type(&parameterized.body[0])?),
-        ))
-    }
-
     pub(super) fn lower_rust_trait_implementor(
         &mut self,
         entry: &Form,
     ) -> Result<RustTraitImplementor, Diagnostic> {
         match entry.as_list() {
-            Some(items) if items.len() > Self::WHERE_PARTS && self.is_where(&items[0]) => {
+            Some(items) if items.len() > WhereForm::PARTS && self.is_where(&items[0]) => {
                 self.lower_valued_implementor(entry, items)
             }
             _ => Ok(RustTraitImplementor {
@@ -205,7 +193,7 @@ impl Expander<'_> {
         let malformed = || {
             ExpandProblems::malformed_type(KernelType::Form(KernelTypeForm::Where), entry.span())
         };
-        let parameterized = self.lower_parameters(items, malformed)?;
+        let parameterized = self.lower_parameters(&items[1], items[2..].to_vec(), malformed)?;
         let (implemented, values) = parameterized
             .body
             .split_first()

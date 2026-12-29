@@ -239,6 +239,7 @@ diagnostic_codes! {
     FAILING_CONSTANT = "L0480",
     VALUE_CYCLE = "L0481",
     PRIVATE_FIELD = "L0482",
+    UNMET_LENT_VIEW = "L0483",
 
     USE_AFTER_MOVE = "L0501",
     NEEDS_OWNERSHIP = "L0503",

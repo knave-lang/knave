@@ -59,6 +59,11 @@
     ((run key) (renamed-apply key 4))
     (idle 0)))
 
+(defn call-signed-definition ((chosen (ref step)))
+  (match chosen
+    ((run key) (apply-to key 8))
+    (idle 0)))
+
 (defn call-method ((chosen (ref step)))
   (match chosen
     ((run key) (use-it 10 key))
@@ -90,6 +95,7 @@
     (println (call-field held chosen))
     (println (call-local chosen))
     (println (call-definition chosen))
+    (println (call-signed-definition chosen))
     (println (call-method chosen))
     (println (call-literal chosen))
     (println (call-after-a-recur chosen))

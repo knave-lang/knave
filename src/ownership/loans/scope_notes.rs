@@ -15,12 +15,15 @@ pub enum ScopeNote<'n> {
     Repeated(&'n TypedBlock),
     Discarded(&'n TypedExpr),
     Joined(&'n TypedBlock),
+    JoinedToALet(&'n TypedBlock),
     Lent(&'n TypedBlock, FxHashSet<BindingId>),
 }
 
 #[derive(Clone)]
 pub enum BlockForm {
-    Joined,
+    Joined {
+        owners: Option<usize>,
+    },
     Lent {
         lent: FxHashSet<BindingId>,
         owners: Option<usize>,
@@ -50,7 +53,14 @@ impl ScopeNotes {
             ScopeNote::Extended(temporaries) => self.keep(temporaries, scope.homes.locals),
             ScopeNote::Repeated(body) => self.repeat(body),
             ScopeNote::Discarded(value) => self.discard(value),
-            ScopeNote::Joined(block) => self.form(block, BlockForm::Joined),
+            ScopeNote::Joined(block) => {
+                let owners = scope.homes.owners;
+                self.form(block, BlockForm::Joined { owners });
+            }
+            ScopeNote::JoinedToALet(block) => {
+                let owners = scope.owners_of_a_let();
+                self.form(block, BlockForm::Joined { owners });
+            }
             ScopeNote::Lent(block, lent) => {
                 let owners = scope.owners_of_a_let();
                 self.form(block, BlockForm::Lent { lent, owners });
@@ -109,7 +119,7 @@ impl ScopeNotes {
     }
 
     fn form(&mut self, block: &TypedBlock, form: BlockForm) {
-        self.forms.entry(ptr::from_ref(block)).or_insert(form);
+        self.forms.insert(ptr::from_ref(block), form);
     }
 
     fn discard(&mut self, value: &TypedExpr) {

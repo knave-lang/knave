@@ -40,6 +40,12 @@
   (rust "{1}.len() as i64 + {0}.len() as i64"
     (fn ((ref str) (ref str)) int)))
 
+(defn stored-name! ((seen (mut (vec int)))
+                    (name (ref str))
+                    (n int))
+  (push! seen n)
+  name)
+
 (defn stored! ((seen (mut (vec int)))
                (name (ref str))
                (n int))
@@ -289,6 +295,24 @@
                      (as-str (str "Zoe")))
                     (len seen))))
 
+(defn written-type-in-an-argument-moved-before-its-call ()
+  (local seen (vec 1))
+  (println (len (stored-name! seen
+                              (do
+                                (local (name (ref str))
+                                  (shown (longer (as-str (str "Zoe")) "z")))
+                                name)
+                              (len seen)))))
+
+(defn local-in-an-argument-of-a-call-that-gives-a-number ()
+  (local seen (vec 1))
+  (println (stored! seen
+                    (do
+                      (local name
+                        (longer (as-str (str "Zoe")) "z"))
+                      name)
+                    (len seen))))
+
 (defn called-literal-gives-the-borrow ()
   (println (len ((fn (name) (println "given") name)
                  (longer (as-str (str "Zoe")) "z")))))
@@ -339,6 +363,8 @@
   (block-in-an-argument-of-a-template)
   (block-in-an-argument-moved-before-its-call)
   (called-literal-in-an-argument-moved-before-its-call)
+  (written-type-in-an-argument-moved-before-its-call)
+  (local-in-an-argument-of-a-call-that-gives-a-number)
   (called-literal-gives-the-borrow)
   (loop-gives-the-borrow)
   (condition))

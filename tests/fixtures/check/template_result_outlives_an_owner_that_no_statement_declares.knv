@@ -226,6 +226,27 @@
                          name)
                        (len seen)))))
 
+(defn local-in-an-argument-moved-before-its-call ()
+  (local seen (vec 1))
+  (println (len (kept! seen
+                       (do
+                         (local name
+                           (longer (as-str (str "Zoe")) "z"))
+                         name)
+                       (len seen)))))
+
+(defn block-of-a-local-in-an-argument-moved-before-its-call ()
+  (local seen (vec 1))
+  (println (len (kept! seen
+                       (do
+                         (local name
+                           (do
+                             (local own (str "Zoe"))
+                             (println "x")
+                             (as-str own)))
+                         name)
+                       (len seen)))))
+
 (defn argument-run-in-a-closure ()
   (println (counted-or none
                        (len (longer (shown (as-str (str "Zoe")))
@@ -255,5 +276,7 @@
   (template-that-reads-through-a-reference)
   (block-in-an-argument-moved-before-its-call)
   (written-type-in-an-argument-moved-before-its-call)
+  (local-in-an-argument-moved-before-its-call)
+  (block-of-a-local-in-an-argument-moved-before-its-call)
   (argument-run-in-a-closure)
   (println size-in-a-def))

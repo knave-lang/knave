@@ -51,7 +51,7 @@ impl<'s, 'w> NewScope<'s, 'w> {
 
     fn block_scope(&self, block: &TypedBlock) -> OpenScope<'w> {
         match self.notes.form_of(block) {
-            Some(BlockForm::Joined) => self.joined(),
+            Some(BlockForm::Joined { owners }) => self.joined_block(owners),
             Some(BlockForm::Lent { lent, owners }) => self.lent_block(lent, owners),
             None => self.block(ScopeKind::Plain),
         }
@@ -102,6 +102,12 @@ impl<'s, 'w> NewScope<'s, 'w> {
             kind: ScopeKind::Joined,
             ..OpenScope::default()
         }
+    }
+
+    fn joined_block(&self, owners: Option<usize>) -> OpenScope<'w> {
+        let mut block = self.joined();
+        block.homes.owners = owners;
+        block
     }
 
     fn lent_block(&self, lent: FxHashSet<BindingId>, owners: Option<usize>) -> OpenScope<'w> {

@@ -51,11 +51,12 @@ impl<'r> OwnerNotes<'r> {
             return Vec::new();
         };
         match value.let_block_value() {
-            Some(inner) if !value.holds_written_type() || self.may_be_written_alone(value) => {
+            Some(inner) if !value.holds_written_type() => {
                 let mut notes = self.of_its_block(inner);
-                notes.push(ScopeNote::Joined(block));
+                notes.push(ScopeNote::JoinedToALet(block));
                 notes
             }
+            Some(_) if self.may_be_written_alone(value) => vec![ScopeNote::Joined(block)],
             _ if self.program.type_holds_borrow(&value.ty) => {
                 vec![ScopeNote::Lent(block, LentLocals::of(self.program, block))]
             }

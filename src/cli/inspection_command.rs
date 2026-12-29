@@ -17,6 +17,7 @@ use super::terminal::Terminal;
 use super::types::TypesCommand;
 
 #[derive(Subcommand)]
+#[command(defer = true)]
 pub enum InspectionCommand {
     #[command(about = "Read, expand and check a program, then print its diagnostics")]
     Check(CheckArguments),

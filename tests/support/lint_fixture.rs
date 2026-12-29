@@ -11,6 +11,7 @@ use knave::lint::{
 };
 use knave::modules::ModuleSources;
 use knave::project::LintLevel;
+use knave::run::MacroInterpreter;
 use knave::source::{SourceId, SourceMap, Span};
 use knave::types::TypedProgram;
 
@@ -116,7 +117,11 @@ impl FixtureRuns<'_> {
             .expect("fixtures live in a directory")
             .to_path_buf();
         let display = PathBuf::from(Fixture::display_name(&directory));
-        Expander::new(sources, ModuleSources::new(directory, display))
+        Expander::new(
+            sources,
+            ModuleSources::new(directory, display),
+            &MacroInterpreter,
+        )
     }
 
     fn module_path(path: &Path) -> ModulePath {

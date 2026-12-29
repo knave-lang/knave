@@ -1,0 +1,70 @@
+(defstruct (cell a)
+  :item a)
+
+(defenum (sides a b) (both a b))
+
+(defn add! ((n (mut int)))
+  (set! n (+ (deref n) 5)))
+
+(type same (where (a) (fn (a) a)))
+
+(defn same (value) value)
+
+(type in-cell
+  (where (a) (fn (a) (cell a))))
+
+(defn in-cell (value) (->cell value))
+
+(type item-of
+  (where (a) (fn ((cell a)) a)))
+
+(defn item-of (kept)
+  (match kept ((cell item) item)))
+
+(type with-both
+  (where (a b)
+    (fn ((option (sides a (cell b)))
+         (fn (a) unit)
+         (fn (b) unit))
+      unit)))
+
+(defn with-both (held change-left! change-right!)
+  (match held
+    ((some (sides/both left (cell right)))
+     (change-left! left)
+     (change-right! right))
+    (none (do))))
+
+(defn change-field ((total int))
+  (do
+    (local kept (in-cell (mut total)))
+    (add! (:item kept)))
+  (println total))
+
+(defn change-closure-parameter ((total int))
+  (local change!
+    (fn ((kept (cell (mut int))))
+      (add! (item-of kept))))
+  (do
+    (local held (mut total))
+    (change! (->cell held)))
+  (println total))
+
+(defn change-result ((total int))
+  (add! (same (mut total)))
+  (add! (item-of (in-cell (same (mut total)))))
+  (println total))
+
+(defn change-nested-parameters ((left int) (right int))
+  (do
+    (local held-left (mut left))
+    (local held-right (mut right))
+    (with-both (some (sides/both held-left (->cell held-right))) add!
+      (fn ((n (mut int))) (set! n 9))))
+  (println left " " right))
+
+(defn main ()
+  (change-field 1)
+  (change-closure-parameter 1)
+  (change-result 1)
+  (change-nested-parameters 1 2))

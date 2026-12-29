@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_closures_capture_and_functions_are_values.knv
+---
+3 5 3 15
+2
+1 4

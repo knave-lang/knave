@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_type_parameter_that_stands_for_a_borrow_moves.knv
+---
+6
+6
+11
+6 9

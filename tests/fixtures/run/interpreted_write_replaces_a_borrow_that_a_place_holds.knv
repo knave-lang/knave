@@ -1,0 +1,46 @@
+(defstruct (cell a)
+  :item a)
+
+(type in-cell
+  (where (a) (fn (a) (cell a))))
+
+(defn in-cell (value) (->cell value))
+
+(type replace!
+  (where (a) (fn ((mut a) a) unit)))
+
+(defn replace! (place next) (set! place next))
+
+(defn add! ((n (mut int)))
+  (set! n (+ (deref n) 5)))
+
+(defn replace-local ((first int) (second int))
+  (do
+    (local held (mut first))
+    (replace! (mut held) (mut second))
+    (set! held 9))
+  (println first " " second))
+
+(defn replace-field ((first int) (second int))
+  (do
+    (local held (mut first))
+    (local kept (in-cell held))
+    (local next (mut second))
+    (replace! (mut (:item kept)) next)
+    (set! (:item kept) 9))
+  (println first " " second))
+
+(defn replace-through-a-second-borrow ((first int) (second int))
+  (do
+    (local held (mut first))
+    (local outer (mut held))
+    (local next (mut second))
+    (replace! (mut outer) (mut next))
+    (add! outer)
+    (set! held 9))
+  (println first " " second))
+
+(defn main ()
+  (replace-local 1 2)
+  (replace-field 1 2)
+  (replace-through-a-second-borrow 1 2))

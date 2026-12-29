@@ -6,4 +6,5 @@ input_file: tests/fixtures/agree/borrow_read_in_a_loop_after_push.knv
 Checker: accepted
 CheckerWithoutOwnership: accepted
 CompiledDebug: ran: Code(0), stdout "1\n1\n", stderr ""
+Interpreted: unsupported: L0607 in `main`
 NeedlessTypeProbe: accepted

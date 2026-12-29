@@ -1,4 +1,5 @@
 use super::DiagnosticCode;
+use super::lint_explanations::LintExplanations;
 use super::project_explanations::ProjectExplanations;
 use crate::language::Language;
 
@@ -258,11 +259,7 @@ super::written_explanations::written_explanations! {
     "L0603",
     "L0604",
     "L0606",
-    "L0803",
-    "L0804",
-    "L0805",
-    "L0809",
-    "L0811",
+    "L0607",
 }
 
 pub struct Explanation {
@@ -304,7 +301,9 @@ impl Explanation {
     }
 
     fn written() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
-        Self::WRITTEN.iter().chain(ProjectExplanations::WRITTEN)
+        (Self::WRITTEN.iter())
+            .chain(ProjectExplanations::WRITTEN)
+            .chain(LintExplanations::WRITTEN)
     }
 }
 

@@ -133,7 +133,7 @@ mod tests {
     use super::MacroReferences;
     use crate::core::{BindingId, ModulePath};
     use crate::expand::expanded_module::ExpandedModule;
-    use crate::expand::{Expander, Program};
+    use crate::expand::{Expander, FixtureRuntime, Program};
     use crate::source::SourceMap;
 
     struct MacroReferencesFixture {
@@ -168,11 +168,12 @@ mod tests {
         fn macros_walked_on_saved_prelude(text: &str) -> Vec<String> {
             let mut sources = SourceMap::default();
             let entry = sources.add(ExpandedModule::MODULE, text);
-            let mut expander = Expander::with_prelude(
+            let mut expander = Expander::new(
                 &mut sources,
                 ExpandedModule::module_sources(),
-                ExpandedModule::saved_prelude(),
-            );
+                &FixtureRuntime,
+            )
+            .with_prelude(ExpandedModule::saved_prelude());
             expander.load_source_module(ModulePath::new(ExpandedModule::MODULE), &[entry]);
             let tables = &expander.tables;
             let references = MacroReferences::new(&tables.table, &tables.bindings);

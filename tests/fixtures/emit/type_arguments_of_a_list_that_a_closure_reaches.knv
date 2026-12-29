@@ -1,0 +1,296 @@
+(type empty (where (a) (fn () (vec a))))
+
+(defn empty () (vec))
+
+(type put!
+  (where (a) (fn ((mut (vec a)) a) int)))
+
+(defn put! (xs x)
+  (push! xs x)
+  (len xs))
+
+(type joined
+  (where (a) (fn ((vec a) (vec a)) int)))
+
+(defn joined (x y) (+ (len x) (len y)))
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x _) x)
+
+(type both
+  (where (a)
+    (fn ((ref (vec a)) (ref (vec a))) int)))
+
+(defn both (x y) (+ (len x) (len y)))
+
+(type fill!
+  (where (a)
+    (fn ((mut (vec a)) (fn () a)) int)))
+
+(defn fill! (xs make)
+  (push! xs (make))
+  (len xs))
+
+(type grow!
+  (where (a) (fn (a (mut (vec a))) int)))
+
+(defn grow! (x xs)
+  (push! xs x)
+  (len xs))
+
+(type keep (where (a) (fn (a) a)))
+
+(defn keep (x) x)
+
+(type adder (fn (int) (fn (int) int)))
+
+(defn adder (step) (fn (x) (+ x step)))
+
+(defn pushed (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (push! v (fn (x) (+ x (the int step))))
+    (println (len v))))
+
+(defn replaced-by-a-list (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (len v))
+    (set! v
+          (vec (fn (x) (+ x (the int step)))))
+    (println (len v))))
+
+(defn replaced-by-a-local (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        w (vec (fn (x) (+ x (the int step)))))
+    (println (len v))
+    (set! v w)
+    (println (len v))))
+
+(defn passed-after-the-closure (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (grow! (fn (x) (+ x (the int step)))
+                    (mut v)))))
+
+(defn lent-after-the-closure (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (grow! (fn (x) (+ x (the int step))) v))))
+
+(defn pushed-through-an-alias (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        w v)
+    (push! w (fn (x) (+ x (the int step))))
+    (println (len w))))
+
+(defn pushed-through-a-borrow (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        w (mut v))
+    (push! w (fn (x) (+ x (the int step))))
+    (println (len w))))
+
+(defn pushed-in-a-branch (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (if (> step 1)
+      (push! v (fn (x) (+ x (the int step))))
+      (println 0))
+    (println (len v))))
+
+(defn pushed-under-a-condition (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (when (> step 1)
+      (push! v (fn (x) (+ x (the int step)))))
+    (println (len v))))
+
+(defn pushed-in-an-arm (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (match step
+      (1 (println 1))
+      (_ (push! v (fn (x) (+ x (the int step))))))
+    (println (len v))))
+
+(defn pushed-in-a-loop (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (loop (i 0)
+      (when (< i 2)
+        (push! v (fn (x) (+ x (the int step))))
+        (recur (+ i 1))))
+    (println (len v))))
+
+(defn pushed-in-a-closure (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    ((fn ()
+       (push! v (fn (x) (+ x (the int step))))))
+    (println (len v))))
+
+(defn pushed-by-a-function (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (put! v (fn (x) (+ x (the int step)))))))
+
+(defn pushed-by-a-function-that-makes-it (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (fill! v
+               (fn () (fn (x) (+ x (the int step))))))))
+
+(defn joined-before-a-list (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (joined v
+                     (vec (fn (x) (+ x (the int step))))))))
+
+(defn joined-after-a-list (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (joined (vec (fn (x) (+ x (the int step))))
+                     v))))
+
+(defn borrowed-beside-a-list (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        w (vec (fn (x) (+ x (the int step)))))
+    (println (both (ref v) (ref w)))))
+
+(defn given-back-beside-a-list (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        w (vec (fn (x) (+ x (the int step)))))
+    (println (len (same v w)))))
+
+(defn chosen-before-a-list (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        w (if (> step 1)
+            v
+            (vec (fn (x) (+ x (the int step))))))
+    (println (len w))))
+
+(defn chosen-after-a-list (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        w (if (> step 1)
+            (vec (fn (x) (+ x (the int step))))
+            v))
+    (println (len w))))
+
+(defn pushed-in-a-list-of-lists (step)
+  (let (vv (the (vec (vec (fn (int) int))) (empty)))
+    (push! vv
+           (vec (fn (x) (+ x (the int step)))))
+    (println (len vv))))
+
+(defn held-beside-a-list (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        vv (vec (vec (fn (x) (+ x (the int step))))))
+    (push! vv v)
+    (println (len vv))))
+
+(defn built-beside-a-list (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (len (vec v
+                       (vec (fn (x) (+ x (the int step)))))))))
+
+(defn stored-at-an-index (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (when (> (len v) 0)
+      (set! (at v 0)
+        (fn (x) (+ x (the int step)))))
+    (println (len v))))
+
+(defn pushed-from-a-local (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        g (fn (x) (+ x (the int step))))
+    (push! v g)
+    (println (len v))))
+
+(defn pushed-from-an-option (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        o (some (fn (x) (+ x (the int step)))))
+    (match o
+      ((some g) (push! v g))
+      (none (println 0)))
+    (println (len v))))
+
+(defn extended-by-an-iterator (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (extend! v
+             (map (range 0 2)
+               (fn (n) (fn (x) (+ x n)))))
+    (println (len v) (the int step))))
+
+(defn pushed-in-a-block (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (let (g (fn (x) (+ x (the int step))))
+      (push! v g))
+    (println (len v))))
+
+(defn pushed-through-an-inner-borrow (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (let (w (mut v))
+      (push! w (fn (x) (+ x (the int step)))))
+    (println (len v))))
+
+(defn pushed-in-a-value (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        n (do
+            (push! v (fn (x) (+ x (the int step))))
+            (len v)))
+    (println n)))
+
+(defn pushed-in-a-match-of-its-length (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (match (len v)
+      (0 (push! v (fn (x) (+ x (the int step)))))
+      (_ (println 9)))
+    (println (len v))))
+
+(defn pushed-in-a-pipeline (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (-> v
+        (push! (fn (x) (+ x (the int step)))))
+    (println (len v))))
+
+(defn pushed-from-a-call (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (push! v (adder step))
+    (println (len v))))
+
+(defn pushed-after-a-call-gives-it-back (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        w (keep v))
+    (push! w (fn (x) (+ x (the int step))))
+    (println (len w))))
+
+(defn pushed-after-a-list-that-is-only-read (step)
+  (let (r (the (vec (fn (int) int)) (empty))
+        v (the (vec (fn (int) int)) (empty)))
+    (push! v (fn (x) (+ x (the int step))))
+    (println (len r) (len v))))
+
+(defn main ()
+  (pushed 2)
+  (replaced-by-a-list 2)
+  (replaced-by-a-local 2)
+  (passed-after-the-closure 2)
+  (lent-after-the-closure 2)
+  (pushed-through-an-alias 2)
+  (pushed-through-a-borrow 2)
+  (pushed-in-a-branch 2)
+  (pushed-under-a-condition 2)
+  (pushed-in-an-arm 2)
+  (pushed-in-a-loop 2)
+  (pushed-in-a-closure 2)
+  (pushed-by-a-function 2)
+  (pushed-by-a-function-that-makes-it 2)
+  (joined-before-a-list 2)
+  (joined-after-a-list 2)
+  (borrowed-beside-a-list 2)
+  (given-back-beside-a-list 2)
+  (chosen-before-a-list 2)
+  (chosen-after-a-list 2)
+  (pushed-in-a-list-of-lists 2)
+  (held-beside-a-list 2)
+  (built-beside-a-list 2)
+  (stored-at-an-index 2)
+  (pushed-from-a-local 2)
+  (pushed-from-an-option 2)
+  (extended-by-an-iterator 2)
+  (pushed-in-a-block 2)
+  (pushed-through-an-inner-borrow 2)
+  (pushed-in-a-value 2)
+  (pushed-in-a-match-of-its-length 2)
+  (pushed-in-a-pipeline 2)
+  (pushed-from-a-call 2)
+  (pushed-after-a-call-gives-it-back 2)
+  (pushed-after-a-list-that-is-only-read 2))

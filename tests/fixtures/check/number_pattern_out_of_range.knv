@@ -1,0 +1,39 @@
+(defenum reading
+  missing
+  (measured u8))
+
+(type size-of (fn (u8) (ref str)))
+
+(defn size-of (byte)
+  (match byte
+    (300 "big")
+    (-1 "negative")
+    (_ "small")))
+
+(type name-of (fn (reading) (ref str)))
+
+(defn name-of (reading)
+  (match reading
+    ((reading/measured 256) "full")
+    ((reading/measured 255) "last")
+    (_ "other")))
+
+(type rounded
+  (where ((a number)) (fn (a) (ref str))))
+
+(defn rounded (x)
+  (match x (300 "big") (_ "small")))
+
+(type anything
+  (where (a) (fn (a) (ref str))))
+
+(defn anything (x)
+  (match x (0 "zero") (_ "other")))
+
+(defn main ()
+  (println (infer (match (the u8 7)
+                    (400 "big")
+                    (_ "small"))))
+  (println (size-of 1)
+           (name-of (reading/measured 2))
+           (rounded 3)))

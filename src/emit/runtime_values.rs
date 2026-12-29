@@ -1,6 +1,6 @@
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::plan::EmitPlan;
-use crate::core::{TemplateExpression, TemplateValue, UnpromotedCalls};
+use crate::core::{BindingId, FieldLabel, TemplateExpression, TemplateValue, UnpromotedCalls};
 use crate::types::{
     ClauseChoice, PassedCall, TypedArgument, TypedBlock, TypedControl, TypedExpr, TypedExprKind,
     TypedLeaf, TypedProgram, TypedStructExpr,
@@ -23,11 +23,14 @@ impl<'p> RuntimeValues<'p> {
 
     pub fn include(&self, value: &TypedExpr) -> bool {
         match &value.kind {
-            _ if let Some(call) = PassedCall::of(value) => self.is_built_by_a_call(call),
+            _ if let Some(call) = PassedCall::of(value) => {
+                self.computes(call, |text| self.is_built_by_a_text(text, call.arguments))
+            }
             TypedExprKind::Try { .. } => true,
-            TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..))
-            | TypedExprKind::Variant(..)
-            | TypedExprKind::Assoc(..) => value.children().into_iter().any(|part| self.reads(part)),
+            TypedExprKind::Struct(built) => self.is_built_by_a_struct(built),
+            TypedExprKind::Variant(..) | TypedExprKind::Assoc(..) => {
+                value.children().into_iter().any(|part| self.reads(part))
+            }
             TypedExprKind::Control(control) => (value.let_block_value()).map_or_else(
                 || self.is_built_by_control(control),
                 |only| self.reads(only),
@@ -36,7 +39,7 @@ impl<'p> RuntimeValues<'p> {
         }
     }
 
-    fn is_built_by_a_call(&self, call: PassedCall) -> bool {
+    fn computes(&self, call: PassedCall, by_text: impl Fn(&TemplateExpression) -> bool) -> bool {
         let PassedCall { callee, arguments } = call;
         match self.callees.of(callee) {
             _ if self.is_a_trait_method(callee) => true,
@@ -45,11 +48,9 @@ impl<'p> RuntimeValues<'p> {
                 self.any_is_read(arguments)
             }
             CalleeDefinition::Template { .. } => {
-                self.clauses
-                    .read_selected_template(callee, false, |template| {
-                        (template.operation().expression())
-                            .is_ok_and(|text| self.is_built_by_a_text(text, arguments))
-                    })
+                (self.clauses).read_selected_template(callee, false, |template| {
+                    (template.operation().expression()).is_ok_and(&by_text)
+                })
             }
             CalleeDefinition::Unknown => self.is_built_by_an_undefined_callee(call),
         }
@@ -62,14 +63,16 @@ impl<'p> RuntimeValues<'p> {
     }
 
     fn is_built_by_a_text(&self, text: &TemplateExpression, arguments: &[TypedArgument]) -> bool {
-        let built = TemplateValue::of(text);
-        built.is_built()
-            && built.any_part(&|part| match part.placeholder() {
-                Some(position) => {
-                    (arguments.get(position)).is_some_and(|argument| self.reads(&argument.value))
-                }
-                None => UnpromotedCalls::include(part),
-            })
+        TemplateValue::of(text).is_built() && self.text_reads(text, arguments)
+    }
+
+    fn text_reads(&self, text: &TemplateExpression, arguments: &[TypedArgument]) -> bool {
+        TemplateValue::of(text).any_part(&|part| match part.placeholder() {
+            Some(position) => {
+                (arguments.get(position)).is_some_and(|argument| self.reads(&argument.value))
+            }
+            None => UnpromotedCalls::include(part),
+        })
     }
 
     fn is_built_by_an_undefined_callee(&self, call: PassedCall) -> bool {
@@ -78,6 +81,30 @@ impl<'p> RuntimeValues<'p> {
             TypedExprKind::Fn(lambda) => self.block_reads(&lambda.body),
             _ => self.any_is_read(call.arguments),
         }
+    }
+
+    fn is_built_by_a_struct(&self, built: &TypedStructExpr) -> bool {
+        match built {
+            TypedStructExpr::New(_, fields) => self.any_field_is_read(fields),
+            TypedStructExpr::Update(structure, base, fields) => {
+                self.any_field_is_read(fields)
+                    || (self.leaves_a_field_to_its_base(*structure, fields) && self.reads(base))
+            }
+            TypedStructExpr::Field(..) => false,
+        }
+    }
+
+    fn any_field_is_read(&self, fields: &[(FieldLabel, TypedExpr)]) -> bool {
+        fields.iter().any(|(_, value)| self.reads(value))
+    }
+
+    fn leaves_a_field_to_its_base(
+        &self,
+        structure: BindingId,
+        written: &[(FieldLabel, TypedExpr)],
+    ) -> bool {
+        (self.program.declarations.types().structs().get(structure))
+            .is_some_and(|definition| definition.fields.len() > written.len())
     }
 
     fn is_built_by_control(&self, control: &TypedControl) -> bool {
@@ -134,11 +161,17 @@ mod tests {
             (def wrapped (rust \"Wrapping({0})\" (fn (int) int)))
             (def ignored (rust \"1 + 2\" (fn (int) int)))
             (def name-of (rust \"{0}.name\" (fn (int) string)))
-            (def negated (rust \"-{0}\" (fn (int) int)))";
+            (def negated (rust \"-{0}\" (fn (int) int)))
+            (def same (rust \"{0}\" (where (t) (fn (t) t))))
+            (type moved (fn (int) point))
+            (defn moved (x) (->point :x x :y x))
+            (type seen (fn ((ref point)) (ref point)))
+            (defn seen (spot) spot)
+            (defstruct mark :at point :size int)";
 
         fn includes(value: &str) -> bool {
             let source = format!(
-                "{}\n(defn probed ()\n (local n (seven))\n (local f (fn () 1))\n (local spot (->point :x n :y 2))\n (local held {value})\n (some n))\n(defn main ())",
+                "{}\n(defn probed ()\n (local n (seven))\n (local f (fn () 1))\n (local spot (->point :x n :y 2))\n (local mark (->mark :at (moved n) :size n))\n (local xs (vec 1 2))\n (local spots (vec (moved n)))\n (local held {value})\n (some n))\n(defn main ())",
                 Self::DEFINITIONS
             );
             let program = TestProgram::new(source.leak());
@@ -168,6 +201,8 @@ mod tests {
             "(->point :x (:x spot) :y 1)",
             "(->point :x (deref (ref n)) :y 1)",
             "(assoc spot :x 1)",
+            "(assoc spot :x 1 :y n)",
+            "(assoc mark :size 4)",
             "(assoc (vec 1 n) 0 7)",
             "(assoc (vec 1 2) 0 n)",
             "(some n)",
@@ -193,6 +228,16 @@ mod tests {
             "(ignored n)",
             "(->point :x 1 :y 2)",
             "(some 1)",
+            "(assoc spot :x 1 :y 2)",
+            "(assoc (moved n) :x 1 :y 2)",
+            "(assoc (->point :x n :y n) :x 1 :y 2)",
+            "(assoc (assoc spot :x 1) :x 1 :y 2)",
+            "(assoc mark :at (assoc (:at mark) :x 1 :y 2) :size 4)",
+            "(some (assoc spot :x 1 :y 2))",
+            "(:x (assoc spot :x 1 :y 2))",
+            "(+ 1 (:x (assoc spot :x 1 :y 2)))",
+            "(+ 1 (at (vec 1 2) 0))",
+            "(same 7)",
             "(assoc (vec 1 2) 0 7)",
             "(do (println 1) 7)",
             "(the int 5)",
@@ -212,7 +257,15 @@ mod tests {
     }
 
     #[test]
-    fn leaves_out_a_template_that_names_a_place() {
-        assert!(!ValueFixture::includes("(name-of n)"));
+    fn leaves_out_each_place() {
+        for value in [
+            "(name-of n)",
+            "(at xs 0)",
+            "(same n)",
+            "(:x spot)",
+            "(:x (seen spot))",
+        ] {
+            assert!(!ValueFixture::includes(value), "{value}");
+        }
     }
 }

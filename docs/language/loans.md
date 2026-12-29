@@ -149,6 +149,7 @@ Any lifetime or aliasing error that slips past these checks, such as one through
   - A name of the pattern has a type that holds a borrow.
   - The type of the temporary holds no borrow, and its drop does nothing that a program can see. A type with a `destructor`, a function type, a trait object, a type parameter that is not `copy`, and a Rust type that is neither `copy` nor declared with `(drop none)` may do something.
   - The temporary is certainly no constant: a function or a trait method computes it, a `try` gives it, or a part of it reads a local. Rust keeps a constant such as `(+ 2 3)` for the whole program.
+  - An `assoc` of a struct that writes every field counts only the values that it writes, whatever its base is, because Rust reads nothing from the base. Rust keeps the `One { x: 3, ..o }` of `(assoc o :x 3)` for the whole program when `x` is the only field. An `assoc` that leaves a field to its base counts the base too.
   - Each value that a block, an `if` or a `match` can give is certainly no constant either. Rust keeps the `7` of `(match n (_ 7))` for the whole program, and so it does with the `7` of an `if` whose other branch never returns.
   - A template with a [lent rendering](rust-templates.md#lent-rendering) builds it only from parts of which one is certainly no constant, because Rust keeps the `&[1, 2]` of `(leaves (vec 1 2))` for the whole program.
   - No template names it as a place, as `{0}[0]` does, and no template builds it in a closure or a loop.

@@ -58,7 +58,65 @@
   (let-match ((pair a _) (pair (vec (ref (largest))) 1))
     a))
 
+(defstruct single
+  :x int)
+
+(defstruct holder
+  :held single
+  :n int)
+
+(type made (fn (int) single))
+
+(defn made (x) (->single :x x))
+
+(defn copied-whole ((n int))
+  (let (o (made n))
+    (let-match ((pair a _) (pair (peek (assoc o :x 31)) 1))
+      a)))
+
+(defn copied-whole-in-a-closure ((n int))
+  (let (o (made n)
+        read (let-match ((pair a _) (pair (peek (assoc o :x 32)) 1))
+               (fn () (:x a))))
+    (read)))
+
+(defn copied-whole-from-each-base ((n int))
+  (let (o (made n)
+        w (->holder :held (made n) :n n)
+        singles (vec)
+        holders (vec)
+        options (vec)
+        sums (vec))
+    (let-match ((pair a _) (pair (peek (assoc o :x 33)) 1))
+      (push! singles a))
+    (let-match ((pair a _) (pair (peek (assoc (made n) :x 34)) 1))
+      (push! singles a))
+    (let-match ((pair a _) (pair (peek (assoc (->single :x n) :x 35))
+                                 1))
+      (push! singles a))
+    (let-match ((pair a _) (pair (peek (assoc w :held (->single :x 36) :n 4))
+                                 1))
+      (push! holders a))
+    (let-match ((pair a _) (pair (peek
+                                   (assoc w :held (assoc (:held w) :x 37) :n 4))
+                                 1))
+      (push! holders a))
+    (let-match ((pair a _) (pair (peek (some (assoc o :x 38))) 1))
+      (push! options a))
+    (let-match ((pair a _) (pair (peek (+ 1 (:x (assoc o :x 38))))
+                                 1))
+      (push! sums a))
+    (println (:x (at singles 0))
+             (:x (at singles 1))
+             (:x (at singles 2)))
+    (println (:x (:held (at holders 0)))
+             (:x (:held (at holders 1))))
+    (println (len options) (at sums 0))))
+
 (defn main ()
+  (println (:x (copied-whole 2))
+           (copied-whole-in-a-closure 2))
+  (copied-whole-from-each-base 2)
   (println (:x (matched)) ((captured)))
   (let (points (vec)
         sums (vec)

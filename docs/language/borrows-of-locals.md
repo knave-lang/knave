@@ -60,7 +60,7 @@ A temporary that a call borrows is the error too: with `(defn lines-of (o) (:lin
 
 The check follows such a borrow through the forms above, a `let`, and a call of a closure, a trait method or a function with type parameters. It covers each function, method and closure that `main` reaches or that a file with no `main` holds.
 
-The check does not cover on its own a closure that the compiler emits as a Rust loop.
+The check does not cover on its own a closure that the compiler emits as a Rust loop, or a callback whose body the compiler writes into a template in place of a call, as `{1}({0})` calls one.
 
 A call of a closure or a trait method creates a temporary, so `(tidy (as-str (label-of tag)))` is the error when the method `label-of` returns owned text.
 

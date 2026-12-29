@@ -100,7 +100,8 @@ impl<'p> ReturnedBorrows<'p> {
         definition: &'d TypedDefinition,
     ) -> Vec<(&'d TypedLambda, ParameterOwner)> {
         if self.owns_borrowing_closures(definition) {
-            return NestedLambdas::inside(&definition.value).with_owners();
+            return NestedLambdas::inside(&definition.value, &self.program.template_borrows)
+                .with_owners();
         }
         Vec::new()
     }

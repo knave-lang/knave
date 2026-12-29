@@ -42,7 +42,7 @@ impl<'p> ReturnedTemporaries<'p> {
         ProgramDefinitions::new(self.program)
             .judged_of_user()
             .filter(|definition| self.is_emitted(definition))
-            .flat_map(Self::functions_in)
+            .flat_map(|definition| self.functions_in(definition))
             .flat_map(|function| self.temporaries_returned_by(function))
             .filter(|temporary| reported.insert(*temporary))
             .map(DroppedValue::Temporary)
@@ -54,11 +54,11 @@ impl<'p> ReturnedTemporaries<'p> {
         !(self.program.ownership.reach.unreached).include(definition.binding)
     }
 
-    fn functions_in(definition: &TypedDefinition) -> Vec<ReturningFunction<'_>> {
-        let closures = (NestedLambdas::inside(&definition.value)
+    fn functions_in(&self, definition: &'p TypedDefinition) -> Vec<ReturningFunction<'p>> {
+        let closures = (NestedLambdas::inside(&definition.value, &self.program.template_borrows)
             .with_owners()
             .into_iter())
-        .filter(|(_, owner)| !matches!(owner, ParameterOwner::Loop))
+        .filter(|(_, owner)| matches!(owner, ParameterOwner::Closure))
         .map(|(closure, _)| ReturningFunction::closure(closure));
         (ReturningFunction::of_definition(definition).into_iter())
             .chain(closures)

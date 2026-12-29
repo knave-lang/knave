@@ -168,7 +168,7 @@ mod tests {
                 ("\"hello\"", "\"hello\""),
                 ("&loop {{ }}", "loop {{ }}"),
             ] {
-                let lent = known.lent_value(text).ok().expect("a shared borrow");
+                let lent = known.lent_value(text).expect("a shared borrow");
                 assert_eq!(&*lent.text(), value);
             }
         }

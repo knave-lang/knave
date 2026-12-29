@@ -1,0 +1,11 @@
+(def counts
+  (rust "[&{0}].len() as i64"
+    (where (a) (fn (a) int))))
+
+(defn call2 (f) (+ (f) (f)))
+
+(defn main ()
+  (local measure
+    (let (model (str "Micra"))
+      (fn () (len model))))
+  (println (call2 (fn () (counts measure)))))

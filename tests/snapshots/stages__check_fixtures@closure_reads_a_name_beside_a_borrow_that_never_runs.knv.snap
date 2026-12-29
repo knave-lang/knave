@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_reads_a_name_beside_a_borrow_that_never_runs.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+  --> check/closure_reads_a_name_beside_a_borrow_that_never_runs.knv:13:33
+   |
+13 |   (println (call2 (fn () (call1 measure)))))
+   |                   --------------^^^^^^^--
+   |                   |             |
+   |                   |             `measure` moves here
+   |                   this closure is passed here
+   |
+   = help: pass a closure that calls `measure` in place of `measure`
+   = note: run `knave doc L0509` for an explanation

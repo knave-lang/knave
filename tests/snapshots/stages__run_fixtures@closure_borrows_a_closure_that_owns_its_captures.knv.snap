@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_borrows_a_closure_that_owns_its_captures.knv
+---
+2

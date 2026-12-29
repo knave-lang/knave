@@ -1,0 +1,12 @@
+(def fills
+  (rust "1" (fn ((mut (vec int))) int)))
+
+(defn main ()
+  (local count 0)
+  (local fill
+    (let (years (vec 1999 2024))
+      (fn ()
+        (set! count (+ count 1))
+        (fills years))))
+  (println (fill))
+  (println count))

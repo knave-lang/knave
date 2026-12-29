@@ -1,0 +1,7 @@
+(defn made (n) (fn () n))
+
+(defn call2 (f) (+ (f) (f)))
+
+(defn main ()
+  (local y (made 2))
+  (println (call2 (fn () (let (_ (let (z y) z)) 1)))))

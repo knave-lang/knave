@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::function_types::FunctionTypes;
@@ -11,7 +13,7 @@ use crate::types::{
 
 #[derive(Default)]
 pub(super) struct ResultOnlyFunctions {
-    functions: FxHashMap<BindingId, ResultOnlyParameters>,
+    functions: FxHashMap<BindingId, Rc<ResultOnlyParameters>>,
 }
 
 pub(super) struct ResultOnlyParameters {
@@ -25,13 +27,14 @@ impl ResultOnlyFunctions {
             .reached()
             .iter()
             .filter_map(|binding| {
-                Some((*binding, ResultOnlyParameters::of(program, plan, *binding)?))
+                let parameters = ResultOnlyParameters::of(program, plan, *binding)?;
+                Some((*binding, Rc::new(parameters)))
             })
             .collect();
         Self { functions }
     }
 
-    pub(super) fn get(&self, function: BindingId) -> Option<&ResultOnlyParameters> {
+    pub(super) fn get(&self, function: BindingId) -> Option<&Rc<ResultOnlyParameters>> {
         self.functions.get(&function)
     }
 
@@ -41,7 +44,7 @@ impl ResultOnlyFunctions {
 }
 
 impl ResultOnlyParameters {
-    pub(super) fn of(program: &TypedProgram, plan: &EmitPlan, function: BindingId) -> Option<Self> {
+    fn of(program: &TypedProgram, plan: &EmitPlan, function: BindingId) -> Option<Self> {
         let definition = plan.definition(function)?;
         let scheme = &definition.scheme;
         if scheme.params.is_empty() {

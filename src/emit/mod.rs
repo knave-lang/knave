@@ -104,6 +104,7 @@ mod nesting;
 mod number_literal;
 mod open_calls;
 mod open_delimiter;
+mod open_instantiation;
 mod open_instantiations;
 mod open_literals;
 mod operator;

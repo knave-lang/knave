@@ -5,49 +5,66 @@ use super::declared_payloads::DeclaredPayloads;
 use super::declared_places::DeclaredPlaces;
 use super::function_types::FunctionTypes;
 use super::function_values::FunctionValues;
-use super::generic_callees::GenericCallees;
+use super::open_instantiation::OpenInstantiation;
 use super::place::Place;
+use super::plan::EmitPlan;
+use super::result_only_functions::ResultOnlyFunctions;
 use super::written_types::WrittenTypes;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::{
     Borrow, PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct TypeArgumentSearch<'a> {
-    callees: &'a GenericCallees<'a>,
+    program: &'a TypedProgram,
+    plan: &'a EmitPlan<'a>,
+    result_only: &'a ResultOnlyFunctions,
     declared: DeclaredPlaces<'a>,
+    written: WrittenTypes<'a>,
+    closure_reach: ClosureReach<'a>,
     function_types: FunctionTypes,
     loop_parameters: Vec<Place>,
-    open_functions: FxHashMap<Span, FunctionTypes>,
+    open_functions: FxHashMap<Span, OpenInstantiation>,
 }
 
 impl<'a> TypeArgumentSearch<'a> {
-    pub(super) fn open_functions_in(
-        callees: &'a GenericCallees<'a>,
-        value: &TypedExpr,
-    ) -> FxHashMap<Span, FunctionTypes> {
-        let mut search = Self {
-            callees,
-            declared: DeclaredPlaces::new(callees),
+    pub(super) fn new(
+        program: &'a TypedProgram,
+        plan: &'a EmitPlan<'a>,
+        result_only: &'a ResultOnlyFunctions,
+    ) -> Self {
+        Self {
+            program,
+            plan,
+            result_only,
+            declared: DeclaredPlaces::new(program, plan),
+            written: WrittenTypes::new(program),
+            closure_reach: ClosureReach::new(plan),
             function_types: FunctionTypes::Inferred,
             loop_parameters: Vec::new(),
             open_functions: FxHashMap::default(),
-        };
-        search.definition(value);
-        search.open_functions
+        }
+    }
+
+    pub(super) fn open_functions_in(
+        mut self,
+        value: &TypedExpr,
+    ) -> FxHashMap<Span, OpenInstantiation> {
+        self.definition(value);
+        self.open_functions
     }
 
     fn definition(&mut self, value: &TypedExpr) {
         if let TypedExprKind::Fn(lambda) = &value.kind
-            && !FunctionValues::new(self.callees.plan()).arise_in(lambda)
+            && !FunctionValues::new(self.plan).arise_in(lambda)
         {
             self.function_types = FunctionTypes::Spelled;
         }
         match &value.kind {
             TypedExprKind::Fn(lambda) => {
-                let parameters = self.written().of_declared_parameters(lambda);
+                let parameters = self.written.of_declared_parameters(lambda);
                 self.lambda(lambda, parameters, Self::result_of(value));
             }
             _ => self.expr(value, Place::Stated),
@@ -68,7 +85,7 @@ impl<'a> TypeArgumentSearch<'a> {
             }
             TypedExprKind::Leaf(_) => {}
             TypedExprKind::Fn(lambda) => {
-                let parameters = self.written().of_closure_parameters(lambda);
+                let parameters = self.written.of_closure_parameters(lambda);
                 self.lambda(lambda, parameters, place);
             }
             TypedExprKind::Control(control) => self.control(control, place),
@@ -80,7 +97,7 @@ impl<'a> TypeArgumentSearch<'a> {
     fn parts(&mut self, expr: &TypedExpr, place: Place) {
         match &expr.kind {
             TypedExprKind::Variant(binding, payloads, order) => {
-                let declared = DeclaredPayloads::of_variant(self.callees.program(), *binding);
+                let declared = DeclaredPayloads::of_variant(self.program, *binding);
                 self.payloads(&declared, &order.in_field_order(payloads));
             }
             TypedExprKind::Borrow(_, value) => {
@@ -107,7 +124,7 @@ impl<'a> TypeArgumentSearch<'a> {
     }
 
     fn function(&mut self, function: BindingId, expr: &TypedExpr, place: Place) {
-        let Some(parameters) = self.callees.result_only().get(function) else {
+        let Some(parameters) = self.result_only.get(function) else {
             return;
         };
         let states = match place {
@@ -117,7 +134,8 @@ impl<'a> TypeArgumentSearch<'a> {
             Place::Open => false,
         };
         if !states {
-            self.open_functions.insert(expr.span, self.function_types);
+            let open = OpenInstantiation::new(parameters.clone(), self.function_types);
+            self.open_functions.insert(expr.span, open);
         }
     }
 
@@ -129,7 +147,7 @@ impl<'a> TypeArgumentSearch<'a> {
     }
 
     fn behind_a_borrow(&self, value: &TypedExpr, place: Place) -> Place {
-        let types = self.callees.program().declarations.types();
+        let types = self.program.declarations.types();
         place.behind_a_borrow_of(&value.ty, types.rust_types())
     }
 
@@ -137,7 +155,7 @@ impl<'a> TypeArgumentSearch<'a> {
         match &call.callee.kind {
             TypedExprKind::Leaf(_) => self.expr(call.callee, place),
             TypedExprKind::Fn(closure) => {
-                let parameters = self.written().of_called_literal(call.callee, closure);
+                let parameters = self.written.of_called_literal(call.callee, closure);
                 self.lambda(closure, parameters, Place::Open);
             }
             _ => self.expr(call.callee, Place::Open),
@@ -170,7 +188,7 @@ impl<'a> TypeArgumentSearch<'a> {
                 self.expr(otherwise, place);
             }
             TypedControl::Match(matched) => {
-                let function_types = if self.closure_reach().misses_the_parts_of(matched) {
+                let function_types = if self.closure_reach.misses_the_parts_of(matched) {
                     FunctionTypes::Spelled
                 } else {
                     self.function_types
@@ -201,7 +219,7 @@ impl<'a> TypeArgumentSearch<'a> {
         let place = self.declared.of_let(binder, value);
         let spells = place == Place::Open
             && value.holds_written_type()
-            && self.closure_reach().misses(binder.binding, later);
+            && self.closure_reach.misses(binder.binding, later);
         let function_types = if spells {
             FunctionTypes::Spelled
         } else {
@@ -225,14 +243,6 @@ impl<'a> TypeArgumentSearch<'a> {
         self.function_types = outer;
     }
 
-    fn written(&self) -> WrittenTypes<'a> {
-        WrittenTypes::new(self.callees.program())
-    }
-
-    fn closure_reach(&self) -> ClosureReach<'a> {
-        ClosureReach::new(self.callees.plan())
-    }
-
     fn structure(&mut self, structure: &TypedStructExpr) {
         match structure {
             TypedStructExpr::New(binding, fields) => self.fields(*binding, fields),
@@ -245,7 +255,7 @@ impl<'a> TypeArgumentSearch<'a> {
     }
 
     fn fields(&mut self, structure: BindingId, fields: &[(FieldLabel, TypedExpr)]) {
-        let declared = DeclaredPayloads::of_struct(self.callees.program(), structure, fields);
+        let declared = DeclaredPayloads::of_struct(self.program, structure, fields);
         let values: Vec<&TypedExpr> = fields.iter().map(|(_, value)| value).collect();
         self.payloads(&declared, &values);
     }
@@ -260,7 +270,7 @@ impl<'a> TypeArgumentSearch<'a> {
 #[cfg(test)]
 mod tests {
     use super::TypeArgumentSearch;
-    use crate::emit::generic_callees::GenericCallees;
+    use crate::emit::result_only_functions::ResultOnlyFunctions;
     use crate::emit::test_program::TestProgram;
 
     struct SearchFixture {
@@ -310,9 +320,11 @@ mod tests {
 
         fn writes_an_argument(&self, function: &str) -> bool {
             let plan = self.program.plan();
-            let callees = GenericCallees::new(self.program.program(), &plan);
+            let program = self.program.program();
+            let result_only = ResultOnlyFunctions::of(program, &plan);
+            let search = TypeArgumentSearch::new(program, &plan, &result_only);
             let closure = self.program.last_let_value(function);
-            !TypeArgumentSearch::open_functions_in(&callees, closure).is_empty()
+            !search.open_functions_in(closure).is_empty()
         }
 
         fn assert_only_a_boxed_trait_leaves_types_out(&self, place: &str) {

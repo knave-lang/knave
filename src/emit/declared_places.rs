@@ -2,26 +2,29 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::coerced_parameters::CoercedParameters;
-use super::generic_callees::GenericCallees;
 use super::let_binder::LetBinder;
 use super::place::Place;
+use super::plan::EmitPlan;
 use super::type_context::TypeContext;
 use super::written_types::WrittenTypes;
 use crate::core::{BindingId, FieldLabel};
 use crate::types::{
-    Type, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
+    Type, TypedBinder, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedProgram,
+    TypedStructExpr,
 };
 
 pub(super) struct DeclaredPlaces<'a> {
-    callees: &'a GenericCallees<'a>,
+    program: &'a TypedProgram,
+    plan: &'a EmitPlan<'a>,
     stated_locals: FxHashSet<BindingId>,
     closures: FxHashMap<BindingId, Vec<Place>>,
 }
 
 impl<'a> DeclaredPlaces<'a> {
-    pub(super) fn new(callees: &'a GenericCallees<'a>) -> Self {
+    pub(super) fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
         Self {
-            callees,
+            program,
+            plan,
             stated_locals: FxHashSet::default(),
             closures: FxHashMap::default(),
         }
@@ -46,7 +49,7 @@ impl<'a> DeclaredPlaces<'a> {
     }
 
     pub(super) fn of_let(&self, binder: &TypedBinder, value: &TypedExpr) -> Place {
-        let binders = LetBinder::new(self.callees.program(), self.callees.plan());
+        let binders = LetBinder::new(self.program, self.plan);
         match binders.context(binder, value) {
             TypeContext::Known if !binder.ty.holds_function() => self.written().of_type(&binder.ty),
             _ => Place::Open,
@@ -66,10 +69,9 @@ impl<'a> DeclaredPlaces<'a> {
     }
 
     fn is_declared_parameter(&self, callee: &TypedExpr, position: usize) -> bool {
-        let plan = self.callees.plan();
-        let definition = CalleeDefinitions::new(plan).of(callee);
+        let definition = CalleeDefinitions::new(self.plan).of(callee);
         matches!(definition, CalleeDefinition::Function)
-            && CoercedParameters::new(plan).declares_concrete_parameter(callee, position)
+            && CoercedParameters::new(self.plan).declares_concrete_parameter(callee, position)
     }
 
     pub(super) fn of_assigned(&self, target: &TypedExpr) -> Place {
@@ -91,14 +93,14 @@ impl<'a> DeclaredPlaces<'a> {
     }
 
     fn written(&self) -> WrittenTypes<'a> {
-        WrittenTypes::new(self.callees.program())
+        WrittenTypes::new(self.program)
     }
 
     fn declared_field(&self, owner: &Type, label: &FieldLabel) -> Option<&'a Type> {
         let Type::Named(binding, _) = owner.innermost_referent() else {
             return None;
         };
-        let structs = self.callees.program().declarations.types().structs();
+        let structs = self.program.declarations.types().structs();
         structs.get(*binding)?.field(&label.name)
     }
 }

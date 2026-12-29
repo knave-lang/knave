@@ -1,5 +1,5 @@
-use super::function_types::FunctionTypes;
 use super::generic_callees::GenericCallees;
+use super::open_instantiation::OpenInstantiation;
 use super::open_instantiations::OpenInstantiations;
 use super::open_literals::OpenLiterals;
 use super::slice_coercions::SliceCoercions;
@@ -25,7 +25,7 @@ impl<'a> ExpectedTypes<'a> {
         'c: 'a,
     {
         Self {
-            open_instantiations: OpenInstantiations::of(callees, item),
+            open_instantiations: OpenInstantiations::of(program, callees, item),
             open_literals: OpenLiterals::of(program, callees, item),
             slice_coercions: Some(SliceCoercions::of(program, callees.plan(), item)),
         }
@@ -39,7 +39,7 @@ impl<'a> ExpectedTypes<'a> {
         }
     }
 
-    pub(super) fn open_instantiation(&self, function: Span) -> Option<FunctionTypes> {
+    pub(super) fn open_instantiation(&self, function: Span) -> Option<&OpenInstantiation> {
         self.open_instantiations.of_function(function)
     }
 

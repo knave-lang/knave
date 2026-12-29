@@ -29,10 +29,6 @@ impl<'a> GenericCallees<'a> {
         self.plan
     }
 
-    pub(super) fn program(&self) -> &'a TypedProgram {
-        self.program
-    }
-
     pub(super) fn result_only(&self) -> &ResultOnlyFunctions {
         self.result_only
             .get_or_init(|| ResultOnlyFunctions::of(self.program, self.plan))

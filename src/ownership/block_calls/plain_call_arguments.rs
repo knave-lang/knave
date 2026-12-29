@@ -1,8 +1,6 @@
 use rustc_hash::FxHashSet;
 
 use super::conflicting_arguments::ConflictingArguments;
-use super::early_positions::EarlyPositions;
-use super::held_loans::HeldLoans;
 use crate::core::BindingId;
 use crate::types::{PassedCall, TypedExprKind, TypedLeaf};
 
@@ -21,28 +19,13 @@ impl<'a> PlainCallArguments<'a> {
         }
     }
 
-    pub(super) fn bound_early(&self, held: &HeldLoans) -> EarlyPositions {
-        let taken = self.taken_beside_a_loan();
-        let last = (taken.last().copied()).max(self.conflicts.last_behind_a_loan());
-        let in_order = Self::up_to(last, self.conflicts.movable_beside(&taken));
-        if self.conflicts.break_a_held_loan(&in_order, held) {
-            EarlyPositions::new(taken.clone(), taken)
-        } else {
-            EarlyPositions::new(taken, in_order)
-        }
-    }
-
-    fn taken_beside_a_loan(&self) -> Vec<usize> {
-        let taken = (0..self.call.arguments.len())
-            .filter(|position| !self.conflicts.takes_mutably(*position));
-        Self::up_to(self.last_beside_a_loan(), taken)
-    }
-
-    fn up_to(last: Option<usize>, positions: impl Iterator<Item = usize>) -> Vec<usize> {
-        let Some(last) = last else {
+    pub(super) fn bound_early(&self) -> Vec<usize> {
+        let Some(last) = self.last_beside_a_loan() else {
             return Vec::new();
         };
-        positions.take_while(|position| *position <= last).collect()
+        (0..=last)
+            .filter(|position| !self.conflicts.takes_mutably(*position))
+            .collect()
     }
 
     fn last_beside_a_loan(&self) -> Option<usize> {

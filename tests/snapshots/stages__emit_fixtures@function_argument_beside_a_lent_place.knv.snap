@@ -3,29 +3,6 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/emit/function_argument_beside_a_lent_place.knv
 ---
-fn grown(xs: &mut Vec<i64>, x: i64) -> &mut Vec<i64> {
-    xs.push(x);
-    xs
-}
-
-fn view<'a>(ys: &mut Vec<i64>, shorten: impl FnOnce(&'a str) -> &'a str, xs: &mut [i64]) -> i64 {
-    ys.push(crate::rt::length(shorten(" abc ").len()));
-    crate::rt::length(xs.len())
-}
-
-fn name_stays_in_the_call() -> i64 {
-    let mut xs: Vec<i64> = vec![1_i64];
-    let mut ys: Vec<i64> = vec![1_i64, 2_i64];
-    {
-        let call_argument_2 = grown(&mut xs, crate::rt::length(ys.len()));
-        view(
-            &mut ys,
-            |argument_0: &str| argument_0.trim(),
-            call_argument_2,
-        )
-    }
-}
-
 fn fill(xs: &mut Vec<i64>, change: Option<fn(i64) -> i64>, x: i64) -> i64 {
     xs.push(match change {
         Some(f) => f(x),
@@ -100,16 +77,11 @@ fn bump(xs: &mut Vec<i64>) -> i64 {
     crate::rt::length(xs.len())
 }
 
-fn view_count(ys: &mut Vec<i64>, change: impl FnOnce(i64) -> i64, xs: &mut [i64]) -> i64 {
-    ys.push(change(1));
-    crate::rt::length(xs.len())
-}
-
-fn pass_on(s: &mut Vec<i64>, xs: &mut Vec<i64>) -> i64 {
+fn pass_on(s: &mut Vec<i64>) -> i64 {
     {
-        let call_argument_1 = |x: i64| x + 1;
-        let call_argument_2 = grown(xs, bump(s));
-        view_count(s, call_argument_1, call_argument_2)
+        let call_argument_1: Option<fn(i64) -> i64> = Some(inc);
+        let call_argument_2 = bump(s);
+        fill(s, call_argument_1, call_argument_2)
     }
 }
 
@@ -158,14 +130,12 @@ fn trait_calls() -> i64 {
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    println!("{}", name_stays_in_the_call());
     println!("{}", value_gets_its_type());
     println!("{}", two_functions_settle_one_type());
     println!("{}", local_holds_the_function());
     println!("{}", type_parameter_takes_the_closure(2));
     let mut s: Vec<i64> = vec![1_i64];
-    let mut xs: Vec<i64> = vec![2_i64];
-    println!("{}", pass_on(&mut s, &mut xs));
+    println!("{}", pass_on(&mut s));
     println!("{}", calls_a_changing_closure());
     println!("{}", trait_calls())
 }
@@ -364,4 +334,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_argument_beside_a_lent_place.knv"]; const ENCODED: &'static str = r"'$#(*#)-'##01#)0###(2#)&'$#(*#*&'$&$%#($'&#(*#3-'##BI$#36'##J$Q$#3>'##BR$#35'##0Y$#30###(Z$#3&'$#:<#4+'##(C$#4&'$&$%#2$'&#D$I$#95'##?J$#90'$#D$I$#:5'##K$P$#:7'##?Q$#:0'%#BG$#=.'##H$O$#=5'##C%E%#=C$'##Q$L%#=>'##BM%#=-'$#,0#;''$#07#;-'$#0T$#<-'&*()#;&'$.$%#8$'&#(*#F$-'##6<#G$4'$#78#G$F$'##9:#G$H$'##7;#G$E$'$#45#G$R$'$&0)#G$-##&(*#F$&'$#:<#H$+'##(C$#H$&'$)$%#E$$'&#D$I$#M$5'##?J$#M$0'%#H%I%#O$>'##L%M%#O$@$##H%M%#O$;'##_$M%#O$3'##Z$N%#O$-'$#T$V$#P$2'##B]$#P$-'$#,0#N$''##18#N$-'$'()#N$&'$*$%#L$$'&#()#T$5'##,-#T$7$##(-#T$2'$%$%#T$$'&#(*#]$-'##01#]$3'##F$M$#]$:'##4T$#]$5$##0T$#]$0###(U$#]$&'$#:<#^$+'##(C$#^$&'$&$%#\$$'&#D$I$#C%5'##?J$#C%0'%#G$J$#E%7'##U$V$#E%F$'##Y$Z$#E%H$$##U$Z$#E%C$'##L$Z$#E%;'##B[$#E%2'$#T$V$#F%7'##B]$#F%2'$#,5#D%''##6=#D%2'$'()#D%&'$*$%#b$$'&#(*#N%-'##01#N%0###(2#N%&'$#:<#O%+'##(C$#O%&'$&$%#M%$'&#D$I$#T%5'##?J$#T%0'$#?@#U%F$'##C$D$#U%H$$##?D$#U%C$'##6D$#U%5'$#J$L$#W%4'##8S$#W%/'##V$W$#W%8###8W$#W%,'$#,/#W%;'%#,3#W%?'$'5)#W%('%#_$F%#X%<'##Z$G%#X%6'$#T$V$#X%J$'##B]$#X%E$'$#,0#X%''##18#X%-'$'()#X%&'%#G$M$#Y%<'##BN$#Y%6'$#T$V$#Y%I$'##B]$#Y%D$'$#,0#Y%''##18#Y%-'$'()#Y%&'$5$%#S%$'&#D$I$#^%5'##?J$#^%0'%#P$Q$#`%D$'##T$X$#`%F$$##P$X$#`%A'##G$X$#`%3'##BY$#`%-'$#T$V$#a%2'##B]$#a%-'$#,0#_%''##18#_%-'$'()#_%&'$*$%#]%$'&#(*#F&-'##01#F&0###(2#F&&'$#:<#G&+'##(C$#G&&'$&$%#E&$'&#(*#P&-'##06#P&1'##78#P&8'##09#P&0###(:#P&&'$#:<#Q&+'##(C$#Q&&'$&$%#O&$''#K$L$#Y&>'##O$P$#Y&@$##K$P$#Y&;'##BP$#Y&3'$#BG$#Z&4'##H$J$#Z&;'##L$P$#Z&?'##Q$R$#Z&E$'##L$S$#Z&>'##BT$#Z&3'$#,6#X&''##78#X&3'$'()#X&&'$)$%#W&$'&#=>#_&3'%#,1#D'0'##49#D'9'##<B#D'@'##C$D$#D'G$'##<E$#D'?$##4E$#D'6'##H$I$#D'J$$##4I$#D'6###,I$#D'*'$#,1#E'*'$&6)#a&('%#BC$#F','$#P$Q$#F'9'##T$U$#F';$##P$U$#F'6'##G$U$#F'.'$#BE$#F'@'##F$G$#F'E$'##N$Q$#F'G$'##S$T$#F'K$'##BU$#F'?'$#,/#F'''$(()#F'&'$/$%#^&$'&#D$I$#b'5'##?J$#b'0'%#T$V$#C(9'##B]$#C(4'%#07#C(,'$#0T$#C(/'&*()#C(&'&#Q$S$#E(>'##?Z$#E(9'##0[$#E(0'%#T$V$#F(1'##B]$#F(,'%#07#D(,'$#0T$#E(C$'&-()#D(&'%#C%D%#H(>'##G%H%#H(@$##C%H%#H(;'##Z$H%#H(3'##\%^%#H(I$'##J%E&#H(D$###Y$F&#H(-'$#T$V$#I(2'##B]$#I(-'$#9@#G(-'$'()#G(&'$=$%#a'$'(#7M$#L(0'##7O$#L(/'##(P$#L(&'$#7J$#M(0'##7L$#M(/'##(M$#M(&'$#7T$#N(0'##7V$#N(/'##(W$#N(&'$#7O$#O(0'##7Q$#O(/'##(R$#O(&'$#7W$#P(0'##X$Y$#P(R$'##7Z$#P(/'##([$#P(&'$#C$H$#Q(4'##>I$#Q(/'$#D$I$#R(5'##?J$#R(0'$#7>#S(0'##?E$#S(9'##G$N$#S(A'##7O$#S(/'##(P$#S(&'$#7O$#T(0'##7Q$#T(/'##(R$#T(&'$#7B#U(0'##7D$#U(/'##(E$#U(&'$0$%#K($',#,0#W'/'##H$O$#W'8'##P$W$#W'@'##H$X$#W'7'##6_$#W'2###,`$#W'('$#,-#X'('$&()#V'&'&#=A#['/'$#04#\'='##:;#\'A'##<=#\'C$'##:>#\'@###0?#\'6'$&,-#['('$#,-#]'('$)()#Z'&"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_argument_beside_a_lent_place.knv"]; const ENCODED: &'static str = r"'$#(*#+-'##6<#,4'$#78#,F$'##9:#,H$'##7;#,E$'$#45#,R$'$&0)#,-##&(*#+&'$#:<#-+'##(C$#-&'$)$%#*$'&#D$I$#25'##?J$#20'%#H%I%#4>'##L%M%#4@$##H%M%#4;'##_$M%#43'##Z$N%#4-'$#T$V$#52'##B]$#5-'$#,0#3''##18#3-'$'()#3&'$*$%#1$'&#()#95'##,-#97$##(-#92'$%$%#9$'&#(*#B-'##01#B3'##F$M$#B:'##4T$#B5$##0T$#B0###(U$#B&'$#:<#C$+'##(C$#C$&'$&$%#A$'&#D$I$#H$5'##?J$#H$0'%#G$J$#J$7'##U$V$#J$F$'##Y$Z$#J$H$$##U$Z$#J$C$'##L$Z$#J$;'##B[$#J$2'$#T$V$#K$7'##B]$#K$2'$#,5#I$''##6=#I$2'$'()#I$&'$*$%#G$$'&#(*#S$-'##01#S$0###(2#S$&'$#:<#T$+'##(C$#T$&'$&$%#R$$'&#D$I$#Y$5'##?J$#Y$0'$#?@#Z$F$'##C$D$#Z$H$$##?D$#Z$C$'##6D$#Z$5'$#J$L$#\$4'##8S$#\$/'##V$W$#\$8###8W$#\$,'$#,/#\$;'%#,3#\$?'$'5)#\$('%#_$F%#]$<'##Z$G%#]$6'$#T$V$#]$J$'##B]$#]$E$'$#,0#]$''##18#]$-'$'()#]$&'%#G$M$#^$<'##BN$#^$6'$#T$V$#^$I$'##B]$#^$D$'$#,0#^$''##18#^$-'$'()#^$&'$5$%#X$$'&#D$I$#C%5'##?J$#C%0'%#P$Q$#E%D$'##T$X$#E%F$$##P$X$#E%A'##G$X$#E%3'##BY$#E%-'$#T$V$#F%2'##B]$#F%-'$#,0#D%''##18#D%-'$'()#D%&'$*$%#b$$'&#(*#K%-'##01#K%0###(2#K%&'$#:<#L%+'##(C$#L%&'$&$%#J%$''#_$b$#R%5'##Z$C%#R%/'$#BF$#R%;'##G$H$#R%A'##BI$#R%:'$#,0#R%''##12#R%-'$'()#R%&'$)$%#Q%$'&#=>#W%3'%#,1#\%0'##49#\%9'##<B#\%@'##C$D$#\%G$'##<E$#\%?$##4E$#\%6'##H$I$#\%J$$##4I$#\%6###,I$#\%*'$#,1#]%*'$&6)#Y%('%#BC$#^%,'$#P$Q$#^%9'##T$U$#^%;$##P$U$#^%6'##G$U$#^%.'$#BE$#^%@'##F$G$#^%E$'##N$Q$#^%G$'##S$T$#^%K$'##BU$#^%?'$#,/#^%''$(()#^%&'$/$%#V%$'&#D$I$#Z&5'##?J$#Z&0'%#T$V$#[&9'##B]$#[&4'%#07#[&,'$#0T$#[&/'&*()#[&&'&#Q$S$#]&>'##?Z$#]&9'##0[$#]&0'%#T$V$#^&1'##B]$#^&,'%#07#\&,'$#0T$#]&C$'&-()#\&&'%#C%D%#`&>'##G%H%#`&@$##C%H%#`&;'##Z$H%#`&3'##\%^%#`&I$'##J%E&#`&D$###Y$F&#`&-'$#T$V$#a&2'##B]$#a&-'$#9@#_&-'$'()#_&&'$=$%#Y&$'(#7J$#D'0'##7L$#D'/'##(M$#D'&'$#7T$#E'0'##7V$#E'/'##(W$#E'&'$#7O$#F'0'##7Q$#F'/'##(R$#F'&'$#7W$#G'0'##X$Y$#G'R$'##7Z$#G'/'##([$#G'&'$#C$H$#H'4'##>I$#H'/'$#7>#I'0'##?E$#I'9'##7F$#I'/'##(G$#I'&'$#7O$#J'0'##7Q$#J'/'##(R$#J'&'$#7B#K'0'##7D$#K'/'##(E$#K'&'$.$%#C'$',#,0#O&/'##H$O$#O&8'##P$W$#O&@'##H$X$#O&7'##6_$#O&2###,`$#O&('$#,-#P&('$&()#N&&'&#=A#S&/'$#04#T&='##:;#T&A'##<=#T&C$'##:>#T&@###0?#T&6'$&,-#S&('$#,-#U&('$)()#R&&"; }

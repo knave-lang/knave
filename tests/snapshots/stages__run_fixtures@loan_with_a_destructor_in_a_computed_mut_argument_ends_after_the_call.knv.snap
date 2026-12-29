@@ -46,8 +46,8 @@ grown9
 call
 end of a count9
 a later argument changes a place that no temporary borrows17
-grown1
 size
+grown1
 call
 a later argument reads a local that an earlier one passes27
 size

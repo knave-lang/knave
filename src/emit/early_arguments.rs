@@ -26,7 +26,7 @@ impl EarlyArguments {
         let Some(last_conflict) = conflicts.last_behind_a_loan() else {
             return Self::none();
         };
-        let movable: Vec<usize> = conflicts.movable_beside(&[]).collect();
+        let movable: Vec<usize> = conflicts.movable().collect();
         let conflicting = Self::up_to(last_conflict, movable.clone());
         if LendingArguments::new(program, call).need_a_match(&conflicting, &movable) {
             Self::new(movable, ArgumentScope::Match)

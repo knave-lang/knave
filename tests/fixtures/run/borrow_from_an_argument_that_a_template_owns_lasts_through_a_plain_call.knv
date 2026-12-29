@@ -1,0 +1,25 @@
+(type numbers (fn (int) (vec int)))
+
+(defn numbers (n) (vec n 2))
+
+(def lent
+  (rust "{0}.as_mut()"
+    (fn ((vec int)) (mut (vec int)))))
+
+(type fill-both!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill-both! (xs ys n)
+  (push! xs 1)
+  (push! ys 1)
+  (+ (len ys) n))
+
+(defn main ()
+  (local ys (vec 1 2))
+  (println (fill-both! (mut ys)
+                       (lent (numbers 1))
+                       (len ys)))
+  (println (fill-both! (lent (numbers 1))
+                       (mut ys)
+                       (len ys))))

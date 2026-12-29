@@ -1,6 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/mut_argument_computed_from_a_place_lent_before_a_function_by_name.knv
----
-5

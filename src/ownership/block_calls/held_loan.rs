@@ -1,5 +1,4 @@
 use super::used_place::UsedPlace;
-use crate::core::ReferenceKind;
 use crate::types::TypedExpr;
 
 pub(super) struct HeldLoan<'e> {
@@ -8,10 +7,10 @@ pub(super) struct HeldLoan<'e> {
 }
 
 impl<'e> HeldLoan<'e> {
-    pub(super) fn new(place: UsedPlace<'e>, kind: ReferenceKind) -> Self {
+    pub(super) fn started_before_the_call(place: UsedPlace<'e>) -> Self {
         Self {
             place,
-            allows_reads: kind == ReferenceKind::Shared,
+            allows_reads: false,
         }
     }
 

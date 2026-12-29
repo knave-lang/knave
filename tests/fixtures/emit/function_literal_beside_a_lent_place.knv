@@ -1,0 +1,18 @@
+(type fill!
+  (fn ((mut (vec int)) (fn (int) int) int)
+    int))
+
+(defn fill! (xs change x)
+  (push! xs (change x))
+  (len xs))
+
+(type literal-is-bound! (fn () int))
+
+(defn literal-is-bound! ()
+  (local xs (vec 1))
+  (fill! (mut xs)
+         (fn (x) (+ x 1))
+         (len xs)))
+
+(defn main ()
+  (println (literal-is-bound!)))

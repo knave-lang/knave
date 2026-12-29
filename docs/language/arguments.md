@@ -216,23 +216,15 @@ A call that mutably borrows a variable evaluates its other arguments first.
 
 A borrow has no side effect, so the observable order stays the same.
 
-A computed `mut` argument runs before the call too when a later argument does: `(f! (mut ys) (grown! (mut xs) 1) (size ys))` runs `grown!` before `size`.
-
-So does one that uses a place that an earlier argument lends as `mut`, as in `(f! (mut ys) (grown! (mut xs) (len ys)))`.
-
-It stays in the call when a later argument that runs before the call uses a place that its result borrows.
-
-It also stays there when an argument holds what the last [`match` case](#call-sites) names, so that its drop keeps its place: `(f! (mut ys) (grown! (mut xs) (id-of (ref (make "a")))) (size ys))` runs `size` before `grown!`.
+A computed `mut` argument of a function or closure call stays in the call, so a later argument that runs before the call runs before it too: `(f! (mut ys) (grown! (mut xs) 1) (size ys))` runs `size` before `grown!`.
 
 In a function or closure call, an argument that is not `mut` gets a `let` in three cases, together with each such argument before it:
 
 - A later argument that is not `mut`, or the argument itself, uses the place that a `mut` argument lends, as in `(fill! (mut xs) (fn (x) (+ x 1)) (len xs))`.
-- A later argument changes a `mut` parameter that the call passes on, as in `(view-count! s (fn (x) (+ x 1)) (grown! xs (bump! s)))`.
+- A later argument changes a `mut` parameter that the call passes on, as in `(fill! s (some inc) (bump! s))`.
 - A later argument, or the argument itself, uses the closure that is called, and the closure changes what it captures, as in `(add! 1 (fn (x) (+ x 1)) (add! 2 inc 3))`.
 
-Otherwise, an argument that names or writes a function stays in the call, because a `let` would lose its type: `(view! (mut ys) trim (grown! (mut xs) (len ys)))` emits `let call_argument_2 = ..;` before `view(&mut ys, |argument_0: &str| argument_0.trim(), call_argument_2)`.
-
-A trait method call always keeps such an argument.
+A trait method call keeps an argument that names or writes a function in the call, because a `let` would lose its type.
 
 A `do` or a sure `match` that ends in such a function first runs its other forms, in a block that drops their locals: `(see! xs (do (println (len xs)) trim) (len xs))` starts with `{ println!(..); }`.
 

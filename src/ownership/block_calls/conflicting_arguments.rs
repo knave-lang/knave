@@ -1,8 +1,7 @@
 use super::held_loan::HeldLoan;
-use super::held_loans::HeldLoans;
 use super::receiver_loan::ReceiverLoan;
 use super::used_place::UsedPlace;
-use crate::core::{BindingId, ReferenceKind};
+use crate::core::BindingId;
 use crate::ownership::ChangedLocals;
 use crate::types::{
     ChangedRoot, PassedCall, Type, TypedArgument, TypedExpr, WrittenBorrows, WrittenFunction,
@@ -54,20 +53,8 @@ impl<'a> ConflictingArguments<'a> {
         (0..self.arguments.len()).rfind(|position| self.breaks_an_earlier_loan(*position, &loans))
     }
 
-    pub fn movable_beside(&self, already_bound: &[usize]) -> impl Iterator<Item = usize> {
-        (0..self.arguments.len()).filter(|position| {
-            already_bound.contains(position) || !self.stays_in_the_call(*position)
-        })
-    }
-
-    pub(super) fn break_a_held_loan(&self, early: &[usize], held: &HeldLoans) -> bool {
-        (early.iter().enumerate())
-            .filter(|(_, computed)| self.takes_mutably(**computed))
-            .any(|(order, computed)| {
-                let computed = &self.arguments[*computed].value;
-                (early[order + 1..].iter())
-                    .any(|later| held.are_broken(computed, &self.arguments[*later].value))
-            })
+    pub fn movable(&self) -> impl Iterator<Item = usize> {
+        (0..self.arguments.len()).filter(|position| !self.stays_in_the_call(*position))
     }
 
     pub fn takes_mutably(&self, position: usize) -> bool {
@@ -105,7 +92,7 @@ impl<'a> ConflictingArguments<'a> {
         Some(if self.is_started_by_the_call(position) {
             HeldLoan::started_by_the_call(place)
         } else {
-            HeldLoan::new(place, ReferenceKind::Mutable)
+            HeldLoan::started_before_the_call(place)
         })
     }
 

@@ -1,33 +1,33 @@
 ---
 source: tests/stages.rs
 expression: report
-input_file: tests/fixtures/run/computed_mut_argument_runs_before_a_later_argument.knv
+input_file: tests/fixtures/run/computed_mut_argument_runs_after_a_later_argument.knv
 ---
-grow
 read
+grow
 fill
 2
+read
+read
 grow
-read
-read
 fill
 6
+read
+read
 grow by a size
-read
-read
 fill
 7
+read
+read
 grow
-read
-read
 fill
 8
-grow
 read
+grow
 fill
 6
-grow
 read
+grow
 fill
 11
 13

@@ -1,28 +1,8 @@
 ---
 source: tests/stages.rs
 expression: report
-input_file: tests/fixtures/emit/function_literal_beside_a_computed_argument.knv
+input_file: tests/fixtures/emit/function_literal_beside_a_lent_place.knv
 ---
-fn grown(xs: &mut Vec<i64>, x: i64) -> &mut Vec<i64> {
-    xs.push(x);
-    xs
-}
-
-fn fill_both(xs: &mut Vec<i64>, mut change: impl FnMut(i64) -> i64, ys: &mut Vec<i64>) -> i64 {
-    xs.push(change(1));
-    ys.push(change(2));
-    crate::rt::length(xs.len())
-}
-
-fn literal_stays_in_the_call() -> i64 {
-    let mut xs: Vec<i64> = vec![1_i64];
-    let mut ys: Vec<i64> = vec![1_i64, 2_i64];
-    {
-        let call_argument_2 = grown(&mut ys, crate::rt::length(xs.len()));
-        fill_both(&mut xs, |x: i64| x + 1, call_argument_2)
-    }
-}
-
 fn fill(xs: &mut Vec<i64>, change: impl FnOnce(i64) -> i64, x: i64) -> i64 {
     xs.push(change(x));
     crate::rt::length(xs.len())
@@ -40,7 +20,6 @@ fn literal_is_bound() -> i64 {
 fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
-    println!("{}", literal_stays_in_the_call());
     println!("{}", literal_is_bound())
 }
 
@@ -219,4 +198,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_literal_beside_a_computed_argument.knv"]; const ENCODED: &'static str = r"'$#(*#)-'##01#)0###(2#)&'$#(*#*&'$&$%#($'&#(*#3-'##06#31'##78#38'##09#30###(:#3&'$#(*#4-'##06#41'##78#48'##09#40###(:#4&'$#:<#5+'##(C$#5&'$'$%#2$'&#D$I$#:5'##?J$#:0'$#D$I$#;5'##K$P$#;7'##?Q$#;0'%#BG$#>3'##H$O$#>:'##C%E%#>H$'##Q$L%#>C$'##BM%#>2'$#,5#<''##6=#<2'##H$I$#=='##L$M$#=?$##H$M$#=:'##?M$#=2'$&()#<&'$*$%#9$'&#(*#E$-'##06#E$1'##78#E$8'##09#E$0###(:#E$&'$#:<#F$+'##(C$#F$&'$&$%#D$$'&#D$I$#K$5'##?J$#K$0'%#K$L$#M$8'##O$P$#M$:$##K$P$#M$5'##BP$#M$-'$#T$V$#N$2'##B]$#N$-'$#,0#L$''##18#L$-'$'()#L$&'$*$%#J$$'(#7P$#Q$0'##7R$#Q$/'##(S$#Q$&'$#7G$#R$0'##7I$#R$/'##(J$#R$&'$($%#P$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_literal_beside_a_lent_place.knv"]; const ENCODED: &'static str = r"'$#(*#)-'##06#)1'##78#)8'##09#)0###(:#)&'$#:<#*+'##(C$#*&'$&$%#($'&#D$I$#/5'##?J$#/0'%#K$L$#18'##O$P$#1:$##K$P$#15'##BP$#1-'$#T$V$#22'##B]$#2-'$#,0#0''##18#0-'$'()#0&'$*$%#.$'(#7G$#50'##7I$#5/'##(J$#5&'$'$%#4$"; }

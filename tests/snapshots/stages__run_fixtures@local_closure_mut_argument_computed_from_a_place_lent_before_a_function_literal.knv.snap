@@ -1,8 +1,0 @@
----
-source: tests/stages.rs
-expression: report
-input_file: tests/fixtures/run/local_closure_mut_argument_computed_from_a_place_lent_before_a_function_literal.knv
----
-6
-2
-3

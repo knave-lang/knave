@@ -94,15 +94,6 @@
          (grown! (mut (:right s)) 1)
          (len (:left s))))
 
-(type same-field!
-  (fn ((mut shelf)) int))
-
-(defn same-field! (s)
-  (fill! (mut (:left s))
-         (grown! (mut (:right s))
-                 (len (:left s)))
-         2))
-
 (type other-field-read!
   (fn ((mut shelf) (mut (vec int))) int))
 
@@ -125,5 +116,4 @@
   (println (trait-call! (ref t) (mut s)))
   (println (later-read! (mut s)))
   (local xs (vec 1))
-  (println (other-field-read! (mut s) (mut xs)))
-  (println (same-field! (mut s))))
+  (println (other-field-read! (mut s) (mut xs))))

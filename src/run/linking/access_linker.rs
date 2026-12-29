@@ -4,7 +4,7 @@ use crate::diagnostic::Diagnostic;
 use crate::run::node::{Access, Assignment, Node, Store};
 use crate::run::problems::UninterpretedForm;
 use crate::source::Span;
-use crate::types::{Borrow, Type, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind};
+use crate::types::{Borrow, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind};
 
 pub struct AccessLinker<'l> {
     expressions: &'l mut dyn ExpressionLinking,
@@ -18,7 +18,7 @@ impl<'l> AccessLinker<'l> {
     pub fn link(&mut self, expr: &TypedExpr) -> Result<Node, Diagnostic> {
         match &expr.kind {
             TypedExprKind::Borrow(kind, value) => self.borrowed(*kind, value),
-            TypedExprKind::Deref(value) => self.dereferenced(value, &expr.ty),
+            TypedExprKind::Deref(value) => self.dereferenced(value),
             TypedExprKind::Assign(assignment) => self.assignment(assignment, expr.span),
             TypedExprKind::Assoc(..) => {
                 Err((self.expressions).refused(UninterpretedForm::MAP_UPDATE, expr.span))
@@ -47,12 +47,9 @@ impl<'l> AccessLinker<'l> {
         })
     }
 
-    fn dereferenced(&mut self, value: &TypedExpr, ty: &Type) -> Result<Node, Diagnostic> {
-        let value = self.expressions.link(value)?;
-        Ok(match ty {
-            Type::Mut(..) => value,
-            _ => Node::Access(Access::Read(Box::new(value))),
-        })
+    fn dereferenced(&mut self, value: &TypedExpr) -> Result<Node, Diagnostic> {
+        let value = Box::new(self.expressions.link(value)?);
+        Ok(Node::Access(Access::Read(value)))
     }
 
     fn assignment(&mut self, assignment: &TypedAssignment, span: Span) -> Result<Node, Diagnostic> {

@@ -177,8 +177,6 @@ impl<'l, 'p> BodyLinker<'l, 'p> {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr),
             TypedExprKind::Fn(lambda) => self.closure(lambda, &expr.ty),
             TypedExprKind::Call(callee, arguments) => self.call((callee, arguments), expr.span),
-            TypedExprKind::Control(control) => self.control(control, Position::Inner),
-            TypedExprKind::Infer(value) => self.link(value),
             _ => self.operation(expr),
         }
     }

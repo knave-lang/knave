@@ -26,6 +26,11 @@ impl<'a> DeclaredTraits<'a> {
         })
     }
 
+    pub(in crate::types) fn has_destructor(&self, head: BindingId) -> bool {
+        (self.traits.rust_paths.destructors().iter())
+            .any(|dropping| self.written_impl(*dropping, head).is_some())
+    }
+
     pub(in crate::types) fn definition(&self, trait_binding: BindingId) -> Option<&'a TypedTrait> {
         self.traits
             .definitions

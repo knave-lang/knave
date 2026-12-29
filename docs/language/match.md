@@ -113,6 +113,8 @@ An argument copies the function only when one of these callees writes a `fn` typ
 - a closure called where it stands, through a type on its parameter
 - `recur`, through the written type of the parameter or the `loop` name
 
+A type on a parameter counts in place of the signature, so with `(type act (fn ((fn (int) int)) int))` and `(defn act ((f _)) (f 3))`, `(act key)` is `L0401`.
+
 An alias such as `(let (f act) (f key))`, a closure that a `let` without a type binds, a branch `((if flag act other) key)`, a name that a pattern binds and the result of a call write no type, also when a function with a signature stands behind them. An argument to them is `L0401`.
 
 So `(let ((f _) act) (f key))` and `(let ((f (fn ((fn (int) int)) _)) act) (f key))` are `L0401`, and `(let ((f (fn ((fn (int) int)) int)) act) (f key))` copies the function.
@@ -125,7 +127,9 @@ The type of a parameter also reaches the name that a closure argument returns, a
 
 Where definitions call each other or themselves, a type on a parameter reaches only a name that is itself the argument. There, a name that a closure argument returns is `L0401` unless the called definition has a signature. `(deref key)` in the closure repairs it.
 
-`set!` of a local or a field to the name and `push!` of the name are `L0401` too, also where the local, the field or the items have a written `fn` type. `(deref key)` repairs them.
+`set!` of a local or a field to the name and `push!` of the name are `L0401` too, also where the local, the field or the items have a written `fn` type. `(deref key)` repairs them there.
+
+Where the type of the local, the field or the items comes from a named function or a closure, rustc refuses the copy, as in `(let (k double) (set! k (deref key)) (k 3))`.
 
 Every other use gets the borrow. With `chosen : (ref rule)` and the case `(by-key (fn ((ref user)) u16))`, the arm `((by-key key) (key someone))` emits `Rule::ByKey(key) => key(someone)`, and passing `key` to a parameter with a written `fn` type emits `*key`.
 

@@ -1,0 +1,63 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def verdict
+  (rust "if {0}.len() > 0 {{ \"yes\" }} else if {0}.is_empty() {{ \"no\" }} else {{ \"x\" }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(def after-mut
+  (rust "{{ let mut t = 0; for i in 0..2usize {{ let f: &mut dyn FnMut(usize) -> usize = &mut |x| x + {0}.len(); t += f(i); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def in-braces-after-mut
+  (rust "{{ let mut t = 0; for i in 0..2usize {{ let f: &mut dyn FnMut(usize) -> usize = &mut |x| {{ x + {0}.len() }}; t += f(i); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def in-a-closure-after-mut
+  (rust "Some(3usize).map_or(0, |a| [1usize, 2].iter().map(&mut |x: &usize| x + {0}.len()).sum::<usize>() + a)"
+    (fn ((ref str)) usize)))
+
+(def after-break
+  (rust "{{ let f = loop {{ break |x: usize| x + {0}.len() }}; f(1) + f(2) }}"
+    (fn ((ref str)) usize)))
+
+(def after-a-label
+  (rust "{{ let f = 'found: {{ if 1 > 0 {{ break 'found |x: usize| x + {0}.len(); }} loop {{}} }}; f(1) + f(2) }}"
+    (fn ((ref str)) usize)))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn after-mut-twice ()
+  (println (after-mut (verdict (as-str (announced "k")))))
+  (println (after-mut (longer (as-str (announced "k")) "l"))))
+
+(defn in-braces-after-mut-twice ()
+  (println (in-braces-after-mut (verdict (as-str (announced "k")))))
+  (println (in-braces-after-mut (longer (as-str (announced "k")) "l"))))
+
+(defn in-a-closure-after-mut-twice ()
+  (println (in-a-closure-after-mut (verdict (as-str (announced "k")))))
+  (println (in-a-closure-after-mut (longer (as-str (announced "k")) "l"))))
+
+(defn after-break-twice ()
+  (println (after-break (verdict (as-str (announced "k")))))
+  (println (after-break (longer (as-str (announced "k")) "l"))))
+
+(defn after-a-label-twice ()
+  (println (after-a-label (verdict (as-str (announced "k")))))
+  (println (after-a-label (longer (as-str (announced "k")) "l"))))
+
+(defn main ()
+  (after-mut-twice)
+  (in-braces-after-mut-twice)
+  (in-a-closure-after-mut-twice)
+  (after-break-twice)
+  (after-a-label-twice))

@@ -14,7 +14,7 @@ impl UnbracedBody {
     pub fn new(start: TemplatePoint) -> Self {
         Self {
             start,
-            leading_block: LeadingBlock::Unread,
+            leading_block: LeadingBlock::StatementStart,
         }
     }
 

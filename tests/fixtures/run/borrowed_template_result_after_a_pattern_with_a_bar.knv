@@ -1,0 +1,45 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def verdict
+  (rust "if {0}.len() > 0 {{ \"yes\" }} else if {0}.is_empty() {{ \"no\" }} else {{ \"x\" }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(def in-braces
+  (rust "{{ let mut t = 0; for i in 0..2usize {{ t += [Ok::<usize, usize>(i)].into_iter().map(|(Ok(x) | Err(x))| {{ x + {0}.len() }}).sum::<usize>(); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def without-braces
+  (rust "{{ let mut t = 0; for i in 0..2usize {{ t += [Ok::<usize, usize>(i)].into_iter().map(|(Ok(x) | Err(x))| x + {0}.len()).sum::<usize>(); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def after-three-patterns
+  (rust "{{ let mut t = 0; for i in 0..2usize {{ t += [(i, i)].into_iter().map(|(0 | 1 | _, y)| y + {0}.len()).sum::<usize>(); }} t }}"
+    (fn ((ref str)) usize)))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn in-braces-twice ()
+  (println (in-braces (verdict (as-str (announced "k")))))
+  (println (in-braces (longer (as-str (announced "k")) "l"))))
+
+(defn without-braces-twice ()
+  (println (without-braces (verdict (as-str (announced "k")))))
+  (println (without-braces (longer (as-str (announced "k")) "l"))))
+
+(defn after-three-patterns-twice ()
+  (println (after-three-patterns (verdict (as-str (announced "k")))))
+  (println (after-three-patterns (longer (as-str (announced "k")) "l"))))
+
+(defn main ()
+  (in-braces-twice)
+  (without-braces-twice)
+  (after-three-patterns-twice))

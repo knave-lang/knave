@@ -1,0 +1,35 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_template_result_in_a_closure_after_a_word.knv
+---
+k
+k
+7
+k
+k
+3
+k
+k
+7
+k
+k
+3
+k
+k
+12
+k
+k
+8
+k
+k
+9
+k
+k
+5
+k
+k
+9
+k
+k
+5

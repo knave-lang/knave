@@ -19,6 +19,7 @@ pub(super) enum TemplateRegion {
         closer: char,
         start: TemplatePoint,
     },
+    ClosureParameters,
     ClosureHead(UnbracedBody),
     ClosureHeadThenMinus(UnbracedBody),
     ClosureResultType,
@@ -142,7 +143,7 @@ impl TemplateRegion {
     pub fn is_ended_by_a_block_after(self, trail: &LexemeTrail<'_>) -> bool {
         match self {
             Self::ClosureResultType | Self::LoopHead => true,
-            _ => self.reads_a_condition() && trail.ends_operand(),
+            _ => self.reads_a_condition() && trail.ends_a_head(),
         }
     }
 

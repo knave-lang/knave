@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_template_result_after_a_pattern_with_a_bar.knv
+---
+k
+k
+7
+k
+k
+3
+k
+k
+7
+k
+k
+3
+k
+k
+7
+k
+k
+3

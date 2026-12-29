@@ -1,0 +1,54 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def verdict
+  (rust "if {0}.len() > 0 {{ \"yes\" }} else if {0}.is_empty() {{ \"no\" }} else {{ \"x\" }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(def added-macro
+  (rust "(0..2usize).filter(|_| line! {{}} + {0}.len() as u32 > 0).count()"
+    (fn ((ref str)) usize)))
+
+(def added-macro-path
+  (rust "(0..2usize).filter(|_| std::line! {{}} + {0}.len() as u32 > 0).count()"
+    (fn ((ref str)) usize)))
+
+(def indexed-macro
+  (rust "(0..2usize).map(|i| vec! {{ i, 1 }}[i] + {0}.len()).sum::<usize>()"
+    (fn ((ref str)) usize)))
+
+(def cast-macro-in-a-condition
+  (rust "{{ let mut i = 0usize; while matches! {{ i, 0 | 1 }} as usize + {0}.len() > i {{ i += 1; }} i }}"
+    (fn ((ref str)) usize)))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn added-macro-twice ()
+  (println (added-macro (verdict (as-str (announced "k")))))
+  (println (added-macro (longer (as-str (announced "k")) "l"))))
+
+(defn added-macro-path-twice ()
+  (println (added-macro-path (verdict (as-str (announced "k")))))
+  (println (added-macro-path (longer (as-str (announced "k")) "l"))))
+
+(defn indexed-macro-twice ()
+  (println (indexed-macro (verdict (as-str (announced "k")))))
+  (println (indexed-macro (longer (as-str (announced "k")) "l"))))
+
+(defn cast-macro-in-a-condition-twice ()
+  (println (cast-macro-in-a-condition (verdict (as-str (announced "k")))))
+  (println (cast-macro-in-a-condition (longer (as-str (announced "k")) "l"))))
+
+(defn main ()
+  (added-macro-twice)
+  (added-macro-path-twice)
+  (indexed-macro-twice)
+  (cast-macro-in-a-condition-twice))

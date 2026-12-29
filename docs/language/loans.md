@@ -152,7 +152,7 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A closure body without braces, a `while` condition without a `let`, or the condition of a guard becomes a block that declares the `owner`.
 
-  If such a body starts with a block, as `match i {{ 0 => 2, _ => 1 }} + {0}.len()` does, and an operator, an index, a call or a cast follows that block, the body stands in parentheses in the new block, because Rust would otherwise end a statement after the leading block.
+  If such a body starts with a block or a macro in braces, as `match i {{ 0 => 2, _ => 1 }} + {0}.len()` and `line! {{}} + {0}.len() as u32` do, and an operator, an index, a call or a cast follows, the body stands in parentheses in the new block, because Rust would otherwise end a statement after it.
 
   A `while` loop whose condition holds a `let` and runs such an argument, before or after the `let`, becomes `loop { let owner; if CONDITION { BODY } else { break } }` with the label of the `while`, so the body can use what the condition borrows, and the value drops at the end of the pass, before the next pass builds its own.
 
@@ -160,7 +160,9 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A guard that holds a `let` cannot stand in a block, so an argument in it gets no `owner`, and rustc refuses a template there whose result borrows a lent temporary.
 
-  A closure starts at a `|` that begins an expression, such as after `async` or `move`, its body goes on after a leading block, as in `|i| {{ i }} + {0}.len()`, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
+  A closure starts at a `|` that does not follow a whole operand, such as after `&mut`, `move`, `break` or `break 'found`, and its parameters end at the first `|` outside the brackets that they open, as in `|(Ok(x) | Err(x))|`.
+
+  The body of a closure goes on after a leading block, as in `|i| {{ i }} + {0}.len()`, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
 
   Outside a closure or a loop, a guard counts as a loop body only if its pattern starts with a `|` and the next `|` stands outside brackets, as in `| 0 | 1 if {0}.len() > 0` but not in `| Some(0 | 1) if {0}.len() > 0`, and an `async` block never does.
 

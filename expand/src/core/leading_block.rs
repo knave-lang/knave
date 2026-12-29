@@ -4,7 +4,10 @@ use super::template_point::TemplatePoint;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum LeadingBlock {
-    Unread,
+    ArmStart,
+    StatementStart,
+    MacroPath,
+    MacroMark,
     Absent,
     Open,
     FollowedByADot(TemplatePoint),
@@ -16,15 +19,30 @@ impl LeadingBlock {
     const DOT: Lexeme<'static> = Lexeme::Symbol('.');
     const TRY: Lexeme<'static> = Lexeme::Symbol('?');
     const ELSE: Lexeme<'static> = Lexeme::Word("else");
+    const MACRO_MARK: Lexeme<'static> = Lexeme::Symbol('!');
+    const BLOCK_START: Lexeme<'static> = Lexeme::Symbol('{');
+    const PATH_MARKS: [Lexeme<'static>; 2] = [Lexeme::Symbol(':'), Lexeme::Symbol('#')];
 
     pub fn before(self, lexeme: Lexeme<'_>, trail: &LexemeTrail<'_>, end: TemplatePoint) -> Self {
         match self {
-            Self::Unread if lexeme.starts_a_block_expression() => Self::Open,
-            Self::Unread => Self::Absent,
+            Self::ArmStart | Self::StatementStart if lexeme.starts_a_block_expression() => {
+                Self::Open
+            }
+            Self::MacroPath if lexeme == Self::MACRO_MARK => Self::MacroMark,
+            Self::StatementStart | Self::MacroPath => Self::along_a_macro_path(lexeme),
+            Self::MacroMark if lexeme == Self::BLOCK_START => Self::Open,
             Self::Open if trail.follows(Self::BLOCK_END) => Self::after_the_block(lexeme, end),
             Self::FollowedByADot(dot) if lexeme == Self::DOT => Self::ContinuedAt(dot),
-            Self::FollowedByADot(_) => Self::Absent,
+            Self::ArmStart | Self::MacroMark | Self::FollowedByADot(_) => Self::Absent,
             Self::Absent | Self::Open | Self::ContinuedAt(_) => self,
+        }
+    }
+
+    fn along_a_macro_path(lexeme: Lexeme<'_>) -> Self {
+        match lexeme {
+            Lexeme::Word(_) if lexeme.ends_operand() => Self::MacroPath,
+            _ if Self::PATH_MARKS.contains(&lexeme) => Self::MacroPath,
+            _ => Self::Absent,
         }
     }
 
@@ -45,7 +63,7 @@ impl LeadingBlock {
         match self {
             Self::Open => true,
             Self::ContinuedAt(continuation) => continuation > end,
-            Self::Unread | Self::Absent | Self::FollowedByADot(_) => false,
+            _ => false,
         }
     }
 }
@@ -80,6 +98,10 @@ mod tests {
             "const {{ 1 }}",
             "'a: {{ 1 }}",
             "{{ 1 }}",
+            "dbg! {{ a }}",
+            "std::dbg! {{ a }}",
+            "::std::dbg! {{ a }}",
+            "crate::r#pick! {{ a }}",
         ] {
             for continuation in [
                 "+ {0}",
@@ -113,6 +135,15 @@ mod tests {
             "f({{ a }}) + {0}",
             "-{{ a }} + {0}",
             "a + {{ b }} + {0}",
+            "dbg! {{ {0} }}",
+            "dbg! {{ a }}.max(1) + {0}",
+            "dbg! {{ a }}? + {0}",
+            "dbg!({{ a }}) + {0}",
+            "dbg![a] + {0}",
+            "a::f({{ b }}) + {0}",
+            "!{{ a }} + {0}",
+            "return !{{ a }} + {0}",
+            "a != {{ b }} && {0}",
         ] {
             for (opening, closing) in ContinuedFixture::BODIES {
                 assert_eq!(

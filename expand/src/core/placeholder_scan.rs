@@ -12,9 +12,8 @@ use super::unbraced_body::UnbracedBody;
 
 pub(super) struct PlaceholderScan<'t> {
     bodies: OpenBodies,
-    after_expression_start: bool,
     trail: LexemeTrail<'t>,
-    closure_parameters: bool,
+    joining_bar_end: Option<TemplatePoint>,
 }
 
 impl<'t> PlaceholderScan<'t> {
@@ -24,15 +23,16 @@ impl<'t> PlaceholderScan<'t> {
     const RESULT_ARROW_START: Lexeme<'static> = Lexeme::Symbol('-');
     const RAW_NAME_MARK: Lexeme<'static> = Lexeme::Symbol('#');
     const BLOCK_CLOSER: char = '}';
-    const ARROW_START_LENGTH: usize = '='.len_utf8();
+    const ARM_ARROW_START: char = '=';
+    const ARM_ARROW_END: char = '>';
+    const PATTERN_WORDS: [Lexeme<'static>; 2] = [Lexeme::Word("let"), Lexeme::Word("for")];
     const EXPRESSION_ENDS: &'static str = ",;";
 
     pub fn of(pieces: &'t [Piece]) -> Vec<(usize, PlaceholderBody)> {
         let mut scan = Self {
             bodies: OpenBodies::default(),
-            after_expression_start: true,
             trail: LexemeTrail::default(),
-            closure_parameters: false,
+            joining_bar_end: None,
         };
         let mut lexer = TemplateLexer::default();
         for (position, piece) in pieces.iter().enumerate() {
@@ -73,12 +73,12 @@ impl<'t> PlaceholderScan<'t> {
         self.bodies.regions_mut().advance(lexeme, &self.trail, end);
         if self.ends_generics(lexeme) {
             self.bodies.regions_mut().pop();
-            self.follow(Lexeme::Name);
+            self.trail.follow(Lexeme::Name);
         } else if self.is_raw_name(lexeme) {
-            self.follow(Lexeme::Name);
+            self.trail.follow(Lexeme::Name);
         } else {
             self.read_code(lexeme, end);
-            self.follow(lexeme);
+            self.trail.follow(lexeme);
         }
     }
 
@@ -90,17 +90,6 @@ impl<'t> PlaceholderScan<'t> {
 
     fn is_raw_name(&self, lexeme: Lexeme<'t>) -> bool {
         matches!(lexeme, Lexeme::Word(_)) && self.trail.follows(Self::RAW_NAME_MARK)
-    }
-
-    fn follow(&mut self, lexeme: Lexeme<'t>) {
-        self.after_expression_start = lexeme.starts_expression()
-            || self
-                .bodies
-                .regions()
-                .innermost_first()
-                .next()
-                .is_some_and(|region| matches!(region, TemplateRegion::ClosureHead(_)));
-        self.trail.follow(lexeme);
     }
 
     fn read_code(&mut self, lexeme: Lexeme<'t>, end: TemplatePoint) {
@@ -130,21 +119,25 @@ impl<'t> PlaceholderScan<'t> {
             ..end
         };
         if symbol == Self::CLOSURE_BAR {
-            self.read_bar(end);
+            self.read_bar(start, end);
         } else if symbol == Self::GENERIC_OPENER {
             self.open_generics();
         } else if let Some(closer) = BracketPairs::closer_of(symbol) {
             self.open(closer, start, end);
         } else if BracketPairs::is_closer(symbol) {
             self.bodies.close(symbol, start..end);
-        } else if Self::EXPRESSION_ENDS.contains(symbol) && !self.closure_parameters {
+        } else if Self::EXPRESSION_ENDS.contains(symbol) {
             self.end_expression(start);
-        } else if self.trail.ends_an_arm_arrow(Lexeme::Symbol(symbol)) {
+        } else if self.ends_an_arm_arrow(symbol) {
             self.end_pattern(TemplatePoint {
-                offset: start.offset - Self::ARROW_START_LENGTH,
+                offset: start.offset - Self::ARM_ARROW_START.len_utf8(),
                 ..start
             });
         }
+    }
+
+    fn ends_an_arm_arrow(&self, symbol: char) -> bool {
+        symbol == Self::ARM_ARROW_END && self.trail.follows(Lexeme::Symbol(Self::ARM_ARROW_START))
     }
 
     fn end_expression(&mut self, end: TemplatePoint) {
@@ -174,7 +167,7 @@ impl<'t> PlaceholderScan<'t> {
         self.bodies
             .regions_mut()
             .pop_if(|region| region == TemplateRegion::ForPattern);
-        if self.after_expression_start || self.trail.names_a_cast_type() || self.is_in_generics() {
+        if self.trail.expects_generics() || self.is_in_generics() {
             self.bodies.regions_mut().push(TemplateRegion::Bracket {
                 closer: Self::GENERIC_CLOSER,
             });
@@ -189,17 +182,32 @@ impl<'t> PlaceholderScan<'t> {
             .is_some_and(|region| region.closes_with(Self::GENERIC_CLOSER))
     }
 
-    fn read_bar(&mut self, end: TemplatePoint) {
-        if self.bodies.regions_mut().arm().reads_a_pattern() {
-            self.bodies.regions_mut().arm().read_bar(&self.trail);
-        } else if self.closure_parameters {
-            self.closure_parameters = false;
+    fn read_bar(&mut self, start: TemplatePoint, end: TemplatePoint) {
+        let regions = self.bodies.regions_mut();
+        if regions.arm().reads_a_pattern() {
+            regions.arm().read_bar(&self.trail);
+        } else if regions
+            .pop_if(|region| region == TemplateRegion::ClosureParameters)
+            .is_some()
+        {
+            regions.push(TemplateRegion::ClosureHead(UnbracedBody::new(end)));
+        } else if self.trail.ends_operand() {
+            self.joining_bar_end = Some(end);
+        } else if self.starts_a_closure(start) {
             self.bodies
                 .regions_mut()
-                .push(TemplateRegion::ClosureHead(UnbracedBody::new(end)));
-        } else if self.after_expression_start {
-            self.closure_parameters = true;
+                .push(TemplateRegion::ClosureParameters);
         }
+    }
+
+    fn starts_a_closure(&self, bar: TemplatePoint) -> bool {
+        self.joining_bar_end != Some(bar) && !self.expects_a_pattern()
+    }
+
+    fn expects_a_pattern(&self) -> bool {
+        Self::PATTERN_WORDS
+            .into_iter()
+            .any(|word| self.trail.follows(word))
     }
 
     fn open(&mut self, closer: char, start: TemplatePoint, end: TemplatePoint) {
@@ -239,7 +247,7 @@ impl<'t> PlaceholderScan<'t> {
     }
 
     fn end_head(&mut self, block: TemplatePoint) -> Option<TemplateRegion> {
-        if self.bodies.regions().reads_a_condition() && self.trail.ends_operand() {
+        if self.bodies.regions().reads_a_condition() && self.trail.ends_a_head() {
             self.bodies.end_closures(block);
         }
         let trail = &self.trail;
@@ -251,6 +259,7 @@ impl<'t> PlaceholderScan<'t> {
 #[cfg(test)]
 mod tests {
     use super::PlaceholderScan;
+    use crate::core::owners_fixture::OwnersFixture;
     use crate::core::template_point::TemplatePoint;
     use crate::core::{ParsedTemplate, Piece};
 
@@ -266,7 +275,7 @@ mod tests {
             "while if ready {{ 1 }} else {{ 2 }} ==",
         ];
 
-        const OPERAND_ENDS: [&str; 30] = [
+        const OPERAND_ENDS: [&str; 33] = [
             "steps",
             "self",
             "r#match",
@@ -292,6 +301,9 @@ mod tests {
             "0..",
             "..",
             "break",
+            "break 'steps",
+            "continue",
+            "continue 'steps",
             "{1}",
             "{&1}",
             "{!name}",
@@ -382,5 +394,102 @@ mod tests {
                 assert!(HeadFixture::finds_the_body(&head), "{head}");
             }
         }
+    }
+
+    #[test]
+    fn a_bar_where_an_operand_starts_begins_a_closure() {
+        for before in [
+            "",
+            "f(",
+            "f(a, ",
+            "f(&",
+            "f(&mut ",
+            "f(async ",
+            "f(move ",
+            "f(async move ",
+            "f(static ",
+            "break ",
+            "break 'steps ",
+            "return ",
+            "a = ",
+            "a == ",
+            "a && ",
+            "a || ",
+            "|b| ",
+            "|| ",
+            "match a { 0 => ",
+        ] {
+            let before = before.replace('{', "{{");
+            assert_eq!(
+                OwnersFixture::with_owner(&format!("loop {{{{ {before}|n| n + {{0}}; }}}}")),
+                format!("loop {{{{ {before}|n| {{{{ let owner; n + {{0}} }}}}; }}}}")
+            );
+        }
+    }
+
+    #[test]
+    fn a_bar_that_joins_operands_or_patterns_begins_no_closure() {
+        for text in [
+            "a | b | {0}",
+            "a || b || {0}",
+            "self | b | {0}",
+            "true || false || {0}",
+            "a.await | b | {0}",
+            "let | A | B = {0}",
+            "let A | B = {0}",
+            "if let | A | B = {0} {{ }}",
+            "for | A | B in {0} {{ }}",
+        ] {
+            assert_eq!(
+                OwnersFixture::with_owner(&format!("loop {{{{ {text}; }}}}")),
+                format!("loop {{{{ let owner; {text}; }}}}")
+            );
+        }
+    }
+
+    #[test]
+    fn the_parameters_of_a_closure_end_at_a_bar_outside_their_brackets() {
+        for parameters in [
+            "",
+            "(Ok(n) | Err(n))",
+            "(0 | 1 | _, n)",
+            "[a | b, ..]",
+            "Row { step: 0 | 1, .. }",
+            "n: Pair<u8, u8>, (a | b)",
+            "n: [u8; 2]",
+        ] {
+            let parameters = parameters.replace('{', "{{").replace('}', "}}");
+            for (body, owned) in [
+                ("n + {0}", "{{ let owner; n + {0} }}"),
+                ("{{ n + {0} }}", "{{ let owner; n + {0} }}"),
+            ] {
+                assert_eq!(
+                    OwnersFixture::with_owner(&format!(
+                        "loop {{{{ f(|{parameters}| {body}, 1); }}}}"
+                    )),
+                    format!("loop {{{{ f(|{parameters}| {owned}, 1); }}}}")
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_comma_between_the_generics_of_a_qualified_type_keeps_a_closure_open() {
+        for before in ["", "n * ", "n << ", "!"] {
+            assert_eq!(
+                OwnersFixture::with_owner(&format!(
+                    "f(|n| {before}<A as B<u8, u8>>::C + {{0}}, 1)"
+                )),
+                format!("f(|n| {{{{ let owner; {before}<A as B<u8, u8>>::C + {{0}} }}}}, 1)")
+            );
+        }
+    }
+
+    #[test]
+    fn a_shift_opens_no_generics() {
+        assert_eq!(
+            OwnersFixture::with_owner("f(|n| n << {0}, |m| m)"),
+            "f(|n| {{ let owner; n << {0} }}, |m| m)"
+        );
     }
 }

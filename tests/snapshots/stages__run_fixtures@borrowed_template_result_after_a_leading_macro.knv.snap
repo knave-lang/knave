@@ -1,0 +1,32 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_template_result_after_a_leading_macro.knv
+---
+k
+k
+2
+k
+k
+2
+k
+k
+2
+k
+k
+2
+k
+k
+7
+k
+k
+3
+k
+k
+k
+k
+3
+k
+k
+k
+2

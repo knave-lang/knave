@@ -65,7 +65,7 @@ impl<'r> OpenArm<'r> {
     }
 
     pub fn start_value(&mut self) {
-        self.move_to(MatchArm::Value(LeadingBlock::Unread));
+        self.move_to(MatchArm::Value(LeadingBlock::ArmStart));
     }
 
     fn move_to(&mut self, next: MatchArm) {

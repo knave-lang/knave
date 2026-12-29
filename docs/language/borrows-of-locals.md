@@ -108,6 +108,8 @@ rustc still reports these returned borrows of a temporary:
 - one that an iterator holds (rm-b87d)
 - one that a `recur` passes to a loop name that the function returns (rm-3d6a)
 - one of a field of a generic struct that a function builds at two types (rm-47ef)
+- one that a callback returns as `(ref a)`, where `a` is a type parameter of the callee, as with the type `(where (a) (fn ((fn (int) (ref a))) (ref a)))` (rm-2dc1)
+- one that a `match` pattern binds to a name, as in `(match (some (as-str (str n))) ((some m) m) (none s))` (rm-0a6d)
 - one that a call of a `rust` template that the program writes, or of a method of a Rust trait that the program declares, gives back or creates (rm-e2ee)
 
 A `ref` that a function with no type parameters passes to a template that only clones it, as in `(both (ref (str n)) s)` with the text `({0}.clone(), {1})`, is a false `L0510` when the function returns the pair directly.

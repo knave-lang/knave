@@ -202,17 +202,7 @@ impl Template {
     }
 
     fn is_outside_delimiters(preceding: &[Piece]) -> bool {
-        let text: String = preceding
-            .iter()
-            .filter_map(|piece| match piece {
-                Piece::Literal(literal) => Some(literal.as_str()),
-                Piece::Placeholder { .. }
-                | Piece::TypePlaceholder { .. }
-                | Piece::TypeNamePlaceholder { .. }
-                | Piece::BinderPlaceholder { .. }
-                | Piece::FormatPlaceholder { .. } => None,
-            })
-            .collect();
+        let text: String = preceding.iter().filter_map(Self::literal_text).collect();
         RustText::new(&text).closes_every_delimiter()
     }
 
@@ -291,14 +281,7 @@ impl Template {
     }
 
     fn is_operand(piece: &Piece) -> bool {
-        match piece {
-            Piece::Placeholder { .. }
-            | Piece::TypePlaceholder { .. }
-            | Piece::TypeNamePlaceholder { .. }
-            | Piece::BinderPlaceholder { .. }
-            | Piece::FormatPlaceholder { .. } => true,
-            Piece::Literal(literal) => !literal.trim().is_empty(),
-        }
+        Self::literal_text(piece).is_none_or(|literal| !literal.trim().is_empty())
     }
 
     fn holds_prefix(&self, argument: &Code, position: usize) -> bool {
@@ -321,7 +304,11 @@ impl Template {
     }
 
     fn literal_at(&self, position: usize) -> Option<&str> {
-        match self.parsed.pieces().get(position)? {
+        Self::literal_text(self.parsed.pieces().get(position)?)
+    }
+
+    fn literal_text(piece: &Piece) -> Option<&str> {
+        match piece {
             Piece::Literal(literal) => Some(literal),
             Piece::Placeholder { .. }
             | Piece::TypePlaceholder { .. }
@@ -333,17 +320,13 @@ impl Template {
 
     fn precedence(&self) -> Precedence {
         let text = self.parsed.text().trim();
-        if Self::has_top_level_operator(text) {
+        if RustText::new(text).has_top_level_operator() {
             Precedence::Operator
         } else if text.starts_with(Self::UNARY_OPERATORS) {
             Precedence::Prefix
         } else {
             Precedence::Atom
         }
-    }
-
-    fn has_top_level_operator(text: &str) -> bool {
-        RustText::new(text).has_top_level_operator()
     }
 
     pub fn binds_arguments(&self, places: &[bool]) -> bool {

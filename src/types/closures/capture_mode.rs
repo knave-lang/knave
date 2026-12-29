@@ -21,3 +21,23 @@ impl CaptureMode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::CaptureMode;
+
+    #[test]
+    fn a_closure_that_borrows_still_borrows_inside_a_moving_closure() {
+        assert_eq!(
+            CaptureMode::ByUse.left_to_the_enclosing_closure(),
+            CaptureMode::ByUse
+        );
+    }
+
+    #[test]
+    fn a_move_left_to_the_enclosing_closure_is_not_written() {
+        let left = CaptureMode::ByMove.left_to_the_enclosing_closure();
+        assert_eq!(left, CaptureMode::ByEnclosingMove);
+        assert_eq!(left.keyword(), "");
+    }
+}

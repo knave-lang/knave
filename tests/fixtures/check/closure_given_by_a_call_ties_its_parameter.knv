@@ -1,0 +1,7 @@
+(defn identity (value) value)
+
+(defn main ()
+  (local own (str "z"))
+  (local from-a-call
+    (identity (fn ((s (ref str))) s)))
+  (println (from-a-call (as-str own))))

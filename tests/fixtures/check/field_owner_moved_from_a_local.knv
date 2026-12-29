@@ -1,8 +1,10 @@
 (defstruct cat
-  :age int)
+  :age int
+  :name string)
 
 (defstruct dog
-  :age int)
+  :age int
+  :name string)
 
 (defn age-of (x)
   (local y x)
@@ -13,5 +15,5 @@
   (+ (age-of c) (age-of c)))
 
 (defn main ()
-  (println (f (->cat 1)))
-  (println (f (->dog 2))))
+  (println (f (->cat 1 (str "Tom"))))
+  (println (f (->dog 2 (str "Rex")))))

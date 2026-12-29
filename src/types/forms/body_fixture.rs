@@ -3,13 +3,16 @@ use std::rc::Rc;
 
 use super::form_fixtures::FormFixtures;
 use super::{
-    AnnotationLowering, ChildTyping, ExpectedChildTyping, ExpressionForm, LocalScope, Sequence,
+    AnnotationLowering, ChildTyping, CopyDemands, ExpectedChildTyping, ExpressionForm, LocalScope,
+    Obligations, Sequence,
 };
 use crate::core::{
     Binder, BindingId, Block, BodyItem, Control, Expr, ExprKind, Leaf, Literal, PrimitiveType,
     TypeExpr, TypeExprKind,
 };
 use crate::diagnostic::Diagnostic;
+use crate::source::Span;
+use crate::types::bounds::BoundOrigins;
 use crate::types::expectation::Expectation;
 use crate::types::ty::Type;
 use crate::types::typed::TypedExpr;
@@ -19,6 +22,8 @@ pub(in crate::types) struct BodyFixture {
     pub(in crate::types) fitted: Vec<Type>,
     pub(in crate::types) bound: Vec<(BindingId, Type)>,
     pub(in crate::types) stack_marks: Vec<usize>,
+    pub(in crate::types) copied: Option<BindingId>,
+    pub(in crate::types) copies: Vec<Type>,
 }
 
 impl BodyFixture {
@@ -130,5 +135,17 @@ impl AnnotationLowering for BodyFixture {
 impl LocalScope for BodyFixture {
     fn bind_local(&mut self, binding: BindingId, ty: Type) {
         self.bound.push((binding, ty));
+    }
+}
+
+impl Obligations for BodyFixture {
+    fn require_copy(&mut self, value: &Type, _origins: BoundOrigins) {
+        self.copies.push(value.clone());
+    }
+}
+
+impl CopyDemands for BodyFixture {
+    fn copied_again_at(&self, binding: BindingId) -> Option<Span> {
+        (self.copied == Some(binding)).then(FormFixtures::span)
     }
 }

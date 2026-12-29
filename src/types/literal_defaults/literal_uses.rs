@@ -47,7 +47,7 @@ impl<'a> LiteralUses<'a> {
 
     fn is_known(&self, ty: &Type) -> bool {
         match ty {
-            Type::Generic(generic) => !self.typed.literal_generics.contains_key(generic),
+            Type::Generic(generic) => !self.typed.generic_origins.is_literal(*generic),
             _ => ty.is_concrete(),
         }
     }

@@ -1,0 +1,38 @@
+(defstruct film
+  :title string)
+
+(defstruct book
+  :title int)
+
+(defstruct shelf
+  :size int)
+
+(defn describe (x shelf suffix)
+  (str (:title x) (:size shelf) suffix))
+
+(type describe-film
+  (fn ((ref film) (ref shelf) (ref string))
+    string))
+
+(defn describe-film (film shelf suffix)
+  (describe film shelf suffix))
+
+(defstruct (box t)
+  :v t)
+
+(defstruct dog
+  :v int)
+
+(defn show-v (x) (str (:v x)))
+
+(defn unused (y)
+  (show-v (->box (:v y))))
+
+(defn top (v) (show-v (->box v)))
+
+(defn main ()
+  (local shelf (->shelf 3))
+  (local suffix (str "!" "?"))
+  (println (describe (->book 7) shelf suffix))
+  (println (top (str "b")) (top 1))
+  (println (show-v (->dog 1))))

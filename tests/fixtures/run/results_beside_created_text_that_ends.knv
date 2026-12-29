@@ -42,6 +42,14 @@
   (println (ok? checked))
   (function value))
 
+(type first-made
+  (where (b)
+    (fn ((fn (int) (pair (ref str) b)))
+      (ref str))))
+
+(defn first-made (make)
+  (first (make 1)))
+
 (defn mapped ((s (ref str)) (n int))
   (unwrap-ok (map-ok (ok-or (some (as-str (str "a" n))) 1)
                (fn (v) (if (> (len v) 9) "long" s)))))
@@ -112,6 +120,10 @@
     (unwrap (first-of-both (some 1)
               (fn (_) (pair s label))))))
 
+(defn beside-what-a-function-drops ((s (ref str)) (n int))
+  (let (label (as-str (str "a" n)))
+    (first-made (fn (_) (pair s label)))))
+
 (defn beside-a-checked-result ((s (ref string)) (n int))
   (after-a-check (ref (ok-or (some (str "a" n)) 1)) s
     (fn (v) (as-str v))))
@@ -163,6 +175,7 @@
   (println (kept-by-created-text "z" 1))
   (println (beside-created-text-in-a-callback "z" 1))
   (println (beside-one-of-two-types "z" 1))
+  (println (beside-what-a-function-drops "z" 1))
   (println (beside-a-checked-result (ref (str "z")) 1))
   (println (second (beside-a-number "z" 1)))
   (println (second (beside-a-copied-text "z" 1)))

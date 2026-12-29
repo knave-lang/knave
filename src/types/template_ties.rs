@@ -236,16 +236,30 @@ mod tests {
     use std::rc::Rc;
 
     use super::TemplateTies;
-    use crate::core::{BindingId, ClosureKind, PrimitiveType};
+    use crate::core::{BindingId, ClosureKind, ParameterMark, PrimitiveType};
     use crate::types::PositionTie;
     use crate::types::pipelines::Pipelines;
-    use crate::types::rust_types::RustTypeTable;
+    use crate::types::rust_types::{RustType, RustTypeTable};
     use crate::types::template_author::TemplateAuthor;
     use crate::types::ty::{GenericId, GenericParam, Lifetime, Scheme, Type};
 
     struct TiesFixture;
 
     impl TiesFixture {
+        const ITERATOR: BindingId = BindingId::from_index(4);
+
+        fn iterator_of(item: Type) -> Type {
+            Type::Named(Self::ITERATOR, vec![item])
+        }
+
+        fn rust_types() -> RustTypeTable {
+            let mut iterator = RustType::spelled("impl Iterator<Item = {0}>");
+            iterator.marks.add(0, ParameterMark::Yielded);
+            let mut table = RustTypeTable::default();
+            table.add(Self::ITERATOR, iterator);
+            table
+        }
+
         fn generic() -> Type {
             Type::Generic(GenericId::new(0))
         }
@@ -274,7 +288,7 @@ mod tests {
             };
             TemplateTies::of(
                 &scheme,
-                Pipelines::new(&RustTypeTable::default()),
+                Pipelines::new(&Self::rust_types()),
                 TemplateAuthor::Prelude,
             )
         }
@@ -394,5 +408,23 @@ mod tests {
             .expect("a type variable ties the result");
         assert!(ties.may_tie_only_part_of(0));
         assert!(!ties.may_tie_only_part_of(1));
+    }
+
+    #[test]
+    fn a_parameter_with_only_type_variables_of_the_result_is_held_whole() {
+        let vector = Type::Named(BindingId::from_index(3), vec![TiesFixture::generic()]);
+        let ties = TiesFixture::ties(vec![vector], TiesFixture::generic())
+            .expect("a type variable ties the result");
+        assert_eq!(ties.tie_at(0), Some(PositionTie::Held));
+        assert!(!ties.may_tie_only_part_of(0));
+    }
+
+    #[test]
+    fn an_iterator_that_the_result_adapts_is_held_whole() {
+        let source = TiesFixture::iterator_of(TiesFixture::generic());
+        let adapted = TiesFixture::iterator_of(TiesFixture::other_generic());
+        let ties = TiesFixture::ties(vec![source], adapted).expect("the result adapts its source");
+        assert_eq!(ties.tie_at(0), Some(PositionTie::Held));
+        assert!(!ties.may_tie_only_part_of(0));
     }
 }

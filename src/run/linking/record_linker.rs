@@ -59,7 +59,7 @@ impl<'p, 'l> RecordLinker<'p, 'l> {
         self.check_kept(binding, span)?;
         let parts = self.fields(fields, ty, span)?;
         Ok(Node::Record(Construction::New(RecordNode {
-            variant: Value::FIRST_VARIANT,
+            variant: Value::STRUCT_VARIANT,
             parts,
         })))
     }

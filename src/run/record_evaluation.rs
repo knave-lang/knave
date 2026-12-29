@@ -47,7 +47,7 @@ impl<'e, 'r> RecordEvaluation<'e, 'r> {
         for (part, value) in changed {
             parts[part] = value;
         }
-        Ok(Value::record(Value::FIRST_VARIANT, parts))
+        Ok(Value::record(Value::STRUCT_VARIANT, parts))
     }
 
     fn parts_of(&mut self, base: &'r Node) -> Evaluated<Vec<Value>> {

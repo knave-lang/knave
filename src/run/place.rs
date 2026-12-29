@@ -56,7 +56,7 @@ mod tests {
 
         fn pair() -> Value {
             Value::record(
-                Value::FIRST_VARIANT,
+                Value::STRUCT_VARIANT,
                 vec![Self::integer(1), Self::integer(2)],
             )
         }

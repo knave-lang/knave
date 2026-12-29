@@ -145,7 +145,7 @@ impl<'m, 'r> Evaluation<'m> {
 
     fn propagate(&mut self, value: &'r Node, conversion: ErrorConversion) -> Evaluated {
         let value = self.value(value)?;
-        if value.as_record().variant == Value::FIRST_VARIANT {
+        if value.as_record().variant == Value::SUCCESS_VARIANT {
             return Ok(value.part(0));
         }
         Err(Interruption::Return(match conversion {

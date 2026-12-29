@@ -38,7 +38,8 @@ pub struct CapturedCell {
 }
 
 impl Value {
-    pub const FIRST_VARIANT: usize = 0;
+    pub const STRUCT_VARIANT: usize = 0;
+    pub const SUCCESS_VARIANT: usize = 0;
 
     pub fn record(variant: usize, parts: Vec<Value>) -> Self {
         Self::Record(Rc::new(Record { variant, parts }))

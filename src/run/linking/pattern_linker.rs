@@ -51,7 +51,7 @@ impl<'l> PatternLinker<'l> {
                 self.record((info.index, parts), &self.part_types(pattern, matched))
             }
             TypedPatternKind::Struct(_, parts) => self.record(
-                (Value::FIRST_VARIANT, parts),
+                (Value::STRUCT_VARIANT, parts),
                 &self.part_types(pattern, matched),
             ),
             TypedPatternKind::Literal(literal, ty) => LinkedLiteral::value(literal, ty)

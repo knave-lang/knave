@@ -58,17 +58,18 @@ mod tests {
     struct PatternFixture;
 
     impl PatternFixture {
-        const SECOND_VARIANT: usize = 1;
+        const MATCHED_VARIANT: usize = 1;
+        const OTHER_VARIANT: usize = 0;
 
         fn holding(part: Pattern) -> Pattern {
             Pattern::Record(RecordPattern {
-                variant: Self::SECOND_VARIANT,
+                variant: Self::MATCHED_VARIANT,
                 parts: vec![part],
             })
         }
 
         fn record(part: Value) -> Value {
-            Value::record(Self::SECOND_VARIANT, vec![part])
+            Value::record(Self::MATCHED_VARIANT, vec![part])
         }
 
         fn matched() -> Matched {
@@ -82,7 +83,7 @@ mod tests {
         let pattern = PatternFixture::holding(Pattern::Kept(0));
         assert!(pattern.matches(&PatternFixture::matched(), &mut frame));
         assert!(matches!(frame.value(0), Value::Bool(true)));
-        let other = Value::record(Value::FIRST_VARIANT, vec![Value::Bool(true)]);
+        let other = Value::record(PatternFixture::OTHER_VARIANT, vec![Value::Bool(true)]);
         assert!(!pattern.matches(&Matched::Held(other), &mut frame));
     }
 

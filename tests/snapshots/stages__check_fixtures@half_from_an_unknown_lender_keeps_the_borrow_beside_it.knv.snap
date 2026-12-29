@@ -20,9 +20,9 @@ error[L0518]: `x` changes while `kept` still borrows it
 error[L0518]: `x` changes while `kept` still borrows it
   --> check/half_from_an_unknown_lender_keeps_the_borrow_beside_it.knv:25:10
    |
-23 |   (local both (pair turned (as-str x)))
-   |                                    - `kept` borrows `x` here
-24 |   (local kept (first both))
+22 |   (local turned (turn (as-str x)))
+   |                               - `kept` borrows `x` here
+...
 25 |   (push! x "z")
    |          ^ `x` changes here
 26 |   (println kept x))

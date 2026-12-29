@@ -36,6 +36,7 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
+    use crate::expand::FixtureRuntime;
     use crate::modules::ModuleSources;
     use crate::source::SourceMap;
 
@@ -56,6 +57,7 @@ mod tests {
             Expander::new(
                 &mut sources,
                 ModuleSources::new(PathBuf::new(), PathBuf::new()),
+                &FixtureRuntime,
             )
             .survey(ModulePath::new("prompt"), &ids, &inputs)
         }

@@ -93,7 +93,7 @@ The exceptions are:
 ### Object-oriented Rust
 
 - Put behavior in `impl` blocks. Inject dependencies through constructors.
-- Borrow a field of `TypeChecker` or `TypingSession` for another object only in a factory method in `src/types/checker.rs` or in an impl of `TypingSession` under `src/types/checker/typing_session/`. Code that one of these places hands a borrow to MAY build an object from it.
+- Borrow a field of `TypeChecker` or `TypingSession` for another object only in a factory method in `semantics/src/types/checker.rs` or in an impl of `TypingSession` under `semantics/src/types/checker/typing_session/`. Code that one of these places hands a borrow to MAY build an object from it.
 - If a new method would bring a type near a limit in `xtask/src/design.rs`, extract an object first.
 - A type that carries behavior keeps its fields private.
 - A type of the core IR, the typed IR, or another plain data structure MAY expose public fields.
@@ -236,11 +236,12 @@ cargo test <narrowest test>
 | --- | --- |
 | a unit test in `src/` | `--lib <module::path>` |
 | a unit test in `expand/src/` | `-p knave-expand --lib <module::path>` |
+| a unit test in `semantics/src/` | `-p knave-semantics --lib <module::path>` |
 | the fixtures of `check`, `run` or `emit` | the `Heavy tests` workflow with `filter=<stage>_fixtures` |
 | named fixtures of `check`, `run` or `emit` | `--test stages <stage>_fixtures -- --exact`, with `INSTA_GLOB_FILTER` naming the fixtures |
 | the fixtures of every other stage | `--test stages <test>`, naming the stage's fixture test, such as `reader_fixtures` for `tests/fixtures/read/` |
 | a diagnostic's explanation or its examples | the `Heavy tests` workflow with `filter=each_explanation_` |
-| the interpreter of `src/run/` | `--test stages interpret_fixtures` and `--test stages interpreted_run_fixtures -- --exact`, with `INSTA_GLOB_FILTER` naming run fixtures |
+| the interpreter of `semantics/src/run/` | `--test stages interpret_fixtures` and `--test stages interpreted_run_fixtures -- --exact`, with `INSTA_GLOB_FILTER` naming run fixtures |
 | the project file's reader | `--test stages project_fixtures` |
 | a corpus entry | `--test stages corpus_fixtures` |
 | the harness of RFC 0065, or a known shape under `tests/fixtures/agree/` | `-p knave-agree`, then `--test stages agree_fixtures` |
@@ -259,7 +260,7 @@ cargo test <narrowest test>
 
 - To run named fixtures of a stage locally, prefix the stage's command with `INSTA_GLOB_FILTER='**/<fixture file name>'` and end it with `-- --exact`.
 
-**If a change touches a Rust file under `src/`, `expand/src/`, `xtask/src/` or `tests/`, run `cargo xtask file-sizes` and `cargo xtask design-rules`.** If a change touches `docs/language.md` or a file of `docs/language/`, run `cargo xtask file-sizes`. If either command fails, do what its message says for each item it names.
+**If a change touches a Rust file under `src/`, `expand/src/`, `semantics/src/`, `xtask/src/` or `tests/`, run `cargo xtask file-sizes` and `cargo xtask design-rules`.** If a change touches `docs/language.md` or a file of `docs/language/`, run `cargo xtask file-sizes`. If either command fails, do what its message says for each item it names.
 
 **If a change alters what the generator writes or what a backend reports, update `xtask/agree/pull-request-findings.txt` from `target/agree/findings.txt` after `cargo xtask agree --seeds 0..200`, and read each changed line.** CI's `agreement` job fails when the findings of seeds 0 to 199 differ from that file.
 

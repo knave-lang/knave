@@ -25,12 +25,6 @@ impl ChangedLocals {
         self.changed.contains(&binding)
     }
 
-    pub fn are_mentioned_by(&self, value: &TypedExpr) -> bool {
-        self.changed
-            .iter()
-            .any(|binding| value.mentions_local(*binding))
-    }
-
     fn collect(&mut self, expr: &TypedExpr) {
         let changed = ChangedPlaces::of(expr);
         self.changed

@@ -1,4 +1,5 @@
 use super::enclosing_definition::EnclosingDefinition;
+use super::used_places::UsedPlaces;
 use crate::ownership::closure_results::ClosureResults;
 use crate::ownership::definition_moves::DefinitionMoves;
 use crate::ownership::move_rules::MoveRules;
@@ -20,9 +21,9 @@ impl<'a> ArgumentMoves<'a> {
         Self { enclosing, call }
     }
 
-    pub(super) fn take_a_local_of(&self, moving: usize, used_by: usize) -> bool {
+    pub(super) fn take_a_place_of(&self, moving: usize, used_by: usize) -> bool {
         let user = &self.call.arguments[used_by].value;
-        self.reads_an_owned_local_of(moving, user) && self.moves_a_local_of(moving, user)
+        self.reads_an_owned_local_of(moving, user) && self.moves_a_place_of(moving, user)
     }
 
     fn reads_an_owned_local_of(&self, position: usize, user: &TypedExpr) -> bool {
@@ -34,10 +35,8 @@ impl<'a> ArgumentMoves<'a> {
         })
     }
 
-    fn moves_a_local_of(&self, position: usize, user: &TypedExpr) -> bool {
-        let mut moved = self.moved_by(position);
-        moved.retain(|local, _| user.mentions_local(local));
-        !moved.is_empty()
+    fn moves_a_place_of(&self, position: usize, user: &TypedExpr) -> bool {
+        UsedPlaces::of(user).are_moved_in(&self.moved_by(position))
     }
 
     fn moved_by(&self, position: usize) -> MovedValues {

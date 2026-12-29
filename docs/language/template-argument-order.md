@@ -13,11 +13,17 @@ The rule is the same for a template of the prelude and of a program. The text ho
 
 An argument that changes the place of the `mut` argument runs first, so `(push! v (grow! v))` emits `{ let call_argument_1: i64 = grow(&mut v); v.push(call_argument_1); }`. An argument that only reads the place stays in the text, so `(push! v (len v))` emits one line.
 
+Two places overlap if they are the same place or if one is a part of the other:
+
+- An argument that changes a place that overlaps the place of the `mut` argument runs first, as in `(push! (:items b) (grow-bag! b))`.
+- An argument that changes another field stays in the text, so `(push! (:items b) (bump! (:count b)))` emits `b.items.push(bump(&mut b.count))`.
+- A call of a closure that changes what it captured stays in the text too.
+
 An argument that uses the place of another earlier `mut` argument runs first too, as `(len w)` does in `(join! v w (len w))` with `{0}.join({1}, {2})`.
 
 When an argument is bound, an earlier one is bound ahead of it in each of two cases:
 
-- The two use a local that either of them changes or moves.
+- The two use overlapping places, and either of them changes or moves its place.
 - The two can each have an effect that a program observes.
 
 ## Assignments
@@ -25,7 +31,7 @@ When an argument is bound, an earlier one is bound ahead of it in each of two ca
 Rust evaluates the assigned value before the index, so the index is bound first in each of three cases, and the value stays in the text:
 
 - The index changes the place of the `mut` argument.
-- The index and the value use a local that either of them changes or moves.
+- The index and the value use overlapping places, and either of them changes or moves its place.
 - The index and the value can each have an effect that a program observes.
 
 So `(put-at! v (said 0) (said 7))` emits `{ let call_argument_1: i64 = said(0); v[crate::rt::index(call_argument_1)] = said(7); }`, and `(put-at! v 0 (grow! v))` emits one line.
@@ -34,7 +40,7 @@ So `(put-at! v (said 0) (said 7))` emits `{ let call_argument_1: i64 = said(0); 
 
 A changed value, output, input and a panic are effects that a program observes. A literal, a global that holds a literal or a function, a read of a local or a field, a comparison of numbers and arithmetic on floats have no such effect. Integer arithmetic can panic. A global with a computed value, an inline `rust` value and a call of any other function each count as an effect.
 
-An argument moves a local if it moves the whole local or a part of it, at any depth, such as in a `local` of a `do`, in a branch or in a closure that takes the value. A use of a value that Rust copies moves nothing.
+An argument moves a place at any depth, such as in a `local` of a `do`, in a branch or in a closure that takes the value. A use of a value that Rust copies moves nothing.
 
 ## The block
 
@@ -44,13 +50,13 @@ If the result type of the call is `unit`, the block ends the text with `;`. A te
 
 ## Limits
 
-A `set!` of an element binds an index first only if the index changes the place, or if the index and the value use a local that either of them changes or moves.
+A `set!` of an element binds an index first only if the index changes the place, or if the index and the value use overlapping places and either of them changes or moves its place.
 
 A call with one of the two texts binds no argument in each of these cases:
 
 - The type of the result, or of an argument that would be bound, may hold a borrow.
 - The signature ties the result to an argument that would be bound, as a written lifetime or a type variable of both does.
-- An argument that would be bound moves the local of a `mut` argument.
+- An argument that would be bound moves a place that overlaps the place of a `mut` argument.
 - The text calls a method on a value that Rust may copy, such as an `int`, an `(option int)`, a `(box int)`, a `ref` or a Rust type of the program. With `{0}.pow({1})`, Rust copies the number before `{1}` changes it.
 
 These types surely hold no borrow:

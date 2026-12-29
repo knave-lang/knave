@@ -1,0 +1,18 @@
+(defstruct bag
+  :items (vec int)
+  :count int)
+
+(type bump! (fn ((mut int)) int))
+
+(defn bump! (count)
+  (set! count (+ (deref count) 1))
+  (deref count))
+
+(defn push-count! (b)
+  (push! (:items b) (bump! (:count b))))
+
+(defn main ()
+  (local b (->bag (vec 1) 0))
+  (push! (:items b) (bump! (:count b)))
+  (push-count! b)
+  (prn (:items b)))

@@ -1,5 +1,6 @@
-use crate::core::BindingId;
-use crate::ownership::ChangedLocals;
+use super::used_places::UsedPlaces;
+use crate::ownership::changed_places::ChangedPlaces;
+use crate::ownership::loans::LoanPlace;
 use crate::types::{ChangedRoot, PassedCall, Type, TypedArgument, TypedExprKind};
 
 pub(super) struct CallArguments<'a> {
@@ -15,9 +16,9 @@ impl<'a> CallArguments<'a> {
         }
     }
 
-    pub(super) fn lent_roots(&self) -> Vec<(usize, BindingId)> {
+    pub(super) fn lent_places(&self) -> Vec<(usize, LoanPlace)> {
         (0..self.arguments.len())
-            .filter_map(|position| Some((position, self.lent_root(position)?)))
+            .filter_map(|position| Some((position, self.lent_place(position)?)))
             .collect()
     }
 
@@ -26,7 +27,7 @@ impl<'a> CallArguments<'a> {
     }
 
     pub(super) fn is_evaluated(&self, position: usize) -> bool {
-        self.lent_root(position).is_none()
+        self.lent_place(position).is_none()
     }
 
     pub(super) fn runs_code(&self, position: usize) -> bool {
@@ -35,16 +36,21 @@ impl<'a> CallArguments<'a> {
             && value.place_root().is_none()
     }
 
-    pub(super) fn changes(&self, position: usize, root: BindingId) -> bool {
-        ChangedLocals::in_value(&self.arguments[position].value).contains(root)
+    pub(super) fn changes(&self, position: usize, lent: &LoanPlace) -> bool {
+        ChangedPlaces::in_value(&self.arguments[position].value)
+            .filter_map(LoanPlace::of)
+            .any(|changed| changed.overlaps(lent))
     }
 
-    pub(super) fn mentions(&self, position: usize, root: BindingId) -> bool {
-        self.arguments[position].value.mentions_local(root)
+    pub(super) fn uses(&self, position: usize, lent: &LoanPlace) -> bool {
+        UsedPlaces::of(&self.arguments[position].value).overlap(lent)
     }
 
-    fn lent_root(&self, position: usize) -> Option<BindingId> {
+    fn lent_place(&self, position: usize) -> Option<LoanPlace> {
         let parameter = self.parameters.get(position);
-        ChangedRoot::place_changed_by(&self.arguments[position], parameter)?.place_root()
+        LoanPlace::of(ChangedRoot::place_changed_by(
+            &self.arguments[position],
+            parameter,
+        )?)
     }
 }

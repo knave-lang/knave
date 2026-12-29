@@ -3,7 +3,8 @@ use super::call_arguments::CallArguments;
 use super::enclosing_definition::EnclosingDefinition;
 use super::passed_value::PassedValue;
 use super::receiver_copies::ReceiverCopies;
-use crate::core::{BindingId, EarlyBoundText, ParsedTemplate, RustTemplate, TextOrigin};
+use crate::core::{EarlyBoundText, ParsedTemplate, RustTemplate, TextOrigin};
+use crate::ownership::loans::LoanPlace;
 use crate::ownership::regions::BorrowFreeTypes;
 use crate::types::{PassedCall, TypedProgram};
 
@@ -35,21 +36,20 @@ impl<'a> TemplateCallOrder<'a> {
     }
 
     pub(super) fn bound_early(&self) -> Vec<usize> {
-        let lent = self.arguments.lent_roots();
+        let lent = self.arguments.lent_places();
         if lent.is_empty() || !self.uses_an_earlier_loan(&lent) && !self.may_overtake_an_effect() {
             return Vec::new();
         }
         self.text_on_a_lent_place(&lent)
             .map(|text| self.early_in(&text, &lent))
-            .filter(|early| self.may_all_be_bound(early) && !self.take_a_lent_local(early, &lent))
+            .filter(|early| self.may_all_be_bound(early) && !self.take_a_lent_place(early, &lent))
             .unwrap_or_default()
     }
 
-    fn uses_an_earlier_loan(&self, lent: &[(usize, BindingId)]) -> bool {
-        lent.iter().any(|&(lent_at, root)| {
-            (lent_at + 1..self.call.arguments.len()).any(|later| {
-                self.arguments.runs_code(later) && self.arguments.mentions(later, root)
-            })
+    fn uses_an_earlier_loan(&self, lent: &[(usize, LoanPlace)]) -> bool {
+        lent.iter().any(|(lent_at, place)| {
+            (lent_at + 1..self.call.arguments.len())
+                .any(|later| self.arguments.runs_code(later) && self.arguments.uses(later, place))
         })
     }
 
@@ -58,7 +58,7 @@ impl<'a> TemplateCallOrder<'a> {
             && (self.arguments.evaluated()).any(|position| self.effects.may_happen_in(position))
     }
 
-    fn text_on_a_lent_place(&self, lent: &[(usize, BindingId)]) -> Option<EarlyBoundText> {
+    fn text_on_a_lent_place(&self, lent: &[(usize, LoanPlace)]) -> Option<EarlyBoundText> {
         let parsed = ParsedTemplate::parse(&self.template.template)
             .expect("the expansion stage checked the template");
         EarlyBoundText::of(&parsed).filter(|text| {
@@ -73,7 +73,7 @@ impl<'a> TemplateCallOrder<'a> {
                 .is_some_and(|lent| ReceiverCopies::of(self.program).may_be_made_of(lent)))
     }
 
-    fn early_in(&self, text: &EarlyBoundText, lent: &[(usize, BindingId)]) -> Vec<usize> {
+    fn early_in(&self, text: &EarlyBoundText, lent: &[(usize, LoanPlace)]) -> Vec<usize> {
         let mut early = Vec::new();
         for &position in text.movable().iter().rev() {
             if self.arguments.is_evaluated(position)
@@ -92,16 +92,16 @@ impl<'a> TemplateCallOrder<'a> {
         &self,
         text: &EarlyBoundText,
         later: usize,
-        lent: &[(usize, BindingId)],
+        lent: &[(usize, LoanPlace)],
     ) -> bool {
         self.arguments.runs_code(later)
             && (lent.iter())
                 .filter(|(lent_at, _)| *lent_at < later)
-                .any(|&(lent_at, root)| {
-                    if lent_at == text.place() {
-                        self.arguments.changes(later, root)
+                .any(|(lent_at, place)| {
+                    if *lent_at == text.place() {
+                        self.arguments.changes(later, place)
                     } else {
-                        self.arguments.mentions(later, root)
+                        self.arguments.uses(later, place)
                     }
                 })
     }
@@ -129,9 +129,9 @@ impl<'a> TemplateCallOrder<'a> {
         })
     }
 
-    fn take_a_lent_local(&self, early: &[usize], lent: &[(usize, BindingId)]) -> bool {
+    fn take_a_lent_place(&self, early: &[usize], lent: &[(usize, LoanPlace)]) -> bool {
         (lent.iter()).any(|(lent_at, _)| {
-            (early.iter()).any(|position| self.effects.move_a_local_of(*position, *lent_at))
+            (early.iter()).any(|position| self.effects.move_a_place_of(*position, *lent_at))
         })
     }
 }
@@ -162,7 +162,7 @@ mod tests {
 
         fn bound_early_from(origin: TextOrigin, call: &str, template: &str) -> Vec<usize> {
             let source = LambdaSource::new(&format!(
-                "(defstruct bag :size int)\n(defstruct chest :size int :items (vec int))\n(def limit 3)\n(def start (+ limit 1))\n(type more! (fn ((mut (vec int))) int))\n(defn more! (v) (push! v 1) 1)\n(type more-of! (fn ((mut (vec int)) (mut int)) int))\n(defn more-of! (v n) (push! v 1) (set! n 2) 1)\n(type same! (fn ((mut (vec int))) (mut (vec int))))\n(defn same! (v) v)\n(type take! (fn ((mut (vec int)) chest) int))\n(defn take! (v c) (push! v 1) (:size c))\n(type sized (fn ((vec int)) int))\n(defn sized (v) (len v))\n(type adder (fn (chest) (fn (int) int)))\n(defn adder (c) (fn (n) (+ n (:size c))))\n(def join! (rust \"{{0}}.join({{1}}, {{2}})\" (fn ((mut (vec int)) (mut (vec int)) int) unit)))\n(def raise! (rust \"{{0}}.raise({{1}}, {{2}})\" (fn ((mut int) int int) unit)))\n(def apply! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) (fn (int) int) int) unit)))\n(def grow! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) int int) unit)))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local n 1)\n  (local b (->bag 1))\n  (local c (->chest 1 (vec 1)))\n  (local p (pair (vec 1) 2))\n  (local copied (fn (x) (+ x n)))\n  (local moved (adder (->chest 1 (vec 1))))\n  (local grown {call})\n  (println (len w) n))"
+                "(defstruct bag :size int)\n(defstruct chest :size int :items (vec int))\n(def limit 3)\n(def start (+ limit 1))\n(type more! (fn ((mut (vec int))) int))\n(defn more! (v) (push! v 1) 1)\n(type more-of! (fn ((mut (vec int)) (mut int)) int))\n(defn more-of! (v n) (push! v 1) (set! n 2) 1)\n(type same! (fn ((mut (vec int))) (mut (vec int))))\n(defn same! (v) v)\n(type take! (fn ((mut (vec int)) chest) int))\n(defn take! (v c) (push! v 1) (:size c))\n(type sized (fn ((vec int)) int))\n(defn sized (v) (len v))\n(type adder (fn (chest) (fn (int) int)))\n(defn adder (c) (fn (n) (+ n (:size c))))\n(def join! (rust \"{{0}}.join({{1}}, {{2}})\" (fn ((mut (vec int)) (mut (vec int)) int) unit)))\n(def raise! (rust \"{{0}}.raise({{1}}, {{2}})\" (fn ((mut int) int int) unit)))\n(def apply! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) (fn (int) int) int) unit)))\n(def grow! (rust \"{{0}}.insert({{1}}, {{2}})\" (fn ((mut (vec int)) int int) unit)))\n(defstruct room :size int :chest chest)\n(type fill! (fn ((mut chest)) int))\n(defn fill! (c) (push! (:items c) 1) 1)\n(type raise-by-one! (fn ((mut int)) int))\n(defn raise-by-one! (n) (set! n (+ (deref n) 1)) 1)\n(def put-in! (rust \"{{0}}.put_in({{1}})\" (fn ((mut chest) int) unit)))\n(defn main ()\n  (local v (vec 1))\n  (local w (vec 1))\n  (local n 1)\n  (local b (->bag 1))\n  (local c (->chest 1 (vec 1)))\n  (local p (pair (vec 1) 2))\n  (local k (pair (vec 1) (vec 1)))\n  (local q (pair (pair (vec 1) 2) 3))\n  (local r (->room 1 (->chest 1 (vec 1))))\n  (local o (->chest 1 (vec 1)))\n  (local add (fn () (push! (:items o) 1) 1))\n  (local copied (fn (x) (+ x n)))\n  (local moved (adder (->chest 1 (vec 1))))\n  (local grown {call})\n  (println (len w) n))"
             ));
             let grown = source.bound("grown");
             let call = PassedCall::of(grown).expect("the value is a call");
@@ -186,6 +186,38 @@ mod tests {
     fn an_argument_that_changes_the_mut_receiver_runs_early_with_the_code_before_it() {
         let early = OrderFixture::bound_early(OrderFixture::CHANGED_LATER, OrderFixture::INSERT);
         assert_eq!(early, [1, 2]);
+    }
+
+    #[test]
+    fn an_argument_runs_early_only_if_it_changes_a_place_that_overlaps_the_receiver() {
+        for (lent, changing, bound) in [
+            ("(:items c)", "(more! (mut (:items c)))", vec![2]),
+            ("(:items c)", "(fill! (mut c))", vec![2]),
+            ("(:items (:chest r))", "(fill! (mut (:chest r)))", vec![2]),
+            ("(:items c)", "(raise-by-one! (mut (:size c)))", vec![]),
+            (
+                "(:items (:chest r))",
+                "(raise-by-one! (mut (:size (:chest r))))",
+                vec![],
+            ),
+            (
+                "(:items (:chest r))",
+                "(raise-by-one! (mut (:size r)))",
+                vec![],
+            ),
+            ("(:items c)", "(fill! (mut o))", vec![]),
+            ("(:items o)", "(add)", vec![]),
+        ] {
+            let call = format!("(grow! (mut {lent}) 0 {changing})");
+            let early = OrderFixture::bound_early(&call, OrderFixture::INSERT);
+            assert_eq!(early, bound, "{call}");
+        }
+    }
+
+    #[test]
+    fn an_argument_that_changes_a_part_of_the_receiver_runs_early() {
+        let call = "(put-in! (mut c) (raise-by-one! (mut (:size c))))";
+        assert_eq!(OrderFixture::bound_early(call, "{0}.put_in({1})"), [1]);
     }
 
     #[test]
@@ -213,7 +245,7 @@ mod tests {
     }
 
     #[test]
-    fn an_argument_runs_before_a_later_one_that_moves_a_local_it_uses() {
+    fn an_argument_runs_before_a_later_one_that_moves_a_place_it_uses() {
         for (value, moving) in [
             ("(:size c)", "(take! (mut v) c)"),
             ("(if (< (:size c) 2) n 3)", "(take! (mut v) c)"),
@@ -225,8 +257,8 @@ mod tests {
             ),
             ("(:size c)", "((fn () (take! (mut v) c)))"),
             (
-                "(second p)",
-                "(do (local part (first p)) (push! v 1) (len part))",
+                "(second (first q))",
+                "(do (local part (first q)) (push! v 1) (second part))",
             ),
         ] {
             let call = format!("(grow! (mut v) {value} {moving})");
@@ -236,12 +268,17 @@ mod tests {
     }
 
     #[test]
-    fn an_argument_stays_in_the_text_if_a_later_one_copies_or_reads_its_local() {
+    fn an_argument_stays_in_the_text_if_a_later_one_leaves_its_place() {
         for (value, reading) in [
             ("n", "(do (local m n) (push! v 1) m)"),
             ("(:size c)", "(do (push! v 1) (:size c))"),
             ("(:size c)", "(do (push! v 1) (len (:items c)))"),
             ("(:size c)", "(take! (mut v) (->chest 1 (vec 1)))"),
+            (
+                "(second p)",
+                "(do (local part (first p)) (push! v 1) (len part))",
+            ),
+            ("(:size r)", "(more-of! (mut v) (mut (:size (:chest r))))"),
         ] {
             let call = format!("(grow! (mut v) {value} {reading})");
             let early = OrderFixture::bound_early(&call, OrderFixture::INSERT);
@@ -250,7 +287,7 @@ mod tests {
     }
 
     #[test]
-    fn a_call_binds_none_early_if_one_moves_the_local_of_the_mut_argument() {
+    fn a_call_binds_none_early_if_one_moves_the_place_of_the_mut_argument() {
         for (lent, moving) in [("v", "(sized v)"), ("(:items c)", "(take! (mut w) c)")] {
             let call = format!("(grow! (mut {lent}) 0 {moving})");
             let early = OrderFixture::bound_early(&call, OrderFixture::INSERT);
@@ -259,7 +296,7 @@ mod tests {
     }
 
     #[test]
-    fn an_argument_runs_before_an_assigned_value_if_either_moves_a_local_of_both() {
+    fn an_argument_runs_before_an_assigned_value_if_either_moves_a_place_of_both() {
         for origin in [TextOrigin::Written, TextOrigin::Embedded] {
             for call in [
                 "(grow! (mut v) (:size c) (take! (mut w) c))",
@@ -318,7 +355,7 @@ mod tests {
     }
 
     #[test]
-    fn a_template_of_the_compiler_binds_early_only_for_a_shared_local() {
+    fn a_template_of_the_compiler_binds_early_only_for_a_shared_place() {
         let template = OrderFixture::PUT;
         for (call, bound) in [
             (OrderFixture::EFFECTS_IN_BOTH, vec![]),
@@ -352,6 +389,26 @@ mod tests {
             let call = format!("(join! (mut v) (mut w) {reader})");
             let early = OrderFixture::bound_early(&call, "{0}.join({1}, {2})");
             assert_eq!(early, bound, "{reader}");
+        }
+    }
+
+    #[test]
+    fn a_later_argument_that_reads_beside_a_lent_field_stays_in_the_text() {
+        for (reader, bound) in [("(len (:items c))", vec![2]), ("(+ (:size c) 1)", vec![])] {
+            let call = format!("(join! (mut v) (mut (:items c)) {reader})");
+            let early = OrderFixture::bound_early(&call, "{0}.join({1}, {2})");
+            assert_eq!(early, bound, "{reader}");
+        }
+    }
+
+    #[test]
+    fn a_call_binds_early_if_one_moves_a_place_beside_the_mut_argument() {
+        for (moved, bound) in [("(second k)", vec![2]), ("(first k)", vec![])] {
+            let changing =
+                format!("(do (more! (mut (first k))) (local part {moved}) (sized part))");
+            let call = format!("(grow! (mut (first k)) 0 {changing})");
+            let early = OrderFixture::bound_early(&call, OrderFixture::INSERT);
+            assert_eq!(early, bound, "{moved}");
         }
     }
 

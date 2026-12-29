@@ -1,8 +1,13 @@
+use super::subtree::Subtree;
 use crate::types::{ChangedRoot, PassedCall, TypedExpr};
 
 pub struct ChangedPlaces;
 
 impl ChangedPlaces {
+    pub fn in_value(value: &TypedExpr) -> impl Iterator<Item = &TypedExpr> {
+        Subtree::of(value).into_iter().flat_map(Self::of)
+    }
+
     pub fn of(expr: &TypedExpr) -> Vec<&TypedExpr> {
         match PassedCall::of(expr) {
             Some(call) => Self::passed_to(&call),

@@ -15,6 +15,7 @@ mod reused_locals;
 mod tail_loop;
 mod template_call_order;
 mod trait_method_callee;
+mod used_places;
 
 pub use borrowed_functions::BorrowedFunctions;
 pub use call_form::CallForm;

@@ -1,7 +1,9 @@
 use super::argument_moves::ArgumentMoves;
 use super::enclosing_definition::EnclosingDefinition;
 use super::observable_effects::ObservableEffects;
-use crate::ownership::ChangedLocals;
+use super::used_places::UsedPlaces;
+use crate::ownership::changed_places::ChangedPlaces;
+use crate::ownership::loans::LoanPlace;
 use crate::types::{PassedCall, TypedArgument};
 
 pub(super) struct ArgumentEffects<'a> {
@@ -28,18 +30,20 @@ impl<'a> ArgumentEffects<'a> {
     }
 
     pub(super) fn interfere(&self, earlier: usize, later: usize) -> bool {
-        self.changes_or_moves_a_local_of(earlier, later)
-            || self.changes_or_moves_a_local_of(later, earlier)
+        self.changes_or_moves_a_place_of(earlier, later)
+            || self.changes_or_moves_a_place_of(later, earlier)
     }
 
-    pub(super) fn move_a_local_of(&self, position: usize, used_by: usize) -> bool {
-        self.moves.take_a_local_of(position, used_by)
+    pub(super) fn move_a_place_of(&self, position: usize, used_by: usize) -> bool {
+        self.moves.take_a_place_of(position, used_by)
     }
 
-    fn changes_or_moves_a_local_of(&self, position: usize, used_by: usize) -> bool {
+    fn changes_or_moves_a_place_of(&self, position: usize, used_by: usize) -> bool {
         let [value, user] = [position, used_by].map(|position| &self.arguments[position].value);
-        ChangedLocals::in_value(value).are_mentioned_by(user)
-            || self.move_a_local_of(position, used_by)
+        ChangedPlaces::in_value(value)
+            .filter_map(LoanPlace::of)
+            .any(|changed| UsedPlaces::of(user).overlap(&changed))
+            || self.move_a_place_of(position, used_by)
     }
 
     fn happen_in_both(&self, earlier: usize, later: usize) -> bool {

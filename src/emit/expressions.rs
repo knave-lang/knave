@@ -123,11 +123,8 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
     }
 
     fn local_binding(&mut self, binder: &TypedBinder) -> String {
-        let binder = &self.unnamed_closures.shared(binder);
-        let name = self.bind_name(binder);
-        let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
-        let mutability = Self::mutability(self.definition_locals.is_mutable(binder.binding));
-        format!("{mutability}{name}{annotation}")
+        let binder = self.unnamed_closures.shared(binder);
+        self.annotated_binding(&binder)
     }
 
     fn kept_binder(&mut self, binder: &TypedBinder) -> String {
@@ -171,6 +168,13 @@ impl<'a> TraitCallWriter<'a> for ExpressionEmitter<'a> {
 }
 
 impl TiedLetWriter for ExpressionEmitter<'_> {
+    fn annotated_binding(&mut self, binder: &TypedBinder) -> String {
+        let name = self.bind_name(binder);
+        let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
+        let mutability = Self::mutability(self.definition_locals.is_mutable(binder.binding));
+        format!("{mutability}{name}{annotation}")
+    }
+
     fn helper_name(&mut self, binder: &TypedBinder) -> String {
         let closure = self.program.bindings.get(binder.binding).name();
         self.locals.temporary(&TiedSignature::helper_name(closure))
@@ -1273,7 +1277,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
         let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
-        Code::block(value.bind(&self.local_binding(binder)))
+        Code::block(value.bind(&self.annotated_binding(binder)))
     }
 
     fn preceded<T: EmittedValue>(

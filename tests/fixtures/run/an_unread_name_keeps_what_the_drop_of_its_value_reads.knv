@@ -102,6 +102,20 @@
           (ref (->ring :l (->duo :l (peek (lock-it c)) :r 1)
                        :r 5))))
 
+(type items-that-read-a-lock (fn (cell) unit))
+
+(defn items-that-read-a-lock (c)
+  (unread "item" c
+          (at (ref (vec (->ring :l (peek (lock-it c)) :r 5)))
+              0))
+  (unread "field of an item" c
+          (->duo :l (at (ref (vec (->ring :l (peek (lock-it c)) :r 5)))
+                        0)
+                 :r 1))
+  (unread "borrowed item" c
+          (at (ref (vec (ref (->ring :l (peek (lock-it c)) :r 5))))
+              0)))
+
 (type value-that-reads-a-struct (fn (cell) unit))
 
 (defn value-that-reads-a-struct (c)
@@ -155,6 +169,7 @@
   (block-beside-a-copy (new-cell) 3)
   (part-moved-out-of-a-value (new-cell))
   (values-that-read-a-lock (new-cell) 2)
+  (items-that-read-a-lock (new-cell))
   (value-that-reads-a-struct (new-cell))
   (value-in-a-block (new-cell))
   (value-that-reads-nothing (new-cell)))

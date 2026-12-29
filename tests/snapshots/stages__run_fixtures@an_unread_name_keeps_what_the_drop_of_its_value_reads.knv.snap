@@ -119,6 +119,30 @@ withinlocalfalse
 ring
 withinlocal _false
 ring
+itemletfalse
+ring
+itemlet _false
+ring
+itemlocalfalse
+ring
+itemlocal _false
+ring
+field of an itemletfalse
+ring
+field of an itemlet _false
+ring
+field of an itemlocalfalse
+ring
+field of an itemlocal _false
+ring
+ring
+borrowed itemlettrue
+ring
+borrowed itemlet _true
+ring
+borrowed itemlocaltrue
+ring
+borrowed itemlocal _true
 structlettrue
 ring
 droploud

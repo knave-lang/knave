@@ -42,8 +42,12 @@ impl<'r, 'p> ExtendedOwner<'r, 'p> {
     pub fn keeps_with_the_binding(self, path: &[&TypedExpr]) -> bool {
         let outermost = self.outermost_part(&path[..path.len() - 1]);
         self.is_borrowed(path, outermost)
-            || LentPlaces::new(self.rules.program()).lends_read(path[outermost])
-                && self.each_extends(&path[..=outermost])
+            || self.is_lent_as_read(path[outermost]) && self.each_extends(&path[..=outermost])
+    }
+
+    fn is_lent_as_read(self, value: &TypedExpr) -> bool {
+        LentPlaces::new(self.rules.program()).lends_read(value)
+            || self.templates().read_an_item(value)
     }
 
     fn is_borrowed(self, path: &[&TypedExpr], position: usize) -> bool {

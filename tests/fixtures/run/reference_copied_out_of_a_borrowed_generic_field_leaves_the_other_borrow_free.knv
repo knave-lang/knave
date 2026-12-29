@@ -1,0 +1,16 @@
+(defstruct (both a b)
+  :one a
+  :other b)
+
+(defstruct (keep a)
+  :held (ref a))
+
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local h
+    (->both :one (as-str x) :other (as-str y)))
+  (local g (->keep :held (ref h)))
+  (local r (:other (:held g)))
+  (set! x (str "c"))
+  (println r x y))

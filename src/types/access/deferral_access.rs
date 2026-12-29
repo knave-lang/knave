@@ -94,7 +94,7 @@ impl<C: FieldReadSources + PlainTypeDisplays + DeferralAccess> UpdateBounds for 
 
 impl<C: DeferralAccess + FactAccess + RecordAccess> ArgumentPassings for C {
     fn is_template_callee(&self, callee: &TypedExpr) -> bool {
-        self.records().template_borrows.is_template(callee)
+        self.records().templates.borrows.is_template(callee)
     }
 
     fn passes_as_written(&self, value: &TypedExpr) -> bool {
@@ -121,7 +121,7 @@ impl<C: DeferralAccess + FactAccess + RecordAccess> ArgumentPassings for C {
         let autoborrowed = |parsed: &ParsedTemplate, _: Option<&TemplateTies>| {
             AutoborrowedReceiver::of(parsed).is(site.position)
         };
-        let templates = &self.records().template_borrows;
+        let templates = &self.records().templates.borrows;
         if !templates.read_template(callee, false, autoborrowed) {
             return None;
         }

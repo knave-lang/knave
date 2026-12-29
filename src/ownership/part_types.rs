@@ -25,6 +25,26 @@ impl<'a> PartTypes<'a> {
         }
     }
 
+    pub fn declared_at<'t>(&self, owner: &'t Type, label: &FieldLabel) -> Option<&'t Type>
+    where
+        'a: 't,
+    {
+        let Type::Named(binding, arguments) = owner else {
+            return None;
+        };
+        if let FieldSpelling::Pair(position) = label.spelling {
+            return position.part_of(arguments);
+        }
+        let definition = self.types.structs().get(*binding)?;
+        match definition.field(&label.name)? {
+            Type::Generic(generic) => {
+                let position = (definition.params.iter()).position(|param| param.id == *generic)?;
+                arguments.get(position)
+            }
+            declared => Some(declared),
+        }
+    }
+
     pub fn named(&self, owner: &Type, name: &str) -> Option<Type> {
         (self.in_every_value(owner)?.into_iter())
             .find_map(|(held, part_type)| (*held == *name).then_some(part_type))

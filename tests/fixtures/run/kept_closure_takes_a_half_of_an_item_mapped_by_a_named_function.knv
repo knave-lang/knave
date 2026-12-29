@@ -1,0 +1,38 @@
+(type hello
+  (where ('a)
+    (fn ((ref 'a str)) (fn () unit))))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(type same-value (where (a) (fn (a) a)))
+
+(defn same-value (v) v)
+
+(type second-of
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'b str))))
+
+(defn second-of (both) (second both))
+
+(defn from-a-dereferenced-item (first-text text)
+  (let (g (hello (second-of (deref (at (collect (map (vec (pair (as-str
+                                                                  first-text)
+                                                                (as-str text)))
+                                                     same-value))
+                                       0)))))
+    (g)))
+
+(defn from-a-borrowed-item (first-text text)
+  (let (g (hello (second (at (collect (map (vec (pair (as-str first-text)
+                                                      (as-str text)))
+                                           same-value))
+                             0))))
+    (g)))
+
+(defn main ()
+  (local first-text (str "bud"))
+  (local text (str "leaf"))
+  (from-a-dereferenced-item (ref first-text) (ref text))
+  (from-a-borrowed-item (ref first-text) (ref text)))

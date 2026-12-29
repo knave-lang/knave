@@ -1,0 +1,15 @@
+(type second
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'b str))))
+
+(defn second (p)
+  (let-match ((pair a b) p) b))
+
+(type pick (fn ((ref str)) (ref str)))
+
+(defn pick (s)
+  (let (y (str "b"))
+    (second (pair (as-str y) s))))
+
+(defn main () (println (pick "a")))

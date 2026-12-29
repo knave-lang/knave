@@ -1,0 +1,15 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn from-a-field ()
+  (local text (str "leaf"))
+  (let (g (hello (:inner (unwrap (get (hash-map 1
+                                                (ref (->boxed :inner (as-str
+                                                                       text))))
+                                      1)))))
+    (g)))
+
+(defn main () (from-a-field))

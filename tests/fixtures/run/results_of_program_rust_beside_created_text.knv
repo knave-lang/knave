@@ -1,0 +1,199 @@
+(def longer-copy
+  (rust "if {0}.len() > {1}.len() {{ {0}.clone() }} else {{ {1}.clone() }}"
+    (where ((a clone)) (fn (a a) a))))
+
+(def chosen-copy
+  (rust "if {0} {{ {1}.clone() }} else {{ {2}.clone() }}"
+    (where ((a clone)) (fn (bool a a) a))))
+
+(def first-copy
+  (rust "{{ let _ = {1}; {0}.clone() }}"
+    (where ((a clone)) (fn (a a) a))))
+
+(def after-call
+  (rust "{{ let _ = {1}({0}); {2} }}"
+    (where (a b) (fn (a (fn (a) b) b) b))))
+
+(def last-of
+  (rust "{{ let _ = {0}; {1} }}"
+    (where (a) (fn (a a) a))))
+
+(def fixed
+  (rust "{{ let _ = {0}; \"x\" }}"
+    (fn ((ref str)) (ref str))))
+
+(def last-of-one-lifetime
+  (rust "{{ let _ = {0}; {1} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(defstruct car
+  :make string
+  :boxed (box string))
+
+(def make-of
+  (rust "std::convert::identity(&{0}.make)"
+    (fn ((ref car)) string)))
+
+(deftrait pointer
+  (rust "std::ops::Deref")
+  (method deref (fn ((ref self)) string))
+  (box string))
+
+(deftrait copier
+  (copy-longer
+    (fn ((ref self) int) string))
+
+  (copy-chosen
+    (fn ((ref self) int) string))
+
+  (copy-first
+    (fn ((ref self) int) string)))
+
+(impl copier car
+  (copy-longer (self n)
+    (longer-copy (:make self) (str "longer" n)))
+
+  (copy-chosen (self n)
+    (chosen-copy (> n 1)
+                 (:make self)
+                 (str "chosen" n)))
+
+  (copy-first (self n)
+    (first-copy (:make self) (str "first" n))))
+
+(defn tidy (s) (trim s))
+
+(defn longer-in-a-function ((c (ref car)))
+  (longer-copy (:make c) (str "Bolt")))
+
+(defn chosen-in-a-function ((c (ref car)) (n int))
+  (chosen-copy (> n 1)
+               (:make c)
+               (str "Bolt")))
+
+(defn first-in-a-function ((c (ref car)))
+  (first-copy (:make c) (str "Bolt")))
+
+(defn longer-beside-any-value ((c (ref car)) x)
+  (println x)
+  (longer-copy (:make c) (str "Bolt")))
+
+(defn chosen-beside-any-value ((c (ref car)) (n int) x)
+  (println x)
+  (chosen-copy (> n 1)
+               (:make c)
+               (str "Bolt")))
+
+(defn first-beside-any-value ((c (ref car)) x)
+  (println x)
+  (first-copy (:make c) (str "Bolt")))
+
+(defn copies-in-closures ((c (ref car)) (n int))
+  (let (longer (fn (m)
+                 (longer-copy (:make c) (str "Bolt" m)))
+        chosen (fn (m)
+                 (chosen-copy (> m 1)
+                              (:make c)
+                              (str "Bolt" m)))
+        first-one (fn (m)
+                    (first-copy (:make c) (str "Bolt" m))))
+    (vec (longer n)
+         (chosen n)
+         (first-one n))))
+
+(defn longer-in-a-callback ((c (ref car)))
+  (the (vec string)
+       (collect (map (vec 1 2)
+                  (fn (m)
+                    (longer-copy (:make c) (str "Bolt" m)))))))
+
+(defn chosen-in-a-callback ((c (ref car)))
+  (the (vec string)
+       (collect (map (vec 1 2)
+                  (fn (m)
+                    (chosen-copy (> m 1)
+                                 (:make c)
+                                 (str "Bolt" m)))))))
+
+(defn first-in-a-callback ((c (ref car)))
+  (the (vec string)
+       (collect (map (vec 1 2)
+                  (fn (m)
+                    (first-copy (:make c) (str "Bolt" m)))))))
+
+(defn after-a-dropped-callback ((s (ref str)) (n int))
+  (let (t (as-str (str n)))
+    (after-call n (fn (_) t) s)))
+
+(defn after-a-dropped-callback-in-a-closure ((s (ref str)) (n int))
+  (let (g (fn (m)
+            (let (t (as-str (str m)))
+              (after-call m (fn (_) t) s))))
+    (g n)))
+
+(defn last-in-a-closure ((s (ref str)) (n int))
+  (let (g (fn (m) (last-of (as-str (str m)) s)))
+    (g n)))
+
+(defn last-of-one-lifetime-in-a-closure ((s (ref str)) (n int))
+  (let (g (fn (m)
+            (last-of-one-lifetime (as-str (str m)) s)))
+    (g n)))
+
+(defn fixed-in-a-closure ((n int))
+  (let (g (fn (m) (fixed (tidy (as-str (str m))))))
+    (g n)))
+
+(defn fixed-of-a-name-in-a-closure ((n int))
+  (let (g (fn (m)
+            (let (t (as-str (str m))) (fixed t))))
+    (g n)))
+
+(defn fixed-beside-any-value ((n int) x)
+  (println x)
+  (let (t (as-str (str n))) (fixed t)))
+
+(defn makes-that-a-template-lends ((c (ref car)))
+  (the (vec (ref str))
+       (collect (map (vec 1 2)
+                  (fn (_) (tidy (as-str (make-of c))))))))
+
+(defn makes-that-a-rust-trait-lends ((c (ref car)))
+  (the (vec (ref str))
+       (collect (map (vec 1 2)
+                  (fn (_)
+                    (tidy (as-str (deref (:boxed c)))))))))
+
+(defn main ()
+  (local own
+    (->car :make (str "Leaf5")
+           :boxed (box (str "Kite"))))
+  (local c (ref own))
+  (println (longer-in-a-function c))
+  (println (chosen-in-a-function c 1))
+  (println (first-in-a-function c))
+  (println (longer-beside-any-value c 1))
+  (println (longer-beside-any-value c "x"))
+  (println (chosen-beside-any-value c 1 1))
+  (println (chosen-beside-any-value c 2 "x"))
+  (println (first-beside-any-value c 1))
+  (println (first-beside-any-value c "x"))
+  (println (join (copies-in-closures c 1) "-"))
+  (println (join (longer-in-a-callback c) "-"))
+  (println (join (chosen-in-a-callback c) "-"))
+  (println (join (first-in-a-callback c) "-"))
+  (println (copy-longer c 1))
+  (println (copy-chosen c 1))
+  (println (copy-first c 1))
+  (println (after-a-dropped-callback "z" 1))
+  (println (after-a-dropped-callback-in-a-closure "z" 1))
+  (println (last-in-a-closure "z" 1))
+  (println (last-of-one-lifetime-in-a-closure "z" 1))
+  (println (fixed-in-a-closure 1))
+  (println (fixed-of-a-name-in-a-closure 1))
+  (println (fixed-beside-any-value 1 1))
+  (println (fixed-beside-any-value 1 "y"))
+  (println (join (makes-that-a-template-lends c) "-"))
+  (println (join (makes-that-a-rust-trait-lends c) "-")))

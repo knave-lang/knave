@@ -1,6 +1,7 @@
 use super::emitted_value::EmittedValue;
 use crate::core::{PromotedCalls, TemplateExpression, TemplateValue};
 use crate::ownership::block_calls::TraitMethodCallee;
+use crate::ownership::regions::UserRust;
 use crate::types::{
     ClauseChoice, DefinitionTable, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
     TypedProgram, TypedStructExpr,
@@ -17,6 +18,7 @@ pub struct ComputedValues<'p> {
     program: &'p TypedProgram,
     definitions: &'p DefinitionTable<'p>,
     clauses: ClauseChoice<'p>,
+    user_rust: UserRust<'p>,
 }
 
 impl<'p> ComputedValues<'p> {
@@ -41,6 +43,7 @@ impl<'p> ComputedValues<'p> {
             program,
             definitions,
             clauses: ClauseChoice::new(program),
+            user_rust: UserRust::of(program),
         }
     }
 
@@ -50,6 +53,7 @@ impl<'p> ComputedValues<'p> {
                 emitted.choices().iter().any(|result| self.include(result))
             }
             TypedExprKind::Call(..) if emitted.is_a_reference() => false,
+            TypedExprKind::Call(callee, _) if self.user_rust.implements(callee) => false,
             TypedExprKind::Call(callee, _) if self.runs_a_function(callee) => true,
             _ => self.include_by_type(emitted.value()),
         }

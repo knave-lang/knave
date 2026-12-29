@@ -1,11 +1,13 @@
 use super::borrow_path::BorrowPath;
 use super::generic_flow::GenericFlow;
+use crate::ownership::regions::UserRust;
 use crate::types::{DefinitionTable, PassedCall, TypedExpr, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub struct GenericFlows<'p> {
     definitions: &'p DefinitionTable<'p>,
     path: BorrowPath<'p>,
+    user_rust: UserRust<'p>,
 }
 
 impl<'p> GenericFlows<'p> {
@@ -13,10 +15,14 @@ impl<'p> GenericFlows<'p> {
         Self {
             definitions,
             path: BorrowPath::new(program),
+            user_rust: UserRust::of(program),
         }
     }
 
     pub fn through(&self, callee: &TypedExpr) -> Option<GenericFlow<'p>> {
+        if self.user_rust.implements(callee) {
+            return None;
+        }
         let definition = self.definitions.called_definition(callee)?;
         GenericFlow::through(definition, self.path)
     }

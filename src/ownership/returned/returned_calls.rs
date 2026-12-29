@@ -4,6 +4,7 @@ use super::method_ties::MethodTies;
 use super::returned_arguments::ReturnedArguments;
 use super::returned_callback::ReturnedCallback;
 use crate::ownership::call_ties::CallTies;
+use crate::ownership::regions::UserRust;
 use crate::ownership::result_ties::ResultTies;
 use crate::types::{
     DefinitionTable, LifetimeTies, PassedCall, TemplateTies, Type, TypedArgument, TypedProgram,
@@ -14,6 +15,7 @@ pub struct ReturnedCalls<'p> {
     ties: ResultTies<'p>,
     methods: MethodTies<'p>,
     flows: GenericFlows<'p>,
+    user_rust: UserRust<'p>,
 }
 
 impl<'p> ReturnedCalls<'p> {
@@ -23,6 +25,7 @@ impl<'p> ReturnedCalls<'p> {
             ties: ResultTies::new(program),
             methods: MethodTies::new(program),
             flows: GenericFlows::new(program, definitions),
+            user_rust: UserRust::of(program),
         }
     }
 
@@ -47,7 +50,8 @@ impl<'p> ReturnedCalls<'p> {
     }
 
     fn flow_of(&self, call: PassedCall<'p>, ties: Option<TemplateTies>) -> CallFlow<'p> {
-        CallFlow::new(call, ties, self.flows.through(call.callee))
+        let known_ties = ties.filter(|_| !self.user_rust.implements(call.callee));
+        CallFlow::new(call, known_ties, self.flows.through(call.callee))
     }
 
     fn ties(&self, call: PassedCall<'p>) -> Option<TemplateTies> {

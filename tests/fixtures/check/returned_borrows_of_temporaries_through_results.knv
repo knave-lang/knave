@@ -1,9 +1,3 @@
-(def map-both-ways
-  (rust "{0}.map({1}).map_err(|_| {2})"
-    (where (a b e)
-      (fn ((result a e) (fn-once (a) b) e)
-        (result b e)))))
-
 (def beside-a-copy
   (rust "({0}.clone(), {1})"
     (where ((a clone) b)
@@ -38,11 +32,6 @@
                               (as-str (str "e" n)))
                        (fn (v) v))))
 
-(defn mapped-by-a-template (n)
-  (unwrap-ok (map-both-ways (ok-or (some (as-str (str "h" n))) 1)
-                            (fn (v) v)
-                            2)))
-
 (defn mapped-by-a-function (n)
   (unwrap-ok (mapped-again (ok-or (some (as-str (str "i" n))) 1)
                (fn (v) v))))
@@ -57,17 +46,10 @@
         mapped-error (fn (m)
                        (unwrap-err (map-err (ok-or (the (option int) none)
                                                    (as-str (str "l" m)))
-                                            (fn (v) v))))
-        mapped-by-a-template (fn (m)
-                               (unwrap-ok (map-both-ways
-                                            (ok-or (some (as-str (str "m" m)))
-                                                   1)
-                                            (fn (v) v)
-                                            2))))
+                                            (fn (v) v)))))
     (len (vec (mapped n)
               (chained n)
-              (mapped-error n)
-              (mapped-by-a-template n)))))
+              (mapped-error n)))))
 
 (defn beside-a-lent-copy ((s (ref str)) (n int))
   (beside-a-copy (do (println n) (ref (str "n" n)))
@@ -96,7 +78,6 @@
   (println (chained 1))
   (println (chained-to-a-captured-name 1))
   (println (mapped-error 1))
-  (println (mapped-by-a-template 1))
   (println (mapped-by-a-function 1))
   (println (in-closures 1))
   (println (second (beside-a-lent-copy "z" 1)))

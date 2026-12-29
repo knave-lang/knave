@@ -1,0 +1,39 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/results_of_program_rust_beside_created_text.knv
+---
+Leaf5
+Bolt
+Leaf5
+1
+Leaf5
+x
+Leaf5
+1
+Bolt
+x
+Leaf5
+1
+Leaf5
+x
+Leaf5
+Bolt1-Bolt1-Leaf5
+Bolt1-Bolt2
+Bolt1-Leaf5
+Leaf5-Leaf5
+longer1
+chosen1
+Leaf5
+z
+z
+z
+z
+x
+x
+1
+x
+y
+x
+Leaf5-Leaf5
+Kite-Kite

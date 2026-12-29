@@ -64,19 +64,27 @@ The check does not cover on its own a closure that the compiler emits as a Rust 
 
 A call of a closure or a trait method creates a temporary, so `(tidy (as-str (label-of tag)))` is the error when the method `label-of` returns owned text.
 
-A callback's result is part of the call's result when the callee's type says so. The result type of `map-some` names the type that its callback returns, so `(map-some value (fn (n) (tidy (as-str (str n)))))` is the error at the `str`.
+A callback's result is part of the call's result when the callee's type gives both the same type parameter, or when the callback returns a type with no type parameter that the callee's type ties to the result. The result type of `map-some` names the type that its callback returns, so `(map-some value (fn (n) (tidy (as-str (str n)))))` is the error at the `str`.
 
 A callback's parameter holds what the callee's type says it reads. The first parameter of the callback of `reduce` holds the start, so `(reduce items (as-str (str n)) (fn (longest item) (tidy longest)))` is the error at the `str`.
 
 The check follows a value into a call only when the value's type holds one borrow, or borrows nested in each other, as `(vec (ref str))` does. A pair of texts holds two borrows side by side, and its type does not say which one the call returns.
 
-A type parameter carries a borrow out of a call only when the type that it stands for holds one. So `(clone (at (vec (str n)) 0))` runs, because `clone` takes a `(ref a)` and returns an `a`, which is a `string` here.
+The type of a `rust` template that the program writes does not say whether its Rust keeps a borrow, so the check follows no argument, callback or text into a call of one.
+
+With `(def last-of (rust "{{ let _ = {0}; {1} }}" (where (a) (fn (a a) a))))`, a closure that returns `(last-of (as-str (str n)) s)` runs when `s` is a borrowed parameter.
+
+A method of a Rust trait that the program declares is such a call too. The check follows a call of a prelude template.
+
+A function with no type parameter is different: its result must not be such a call that borrows a temporary by the type that the template writes, so `(last-of (as-str (str n)) s)` as its result is the error.
+
+A type parameter of any other callee carries a borrow out of a call only when the type that it stands for holds one. So `(clone (at (vec (str n)) 0))` runs, because `clone` takes a `(ref a)` and returns an `a`, which is a `string` here.
 
 A call can consume one type parameter of an argument and return another. `map-ok` takes a `(result a e)` and returns a `(result b e)`, so `(map-ok (ok-or (some (as-str (str n))) 1) (fn (_) s))` runs when `s` is a borrowed parameter: the created text sits in `a`, and only `e` returns. With the callback `(fn (v) v)`, the text returns through `b` and is the error.
 
 An iterator borrows its items and can also borrow the text that only finds them. So `(collect (split s (as-str (str ","))))` runs, because its items borrow `s`.
 
-A function with type parameters that returns one of two texts, one borrowed and one created, is the error at the created text. `(max (:make c) (str "Bolt"))` is such a call when `c` is a borrowed parameter.
+A call of a function with type parameters, or of a prelude template, that returns one of two texts, one borrowed and one created, is the error at the created text. `(max (:make c) (str "Bolt"))` is such a call when `c` is a borrowed parameter.
 
 `(max (:make c) (:make d))` has the type `string`, but the Rust that it emits is a reference to one of the two fields. In a function with no type parameter, `(tidy (as-str (max (:make c) (:make d))))` is the error, because the signature does not tie the result to `c` and `d`. In a closure or a function with type parameters, the check reports nothing.
 
@@ -86,7 +94,7 @@ A call of a `rust` template is such a temporary only when the root of its text b
 
 A text such as `{0}.name`, `{0}[0]` or `*{0}` names a place, and Rust borrows from what the argument points at, so `(tidy (as-str (name-of u)))` runs with `(def name-of (rust "{0}.name" (fn ((ref user)) string)))`.
 
-A template whose text is a method call that returns a reference must say so in its type, because the check trusts the type that the template writes.
+A call of a template that the program writes is such a temporary only in the result of a function with no type parameter. There, a template whose text is a method call that returns a reference must say so in its type, because the check trusts the type that the template writes.
 
 Within a struct or a case, a template is a part that runs code when its text reads a local, as `{0}[0]` does, but not when the text ignores the local or reads it only in a block, an `if`, a `match`, a closure or an assignment.
 
@@ -100,6 +108,7 @@ rustc still reports these returned borrows of a temporary:
 - one that an iterator holds (rm-b87d)
 - one that a `recur` passes to a loop name that the function returns (rm-3d6a)
 - one of a field of a generic struct that a function builds at two types (rm-47ef)
+- one that a call of a `rust` template that the program writes, or of a method of a Rust trait that the program declares, gives back or creates (rm-e2ee)
 
 A `ref` that a function with no type parameters passes to a template that only clones it, as in `(both (ref (str n)) s)` with the text `({0}.clone(), {1})`, is a false `L0510` when the function returns the pair directly.
 

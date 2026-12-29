@@ -1,0 +1,38 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn read-at-once ()
+  (local text (str "leaf"))
+  (let (g (hello (unwrap (first (ref (vec (:inner (->boxed :inner (as-str text)))))))))
+    (g)))
+
+(defn read-from-a-let ()
+  (local text (str "leaf"))
+  (let (g (hello (unwrap (first (ref (vec (let (held (->boxed :inner (as-str
+                                                                       text)))
+                                            (:inner held))))))))
+    (g)))
+
+(defn read-from-a-borrowed-let ()
+  (local text (str "leaf"))
+  (let (g (hello (unwrap (first (ref (vec (let (held (ref (->boxed :inner (as-str
+                                                                            text))))
+                                            (:inner held))))))))
+    (g)))
+
+(defn read-from-a-local ()
+  (local text (str "leaf"))
+  (let (g (hello (unwrap (first (ref (vec (do
+                                            (local held
+                                              (->boxed :inner (as-str text)))
+                                            (:inner held))))))))
+    (g)))
+
+(defn main ()
+  (read-at-once)
+  (read-from-a-let)
+  (read-from-a-borrowed-let)
+  (read-from-a-local))

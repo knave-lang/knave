@@ -1,16 +1,21 @@
+use std::num::NonZeroU32;
+
 #[derive(
     Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
 )]
-pub struct Scope(u32);
+pub struct Scope(NonZeroU32);
 
 impl Scope {
-    pub(super) const FIRST: Self = Self(0);
+    pub(super) const FIRST: Self = Self(NonZeroU32::MIN);
 
     pub(super) fn numbered(position: usize) -> Self {
-        Self(u32::try_from(position).expect("a program makes fewer than 2^32 scopes"))
+        let offset = u32::try_from(position).ok();
+        let number = offset.and_then(|offset| Self::FIRST.0.checked_add(offset));
+        Self(number.expect("a program makes fewer than 2^32 scopes"))
     }
 
     pub(super) fn position(self) -> usize {
-        usize::try_from(self.0).expect("a scope number fits in usize")
+        let offset = self.0.get() - Self::FIRST.0.get();
+        usize::try_from(offset).expect("a scope number fits in usize")
     }
 }

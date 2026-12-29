@@ -27,6 +27,9 @@ impl MutBorrowProblems {
             ),
         )
         .with_label(Label::new(copy, "this is a copy, not a place"))
-        .with_quoting_help(format!("pass `{}` without `mut`", Help::QUOTED_FORM), place)
+        .with_help(Help::quoting(
+            format!("pass `{}` without `mut`", Help::QUOTED_FORM),
+            place,
+        ))
     }
 }

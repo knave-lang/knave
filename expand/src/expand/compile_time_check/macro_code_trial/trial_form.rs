@@ -24,7 +24,7 @@ impl TrialForm {
         let term = Self::renamed(unknown, term)?;
         let call = [std::slice::from_ref(&term), arguments].concat();
         Some(Self {
-            form: Form::new(FormKind::List(call), written.span()),
+            form: Form::new(FormKind::List(call.into()), written.span()),
             term,
         })
     }
@@ -35,7 +35,7 @@ impl TrialForm {
 
     pub(super) fn as_argument(&self) -> Form {
         let call = vec![self.stand_in(), self.form.clone()];
-        Form::new(FormKind::List(call), self.form.span())
+        Form::new(FormKind::List(call.into()), self.form.span())
     }
 
     pub(super) fn stand_in(&self) -> Form {

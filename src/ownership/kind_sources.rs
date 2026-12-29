@@ -27,7 +27,7 @@ pub struct KindSources<'a> {
 impl<'a> KindSources<'a> {
     pub fn of(program: &'a TypedProgram, modules: &[TypedModule]) -> Self {
         let function_parameters = FunctionParameters::of(modules);
-        let signatures = CallSignatures::of(modules, &program.template_borrows);
+        let signatures = CallSignatures::of(modules, &program.templates.borrows);
         let written_parameter_kinds = Self::written_parameter_kinds(modules);
         let search = ClosureUseSearch::new(&function_parameters, &signatures).over(modules);
         let passes = ParameterPasses::of(search, &written_parameter_kinds)
@@ -36,7 +36,7 @@ impl<'a> KindSources<'a> {
             declarations: &program.declarations,
             copy: InstantiatedCopies::new(program),
             bindings: &program.bindings,
-            template_borrows: &program.template_borrows,
+            template_borrows: &program.templates.borrows,
             function_parameters,
             signatures,
             written_parameter_kinds,

@@ -1,0 +1,34 @@
+(export age-again! birthday! grow! grow-owner!
+        grow-through!)
+
+(defstruct tree
+  :name string
+  :age int)
+
+(defstruct garden
+  :owner tree)
+
+(defn grow! (x)
+  (println (:name x))
+  (set! (:age x) 5))
+
+(defn birthday! (x)
+  (println (:age x))
+  (set! (:age x) 5))
+
+(defn age-again! (x)
+  (set! (:age x) 5)
+  (set! (:age x) 6))
+
+(defn grow-owner! (x)
+  (println (:name (:owner x)))
+  (set! (:age (:owner x)) 5))
+
+(type set-to-five!
+  (fn ((mut int)) unit))
+
+(defn set-to-five! (age) (set! age 5))
+
+(defn grow-through! (x)
+  (println (:name x))
+  (set-to-five! (:age x)))

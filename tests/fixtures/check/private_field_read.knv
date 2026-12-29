@@ -1,0 +1,3 @@
+(use private_struct_fields/point origin)
+
+(defn main () (println (:y (origin))))

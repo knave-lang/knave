@@ -51,7 +51,9 @@ mod tests {
         }
 
         fn chip(&self) -> BindingId {
-            self.structs.with_field("code")[0]
+            (self.structs.iter())
+                .find_map(|(binding, chip)| chip.field("code").map(|_| binding))
+                .expect("the source declares a chip")
         }
 
         fn rows(&self) -> FieldRows {

@@ -1,4 +1,4 @@
-use super::{AnnotationLowering, ChildTyping, ExpectedChildTyping, LocalScope};
+use super::{AnnotationLowering, ChildTyping, CopyDemands, ExpectedChildTyping, LocalScope};
 use crate::core::{Binder, Expr};
 use crate::diagnostic::Diagnostic;
 use crate::types::expectation::Expectation;
@@ -17,7 +17,7 @@ impl<'e> LocalBinding<'e> {
 
     pub(in crate::types) fn bind<C>(&self, context: &mut C) -> Result<TypedBodyItem, Diagnostic>
     where
-        C: ChildTyping + ExpectedChildTyping + AnnotationLowering + LocalScope,
+        C: ChildTyping + ExpectedChildTyping + AnnotationLowering + LocalScope + CopyDemands,
     {
         let (value, ty) = match &self.binder.annotation {
             Some(annotation) => {
@@ -35,12 +35,14 @@ impl<'e> LocalBinding<'e> {
             }
         };
         context.bind_local(self.binder.binding, ty.clone());
+        context.require_copy_when_copied_again(self.binder.binding, &ty);
         let binder = TypedBinder {
             binding: self.binder.binding,
             ty,
             span: self.binder.span,
             annotated: self.binder.annotation.is_some(),
             written_view: false,
+            bound_by: self.value.passing_expansion(),
         };
         Ok(TypedBodyItem::Let(binder, value))
     }
@@ -95,5 +97,17 @@ mod tests {
     fn a_let_records_whether_it_was_annotated() {
         let item = LetFixture::bind(Some(PrimitiveType::I64), &mut BodyFixture::default());
         assert!(matches!(item, TypedBodyItem::Let(binder, _) if binder.annotated));
+    }
+
+    #[test]
+    fn only_a_let_that_must_copy_requires_copy() {
+        let mut moved = BodyFixture::default();
+        LetFixture::bind(None, &mut moved);
+        let mut copied = BodyFixture {
+            copied: Some(BodyFixture::LOCAL),
+            ..BodyFixture::default()
+        };
+        LetFixture::bind(None, &mut copied);
+        assert_eq!([moved.copies, copied.copies], [vec![], vec![Type::bool()]]);
     }
 }

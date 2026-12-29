@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/unused_caller_of_an_open_struct_beside_a_borrowed_local.knv
+---
+error[L0510]: cannot return a borrow of a local value
+  --> check/unused_caller_of_an_open_struct_beside_a_borrowed_local.knv:21:5
+   |
+20 |         lent (ref kept))
+   |         ---- this local is dropped at the end of its block
+21 |     (copier lent)))
+   |     ^^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
+   = note: run `knave doc L0510` for an explanation

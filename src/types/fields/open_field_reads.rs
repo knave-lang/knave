@@ -1,3 +1,6 @@
+use super::declaring_structs::DeclaringStructs;
+use super::possibly_private_read::PossiblyPrivateRead;
+use super::shared_fields::SharedFields;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::bounds::BoundOrigin;
@@ -28,10 +31,24 @@ impl<'c> OpenFieldReads<'c> {
     }
 
     pub(in crate::types) fn infer(&mut self, owner: &Type, label: &FieldLabel) -> Option<Type> {
-        let field_traits = self.declarations.traits().rust_paths().field_traits();
-        let binding = field_traits.bindings().trait_of(&label.name)?;
+        let binding = SharedFields::new(self.declarations).trait_for(label)?;
         let owner = self.open_owner(owner, label)?;
         Some(self.open(owner, binding, label))
+    }
+
+    pub(in crate::types) fn record_if_possibly_private(
+        &mut self,
+        owner: &Type,
+        label: &FieldLabel,
+    ) {
+        if SharedFields::new(self.declarations).may_be_hidden_from(label) {
+            let possibly_private = PossiblyPrivateRead::new(owner.clone(), label.clone());
+            (self.reads.possibly_private_mut()).record([possibly_private]);
+        }
+    }
+
+    pub(in crate::types) fn is_judged(&self, label: &FieldLabel) -> bool {
+        self.reads.possibly_private().is_judged(label.span)
     }
 
     pub(in crate::types) fn only_owner(&self, label: &FieldLabel) -> Option<PinnedStruct> {
@@ -40,8 +57,10 @@ impl<'c> OpenFieldReads<'c> {
     }
 
     fn sole_declarer(&self, label: &FieldLabel) -> Option<PinnedStruct> {
-        let structs = &self.declarations.types().structs;
-        match structs.with_field(&label.name).as_slice() {
+        match DeclaringStructs::of(self.declarations.types(), &[label])
+            .seen()
+            .as_slice()
+        {
             [declarer] => Some(PinnedStruct::by_value(*declarer)),
             _ => None,
         }

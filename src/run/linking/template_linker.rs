@@ -55,7 +55,7 @@ impl<'p> TemplateLinker<'p> {
         template: &RustTemplate,
         signature: &NativeSignature,
     ) -> Result<Native, NativeRefusal> {
-        (self.program.template_borrows.inline()).read(template, |registered| {
+        (self.program.templates.borrows.inline()).read(template, |registered| {
             registered.read(Err(NativeRefusal::OtherTemplate), |parsed, _| {
                 NativeTable::native(clause.name(), parsed, signature)
             })

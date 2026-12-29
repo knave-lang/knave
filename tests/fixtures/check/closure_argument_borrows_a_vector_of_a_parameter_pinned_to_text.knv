@@ -1,0 +1,7 @@
+(defn size (value) (len (vec value)))
+
+(defn show (x)
+  (println (size (let (same (fn (q) q))
+                   (same (at (vec x) 0))))))
+
+(defn main () (show "a"))

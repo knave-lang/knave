@@ -94,7 +94,7 @@ impl<'a> ProgramUses<'a> {
         let Type::Function(_, parameters, result) = &definition.scheme.body else {
             return None;
         };
-        let entry = self.report.uses_of(definition.binding)?;
+        let entry = self.report.uses().of(definition.binding)?;
         (!entry.target().is_written()).then_some(LiteralSignature {
             definition,
             lambda,
@@ -149,8 +149,8 @@ impl LiteralSignature<'_> {
         let Type::Generic(generic) = shown else {
             return None;
         };
-        let literal = self.typed.literal_generics.get(generic)?;
-        (self.uses.disagree(*generic)).then_some((*generic, *literal))
+        let literal = self.typed.generic_origins.literal(*generic)?;
+        (self.uses.disagree(*generic)).then_some((*generic, literal))
     }
 
     fn default_name(literal: LiteralKind) -> String {

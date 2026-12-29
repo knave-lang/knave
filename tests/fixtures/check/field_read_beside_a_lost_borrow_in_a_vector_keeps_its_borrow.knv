@@ -1,0 +1,33 @@
+(defstruct (both a b)
+  :one a
+  :other b)
+
+(type half
+  (where ((a copy) (b copy))
+    (fn ((both a b)) a)))
+
+(defn half (p) (:one p))
+
+(defn change-the-lost-borrow ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p
+    (->both :one (as-str x) :other (as-str y)))
+  (local r
+    (deref (at (vec (:other p) (half p)) 0)))
+  (set! x (str "d"))
+  (println r x y))
+
+(defn change-the-field-read ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p
+    (->both :one (as-str x) :other (as-str y)))
+  (local r
+    (deref (at (vec (:other p) (half p)) 0)))
+  (set! y (str "d"))
+  (println r x y))
+
+(defn main ()
+  (change-the-lost-borrow)
+  (change-the-field-read))

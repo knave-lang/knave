@@ -1,0 +1,6 @@
+(use private_field_of_one_of_two_same_named_structs/lib/names ->point)
+(use private_field_of_one_of_two_same_named_structs/own/p hidden-point)
+
+(defn main ()
+  (println (:x (->point 1 2))
+           (:x (hidden-point))))

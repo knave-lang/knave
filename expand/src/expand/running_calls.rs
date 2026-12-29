@@ -1,4 +1,5 @@
 use super::located_places::LocatedPlaces;
+use crate::reader::{Form, FormWriter};
 use crate::scope::Scope;
 use crate::source::Span;
 
@@ -25,6 +26,13 @@ impl RunningCalls {
             .pop()
             .expect("a call leaves after it enters")
             .located
+    }
+
+    pub fn claimed(&self, mut form: Form) -> Form {
+        if let Some(running) = self.introduction() {
+            FormWriter::claim(&mut form, running);
+        }
+        form
     }
 
     pub fn introduction(&self) -> Option<Scope> {

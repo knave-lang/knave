@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/private_struct_passed_inside_a_generic_struct.knv
+---
+error[L0482]: the field `:name` of `point` is private to `passing_module/hidden`
+  --> check/private_struct_passed_inside_a_generic_struct.knv:11:12
+   |
+11 |   (println (boxed-name (origin))))
+   |            ^^^^^^^^^^^^^^^^^^^^^ `point` is not exported
+   |
+  ::: check/passing_module/owner.knv:4:9
+   |
+ 4 |   (str (:name (:owner x))))
+   |         ----- `:name` is read by name here
+   |
+   = help: export `point` from `passing_module/hidden`, or export a function that reads `:name`
+   = note: run `knave doc L0482` for an explanation

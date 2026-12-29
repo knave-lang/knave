@@ -1,0 +1,19 @@
+(type hello
+  (fn ((ref (ref str))) (fn () unit)))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn to-a-view ()
+  (local text (str "leaf"))
+  (let (g (hello (ref (as-str text))))
+    (g)))
+
+(defn to-an-unwrapped-view ()
+  (local text (str "leaf"))
+  (let (g (hello (ref (unwrap (some (as-str text))))))
+    (g)))
+
+(defn main ()
+  (to-a-view)
+  (to-an-unwrapped-view))

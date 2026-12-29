@@ -11,6 +11,7 @@ use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_variables::WrittenTypeVariables;
 use crate::core::{
     AssociatedValue, BindingId, ImplAssociatedType, RustTraitImplementor, TypeExpr, TypeExprKind,
+    WhereBinders,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -43,6 +44,19 @@ impl<'l> SchemeLowering<'l> {
             params: binders.params,
             body: self.types.lower_type(inner, &binders.scope)?,
         })
+    }
+
+    pub(super) fn lower_view(
+        &mut self,
+        (template, scheme): (&TypeExpr, &Scheme),
+        view: &TypeExpr,
+    ) -> Result<Type, Diagnostic> {
+        let variables = (WhereBinders::of(template).iter())
+            .filter(|binder| !binder.lifetime)
+            .map(|binder| binder.variable);
+        let generics = scheme.params.iter().map(|param| param.id);
+        self.types
+            .lower_type(view, &variables.zip(generics).collect())
     }
 
     pub(super) fn lower_implementor(

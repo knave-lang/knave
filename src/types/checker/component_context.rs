@@ -25,5 +25,7 @@ impl ComponentContext for TypeChecker {
     fn enter_member(&mut self, member: BindingId) {
         let copies = &mut self.collected.copies;
         copies.calls.enter(copies.copied.key_of(member));
+        let reads = self.deferred.open_annotations.reads_mut();
+        (reads.possibly_private_mut()).enter_member(copies.copied.reader_of(member));
     }
 }

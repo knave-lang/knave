@@ -1,0 +1,3 @@
+(export call-one)
+
+(defn call-one (f x) (f x))

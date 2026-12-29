@@ -1,0 +1,50 @@
+(def trimmed
+  (rust "{0}.trim().to_string()"
+    (fn ((ref str)) (own str))
+    (lent (ref str) "&{0}.trim()")))
+
+(def trimmed-by-a-function
+  (rust "str::trim({0}).to_string()"
+    (fn ((ref str)) (own str))
+    (lent (ref str) "&str::trim({0})")))
+
+(def items-of
+  (rust "{0}.as_slice().to_vec()"
+    (fn ((option int)) (vec int))
+    (lent (ref (slice int)) "&{0}.as_slice()")))
+
+(type both
+  (fn ((ref str) (own str)) int))
+
+(defn both (text name)
+  (+ (len text) (len name)))
+
+(type change!
+  (fn ((mut (own str)) (ref str)) unit))
+
+(defn change! (name text)
+  (set! name (str text "-" text)))
+
+(type clear!
+  (fn ((mut (option int)) (ref (slice int)))
+    int))
+
+(defn clear! (mark items)
+  (set! mark none)
+  (len items))
+
+(defn main ()
+  (local name (str " Leaf " 1))
+  (change! name
+           (ref (trimmed (ref name))))
+  (println name)
+  (println (both (ref (trimmed (ref name))) name))
+  (local place (str " Ariya " 2))
+  (change! place
+           (ref (trimmed-by-a-function (ref place))))
+  (println place)
+  (println (both (ref (trimmed-by-a-function (ref place)))
+                 place))
+  (local mark (some 7))
+  (println (clear! mark (items-of mark)))
+  (println (none? mark)))

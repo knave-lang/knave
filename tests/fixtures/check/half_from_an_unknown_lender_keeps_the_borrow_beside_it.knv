@@ -1,0 +1,30 @@
+(deftrait echo
+  (echoed
+    (fn ((ref self) (ref str)) (ref str))))
+
+(defstruct tool
+  :id i64)
+
+(impl echo tool (echoed (self text) text))
+
+(defn change-after-a-method ()
+  (local x (str "a"))
+  (local tool (->tool 1))
+  (local both
+    (pair (as-str x)
+          (echoed tool (as-str x))))
+  (local kept (second both))
+  (push! x "z")
+  (println kept x))
+
+(defn change-after-a-bound-call ((turn (fn ((ref str)) (ref str))))
+  (local x (str "a"))
+  (local turned (turn (as-str x)))
+  (local both (pair turned (as-str x)))
+  (local kept (first both))
+  (push! x "z")
+  (println kept x))
+
+(defn main ()
+  (change-after-a-method)
+  (change-after-a-bound-call (fn ((text (ref str))) text)))

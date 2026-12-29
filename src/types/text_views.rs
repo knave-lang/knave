@@ -137,6 +137,7 @@ mod tests {
                 template: Rc::from("{0}.as_str()"),
                 type_expr: TypeExpr::new(TypeExprKind::Hole, span),
                 clauses: Vec::new(),
+                lent: None,
                 native: None,
                 origin,
             });

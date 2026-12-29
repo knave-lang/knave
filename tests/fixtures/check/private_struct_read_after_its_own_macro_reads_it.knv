@@ -1,0 +1,14 @@
+(use private_struct_fields/pair left margin-of pair-of)
+
+(defstruct spot
+  :left int)
+
+(defstruct mark
+  :left int)
+
+(defn both (value)
+  (+ (left value) (:left value)))
+
+(defn main ()
+  (println (both (pair-of 1))
+           (both (margin-of 2))))

@@ -1,5 +1,6 @@
 use super::super::Expander;
 use super::super::problems::ExpandProblems;
+use super::where_form::WhereForm;
 use crate::core::{KernelType, KernelTypeForm, PrimitiveType, TypeExprKind};
 use crate::diagnostic::Diagnostic;
 use crate::reader::Form;
@@ -22,7 +23,9 @@ impl<'e, 's> KernelApplication<'e, 's> {
         let lowered = match kernel {
             KernelType::Function(kind) => self.expander.lower_function_type(kind, form, items),
             KernelType::Reference(kind) => self.expander.lower_reference_type(kind, form, items),
-            KernelType::Form(KernelTypeForm::Where) => self.expander.lower_where(form, items),
+            KernelType::Form(KernelTypeForm::Where) => {
+                WhereForm::new(self.expander, form, items).lower()
+            }
             KernelType::Form(KernelTypeForm::With) => self.expander.lower_with_type(form, items),
             KernelType::Form(KernelTypeForm::Owned) => self.lower_owned(form, items),
             KernelType::Form(KernelTypeForm::Has)

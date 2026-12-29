@@ -28,8 +28,8 @@ impl FunctionUsesFixture {
     }
 
     pub(in crate::types) fn literal(&self) -> GenericId {
-        (self.typed.literal_generics.keys().copied())
-            .next()
+        (self.typed.generics.keys().copied())
+            .find(|generic| self.typed.generic_origins.is_literal(*generic))
             .expect("`x` is a literal")
     }
 
@@ -54,6 +54,7 @@ impl FunctionUsesFixture {
         UseSite {
             enclosing: BindingId::from_index(0),
             span: Span::new(SourceId::new(0), 0..1),
+            passing_expansion: None,
             actual: Type::Function(ClosureKind::Fn, vec![passed], Box::new(result)),
             kind: UseKind::Call,
         }

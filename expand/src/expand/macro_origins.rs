@@ -1,10 +1,20 @@
+mod form_writers;
+mod macro_calls;
+
+use std::rc::Rc;
+
 use super::binder_reach::BinderReach;
 use super::binder_site::BinderSite;
 use super::call_origins::CallOrigins;
+use super::expanded_call::ExpandedCall;
 use super::introduced_names::IntroducedNames;
 use super::introducing_macros::IntroducingMacros;
-use crate::scope::Scopes;
+use crate::core::BindingId;
+use crate::reader::{Form, FormWriter};
+use crate::scope::{Scope, Scopes};
 use crate::source::SourceMap;
+pub use form_writers::FormWriters;
+pub use macro_calls::MacroCalls;
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct MacroOrigins {
@@ -12,9 +22,35 @@ pub struct MacroOrigins {
     pub introduced: IntroducedNames,
     #[serde(skip)]
     pub introducing_macros: IntroducingMacros,
+    #[serde(skip)]
+    pub form_writers: FormWriters,
 }
 
 impl MacroOrigins {
+    pub(super) fn define(
+        &mut self,
+        defined: BindingId,
+        definition: &Form,
+        head_writer: Option<Scope>,
+    ) {
+        self.introducing_macros.define(defined, head_writer);
+        let template = definition.as_list().and_then(|items| items.last());
+        self.form_writers
+            .define(defined, template.and_then(FormWriter::of));
+    }
+
+    pub(super) fn record(&mut self, introduction: Scope, call: &ExpandedCall<'_>) {
+        self.introducing_macros.record(introduction, call);
+        self.form_writers.record(introduction, call);
+    }
+
+    pub(super) fn into_calls(self) -> MacroCalls {
+        MacroCalls {
+            origins: Rc::new(self.calls),
+            form_writers: self.form_writers,
+        }
+    }
+
     pub(super) fn reach(
         &self,
         scopes: &Scopes,

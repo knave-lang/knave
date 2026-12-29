@@ -33,6 +33,10 @@ impl<'r> FunctionUses<'r> {
         uses
     }
 
+    pub(super) fn may_hold_a_function(ty: &Type) -> bool {
+        matches!(ty.referent(), Type::Function(..) | Type::Generic(_))
+    }
+
     pub(super) fn is_stored(&self) -> bool {
         self.is_stored
     }
@@ -132,7 +136,7 @@ impl<'r> FunctionUses<'r> {
     }
 
     fn is_the_function(&self, value: &TypedExpr) -> bool {
-        matches!(value.ty.referent(), Type::Function(..))
+        Self::may_hold_a_function(&value.ty)
             && !matches!(value.kind, TypedExprKind::Fn(_))
             && (self.names.iter()).any(|name| value.mentions_local(*name))
     }

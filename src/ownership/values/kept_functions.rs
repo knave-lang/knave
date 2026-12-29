@@ -53,7 +53,7 @@ impl<'a> KeptFunctions<'a> {
         receivers: &'p FunctionReceivers<'p>,
     ) -> impl Iterator<Item = (FunctionParameter, FunctionUses<'p>)> {
         (lambda.params.iter().enumerate())
-            .filter(|(_, param)| matches!(param.ty, Type::Function(..) | Type::Generic(_)))
+            .filter(|(_, param)| FunctionUses::may_hold_a_function(&param.ty))
             .map(move |(position, param)| {
                 let parameter = FunctionParameter {
                     function: definition.binding,

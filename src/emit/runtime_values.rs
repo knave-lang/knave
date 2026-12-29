@@ -1,0 +1,179 @@
+use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
+use super::plan::EmitPlan;
+use crate::core::{TemplateExpression, TemplateValue, UnpromotedCalls};
+use crate::types::{
+    ClauseChoice, PassedCall, TypedArgument, TypedBlock, TypedControl, TypedExpr, TypedExprKind,
+    TypedLeaf, TypedProgram, TypedStructExpr,
+};
+
+pub struct RuntimeValues<'p> {
+    callees: CalleeDefinitions<'p>,
+    clauses: ClauseChoice<'p>,
+}
+
+impl<'p> RuntimeValues<'p> {
+    pub fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
+        Self {
+            callees: CalleeDefinitions::new(plan),
+            clauses: ClauseChoice::new(program),
+        }
+    }
+
+    pub fn include(&self, value: &TypedExpr) -> bool {
+        match &value.kind {
+            _ if let Some(call) = PassedCall::of(value) => self.is_built_by_a_call(call),
+            TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..))
+            | TypedExprKind::Variant(..) => {
+                value.children().into_iter().any(|part| self.reads(part))
+            }
+            TypedExprKind::Control(TypedControl::Block(block)) => (value.let_block_value())
+                .map_or_else(|| self.block_reads(block), |only| self.reads(only)),
+            TypedExprKind::Control(TypedControl::If(_, then, otherwise)) => {
+                self.reads(then) && self.reads(otherwise)
+            }
+            TypedExprKind::Control(TypedControl::Match(matched)) => {
+                (matched.arms.iter()).all(|arm| self.block_reads(&arm.body))
+            }
+            _ => false,
+        }
+    }
+
+    fn is_built_by_a_call(&self, call: PassedCall) -> bool {
+        let PassedCall { callee, arguments } = call;
+        match self.callees.of(callee) {
+            CalleeDefinition::Function => true,
+            CalleeDefinition::Template { .. } => {
+                self.clauses
+                    .read_selected_template(callee, false, |template| {
+                        (template.operation().expression())
+                            .is_ok_and(|text| self.is_built_by_a_text(text, arguments))
+                    })
+            }
+            CalleeDefinition::Unknown => match &callee.kind {
+                TypedExprKind::Leaf(TypedLeaf::Local(_)) => true,
+                TypedExprKind::Fn(lambda) => self.block_reads(&lambda.body),
+                _ => (arguments.iter()).any(|argument| self.reads(&argument.value)),
+            },
+        }
+    }
+
+    fn is_built_by_a_text(&self, text: &TemplateExpression, arguments: &[TypedArgument]) -> bool {
+        let built = TemplateValue::of(text);
+        built.is_built()
+            && built.any_part(&|part| match part.placeholder() {
+                Some(position) => {
+                    (arguments.get(position)).is_some_and(|argument| self.reads(&argument.value))
+                }
+                None => UnpromotedCalls::include(part),
+            })
+    }
+
+    fn block_reads(&self, block: &TypedBlock) -> bool {
+        block.tail().is_some_and(|tail| self.reads(tail))
+    }
+
+    fn reads(&self, part: &TypedExpr) -> bool {
+        match &part.kind {
+            TypedExprKind::Leaf(leaf) => matches!(leaf, TypedLeaf::Local(_)),
+            TypedExprKind::Borrow(_, inner)
+            | TypedExprKind::Deref(inner)
+            | TypedExprKind::Struct(TypedStructExpr::Field(inner, _)) => self.reads(inner),
+            _ => self.include(part),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RuntimeValues;
+    use crate::emit::test_program::TestProgram;
+
+    struct ValueFixture;
+
+    impl ValueFixture {
+        const DEFINITIONS: &str = "
+            (defstruct point :x int :y int)
+            (type seven (fn () int))
+            (defn seven () 7)
+            (def made (rust \"make()\" (fn () int)))
+            (defstruct steps :go (fn (int) int))
+            (type negated-once (fn (int) int))
+            (defn negated-once (x) (- 0 x))
+            (def largest (rust \"<i64>::max_value()\" (fn () int)))
+            (def refused (rust \"panic!()\" (fn () int)))
+            (def wrapped (rust \"Wrapping({0})\" (fn (int) int)))
+            (def ignored (rust \"1 + 2\" (fn (int) int)))
+            (def name-of (rust \"{0}.name\" (fn (int) string)))
+            (def negated (rust \"-{0}\" (fn (int) int)))";
+
+        fn includes(value: &str) -> bool {
+            let source = format!(
+                "{}\n(defn main ()\n (local n (seven))\n (local f (fn () 1))\n (local spot (->point :x n :y 2))\n (local held {value}))",
+                Self::DEFINITIONS
+            );
+            let program = TestProgram::new(source.leak());
+            let plan = program.plan();
+            RuntimeValues::new(program.program(), &plan).include(program.last_let_value("main"))
+        }
+    }
+
+    #[test]
+    fn includes_each_value_that_code_computes() {
+        for value in [
+            "(seven)",
+            "(f)",
+            "(str \"a\")",
+            "(made)",
+            "(negated n)",
+            "(negated (seven))",
+            "(wrapped n)",
+            "(+ n 1)",
+            "(->point :x 1 :y n)",
+            "(->point :x (seven) :y 1)",
+            "(->point :x (:x spot) :y 1)",
+            "(->point :x (deref (ref n)) :y 1)",
+            "(assoc spot :x 1)",
+            "(some n)",
+            "(if (> n 1) n (seven))",
+            "(match n (1 (seven)) (_ n))",
+            "(the int n)",
+            "((:go (->steps :go negated-once)) n)",
+            "(do (println 1) (seven))",
+            "((fn (x) (println x) (+ x 1)) 1)",
+        ] {
+            assert!(ValueFixture::includes(value), "{value}");
+        }
+    }
+
+    #[test]
+    fn leaves_out_each_value_that_rust_may_make_a_constant() {
+        for value in [
+            "7",
+            "n",
+            "(+ 1 2)",
+            "(negated 1)",
+            "(wrapped 1)",
+            "(ignored n)",
+            "(->point :x 1 :y 2)",
+            "(some 1)",
+            "(do (println 1) 7)",
+            "(the int 5)",
+            "(+ 1 (the int 5))",
+            "(some (the int 5))",
+            "(let (x (let (y 5) y)) x)",
+            "(match n (_ 7))",
+            "(match n (1 7) (_ (refused)))",
+            "(if (> n 1) 7 (refused))",
+            "(if (> n 1) (refused) 7)",
+            "(largest)",
+            "((fn (x) (println x) 7) 1)",
+        ] {
+            assert!(!ValueFixture::includes(value), "{value}");
+        }
+    }
+
+    #[test]
+    fn leaves_out_a_template_that_names_a_place() {
+        assert!(!ValueFixture::includes("(name-of n)"));
+    }
+}

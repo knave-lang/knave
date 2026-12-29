@@ -1,0 +1,46 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def locked-value
+  (rust "*{0}.lock().unwrap()"
+    (fn ((ref cell)) i64)))
+
+(defn relocked (c)
+  (let-match ((pair _ k) (pair (peek (lock-it c)) 1))
+    (let (g (lock-it c))
+      (println "relocked" k))))
+
+(defn main ()
+  (let (c (new-cell))
+    (let-match ((pair _ k) (pair (peek (lock-it c)) 1))
+      (println "match" (free? c) k))
+    (loop (i 0)
+      (let-match ((pair _ k) (pair (peek (lock-it c)) 1))
+        (println "round" (free? c))
+        (if (< i k)
+          (recur (+ i 1))
+          (println "end"))))
+    (let-match ((pair h k) (pair (vec (peek (lock-it c))) 2))
+      (set! h (vec))
+      (println "replaced" (free? c) k))
+    (relocked c)
+    (let-match ((pair text free) (pair (as-str (str (locked-value c)))
+                                       (free? c)))
+      (println "held to the end of the value" text free (free? c)))))

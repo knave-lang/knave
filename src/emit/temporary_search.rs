@@ -3,6 +3,7 @@ use rustc_hash::FxHashSet;
 use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
 use super::callee_definitions::CalleeDefinitions;
+use super::lent_owners::LentOwners;
 use super::lift_placement::LiftPlacement;
 use super::plan::EmitPlan;
 use super::short_form::ShortForm;
@@ -20,6 +21,7 @@ pub struct TemporarySearch<'p, 'e> {
     written_type_calls: WrittenTypeCall<'p>,
     path: Vec<&'e TypedExpr>,
     root: Option<usize>,
+    owners: LentOwners<'p>,
     lifted: FxHashSet<*const TypedExpr>,
     lifts: Vec<Box<dyn LiftPlacement>>,
 }
@@ -33,8 +35,16 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             written_type_calls: WrittenTypeCall::new(program, plan),
             path: Vec::new(),
             root: Some(0),
+            owners: LentOwners::Every,
             lifted: FxHashSet::default(),
             lifts: Vec::new(),
+        }
+    }
+
+    pub fn of_plain_temporaries(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
+        Self {
+            owners: LentOwners::plain(program, plan),
+            ..Self::new(program, plan)
         }
     }
 
@@ -127,6 +137,9 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn borrowed_borrow(&mut self, inner: &'e TypedExpr) {
+        if !self.owners.admit(&[inner]) {
+            return self.operand(inner, TemporaryScope::Statement);
+        }
         if self.binds_before() {
             return self.borrowed(inner);
         }
@@ -157,6 +170,9 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
 
     fn lift(&mut self, in_place: AssignedInPlace) {
         let temporary = self.path[self.path.len() - 1];
+        if !self.owners.admit(&self.path) {
+            return self.visit(temporary, TemporaryScope::Statement);
+        }
         if !self.lifted.insert(std::ptr::from_ref(temporary)) {
             return;
         }
@@ -170,7 +186,9 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
     }
 
     fn placement(&self, in_place: AssignedInPlace) -> Box<dyn LiftPlacement> {
-        if self.binds_before() {
+        if (self.owners).end_drops_early(self.path[self.path.len() - 1]) {
+            Box::new(in_place.keeping_statement_drops())
+        } else if self.binds_before() {
             Box::new(BoundBefore::new(TreePosition::along(&self.path)))
         } else {
             Box::new(in_place)

@@ -166,7 +166,7 @@ mod received;
 mod recorded_regions;
 mod reference_param_at_value;
 mod refusals;
-mod regions;
+pub mod regions;
 mod repeats;
 mod required_kinds;
 mod result_captures;

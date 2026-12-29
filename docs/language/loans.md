@@ -72,6 +72,8 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   When a `local`, or a temporary that a call or a template binds, holds a borrow of such a value, and Rust would drop the value at the end of the statement, the value goes into an `owner` binding.
 
+  A name of the pattern of a `let-match`, or of a `match` whose only arm always matches, keeps such a value in the same way, under the conditions that end this section.
+
   By default the `let` first declares `owner` and the value is assigned to it where it is written, as `{ owner = value; &owner }`, so every form runs where and as often as it is written: a value in a branch of an `if` or a `match`, the last form of a block or an argument of a template runs only when its code does.
 
   The value binds before the `let` instead, as `let owner = value;`, when two conditions hold on the way from the `let` to the value.
@@ -112,7 +114,7 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A `match` whose value nothing uses declares no name further out, and neither does a `match` or a block in one of its arms whose value goes only into that value.
 
-  When the pattern is one name and the matched value may lend a temporary, as in `(match (pair (ref (vec 1)) (str "a")) (w ...))`, the name stays in its arm, where its `let` keeps the temporary.
+  When the pattern is one name and the matched value may lend a temporary, as in `(match (pair (ref (vec 1)) (str "a")) (w ...))`, the name stays in its arm, where an `owner` or its `let` keeps the temporary.
 
   A part of the matched value whose type holds a borrow may lend one unless it is a name, a literal, a case, a struct or a pair of such parts, or a `ref` of a local, of its field, of a literal or of a `def` that emits no template.
 
@@ -141,3 +143,17 @@ Any lifetime or aliasing error that slips past these checks, such as one through
   A closure starts at a `|` that begins an expression, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
 
   Its help binds the value with `let` before the call, which builds the value once, before the template runs.
+
+- A `let-match`, or a `match` whose only arm always matches, gives an `owner` to a temporary that its value lends, so `(let-match ((pair t k) (pair (as-str (str name "!")) n)) (println t k))` emits `let owner = format!("{}!", name); let (t, k) = (owner.as_str(), n);`.
+
+  The temporary gets an `owner` only when all of these hold:
+
+  - A name of the pattern has a type that holds a borrow.
+  - The type of the temporary holds no borrow, and its drop does nothing that a program can see. A type with a `destructor`, a function type, a trait object, a type parameter that is not `copy`, and a Rust type that is neither `copy` nor declared with `(drop none)` may do something.
+  - The temporary is certainly no constant: a function computes it, or a part of it reads a local. Rust keeps a constant such as `(+ 2 3)` for the whole program.
+  - Each value that a block, an `if` or a `match` can give is certainly no constant either. Rust keeps the `7` of `(match n (_ 7))` for the whole program, and so it does with the `7` of an `if` whose other branch never returns.
+  - No template names it as a place, as `{0}[0]` does, and no template builds it in a closure or a loop.
+
+  Any other temporary stays in place and drops at the end of the `let`, so `(let-match ((pair _ k) (pair (peek (lock-it c)) 1)) ...)` releases the lock before the body runs.
+
+  When a part of the owned value may do something when it drops, or runs a `rust` template of the program, the value is assigned as `match (value) { value => { owner = value; &owner } }`, so each part still drops at the end of the `let`.

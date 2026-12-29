@@ -204,9 +204,7 @@ impl ExpressionEmitter<'_> {
     }
 
     fn loop_sure_arm(&mut self, matched: &TypedMatch, arm: &TypedArm) -> Vec<Fragment> {
-        let value = self.expr(&matched.value);
-        self.locals.enter();
-        let (mut fragments, prologue) = self.sure_binding(matched, arm, value);
+        let (mut fragments, prologue) = self.enter_sure_arm(matched, arm);
         let body = self.loop_block(&arm.body);
         fragments.extend(Prologue::ahead_of(body, &prologue));
         self.locals.leave();

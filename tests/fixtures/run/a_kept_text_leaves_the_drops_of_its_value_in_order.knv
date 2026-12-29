@@ -1,0 +1,37 @@
+(defstruct noisy
+  :name string)
+
+(impl destructor noisy
+  (drop (self)
+    (println "drop" (:name self))))
+
+(defn named ((name (ref str)))
+  (->noisy :name (str name)))
+
+(defn name-of ((n (ref noisy)))
+  (as-str (:name n)))
+
+(defstruct page
+  :title string)
+
+(type title-of
+  (fn ((ref page)) (ref str)))
+
+(defn title-of (p) (as-str (:title p)))
+
+(defn said ((n int))
+  (println "said" n)
+  n)
+
+(defn main ()
+  (let-match ((pair text n) (pair (as-str (str (name-of (named "read"))))
+                                  (said 1)))
+    (println "body" text n))
+  (let-match ((pair text n) (pair (as-str (str (name-of (named "unread"))))
+                                  (said 2)))
+    (println "body" n))
+  (let-match ((pair title n) (pair (title-of (->page :title (str (name-of (named
+                                                                            "written")))))
+                                   (said 3)))
+    (println "body" title n))
+  (println "end"))

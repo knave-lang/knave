@@ -10,6 +10,7 @@ use crate::types::{Lifetime, RustLeaf, Type, TypedExpr, TypedExprKind};
 pub struct AssignedInPlace {
     site: TreePosition,
     lend: LendSite,
+    block: &'static str,
 }
 
 #[derive(Clone, Copy)]
@@ -20,12 +21,15 @@ enum LendSite {
 
 impl AssignedInPlace {
     const BLOCK: &'static str = "{{ OWNER = {0}; &OWNER }}";
+    const BLOCK_KEEPING_DROPS: &'static str =
+        "match ({0}) {{ value => {{ OWNER = value; &OWNER }} }}";
     const OWNER_SLOT: &'static str = "OWNER";
 
     pub fn of_argument(owner: TreePosition) -> Self {
         Self {
             site: owner,
             lend: LendSite::Argument,
+            block: Self::BLOCK,
         }
     }
 
@@ -33,6 +37,14 @@ impl AssignedInPlace {
         Self {
             site: borrow,
             lend: LendSite::WrittenBorrow,
+            block: Self::BLOCK,
+        }
+    }
+
+    pub fn keeping_statement_drops(self) -> Self {
+        Self {
+            block: Self::BLOCK_KEEPING_DROPS,
+            ..self
         }
     }
 
@@ -46,7 +58,7 @@ impl AssignedInPlace {
 
     fn assigned(&self, name: &str, site: TypedExpr) -> TypedExpr {
         let (owned, reference) = self.owned_and_reference(site);
-        let block = Self::BLOCK.replace(Self::OWNER_SLOT, name);
+        let block = self.block.replace(Self::OWNER_SLOT, name);
         RustLeaf::new(block).called_with(owned, reference)
     }
 

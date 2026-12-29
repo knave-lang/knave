@@ -565,15 +565,28 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn sure_arm_contents(&mut self, matched: &TypedMatch, arm: &TypedArm) -> Vec<Fragment> {
-        let value = self.expr(&matched.value);
-        self.locals.enter();
-        let (binding, prologue) = self.sure_binding(matched, arm, value);
         let mut statements = vec![Fragment::Newline];
+        let (binding, prologue) = self.enter_sure_arm(matched, arm);
         statements.extend(binding);
         let body = self.block_contents(&arm.body);
         statements.extend(Prologue::ahead_of(body, &prologue));
         self.locals.leave();
         statements
+    }
+
+    fn enter_sure_arm(
+        &mut self,
+        matched: &TypedMatch,
+        arm: &TypedArm,
+    ) -> (Vec<Fragment>, Vec<Prologue>) {
+        let lifts = ScopedLifts::new(self.program, self.plan, &mut self.locals);
+        let lifted = lifts.lift_matched(matched);
+        let mut statements = lifted.declarations(self);
+        let value = self.expr(lifted.value());
+        self.locals.enter();
+        let (binding, prologue) = self.sure_binding(matched, arm, value);
+        statements.extend(binding);
+        (statements, prologue)
     }
 
     fn sure_binding(

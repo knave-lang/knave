@@ -206,6 +206,7 @@ mod tests {
             "| Some(0 | 1)",
             "| Some(| 0)",
             "| Some(0 | 1) | None",
+            "| Row {{ step: 0 | 1 }} | None",
             "| Some(| 0) | None",
         ] {
             let text = format!("match 1 {{{{ {pattern} if {{0}} => 2, _ => 3 }}}}");

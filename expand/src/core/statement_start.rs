@@ -16,7 +16,6 @@ pub(super) enum StatementStart {
 impl StatementStart {
     const PREFIXES: [Lexeme<'static>; 2] = [Lexeme::Symbol('#'), Lexeme::Word("pub")];
     const PREFIX_MARKS: &'static str = "!([";
-    const PREFIX_ENDS: [Lexeme<'static>; 2] = [Lexeme::Symbol(')'), Lexeme::Symbol(']')];
     const QUALIFIERS: [Lexeme<'static>; 5] = [
         Lexeme::Word("async"),
         Lexeme::Word("const"),
@@ -40,7 +39,7 @@ impl StatementStart {
     pub fn before(self, lexeme: Lexeme<'_>, trail: &LexemeTrail<'_>) -> Self {
         match self {
             Self::Fresh => Self::beginning_with(lexeme),
-            Self::Prefix => Self::after_a_prefix(lexeme, trail),
+            Self::Prefix => Self::after_a_prefix(lexeme),
             Self::Qualifier => Self::after_a_qualifier(lexeme),
             Self::MacroPath => Self::along_a_path(lexeme, trail),
             Self::MacroMark => Self::after_a_macro_mark(lexeme),
@@ -48,12 +47,9 @@ impl StatementStart {
         }
     }
 
-    fn after_a_prefix(lexeme: Lexeme<'_>, trail: &LexemeTrail<'_>) -> Self {
-        let has_ended = Self::PREFIX_ENDS.iter().any(|end| trail.follows(*end));
+    fn after_a_prefix(lexeme: Lexeme<'_>) -> Self {
         match lexeme {
-            Lexeme::Symbol(symbol) if !has_ended && Self::PREFIX_MARKS.contains(symbol) => {
-                Self::Prefix
-            }
+            Lexeme::Symbol(symbol) if Self::PREFIX_MARKS.contains(symbol) => Self::Prefix,
             _ => Self::beginning_with(lexeme),
         }
     }
@@ -115,7 +111,7 @@ mod tests {
     struct StatementFixture;
 
     impl StatementFixture {
-        const ENDING_IN_A_BLOCK: [&'static str; 44] = [
+        const ENDING_IN_A_BLOCK: [&'static str; 45] = [
             "if a { }",
             "if a { } else { }",
             "if a { } else if b { } else { }",
@@ -160,9 +156,10 @@ mod tests {
             "mod b { }",
             "extern \"C\" { }",
             "a = 1; if b { }",
+            "a = !{ if b { }",
         ];
 
-        const ENDING_AN_OPERAND: [&'static str; 27] = [
+        const ENDING_AN_OPERAND: [&'static str; 28] = [
             "let y = match i { _ => a }",
             "let y = if a { true } else { false }",
             "let y = unsafe { a }",
@@ -190,6 +187,7 @@ mod tests {
             "match { a }",
             "union.a + { b }",
             "a != { b }",
+            "if a { } b += { c }",
         ];
 
         fn literal(text: &str) -> String {

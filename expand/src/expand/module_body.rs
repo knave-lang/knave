@@ -145,7 +145,9 @@ impl Expander<'_> {
     ) -> Result<(), Diagnostic> {
         self.records.reach.begin(Written::Form(module, form.span()));
         let outer = (self.records.inputs).enter(form.span(), &self.tables.module_notes);
-        let registered = self.register_written_form(module, form, context, pending);
+        let registered = self.keeping_failed_call(form, |expander, form| {
+            expander.register_written_form(module, form, context, pending)
+        });
         self.records.inputs.leave(outer, &self.tables.module_notes);
         registered
     }
@@ -248,14 +250,14 @@ impl Expander<'_> {
         form: Form,
         context: &mut DefinitionContext,
     ) -> Result<Option<PendingItem>, Diagnostic> {
-        match definition {
-            DefinitionForm::Def => self.register_def(module, &form, context),
+        self.keeping_failure(definition, form, |expander, form| match definition {
+            DefinitionForm::Def => expander.register_def(module, &form, context),
             DefinitionForm::Type => Ok(Some(PendingItem::Signature(form))),
-            DefinitionForm::Struct => self.register_struct(module, form, context),
-            DefinitionForm::RustTrait => self.register_rust_trait(module, form, context),
-            DefinitionForm::RustType => self.register_rust_type(module, form, context),
-            other => self.register_other_definition(module, other, form, context),
-        }
+            DefinitionForm::Struct => expander.register_struct(module, form, context),
+            DefinitionForm::RustTrait => expander.register_rust_trait(module, form, context),
+            DefinitionForm::RustType => expander.register_rust_type(module, form, context),
+            other => expander.register_other_definition(module, other, form, context),
+        })
     }
 
     fn register_other_definition(
@@ -283,9 +285,9 @@ impl Expander<'_> {
         form: Form,
         context: &mut DefinitionContext,
     ) -> Result<Option<PendingItem>, Diagnostic> {
+        self.records.reach.define(Defined::FieldsOf(&form));
         let shape = Shape::new(KernelForm::Definition(DefinitionForm::Struct), &form);
         let binding = self.register_type_name(&shape, BindingKind::Struct(module), context)?;
-        self.records.reach.define(Defined::FieldsOf(&form));
         Ok(Some(TypeDefinitionKind::Struct.pending(binding, form)))
     }
 

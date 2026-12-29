@@ -119,6 +119,14 @@ The project owner settled two points on 2026-12-29:
 - **Each round checks the module without the forms** (decision rm-65e1, option `module-alone`). The accepted text checked the module together with the forms, so a form could decide whether the file is correct. With `(def nothing none)`, the form `(unwrap-or nothing 1)` would then run, though `knave check` reports `L0407` for the file. It now reports that `L0407` and runs nothing.
 - **A lint at level `deny` is an error like any other** (decision rm-9d1d, option `like-any-error`). `eval` sets aside a definition that holds one, with a note, and a form that reaches the definition reports the lint as `knave check` prints it.
 
+Three rulings of 2026-12-29 settle what a form reaches when the form that it needs fails before it defines anything:
+
+- **A field** (rm-09e5). A `defstruct` declares each field it writes before any step of it can fail, and counts once for a name that it writes twice. Every use of a field reaches it, such as `(:x p)` and `(assoc p :x 2)`. A name that several forms declare reaches no struct.
+- **A case in a pattern** (rm-dfde). A failed `defenum` gives each case name that it writes. The text of a failed `use` does not say which of its names are cases, so `eval` asks the types after the rest checks: a bare name reaches the `use` if it binds a value of an enum with a case of that name, or a value whose type is still open. A binder of any other type, as `n` in `(some n)` over an `(option int)`, reaches nothing. The forms this finds are set aside with no note and no lint.
+- **An attached form** (rm-a9e4). A `type`, `impl`, `derive` or `document` belongs to every subject that its text names, in whatever order its parts stand and even if it is malformed. An `impl` with no findable subject belongs to nothing and is a note.
+
+A failed `use` also takes away fields, types and `impl`s that nothing in the module's text names. `check` stops at the failed `use` and types nothing. So a form that first fails to type after the `use` is set aside reaches the `use`, and gets no note of its own.
+
 ## Rejected options and why
 
 - **Set aside one round at a time, as the prompt does:** a chain of definitions costs one full check per link, most of a minute for a 400-link chain on a debug build, and a form that reaches the broken definition reports a missing name in place of the definition's own error.

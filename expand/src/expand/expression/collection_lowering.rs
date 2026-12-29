@@ -3,6 +3,7 @@ use crate::core::{
 };
 use crate::diagnostic::Diagnostic;
 use crate::expand::Expander;
+use crate::expand::reach_record::Used;
 use crate::expand::shape::Shape;
 use crate::reader::Form;
 
@@ -51,7 +52,10 @@ impl<'e, 'x> CollectionLowering<'e, 'x> {
 
     fn step(&mut self, step: &Form) -> Result<PathStep, Diagnostic> {
         match self.expander.field_labels().keyword(step) {
-            Some(label) => Ok(PathStep::Field(label)),
+            Some(label) => {
+                (self.expander.records.reach).note(Used::Field(&label.name));
+                Ok(PathStep::Field(label))
+            }
             None => self.expander.lower_expr(step).map(PathStep::Key),
         }
     }

@@ -7,7 +7,9 @@ use crate::expand::budget_arena::BudgetId;
 use crate::expand::documented_terms::DocumentedTerms;
 use crate::expand::evaluated_forms::EvaluatedForms;
 use crate::expand::form_records::FormRecords;
-use crate::expand::reach_record::ReachRecord;
+use crate::expand::kept_forms::{KeptForms, KeptNames};
+use crate::expand::reach_record::OpenNames;
+use crate::expand::reach_record::{ReachRecord, SurveyedReach};
 use crate::expand::recorded_inputs::{BoundName, LoadedModule, RecordedInputs};
 use crate::expand::set_aside_forms::SetAsideForms;
 use crate::expand::written_notes::{WrittenNote, WrittenNotes};
@@ -33,7 +35,7 @@ pub struct EvaluationSurvey {
     forms: Vec<Span>,
     modules: FxHashMap<SourceId, ModuleId>,
     inputs: RecordedInputs,
-    reach: DefinitionReach,
+    reached: SurveyedReach,
 }
 
 impl<'s> EvaluationSession<'s> {
@@ -59,12 +61,14 @@ impl<'s> EvaluationSession<'s> {
 
     pub fn finish(mut self) -> (Result<Program, Diagnostics>, EvaluationSurvey) {
         self.use_documented_terms();
+        self.give_kept_names();
         let records = std::mem::take(&mut self.session.expander.records);
+        let reached = records.reach.into_reach(self.evaluation);
         let survey = EvaluationSurvey {
             forms: self.forms,
             modules: Self::modules(&self.session.expander),
             inputs: records.inputs,
-            reach: records.reach.into_reach(self.evaluation),
+            reached,
         };
         let session = self.session;
         let program = self
@@ -98,6 +102,16 @@ impl<'s> EvaluationSession<'s> {
         }
     }
 
+    fn give_kept_names(&mut self) {
+        let expander = &mut self.session.expander;
+        for kept in expander.records.forms.take() {
+            let given = KeptNames::new(&expander.tables.bindings).given_by(&kept);
+            expander.spending(given.writer, |expander| {
+                expander.records.reach.define(given.names);
+            });
+        }
+    }
+
     fn modules(expander: &Expander<'_>) -> FxHashMap<SourceId, ModuleId> {
         let expanded = expander.tables.expanded.values();
         expanded.map(|module| (module.source, module.id)).collect()
@@ -110,6 +124,7 @@ impl<'s> EvaluationSession<'s> {
             reach: ReachRecord::watching(module.sources),
             set_aside: SetAsideForms::new(module.set_aside),
             notes: WrittenNotes::keeping(),
+            forms: KeptForms::keeping(),
         }
     }
 
@@ -125,7 +140,11 @@ impl<'s> EvaluationSession<'s> {
 
 impl EvaluationSurvey {
     pub fn reach(&self) -> &DefinitionReach {
-        &self.reach
+        &self.reached.reach
+    }
+
+    pub fn open_names(&self) -> &OpenNames {
+        &self.reached.open_names
     }
 
     pub fn form_holding(&self, place: Span) -> Option<Span> {

@@ -8,7 +8,10 @@ impl Expander<'_> {
         expand: impl FnOnce(&mut Self) -> Result<T, Diagnostic>,
     ) -> Result<T, Diagnostic> {
         let budget = self.form_budgets.open();
-        self.within_source_form(budget, expand)
+        let declared_by_the_caller = std::mem::take(&mut self.declared_definitions);
+        let expanded = self.within_source_form(budget, expand);
+        self.declared_definitions = declared_by_the_caller;
+        expanded
     }
 
     pub(super) fn within_source_form<T>(

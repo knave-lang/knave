@@ -116,3 +116,42 @@ fn eval_notes_a_struct_that_the_module_defines() {
     ]);
     assert_eq!(eval.assert_exit_code(0).stdout(), "");
 }
+
+struct EvaluatedDefinition;
+
+impl EvaluatedDefinition {
+    fn beside_a_failed_use(name: &str, definition: &str) -> String {
+        let module = format!("(use shapse color)\n{definition}\n");
+        let sandbox = Sandbox::admitted(name).with_file("session.knv", &module);
+        let place = ["eval", "--line", "2", "--column", "1"];
+        let arguments = [&place[..], &["session.knv", definition]].concat();
+        sandbox.compiler(&arguments).assert_exit_code(1).stderr()
+    }
+}
+
+#[test]
+fn eval_reports_a_failed_use_whose_case_a_mistyped_definition_names() {
+    let definition = "(defn k (c)\n  (match c (red 1) (blue \"two\")))";
+    assert_snapshot!(EvaluatedDefinition::beside_a_failed_use(
+        "eval_mistyped_definition",
+        definition
+    ));
+}
+
+#[test]
+fn eval_reports_a_failed_use_whose_case_a_definition_names() {
+    let definition = "(defn k (c)\n  (match c (red 1) (blue 2)))";
+    assert_snapshot!(EvaluatedDefinition::beside_a_failed_use(
+        "eval_matching_definition",
+        definition
+    ));
+}
+
+#[test]
+fn eval_reports_the_type_error_of_an_evaluated_definition_beside_a_failed_use() {
+    let definition = "(defn k (x)\n  (+ x \"one\"))";
+    assert_snapshot!(EvaluatedDefinition::beside_a_failed_use(
+        "eval_mistyped_beside_use",
+        definition
+    ));
+}

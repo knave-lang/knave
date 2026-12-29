@@ -5,6 +5,7 @@ mod pattern_lowering;
 use std::rc::Rc;
 
 use super::problems::ExpandProblems;
+use super::reach_record::Used;
 use super::recur_check::RecurCheck;
 use super::rest_of_body::RestOfBody;
 use super::rust_form::RustForm;
@@ -564,19 +565,17 @@ impl Expander<'_> {
         let [label, value] = shape.list(field)? else {
             return Err(shape.malformed(field));
         };
-        Ok((
-            self.field_labels().keyword_or_bare(shape, label)?,
-            self.lower_recovered(value)?,
-        ))
+        let label = self.field_labels().keyword_or_bare(shape, label)?;
+        self.records.reach.note(Used::Field(&label.name));
+        Ok((label, self.lower_recovered(value)?))
     }
 
     fn lower_field_access(&mut self, shape: &Shape) -> Result<ExprKind, Diagnostic> {
         let items = shape.exactly(3)?;
         let value = self.lower_recovered(&items[1])?;
-        Ok(ExprKind::Struct(StructExpr::Field(
-            Box::new(value),
-            self.field_labels().bare(shape, &items[2])?,
-        )))
+        let label = self.field_labels().bare(shape, &items[2])?;
+        self.records.reach.note(Used::Field(&label.name));
+        Ok(ExprKind::Struct(StructExpr::Field(Box::new(value), label)))
     }
 
     fn lower_match(&mut self, shape: &Shape) -> Result<ExprKind, Diagnostic> {

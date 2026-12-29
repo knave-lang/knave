@@ -1,4 +1,11 @@
+mod budget_link;
+mod case_record;
+mod failure_record;
 mod field_record;
+mod given_names;
+mod name_record;
+mod open_names;
+mod written_names;
 
 use std::rc::Rc;
 
@@ -10,7 +17,12 @@ use crate::core::{BindingId, ModuleId};
 use crate::reader::Form;
 use crate::scope::{BindingTable, RecordedUses, UseLog};
 use crate::source::{SourceId, Span};
-use field_record::FieldRecord;
+use budget_link::BudgetLink;
+pub(super) use case_record::{MatchedName, NameMeaning};
+pub(super) use given_names::{GivenFields, GivenNames};
+use name_record::NameRecord;
+pub use open_names::{OpenNames, PatternName};
+pub(super) use written_names::WrittenNames;
 
 #[derive(Default)]
 pub(super) struct ReachRecord {
@@ -19,7 +31,7 @@ pub(super) struct ReachRecord {
     current: BudgetId,
     writers: FxHashMap<BudgetId, Writer>,
     definers: FxHashMap<BindingId, Vec<BudgetId>>,
-    fields: FieldRecord,
+    names: NameRecord,
     named: FxHashMap<BudgetId, FxHashSet<BindingId>>,
     imported: Vec<(BudgetId, ModuleId)>,
     attached: Vec<(BindingId, BudgetId)>,
@@ -34,11 +46,20 @@ pub(super) enum Defined<'f> {
     Global(BindingId),
     Import(BindingId),
     FieldsOf(&'f Form),
+    NamesOf(GivenNames),
+    NamesOfImport(GivenNames),
 }
 
 pub(super) enum Used<'n> {
     Field(&'n Rc<str>),
     Module(ModuleId),
+    Unbound(&'n str),
+    InPattern(MatchedName),
+}
+
+pub(super) struct SurveyedReach {
+    pub(super) reach: DefinitionReach,
+    pub(super) open_names: OpenNames,
 }
 
 #[derive(Clone, Copy)]
@@ -83,7 +104,13 @@ impl ReachRecord {
             Defined::Global(binding) => self.add_definer(binding),
             Defined::Import(binding) if self.writes_a_watched_form() => self.add_definer(binding),
             Defined::Import(_) => {}
-            Defined::FieldsOf(form) => self.fields.declare(form, self.current),
+            Defined::FieldsOf(form) => self.names.declare_fields(form, self.current),
+            Defined::NamesOf(names) => self.names.give(names, self.current),
+            Defined::NamesOfImport(_) if !self.writes_a_watched_form() => {}
+            Defined::NamesOfImport(names) => {
+                self.names.cases_mut().import(self.current);
+                self.names.give(names, self.current);
+            }
         }
     }
 
@@ -92,8 +119,10 @@ impl ReachRecord {
             return;
         }
         match used {
-            Used::Field(name) => self.fields.read(name, self.current),
+            Used::Field(name) => self.names.read_field(name, self.current),
             Used::Module(module) => self.imported.push((self.current, module)),
+            Used::Unbound(name) => self.names.seek(name, self.current),
+            Used::InPattern(name) => self.names.cases_mut().match_name(name, self.current),
         }
     }
 
@@ -105,14 +134,35 @@ impl ReachRecord {
         }
     }
 
-    pub(super) fn into_reach(mut self, evaluation: BudgetId) -> DefinitionReach {
+    pub(super) fn into_reach(mut self, evaluation: BudgetId) -> SurveyedReach {
         self.attribute_uses();
         let mut reach = DefinitionReach::default();
         self.link_names(&mut reach, evaluation);
-        self.link_fields(&mut reach, evaluation);
+        self.link_written_names(&mut reach, evaluation);
         self.link_imports(&mut reach);
         self.link_attached(&mut reach);
-        reach
+        SurveyedReach {
+            reach,
+            open_names: self.open_names(evaluation),
+        }
+    }
+
+    fn open_names(&self, evaluation: BudgetId) -> OpenNames {
+        let user = |budget: BudgetId| self.user(budget, evaluation);
+        let patterns = self.names.cases().patterns().iter();
+        let importers = self.names.cases().importers().iter();
+        OpenNames {
+            patterns: patterns
+                .filter_map(|(budget, matched)| {
+                    Some(PatternName {
+                        user: user(*budget)?,
+                        name: Rc::clone(&matched.name),
+                        binder: matched.binder(),
+                    })
+                })
+                .collect(),
+            importers: importers.copied().filter_map(user).collect(),
+        }
     }
 
     fn writer_of(&self, written: Written) -> Option<Writer> {
@@ -155,10 +205,10 @@ impl ReachRecord {
         }
     }
 
-    fn link_fields(&self, reach: &mut DefinitionReach, evaluation: BudgetId) {
-        for (reader, declarer) in self.fields.reads_of_one_declarer() {
-            let user = self.user(reader, evaluation);
-            if let (Some(user), Some(definer)) = (user, self.writer_node(declarer)) {
+    fn link_written_names(&self, reach: &mut DefinitionReach, evaluation: BudgetId) {
+        for BudgetLink { user, giver } in self.names.links() {
+            let user = self.user(user, evaluation);
+            if let (Some(user), Some(definer)) = (user, self.writer_node(giver)) {
                 reach.add_use(user, definer);
             }
         }

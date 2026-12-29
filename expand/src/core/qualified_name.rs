@@ -11,6 +11,12 @@ impl<'n> QualifiedName<'n> {
         self.0.contains(ModulePath::SEPARATOR)
     }
 
+    pub fn owner(&self) -> Option<&'n str> {
+        self.0
+            .rsplit_once(ModulePath::SEPARATOR)
+            .map(|(owner, _)| owner)
+    }
+
     pub fn last_segment(&self) -> Option<&'n str> {
         self.0
             .rsplit_once(ModulePath::SEPARATOR)
@@ -26,6 +32,12 @@ mod tests {
     fn a_qualified_name_ends_in_its_last_segment() {
         let name = QualifiedName::new("text/shape/circle");
         assert_eq!(name.last_segment(), Some("circle"));
+    }
+
+    #[test]
+    fn a_qualified_name_belongs_to_what_stands_before_its_last_segment() {
+        let name = QualifiedName::new("text/shape/circle");
+        assert_eq!(name.owner(), Some("text/shape"));
     }
 
     #[test]

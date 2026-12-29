@@ -8,6 +8,7 @@ use crate::diagnostic::Diagnostic;
 use crate::expand::Expander;
 use crate::expand::expression::pattern_heads::PatternHeads;
 use crate::expand::problems::ExpandProblems;
+use crate::expand::reach_record::{MatchedName, NameMeaning, Used};
 use crate::reader::{Form, FormKind, Symbol};
 use crate::source::Span;
 
@@ -49,6 +50,7 @@ impl<'e, 'x> PatternLowering<'e, 'x> {
             .flatten();
         let binding =
             (self.expander).define_local(form, Namespace::Value, BindingKind::Local, None)?;
+        self.note_name(symbol, NameMeaning::of_binder(symbol.name(), binding));
         if candidates.is_empty() {
             return Ok(PatternKind::Bind(binding));
         }
@@ -137,12 +139,34 @@ impl<'e, 'x> PatternLowering<'e, 'x> {
     ) -> Result<PatternKind, Diagnostic> {
         let candidates = (self.expander.bindings()).resolve_variants_ending_in(head, |_| true);
         if candidates.is_empty() {
+            self.note_name(head, NameMeaning::Unfound);
             return Err(ExpandProblems::not_a_pattern(span));
         }
+        self.note_name(head, NameMeaning::Case);
         Ok(PatternKind::ShortVariant {
             name: head.shared_name(),
             candidates,
             arguments: self.lower_pattern_arguments(arguments)?,
+        })
+    }
+
+    fn note_name(&mut self, symbol: &Symbol, meaning: NameMeaning) {
+        if self.is_written_in_current_module(symbol) {
+            self.expander
+                .records
+                .reach
+                .note(Used::InPattern(MatchedName {
+                    name: symbol.shared_name(),
+                    meaning,
+                }));
+        }
+    }
+
+    fn is_written_in_current_module(&self, symbol: &Symbol) -> bool {
+        let module = self.expander.current_module;
+        module.is_some_and(|module| {
+            let record = self.expander.modules.get(module);
+            record.scopes().are_on(symbol)
         })
     }
 

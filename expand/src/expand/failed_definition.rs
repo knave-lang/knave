@@ -1,9 +1,10 @@
 use super::Expander;
 use super::context::DefinitionContext;
+use super::kept_forms::{DeclaredByMacro, Definer, KeptForm};
 use super::rest_of_body::RestOfBody;
 use crate::core::{
-    Binder, BindingId, BindingKind, BodyItem, Declaration, Expr, ExprKind, Leaf, ModuleId,
-    Namespace,
+    Binder, BindingId, BindingKind, BodyItem, Declaration, DefinitionForm, Expr, ExprKind, Leaf,
+    ModuleId, Namespace,
 };
 use crate::diagnostic::Diagnostic;
 use crate::reader::{Form, Symbol};
@@ -24,6 +25,13 @@ impl DeclaredName {
         }
     }
 
+    fn by_macro(&self) -> DeclaredByMacro {
+        DeclaredByMacro {
+            name: self.name.to_string().into(),
+            declaration: self.declaration,
+        }
+    }
+
     fn binder(&self) -> Form {
         let mut binder = self.name.clone();
         binder.flip_scope(self.introduction);
@@ -41,11 +49,58 @@ impl Expander<'_> {
         context: &mut DefinitionContext,
     ) -> Result<Form, Diagnostic> {
         self.declared_definitions.clear();
+        let writer = self.form_budgets.spending();
+        let called = Definer::Macro(definer, Vec::new());
+        let attempt = self.records.forms.attempt(writer, called, &call);
         let expansion = self.apply_macro(definer, call, Some(context));
         if expansion.is_err() {
             self.bind_failed_names(context);
+            let declared = self.declared_definitions.iter();
+            let declared = declared.map(DeclaredName::by_macro).collect();
+            let failed = attempt.map(|attempt| attempt.declaring(declared));
+            self.records.forms.keep(failed);
         }
         expansion
+    }
+
+    pub(super) fn keeping_failure<T>(
+        &mut self,
+        definition: DefinitionForm,
+        form: Form,
+        register: impl FnOnce(&mut Self, Form) -> Result<T, Diagnostic>,
+    ) -> Result<T, Diagnostic> {
+        let writer = self.form_budgets.spending();
+        let attempt = (self.records.forms).attempt(writer, Definer::Kernel(definition), &form);
+        let registered = register(self, form);
+        self.records.forms.keep_registered(attempt, &registered);
+        registered
+    }
+
+    pub(super) fn keeping_failed_call(
+        &mut self,
+        form: Form,
+        register: impl FnOnce(&mut Self, Form) -> Result<(), Diagnostic>,
+    ) -> Result<(), Diagnostic> {
+        let writer = self.form_budgets.spending();
+        let attempt = self
+            .records
+            .forms
+            .attempt(writer, Definer::FailedMacro, &form);
+        let registered = register(self, form);
+        if registered.is_err() {
+            let of_the_prelude = |call: &KeptForm| self.is_headed_by_the_prelude(&call.form);
+            let call = attempt.filter(|call| !of_the_prelude(call));
+            self.records.forms.keep_if_first(call);
+        }
+        registered
+    }
+
+    fn is_headed_by_the_prelude(&self, form: &Form) -> bool {
+        let head = form.as_list().and_then(<[Form]>::first);
+        let binding = head
+            .and_then(Form::as_symbol)
+            .and_then(|head| self.bindings().lookup(head, Namespace::Value).bound());
+        binding.is_some_and(|binding| self.tables.bindings.is_saved(binding))
     }
 
     pub(super) fn failed_macro_use(&self, form: &Form) -> Option<Expr> {
@@ -59,6 +114,9 @@ impl Expander<'_> {
         let module = self
             .current_module
             .expect("a top-level call expands inside a module");
+        let writer = self.form_budgets.spending();
+        let failed = (self.records.forms).attempt(writer, Definer::FailedMacro, call);
+        self.records.forms.keep(failed);
         let arguments = call.as_list().into_iter().flatten().skip(1);
         for argument in arguments {
             if self.is_unbound_name(argument) {

@@ -11,7 +11,7 @@ use super::hidden_kernel_type::HiddenKernelType;
 use super::macro_call_lookup::MacroCallLookup;
 use super::namespace_problems::NamespaceProblems;
 use super::problems::ExpandProblems;
-use super::reach_record::Defined;
+use super::reach_record::{Defined, Used};
 use super::recorded_inputs::BoundName;
 use crate::core::{BindingId, BindingInfo, BindingKind, ModuleId, Namespace};
 use crate::diagnostic::Diagnostic;
@@ -207,6 +207,7 @@ impl Expander<'_> {
         namespace: Namespace,
         span: Span,
     ) -> Diagnostic {
+        self.records.reach.note(Used::Unbound(symbol.name()));
         let definition = self.introduced_name(span, symbol.name());
         let primary = definition.unwrap_or(span);
         let diagnostic =

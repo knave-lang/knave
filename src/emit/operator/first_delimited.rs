@@ -1,5 +1,5 @@
-use super::literal::Literal;
-use super::nesting::{Depth, Nesting};
+use crate::emit::literal::Literal;
+use crate::emit::nesting::{Depth, Nesting};
 
 #[derive(Default)]
 pub struct FirstDelimited {

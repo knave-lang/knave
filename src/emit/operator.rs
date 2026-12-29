@@ -1,8 +1,10 @@
+use self::first_delimited::FirstDelimited;
 use super::argument_start::ArgumentStart;
-use super::first_delimited::FirstDelimited;
 use super::literal::Literal;
 use super::nesting::{Depth, Nesting};
 use super::open_calls::OpenCalls;
+
+mod first_delimited;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Side {

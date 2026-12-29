@@ -1,10 +1,13 @@
 use std::cell::OnceCell;
 
+use self::runtime_values::RuntimeValues;
+use self::statement_drops::StatementDrops;
 use super::plan::EmitPlan;
-use super::runtime_values::RuntimeValues;
-use super::statement_drops::StatementDrops;
 use super::template_call_layouts::TemplateCallLayouts;
 use crate::types::{PassedCall, TypedExpr, TypedProgram};
+
+mod runtime_values;
+mod statement_drops;
 
 pub enum LentOwners<'p> {
     Every,

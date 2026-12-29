@@ -1,6 +1,6 @@
-use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
-use super::plan::EmitPlan;
 use crate::core::{BindingId, FieldLabel, TemplateExpression, TemplateValue, UnpromotedCalls};
+use crate::emit::callee_definitions::{CalleeDefinition, CalleeDefinitions};
+use crate::emit::plan::EmitPlan;
 use crate::types::{
     ClauseChoice, PassedCall, TypedArgument, TypedBlock, TypedControl, TypedExpr, TypedExprKind,
     TypedLeaf, TypedProgram, TypedStructExpr,

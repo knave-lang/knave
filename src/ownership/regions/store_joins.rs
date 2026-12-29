@@ -228,6 +228,7 @@ mod tests {
             "(let (x (deref p)) (set! p (->tin (:item x) (:other x))))",
             "(let (x (deref p)) (match x ((tin a b) (set! p (->tin a b)))))",
             "(let (x (deref p)) (set! p (assoc x :item (:item x))))",
+            "(let (x (:item p)) (match x ((some t) (set! (:item p) (some t))) (none (do))))",
         ]);
     }
 
@@ -255,6 +256,7 @@ mod tests {
             "(let (x (:other p)) (set! (:item p) x))",
             "(let (x (deref p)) (set! (:item x) (:other x)) (set! p x))",
             "(let (x (deref p)) (set! p (assoc x :item (:other x))))",
+            "(let (x (:other p)) (match x ((some t) (set! (:item p) (some t))) (none (do))))",
         ]);
     }
 

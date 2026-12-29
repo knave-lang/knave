@@ -68,39 +68,41 @@ impl<'c, 'r, 'e> RestoredPlace<'c, 'r, 'e> {
     }
 
     fn holds(&self, value: &TypedExpr, path: &PlacePath) -> bool {
-        if !self.rules.carries_borrow(&value.ty) {
-            return true;
-        }
+        !self.rules.carries_borrow(&value.ty)
+            || match &value.kind {
+                TypedExprKind::Borrow(_, inner)
+                | TypedExprKind::Deref(inner)
+                | TypedExprKind::Infer(inner) => self.holds(inner, path),
+                TypedExprKind::Control(control) => {
+                    (control.tails().into_iter()).all(|tail| self.holds(tail, path))
+                }
+                _ => self.held_without_a_branch(value, path),
+            }
+    }
+
+    fn held_without_a_branch(&self, value: &TypedExpr, path: &PlacePath) -> bool {
         match &value.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => self.held_by_local(*local, path),
             TypedExprKind::Leaf(_) | TypedExprKind::Recur(_) => true,
-            TypedExprKind::Borrow(_, inner)
-            | TypedExprKind::Deref(inner)
-            | TypedExprKind::Infer(inner) => self.holds(inner, path),
-            TypedExprKind::Control(control) => {
-                (control.tails().into_iter()).all(|tail| self.holds(tail, path))
+            TypedExprKind::Variant(variant, payloads, order) => {
+                self.held_by_payloads(*variant, &order.in_field_order(payloads), path)
             }
-            TypedExprKind::Variant(..) | TypedExprKind::Struct(_) => {
-                self.held_by_built(value, path)
-            }
+            TypedExprKind::Struct(structure) => self.held_by_struct(structure, path),
             _ => PassedCall::of(value)
                 .is_some_and(|call| self.takes_no_borrow(call) || self.held_by_result(call, path)),
         }
     }
 
-    fn held_by_built(&self, value: &TypedExpr, path: &PlacePath) -> bool {
-        match &value.kind {
-            TypedExprKind::Struct(structure) => self.held_by_struct(structure, path),
-            TypedExprKind::Variant(variant, payloads, order) => {
-                (order.in_field_order(payloads).into_iter().enumerate()).all(
-                    |(position, payload)| {
-                        let part = self.received.payload_of(*variant, position);
-                        self.holds(payload, &path.join(&part))
-                    },
-                )
-            }
-            _ => false,
-        }
+    fn held_by_payloads(
+        &self,
+        variant: BindingId,
+        payloads: &[&TypedExpr],
+        path: &PlacePath,
+    ) -> bool {
+        (payloads.iter().enumerate()).all(|(position, payload)| {
+            let part = self.received.payload_of(variant, position);
+            self.holds(payload, &path.join(&part))
+        })
     }
 
     fn held_by_local(&self, local: BindingId, path: &PlacePath) -> bool {

@@ -28,7 +28,6 @@ pub struct ModeRewrite<'a> {
     binding_types: FxHashMap<BindingId, Type>,
     added_references: FxHashSet<BindingId>,
     copy_binders: FxHashSet<BindingId>,
-    changed_binders: FxHashSet<BindingId>,
     function_params: FxHashMap<BindingId, Vec<Type>>,
     uncoerced_method_parameters: UncoercedMethodParameters,
     modes: &'a FxHashMap<BindingId, ParamMode>,
@@ -70,7 +69,6 @@ impl<'a> ModeRewrite<'a> {
             binding_types: FxHashMap::default(),
             added_references: FxHashSet::default(),
             copy_binders: CopyBinders::of(functions, modes, copy),
-            changed_binders: FxHashSet::default(),
             function_params,
             uncoerced_method_parameters,
             modes,
@@ -217,17 +215,12 @@ impl<'a> ModeRewrite<'a> {
         if let Some(changed) = changed.filter(|changed| changed.reads_a_copy(&self.copy_binders)) {
             return changed.copy_out();
         }
-        let lends_a_change = self.changed_tails().can_lend(matched);
-        let is_lent = matched.value.ty.is_reference() || lends_a_change;
+        let is_lent = matched.value.ty.is_reference() || self.changed_tails().can_lend(matched);
         if original.is_reference() || !is_lent {
             return;
         }
         let copies = self.wrap_copy_binders(matched);
         copies.read_in(matched);
-        if lends_a_change {
-            let binders = matched.arms.iter().flat_map(|arm| arm.pattern.binders());
-            (self.changed_binders).extend(binders.map(|binder| binder.binding));
-        }
         let takes_a_place_apart = ChangedMatch::of(matched, &self.param_types)
             .is_some_and(|changed| changed.takes_the_place_apart());
         if !takes_a_place_apart {
@@ -243,7 +236,11 @@ impl<'a> ModeRewrite<'a> {
     }
 
     fn changed_tails(&self) -> ChangedTails<'_> {
-        ChangedTails::new(&self.param_types, &self.copy_binders, &self.changed_binders)
+        ChangedTails::new(
+            &self.param_types,
+            &self.copy_binders,
+            &self.added_references,
+        )
     }
 
     fn wrap_copy_binders(&mut self, matched: &mut crate::types::TypedMatch) -> CopiedBinders {

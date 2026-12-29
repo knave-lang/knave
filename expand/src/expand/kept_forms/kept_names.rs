@@ -4,7 +4,6 @@ use super::{DeclaredByMacro, Definer, KeptForm};
 use crate::core::{BindingArena, Declaration, DefinitionForm, QualifiedName};
 use crate::expand::budget_arena::BudgetId;
 use crate::expand::reach_record::{Defined, GivenFields, GivenNames, WrittenNames};
-use crate::reader::Form;
 
 pub(in crate::expand) struct KeptNames<'t> {
     bindings: &'t BindingArena,
@@ -39,31 +38,9 @@ impl<'t> KeptNames<'t> {
 
     fn written(kept: &KeptForm) -> WrittenNames {
         match &kept.definer {
-            Definer::Macro(_, declared) if !declared.is_empty() => {
-                Self::beside_a_missing_name(declared, &kept.form)
-            }
-            Definer::Kernel(definition) => Self::defined(*definition, &kept.form),
-            Definer::Macro(..) | Definer::FailedMacro => WrittenNames::of(&kept.form),
-        }
-    }
-
-    fn beside_a_missing_name(declared: &[DeclaredByMacro], form: &Form) -> WrittenNames {
-        if declared.iter().all(DeclaredByMacro::has_a_name) {
-            WrittenNames::default()
-        } else {
-            WrittenNames::bare_in(form)
-        }
-    }
-
-    fn defined(definition: DefinitionForm, form: &Form) -> WrittenNames {
-        match definition {
-            DefinitionForm::Def
-            | DefinitionForm::Struct
-            | DefinitionForm::Enum
-            | DefinitionForm::RustTrait
-            | DefinitionForm::RustType => WrittenNames::first_of(form),
-            DefinitionForm::Trait | DefinitionForm::Use => WrittenNames::of(form),
-            _ => WrittenNames::default(),
+            Definer::Macro(_, declared) if !declared.is_empty() => WrittenNames::default(),
+            Definer::Kernel(DefinitionForm::Def) => WrittenNames::first_of(&kept.form),
+            _ => WrittenNames::of(&kept.form),
         }
     }
 
@@ -107,12 +84,8 @@ impl DeclaredByMacro {
         self.declaration == Declaration::Type
     }
 
-    fn has_a_name(&self) -> bool {
-        self.name.as_symbol().is_some()
-    }
-
     fn case(&self) -> Option<Rc<str>> {
-        let case = QualifiedName::new(self.name.as_symbol()?.name()).last_segment()?;
+        let case = QualifiedName::new(&self.name).last_segment()?;
         (self.declaration == Declaration::Value).then(|| case.into())
     }
 }

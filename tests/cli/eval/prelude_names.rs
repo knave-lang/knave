@@ -1,5 +1,4 @@
 use crate::eval::evaluation::Evaluation;
-use crate::support::outcome::Outcome;
 
 const SHAPES: &str = "(export area)\n(defn area (n) (* n 3))\n";
 const UNRELATED: &str = "(defn g (x)\n  (* x 2))\n";
@@ -36,7 +35,7 @@ impl OutsideName {
     fn assert_runs_a_form_that_does_not_use_it(&self) {
         let outcome = self.evaluation.outcome("(g 1)");
         assert_eq!(outcome.stdout(), "2\n");
-        let notes = Outcome::stderr(&outcome.assert_exit_code(0));
+        let notes = outcome.assert_exit_code(0).stderr();
         assert_eq!(notes.matches("`eval` set aside").count(), 1, "{notes}");
     }
 }
@@ -141,6 +140,6 @@ fn a_malformed_use_that_writes_a_name_of_the_module_does_not_stop_its_users() {
 
 #[test]
 fn a_malformed_impl_does_not_stop_the_users_of_a_prelude_type_that_it_writes() {
-    let module = "(impl 3 int)\n(type g (fn (int) int))\n(defn g (x) (* x 2))";
+    let module = "(impl 3 vec)\n(defn g (x) (* x (len (the (vec int) (vec 1 2)))))";
     UnreachedName::assert_runs("eval_impl_type", module);
 }

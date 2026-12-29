@@ -8,7 +8,7 @@ use crate::types::impls::{ImplAbsorption, ImplPosition};
 
 impl DefinitionContext for TypeChecker {
     fn reported_count(&self) -> usize {
-        self.reports.stopping_count()
+        self.reports.diagnostics.len()
     }
 
     fn absorb_impls(

@@ -27,7 +27,7 @@ impl DeclaredName {
 
     fn by_macro(&self) -> DeclaredByMacro {
         DeclaredByMacro {
-            name: self.name.clone(),
+            name: self.name.to_string().into(),
             declaration: self.declaration,
         }
     }

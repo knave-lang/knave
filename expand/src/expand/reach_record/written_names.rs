@@ -14,11 +14,6 @@ impl WrittenNames {
         Self::in_parts(form.as_list().unwrap_or_default().iter().skip(1))
     }
 
-    pub(in crate::expand) fn bare_in(form: &Form) -> Self {
-        let parts = form.as_list().unwrap_or_default().iter().skip(1);
-        Self::in_parts(parts.filter(|part| part.as_symbol().is_some()))
-    }
-
     pub(in crate::expand) fn first_of(form: &Form) -> Self {
         Self::in_parts(form.as_list().unwrap_or_default().iter().skip(1).take(1))
     }

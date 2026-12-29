@@ -21,13 +21,3 @@ pub(super) struct Reports {
     pub(super) recovery: ErrorRecovery,
     pub(super) reported_unknown_try_groups: FxHashSet<BindingId>,
 }
-
-impl Reports {
-    pub(super) fn stopping_count(&self) -> usize {
-        if self.recovery.passes_over_errors() {
-            0
-        } else {
-            self.diagnostics.len()
-        }
-    }
-}

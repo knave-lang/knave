@@ -124,7 +124,8 @@ mod tests {
 
     #[test]
     fn a_binder_after_an_arm_of_another_type_keeps_its_type() {
-        let fixture = MistypedFixture::new("(defn k () (match 3 (4 1) (5 \"two\") (stranger 3)))");
+        let fixture =
+            MistypedFixture::new("(defn k () (match 3 (4 1) (5 \"two\") (stranger 3)) true)");
         assert!(!fixture.may_be_a_case("stranger"));
     }
 
@@ -146,7 +147,7 @@ mod tests {
     #[test]
     fn a_binder_keeps_its_type_in_a_user_of_a_mistyped_definition() {
         let fixture = MistypedFixture::new(
-            "(defn f () (println (fn () 1)))
+            "(defn f () (match 3 (4 1)))
 (defn k () (f) (match true (stranger 1)))",
         );
         assert!(!fixture.may_be_a_case("stranger"));

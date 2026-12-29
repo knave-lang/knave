@@ -54,7 +54,7 @@ impl<'p> DropRules<'p> {
             return self.notes_of_its_block(value);
         }
         let mut notes = self.notes_of_its_block(value);
-        notes.push(self.lasting(value));
+        notes.push(self.lasting(value.let_block_value().unwrap_or(value)));
         notes
     }
 

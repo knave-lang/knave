@@ -1,7 +1,7 @@
 use super::lasting_temporary::{LastingTemporary, TemporaryStorage};
 use super::loan_place::LoanPlace;
 use crate::types::owners::{LendingExpression, Loan, TemporaryScope, TemporaryValue};
-use crate::types::{TypedExpr, TypedProgram};
+use crate::types::{TypedExpr, TypedExprKind, TypedProgram};
 
 pub struct LastingTemporaries<'p, 'e> {
     program: &'p TypedProgram,
@@ -23,12 +23,25 @@ impl<'p, 'e> LastingTemporaries<'p, 'e> {
         match LendingExpression::new(operand).borrowed_temporary() {
             Some(temporary) if scope == TemporaryScope::Statement => self.owned(temporary),
             Some(temporary) => self.operand(temporary, scope),
-            None => self.loans_of(operand, scope),
+            None => {
+                self.behind_a_field(operand);
+                self.loans_of(operand, scope);
+            }
+        }
+    }
+
+    fn behind_a_field(&mut self, field: &'e TypedExpr) {
+        if let TypedExprKind::Borrow(_, owner) = &LoanPlace::owner_at_the_root(field).kind {
+            self.operand(owner, TemporaryScope::Binding);
         }
     }
 
     fn owned(&mut self, temporary: &'e TypedExpr) {
         self.keep(temporary, TemporaryStorage::Owner);
+        self.found.push(LastingTemporary {
+            value: temporary,
+            storage: TemporaryStorage::Owner,
+        });
         self.operand(temporary, TemporaryScope::Binding);
     }
 

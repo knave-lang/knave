@@ -16,6 +16,19 @@ impl<'w> LentTemporary<'w> {
         is_owned.then_some(Self { value })
     }
 
+    pub fn named(value: &'w TypedExpr) -> Self {
+        Self { value }
+    }
+
+    pub fn owning(part: &'w TypedExpr) -> Option<Self> {
+        match &part.kind {
+            TypedExprKind::Borrow(_, value) => Self::owning(value),
+            _ if part.ty.is_reference() => None,
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => Self::owning(owner),
+            _ => TemporaryValue::is_built_by(part).then_some(Self { value: part }),
+        }
+    }
+
     pub fn lend(&self, builder: &mut BodyBuilder<'w>, point: PointId) -> Holdings {
         let loan = builder.lender(point).lend_temporary();
         builder.scopes().hold(self.value, loan);

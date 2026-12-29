@@ -54,7 +54,7 @@ impl<'w> BodyWalk<'w> {
 
     pub fn keeping(self, kept: FxHashSet<BindingId>) -> Self {
         Self {
-            builder: BodyBuilder::from(DropScopes::keeping(kept)),
+            builder: BodyBuilder::from(DropScopes::from(kept)),
             ..self
         }
     }
@@ -173,6 +173,9 @@ impl<'w> BodyWalk<'w> {
 
     fn borrowed(&mut self, kind: ReferenceKind, inner: &'w TypedExpr, at: PointId) -> Walked {
         let read = self.place_root(inner, at);
+        if let Some(temporary) = self.lent_without_its_borrows(inner) {
+            return self.lend_alone(read.end, &temporary);
+        }
         let held = if self.rules.drops().places().are_lent_by(inner) {
             read.held
         } else {
@@ -181,6 +184,16 @@ impl<'w> BodyWalk<'w> {
         match self.lending(kind, inner) {
             Some(lending) => self.lend(Walked::holding(read.end, held), lending),
             None => self.lend_temporary(Walked::holding(read.end, held), inner),
+        }
+    }
+
+    fn lent_without_its_borrows(&mut self, value: &'w TypedExpr) -> Option<LentTemporary<'w>> {
+        if self.rules.borrow_holding_types().include(&value.ty) {
+            None
+        } else if self.builder.scopes().names(value) {
+            Some(LentTemporary::named(value))
+        } else {
+            LentTemporary::owning(value)
         }
     }
 
@@ -225,9 +238,14 @@ impl<'w> BodyWalk<'w> {
         let Some(temporary) = LentTemporary::behind(borrowed) else {
             return read;
         };
-        let point = self.builder.join(&[read.end]);
+        let lent = self.lend_alone(read.end, &temporary);
+        Walked::holding(lent.end, read.held.merged(lent.held))
+    }
+
+    fn lend_alone(&mut self, at: PointId, temporary: &LentTemporary<'w>) -> Walked {
+        let point = self.builder.join(&[at]);
         let lent = temporary.lend(&mut self.builder, point);
-        Walked::holding(point, read.held.merged(lent))
+        Walked::holding(point, lent)
     }
 
     fn read_after(&mut self, read: Walked, place: LoanPlace, span: Span) -> Walked {

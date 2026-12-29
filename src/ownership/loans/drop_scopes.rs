@@ -91,6 +91,15 @@ impl Default for DropScopes<'_> {
     }
 }
 
+impl From<FxHashSet<BindingId>> for DropScopes<'_> {
+    fn from(kept: FxHashSet<BindingId>) -> Self {
+        Self {
+            kept,
+            ..Self::default()
+        }
+    }
+}
+
 impl<'w> From<DropScopes<'w>> for LeftScopes<'w> {
     fn from(scopes: DropScopes<'w>) -> Self {
         scopes.left
@@ -109,13 +118,6 @@ impl<'f> ScopeForm<'f> {
 }
 
 impl<'w> DropScopes<'w> {
-    pub fn keeping(kept: FxHashSet<BindingId>) -> Self {
-        Self {
-            kept,
-            ..Self::default()
-        }
-    }
-
     pub fn note(&mut self, note: ScopeNote<'_>) {
         let home = self.innermost().homes.owners;
         self.notes.add(note, home);
@@ -151,6 +153,10 @@ impl<'w> DropScopes<'w> {
             block
         };
         self.open[home].dropped.locals.push(local);
+    }
+
+    pub fn names(&self, value: &TypedExpr) -> bool {
+        (self.notes.home_of(value)).is_some_and(|home| home.storage == TemporaryStorage::Owner)
     }
 
     pub fn hold(&mut self, value: &'w TypedExpr, loan: LoanId) {

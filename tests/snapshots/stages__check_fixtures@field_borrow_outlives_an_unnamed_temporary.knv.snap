@@ -1,0 +1,98 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_borrow_outlives_an_unnamed_temporary.knv
+---
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/field_borrow_outlives_an_unnamed_temporary.knv:21:26
+   |
+21 |     (ref (:id (same (ref (->held :id 1 :size (len "ab")))))))
+   |                     -----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+   |                     |    |
+   |                     |    this temporary value is dropped before its borrow ends
+   |                     the result of `same` borrows from its parameter `h`
+22 |   (println id))
+   |            -- `id` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/field_borrow_outlives_an_unnamed_temporary.knv:28:30
+   |
+28 |         (ref (:id (same (ref (->held :id 2 :size (len "ab")))))))
+   |                         -----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+   |                         |    |
+   |                         |    this temporary value is dropped before its borrow ends
+   |                         the result of `same` borrows from its parameter `h`
+29 |       kept))
+30 |   (println id))
+   |            -- `id` still holds the borrow here
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/field_borrow_outlives_an_unnamed_temporary.knv:35:31
+   |
+34 |       (same-id (ref (:id (if (on)
+   |  ______________-
+35 | |                          (ref (->held :id 3 :size (len "ab")))
+   | |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this temporary value is dropped before its borrow ends
+36 | |                          (ref (->held :id 4 :size (len "ab"))))))))
+   | |_________________________________________________________________- the result of `same-id` borrows from its parameter `id`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/field_borrow_outlives_an_unnamed_temporary.knv:36:31
+   |
+34 |       (same-id (ref (:id (if (on)
+   |  ______________-
+35 | |                          (ref (->held :id 3 :size (len "ab")))
+36 | |                          (ref (->held :id 4 :size (len "ab"))))))))
+   | |_______________________________^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^___- the result of `same-id` borrows from its parameter `id`
+   |                                 |
+   |                                 this temporary value is dropped before its borrow ends
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0518]: `own` changes while `tag` still borrows it
+  --> check/field_borrow_outlives_an_unnamed_temporary.knv:44:9
+   |
+42 |     (ref (:tag (->label :tag (->tag :name (as-str own) :size (len "ab"))
+   |                                                   --- `tag` borrows `own` here
+43 |                         :id 5))))
+44 |   (set! own (str "Bo"))
+   |         ^^^ `own` changes here
+45 |   (println (:name tag)))
+   |                   --- `tag` is used here, after the change
+   |
+   = help: finish using `tag` before changing `own`, or copy what you need out of `own` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/field_borrow_outlives_an_unnamed_temporary.knv:50:30
+   |
+50 |                (same-id (ref (:id (ref (->held :id 6 :size 2))))))
+   |                         -----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+   |                         |    |
+   |                         |    this temporary value is dropped before its borrow ends
+   |                         the result of `same-id` borrows from its parameter `id`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/field_borrow_outlives_an_unnamed_temporary.knv:58:32
+   |
+58 |                     (same (ref (->held :id 8 :size 2))))
+   |                           -----^^^^^^^^^^^^^^^^^^^^^^-
+   |                           |    |
+   |                           |    this temporary value is dropped before its borrow ends
+   |                           the result of `same` borrows from its parameter `h`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

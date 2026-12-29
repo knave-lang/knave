@@ -1,0 +1,59 @@
+(defstruct held
+  :id int
+  :size int)
+
+(defstruct tag
+  :name (ref str)
+  :held held)
+
+(defn same ((h (ref held))) h)
+
+(defn same-id ((id (ref int))) id)
+
+(defn field-of-a-borrow ()
+  (local id
+    (ref (:id (ref (->held :id 1 :size (len "ab"))))))
+  (println id))
+
+(defn field-of-a-borrow-given-by-a-block ()
+  (local id
+    (do
+      (local kept
+        (ref (:id (ref (->held :id 2 :size (len "ab"))))))
+      (println kept)
+      kept))
+  (println id))
+
+(defn field-beside-a-borrow ()
+  (local id
+    (ref (:id (:held (->tag :name (as-str (str "Zoe"))
+                            :held (->held :id 3 :size (len "ab")))))))
+  (println id))
+
+(defn field-of-a-borrow-beside-a-borrow ()
+  (local held
+    (ref (:held (ref (->tag :name (as-str (str "Zoe"))
+                            :held (->held :id 6 :size (len "ab")))))))
+  (println (:id held)))
+
+(defn field-copied-out-of-a-call ()
+  (local id
+    (same-id (ref (:id (same (ref (->held :id 4 :size (len "ab"))))))))
+  (println id))
+
+(defn field-copied-in-a-block ()
+  (local id
+    (do
+      (println "Bo")
+      (local kept
+        (ref (:id (same (ref (->held :id 5 :size (len "ab")))))))
+      kept))
+  (println id))
+
+(defn main ()
+  (field-of-a-borrow)
+  (field-of-a-borrow-given-by-a-block)
+  (field-beside-a-borrow)
+  (field-of-a-borrow-beside-a-borrow)
+  (field-copied-out-of-a-call)
+  (field-copied-in-a-block))

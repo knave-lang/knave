@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/local_borrows_a_field_of_an_unnamed_temporary.knv
+---
+1
+2
+2
+3
+6
+4
+Bo
+5

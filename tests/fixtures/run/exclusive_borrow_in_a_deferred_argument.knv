@@ -23,6 +23,18 @@
   (rust "{{ let mut t = 0; for i in 0..2 {{ if !matches!((i, 0), (0, _) | (_, 0) if {0}.len() > 5) {{ t += 1; }} }} t }}"
     (fn ((ref str)) usize)))
 
+(def add-twice!
+  (rust "{{ for _ in 0..2 {{ *{0} += {1}.len() + {1}.len(); }} }}"
+    (fn ((mut usize) (ref str)) unit)))
+
+(def add-around-a-loop!
+  (rust "{{ *{0} += {1}.len(); for _ in 0..2 {{ *{0} += {1}.len(); for _ in 0..2 {{ *{0} += {1}.len(); }} }} }}"
+    (fn ((mut usize) (ref str)) unit)))
+
+(def add-in-a-while-let!
+  (rust "{{ while let Some(_) = (*{0} < 5 + {1}.len()).then_some(1) {{ *{0} += {1}.len(); }} }}"
+    (fn ((mut usize) (ref str)) unit)))
+
 (type grab (fn () held))
 
 (defn grab () (lock))
@@ -32,4 +44,17 @@
   (println (points-of-a-guard (pick (ref (grab)))))
   (println (points-of-a-matches (pick (ref (grab))))))
 
-(defn main () (in-one-place))
+(defn in-two-places ()
+  (local size (the usize 1))
+  (add-twice! size (pick (ref (grab))))
+  (println size)
+  (add-around-a-loop! size
+                      (pick (ref (grab))))
+  (println size)
+  (add-in-a-while-let! size
+                       (pick (ref (grab))))
+  (println size))
+
+(defn main ()
+  (in-one-place)
+  (in-two-places))

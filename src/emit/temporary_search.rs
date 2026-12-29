@@ -4,6 +4,7 @@ use super::assigned_in_place::AssignedInPlace;
 use super::bound_before::BoundBefore;
 use super::callee_definitions::CalleeDefinitions;
 use super::emitted_value::EmittedValue;
+use super::kept_owners::KeptOwners;
 use super::lift_placement::LiftPlacement;
 use super::plan::EmitPlan;
 use super::short_form::ShortForm;
@@ -11,7 +12,7 @@ use super::template::call_layout::TemplateCallLayout;
 use super::template_call_layouts::TemplateCallLayouts;
 use super::tree_position::TreePosition;
 use super::written_type_call::WrittenTypeCall;
-use crate::types::owners::{LendingExpression, Loan, TemporaryScope, TiedLoans};
+use crate::types::owners::{LendingExpression, Loan, TemporaryScope};
 use crate::types::{PassedCall, TypedControl, TypedExpr, TypedExprKind, TypedProgram};
 
 pub struct TemporarySearch<'p, 'e> {
@@ -21,7 +22,7 @@ pub struct TemporarySearch<'p, 'e> {
     written_type_calls: WrittenTypeCall<'p>,
     path: Vec<&'e TypedExpr>,
     root: Option<usize>,
-    keeps_untied_owners: bool,
+    kept_owners: KeptOwners<'p>,
     lifted: FxHashSet<*const TypedExpr>,
     lifts: Vec<Box<dyn LiftPlacement>>,
 }
@@ -39,7 +40,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             written_type_calls: WrittenTypeCall::new(program, plan),
             path: Vec::new(),
             root: (!value.is_deferred()).then_some(0),
-            keeps_untied_owners: !value.is_deferred(),
+            kept_owners: KeptOwners::new(program, plan, value),
             lifted: FxHashSet::default(),
             lifts: Vec::new(),
         }
@@ -65,7 +66,7 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             return;
         }
         let layout = self.template_call_layouts.layout_of(expr);
-        if layout.binds_arguments() && self.keeps_owners_of(expr) {
+        if layout.binds_arguments() && self.kept_owners.keeps_owners_of(expr) {
             self.visit(expr, TemporaryScope::Binding);
         }
         match PassedCall::of(expr) {
@@ -75,12 +76,6 @@ impl<'p, 'e> TemporarySearch<'p, 'e> {
             }
             None => self.child_binding_blocks(expr.children(), &layout),
         }
-    }
-
-    fn keeps_owners_of(&self, template_call: &TypedExpr) -> bool {
-        self.keeps_untied_owners
-            || PassedCall::of(template_call)
-                .is_some_and(|call| !TiedLoans::positions(self.program, &call).is_empty())
     }
 
     fn child_binding_blocks(

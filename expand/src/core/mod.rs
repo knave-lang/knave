@@ -37,6 +37,7 @@ mod leading_block;
 mod lexeme;
 mod lexeme_trail;
 mod lint_facts;
+mod literal_result;
 mod macro_arguments;
 #[cfg(test)]
 mod made_ids;
@@ -155,6 +156,7 @@ pub use kernel::{
 pub use keyword::Keyword;
 pub use lambda_origin::LambdaOrigin;
 pub use lint_facts::{Import, ImportedName, LintFacts, Provenance, WrittenName, WrittenUse};
+pub use literal_result::LiteralResult;
 pub use map_operation::MapOperation;
 pub use member_owners::MemberOwners;
 pub use mismatch_help::MismatchHelp;

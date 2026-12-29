@@ -150,6 +150,8 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   An argument that the outer template writes twice gets an `owner` for each use, and no `owner` takes a name that the outer template writes.
 
+  If the text of the inner template returns only literals, an argument that is written twice gets no `owner`, so each value drops before the next use builds its own.
+
   A closure body without braces, a `while` condition without a `let`, or the condition of a guard becomes a block that declares the `owner`.
 
   If such a body starts with a block, as `match i {{ 0 => 2, _ => 1 }} + {0}.len()` does, and an operator, an index, a call or a cast follows that block, the body stands in parentheses in the new block, because Rust would otherwise end a statement after the leading block.

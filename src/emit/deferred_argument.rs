@@ -6,12 +6,14 @@ use crate::types::{TypedArgument, TypedExpr};
 #[derive(Clone)]
 pub struct DeferredArgument<'e> {
     argument: Cow<'e, TypedArgument>,
+    uses: usize,
 }
 
 impl<'e> DeferredArgument<'e> {
-    pub fn new(argument: &'e TypedArgument) -> Self {
+    pub fn new(argument: &'e TypedArgument, uses: usize) -> Self {
         Self {
             argument: Cow::Borrowed(argument),
+            uses,
         }
     }
 
@@ -28,6 +30,7 @@ impl EmittedValue for DeferredArgument<'_> {
     fn with_expression(&self, expression: TypedExpr) -> Self {
         Self {
             argument: Cow::Owned(self.argument.with_expression(expression)),
+            uses: self.uses,
         }
     }
 
@@ -37,6 +40,10 @@ impl EmittedValue for DeferredArgument<'_> {
 
     fn is_deferred(&self) -> bool {
         true
+    }
+
+    fn is_repeated(&self) -> bool {
+        self.uses > 1
     }
 }
 
@@ -61,7 +68,7 @@ mod tests {
         let [argument] = TestProgram::arguments(program.last_let_value("main")) else {
             panic!("the call has one argument");
         };
-        let deferred = DeferredArgument::new(argument);
+        let deferred = DeferredArgument::new(argument, 1);
         let lifted = LentTemporaries::new(program.program(), &plan, &mut names).lift(&deferred);
         assert!(lifted.lifts_nothing());
     }

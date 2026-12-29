@@ -1,0 +1,123 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def twice
+  (rust "{{ let _ = ({0}, {0}); {1} }}"
+    (where ('a 'b a b)
+      (fn ((ref 'a a) (ref 'b b)) (ref 'b b)))))
+
+(def swapped
+  (rust "{{ let r = {1}; let _ = {0}; r }}"
+    (where ('a 'b a b)
+      (fn ((ref 'a a) (ref 'b b)) (ref 'b b)))))
+
+(defstruct (duo a b)
+  :l a
+  :r b)
+
+(defstruct loud
+  :name string)
+
+(impl destructor loud
+  (drop (self)
+    (println "drop " (:name self))))
+
+(type name-of
+  (fn ((ref loud)) (ref str)))
+
+(defn name-of (l) (as-str (:name l)))
+
+(defmacro in-each-form (label call)
+  (template
+    (do
+      (let (t (unquote call))
+        (println (unquote label) " let " t))
+      (do
+        (local t (unquote call))
+        (println (unquote label) " local " t))
+      (do
+        (local form " statement ")
+        (println (unquote label) form (unquote call)))
+      (for-each (vec 1 2)
+        (fn (i)
+          (println (unquote label) " closure " i " " (unquote call)))))))
+
+(type show-lock
+  (fn (cell (ref str) bool int) unit))
+
+(defn show-lock (c name yes n)
+  (in-each-form "do"
+                (twice (do (ref (peek (lock-it c))))
+                       name))
+  (in-each-form "let"
+                (twice (let (z 1) (ref (peek (lock-it c))))
+                       name))
+  (in-each-form "if"
+                (twice (if yes
+                         (ref (peek (lock-it c)))
+                         (ref (peek (lock-it c))))
+                       name))
+  (in-each-form "match"
+                (twice (match n
+                         (1 (ref (peek (lock-it c))))
+                         (_ (ref (peek (lock-it c)))))
+                       name))
+  (in-each-form "field"
+                (twice (do
+                         (ref (:l (->duo :l (peek (lock-it c)) :r 1))))
+                       name))
+  (in-each-form "number"
+                (twice (do (ref (peek (lock-it c))))
+                       (ref n)))
+  (in-each-form "out of order"
+                (swapped (do (ref (peek (lock-it c))))
+                         name))
+  (println (free? c)))
+
+(type show-drop
+  (fn ((ref str) bool int) unit))
+
+(defn show-drop (name yes n)
+  (in-each-form "do"
+                (twice (do
+                         (ref (name-of (->loud :name (str "x")))))
+                       name))
+  (in-each-form "let"
+                (twice (let (z 1)
+                         (ref (name-of (->loud :name (str "x")))))
+                       name))
+  (in-each-form "if"
+                (twice (if yes
+                         (ref (name-of (->loud :name (str "x"))))
+                         (ref (name-of (->loud :name (str "y")))))
+                       name))
+  (in-each-form "match"
+                (twice (match n
+                         (1 (ref (name-of (->loud :name (str "x")))))
+                         (_ (ref (name-of (->loud :name (str "y"))))))
+                       name))
+  (in-each-form "out of order"
+                (swapped (do
+                           (ref (name-of (->loud :name (str "x")))))
+                         name)))
+
+(defn main ()
+  (show-lock (new-cell) "nm" true 5)
+  (show-drop "nm" true 5))

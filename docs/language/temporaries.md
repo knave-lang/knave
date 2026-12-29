@@ -8,7 +8,7 @@ A name that borrows a temporary keeps it alive until the name is no longer used,
 
 Those forms are `let`, `local`, `let-match` and a `match` of one arm, a `loop` binder's start, and the argument of a closure called where it is written.
 
-You never need to bind a temporary first to make a borrow of it last, with six exceptions.
+You never need to bind a temporary first to make a borrow of it last, with seven exceptions.
 
 The first exception is a call that stores a borrow of a temporary in another name and returns a value that holds no borrow.
 
@@ -39,6 +39,12 @@ The compiler does not follow a borrow through such a `deref`. A value whose part
 So with `(defn same (x) x)`, a one-arm `match` on `(same (:in (->nest :in (ref (deref (ref (:r (->duo :l n :r name))))))))` keeps the `nest` in place.
 
 In `let` and `local`, a value with such a `deref` keeps each of its temporaries until the form ends, a lock included. To release the lock, bind the value that the `deref` reads with a `let` around the form.
+
+The seventh exception is a written `ref` of a borrow as the value of a `do`, a `let`, an `if` or a `match`, when the borrow reads a temporary that does something when dropped.
+
+So a one-arm `match` on `(same (do (ref (peek (lock-it c)))))` is a rustc error, E0716. Leave out the `ref`, as in `(same (do (peek (lock-it c))))`, to avoid it.
+
+A form that holds such a `ref` anywhere in its value releases nothing early. A `let` or a `local` keeps each of its temporaries until the form ends. A plain statement keeps those that a template binds until the block around the statement ends, a lock included. Without the `ref`, a lock is released as described below.
 
 A `ref` of a plain field that its read already lends, as the number in `(ref (:r (same (ref (->duo :l n :r 5)))))`, gets no `owner` in the start of a `loop` or in the argument of a closure called where it is written. A `let` or `local` around such a closure keeps each temporary until the form ends. Leave out the `ref` to avoid both.
 

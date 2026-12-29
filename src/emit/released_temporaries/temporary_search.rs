@@ -70,7 +70,9 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
             self.escaping(|search| search.visit(expr, TemporaryScope::Statement));
         }
         if self.statements.hold_their_own_owners(expr) {
-            return self.blocks_of_each(self.statements.scrutinee_of_unsure_arms(expr));
+            let scrutinee = self.statements.scrutinee_of_unsure_arms(expr);
+            let is_searched = !self.released.keeps_each_temporary();
+            return self.blocks_of_each(scrutinee.filter(|_| is_searched));
         }
         let layout = self.template_call_layouts.layout_of(expr);
         if layout.binds_arguments() {
@@ -181,7 +183,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     }
 
     fn borrowed_borrow(&mut self, inner: &'e TypedExpr) {
-        if self.found.holds(inner) {
+        if self.found.holds(inner) && !self.released.keeps_each_temporary() {
             return;
         }
         if self.start.admits(&self.path) {

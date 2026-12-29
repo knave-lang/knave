@@ -574,7 +574,7 @@ impl<'a> ItemEmitter<'a> {
     }
 
     fn use_lines(&self, module: ModuleId) -> Vec<Fragment> {
-        let scope = self.plan.trait_scope(module);
+        let scope = self.plan.bodies().trait_scope(module);
         let mut paths: Vec<String> = (scope.imported())
             .map(|binding| self.plan.trait_path(binding, module))
             .collect();

@@ -256,7 +256,7 @@ impl ExpressionEmitter<'_> {
     fn loop_return(&mut self, tail: &TypedExpr) -> Vec<Fragment> {
         let exit = self.loop_exit;
         let statement = ExpressionStatement::tail(tail);
-        let preceded = self.preceded(&statement, statement.names(), |emitter, statement| {
+        let preceded = self.preceded(&statement, BoundNames::LoopResult, |emitter, statement| {
             exit.with_value(emitter.expr(statement.expression()), &tail.ty)
         });
         let mut fragments = vec![Fragment::Newline];
@@ -309,7 +309,7 @@ impl ExpressionEmitter<'_> {
             self.expr(&argument.value)
         } else {
             let passed = RecurArgument::new(argument);
-            self.preceded(&passed, BoundNames::Unbound, |emitter, passed| {
+            self.preceded(&passed, BoundNames::NextIteration, |emitter, passed| {
                 emitter.argument(
                     passed.argument(),
                     TypeContext::Known,

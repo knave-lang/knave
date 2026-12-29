@@ -25,7 +25,9 @@ impl<'p> BlockLocal<'_, 'p> {
 #[derive(Clone, Copy)]
 pub enum BoundNames<'b, 'p> {
     Unbound,
+    NextIteration,
     EndOfBlock,
+    LoopResult,
     AlwaysUsed,
     KeptWithEachTemporary,
     InBlock(BlockLocal<'b, 'p>),
@@ -47,9 +49,17 @@ impl<'p> BoundNames<'_, 'p> {
         matches!(self, Self::Parameter(_) | Self::Pattern(_))
     }
 
+    pub fn without_early_release(self) -> Option<Self> {
+        let are_left_in_place = matches!(
+            self,
+            Self::NextIteration | Self::LoopResult | Self::Parameter(_) | Self::Pattern(_)
+        );
+        (!are_left_in_place).then_some(Self::KeptWithEachTemporary)
+    }
+
     pub fn end_with(self, value: &TypedExpr) -> bool {
         match self {
-            Self::EndOfBlock => true,
+            Self::EndOfBlock | Self::LoopResult => true,
             Self::Local(binder) | Self::Parameter(binder) => {
                 value.ty.is_reference() && !binder.ty.is_reference()
             }
@@ -59,7 +69,9 @@ impl<'p> BoundNames<'_, 'p> {
 
     pub fn end(self, rules: &OwnerRules<'p>, borrow: FollowedBorrow<'_, 'p>) -> bool {
         match self {
-            Self::Unbound | Self::EndOfBlock => borrow.is_in_place(),
+            Self::Unbound | Self::NextIteration | Self::EndOfBlock | Self::LoopResult => {
+                borrow.is_in_place()
+            }
             Self::AlwaysUsed | Self::KeptWithEachTemporary => borrow.has_ended(),
             Self::InBlock(local) => local.ends(rules, borrow),
             Self::Local(binder) | Self::Parameter(binder) => {

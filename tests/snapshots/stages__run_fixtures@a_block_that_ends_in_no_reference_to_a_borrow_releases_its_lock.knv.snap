@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_block_that_ends_in_no_reference_to_a_borrow_releases_its_lock.knv
+---
+no reference nmtrue
+no block nmtrue
+plain text nm
+no borrow nmtrue
+a reference to a borrow nmfalse
+after the form nmtrue
+1

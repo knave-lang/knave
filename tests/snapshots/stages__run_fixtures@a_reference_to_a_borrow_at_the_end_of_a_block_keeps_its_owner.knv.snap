@@ -1,0 +1,91 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/a_reference_to_a_borrow_at_the_end_of_a_block_keeps_its_owner.knv
+---
+do let nm
+do local nm
+do statement nm
+do closure 1 nm
+do closure 2 nm
+let let nm
+let local nm
+let statement nm
+let closure 1 nm
+let closure 2 nm
+if let nm
+if local nm
+if statement nm
+if closure 1 nm
+if closure 2 nm
+match let nm
+match local nm
+match statement nm
+match closure 1 nm
+match closure 2 nm
+field let nm
+field local nm
+field statement nm
+field closure 1 nm
+field closure 2 nm
+number let 5
+number local 5
+number statement 5
+number closure 1 5
+number closure 2 5
+out of order let nm
+out of order local nm
+out of order statement nm
+out of order closure 1 nm
+out of order closure 2 nm
+true
+do let nm
+drop x
+do local nm
+drop x
+do statement nm
+drop x
+do closure 1 nm
+drop x
+do closure 2 nm
+drop x
+let let nm
+drop x
+let local nm
+drop x
+let statement nm
+drop x
+let closure 1 nm
+drop x
+let closure 2 nm
+drop x
+if let nm
+drop x
+if local nm
+drop x
+if statement nm
+drop x
+if closure 1 nm
+drop x
+if closure 2 nm
+drop x
+match let nm
+drop y
+match local nm
+drop y
+match statement nm
+drop y
+match closure 1 nm
+drop y
+match closure 2 nm
+drop y
+out of order let nm
+drop x
+out of order local nm
+drop x
+out of order statement nm
+drop x
+out of order closure 1 nm
+drop x
+out of order closure 2 nm
+drop x

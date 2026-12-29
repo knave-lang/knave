@@ -12,6 +12,7 @@ mod local_uses;
 mod mentioned_locals;
 mod moving_owners;
 mod plain_drop;
+mod referenced_results;
 mod temporary_scope;
 
 pub use block_loans::BlockLoans;
@@ -27,4 +28,5 @@ pub use local_uses::LocalUses;
 pub use mentioned_locals::MentionedLocals;
 pub use moving_owners::{MovingOwner, MovingOwners, PassingCaller, UseKind};
 pub use plain_drop::PlainDrop;
+pub use referenced_results::ReferencedResults;
 pub use temporary_scope::TemporaryScope;

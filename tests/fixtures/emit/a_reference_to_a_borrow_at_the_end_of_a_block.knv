@@ -1,0 +1,133 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def held
+  (rust "**{0}" (fn ((ref guard)) i64)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def twice
+  (rust "{{ let _ = ({0}, {0}); {1} }}"
+    (where ('a 'b a b)
+      (fn ((ref 'a a) (ref 'b b)) (ref 'b b)))))
+
+(type pick
+  (where ('a 'b a)
+    (fn ((ref 'a a) (ref 'b str))
+      (ref 'b str))))
+
+(defn pick (unread text) text)
+
+(type bound
+  (fn ((ref cell) (ref str)) unit))
+
+(defn bound (c name)
+  (let (t (twice (do (ref (peek (lock-it c))))
+                 name))
+    (println t)))
+
+(type referenced-twice
+  (fn ((ref cell) (ref str)) unit))
+
+(defn referenced-twice (c name)
+  (let (t (twice (do (ref (ref (lock-it c))))
+                 name))
+    (println t)))
+
+(defmacro measured (c d name)
+  (template (+ (do
+                 (local text
+                   (twice (do (ref (peek (lock-it (unquote c)))))
+                          (unquote name)))
+                 (len text))
+               (len (twice (peek (lock-it (unquote d)))
+                           (unquote name))))))
+
+(type matched
+  (fn ((ref cell) (ref cell) (ref str))
+    unit))
+
+(defn matched (c d name)
+  (match (measured c d name)
+    (size (println size))))
+
+(type tested
+  (fn ((ref cell) (ref cell) (ref str))
+    unit))
+
+(defn tested (c d name)
+  (let (t (match (measured c d name)
+            (4 "four")
+            (_ "other")))
+    (println t)))
+
+(type started
+  (fn ((ref cell) (ref cell) (ref str))
+    unit))
+
+(defn started (c d name)
+  (loop (size (measured c d name))
+    (println size)))
+
+(type repeated
+  (fn ((ref cell) (ref cell) (ref str))
+    int))
+
+(defn repeated (c d name)
+  (loop (size 0)
+    (if (< size 2)
+      (recur (+ size (measured c d name)))
+      (measured c d name))))
+
+(type within-a-block
+  (fn ((ref cell) (ref cell) (ref str))
+    unit))
+
+(defn within-a-block (c d name)
+  (let (t (do
+            (local text (pick (lock-it d) name))
+            (twice (do (ref (peek (lock-it c))))
+                   text)))
+    (println t)))
+
+(type within-an-argument
+  (fn ((ref cell) (ref cell) (ref str))
+    unit))
+
+(defn within-an-argument (c d name)
+  (do
+    (local form "within")
+    (println form
+             (twice (do (ref (peek (lock-it c))))
+                    (twice (peek (lock-it d)) name))))
+  (println "after"
+           (twice (peek (lock-it d)) name)))
+
+(defn main ()
+  (let (c (new-cell)
+        d (new-cell))
+    (bound c "ab")
+    (referenced-twice c "ab")
+    (matched c d "ab")
+    (tested c d "ab")
+    (started c d "ab")
+    (println (repeated c d "ab"))
+    (within-a-block c d "ab")
+    (within-an-argument c d "ab")
+    (println (free? c)
+             (held (peek (lock-it d))))))

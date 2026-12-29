@@ -150,7 +150,9 @@ impl<'r, 'p, 'n> LentTemporaries<'r, 'p, 'n> {
             .iter()
             .map(|item| {
                 self.lift_local(item, |binder| {
-                    if lent.lends(binder.binding) {
+                    if names.keep_each_temporary() {
+                        BoundNames::KeptWithEachTemporary
+                    } else if lent.lends(binder.binding) {
                         BoundNames::AlwaysUsed
                     } else {
                         BoundNames::InBlock(BlockLocal {

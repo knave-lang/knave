@@ -45,6 +45,6 @@ impl<'a> TraitPaths<'a> {
     }
 
     pub(super) fn scope(&self) -> TraitScope<'a> {
-        self.plan.trait_scope(self.module)
+        self.plan.bodies().trait_scope(self.module)
     }
 }

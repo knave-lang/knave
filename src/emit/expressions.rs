@@ -41,8 +41,7 @@ use super::prefixed_code::PrefixedCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
 use super::prologue::Prologue;
-use super::released_temporaries::BoundNames;
-use super::released_temporaries::HoistedArguments;
+use super::released_temporaries::{BoundNames, HoistedArguments};
 use super::result_parameters::ResultParameters;
 use super::scoped_lifts::ScopedLifts;
 use super::stored_functions::StoredFunctions;
@@ -90,7 +89,7 @@ pub struct ExpressionEmitter<'a> {
     module: ModuleId,
     pub locals: LocalNames,
     pub problems: Vec<Diagnostic>,
-    owner_rules: OwnerRules<'a>,
+    lifts: ScopedLifts<'a>,
     unnamed_closures: UnnamedClosures<'a>,
     stored_functions: StoredFunctions<'a>,
     expected_types: ExpectedTypes<'a>,
@@ -194,7 +193,7 @@ impl<'a> ExpressionEmitter<'a> {
             problems: Vec::new(),
             unnamed_closures: UnnamedClosures::new(program, plan)
                 .within(owner_rules.locals().definition()),
-            owner_rules,
+            lifts: ScopedLifts::new(owner_rules),
             stored_functions: StoredFunctions::new(program),
             expected_types: ExpectedTypes::default(),
             names: BodyNames::default(),
@@ -295,7 +294,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn definition_locals(&self) -> &DefinitionLocals<'a> {
-        self.owner_rules.locals().definition_locals()
+        self.lifts.rules().locals().definition_locals()
     }
 
     fn mutability(mutable: bool) -> &'static str {
@@ -1256,9 +1255,11 @@ impl<'a> ExpressionEmitter<'a> {
         names: BoundNames<'_, 'a>,
         emit: impl FnOnce(&mut Self, &T) -> Code,
     ) -> PrecededCode {
-        let lifted = ScopedLifts::new(&self.owner_rules, &mut self.locals).lift(value, names);
+        let outer_releases = self.lifts.enter(value.expression());
+        let lifted = self.lifts.lift(value, names, &mut self.locals);
         let statements = lifted.statements(self);
         let code = emit(self, lifted.value());
+        self.lifts.leave_to(outer_releases);
         statements.precede(code)
     }
 

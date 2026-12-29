@@ -1,0 +1,51 @@
+(deftype cell (rust "&'static std::sync::Mutex<i64>"))
+
+(deftype guard (rust "std::sync::MutexGuard<'static, i64>"))
+
+(def new-cell
+  (rust "{{ let cell: &'static std::sync::Mutex<i64> = Box::leak(Box::new(std::sync::Mutex::new(7))); cell }}"
+    (fn () cell)))
+
+(def lock-it
+  (rust "(*{0}).lock().unwrap()"
+    (fn ((ref cell)) guard)))
+
+(def free?
+  (rust "{0}.try_lock().is_ok()"
+    (fn ((ref cell)) bool)))
+
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def twice
+  (rust "{{ let _ = ({0}, {0}); {1} }}"
+    (where ('a 'b a b)
+      (fn ((ref 'a a) (ref 'b b)) (ref 'b b)))))
+
+(type counted
+  (fn (cell (ref str) bool int) i64))
+
+(defn counted (c name yes n)
+  (match (twice (if yes
+                  (peek (lock-it c))
+                  (peek (lock-it c)))
+                name)
+    (t (println "no reference " t (free? c))))
+  (match (twice (ref (peek (lock-it c))) name)
+    (t (println "no block " t (free? c))))
+  (match (twice (do (ref (as-str (str "a" n))))
+                name)
+    (t (println "plain text " t)))
+  (match (twice (do (ref (vec (peek (lock-it c)))))
+                name)
+    (t (println "no borrow " t (free? c))))
+  (let (t (twice (do (ref (peek (lock-it c))))
+                 name))
+    (println "a reference to a borrow " t (free? c)))
+  (match (twice (ref (peek (lock-it c))) name)
+    (t (println "after the form " t (free? c))))
+  1)
+
+(defn main ()
+  (println (counted (new-cell) "nm" true 5)))

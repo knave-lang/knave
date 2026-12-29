@@ -1,6 +1,7 @@
 use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::body_facts::BodyFacts;
 use super::entry_point::EntryPoint;
 use super::item_info::ItemInfo;
 use super::item_kind::ItemKind;
@@ -14,8 +15,6 @@ use super::planned_definitions::PlannedDefinitions;
 use super::planned_items::PlannedItems;
 use super::problems::EmitProblems;
 use super::template::plan_templates::PlanTemplates;
-use super::trait_scope::TraitScope;
-use super::trait_scopes::TraitScopes;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{
@@ -34,7 +33,7 @@ pub struct EmitPlan<'p> {
     items: PlannedItems,
     module_index: ModuleIndex<'p>,
     emitted_modules: FxHashSet<ModuleId>,
-    trait_scopes: TraitScopes<'p>,
+    bodies: BodyFacts<'p>,
     templates: PlanTemplates,
 }
 
@@ -63,7 +62,7 @@ impl<'p> EmitPlan<'p> {
             items: PlannedItems::default(),
             module_index: ModuleIndex::new(program),
             emitted_modules: FxHashSet::default(),
-            trait_scopes: TraitScopes::new(program),
+            bodies: BodyFacts::new(program),
             templates: PlanTemplates::default(),
         };
         plan.entry.name_body(plan.choose_main_body_name());
@@ -73,7 +72,7 @@ impl<'p> EmitPlan<'p> {
         let declarations = ModuleDeclarations::new(program, plan.items.by_module());
         plan.emitted_modules = declarations.walked_modules();
         let bodies = declarations.bodies();
-        plan.record_trait_uses(bodies);
+        plan.record_bodies(bodies);
         Ok(plan)
     }
 
@@ -155,14 +154,14 @@ impl<'p> EmitPlan<'p> {
         segments.join("::")
     }
 
-    pub(super) fn trait_scope(&self, module: ModuleId) -> TraitScope<'_> {
-        self.trait_scopes.of_module(module)
+    pub(super) fn bodies(&self) -> &BodyFacts<'p> {
+        &self.bodies
     }
 
-    fn record_trait_uses(&mut self, bodies: Vec<(ModuleId, BindingId)>) {
+    fn record_bodies(&mut self, bodies: Vec<(ModuleId, BindingId)>) {
         for (module, body) in bodies {
             if let Some(definition) = self.definition(body) {
-                self.trait_scopes.record_uses(module, &definition.value);
+                self.bodies.record(module, &definition.value);
             }
         }
     }

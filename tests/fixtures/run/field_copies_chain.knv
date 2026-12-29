@@ -1,0 +1,89 @@
+(defstruct s01
+  :tag int)
+
+(defstruct s02
+  :tag u8)
+
+(defstruct s03
+  :tag i32)
+
+(defstruct s04
+  :tag u16)
+
+(defstruct s05
+  :tag i16)
+
+(defstruct s06
+  :tag u32)
+
+(defstruct s07
+  :tag i64)
+
+(defstruct s08
+  :tag u64)
+
+(defstruct s09
+  :tag str)
+
+(defstruct s10
+  :tag string)
+
+(defstruct s11
+  :tag bool)
+
+(defstruct s12
+  :tag u16)
+
+(defstruct s13
+  :tag float)
+
+(defstruct s14
+  :tag f32)
+
+(defstruct s15
+  :tag i8)
+
+(defstruct s16
+  :tag usize)
+
+(defstruct s17
+  :tag isize)
+
+(defstruct s18
+  :tag i128)
+
+(defstruct s19
+  :tag u128)
+
+(defstruct s20
+  :tag (ref str))
+
+(defn inner (x) (str (:tag x)))
+
+(defn middle (x)
+  (str "[" (inner x) "]"))
+
+(defn outer (x)
+  (str "<" (middle x) ">"))
+
+(defn main ()
+  (println (outer (->s01 1)))
+  (println (outer (->s02 2)))
+  (println (outer (->s03 3)))
+  (println (outer (->s04 4)))
+  (println (outer (->s05 5)))
+  (println (outer (->s06 6)))
+  (println (outer (->s07 7)))
+  (println (outer (->s08 8)))
+  (println (outer (->s09 "nine")))
+  (println (outer (->s10 (str "ten"))))
+  (println (outer (->s11 true)))
+  (println (outer (->s12 12)))
+  (println (outer (->s13 13.0)))
+  (println (outer (->s14 14.0)))
+  (println (outer (->s15 15)))
+  (println (outer (->s16 16)))
+  (println (outer (->s17 17)))
+  (println (outer (->s18 18)))
+  (println (outer (->s19 19)))
+  (println (outer (->s20 "twenty"))))

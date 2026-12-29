@@ -88,7 +88,7 @@ The repository uses a [Nix](https://nixos.org/download/) flake.
 
 2. Run the light tests locally, such as `cargo test --test stages expand_fixtures`.
 
-   Run the heavy tests on GitHub Actions: push your branch and dispatch the `Heavy tests` workflow, as [docs/pull-requests.md](docs/pull-requests.md) describes. CI runs the coverage, CRAP and emitted-Rust lint checks on each ready pull request.
+   Before your pull request is ready, run the heavy tests on GitHub Actions: push your branch and dispatch the `Heavy tests` workflow, as [docs/pull-requests.md](docs/pull-requests.md) describes. CI runs the heavy tests and the coverage, CRAP and emitted-Rust lint checks on each ready pull request.
 
 3. Build the compiler:
 

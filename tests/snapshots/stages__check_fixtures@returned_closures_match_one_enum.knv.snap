@@ -14,14 +14,3 @@ error[L0501]: use of moved value `c`
   = note: the closure that uses `c` first leaves the function with its result, so it takes `c` when it is made
   = help: bind `(clone c)` to a local before the closure, and read that local in the closure
   = note: run `knave doc L0501` for an explanation
-
-error[L0501]: use of moved value `size`
-  --> check/returned_closures_match_one_enum.knv:11:16
-   |
-10 |     (println (size))
-   |               ---- value moved here
-11 |     (fn () (+ (size) (other)))))
-   |                ^^^^ value used here after it moved
-   |
-   = help: this closure owns a captured value, so it cannot be copied
-   = note: run `knave doc L0501` for an explanation

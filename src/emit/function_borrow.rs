@@ -1,30 +1,25 @@
+use crate::core::ReferenceKind;
 use crate::types::ClosureKind;
 
 #[derive(Clone, Copy)]
-pub(super) enum FunctionBorrow {
-    Shared,
-    Mutable,
-}
+pub(super) struct FunctionBorrow(ReferenceKind);
 
 impl FunctionBorrow {
-    pub(super) fn of(kind: ClosureKind) -> Self {
-        match kind {
-            ClosureKind::Fn => Self::Shared,
-            ClosureKind::FnMut | ClosureKind::FnOnce => Self::Mutable,
-        }
+    pub(super) fn new(kind: ReferenceKind) -> Self {
+        Self(kind)
     }
 
     pub(super) fn prefix(self) -> &'static str {
-        match self {
-            Self::Shared => "&",
-            Self::Mutable => "&mut ",
+        match self.0 {
+            ReferenceKind::Shared => "&",
+            ReferenceKind::Mutable => "&mut ",
         }
     }
 
     pub(super) fn trait_object(self, binder: &str) -> String {
-        let callable = match self {
-            Self::Shared => ClosureKind::Fn,
-            Self::Mutable => ClosureKind::FnMut,
+        let callable = match self.0 {
+            ReferenceKind::Shared => ClosureKind::Fn,
+            ReferenceKind::Mutable => ClosureKind::FnMut,
         };
         format!("{}dyn {binder}{}", self.prefix(), callable.keyword())
     }

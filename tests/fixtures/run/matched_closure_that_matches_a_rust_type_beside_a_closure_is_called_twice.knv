@@ -1,0 +1,21 @@
+(defenum ordering
+  (rust "std::cmp::Ordering")
+  less
+  equal
+  greater)
+
+(def compare
+  (rust "std::cmp::Ordering::Less" (fn () ordering)))
+
+(defn rank (order)
+  (match order
+    (less 1)
+    (equal 2)
+    (greater 3)))
+
+(defn main ()
+  (local held (pair (fn () 3) (compare)))
+  (match (some (fn ()
+                 (match held ((pair _ order) order))))
+    ((some g) (println (+ (rank (g)) (rank (g)))))
+    (none (println 0))))

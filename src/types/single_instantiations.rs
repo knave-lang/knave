@@ -1,16 +1,34 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::ty::{GenericId, Type};
 
 #[derive(Clone, Debug, Default)]
-pub struct SingleInstantiations(FxHashMap<GenericId, Type>);
+pub struct SingleInstantiations {
+    types: FxHashMap<GenericId, Type>,
+    undecided: FxHashSet<GenericId>,
+}
 
 impl SingleInstantiations {
-    pub fn new(substitution: FxHashMap<GenericId, Type>) -> Self {
-        Self(substitution)
+    pub fn new(types: FxHashMap<GenericId, Type>, undecided: FxHashSet<GenericId>) -> Self {
+        Self { types, undecided }
     }
 
     pub fn type_of(&self, generic: GenericId) -> Option<&Type> {
-        self.0.get(&generic)
+        self.types.get(&generic)
+    }
+
+    pub fn settle_references_of(&self, ty: &Type) -> bool {
+        match ty.innermost_referent() {
+            Type::Generic(generic) => self.types.contains_key(generic),
+            _ => true,
+        }
+    }
+
+    pub fn instantiated(&self, ty: &Type) -> Type {
+        ty.substitute(&self.types)
+    }
+
+    pub fn is_undecided(&self, generic: GenericId) -> bool {
+        self.undecided.contains(&generic)
     }
 }

@@ -1,0 +1,15 @@
+(defn grown ()
+  (local v (vec 1))
+  (let (f (try (some (fn () (push! v 2) (len v)))))
+    (println (f))
+    (println (f))
+    (some 1)))
+
+(defn held ()
+  (local v (vec 1))
+  (match (try (some (pair (fn () (push! v 2) (len v)) "end")))
+    ((pair f text) (println (f)) (println text) (some 1))))
+
+(defn main ()
+  (println (some? (grown)))
+  (println (some? (held))))

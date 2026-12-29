@@ -1,0 +1,5 @@
+(defn main ()
+  (let (size (pair 1 2))
+    (first size)
+    (second size)
+    (println "after")))

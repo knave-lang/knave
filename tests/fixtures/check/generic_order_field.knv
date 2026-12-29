@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (struct (entry a) (key a) (count i64))
 
 (defn main ()

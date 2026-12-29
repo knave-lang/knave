@@ -1,0 +1,66 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/format/layout_keyword_head.knv
+---
+(workflow :input (:item item :summary build/done :attempts (all fix/done) :feedback incoming))
+(defcommand add :options (:repo string :default "." :about "The directory of the repository to read"))
+(defn area-of-the-rectangle (:x int :y int :width-in-columns int :height-in-rows int) (* width-in-columns height-in-rows))
+(def short (:repo string :default "."))
+(:description "one value that is long enough to break the list that holds it here")
+(:handler (compose-the-handlers first-handler second-handler third-handler) :name one)
+(:quiet) (:site ; why
+   label :level base)
+(:first-flag-of-the-command first-value second-value third-value :last-flag)
+(; the options
+ :repo string
+ ; the default
+ :default "."
+
+ :about "Text")
+(impl show point (:label (size) (print size) size))
+
+---
+(workflow :input (:item item
+                  :summary build/done
+                  :attempts (all fix/done)
+                  :feedback incoming))
+
+(defcommand add
+            :options (:repo string
+                      :default "."
+                      :about "The directory of the repository to read"))
+
+(defn area-of-the-rectangle (:x int
+                             :y int
+                             :width-in-columns int
+                             :height-in-rows int)
+  (* width-in-columns height-in-rows))
+
+(def short (:repo string :default "."))
+
+(:description "one value that is long enough to break the list that holds it here")
+
+(:handler (compose-the-handlers first-handler second-handler
+                                third-handler)
+ :name one)
+
+(:quiet)
+
+(:site ; why
+ label
+ :level base)
+
+(:first-flag-of-the-command first-value
+ second-value third-value :last-flag)
+
+(
+ ; the options
+ :repo string
+ ; the default
+ :default "."
+
+ :about "Text")
+
+(impl show point
+  (:label (size) (print size) size))

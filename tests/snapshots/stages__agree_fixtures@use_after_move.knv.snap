@@ -1,8 +1,9 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/agree/use_after_move.knv
 ---
 Checker: rejected: L0501 in `main`
 CheckerWithoutOwnership: rejected: E0382 in `main`
 CompiledDebug: rejected: L0501 in `main`
+NeedlessTypeProbe: unsupported: check refuses the program with every signature declared

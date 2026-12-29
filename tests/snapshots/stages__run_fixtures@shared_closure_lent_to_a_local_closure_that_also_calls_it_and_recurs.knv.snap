@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/shared_closure_lent_to_a_local_closure_that_also_calls_it_and_recurs.knv
+---
+3

@@ -1,0 +1,16 @@
+(deftrait weighed
+  (weight (fn (self) int)))
+
+(impl weighed int (weight (n) n))
+
+(impl weighed bool
+  (weight (flag) (if flag 1 0)))
+
+(type both
+  (fn ((fn (bool) int) bool) int))
+
+(defn both (weigh flag) (weigh flag))
+
+(defn main ()
+  (prn (collect (map (iter (vec 1 2)) weight)))
+  (println (both weight true)))

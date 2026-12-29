@@ -4,8 +4,9 @@
 (defstruct sack
   :items (vec string))
 
-(defn first-item (x) (first (:items x)))
+(defn first-item (xs)
+  (first (:items (at xs 0))))
 
 (defn main ()
-  (prn (first-item (->book (vec 3 1))))
-  (prn (first-item (->sack (vec (str "a"))))))
+  (prn (first-item (vec (ref (->book (vec 3 1))))))
+  (prn (first-item (vec (ref (->sack (vec (str "a"))))))))

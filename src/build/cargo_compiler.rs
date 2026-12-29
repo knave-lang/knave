@@ -1,3 +1,4 @@
+use std::env;
 use std::fs;
 use std::io;
 use std::io::{BufRead, BufReader, Read};
@@ -5,21 +6,19 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::thread;
 
-use serde_json::Value;
-
 use super::BuildError;
 use super::build_plan::BuildPlan;
 use super::cargo_manifest::CargoManifest;
+use super::cargo_report::CargoReport;
 use super::crate_lock::CrateLock;
 use super::interrupt_signal::InterruptSignal;
-use super::library_file::LibraryFile;
-use super::rustc_errors::RustcDiagnosticMapper;
+use super::shared_target::{ProgramRecord, SharedTarget};
 use super::user_cache::UserCache;
 use crate::emit::EmittedCrate;
 use crate::source::Span;
 
 pub struct CargoCompiler<'w> {
-    shared_target: Option<PathBuf>,
+    shared_target: Option<SharedTarget>,
     plan: BuildPlan,
     waiting: &'w dyn Fn(&str),
 }
@@ -31,16 +30,10 @@ pub struct CargoTarget<'t> {
     pub output: PathBuf,
 }
 
-struct CargoReport<'m> {
-    manifest: &'m CargoManifest<'m>,
-    program_messages: Vec<String>,
-    dependency_errors: Vec<String>,
-    built: Option<PathBuf>,
-}
-
 impl<'w> CargoCompiler<'w> {
     const CARGO: &'static str = "cargo";
     const TARGET_VARIABLE: &'static str = "CARGO_TARGET_DIR";
+    const INCREMENTAL_VARIABLE: &'static str = "CARGO_INCREMENTAL";
     const USER_TARGET_VARIABLES: [&'static str; 2] = ["CARGO_TARGET_DIR", "CARGO_BUILD_TARGET_DIR"];
     const TARGET_DIRECTORY: &'static str = "target";
     const TARGET_LOCKS: [&'static str; 2] = [
@@ -48,16 +41,14 @@ impl<'w> CargoCompiler<'w> {
         "Blocking waiting for file lock on artifact directory",
     ];
     const OWN_TARGET: &'static str = "Cargo's target directory";
+    const RECORD_USE: &'static str = "record what the build uses in the shared target directory";
     const CARGO_USE: &'static str = "run cargo, which builds a project with crate dependencies";
     const MANIFEST: &'static str = "Cargo.toml";
     const LOCK_FILE: &'static str = "Cargo.lock";
-    const COMPILER_MESSAGE: &'static str = "compiler-message";
-    const COMPILER_ARTIFACT: &'static str = "compiler-artifact";
-    const ERROR_LEVEL: &'static str = "error";
 
     pub fn new(shared_target: Option<PathBuf>, plan: BuildPlan, waiting: &'w dyn Fn(&str)) -> Self {
         Self {
-            shared_target,
+            shared_target: shared_target.map(SharedTarget::new),
             plan,
             waiting,
         }
@@ -69,17 +60,69 @@ impl<'w> CargoCompiler<'w> {
         target: &CargoTarget<'_>,
         entry: Span,
     ) -> Result<(), BuildError> {
+        self.remove_unused_output(target);
+        let result = self.compile_alone(emitted, target, entry);
+        if !matches!(result, Err(BuildError::Interrupted)) {
+            self.remove_unused_output(target);
+        }
+        result
+    }
+
+    fn compile_alone(
+        &self,
+        emitted: &EmittedCrate,
+        target: &CargoTarget<'_>,
+        entry: Span,
+    ) -> Result<(), BuildError> {
         let _lock = self.lock_crate(&target.directory)?;
+        let record = self.start_record(target)?;
         self.write_crate(emitted, target)
             .map_err(|error| Self::environment("write the generated crate", &error))?;
         let output = self.run_cargo(target)?;
+        let shared_root = self.shared_target.as_ref().map(SharedTarget::root);
+        let report = CargoReport::read(
+            &String::from_utf8_lossy(&output.stdout),
+            &target.manifest,
+            shared_root,
+        );
+        self.finish_record(record, &report);
         if InterruptSignal::stopped(output.status) {
             return Err(BuildError::Interrupted);
         }
-        let report = CargoReport::read(&String::from_utf8_lossy(&output.stdout), &target.manifest);
-        match (&report.built, output.status.success()) {
+        match (report.built(), output.status.success()) {
             (Some(built), true) => self.finish(built, target),
             _ => Err(report.failure(emitted, entry, &output.stderr)),
+        }
+    }
+
+    fn remove_unused_output(&self, target: &CargoTarget<'_>) {
+        if let Some(shared) = &self.shared_target {
+            shared.remove_unused_output(
+                self.plan.cargo_profile_directory(),
+                target.manifest.target_name(),
+            );
+        }
+    }
+
+    fn start_record(&self, target: &CargoTarget<'_>) -> Result<Option<ProgramRecord>, BuildError> {
+        self.shared_target
+            .as_ref()
+            .map(|shared| {
+                shared.start_record(
+                    self.plan.cargo_profile_directory(),
+                    target.manifest.target_name(),
+                    &target.directory,
+                )
+            })
+            .transpose()
+            .map_err(|error| Self::environment(Self::RECORD_USE, &error))
+    }
+
+    fn finish_record(&self, record: Option<ProgramRecord>, report: &CargoReport<'_>) {
+        if let Some((shared, record)) = self.shared_target.as_ref().zip(record) {
+            shared
+                .finish_record(record, report.units(), report.built())
+                .ok();
         }
     }
 
@@ -122,14 +165,24 @@ impl<'w> CargoCompiler<'w> {
             .current_dir(&target.directory)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        if let Some(target) = &self.shared_target {
-            command.env(Self::TARGET_VARIABLE, target);
+        if let Some(shared) = &self.shared_target {
+            Self::build_in_shared_target(&mut command, shared);
+            self.keep_program_data_apart(&mut command);
         }
-        self.watched(&mut command, self.shared_target.clone())
+        self.watched(&mut command)
             .map_err(|error| Self::environment(Self::CARGO_USE, &error))
     }
 
-    fn watched(&self, command: &mut Command, target: Option<PathBuf>) -> io::Result<Output> {
+    fn build_in_shared_target(command: &mut Command, shared: &SharedTarget) {
+        command.env(Self::TARGET_VARIABLE, shared.root());
+    }
+
+    fn keep_program_data_apart(&self, command: &mut Command) {
+        let user_choice = env::var_os(Self::INCREMENTAL_VARIABLE);
+        command.args(self.plan.incremental_flags(user_choice.as_deref()));
+    }
+
+    fn watched(&self, command: &mut Command) -> io::Result<Output> {
         let mut child = command.spawn()?;
         let mut stdout = child
             .stdout
@@ -147,7 +200,7 @@ impl<'w> CargoCompiler<'w> {
         for line in BufReader::new(stderr).lines() {
             let line = line?;
             if Self::TARGET_LOCKS.iter().any(|lock| line.contains(lock)) {
-                (self.waiting)(&Self::target_name(target.as_deref()));
+                (self.waiting)(&self.target_name());
             }
             stderr_text.extend_from_slice(line.as_bytes());
             stderr_text.push(b'\n');
@@ -163,10 +216,10 @@ impl<'w> CargoCompiler<'w> {
         })
     }
 
-    fn target_name(target: Option<&Path>) -> String {
-        target.map_or_else(
+    fn target_name(&self) -> String {
+        self.shared_target.as_ref().map_or_else(
             || Self::OWN_TARGET.to_string(),
-            |target| format!("`{}`", target.display()),
+            |shared| format!("`{}`", shared.root().display()),
         )
     }
 
@@ -198,84 +251,6 @@ impl<'w> CargoCompiler<'w> {
 
     fn environment(action: &str, error: &io::Error) -> BuildError {
         BuildError::Environment(format!("cannot {action}: {error}"))
-    }
-}
-
-impl<'m> CargoReport<'m> {
-    fn read(stdout: &str, manifest: &'m CargoManifest<'m>) -> Self {
-        let mut report = Self {
-            manifest,
-            program_messages: Vec::new(),
-            dependency_errors: Vec::new(),
-            built: None,
-        };
-        stdout
-            .lines()
-            .filter_map(|line| serde_json::from_str::<Value>(line).ok())
-            .for_each(|record| report.add(&record));
-        report
-    }
-
-    fn add(&mut self, record: &Value) {
-        match record["reason"].as_str() {
-            Some(CargoCompiler::COMPILER_MESSAGE) => self.add_message(record),
-            Some(CargoCompiler::COMPILER_ARTIFACT) => self.add_artifact(record),
-            _ => {}
-        }
-    }
-
-    fn add_message(&mut self, record: &Value) {
-        let message = &record["message"];
-        if self.is_program(record) {
-            return self.program_messages.push(message.to_string());
-        }
-        if message["level"].as_str() == Some(CargoCompiler::ERROR_LEVEL) {
-            let rendered = message["rendered"].as_str().unwrap_or_default();
-            let crate_name = record["target"]["name"].as_str().unwrap_or_default();
-            self.dependency_errors
-                .push(format!("crate `{crate_name}` failed to build:\n{rendered}"));
-        }
-    }
-
-    fn add_artifact(&mut self, record: &Value) {
-        if let Some(built) = self.built_file(record) {
-            self.built = Some(built);
-        }
-    }
-
-    fn built_file(&self, record: &Value) -> Option<PathBuf> {
-        let executable = record["executable"].as_str().map(PathBuf::from);
-        executable.or_else(|| Self::library_file(record).filter(|_| self.is_program(record)))
-    }
-
-    fn library_file(record: &Value) -> Option<PathBuf> {
-        record["filenames"]
-            .as_array()?
-            .iter()
-            .filter_map(Value::as_str)
-            .map(PathBuf::from)
-            .find(|file| {
-                file.extension()
-                    .is_some_and(|extension| extension == LibraryFile::EXTENSION)
-            })
-    }
-
-    fn is_program(&self, record: &Value) -> bool {
-        record["target"]["name"]
-            .as_str()
-            .is_some_and(|name| self.manifest.names_target(name))
-    }
-
-    fn failure(&self, emitted: &EmittedCrate, entry: Span, stderr: &[u8]) -> BuildError {
-        let program_errors =
-            RustcDiagnosticMapper::new(emitted, entry).errors_of(&self.program_messages);
-        if program_errors.has_errors() {
-            return BuildError::Program(program_errors);
-        }
-        if !self.dependency_errors.is_empty() {
-            return BuildError::Environment(self.dependency_errors.join("\n"));
-        }
-        BuildError::Environment(String::from_utf8_lossy(stderr).trim_end().to_string())
     }
 }
 

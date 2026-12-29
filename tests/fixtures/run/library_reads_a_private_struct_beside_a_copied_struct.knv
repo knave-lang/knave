@@ -1,0 +1,14 @@
+(use passing_module/greet hello)
+
+(defstruct user
+  :name string)
+
+(defstruct spot
+  :x int
+  :y int)
+
+(defn main ()
+  (let (first (->spot 1 2)
+        second first)
+    (println (:x first) (:y second)))
+  (println (hello (->user (str "Ada")))))

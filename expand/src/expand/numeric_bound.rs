@@ -161,7 +161,7 @@ mod tests {
                 ),
             );
             let mut expanded = FxHashMap::default();
-            expanded.insert(prelude, CoreModule::new(prelude, path, None));
+            expanded.insert(prelude, CoreModule::new(prelude, path, SourceId::default()));
             Self {
                 declarations: DeclarationFixture::new(),
                 modules,

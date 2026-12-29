@@ -88,7 +88,7 @@ impl TraitHelp for StructTraitHelp<'_, '_> {
         {
             Some((field, field_type)) => diagnostic
                 .with_note(TypeProblems::order_blocked_note(
-                    struct_name,
+                    &self.shown_type(self.binding),
                     &field,
                     &self.sources.display.show(&field_type),
                     trait_name,
@@ -107,7 +107,7 @@ impl TraitHelp for StructTraitHelp<'_, '_> {
         match self.block_on_needed(&self.definition.blocked) {
             Some((_, field, field_type)) => {
                 diagnostic.with_note(TypeProblems::blocked_derive_note(
-                    self.name(self.binding),
+                    &self.shown_type(self.binding),
                     self.needed_name(),
                     field,
                     &self.sources.display.show(field_type),
@@ -126,6 +126,7 @@ mod tests {
     use crate::types::traits::TraitHelpFixture;
 
     const SOURCE: &str = "
+        (use kernel trait)
         (defstruct score :points i64 :name string)
         (defstruct ticket :id u32)
         (derive ticket debug)

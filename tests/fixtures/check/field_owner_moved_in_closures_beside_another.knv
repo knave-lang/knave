@@ -1,0 +1,116 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defstruct (duo f g)
+  :left f
+  :right g)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(def first-of
+  (rust "{{ let _ = {1}; {0} }}"
+    (where (a c) (fn (a c) a))))
+
+(def second-of
+  (rust "{{ let _ = {0}; {1} }}"
+    (where (a c) (fn (a c) c))))
+
+(def right-of
+  (rust "{0}.right"
+    (where (a c) (fn ((duo a c)) c))))
+
+(defn paired-before (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (match (pair (fn () (own b))
+           (fn () (local kept age) (str kept)))
+    ((pair g h) (println (h)) (println (g)) (g))))
+
+(defn paired-after (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (match (pair (fn () (local kept age) (str kept))
+           (fn () (own b)))
+    ((pair h g) (println (h)) (println (g)) (g))))
+
+(defn chosen-after (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local g
+    (second-of (fn () (local kept age) (str kept))
+      (fn () (own b))))
+  (println (g))
+  (g))
+
+(defn chosen-before (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local g
+    (first-of (fn () (own b))
+      (fn () (local kept age) (str kept))))
+  (println (g))
+  (g))
+
+(defn out-of-a-holder (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local g
+    (right-of (->duo (fn () (local kept age) (str kept))
+                (fn () (own b)))))
+  (println (g))
+  (g))
+
+(defn shared (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local g
+    (unwrap-or (some (fn () (local kept age) (str kept)))
+      (fn () (own b))))
+  (println (g))
+  (g))
+
+(defn set-in-a-vector (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local made
+    (assoc (vec (fn () (local kept age) (str kept))) 0
+      (fn () (own b))))
+  (match (pop! made)
+    ((some g) (println (g)) (g))
+    (none (str "none"))))
+
+(defn set-in-a-vector-of-holders (b)
+  (println (:age b))
+  (local age (clone (:age b)))
+  (local made
+    (assoc (vec (pair (fn () 1)
+                  (fn () (local kept age) (str kept))))
+           0
+           (pair (fn () 1) (fn () (own b)))))
+  (match (pop! made)
+    ((some (pair _ g)) (println (g)) (g))
+    (none (str "none"))))
+
+(defn main ()
+  (println (paired-before (->boxed 5)))
+  (println (paired-before (->crate "t" 1)))
+  (println (paired-after (->boxed 5)))
+  (println (paired-after (->crate "t" 1)))
+  (println (chosen-after (->boxed 5)))
+  (println (chosen-after (->crate "t" 1)))
+  (println (chosen-before (->boxed 5)))
+  (println (chosen-before (->crate "t" 1)))
+  (println (out-of-a-holder (->boxed 5)))
+  (println (out-of-a-holder (->crate "t" 1)))
+  (println (shared (->boxed 5)))
+  (println (shared (->crate "t" 1)))
+  (println (set-in-a-vector (->boxed 5)))
+  (println (set-in-a-vector (->crate "t" 1)))
+  (println (set-in-a-vector-of-holders (->boxed 5)))
+  (println (set-in-a-vector-of-holders (->crate "t" 1))))

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_kept_by_a_trait_method_is_called_twice.knv
+---
+3
+2

@@ -1,0 +1,12 @@
+(defstruct box
+  :run (fn () int))
+
+(defn call2 (f) (+ (f) (f)))
+
+(defn one () 1)
+
+(defn work (f)
+  (+ (f)
+     (call2 (fn () (let (b (->box f)) ((:run b)))))))
+
+(defn main () (println (work one)))

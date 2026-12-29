@@ -1,0 +1,187 @@
+(defstruct film
+  :size int
+  :note string
+  :tag str)
+
+(defstruct book
+  :size u8
+  :note string
+  :tag str)
+
+(defstruct card
+  :text str)
+
+(defstruct page
+  :text str
+  :body string)
+
+(defstruct shelf
+  :page page)
+
+(defn tag-of (x)
+  (println (:size x))
+  (:tag x))
+
+(defn page-text (page) (:text page))
+
+(defn a-film ()
+  (->film 1 (str "ana") "k"))
+
+(defn through-a-borrow (x)
+  (println (:size x))
+  (:text (ref (->card (as-str (:note x))))))
+
+(defn film-through-a-borrow ()
+  (local f (a-film))
+  (through-a-borrow f))
+
+(defn through-a-field (x)
+  (println (:size x))
+  (local s
+    (->shelf (->page (as-str (:note x)) (str "body"))))
+  (:text (:page s)))
+
+(defn film-through-a-field ()
+  (local f (a-film))
+  (through-a-field f))
+
+(defn through-a-lender (x)
+  (println (:size x))
+  (local inner
+    (->film 1
+            (str "inner")
+            (as-str (:note x))))
+  (tag-of inner))
+
+(defn film-through-a-lender ()
+  (local f (a-film))
+  (through-a-lender f))
+
+(defn through-a-borrowed-field (x)
+  (println (:size x))
+  (local s
+    (->shelf (->page (as-str (:note x)) (str "body"))))
+  (local page (ref (:page s)))
+  (:text page))
+
+(defn film-through-a-borrowed-field ()
+  (local f (a-film))
+  (through-a-borrowed-field f))
+
+(defn through-a-borrowed-value (x)
+  (println (:size x))
+  (local card
+    (ref (->card (as-str (:note x)))))
+  (:text card))
+
+(defn film-through-a-borrowed-value ()
+  (local f (a-film))
+  (through-a-borrowed-value f))
+
+(defn through-a-closure (x)
+  (println (:size x))
+  (local note (fn () (as-str (:note x))))
+  (note))
+
+(defn film-through-a-closure ()
+  (local f (a-film))
+  (through-a-closure f))
+
+(defn through-a-block (x)
+  (println (:size x))
+  (if (> (:size x) 0)
+    (do
+      (local note (as-str (:note x)))
+      note)
+    "none"))
+
+(defn film-through-a-block ()
+  (local f (a-film))
+  (through-a-block f))
+
+(defn through-a-match (x)
+  (println (:size x))
+  (match (some (as-str (:note x)))
+    ((some note) note)
+    (none "none")))
+
+(defn film-through-a-match ()
+  (local f (a-film))
+  (through-a-match f))
+
+(defn through-a-loop (x)
+  (println (:size x))
+  (loop (n 0)
+    (if (> n 2)
+      (as-str (:note x))
+      (recur (+ n 1)))))
+
+(defn film-through-a-loop ()
+  (local f (a-film))
+  (through-a-loop f))
+
+(defn through-a-replaced-field (x)
+  (println (:size x))
+  (:text (if (> (:size x) 5)
+           (->card (:tag x))
+           (update (->card "none")
+                   :text (fn (_) (as-str (:note x)))))))
+
+(defn film-through-a-replaced-field ()
+  (local f (a-film))
+  (through-a-replaced-field f))
+
+(defn through-a-recursion (x)
+  (println (:size x))
+  (local kept (vec (->card (:tag x))))
+  (loop (n 0
+         last (->card (:tag x)))
+    (push! kept last)
+    (if (> n 2)
+      n
+      (recur (+ n 1)
+             (->card (as-str (:note x))))))
+  kept)
+
+(defn film-through-a-recursion ()
+  (local f (a-film))
+  (through-a-recursion f))
+
+(defn through-a-helper (x)
+  (println (:size x))
+  (local page
+    (->page (as-str (:note x)) (str "body")))
+  (page-text page))
+
+(defn film-through-a-helper ()
+  (local f (a-film))
+  (through-a-helper f))
+
+(defn main ()
+  (local b (->book 7 (str "bo") "j"))
+  (println (tag-of (a-film)))
+  (println (tag-of b))
+  (prn (film-through-a-borrow))
+  (prn (through-a-borrow b))
+  (prn (film-through-a-field))
+  (prn (through-a-field b))
+  (prn (film-through-a-lender))
+  (prn (through-a-lender b))
+  (prn (film-through-a-borrowed-field))
+  (prn (through-a-borrowed-field b))
+  (prn (film-through-a-borrowed-value))
+  (prn (through-a-borrowed-value b))
+  (prn (film-through-a-closure))
+  (prn (through-a-closure b))
+  (prn (film-through-a-block))
+  (prn (through-a-block b))
+  (prn (film-through-a-match))
+  (prn (through-a-match b))
+  (prn (film-through-a-loop))
+  (prn (through-a-loop b))
+  (prn (film-through-a-replaced-field))
+  (prn (through-a-replaced-field b))
+  (println (len (film-through-a-recursion)))
+  (println (len (through-a-recursion b)))
+  (prn (film-through-a-helper))
+  (prn (through-a-helper b)))

@@ -1,10 +1,14 @@
+mod allowance_mark;
+mod budget_mark;
+
 use super::expansion_limit::ExpansionLimit;
 use crate::diagnostic::Diagnostic;
 use crate::interpret::{ListConversion, PassedLimit, StepBudget, Value};
 use crate::reader::Form;
 use crate::scope::Scope;
+pub use allowance_mark::AllowanceMark;
+pub use budget_mark::BudgetMark;
 
-#[derive(Clone)]
 pub struct FormBudget {
     remaining: usize,
     steps: StepBudget,
@@ -44,15 +48,15 @@ impl FormBudget {
         value.to_form_within(&mut allowance, Self::NO_ENCLOSING_LISTS)
     }
 
-    pub fn flip_scope(&mut self, form: &mut Form, scope: Scope, counted_forms: usize) -> bool {
+    pub fn introduce(&mut self, form: &mut Form, expansion: Scope, counted_forms: usize) -> bool {
         let mut allowance = self.remaining.saturating_add(counted_forms);
-        let flipped = form.flip_scope_within(scope, &mut allowance);
-        self.remaining = if flipped {
+        let introduced = form.introduce_within(expansion, &mut allowance);
+        self.remaining = if introduced {
             allowance.min(self.remaining)
         } else {
             0
         };
-        flipped
+        introduced
     }
 }
 
@@ -83,13 +87,13 @@ mod tests {
             let mut list = Self::list_of(forms);
             let scope = self.scopes.fresh(ScopeKind::Introduction);
             self.budget
-                .flip_scope(&mut list, scope, Self::NOTHING_COUNTED)
+                .introduce(&mut list, scope, Self::NOTHING_COUNTED)
         }
 
         fn admits_list_counting(&mut self, forms: usize, counted_forms: usize) -> bool {
             let mut list = Self::list_of(forms);
             let scope = self.scopes.fresh(ScopeKind::Introduction);
-            self.budget.flip_scope(&mut list, scope, counted_forms)
+            self.budget.introduce(&mut list, scope, counted_forms)
         }
 
         fn admits_value(&self, value: &Value) -> bool {
@@ -98,7 +102,7 @@ mod tests {
 
         fn list_of(forms: usize) -> Form {
             let items = vec![Self::leaf(); forms - 1];
-            Form::new(FormKind::List(items), Self::span())
+            Form::new(FormKind::List(items.into()), Self::span())
         }
 
         fn code_list(items: Vec<Value>) -> Value {
@@ -176,15 +180,6 @@ mod tests {
         let empty_lists = vec![BudgetFixture::code_list(Vec::new()); FormBudget::EXPANSION_LIMIT];
         let list = BudgetFixture::code_list(empty_lists);
         assert!(!BudgetFixture::new().admits_value(&list));
-    }
-
-    #[test]
-    fn a_cloned_budget_spends_from_the_same_steps() {
-        let budget = FormBudget::full();
-        budget.steps().set_limit(1);
-        let restored = budget.clone();
-        assert!(restored.steps().spend().is_ok());
-        assert!(budget.steps().spend().is_err());
     }
 
     #[test]

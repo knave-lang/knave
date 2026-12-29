@@ -1,0 +1,18 @@
+(def twice
+  (rust "{0} * 2"
+    (fn (i64) i64)
+    (native twice)))
+
+(def larger
+  (rust "std::cmp::max({0}, {1})"
+    (where ((a ord)) (fn (a a) a))
+    (native larger)
+    (i64 "i64::max({0}, {1})")))
+
+(defmacro thrice (value)
+  (template ((rust "{0} * 3"
+               (fn (i64) i64)
+               (native thrice))
+             (unquote value))))
+
+(defn main () (println (thrice 4)))

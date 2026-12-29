@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/literal_use_beside_trait_object.knv
+---
+2
+8

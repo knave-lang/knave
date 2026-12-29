@@ -11,13 +11,21 @@ impl ExpandedModule {
     pub const MODULE: &str = "fixture";
 
     pub fn of(text: &str) -> Program {
-        Self::expanded_by(text, |sources, module_sources| {
+        Self::of_entry(Self::MODULE, text)
+    }
+
+    pub fn on_saved_prelude(text: &str) -> Program {
+        Self::of_entry_on_saved_prelude(Self::MODULE, text)
+    }
+
+    pub fn of_entry(path: &str, text: &str) -> Program {
+        Self::expanded_by(path, text, |sources, module_sources| {
             Expander::new(sources, module_sources)
         })
     }
 
-    pub fn on_saved_prelude(text: &str) -> Program {
-        Self::expanded_by(text, |sources, module_sources| {
+    pub fn of_entry_on_saved_prelude(path: &str, text: &str) -> Program {
+        Self::expanded_by(path, text, |sources, module_sources| {
             Expander::with_prelude(sources, module_sources, Self::saved_prelude())
         })
     }
@@ -31,13 +39,14 @@ impl ExpandedModule {
     }
 
     fn expanded_by(
+        path: &str,
         text: &str,
         make: impl for<'s> FnOnce(&'s mut SourceMap, ModuleSources) -> Expander<'s>,
     ) -> Program {
         let mut sources = SourceMap::default();
-        let entry = sources.add(Self::MODULE, text);
+        let entry = sources.add(path, text);
         make(&mut sources, Self::module_sources())
-            .expand(ModulePath::new(Self::MODULE), entry)
+            .expand(ModulePath::new(path), entry)
             .unwrap_or_else(|_| panic!("the program expands"))
     }
 }

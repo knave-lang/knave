@@ -1,4 +1,5 @@
 use super::block_scope::BlockScope;
+use super::bound_local::BoundLocal;
 use super::expression_walk::ExpressionWalk;
 use super::point_id::PointId;
 use super::value_events::ValueEvent;
@@ -22,12 +23,15 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
     }
 
     fn scope(&mut self, block: &'w TypedBlock, at: PointId) -> BlockScope<'w> {
+        (self.walk.builder().exits().arms).discard_leading_values(block);
         let start = BlockScope::starting(at);
         block.items.iter().fold(start, |scope, item| match item {
             TypedBodyItem::Let(binder, value) => {
                 let bound = self.let_value(binder, value, scope.walked.end);
                 let end = self.walk.builder().join(&[bound.walked.end]);
-                self.walk.bind(end, binder, &bound.walked.held);
+                let local = BoundLocal::new(binder, value);
+                let held = local.holding(bound.walked.held, self.walk.rules());
+                self.walk.bind(end, binder, &held);
                 let reads = &self.walk.rules().types().destructor_reads;
                 let own = Some(binder).filter(|binder| reads.follow_the_scope_of(binder));
                 scope
@@ -86,7 +90,7 @@ impl<'c, 'w> ScopeWalk<'c, 'w> {
             return scope;
         }
         let end = self.walk.builder().join(&[scope.end]);
-        let events = &mut self.walk.builder().records().events;
+        let events = &mut self.walk.builder().exits().drops.events;
         for value in dropped {
             events.record(value, ValueEvent::Dropped, end);
         }

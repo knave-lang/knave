@@ -1,0 +1,8 @@
+(defn size (x) (if (= x 1) 2 3))
+
+(defn relay (x) (size x))
+
+(defn main ()
+  (println (+ (size 5) 5))
+  (println (relay (the i32 5)))
+  (println (+ (relay (the i32 5)) (the i32 5))))

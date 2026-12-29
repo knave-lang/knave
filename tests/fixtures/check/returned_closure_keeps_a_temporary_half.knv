@@ -1,0 +1,15 @@
+(type second
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'b str))))
+
+(defn second (p)
+  (let-match ((pair a b) p) b))
+
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local s (str "a"))
+  (let (g (greeter (second (pair (as-str s) (as-str (str "zz"))))))
+    (g)))

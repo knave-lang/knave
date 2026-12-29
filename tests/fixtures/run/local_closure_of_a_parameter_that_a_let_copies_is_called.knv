@@ -1,0 +1,7 @@
+(defn show (year)
+  (let (current (fn () year)
+        copy year)
+    (println copy)
+    (println (current))))
+
+(defn main () (show 2024))

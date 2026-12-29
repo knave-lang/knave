@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_taken_out_by_try_joins_a_pair.knv
+---
+5

@@ -1,0 +1,10 @@
+(defstruct car
+  :year int
+  :name string)
+
+(defn main ()
+  (local c (->car 3 (str "Civic")))
+  (match (some (fn ()
+                 (match c ((car :name name) name))))
+    ((some g) (println (g)) (println (g)))
+    (none (println 0))))

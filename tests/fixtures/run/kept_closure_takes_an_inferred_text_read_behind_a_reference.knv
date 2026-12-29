@@ -1,0 +1,37 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn returned-from-a-let (text)
+  (let (g (hello (at (deref (at (vec (ref (vec text))) 0))
+                     0)))
+    g))
+
+(defn called-in-the-let (text)
+  (let (g (hello (at (deref (at (vec (ref (vec text))) 0))
+                     0)))
+    (g)))
+
+(defn returned-without-a-let (text)
+  (hello (at (deref (at (vec (ref (vec text))) 0))
+             0)))
+
+(defn read-from-a-field (text)
+  (let (g (hello (at (deref (:inner (->boxed :inner (ref (vec text)))))
+                     0)))
+    g))
+
+(defn read-by-get (text)
+  (let (g (hello (unwrap (get (deref (at (vec (ref (vec text))) 0))
+                              0))))
+    g))
+
+(defn main ()
+  (local text (str "leaf"))
+  ((returned-from-a-let (as-str text)))
+  (called-in-the-let (as-str text))
+  ((returned-without-a-let (as-str text)))
+  ((read-from-a-field (as-str text)))
+  ((read-by-get (as-str text))))

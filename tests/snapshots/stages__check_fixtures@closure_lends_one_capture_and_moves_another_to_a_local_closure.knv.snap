@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_lends_one_capture_and_moves_another_to_a_local_closure.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+ --> check/closure_lends_one_capture_and_moves_another_to_a_local_closure.knv:9:38
+  |
+9 |     (println (call2 (fn () (add size name))))))
+  |                     -----------------^^^^--
+  |                     |                |
+  |                     |                `name` moves here
+  |                     this closure is passed here
+  |
+  = help: clone `name`, or borrow it with `(ref name)`
+  = note: run `knave doc L0509` for an explanation

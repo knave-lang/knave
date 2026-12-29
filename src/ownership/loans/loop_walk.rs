@@ -1,6 +1,7 @@
-use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
+use super::fitted_passing::FittedPassing;
+use super::outlived_borrows::OutlivedBorrows;
 use super::point_id::PointId;
 use super::scope_walk::ScopeWalk;
 use super::value_events::ValueEvent;
@@ -45,8 +46,8 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let reads = &self.walk.rules().types().destructor_reads;
         for parameter in parameters {
             if reads.follow_the_scope_of(parameter) {
-                let records = self.walk.builder().records();
-                (records.events).record(parameter.binding, ValueEvent::Dropped, at);
+                let events = &mut self.walk.builder().exits().drops.events;
+                events.record(parameter.binding, ValueEvent::Dropped, at);
             }
         }
     }
@@ -61,15 +62,17 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let passings = arguments
             .iter()
             .zip(parameters)
-            .map(|(argument, parameter)| <dyn Passing>::of(argument, Some(&parameter.ty), rules))
+            .map(|(argument, parameter)| FittedPassing::new(argument, &parameter.into(), rules))
             .collect();
-        let values = ArgumentValues::new(arguments, passings, rules.stored_references());
+        let values = ArgumentValues::new(passings);
         let evaluated = values.evaluate(self.walk, at);
+        let outlived = OutlivedBorrows::new(rules);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut builder.lender(point));
         for (parameter, passed) in parameters.iter().zip(passed) {
-            self.walk.bind(point, parameter, &passed.all());
+            let held = outlived.kept_as(&parameter.ty, passed.all());
+            self.walk.bind(point, parameter, &held);
         }
         point
     }

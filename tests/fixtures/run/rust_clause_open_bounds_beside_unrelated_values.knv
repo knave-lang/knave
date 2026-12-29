@@ -1,0 +1,52 @@
+(def unrelated-first (+ 1 1))
+
+(defstruct tick
+  :count i64
+  :size i64
+  :weight i64)
+
+(defstruct tock
+  :count string
+  :size string
+  :weight string)
+
+(deftrait twins
+  (rust "crate::Twins")
+  (where (held)
+    (with (ref held) (pair i64 str)))
+
+  (where (held)
+    (with (ref held) (pair bool str))))
+
+(deftrait link
+  (rust "crate::Link")
+  (where (held)
+    (with (ref held) (pair i64 bool)))
+
+  (where (held)
+    (with (ref held) (pair bool i64))))
+
+(deftrait settles
+  (rust "crate::Settles")
+  (where (held) (with (ref held) i64)))
+
+(def unrelated-between (+ 2 2))
+
+(def size-of
+  (rust "std::mem::size_of_val(&{0}) as i64"
+    (where ((a (has :count (option b))
+               (has :size (option c))
+               (has :weight (option d))
+               (twins (pair d d))
+               (link (pair c d))
+               (link (pair b c))
+               (settles b))
+            b c d)
+      (fn (a) i64))
+    ((ref tick) "std::mem::size_of_val(&{0}) as i64 + 1000")))
+
+(defn main ()
+  (let (counted (->tick :count 1 :size 2 :weight 3))
+    (println (size-of (ref counted)))))
+
+(def unrelated-last (+ 3 3))

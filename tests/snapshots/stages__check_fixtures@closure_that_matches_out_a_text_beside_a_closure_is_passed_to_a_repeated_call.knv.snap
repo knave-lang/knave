@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_matches_out_a_text_beside_a_closure_is_passed_to_a_repeated_call.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+ --> check/closure_that_matches_out_a_text_beside_a_closure_is_passed_to_a_repeated_call.knv:7:28
+  |
+6 |     (println (twice (fn ()
+  |  ___________________-
+7 | |                     (match held ((pair _ name) (len name)))))))
+  | |____________________________^^^^____________________________- this closure is passed here
+  |                              |
+  |                              `held` moves here
+  |
+  = help: clone `held`, or borrow it with `(ref held)`
+  = note: run `knave doc L0509` for an explanation

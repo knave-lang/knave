@@ -1,0 +1,9 @@
+(defn counter (items)
+  (fn () (len items)))
+
+(defn main ()
+  (let (spare (vec 4 5 6)
+        lent (ref spare))
+    (println ((if (> (len spare) 2)
+                (counter lent)
+                (counter spare))))))

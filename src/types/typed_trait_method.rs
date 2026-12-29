@@ -1,3 +1,4 @@
+use super::impls::SelfPlace;
 use super::receiver_kind::ReceiverKind;
 use crate::core::BindingId;
 
@@ -5,6 +6,7 @@ use crate::core::BindingId;
 pub struct TypedTraitMethod {
     pub binding: BindingId,
     pub receiver: Option<ReceiverKind>,
+    pub self_place: Option<SelfPlace>,
     pub default: Option<BindingId>,
     pub returns_self: bool,
 }
@@ -30,6 +32,7 @@ mod tests {
             TypedTraitMethod {
                 binding: Self::DECLARED,
                 receiver: None,
+                self_place: None,
                 default,
                 returns_self: false,
             }

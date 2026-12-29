@@ -1,3 +1,5 @@
+(use kernel map-at)
+
 (defn main ()
   (local s (str "k"))
   (local m

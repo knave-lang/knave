@@ -1,1 +1,1 @@
-(defproject browser (lints (unused-binding 20)))
+(defproject browser (lints (folder-modules warn 20)))

@@ -1,41 +1,47 @@
 use super::body_builder::BodyBuilder;
 use super::fill::Fill;
 use super::holdings::Holdings;
-use super::loan_rules::LoanRules;
+use super::lambda_bodies::LambdaBodies;
+use super::loan_place::LoanPlace;
 use super::point_id::PointId;
 use super::walked::Walked;
-use crate::types::{TypedBinder, TypedBlock, TypedExpr, TypedExprKind, TypedStructExpr};
+use crate::types::{TypedBinder, TypedBlock, TypedExpr};
 
-pub trait ExpressionWalk<'w> {
+pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked;
 
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked;
 
+    fn kept_of(&mut self, expr: &'w TypedExpr, walked: Walked) -> Walked;
+
+    fn builder(&mut self) -> &mut BodyBuilder<'w>;
+
+    fn held_by_a_lost_borrow(&self) -> &Holdings;
+
     fn bind(&mut self, at: PointId, binder: &'w TypedBinder, held: &Holdings) {
         self.builder().define(at, binder, held);
-        if self
-            .rules()
-            .types()
-            .destructor_reads
-            .follow_the_scope_of(binder)
-        {
-            let events = &mut self.builder().records().events;
+        let reads = &self.rules().types().destructor_reads;
+        if reads.follow_the_scope_of(binder) {
+            let events = &mut self.builder().exits().drops.events;
             events.record_fill(Fill::whole(binder.binding, at, held.clone()));
         }
     }
 
-    fn taken(&mut self, value: &'w TypedExpr, at: PointId) -> Walked;
-
-    fn kept_of(&mut self, expr: &'w TypedExpr, walked: Walked) -> Walked;
-
-    fn rules(&self) -> &'w LoanRules<'w>;
-
-    fn builder(&mut self) -> &mut BodyBuilder<'w>;
-
-    fn place_root(&mut self, place: &'w TypedExpr, at: PointId) -> Walked {
-        match &place.kind {
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => self.place_root(owner, at),
-            _ => self.expr(place, at),
+    fn taken(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
+        let read = self.expr(value, at);
+        if LoanPlace::of(value).is_some() && self.rules().moves(&value.ty) {
+            self.moved_after(read, value)
+        } else {
+            read
         }
+    }
+
+    fn moved_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {
+        let rules = self.rules();
+        let point = self.builder().join(&[read.end]);
+        if let Some(place) = LoanPlace::of(value).filter(|_| rules.moves(&value.ty)) {
+            self.builder().lender(point).move_out(place, value.span);
+        }
+        Walked::holding(point, read.held)
     }
 }

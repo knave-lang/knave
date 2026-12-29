@@ -94,7 +94,7 @@
       (nth form 1)
       "write the result as one form, end it with `...` to run the example without comparing its result, or put the example in a fenced code block to show it without running it"
       (quote (:code unreadable-doc-example
-                    :label "the line after this form starts with `=> `")))))
+              :label "the line after this form starts with `=> `")))))
 
 (def check-example
   (macro (form)

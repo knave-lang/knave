@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/literal_default_fixed_by_a_relayed_call.knv
+---
+error[L0401]: mismatched types
+ --> check/literal_default_fixed_by_a_relayed_call.knv:5:37
+  |
+5 | (defn relay (xs x) (+ 1.5 (total xs x)))
+  |                                     ^ expected `int`, found `float`
+  |
+  = note: `x` defaulted to `int`, because `total` is called with `float` and with `u8` and with `f32`
+  = help: give `total` one parameter type with a `type` signature, and pass that type at every use
+  = note: run `knave doc L0401` for an explanation

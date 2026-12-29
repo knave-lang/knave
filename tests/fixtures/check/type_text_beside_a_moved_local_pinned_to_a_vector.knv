@@ -1,0 +1,9 @@
+(defn wrap (x)
+  (println (infer x))
+  (some x))
+
+(defn dup (x) (let (y x) (vec y y)))
+
+(defn main ()
+  (prn (wrap 1))
+  (println (len (dup (vec 1)))))

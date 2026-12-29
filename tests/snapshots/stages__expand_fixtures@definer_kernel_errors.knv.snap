@@ -4,182 +4,182 @@ expression: report
 input_file: tests/fixtures/expand/definer_kernel_errors.knv
 ---
 error[L0222]: a `deftype` template cannot name `{item}`
- --> expand/definer_kernel_errors.knv:3:36
+ --> expand/definer_kernel_errors.knv:4:36
   |
-3 | (deftype (doubled-item item) (rust "Pair<{item}>"))
+4 | (deftype (doubled-item item) (rust "Pair<{item}>"))
   |                                    ^^^^^^^^^^^^^^ `deftype` templates name their parameters by number
   |
   = help: write the placeholder as `{0}`
   = note: run `knave doc L0222` for an explanation
 
 error[L0222]: a `deftype` template cannot name `{!item}`
- --> expand/definer_kernel_errors.knv:5:39
+ --> expand/definer_kernel_errors.knv:6:39
   |
-5 | (deftype (binder-template item) (rust "Pair<{!item}>"))
+6 | (deftype (binder-template item) (rust "Pair<{!item}>"))
   |                                       ^^^^^^^^^^^^^^^ `deftype` templates name their parameters by number
   |
   = help: write the placeholder as `{0}`
   = note: run `knave doc L0222` for an explanation
 
 error[L0223]: a `deftype` with clauses takes one type parameter
- --> expand/definer_kernel_errors.knv:7:10
+ --> expand/definer_kernel_errors.knv:8:10
   |
-7 | (deftype (two-parameter left right)
+8 | (deftype (two-parameter left right)
   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^ this type has 2 type parameters
   |
   = help: give the type one parameter, as in `(deftype (two-parameter item) ...)`
   = note: run `knave doc L0223` for an explanation
 
 error[L0225]: `{0}` names no type parameter
-  --> expand/definer_kernel_errors.knv:11:29
+  --> expand/definer_kernel_errors.knv:12:29
    |
-11 | (deftype no-parameter (rust "Holder<{0}, {1}>"))
+12 | (deftype no-parameter (rust "Holder<{0}, {1}>"))
    |                             ^^^^^^^^^^^^^^^^^^ this type has 0 type parameters
    |
    = help: declare the type parameters on the name, as in `(deftype (no-parameter a b) (rust "Holder<{0}, {1}>"))`
    = note: run `knave doc L0225` for an explanation
 
 error[L0223]: a `deftype` with clauses takes one type parameter
-  --> expand/definer_kernel_errors.knv:13:10
+  --> expand/definer_kernel_errors.knv:14:10
    |
-13 | (deftype bad-clause
+14 | (deftype bad-clause
    |          ^^^^^^^^^^ this type has 0 type parameters
    |
    = help: give the type one parameter, as in `(deftype (bad-clause item) ...)`
    = note: run `knave doc L0223` for an explanation
 
 error[L0248]: a `structural` clause needs one method that takes `(ref self)`
-  --> expand/definer_kernel_errors.knv:19:3
+  --> expand/definer_kernel_errors.knv:20:3
    |
-19 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
+20 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this clause fills the body of one method
    |
    = help: declare one `(method name (fn ((ref self) ...) result))` in this `deftrait`
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `cloned-trait` binds `Clone`, which `derive` already writes
-  --> expand/definer_kernel_errors.knv:24:3
+  --> expand/definer_kernel_errors.knv:25:3
    |
-24 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
+25 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ every struct would get both the derive and this impl
    |
    = help: keep the clause off this `deftrait`, or bind a trait that `derive` does not write
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: this `deftrait` has a second `structural` clause
-  --> expand/definer_kernel_errors.knv:30:3
+  --> expand/definer_kernel_errors.knv:31:3
    |
-29 |   (structural :struct "" :field "" :case "" :part "" :bare "")
+30 |   (structural :struct "" :field "" :case "" :part "" :bare "")
    |   ------------------------------------------------------------ first clause
-30 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
+31 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ second clause
    |
    = help: merge the two clauses into one
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `number-again` binds `crate::rt::Number`, which `number` already binds
-  --> expand/definer_kernel_errors.knv:36:3
+  --> expand/definer_kernel_errors.knv:37:3
    |
-36 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
+37 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the two traits would infer two impls of one Rust trait
    |
    = help: keep the clause off this `deftrait`, or give it a Rust trait that no other trait binds
    = note: run `knave doc L0248` for an explanation
 
 error[L0248]: `second-octal` binds `std::fmt::Octal`, which `first-octal` already binds
-  --> expand/definer_kernel_errors.knv:48:3
+  --> expand/definer_kernel_errors.knv:49:3
    |
-48 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
+49 |   (structural :struct "" :field "" :case "" :part "" :bare ""))
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the two traits would infer two impls of one Rust trait
    |
    = help: keep the clause off this `deftrait`, or give it a Rust trait that no other trait binds
    = note: run `knave doc L0248` for an explanation
 
 error[L0225]: `{1}` names no type parameter
-  --> expand/definer_kernel_errors.knv:51:9
+  --> expand/definer_kernel_errors.knv:52:9
    |
-51 |   (rust "Holder<{1}>")
+52 |   (rust "Holder<{1}>")
    |         ^^^^^^^^^^^^^ this type has 1 type parameter
    |
    = help: declare the type parameters on the name, as in `(defenum (holder a b) ...)`
    = note: run `knave doc L0225` for an explanation
 
 error[L0225]: `{0}` names no type parameter
-  --> expand/definer_kernel_errors.knv:55:9
+  --> expand/definer_kernel_errors.knv:56:9
    |
-55 |   (rust "Holder<{0}>")
+56 |   (rust "Holder<{0}>")
    |         ^^^^^^^^^^^^^ this type has 0 type parameters
    |
    = help: declare the type parameters on the name, as in `(defenum (missing-parameter a) ...)`
    = note: run `knave doc L0225` for an explanation
 
 error[L0210]: malformed `deftype`
-  --> expand/definer_kernel_errors.knv:58:1
+  --> expand/definer_kernel_errors.knv:59:1
    |
-58 | / (deftype (malformed-clause a)
-59 | |   (rust "Holder<{0}>")
-60 | |   (u8))
+59 | / (deftype (malformed-clause a)
+60 | |   (rust "Holder<{0}>")
+61 | |   (u8))
    | |_______^ this does not fit the shape of `deftype`
    |
    = help: write it as `(deftype (name parameter ...) (rust "template") (type "template") ...)`
    = note: run `knave doc L0210` for an explanation
 
 error[L0210]: malformed `deftrait`
-  --> expand/definer_kernel_errors.knv:64:9
+  --> expand/definer_kernel_errors.knv:65:9
    |
-64 |   (help 3))
+65 |   (help 3))
    |         ^ this does not fit the shape of `deftrait`
    |
    = help: write it as `(deftrait name (rust "Path") (requires trait ...)? (method name type)? (help "text")? type ...)`
    = note: run `knave doc L0210` for an explanation
 
 error[L0210]: malformed `deftrait`
-  --> expand/definer_kernel_errors.knv:68:3
+  --> expand/definer_kernel_errors.knv:69:3
    |
-68 |   (method))
+69 |   (method))
    |   ^^^^^^^^ this does not fit the shape of `deftrait`
    |
    = help: write it as `(deftrait name (rust "Path") (requires trait ...)? (method name type)? (help "text")? type ...)`
    = note: run `knave doc L0210` for an explanation
 
 error[L0210]: malformed `deftrait`
-  --> expand/definer_kernel_errors.knv:72:15
+  --> expand/definer_kernel_errors.knv:73:15
    |
-72 |   (associated output "Out"))
+73 |   (associated output "Out"))
    |               ^^^^^^ this does not fit the shape of `deftrait`
    |
    = help: write it as `(deftrait name (rust "Path") (requires trait ...)? (method name type)? (help "text")? type ...)`
    = note: run `knave doc L0210` for an explanation
 
 error[L0341]: a `rust` clause on `defenum` holds one string, then an optional `bare`
-  --> expand/definer_kernel_errors.knv:75:3
+  --> expand/definer_kernel_errors.knv:76:3
    |
-75 |   (rust "Holder" 3)
+76 |   (rust "Holder" 3)
    |   ^^^^^^^^^^^^^^^^^ here
    |
    = help: write it as `(rust "Path")` or `(rust "Path" bare)`
    = note: run `knave doc L0341` for an explanation
 
 error[L0212]: expected a trait, found `3`
-  --> expand/definer_kernel_errors.knv:78:33
+  --> expand/definer_kernel_errors.knv:79:33
    |
-78 | (deftrait (malformed-supertrait 3)
+79 | (deftrait (malformed-supertrait 3)
    |                                 ^ not a trait
    |
    = note: run `knave doc L0212` for an explanation
 
 error[L0212]: expected a name, found `3`
-  --> expand/definer_kernel_errors.knv:81:32
+  --> expand/definer_kernel_errors.knv:82:32
    |
-81 | (defenum (malformed-parameters 3) hold)
+82 | (defenum (malformed-parameters 3) hold)
    |                                ^ not a name
    |
    = note: run `knave doc L0212` for an explanation
 
 error[L0210]: malformed `my-type`
-  --> expand/definer_kernel_errors.knv:86:1
+  --> expand/definer_kernel_errors.knv:87:1
    |
-86 | (my-type meters)
+87 | (my-type meters)
    | ^^^^^^^^^^^^^^^^ this does not fit the shape of `my-type`
    |
    = help: write it as `(rust-type (name parameter ...) "template" (type "template") ...)`

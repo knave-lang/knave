@@ -1,0 +1,8 @@
+(defn twice (n)
+  (match (some (fn () n))
+    ((some g) (len (vec (g) (g))))
+    (none 0)))
+
+(defn main ()
+  (println (twice 4))
+  (println (twice (str "a"))))

@@ -1,0 +1,22 @@
+(defenum (chain)
+  (link i64 (chain))
+  end)
+
+(defn first-value (chain)
+  (match chain
+    ((chain/link n _) n)
+    (chain/end 0)))
+
+(defn two-chains ()
+  (vec (chain/link 1 (chain/link 2 chain/end)) chain/end))
+
+(defn main ()
+  (local chains (two-chains))
+  (for-each (iter chains)
+    (fn (chain)
+      (match chain
+        ((chain/link n rest)
+         (do
+           (println "a text too long for one line keeps rustfmt from laying out the calls around it, so the emitter's own lines show here")
+           (println (+ n (first-value rest)))))
+        (chain/end)))))

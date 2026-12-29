@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use rustc_hash::FxHashSet;
 
 use super::binding_source::BindingSource;
@@ -15,7 +17,7 @@ pub struct OriginSearch<'s, 'w> {
     results: &'s ClosureResults<'w>,
     followed: ReturnedBorrows<'w>,
     lasting: FxHashSet<BindingId>,
-    visited: FxHashSet<(BindingId, HeldRole)>,
+    visited: BTreeSet<HeldValue>,
 }
 
 impl<'s, 'w> OriginSearch<'s, 'w> {
@@ -29,7 +31,7 @@ impl<'s, 'w> OriginSearch<'s, 'w> {
             results,
             followed: ReturnedBorrows::default(),
             lasting,
-            visited: FxHashSet::default(),
+            visited: BTreeSet::new(),
         }
     }
 
@@ -53,17 +55,17 @@ impl<'s, 'w> OriginSearch<'s, 'w> {
         origins: Vec<BorrowOrigin>,
     ) -> Option<ShortBorrow> {
         origins.into_iter().find_map(|origin| match origin {
-            BorrowOrigin::Lent(root, layer) => self
+            BorrowOrigin::Lent(root, slot) => self
                 .bodies
                 .dropped(root)
-                .filter(|_| path.reaches(layer))
+                .filter(|_| path.reaches(slot))
                 .map(ShortBorrow::Dropped),
             BorrowOrigin::Held(value) => self.short_held_by(path, value),
         })
     }
 
     fn short_held_by(&mut self, path: &HeldPath, value: HeldValue) -> Option<ShortBorrow> {
-        if !self.visited.insert((value.binding(), value.role())) {
+        if !self.visited.insert(value) {
             return None;
         }
         match value.role() {

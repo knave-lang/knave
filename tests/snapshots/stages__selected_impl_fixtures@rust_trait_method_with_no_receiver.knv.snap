@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/selected-impl/rust_trait_method_with_no_receiver.knv
+---
+13:29 default: impl blank pot
+14:22 default: impl of Rust

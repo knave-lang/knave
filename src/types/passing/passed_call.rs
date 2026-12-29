@@ -1,3 +1,4 @@
+use crate::types::ty::Type;
 use crate::types::typed::{TypedArgument, TypedExpr, TypedExprKind};
 
 #[derive(Clone, Copy)]
@@ -16,5 +17,9 @@ impl<'e> PassedCall<'e> {
             }),
             _ => None,
         }
+    }
+
+    pub fn parameter(self, position: usize) -> Option<&'e Type> {
+        self.callee.ty.parameters()?.get(position)
     }
 }

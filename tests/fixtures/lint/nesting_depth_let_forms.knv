@@ -1,0 +1,18 @@
+(defn after-let-match (pairs n)
+  (let-match ((pair a b) pairs)
+    (if (< n 1)
+      a
+      (if (< n 2) b (if (< n 3) n 0)))))
+
+(type after-let-try
+  (fn ((option int) int) (option int)))
+
+(defn after-let-try (found n)
+  (let-try (m found)
+    (some (if (< n 1)
+            m
+            (if (< n 2) 2 (if (< n 3) 3 0))))))
+
+(defn main ()
+  (println (after-let-match (pair 1 2) 1))
+  (prn (after-let-try (some 1) 1)))

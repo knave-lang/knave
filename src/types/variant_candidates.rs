@@ -1,6 +1,7 @@
+use super::display::NameDisplay;
 use super::expectation::Expectation;
 use super::passing::PassingTables;
-use super::problems::TypeProblems;
+use super::problems::CaseProblems;
 use super::short_pattern::ShortPattern;
 use super::ty::Type;
 use super::unification::Unification;
@@ -87,8 +88,9 @@ impl<'a> VariantCandidates<'a> {
         arguments: Vec<Type>,
     ) -> Option<Result<VariantTarget, Diagnostic>> {
         let definition = self.tables.declarations.types().enums.get(owner)?;
-        let enum_name = self.tables.bindings.get(owner).name();
-        let index = VariantNames::of(definition).index_of(short.name, enum_name, short.span);
+        let names = VariantNames::of(definition);
+        let index = (names.index_of(short.name))
+            .ok_or_else(|| names.unknown(short.name, &self.shown_name(owner), short.span));
         Some(index.map(|index| {
             let binding = short.candidates[0];
             let info = VariantInfo {
@@ -119,11 +121,15 @@ impl<'a> VariantCandidates<'a> {
                 let names: Vec<String> = by_owner
                     .iter()
                     .map(|candidate| self.variant_info(*candidate).owner)
-                    .map(|owner| self.tables.bindings.get(owner).name().to_string())
+                    .map(|owner| self.shown_name(owner))
                     .collect();
-                Err(TypeProblems::ambiguous_variant("", &names, span))
+                Err(CaseProblems::ambiguous(&names, span))
             }
         }
+    }
+
+    fn shown_name(&self, owner: BindingId) -> String {
+        NameDisplay::new(self.tables.bindings).show(owner)
     }
 
     pub(super) fn variant_info(&self, binding: BindingId) -> VariantInfo {
@@ -153,6 +159,7 @@ mod tests {
     use super::super::short_pattern::ShortPattern;
     use super::super::ty::Type;
     use crate::core::{BindingId, PatternArguments, VariantInfo};
+    use crate::diagnostic::FinishedMessage;
 
     struct VariantCandidatesFixture {
         passing: PassingFixture,
@@ -179,7 +186,7 @@ mod tests {
             self.passing
                 .variant_candidates()
                 .unique_candidate(&candidates, PassingFixture::span())
-                .map_err(|diagnostic| diagnostic.notes().to_vec())
+                .map_err(|problem| FinishedMessage::of(&problem).diagnostic().notes().to_vec())
         }
 
         fn short_pattern_target(
@@ -245,5 +252,14 @@ mod tests {
                 arity: 1
             }
         );
+    }
+
+    #[test]
+    fn an_expected_type_of_another_enum_gives_a_case_no_type_arguments() {
+        let mut fixture = VariantCandidatesFixture::new();
+        let red = fixture.case("light/red");
+        let expected = Type::Named(fixture.case("paint"), vec![Type::bool()]);
+        let site = (fixture.passing.variant_candidates()).variant_site(red, Some(&expected));
+        assert!(site.type_arguments.is_empty());
     }
 }

@@ -35,4 +35,4 @@
 
 ## Rule
 
-[docs/language.md: <section name>](../docs/language.md#<anchor>)
+[docs/language/<file>.md: <section name>](../docs/language/<file>.md#<anchor>)

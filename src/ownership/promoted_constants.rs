@@ -6,8 +6,8 @@ use super::promoted_definitions::PromotedDefinitions;
 use super::promoted_divisions::{Division, DivisionOperand, PromotedDivisions};
 use crate::core::{ParsedTemplate, PromotedCalls, TemplateExpression};
 use crate::types::{
-    ClauseChoice, PassedCall, Type, TypedArgument, TypedControl, TypedExpr, TypedExprKind,
-    TypedLeaf, TypedProgram,
+    ClauseChoice, PassedCall, ReturnedValues, Type, TypedArgument, TypedControl, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 #[derive(Clone, Copy)]
@@ -45,9 +45,7 @@ impl<'p> PromotedConstants<'p> {
 
     pub fn is_promoted(&self, value: &TypedExpr) -> bool {
         match &value.kind {
-            _ if let Some(PassedCall { callee, arguments }) = PassedCall::of(value) => {
-                self.promotes_operation(callee, arguments, &value.ty)
-            }
+            _ if let Some(call) = PassedCall::of(value) => self.promotes_call(call, value),
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
                 ParsedTemplate::parse(&template.template)
                     .is_ok_and(|parsed| self.promotes_template(&parsed, &[], &value.ty))
@@ -55,7 +53,7 @@ impl<'p> PromotedConstants<'p> {
             TypedExprKind::Control(TypedControl::Block(block)) => {
                 LocalBorrows::tail_of(block).is_none_or(|tail| self.is_promoted(tail))
             }
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.values.definition_value(*binding).is_some_and(|value| {
                     self.definitions.emits_without_a_static(value) && self.is_promoted(value)
                 })
@@ -66,6 +64,19 @@ impl<'p> PromotedConstants<'p> {
                 .into_iter()
                 .all(|child| self.is_promoted(child)),
         }
+    }
+
+    fn promotes_call(&self, call: PassedCall, value: &TypedExpr) -> bool {
+        match call.callee.kind {
+            TypedExprKind::Fn(_) => self.promotes_the_only_exit_of(value),
+            _ => self.promotes_operation(call.callee, call.arguments, &value.ty),
+        }
+    }
+
+    fn promotes_the_only_exit_of(&self, called: &TypedExpr) -> bool {
+        let mut exits = ReturnedValues::new(self.program).of_value(called);
+        exits.retain(|value| !matches!(value.kind, TypedExprKind::Recur(_)));
+        matches!(exits.as_slice(), [only] if self.is_promoted(only))
     }
 
     fn promotes_operation(
@@ -112,7 +123,7 @@ impl<'p> PromotedConstants<'p> {
             TemplateExpression::Reference { mutable, .. } => !mutable,
             TemplateExpression::Unary(..) => self.operates_on_builtins(node, used),
             TemplateExpression::Binary(..) => self.allows_binary(node, used),
-            TemplateExpression::Call(..) | TemplateExpression::Macro(_) => {
+            TemplateExpression::Call(..) | TemplateExpression::Macro(..) => {
                 PromotedCalls::value(node).is_some()
             }
             other => !Self::is_never_promoted(other),

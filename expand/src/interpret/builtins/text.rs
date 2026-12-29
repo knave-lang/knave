@@ -121,7 +121,7 @@ impl<'a> TextOperations<'a> {
 
     pub fn definition_symbol(
         &self,
-        definitions: &dyn DefinitionQueries,
+        definitions: &mut dyn DefinitionQueries,
     ) -> Result<Value, Diagnostic> {
         self.expect_symbol_arguments()?;
         let term = self.arguments.form(0)?;
@@ -147,7 +147,7 @@ impl<'a> TextOperations<'a> {
 
     pub fn definition_call(
         &self,
-        definitions: &dyn DefinitionQueries,
+        definitions: &mut dyn DefinitionQueries,
     ) -> Result<Value, Diagnostic> {
         self.arguments.expect_count(1)?;
         let term = self.arguments.form(0)?;
@@ -476,8 +476,8 @@ mod tests {
     #[test]
     fn lists_of_different_lengths_differ() {
         let leaf = Form::new(FormKind::Symbol(Symbol::new("a")), SymbolComparison::span());
-        let short = SymbolComparison::form(FormKind::List(vec![leaf.clone()]));
-        let long = SymbolComparison::form(FormKind::List(vec![leaf.clone(), leaf]));
+        let short = SymbolComparison::form(FormKind::List(vec![leaf.clone()].into()));
+        let long = SymbolComparison::form(FormKind::List(vec![leaf.clone(), leaf].into()));
         assert!(!SymbolComparison::equal(short, long));
     }
 
@@ -485,8 +485,9 @@ mod tests {
     fn lists_that_differ_in_one_item_differ() {
         let first = Form::new(FormKind::Symbol(Symbol::new("a")), SymbolComparison::span());
         let second = Form::new(FormKind::Symbol(Symbol::new("b")), SymbolComparison::span());
-        let left = SymbolComparison::form(FormKind::List(vec![first.clone(), first.clone()]));
-        let right = SymbolComparison::form(FormKind::List(vec![first, second]));
+        let left =
+            SymbolComparison::form(FormKind::List(vec![first.clone(), first.clone()].into()));
+        let right = SymbolComparison::form(FormKind::List(vec![first, second].into()));
         assert!(!SymbolComparison::equal(left, right));
     }
 

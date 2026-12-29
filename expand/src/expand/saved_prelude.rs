@@ -3,17 +3,19 @@ mod lone_prelude_module;
 mod project_file_module;
 mod reached_rules;
 mod rule_entries;
+mod rule_entry;
 mod rule_global;
 mod saved_rules;
 mod undefined_read;
 
 use super::prelude_state::{PreludeState, UnreadablePrelude};
 use crate::core::ModulePath;
-use crate::modules::EmbeddedModules;
+use crate::modules::{EmbeddedModules, ModuleSources};
 use crate::project::{LintDefaults, ProjectVocabulary};
 use lone_prelude_module::LonePreludeModule;
 use project_file_module::ProjectFileModule;
 pub use rule_entries::RuleEntries;
+pub use rule_entry::RuleEntry;
 pub use rule_global::RuleGlobal;
 use saved_rules::RuleTables;
 pub use saved_rules::SavedRules;
@@ -29,7 +31,15 @@ struct SavedSections<'s> {
 
 impl SavedPrelude {
     pub fn build() -> Vec<u8> {
-        let lint = LonePreludeModule::expanded(&ModulePath::new(EmbeddedModules::LINT));
+        let lint = ModulePath::new(EmbeddedModules::LINT);
+        Self::encoded_sections(LonePreludeModule::expanded(&lint))
+    }
+
+    pub fn build_with_rules(module_sources: ModuleSources, path: &ModulePath) -> Vec<u8> {
+        Self::encoded_sections(LonePreludeModule::expanded_from(module_sources, path))
+    }
+
+    fn encoded_sections(lint: LonePreludeModule) -> Vec<u8> {
         let sections = SavedSections {
             vocabulary: &Self::encoded(&Self::vocabulary_with_defaults(&lint)),
             rules: &Self::encoded(&RuleTables::of(&lint)),

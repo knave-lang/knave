@@ -259,6 +259,7 @@ mod tests {
 
     impl WalkedBody {
         const DEFINITIONS: &'static str = r#"
+            (use kernel trait)
             (defn marked (n) (println n) (str "marked"))
             (defn drop-it (f) 1)
             (defn call-it (f) (f))
@@ -298,7 +299,7 @@ mod tests {
             let names_it = |function: &TypedExpr| {
                 matches!(
                     &function.kind,
-                    TypedExprKind::Leaf(TypedLeaf::Global(binding))
+                    TypedExprKind::Leaf(TypedLeaf::Global(binding, _))
                         if program.bindings.get(*binding).name() == "marked"
                 )
             };

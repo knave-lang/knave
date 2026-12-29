@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/parameter_is_called_and_passed_to_a_closure_that_calls_it.knv
+---
+3

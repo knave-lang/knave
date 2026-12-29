@@ -1,2 +1,4 @@
+(use kernel map-at)
+
 (defn main ()
   (map-at keys (sorted-map "a" 1) "extra"))

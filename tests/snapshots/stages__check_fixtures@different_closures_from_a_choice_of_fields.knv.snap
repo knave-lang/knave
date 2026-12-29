@@ -1,0 +1,23 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/different_closures_from_a_choice_of_fields.knv
+---
+error[L0523]: the branches give functions of different types
+  --> check/different_closures_from_a_choice_of_fields.knv:5:13
+   |
+ 5 |      (println ((if (> year 2000)
+   |  ______________^
+ 6 | |/               ((if (> year 1990)
+ 7 | ||                  (:make first-made)
+ 8 | ||                  (:make second-made))
+ 9 | ||                1)
+   | ||_________________- this is a plain function
+10 | |                (fn () year)))))
+   | |________________------------^ one value cannot have the types of both functions
+   |                  |
+   |                  this closure captures `year`
+   |
+   = note: a closure that captures a value has a type of its own
+   = help: make the choice inside one closure, so that the branches give results instead of functions
+   = note: run `knave doc L0523` for an explanation

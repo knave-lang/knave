@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_name_taken.knv
+---
+ana
+3
+written ana
+made ana
+made 3
+true
+false
+23

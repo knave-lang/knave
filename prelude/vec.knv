@@ -1,10 +1,11 @@
 (use prelude/macros defmacro defrule document module)
+(use prelude/foreign foreign-names)
 (use prelude/internal/text-chunks element-placeholders)
 (use prelude/types iterator option slice vec)
 (use prelude/number < > ord partial-eq)
 (use prelude/ownership copy)
 
-(use code concat empty? len list number-lt number-sub
+(use code concat drop empty? len list number-lt number-sub
           prepend rest string symbol?)
 
 (module
@@ -20,10 +21,15 @@
 
 (def repeated-item-onto
   (fn (items count)
-    (if (number-lt 0 count)
-      (recur (concat items (list (quote item)))
-             (number-sub count 1))
-      items)))
+    (if (number-lt (len item-group) count)
+      (recur (concat items item-group)
+             (number-sub count (len item-group)))
+      (concat items
+              (drop item-group (number-sub (len item-group) count))))))
+
+(def item-group
+  (quote (item item item item item item item item item item
+               item item item item item item)))
 
 (def elements-type
   (fn (count)
@@ -44,14 +50,28 @@
   (empty? (the (vec int) (vec)))
   => true"
   (local count (len elements))
+  (local placeholders (element-placeholders count))
   (if (empty? elements)
     (list (quote rust)
           "Vec::new()"
-          (quote (where (item) (vec item))))
+          (quote (where (item) (vec item)))
+          (quote (native vec))
+          (quote (lent (ref (slice item)) "&[]")))
     (prepend (list (quote rust)
-                   (string "vec![" (element-placeholders count) "]")
-                   (elements-type count))
+                   (string "vec![" placeholders "]")
+                   (elements-type count)
+                   (quote (native vec))
+                   (list (quote lent)
+                         (quote (ref (slice item)))
+                         (string "&[" placeholders "]")))
              elements)))
+
+(foreign-names vec
+  "build a vector"
+  :clojure (vector)
+  :common-lisp (vector)
+  :scheme (vector)
+  :racket (vector))
 
 (def push!
   (macro (form)
@@ -76,58 +96,72 @@
     word)
   => \"pea\"")
 
+(foreign-names push!
+  "add an item to a vector or a string"
+  :rust (push-str push))
+
 (def vec-push!
   (rust "{0}.push({1})"
-    (where (a) (fn ((mut (vec a)) a) unit))))
+    (where (a) (fn ((mut (vec a)) a) unit))
+    (native vec-push!)))
 
 (defrule iter
   ((collection) (map-at iter collection)))
 
 (def copied
-  (rust "{0}.iter().copied()"
+  (rust "{&0}.iter().copied()"
     (where ((a copy))
-      (fn ((ref (slice a))) (iterator a)))))
+      (fn ((ref (slice a))) (iterator a)))
+    (native copied)))
 
 (def collect
   (rust "{0}.collect::<Vec<_>>()"
-    (where (a) (fn ((iterator a)) (vec a)))))
+    (where (a) (fn ((iterator a)) (vec a)))
+    (native collect)))
 
 (def pop!
   (rust "{0}.pop()"
     (where (a)
-      (fn ((mut (vec a))) (option a)))))
+      (fn ((mut (vec a))) (option a)))
+    (native pop!)))
 
 (def remove-at!
   (rust "{0}.remove({index 1})"
-    (where (a) (fn ((mut (vec a)) int) a))))
+    (where (a) (fn ((mut (vec a)) int) a))
+    (native remove-at!)))
 
 (def insert-at!
   (rust "{0}.insert({index 1}, {2})"
     (where (a)
-      (fn ((mut (vec a)) int a) unit))))
+      (fn ((mut (vec a)) int a) unit))
+    (native insert-at!)))
 
 (def extend!
   (rust "{0}.extend({1})"
     (where (a)
-      (fn ((mut (vec a)) (iterator a)) unit))))
+      (fn ((mut (vec a)) (iterator a)) unit))
+    (native extend!)))
 
 (def retain!
   (rust "{0}.retain({1})"
     (where (a)
       (fn ((mut (vec a)) (fn-mut ((ref a)) bool))
-        unit))))
+        unit))
+    (native retain!)))
 
 (def sort-ascending!
   (rust "{0}.sort()"
     (where ((a ord))
-      (fn ((mut (vec a))) unit))))
+      (fn ((mut (vec a))) unit))
+    (native sort-ascending!)))
 
 (def sort-with!
   (rust "{0}.sort_by(|{!left}, {!right}| {1}({!left}, {!right}).cmp(&0))"
     (where (a)
       (fn ((mut (vec a))
            (fn ((ref a) (ref a)) int))
-        unit))))
+        unit))
+    (native sort-with!)))
 
 (defrule sort!
   ((items) (sort-ascending! items))
@@ -139,24 +173,28 @@
   (rust "{0}.sort_by_key({1})"
     (where (a (k ord))
       (fn ((mut (vec a)) (fn-mut ((ref a)) k))
-        unit))))
+        unit))
+    (native sort-by!)))
 
 (def windows
-  (rust "{0}.windows({index 1})"
+  (rust "{&0}.windows({index 1})"
     (where (a)
       (fn ((ref (slice a)) int)
-        (iterator (ref (slice a)))))))
+        (iterator (ref (slice a)))))
+    (native windows)))
 
 (def chunks
-  (rust "{0}.chunks({index 1})"
+  (rust "{&0}.chunks({index 1})"
     (where (a)
       (fn ((ref (slice a)) int)
-        (iterator (ref (slice a)))))))
+        (iterator (ref (slice a)))))
+    (native chunks)))
 
 (def at
   (rust "&{0}[{index 1}]"
     (where (a)
-      (fn ((ref (slice a)) int) (ref a)))))
+      (fn ((ref (slice a)) int) (ref a)))
+    (native at)))
 
 (def first
   (macro (form)
@@ -175,43 +213,50 @@
               (list (quote slice-second))))))
 
 (def slice-first
-  (rust "{0}.first()"
+  (rust "{&0}.first()"
     (where (item)
       (fn ((ref (slice item)))
-        (option (ref item))))))
+        (option (ref item))))
+    (native slice-first)))
 
 (def slice-second
-  (rust "{0}.get(1)"
+  (rust "{&0}.get(1)"
     (where (item)
       (fn ((ref (slice item)))
-        (option (ref item))))))
+        (option (ref item))))
+    (native slice-second)))
 
 (def last
-  (rust "{0}.last()"
+  (rust "{&0}.last()"
     (where (item)
       (fn ((ref (slice item)))
-        (option (ref item))))))
+        (option (ref item))))
+    (native last)))
 
 (def reverse
-  (rust "{0}.iter().rev()"
+  (rust "{&0}.iter().rev()"
     (where (item)
       (fn ((ref (slice item)))
-        (iterator (ref item))))))
+        (iterator (ref item))))
+    (native reverse)))
 
 (def reverse!
   (rust "{0}.reverse()"
     (where (item)
-      (fn ((mut (vec item))) unit))))
+      (fn ((mut (vec item))) unit))
+    (native reverse!)))
 
 (def sort-descending!
   (rust "{0}.sort_by(|{!left}, {!right}| {!right}.cmp({!left}))"
     (where ((item ord))
-      (fn ((mut (vec item))) unit))))
+      (fn ((mut (vec item))) unit))
+    (native sort-descending!)))
 
 (def dedup!
   (rust "{0}.dedup()"
     (where ((a partial-eq))
-      (fn ((mut (vec a))) unit))))
+      (fn ((mut (vec a))) unit))
+    (native dedup!)))
 
 (document (iter collection)
   "Returns an iterator over borrows of a collection's items.
@@ -222,6 +267,8 @@
 
   (-> (vec 1 2) iter (map str) collect)
   => (vec (str 1) (str 2))")
+
+(foreign-names iter :rust (into-iter iter-mut))
 
 (document (copied items)
   "Returns an iterator over copies of a slice's items.
@@ -236,6 +283,12 @@
 
   (-> (range 0 3) collect)
   => (vec 0 1 2)")
+
+(foreign-names collect
+  "build a vector from an iterator"
+  :rust (into-vec)
+  :scheme (list->vector)
+  :racket (list->vector))
 
 (document (pop! items)
   "Removes a vector's last item and returns it as an [option].
@@ -326,6 +379,10 @@
     (sort! items >)
     items)
   => (vec 3 2 1)")
+
+(foreign-names sort!
+  :help "`sort!` takes the comparison second, and the comparison returns an `int`: negative puts the first item first, as in `(sort! items (fn (a b) (- (deref a) (deref b))))`"
+  :rust (sort-by))
 
 (document (sort-by! items key)
   "Sorts a vector in place by the key of each item.

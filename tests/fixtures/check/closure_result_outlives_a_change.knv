@@ -1,0 +1,18 @@
+(defn main ()
+  (local first
+    (fn ((items (ref (vec i64))))
+      (at items 0)))
+  (local all
+    (fn ((items (ref (vec i64))))
+      (iter items)))
+  (local years (vec 2019 2021))
+  (local again first)
+  (local oldest (again years))
+  (push! years 2024)
+  (println oldest)
+  (local walk (all years))
+  (push! years 2025)
+  (println (count walk))
+  (local newest (first years))
+  (local moved years)
+  (println newest (len moved)))

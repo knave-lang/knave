@@ -1,0 +1,8 @@
+(defstruct counter
+  :count i64)
+
+(defn count-of (c) (:count c))
+
+(defn main ()
+  (local c (->counter 1))
+  (println (deref (mut (count-of c)))))

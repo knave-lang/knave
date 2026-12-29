@@ -28,6 +28,7 @@ mod expanded_call;
 pub(crate) mod expanded_module;
 mod expansion;
 mod expansion_limit;
+mod expansion_work;
 mod expression;
 mod failed_definition;
 mod field_bound_form;
@@ -55,6 +56,7 @@ mod macro_call_lookup;
 mod macro_function;
 mod macro_origin;
 mod macro_origins;
+mod macro_trial;
 #[cfg(test)]
 mod macro_value_limits;
 mod mismatch_help;
@@ -78,6 +80,8 @@ mod own_call_origins;
 mod own_introductions;
 #[cfg(test)]
 mod prelude_drop_audit;
+#[cfg(test)]
+mod prelude_native_audit;
 mod prelude_state;
 mod problem_mark;
 mod problem_report;
@@ -110,6 +114,7 @@ mod shadowed_names;
 mod shape;
 mod sourced_items;
 mod spliced_forms;
+mod state_before_trial;
 mod structural_path_claim;
 mod structural_path_claims;
 mod structural_traits;
@@ -133,10 +138,10 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{
-    BindingArena, BindingId, BindingKind, CoreModule, ModuleId, ModulePath, Namespace,
+    BindingArena, BindingId, BindingKind, CoreModule, ModuleId, ModulePath, ModulePaths, Namespace,
 };
 use crate::diagnostic::{DefinitionErrors, Diagnostics};
-use crate::interpret::{Closure, Interpreter, Value};
+use crate::interpret::{Interpreter, Value};
 use crate::modules::{ModuleOrigin, ModuleRegistry, ModuleSources};
 use crate::reader::Form;
 use crate::scope::{BindingTable, Phase, ScopeSupply, Scopes};
@@ -148,6 +153,7 @@ use docstring_notes::DocstringNotes;
 use documented_terms::DocumentedTerms;
 use duplicate_definitions::DuplicateDefinitions;
 use evaluated_forms::EvaluatedForms;
+pub use expansion_work::ExpansionWork;
 pub use generated_entry::GeneratedEntry;
 use globals::GlobalTable;
 pub use input_terms::InputTerms;
@@ -156,13 +162,14 @@ use loaded_text_modules::LoadedTextModules;
 use macro_call::MacroTable;
 pub use macro_call_lookup::MacroCallLookup;
 pub use macro_origin::MacroOrigin;
-use macro_origins::MacroOrigins;
+pub use macro_origins::{MacroCalls, MacroOrigins};
 use module_notes::{ModuleNotes, NotesCheckpoint};
 pub use module_survey::ModuleSurvey;
+use names::NameContext;
 use noted_term::NotedTerm;
 use noted_terms::NotedTerms;
 use notes_module::NotesModule;
-pub use prelude_state::{PreludeState, UnreadablePrelude};
+pub use prelude_state::{PreludeState, UninstalledPrelude, UnreadablePrelude};
 use problem_report::ProblemReport;
 pub use problems::ExpandProblems;
 pub use program_entry::ProgramEntry;
@@ -170,10 +177,10 @@ use recorded_inputs::RecordedInputs;
 pub use recorded_inputs::{BoundName, LoadedModule};
 use recovered_errors::RecoveredErrors;
 pub use result_printer::{GeneratedFunction, ResultPrinter};
-pub use saved_definitions::PendingDefinitions;
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
-pub use saved_prelude::{RuleEntries, RuleGlobal, SavedPrelude, SavedRules};
-use saved_values::SavedValues;
+pub use saved_definitions::{DefinitionValues, ExportedDefinitions, PendingDefinitions};
+pub use saved_prelude::{RuleEntries, RuleEntry, RuleGlobal, SavedPrelude, SavedRules};
+use saved_values::SavedCompileTimeValues;
 pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
@@ -182,24 +189,18 @@ use structural_path_claims::StructuralPathClaims;
 use structural_traits::StructuralTraits;
 pub use taken_module_problems::TakenModuleProblems;
 use top_level_lookup::TopLevelLookup;
-use type_note::TypeNote;
 
 pub struct Program {
     pub modules: Vec<CoreModule>,
     pub entry: ProgramEntry,
     pub bindings: BindingArena,
     pub scopes: ScopeSupply,
-    pub call_origins: Rc<dyn MacroCallLookup>,
+    pub macro_calls: MacroCalls,
     pub compile_time_roots: CompileTimeRoots,
     pub pending_definitions: PendingDefinitions,
     pub shadowed_names: ShadowedNames,
     pub warnings: Diagnostics,
     pub expansion: ExpansionWork,
-}
-
-#[derive(Clone, Copy, Default)]
-pub struct ExpansionWork {
-    pub lowered_forms: usize,
 }
 
 impl Program {
@@ -237,9 +238,7 @@ impl Program {
                 BindingKind::Global(module) if prelude.contains(&module))
         };
         self.compile_time_roots
-            .ran()
-            .filter(|binding| self.bindings.is_saved(*binding) || is_prelude_global(*binding))
-            .collect()
+            .ran_where(|binding| self.bindings.is_saved(binding) || is_prelude_global(binding))
     }
 
     pub fn check_also(&mut self, binding: BindingId) {
@@ -269,14 +268,14 @@ pub struct Expander<'s> {
     nesting_depth: usize,
     form_budgets: BudgetArena,
     recovered: RecoveredErrors,
-    type_note: TypeNote,
-    saved_prelude: Option<PreludeState>,
+    name_context: NameContext,
+    uninstalled_prelude: UninstalledPrelude,
     saved_definitions: SavedDefinitions,
-    saved_macros: SavedValues<Closure>,
-    saved_globals: SavedValues<Value>,
+    saved_values: SavedCompileTimeValues,
     expansion: ExpansionWork,
     evaluated_forms: EvaluatedForms,
     recorded_inputs: RecordedInputs,
+    known_templates: rust_form::KnownTemplates,
     declared_definitions: Vec<failed_definition::DeclaredName>,
     rejected_definitions: rejected_definitions::RejectedDefinitions,
     running_calls: running_calls::RunningCalls,
@@ -344,14 +343,14 @@ impl<'s> Expander<'s> {
             nesting_depth: 0,
             form_budgets: BudgetArena::default(),
             recovered: RecoveredErrors::default(),
-            type_note: TypeNote::default(),
-            saved_prelude: None,
+            name_context: NameContext::default(),
+            uninstalled_prelude: UninstalledPrelude::default(),
             saved_definitions: SavedDefinitions::default(),
-            saved_macros: SavedValues::default(),
-            saved_globals: SavedValues::default(),
+            saved_values: SavedCompileTimeValues::default(),
             expansion: ExpansionWork::default(),
             evaluated_forms: EvaluatedForms::default(),
             recorded_inputs: RecordedInputs::default(),
+            known_templates: Default::default(),
             declared_definitions: Vec::new(),
             rejected_definitions: Default::default(),
             running_calls: running_calls::RunningCalls::default(),
@@ -385,7 +384,7 @@ impl<'s> Expander<'s> {
         prelude: PreludeState,
     ) -> Self {
         Self {
-            saved_prelude: Some(prelude),
+            uninstalled_prelude: UninstalledPrelude::new(prelude),
             ..Self::new(sources, module_sources)
         }
     }
@@ -412,6 +411,9 @@ impl<'s> Expander<'s> {
         let top_level =
             TopLevelLookup::new(&self.tables.table, &self.modules, &self.tables.bindings);
         let shadowed_names = ShadowedNames::of(&modules, &top_level);
+        let module_paths = modules.iter().map(|module| (module.id, &module.path));
+        let origins = self.tables.bindings.origins_mut();
+        origins.set_module_paths(ModulePaths::new(module_paths));
         let mut program = Program {
             modules,
             entry: ProgramEntry {
@@ -423,7 +425,7 @@ impl<'s> Expander<'s> {
             compile_time_roots: CompileTimeRoots::new(self.tables.globals.macro_helpers(), named),
             pending_definitions,
             shadowed_names,
-            call_origins: Rc::new(std::mem::take(&mut self.tables.macro_origins.calls)),
+            macro_calls: std::mem::take(&mut self.tables.macro_origins).into_calls(),
             warnings: DefinitionErrors::keep_first_calls(self.problems.take_warnings()),
             expansion: self.expansion,
         };

@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/matched_closure_of_a_parameter_that_an_operator_reads_is_called.knv
+---
+true
+2024

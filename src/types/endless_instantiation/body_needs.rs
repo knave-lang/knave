@@ -1,10 +1,9 @@
-use std::rc::Rc;
-
 use super::{
-    AggregateTypes, CompiledCode, Constructed, EmittedArgument, EmittedBranches, EmittedCalls,
-    EmittedLocals, EmittedResult, FoundNeeds, Need, NeedTarget, PassedType, TypeShape,
+    AggregateTypes, Constructed, EmittedArgument, EmittedBranches, EmittedCalls, EmittedLocals,
+    EmittedResult, FoundNeeds, Need, NeedTarget, PassedType, SitedExpr, SoughtBodyUses, TypeShape,
 };
 use crate::core::ReferenceKind;
+use crate::types::function_uses::PassingWriter;
 use crate::types::lent_places::LentPlaces;
 use crate::types::passing::PassedCall;
 use crate::types::ty::Type;
@@ -19,6 +18,7 @@ pub(super) struct BodyNeeds<'p> {
     places: LentPlaces<'p>,
     calls: EmittedCalls<'p>,
     locals: EmittedLocals<'p>,
+    writer: PassingWriter,
     found: FoundNeeds,
 }
 
@@ -33,12 +33,13 @@ impl<'p> BodyNeeds<'p> {
             places,
             calls,
             locals: EmittedLocals::new(types),
+            writer: PassingWriter::default(),
             found: FoundNeeds::default(),
         }
     }
 
-    pub(super) fn of(mut self, definition: &TypedExpr, code: Rc<CompiledCode>) -> Vec<Need> {
-        self.found = FoundNeeds::within(code);
+    pub(super) fn of(mut self, definition: &TypedExpr, uses: SoughtBodyUses) -> Vec<Need> {
+        self.found = FoundNeeds::among(uses);
         match &definition.kind {
             TypedExprKind::Fn(function) => {
                 let parameters = function.params.iter().map(|binder| binder.ty.clone());
@@ -79,9 +80,9 @@ impl<'p> BodyNeeds<'p> {
             TypedExprKind::Try { value, .. } => self.visit_tried(value),
             TypedExprKind::Control(control) => self.visit_control(control),
             TypedExprKind::TraitObject(boxed, _) => self.visit_trait_object(expr, boxed),
-            TypedExprKind::Assoc(collection, keys, item) => {
+            TypedExprKind::Assoc(collection, path, item) => {
                 let collection = self.visit(collection);
-                self.visit_all(keys.iter().chain([item.as_ref()]));
+                self.visit_all(path.keys().chain([item.as_ref()]));
                 Unborrowed::of(&collection).clone()
             }
             _ => {
@@ -92,7 +93,7 @@ impl<'p> BodyNeeds<'p> {
     }
 
     fn visit_trait_object(&mut self, object: &TypedExpr, boxed: &TypedExpr) -> Type {
-        let need = self.found.add(object);
+        let need = self.found.add(SitedExpr::passed_by(self.writer, object));
         let boxed = self.visit(boxed);
         self.found.give_type(need, boxed);
         object.ty.clone()
@@ -106,9 +107,10 @@ impl<'p> BodyNeeds<'p> {
         match leaf {
             TypedLeaf::Literal(_) => expr.ty.clone(),
             TypedLeaf::Local(local) => self.locals.read(*local, &expr.ty),
-            TypedLeaf::Global(_) | TypedLeaf::Rust(_) => {
+            TypedLeaf::Global(_, _) | TypedLeaf::Rust(_) => {
                 let held = self.calls.held(expr);
-                self.found.add_held(expr, held.clone());
+                self.found
+                    .add_held(SitedExpr::passed_by(self.writer, expr), held.clone());
                 held
             }
         }
@@ -128,11 +130,16 @@ impl<'p> BodyNeeds<'p> {
     }
 
     fn visit_call(&mut self, call: &PassedCall<'_>, expr: &TypedExpr) -> Type {
-        let need = self.found.add_call(call, expr);
+        let enclosing = self.writer;
+        self.writer = enclosing.within(expr);
+        let need = self
+            .found
+            .add_call(call, SitedExpr::passed_by(self.writer, expr));
         let passed = self.visit_arguments(call);
         let called = self.visit_callee(call.callee, &passed);
         self.found.give_type(need, called.clone());
         self.found.finish_named_functions(&passed, &called);
+        self.writer = enclosing;
         EmittedResult::of_call(called)
     }
 
@@ -145,9 +152,12 @@ impl<'p> BodyNeeds<'p> {
 
     fn visit_argument(&mut self, call: &PassedCall<'_>, position: usize) -> PassedType {
         let argument = &call.arguments[position];
-        if let TypedExprKind::Leaf(TypedLeaf::Global(_)) = &argument.value.kind {
+        if let TypedExprKind::Leaf(TypedLeaf::Global(_, _)) = &argument.value.kind {
             let held = self.calls.held(&argument.value);
-            let need = self.found.add_held(&argument.value, held.clone());
+            let need = self.found.add_held(
+                SitedExpr::passed_by(self.writer, &argument.value),
+                held.clone(),
+            );
             return PassedType::OfUnfinishedNeed { need, held };
         }
         let emitted = EmittedArgument::new(argument, self.visit(&argument.value));
@@ -180,7 +190,7 @@ impl<'p> BodyNeeds<'p> {
     fn visit_dereferenced(&mut self, reference: &TypedExpr) -> Type {
         match &reference.kind {
             TypedExprKind::Borrow(_, place) => self.visit_place(place),
-            _ => self.visit(reference).without_reference(),
+            _ => self.visit(reference).referent().clone(),
         }
     }
 
@@ -190,7 +200,7 @@ impl<'p> BodyNeeds<'p> {
                 self.visit_field(owner, &label.name, &place.ty)
             }
             TypedExprKind::Call(callee, _) if self.calls.indexes_in_place(callee) => {
-                self.visit(place).without_reference()
+                self.visit(place).referent().clone()
             }
             _ => self.visit(place),
         }
@@ -236,7 +246,10 @@ impl<'p> BodyNeeds<'p> {
         for item in &block.items {
             last = match item {
                 TypedBodyItem::Let(binder, value) => {
+                    let enclosing = self.writer;
+                    self.writer = PassingWriter::of_value_bound_to(binder);
                     let emitted = self.visit(value);
+                    self.writer = enclosing;
                     self.locals.bind(binder.binding, emitted);
                     Type::unit()
                 }
@@ -279,7 +292,7 @@ impl<'p> BodyNeeds<'p> {
 #[cfg(test)]
 mod tests {
     use super::super::{CompiledBodies, Implementations};
-    use super::{AggregateTypes, BodyNeeds, EmittedCalls, LentPlaces, NeedTarget};
+    use super::{AggregateTypes, BodyNeeds, EmittedCalls, LentPlaces, NeedTarget, SoughtBodyUses};
     use crate::types::ty::Type;
     use crate::types::typed_program_fixture::TypedProgramFixture;
 
@@ -298,8 +311,8 @@ mod tests {
             let calls = EmittedCalls::new(program, &implementations);
             let caller = typed.definition("caller");
             let code = CompiledBodies::new(program, &implementations).of(caller);
-            let needs =
-                BodyNeeds::new(types, LentPlaces::new(program), calls).of(&caller.value, code);
+            let needs = BodyNeeds::new(types, LentPlaces::new(program), calls)
+                .of(&caller.value, SoughtBodyUses::Compiled(code));
             let is_same = |target: &NeedTarget| match target {
                 NeedTarget::Definition(binding) => program.bindings.get(*binding).name() == "same",
                 _ => false,

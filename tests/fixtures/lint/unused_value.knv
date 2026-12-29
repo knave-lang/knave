@@ -1,0 +1,13 @@
+(defn first-of (x) (do (+ 1 2) x))
+
+(defn changed (numbers)
+  (push! numbers 1)
+  (set! (at numbers 0) 2)
+  (append-one! numbers)
+  numbers)
+
+(defn append-one! (numbers) (push! numbers 1))
+
+(defn main ()
+  (println (first-of 3))
+  (println (len (changed (vec 1)))))

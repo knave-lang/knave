@@ -1,0 +1,9 @@
+(defn both (q)
+  (println (q))
+  q)
+
+(defn main ()
+  (local v (vec 1))
+  (local again
+    (both (fn () (push! v 2) (len v))))
+  (println (again)))

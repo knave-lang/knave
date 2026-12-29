@@ -1,0 +1,89 @@
+(type put!
+  (where (a) (fn ((mut a) a) unit)))
+
+(defn put! (place value) (set! place value))
+
+(def keep
+  (rust "keep({0})"
+    (fn ((fn () i64)) unit)))
+
+(defstruct (named held)
+  :value held
+  :name string)
+
+(defn read-whole ()
+  (local n (vec 1))
+  (local slot none)
+  (if (> (len n) 0)
+    (do
+      (local shows
+        (fn () (local shown slot) (some? shown)))
+      (local held (some shows))
+      (match held
+        ((some show) (println (show)) (println (show)))
+        (none (println 0))))
+    (put! (mut slot)
+          (some (fn () (push! n 1) (len n))))))
+
+(defn match-out ()
+  (local n (vec 1))
+  (local slot none)
+  (if (> (len n) 0)
+    (do
+      (local shows
+        (fn ()
+          (match slot ((some run) (run)) (none 0))))
+      (local held (some shows))
+      (match held
+        ((some show) (println (show)) (println (show)))
+        (none (println 0))))
+    (put! (mut slot)
+          (some (fn () (push! n 1) (len n))))))
+
+(defn update-name ()
+  (local n (vec 1))
+  (local slot (->named none (str "a")))
+  (if (> (len n) 0)
+    (do
+      (local shows
+        (fn ()
+          (local renamed (assoc slot :name (str "b")))
+          (len (:name renamed))))
+      (local held (some shows))
+      (match held
+        ((some show) (println (show)) (println (show)))
+        (none (println 0))))
+    (put! (mut (:value slot))
+          (some (fn () (push! n 1) (len n))))))
+
+(defn move-part ()
+  (local n (vec 1))
+  (local slot (pair none (str "a")))
+  (if (> (len n) 0)
+    (do
+      (local shows (fn () (first slot)))
+      (local held (some shows))
+      (match held
+        ((some show)
+         (println (some? (show)))
+         (println (some? (show))))
+        (none (println 0))))
+    (put! (mut (first slot))
+          (some (fn () (push! n 1) (len n))))))
+
+(defn call-part ()
+  (local n (vec 1))
+  (local slot (pair (fn () 0) (str "a")))
+  (if (> (len n) 0)
+    (do
+      (local shows (fn () ((first slot))))
+      (keep shows))
+    (put! (mut (first slot))
+      (fn () (push! n 1) (len n)))))
+
+(defn main ()
+  (read-whole)
+  (match-out)
+  (update-name)
+  (move-part)
+  (call-part))

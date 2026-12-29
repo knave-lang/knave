@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/private_struct_whose_field_grows_its_type.knv
+---
+error[L0482]: the field `:name` of `nest` is private to `passing_module/holders`
+  --> check/private_struct_whose_field_grows_its_type.knv:4:15
+   |
+ 4 | (defn main () (crawl (ref (a-nest))))
+   |               ^^^^^^^^^^^^^^^^^^^^^^ `nest` is not exported
+   |
+  ::: check/passing_module/greet_repeatedly.knv:29:13
+   |
+29 |   (println (:name x))
+   |             ----- `:name` is read by name here
+   |
+   = note: other private fields of `nest` here: `:next`
+   = help: export `nest` from `passing_module/holders`, or export a function that reads `:name`
+   = note: run `knave doc L0482` for an explanation

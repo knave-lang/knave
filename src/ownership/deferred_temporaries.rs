@@ -4,12 +4,11 @@ use rustc_hash::FxHashMap;
 
 use super::kept_temporary_problems::{DeferredTemporary, KeptTemporaryProblems};
 use crate::core::{DeferredArguments, RustTemplate};
-use crate::diagnostic::Diagnostic;
-use crate::modules::ModuleSources;
+use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::owners::LendingExpression;
 use crate::types::{
-    DefinitionTable, PassedCall, TemplateTies, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
+    DefinitionTable, PassedCall, ProgramDefinitions, TemplateTies, TypedArgument, TypedExpr,
+    TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct DeferredTemporaries<'p> {
@@ -29,17 +28,11 @@ impl<'p> DeferredTemporaries<'p> {
         }
     }
 
-    pub fn check(mut self) -> Vec<Diagnostic> {
-        let user_definitions = self
-            .program
-            .modules
-            .iter()
-            .filter(|module| !ModuleSources::is_prelude(&module.path))
-            .flat_map(|module| &module.definitions);
-        for definition in user_definitions {
+    pub fn check(mut self) -> Diagnostics {
+        for definition in ProgramDefinitions::new(self.program).judged_of_user() {
             self.walk(&definition.value);
         }
-        self.problems
+        self.problems.into_iter().collect()
     }
 
     fn walk(&mut self, expr: &'p TypedExpr) {
@@ -63,7 +56,8 @@ impl<'p> DeferredTemporaries<'p> {
     fn deferred_lent_arguments(&mut self, call: &PassedCall<'p>) -> Vec<&'p TypedArgument> {
         let lent =
             self.program
-                .template_borrows
+                .templates
+                .borrows
                 .read_template(call.callee, Vec::new(), |_, ties| {
                     Self::tied_lent_positions(call.arguments, ties)
                 });
@@ -88,15 +82,9 @@ impl<'p> DeferredTemporaries<'p> {
     }
 
     fn callee_template(&self, callee: &'p TypedExpr) -> Option<&'p RustTemplate> {
-        let value = self
-            .definitions
+        self.definitions
             .get_or_init(|| DefinitionTable::of(self.program))
-            .called_definition(callee)
-            .map_or(callee, |definition| &definition.value);
-        match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Rust(template)) => Some(template),
-            _ => None,
-        }
+            .called_template(callee)
     }
 
     fn tied_lent_positions(arguments: &[TypedArgument], ties: Option<&TemplateTies>) -> Vec<usize> {
@@ -123,7 +111,7 @@ impl<'p> DeferredTemporaries<'p> {
 
     fn callee_name(&self, callee: &TypedExpr) -> Option<&'p str> {
         match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 Some(self.program.bindings.get(binding).name())
             }
             _ => None,

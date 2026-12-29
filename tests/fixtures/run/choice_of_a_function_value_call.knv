@@ -1,0 +1,5 @@
+(defn show (flag (make (fn (int) (fn () int))))
+  (println ((if flag (make 1) (fn () 5)))))
+
+(defn main ()
+  (show true (fn (by) (fn () 3))))

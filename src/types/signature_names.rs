@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use super::component_types::ComponentTypes;
+use super::component::ComponentTypes;
 use super::generalization::MentionedGenerics;
 use super::generic_registry::GenericRegistry;
 use super::schemes::Schemes;
@@ -33,6 +33,10 @@ impl<'c> SignatureNames<'c> {
             .collect()
     }
 
+    pub(super) fn declare(&self, generic: GenericId) -> bool {
+        !self.generics.origins().is_inferred(generic)
+    }
+
     fn signature_of(&self, generic: GenericId) -> Option<Vec<GenericId>> {
         let scheme = (self.schemes.settled())
             .map(|(_, scheme)| scheme)
@@ -46,9 +50,13 @@ impl<'c> SignatureNames<'c> {
     }
 
     fn generics_in(&self, body: &Type) -> Vec<GenericId> {
-        MentionedGenerics::of(body)
-            .with_bound_arguments(|id| self.generics.param(id))
-            .into_ids()
+        let mut reached = MentionedGenerics::default();
+        for generic in MentionedGenerics::of(body).into_ids() {
+            reached.reach(generic, &|id| {
+                (self.generics.param(id).into_iter()).flat_map(|param| &param.bounds)
+            });
+        }
+        reached.into_ids()
     }
 }
 
@@ -58,7 +66,7 @@ mod tests {
 
     use super::SignatureNames;
     use crate::core::{BindingId, ClosureKind};
-    use crate::types::component_types::ComponentTypes;
+    use crate::types::component::ComponentTypes;
     use crate::types::generic_registry::GenericRegistry;
     use crate::types::schemes::Schemes;
     use crate::types::ty::{GenericParam, Scheme, Type};

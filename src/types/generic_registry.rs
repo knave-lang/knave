@@ -1,16 +1,19 @@
-use std::rc::Rc;
+mod associated_type_names;
+mod generic_origins;
 
 use rustc_hash::FxHashMap;
 
 use super::declarations::DeclaredGenerics;
 use super::ty::{Bound, GenericId, GenericParam};
-use super::unifier::LiteralKind;
+
+pub use associated_type_names::AssociatedTypeNames;
+pub use generic_origins::GenericOrigins;
 
 #[derive(Default)]
 pub(super) struct GenericRegistry {
     params: FxHashMap<GenericId, GenericParam>,
-    associated_types: FxHashMap<GenericId, Rc<str>>,
-    literals: FxHashMap<GenericId, LiteralKind>,
+    origins: GenericOrigins,
+    associated_types: AssociatedTypeNames,
 }
 
 impl GenericRegistry {
@@ -28,14 +31,6 @@ impl GenericRegistry {
         self.params.insert(param.id, param.clone());
     }
 
-    pub(super) fn mark_associated_type(&mut self, generic: GenericId, name: Rc<str>) {
-        self.associated_types.insert(generic, name);
-    }
-
-    pub(super) fn mark_literal(&mut self, generic: GenericId, literal: LiteralKind) {
-        self.literals.insert(generic, literal);
-    }
-
     pub(super) fn param(&self, generic: GenericId) -> Option<&GenericParam> {
         self.params.get(&generic)
     }
@@ -44,8 +39,16 @@ impl GenericRegistry {
         &self.params
     }
 
-    pub(super) fn literal(&self, generic: GenericId) -> Option<LiteralKind> {
-        self.literals.get(&generic).copied()
+    pub(super) fn origins(&self) -> &GenericOrigins {
+        &self.origins
+    }
+
+    pub(super) fn origins_mut(&mut self) -> &mut GenericOrigins {
+        &mut self.origins
+    }
+
+    pub(super) fn associated_types_mut(&mut self) -> &mut AssociatedTypeNames {
+        &mut self.associated_types
     }
 }
 
@@ -53,8 +56,8 @@ impl From<GenericRegistry> for DeclaredGenerics {
     fn from(registry: GenericRegistry) -> Self {
         Self {
             params: registry.params,
+            origins: registry.origins,
             associated_types: registry.associated_types,
-            literals: registry.literals,
         }
     }
 }
@@ -112,34 +115,15 @@ mod tests {
     }
 
     #[test]
-    fn a_generic_marked_as_a_literal_reads_back_its_literal() {
-        let mut fixture = RegistryFixture::new();
-        let generic = fixture.declared("a");
-        fixture.registry.mark_literal(generic, LiteralKind::Float);
-        assert_eq!(fixture.registry.literal(generic), Some(LiteralKind::Float));
-    }
-
-    #[test]
-    fn an_unmarked_generic_is_no_literal() {
-        let mut fixture = RegistryFixture::new();
-        let generic = fixture.declared("a");
-        assert_eq!(fixture.registry.literal(generic), None);
-    }
-
-    #[test]
-    fn the_declared_generics_name_each_associated_type() {
+    fn the_declared_generics_keep_each_parameter_and_its_origin() {
         let mut fixture = RegistryFixture::new();
         let generic = fixture.declared("item");
-        fixture
-            .registry
-            .mark_associated_type(generic, "item".into());
-        fixture.registry.mark_literal(generic, LiteralKind::Integer);
+        (fixture.registry.origins_mut()).mark_literal(generic, LiteralKind::Integer);
         let declared = DeclaredGenerics::from(fixture.registry);
         assert_eq!(
-            declared.associated_types.get(&generic).map(|name| &**name),
-            Some("item")
+            declared.origins.literal(generic),
+            Some(LiteralKind::Integer)
         );
-        assert_eq!(declared.literals.get(&generic), Some(&LiteralKind::Integer));
         assert!(declared.params.contains_key(&generic));
     }
 }

@@ -16,6 +16,20 @@ impl UnaryOperator {
             _ => None,
         }
     }
+
+    pub fn rust_trait(self) -> &'static str {
+        match self {
+            Self::Negate => "std::ops::Neg",
+            Self::Not => "std::ops::Not",
+            Self::Dereference => "std::ops::Deref",
+        }
+    }
+}
+
+pub struct IndexOperator;
+
+impl IndexOperator {
+    pub const RUST_TRAIT: &'static str = "std::ops::Index";
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,6 +77,28 @@ impl BinaryOperator {
         &[Self::Add, Self::Subtract],
         &[Self::Multiply, Self::Divide, Self::Remainder],
     ];
+    const RUST_TRAITS: [(&'static str, &'static [Self]); 12] = [
+        ("std::ops::Mul", &[Self::Multiply]),
+        ("std::ops::Div", &[Self::Divide]),
+        ("std::ops::Rem", &[Self::Remainder]),
+        ("std::ops::Add", &[Self::Add]),
+        ("std::ops::Sub", &[Self::Subtract]),
+        ("std::ops::Shl", &[Self::ShiftLeft]),
+        ("std::ops::Shr", &[Self::ShiftRight]),
+        ("std::ops::BitAnd", &[Self::BitAnd]),
+        ("std::ops::BitXor", &[Self::BitXor]),
+        ("std::ops::BitOr", &[Self::BitOr]),
+        ("std::cmp::PartialEq", &[Self::Equal, Self::NotEqual]),
+        (
+            "std::cmp::PartialOrd",
+            &[
+                Self::Less,
+                Self::LessOrEqual,
+                Self::Greater,
+                Self::GreaterOrEqual,
+            ],
+        ),
+    ];
 
     pub fn precedence(self) -> u8 {
         Self::LEVELS
@@ -70,6 +106,13 @@ impl BinaryOperator {
             .zip(1_u8..)
             .find_map(|(level, precedence)| level.contains(&self).then_some(precedence))
             .unwrap_or_default()
+    }
+
+    pub fn rust_trait(self) -> Option<&'static str> {
+        Self::RUST_TRAITS
+            .iter()
+            .find(|(_, operators)| operators.contains(&self))
+            .map(|(rust_trait, _)| *rust_trait)
     }
 
     pub fn divides(self) -> bool {
@@ -127,15 +170,32 @@ impl OperatorToken {
     ];
 
     const ARM_ARROW: &'static str = "=>";
+    const STARTS: [bool; Self::ASCII_CHARACTERS] = Self::first_characters();
+    const ASCII_CHARACTERS: usize = 128;
+
+    const fn first_characters() -> [bool; Self::ASCII_CHARACTERS] {
+        let mut starts = [false; Self::ASCII_CHARACTERS];
+        let mut position = 0;
+        while position < Self::SPELLINGS.len() {
+            starts[Self::SPELLINGS[position].0.as_bytes()[0] as usize] = true;
+            position += 1;
+        }
+        starts
+    }
 
     pub fn read(lexemes: &[Lexeme]) -> Option<(Self, usize)> {
-        if Self::spells(lexemes, Self::ARM_ARROW) {
+        if !Self::may_start(lexemes.first()?) || Self::spells(lexemes, Self::ARM_ARROW) {
             return None;
         }
         Self::SPELLINGS
             .iter()
             .find(|(spelling, _)| Self::spells(lexemes, spelling))
             .map(|(spelling, token)| (*token, spelling.len()))
+    }
+
+    fn may_start(lexeme: &Lexeme) -> bool {
+        matches!(lexeme, Lexeme::Symbol(symbol)
+            if Self::STARTS.get(*symbol as usize).is_some_and(|starts| *starts))
     }
 
     fn spells(lexemes: &[Lexeme], spelling: &str) -> bool {
@@ -149,7 +209,7 @@ impl OperatorToken {
 
 #[cfg(test)]
 mod tests {
-    use super::{BinaryOperator, OperatorToken};
+    use super::{BinaryOperator, OperatorToken, UnaryOperator};
     use crate::core::template_lexer::TemplateLexer;
 
     struct TokenFixture;
@@ -157,6 +217,13 @@ mod tests {
     impl TokenFixture {
         fn read(text: &str) -> Option<(OperatorToken, usize)> {
             OperatorToken::read(&TemplateLexer::default().lex(text))
+        }
+
+        fn binary_rust_trait(spelling: &str) -> Option<&'static str> {
+            match Self::read(spelling) {
+                Some((OperatorToken::Binary(operator), _)) => operator.rust_trait(),
+                other => panic!("{spelling} is no binary operator: {other:?}"),
+            }
         }
     }
 
@@ -199,5 +266,48 @@ mod tests {
             BinaryOperator::Remainder.precedence(),
             BinaryOperator::CAST_PRECEDENCE - 1
         );
+    }
+
+    #[test]
+    fn names_the_rust_trait_of_each_binary_operator() {
+        for (spelling, rust_trait) in [
+            ("*", Some("std::ops::Mul")),
+            ("/", Some("std::ops::Div")),
+            ("%", Some("std::ops::Rem")),
+            ("+", Some("std::ops::Add")),
+            ("-", Some("std::ops::Sub")),
+            ("<<", Some("std::ops::Shl")),
+            (">>", Some("std::ops::Shr")),
+            ("&", Some("std::ops::BitAnd")),
+            ("^", Some("std::ops::BitXor")),
+            ("|", Some("std::ops::BitOr")),
+            ("==", Some("std::cmp::PartialEq")),
+            ("!=", Some("std::cmp::PartialEq")),
+            ("<", Some("std::cmp::PartialOrd")),
+            ("<=", Some("std::cmp::PartialOrd")),
+            (">", Some("std::cmp::PartialOrd")),
+            (">=", Some("std::cmp::PartialOrd")),
+            ("&&", None),
+            ("||", None),
+            ("..", None),
+            ("..=", None),
+        ] {
+            assert_eq!(
+                TokenFixture::binary_rust_trait(spelling),
+                rust_trait,
+                "{spelling}"
+            );
+        }
+    }
+
+    #[test]
+    fn names_the_rust_trait_of_each_unary_operator() {
+        for (operator, rust_trait) in [
+            (UnaryOperator::Negate, "std::ops::Neg"),
+            (UnaryOperator::Not, "std::ops::Not"),
+            (UnaryOperator::Dereference, "std::ops::Deref"),
+        ] {
+            assert_eq!(operator.rust_trait(), rust_trait);
+        }
     }
 }

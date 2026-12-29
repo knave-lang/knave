@@ -1,0 +1,33 @@
+(defn keep (text step)
+  (println (step text))
+  text)
+
+(type keep-written
+  (where ('a)
+    (fn ((ref 'a str) (fn ((ref 'a str)) int))
+      (ref 'a str))))
+
+(defn keep-written (text step)
+  (println (step text))
+  text)
+
+(defn lasting-for-the-call ()
+  (local same (fn ((s (ref str))) s))
+  (println (keep "literal"
+             (fn ((s (ref str))) (len (same s))))))
+
+(defn of-a-long-written-lifetime ()
+  (local same (fn ((s (ref str))) s))
+  (println (keep-written "literal"
+             (fn (s) (len (same s))))))
+
+(defn of-a-short-written-lifetime ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (keep-written (as-str own)
+             (fn (s) (len (same s))))))
+
+(defn main ()
+  (lasting-for-the-call)
+  (of-a-long-written-lifetime)
+  (of-a-short-written-lifetime))

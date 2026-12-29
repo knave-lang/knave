@@ -1,0 +1,67 @@
+(def repeated
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (slice a)) "&[{0}]")
+    (lent (ref (slice a)) "&[{0}]")))
+
+(def one-part-too-many
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (slice a)) "&[{0}]" 1)))
+
+(def number-for-a-text
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (slice a)) 1)))
+
+(def another-head
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (loaned (ref (slice a)) "&[{0}]")))
+
+(def repeated-argument
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (slice a)) "&[{0}, {0}]")))
+
+(def left-out-argument
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (slice a)) "&[]")))
+
+(def borrowed-argument
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (slice a)) "&[&{0}]")))
+
+(def unbound-name
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (slice b)) "&[{0}]")))
+
+(def unbound-placeholder
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (slice a)) "&[{0} as {b}]")))
+
+(def malformed-where
+  (rust "vec![{0}]"
+    (where a (fn (a) (vec a)))
+    (lent (ref (slice a)) "&[{0}]")))
+
+(def where-without-a-type
+  (rust "vec![{0}]"
+    (where (a))
+    (lent (ref (slice a)) "&[{0}]")))
+
+(def where-with-two-types
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)) (vec a))
+    (lent (ref (slice a)) "&[{0}]")))
+
+(def malformed-text
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)))
+    (lent (ref (slice a)) "&[{0")))
+
+(defn main ())

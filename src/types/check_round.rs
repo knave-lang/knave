@@ -1,14 +1,20 @@
-use std::ops::ControlFlow;
-use std::rc::Rc;
+mod ended_round;
+mod read_growth;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use std::ops::ControlFlow;
+
+use rustc_hash::FxHashSet;
 
 use super::bounds::ImplBoundSeeds;
-use super::round_failure::RoundFailure;
-use super::settled_read::SettledRead;
-use super::typed::{CheckWork, TypedProgram};
+use super::pinning::KnownUnreached;
+use super::runs::CheckWork;
+use super::settlement::{PrivateReadVerdict, RoundFailure};
+use super::typed::TypedProgram;
 use crate::diagnostic::Diagnostics;
 use crate::source::Span;
+
+pub(super) use ended_round::EndedRound;
+pub(super) use read_growth::ReadGrowth;
 
 pub(super) enum CheckRound {
     Checked(Box<TypedProgram>),
@@ -18,6 +24,20 @@ pub(super) enum CheckRound {
 }
 
 impl CheckRound {
+    pub(super) fn typed(&self) -> Option<&TypedProgram> {
+        match self {
+            Self::Checked(typed) | Self::FailedWithProgram(_, typed) => Some(typed),
+            Self::Failed(_) | Self::Grown(..) => None,
+        }
+    }
+
+    pub(super) fn recording(mut self, unreached: &KnownUnreached) -> Self {
+        if let Self::Checked(typed) | Self::FailedWithProgram(_, typed) = &mut self {
+            unreached.record_in(typed);
+        }
+        self
+    }
+
     pub(super) fn next(
         self,
     ) -> ControlFlow<Result<TypedProgram, Diagnostics>, (RoundGrowth, CheckWork)> {
@@ -33,6 +53,5 @@ impl CheckRound {
 pub(super) enum RoundGrowth {
     ImplBounds(ImplBoundSeeds),
     VectorBases(FxHashSet<Span>),
-    SharedFields(FxHashSet<Rc<str>>),
-    SettledReads(FxHashMap<Span, SettledRead>),
+    Reads(ReadGrowth, PrivateReadVerdict),
 }

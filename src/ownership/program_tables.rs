@@ -7,3 +7,17 @@ pub struct ProgramTables<'p> {
     pub definitions: &'p DefinitionTable<'p>,
     pub parts: &'p BuiltParts<'p>,
 }
+
+impl<'p> ProgramTables<'p> {
+    pub fn new(
+        program: &'p TypedProgram,
+        definitions: &'p DefinitionTable<'p>,
+        parts: &'p BuiltParts<'p>,
+    ) -> Self {
+        Self {
+            program,
+            definitions,
+            parts,
+        }
+    }
+}

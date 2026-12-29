@@ -4,9 +4,9 @@ expression: report
 input_file: tests/fixtures/check/destructor_of_a_rust_trait_dropped_after_a_change.knv
 ---
 warning[L0217]: `dropped` binds the Rust trait that `destructor` already binds
- --> check/destructor_of_a_rust_trait_dropped_after_a_change.knv:1:13
+ --> check/destructor_of_a_rust_trait_dropped_after_a_change.knv:3:13
   |
-1 | (rust-trait dropped "core::ops::Drop"
+3 | (rust-trait dropped "core::ops::Drop"
   |             ^^^^^^^ this also binds `core::ops::Drop`
   |
   = note: two traits that bind one Rust trait can disagree about its implementors
@@ -14,14 +14,14 @@ warning[L0217]: `dropped` binds the Rust trait that `destructor` already binds
   = note: run `knave doc L0217` for an explanation
 
 error[L0518]: `s` changes while `v` still borrows it
-  --> check/destructor_of_a_rust_trait_dropped_after_a_change.knv:19:10
+  --> check/destructor_of_a_rust_trait_dropped_after_a_change.knv:21:10
    |
-17 |   (local v (->view :shown (ref s)))
+19 |   (local v (->view :shown (ref s)))
    |          -                     - `v` borrows `s` here
    |          |
    |          `v` is dropped at the end of its scope, after the change
-18 |   (println (len (:shown v)))
-19 |   (push! s 3))
+20 |   (println (len (:shown v)))
+21 |   (push! s 3))
    |          ^ `s` changes here
    |
    = note: dropping `v` runs a destructor, which can still use `s`
@@ -29,14 +29,14 @@ error[L0518]: `s` changes while `v` still borrows it
    = note: run `knave doc L0518` for an explanation
 
 error[L0519]: `s` moves while `views` still borrows it
-  --> check/destructor_of_a_rust_trait_dropped_after_a_change.knv:26:9
+  --> check/destructor_of_a_rust_trait_dropped_after_a_change.knv:28:9
    |
-23 |   (local views
+25 |   (local views
    |          ----- `views` is dropped at the end of its scope, after the move
-24 |     (vec (->view :shown (ref s))))
+26 |     (vec (->view :shown (ref s))))
    |                              - `views` borrows `s` here
-25 |   (println (len views))
-26 |   (grow s))
+27 |   (println (len views))
+28 |   (grow s))
    |         ^ `s` moves here
    |
    = note: dropping `views` runs a destructor, which can still use `s`

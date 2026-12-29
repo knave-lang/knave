@@ -1,3 +1,5 @@
+(use kernel struct)
+
 (def first (fn (a b) a))
 
 (type first

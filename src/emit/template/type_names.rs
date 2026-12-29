@@ -9,7 +9,9 @@ pub struct TypeNames<'p> {
 
 impl<'p> TypeNames<'p> {
     pub fn new(display: TypeDisplay<'p>) -> Self {
-        Self { display }
+        Self {
+            display: display.outside_messages(),
+        }
     }
 
     pub fn shown(&self, ty: &Type, rust: &Code) -> Code {

@@ -1,7 +1,5 @@
 use std::rc::Rc;
 
-use rustc_hash::FxHashSet;
-
 use super::TypeChecker;
 use crate::core::{BindingId, CopyTrait, CoreModule, TypeExpr};
 use crate::diagnostic::{Diagnostic, Diagnostics};
@@ -9,7 +7,8 @@ use crate::source::Span;
 use crate::types::RustType;
 use crate::types::collection_capabilities::{
     CollectedRecords, CollectionReports, DeclarationEntries, DeclarationLowerings,
-    DeclarationPasses, ImplementationJudgments, ProjectionRecords, TraitRequirements,
+    DeclarationPasses, DeclaredNames, ImplementationJudgments, ProjectionRecords,
+    TraitRequirements,
 };
 use crate::types::declarations::{
     CollectedEnum, CollectedImpl, CollectedRustTrait, CollectedStruct, CollectedTrait, DeclaredRow,
@@ -17,6 +16,7 @@ use crate::types::declarations::{
 };
 use crate::types::definition_facts::DefinitionFacts;
 use crate::types::definition_signatures::DefinitionSignatures;
+use crate::types::fields::DefiningModule;
 use crate::types::implementation_check::ImplementationCheck;
 use crate::types::implementation_collector::ImplementationCollector;
 use crate::types::prelude_maps::PreludeMaps;
@@ -60,6 +60,12 @@ impl CollectedRecords for TypeChecker {
     }
 }
 
+impl DeclaredNames for TypeChecker {
+    fn declared_name(&self, binding: BindingId) -> String {
+        self.bindings.get(binding).name().to_string()
+    }
+}
+
 impl CollectionReports for TypeChecker {
     fn report(&mut self, diagnostic: Diagnostic) {
         self.reports.diagnostics.push(diagnostic);
@@ -78,6 +84,10 @@ impl DeclarationEntries for TypeChecker {
     fn enter_struct(&mut self, binding: BindingId, collected: CollectedStruct) {
         let types = self.declarations.builder().types();
         types.enter_struct(binding, collected, &mut self.reports.diagnostics);
+    }
+
+    fn enter_private_struct(&mut self, binding: BindingId, module: DefiningModule) {
+        (self.declarations.builder().private_structs()).add(binding, module);
     }
 
     fn enter_enum(&mut self, binding: BindingId, collected: CollectedEnum) {
@@ -127,14 +137,8 @@ impl DeclarationEntries for TypeChecker {
             .add_structural(structural);
     }
 
-    fn enter_field_traits(
-        &mut self,
-        field_bounds: &FxHashSet<Rc<str>>,
-        shared_fields: &FxHashSet<Rc<str>>,
-    ) {
-        let fields = self
-            .struct_field_traits()
-            .traits(field_bounds, shared_fields);
+    fn enter_field_traits(&mut self, modules: &[CoreModule]) {
+        let fields = self.struct_field_traits().of_shared_fields(modules);
         (self.declarations.builder().traits()).enter_field_traits(fields, &mut self.bindings);
     }
 

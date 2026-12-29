@@ -1,16 +1,30 @@
+use super::lent_extent::LentExtent;
+use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
 use crate::core::{BindingArena, BindingId};
 use crate::source::Span;
+use crate::types::TypedBinder;
 
 #[derive(Clone, Copy)]
 pub struct LentPlace<'l> {
     place: &'l LoanPlace,
+    kind: &'static dyn LoanKind,
+    extent: LentExtent,
     span: Span,
 }
 
 impl<'l> LentPlace<'l> {
-    pub fn new(place: &'l LoanPlace, span: Span) -> Self {
-        Self { place, span }
+    pub fn new(
+        place: &'l LoanPlace,
+        (kind, extent): (&'static dyn LoanKind, LentExtent),
+        span: Span,
+    ) -> Self {
+        Self {
+            place,
+            kind,
+            extent,
+            span,
+        }
     }
 
     pub fn named(&self, bindings: &BindingArena) -> String {
@@ -19,6 +33,18 @@ impl<'l> LentPlace<'l> {
 
     pub fn span(&self) -> Span {
         self.span
+    }
+
+    pub fn source_order(&self) -> (usize, usize) {
+        (self.span.source().index(), self.span.range().start)
+    }
+
+    pub fn needs(&self, local: &TypedBinder) -> bool {
+        self.extent == LentExtent::Place && self.place.is_part_of(local)
+    }
+
+    pub fn is_exclusive(&self) -> bool {
+        self.kind.is_exclusive()
     }
 
     pub fn root(&self) -> BindingId {

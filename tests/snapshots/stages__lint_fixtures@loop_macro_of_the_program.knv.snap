@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/loop_macro_of_the_program.knv
+---
+

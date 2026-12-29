@@ -1,6 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::conditionally_checked::ConditionallyChecked;
+use super::strongly_connected::StronglyConnected;
 use super::written_bodies::WrittenBodies;
 use crate::core::{BindingId, References};
 
@@ -129,75 +130,6 @@ impl DependencyGraph {
             }
         }
         compile_time_only
-    }
-}
-
-struct StronglyConnected<'a> {
-    edges: &'a FxHashMap<BindingId, Vec<BindingId>>,
-    index: FxHashMap<BindingId, usize>,
-    low_link: FxHashMap<BindingId, usize>,
-    stack: Vec<BindingId>,
-    on_stack: FxHashSet<BindingId>,
-    components: Vec<Vec<BindingId>>,
-}
-
-impl<'a> StronglyConnected<'a> {
-    fn new(edges: &'a FxHashMap<BindingId, Vec<BindingId>>) -> Self {
-        Self {
-            edges,
-            index: FxHashMap::default(),
-            low_link: FxHashMap::default(),
-            stack: Vec::new(),
-            on_stack: FxHashSet::default(),
-            components: Vec::new(),
-        }
-    }
-
-    fn run(mut self, order: &[BindingId]) -> Vec<Vec<BindingId>> {
-        for binding in order {
-            if !self.index.contains_key(binding) {
-                self.visit(*binding);
-            }
-        }
-        self.components
-    }
-
-    fn visit(&mut self, binding: BindingId) {
-        let position = self.index.len();
-        self.index.insert(binding, position);
-        self.low_link.insert(binding, position);
-        self.stack.push(binding);
-        self.on_stack.insert(binding);
-        for dependency in self.edges.get(&binding).cloned().unwrap_or_default() {
-            self.visit_dependency(binding, dependency);
-        }
-        if self.low_link[&binding] == self.index[&binding] {
-            self.pop_component(binding);
-        }
-    }
-
-    fn visit_dependency(&mut self, binding: BindingId, dependency: BindingId) {
-        if !self.index.contains_key(&dependency) {
-            self.visit(dependency);
-            let lowest = self.low_link[&binding].min(self.low_link[&dependency]);
-            self.low_link.insert(binding, lowest);
-        } else if self.on_stack.contains(&dependency) {
-            let lowest = self.low_link[&binding].min(self.index[&dependency]);
-            self.low_link.insert(binding, lowest);
-        }
-    }
-
-    fn pop_component(&mut self, root: BindingId) {
-        let mut component = Vec::new();
-        while let Some(member) = self.stack.pop() {
-            self.on_stack.remove(&member);
-            component.push(member);
-            if member == root {
-                break;
-            }
-        }
-        component.reverse();
-        self.components.push(component);
     }
 }
 
@@ -390,5 +322,22 @@ mod tests {
         let helper = graph.deferred_compile_time_function("map-items");
         let main = graph.compile_time_function("main", &[helper]);
         assert!(graph.dependencies().unchecked(&[main]).contains(&helper));
+    }
+
+    #[test]
+    fn a_caller_of_compile_time_code_is_compile_time_code() {
+        let mut graph = CallGraph::new();
+        let helper = graph.compile_time_function("quoted-name", &[]);
+        let caller = graph.function("greeting", &[helper]);
+        let spread = DependencyGraph::spread_compile_time(&graph.edges, graph.compile_time_code);
+        assert_eq!(spread, FxHashSet::from_iter([helper, caller]));
+    }
+
+    #[test]
+    fn a_function_apart_from_compile_time_code_stays_runtime_code() {
+        let mut graph = CallGraph::new();
+        graph.function("greeting", &[]);
+        let spread = DependencyGraph::spread_compile_time(&graph.edges, graph.compile_time_code);
+        assert!(spread.is_empty());
     }
 }

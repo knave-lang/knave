@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_records_read_by_an_accessor_of_two.knv
+---
+true

@@ -1,0 +1,10 @@
+(defn same (action) action)
+
+(defn main ()
+  (local years (vec 1990))
+  (local record
+    (same (fn ()
+            (push! years 2000)
+            (println (len years)))))
+  (record)
+  (record))

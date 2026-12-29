@@ -1,8 +1,9 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/agree/captured_local_changed_while_the_closure_lives.knv
 ---
 Checker: rejected: L0518 in `main`
 CheckerWithoutOwnership: rejected: E0506 in `main`
 CompiledDebug: rejected: L0518 in `main`
+NeedlessTypeProbe: unsupported: check refuses the program with every signature declared

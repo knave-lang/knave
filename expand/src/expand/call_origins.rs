@@ -23,6 +23,14 @@ impl CallOrigins {
         self.own.record(call_site, origin);
     }
 
+    pub fn own(&self) -> &OwnCallOrigins {
+        &self.own
+    }
+
+    pub fn replace_own(&mut self, own: OwnCallOrigins) {
+        self.own = own;
+    }
+
     pub fn into_own(self) -> OwnCallOrigins {
         self.own
     }
@@ -41,7 +49,7 @@ impl MacroCallLookup for CallOrigins {
     fn introducing_macro(&self, span: Span) -> Option<MacroOrigin> {
         match (self.saved.at(span), self.own.at(span)) {
             (Some(mut saved), Some(own)) => {
-                saved.through_prelude |= own.through_prelude;
+                saved.join(&own);
                 Some(saved)
             }
             (saved, own) => saved.or(own),

@@ -1,3 +1,5 @@
+(use kernel new)
+
 (defn doubled (x) (* x 2))
 
 (defn tripled (x) (* x 3))

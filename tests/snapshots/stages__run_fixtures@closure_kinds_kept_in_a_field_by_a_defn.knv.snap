@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_kinds_kept_in_a_field_by_a_defn.knv
+---
+1
+2

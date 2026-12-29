@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/inc_in_a_function_of_two_types.knv
 ---
 error[L0401]: mismatched types
@@ -10,5 +10,5 @@ error[L0401]: mismatched types
   |                  ^^^^^^^^^^^^^ expected `int`, found `usize`
   |
   = note: `x` defaulted to `int`, because `step` is called with `int` and with `usize`
-  = help: give `step` one parameter type with a `type` signature, such as `(type step (fn (int) int))`, and pass that type at every call
+  = help: give `step` one parameter type with a `type` signature, and pass that type at every use
   = note: run `knave doc L0401` for an explanation

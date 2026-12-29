@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/capture-mode/returned_closure_borrows_an_outer_vector.knv
+---
+3:15 closure: captures by use
+3:22 closure: captures by use

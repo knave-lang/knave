@@ -1,0 +1,15 @@
+(defstruct cat
+  :name str
+  :age int)
+
+(defstruct dog
+  :name i32
+  :age str)
+
+(defn old? (x)
+  (println (:name x))
+  (> (:age x) 3))
+
+(defn main ()
+  (println (old? (->cat "a" 1)))
+  (println (old? (->dog 1 "b"))))

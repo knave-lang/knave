@@ -14,8 +14,8 @@ use crate::core::{BindingId, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, PassedCall, Pipelines, Type, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind,
-    TypedProgram, TypedStructExpr,
+    Borrow, PassedCall, Pipelines, SuggestedType, Type, TypeDisplay, TypedArgument,
+    TypedAssignment, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
 };
 
 #[derive(Clone, Copy)]
@@ -225,18 +225,28 @@ impl<'a> OwnershipNeeds<'a> {
         if matches!(site, PassingSite::Recur { .. }) || site.span() == value.span {
             return None;
         }
-        let macro_name = self.program.macro_field_reads.get(&value.span)?;
+        let macro_name = self.program.macros.field_reader(value.span)?;
         Some(MacroFieldRead {
             macro_name: Rc::clone(macro_name),
             field: Rc::clone(&label.name),
             field_span: label.span,
-            field_type: self.program.pasted_type(value.ty.referent()),
+            field_type: self.suggested(value.ty.referent()),
             used: self.field_read_use(site),
         })
     }
 
+    fn suggested(&self, ty: &Type) -> SuggestedType {
+        let program = self.program;
+        let display = TypeDisplay::of_declarations(
+            &program.bindings,
+            &program.generics,
+            &program.declarations,
+        );
+        SuggestedType::of(&display, ty)
+    }
+
     fn field_read_use(&self, site: PassingSite<'_>) -> FieldReadUse<'a> {
-        let functions = WrittenFunctions::new(&self.program.bindings);
+        let functions = WrittenFunctions::new(self.program);
         match site {
             PassingSite::Call(callee) => NamedCallee::of(callee)
                 .and_then(|function| functions.name(function))

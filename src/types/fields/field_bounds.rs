@@ -1,10 +1,14 @@
 use std::rc::Rc;
 
+use super::declaring_structs::DeclaringStructs;
 use super::field_owner_problems::FieldOwnerProblems;
+use super::field_visibility::FieldVisibility;
+use super::shared_fields::SharedFields;
 use crate::core::{BindingArena, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::declarations::Declarations;
+use crate::types::display::NameDisplay;
 use crate::types::problems::{BoundedOwnerProblems, TypeProblems};
 use crate::types::ty::{GenericId, Type};
 use crate::types::typed::TypedExpr;
@@ -59,11 +63,19 @@ impl<'c> FieldBounds<'c> {
         label: &FieldLabel,
         span: Span,
     ) -> Diagnostic {
-        let structs = &self.declarations.types().structs;
-        match structs.with_field(&label.name).as_slice() {
-            [] => FieldOwnerProblems::undeclared(label, structs.closest_field(&label.name)),
-            [sole] => problems.sole_declarer_read(label, self.bindings.get(*sole).name(), span),
-            _ => problems.unbound_read(label, span),
+        if (SharedFields::new(self.declarations).trait_for(label)).is_some() {
+            return problems.unbound_read(label, span);
+        }
+        let declaring = DeclaringStructs::of(self.declarations.types(), &[label]).seen();
+        match declaring.as_slice() {
+            [sole] => {
+                let declarer = NameDisplay::new(self.bindings).show(*sole);
+                problems.sole_declarer_read(label, &declarer, span)
+            }
+            _ => {
+                let visibility = FieldVisibility::new(self.declarations, self.bindings);
+                FieldOwnerProblems::undeclared(label, visibility.closest_field(label))
+            }
         }
     }
 

@@ -1,3 +1,5 @@
+(use kernel field new struct)
+
 (defrule old-point
   ((reader)
    (do

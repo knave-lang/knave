@@ -9,5 +9,5 @@ error[L0210]: malformed `deftype`
 3 |   (format pretty))
   |   ^^^^^^^^^^^^^^^ this does not fit the shape of `deftype`
   |
-  = help: the one format a `rust-type` names is `(format debug)`
+  = help: the one format a `deftype` names is `(format debug)`
   = note: run `knave doc L0210` for an explanation

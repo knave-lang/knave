@@ -1,0 +1,12 @@
+(defstruct (boxed a)
+  :title a)
+
+(defstruct film
+  :title string)
+
+(defn both-titles (b)
+  (str (:title b) "/" (:title b)))
+
+(defn main ()
+  (println (both-titles (->boxed 5)))
+  (println (both-titles (->film (str "f")))))

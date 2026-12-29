@@ -1,0 +1,9 @@
+(defstruct user
+  :name str)
+
+(defn show-name (x) (str (:name x)))
+
+(defn greet-user ()
+  (show-name (->user "ana")))
+
+(export greet-user show-name)

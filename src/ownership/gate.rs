@@ -1,12 +1,20 @@
 use crate::diagnostic::Diagnostics;
-use crate::types::{DroppedInlineSchemes, InlineSchemes, KeptInlineSchemes, TypedProgram};
+use crate::types::{
+    DroppedInlineSchemes, InlineSchemes, InstantiationReport, KeptInlineSchemes, TypedProgram,
+};
 
-use super::{OwnershipChecker, OwnershipVerdict};
+use super::returned::ReturnedTemporaries;
+use super::{OwnershipChecker, OwnershipVerdict, UntiedImplementors};
 
 pub trait OwnershipGate {
     type Schemes: InlineSchemes;
 
-    fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics>;
+    fn verdict(
+        program: &mut TypedProgram,
+        instantiations: &InstantiationReport,
+    ) -> OwnershipVerdict;
+
+    fn check_after_the_final_run(program: TypedProgram) -> Result<TypedProgram, Diagnostics>;
 }
 
 pub struct EnforcedOwnership;
@@ -18,23 +26,44 @@ pub struct TextReportOwnership;
 impl OwnershipGate for EnforcedOwnership {
     type Schemes = DroppedInlineSchemes;
 
-    fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
-        OwnershipChecker::check(program)
+    fn verdict(
+        program: &mut TypedProgram,
+        instantiations: &InstantiationReport,
+    ) -> OwnershipVerdict {
+        OwnershipChecker::check(program, instantiations)
+    }
+
+    fn check_after_the_final_run(program: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        UntiedImplementors::check(program).and_then(ReturnedTemporaries::check)
     }
 }
 
 impl OwnershipGate for WaivedOwnership {
     type Schemes = DroppedInlineSchemes;
 
-    fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
-        Ok(OwnershipChecker::waived(program).into())
+    fn verdict(
+        program: &mut TypedProgram,
+        instantiations: &InstantiationReport,
+    ) -> OwnershipVerdict {
+        OwnershipChecker::waived(program, instantiations).into()
+    }
+
+    fn check_after_the_final_run(program: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        Ok(program)
     }
 }
 
 impl OwnershipGate for TextReportOwnership {
     type Schemes = KeptInlineSchemes;
 
-    fn verdict(program: &mut TypedProgram) -> Result<OwnershipVerdict, Diagnostics> {
-        WaivedOwnership::verdict(program)
+    fn verdict(
+        program: &mut TypedProgram,
+        instantiations: &InstantiationReport,
+    ) -> OwnershipVerdict {
+        WaivedOwnership::verdict(program, instantiations)
+    }
+
+    fn check_after_the_final_run(program: TypedProgram) -> Result<TypedProgram, Diagnostics> {
+        WaivedOwnership::check_after_the_final_run(program)
     }
 }

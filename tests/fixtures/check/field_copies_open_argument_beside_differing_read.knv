@@ -1,0 +1,23 @@
+(defstruct (box t)
+  :w t
+  :k int)
+
+(defstruct crate-of
+  :w int
+  :k int)
+
+(defstruct cat
+  :v int)
+
+(defstruct dog
+  :v u8)
+
+(defn a (x z)
+  (println (:v x))
+  (:k z))
+
+(defn f (x z) (a x z))
+
+(defn main ()
+  (println (f (->cat 1) (->box none 5)))
+  (println (a (->dog 4) (->crate-of 7 8))))

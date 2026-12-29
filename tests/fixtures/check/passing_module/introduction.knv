@@ -1,0 +1,4 @@
+(export introduce)
+
+(defn introduce (x)
+  (str (:name x) (:age x)))

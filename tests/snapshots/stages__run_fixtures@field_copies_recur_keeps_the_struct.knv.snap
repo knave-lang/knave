@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_recur_keeps_the_struct.knv
+---
+1
+1
+a
+2
+2
+b

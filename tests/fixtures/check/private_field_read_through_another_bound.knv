@@ -1,0 +1,18 @@
+(use private_struct_fields/point origin)
+
+(defstruct spot
+  :x int)
+
+(defstruct mark
+  :x int)
+
+(type sum-of
+  (where ((a (has :x int)))
+    (fn ((ref a)) int)))
+
+(defn sum-of (value)
+  (+ (:x value) (:y value)))
+
+(defn main ()
+  (println (sum-of (->spot 1))
+           (sum-of (->mark 2))))

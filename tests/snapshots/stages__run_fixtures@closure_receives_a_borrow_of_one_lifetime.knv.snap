@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_receives_a_borrow_of_one_lifetime.knv
+---
+metal
+ada
+a
+a
+x
+x
+x
+x
+x
+item

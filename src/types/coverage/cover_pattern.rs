@@ -282,6 +282,7 @@ mod tests {
                 span: Span::new(SourceId::new(0), 0..0),
                 annotated: false,
                 written_view: false,
+                bound_by: None,
             })
         }
     }
@@ -445,5 +446,12 @@ mod tests {
                 PatternFixture::hash_of(right)
             );
         }
+    }
+
+    #[test]
+    fn equal_literals_make_equal_patterns() {
+        let pattern = |value| CoverPattern::from(Literal::Bool(value));
+        assert!(pattern(true) == pattern(true));
+        assert!(pattern(true) != pattern(false));
     }
 }

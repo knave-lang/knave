@@ -34,7 +34,7 @@ impl<'p> WrittenTypeCall<'p> {
             return false;
         };
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => self
                 .plan
                 .definition(*binding)
                 .is_some_and(|definition| self.fixes_its_result(callee, definition)),

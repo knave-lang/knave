@@ -1,0 +1,14 @@
+(defstruct film
+  :name str)
+
+(defstruct badge
+  :name (fn () int))
+
+(defn seven () 7)
+
+(defn same? (x y)
+  (= (:name x) (:name y)))
+
+(defn main ()
+  (println (same? (->film "a") (->film "b")))
+  (println (same? (->badge seven) (->badge seven))))

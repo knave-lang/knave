@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_written_caller_passes_open_struct.knv
+---
+1
+s
+c

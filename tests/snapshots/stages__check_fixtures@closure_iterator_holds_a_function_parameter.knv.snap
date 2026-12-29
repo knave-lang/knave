@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_iterator_holds_a_function_parameter.knv
+---
+error[L0512]: cannot pass a borrow of a local value to `kept`
+ --> check/closure_iterator_holds_a_function_parameter.knv:7:25
+  |
+2 |   (local years (vec 1 2 3))
+  |          ----- this local is dropped when the function returns
+3 |   (local kept
+4 |     (fn ((items (ref (vec i64)))
+  |          ----------------------- `kept` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+7 |   (println (count (kept years
+  |                         ^^^^^ this borrows a local value
+  |
+  = help: define `kept` with `defn`, where its result can borrow from its argument
+  = note: run `knave doc L0512` for an explanation

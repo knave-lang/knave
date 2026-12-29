@@ -1,0 +1,133 @@
+(defstruct tool
+  :name string
+  :tag (ref str))
+
+(type tag-of
+  (fn ((ref tool) (ref str)) (ref str)))
+
+(defn tag-of (tool other) (:tag tool))
+
+(type inner
+  (where ('a)
+    (fn ((ref (ref 'a str))) (ref 'a str))))
+
+(defn inner (text) (deref text))
+
+(defn ties-every-borrow-of-the-argument ()
+  (local tool (->tool (str "nail") "metal"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (tag-of tool "ada"))))
+
+(defn keeps-the-inner-borrow ()
+  (local names (vec "ada" "bob"))
+  (local same (fn ((s (ref str))) s))
+  (same (inner (at names 0))))
+
+(defn picker ()
+  (fn ((both (pair (ref str) (ref str))))
+    (first both)))
+
+(defn from-a-returned-function ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (same ((picker) (pair "a" (as-str own))))))
+
+(type both-again
+  (fn ((pair (ref str) (ref str)))
+    (pair (ref str) (ref str))))
+
+(defn both-again (both)
+  (pair (first both) (first both)))
+
+(defn beside-a-shared-lifetime ()
+  (local own (str "n"))
+  (local left
+    (fn ((parts (pair (ref str) (ref str))))
+      (first parts)))
+  (println (left (both-again (pair "a" (as-str own))))))
+
+(type left-of
+  (where ('a)
+    (fn ((pair (ref 'a str) (ref 'a str)))
+      (ref 'a str))))
+
+(defn left-of (both) (first both))
+
+(type first-left
+  (where ('a)
+    (fn ((vec (pair (ref 'a str) (ref 'a str))))
+      (ref 'a str))))
+
+(defn first-left (all)
+  (first (deref (at all 0))))
+
+(type maybe-left
+  (where ('a)
+    (fn ((pair (ref 'a str) (ref 'a str)))
+      (option (ref 'a str)))))
+
+(defn maybe-left (both)
+  (some (first both)))
+
+(type both-of
+  (where ('a)
+    (fn ((pair (ref 'a str) (ref 'a str)))
+      (vec (ref 'a str)))))
+
+(defn both-of (both)
+  (vec (first both) (second both)))
+
+(type innermost
+  (where ('a)
+    (fn ((ref 'a (ref 'a str)))
+      (ref 'a str))))
+
+(defn innermost (text) (deref text))
+
+(defn from-a-pair-of-a-written-lifetime ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (left-of (pair "x" (as-str own))))))
+
+(defn from-a-vec-of-a-written-lifetime ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (first-left (vec (pair "x" (as-str own)))))))
+
+(defn from-an-option-of-a-written-lifetime ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (unwrap (maybe-left (pair "x" (as-str own)))))))
+
+(defn from-a-result-vec-of-a-written-lifetime ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (local texts
+    (both-of (pair "x" (as-str own))))
+  (println (same (deref (at texts 0)))))
+
+(defn from-a-reference-of-a-written-lifetime ()
+  (local kept "x")
+  (local same (fn ((s (ref str))) s))
+  (println (same (innermost (ref kept)))))
+
+(defstruct (labeled a)
+  :label (ref str)
+  :item a)
+
+(defn beside-a-label ()
+  (local own (str "n"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (:item (->labeled (as-str own) "item")))))
+
+(defn main ()
+  (ties-every-borrow-of-the-argument)
+  (println (keeps-the-inner-borrow))
+  (from-a-returned-function)
+  (beside-a-shared-lifetime)
+  (from-a-pair-of-a-written-lifetime)
+  (from-a-vec-of-a-written-lifetime)
+  (from-an-option-of-a-written-lifetime)
+  (from-a-result-vec-of-a-written-lifetime)
+  (from-a-reference-of-a-written-lifetime)
+  (beside-a-label))

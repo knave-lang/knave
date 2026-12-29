@@ -1,0 +1,17 @@
+(defn make ()
+  (local held
+    (pair (fn () 3) (str "abc")))
+  (fn ()
+    (match held ((pair _ name) name))))
+
+(defn make-beside (action)
+  (local held (pair action (str "def")))
+  (fn ()
+    (match held ((pair _ name) name))))
+
+(defn main ()
+  (local take (make))
+  (local take-beside
+    (make-beside (fn () 1)))
+  (println (take))
+  (println (take-beside)))

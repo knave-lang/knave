@@ -1,11 +1,8 @@
-use std::rc::Rc;
-
-use super::{BindingId, Control, Expr, ExprKind, FieldBoundNames, Leaf, TypeExpr};
+use super::{BindingId, Control, Expr, ExprKind, Leaf, TypeExpr};
 
 #[derive(Default)]
 pub struct WrittenTypes {
     named: Vec<BindingId>,
-    field_bounds: Vec<Rc<str>>,
 }
 
 impl WrittenTypes {
@@ -13,14 +10,10 @@ impl WrittenTypes {
         &self.named
     }
 
-    pub fn field_bounds(&self) -> &[Rc<str>] {
-        &self.field_bounds
-    }
-
     pub(super) fn note(&mut self, expr: &Expr) {
         match expr.kind() {
             ExprKind::Leaf(Leaf::Rust(template)) => {
-                let clauses = template.clauses.iter().map(|clause| &clause.target);
+                let clauses = template.stated_clauses().map(|clause| &clause.target);
                 self.name_all(std::iter::once(&template.type_expr).chain(clauses));
             }
             ExprKind::Fn(lambda) => self.name_all(lambda.annotations()),
@@ -35,7 +28,6 @@ impl WrittenTypes {
     fn name_all<'t>(&mut self, written: impl Iterator<Item = &'t TypeExpr>) {
         for type_expr in written {
             self.named.extend(type_expr.named_bindings());
-            self.field_bounds.extend(FieldBoundNames::of(type_expr));
         }
     }
 }
@@ -94,6 +86,8 @@ mod tests {
             template: "{0}.len()".into(),
             type_expr: WrittenTypesFixture::named(1),
             clauses: Vec::new(),
+            lent: None,
+            native: None,
             origin: TextOrigin::Written,
         };
         let value = WrittenTypesFixture::expr(ExprKind::Leaf(Leaf::Rust(Rc::new(template))));
@@ -155,6 +149,8 @@ mod tests {
                 template: "{0}.size()".into(),
                 passing: ClausePassing::default(),
             }],
+            lent: None,
+            native: None,
             origin: TextOrigin::Written,
         };
         let value = WrittenTypesFixture::expr(ExprKind::Leaf(Leaf::Rust(Rc::new(template))));

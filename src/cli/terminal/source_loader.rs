@@ -1,13 +1,11 @@
 use std::fmt::Display;
-use std::io;
 use std::path::Path;
 
-use super::ProjectLoader;
+use super::{PathSources, ProjectLoader};
 use crate::cli::diagnostic_output::DiagnosticOutput;
 use crate::cli::exit_status::ExitStatus;
 use crate::cli::unreadable_file::UnreadableFile;
 use crate::diagnostic::Diagnostics;
-use crate::modules::ModuleSources;
 use crate::reader::{Form, Reader};
 use crate::source::{SourceId, SourceMap, TextPosition};
 
@@ -22,13 +20,13 @@ impl<'a> SourceLoader<'a> {
     }
 
     pub fn load(&mut self, path: &Path) -> Result<SourceId, ExitStatus> {
-        self.load_unreported(path)
+        PathSources::new(self.sources)
+            .load_file(path)
             .map_err(|error| UnreadableFile::new(path, &error).report_to(self.output))
     }
 
-    pub fn load_unreported(&mut self, path: &Path) -> io::Result<SourceId> {
-        let text = ModuleSources::read_file(path)?;
-        Ok(self.add(path.display(), text))
+    pub fn paths(self) -> PathSources<'a> {
+        PathSources::new(self.sources)
     }
 
     pub fn projects(self) -> ProjectLoader<'a> {
@@ -145,7 +143,8 @@ mod tests {
         let mut fixture = LoaderFixture::default();
         let loaded = fixture
             .loader()
-            .load_unreported(Path::new(LoaderFixture::MISSING));
+            .paths()
+            .load_file(Path::new(LoaderFixture::MISSING));
         assert!(loaded.is_err());
         assert!(fixture.reports().is_empty());
     }

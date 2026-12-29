@@ -1,0 +1,7 @@
+(use listed_enum_derive_blocked_by_a_same_named_type/map define-choice)
+
+(define-choice point)
+
+(derive point eq)
+
+(defn main () (println 1))

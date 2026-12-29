@@ -3,6 +3,16 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/destructor_field_updated_beside_another_error.knv
 ---
+error[L0522]: cannot move `:tag` out of `holder`, which has a destructor
+  --> check/destructor_field_updated_beside_another_error.knv:24:10
+   |
+24 |   (assoc (:tag from) :count 2))
+   |          ^^^^^^^^^^^ this update takes `:tag` out of the value
+   |
+   = help: change `(:tag from)` in place with `set!`, which leaves the value whole
+   = help: or, if every caller passes a `copy` type here, declare `(item copy)` in the `where` of a `type`
+   = note: run `knave doc L0522` for an explanation
+
 error[L0522]: cannot move `:items` out of `basket`, which has a destructor
   --> check/destructor_field_updated_beside_another_error.knv:30:26
    |

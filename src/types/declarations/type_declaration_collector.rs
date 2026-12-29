@@ -8,8 +8,8 @@ use super::collected_struct::CollectedStruct;
 use super::declared_types::DeclaredTypes;
 use super::type_declarations::TypeDeclarations;
 use crate::core::{
-    BindingArena, BindingId, FieldLabel, Item, ItemKind, PrintFormat, RustTypeDeclaration,
-    TypeBinder, TypeExpr, TypeExprKind, VariantPayload as CoreVariantPayload,
+    BindingArena, BindingId, FieldLabel, Item, ItemKind, ParameterMarks, PrintFormat,
+    RustTypeDeclaration, TypeBinder, TypeExpr, TypeExprKind, VariantPayload as CoreVariantPayload,
 };
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
@@ -24,7 +24,7 @@ use crate::types::problems::TypeProblems;
 use crate::types::text_views::TextViewRow;
 use crate::types::ty::{GenericId, GenericParam, Type};
 use crate::types::written_type_lowering::WrittenTypeLowering;
-use crate::types::{RustType, StructDefinition};
+use crate::types::{NameDisplay, RustType, StructDefinition};
 
 type LoweredFields = Vec<(Rc<str>, Type)>;
 
@@ -153,7 +153,7 @@ impl<'c> TypeDeclarationCollector<'c> {
             template: rust.template.clone(),
             clauses: Vec::new(),
             params: params.iter().map(|param| Rc::clone(&param.name)).collect(),
-            unsized_parameters: Vec::new(),
+            marks: ParameterMarks::default(),
             format: PrintFormat::Display,
             drop: rust.drop,
         });
@@ -177,7 +177,7 @@ impl<'c> TypeDeclarationCollector<'c> {
     ) -> Result<RustType, Diagnostic> {
         let RustTypeDeclaration {
             binders,
-            unsized_parameters,
+            marks,
             template,
             clauses,
             format,
@@ -202,7 +202,7 @@ impl<'c> TypeDeclarationCollector<'c> {
                 .filter(|binder| !binder.lifetime)
                 .map(|binder| Rc::from(self.bindings.get(binder.variable).name()))
                 .collect(),
-            unsized_parameters: unsized_parameters.to_vec(),
+            marks: marks.clone(),
             format: *format,
             drop: *drop,
         };
@@ -258,7 +258,7 @@ impl<'c> TypeDeclarationCollector<'c> {
         item: EnumItem<'_>,
         params: &[GenericParam],
     ) -> Option<Diagnostic> {
-        let enum_name = self.bindings.get(item.binding).name();
+        let enum_name = &NameDisplay::new(self.bindings).show(item.binding);
         item.binders
             .iter()
             .filter(|binder| !binder.lifetime)
@@ -395,7 +395,8 @@ mod tests {
     use std::rc::Rc;
 
     use crate::core::{
-        EnumRust, ParsedTemplate, PrintFormat, RustDrop, RustTypeDeclaration, VariantPayload,
+        EnumRust, ParameterMark, ParameterMarks, ParsedTemplate, PrintFormat, RustDrop,
+        RustTypeDeclaration, VariantPayload,
     };
     use crate::types::enum_item::EnumItem;
     use crate::types::ty::Type;
@@ -552,17 +553,19 @@ mod tests {
         assert!(matches!(payload[0], Type::Generic(_)));
     }
     #[test]
-    fn a_rust_type_keeps_its_clauses_and_unsized_parameters() {
+    fn a_rust_type_keeps_its_clauses_and_marks() {
         let mut fixture = Fixture::new();
         let variable = fixture.type_variable("t");
         let template = std::rc::Rc::new(ParsedTemplate::parse("Holder").expect("a template"));
         let clause = std::rc::Rc::new(ParsedTemplate::parse("Holder<i64>").expect("a template"));
         let binders = [Fixture::bounded(variable, &[])];
         let clauses = [(Fixture::integer(), clause)];
+        let mut marks = ParameterMarks::default();
+        marks.add(0, ParameterMark::Unsized);
         let declaration = RustTypeDeclaration {
             binding: variable,
             binders: binders.to_vec(),
-            unsized_parameters: vec![0],
+            marks: marks.clone(),
             template,
             clauses: clauses.to_vec(),
             format: PrintFormat::Debug,
@@ -575,7 +578,7 @@ mod tests {
             .expect("the rust type collects");
         assert_eq!(rust_type.format, PrintFormat::Debug);
         assert_eq!(rust_type.clauses.len(), 1);
-        assert_eq!(rust_type.unsized_parameters, vec![0]);
+        assert_eq!(rust_type.marks, marks);
         assert_eq!(rust_type.params.len(), 1);
     }
 }

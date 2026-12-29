@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_unreached_caller_boxes_a_read_beside_a_struct.knv
+---
+false

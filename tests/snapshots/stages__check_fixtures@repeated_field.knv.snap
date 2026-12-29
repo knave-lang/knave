@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/repeated_field.knv
 ---
 error[L0454]: `:year` is given twice in `car`
- --> check/repeated_field.knv:5:43
+ --> check/repeated_field.knv:7:43
   |
-5 | (defn newer (leaf) (assoc leaf :year 2025 :year 2026))
+7 | (defn newer (leaf) (assoc leaf :year 2025 :year 2026))
   |                                -----      ^^^^^ given again here
   |                                |
   |                                first given here
@@ -15,12 +15,12 @@ error[L0454]: `:year` is given twice in `car`
   = note: run `knave doc L0454` for an explanation
 
 error[L0454]: `year` is given twice in `car`
- --> check/repeated_field.knv:8:35
-  |
-8 |   (new car (make "Kia") (year 1) (year 2)))
-  |                          ----     ^^^^ given again here
-  |                          |
-  |                          first given here
-  |
-  = help: remove the second `year` and its value
-  = note: run `knave doc L0454` for an explanation
+  --> check/repeated_field.knv:10:35
+   |
+10 |   (new car (make "Kia") (year 1) (year 2)))
+   |                          ----     ^^^^ given again here
+   |                          |
+   |                          first given here
+   |
+   = help: remove the second `year` and its value
+   = note: run `knave doc L0454` for an explanation

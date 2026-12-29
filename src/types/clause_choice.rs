@@ -45,16 +45,17 @@ impl<'p> ClauseChoice<'p> {
             Some(parsed) => read(&parsed),
             None => self
                 .program
-                .template_borrows
+                .templates
+                .borrows
                 .read_template(callee, absent, |parsed, _| read(parsed)),
         }
     }
 
     fn callee_clause(&self, callee: &TypedExpr) -> Option<&'p Rc<str>> {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &callee.kind else {
             return None;
         };
-        if !self.program.template_clauses.lists(*binding) {
+        if !self.program.templates.clauses.lists(*binding) {
             return None;
         }
         let definition = ProgramDefinitions::new(self.program).find(*binding)?;
@@ -67,11 +68,13 @@ impl<'p> ClauseChoice<'p> {
         instantiated: &Type,
     ) -> Option<&'p Rc<str>> {
         let chooser = definition.scheme.clause_chooser()?;
-        let binder = SchemeBindings::new(definition).of_parameter(instantiated, chooser.id)?;
+        let binder =
+            SchemeBindings::new(&definition.scheme).of_parameter(instantiated, chooser.id)?;
         let parameter = self.decided(binder);
         let implements = |bound: &Bound| self.satisfies(bound, &parameter);
         self.program
-            .template_clauses
+            .templates
+            .clauses
             .chosen(definition.binding, &parameter, &implements)
     }
 

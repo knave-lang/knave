@@ -1,16 +1,19 @@
 use std::rc::Rc;
 
 use super::{
-    BindingId, ClausePassing, FieldLabel, LambdaOrigin, MapOperation, ReferenceKind, TextOrigin,
-    TypeExpr, TypeExprKind,
+    BindingId, FieldLabel, LambdaOrigin, Literal, MapOperation, Pattern, ReferenceKind,
+    RustTemplate, TypeExpr,
 };
-use crate::reader::{Form, Number};
+use crate::reader::Form;
+use crate::scope::Scope;
 use crate::source::Span;
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Expr {
     kind: ExprKind,
     span: Span,
+    #[serde(skip)]
+    passing_expansion: Option<Scope>,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -56,97 +59,16 @@ pub struct Arm {
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub struct Pattern {
-    pub kind: PatternKind,
-    pub span: Span,
+pub struct KeyedPath {
+    pub value: Box<Expr>,
+    pub steps: Vec<PathStep>,
+    pub item: Box<Expr>,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub enum PatternKind {
-    Wildcard,
-    Bind(BindingId),
-    BareName {
-        #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
-        name: Rc<str>,
-        binding: BindingId,
-        candidates: Vec<BindingId>,
-        outer: Option<BindingId>,
-    },
-    Variant(BindingId, PatternArguments),
-    Struct(BindingId, PatternArguments),
-    ShortVariant {
-        #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
-        name: Rc<str>,
-        candidates: Vec<BindingId>,
-        arguments: PatternArguments,
-    },
-    Literal(Literal),
-}
-
-#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
-pub struct PatternArguments {
-    pub parts: Vec<PatternPart>,
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub enum PatternPart {
-    Positional(Pattern),
-    Labeled(FieldLabel, Option<Pattern>),
-}
-
-impl PatternArguments {
-    pub fn patterns(&self) -> impl Iterator<Item = &Pattern> {
-        self.parts.iter().filter_map(|part| match part {
-            PatternPart::Positional(pattern) => Some(pattern),
-            PatternPart::Labeled(_, pattern) => pattern.as_ref(),
-        })
-    }
-
-    pub fn positional(&self) -> impl Iterator<Item = &Pattern> {
-        self.parts.iter().filter_map(|part| match part {
-            PatternPart::Positional(pattern) => Some(pattern),
-            PatternPart::Labeled(..) => None,
-        })
-    }
-
-    pub fn labeled(&self) -> impl Iterator<Item = (&FieldLabel, Option<&Pattern>)> {
-        self.parts.iter().filter_map(|part| match part {
-            PatternPart::Positional(_) => None,
-            PatternPart::Labeled(label, pattern) => Some((label, pattern.as_ref())),
-        })
-    }
-}
-
-impl Pattern {
-    pub fn new(kind: PatternKind, span: Span) -> Self {
-        Self { kind, span }
-    }
-
-    pub fn arm_outer(&self) -> Option<(BindingId, BindingId)> {
-        match &self.kind {
-            PatternKind::BareName {
-                binding,
-                outer: Some(outer),
-                ..
-            } => Some((*binding, *outer)),
-            _ => None,
-        }
-    }
-
-    pub fn nested(&self) -> impl Iterator<Item = &Pattern> {
-        self.arguments()
-            .into_iter()
-            .flat_map(PatternArguments::patterns)
-    }
-
-    fn arguments(&self) -> Option<&PatternArguments> {
-        match &self.kind {
-            PatternKind::Variant(_, arguments)
-            | PatternKind::Struct(_, arguments)
-            | PatternKind::ShortVariant { arguments, .. } => Some(arguments),
-            _ => None,
-        }
-    }
+pub enum PathStep {
+    Field(FieldLabel),
+    Key(Expr),
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -154,13 +76,6 @@ pub enum StructExpr {
     New(BindingId, Vec<(FieldLabel, Expr)>),
     Update(Box<Expr>, Vec<(FieldLabel, Expr)>),
     Field(Box<Expr>, FieldLabel),
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub enum Literal {
-    Number(Number),
-    String(#[serde(deserialize_with = "crate::shared_text::SharedText::decode")] Rc<str>),
-    Bool(bool),
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -208,45 +123,24 @@ pub enum BodyItem {
     Expr(Expr),
 }
 
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub struct RustTemplate {
-    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
-    pub template: Rc<str>,
-    pub type_expr: TypeExpr,
-    pub clauses: Vec<RustClause>,
-    pub origin: TextOrigin,
-}
-
-impl RustTemplate {
-    pub fn without_clauses(text: &str, type_expr: TypeExpr, origin: TextOrigin) -> Self {
+impl Expr {
+    pub fn new(kind: ExprKind, span: Span) -> Self {
         Self {
-            template: text.into(),
-            type_expr,
-            clauses: Vec::new(),
-            origin,
+            kind,
+            span,
+            passing_expansion: None,
         }
     }
 
-    pub fn has_written_type(&self) -> bool {
-        !matches!(self.type_expr.kind(), TypeExprKind::Hole)
+    pub fn passed_by(self, passing_expansion: Option<Scope>) -> Self {
+        Self {
+            passing_expansion,
+            ..self
+        }
     }
 
-    pub fn texts(&self) -> impl Iterator<Item = &Rc<str>> {
-        std::iter::once(&self.template).chain(self.clauses.iter().map(|clause| &clause.template))
-    }
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub struct RustClause {
-    pub target: TypeExpr,
-    #[serde(deserialize_with = "crate::shared_text::SharedText::decode")]
-    pub template: Rc<str>,
-    pub passing: ClausePassing,
-}
-
-impl Expr {
-    pub fn new(kind: ExprKind, span: Span) -> Self {
-        Self { kind, span }
+    pub fn passing_expansion(&self) -> Option<Scope> {
+        self.passing_expansion
     }
 
     pub fn kind(&self) -> &ExprKind {
@@ -320,43 +214,6 @@ impl StructExpr {
                 .collect(),
             StructExpr::Field(value, _) => vec![value],
         }
-    }
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub struct KeyedPath {
-    pub value: Box<Expr>,
-    pub keys: Vec<Expr>,
-    pub item: Box<Expr>,
-}
-
-impl KeyedPath {
-    pub fn from_arguments(value: Expr, mut keys_and_item: Vec<Expr>) -> Self {
-        let item = keys_and_item.remove(keys_and_item.len() - 1);
-        Self {
-            value: Box::new(value),
-            keys: keys_and_item,
-            item: Box::new(item),
-        }
-    }
-
-    pub fn arguments(&self) -> Vec<&Expr> {
-        std::iter::once(self.value.as_ref())
-            .chain(&self.keys)
-            .chain(std::iter::once(self.item.as_ref()))
-            .collect()
-    }
-
-    pub fn names_the_whole_place(&self) -> bool {
-        self.keys.is_empty()
-    }
-
-    pub fn keys_and_item(&self) -> Vec<Expr> {
-        self.keys
-            .iter()
-            .chain(std::iter::once(self.item.as_ref()))
-            .cloned()
-            .collect()
     }
 }
 
@@ -483,132 +340,5 @@ mod body_size_tests {
     #[test]
     fn an_empty_body_still_costs_one() {
         assert_eq!(BodyFixture::block(Vec::new()).expressions_run(), 1);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{FieldLabel, Pattern, PatternArguments, PatternKind, PatternPart};
-    use crate::core::FieldSpelling;
-    use crate::core::{BindingArena, BindingId, BindingInfo, BindingKind};
-    use crate::source::{SourceId, Span};
-
-    struct PatternFixture {
-        bindings: BindingArena,
-    }
-
-    impl PatternFixture {
-        fn new() -> Self {
-            Self {
-                bindings: BindingArena::default(),
-            }
-        }
-
-        fn binding(&mut self) -> BindingId {
-            self.bindings
-                .add(BindingInfo::new("name".into(), BindingKind::Local, None))
-        }
-
-        fn pattern(kind: PatternKind) -> Pattern {
-            Pattern::new(kind, Span::new(SourceId::new(0), 0..0))
-        }
-
-        fn bare_name(&mut self, outer: Option<BindingId>) -> Pattern {
-            let binding = self.binding();
-            Self::pattern(PatternKind::BareName {
-                name: "name".into(),
-                binding,
-                candidates: Vec::new(),
-                outer,
-            })
-        }
-
-        fn held(&mut self) -> PatternArguments {
-            PatternArguments {
-                parts: vec![PatternPart::Positional(self.bare_name(None))],
-            }
-        }
-
-        fn label() -> FieldLabel {
-            FieldLabel {
-                name: "name".into(),
-                spelling: FieldSpelling::Keyword,
-                span: Span::new(SourceId::new(0), 0..0),
-            }
-        }
-    }
-
-    #[test]
-    fn a_bare_name_pairs_its_binding_with_its_outer_binding() {
-        let mut fixture = PatternFixture::new();
-        let outer = fixture.binding();
-        let pattern = fixture.bare_name(Some(outer));
-        let (_, found) = pattern.arm_outer().expect("the name has an outer binding");
-        assert_eq!(found, outer);
-    }
-
-    #[test]
-    fn a_bare_name_without_an_outer_binding_has_no_arm_outer() {
-        assert_eq!(PatternFixture::new().bare_name(None).arm_outer(), None);
-    }
-
-    #[test]
-    fn a_wildcard_has_no_arm_outer() {
-        let pattern = PatternFixture::pattern(PatternKind::Wildcard);
-        assert_eq!(pattern.arm_outer(), None);
-    }
-
-    #[test]
-    fn a_variant_pattern_holds_its_nested_patterns() {
-        let mut fixture = PatternFixture::new();
-        let variant = fixture.binding();
-        let held = fixture.held();
-        let pattern = PatternFixture::pattern(PatternKind::Variant(variant, held));
-        assert_eq!(pattern.nested().count(), 1);
-    }
-
-    #[test]
-    fn a_struct_pattern_holds_its_nested_patterns() {
-        let mut fixture = PatternFixture::new();
-        let shape = fixture.binding();
-        let held = fixture.held();
-        let pattern = PatternFixture::pattern(PatternKind::Struct(shape, held));
-        assert_eq!(pattern.nested().count(), 1);
-    }
-
-    #[test]
-    fn a_short_variant_pattern_holds_its_nested_patterns() {
-        let mut fixture = PatternFixture::new();
-        let arguments = fixture.held();
-        let pattern = PatternFixture::pattern(PatternKind::ShortVariant {
-            name: "name".into(),
-            candidates: Vec::new(),
-            arguments,
-        });
-        assert_eq!(pattern.nested().count(), 1);
-    }
-
-    #[test]
-    fn a_labeled_part_holds_its_pattern() {
-        let mut fixture = PatternFixture::new();
-        let shape = fixture.binding();
-        let inner = fixture.bare_name(None);
-        let label = PatternFixture::label();
-        let parts = vec![PatternPart::Labeled(label, Some(inner))];
-        let pattern =
-            PatternFixture::pattern(PatternKind::Struct(shape, PatternArguments { parts }));
-        assert_eq!(pattern.nested().count(), 1);
-    }
-
-    #[test]
-    fn a_label_without_a_pattern_holds_nothing() {
-        let parts = vec![PatternPart::Labeled(PatternFixture::label(), None)];
-        assert_eq!(PatternArguments { parts }.patterns().count(), 0);
-    }
-
-    #[test]
-    fn a_wildcard_holds_no_nested_patterns() {
-        let wildcard = PatternFixture::pattern(PatternKind::Wildcard);
-        assert_eq!(wildcard.nested().count(), 0);
     }
 }

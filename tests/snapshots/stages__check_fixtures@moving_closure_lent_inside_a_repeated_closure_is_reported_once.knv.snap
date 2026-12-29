@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/moving_closure_lent_inside_a_repeated_closure_is_reported_once.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+ --> check/moving_closure_lent_inside_a_repeated_closure_is_reported_once.knv:9:31
+  |
+9 |     (println (call2 (fn () (v take))))))
+  |                               ^^^^ `items` moves here
+  |
+  = help: clone `items`, or borrow it with `(ref items)`
+  = note: run `knave doc L0509` for an explanation

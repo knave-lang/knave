@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_argument_settled_by_a_read.knv
+---
+2
+5
+2
+5
+4
+8

@@ -1,4 +1,5 @@
 use super::builtin_fixture::BuiltinFixture;
+use super::known_sources::KnownSources;
 use super::leading_lines::DistinctLeadingLines;
 use super::lists::ListOperations;
 use super::strings::StringOperations;
@@ -6,16 +7,10 @@ use super::text::TextOperations;
 use super::warning::WarnCall;
 use crate::diagnostic::Diagnostic;
 use crate::interpret::arguments::Arguments;
-use crate::interpret::{CodeList, StepBudget, Value, Warnings};
+use crate::interpret::{CodeList, StepBudget, Value};
 use crate::reader::{Form, FormKind, Symbol};
 
 struct WorkFixture;
-
-struct IgnoredWarnings;
-
-impl Warnings for IgnoredWarnings {
-    fn report_warning(&mut self, _warning: Diagnostic) {}
-}
 
 impl WorkFixture {
     const MOST_WORK: u64 = 4_096;
@@ -37,7 +32,7 @@ impl WorkFixture {
     fn read_list(count: usize) -> Value {
         let leaf = Form::new(FormKind::Symbol(Symbol::new("s")), BuiltinFixture::span());
         Value::Form(Form::new(
-            FormKind::List(vec![leaf; count]),
+            FormKind::List(vec![leaf; count].into()),
             BuiltinFixture::span(),
         ))
     }
@@ -302,7 +297,7 @@ fn closest_name_charges_the_product_of_the_name_and_candidate_bytes() {
 fn distinct_leading_lines_charges_each_text() {
     let text = WorkFixture::string(&format!("{}\nx", WorkFixture::SIXTEEN_BYTES));
     let forms = Value::Form(Form::new(
-        FormKind::List(vec![text.as_form().cloned().expect("a form")]),
+        FormKind::List(vec![text.as_form().cloned().expect("a form")].into()),
         BuiltinFixture::span(),
     ));
     let work = WorkFixture::work(&[forms], |arguments| {
@@ -406,7 +401,9 @@ fn warn_charges_a_built_description_once() {
         arguments.list_forms(2).map(|_| Value::Unit)
     });
     let warning = WorkFixture::work(&values, |arguments| {
-        WarnCall::new(arguments).report(&mut IgnoredWarnings)
+        WarnCall::new(arguments)
+            .warning(&KnownSources::default())
+            .map(|_| Value::Unit)
     });
     assert_eq!(warning, reading);
 }

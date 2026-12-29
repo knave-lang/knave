@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/written_parameter_of_a_cycle_keeps_its_kind.knv
+---
+error[L0509]: this closure is `FnOnce`, but the parameter accepts `FnMut`
+ --> check/written_parameter_of_a_cycle_keeps_its_kind.knv:7:29
+  |
+7 |     (run-second (- count 1) action)))
+  |                             ^^^^^^ this closure is stronger than the parameter accepts
+  |
+  = help: clone the closure's captures, or borrow them instead
+  = note: run `knave doc L0509` for an explanation

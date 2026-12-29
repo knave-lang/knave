@@ -1,6 +1,7 @@
-(use code concat empty? len list number-add number-lt
-          prepend rest string symbol?)
+(use code concat empty? fail len list number-add number-lt
+          prepend rest string symbol? value-eq)
 
+(use prelude/foreign foreign-names)
 (use prelude/macros defmacro defrule document module)
 (use prelude/definers deftrait)
 (use prelude/syntax let)
@@ -57,14 +58,16 @@
             (list (quote where)
                   (list (prepend (quote key) bounds)
                         (quote value))
-                  (list name (quote key) (quote value))))
+                  (list name (quote key) (quote value)))
+            (list (quote native) name))
       (let (count (len pairs))
         (prepend (list (quote rust)
                        (string "{{ let mut map = " rust-path
                                "::new(); "
                                (map-inserts 0 count)
                                "map }}")
-                       (map-type name bounds count))
+                       (map-type name bounds count)
+                       (list (quote native) name))
                  pairs)))))
 
 (defmacro sorted-map (pairs ...)
@@ -105,20 +108,30 @@
   (rust "{0}.into_iter().collect::<std::collections::BTreeMap<_, _>>()"
     (where ((key ord) (value))
       (fn ((vec (pair key value)))
-        (sorted-map key value)))))
+        (sorted-map key value)))
+    (native into-sorted-map)))
 
 (def into-hash-map
   (rust "{0}.into_iter().collect::<std::collections::HashMap<_, _>>()"
     (where ((key hash eq) (value))
       (fn ((vec (pair key value)))
-        (hash-map key value)))))
+        (hash-map key value)))
+    (native into-hash-map)))
 
 (def get
   (macro (form)
     (if (symbol? form)
       (quote slice-get)
-      (concat (list (quote map-at) (quote get))
-              (rest form)))))
+      (if (value-eq (len form) 3)
+        (concat (list (quote map-at) (quote get))
+                (rest form))
+        (get-shape-error form)))))
+
+(def get-shape-error
+  (fn (form)
+    (fail "this use of `get` does not match its shape"
+      form "write it as `(get collection key)`"
+      (quote (:code unmatched-shape)))))
 
 (document (get collection key)
   "Reads a slice by index or a map by key.
@@ -133,10 +146,11 @@
   => none")
 
 (def slice-get
-  (rust "{0}.get({index? 1})"
+  (rust "{&0}.get({index? 1})"
     (where (a)
       (fn ((ref (slice a)) int)
-        (option (ref a))))))
+        (option (ref a))))
+    (native slice-get)))
 
 (defrule keys ((m) (map-at keys m)))
 
@@ -168,6 +182,10 @@
 
   (-> (sorted-map \"pear\" 3 \"fig\" 1) vals (reduce 0 +))
   => 4")
+
+(foreign-names vals
+  "read the values of a map"
+  :rust (values))
 
 (document (into-sorted-map pairs)
   "Builds a [sorted-map] from a vector of pairs.

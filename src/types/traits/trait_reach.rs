@@ -19,7 +19,7 @@ pub struct TraitReach<'p> {
 impl<'p> TraitReach<'p> {
     pub fn of<'r>(
         modules: &'p [CoreModule],
-        maps: PreludeMaps,
+        maps: &PreludeMaps,
         definitions: impl Iterator<Item = &'r References>,
     ) -> ReachedTraits {
         let mut reach = Self::new(modules, maps);
@@ -37,7 +37,7 @@ impl<'p> TraitReach<'p> {
         ReachedTraits::new(reach.reached)
     }
 
-    fn new(modules: &'p [CoreModule], maps: PreludeMaps) -> Self {
+    fn new(modules: &'p [CoreModule], maps: &PreludeMaps) -> Self {
         let declarations: FxHashMap<BindingId, &RustTraitDeclaration> = modules
             .iter()
             .flat_map(|module| &module.items)
@@ -148,10 +148,10 @@ mod tests {
     use crate::core::{
         AssociatedValue, BindingArena, BindingId, BindingInfo, BindingKind, CoreModule, Expr,
         ExprKind, FieldLabel, FieldSpelling, ImplAssociatedType, ImplementorRows, Item, ItemKind,
-        Leaf, ModuleId, ModulePath, ParsedTemplate, PrimitiveType, PrintFormat, References,
-        RustDrop, RustTraitAssociatedType, RustTraitDeclaration, RustTraitImplementor,
+        Leaf, ModuleId, ModulePath, ParameterMarks, ParsedTemplate, PrimitiveType, PrintFormat,
+        References, RustDrop, RustTraitAssociatedType, RustTraitDeclaration, RustTraitImplementor,
         RustTypeDeclaration, TraitMethod, TraitRelations, TypeBinder, TypeBound, TypeExpr,
-        TypeExprKind, VariantDeclaration, VariantPayload,
+        TypeExprKind, VariantDeclaration, VariantPayload, WritingModule,
     };
     use crate::source::{SourceId, Span};
     use crate::types::TypedSource;
@@ -372,7 +372,11 @@ mod tests {
         }
 
         fn core_module(index: usize, path: &str, items: &[Item]) -> CoreModule {
-            let mut module = CoreModule::new(ModuleId::new(index), ModulePath::new(path), None);
+            let mut module = CoreModule::new(
+                ModuleId::new(index),
+                ModulePath::new(path),
+                SourceId::default(),
+            );
             module.items = items.to_vec();
             module
         }
@@ -390,7 +394,7 @@ mod tests {
                 .iter()
                 .map(|call| References::of(call, &self.bindings))
                 .collect();
-            TraitReach::of(&modules, PreludeMaps::default(), references.iter())
+            TraitReach::of(&modules, &PreludeMaps::default(), references.iter())
         }
     }
 
@@ -458,6 +462,7 @@ mod tests {
                 name: "field".into(),
                 span: Self::span(),
                 spelling: FieldSpelling::Bare,
+                written_in: WritingModule::default(),
             }
         }
 
@@ -591,7 +596,7 @@ mod tests {
             ItemKind::RustType(RustTypeDeclaration {
                 binding: traits.binding("kept"),
                 binders: Vec::new(),
-                unsized_parameters: Vec::new(),
+                marks: ParameterMarks::default(),
                 template: DeclaredTraits::template(),
                 clauses: vec![clause],
                 format: PrintFormat::Display,

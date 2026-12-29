@@ -1,0 +1,379 @@
+(defstruct car
+  :make (ref str)
+  :year int)
+
+(defstruct tally
+  :turns int)
+
+(deftrait counting
+  (counted!
+    (fn ((mut self) (ref str) int)
+      (ref str))))
+
+(impl counting tally
+  (counted! (self s k)
+    (set! (:turns self) (+ (:turns self) k))
+    s))
+
+(def measured
+  (rust "{0}.len() as i64"
+    (fn ((ref str)) int)))
+
+(defn called-once ()
+  (local n 0)
+  (local f
+    (fn ((s (ref str))) (set! n (+ n 1)) s))
+  (println (f (as-str (str "tt"))))
+  (println n))
+
+(defn called-again-with-a-local ()
+  (local n 0)
+  (local own (str "own"))
+  (local f
+    (fn ((s (ref str))) (set! n (+ n 1)) s))
+  (println (f (f (as-str own))))
+  (println n))
+
+(defn called-again-without-a-change ()
+  (local f
+    (fn ((s (ref str))) (println "seen") s))
+  (println (f (f (as-str (str "tt"))))))
+
+(defn show-one (g) (println (g "x")))
+
+(defn called-again-after-a-function-takes-it ()
+  (local f (fn ((s (ref str))) s))
+  (show-one f)
+  (println (f (f (as-str (str "tt"))))))
+
+(defn called-once-after-a-closure-borrows-it ()
+  (local f (fn ((s (ref str))) s))
+  (local show (fn (g) (println (g "x"))))
+  (show f)
+  (println (f (as-str (str "tt")))))
+
+(defn called-again-with-a-local-after-a-closure-borrows-it ()
+  (local own (str "own"))
+  (local f (fn ((s (ref str))) s))
+  (local show (fn (g) (println (g "x"))))
+  (show f)
+  (println (f (f (as-str own)))))
+
+(defn measured-in-a-later-argument ()
+  (local n 0)
+  (local g
+    (fn ((s (ref str)) (k int))
+      (set! n (+ n k))
+      s))
+  (println (g "z" (len (g (as-str (str "tt")) 1))))
+  (println n))
+
+(defn given-again-from-a-local ()
+  (local n 0)
+  (local f
+    (fn ((s (ref str))) (set! n (+ n 1)) s))
+  (local kept (f (as-str (str "tt"))))
+  (println (f (f kept)))
+  (println n))
+
+(defn passed-to-a-method ()
+  (local kept (->tally 1))
+  (local same (fn ((s (ref str))) s))
+  (println (counted! kept
+                     (same (as-str (str "tt")))
+                     (:turns kept)))
+  (println (:turns kept)))
+
+(defn kept-from-a-block ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (do
+      (println "in")
+      (same (as-str (str "tt")))))
+  (println kept))
+
+(defn kept-from-a-branch ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (if (> turns 1)
+      (same (as-str (str "tt")))
+      "none"))
+  (println kept))
+
+(defn kept-from-an-arm ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (match turns
+      (1 "one")
+      (_ (same (as-str (str "tt"))))))
+  (println kept))
+
+(defn kept-in-a-value ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (->car (if (> turns 1)
+             (same (as-str (str "tt")))
+             "none")
+           turns))
+  (println (:make kept)))
+
+(defn matched-by-its-parts ()
+  (local same (fn ((s (ref str))) s))
+  (println (match (some (same (as-str (str "tt"))))
+             ((some s) s)
+             (none "none"))))
+
+(defn kept-from-a-matched-block ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (match (do
+             (println "in")
+             (some (same (as-str (str "tt")))))
+      ((some s) s)
+      (none "none")))
+  (println kept))
+
+(defn kept-from-an-argument ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (same (if (> turns 1)
+            (same (as-str (str "tt")))
+            "none")))
+  (println kept))
+
+(defn kept-from-the-end-of-a-block ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (do
+      (println "in")
+      (if (> turns 1)
+        (same (as-str (str "tt")))
+        "none")))
+  (println kept))
+
+(defn kept-from-an-argument-of-a-call ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local measured
+    (fn ((s (ref str)) (t (ref str)))
+      (println t)
+      s))
+  (local kept
+    (measured "a"
+              (measured (if (> turns 1)
+                          "none"
+                          (same (as-str (str "tt"))))
+                        "b")))
+  (println kept))
+
+(defn borrowed-from-a-local-outside-an-arm ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local own (str "own"))
+  (println (match turns
+             (1 "one")
+             (_ (same (as-str own))))))
+
+(defn kept-by-a-let ()
+  (local same (fn ((s (ref str))) s))
+  (println (let (z (same (as-str (str "tt"))))
+             (len z))))
+
+(defn read-from-an-iterator ()
+  (local same (fn ((s (ref str))) s))
+  (println (count (chars (same (as-str (str "tt"))))))
+  (println (len (collect (chars (same (as-str (str "tt"))))))))
+
+(defn given-to-each-turn ()
+  (local same (fn ((s (ref str))) s))
+  (for-each (chars (same (as-str (str "tt"))))
+    (fn (letter) (println letter))))
+
+(defn passed-to-a-template-without-a-block ()
+  (local same (fn ((s (ref str))) s))
+  (println (measured (same (as-str (str "tt"))))))
+
+(defn stored-in-a-vec ()
+  (local same (fn ((s (ref str))) s))
+  (println (len (vec (same (as-str (str "tt"))) "b"))))
+
+(defn kept-from-an-arm-that-binds-a-borrow ()
+  (local same (fn ((s (ref str))) s))
+  (local own (str "own"))
+  (local kept
+    (match (some (as-str own))
+      ((some view) (same view))
+      (none "none")))
+  (println kept))
+
+(defn kept-from-a-block-that-binds-a-borrow ()
+  (local same (fn ((s (ref str))) s))
+  (local own (str "own"))
+  (local kept
+    (do
+      (local view (as-str own))
+      (println "in")
+      (same view)))
+  (println kept))
+
+(defn read-by-a-push ()
+  (local same (fn ((s (ref str))) s))
+  (local sizes (vec 1))
+  (push! sizes
+         (len (same (as-str (str "tt")))))
+  (println (len sizes) (at sizes 1)))
+
+(defn pushed-from-a-local ()
+  (local same (fn ((s (ref str))) s))
+  (local own (str "own"))
+  (local shown (vec "a"))
+  (push! shown (same (as-str own)))
+  (println (at shown 1)))
+
+(defn passed-through-a-parameter ((pass (fn-mut ((ref str) int) (ref str))))
+  (local same (fn ((s (ref str))) s))
+  (println (same (pass (same (as-str (str "tt"))) 1))))
+
+(type checked
+  (fn ((ref str))
+    (result (ref str) io-error)))
+
+(defn checked (text) (ok text))
+
+(defn view ((s (ref str))) s)
+
+(defn called-outside-tail-position ((s (ref str)) (n int))
+  (local same (fn ((s (ref str))) s))
+  (if (> n 0)
+    (+ 0
+       (called-outside-tail-position (same (as-str (str "tt")))
+                                     (- n 1)))
+    (len s)))
+
+(defn measured-for-the-next-self-call ((size int) (n int))
+  (local same (fn ((s (ref str))) s))
+  (if (> n 0)
+    (measured-for-the-next-self-call (len (same (as-str (str "tt"))))
+                                     (- n 1))
+    size))
+
+(defn passed-on-to-the-next-self-call ((s (ref str)) (n int))
+  (local same (fn ((s (ref str))) s))
+  (if (> n 0)
+    (passed-on-to-the-next-self-call (same s) (- n 1))
+    (len (same (as-str (str s "tt"))))))
+
+(defn read-out-of-a-vec ()
+  (local same (fn ((s (ref str))) s))
+  (println (deref (at (vec (same (as-str (str "tt"))) "k")
+                      0))))
+
+(defn copied-out-of-a-vec-with-a-local ()
+  (local same (fn ((s (ref str))) s))
+  (local own (str "own"))
+  (local kept
+    (deref (at (vec (same (as-str own)) "k") 0)))
+  (println kept))
+
+(defn measured-out-of-a-vec ()
+  (local same (fn ((s (ref str))) s))
+  (local size
+    (len (deref (at (vec (same (as-str (str "tt"))) "k")
+                    0))))
+  (println size))
+
+(defn kept-as-a-place-of-a-vec ()
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (at (vec (same (as-str (str "tt"))) "k")
+        0))
+  (println kept))
+
+(defn passed-to-a-function ()
+  (local same (fn ((s (ref str))) s))
+  (println (view (same (as-str (str "tt")))))
+  (local kept
+    (view (same (as-str (str "tt")))))
+  (println kept))
+
+(defn read-from-a-field ()
+  (local same (fn ((s (ref str))) s))
+  (println (:make (->car (same (as-str (str "tt"))) 1)))
+  (local kept
+    (:make (->car (same (as-str (str "tt"))) 1)))
+  (println kept))
+
+(defn read-through-a-borrow ()
+  (local same (fn ((s (ref str))) s))
+  (println (deref (ref (same (as-str (str "tt")))))))
+
+(type kept-from-a-try
+  (fn () (result int io-error)))
+
+(defn kept-from-a-try ()
+  (local same (fn ((s (ref str))) s))
+  (println (try (checked (same (as-str (str "tt"))))))
+  (local kept
+    (try (checked (same (as-str (str "tt"))))))
+  (ok (len kept)))
+
+(defn copied-in-a-kept-branch-with-a-local ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local own (str "own"))
+  (local kept
+    (if (> turns 1)
+      (deref (at (vec (same (as-str own)) "k") 0))
+      "none"))
+  (println kept))
+
+(defn kept-from-a-branch-of-an-arm ((turns int))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (match turns
+      (1 "one")
+      (_ (if (> turns 1)
+           (view (same (as-str (str "tt"))))
+           "none"))))
+  (println kept))
+
+(defn main ()
+  (called-once)
+  (called-again-with-a-local)
+  (called-again-without-a-change)
+  (called-again-after-a-function-takes-it)
+  (called-once-after-a-closure-borrows-it)
+  (called-again-with-a-local-after-a-closure-borrows-it)
+  (measured-in-a-later-argument)
+  (given-again-from-a-local)
+  (passed-to-a-method)
+  (kept-from-a-block)
+  (kept-from-a-branch 2)
+  (kept-from-an-arm 2)
+  (kept-in-a-value 2)
+  (matched-by-its-parts)
+  (kept-from-a-matched-block)
+  (kept-from-an-argument 2)
+  (kept-from-the-end-of-a-block 2)
+  (kept-from-an-argument-of-a-call 1)
+  (borrowed-from-a-local-outside-an-arm 2)
+  (kept-by-a-let)
+  (read-from-an-iterator)
+  (given-to-each-turn)
+  (passed-to-a-template-without-a-block)
+  (stored-in-a-vec)
+  (kept-from-an-arm-that-binds-a-borrow)
+  (kept-from-a-block-that-binds-a-borrow)
+  (read-by-a-push)
+  (pushed-from-a-local)
+  (passed-through-a-parameter (fn (s _) s))
+  (println (called-outside-tail-position "abc" 2))
+  (println (measured-for-the-next-self-call 1 2))
+  (println (passed-on-to-the-next-self-call "abc" 2))
+  (read-out-of-a-vec)
+  (copied-out-of-a-vec-with-a-local)
+  (measured-out-of-a-vec)
+  (kept-as-a-place-of-a-vec)
+  (passed-to-a-function)
+  (read-from-a-field)
+  (read-through-a-borrow)
+  (copied-in-a-kept-branch-with-a-local 2)
+  (kept-from-a-branch-of-an-arm 2)
+  (println (ok? (kept-from-a-try))))

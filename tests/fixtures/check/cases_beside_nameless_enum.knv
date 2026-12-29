@@ -1,3 +1,5 @@
+(use kernel enum)
+
 (defmacro after-a-nameless-enum (name)
   (template (do
               (enum)

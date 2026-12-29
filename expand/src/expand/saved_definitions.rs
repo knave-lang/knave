@@ -1,6 +1,12 @@
+mod definition_values;
+mod exported_definitions;
+
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
+
+pub use definition_values::DefinitionValues;
+pub use exported_definitions::ExportedDefinitions;
 
 use super::emptied_modules::{EmptiedModuleSaver, EmptiedModules};
 use super::load_order::LoadOrder;
@@ -142,14 +148,6 @@ impl PendingDefinitions {
             restored: FxHashSet::default(),
             checked_roots: Vec::new(),
         }
-    }
-
-    pub fn value_of(&self, modules: &[CoreModule], binding: BindingId) -> Option<Rc<Expr>> {
-        let mut definitions = modules.iter().flat_map(CoreModule::definitions);
-        definitions
-            .find(|(defined, _)| *defined == binding)
-            .map(|(_, value)| Rc::clone(value))
-            .or_else(|| self.saved.value_of(binding))
     }
 
     pub fn saved_bindings(&self) -> impl Iterator<Item = BindingId> + '_ {
@@ -356,6 +354,7 @@ mod tests {
 
     impl BuiltModule {
         const TRAIT_AND_IMPL: &str = "
+            (use kernel trait)
             (trait named
               (name (fn ((ref self)) i64) (self) 1)
               (rank (fn ((ref self)) i64)))
@@ -485,8 +484,8 @@ mod tests {
         fn encoded_macro_helpers(program: &Program) -> Vec<BindingId> {
             program
                 .compile_time_roots
-                .ran()
-                .filter(|helper| !program.bindings.is_decoded(*helper))
+                .ran_where(|helper| !program.bindings.is_decoded(helper))
+                .into_iter()
                 .collect()
         }
 
@@ -664,7 +663,7 @@ mod tests {
     fn a_program_helper_is_not_a_prelude_macro_helper() {
         let program = LoadedProgram::expand(LoadedProgram::MACRO_WITH_HELPER);
         let helper = LoadedProgram::defined_binding(&program, "helper");
-        assert!(program.compile_time_roots.ran().any(|ran| ran == helper));
+        assert!(program.compile_time_roots.contains(helper));
         assert!(!program.prelude_macro_helpers().contains(&helper));
     }
 

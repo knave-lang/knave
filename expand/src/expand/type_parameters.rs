@@ -41,11 +41,11 @@ impl Expander<'_> {
 
     pub(super) fn lower_parameters(
         &mut self,
-        where_items: &[Form],
+        binders: &Form,
+        body: Vec<Form>,
         malformed: impl Fn() -> Diagnostic,
     ) -> Result<Parameterized, Diagnostic> {
-        let binders = where_items[1].as_list().ok_or_else(&malformed)?.to_vec();
-        let body = where_items[2..].to_vec();
+        let binders = binders.as_list().ok_or_else(&malformed)?.to_vec();
         self.lower_parameterized(binders, body)
     }
 

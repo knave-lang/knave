@@ -1,0 +1,89 @@
+(deftrait steps
+  (left (fn ((ref self)) int))
+
+  (after
+    (fn ((ref self) int) (fn () int)))
+
+  (ending (fn ((ref self)) (fn () int))
+    (let (count (left self))
+      (if (< count 9)
+        (fn () count)
+        (ending self)))))
+
+(defstruct walk
+  :start int)
+
+(defstruct (held a)
+  :item a)
+
+(impl steps walk
+  (left (self) (:start self))
+
+  (after (self n)
+    (if (= n 0)
+      (fn () n)
+      (after self (- n 1)))))
+
+(impl steps (held a)
+  (left (self) 8)
+
+  (after (self n)
+    (match n
+      (0 (fn () n))
+      (_ (after self (- n 1))))))
+
+(defn next () 4)
+
+(defn down (n)
+  (if (= n 0) (fn () n) (down (- n 1))))
+
+(defn down-by-match (n)
+  (match n
+    (0 (fn () n))
+    (_ (down-by-match (- n 1)))))
+
+(defn down-first (n)
+  (if (> n 0)
+    (down-first (- n 1))
+    (fn () n)))
+
+(defn down-before-more (n)
+  (let (reached (if (= n 0)
+                  (fn () (+ n 7))
+                  (down-before-more (- n 1))))
+    (println (reached))
+    reached))
+
+(defn down-in-an-option (n)
+  (if (= n 0)
+    (some (fn () n))
+    (down-in-an-option (- n 1))))
+
+(defn down-to-a-named-function (n)
+  (if (= n 0)
+    next
+    (down-to-a-named-function (- n 1))))
+
+(defn give-back (n (f (fn (int) int)))
+  (if (= n 0) f (give-back (- n 1) f)))
+
+(defn keep (item n)
+  (if (= n 0)
+    (fn () item)
+    (keep item (- n 1))))
+
+(defn main ()
+  (println ((down 3)))
+  (println ((down-by-match 3)))
+  (println ((down-first 3)))
+  (println ((down-before-more 1)))
+  (match (down-in-an-option 3)
+    ((some last) (println (last)))
+    (none (println "none")))
+  (println ((down-to-a-named-function 3)))
+  (println ((give-back 3 (fn (x) (* x 2))) 5))
+  (println ((keep "kept" 3)))
+  (println ((keep 12 3)))
+  (println ((after (->walk 1) 3)))
+  (println ((after (->held 1) 3)))
+  (println ((ending (->walk 6)))))

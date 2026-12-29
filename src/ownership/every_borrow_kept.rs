@@ -8,7 +8,7 @@ impl KeptBorrows for EveryBorrowKept {
         true
     }
 
-    fn layers_coerced_away(&self, _read: &TypedExpr) -> usize {
-        0
+    fn result_before_coercion<'e>(&self, callee: &'e TypedExpr) -> Option<&'e Type> {
+        callee.ty.function_result()
     }
 }

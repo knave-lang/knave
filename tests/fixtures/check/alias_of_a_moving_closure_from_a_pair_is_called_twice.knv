@@ -1,0 +1,9 @@
+(defn take ((x string)) x)
+
+(defn main ()
+  (local s (str "a"))
+  (let (held (pair (fn () (take s)) 1)
+        action (first held)
+        again action)
+    (println (again))
+    (println (again))))

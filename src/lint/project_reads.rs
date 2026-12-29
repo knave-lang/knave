@@ -55,20 +55,18 @@ impl<'f, 'r> ProjectReads<'f, 'r> {
             ProgramFacts {
                 names: &names,
                 bindings: &program.bindings,
-                origins: program.call_origins.as_ref(),
+                origins: program.macro_calls.origins.as_ref(),
                 sources: self.sources,
             },
         );
         for module in program.project_modules() {
-            if let Some(span) = module.first_form() {
-                let read = ReadModule {
-                    program,
-                    module,
-                    span,
-                };
-                self.add_module(&read, &mut host)
-                    .map_err(|failure| self.rules.failure(failure, self.sources))?;
-            }
+            let read = ReadModule {
+                program,
+                module,
+                span: module.first_form_or_file_start(),
+            };
+            self.add_module(&read, &mut host)
+                .map_err(|failure| self.rules.failure(failure, self.sources))?;
         }
         self.add_unseen_uses(program);
         Ok(())
@@ -191,7 +189,7 @@ impl ReadModule<'_> {
     fn introduced_definitions(&self) -> impl Iterator<Item = BindingId> {
         let bindings = &self.program.bindings;
         self.definitions()
-            .filter(|binding| bindings.origin(*binding).is_introduced())
+            .filter(|binding| bindings.origins().of(*binding).is_introduced())
     }
 
     fn exports(&self) -> impl Iterator<Item = BindingId> {

@@ -11,5 +11,6 @@ pub(in crate::types) trait GlobalReferences {
         name: &str,
         span: Span,
     ) -> Option<Diagnostic>;
+    fn referenced_global(&mut self, binding: BindingId, span: Span) -> BindingId;
     fn global_type(&mut self, binding: BindingId) -> Type;
 }

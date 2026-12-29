@@ -1,8 +1,6 @@
 use super::constant_values::ConstantValues;
-use crate::types::{
-    ConstantAnswers, ConstantDefinitions, ProgramDefinitions, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
-};
+use crate::types::constants::{ConstantAnswers, ConstantDefinitions};
+use crate::types::{ProgramDefinitions, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub(super) struct PromotedDefinitions<'p> {
@@ -21,7 +19,7 @@ impl<'p> PromotedDefinitions<'p> {
     }
 
     pub fn names_an_inlined_template(&self, value: &TypedExpr) -> bool {
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = value.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = value.kind else {
             return false;
         };
         self.values

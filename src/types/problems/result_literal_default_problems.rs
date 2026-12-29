@@ -1,4 +1,4 @@
-use crate::types::result_literal_default::ResultLiteralDefault;
+use crate::types::literal_defaults::ResultLiteralDefault;
 
 pub struct ResultLiteralDefaultProblems;
 
@@ -15,8 +15,7 @@ impl ResultLiteralDefaultProblems {
     pub fn help(default: &ResultLiteralDefault) -> String {
         let function = &default.function;
         format!(
-            "give `{function}` one result type with a `type` signature, such as `(type {function} {})`, and use that type at every call",
-            default.signature
+            "give `{function}` one result type with a `type` signature, and use that type at every call"
         )
     }
 

@@ -1,0 +1,22 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/unused_value_in_macro_code.knv
+---
+warning[L0806]: parameter `form` is never read
+ --> lint/unused_value_in_macro_code.knv:5:8
+  |
+5 |   (fn (form) (quote unused) (quote 4)))
+  |        ^^^^ this parameter is never read
+  |
+  = help: if the parameter must stay, name it `_form`
+  = note: run `knave doc L0806` for an explanation
+
+warning[L0818]: this value is never used
+ --> lint/unused_value_in_macro_code.knv:5:14
+  |
+5 |   (fn (form) (quote unused) (quote 4)))
+  |              ^^^^^^^^^^^^^^ computed here and dropped
+  |
+  = help: remove it, or use it in the form that needs it
+  = note: run `knave doc L0818` for an explanation

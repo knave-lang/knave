@@ -1,0 +1,15 @@
+(defstruct (held a)
+  :item a
+  :size int)
+
+(defn main ()
+  (let (year 2019
+        next (some (->held (fn () (+ year 1)) 1))
+        last (some (->held (fn () (- year 1)) 1)))
+    (match (ref next)
+      ((some later)
+       (match (ref last)
+         ((some earlier)
+          (println (:size (if (> year 2000) later earlier))))
+         (none (println 0))))
+      (none (println 0)))))

@@ -6,3 +6,4 @@ input_file: tests/fixtures/agree/written_mut_beside_a_borrow_of_it.knv
 Checker: accepted
 CheckerWithoutOwnership: accepted
 CompiledDebug: ran: Code(0), stdout "2\n", stderr ""
+NeedlessTypeProbe: unsupported: check refuses the program with every signature declared

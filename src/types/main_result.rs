@@ -1,10 +1,9 @@
 use super::display::TypeDisplay;
-use super::pasted_type::PastedType;
 use super::problems::TypeProblems;
 use rustc_hash::FxHashMap;
 
+use super::pasted_type::SuggestedType;
 use super::ty::{GenericId, Type, TypeVar};
-use super::type_paster::TypePaster;
 use super::typed::{
     TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLambda,
     TypedProgram,
@@ -51,7 +50,7 @@ impl<'a> MainResult<'a> {
         let Type::Function(_, _, result) = &definition.value.ty else {
             return None;
         };
-        if self.is_admissible(definition, result) {
+        if self.is_admissible(result) {
             return (!result.is_concrete()).then(|| {
                 TypeProblems::cannot_infer_value(
                     &self.shown_open(result),
@@ -65,14 +64,14 @@ impl<'a> MainResult<'a> {
         ))
     }
 
-    fn is_admissible(&self, definition: &TypedDefinition, result: &Type) -> bool {
+    fn is_admissible(&self, result: &Type) -> bool {
         *result == Type::unit()
             || (self.program.declarations.types().enums())
-                .result_error(&definition.value.ty)
+                .result_error(result)
                 .is_some()
     }
 
-    fn shown_open(&self, result: &Type) -> PastedType {
+    fn shown_open(&self, result: &Type) -> SuggestedType {
         let unknown = Type::Var(TypeVar::new(0));
         let unknowns: FxHashMap<GenericId, Type> = self
             .program
@@ -80,7 +79,7 @@ impl<'a> MainResult<'a> {
             .keys()
             .map(|generic| (*generic, unknown.clone()))
             .collect();
-        TypePaster::paste(&self.display(), &result.substitute(&unknowns))
+        SuggestedType::of(&self.display(), &result.substitute(&unknowns))
     }
 
     fn display(&self) -> TypeDisplay<'a> {

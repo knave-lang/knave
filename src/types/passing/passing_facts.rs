@@ -1,7 +1,7 @@
 use super::passing_tables::PassingTables;
 use crate::core::{Keyword, PrimitiveType};
 use crate::types::ty::{Type, TypeVar};
-use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::types::unifier::Unifier;
 
 pub(in crate::types) struct PassingFacts<'a> {
@@ -59,7 +59,7 @@ impl<'a> PassingFacts<'a> {
         let TypedExprKind::Call(callee, arguments) = &value.kind else {
             return None;
         };
-        let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = callee.kind else {
             return None;
         };
         let label = self.tables.collected.single_field_readers.get(&binding)?;
@@ -80,17 +80,8 @@ impl<'a> PassingFacts<'a> {
     }
 
     fn local_place(&self, value: &TypedExpr) -> Option<String> {
-        match &value.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                Some(self.tables.bindings.get(*binding).name().to_string())
-            }
-            TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => Some(format!(
-                "(field {} {})",
-                self.local_place(owner)?,
-                label.name
-            )),
-            _ => None,
-        }
+        let place = value.field_place()?;
+        Some(place.written(self.tables.bindings))
     }
 }
 

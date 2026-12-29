@@ -1,0 +1,20 @@
+(defstruct cat
+  :age int
+  :name string)
+
+(defstruct drone
+  :age u8
+  :name string)
+
+(defstruct home
+  :pet cat)
+
+(defn older (x)
+  (println (:age x))
+  x)
+
+(defn main ()
+  (older (->drone 1 (str "scout")))
+  (local house
+    (->home (->cat 1 (str "tom"))))
+  (println (:age (:pet (update house :pet older)))))

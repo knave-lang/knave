@@ -1,0 +1,16 @@
+(defstruct (duo a b)
+  :x a
+  :y b)
+
+(defstruct pair
+  :x int
+  :y int)
+
+(defn same (d) (= (:x d) (:y d)))
+
+(defn both (v) (same (->duo v v)))
+
+(defn main ()
+  (println (both 1))
+  (println (both "a"))
+  (println (same (->pair 2 3))))

@@ -1,0 +1,76 @@
+(deftrait duplicate
+  (rust "std::borrow::ToOwned")
+  (method to-owned (fn ((ref self)) self))
+  (where (a) (iterator a)))
+
+(deftrait stepping
+  (rust "std::iter::Iterator")
+  (method cycle (fn (self) self))
+  (where (a) (iterator a)))
+
+(deftrait splitter
+  (rust "crate::Splitter")
+  (method count-parts
+    (fn ((ref self)
+         (fn ((ref str)) (iterator (ref str))))
+      i64))
+  i64)
+
+(deftrait melting
+  (rust "crate::Melting")
+  (method fuse (fn (self) i64))
+  (where (a) (iterator a)))
+
+(defn to-a-method ()
+  (local own (str "a,b"))
+  (local by-comma
+    (fn ((s (ref str))) (split s ",")))
+  (println (count (the (iterator (ref str))
+                       (to-owned (ref (by-comma (as-str own))))))))
+
+(defn to-a-method-that-needs-another-trait ()
+  (local own (str "a,b"))
+  (local by-comma
+    (fn ((s (ref str))) (split s ",")))
+  (println (count (take (the (iterator (ref str))
+                             (cycle (by-comma (as-str own))))
+                        5))))
+
+(defn through-a-callback ()
+  (local own (str "a,b"))
+  (local by-comma
+    (fn ((s (ref str))) (split s ",")))
+  (println (the i64 (count-parts (the i64 1) by-comma)))
+  (println (count (by-comma (as-str own)))))
+
+(defn through-a-callback-that-calls-it ()
+  (local own (str "a,b"))
+  (local by-comma
+    (fn ((s (ref str))) (split s ",")))
+  (println (the i64
+                (count-parts (the i64 1)
+                  (fn ((s (ref str))) (by-comma s)))))
+  (println (count (by-comma (as-str own)))))
+
+(defn to-a-method-named-as-one-of-iterator ()
+  (local own (str "a,b"))
+  (local by-comma
+    (fn ((s (ref str))) (split s ",")))
+  (println (the i64 (fuse (by-comma (as-str own))))))
+
+(defn hold (value) (len (vec value)))
+
+(defn through-a-generic-callback ()
+  (local own (str "a,b"))
+  (local by-comma
+    (fn ((s (ref str))) (split s ",")))
+  (println (hold (fn ((s (ref str))) (by-comma s))))
+  (println (count (by-comma (as-str own)))))
+
+(defn main ()
+  (to-a-method)
+  (to-a-method-that-needs-another-trait)
+  (through-a-callback)
+  (through-a-callback-that-calls-it)
+  (to-a-method-named-as-one-of-iterator)
+  (through-a-generic-callback))

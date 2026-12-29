@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_recursive.knv
+---
+1
+old
+b 2
+a new

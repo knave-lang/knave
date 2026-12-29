@@ -54,4 +54,9 @@ mod tests {
         let right = FirstPositions::of([2, 5]);
         assert_eq!(left.union(right), FirstPositions::of([1, 2, 5]));
     }
+
+    #[test]
+    fn a_position_given_twice_is_kept() {
+        assert_eq!(FirstPositions::of([3, 3]), FirstPositions::of([3]));
+    }
 }

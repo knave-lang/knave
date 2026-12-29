@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/type_parameters_in_where.knv
 ---
 error[L0219]: `struct` names its type parameters on its name
- --> check/type_parameters_in_where.knv:2:10
+ --> check/type_parameters_in_where.knv:4:10
   |
-2 |         (where (a b) (first a) (second b)))
+4 |         (where (a b) (first a) (second b)))
   |          ^^^^^ this `where` names them in the body
   |
   = note: run `knave doc L0219` for an explanation

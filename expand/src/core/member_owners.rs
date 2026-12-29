@@ -54,14 +54,16 @@ mod tests {
 
     #[test]
     fn a_trait_owns_its_methods() {
-        let owned = MemberOwnersFixture::owned_by("(trait sized (size (fn ((ref self)) i64)))");
+        let owned = MemberOwnersFixture::owned_by(
+            "(use kernel trait)\n(trait sized (size (fn ((ref self)) i64)))",
+        );
         assert_eq!(owned, vec![MemberOwnersFixture::pair("size", "sized")]);
     }
 
     #[test]
     fn a_rust_trait_owns_its_methods() {
         let owned = MemberOwnersFixture::owned_by(
-            "(rust-trait shown \"std::fmt::Display\" (method shown-width (fn ((ref self)) i64)) i64)",
+            "(use kernel rust-trait)\n(rust-trait shown \"std::fmt::Display\" (method shown-width (fn ((ref self)) i64)) i64)",
         );
         assert_eq!(
             owned,
@@ -72,7 +74,8 @@ mod tests {
     #[test]
     fn a_rust_trait_owns_its_associated_types() {
         let owned = MemberOwnersFixture::owned_by(
-            "(rust-trait addable \"std::ops::Add\"
+            "(use kernel rust-trait)
+              (rust-trait addable \"std::ops::Add\"
               (associated (output left) \"Output\")
               (where () (with i64 i64) (output i64)))",
         );

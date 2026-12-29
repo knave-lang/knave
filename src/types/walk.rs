@@ -1,12 +1,14 @@
+mod typed_match;
+
 use std::rc::Rc;
 
 use super::Type;
 use super::let_bindings::LetBindings;
-use super::parameterized::Parameterized;
 use super::passing::PassedCall;
+use super::sought_locals::SoughtLocals;
 use super::typed::{
-    LetValue, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
-    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedStructExpr,
+    LetValue, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr,
 };
 use crate::core::BindingId;
 
@@ -53,6 +55,10 @@ impl TypedExpr {
             TypedExprKind::Fn(_) => false,
             _ => self.children().into_iter().any(Self::repeats),
         }
+    }
+
+    pub fn mentions_local(&self, binding: BindingId) -> bool {
+        SoughtLocals::new(|local| local == binding).appear_in(self)
     }
 
     pub fn children(&self) -> Vec<&TypedExpr> {
@@ -147,8 +153,8 @@ impl TypedExprKind {
             | TypedExprKind::TraitObject(value, _) => vec![value],
             TypedExprKind::Struct(structure) => structure.children(),
             TypedExprKind::Variant(_, arguments, _) => arguments.iter().collect(),
-            TypedExprKind::Assoc(value, keys, item) => std::iter::once(value.as_ref())
-                .chain(keys)
+            TypedExprKind::Assoc(value, path, item) => std::iter::once(value.as_ref())
+                .chain(path.keys())
                 .chain(std::iter::once(item.as_ref()))
                 .collect(),
             _ => Vec::new(),
@@ -167,8 +173,8 @@ impl TypedExprKind {
             | TypedExprKind::TraitObject(value, _) => vec![value],
             TypedExprKind::Struct(structure) => structure.children_mut(),
             TypedExprKind::Variant(_, arguments, _) => arguments.iter_mut().collect(),
-            TypedExprKind::Assoc(value, keys, item) => std::iter::once(value.as_mut())
-                .chain(keys.iter_mut())
+            TypedExprKind::Assoc(value, path, item) => std::iter::once(value.as_mut())
+                .chain(path.keys_mut())
                 .chain(std::iter::once(item.as_mut()))
                 .collect(),
             TypedExprKind::Assign(assignment) => std::iter::once(&mut assignment.template)
@@ -228,6 +234,28 @@ impl TypedControl {
                         .iter_mut()
                         .flat_map(|arm| arm.body.expressions_mut()),
                 )
+                .collect(),
+        }
+    }
+
+    pub fn reachable_results(&self) -> Vec<&TypedExpr> {
+        match self {
+            TypedControl::Match(matched) => {
+                let arms = matched.reachable_arms();
+                arms.filter_map(|arm| arm.body.tail()).collect()
+            }
+            _ => self.results(),
+        }
+    }
+
+    pub fn results(&self) -> Vec<&TypedExpr> {
+        match self {
+            TypedControl::Block(block) => block.tail().into_iter().collect(),
+            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
+            TypedControl::Match(matched) => matched
+                .arms
+                .iter()
+                .filter_map(|arm| arm.body.tail())
                 .collect(),
         }
     }
@@ -304,38 +332,6 @@ impl TypedLambda {
             .iter_mut()
             .chain(self.body.binders_mut())
             .collect()
-    }
-}
-
-impl TypedMatch {
-    pub fn reachable_arms(&self) -> impl Iterator<Item = &TypedArm> {
-        let unreachable = &self.coverage.unreachable_positions;
-        let arms = self.arms.iter().enumerate();
-        arms.filter_map(|(position, arm)| (!unreachable.contains(&position)).then_some(arm))
-    }
-}
-
-impl TypedControl {
-    pub fn reachable_results(&self) -> Vec<&TypedExpr> {
-        match self {
-            TypedControl::Match(matched) => {
-                let arms = matched.reachable_arms();
-                arms.filter_map(|arm| arm.body.tail()).collect()
-            }
-            _ => self.results(),
-        }
-    }
-
-    pub fn results(&self) -> Vec<&TypedExpr> {
-        match self {
-            TypedControl::Block(block) => block.tail().into_iter().collect(),
-            TypedControl::If(_, then, otherwise) => vec![then, otherwise],
-            TypedControl::Match(matched) => matched
-                .arms
-                .iter()
-                .filter_map(|arm| arm.body.tail())
-                .collect(),
-        }
     }
 }
 
@@ -444,8 +440,39 @@ impl TypedBodyItem {
     }
 }
 
-impl Parameterized for TypedLambda {
-    fn parameter_bindings(&self) -> impl Iterator<Item = BindingId> + Clone + '_ {
-        self.params.iter().map(|param| param.binding)
+#[cfg(test)]
+mod tests {
+    use crate::types::typed_program_fixture::TypedProgramFixture;
+
+    struct TryFixture {
+        typed: TypedProgramFixture,
+    }
+
+    impl TryFixture {
+        const SOURCE: &str = "
+            (type next-of (fn ((option i64)) (option i64)))
+            (defn next-of (found) (some (+ (try found) 1)))
+            (type outer (fn () (option i64)))
+            (defn outer ()
+              (local (step (fn ((option i64)) (option i64)))
+                (fn (found) (some (+ (try found) 1))))
+              (step (some 1)))";
+
+        fn new() -> Self {
+            Self {
+                typed: TypedProgramFixture::new(Self::SOURCE),
+            }
+        }
+
+        fn body_contains_try(&self, function: &str) -> bool {
+            self.typed.lambda(function).body.contains_try()
+        }
+    }
+
+    #[test]
+    fn a_try_inside_a_nested_closure_leaves_the_enclosing_body_without_one() {
+        let fixture = TryFixture::new();
+        assert!(fixture.body_contains_try("next-of"));
+        assert!(!fixture.body_contains_try("outer"));
     }
 }

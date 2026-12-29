@@ -1,0 +1,3 @@
+(use hidden_qualified_links/shape square)
+
+(export square)

@@ -1,0 +1,35 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn passed (b)
+  (println (:age b))
+  (len (collect (map (iter (vec 1 2)) (fn (n) (own b))))))
+
+(defn named (b)
+  (println (:age b))
+  (local g (fn () (own b)))
+  (println (g))
+  (g))
+
+(defn aliased (b)
+  (println (:age b))
+  (local g (fn () (own b)))
+  (local h g)
+  (println (h))
+  (h))
+
+(defn main ()
+  (println (passed (->boxed 5)))
+  (println (passed (->crate "t" 1)))
+  (println (named (->boxed 5)))
+  (println (named (->crate "t" 1)))
+  (println (aliased (->boxed 5)))
+  (println (aliased (->crate "t" 1))))

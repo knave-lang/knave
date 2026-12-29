@@ -1,14 +1,11 @@
 use std::fs;
-use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
-use std::sync::atomic::{AtomicUsize, Ordering};
-
-use knave::language::Language;
 
 use super::child_input::ChildInput;
+use super::scratch_folder::ScratchFolder;
 
 pub struct ExampleFolder {
-    path: PathBuf,
+    folder: ScratchFolder,
 }
 
 pub struct ExampleFile {
@@ -23,16 +20,9 @@ impl ExampleFolder {
     const CACHE_FOLDER: &str = ".cache";
 
     pub fn holding<'f>(files: impl IntoIterator<Item = &'f ExampleFile>) -> Self {
-        static NEXT_EXAMPLE: AtomicUsize = AtomicUsize::new(0);
-        let example = NEXT_EXAMPLE.fetch_add(1, Ordering::Relaxed);
         let folder = Self {
-            path: std::env::temp_dir().join(format!(
-                "{}-example-{}-{example}",
-                Language::NAME,
-                std::process::id()
-            )),
+            folder: ScratchFolder::named("example"),
         };
-        fs::create_dir_all(&folder.path).expect("the example folder is writable");
         for file in files {
             folder.write(file);
         }
@@ -43,10 +33,10 @@ impl ExampleFolder {
         let mut child = Command::new(Self::COMPILER)
             .args(Self::PLAIN_OUTPUT)
             .args(command)
-            .current_dir(&self.path)
+            .current_dir(self.folder.path())
             .env(
                 Self::CACHE_HOME_VARIABLE,
-                self.path.join(Self::CACHE_FOLDER),
+                self.folder.path().join(Self::CACHE_FOLDER),
             )
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -58,24 +48,19 @@ impl ExampleFolder {
     }
 
     pub fn contents(&self, path: &str) -> Option<String> {
-        fs::read_to_string(self.path.join(path)).ok()
+        fs::read_to_string(self.folder.path().join(path)).ok()
     }
 
     pub fn text_of(&self, file: &ExampleFile) -> String {
-        fs::read_to_string(self.path.join(&file.path)).expect("the example file is readable")
+        fs::read_to_string(self.folder.path().join(&file.path))
+            .expect("the example file is readable")
     }
 
     fn write(&self, file: &ExampleFile) {
-        let path = self.path.join(&file.path);
+        let path = self.folder.path().join(&file.path);
         fs::create_dir_all(path.parent().expect("a file lies in a folder"))
             .expect("the example folder is writable");
         fs::write(path, &file.text).expect("the example file is writable");
-    }
-}
-
-impl Drop for ExampleFolder {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.path);
     }
 }
 

@@ -1,0 +1,24 @@
+(defstruct film
+  :title string
+  :tag str)
+
+(defstruct book
+  :title int
+  :tag str)
+
+(defstruct card
+  :text str
+  :size int)
+
+(defn resized-card (x)
+  (println (:title x))
+  (update (->card (:tag x) 1) :size inc))
+
+(defn film-card ()
+  (local f (->film (str "ana") "k"))
+  (resized-card f))
+
+(defn main ()
+  (local b (->book 7 "j"))
+  (println (:text (film-card)))
+  (println (:size (resized-card b))))

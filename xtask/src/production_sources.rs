@@ -33,7 +33,9 @@ impl ProductionSources {
     }
 
     fn directories(&self) -> Result<BTreeSet<PathBuf>, TaskFailure> {
-        Ok(CargoWorkspace::read(&self.root)?.source_directories_with_tooling())
+        Ok(CargoWorkspace::read(&self.root)?
+            .directories_with_tooling()
+            .sources)
     }
 
     fn relative(&self, directory: &Path) -> String {

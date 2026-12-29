@@ -56,7 +56,7 @@ impl<'s, 'a> ImplementorListing<'s, 'a> {
         let groups = groups
             .into_iter()
             .map(|(binding, entries)| ImplementorGroup {
-                constructor: self.sources.bindings.get(binding).name().to_string(),
+                constructor: self.sources.names.show(binding),
                 parameter: self.group_parameter(binding),
                 arguments: entries.into_iter().map(|(_, shown)| shown).collect(),
             })
@@ -125,6 +125,7 @@ mod tests {
     use crate::types::implementor_list::ImplementorList;
 
     const SOURCE: &str = "
+        (use kernel rust-trait trait)
         (trait shown (show (fn ((ref self)) int)))
         (impl shown (vec i64) (show (items) (len items)))
         (impl shown (vec string) (show (items) (len items)))

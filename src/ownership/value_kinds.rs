@@ -1,5 +1,5 @@
-use super::functions::{ParamMode, ParamSlot};
-use crate::types::CopyRules;
+use super::functions::ParamMode;
+use crate::types::{CopyRules, Type};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ValueKind {
@@ -9,13 +9,20 @@ pub enum ValueKind {
 }
 
 impl ValueKind {
-    pub fn of(slot: &ParamSlot, copy: &CopyRules) -> Self {
-        if copy.is_small_copy(&slot.ty) {
+    pub fn of(ty: &Type, copy: &CopyRules) -> Self {
+        if copy.is_small_copy(ty) {
             ValueKind::SmallCopy
-        } else if copy.is_copy(&slot.ty) {
+        } else if copy.is_copy(ty) {
             ValueKind::LargeCopy
         } else {
             ValueKind::Moving
+        }
+    }
+
+    pub fn held_as(self, mode: ParamMode) -> Self {
+        match (self, mode) {
+            (ValueKind::SmallCopy, ParamMode::Ref) => ValueKind::LargeCopy,
+            _ => self,
         }
     }
 
@@ -68,6 +75,12 @@ mod tests {
     #[test]
     fn a_small_copy_value_needs_no_borrow_to_be_read() {
         assert_eq!(ValueKind::SmallCopy.need(ParamMode::Ref), ParamMode::Copy);
+    }
+
+    #[test]
+    fn a_borrowed_small_copy_value_is_owned_when_a_call_needs_it() {
+        let borrowed = ValueKind::SmallCopy.held_as(ParamMode::Ref);
+        assert_eq!(borrowed.need(ParamMode::Own), ParamMode::Own);
     }
 
     #[test]

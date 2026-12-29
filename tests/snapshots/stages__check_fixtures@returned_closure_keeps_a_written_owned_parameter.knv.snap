@@ -4,132 +4,147 @@ expression: report
 input_file: tests/fixtures/check/returned_closure_keeps_a_written_owned_parameter.knv
 ---
 error[L0520]: the result of `greeter` keeps a borrow of a parameter with a written owned type
- --> check/returned_closure_keeps_a_written_owned_parameter.knv:8:12
-  |
-4 | (defn greeter (name)
-  |                ---- the returned closure keeps this borrow of `name`
-...
-8 |   (greeter moved))
-  |            ^^^^^ this value belongs to `moved`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
-  |
-  = help: wrap the written type of `moved` in `ref`, so the function borrows the value and the caller keeps it alive
-  = note: run `knave doc L0520` for an explanation
-
-error[L0520]: the result of `greeter` keeps a borrow of a parameter with a written owned type
-  --> check/returned_closure_keeps_a_written_owned_parameter.knv:11:14
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:10:12
    |
- 4 | (defn greeter (name)
+ 6 | (defn greeter (name)
    |                ---- the returned closure keeps this borrow of `name`
 ...
-11 |   (let (name moved) (greeter name)))
+10 |   (greeter moved))
+   |            ^^^^^ this value belongs to `moved`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
+   |
+   = help: wrap the written type of `moved` in `ref`, so the function borrows the value and the caller keeps it alive
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `greeter` keeps a borrow of a parameter with a written owned type
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:13:14
+   |
+ 6 | (defn greeter (name)
+   |                ---- the returned closure keeps this borrow of `name`
+...
+13 |   (let (name moved) (greeter name)))
    |              ^^^^^ this value belongs to `moved`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
    |
    = help: wrap the written type of `moved` in `ref`, so the function borrows the value and the caller keeps it alive
    = note: run `knave doc L0520` for an explanation
 
 error[L0520]: the result of `greeter` keeps a borrow of a parameter with a written owned type
-  --> check/returned_closure_keeps_a_written_owned_parameter.knv:15:16
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:17:16
    |
- 4 | (defn greeter (name)
+ 6 | (defn greeter (name)
    |                ---- the returned closure keeps this borrow of `name`
 ...
-15 |     (let (name outer) (greeter name))))
+17 |     (let (name outer) (greeter name))))
    |                ^^^^^ this value belongs to `moved`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
    |
    = help: wrap the written type of `moved` in `ref`, so the function borrows the value and the caller keeps it alive
    = note: run `knave doc L0520` for an explanation
 
 error[L0520]: the result of `greeter` keeps a borrow of a local that an owned parameter moves into
-  --> check/returned_closure_keeps_a_written_owned_parameter.knv:18:31
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:20:31
    |
- 4 | (defn greeter (name)
+ 6 | (defn greeter (name)
    |                ---- the returned closure keeps this borrow of `name`
 ...
-18 |   (loop (name moved) (greeter name)))
+20 |   (loop (name moved) (greeter name)))
    |                               ^^^^ this value moves out of `moved`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
    |
    = help: wrap the written type of `moved` in `ref` and pass `moved` to the call itself instead of a local that takes it, so the caller keeps the value alive
    = note: run `knave doc L0520` for an explanation
 
 error[L0520]: the result of `greeter` keeps a borrow of a local that an owned parameter moves into
-  --> check/returned_closure_keeps_a_written_owned_parameter.knv:22:16
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:24:16
    |
- 4 | (defn greeter (name)
+ 6 | (defn greeter (name)
    |                ---- the returned closure keeps this borrow of `name`
 ...
-22 |     (let (name outer) (greeter name))))
+24 |     (let (name outer) (greeter name))))
    |                ^^^^^ this value moves out of `moved`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
    |
    = help: wrap the written type of `moved` in `ref` and pass `moved` to the call itself instead of a local that takes it, so the caller keeps the value alive
    = note: run `knave doc L0520` for an explanation
 
 error[L0520]: the result of `greeter` keeps a borrow of a parameter with a written owned type
-  --> check/returned_closure_keeps_a_written_owned_parameter.knv:25:12
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:27:12
    |
- 4 | (defn greeter (name)
+ 6 | (defn greeter (name)
    |                ---- the returned closure keeps this borrow of `name`
 ...
-25 |   (greeter (:label held)))
+27 |   (greeter (:label held)))
    |            ^^^^^^^^^^^^^ this value belongs to `held`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
    |
    = help: wrap the written type of `held` in `ref`, so the function borrows the value and the caller keeps it alive
    = note: run `knave doc L0520` for an explanation
 
 error[L0520]: the result of `labeler` keeps a borrow of a parameter with a written owned type
-  --> check/returned_closure_keeps_a_written_owned_parameter.knv:31:12
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:33:12
    |
-27 | (defn labeler (shown)
+29 | (defn labeler (shown)
    |                ----- the returned closure keeps this borrow of `shown`
 ...
-31 |   (labeler held))
+33 |   (labeler held))
    |            ^^^^ this value belongs to `held`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
    |
    = help: wrap the written type of `held` in `ref`, so the function borrows the value and the caller keeps it alive
    = note: run `knave doc L0520` for an explanation
 
-error[L0520]: the result of `greeter` keeps a borrow of a parameter with a written owned type
-  --> check/returned_closure_keeps_a_written_owned_parameter.knv:35:27
+error[L0523]: the arms give functions of different types
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:36:3
    |
- 4 | (defn greeter (name)
+36 | /   (match maybe
+37 | |     ((some name) (greeter name))
+   | |                  -------------- `greeter` returns this closure with a type of its own
+38 | |     (none (greeter "nobody"))))
+   | |___________------------------_^ one value cannot have the types of both functions
+   |             |
+   |             `greeter` returns this closure with a type of its own
+   |
+   = note: a closure that a call returns has a type of its own
+   = help: make the choice inside one closure, so that the arms give results instead of functions
+   = note: run `knave doc L0523` for an explanation
+
+error[L0520]: the result of `greeter` keeps a borrow of a parameter with a written owned type
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:37:27
+   |
+ 6 | (defn greeter (name)
    |                ---- the returned closure keeps this borrow of `name`
 ...
-35 |     ((some name) (greeter name))
+37 |     ((some name) (greeter name))
    |                           ^^^^ this value belongs to `maybe`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
    |
    = help: wrap the written type of `maybe` in `ref`, so the function borrows the value and the caller keeps it alive
    = note: run `knave doc L0520` for an explanation
 
 error[L0520]: the result of `keeper` keeps a borrow of a parameter with a written owned type
-  --> check/returned_closure_keeps_a_written_owned_parameter.knv:42:11
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:44:11
    |
-38 | (defn keeper ((n (ref (pair int int))))
+40 | (defn keeper ((n (ref (pair int int))))
    |               ------------------------ the returned closure keeps this borrow of `n`
 ...
-42 |   (keeper n))
+44 |   (keeper n))
    |           ^ this value belongs to `n`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
    |
    = help: wrap the written type of `n` in `ref`, so the function borrows the value and the caller keeps it alive
    = note: run `knave doc L0520` for an explanation
 
 error[L0520]: the result of `bumped!` keeps a borrow of a parameter with a written owned type
-  --> check/returned_closure_keeps_a_written_owned_parameter.knv:48:36
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:50:36
    |
-44 | (defn bumped! (n)
+46 | (defn bumped! (n)
    |                - the returned closure keeps this borrow of `n`
 ...
-48 | (defn bump-from ((n int)) (bumped! n))
+50 | (defn bump-from ((n int)) (bumped! n))
    |                                    ^ this value belongs to `n`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
    |
    = help: leave out the written type of `n`, so the function borrows the value to change it and the caller keeps it alive
    = note: run `knave doc L0520` for an explanation
 
 error[L0520]: the result of `shower` keeps a borrow of a parameter with a written owned type
-  --> check/returned_closure_keeps_a_written_owned_parameter.knv:52:36
+  --> check/returned_closure_keeps_a_written_owned_parameter.knv:54:36
    |
-50 | (defn shower (n) (fn () (println n)))
+52 | (defn shower (n) (fn () (println n)))
    |               - the returned closure keeps this borrow of `n`
-51 |
-52 | (defn count-from ((n int)) (shower n))
+53 |
+54 | (defn count-from ((n int)) (shower n))
    |                                    ^ this value belongs to `n`, whose written type owns it, so it is dropped when the function returns, while the result still borrows it
    |
    = help: wrap the written type of `n` in `ref`, so the function borrows the value and the caller keeps it alive

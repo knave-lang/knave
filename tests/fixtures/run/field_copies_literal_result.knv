@@ -1,0 +1,40 @@
+(defstruct cat
+  :age int)
+
+(defstruct drone
+  :age u8)
+
+(defn next-age (x) (+ (:age x) 1))
+
+(defn age-after-next (x)
+  (+ (next-age x) 1))
+
+(defn old? (x) (> (:age x) 3))
+
+(defn grow! (x)
+  (set! (:age x) (+ (:age x) 1)))
+
+(type cat-years (fn (int) int))
+
+(defn cat-years (age) (* age 7))
+
+(type battery (fn (u8) u8))
+
+(defn battery (age) (- 100 age))
+
+(defn main ()
+  (local cat (->cat 1))
+  (local drone (->drone 4))
+  (println (next-age cat)
+           " "
+           (infer (next-age cat)))
+  (println (next-age drone)
+           " "
+           (infer (next-age drone)))
+  (println (infer (age-after-next drone)))
+  (println (cat-years (next-age cat)))
+  (println (battery (next-age drone)))
+  (println (old? cat) " " (old? drone))
+  (grow! cat)
+  (grow! drone)
+  (println (:age cat) " " (:age drone)))

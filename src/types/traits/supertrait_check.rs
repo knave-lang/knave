@@ -85,6 +85,7 @@ mod tests {
     use crate::types::unifier::Unifier;
 
     const SOURCE: &str = "
+        (use kernel trait)
         (trait (duplicable (clone))
           (duplicate-first (fn ((ref self)) bool)))
         (impl duplicable i64

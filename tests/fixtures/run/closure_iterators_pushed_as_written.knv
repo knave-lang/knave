@@ -1,0 +1,26 @@
+(defn main ()
+  (local own (str "n"))
+  (local by-comma
+    (fn ((s (ref str))) (split s ",")))
+  (local by-space
+    (fn ((s (ref str))) (split s " ")))
+  (local rows
+    (vec (pair "a,b" (as-str own))))
+  (local all (vec (split "q" ",")))
+  (for-each rows
+    (fn (row)
+      (match row
+        ((pair text tag) (println tag) (push! all (by-comma text))))))
+  (println (len all))
+  (match (pair "a,b" (as-str own))
+    ((pair text tag)
+     (println tag)
+     (push! all (by-comma text))
+     (local maybe
+       (vec (some (split "q" ","))))
+     (push! maybe (some (by-comma text)))
+     (println (len maybe))
+     (local splitters (vec by-comma by-space))
+     (println (len splitters))
+     (println (count (by-comma text)))))
+  (println (len all)))

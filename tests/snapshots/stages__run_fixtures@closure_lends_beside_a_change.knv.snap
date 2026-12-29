@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_lends_beside_a_change.knv
+---
+2
+a,b
+a,b
+2
+a,b
+y
+2
+2019

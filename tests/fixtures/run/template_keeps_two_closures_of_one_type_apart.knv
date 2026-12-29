@@ -1,0 +1,11 @@
+(defn main ()
+  (local lengths (vec 1 2 3))
+  (local both
+    ((rust "(({0}, {1}), 2)"
+       (where (a b)
+         (fn (a b) (pair (pair a b) int))))
+     (fn () (len lengths))
+     (fn () 7)))
+  (println ((first (first both))))
+  (println ((second (first both))))
+  (println (second both)))

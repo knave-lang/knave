@@ -1,14 +1,18 @@
+mod reached_struct;
+
 use rustc_hash::FxHashSet;
 
-use super::pinning::InstantiationReport;
-use super::ty::{GenericId, Type};
-use super::unborrowed::Unborrowed;
+use super::pinning::{GivenType, GivenTypes, InstantiationReport};
+use super::ty::GenericId;
 use crate::core::BindingId;
 
-type ReachedStruct = (BindingId, Vec<Type>);
+pub(super) use reached_struct::ReachedStruct;
+
+type GivenTo<'r> = fn(&GivenTypes<'r>, BindingId, GenericId) -> Vec<GivenType>;
 
 pub(super) struct ReachingStructs<'r> {
-    report: &'r InstantiationReport,
+    given: GivenTypes<'r>,
+    given_to: GivenTo<'r>,
     visited: FxHashSet<(BindingId, GenericId)>,
     structs: Vec<ReachedStruct>,
     reached_by_other: bool,
@@ -17,7 +21,8 @@ pub(super) struct ReachingStructs<'r> {
 impl<'r> ReachingStructs<'r> {
     pub(super) fn new(report: &'r InstantiationReport) -> Self {
         Self {
-            report,
+            given: GivenTypes::new(report),
+            given_to: GivenTypes::resolved,
             visited: FxHashSet::default(),
             structs: Vec::new(),
             reached_by_other: false,
@@ -47,33 +52,36 @@ impl<'r> ReachingStructs<'r> {
         binding: BindingId,
         generic: GenericId,
     ) -> FxHashSet<(BindingId, GenericId)> {
-        self.walk_passed(binding, generic);
+        self.given_to = GivenTypes::as_passed;
+        self.walk(binding, generic);
         self.visited
     }
 
-    fn walk_passed(&mut self, binding: BindingId, generic: GenericId) {
-        for (enclosing, passed) in self.report.passed_types_of(binding, generic) {
-            if let Some(Type::Generic(caller)) = passed.as_ref().map(Unborrowed::of)
-                && self.visited.insert((enclosing, *caller))
-            {
-                self.walk_passed(enclosing, *caller);
+    pub(super) fn passed_to(
+        mut self,
+        binding: BindingId,
+        generic: GenericId,
+    ) -> Vec<ReachedStruct> {
+        self.given_to = GivenTypes::as_passed;
+        self.walk(binding, generic);
+        self.structs
+    }
+
+    fn walk(&mut self, binding: BindingId, generic: GenericId) {
+        for given in (self.given_to)(&self.given, binding, generic) {
+            match given {
+                GivenType::Struct(owner, arguments) => self.structs.push((owner, arguments)),
+                GivenType::CallerParameter(caller, parameter) => {
+                    self.walk_caller(caller, parameter);
+                }
+                GivenType::Other => self.reached_by_other = true,
             }
         }
     }
 
-    fn walk(&mut self, binding: BindingId, generic: GenericId) {
-        for (enclosing, used) in self.report.sited_uses_of(binding, generic) {
-            match used.as_ref().map(Unborrowed::of) {
-                Some(Type::Named(owner, arguments)) => {
-                    self.structs.push((*owner, arguments.clone()))
-                }
-                Some(Type::Generic(caller)) => {
-                    if self.visited.insert((enclosing, *caller)) {
-                        self.walk(enclosing, *caller);
-                    }
-                }
-                _ => self.reached_by_other = true,
-            }
+    fn walk_caller(&mut self, caller: BindingId, parameter: GenericId) {
+        if self.visited.insert((caller, parameter)) {
+            self.walk(caller, parameter);
         }
     }
 }

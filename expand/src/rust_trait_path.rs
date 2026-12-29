@@ -11,8 +11,7 @@ pub struct RustTraitPath {
 impl From<&str> for RustTraitPath {
     fn from(written: &str) -> Self {
         let path = written.strip_prefix(Self::GLOBAL_PREFIX).unwrap_or(written);
-        let (name, arguments) =
-            path.split_at(path.find(Self::ARGUMENT_OPENERS).unwrap_or(path.len()));
+        let (name, arguments) = Self::split_arguments(path);
         let named = RustPrelude::trait_path(name).map_or_else(
             || Self::standard_path(path),
             |full| format!("{full}{arguments}"),
@@ -31,6 +30,15 @@ impl RustTraitPath {
 
     pub fn is(&self, full_path: &str) -> bool {
         *self.named == *full_path
+    }
+
+    pub fn is_with_any_arguments(&self, full_path: &str) -> bool {
+        let (name, _arguments) = Self::split_arguments(&self.named);
+        name == full_path
+    }
+
+    fn split_arguments(path: &str) -> (&str, &str) {
+        path.split_at(path.find(Self::ARGUMENT_OPENERS).unwrap_or(path.len()))
     }
 
     fn standard_path(path: &str) -> String {
@@ -117,6 +125,21 @@ mod tests {
     fn a_short_path_is_its_full_path() {
         assert!(RustTraitPath::from("Drop").is("std::ops::Drop"));
         assert!(!RustTraitPath::from("Clone").is("std::ops::Drop"));
+    }
+
+    #[test]
+    fn a_path_with_arguments_names_the_same_trait_as_without() {
+        for written in ["PartialEq", "PartialEq<i64>", "core::cmp::PartialEq<i64>"] {
+            let path = RustTraitPath::from(written);
+            assert!(
+                path.is_with_any_arguments("std::cmp::PartialEq"),
+                "{written}"
+            );
+            assert!(
+                !path.is_with_any_arguments("std::cmp::PartialOrd"),
+                "{written}"
+            );
+        }
     }
 
     #[test]

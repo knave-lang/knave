@@ -1,3 +1,5 @@
+(use kernel new)
+
 (def if-page (doc-page if))
 
 (def fn-page (doc-page fn))

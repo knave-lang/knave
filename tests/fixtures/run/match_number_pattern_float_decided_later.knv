@@ -1,0 +1,4 @@
+(defn main ()
+  (let (n 300)
+    (println (match n (300 "big") (_ "small")))
+    (println (+ n (the f32 0.5)))))

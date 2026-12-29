@@ -1,0 +1,12 @@
+(defn dup (x)
+  (let (y (some x)) (vec y y)))
+
+(defn zero () 0)
+
+(defn later ()
+  (println (+ (zero) 1))
+  (println (+ (zero) (the i32 4))))
+
+(defn main ()
+  (println (len (dup (str "a"))))
+  (later))

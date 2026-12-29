@@ -1,3 +1,5 @@
+(use kernel struct)
+
 (defstruct unused
   :label str)
 

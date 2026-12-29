@@ -1,0 +1,65 @@
+(deftrait countable
+  (rust "std::iter::Iterator")
+  (method count (fn (self) usize))
+  (where (a) (iterator a)))
+
+(deftrait worth
+  (value (fn ((ref self)) int)))
+
+(impl worth int (value (self) self))
+
+(defstruct point
+  :x int
+  :y int)
+
+(defn add-to! (by (items (mut (vec int))))
+  (push! items by)
+  by)
+
+(defn worth-more (x flag)
+  ((if flag (fn () (value x)) (fn () 6))))
+
+(defn main ()
+  (let (line (str "a,b")
+        year 2019
+        spot (->point 1 2)
+        flag (> year 2000))
+    (println ((if flag
+                (fn ()
+                  (the usize
+                       (count (split (as-str line) ","))))
+                (fn () (the usize 6)))))
+    (println (worth-more year flag))
+    (println ((if flag
+                (fn () (identity year))
+                (fn () (+ 1 year)))))
+    (println ((if flag (fn () (max year 1)) (fn () 6))))
+    (println ((if flag
+                (fn () ((fn (x) 5) year))
+                (fn () 6))))
+    (println ((if flag
+                (fn ()
+                  (loop (n year)
+                    (if (> n 1) (recur (- n 1)) n)))
+                (fn () 6))))
+    (println ((if flag
+                (fn ()
+                  (local total 1)
+                  (set! total year)
+                  total)
+                (fn () 6))))
+    (println ((if flag
+                (fn () (:x (->point year 1)))
+                (fn () 6))))
+    (println ((if flag
+                (fn () (:y (assoc spot :x 1)))
+                (fn () 6))))
+    (println ((if flag
+                (fn ()
+                  (local items (vec 1))
+                  (add-to! (+ (len items) year)
+                           (mut items)))
+                (fn () 6))))
+    (println (len (collect (map (iter (vec 1))
+                             (fn (k)
+                               ((if flag (fn () (+ k 1)) (fn () 6))))))))))

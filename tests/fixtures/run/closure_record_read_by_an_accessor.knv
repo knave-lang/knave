@@ -1,0 +1,10 @@
+(def definition
+  (fn (name noun)
+    (fn (read) (read name noun))))
+
+(def noun-of
+  (fn (owner)
+    (owner (fn (_name noun) noun))))
+
+(defn main ()
+  (println (noun-of (definition "a" "b"))))

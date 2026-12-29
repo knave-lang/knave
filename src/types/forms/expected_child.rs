@@ -1,4 +1,4 @@
-use super::{ExpectedBorrows, GuidedChildTyping, TypeFitting};
+use super::{ExpectedBorrows, ExpectedChildTyping, TypeFitting};
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
 use crate::types::expectation::Expectation;
@@ -16,7 +16,7 @@ impl<'e> ExpectedChild<'e> {
 
     pub(in crate::types) fn type_with<C>(self, context: &mut C) -> Result<TypedExpr, Diagnostic>
     where
-        C: GuidedChildTyping + ExpectedBorrows + TypeFitting,
+        C: ExpectedChildTyping + ExpectedBorrows + TypeFitting,
     {
         let value = context.type_child_guided_by(self.child, &self.expectation)?;
         let value = context.fit_borrow(value, self.expectation.expected);
@@ -33,7 +33,7 @@ mod tests {
     use crate::source::Span;
     use crate::types::expectation::Expectation;
     use crate::types::forms::form_fixtures::FormFixtures;
-    use crate::types::forms::{ExpectedBorrows, GuidedChildTyping, TypeFitting};
+    use crate::types::forms::{ExpectedBorrows, ExpectedChildTyping, TypeFitting};
     use crate::types::problems::{MismatchContext, TypeProblems};
     use crate::types::ty::Type;
     use crate::types::typed::TypedExpr;
@@ -63,7 +63,7 @@ mod tests {
         }
     }
 
-    impl GuidedChildTyping for ExpectedChildFixture {
+    impl ExpectedChildTyping for ExpectedChildFixture {
         fn type_child_guided_by(
             &mut self,
             _child: &Expr,
@@ -75,10 +75,18 @@ mod tests {
                 Type::shared(Type::bool()),
             ))
         }
+
+        fn type_child_against(
+            &mut self,
+            _child: &Expr,
+            _expectation: Expectation,
+        ) -> Result<TypedExpr, Diagnostic> {
+            unreachable!("an expected child fits itself")
+        }
     }
 
     impl ExpectedBorrows for ExpectedChildFixture {
-        fn fit_borrow(&self, value: TypedExpr, expected: &Type) -> TypedExpr {
+        fn fit_borrow(&mut self, value: TypedExpr, expected: &Type) -> TypedExpr {
             TypedExpr {
                 ty: expected.clone(),
                 ..value

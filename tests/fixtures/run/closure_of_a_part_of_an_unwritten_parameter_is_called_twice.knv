@@ -1,0 +1,7 @@
+(defn part-twice (n)
+  (let (slot (pair n (vec 1)))
+    (match (some (fn () (first slot)))
+      ((some g) (len (vec (g) (g))))
+      (none 0))))
+
+(defn main () (println (part-twice 4)))

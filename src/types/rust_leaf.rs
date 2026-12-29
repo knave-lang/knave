@@ -19,6 +19,8 @@ impl RustLeaf {
             template: Rc::from(self.text),
             type_expr: TypeExpr::new(TypeExprKind::Hole, span),
             clauses: Vec::new(),
+            lent: None,
+            native: None,
             origin: TextOrigin::Embedded,
         };
         TypedExpr {
@@ -45,9 +47,9 @@ impl RustLeaf {
                 value,
                 borrow: Borrow::None,
             })
-            .collect();
+            .collect::<Vec<_>>();
         TypedExpr {
-            kind: TypedExprKind::Call(Box::new(self.typed(callee_type, span)), arguments),
+            kind: TypedExprKind::Call(Box::new(self.typed(callee_type, span)), arguments.into()),
             ty: result,
             span,
         }

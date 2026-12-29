@@ -1,0 +1,17 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/project/lints_threshold_at_allow.knv
+---
+error[L0738]: `folder-modules` is off, so nothing reads its threshold
+ --> project/lints_threshold_at_allow.knv:1:50
+  |
+1 | (defproject browser (lints (folder-modules allow 20)))
+  |                                                  ^^ nothing reads this number
+  |
+help: turn the lint on
+  |
+1 - (defproject browser (lints (folder-modules allow 20)))
+1 + (defproject browser (lints (folder-modules warn 20)))
+  |
+  = note: run `knave doc L0738` for an explanation

@@ -16,7 +16,7 @@ impl<'p> EnumPayloads<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            cases: EnumCases::new(program),
+            cases: EnumCases::new(program.declarations.types(), &program.bindings),
         }
     }
 

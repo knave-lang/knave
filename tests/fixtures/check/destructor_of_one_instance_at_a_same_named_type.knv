@@ -1,0 +1,8 @@
+(use destructor_of_one_instance_at_a_same_named_type/map define-destructor)
+
+(defstruct (point a)
+  :at a)
+
+(define-destructor point)
+
+(defn main () (do))

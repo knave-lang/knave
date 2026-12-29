@@ -1,4 +1,7 @@
+use std::ops::RangeInclusive;
 use std::rc::Rc;
+
+use super::bounded_edits::BoundedEdits;
 
 pub struct SimilarName;
 
@@ -6,78 +9,50 @@ impl SimilarName {
     const LENGTH_PER_ALLOWED_EDIT: usize = 3;
 
     pub fn closest(target: &str, candidates: &[Rc<str>]) -> Option<Rc<str>> {
+        let names = candidates.iter().map(Rc::as_ref);
+        Self::closest_accepted(target, names, |_| true).map(Rc::from)
+    }
+
+    pub fn closest_accepted<'n>(
+        target: &str,
+        candidates: impl IntoIterator<Item = &'n str>,
+        accepts: impl Fn(&str) -> bool,
+    ) -> Option<&'n str> {
+        let mut near = Self::near(target, candidates);
+        near.sort_unstable();
+        near.into_iter()
+            .map(|(_, candidate)| candidate)
+            .find(|candidate| accepts(candidate))
+    }
+
+    pub fn lengths_near(target: &str) -> RangeInclusive<usize> {
         let length = target.chars().count();
-        let allowed_edits = (length / Self::LENGTH_PER_ALLOWED_EDIT).max(1);
-        let shares_a_character = |distance: usize| distance < length;
+        let allowed_edits = Self::allowed_edits(length);
+        length.saturating_sub(allowed_edits)..=length + allowed_edits
+    }
+
+    fn near<'n>(
+        target: &str,
+        candidates: impl IntoIterator<Item = &'n str>,
+    ) -> Vec<(usize, &'n str)> {
+        let length = target.chars().count();
+        let allowed_edits = Self::allowed_edits(length);
+        let lengths = Self::lengths_near(target);
+        let shares_a_character = |distance: &usize| *distance < length;
+        let mut edits = BoundedEdits::new(target, allowed_edits);
         candidates
-            .iter()
-            .filter(|candidate| candidate.as_ref() != target)
-            .filter(|candidate| length.abs_diff(candidate.chars().count()) <= allowed_edits)
-            .map(|candidate| (Self::edit_distance(target, candidate), candidate))
-            .filter(|(distance, _)| *distance <= allowed_edits && shares_a_character(*distance))
-            .min_by(|(left_distance, left), (right_distance, right)| {
-                left_distance.cmp(right_distance).then(left.cmp(right))
+            .into_iter()
+            .filter(|candidate| *candidate != target)
+            .filter(|candidate| lengths.contains(&candidate.chars().count()))
+            .filter_map(|candidate| {
+                let distance = edits.distance(candidate).filter(shares_a_character)?;
+                Some((distance, candidate))
             })
-            .map(|(_, candidate)| Rc::clone(candidate))
+            .collect()
     }
 
-    fn edit_distance(left: &str, right: &str) -> usize {
-        let left: Vec<char> = left.chars().collect();
-        let right: Vec<char> = right.chars().collect();
-        let mut rows = EditRows::new(right.len());
-        for row in 1..=left.len() {
-            rows.start(row);
-            for column in 1..=right.len() {
-                let cost = Self::cheapest_edit(&rows, &left, &right, row, column);
-                rows.current[column] = cost;
-            }
-        }
-        rows.current[right.len()]
-    }
-
-    fn cheapest_edit(
-        rows: &EditRows,
-        left: &[char],
-        right: &[char],
-        row: usize,
-        column: usize,
-    ) -> usize {
-        let substitution =
-            rows.previous[column - 1] + usize::from(left[row - 1] != right[column - 1]);
-        let deletion = rows.previous[column] + 1;
-        let insertion = rows.current[column - 1] + 1;
-        let best = substitution.min(deletion).min(insertion);
-        let is_transposition = row > 1
-            && column > 1
-            && left[row - 1] == right[column - 2]
-            && left[row - 2] == right[column - 1];
-        if is_transposition {
-            best.min(rows.two_back[column - 2] + 1)
-        } else {
-            best
-        }
-    }
-}
-
-struct EditRows {
-    two_back: Vec<usize>,
-    previous: Vec<usize>,
-    current: Vec<usize>,
-}
-
-impl EditRows {
-    fn new(width: usize) -> Self {
-        Self {
-            two_back: vec![0; width + 1],
-            previous: vec![0; width + 1],
-            current: (0..=width).collect(),
-        }
-    }
-
-    fn start(&mut self, row: usize) {
-        std::mem::swap(&mut self.two_back, &mut self.previous);
-        std::mem::swap(&mut self.previous, &mut self.current);
-        self.current[0] = row;
+    fn allowed_edits(length: usize) -> usize {
+        (length / Self::LENGTH_PER_ALLOWED_EDIT).max(1)
     }
 }
 
@@ -111,6 +86,28 @@ mod tests {
     fn suggests_nothing_for_a_name_sharing_no_character() {
         let candidates = names(&["x", "y"]);
         assert_eq!(SimilarName::closest("*", &candidates), None);
+    }
+
+    #[test]
+    fn suggests_the_closest_accepted_name() {
+        let closest =
+            SimilarName::closest_accepted("widht", ["width", "wight"], |name| name != "width");
+        assert_eq!(closest, Some("wight"));
+    }
+
+    #[test]
+    fn breaks_a_tie_between_equally_close_names_by_their_order() {
+        let candidates = names(&["mapb", "mapa"]);
+        assert_eq!(
+            SimilarName::closest("map", &candidates).as_deref(),
+            Some("mapa")
+        );
+    }
+
+    #[test]
+    fn the_lengths_near_a_name_allow_one_edit_per_three_characters() {
+        assert_eq!(SimilarName::lengths_near("missing12"), 6..=12);
+        assert_eq!(SimilarName::lengths_near("x"), 0..=2);
     }
 
     #[test]

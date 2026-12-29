@@ -1,9 +1,12 @@
+mod shared_reads;
+
 use super::TraitTable;
 use super::traits::TraitArguments;
 use super::ty::{Type, TypeVar};
 use super::type_variables::TypeVariables;
 use super::unifier::Unifier;
 use crate::source::Span;
+use shared_reads::SharedReads;
 
 pub(super) struct VariableLinking<'a> {
     unifier: &'a mut Unifier,
@@ -17,6 +20,10 @@ impl<'a> VariableLinking<'a> {
 
     pub(super) fn link(&mut self, vars: &[TypeVar], span: Span) {
         while self.link_round(vars, span) {}
+    }
+
+    pub(super) fn share_reads(&mut self, vars: &[TypeVar], span: Span) -> bool {
+        SharedReads::new(self.unifier, self.traits).share(vars, span)
     }
 
     fn link_round(&mut self, vars: &[TypeVar], span: Span) -> bool {
@@ -71,6 +78,7 @@ impl<'a> VariableLinking<'a> {
 
 #[cfg(test)]
 mod tests {
+    use super::{TraitTable, Unifier, VariableLinking};
     use crate::types::Type;
     use crate::types::generalization::GeneralizationFixture;
 
@@ -148,5 +156,46 @@ mod tests {
             GeneralizationFixture::span(),
         );
         assert_eq!(fixture.resolve(first), Type::Var(third));
+    }
+
+    #[test]
+    fn a_linked_pair_shares_one_type() {
+        let mut fixture = GeneralizationFixture::new();
+        let (left, right) = (fixture.var(), fixture.var());
+        fixture.bound_by(left, "partial-eq", Some(Type::Var(right)));
+        let span = GeneralizationFixture::span();
+        assert!(
+            fixture
+                .variable_linking()
+                .link_var(left, &[left, right], span)
+        );
+        assert_eq!(fixture.resolve(left), fixture.resolve(right));
+    }
+
+    #[test]
+    fn a_variable_with_no_bound_links_nothing() {
+        let mut fixture = GeneralizationFixture::new();
+        let lone = fixture.var();
+        let span = GeneralizationFixture::span();
+        assert!(!fixture.variable_linking().link_var(lone, &[lone], span));
+    }
+
+    #[test]
+    fn a_round_without_variables_links_nothing() {
+        let mut unifier = Unifier::default();
+        let traits = TraitTable::default();
+        let mut linking = VariableLinking::new(&mut unifier, &traits);
+        assert!(!linking.link_round(&[], GeneralizationFixture::span()));
+    }
+
+    #[test]
+    fn a_variable_links_neither_itself_nor_a_variable_outside_the_component() {
+        let mut fixture = GeneralizationFixture::new();
+        let (left, right, outside) = (fixture.var(), fixture.var(), fixture.var());
+        for argument in [left, right, outside] {
+            fixture.bound_by(left, "partial-eq", Some(Type::Var(argument)));
+        }
+        let linked = fixture.variable_linking().linked_vars(left, &[left, right]);
+        assert_eq!(linked, [right]);
     }
 }

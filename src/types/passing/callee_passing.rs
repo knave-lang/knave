@@ -1,15 +1,18 @@
 use super::{ParameterCallRequest, ParameterSlot};
 use crate::diagnostic::{Diagnostic, DiagnosticCode};
+use crate::types::access::FormContext;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
 use crate::types::forms::{
-    ArgumentPassings, Bindings, BorrowedItemsExplanations, CalleeParameterFacts,
-    DeferredCallChecks, PastedTypes, ShallowResolution, TypeFitting, UnknownResolution,
+    ArgumentPassings, Bindings, BorrowedItemsExplanations, CalleeParameterFacts, CalleePassings,
+    DeferredCallChecks, LiteralDefaultNotes, PastedTypes, ShallowResolution, TypeFitting,
+    UnknownResolution,
 };
 use crate::types::pasted_type::PastedType;
 use crate::types::problems::{AssumedCollectionProblems, LiteralDefaultProblems};
 use crate::types::ty::Type;
-use crate::types::typed::{Borrow, PendingModeCheck, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::typed::PendingModeCheck;
+use crate::types::typed::{Borrow, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(in crate::types) struct CalleePassing<'c, C> {
     context: &'c mut C,
@@ -65,7 +68,7 @@ where
         value: &TypedExpr,
     ) -> Result<Borrow, Diagnostic> {
         let function = match site.callee.map(|callee| &callee.kind) {
-            Some(TypedExprKind::Leaf(TypedLeaf::Global(binding))) => *binding,
+            Some(TypedExprKind::Leaf(TypedLeaf::Global(binding, _))) => *binding,
             _ => return self.context.pass_to_parameter(parameter, value),
         };
         let slot = ParameterSlot {
@@ -77,8 +80,9 @@ where
             && !self.context.shallow(parameter).is_reference()
             && let Type::Ref(_, referent) | Type::Mut(_, referent) = &value.ty
         {
+            let lent = self.context.lent_to(slot.function, referent).clone();
             self.context
-                .fit(Expectation::plain(parameter), referent, value.span)
+                .fit(Expectation::plain(parameter), &lent, value.span)
                 .map_err(|diagnostic| {
                     self.explain_assumed_collection(slot, &value.ty, diagnostic)
                 })?;
@@ -121,7 +125,7 @@ where
 
     fn signature_with_parameter(&self, slot: ParameterSlot, found: &Type) -> PastedType {
         let count = self.context.written_parameter_count(slot.function);
-        let parameter = self.context.pasted(&self.context.resolve(found));
+        let parameter = self.context.pasted_as_code(&self.context.resolve(found));
         parameter.signature_with_only_parameter(count, slot.position)
     }
 
@@ -139,7 +143,7 @@ where
         let function = self.context.binding_name(slot.function);
         diagnostic
             .with_note(LiteralDefaultProblems::note(default, &function))
-            .with_help(LiteralDefaultProblems::help(default, &function))
+            .with_help(LiteralDefaultProblems::help(&function))
     }
 
     fn request_parameter_call_label(
@@ -167,5 +171,22 @@ where
         diagnostic.code() == Some(&DiagnosticCode::MISMATCHED_TYPES)
             && !self.context.written_at(slot.function, slot.position)
             && !matches!(self.context.shallow(found), Type::Function(..))
+    }
+}
+
+impl<C: FormContext> CalleePassings for C {
+    fn pass_call_argument(
+        &mut self,
+        site: &ArgumentSite<'_>,
+        parameter: &Type,
+        value: &TypedExpr,
+    ) -> Result<Borrow, Diagnostic> {
+        CalleePassing::new(self).pass_call_argument(site, parameter, value)
+    }
+}
+
+impl<C: FormContext> LiteralDefaultNotes for C {
+    fn note_literal_default(&mut self, slot: ParameterSlot, diagnostic: Diagnostic) -> Diagnostic {
+        CalleePassing::new(self).explain_literal_default(slot, diagnostic)
     }
 }

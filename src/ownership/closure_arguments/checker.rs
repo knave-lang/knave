@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use super::body_entry::BodyEntry;
 use super::certain_ties::CertainTies;
 use super::closure_results::ClosureResults;
@@ -10,10 +12,11 @@ use super::problems::ClosureArgumentProblems;
 use super::surely_kept_borrows::SurelyKeptBorrows;
 use super::tying_functions::TyingFunctions;
 use crate::diagnostic::Diagnostic;
-use crate::modules::ModuleSources;
-use crate::ownership::loans::LoanRules;
+use crate::ownership::loans::{DividedValues, KeptReads, LoanRules};
+use crate::ownership::result_ties::ResultTies;
 use crate::types::{
-    DefinitionTable, PassedCall, Pipelines, TypedDefinition, TypedExpr, TypedExprKind, TypedProgram,
+    DefinitionTable, PassedCall, Pipelines, ProgramDefinitions, TypedDefinition, TypedExpr,
+    TypedExprKind, TypedProgram,
 };
 
 pub struct ClosureArguments<'p> {
@@ -49,15 +52,17 @@ impl<'p> ClosureArguments<'p> {
         let items = IteratedItems::new(Pipelines::new(
             self.program.declarations.types().rust_types(),
         ));
-        let ties = CertainTies::new(self.program, items, &lets);
+        let ties = Rc::new(ResultTies::new(self.program));
+        let kept = SurelyKeptBorrows::new(self.program, self.definitions);
         let rules = LoanRules::new(
-            self.program,
-            ties,
-            SurelyKeptBorrows::new(self.program, self.definitions),
+            DividedValues::new(Rc::clone(&ties)),
+            CertainTies::new(ties, items, &lets),
+            KeptReads::new(self.program, kept),
         );
         let results = ClosureResults::new(&rules, &lets);
-        let lasting = LastingParameters::new(self.program, self.definitions, &lets);
-        self.user_definitions()
+        let lasting = LastingParameters::new(self.program, &lets);
+        ProgramDefinitions::new(self.program)
+            .judged_of_user()
             .flat_map(|definition| {
                 DefinitionCheck {
                     definition,
@@ -73,14 +78,6 @@ impl<'p> ClosureArguments<'p> {
                 .diagnostics()
             })
             .collect()
-    }
-
-    fn user_definitions(&self) -> impl Iterator<Item = &'p TypedDefinition> + '_ {
-        self.program
-            .modules
-            .iter()
-            .filter(|module| !ModuleSources::is_prelude(&module.path))
-            .flat_map(|module| &module.definitions)
     }
 }
 

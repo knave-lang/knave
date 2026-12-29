@@ -30,10 +30,8 @@ impl PostponedErrors {
     }
 
     fn knows(&self, diagnostic: &Diagnostic) -> bool {
-        (self.reports.in_source_order().into_iter()).any(|known| {
-            known.code() == diagnostic.code()
-                && known.primary().span() == diagnostic.primary().span()
-        })
+        (self.reports.in_source_order().into_iter())
+            .any(|known| known.reports_the_error_of(diagnostic))
     }
 }
 

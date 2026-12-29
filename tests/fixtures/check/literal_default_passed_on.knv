@@ -1,0 +1,7 @@
+(defn bar (x) (+ 1 2 3 x))
+
+(defn foo (x) (bar x))
+
+(defn main ()
+  (prn (foo 5))
+  (prn (bar 55.5)))

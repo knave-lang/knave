@@ -1,0 +1,11 @@
+(defn twice (n)
+  (match (some (fn () n))
+    ((some g) (len (vec (g) (g))))
+    (none 0)))
+
+(defn next-twice (k) (twice (+ k 1)))
+
+(defn wrapped-twice (k) (next-twice k))
+
+(defn main ()
+  (println (wrapped-twice 4)))

@@ -1,9 +1,12 @@
 #[cfg(test)]
 mod builtin_fixture;
 mod code_book;
+mod earlier_parts;
 mod failure;
 mod host_queries;
 mod joined_parts;
+#[cfg(test)]
+mod known_sources;
 mod language_names;
 mod leading_lines;
 #[cfg(test)]
@@ -138,8 +141,7 @@ impl<'m> BuiltinCall<'m> {
         }),
         (Builtin::Fail, |operations, _| operations.text.fail()),
         (Builtin::Warn, |operations, host| {
-            let group = host.granted(|host| host.warnings())?;
-            operations.warning.report(group)
+            operations.warning.report(host)
         }),
         (Builtin::NumberAdd, |operations, _| operations.numbers.add()),
         (Builtin::NumberSub, |operations, _| {
@@ -410,7 +412,7 @@ mod tests {
         fn tree_past_a_sixteenth_of_the_limit() -> Form {
             let leaf = Form::new(FormKind::Symbol(Symbol::new("leaf")), Self::span());
             let leaves = vec![leaf; ValueLimits::LIST_VALUES / Self::COPIES];
-            Form::new(FormKind::List(leaves), Self::span())
+            Form::new(FormKind::List(leaves.into()), Self::span())
         }
 
         fn meter() -> WorkMeter {

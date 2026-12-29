@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_calls_and_lends_its_capture_is_called_twice_and_ignored.knv
+---
+5

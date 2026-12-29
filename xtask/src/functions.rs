@@ -52,6 +52,7 @@ impl fmt::Display for SourceFunction {
 pub struct SourceTree {
     root: PathBuf,
     directories: BTreeSet<PathBuf>,
+    left_out: BTreeSet<PathBuf>,
 }
 
 impl SourceTree {
@@ -59,7 +60,12 @@ impl SourceTree {
         Self {
             root: root.to_path_buf(),
             directories,
+            left_out: BTreeSet::new(),
         }
+    }
+
+    pub fn without(self, left_out: BTreeSet<PathBuf>) -> Self {
+        Self { left_out, ..self }
     }
 
     pub fn functions(&self) -> Result<Vec<SourceFunction>, TaskFailure> {
@@ -76,7 +82,7 @@ impl SourceTree {
     pub fn files(&self) -> Result<Vec<SourceFile>, TaskFailure> {
         let mut paths = BTreeSet::new();
         for directory in &self.directories {
-            Self::collect_files(directory, &mut paths)
+            self.collect_files(directory, &mut paths)
                 .map_err(|error| TaskFailure::unreadable(directory, error))?;
         }
         paths
@@ -85,11 +91,14 @@ impl SourceTree {
             .collect()
     }
 
-    fn collect_files(directory: &Path, files: &mut BTreeSet<PathBuf>) -> io::Result<()> {
+    fn collect_files(&self, directory: &Path, files: &mut BTreeSet<PathBuf>) -> io::Result<()> {
+        if self.left_out.contains(directory) {
+            return Ok(());
+        }
         for entry in fs::read_dir(directory)? {
             let path = entry?.path();
             if path.is_dir() {
-                Self::collect_files(&path, files)?;
+                self.collect_files(&path, files)?;
             } else if path
                 .extension()
                 .is_some_and(|extension| extension == SourceFile::EXTENSION)

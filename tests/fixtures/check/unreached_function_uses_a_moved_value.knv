@@ -1,0 +1,11 @@
+(defn show-it (x) (println x))
+
+(defn eat ((s string)) (println s))
+
+(defn unused ()
+  (local s (str "a" "b"))
+  (eat s)
+  (show-it 1)
+  (eat s))
+
+(defn main () (show-it "c"))

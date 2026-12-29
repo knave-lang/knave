@@ -1,4 +1,8 @@
+mod suggested_type;
+
 use std::fmt;
+
+pub use suggested_type::SuggestedType;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PastedType(String);
@@ -8,11 +12,6 @@ impl PastedType {
 
     pub(super) fn new(text: String) -> Self {
         Self(text)
-    }
-
-    pub fn function(parameters: &[PastedType], result: &PastedType) -> Self {
-        let parameters: Vec<&str> = parameters.iter().map(PastedType::as_str).collect();
-        Self(format!("(fn ({}) {result})", parameters.join(" ")))
     }
 
     pub fn signature_with_only_parameter(&self, parameter_count: usize, position: usize) -> Self {
@@ -26,6 +25,11 @@ impl PastedType {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+
+    fn function(parameters: &[PastedType], result: &PastedType) -> Self {
+        let parameters: Vec<&str> = parameters.iter().map(PastedType::as_str).collect();
+        Self(format!("(fn ({}) {result})", parameters.join(" ")))
     }
 }
 

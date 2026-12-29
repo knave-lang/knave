@@ -1,3 +1,5 @@
+(use kernel trait)
+
 (trait measure
   (small (fn ((ref self)) int))
 

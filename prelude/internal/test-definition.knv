@@ -55,9 +55,9 @@
                   "` is defined more than once")
       name "rename one of the tests"
       (template (:code duplicate-test
-                       :label "defined again here"
-                       :earlier (unquote earlier)
-                       :earlier-label "first defined here")))))
+                 :label "defined again here"
+                 :earlier (unquote earlier)
+                 :earlier-label "first defined here")))))
 
 (def note-function
   (fn (note) (nth note 0)))

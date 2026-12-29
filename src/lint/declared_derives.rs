@@ -66,10 +66,7 @@ impl<'p> DeclaredDerives<'p> {
     }
 
     fn is_written(&self, item: &Item) -> bool {
-        self.program
-            .call_origins
-            .introducing_macro(item.span)
-            .is_none()
+        !self.program.macro_calls.origins.is_macro_call(item.span)
     }
 }
 

@@ -1,0 +1,175 @@
+(defstruct label
+  :text (ref str))
+
+(defstruct couple
+  :left (ref str)
+  :right (ref str))
+
+(defenum choice
+  (chosen (ref str))
+  (skipped))
+
+(deftrait lends
+  (own-text
+    (fn ((ref self) (ref str)) (ref str)))
+
+  (own-or-given
+    (fn ((ref self) (ref str)) (ref str)))
+
+  (last-given
+    (fn ((ref self) (ref str) (ref str))
+      (ref str)))
+
+  (before-self
+    (fn ((ref str) (ref str) (ref self))
+      (ref str)))
+
+  (by-value
+    (fn (self (ref str)) (ref str)))
+
+  (labels
+    (fn ((ref self) (ref str)) label))
+
+  (couples
+    (fn ((ref self) (ref str) (ref str))
+      couple))
+
+  (halves
+    (fn ((ref self) (pair (ref str) (ref str)))
+      label))
+
+  (chooses
+    (fn ((ref self) (ref str)) choice))
+
+  (labels-itself
+    (fn ((ref self)) label)))
+
+(defstruct tool
+  :name string)
+
+(impl lends tool
+  (own-text (self text)
+    (as-str (:name self)))
+
+  (own-or-given (self text)
+    (if (> (len text) 5)
+      (as-str (:name self))
+      text))
+
+  (last-given (self first-text last-text) last-text)
+
+  (before-self (first-text last-text self) last-text)
+
+  (by-value (self text) text)
+
+  (labels (self text) (->label text))
+
+  (couples (self left right) (->couple left right))
+
+  (halves (self both)
+    (->label (second both)))
+
+  (chooses (self text) (choice/chosen text))
+
+  (labels-itself (self)
+    (->label (as-str (:name self)))))
+
+(defn eat ((s string)) (println s))
+
+(defn receives-a-field-of-self ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (println (same (own-text tool "ada"))))
+
+(defn receives-self-or-the-argument ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (println (same (own-or-given tool "ada"))))
+
+(defn receives-the-last-argument ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (println (same (last-given tool "x" (as-str own)))))
+
+(defn receives-an-argument-before-self ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (println (same (before-self "x" (as-str own) tool))))
+
+(defn receives-the-only-argument ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (same (by-value (->tool (str "saw"))
+                           (as-str own)))))
+
+(defn receives-a-bound-result ()
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (local kept (own-or-given tool "bob"))
+  (println (same kept)))
+
+(defn keeps-a-long-argument ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (local kept
+    (same (last-given tool (as-str own) "ada")))
+  (eat own)
+  (println kept))
+
+(defn receives-a-field-of-a-struct ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (println (same (:text (labels tool (as-str own))))))
+
+(defn receives-a-struct ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local text-of
+    (fn ((l label)) (:text l)))
+  (println (text-of (labels tool (as-str own)))))
+
+(defn receives-a-part-of-a-struct-of-two-borrows ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (println (same (:left (couples tool "ada" (as-str own))))))
+
+(defn receives-a-half-of-a-pair ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (println (same (:text (halves tool (pair "ada" (as-str own)))))))
+
+(defn receives-a-payload-of-an-enum ()
+  (local own (str "own"))
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (match (chooses tool (as-str own))
+    ((choice/chosen text) (println (same text)))
+    (choice/skipped (println "none"))))
+
+(defn receives-a-struct-that-borrows-self ()
+  (local tool (->tool (str "nail")))
+  (local same (fn ((s (ref str))) s))
+  (println (same (:text (labels-itself tool)))))
+
+(defn main ()
+  (receives-a-field-of-self)
+  (receives-self-or-the-argument)
+  (receives-the-last-argument)
+  (receives-an-argument-before-self)
+  (receives-the-only-argument)
+  (receives-a-bound-result)
+  (keeps-a-long-argument)
+  (receives-a-field-of-a-struct)
+  (receives-a-struct)
+  (receives-a-part-of-a-struct-of-two-borrows)
+  (receives-a-half-of-a-pair)
+  (receives-a-payload-of-an-enum)
+  (receives-a-struct-that-borrows-self))

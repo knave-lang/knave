@@ -1,0 +1,41 @@
+(defstruct counter
+  :n int)
+
+(deftrait keeper
+  (keep-with
+    (fn ((ref self)
+         (ref str)
+         (fn ((ref str)) int))
+      (ref str))))
+
+(impl keeper counter
+  (keep-with (_self text step)
+    (println (step text))
+    text))
+
+(defn keep (text step)
+  (println (step text))
+  text)
+
+(defn measure (text step) (step text))
+
+(type keep-written
+  (where ('a)
+    (fn ((ref 'a str) (fn ((ref 'a str)) int))
+      (ref 'a str))))
+
+(defn keep-written (text step)
+  (println (step text))
+  text)
+
+(defn main ()
+  (local own (str "own"))
+  (local same (fn ((s (ref str))) s))
+  (println (keep (as-str own)
+             (fn ((s (ref str))) (len (same s)))))
+  (println (measure (as-str own)
+             (fn ((s (ref str))) (len (same s)))))
+  (println (keep-with (->counter 1) (as-str own)
+             (fn ((s (ref str))) (len (same s)))))
+  (println (keep-written (as-str own)
+             (fn (s) (len (same s))))))

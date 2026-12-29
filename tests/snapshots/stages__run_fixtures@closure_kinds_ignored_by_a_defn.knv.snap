@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_kinds_ignored_by_a_defn.knv
+---
+1
+1
+3

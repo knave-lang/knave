@@ -1,0 +1,8 @@
+(export a-secret)
+
+(defstruct secret
+  :name string
+  :age int)
+
+(defn a-secret ()
+  (->secret (str "s") 1))

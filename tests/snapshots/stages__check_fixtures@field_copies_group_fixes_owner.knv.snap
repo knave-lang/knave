@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_group_fixes_owner.knv
+---
+error[L0401]: mismatched types
+  --> check/field_copies_group_fixes_owner.knv:19:19
+   |
+19 |   (println (a-age (->user "old") 1)))
+   |                   ^^^^^^^^^^^^^^ expected `cat`, found `user`
+   |
+   = note: run `knave doc L0401` for an explanation

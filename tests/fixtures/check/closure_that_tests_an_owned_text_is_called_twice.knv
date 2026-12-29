@@ -1,0 +1,12 @@
+(defstruct car
+  :name string
+  :year int)
+
+(defn main ()
+  (local c (->car (str "Civic") 2020))
+  (local year
+    (fn ()
+      (match c
+        ((car :name "Civic" :year y) y)
+        (_ 0))))
+  (println (+ (year) (year))))

@@ -60,7 +60,7 @@ mod tests {
         let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
         let extension = LanguageSource::find(&WorkspaceFixture::this_repository())
             .unwrap()
-            .constant("EXTENSION")
+            .extension()
             .unwrap();
         let names: Vec<String> = Corpus::new(manifest.join("fixtures/bench/corpus"), extension)
             .programs()

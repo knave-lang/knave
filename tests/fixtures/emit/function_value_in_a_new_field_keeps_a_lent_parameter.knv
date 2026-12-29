@@ -1,3 +1,5 @@
+(use kernel new)
+
 (defstruct checker
   :test (fn ((ref string)) bool))
 

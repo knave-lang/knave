@@ -1,5 +1,6 @@
 use std::process::Output;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RunOutcome {
     Accepted,
     Rejected,

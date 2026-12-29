@@ -1,0 +1,72 @@
+(use prelude/foreign foreign-names)
+(use code list)
+
+(defmacro binds (name value)
+  (template (local (unquote name) (unquote value))))
+
+(foreign-names binds "bind a name" :python (assign))
+
+(defmacro again (value)
+  (template (recur (unquote value))))
+
+(foreign-names again "run the body again" :python (redo))
+
+(defmacro either-of (test left right)
+  (template (if (unquote test)
+              (unquote left)
+              (unquote right))))
+
+(foreign-names either-of "choose a value" :python (choose))
+
+(defmacro first-item (x)
+  (assign y x)
+  y)
+
+(defmacro last-item (x) (assign y x))
+
+(defmacro let-item (x)
+  (let (z x) (assign y z) y))
+
+(defmacro fn-item (x)
+  ((fn (z) (assign y z) y) x))
+
+(defmacro when-item (x)
+  (when true (assign y x) y))
+
+(defmacro repeated-item (x) (redo x))
+
+(defmacro argument (x)
+  (list (assign y x) x))
+
+(defmacro branch (x)
+  (if true (assign y x) x))
+
+(defmacro let-value (x)
+  (let (z (assign y x)) z))
+
+(defmacro local-value (x)
+  (local z (assign y x))
+  z)
+
+(defmacro test (x)
+  (if (assign y x) x x))
+
+(defmacro nested-call (x)
+  (list (list (assign y x)) x))
+
+(defmacro callee (x) ((assign y x) x))
+
+(defmacro item-argument (x)
+  x
+  (list (assign y x)))
+
+(defmacro repeated-argument (x)
+  (list (redo x)))
+
+(defmacro chosen-argument (x)
+  (list (choose true x x)))
+
+(defmacro chosen-binding (x)
+  (choose true (binds y x) x))
+
+(defn main () (println (first-item 1)))

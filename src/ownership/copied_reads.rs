@@ -59,7 +59,7 @@ impl CopiedMutReads {
             .filter(|(_, slot)| {
                 slot.inferable
                     && modes.get(&slot.binding) == Some(&ParamMode::Mut)
-                    && ValueKind::of(slot, copy) != ValueKind::Moving
+                    && ValueKind::of(&slot.ty, copy) != ValueKind::Moving
             })
             .map(|(position, slot)| {
                 let changed = ChangedCopy {
@@ -135,7 +135,9 @@ impl CopyOut<'_> {
 
     fn callee_params(&self, callee: &TypedExpr) -> Vec<Type> {
         let declared = match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(function)) => self.function_params.get(&function),
+            TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
+                self.function_params.get(&function)
+            }
             _ => None,
         };
         match (declared, &callee.ty) {

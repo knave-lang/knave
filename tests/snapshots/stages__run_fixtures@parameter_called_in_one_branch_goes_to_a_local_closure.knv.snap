@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/parameter_called_in_one_branch_goes_to_a_local_closure.knv
+---
+1

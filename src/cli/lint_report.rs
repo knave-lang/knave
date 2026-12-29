@@ -3,7 +3,7 @@ use super::exit_status::ExitStatus;
 use super::leveled_diagnostics::LeveledDiagnostics;
 use super::lint_levels::LintLevels;
 use crate::diagnostic::{DiagnosticCode, Diagnostics};
-use crate::project::LintLevel;
+use crate::project::{LintLevel, LintThreshold};
 use crate::source::SourceMap;
 
 pub struct LintReport<'a> {
@@ -40,6 +40,10 @@ impl<'a> LintReport<'a> {
 
     pub fn level_of(&self, code: &DiagnosticCode) -> Option<LintLevel> {
         self.lint_levels.level_of(code)
+    }
+
+    pub fn threshold_of(&self, code: &DiagnosticCode) -> Option<LintThreshold> {
+        self.lint_levels.threshold_of(code)
     }
 }
 

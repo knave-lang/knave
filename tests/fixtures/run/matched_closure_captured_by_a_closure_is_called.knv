@@ -1,0 +1,9 @@
+(defn main ()
+  (local v (vec 1))
+  (match (some (fn () (push! v 2) (len v)))
+    ((some step)
+     (do
+       (local again (fn () (step)))
+       (println (again))
+       (println (again))))
+    (none (println 0))))

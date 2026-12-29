@@ -1,23 +1,24 @@
+mod compared_names;
+
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use super::Expander;
 use super::expansion_limit::ExpansionLimit;
 use super::failed_definition::DeclaredName;
 use super::macro_call_lookup::MacroCallLookup;
 use super::problems::ExpandProblems;
+use super::{Expander, macro_trial::MacroTrial};
 use crate::core::{BindingId, BindingKind, Declaration, ModuleDefinitions, ModulePath, Namespace};
 use crate::diagnostic::Diagnostic;
 use crate::interpret::{
     DefinitionQueries, ExpansionCallbacks, GlobalValues, Host, ModuleNotes, ModuleQueries,
     NameComparison, NotesTooLarge, SourceQueries, Value, Warnings,
 };
-use crate::modules::{
-    ModuleOrigin, ModuleRecord, ModuleSources, ProjectFolder, ReservedModulePaths,
-};
+use crate::modules::{ModuleRecord, ModuleSources, ProjectFolder, ReservedModulePaths};
 use crate::reader::{Form, LiteralForms, Symbol};
-use crate::scope::{LargestCandidates, Phase, Resolution, ScopeSet, VisibleNames};
-use crate::source::Span;
+use crate::scope::{Phase, Resolution, ScopeSet};
+use crate::source::{SourceKind, Span};
+use compared_names::ComparedNames;
 
 impl Host for Expander<'_> {
     fn global_values(&mut self) -> Option<&mut dyn GlobalValues> {
@@ -84,10 +85,7 @@ impl ModuleQueries for Expander<'_> {
     fn project_modules(&self) -> Vec<Symbol> {
         self.modules
             .records()
-            .filter(|record| {
-                let library = self.text_modules.owner_of(record.path());
-                ModuleOrigin::new(record.path(), library.as_deref()).is_project()
-            })
+            .filter(|record| self.text_modules.is_of_the_project(record.path()))
             .map(ModuleRecord::symbol)
             .collect()
     }
@@ -138,7 +136,7 @@ impl ModuleQueries for Expander<'_> {
 
 impl DefinitionQueries for Expander<'_> {
     fn definition_symbol(
-        &self,
+        &mut self,
         term: &Symbol,
         name: String,
         span: Span,
@@ -154,7 +152,7 @@ impl DefinitionQueries for Expander<'_> {
         Symbol::with_scopes(name, scopes)
     }
 
-    fn definition_call(&self, term: &Symbol, span: Span) -> Result<Option<Form>, Diagnostic> {
+    fn definition_call(&mut self, term: &Symbol, span: Span) -> Result<Option<Form>, Diagnostic> {
         let binding = self.bound_term(term, span)?;
         Ok(self.defining_call(binding))
     }
@@ -175,7 +173,7 @@ impl ModuleNotes for Expander<'_> {
 
     fn module_notes(&self, context: &Symbol, key: &str) -> Vec<Form> {
         self.modules
-            .with_body_scopes(context.scopes())
+            .find_by_scopes(|scopes| scopes.set() == *context.scopes())
             .map_or_else(Vec::new, |module| self.tables.module_notes.of(module, key))
     }
 }
@@ -211,10 +209,10 @@ impl ExpansionCallbacks for Expander<'_> {
             }
             return Ok(None);
         };
-        match self.discarded_expansion(binding, call) {
+        match MacroTrial::new(self, binding).discarded_expansion(call) {
             Ok(expansion) => Ok(Some(expansion.handed_to(&mut self.running_calls))),
             Err(failure) if ExpansionLimit::stopped(&failure) => {
-                self.form_budgets.current().exhaust_if_passed(&failure);
+                self.form_budgets.current_mut().exhaust_if_passed(&failure);
                 Err(failure)
             }
             Err(_) => Ok(None),
@@ -252,11 +250,15 @@ impl SourceQueries for Expander<'_> {
     fn form_location(&self, form: &Form) -> String {
         let span = form.span();
         let file = self.sources.file(span.source());
-        let position = self.sources.start_position(span);
+        let position = self.sources.locations().start_of(span);
         format!(
             "{}:{position}",
             self.module_sources.relative_name(file.name())
         )
+    }
+
+    fn is_folder(&self, form: &Form) -> bool {
+        self.sources.file(form.span().source()).kind() == SourceKind::Folder
     }
 
     fn project_folders(&self, form: &Form) -> Vec<ProjectFolder> {
@@ -323,7 +325,7 @@ impl Expander<'_> {
         self.modules.get(prelude).scopes().set()
     }
 
-    fn bound_term(&self, term: &Symbol, span: Span) -> Result<BindingId, Diagnostic> {
+    fn bound_term(&mut self, term: &Symbol, span: Span) -> Result<BindingId, Diagnostic> {
         self.term_binding(term)
             .ok_or_else(|| self.unbound(term, Namespace::Value, span))
     }
@@ -347,37 +349,6 @@ impl Expander<'_> {
             Resolution::Bound(binding) => Some(binding),
             _ => None,
         }
-    }
-}
-
-struct ComparedNames<'t> {
-    lookups: [[LargestCandidates<'t>; 2]; 2],
-}
-
-impl<'t> ComparedNames<'t> {
-    fn of(names: VisibleNames<'t>, left: &Symbol, right: &Symbol) -> Self {
-        let lookups = [Namespace::Value, Namespace::Type].map(|namespace| {
-            [left, right].map(|symbol| names.largest_candidates(symbol, namespace, Phase::Runtime))
-        });
-        Self { lookups }
-    }
-
-    fn mark_pair_bound_together(&self) -> bool {
-        let Some(pair) = self.lookups.iter().find(|[left, right]| {
-            let left_binding = left.bound();
-            left_binding.is_some() && left_binding == right.bound()
-        }) else {
-            return false;
-        };
-        pair.iter().for_each(LargestCandidates::mark_bound_winner);
-        true
-    }
-
-    fn mark_bound_sides_of_equal_names(&self) -> bool {
-        let sides = self.lookups.iter().flatten();
-        let unbound_everywhere = sides.clone().all(LargestCandidates::is_unbound);
-        sides.for_each(LargestCandidates::mark_bound_winner);
-        unbound_everywhere
     }
 }
 
@@ -458,6 +429,7 @@ mod tests {
                 defined: call_site,
                 call_site,
                 through_prelude: false,
+                only_through_prelude: false,
                 in_project: true,
             };
             expander
@@ -495,6 +467,18 @@ mod tests {
         let call_site = fixture.span();
         let written = Span::new(call_site.source(), 1..4);
         assert_eq!(fixture.introducing_macro_at(call_site, written), None);
+    }
+
+    #[test]
+    fn only_a_form_of_a_folder_source_is_in_a_folder() {
+        let mut fixture = HostFixture::new();
+        let folder = fixture.sources.add_folder("src/");
+        let in_folder = fixture.hidden(Span::new(folder, 0..0));
+        let written = fixture.span();
+        let in_file = fixture.hidden(written);
+        let expander = fixture.expander();
+        assert!(expander.is_folder(&in_folder));
+        assert!(!expander.is_folder(&in_file));
     }
 
     #[test]

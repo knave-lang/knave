@@ -43,11 +43,8 @@ impl EnumTable {
         }
     }
 
-    pub fn result_error<'t>(&self, function: &'t Type) -> Option<&'t Type> {
-        let Type::Function(_, _, result) = function else {
-            return None;
-        };
-        let Type::Named(binding, arguments) = result.as_ref() else {
+    pub fn result_error<'t>(&self, result: &'t Type) -> Option<&'t Type> {
+        let Type::Named(binding, arguments) = result else {
             return None;
         };
         let definition = self.get(*binding)?;
@@ -64,11 +61,14 @@ impl EnumTable {
 #[cfg(test)]
 mod tests {
     use crate::types::declarations::DeclarationsFixture;
+    use crate::types::{ClosureKind, Type};
 
     const SOURCE: &str = "
+        (use kernel enum struct)
         (struct point)
         (enum level (rust \"Level\") low high)
         (enum mood calm angry)
+        (defenum (either a b) (left a) (right b))
         (defn main () (do))";
 
     #[test]
@@ -78,5 +78,14 @@ mod tests {
         assert!(enums.is_rust(declarations.type_named("level")));
         assert!(!enums.is_rust(declarations.type_named("mood")));
         assert!(!enums.is_rust(declarations.type_named("point")));
+    }
+
+    #[test]
+    fn an_enum_with_two_type_arguments_that_is_no_result_has_no_error() {
+        let declarations = DeclarationsFixture::new(SOURCE);
+        let either = declarations.type_named("either");
+        let returned = Type::Named(either, vec![Type::unit(), Type::bool()]);
+        let function = Type::Function(ClosureKind::Fn, Vec::new(), Box::new(returned));
+        assert_eq!(declarations.types().enums().result_error(&function), None);
     }
 }

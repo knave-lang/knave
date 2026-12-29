@@ -1,12 +1,12 @@
-use std::collections::BTreeSet;
-
 use knave_expand::mangle::NameMangler;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::entry_point::EntryPoint;
 use super::item_info::ItemInfo;
 use super::item_kind::ItemKind;
+use super::item_order::ItemOrder;
 use super::item_visibilities::ItemVisibilities;
+use super::main_body_name::MainBodyName;
 use super::module_declarations::ModuleDeclarations;
 use super::module_index::ModuleIndex;
 use super::module_name::ModuleName;
@@ -14,11 +14,13 @@ use super::planned_definitions::PlannedDefinitions;
 use super::planned_items::PlannedItems;
 use super::problems::EmitProblems;
 use super::template::plan_templates::PlanTemplates;
-use super::trait_use_search::TraitUseSearch;
+use super::trait_scope::TraitScope;
+use super::trait_scopes::TraitScopes;
 use crate::core::{BindingId, ModuleId, ModulePath};
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{
-    DefinitionLookup, DefinitionTable, ProgramReach, TypedDefinition, TypedExprKind, TypedProgram,
+    DefinitionLookup, DefinitionTable, ProgramReach, Type, TypedDefinition, TypedExprKind,
+    TypedProgram,
 };
 
 pub type EmittedModule = (ModuleId, Vec<String>);
@@ -32,14 +34,8 @@ pub struct EmitPlan<'p> {
     items: PlannedItems,
     module_index: ModuleIndex<'p>,
     emitted_modules: FxHashSet<ModuleId>,
-    trait_uses: FxHashMap<ModuleId, BTreeSet<BindingId>>,
+    trait_scopes: TraitScopes<'p>,
     templates: PlanTemplates,
-}
-
-impl<'p> DefinitionLookup<'p> for EmitPlan<'p> {
-    fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
-        EmitPlan::definition(self, binding)
-    }
 }
 
 impl<'p> EmitPlan<'p> {
@@ -67,16 +63,17 @@ impl<'p> EmitPlan<'p> {
             items: PlannedItems::default(),
             module_index: ModuleIndex::new(program),
             emitted_modules: FxHashSet::default(),
-            trait_uses: FxHashMap::default(),
+            trait_scopes: TraitScopes::new(program),
             templates: PlanTemplates::default(),
         };
         plan.entry.name_body(plan.choose_main_body_name());
         plan.assign_items()?;
-        plan.items.group_by_module();
+        plan.items
+            .group_by_module(program.ownership.field_copies.placed());
         let declarations = ModuleDeclarations::new(program, plan.items.by_module());
         plan.emitted_modules = declarations.walked_modules();
         let bodies = declarations.bodies();
-        plan.collect_trait_uses(bodies);
+        plan.record_trait_uses(bodies);
         Ok(plan)
     }
 
@@ -98,22 +95,17 @@ impl<'p> EmitPlan<'p> {
 
     fn choose_main_body_name(&self) -> Option<String> {
         let main = self.definition(self.entry.function()?)?;
-        (self.program.declarations.types().enums()).result_error(&main.value.ty)?;
-        let taken: BTreeSet<String> = self
-            .reach
-            .reached
-            .iter()
+        let Type::Function(_, _, result) = &main.value.ty else {
+            return None;
+        };
+        (self.program.declarations.types().enums()).result_error(result)?;
+        let taken = (self.reach.reached.iter())
             .filter(|binding| !self.entry.is(**binding))
             .filter(|binding| !self.program.synthetic_bindings.contains(*binding))
             .map(|binding| self.item_info(*binding))
             .filter(|info| info.module == self.program.entry)
-            .map(|info| info.name)
-            .collect();
-        let mut name = "main_body".to_string();
-        while taken.contains(&name) {
-            name.push('_');
-        }
-        Some(name)
+            .map(|info| info.name);
+        Some(MainBodyName::beside(taken.collect()).unused())
     }
 
     pub fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
@@ -163,34 +155,14 @@ impl<'p> EmitPlan<'p> {
         segments.join("::")
     }
 
-    pub fn trait_module(&self, binding: BindingId) -> Option<ModuleId> {
-        let traits = &self.program.declarations.traits();
-        traits
-            .definitions()
-            .iter()
-            .find(|trait_definition| trait_definition.binding == binding)
-            .map(|trait_definition| trait_definition.module)
+    pub(super) fn trait_scope(&self, module: ModuleId) -> TraitScope<'_> {
+        self.trait_scopes.of_module(module)
     }
 
-    pub fn trait_uses(&self, module: ModuleId) -> Option<&BTreeSet<BindingId>> {
-        self.trait_uses.get(&module)
-    }
-
-    pub fn uses_trait(&self, module: ModuleId, binding: BindingId) -> bool {
-        self.trait_uses
-            .get(&module)
-            .is_some_and(|uses| uses.contains(&binding))
-    }
-
-    fn collect_trait_uses(&mut self, bodies: Vec<(ModuleId, BindingId)>) {
+    fn record_trait_uses(&mut self, bodies: Vec<(ModuleId, BindingId)>) {
         for (module, body) in bodies {
-            let Some(definition) = self.definition(body) else {
-                continue;
-            };
-            let mut found = BTreeSet::new();
-            TraitUseSearch::new(self.program).collect(&definition.value, &mut found);
-            if !found.is_empty() {
-                self.trait_uses.entry(module).or_default().extend(found);
+            if let Some(definition) = self.definition(body) {
+                self.trait_scopes.record_uses(module, &definition.value);
             }
         }
     }
@@ -221,7 +193,7 @@ impl<'p> EmitPlan<'p> {
     fn assign_items(&mut self) -> Result<(), Diagnostics> {
         let mut taken: FxHashMap<(ModuleId, String), BindingId> = FxHashMap::default();
         let mut diagnostics = Diagnostics::default();
-        for binding in self.entry_and_written_items_first() {
+        for binding in ItemOrder::new(self.program, &self.entry).of(&self.reach.reached) {
             let info = self.item_info(binding);
             let key = (info.module, info.name.clone());
             match taken
@@ -241,24 +213,7 @@ impl<'p> EmitPlan<'p> {
     }
 
     fn yields_name(&self, binding: BindingId, holder: BindingId) -> bool {
-        self.entry.is(holder) || self.program.bindings.origin(binding).is_introduced()
-    }
-
-    fn entry_and_written_items_first(&self) -> Vec<BindingId> {
-        let (introduced, written): (Vec<BindingId>, Vec<BindingId>) = self
-            .reach
-            .reached
-            .iter()
-            .copied()
-            .filter(|binding| !self.entry.is(*binding))
-            .filter(|binding| !self.program.synthetic_bindings.contains(binding))
-            .partition(|binding| self.program.bindings.origin(*binding).is_introduced());
-        self.entry
-            .function()
-            .into_iter()
-            .chain(written)
-            .chain(introduced)
-            .collect()
+        self.entry.is(holder) || self.program.bindings.origins().of(binding).is_introduced()
     }
 
     fn claim(
@@ -314,7 +269,10 @@ impl<'p> EmitPlan<'p> {
         let rust_name = match (kind, self.entry.is(binding), self.entry.body_name()) {
             (ItemKind::Function, true, Some(body)) => body.to_string(),
             (ItemKind::Function, true, None) => Self::ENTRY_RUST_NAME.to_string(),
-            (ItemKind::Function, ..) => NameMangler::value(name),
+            (ItemKind::Function, ..) => {
+                let copies = self.program.ownership.field_copies.placed();
+                (copies.rust_name(binding)).map_or_else(|| NameMangler::value(name), str::to_string)
+            }
             (ItemKind::Const | ItemKind::Static, ..) => NameMangler::constant(name),
             (ItemKind::Struct | ItemKind::Enum, ..) => NameMangler::type_name(name),
         };
@@ -355,6 +313,12 @@ impl<'p> EmitPlan<'p> {
             span,
             first_info.span(),
         )
+    }
+}
+
+impl<'p> DefinitionLookup<'p> for EmitPlan<'p> {
+    fn definition(&self, binding: BindingId) -> Option<&'p TypedDefinition> {
+        EmitPlan::definition(self, binding)
     }
 }
 
@@ -461,18 +425,6 @@ mod tests {
     fn the_plan_walks_the_entry_module_apart() {
         let fixture = ModuleWalkFixture::printing();
         assert!(!fixture.walked().contains(&fixture.program.entry));
-    }
-
-    #[test]
-    fn a_module_records_trait_uses_only_when_its_bodies_use_a_trait() {
-        let fixture = ModuleWalkFixture::printing();
-        let plan = fixture.plan();
-        let modules = fixture.program.modules.iter();
-        assert!(
-            modules
-                .filter_map(|module| plan.trait_uses(module.id))
-                .all(|uses| !uses.is_empty())
-        );
     }
 
     struct EntryFixture {

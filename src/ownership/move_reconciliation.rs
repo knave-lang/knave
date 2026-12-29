@@ -3,18 +3,29 @@ use super::destructor_moves::DestructorMoves;
 use super::found_move::FoundMove;
 use super::move_causes::MoveCauses;
 use super::move_problem::MoveProblem;
+use super::move_report::MoveReport;
 use super::part_move_reports::PartMoveReports;
 use crate::diagnostic::Diagnostics;
-use crate::types::TypedExpr;
+use crate::types::{InferredCopies, TypedDefinition, TypedExpr};
 
 pub struct MoveReconciliation<'p> {
     causes: MoveCauses<'p>,
     destructors: Option<DestructorMoves<'p>>,
 }
 
+#[derive(Default)]
 pub struct ReconciledMoves {
+    pub inferred_copies: InferredCopies,
     pub refusals: Diagnostics,
     pub part_moves: PartMoveReports,
+}
+
+impl ReconciledMoves {
+    pub fn extend(&mut self, other: Self) {
+        self.inferred_copies.extend(other.inferred_copies);
+        self.refusals.extend(other.refusals);
+        self.part_moves.extend(other.part_moves);
+    }
 }
 
 impl<'p> MoveReconciliation<'p> {
@@ -25,15 +36,16 @@ impl<'p> MoveReconciliation<'p> {
         }
     }
 
-    pub fn of(&self, value: &'p TypedExpr, problems: Vec<MoveProblem>) -> ReconciledMoves {
-        let out_of_destructors = self.out_of_destructors(value);
-        let unexplained = (problems.into_iter())
+    pub fn of(&self, definition: &'p TypedDefinition, report: MoveReport) -> ReconciledMoves {
+        let out_of_destructors = self.out_of_destructors(&definition.value);
+        let unexplained = (report.problems.into_iter())
             .filter(|problem| !(out_of_destructors.iter()).any(|moved| moved.explains(problem)))
-            .map(|problem| self.with_cause(problem, value));
+            .map(|problem| self.with_cause(problem, definition));
         let (refusals, mut part_moves) = PartMoveReports::of(unexplained).split_decided();
         let refused = (out_of_destructors.into_iter()).map(DestructorMove::into_found);
         part_moves.extend(PartMoveReports::of(refused));
         ReconciledMoves {
+            inferred_copies: report.inferred_copies,
             refusals,
             part_moves,
         }
@@ -45,10 +57,10 @@ impl<'p> MoveReconciliation<'p> {
             .collect()
     }
 
-    fn with_cause(&self, problem: MoveProblem, value: &TypedExpr) -> FoundMove {
+    fn with_cause(&self, problem: MoveProblem, definition: &TypedDefinition) -> FoundMove {
         FoundMove {
             is_decided: problem.is_decided,
-            diagnostic: self.causes.explained(problem, value),
+            diagnostic: self.causes.explained(problem, definition),
         }
     }
 }

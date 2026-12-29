@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/called_closure_passed_to_an_ignoring_function.knv
+---
+2
+1

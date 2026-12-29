@@ -1,11 +1,12 @@
 use std::mem;
 
+use super::binder_origins::BinderOrigins;
 use super::binding_symbols::BindingSymbols;
 use super::composite_forms::CompositeForms;
 use super::form_reader::FormReader;
+use super::form_table::FormTable;
 use super::pattern_forms::PatternForms;
 use super::read_back_definition::ReadBackDefinition;
-use super::read_back_table::ReadBackTable;
 use super::read_back_writer::ReadBackWriter;
 use super::spanned_forms::SpannedForms;
 use crate::core::{
@@ -18,16 +19,22 @@ use crate::stack::DeepRecursion;
 
 pub struct CoreForms<'a, 's> {
     arena: &'a BindingArena,
+    origins: BinderOrigins<'a>,
     symbols: &'a mut BindingSymbols<'s>,
-    table: ReadBackTable,
+    table: FormTable,
 }
 
 impl<'a, 's> CoreForms<'a, 's> {
-    pub fn new(arena: &'a BindingArena, symbols: &'a mut BindingSymbols<'s>) -> Self {
+    pub fn new(
+        arena: &'a BindingArena,
+        origins: BinderOrigins<'a>,
+        symbols: &'a mut BindingSymbols<'s>,
+    ) -> Self {
         Self {
             arena,
+            origins,
             symbols,
-            table: ReadBackTable::default(),
+            table: FormTable::default(),
         }
     }
 
@@ -117,21 +124,12 @@ impl<'a, 's> CoreForms<'a, 's> {
         let parameters = lambda
             .params
             .iter()
-            .map(|parameter| self.parameter(parameter))
+            .map(|parameter| self.writer().binder(parameter.binding, parameter.span))
             .collect();
         let parameters = self.writer().close(parameters_row, parameters, span);
         let mut parts = vec![head, parameters];
         parts.extend(self.block_items(&lambda.body));
         self.writer().close(row, parts, span)
-    }
-
-    fn parameter(&mut self, parameter: &Binder) -> Form {
-        if self.arena.origin(parameter.binding).is_named_by_compiler() {
-            self.writer()
-                .unjudged_binder(parameter.binding, parameter.span)
-        } else {
-            self.writer().binder(parameter.binding, parameter.span)
-        }
     }
 
     fn control(&mut self, control: &Control, span: Span) -> Form {
@@ -201,7 +199,7 @@ impl<'a, 's> CoreForms<'a, 's> {
 
 impl<'s> FormReader<'s> for CoreForms<'_, 's> {
     fn writer(&mut self) -> ReadBackWriter<'_, 's> {
-        ReadBackWriter::new(self.arena, self.symbols, &mut self.table)
+        ReadBackWriter::new(self.origins, self.symbols, &mut self.table)
     }
 
     fn expr(&mut self, expr: &Expr) -> Form {

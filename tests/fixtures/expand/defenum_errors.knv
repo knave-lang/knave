@@ -1,3 +1,5 @@
+(use kernel struct)
+
 (defenum unnamed-variant 3)
 
 (defenum keyword-variant :circle)

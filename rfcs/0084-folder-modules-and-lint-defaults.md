@@ -1,6 +1,6 @@
 # RFC 0084: the `folder-modules` lint, folder locations and lint defaults
 
-**Status:** Accepted
+**Status:** Accepted. Built, and `docs/language/lints.md` and `docs/language/project-file.md` state it. `folder-modules` has the code `L0817`, because `exported-for-tests` took `L0812` first. `SourceKind` also has `Generated`, for a source whose name stands in angle brackets. `Label::at_folder` was not needed, because a label with an empty span on a folder source does the same.
 **Date:** 2026-11-24
 
 ## Problem

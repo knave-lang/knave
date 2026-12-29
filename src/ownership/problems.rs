@@ -1,3 +1,5 @@
+mod changing_function_value;
+
 use std::rc::Rc;
 
 use super::dropped_value::DroppedValue;
@@ -10,13 +12,7 @@ use crate::diagnostic::{Diagnostic, DiagnosticCode, Help, Label};
 use crate::source::Span;
 use crate::types::{ClosureKind, ParameterCopy, PastedType};
 
-pub struct ChangingFunctionValue<'a> {
-    pub function: &'a str,
-    pub param: &'a str,
-    pub expected: String,
-    pub found: String,
-    pub by_value: PastedType,
-}
+pub use changing_function_value::ChangingFunctionValue;
 
 pub struct ChangeSite {
     pub function: Rc<str>,
@@ -59,22 +55,6 @@ impl BorrowedStorage {
             | Self::NamedPayload { declared, .. } => *declared,
         }
     }
-}
-
-pub struct LentParameter<'n> {
-    pub span: Span,
-    pub closure: &'n str,
-}
-
-pub struct LentCall<'n> {
-    pub called: &'n str,
-    pub aliases: Vec<AliasLabel<'n>>,
-}
-
-pub struct AliasLabel<'n> {
-    pub span: Span,
-    pub alias: &'n str,
-    pub target: &'n str,
 }
 
 pub struct OwnershipProblems;
@@ -304,7 +284,7 @@ impl OwnershipProblems {
 
     pub fn local_borrow(borrowed: Span, dropped: &DroppedValue) -> Diagnostic {
         Self::returned_local_borrow(borrowed, dropped).with_help(match dropped {
-            DroppedValue::Local(_) => {
+            DroppedValue::Local(_) | DroppedValue::BlockLocal(_) => {
                 "return an owned value with `(clone ...)`, or borrow from a parameter"
             }
             DroppedValue::Temporary(_) => {
@@ -360,62 +340,9 @@ impl OwnershipProblems {
         }
     }
 
-    pub fn lent_local_borrow(
-        borrowed: Span,
-        dropped: &DroppedValue,
-        lent: LentParameter,
-        call: &LentCall,
-    ) -> Diagnostic {
-        let LentParameter { span, closure } = lent;
-        let called = call.called;
-        let (primary, dropped_label) =
-            Self::borrow_labels(borrowed, dropped, DroppedValueProblems::lent_label(dropped));
-        let diagnostic = Diagnostic::error(
-            DiagnosticCode::LENT_LOCAL_BORROW,
-            format!(
-                "cannot pass a borrow of {} to `{called}`",
-                DroppedValueProblems::noun(dropped)
-            ),
-            primary,
-        )
-        .with_label(Label::new(
-            span,
-            format!("`{closure}` ties this parameter to its result, so it needs a borrow that outlives the function"),
-        ));
-        dropped_label
-            .into_iter()
-            .chain(call.aliases.iter().map(Self::alias_label))
-            .fold(diagnostic, Diagnostic::with_label)
-            .with_help(format!(
-                "define `{closure}` with `defn`, where its result can borrow from its argument"
-            ))
-    }
-
-    fn alias_label(alias: &AliasLabel) -> Label {
-        Label::new(
-            alias.span,
-            format!("`{}` is `{}`", alias.alias, alias.target),
-        )
-    }
-
-    fn borrow_labels(
-        borrowed: Span,
-        dropped: &DroppedValue,
-        dropped_label: Label,
-    ) -> (Label, Option<Label>) {
-        if dropped.span() == borrowed {
-            return (dropped_label, None);
-        }
-        let primary = Label::new(
-            borrowed,
-            format!("this borrows {}", DroppedValueProblems::noun(dropped)),
-        );
-        (primary, Some(dropped_label))
-    }
-
     fn returned_local_borrow(borrowed: Span, dropped: &DroppedValue) -> Diagnostic {
         let (primary, dropped_label) =
-            Self::borrow_labels(borrowed, dropped, DroppedValueProblems::label(dropped));
+            DroppedValueProblems::borrow(borrowed, dropped, DroppedValueProblems::label(dropped));
         let diagnostic = Diagnostic::error(
             DiagnosticCode::LOCAL_BORROW,
             format!(
@@ -493,7 +420,8 @@ impl OwnershipProblems {
             ),
         )
         .with_help(format!(
-            "to change a copy on purpose, write `(type {function} {by_value})`, or wrap the body in `(let ({param} {param}) ...)`"
+            "to change a copy on purpose, write `(type {function} {})`, or wrap the body in `(let ({param} {param}) ...)`",
+            by_value.written
         ));
         Self::with_lost_change(diagnostic, change)
     }
@@ -515,7 +443,7 @@ impl OwnershipProblems {
             format!("`{function}` changes its argument, but `{local}` passes it a copy"),
             Label::new(
                 value,
-                format!("this binding takes `{function}` as `{by_value}`"),
+                format!("this binding takes `{function}` as `{}`", by_value.shown),
             ),
         )
         .with_help(format!(
@@ -566,13 +494,13 @@ impl OwnershipProblems {
     }
 
     pub fn inferred_mut_of_copy(argument: Span, change: Option<ChangeSite>) -> Diagnostic {
-        Self::mut_of_copy(argument, change).with_quoting_help(
+        Self::mut_of_copy(argument, change).with_help(Help::quoting(
             format!(
                 "bind it and pass the binding: `(let (value {}) ...)`",
                 Help::QUOTED_FORM
             ),
             argument,
-        )
+        ))
     }
 
     pub fn inferred_mut_of_shared_borrow(argument: Span, change: Option<ChangeSite>) -> Diagnostic {

@@ -1,5 +1,9 @@
-use super::{CollectionItemLookups, CopiedItems, IteratedArgumentTyping, SyntheticCall};
+use super::{
+    CollectionItemLookups, CollectionItems, CopiedItems, IteratedArgumentTyping, IteratedArguments,
+    SyntheticCall,
+};
 use crate::diagnostic::Diagnostic;
+use crate::types::access::FormContext;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::collection_item::CollectionItem;
 use crate::types::expectation::Expectation;
@@ -24,13 +28,16 @@ impl<'a> IteratedArgument<'a> {
         value: TypedExpr,
     ) -> Result<TypedExpr, Diagnostic> {
         let expected = context.resolve(self.parameter);
-        if value.is_written_form() || !context.is_pipeline(&expected) {
+        if value.is_written_form() {
             return Ok(value);
         }
+        let Some(expected_item) = context.iterator_item(&expected) else {
+            return Ok(value);
+        };
         let Some(collection_item) = Self::collection_item(context, &value.ty) else {
             return Ok(value);
         };
-        let copied = CopiedItems::new(&expected, self.site);
+        let copied = CopiedItems::new(expected_item, self.site);
         let (template, item) = Self::iteration(context, &copied, collection_item.item);
         let result = context.iterator_of(item);
         let span = value.span;
@@ -86,5 +93,22 @@ impl<'a> IteratedArgument<'a> {
             item,
             collection: collection.ty().clone(),
         })
+    }
+}
+
+impl<C: FormContext> IteratedArguments for C {
+    fn iterate_argument(
+        &mut self,
+        parameter: &Type,
+        site: &ArgumentSite<'_>,
+        value: TypedExpr,
+    ) -> Result<TypedExpr, Diagnostic> {
+        IteratedArgument::new(parameter, site).iterate_collection(self, value)
+    }
+}
+
+impl<C: CollectionItemLookups> CollectionItems for C {
+    fn resolved_collection_item(&self, ty: &Type) -> Option<CollectionItem> {
+        IteratedArgument::collection_item(self, ty)
     }
 }

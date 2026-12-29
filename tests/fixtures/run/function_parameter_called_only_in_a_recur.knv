@@ -1,0 +1,9 @@
+(defn climb (height step)
+  (if (> height 3)
+    height
+    (recur (+ height (step)) step)))
+
+(defn main ()
+  (local steps (vec))
+  (println (climb 0 (fn () (push! steps 1) 1)))
+  (println (len steps)))

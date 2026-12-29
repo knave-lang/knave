@@ -1,0 +1,8 @@
+(defn same (x) x)
+
+(defn show (year)
+  (local current (fn () year))
+  (println (same year))
+  (println (current)))
+
+(defn main () (show (the u16 2024)))

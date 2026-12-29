@@ -26,7 +26,12 @@ impl ProjectWriter {
         Rc::clone(&self.name)
     }
 
-    pub fn passed_in(&self, site: &BinderSite<'_>, sources: &SourceMap, written: Span) -> bool {
+    pub(super) fn passed_in(
+        &self,
+        site: &BinderSite<'_>,
+        sources: &SourceMap,
+        written: Span,
+    ) -> bool {
         self.generator_call
             .is_some_and(|generator_call| generator_call.contains(written))
             && site.is_spelled_at(sources, written)
@@ -141,6 +146,9 @@ mod tests {
             let origin = OriginsFixture::origin("program-macro", OriginsFixture::call_site());
             let call = ExpandedCall {
                 binding: Self::CALLED,
+                calling_module: None,
+                defining_module: None,
+                written_by: None,
                 head_writer: None,
                 origin: &origin,
             };
@@ -152,6 +160,9 @@ mod tests {
                 OriginsFixture::joined_origin("prelude-macro", OriginsFixture::call_site());
             let call = ExpandedCall {
                 binding: Self::CALLED,
+                calling_module: None,
+                defining_module: None,
+                written_by: None,
                 head_writer: Some(head_writer),
                 origin: &origin,
             };

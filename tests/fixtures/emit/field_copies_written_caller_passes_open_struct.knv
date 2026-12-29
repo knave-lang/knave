@@ -1,0 +1,18 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct cat
+  :v string)
+
+(defn get (x) (:v x))
+
+(type first-of
+  (where ((a display))
+    (fn ((ref a)) (ref a))))
+
+(defn first-of (v) (get (->box v)))
+
+(defn main ()
+  (println (first-of 1))
+  (println (first-of "s"))
+  (println (get (->cat (str "c")))))

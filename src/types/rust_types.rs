@@ -1,17 +1,24 @@
-use std::collections::{BTreeMap, BTreeSet};
+mod opaque_types;
+mod rust_defined_types;
+
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use super::collection_kind::CollectionKind;
 use super::prelude_maps::PreludeMaps;
 use super::template_spelling::TemplateSpelling;
 use super::ty::Type;
-use crate::core::{BindingId, ParsedTemplate, PrintFormat, RustDrop};
+use crate::core::{
+    BindingId, ParameterMark, ParameterMarks, ParsedTemplate, PrintFormat, RustDrop,
+};
+
+pub use opaque_types::OpaqueTypes;
+pub use rust_defined_types::RustDefinedTypes;
 
 pub struct RustType {
     pub template: Rc<ParsedTemplate>,
     pub clauses: Vec<(Type, Rc<ParsedTemplate>)>,
     pub params: Vec<Rc<str>>,
-    pub unsized_parameters: Vec<usize>,
+    pub marks: ParameterMarks,
     pub format: PrintFormat,
     pub drop: RustDrop,
 }
@@ -20,7 +27,6 @@ impl RustType {
     pub const SLICE_TEMPLATE: &'static str = "[{0}]";
     pub const VECTOR_TEMPLATE: &'static str = "Vec<{0}>";
     pub const BOX_TEMPLATE: &'static str = "Box<{0}>";
-    pub const ITERATOR_TEMPLATE: &'static str = "impl Iterator<Item = {0}>";
     const PAIR_TEMPLATE: &'static str = "({0}, {1})";
     const UNINHABITED_TEMPLATE: &'static str = "std::convert::Infallible";
     const OPAQUE_PREFIX: &'static str = "impl ";
@@ -43,7 +49,7 @@ impl RustType {
             template: Rc::new(template),
             clauses: Vec::new(),
             params: Vec::new(),
-            unsized_parameters: Vec::new(),
+            marks: ParameterMarks::default(),
             format: PrintFormat::default(),
             drop: RustDrop::default(),
         }
@@ -85,15 +91,11 @@ impl RustType {
 #[derive(Default)]
 pub struct RustTypeTable {
     types: BTreeMap<BindingId, RustType>,
-    iterators: BTreeSet<BindingId>,
     maps: PreludeMaps,
 }
 
 impl RustTypeTable {
     pub fn add(&mut self, binding: BindingId, rust_type: RustType) {
-        if rust_type.has_template(RustType::ITERATOR_TEMPLATE) {
-            self.iterators.insert(binding);
-        }
         self.types.insert(binding, rust_type);
     }
 
@@ -123,15 +125,11 @@ impl RustTypeTable {
 
     pub fn parameter_may_be_unsized(&self, binding: BindingId, position: usize) -> bool {
         self.get(binding)
-            .is_some_and(|rust_type| rust_type.unsized_parameters.contains(&position))
+            .is_some_and(|rust_type| rust_type.marks.at(position) == Some(ParameterMark::Unsized))
     }
 
-    pub fn map_kind(&self, binding: BindingId) -> Option<CollectionKind> {
-        self.maps.kind(binding)
-    }
-
-    pub fn is_iterator(&self, binding: BindingId) -> bool {
-        self.iterators.contains(&binding)
+    pub fn maps(&self) -> &PreludeMaps {
+        &self.maps
     }
 
     pub fn option_binding(&self) -> Option<BindingId> {
@@ -139,7 +137,14 @@ impl RustTypeTable {
     }
 
     pub fn iterator_binding(&self) -> Option<BindingId> {
-        self.iterators.first().copied()
+        self.types
+            .iter()
+            .find(|(_, rust_type)| rust_type.marks.yielded_position().is_some())
+            .map(|(binding, _)| *binding)
+    }
+
+    pub fn yielded_position(&self, binding: BindingId) -> Option<usize> {
+        self.get(binding)?.marks.yielded_position()
     }
 
     pub fn pair_binding(&self) -> Option<BindingId> {
@@ -160,5 +165,56 @@ impl RustTypeTable {
     fn has_template(&self, binding: BindingId, template: &str) -> bool {
         self.get(binding)
             .is_some_and(|rust_type| rust_type.has_template(template))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{RustType, RustTypeTable};
+    use crate::core::{BindingId, ParameterMark};
+    use crate::types::TypedProgramFixture;
+
+    struct TableFixture;
+
+    impl TableFixture {
+        const BINDING: BindingId = BindingId::from_index(0);
+        const TEMPLATE: &'static str = "impl Iterator<Item = {0}>";
+
+        fn table_of(rust_type: RustType) -> RustTypeTable {
+            let mut table = RustTypeTable::default();
+            table.add(Self::BINDING, rust_type);
+            table
+        }
+
+        fn marked() -> RustType {
+            let mut rust_type = RustType::spelled(Self::TEMPLATE);
+            rust_type.marks.add(0, ParameterMark::Yielded);
+            rust_type
+        }
+    }
+
+    #[test]
+    fn a_yielded_mark_makes_an_iterator() {
+        let table = TableFixture::table_of(TableFixture::marked());
+        assert_eq!(table.iterator_binding(), Some(TableFixture::BINDING));
+        assert_eq!(table.yielded_position(TableFixture::BINDING), Some(0));
+        assert!(!table.parameter_may_be_unsized(TableFixture::BINDING, 0));
+    }
+
+    #[test]
+    fn a_template_that_spells_an_iterator_makes_none() {
+        let table = TableFixture::table_of(RustType::spelled(TableFixture::TEMPLATE));
+        assert_eq!(table.yielded_position(TableFixture::BINDING), None);
+        assert_eq!(table.iterator_binding(), None);
+    }
+    #[test]
+    fn the_prelude_iterator_is_the_iterator_beside_a_marked_program_type() {
+        let fixture = TypedProgramFixture::new(
+            r#"(deftype (lines (item yielded)) (rust "impl Iterator<Item = {0}>"))"#,
+        );
+        let program = fixture.program();
+        let iterator = program.declarations.types().rust_types().iterator_binding();
+        let name = iterator.map(|binding| program.bindings.get(binding).name());
+        assert_eq!(name, Some("iterator"));
     }
 }

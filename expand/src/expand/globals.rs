@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 
 use super::Expander;
 use super::budget_arena::BudgetId;
@@ -14,7 +14,7 @@ use crate::reader::Form;
 use crate::scope::Phase;
 use crate::source::Span;
 
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 enum GlobalState {
     Pending { value: Form, budget: BudgetId },
     Lowering,
@@ -23,7 +23,7 @@ enum GlobalState {
     FailedDefinition(Declaration),
 }
 
-#[derive(Default, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct GlobalTable {
     states: FxHashMap<BindingId, GlobalState>,
     values: FxHashMap<BindingId, Value>,
@@ -33,7 +33,7 @@ pub struct GlobalTable {
     saved_lowered: LoweredGlobals,
 }
 
-#[derive(Default, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 struct LoweredGlobals(Vec<BindingId>);
 
 #[derive(Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -70,11 +70,14 @@ impl GlobalTable {
     }
 
     pub fn macro_helpers(&self) -> FxHashSet<BindingId> {
-        self.compile_time_checks
+        let checks = &self.compile_time_checks;
+        let passed = checks
             .iter()
             .filter(|(_, check)| **check == CompileTimeCheck::Passed)
-            .map(|(binding, _)| *binding)
-            .collect()
+            .map(|(binding, _)| *binding);
+        let mut helpers = FxHashSet::with_capacity_and_hasher(checks.len(), FxBuildHasher);
+        helpers.extend(passed);
+        helpers
     }
 
     pub fn record_failed_definition(&mut self, binding: BindingId, declaration: Declaration) {
@@ -215,7 +218,7 @@ impl Expander<'_> {
         if let Some(value) = self.tables.globals.values.get(&binding) {
             return Ok(value.clone());
         }
-        if let Some(value) = self.saved_globals.value_of(binding) {
+        if let Some(value) = self.saved_values.global(binding) {
             self.tables.globals.values.insert(binding, value.clone());
             return Ok(value);
         }

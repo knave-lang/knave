@@ -1,27 +1,37 @@
+mod call_arguments;
+mod closure_type;
+mod pending_checks;
+mod pending_mode_check;
+
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::closure_facts::ClosureFacts;
+use super::closures::ClosureFacts;
 use super::display::{TextSpelling, TypeDisplay};
 use super::enums::{EnumDefinition, VariantDefinition, VariantPayload};
-use super::fields::{FieldOrder, FieldPlace};
+use super::fields::{AccessPath, FieldOrder, FieldPlace};
+use super::named_functions::{NamedFunction, WrappedFunction};
 use super::ownership_facts::OwnershipFacts;
-use super::template_clauses::TemplateClauses;
-use super::templates::TemplateBorrows;
+use super::runs::CheckWork;
+use super::templates::TemplateRecords;
 pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_conversion::TypedConversion;
 use super::typed_trait_method::TypedTraitMethod;
-use super::unifier::LiteralKind;
-use super::{Declarations, StructuralUses, arm_coverage::ArmCoverage};
-use super::{pasted_type::PastedType, type_paster::TypePaster};
+use super::{Declarations, ImplSelection, StructuralUses, arm_coverage::ArmCoverage};
 use crate::core::{
     BindingArena, BindingId, ClosureKind, DefinitionForm, FieldLabel, KernelForm, Literal,
     ModuleId, ModulePath, ReferenceKind, RustTemplate,
 };
 use crate::diagnostic::Diagnostics;
+use crate::scope::Scope;
 use crate::source::Span;
+
+pub use call_arguments::CallArguments;
+pub use closure_type::ClosureType;
+pub use pending_checks::PendingChecks;
+pub use pending_mode_check::PendingModeCheck;
 
 #[derive(Clone, Debug)]
 pub struct TypedExpr {
@@ -35,13 +45,14 @@ impl TypedExpr {
         self.place_root().is_some()
     }
 
-    pub fn function_value(&self) -> Option<(BindingId, &Type)> {
+    pub fn function_value(&self) -> Option<NamedFunction<'_>> {
         match &self.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => Some((*binding, &self.ty)),
-            TypedExprKind::Fn(lambda) => lambda
-                .wraps
-                .as_ref()
-                .map(|wrapped| (wrapped.binding, &wrapped.ty)),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, selected)) => Some(NamedFunction {
+                binding: *binding,
+                selected: *selected,
+                ty: &self.ty,
+            }),
+            TypedExprKind::Fn(lambda) => lambda.wraps.as_ref().map(WrappedFunction::named),
             _ => None,
         }
     }
@@ -72,21 +83,13 @@ impl TypedExpr {
             _ => None,
         }
     }
-
-    pub fn mentions_local(&self, binding: BindingId) -> bool {
-        matches!(self.kind, TypedExprKind::Leaf(TypedLeaf::Local(local)) if local == binding)
-            || self
-                .children()
-                .into_iter()
-                .any(|child| child.mentions_local(binding))
-    }
 }
 
 #[derive(Clone, Debug)]
 pub enum TypedExprKind {
     Leaf(TypedLeaf),
     Fn(Rc<TypedLambda>),
-    Call(Box<TypedExpr>, Vec<TypedArgument>),
+    Call(Box<TypedExpr>, CallArguments<TypedArgument>),
     Recur(Vec<TypedArgument>),
     Try {
         value: Box<TypedExpr>,
@@ -98,7 +101,7 @@ pub enum TypedExprKind {
     Control(TypedControl),
     Struct(TypedStructExpr),
     Variant(BindingId, Vec<TypedExpr>, FieldOrder),
-    Assoc(Box<TypedExpr>, Vec<TypedExpr>, Box<TypedExpr>),
+    Assoc(Box<TypedExpr>, Box<AccessPath<TypedExpr>>, Box<TypedExpr>),
     Assign(Box<TypedAssignment>),
     TraitObject(Box<TypedExpr>, BindingId),
 }
@@ -107,7 +110,7 @@ pub enum TypedExprKind {
 pub enum TypedLeaf {
     Literal(Literal),
     Local(BindingId),
-    Global(BindingId),
+    Global(BindingId, Option<ImplSelection>),
     Rust(Rc<RustTemplate>),
 }
 
@@ -167,16 +170,9 @@ pub enum Borrow {
     Pending(usize),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AssignmentPath {
-    Whole,
-    Elements,
-    MapEntry,
-}
-
 #[derive(Clone, Debug)]
 pub struct TypedAssignment {
-    pub path: AssignmentPath,
+    pub path: AccessPath<usize>,
     pub template: TypedExpr,
     pub arguments: Vec<TypedArgument>,
 }
@@ -194,6 +190,7 @@ pub struct TypedBinder {
     pub span: Span,
     pub annotated: bool,
     pub written_view: bool,
+    pub bound_by: Option<Scope>,
 }
 
 #[derive(Clone, Debug)]
@@ -203,12 +200,6 @@ pub struct TypedLambda {
     pub wraps: Option<WrappedFunction>,
     pub kind: ClosureKind,
     pub facts: ClosureFacts,
-}
-
-#[derive(Clone, Debug)]
-pub struct WrappedFunction {
-    pub binding: BindingId,
-    pub ty: Type,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -226,20 +217,6 @@ pub enum TypedBodyItem {
 pub struct LetValue {
     pub binder_span: Span,
     pub annotated: bool,
-}
-
-#[derive(Clone, Debug)]
-pub struct PendingModeCheck {
-    pub callee: BindingId,
-    pub position: usize,
-    pub kind: ReferenceKind,
-    pub span: Span,
-}
-
-#[derive(Clone, Debug)]
-pub struct ClosureType {
-    pub definition: BindingId,
-    pub ty: Type,
 }
 
 #[derive(Clone, Debug)]
@@ -267,30 +244,24 @@ pub struct TypedProgram {
     pub entry: ModuleId,
     pub entry_function: Option<BindingId>,
     pub bindings: BindingArena,
-    pub macro_field_reads: FxHashMap<Span, Rc<str>>,
+    pub macros: super::macros::MacroFacts,
+    pub coercions: super::coercions::Coercions,
     pub declarations: Declarations,
     pub structural_uses: StructuralUses,
     pub conversions: Vec<TypedConversion>,
     pub synthetic_bindings: FxHashSet<BindingId>,
     pub generics: FxHashMap<GenericId, GenericParam>,
+    pub generic_origins: super::generic_registry::GenericOrigins,
+    pub associated_types: super::generic_registry::AssociatedTypeNames,
     pub implied_bounds: FxHashMap<GenericId, Vec<Bound>>,
-    pub associated_generics: FxHashMap<GenericId, Rc<str>>,
-    pub template_borrows: TemplateBorrows,
-    pub template_clauses: TemplateClauses,
-    pub pending_mode_checks: Vec<PendingModeCheck>,
+    pub templates: TemplateRecords,
+    pub pending_checks: PendingChecks,
     pub ownership: OwnershipFacts,
-    pub literal_generics: FxHashMap<GenericId, LiteralKind>,
     pub unnameable_types: Diagnostics,
     pub closure_types: Vec<ClosureType>,
     pub type_texts: super::type_text::TypeTexts,
     pub warnings: Diagnostics,
     pub checking: CheckWork,
-}
-
-#[derive(Clone, Copy, Default)]
-pub struct CheckWork {
-    pub inferred_expressions: usize,
-    pub type_text_walks: usize,
 }
 
 impl TypedProgram {
@@ -333,6 +304,10 @@ impl TypedProgram {
             .iter()
             .find(|module| module.id == self.entry)
             .expect("the entry module is checked")
+    }
+
+    pub fn implementor_holds_lifetime(&self, implementor: &Type) -> bool {
+        matches!(implementor, Type::Named(binding, _) if self.has_lifetime_parameter(*binding))
     }
 
     pub fn has_lifetime_parameter(&self, binding: BindingId) -> bool {
@@ -500,28 +475,15 @@ impl TypedProgram {
 
     pub fn entry_signatures(&self) -> String {
         let display = self.type_display();
-        let structs = self
-            .entry_module()
-            .structs
-            .iter()
+        let entry = self.entry_module();
+        let structs = (entry.structs.iter())
             .filter_map(|binding| self.inferred_derive_line(*binding))
             .chain(
-                self.entry_module()
-                    .enums
-                    .iter()
-                    .filter_map(|binding| self.inferred_enum_derive_line(*binding)),
+                (entry.enums.iter()).filter_map(|binding| self.inferred_enum_derive_line(*binding)),
             )
-            .chain(
-                self.entry_module()
-                    .enums
-                    .iter()
-                    .filter_map(|binding| self.inferred_enum_box_line(*binding)),
-            )
+            .chain((entry.enums.iter()).filter_map(|binding| self.inferred_enum_box_line(*binding)))
             .collect::<String>();
-        let definitions: String = self
-            .entry_module()
-            .definitions
-            .iter()
+        let definitions: String = (entry.definitions.iter())
             .filter_map(|definition| self.signature_line(&display, definition))
             .map(|line| format!("{line}\n"))
             .collect();
@@ -530,15 +492,12 @@ impl TypedProgram {
 
     pub fn signature(&self, binding: BindingId, text: TextSpelling) -> Option<String> {
         let answers = |answering: BindingId| {
-            answering == binding || self.bindings.answering_macro(answering) == Some(binding)
+            answering == binding
+                || self.bindings.origins().answering_macro(answering) == Some(binding)
         };
         let definition = (self.modules.iter().flat_map(|module| &module.definitions))
             .find(|definition| answers(definition.binding))?;
         self.signature_line(&self.type_display().with_text(text), definition)
-    }
-
-    pub fn pasted_type(&self, pasted: &Type) -> PastedType {
-        TypePaster::paste(&self.type_display(), pasted)
     }
 
     fn signature_line(
@@ -558,13 +517,14 @@ impl TypedProgram {
 
     fn type_display(&self) -> TypeDisplay<'_> {
         TypeDisplay::of_declarations(&self.bindings, &self.generics, &self.declarations)
+            .outside_messages()
     }
 
     fn writable_name(&self, binding: BindingId) -> Option<&str> {
-        if !self.bindings.origin(binding).is_introduced() {
+        if !self.bindings.origins().of(binding).is_introduced() {
             return Some(self.bindings.get(binding).name());
         }
-        let answering = self.bindings.answering_macro(binding)?;
+        let answering = self.bindings.origins().answering_macro(binding)?;
         Some(self.bindings.get(answering).name())
     }
 

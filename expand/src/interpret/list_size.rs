@@ -47,7 +47,7 @@ mod tests {
 
         fn pair() -> Form {
             Form::new(
-                FormKind::List(vec![Self::leaf(), Self::leaf()]),
+                FormKind::List(vec![Self::leaf(), Self::leaf()].into()),
                 Self::span(),
             )
         }

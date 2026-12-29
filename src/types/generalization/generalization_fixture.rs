@@ -83,7 +83,7 @@ impl GeneralizationFixture {
 
     pub(in crate::types) fn literal_of(&self, var: TypeVar) -> Option<LiteralKind> {
         self.generic_of(var)
-            .and_then(|param| self.generics.literal(param.id))
+            .and_then(|param| self.generics.origins().literal(param.id))
     }
 
     pub(in crate::types) fn variables(&self) -> TypeVariables<'_> {
@@ -118,6 +118,7 @@ impl GeneralizationFixture {
                 span: Self::span(),
                 annotated: false,
                 written_view: false,
+                bound_by: None,
             })
             .collect();
         let lambda = TypedLambda {

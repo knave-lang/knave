@@ -1,0 +1,18 @@
+(defstruct user
+  :name str)
+
+(defstruct product
+  :name i32)
+
+(defn show-name (x) (str (:name x)))
+
+(defn twice (y)
+  (str (show-name y) " " (show-name y)))
+
+(defn loud (z) (str (twice z) "!"))
+
+(defn main ()
+  (println (twice (->user "ana")))
+  (println (twice (->product 3)))
+  (println (loud (->user "bo")))
+  (println (loud (->product 4))))

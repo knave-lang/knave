@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_that_lends_a_changing_capture_is_called_twice_and_ignored.knv
+---
+4

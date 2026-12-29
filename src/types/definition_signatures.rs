@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use super::bounds::{BoundOnlyProblems, NamedUnheld};
+use super::clause_check::LentCheck;
 use super::declarations::TraitDeclarations;
 use super::given_holders::GivenHolders;
 use super::held_binders::HeldBinders;
@@ -33,6 +34,7 @@ pub(super) struct DefinitionSignatures<'l> {
     bindings: &'l BindingArena,
     traits: &'l TraitDeclarations,
     unsized_arguments: UnsizedArguments<'l>,
+    lent_check: LentCheck<'l>,
 }
 
 struct Signature<'s> {
@@ -53,6 +55,7 @@ impl<'l> DefinitionSignatures<'l> {
             bindings: facts.bindings,
             traits,
             unsized_arguments: UnsizedArguments::new(facts.bindings, facts.declarations),
+            lent_check: LentCheck::new(facts.bindings, facts.declarations),
         }
     }
 
@@ -75,14 +78,14 @@ impl<'l> DefinitionSignatures<'l> {
     ) -> Result<SignatureScheme, Diagnostic> {
         let scheme = self.schemes.lower_scheme(&template.type_expr)?;
         ResultBorrowSource::declared(&template.type_expr, binding, self.traits)?;
-        self.check_held_binders(scheme, |signatures| Signature {
+        let lent_problem = self.lent_problem(template, &scheme);
+        let held = self.check_held_binders(scheme, |signatures| Signature {
             owner: SignatureOwner::Template,
             template_names: Self::named_type_parameters(std::iter::once(&template.template)),
-            clause_names: Self::named_type_parameters(
-                template.clauses.iter().map(|clause| &clause.template),
-            ),
+            clause_names: Self::clause_names(template),
             ..signatures.signature_of(&template.type_expr, binding)
-        })
+        })?;
+        Ok(held.with_lent_problem(lent_problem))
     }
 
     pub(super) fn lower_inline_template(
@@ -91,7 +94,8 @@ impl<'l> DefinitionSignatures<'l> {
     ) -> Result<SignatureScheme, Diagnostic> {
         let type_expr = &template.type_expr;
         let scheme = self.schemes.lower_template(type_expr)?;
-        self.check_held_binders(scheme, |_| Signature {
+        let lent_problem = self.lent_problem(template, &scheme);
+        let held = self.check_held_binders(scheme, |_| Signature {
             type_expr,
             name: type_expr.span(),
             given: GivenHolders {
@@ -100,8 +104,9 @@ impl<'l> DefinitionSignatures<'l> {
             },
             owner: SignatureOwner::Template,
             template_names: Self::named_type_parameters(std::iter::once(&template.template)),
-            clause_names: Vec::new(),
-        })
+            clause_names: Self::clause_names(template),
+        })?;
+        Ok(held.with_lent_problem(lent_problem))
     }
 
     pub(super) fn lower_implementor(
@@ -118,6 +123,19 @@ impl<'l> DefinitionSignatures<'l> {
         associated: &[ImplAssociatedType],
     ) -> Result<LoweredImpl, Diagnostic> {
         self.schemes.lower_impl_implementor(implementor, associated)
+    }
+
+    fn clause_names(template: &RustTemplate) -> Vec<String> {
+        Self::named_type_parameters(template.stated_clauses().map(|clause| &clause.template))
+    }
+
+    fn lent_problem(&mut self, template: &RustTemplate, scheme: &Scheme) -> Option<Diagnostic> {
+        let lent = template.lent.as_deref()?;
+        let form = (&template.type_expr, scheme);
+        match self.schemes.lower_view(form, &lent.target) {
+            Ok(view) => self.lent_check.problem(scheme, lent, &view),
+            Err(problem) => Some(problem),
+        }
     }
 
     fn signature_of<'s>(&self, type_expr: &'s TypeExpr, binding: BindingId) -> Signature<'s> {

@@ -15,10 +15,10 @@ impl<'r> UpdateBases<'r> {
 
     pub fn unlisted_fields(
         &self,
-        update: &TypedExpr,
+        updated: &Type,
         fields: &[(FieldLabel, TypedExpr)],
     ) -> Vec<(Rc<str>, Type)> {
-        let Type::Named(structure, arguments) = &update.ty else {
+        let Type::Named(structure, arguments) = updated else {
             unreachable!("a struct update has its struct's type")
         };
         let definition = self
@@ -30,10 +30,6 @@ impl<'r> UpdateBases<'r> {
             .into_iter()
             .filter(|(name, _)| !fields.iter().any(|(label, _)| label.name == *name))
             .collect()
-    }
-
-    pub fn moves_any(&self, unlisted: &[(Rc<str>, Type)]) -> bool {
-        unlisted.iter().any(|field| self.moves(field))
     }
 
     pub fn moved_fields(&self, unlisted: &[(Rc<str>, Type)]) -> Vec<Rc<str>> {

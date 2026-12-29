@@ -9,8 +9,8 @@ use super::uncoerced_parameters::UncoercedMethodParameters;
 use super::view_passing::ViewPassing;
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::{
-    Borrow, CopyRules, Lifetime, Type, TypedArgument, TypedBodyItem, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    Borrow, CopyRules, ExtraLayers, Lifetime, Type, TypedArgument, TypedBodyItem, TypedControl,
+    TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
 };
 
 pub struct ModeRewrite<'a> {
@@ -333,15 +333,15 @@ impl<'a> ModeRewrite<'a> {
     }
 
     fn borrow_arguments(&mut self, callee: &TypedExpr, arguments: &mut [TypedArgument]) {
-        let TypedExprKind::Leaf(TypedLeaf::Global(function)) = callee.kind else {
+        let TypedExprKind::Leaf(TypedLeaf::Global(function, _)) = callee.kind else {
             return;
         };
         let instantiated = Self::instantiated_params(callee);
-        let params = self
-            .function_params
-            .get(&function)
-            .cloned()
-            .unwrap_or_else(|| instantiated.to_vec());
+        let declared = self.function_params.get(&function).cloned();
+        if declared.is_none() {
+            ExtraLayers::collapse_written(arguments, instantiated);
+        }
+        let params = declared.unwrap_or_else(|| instantiated.to_vec());
         for (position, (argument, param)) in arguments.iter_mut().zip(&params).enumerate() {
             if self.stops_coercion(function, position, param) {
                 Self::dereference_collapsed_borrow(argument);

@@ -1,0 +1,14 @@
+(type add-year!
+  (fn ((mut (vec i64))) unit))
+
+(defn add-year! (years) (push! years 2024))
+
+(defn call-twice (f)
+  (f)
+  (f))
+
+(defn main ()
+  (local years (vec 2023))
+  (local lent (mut years))
+  (call-twice (fn () (add-year! (do lent))))
+  (println (len years)))

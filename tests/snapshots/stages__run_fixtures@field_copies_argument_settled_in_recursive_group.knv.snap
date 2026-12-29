@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_argument_settled_in_recursive_group.knv
+---
+1
+1
+5
+3
+3
+5
+k
+1
+2
+3

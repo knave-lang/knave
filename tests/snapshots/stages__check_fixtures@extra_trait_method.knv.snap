@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/extra_trait_method.knv
 ---
 error[L0240]: `area` is implemented more than once
-  --> check/extra_trait_method.knv:10:4
+  --> check/extra_trait_method.knv:12:4
    |
-10 |   (area (c)
+12 |   (area (c)
    |    ^^^^ defined again here
    |
    = help: remove one of the definitions

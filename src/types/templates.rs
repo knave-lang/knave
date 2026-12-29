@@ -2,28 +2,45 @@ use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 
+use super::closure_carriage::ClosureCarriage;
+use super::declarations::Declarations;
 use super::inline_templates::InlineTemplates;
 use super::pipelines::Pipelines;
 use super::registered_template::RegisteredTemplate;
 use super::rust_types::RustTypeTable;
 use super::template_author::TemplateAuthor;
+use super::template_clauses::TemplateClauses;
 use super::template_ties::TemplateTies;
 use super::ty::Scheme;
 use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
-use crate::core::{BindingId, Conversion, ParsedTemplate, Piece};
+use crate::core::{BindingId, Conversion, ParsedTemplate, Piece, RustTemplate};
 
 pub type Conversions = Rc<[(usize, Conversion)]>;
 
-pub enum TemplateName<'a> {
-    Declared(BindingId, &'a Rc<str>, TemplateAuthor),
-    Inline(&'a Rc<str>),
+pub struct TemplateRecords {
+    pub borrows: TemplateBorrows,
+    pub clauses: TemplateClauses,
 }
 
-impl TemplateName<'_> {
+pub enum TemplateName<'a> {
+    Declared(BindingId, &'a Rc<str>, TemplateAuthor),
+    Inline(&'a Rc<RustTemplate>, Option<&'a Scheme>),
+}
+
+impl<'a> TemplateName<'a> {
+    pub fn inline(
+        template: &'a Rc<RustTemplate>,
+        scheme: &'a Scheme,
+        declarations: &Declarations,
+    ) -> Self {
+        let carriage = ClosureCarriage::new(declarations.traits().table());
+        Self::Inline(template, carriage.carried(scheme))
+    }
+
     fn author(&self) -> TemplateAuthor {
         match self {
             Self::Declared(_, _, author) => *author,
-            Self::Inline(_) => TemplateAuthor::User,
+            Self::Inline(..) => TemplateAuthor::User,
         }
     }
 }
@@ -62,13 +79,16 @@ impl TemplateBorrows {
                 }
                 self.declared.insert(binding, registered);
             }
-            TemplateName::Inline(text) => self.inline.register(text, scheme, ties),
+            TemplateName::Inline(template, carried) => {
+                self.inline.register(template, scheme, ties);
+                self.inline.record_carried(template, carried);
+            }
         }
     }
 
     pub fn conversions(&self, callee: &TypedExpr) -> Option<Conversions> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.conversions.get(binding).cloned()
             }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => {
@@ -95,7 +115,6 @@ impl TemplateBorrows {
         self.declared.iter()
     }
 
-    #[cfg(test)]
     pub fn inline(&self) -> &InlineTemplates {
         &self.inline
     }
@@ -112,10 +131,6 @@ impl TemplateBorrows {
         self.read_template(callee, false, |parsed, _| parsed.receives(position))
     }
 
-    pub fn inline_scheme(&self, text: &str) -> Option<&Scheme> {
-        self.inline.scheme(text)
-    }
-
     pub fn read_template<T>(
         &self,
         callee: &TypedExpr,
@@ -123,10 +138,12 @@ impl TemplateBorrows {
         read: impl FnOnce(&ParsedTemplate, Option<&TemplateTies>) -> T,
     ) -> T {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => match self.declared.get(binding) {
-                Some(template) => template.read(absent, read),
-                None => absent,
-            },
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
+                match self.declared.get(binding) {
+                    Some(template) => template.read(absent, read),
+                    None => absent,
+                }
+            }
             TypedExprKind::Leaf(TypedLeaf::Rust(template)) => self
                 .inline
                 .read(template, |registered| registered.read(absent, read)),
@@ -158,13 +175,14 @@ mod tests {
             }
             let program = source.typed();
             let mut unsettled: Vec<String> = program
-                .template_borrows
+                .templates
+                .borrows
                 .registered()
                 .filter(|(_, template)| template.ties().is_none())
                 .map(|(binding, _)| program.bindings.get(*binding).name().to_string())
                 .collect();
             unsettled.sort_unstable();
-            let registered = program.template_borrows.registered().count();
+            let registered = program.templates.borrows.registered().count();
             (templates.len(), registered, unsettled)
         }
     }
@@ -197,7 +215,7 @@ mod tests {
                (println (+ (len hashed) (len sorted) (len none)) shown))",
         )
         .typed();
-        let written: Vec<_> = program.template_borrows.inline().written().collect();
+        let written: Vec<_> = program.templates.borrows.inline().written().collect();
         let unsettled: Vec<&str> = written
             .iter()
             .filter(|(_, template)| template.ties().is_none())

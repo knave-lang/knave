@@ -1,0 +1,292 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_gives_a_borrow_to_code_it_cannot_trace.knv
+---
+warning[L0804]: `make-bag` changes an argument, so its name should end with `!`
+  --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:62:1
+   |
+62 | / (defstruct bag
+63 | |   :items (mut (vec (ref str))))
+   | |_______________________________^ this function changes an argument
+   |
+   = help: rename it `make-bag!`
+   = note: run `knave doc L0804` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `captured-parameter`
+  --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:94:32
+   |
+91 |   (local own (str "z"))
+   |          --- this local is dropped when the function returns
+92 |   (local captured-parameter
+93 |     (fn ((s (ref str))) (change s) s))
+   |          ------------- `captured-parameter` ties this parameter to its result, so it needs a borrow that outlives the function
+94 |   (println (captured-parameter (as-str own))))
+   |                                ^^^^^^^^^^^^ this borrows a local value
+   |
+   = help: define `captured-parameter` with `defn`, where its result can borrow from its argument
+   = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `passed`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:102:20
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+ 98 |   (local passed
+ 99 |     (fn ((s (ref str)))
+    |          ------------- `passed` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+102 |   (println (passed (as-str own)))
+    |                    ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `passed` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `in-a-field`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:108:24
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+104 |     (fn ((s (ref str)))
+    |          ------------- `in-a-field` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+108 |   (println (in-a-field (as-str own)))
+    |                        ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `in-a-field` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `parts`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:113:26
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+110 |     (fn ((s (ref str)))
+    |          ------------- `parts` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+113 |   (println (count (parts (as-str own))))
+    |                          ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `parts` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `returned-object`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:118:29
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+115 |     (fn ((s (ref str)))
+    |          ------------- `returned-object` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+118 |   (println (returned-object (as-str own)))
+    |                             ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `returned-object` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-bound`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:121:29
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+120 |     (fn ((s (ref str))) (keep-it s) s))
+    |          ------------- `through-a-bound` ties this parameter to its result, so it needs a borrow that outlives the function
+121 |   (println (through-a-bound (as-str own)))
+    |                             ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-bound` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-method`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:127:30
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+123 |     (fn ((s (ref str)))
+    |          ------------- `through-a-method` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+127 |   (println (through-a-method (as-str own)))
+    |                              ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-method` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-macro`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:130:29
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+129 |     (fn ((s (ref str))) (box-it s) s))
+    |          ------------- `through-a-macro` ties this parameter to its result, so it needs a borrow that outlives the function
+130 |   (println (through-a-macro (as-str own)))
+    |                             ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-macro` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-macro-over-the-prelude`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:133:46
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+132 |     (fn ((s (ref str))) (say-it s) s))
+    |          ------------- `through-a-macro-over-the-prelude` ties this parameter to its result, so it needs a borrow that outlives the function
+133 |   (println (through-a-macro-over-the-prelude (as-str own)))
+    |                                              ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-macro-over-the-prelude` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-struct-of-a-borrow`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:139:42
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+136 |     (fn ((s (ref str)))
+    |          ------------- `through-a-struct-of-a-borrow` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+139 |   (println (through-a-struct-of-a-borrow (as-str own)))
+    |                                          ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-struct-of-a-borrow` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-function-over-a-cell`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:143:44
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+142 |     (fn ((s (ref str))) (keep-in last s) s))
+    |          ------------- `through-a-function-over-a-cell` ties this parameter to its result, so it needs a borrow that outlives the function
+143 |   (println (through-a-function-over-a-cell (as-str own)))
+    |                                            ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-function-over-a-cell` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-template`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:146:32
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+145 |     (fn ((s (ref str))) (say s) s))
+    |          ------------- `through-a-template` ties this parameter to its result, so it needs a borrow that outlives the function
+146 |   (println (through-a-template (as-str own)))
+    |                                ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-template` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-template-named-inside`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:152:45
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+148 |     (fn ((s (ref str)))
+    |          ------------- `through-a-template-named-inside` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+152 |   (println (through-a-template-named-inside (as-str own)))
+    |                                             ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-template-named-inside` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-tried-function`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:158:45
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+154 |     (fn ((s (ref str)))
+    |          ------------- `through-a-tried-function` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+158 |   (println (some? (through-a-tried-function (as-str own))))
+    |                                             ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-tried-function` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-matched-function`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:165:40
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+160 |     (fn ((s (ref str)))
+    |          ------------- `through-a-matched-function` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+165 |   (println (through-a-matched-function (as-str own)))
+    |                                        ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-matched-function` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-captured-closure`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:171:40
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+170 |     (fn ((s (ref str))) (tell s) s))
+    |          ------------- `through-a-captured-closure` ties this parameter to its result, so it needs a borrow that outlives the function
+171 |   (println (through-a-captured-closure (as-str own)))
+    |                                        ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-captured-closure` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-field`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:177:29
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+174 |     (fn ((s (ref str)))
+    |          ------------- `through-a-field` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+177 |   (println (through-a-field (as-str own)))
+    |                             ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-field` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-call`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:182:28
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+179 |     (fn ((s (ref str)))
+    |          ------------- `through-a-call` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+182 |   (println (through-a-call (as-str own)))
+    |                            ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-call` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation
+
+error[L0512]: cannot pass a borrow of a local value to `through-a-branch`
+   --> check/closure_gives_a_borrow_to_code_it_cannot_trace.knv:187:30
+    |
+ 97 |   (local own (str "z"))
+    |          --- this local is dropped when the function returns
+...
+184 |     (fn ((s (ref str)))
+    |          ------------- `through-a-branch` ties this parameter to its result, so it needs a borrow that outlives the function
+...
+187 |   (println (through-a-branch (as-str own)))
+    |                              ^^^^^^^^^^^^ this borrows a local value
+    |
+    = help: define `through-a-branch` with `defn`, where its result can borrow from its argument
+    = note: run `knave doc L0512` for an explanation

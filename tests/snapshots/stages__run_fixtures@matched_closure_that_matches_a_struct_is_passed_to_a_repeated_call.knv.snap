@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/matched_closure_that_matches_a_struct_is_passed_to_a_repeated_call.knv
+---
+6

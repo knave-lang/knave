@@ -1,0 +1,11 @@
+(defn take ((x string)) x)
+
+(defn main ()
+  (local s (str "ab"))
+  (local chosen
+    (fn ()
+      ((if (= (take s) "ab")
+         (fn () 1)
+         (fn () 2)))))
+  (println (chosen))
+  (println (chosen)))

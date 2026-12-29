@@ -8,8 +8,8 @@ use anstream::ColorChoice;
 use super::exit_status::ExitStatus;
 use super::json_replies::{JsonObject, JsonReplies};
 use super::standard_error::StandardError;
-use crate::diagnostic::{Diagnostic, DiagnosticRenderer, Diagnostics};
-use crate::source::{SourceMap, TextPosition};
+use crate::diagnostic::{Diagnostic, DiagnosticRenderer, Diagnostics, FinishedMessage};
+use crate::source::{SourceKind, SourceMap, TextPosition};
 pub use message_output::MessageOutput;
 pub use standard_error_messages::StandardErrorMessages;
 
@@ -133,6 +133,8 @@ impl<'a> JsonDiagnostic<'a> {
     }
 
     fn of(&self, diagnostic: &Diagnostic) -> JsonObject {
+        let finished = FinishedMessage::of(diagnostic);
+        let diagnostic = finished.diagnostic();
         let severity = JsonObject::new("severity", diagnostic.severity().name());
         let coded = match diagnostic.code() {
             Some(code) => severity.with("code", code.as_str()),
@@ -145,13 +147,77 @@ impl<'a> JsonDiagnostic<'a> {
     fn with_place(&self, object: JsonObject, diagnostic: &Diagnostic) -> JsonObject {
         let span = diagnostic.primary().span();
         let file = self.sources.file(span.source());
+        let named = object.with("file", file.name());
+        if file.kind() == SourceKind::Folder {
+            return named;
+        }
         let start = TextPosition::of_offset(file.text(), span.range().start);
         let end = TextPosition::of_offset(file.text(), span.range().end);
-        object
-            .with("file", file.name())
+        named
             .with("line", start.line())
             .with("column", start.column())
             .with("end_line", end.line())
             .with("end_column", end.column())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::JsonDiagnostic;
+    use crate::core::ModulePath;
+    use crate::diagnostic::{Diagnostic, DiagnosticCode, Label, PlacedName};
+    use crate::source::{SourceId, SourceMap, Span};
+
+    struct JsonFixture;
+
+    impl JsonFixture {
+        fn warning_at(sources: &SourceMap, source: SourceId) -> serde_json::Value {
+            Self::warning_titled("a title", sources, source)
+        }
+
+        fn warning_titled(title: &str, sources: &SourceMap, source: SourceId) -> serde_json::Value {
+            let warning = Diagnostic::warning(
+                DiagnosticCode::UNUSED_BINDING,
+                title,
+                Label::new(Span::new(source, 0..0), "a label"),
+            );
+            let object = JsonDiagnostic::new(sources).of(&warning).to_string();
+            serde_json::from_str(&object).expect("a diagnostic is a JSON object")
+        }
+    }
+
+    #[test]
+    fn a_folder_has_a_file_and_no_position() {
+        let mut sources = SourceMap::default();
+        let folder = sources.add_folder("src/");
+        let object = JsonFixture::warning_at(&sources, folder);
+        assert_eq!(object["file"], "src/");
+        for position in ["line", "column", "end_line", "end_column"] {
+            assert!(object.get(position).is_none(), "{object}");
+        }
+    }
+
+    #[test]
+    fn a_file_has_a_position() {
+        let mut sources = SourceMap::default();
+        let file = sources.add("src/main.knv", "");
+        let object = JsonFixture::warning_at(&sources, file);
+        assert_eq!(object["file"], "src/main.knv");
+        assert_eq!(object["line"], 1);
+        assert_eq!(object["end_column"], 1);
+    }
+
+    #[test]
+    fn a_message_names_the_module_of_each_same_named_type() {
+        let mut sources = SourceMap::default();
+        let file = sources.add("src/main.knv", "");
+        let [map, screen] = ["map", "screen"]
+            .map(|module| PlacedName::new(&ModulePath::new(module), "point").to_string());
+        let title = format!("expected `{map}`, found `{screen}`");
+        let object = JsonFixture::warning_titled(&title, &sources, file);
+        assert_eq!(
+            object["message"],
+            "expected `map/point`, found `screen/point`"
+        );
     }
 }

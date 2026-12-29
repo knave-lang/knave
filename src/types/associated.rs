@@ -1,7 +1,7 @@
-use super::collection_capabilities::{DeclarationLowerings, ProjectionRecords};
+use super::collection_capabilities::{DeclarationLowerings, DeclaredNames, ProjectionRecords};
 use super::discharge_context::DischargeContext;
 use super::discharge_rechecks::DischargeRechecks;
-use super::forms::{Bindings, TypeUnification, UnknownResolution};
+use super::forms::{TypeUnification, UnknownResolution};
 use super::lowered_associated_value::LoweredAssociatedValue;
 use super::obligations::Implementor;
 use super::problems::TypeProblems;
@@ -27,7 +27,7 @@ impl<'c, C> AssociatedValueCheck<'c, C> {
 
 impl<C> AssociatedValueCheck<'_, C>
 where
-    C: Bindings + DeclarationLowerings + ProjectionRecords,
+    C: DeclarationLowerings + DeclaredNames + ProjectionRecords,
 {
     pub(super) fn record_projections(&mut self, modules: &[CoreModule]) {
         for declaration in Self::rust_traits(modules) {
@@ -60,7 +60,7 @@ where
         declaration: &RustTraitDeclaration,
     ) -> Result<Vec<Implementor>, Diagnostic> {
         let declared = DeclaredProjections {
-            trait_name: self.context.binding_name(declaration.binding),
+            trait_name: self.context.declared_name(declaration.binding),
             bindings: self.context.declared_projections(declaration.binding),
         };
         let mut implementors = Vec::new();
@@ -90,7 +90,7 @@ where
         {
             return Err(TypeProblems::undeclared_associated_value(
                 trait_name,
-                &self.context.binding_name(undeclared.projection),
+                &self.context.declared_name(undeclared.projection),
                 undeclared.span,
             ));
         }
@@ -101,7 +101,7 @@ where
         {
             Some(missing) => Err(TypeProblems::missing_associated_value(
                 trait_name,
-                &self.context.binding_name(*missing),
+                &self.context.declared_name(*missing),
                 entry.implementor.span(),
             )),
             None => Ok(()),

@@ -1,0 +1,19 @@
+(defstruct user
+  :name str
+  :step int)
+
+(defstruct pilot
+  :name int
+  :step int)
+
+(defn copied (x)
+  (println (:name x))
+  (deref x))
+
+(defn copied-twice (x)
+  (println (:step x))
+  (deref (deref x)))
+
+(defn main ()
+  (println (:name (copied (->pilot 5 3))))
+  (println (:name (copied-twice (ref (ref (->pilot 6 4)))))))

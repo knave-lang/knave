@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closures_that_lend_meet_as_written.knv
+---
+x
+y

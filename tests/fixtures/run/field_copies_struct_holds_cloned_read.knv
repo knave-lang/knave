@@ -1,0 +1,30 @@
+(defstruct (box t)
+  :v t)
+
+(defstruct cat
+  :v string)
+
+(defstruct dog
+  :v int)
+
+(defn show-v (x) (str (:v x)))
+
+(defn boxed (y) (->box (clone (:v y))))
+
+(defn direct (y)
+  (show-v (->box (clone (:v y)))))
+
+(defn through-helper (y)
+  (show-v (boxed y)))
+
+(defn chained (y)
+  (direct (->box (clone (:v y)))))
+
+(defn main ()
+  (println (direct (->cat (str "a")))
+           (direct (->dog 1)))
+  (println (through-helper (->cat (str "b")))
+           (through-helper (->dog 2)))
+  (println (chained (->cat (str "c")))
+           (chained (->dog 3)))
+  (println (show-v (->cat (str "d")))))

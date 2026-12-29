@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/moving_closure_is_called_in_a_callback_that_runs_once.knv
+---
+3

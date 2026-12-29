@@ -1,0 +1,10 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (let (g (hello (unwrap (deref (ref (some (:inner (->boxed :inner (as-str text)))))))))
+    (g)))

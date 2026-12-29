@@ -1,0 +1,27 @@
+(defstruct cat
+  :age int)
+
+(defstruct dog
+  :age int)
+
+(defstruct user
+  :age str)
+
+(defstruct admin
+  :age str)
+
+(defn birthday! (x)
+  (set! (:age x) (+ (:age x) 1)))
+
+(defn label-of (x)
+  (str "age " (:age x)))
+
+(defn main ()
+  (local c (->cat 1))
+  (local d (->dog 2))
+  (birthday! c)
+  (birthday! d)
+  (println (:age c))
+  (println (:age d))
+  (println (label-of (->user "old")))
+  (println (label-of (->admin "new"))))

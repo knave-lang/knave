@@ -1,15 +1,15 @@
+use super::access::FormContext;
 use super::borrowed_items::ArgumentSite;
-use super::checker::TypeChecker;
-use super::forms::{ExpressionForm, InlineRust, TextViewing};
+use super::forms::{ExpressionForm, InlineRust, TextViewing, UnknownResolution};
 use super::passing::CalleePassing;
 use super::ty::Type;
 use super::typed::{TypedArgument, TypedExpr, TypedExprKind};
 use crate::diagnostic::Diagnostic;
 
-impl TextViewing for TypeChecker {
+impl<C: FormContext> TextViewing for C {
     fn viewed_text(&mut self, value: TypedExpr) -> Result<TypedExpr, Diagnostic> {
-        let lent = LentText::of(self.unifier.resolve(&value.ty));
-        let rows = &self.declarations.types().text_views;
+        let lent = LentText::of(self.resolve(&value.ty));
+        let rows = &self.declarations().types().text_views;
         let template = (rows.template_viewing(&lent).cloned())
             .expect("the prelude views every lent text a checker views");
         let span = value.span;
@@ -20,7 +20,7 @@ impl TextViewing for TypeChecker {
         let site = ArgumentSite::first_of(&view);
         let borrow = CalleePassing::new(self).pass_call_argument(&site, &parameters[0], &value)?;
         Ok(TypedExpr {
-            kind: TypedExprKind::Call(Box::new(view), vec![TypedArgument { value, borrow }]),
+            kind: TypedExprKind::Call(Box::new(view), vec![TypedArgument { value, borrow }].into()),
             ty: *result,
             span,
         })

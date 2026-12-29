@@ -1,0 +1,14 @@
+(deftrait keeper
+  (hold
+    (fn ((ref self) (fn () int)) int)))
+
+(defstruct shop
+  :n int)
+
+(impl keeper shop
+  (hold (self action)
+    (let (again (fn () (action)))
+      (len (vec again)))))
+
+(defn main ()
+  (println (hold (->shop 3) (fn () 1))))

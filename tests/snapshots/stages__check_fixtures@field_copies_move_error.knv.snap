@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_move_error.knv
+---
+error[L0501]: use of moved value `items`
+  --> check/field_copies_move_error.knv:12:12
+   |
+11 |   (local b items)
+   |            ----- value moved here
+12 |   (local c items)
+   |            ^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+11 -   (local b items)
+11 +   (local b (clone items))
+   |
+   = note: run `knave doc L0501` for an explanation

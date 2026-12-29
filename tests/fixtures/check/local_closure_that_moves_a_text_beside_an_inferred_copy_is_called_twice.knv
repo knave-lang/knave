@@ -1,0 +1,13 @@
+(defn show (amount)
+  (println (len (vec amount amount))))
+
+(defn main ()
+  (local name (str "Leaf"))
+  (local names (vec name))
+  (local text (str "Oak"))
+  (local take (fn () (len (vec text))))
+  (println (take) (take))
+  (println name)
+  (println (len names))
+  (show 1)
+  (show 2.5))

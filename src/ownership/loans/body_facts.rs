@@ -1,10 +1,9 @@
 use super::access_facts::AccessFacts;
-use super::body_records::BodyRecords;
+use super::body_record::BodyRecord;
 use super::closure::Closure;
 use super::drop_ranges::DropRanges;
 use super::dropped_loans::DroppedLoans;
 use super::holders_by_loan::HoldersByLoan;
-use super::holdings::Holdings;
 use super::live_loan::LiveLoan;
 use super::live_values::LiveValues;
 use super::loan_conflict::LoanConflict;
@@ -12,14 +11,14 @@ use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
+use super::outlived_binder::OutlivedBinder;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
 use super::point_id::PointId;
+use super::result_flows::ResultFlows;
 use super::result_loans::ResultLoans;
-use super::value_events::ValueEvents;
 use super::value_origins::ValueOrigins;
-use super::value_regions::ValueRegions;
 
 struct LiveLoanFinder<'b> {
     loans: &'b LoanTable,
@@ -32,37 +31,16 @@ struct LiveLoanFinder<'b> {
 
 pub struct BodyFacts<'w> {
     graph: PointGraph,
-    loans: LoanTable,
-    regions: ValueRegions,
-    returned: Holdings,
-    closures: Vec<Closure<'w>>,
-    events: ValueEvents,
-    read_by_destructors: Holdings,
+    record: BodyRecord<'w>,
 }
 
 impl<'w> BodyFacts<'w> {
-    pub fn new(records: BodyRecords, regions: ValueRegions) -> Self {
-        Self {
-            graph: records.graph.finished(),
-            loans: records.loans,
-            events: records.events,
-            read_by_destructors: records.read_by_destructors,
-            regions: regions.resolved(),
-            returned: Holdings::default(),
-            closures: Vec::new(),
-        }
-    }
-
-    pub fn returning(self, returned: Holdings) -> Self {
-        Self { returned, ..self }
-    }
-
-    pub fn with_closures(self, closures: Vec<Closure<'w>>) -> Self {
-        Self { closures, ..self }
+    pub fn new(graph: PointGraph, record: BodyRecord<'w>) -> Self {
+        Self { graph, record }
     }
 
     pub fn closures(&self) -> &[Closure<'w>] {
-        &self.closures
+        &self.record.closures
     }
 
     pub fn accesses_with_every_live_loan(&self) -> Vec<AccessFacts<'_>> {
@@ -70,11 +48,30 @@ impl<'w> BodyFacts<'w> {
         self.each_access(|facts, access| self.every_live_loan(facts, access, &finder))
     }
 
+    pub fn result_flows(&self) -> ResultFlows<'_> {
+        ResultFlows::new(
+            (&self.record.loans, &self.record.regions),
+            &self.record.returned,
+            &self.graph,
+        )
+    }
+
+    pub fn outlived_arm_binders(&self) -> &[OutlivedBinder<'w>] {
+        &self.record.outlived
+    }
+
     pub fn origins(&self) -> ValueOrigins<'_> {
-        ValueOrigins::new(&self.loans, &self.regions, &self.returned)
+        ValueOrigins::new(
+            &self.record.loans,
+            &self.record.regions,
+            &self.record.returned,
+        )
     }
 
     pub fn conflicts(&self) -> Vec<LoanConflict<'_>> {
+        if self.record.loans.is_empty() {
+            return Vec::new();
+        }
         self.accesses()
             .iter()
             .flat_map(|access| access.conflicts(&self.graph))
@@ -87,28 +84,30 @@ impl<'w> BodyFacts<'w> {
     }
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
-        let returned = self.regions.of_holdings(&self.returned);
-        let holders = HoldersByLoan::of(&self.regions);
+        let returned = self.record.regions.of_holdings(&self.record.returned);
+        let restored = self.record.restored.iter().copied();
+        let holders = HoldersByLoan::of(self.record.regions.held().chain(restored));
         LiveLoanFinder {
-            loans: &self.loans,
+            loans: &self.record.loans,
             values: LiveValues::of(&self.graph, holders.holding_values()),
-            result: ResultLoans::of(&self.graph, &self.loans, &returned),
-            lent: LoansByRoot::of(&self.loans),
+            result: ResultLoans::of(&self.graph, &self.record.loans, &returned),
+            lent: LoansByRoot::of(&self.record.loans),
             holders,
             dropped: self.dropped_loans(),
         }
     }
 
     fn dropped_loans(&self) -> Vec<DroppedLoans> {
-        let ranges = DropRanges::of(&self.graph, &self.events);
+        let BodyRecord { drops, regions, .. } = &self.record;
+        let ranges = DropRanges::of(&self.graph, &drops.events);
         if ranges.is_empty() {
             return Vec::new();
         }
-        let read = self.regions.of_holdings(&self.read_by_destructors);
+        let read = regions.of_holdings(&drops.read_by_destructors);
         ranges
             .into_iter()
             .map(|range| {
-                let held = self.regions.of_holdings(range.fill.held());
+                let held = regions.of_holdings(range.fill.held());
                 DroppedLoans::new(range, &held & &read)
             })
             .collect()
@@ -141,7 +140,13 @@ impl<'w> BodyFacts<'w> {
             .lent_from(access.place().root())
             .iter()
             .copied()
-            .filter(|loan| self.loans.loan(*loan).lending().overlaps(access.place()));
+            .filter(|loan| {
+                self.record
+                    .loans
+                    .loan(*loan)
+                    .lending()
+                    .overlaps(access.place())
+            });
         finder.listed(lent_from_the_place, facts, access)
     }
 
@@ -151,7 +156,7 @@ impl<'w> BodyFacts<'w> {
         access: &PlaceAccess,
         finder: &LiveLoanFinder<'s>,
     ) -> Vec<LiveLoan<'s>> {
-        finder.listed(self.loans.ids(), facts, access)
+        finder.listed(self.record.loans.ids(), facts, access)
     }
 }
 
@@ -238,17 +243,6 @@ mod tests {
         assert_eq!(
             source.line_of("change `c.year`"),
             "8:9 change `c.year`: `c.make` lent at 6:17, held by `m`; `d.make` lent at 7:17, held by `n`"
-        );
-    }
-
-    #[test]
-    fn the_report_names_the_value_whose_drop_reads_a_loan() {
-        let source = LoanSource::new(
-            "(defstruct view :shown (ref (vec int)))\n(impl destructor view (drop (self) (println 1)))\n\n(defn main ()\n  (local v (vec 1))\n  (local seen (->view :shown (ref v)))\n  (push! v 2))",
-        );
-        assert_eq!(
-            source.line_of("change `v`"),
-            "7:10 change `v`: `v` lent at 6:35, dropped with `seen`"
         );
     }
 }

@@ -1,3 +1,5 @@
+(use kernel set-at!)
+
 (defn make-row () (vec 1 2))
 
 (defn write-temporary ()

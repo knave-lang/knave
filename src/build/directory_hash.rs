@@ -9,7 +9,9 @@ pub struct DirectoryHash {
 impl DirectoryHash {
     const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
     const FNV_PRIME: u64 = 0x0100_0000_01b3;
-    const SHORT_HASH_MASK: u64 = 0xffff_ffff;
+    const DIGITS: usize = 8;
+    const BITS_PER_DIGIT: usize = 4;
+    const SHORT_HASH_MASK: u64 = (1 << (Self::DIGITS * Self::BITS_PER_DIGIT)) - 1;
 
     pub fn of(directory: &Path) -> Self {
         let hash = Self::absolute_before_it_exists(directory)
@@ -20,8 +22,16 @@ impl DirectoryHash {
                 (hash ^ u64::from(*byte)).wrapping_mul(Self::FNV_PRIME)
             });
         Self {
-            digits: format!("{:08x}", hash & Self::SHORT_HASH_MASK),
+            digits: format!(
+                "{:0digits$x}",
+                hash & Self::SHORT_HASH_MASK,
+                digits = Self::DIGITS
+            ),
         }
+    }
+
+    pub fn has_digits(text: &str) -> bool {
+        text.len() == Self::DIGITS && text.bytes().all(|byte| byte.is_ascii_hexdigit())
     }
 
     fn absolute_before_it_exists(directory: &Path) -> PathBuf {
@@ -58,6 +68,15 @@ mod tests {
             DirectoryHash::of(relative),
             DirectoryHash::of(&working_directory.join(relative))
         );
+    }
+
+    #[test]
+    fn a_text_has_the_digits_of_a_hash_only_at_its_whole_length() {
+        let hash = DirectoryHash::of(Path::new("/work/target/knave/first")).to_string();
+        assert!(DirectoryHash::has_digits(&hash));
+        for text in [&hash[1..], "internal", "1437e34g"] {
+            assert!(!DirectoryHash::has_digits(text), "{text}");
+        }
     }
 
     #[test]

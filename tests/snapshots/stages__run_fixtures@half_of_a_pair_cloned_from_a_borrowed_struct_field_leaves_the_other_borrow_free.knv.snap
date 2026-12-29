@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_of_a_pair_cloned_from_a_borrowed_struct_field_leaves_the_other_borrow_free.knv
+---
+bcb

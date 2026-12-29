@@ -1,0 +1,10 @@
+(defn two () 2)
+
+(defn pick (flag (f (fn () int)) (g (fn () int)))
+  (println ((if flag f g))))
+
+(defn main ()
+  (let (y 2
+        p (fn (f) ((if (= y 2) f two))))
+    (println (p (fn () 1)))
+    (pick true two (fn () 1))))

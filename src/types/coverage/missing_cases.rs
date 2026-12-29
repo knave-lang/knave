@@ -66,3 +66,17 @@ impl MissingCases {
         self.count = self.count.saturating_add(other.count);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::MissingCases;
+
+    #[test]
+    fn joined_cases_show_no_more_than_the_limit_and_count_all() {
+        let joined: MissingCases = (0..MissingCases::SHOWN_LIMIT + 2)
+            .map(|_| MissingCases::single(Vec::new()))
+            .collect();
+        assert_eq!(joined.shown().len(), MissingCases::SHOWN_LIMIT);
+        assert_eq!(joined.count(), MissingCases::SHOWN_LIMIT + 2);
+    }
+}

@@ -1,3 +1,5 @@
+(use kernel new struct)
+
 (impl sized point (size (p) 2))
 
 (struct point (x i64) (y i64))

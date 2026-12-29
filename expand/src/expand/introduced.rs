@@ -1,18 +1,16 @@
 use super::Expander;
 use super::binder_introductions::BinderIntroductions;
+use super::macro_trial::MacroTrial;
 use crate::core::{BindingId, BindingKind, ModuleId, Namespace};
 use crate::reader::Form;
 
 impl Expander<'_> {
-    pub(super) fn note_global(&mut self, binding: BindingId, binder: &Form) {
+    pub(super) fn note_origin(&mut self, binding: BindingId, binder: &Form) {
         BinderIntroductions::new(
             self.tables.scopes.introductions(),
             &mut self.tables.bindings,
         )
         .note(binding, binder);
-        if matches!(self.kind(binding), BindingKind::Macro(_)) {
-            self.tables.global_macros.push((binding, binder.clone()));
-        }
     }
 
     pub(super) fn record_answering_macros(&mut self, module: ModuleId) {
@@ -24,6 +22,7 @@ impl Expander<'_> {
             if let Some(function) = self.answered_function(answering, name) {
                 self.tables
                     .bindings
+                    .origins_mut()
                     .record_answering_macro(function, answering);
             }
         }
@@ -42,9 +41,11 @@ impl Expander<'_> {
     }
 
     fn answered_function(&mut self, answering: BindingId, name: Form) -> Option<BindingId> {
-        let expansion = self.discarded_expansion(answering, name).ok()?;
+        let expansion = MacroTrial::new(self, answering)
+            .discarded_expansion(name)
+            .ok()?;
         let symbol = expansion.form().as_symbol()?;
         let lookup = self.bindings().lookup(symbol, Namespace::Value);
-        lookup.bound_where(|function| self.tables.bindings.origin(function).is_introduced())
+        lookup.bound_where(|function| self.tables.bindings.origins().of(function).is_introduced())
     }
 }

@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/matched_closure_of_a_copied_parameter_beside_a_moved_text_is_called_twice.knv
+---
+error[L0501]: use of moved value `name`
+ --> check/matched_closure_of_a_copied_parameter_beside_a_moved_text_is_called_twice.knv:9:12
+  |
+8 |   (local names (vec name))
+  |                     ---- value moved here
+9 |   (println name)
+  |            ^^^^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+8 -   (local names (vec name))
+8 +   (local names (vec (clone name)))
+  |
+  = note: run `knave doc L0501` for an explanation

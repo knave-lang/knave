@@ -8,11 +8,12 @@ use super::format_arguments::FormatArguments;
 use super::fragment::{Code, Fragment, Precedence};
 use super::operator::{RustOperator, RustText, Side};
 use super::preceded_code::PrecededCode;
+use super::receiver_role::ReceiverRole;
 use super::substitution::Substitution;
 use super::template_arguments::TemplateArguments;
 use super::template_error::TemplateError;
 use super::type_arguments::TypeArguments;
-use crate::core::{Access, AutoborrowedReceiver, Conversion, ParsedTemplate, Piece, PieceLiterals};
+use crate::core::{Access, Conversion, ParsedTemplate, Piece, PieceLiterals, PlaceholderOrder};
 
 pub(super) mod call_layout;
 mod inlined_call;
@@ -22,7 +23,7 @@ pub(super) mod plan_templates;
 pub(super) mod type_names;
 
 pub struct Template {
-    parsed: ParsedTemplate,
+    parsed: Rc<ParsedTemplate>,
     formatted: OnceCell<Rc<[usize]>>,
 }
 
@@ -33,8 +34,9 @@ impl Template {
     const SEPARATORS_BEFORE: [char; 3] = ['(', ',', '['];
 
     pub fn new(text: &str) -> Self {
+        let parsed = ParsedTemplate::parse(text).expect("the expansion stage checked the template");
         Self {
-            parsed: ParsedTemplate::parse(text).expect("the expansion stage checked the template"),
+            parsed: Rc::new(parsed),
             formatted: OnceCell::new(),
         }
     }
@@ -65,15 +67,7 @@ impl Template {
             };
             return Some(role);
         }
-        if !AutoborrowedReceiver::of(&self.parsed).is(argument) {
-            return None;
-        }
-        let position = self
-            .parsed
-            .pieces()
-            .iter()
-            .position(|piece| piece.is_placeholder_of(argument))?;
-        self.literal_at(position + 1).map(ArgumentRole::receiving)
+        ReceiverRole::of(&self.parsed).at(argument)
     }
 
     pub fn is_binary_operation(&self) -> bool {
@@ -94,16 +88,11 @@ impl Template {
     }
 
     pub fn with_literals(self, literals: &impl PieceLiterals) -> Self {
-        if !self
-            .parsed
-            .pieces()
-            .iter()
-            .any(|piece| literals.literal(piece).is_some())
-        {
+        if !(self.parsed.pieces().iter()).any(|piece| literals.literal(piece).is_some()) {
             return self;
         }
         Self {
-            parsed: self.parsed.with_literals(literals),
+            parsed: Rc::new(Rc::unwrap_or_clone(self.parsed).with_literals(literals)),
             formatted: OnceCell::new(),
         }
     }
@@ -358,9 +347,8 @@ impl Template {
     }
 
     pub fn binds_arguments(&self, places: &[bool]) -> bool {
-        let order: Vec<usize> = self.parsed.placeholders().collect();
-        let repeated_or_reordered = order.windows(2).any(|pair| pair[0] >= pair[1]);
-        repeated_or_reordered && !places.iter().any(|place| *place)
+        PlaceholderOrder::of(&self.parsed).repeats_or_reorders_arguments()
+            && !places.iter().any(|place| *place)
     }
 
     fn inline_with_temporaries(

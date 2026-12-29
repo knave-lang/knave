@@ -94,6 +94,14 @@ pub struct ProjectTree {
 impl ProjectTree {
     const WORKING_DIRECTORY: &'static str = ".";
 
+    pub fn lies_in_nested_project(loaded: &Path, root: &Path) -> bool {
+        loaded
+            .ancestors()
+            .skip(1)
+            .take_while(|folder| *folder != root)
+            .any(Self::holds_a_project)
+    }
+
     pub fn holds_a_project(directory: &Path) -> bool {
         directory.join(Language::project_file_name()).is_file()
     }
@@ -156,14 +164,6 @@ impl ProjectTree {
             .find(|root| loaded.starts_with(root))
     }
 
-    fn lies_in_nested_project(loaded: &Path, root: &Path) -> bool {
-        loaded
-            .ancestors()
-            .skip(1)
-            .take_while(|folder| *folder != root)
-            .any(Self::holds_a_project)
-    }
-
     fn lies_under(path: &Path, directory: Option<&Path>) -> bool {
         let Some(directory) = directory else {
             return false;
@@ -181,7 +181,7 @@ mod tests {
     use std::fs;
     use std::path::{Path, PathBuf};
 
-    use super::SearchScope;
+    use super::{ProjectTree, SearchScope};
     use crate::language::Language;
     use crate::modules::ProjectFolder::{self, Source, Tasks, Tests};
 
@@ -247,6 +247,10 @@ mod tests {
             scope.project_folders(&self.path(file))
         }
 
+        fn is_nested(&self, file: &str) -> bool {
+            ProjectTree::lies_in_nested_project(&self.path(file), &self.root)
+        }
+
         fn path(&self, file: &str) -> PathBuf {
             self.root.join(file)
         }
@@ -306,6 +310,20 @@ mod tests {
                 .folders(&SearchScope::Program, "src/main.knv")
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn a_file_at_any_depth_of_a_nested_project_lies_in_it() {
+        let fixture = ProjectFixture::new("nested-depth");
+        assert!(fixture.is_nested("tasks/lib/part.knv"));
+        assert!(fixture.is_nested("tasks/lib/src/lib.knv"));
+    }
+
+    #[test]
+    fn a_file_of_the_outer_project_lies_in_no_nested_project() {
+        let fixture = ProjectFixture::new("nested-outer");
+        assert!(!fixture.is_nested("part.knv"));
+        assert!(!fixture.is_nested("tasks/count.knv"));
     }
 
     #[test]

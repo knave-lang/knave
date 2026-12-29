@@ -1,12 +1,15 @@
 use std::rc::Rc;
 
 use knave_expand::mangle::NameMangler;
-use rustc_hash::FxHashSet;
 
+use super::argument_list::ArgumentList;
 use super::argument_role::ArgumentRole;
+use super::atomic_code::AtomicCode;
+use super::body_names::BodyNames;
 use super::called_templates::CalledTemplates;
 use super::coerced_parameters::CoercedParameters;
-use super::conflicting_arguments::ConflictingArguments;
+use super::declared_binder::DeclaredBinder;
+use super::declared_parameters::DeclaredParameters;
 use super::destructured_wrapper::DestructuredWrapper;
 use super::double_negation::DoubleNegation;
 use super::emitted_types::EmittedTypes;
@@ -15,32 +18,49 @@ use super::expected_types::ExpectedTypes;
 use super::expression_statement::{ExpressionStatement, StatementPlace};
 use super::field_getter::FieldGetter;
 use super::fragment::{Code, Fragment, Precedence};
+use super::function_borrow::FunctionBorrow;
 use super::global_paths::GlobalPaths;
 use super::inlined_lambda::{InlinedBody, InlinedLambda};
-use super::lent_temporaries::LentTemporaries;
+use super::item_store::ItemStore;
+use super::lent_renderings::LentRenderings;
 use super::let_annotation::LetAnnotation;
-use super::let_binder::LetBinder;
 use super::lifted_statement_writer::LiftedStatementWriter;
-use super::local_closures::LocalClosures;
 use super::locals::LocalNames;
 use super::map_update_block::{AppliedUpdate, MapUpdateBlock, UpdateFunction, UpdatedEntry};
+use super::matches_call::MatchesCall;
+use super::nested_function::NestedFunction;
 use super::number_literal::NumberLiteral;
 use super::operator::{RustOperator, Side};
+use super::pattern_emission::PatternEmission;
 use super::pattern_parts::PatternParts;
 use super::pattern_place::PatternPlace;
+use super::pattern_shape::PatternShape;
 use super::plan::EmitPlan;
 use super::preceded_code::PrecededCode;
+use super::prefixed_code::PrefixedCode;
 use super::print_formats::PrintFormats;
 use super::problems::EmitProblems;
-use super::reused_locals::ReusedLocals;
+use super::prologue::Prologue;
+use super::received_copy::ReceivedCopy;
+use super::result_parameters::ResultParameters;
+use super::scoped_lifts::ScopedLifts;
+use super::short_circuit::ShortCircuit;
 use super::stored_functions::StoredFunctions;
 use super::template::Template;
 use super::template::type_names::TypeNames;
 use super::template_arguments::TemplateArguments;
 use super::template_problems::TemplateProblems;
+use super::tied_let::TiedLet;
+use super::tied_let_writer::TiedLetWriter;
+use super::tied_signature::TiedSignature;
+use super::tied_signature_builder::TiedSignatureBuilder;
+use super::trait_call::{TraitCall, TraitCallWriter};
+use super::trait_method::TraitMethod;
+use super::trait_paths::TraitPaths;
 use super::try_scope::TryScope;
 use super::type_arguments::TypeArguments;
 use super::types::{LifetimeScope, RustTypes, TypePosition};
+use super::unnamed_closures::UnnamedClosures;
 use super::{EmissionWork, type_context::TypeContext, update_argument::UpdateArgument};
 use super::{bound_literal::BoundLiteral, bound_value::BoundValue, wrapped_call::WrappedCall};
 use crate::core::{
@@ -48,21 +68,22 @@ use crate::core::{
     PrimitiveType, ReferenceKind, RustTemplate, VariantInfo,
 };
 use crate::diagnostic::Diagnostic;
-use crate::ownership::StructUpdateOrder;
+use crate::ownership::{
+    CallForm, ConflictingArguments, DefinitionLocals, StructUpdateOrder, TailLoop,
+};
 use crate::reader::{Number, NumberValue};
 use crate::source::Span;
 use crate::types::{
-    Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, Collection, CopiedOut, FieldOrder,
-    LentPlaces, OwnedPlace, ParameterRole, PassedCall, RecordedClosures, SchemeBindings,
-    SyntheticTemplate, Type, TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock,
-    TypedBodyItem, TypedControl, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch,
-    TypedPattern, TypedPatternKind, TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion,
-    WrittenBorrows,
+    AccessPath, Borrow, BorrowedIndex, ClosureAnnotations, ClosureKind, CopiedOut, FieldOrder,
+    LentPlaces, OwnedPlace, PassedCall, SchemeBindings, SyntheticTemplate, TiedClosure, Type,
+    TypeDisplay, TypedArgument, TypedArm, TypedBinder, TypedBlock, TypedBodyItem, TypedControl,
+    TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedMatch, TypedPattern, TypedPatternKind,
+    TypedProgram, TypedStructExpr, VariantPayload, ViewCoercion, WrittenBorrows,
 };
 
 mod compound_assignment;
+mod compound_operators;
 mod tail_loop;
-pub(super) use tail_loop::TailLoop;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LoopExit {
@@ -79,62 +100,6 @@ impl LoopExit {
     }
 }
 
-enum Prologue {
-    Peel {
-        binding: BindingId,
-        statement: String,
-        expression: String,
-    },
-    Destructure {
-        statement: String,
-    },
-}
-
-impl Prologue {
-    fn statement(&self) -> &str {
-        match self {
-            Prologue::Peel { statement, .. } | Prologue::Destructure { statement } => statement,
-        }
-    }
-
-    fn expression_of(&self, binding: BindingId) -> Option<&str> {
-        match self {
-            Prologue::Peel {
-                binding: peeled,
-                expression,
-                ..
-            } if *peeled == binding => Some(expression),
-            _ => None,
-        }
-    }
-}
-
-struct PatternEmission {
-    code: Code,
-    guards: Vec<Code>,
-    prologue: Vec<Prologue>,
-}
-
-struct PatternShape {
-    guard: Code,
-    binding: Code,
-    destructure: Code,
-    guards: Vec<Code>,
-    prologue: Vec<Prologue>,
-}
-
-impl PatternShape {
-    fn plain(code: Code) -> Self {
-        Self {
-            guard: code.clone(),
-            binding: code.clone(),
-            destructure: code,
-            guards: Vec::new(),
-            prologue: Vec::new(),
-        }
-    }
-}
-
 pub struct ExpressionEmitter<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
@@ -142,13 +107,11 @@ pub struct ExpressionEmitter<'a> {
     module: ModuleId,
     pub locals: LocalNames,
     pub problems: Vec<Diagnostic>,
-    mutable_locals: FxHashSet<BindingId>,
+    definition_locals: DefinitionLocals<'a>,
+    unnamed_closures: UnnamedClosures<'a>,
     stored_functions: StoredFunctions<'a>,
-    local_closures: LocalClosures<'a>,
-    reused_locals: ReusedLocals,
     expected_types: ExpectedTypes<'a>,
-    enclosing_lifetime: Option<String>,
-    result_parameters: FxHashSet<BindingId>,
+    names: BodyNames<'a>,
     tail_loop: Option<TailLoop>,
     loop_exit: LoopExit,
     emission: EmissionWork,
@@ -163,8 +126,78 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
         let source_name = self.program.bindings.get(binder.binding).name();
         let name = self.locals.bind(binder.binding, source_name);
         let annotation = LetAnnotation::new(self.program).written(binder, &self.types());
-        let mutability = Self::mutability(self.mutable_locals.contains(&binder.binding));
+        let mutability = Self::mutability(self.definition_locals.is_mutable(binder.binding));
         format!("{mutability}{name}{annotation}")
+    }
+
+    fn kept_binder(&mut self, binder: &TypedBinder) -> String {
+        self.locals.declared().declare(binder.binding);
+        self.local_binding(binder)
+    }
+}
+
+impl<'a> TraitCallWriter<'a> for ExpressionEmitter<'a> {
+    fn indexes_in_place(&self, value: &TypedExpr) -> bool {
+        self.is_borrowed_index_call(value)
+    }
+
+    fn indexed_place(&mut self, index: &TypedExpr) -> Code {
+        self.place(index, TypeContext::Unknown)
+    }
+
+    fn trait_call_argument(
+        &mut self,
+        argument: &TypedArgument,
+        context: TypeContext,
+        role: ArgumentRole,
+    ) -> Code {
+        self.argument(argument, context, role)
+    }
+
+    fn lent_argument<'t>(
+        &mut self,
+        argument: &TypedArgument,
+        parameter: &dyn Fn(DeclaredParameters<'a>) -> Option<&'t Type>,
+    ) -> Option<Code> {
+        let (template, form) =
+            LentRenderings::new(self.program, self.plan).at(argument, parameter)?;
+        let span = form.span;
+        let code = match PassedCall::of(form) {
+            Some(call) => self.rust_call(call.callee, &template, call.arguments, span),
+            None => self.rust_value(&template, &form.ty, self.callee_type_arguments(form), span),
+        };
+        Some(code.spanned(span))
+    }
+}
+
+impl TiedLetWriter for ExpressionEmitter<'_> {
+    fn helper_name(&mut self, binder: &TypedBinder) -> String {
+        let closure = self.program.bindings.get(binder.binding).name();
+        self.locals.temporary(&TiedSignature::helper_name(closure))
+    }
+
+    fn untyped_closure(&mut self, lambda: &TypedLambda) -> Code {
+        self.closure_code(lambda, None, Self::bind_untyped_parameter)
+    }
+
+    fn nested_function(&mut self, binder: &TypedBinder, lambda: &TypedLambda) -> NestedFunction {
+        let name = self.bind_name(binder);
+        let tail_loop = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
+        let nested_names = self.names.of_nested_function();
+        let names = std::mem::replace(&mut self.names, nested_names);
+        self.locals.enter();
+        let parameters = (lambda.params.iter())
+            .map(|param| self.bind_untyped_parameter(param))
+            .collect();
+        let body = self.function_body(&lambda.body);
+        self.locals.leave();
+        self.tail_loop = tail_loop;
+        self.names = names;
+        NestedFunction {
+            name,
+            parameters,
+            body,
+        }
     }
 }
 
@@ -191,13 +224,11 @@ impl<'a> ExpressionEmitter<'a> {
             module,
             locals,
             problems: Vec::new(),
-            mutable_locals: FxHashSet::default(),
+            definition_locals: DefinitionLocals::none_in(program),
+            unnamed_closures: UnnamedClosures::new(program, plan),
             stored_functions: StoredFunctions::new(program),
-            local_closures: LocalClosures::new(program),
-            reused_locals: ReusedLocals::empty(),
             expected_types: ExpectedTypes::default(),
-            enclosing_lifetime: None,
-            result_parameters: FxHashSet::default(),
+            names: BodyNames::default(),
             tail_loop: None,
             loop_exit: LoopExit::Return,
             emission: EmissionWork::default(),
@@ -212,18 +243,9 @@ impl<'a> ExpressionEmitter<'a> {
         self.tail_loop = TailLoop::of(function, lambda);
     }
 
-    pub fn with_mutable_locals(mut self, mutable_locals: FxHashSet<BindingId>) -> Self {
-        self.mutable_locals = mutable_locals;
-        self
-    }
-
-    pub fn with_local_closures(mut self, local_closures: LocalClosures<'a>) -> Self {
-        self.local_closures = local_closures;
-        self
-    }
-
-    pub fn with_reused_locals(mut self, reused_locals: ReusedLocals) -> Self {
-        self.reused_locals = reused_locals;
+    pub fn within(mut self, definition: &'a TypedExpr) -> Self {
+        self.definition_locals = DefinitionLocals::of(self.program, definition);
+        self.unnamed_closures = self.unnamed_closures.within(definition);
         self
     }
 
@@ -232,21 +254,23 @@ impl<'a> ExpressionEmitter<'a> {
         self
     }
 
-    pub fn with_enclosing_lifetime(mut self, lifetime: Option<String>) -> Self {
-        self.enclosing_lifetime = lifetime;
+    pub fn with_names(mut self, names: BodyNames<'a>) -> Self {
+        self.names = names;
         self
     }
 
     pub fn types(&self) -> RustTypes<'a> {
-        RustTypes::new(self.program, self.plan, self.types, self.module)
+        let types = RustTypes::new(self.program, self.plan, self.types, self.module);
+        self.names.apply_to(&types)
     }
 
-    pub fn bind_parameter(&mut self, param: &TypedBinder, position: TypePosition) -> String {
-        self.bind_parameter_in(param, position, &LifetimeScope::default())
+    fn bind_value_parameter(&mut self, param: &TypedBinder) -> String {
+        let ty = self.parameter_type(param, TypePosition::Value, &LifetimeScope::default());
+        self.bind_shown_parameter(param, &ty)
     }
 
-    pub fn bind_parameter_in(
-        &mut self,
+    pub fn parameter_type(
+        &self,
         param: &TypedBinder,
         position: TypePosition,
         lifetimes: &LifetimeScope,
@@ -256,47 +280,42 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             position
         };
-        let ty = self.types().show_in(&param.ty, position, lifetimes);
-        let mutable = self.is_reassigned(param) || self.changes_in_place(param);
-        let binding = format!("{}{}", Self::mutability(mutable), self.bind_name(param));
-        match ty.as_str() {
+        self.types().show_in(&param.ty, position, lifetimes)
+    }
+
+    pub fn bind_shown_parameter(&mut self, param: &TypedBinder, ty: &str) -> String {
+        let binding = self.bind_untyped_parameter(param);
+        match ty {
             RustTypes::INFERRED => binding,
             _ => format!("{binding}: {ty}"),
         }
     }
 
-    fn bind_closure_parameter(&mut self, param: &TypedBinder) -> String {
-        let (Some(borrow), Type::Function(_, parameters, result)) = (
-            self.local_closures.parameter_borrow(param.binding),
-            &param.ty,
-        ) else {
-            return self.bind_value_closure_parameter(param);
-        };
-        let ty = self.types().borrowed_function(
-            borrow,
-            parameters,
-            result,
-            self.enclosing_lifetime.as_deref(),
-        );
-        let mutable = self.is_reassigned(param);
-        format!(
-            "{}{}: {ty}",
-            Self::mutability(mutable),
-            self.bind_name(param)
-        )
-    }
-
-    fn bind_value_closure_parameter(&mut self, param: &TypedBinder) -> String {
-        if self.result_parameters.contains(&param.binding) {
-            return self.bind_result_parameter(param);
+    fn bind_closure_parameter(
+        &mut self,
+        param: &TypedBinder,
+        result_parameters: &ResultParameters,
+    ) -> String {
+        let enclosing = self.names.shared_lifetime();
+        let borrowed = (self
+            .definition_locals
+            .borrowed_functions()
+            .parameter_borrow(param.binding))
+        .and_then(|borrow| self.types().borrowed_function(borrow, &param.ty, enclosing));
+        if let Some(ty) = borrowed {
+            return format!("{}: {ty}", self.bind_untyped_parameter(param));
         }
-        self.bind_parameter(param, TypePosition::Value)
+        if result_parameters.contains(param.binding) {
+            let (position, scope) = RustTypes::closure_parameter_scope(enclosing);
+            let ty = self.parameter_type(param, position, &scope);
+            return self.bind_shown_parameter(param, &ty);
+        }
+        self.bind_value_parameter(param)
     }
 
-    fn bind_result_parameter(&mut self, param: &TypedBinder) -> String {
-        let (position, scope) =
-            RustTypes::closure_parameter_scope(self.enclosing_lifetime.as_deref());
-        self.bind_parameter_in(param, position, &scope)
+    fn bind_untyped_parameter(&mut self, param: &TypedBinder) -> String {
+        let mutable = self.is_reassigned(param) || self.definition_locals.changes_in_place(param);
+        format!("{}{}", Self::mutability(mutable), self.bind_name(param))
     }
 
     fn bind_name(&mut self, param: &TypedBinder) -> String {
@@ -310,10 +329,6 @@ impl<'a> ExpressionEmitter<'a> {
         self.tail_loop
             .as_ref()
             .is_some_and(|tail_loop| tail_loop.reassigns(param.binding))
-    }
-
-    fn changes_in_place(&self, param: &TypedBinder) -> bool {
-        self.mutable_locals.contains(&param.binding) && !param.ty.is_reference()
     }
 
     fn mutability(mutable: bool) -> &'static str {
@@ -376,8 +391,8 @@ impl<'a> ExpressionEmitter<'a> {
         match &expr.kind {
             TypedExprKind::Control(TypedControl::Block(block)) => Some(self.block_contents(block)),
             TypedExprKind::Control(TypedControl::Match(matched)) => {
-                let arm = self.sole_sure_arm(&matched.arms)?;
-                Some(self.sure_arm_contents(&matched.value, arm))
+                let arm = matched.sole_sure_arm(self.program)?;
+                Some(self.sure_arm_contents(matched, arm))
             }
             TypedExprKind::Call(callee, arguments) => TypedLambda::inlinable_literal(callee)
                 .map(|lambda| self.inline_call_contents(lambda, arguments)),
@@ -414,7 +429,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedLeaf::Local(binding) => {
                 Code::atom(self.locals.get(*binding).unwrap_or("_").to_string())
             }
-            TypedLeaf::Global(binding) => self.global(*binding, &expr.ty, expr.span),
+            TypedLeaf::Global(binding, _) => self.global(*binding, &expr.ty, expr.span),
             TypedLeaf::Rust(template) if !template.clauses.is_empty() => {
                 self.report_inline_clauses(expr.span)
             }
@@ -452,7 +467,7 @@ impl<'a> ExpressionEmitter<'a> {
             TypedExprKind::Variant(binding, arguments, order) => {
                 self.variant(*binding, arguments, order)
             }
-            TypedExprKind::Assoc(value, keys, item) => self.assoc_block(value, keys, item),
+            TypedExprKind::Assoc(value, path, item) => self.assoc_block(value, path, item),
             TypedExprKind::TraitObject(value, trait_binding) => {
                 self.trait_object(value, *trait_binding)
             }
@@ -469,7 +484,7 @@ impl<'a> ExpressionEmitter<'a> {
             ReferenceKind::Shared => "&",
             ReferenceKind::Mutable => "&mut ",
         };
-        Self::prefixed(prefix, place)
+        PrefixedCode::of(prefix, place)
     }
 
     fn deref(&mut self, value: &TypedExpr) -> Code {
@@ -480,7 +495,7 @@ impl<'a> ExpressionEmitter<'a> {
             }
             _ => {
                 let value = WrappedCall::located(value, self.expr_in(value, TypeContext::Known));
-                Self::prefixed("*", value)
+                PrefixedCode::of("*", value)
             }
         }
     }
@@ -515,9 +530,8 @@ impl<'a> ExpressionEmitter<'a> {
         let place = BorrowedIndex::place(&template.template)?;
         Some(RustTemplate {
             template: Rc::from(place),
-            type_expr: template.type_expr.clone(),
             clauses: Vec::new(),
-            origin: template.origin,
+            ..RustTemplate::clone(&template)
         })
     }
 
@@ -531,8 +545,8 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn matching(&mut self, matched: &TypedMatch) -> Code {
-        if let Some(arm) = self.sole_sure_arm(&matched.arms) {
-            return self.sure_arm(&matched.value, arm);
+        if let Some(arm) = matched.sole_sure_arm(self.program) {
+            return self.sure_arm(matched, arm);
         }
         let value = self.expr(&matched.value).into_head();
         let mut fragments = vec![Fragment::Text("match ".to_string())];
@@ -565,38 +579,33 @@ impl<'a> ExpressionEmitter<'a> {
         arms.push(Fragment::Text("_ => unreachable!(),".to_string()));
     }
 
-    fn sole_sure_arm<'e>(&self, arms: &'e [TypedArm]) -> Option<&'e TypedArm> {
-        match arms {
-            [arm]
-                if arm
-                    .pattern
-                    .is_sure(&self.program.bindings, self.types.enums()) =>
-            {
-                Some(arm)
-            }
-            _ => None,
-        }
+    fn sure_arm(&mut self, matched: &TypedMatch, arm: &TypedArm) -> Code {
+        Code::block(Fragment::braced(self.sure_arm_contents(matched, arm)))
     }
 
-    fn sure_arm(&mut self, value: &TypedExpr, arm: &TypedArm) -> Code {
-        let statements = self.sure_arm_contents(value, arm);
-        Code::block(Fragment::braced(statements))
-    }
-
-    fn sure_arm_contents(&mut self, value: &TypedExpr, arm: &TypedArm) -> Vec<Fragment> {
-        let place = PatternPlace::of(&value.ty);
-        let value = self.expr(value);
+    fn sure_arm_contents(&mut self, matched: &TypedMatch, arm: &TypedArm) -> Vec<Fragment> {
+        let value = self.expr(&matched.value);
         self.locals.enter();
-        let PatternEmission { code, prologue, .. } = self.pattern(&arm.pattern, place);
-        let mut statements = vec![Fragment::Newline, Fragment::Text("let ".to_string())];
-        statements.extend(code.fragments);
-        statements.push(Fragment::Text(" = ".to_string()));
-        statements.extend(value.fragments);
-        statements.push(Fragment::Text(";".to_string()));
+        let (binding, prologue) = self.sure_binding(matched, arm, value);
+        let mut statements = vec![Fragment::Newline];
+        statements.extend(binding);
         let body = self.block_contents(&arm.body);
         statements.extend(Self::with_prologue(body, &prologue));
         self.locals.leave();
         statements
+    }
+
+    fn sure_binding(
+        &mut self,
+        matched: &TypedMatch,
+        arm: &TypedArm,
+        value: Code,
+    ) -> (Vec<Fragment>, Vec<Prologue>) {
+        let place = PatternPlace::of(&matched.value.ty);
+        match DeclaredBinder::of_sole_name(matched, &mut self.locals) {
+            Some(declared) => (declared.assigned(value), Vec::new()),
+            None => self.pattern(&arm.pattern, place).bound_to(value),
+        }
     }
 
     fn arm_head(
@@ -668,8 +677,8 @@ impl<'a> ExpressionEmitter<'a> {
         let TypedExprKind::Control(TypedControl::Match(matched)) = &only.kind else {
             return None;
         };
-        let arm = self.sole_sure_arm(&matched.arms)?;
-        let contents = self.sure_arm_contents(&matched.value, arm);
+        let arm = matched.sole_sure_arm(self.program)?;
+        let contents = self.sure_arm_contents(matched, arm);
         Some(Fragment::braced(Self::with_prologue(contents, prologue)))
     }
 
@@ -733,13 +742,9 @@ impl<'a> ExpressionEmitter<'a> {
         match &pattern.kind {
             TypedPatternKind::Wildcard => PatternShape::plain(Code::atom("_")),
             TypedPatternKind::Bind(binder) => {
-                let name = self.pattern_binding(binder);
-                PatternShape {
-                    guard: Code::atom("_"),
-                    binding: Code::atom(name.clone()),
-                    destructure: Code::atom(name),
-                    guards: Vec::new(),
-                    prologue: Vec::new(),
+                match DeclaredBinder::of(binder.binding, &mut self.locals) {
+                    Some(declared) => declared.shape(&mut self.locals),
+                    None => PatternShape::bound(Code::atom(self.pattern_binding(binder))),
                 }
             }
             TypedPatternKind::Variant(binding, _) => {
@@ -758,11 +763,8 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn pattern_binding(&mut self, binder: &TypedBinder) -> String {
-        let name = self.locals.bind(
-            binder.binding,
-            self.program.bindings.get(binder.binding).name(),
-        );
-        if self.mutable_locals.contains(&binder.binding) && !binder.ty.is_reference() {
+        let name = self.bind_name(binder);
+        if self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
             format!("mut {name}")
         } else {
             name
@@ -782,26 +784,23 @@ impl<'a> ExpressionEmitter<'a> {
         binder: &TypedBinder,
         place: PatternPlace<'_>,
     ) -> PatternShape {
-        let name = self.locals.bind(
-            binder.binding,
-            self.program.bindings.get(binder.binding).name(),
-        );
+        if let Some(declared) = DeclaredBinder::of(binder.binding, &mut self.locals) {
+            return declared.boxed_shape(place, &mut self.locals);
+        }
+        let name = self.bind_name(binder);
         let expression = place.hidden(&name).unboxed();
         let peeled =
-            match self.mutable_locals.contains(&binder.binding) && !binder.ty.is_reference() {
+            match self.definition_locals.is_mutable(binder.binding) && !binder.ty.is_reference() {
                 true => format!("mut {name}"),
                 false => name.clone(),
             };
         PatternShape {
-            guard: Code::atom("_"),
-            binding: Code::atom(name.clone()),
-            destructure: Code::atom(name.clone()),
-            guards: Vec::new(),
             prologue: vec![Prologue::Peel {
                 binding: binder.binding,
                 statement: format!("let {peeled} = {expression};"),
                 expression,
             }],
+            ..PatternShape::bound(Code::atom(name))
         }
     }
 
@@ -816,16 +815,16 @@ impl<'a> ExpressionEmitter<'a> {
         let expression = hidden.unboxed();
         let guard = hidden.tested_box();
         let inner = self.shape(pattern, place.in_guard());
-        let guard_condition = Self::matches_guard(&guard, &inner);
+        let guard_condition = MatchesCall::new(&inner).matches(&guard);
         let mut prologue = Vec::new();
-        let destructure = match Self::needs_prologue(pattern) {
-            true => {
+        let destructure = match pattern.binders().is_empty() {
+            true => Code::atom("_"),
+            false => {
                 let statement = Self::destructure_statement(&expression, &inner.destructure, sure);
                 prologue.push(Prologue::Destructure { statement });
                 prologue.extend(inner.prologue);
                 Code::atom(hidden.binding())
             }
-            false => Code::atom("_"),
         };
         PatternShape {
             guards: vec![guard_condition],
@@ -834,25 +833,6 @@ impl<'a> ExpressionEmitter<'a> {
             destructure,
             prologue,
         }
-    }
-
-    fn needs_prologue(pattern: &TypedPattern) -> bool {
-        match &pattern.kind {
-            TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => false,
-            TypedPatternKind::Bind(_) => true,
-            TypedPatternKind::Variant(_, patterns) | TypedPatternKind::Struct(_, patterns) => {
-                patterns.iter().any(Self::needs_prologue)
-            }
-        }
-    }
-
-    fn matches_guard(expression: &str, shape: &PatternShape) -> Code {
-        let conditions: Vec<String> = shape.guards.iter().map(Code::text).collect();
-        let guard = match conditions.is_empty() {
-            true => shape.guard.text(),
-            false => format!("{} if {}", shape.guard.text(), conditions.join(" && ")),
-        };
-        Code::atom(format!("matches!({expression}, {guard})"))
     }
 
     fn destructure_statement(expression: &str, binding: &Code, sure: bool) -> String {
@@ -1223,10 +1203,15 @@ impl<'a> ExpressionEmitter<'a> {
         }
     }
 
-    fn assoc_block(&mut self, value: &TypedExpr, keys: &[TypedExpr], item: &TypedExpr) -> Code {
+    fn assoc_block(
+        &mut self,
+        value: &TypedExpr,
+        path: &AccessPath<TypedExpr>,
+        item: &TypedExpr,
+    ) -> Code {
         self.locals.enter();
         let name = self.assoc_name(value);
-        let inner = self.assoc_assignment(&name, value, keys, item);
+        let inner = self.assoc_assignment(&name, value, path, item);
         self.locals.leave();
         Code::block(Fragment::braced(inner))
     }
@@ -1246,7 +1231,7 @@ impl<'a> ExpressionEmitter<'a> {
         &mut self,
         name: &str,
         value: &TypedExpr,
-        keys: &[TypedExpr],
+        path: &AccessPath<TypedExpr>,
         item: &TypedExpr,
     ) -> Vec<Fragment> {
         let value_code = self.expr(value);
@@ -1258,29 +1243,9 @@ impl<'a> ExpressionEmitter<'a> {
         inner.extend(value_code.fragments);
         inner.push(Fragment::Text(";".to_string()));
         inner.push(Fragment::Newline);
-        let Some(converted) = Collection::of(&value.ty, self.types.rust_types())
-            .and_then(|collection| collection.key_conversion())
-            .map(super::converted_argument::ConvertedArgument::new)
-        else {
-            let key_code = self.expr(&keys[0]);
-            inner.push(Fragment::Text(format!("{name}.insert(")));
-            inner.extend(key_code.fragments);
-            inner.push(Fragment::Text(", ".to_string()));
-            inner.extend(item_code.fragments);
-            inner.push(Fragment::Text(");".to_string()));
-            inner.push(Fragment::Newline);
-            inner.push(Fragment::Text(name.to_string()));
-            return inner;
-        };
         inner.push(Fragment::Text(name.to_string()));
-        for key in keys {
-            inner.push(Fragment::Text("[".to_string()));
-            inner.extend(converted.code(&self.expr(key)).fragments);
-            inner.push(Fragment::Text("]".to_string()));
-        }
-        inner.push(Fragment::Text(" = ".to_string()));
-        inner.extend(item_code.fragments);
-        inner.push(Fragment::Text(";".to_string()));
+        let path = path.map_keys(|key| self.expr(key));
+        inner.extend(ItemStore::new(path).of(item_code));
         inner.push(Fragment::Newline);
         inner.push(Fragment::Text(name.to_string()));
         inner
@@ -1300,7 +1265,12 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn let_statement(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
-        let binder = &LetBinder::new(self.program, self.plan).annotated(binder, value);
+        let binder = &self.unnamed_closures.annotated(binder, value);
+        if let Some(closure) = TiedClosure::of(self.program, binder, value) {
+            let signature = TiedSignatureBuilder::new(self.program, self.types, self.types())
+                .of(&closure, self.definition_locals.borrowed_functions());
+            return TiedLet::new(binder, closure, signature).code(self);
+        }
         let value = value.let_block_value().unwrap_or(value);
         let value = self.preceded(value, |emitter, value| emitter.let_value(binder, value));
         Code::block(value.bind(&self.local_binding(binder)))
@@ -1311,10 +1281,10 @@ impl<'a> ExpressionEmitter<'a> {
         value: &T,
         emit: impl FnOnce(&mut Self, &T) -> Code,
     ) -> PrecededCode {
-        let mut names = |base: &str| self.locals.temporary(base);
-        let lifted = LentTemporaries::new(self.program, self.plan, &mut names).lift(value);
+        let lifted = ScopedLifts::new(self.program, self.plan, &mut self.locals).lift(value);
         let statements = lifted.statements(self);
-        PrecededCode::new(statements, emit(self, lifted.value()))
+        let code = emit(self, lifted.value());
+        statements.precede(code)
     }
 
     fn let_value(&mut self, binder: &TypedBinder, value: &TypedExpr) -> Code {
@@ -1331,24 +1301,19 @@ impl<'a> ExpressionEmitter<'a> {
         let TypedExprKind::Fn(lambda) = &value.kind else {
             return self.expr(value);
         };
-        let result_parameters = self.result_parameters_of(lambda, &value.ty);
-        if !self.local_closures.borrows_arguments_of(binder.binding) && result_parameters.is_empty()
+        let result_parameters = ResultParameters::of(self.program, lambda, &value.ty);
+        if !self
+            .definition_locals
+            .borrowed_functions()
+            .borrows_arguments_of(binder.binding)
+            && result_parameters.is_empty()
         {
             return self.expr(value);
         }
-        self.result_parameters.extend(result_parameters);
-        self.closure_binding(lambda, &value.ty, Self::bind_closure_parameter)
-            .spanned(value.span)
-    }
-
-    fn result_parameters_of(&self, lambda: &TypedLambda, ty: &Type) -> FxHashSet<BindingId> {
-        if !RecordedClosures::new(self.program).includes(ty) {
-            return FxHashSet::default();
-        }
-        self.program
-            .ownership
-            .regions
-            .of(ParameterRole::FlowsToResult, lambda)
+        self.closure_binding(lambda, &value.ty, |emitter, param| {
+            emitter.bind_closure_parameter(param, &result_parameters)
+        })
+        .spanned(value.span)
     }
 
     fn literal(&self, literal: &Literal, ty: &Type, context: TypeContext) -> Code {
@@ -1371,20 +1336,19 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn global(&mut self, binding: BindingId, ty: &Type, span: Span) -> Code {
-        if let Some(info) = self.program.declarations.traits().methods().get(&binding) {
-            let name = NameMangler::value(self.program.bindings.get(binding).name());
-            let path = if self.plan.uses_trait(self.module, info.trait_binding) {
-                info.rust_name.to_string()
-            } else {
-                self.plan.trait_path(info.trait_binding, self.module)
-            };
-            return Code::atom(format!("{path}::{name}"));
+        if let Some(method) = TraitMethod::of(self.program, binding) {
+            let path = self.trait_paths().name(method.info());
+            return Code::atom(format!("{path}::{}", method.rust_name()));
         }
         if let Some(template) = self.called_templates().of_definition(binding, ty) {
             let types = self.definition_type_arguments(binding, ty);
             return self.rust_value(&template, ty, types, span);
         }
         self.global_paths().value(binding)
+    }
+
+    fn trait_paths(&self) -> TraitPaths<'a> {
+        self.global_paths().traits(self.names.type_parameters())
     }
 
     fn global_paths(&self) -> GlobalPaths<'a> {
@@ -1463,25 +1427,22 @@ impl<'a> ExpressionEmitter<'a> {
         Code::atom("unreachable!()")
     }
 
-    fn call(&mut self, PassedCall { callee, arguments }: PassedCall, span: Span) -> Code {
-        if let Some(lambda) = TypedLambda::inlinable_literal(callee) {
-            return self.inline_call(lambda, arguments);
+    fn call(&mut self, call: PassedCall, span: Span) -> Code {
+        let PassedCall { callee, arguments } = call;
+        let templates = self.called_templates();
+        match (self.definition_locals).call_form(call, |callee| templates.of(callee)) {
+            CallForm::InlinedLiteral(lambda) => self.inline_call(lambda, arguments),
+            CallForm::TraitMethod(method) => {
+                let (program, paths) = (self.program, self.trait_paths());
+                TraitCall::new(self, paths, method).code(program, arguments)
+            }
+            CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
+            CallForm::BlockOfArguments { last } => self.call_with_temporaries(call, last),
+            CallForm::Plain => self.plain_call(call),
         }
-        let trait_methods = self.program.declarations.traits().methods();
-        if let TypedExprKind::Leaf(TypedLeaf::Global(binding)) = &callee.kind
-            && trait_methods.get(binding).is_some()
-        {
-            return self.trait_method_call(*binding, arguments);
-        }
-        if let Some(template) = self.called_templates().of(callee) {
-            return self.rust_call(callee, &template, arguments, span);
-        }
-        if let Some(last) = self
-            .last_argument_mentioning_mutable_callee(callee, arguments)
-            .max(ConflictingArguments::of(callee, arguments).last())
-        {
-            return self.call_with_temporaries(callee, arguments, last);
-        }
+    }
+
+    fn plain_call(&mut self, PassedCall { callee, arguments }: PassedCall) -> Code {
         let arguments = arguments
             .iter()
             .enumerate()
@@ -1497,7 +1458,7 @@ impl<'a> ExpressionEmitter<'a> {
         arguments: &[TypedArgument],
         span: Span,
     ) -> Code {
-        if Self::is_inline_with_clauses(callee) {
+        if CalledTemplates::is_inline_with_clauses(callee) {
             return self.report_inline_clauses(callee.span);
         }
         super::call_order::CallOrder::of(&template.template, arguments).assert_kept();
@@ -1506,67 +1467,29 @@ impl<'a> ExpressionEmitter<'a> {
         self.template_call(array.as_ref().unwrap_or(template), arguments, types, span)
     }
 
-    fn is_inline_with_clauses(callee: &TypedExpr) -> bool {
-        matches!(&callee.kind, TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.clauses.is_empty())
-    }
-
     fn call_argument(
         &mut self,
         callee: &TypedExpr,
         position: usize,
         argument: &TypedArgument,
     ) -> Code {
-        let role = CoercedParameters::new(self.plan).role(callee, position, argument);
-        let value = self.argument(argument, TypeContext::Known, role);
-        match self
-            .local_closures
-            .argument_borrow(callee, position, &argument.value)
+        if let Some(lent) = self.lent_argument(argument, &|declared| declared.at(callee, position))
         {
+            return lent;
+        }
+        let role = CoercedParameters::new(self.program, self.plan).role(callee, position, argument);
+        let value = self.argument(argument, TypeContext::Known, role);
+        match self.definition_locals.borrowed_functions().argument_borrow(
+            callee,
+            position,
+            &argument.value,
+        ) {
             Some(borrow) => Code::joined_outside_delimiters(
-                vec![Code::atom(borrow.prefix()), value],
+                vec![Code::atom(FunctionBorrow::new(borrow).prefix()), value],
                 Precedence::Prefix,
             ),
             None => value,
         }
-    }
-
-    fn trait_method_call(&mut self, binding: BindingId, arguments: &[TypedArgument]) -> Code {
-        let methods = self.program.declarations.traits().methods();
-        let info = methods
-            .get(&binding)
-            .expect("a trait method call names a method");
-        let name = NameMangler::value(self.program.bindings.get(binding).name());
-        if info.receiver.is_some() {
-            let (receiver, rest) = arguments
-                .split_first()
-                .expect("a receiver method has a receiver argument");
-            let receiver = self.argument(receiver, TypeContext::Unknown, ArgumentRole::Receiver);
-            let receiver = if receiver.is_atomic() {
-                receiver
-            } else {
-                receiver.parenthesized()
-            };
-            let rest: Vec<Code> = rest
-                .iter()
-                .map(|argument| self.argument(argument, TypeContext::Known, ArgumentRole::Coerced))
-                .collect();
-            let mut call = vec![Code::atom(format!(".{name}("))];
-            call.extend(Self::separated(rest));
-            call.push(Code::atom(")"));
-            return Code::joined_outside_delimiters(
-                vec![receiver, Code::joined(call, Precedence::Atom)],
-                Precedence::Atom,
-            );
-        }
-        let arguments: Vec<Code> = arguments
-            .iter()
-            .map(|argument| self.argument(argument, TypeContext::Known, ArgumentRole::Coerced))
-            .collect();
-        let path = self.plan.trait_path(info.trait_binding, self.module);
-        let mut parts = vec![Code::atom(format!("{path}::{name}("))];
-        parts.extend(Self::separated(arguments));
-        parts.push(Code::atom(")"));
-        Code::joined(parts, Precedence::Atom)
     }
 
     fn call_code(&mut self, callee: &TypedExpr, arguments: Vec<Code>) -> Code {
@@ -1580,20 +1503,13 @@ impl<'a> ExpressionEmitter<'a> {
         } else {
             callee.parenthesized()
         };
-        let mut parts = vec![callee, Code::atom("(")];
-        parts.extend(Self::separated(arguments));
-        parts.push(Code::atom(")"));
-        Code::joined(parts, Precedence::Atom)
+        ArgumentList::of(arguments).after(callee)
     }
 
-    fn call_with_temporaries(
-        &mut self,
-        callee: &TypedExpr,
-        arguments: &[TypedArgument],
-        last: usize,
-    ) -> Code {
+    fn call_with_temporaries(&mut self, call: PassedCall, last: usize) -> Code {
         self.locals.enter();
-        let conflicts = ConflictingArguments::of(callee, arguments);
+        let conflicts = ConflictingArguments::of(call);
+        let PassedCall { callee, arguments } = call;
         let mut statements = Vec::new();
         let mut codes = Vec::new();
         for (position, argument) in arguments.iter().enumerate() {
@@ -1617,22 +1533,6 @@ impl<'a> ExpressionEmitter<'a> {
         Code::block(Fragment::braced(statements))
     }
 
-    fn last_argument_mentioning_mutable_callee(
-        &self,
-        callee: &TypedExpr,
-        arguments: &[TypedArgument],
-    ) -> Option<usize> {
-        let TypedExprKind::Leaf(TypedLeaf::Local(binding)) = callee.kind else {
-            return None;
-        };
-        if !self.mutable_locals.contains(&binding) {
-            return None;
-        }
-        arguments
-            .iter()
-            .rposition(|argument| argument.value.mentions_local(binding))
-    }
-
     fn called_templates(&self) -> CalledTemplates<'a> {
         CalledTemplates::new(self.program, self.plan)
     }
@@ -1643,7 +1543,7 @@ impl<'a> ExpressionEmitter<'a> {
 
     fn callee_type_arguments(&self, callee: &TypedExpr) -> TypeArguments<'a> {
         match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
                 self.definition_type_arguments(*binding, &callee.ty)
             }
             _ => TypeArguments::default(),
@@ -1674,7 +1574,7 @@ impl<'a> ExpressionEmitter<'a> {
         self.plan
             .definition(binding)
             .map_or_else(Vec::new, |definition| {
-                SchemeBindings::new(definition).of(instantiated)
+                SchemeBindings::new(&definition.scheme).of(instantiated)
             })
     }
 
@@ -1685,7 +1585,7 @@ impl<'a> ExpressionEmitter<'a> {
         types: TypeArguments<'_>,
         span: Span,
     ) -> Code {
-        if template.template.as_ref() == SyntheticTemplate::MAP_UPDATE.text() {
+        if *template.template == *SyntheticTemplate::MAP_UPDATE.text() {
             return self.map_update_call(arguments);
         }
         if let Some(assignment) = self.compound_assignment(template, arguments, &types, span) {
@@ -1867,7 +1767,7 @@ impl<'a> ExpressionEmitter<'a> {
         if levels == 0 {
             return code;
         }
-        Self::prefixed(&"*".repeat(levels), code).spanned(span)
+        PrefixedCode::of(&"*".repeat(levels), code).spanned(span)
     }
 
     fn with_fresh_template_binders(&mut self, template: Template) -> Template {
@@ -1945,11 +1845,9 @@ impl<'a> ExpressionEmitter<'a> {
                 }
             }
             UpdateFunction::Inlined(lambda, scope) => {
-                let inlined = self.inlined_lambda(
-                    lambda,
-                    |emitter, param| emitter.bind_parameter(param, TypePosition::Value),
-                    |emitter| emitter.closure_body(lambda, scope.is_some()),
-                );
+                let inlined = self.inlined_lambda(lambda, Self::bind_value_parameter, |emitter| {
+                    emitter.closure_body(lambda, scope.is_some())
+                });
                 let removed_binding = inlined
                     .parameters
                     .into_iter()
@@ -2022,7 +1920,7 @@ impl<'a> ExpressionEmitter<'a> {
         }
         .spanned(argument.value.span);
         match role.borrow_prefix(argument) {
-            Some(prefix) => Self::prefixed(&prefix, value).spanned(argument.value.span),
+            Some(prefix) => PrefixedCode::of(&prefix, value).spanned(argument.value.span),
             None => value,
         }
     }
@@ -2035,7 +1933,7 @@ impl<'a> ExpressionEmitter<'a> {
     ) -> Option<Code> {
         let span = argument.value.span;
         let reborrowed = role.reborrowed_reference(argument);
-        match CopiedOut::of(argument, |value| self.is_borrowed_index_call(value)) {
+        match ReceivedCopy::of(argument, role, |value| self.is_borrowed_index_call(value)) {
             Some(copied) => Some(self.copied_out(&argument.value, copied, context)),
             None => self
                 .dereferenced_field(argument, role)
@@ -2044,16 +1942,15 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn copied_out(&mut self, value: &TypedExpr, copied: CopiedOut, context: TypeContext) -> Code {
-        let span = value.span;
         match copied {
             CopiedOut::IndexedPlace { dereferences } => {
-                let element = self.place(value, context).spanned(span);
-                Self::prefixed(&"*".repeat(dereferences), element)
+                let element = self.place(value, context).spanned(value.span);
+                PrefixedCode::of(&"*".repeat(dereferences), element)
             }
             CopiedOut::DereferencedPlace(place) => self.place(place, context),
             CopiedOut::CollapsedPlace(place) => self.expr_in(place, context),
         }
-        .spanned(span)
+        .spanned(value.span)
     }
 
     fn dereferenced_field(&mut self, argument: &TypedArgument, role: ArgumentRole) -> Option<Code> {
@@ -2080,21 +1977,19 @@ impl<'a> ExpressionEmitter<'a> {
         context: TypeContext,
         role: ArgumentRole,
     ) -> Code {
+        if let Some(place) = self.global_paths().static_receiver(value, role) {
+            return place;
+        }
         match (&value.kind, role) {
-            (
-                TypedExprKind::Leaf(TypedLeaf::Global(binding)),
-                ArgumentRole::Receiver | ArgumentRole::FieldOwner | ArgumentRole::DerefCoerced,
-            ) if let Some(place) = self.global_paths().static_place(*binding) => place,
             (_, ArgumentRole::Ordinary | ArgumentRole::Coerced) => self.expr_in(value, context),
             (TypedExprKind::Struct(TypedStructExpr::Field(owner, label)), _) => {
                 self.field_place(owner, label)
             }
             (_, ArgumentRole::IndexReceiver) => self.place(value, context),
-            (_, ArgumentRole::Borrowed | ArgumentRole::Formatted)
-                if self.is_borrowed_index_call(value) =>
-            {
-                self.place(value, context)
-            }
+            (
+                _,
+                ArgumentRole::Borrowed | ArgumentRole::Formatted | ArgumentRole::BorrowedReceiver,
+            ) if self.is_borrowed_index_call(value) => self.place(value, context),
             (TypedExprKind::Borrow(ReferenceKind::Mutable, place), ArgumentRole::MutPlace) => {
                 self.place(place, TypeContext::Known)
             }
@@ -2106,34 +2001,14 @@ impl<'a> ExpressionEmitter<'a> {
         matches!(&value.kind, TypedExprKind::Call(callee, _) if self.borrowed_index_template(callee).is_some())
     }
 
-    fn prefixed(prefix: &str, value: Code) -> Code {
-        let value = if matches!(value.precedence, Precedence::Operator | Precedence::Block) {
-            value.parenthesized()
-        } else {
-            value
-        };
-        Code::joined_outside_delimiters(vec![Code::atom(prefix), value], Precedence::Prefix)
-    }
-
-    fn separated(arguments: Vec<Code>) -> Vec<Code> {
-        let mut parts = Vec::new();
-        for (position, argument) in arguments.into_iter().enumerate() {
-            if position > 0 {
-                parts.push(Code::atom(", "));
-            }
-            parts.push(argument);
-        }
-        parts
-    }
-
     fn closure(&mut self, lambda: &TypedLambda, ty: &Type) -> Code {
         let Some(wrapper) = DestructuredWrapper::of(lambda) else {
             return self.closure_binding(lambda, ty, |emitter, param| {
-                emitter.bind_parameter(param, TypePosition::Value)
+                emitter.bind_value_parameter(param)
             });
         };
         self.closure_binding(wrapper.lambda(), ty, |emitter, param| {
-            let binder = emitter.bind_parameter(param, TypePosition::Value);
+            let binder = emitter.bind_value_parameter(param);
             format!("{}{binder}", wrapper.pattern_prefix(param))
         })
     }
@@ -2144,7 +2019,17 @@ impl<'a> ExpressionEmitter<'a> {
         ty: &Type,
         bind: impl Fn(&mut Self, &TypedBinder) -> String,
     ) -> Code {
-        let scope = TryScope::of(lambda, ty, &self.types());
+        let annotation =
+            TryScope::of(lambda, ty, &self.types()).map(|scope| scope.result_annotation());
+        self.closure_code(lambda, annotation, bind)
+    }
+
+    fn closure_code(
+        &mut self,
+        lambda: &TypedLambda,
+        result_annotation: Option<String>,
+        bind: impl Fn(&mut Self, &TypedBinder) -> String,
+    ) -> Code {
         let previous = std::mem::replace(&mut self.tail_loop, TailLoop::of_closure(lambda));
         self.locals.enter();
         let inferred = ClosureAnnotations::new(self.program).are_left_out(lambda);
@@ -2162,13 +2047,11 @@ impl<'a> ExpressionEmitter<'a> {
                 }
             })
             .collect();
-        let body = self.closure_body(lambda, scope.is_some());
+        let body = self.closure_body(lambda, result_annotation.is_some());
         self.locals.leave();
         self.tail_loop = previous;
-        let capture = if lambda.facts.is_move { "move " } else { "" };
-        let result = scope
-            .map(|scope| scope.result_annotation())
-            .unwrap_or_default();
+        let capture = if lambda.facts.is_move() { "move " } else { "" };
+        let result = result_annotation.unwrap_or_default();
         let head = Code::atom(format!("{capture}|{}| {result}", params.join(", ")));
         Code::joined(vec![head, body], Precedence::Operator)
     }
@@ -2207,12 +2090,12 @@ impl<'a> ExpressionEmitter<'a> {
                 let Some(argument) = arguments.next() else {
                     return Vec::new();
                 };
-                if let Some(local) = emitter.reused_locals.local_of(param.binding) {
+                if let Some(local) = emitter.definition_locals.reused_by(param.binding) {
                     emitter.locals.reuse(param.binding, local);
                     return Vec::new();
                 }
-                let binding = emitter.bind_parameter(param, TypePosition::Value);
-                let value = emitter.annotated_binding_value(argument);
+                let binding = emitter.bind_value_parameter(param);
+                let value = emitter.annotated_binding_value(&param.ty, argument);
                 let mut statement = vec![
                     Fragment::Newline,
                     Fragment::Text(format!("let {binding} = ")),
@@ -2256,7 +2139,10 @@ impl<'a> ExpressionEmitter<'a> {
         InlinedLambda { parameters, body }
     }
 
-    fn annotated_binding_value(&mut self, argument: &TypedArgument) -> Code {
+    fn annotated_binding_value(&mut self, annotation: &Type, argument: &TypedArgument) -> Code {
+        if let Some(lent) = self.lent_argument(argument, &|_| Some(annotation)) {
+            return lent;
+        }
         let Some(value) = self.bound_value().emitted_alone(&argument.value) else {
             return self.argument(argument, TypeContext::Known, ArgumentRole::Ordinary);
         };
@@ -2283,12 +2169,7 @@ impl<'a> ExpressionEmitter<'a> {
         if Self::is_empty_block(then) && !Self::is_empty_block(otherwise) {
             return self.negated_conditional(test, otherwise);
         }
-        if let Some(operator) = Self::short_circuit_operator(then, otherwise) {
-            let value = if Self::boolean_literal(then) == Some(true) {
-                otherwise
-            } else {
-                then
-            };
+        if let Some(ShortCircuit { operator, value }) = ShortCircuit::of(then, otherwise) {
             return self.short_circuit(operator, test, value);
         }
         let test = self.expr(test).into_head();
@@ -2316,7 +2197,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn negated_conditional(&mut self, test: &TypedExpr, branch: &TypedExpr) -> Code {
-        let test = Self::prefixed("!", self.expr(test)).into_head();
+        let test = PrefixedCode::of("!", self.expr(test)).into_head();
         let mut fragments = vec![Fragment::Text("if ".to_string())];
         fragments.extend(test.fragments);
         fragments.push(Fragment::Text(" {".to_string()));
@@ -2353,24 +2234,6 @@ impl<'a> ExpressionEmitter<'a> {
             code.parenthesized()
         } else {
             code
-        }
-    }
-
-    fn short_circuit_operator(then: &TypedExpr, otherwise: &TypedExpr) -> Option<RustOperator> {
-        match (
-            Self::boolean_literal(then),
-            Self::boolean_literal(otherwise),
-        ) {
-            (Some(true), None) => Some(RustOperator::or()),
-            (None, Some(false)) => Some(RustOperator::and()),
-            _ => None,
-        }
-    }
-
-    fn boolean_literal(expr: &TypedExpr) -> Option<bool> {
-        match &expr.kind {
-            TypedExprKind::Leaf(TypedLeaf::Literal(Literal::Bool(value))) => Some(*value),
-            _ => None,
         }
     }
 
@@ -2483,12 +2346,7 @@ impl<'a> ExpressionEmitter<'a> {
                 WrappedCall::located(receiver, self.expr_in(receiver, TypeContext::Known));
             return FieldGetter::new(self.program, self.module).call(value, receiver, label);
         }
-        let value = self.field_owner(value);
-        let value = if value.is_atomic() {
-            value
-        } else {
-            value.parenthesized()
-        };
+        let value = AtomicCode::of(self.field_owner(value));
         Code::joined_outside_delimiters(
             vec![value, Code::atom(format!(".{}", label.rust_name()))],
             Precedence::Atom,

@@ -3,22 +3,24 @@ use rustc_hash::FxHashMap;
 use super::associated::AssociatedValueCheck;
 use super::collection_capabilities::{
     CollectedRecords, CollectionReports, DeclarationEntries, DeclarationLowerings,
-    DeclarationPasses, ImplementationJudgments, ProjectionRecords, TraitRequirements,
+    DeclarationPasses, DeclaredNames, ImplementationJudgments, ProjectionRecords,
+    TraitRequirements,
 };
-use super::declarations::CollectedRustTrait;
 use super::enum_item::EnumItem;
-use super::forms::Bindings;
+use super::fields::DefiningModule;
 use super::graph::DefinitionGraph;
-use super::impl_item::ImplItem;
 use super::implementation_verdict::ImplementationVerdict;
+use super::impls::ImplItem;
 use super::problems::TypeProblems;
 use super::reached_traits::ReachedTraits;
-use super::round_facts::RoundFacts;
 use super::structural::StructuralTraitPass;
 use super::traits::UserTrait;
 use super::ty::Bound;
+use super::value_cycles::CyclicValues;
 use super::{LoweredRows, RustTrait};
-use crate::core::{BindingId, CoreModule, Item, ItemKind, ModuleId, RustTraitDeclaration};
+use crate::core::{
+    BindingId, CoreModule, FieldLabel, Item, ItemKind, RustTraitDeclaration, TypeExpr,
+};
 use crate::diagnostic::Diagnostic;
 
 pub(super) struct DeclarationCollection<'c, C> {
@@ -27,12 +29,12 @@ pub(super) struct DeclarationCollection<'c, C> {
 
 impl<'c, C> DeclarationCollection<'c, C>
 where
-    C: Bindings
-        + CollectedRecords
+    C: CollectedRecords
         + CollectionReports
         + DeclarationEntries
         + DeclarationLowerings
         + DeclarationPasses
+        + DeclaredNames
         + ImplementationJudgments
         + ProjectionRecords
         + TraitRequirements,
@@ -41,27 +43,22 @@ where
         Self { context }
     }
 
-    pub(super) fn collect(
-        &mut self,
-        modules: &[CoreModule],
-        graph: &DefinitionGraph,
-        facts: &RoundFacts,
-    ) {
+    pub(super) fn collect(&mut self, modules: &[CoreModule], graph: &DefinitionGraph) {
+        self.refuse_cycles(graph);
         self.context.record_type_arities(modules);
         self.context.record_program_rust_types(modules);
         AssociatedValueCheck::new(self.context).record_projections(modules);
         let reached = graph.reach().traits();
         self.context.record_trait_arguments(modules, reached);
         self.collect_items(modules, reached);
-        self.context.record_maps(graph.reach().maps());
+        self.context.record_maps(graph.reach().maps().clone());
         AssociatedValueCheck::new(self.context).share_projections();
         self.context.report_written_projections();
         self.context.plan_boxes();
         self.collect_trait_impls(modules);
         StructuralTraitPass::new(self.context).record_structural_traits(modules);
         self.context.register_derived_traits(modules);
-        self.context
-            .enter_field_traits(graph.reach().field_bounds(), facts.shared_fields());
+        self.context.enter_field_traits(modules);
         let claims = self.context.trait_claim_check().problems(modules, reached);
         self.context.report_all(claims);
         self.context.record_copy_trait();
@@ -71,13 +68,19 @@ where
         self.context.freeze_declarations();
     }
 
+    fn refuse_cycles(&mut self, graph: &DefinitionGraph) {
+        let cyclic = CyclicValues::of(graph);
+        self.context.report_all(cyclic.problems(self.context));
+        self.context.fail_definitions(cyclic.members());
+    }
+
     fn collect_items(&mut self, modules: &[CoreModule], reached: &ReachedTraits) {
         for module in modules {
             for item in &module.items {
                 let collected = if let ItemKind::RustTrait(declaration) = &item.kind {
                     self.collect_rust_trait(declaration, reached)
                 } else {
-                    self.collect_item(module.id, item)
+                    self.collect_item(module, item)
                 };
                 if let Err(diagnostic) = collected {
                     self.context.report(diagnostic);
@@ -99,7 +102,8 @@ where
         } else {
             RustTrait::unreached(declaration)
         };
-        let collected = CollectedRustTrait::new(declaration, rust_trait);
+        let collector = self.context.trait_collector();
+        let collected = collector.collect_rust_trait(declaration, rust_trait);
         self.context.enter_rust_trait(collected);
         Ok(())
     }
@@ -116,8 +120,8 @@ where
                 .lower_type_bound(&required.bound, &FxHashMap::default())?;
             if self.leads_back(&bound, declaration.binding) {
                 let cycle = TypeProblems::requirement_cycle(
-                    &self.context.binding_name(declaration.binding),
-                    &self.context.binding_name(bound.binding),
+                    &self.context.declared_name(declaration.binding),
+                    &self.context.declared_name(bound.binding),
                     required.span,
                 );
                 self.context.report(cycle);
@@ -132,7 +136,7 @@ where
         self.context.brings_back(required, declared)
     }
 
-    fn collect_item(&mut self, module: ModuleId, item: &Item) -> Result<(), Diagnostic> {
+    fn collect_item(&mut self, module: &CoreModule, item: &Item) -> Result<(), Diagnostic> {
         match &item.kind {
             ItemKind::Def(..) | ItemKind::Signature(..) | ItemKind::Derive(..) => {
                 self.collect_value_item(item);
@@ -153,14 +157,12 @@ where
         }
     }
 
-    fn collect_type_item(&mut self, module: ModuleId, item: &Item) -> Result<(), Diagnostic> {
+    fn collect_type_item(&mut self, module: &CoreModule, item: &Item) -> Result<(), Diagnostic> {
         let kind = &item.kind;
         if let ItemKind::Struct(binding, params, fields) = kind {
-            let collected = self
-                .context
-                .type_collector()
-                .collect_struct(params, fields)?;
+            let collected = (self.context.type_collector()).collect_struct(params, fields)?;
             self.context.enter_struct(*binding, collected);
+            self.enter_privacy(module, *binding, fields);
             return Ok(());
         }
         if let ItemKind::Enum(binding, binders, variants, rust, definer) = kind {
@@ -192,7 +194,7 @@ where
         ) = kind
         {
             return self.collect_user_trait(UserTrait {
-                module,
+                module: module.id,
                 binding: *binding,
                 rust_name,
                 self_variable: *self_variable,
@@ -202,6 +204,18 @@ where
             });
         }
         Ok(())
+    }
+
+    fn enter_privacy(
+        &mut self,
+        module: &CoreModule,
+        binding: BindingId,
+        fields: &[(FieldLabel, TypeExpr)],
+    ) {
+        if !module.exports().contains(binding) {
+            let private_to = DefiningModule::new(module, fields);
+            self.context.enter_private_struct(binding, private_to);
+        }
     }
 
     fn collect_user_trait(&mut self, declaration: UserTrait<'_>) -> Result<(), Diagnostic> {

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_copies_unreached_caller_of_a_relayed_nested_read.knv
+---
+1

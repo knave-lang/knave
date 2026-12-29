@@ -1,0 +1,6 @@
+(defn next (start)
+  (try-> start
+    (fn (n)
+      (if (> n 0) (ok n) (err "none")))))
+
+(defn main () (println (ok? (next 1))))

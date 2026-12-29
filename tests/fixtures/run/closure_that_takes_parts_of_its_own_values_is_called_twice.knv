@@ -1,0 +1,21 @@
+(defstruct car
+  :name string
+  :year int)
+
+(defn main ()
+  (local read
+    (fn ()
+      (let (own (pair (str "abc") 1))
+        (len (vec (first own))))))
+  (local update
+    (fn ()
+      (let (own (->car (str "Civic") 2020))
+        (:year (assoc own :year 3)))))
+  (local matched
+    (fn ()
+      (let (own (->car (str "Civic") 2020))
+        (match own
+          ((car :name name) (len (vec name)))))))
+  (println (+ (read) (read)))
+  (println (+ (update) (update)))
+  (println (+ (matched) (matched))))

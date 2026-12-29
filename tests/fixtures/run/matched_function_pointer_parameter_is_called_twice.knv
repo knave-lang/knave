@@ -1,0 +1,11 @@
+(type run-it
+  (fn ((option (fn-once () int))) unit))
+
+(defn run-it (held)
+  (match held
+    ((some f) (println (f)) (println (f)))
+    (none (println 0))))
+
+(defn seven () 7)
+
+(defn main () (run-it (some seven)))

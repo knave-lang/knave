@@ -5,6 +5,7 @@ use super::ScopeSet;
 use super::entry_anchor::EntryAnchor;
 use super::name_entries::NameEntries;
 use super::saved_group_table::SavedGroupTable;
+use crate::sorted_rows::SortedRows;
 
 pub(super) struct SavedNameGroups {
     table: SavedGroupTable,
@@ -56,16 +57,7 @@ impl SavedNameGroups {
     }
 
     fn first_row_at_or_after(&self, word: u32) -> usize {
-        let (mut low, mut high) = (self.rows.start, self.rows.end);
-        while low < high {
-            let middle = low + (high - low) / 2;
-            if self.table.anchor_word(middle) < word {
-                low = middle + 1;
-            } else {
-                high = middle;
-            }
-        }
-        low
+        SortedRows::new(self.rows.clone()).partition_point(|row| self.table.anchor_word(row) < word)
     }
 
     fn decoded(&self, row: usize) -> &NameEntries {

@@ -106,7 +106,7 @@ impl ShapeCatalog {
     }
 
     pub fn docstring_entry(&self, list: &ListNode) -> Option<usize> {
-        self.of(list.head_name()?)?.docstring_entry(list)
+        self.of(list.form_name()?)?.docstring_entry(list)
     }
 
     pub fn docstring_position(&self, form_name: &str, item_count: usize) -> Option<usize> {

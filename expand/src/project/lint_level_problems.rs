@@ -62,13 +62,4 @@ impl LintLevelProblems {
             QuotedList::of(levels)
         ))
     }
-
-    pub(super) fn threshold(span: Span) -> Diagnostic {
-        Diagnostic::error(
-            DiagnosticCode::LINT_THRESHOLD,
-            "no rule takes a threshold yet",
-            Label::new(span, "a threshold"),
-        )
-        .with_help("remove the number, and give the lint a level")
-    }
 }

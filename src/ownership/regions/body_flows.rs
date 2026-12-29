@@ -166,7 +166,9 @@ impl<'r> BodyFlows<'r> {
     fn callee(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) -> FxHashSet<BindingId> {
         match callee.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => self.local(binding),
-            TypedExprKind::Leaf(TypedLeaf::Global(binding)) => self.passed_on(binding, arguments),
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => {
+                self.passed_on(binding, arguments)
+            }
             _ => FxHashSet::default(),
         }
     }

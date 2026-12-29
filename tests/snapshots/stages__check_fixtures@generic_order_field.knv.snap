@@ -1,12 +1,12 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/generic_order_field.knv
 ---
 error[L0404]: `(entry int)` does not implement `ord`
- --> check/generic_order_field.knv:7:10
+ --> check/generic_order_field.knv:9:10
   |
-7 |   (sort! entries))
+9 |   (sort! entries))
   |          ^^^^^^^ this needs `ord`
   |
   = note: `ord` is never inferred for a struct, so the struct needs a written `derive`

@@ -1,0 +1,19 @@
+(defstruct cat
+  :age int)
+
+(defstruct pet
+  :age int
+  :toys (vec int))
+
+(defn age-after (x n)
+  (if (= n 0)
+    (:age x)
+    (age-before x (- n 1))))
+
+(defn age-before (x n)
+  (local c x)
+  (age-after x n))
+
+(defn main ()
+  (println (age-after (->cat 1) 1))
+  (println (age-after (->pet 2 (vec 1)) 1)))

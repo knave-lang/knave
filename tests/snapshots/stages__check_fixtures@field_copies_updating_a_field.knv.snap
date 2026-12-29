@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/field_copies_updating_a_field.knv
+---
+error[L0503]: this value is borrowed, but the call needs to own it
+  --> check/field_copies_updating_a_field.knv:20:38
+   |
+20 |   (println (:age (:pet (update house :pet older)))))
+   |                                      ^^^^ `update` passes this field as a borrow
+   |
+   = help: `update` passes `:pet` as a `(ref cat)`; take a borrow and clone it, as in `(fn ((pet (ref cat))) (older (clone pet)))`
+   = note: run `knave doc L0503` for an explanation

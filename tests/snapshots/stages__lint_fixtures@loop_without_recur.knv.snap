@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/loop_without_recur.knv
+---
+warning[L0819]: this `loop` never calls `recur`
+ --> lint/loop_without_recur.knv:2:3
+  |
+2 | /   (loop (total 0
+3 | |          n limit)
+4 | |     (+ total n)))
+  | |________________^ runs its body once
+  |
+  = help: call `recur` to run the body again, or write `let` in place of `loop`
+  = note: run `knave doc L0819` for an explanation

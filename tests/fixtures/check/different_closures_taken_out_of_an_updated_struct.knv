@@ -1,0 +1,12 @@
+(defstruct (held a)
+  :item a
+  :count int)
+
+(defn main ()
+  (let (year 2019
+        flag (> year 2000)
+        first-held (->held (fn () year) 1)
+        counted (assoc first-held :count 2))
+    (match counted
+      ((held make _)
+       (println ((if flag make (fn () (+ year 1)))))))))

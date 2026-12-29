@@ -7,5 +7,6 @@ pub enum ParameterRole {
     HigherRanked,
     Reassigned,
     StoredValue,
-    StoredTarget,
+    LookedUpKey,
+    SharesFunctionArgument,
 }

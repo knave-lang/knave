@@ -1,13 +1,12 @@
-use crate::core::BindingId;
-use crate::types::obligations::Implementor;
-use crate::types::obligations::IndexedImplementors;
-use crate::types::ty::{Bound, Scheme, Type};
+use super::lowered_rows::LoweredRows;
+use crate::types::fields::FieldRows;
 
 pub struct TraitRowsReach(Lowering);
 
 enum Lowering {
     Unreached,
     Lowered(LoweredRows),
+    OnFirstQuery(FieldRows),
 }
 
 impl TraitRowsReach {
@@ -21,10 +20,15 @@ impl TraitRowsReach {
         Self(Lowering::Lowered(rows))
     }
 
+    pub(in crate::types) fn of_field(rows: FieldRows) -> Self {
+        Self(Lowering::OnFirstQuery(rows))
+    }
+
     pub fn get(&self) -> Option<&LoweredRows> {
         match &self.0 {
             Lowering::Unreached => None,
             Lowering::Lowered(rows) => Some(rows),
+            Lowering::OnFirstQuery(rows) => Some(rows.lowered()),
         }
     }
 
@@ -33,10 +37,10 @@ impl TraitRowsReach {
     }
 
     pub fn reached_mut(&mut self) -> &mut LoweredRows {
-        match &mut self.0 {
-            Lowering::Unreached => panic!("{}", Self::LEFT_OUT),
-            Lowering::Lowered(rows) => rows,
-        }
+        let Lowering::Lowered(rows) = &mut self.0 else {
+            panic!("{}", Self::LEFT_OUT);
+        };
+        rows
     }
 
     pub fn assert_reached(&self) {
@@ -44,51 +48,10 @@ impl TraitRowsReach {
     }
 }
 
-pub struct LoweredRows {
-    implementors: IndexedImplementors,
-    supertraits: Vec<Bound>,
-}
-
-impl LoweredRows {
-    pub fn new(implementors: Vec<Implementor>, supertraits: Vec<Bound>) -> Self {
-        Self {
-            implementors: IndexedImplementors::new(implementors),
-            supertraits,
-        }
-    }
-
-    pub fn implementors(&self) -> &IndexedImplementors {
-        &self.implementors
-    }
-
-    pub fn add(&mut self, implementor: Implementor) {
-        self.implementors.push(implementor);
-    }
-
-    pub fn remove_struct(&mut self, struct_binding: BindingId) {
-        self.implementors.retain(|implementor| {
-            !matches!(implementor.scheme.body, Type::Named(named, _) if named == struct_binding)
-        });
-    }
-
-    pub fn set_scheme(&mut self, body: &Type, scheme: Scheme) {
-        self.implementors.set_scheme(body, scheme);
-    }
-
-    pub fn supertraits(&self) -> &[Bound] {
-        &self.supertraits
-    }
-
-    pub fn is_open(&self) -> bool {
-        self.implementors
-            .iter()
-            .any(|implementor| !implementor.scheme.params.is_empty())
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{LoweredRows, TraitRowsReach};
+    use super::TraitRowsReach;
+    use crate::types::traits::lowered_rows::LoweredRows;
 
     struct RowsFixture;
 

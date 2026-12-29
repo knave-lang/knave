@@ -4,55 +4,16 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap;
 
 use super::link_sources::LinkSources;
-use super::obligation_queue::{Obligation, ObligationQueue, ObligationSite};
+pub use super::literal_kind::LiteralKind;
+use super::obligations::{Obligation, ObligationQueue, ObligationSite};
 use super::occurs_check::OccursCheck;
 use super::projection::ProjectionTable;
 use super::result_reopening::{DefaultedResult, ResultReopening};
 use super::text_erasure::TextErasure;
 use super::text_meet::TextMeet;
 use super::ty::{Bound, GenericId, Type, TypeVar};
-use crate::core::{BindingId, PrimitiveType};
+use crate::core::BindingId;
 use crate::source::Span;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LiteralKind {
-    Integer,
-    Float,
-}
-
-impl LiteralKind {
-    pub fn default_type(self) -> PrimitiveType {
-        match self {
-            LiteralKind::Float => PrimitiveType::F64,
-            LiteralKind::Integer => PrimitiveType::I64,
-        }
-    }
-
-    pub fn defaulting_to(default: PrimitiveType) -> Option<Self> {
-        [Self::Integer, Self::Float]
-            .into_iter()
-            .find(|kind| kind.default_type() == default)
-    }
-
-    pub fn accepts(self, primitive: PrimitiveType) -> bool {
-        match self {
-            LiteralKind::Integer => primitive.is_integer() || primitive.is_float(),
-            LiteralKind::Float => primitive.is_float(),
-        }
-    }
-
-    fn merge(left: Option<LiteralKind>, right: Option<LiteralKind>) -> Option<LiteralKind> {
-        match (left, right) {
-            (Some(LiteralKind::Float), _) | (_, Some(LiteralKind::Float)) => {
-                Some(LiteralKind::Float)
-            }
-            (Some(LiteralKind::Integer), _) | (_, Some(LiteralKind::Integer)) => {
-                Some(LiteralKind::Integer)
-            }
-            (None, None) => None,
-        }
-    }
-}
 
 pub enum UnifyError {
     Mismatch,
@@ -90,8 +51,8 @@ impl Unifier {
         self.projections = projections;
     }
 
-    pub fn take_deferred(&mut self) -> Vec<DeferredEquality> {
-        std::mem::take(&mut self.deferred)
+    pub fn deferred_equalities(&mut self) -> &mut Vec<DeferredEquality> {
+        &mut self.deferred
     }
 
     pub fn fresh(&mut self) -> Type {
@@ -124,7 +85,7 @@ impl Unifier {
     pub fn add_bound(&mut self, var: TypeVar, bound: Bound) {
         let bounds = &mut self.vars[var.index()].bounds;
         match bounds.iter_mut().find(|known| **known == bound) {
-            Some(known) => known.origins.inherit(&bound.origins),
+            Some(known) => known.origins.inherit(bound.origins.as_slice()),
             None => bounds.push(bound),
         }
     }
@@ -669,5 +630,15 @@ mod tests {
             .defaulted_result(var)
             .map(|result| result.function);
         assert_eq!(reopened, Some(ReopenFixture::ZERO));
+    }
+
+    #[test]
+    fn unified_variables_take_the_type_of_either() {
+        let mut unifier = Unifier::default();
+        let (first, second) = (unifier.fresh(), unifier.fresh());
+        let span = ReopenFixture::span();
+        assert!(unifier.unify(&first, &second, span).is_ok());
+        assert!(unifier.unify(&first, &Type::bool(), span).is_ok());
+        assert_eq!(unifier.resolve(&second), Type::bool());
     }
 }

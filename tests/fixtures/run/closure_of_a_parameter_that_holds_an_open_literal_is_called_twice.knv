@@ -1,0 +1,9 @@
+(defn twice (n)
+  (match (some (fn () n))
+    ((some g) (len (vec (g) (g))))
+    (none 0)))
+
+(defn next-twice (k)
+  (twice (some (+ k 1))))
+
+(defn main () (println (next-twice 4)))

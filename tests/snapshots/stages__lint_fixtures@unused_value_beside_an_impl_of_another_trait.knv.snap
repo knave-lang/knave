@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/lint/unused_value_beside_an_impl_of_another_trait.knv
+---
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_an_impl_of_another_trait.knv:15:3
+   |
+15 |   (< 1 2)
+   |   ^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_an_impl_of_another_trait.knv:16:3
+   |
+16 |   (+ 1 2)
+   |   ^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation
+
+warning[L0818]: this value is never used
+  --> lint/unused_value_beside_an_impl_of_another_trait.knv:17:3
+   |
+17 |   (->money 1)
+   |   ^^^^^^^^^^^ computed here and dropped
+   |
+   = help: remove it, or use it in the form that needs it
+   = note: run `knave doc L0818` for an explanation

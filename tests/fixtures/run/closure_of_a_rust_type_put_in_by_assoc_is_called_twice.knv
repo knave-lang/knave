@@ -1,0 +1,21 @@
+(deftype delay (rust "std::time::Duration"))
+
+(def pause
+  (rust "std::time::Duration::from_secs(3)" (fn () delay)))
+
+(def seconds
+  (rust "({&0}.as_secs() as i64)" (fn (delay) int)))
+
+(def take-key!
+  (rust "{0}.remove(&{1})"
+    (where (k v)
+      (fn ((mut (hash-map k v)) k) (option v)))))
+
+(defn main ()
+  (local wait (pause))
+  (local waits
+    (assoc (hash-map) "stop" (fn () wait)))
+  (match (take-key! waits "stop")
+    ((some take)
+     (println (+ (seconds (take)) (seconds (take)))))
+    (none (println 0))))

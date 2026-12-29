@@ -1,0 +1,43 @@
+(defstruct (boxed a)
+  :age a)
+
+(defstruct (crate a)
+  :age a
+  :size int)
+
+(defstruct (duo f g)
+  :left f
+  :right g)
+
+(defn own (x)
+  (local y x)
+  (str (:age y)))
+
+(defn over-an-option (b)
+  (println (:age b))
+  (local made (some (fn () (own b))))
+  (local g
+    (do
+      (println "making")
+      (fn ()
+        (match made
+          ((some h) (h))
+          (none (str "none"))))))
+  (println (g))
+  (g))
+
+(defn over-a-pair (b)
+  (println (:age b))
+  (local held (->duo b (fn () 1)))
+  (local g
+    (do
+      (println "making")
+      (fn () (local taken held) (str "taken"))))
+  (println (g))
+  (g))
+
+(defn main ()
+  (println (over-an-option (->boxed 5)))
+  (println (over-an-option (->crate "t" 1)))
+  (println (over-a-pair (->boxed 5)))
+  (println (over-a-pair (->crate "t" 1))))

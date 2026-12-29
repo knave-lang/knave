@@ -4,13 +4,13 @@ expression: report
 input_file: tests/fixtures/check/impl_grows_its_type_through_the_result_of_a_lambda.knv
 ---
 error[L0473]: this call needs `again` for infinitely many types
-  --> check/impl_grows_its_type_through_the_result_of_a_lambda.knv:15:5
+  --> check/impl_grows_its_type_through_the_result_of_a_lambda.knv:17:5
    |
-11 |       (shown (->tag (clone value) (- depth 1)))))
+13 |       (shown (->tag (clone value) (- depth 1)))))
    |       ----------------------------------------- this leads back to that call
 ...
-15 | /     (again ((fn (x) x) (:value t))
-16 | |            (:depth t))))
+17 | /     (again ((fn (x) x) (:value t))
+18 | |            (:depth t))))
    | |______________________^ the type grows each time this code runs
    |
    = note: `again` is compiled once for each type it is used with: `(ref int)`, then `(ref (ref int))`, and so on without end

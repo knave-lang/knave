@@ -1,0 +1,10 @@
+(export define-owner pin point)
+
+(defstruct point
+  :x i64)
+
+(defn pin () (->point 0))
+
+(defmacro define-owner (name)
+  (template (defstruct (unquote name)
+              :at point)))

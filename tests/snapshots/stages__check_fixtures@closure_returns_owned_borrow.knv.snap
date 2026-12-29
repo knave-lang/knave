@@ -1,6 +1,6 @@
 ---
 source: tests/stages.rs
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/check/closure_returns_owned_borrow.knv
 ---
 error[L0510]: cannot return a borrow of a local value
@@ -40,7 +40,7 @@ error[L0510]: cannot return a borrow of a local value
   --> check/closure_returns_owned_borrow.knv:26:14
    |
 25 |              (local years (vec year 2024))
-   |                     ----- this local is dropped when the function returns
+   |                     ----- this local is dropped at the end of its block
 26 |              (at years 0)))
    |              ^^^^^^^^^^^^ this borrows a local value
    |

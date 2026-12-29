@@ -281,7 +281,10 @@ impl ImportKindTable {
     }
 
     fn implementor_row(name: &str, row: &str) -> ReadRow {
-        let body = format!("(rust-trait tidy \"Tidy\" {row})\n{}", Self::MAIN);
+        let body = format!(
+            "(use kernel rust-trait)\n(rust-trait tidy \"Tidy\" {row})\n{}",
+            Self::MAIN
+        );
         Self::read("a rust-trait implementor row", name, &body)
     }
 

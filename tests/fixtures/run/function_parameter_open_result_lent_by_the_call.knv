@@ -1,0 +1,79 @@
+(defstruct holder
+  :name (ref str))
+
+(type name-length
+  (fn ((ref holder)) int))
+
+(defn name-length (held)
+  (len (:name held)))
+
+(type name-blank?
+  (fn ((ref holder)) bool))
+
+(defn name-blank? (held)
+  (empty? (:name held)))
+
+(type text-length
+  (fn ((ref (option (ref str)))) int))
+
+(defn text-length (text)
+  (match text
+    ((some kept) (len kept))
+    (none 0)))
+
+(type measure-held
+  (where (b)
+    (fn ((fn ((ref holder)) b) holder) b)))
+
+(defn measure-held (measure held) (measure held))
+
+(type measure-alias
+  (where (b)
+    (fn ((fn ((ref (option (ref str)))) b)
+         (option (ref str)))
+      b)))
+
+(defn measure-alias (measure text)
+  (let (kept text) (measure kept)))
+
+(type measure-chosen
+  (where (b)
+    (fn ((fn ((ref holder)) b)
+         bool holder holder)
+      b)))
+
+(defn measure-chosen (measure flag held other)
+  (measure (if flag held other)))
+
+(type measure-twice
+  (where (b)
+    (fn ((fn ((ref holder)) b) holder)
+      (pair b b))))
+
+(defn measure-twice (measure held)
+  (pair (measure held) (measure held)))
+
+(type measure-lent
+  (where (b)
+    (fn ((fn ((ref holder)) b) (ref holder))
+      b)))
+
+(defn measure-lent (measure held) (measure held))
+
+(type measure-passed
+  (where (b)
+    (fn ((fn ((ref holder)) b) holder) b)))
+
+(defn measure-passed (measure held)
+  (measure-lent measure held))
+
+(defn main ()
+  (println (measure-held name-length (->holder "abc")))
+  (println (measure-held name-blank? (->holder "abc")))
+  (println (measure-alias text-length (some "four")))
+  (println (measure-chosen name-length true
+                           (->holder "a")
+                           (->holder "bc")))
+  (prn (measure-twice name-length (->holder "abcde")))
+  (println (measure-lent name-length (ref (->holder "abcdef"))))
+  (println (measure-passed name-length (->holder "abcdefg"))))

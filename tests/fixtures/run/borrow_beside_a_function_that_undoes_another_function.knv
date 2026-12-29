@@ -1,0 +1,17 @@
+(type id-of (fn ((ref str)) (ref str)))
+
+(defn id-of (s) s)
+
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local r
+    ((rust "match {0} {{ (left, right) => ({2}({1}(left)), right) }}"
+       (where (a b c)
+         (fn ((pair a c) (fn (a) b) (fn (b) a))
+           (pair a c))))
+     (pair (as-str y) (as-str x))
+     id-of id-of))
+  (local q (first r))
+  (set! x (str "c"))
+  (println q x y))

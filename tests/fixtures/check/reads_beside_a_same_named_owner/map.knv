@@ -1,4 +1,4 @@
-(export chamonix)
+(export chamonix town)
 
 (defstruct point
   :latitude f64)

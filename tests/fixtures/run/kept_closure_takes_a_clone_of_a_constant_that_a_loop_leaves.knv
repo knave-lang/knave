@@ -1,0 +1,38 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(type typed
+  (where ('a)
+    (fn ((ref 'a str)) (fn () unit))))
+
+(defn typed (name)
+  (fn () (println (str "hi " name))))
+
+(defn bound ()
+  (local g
+    (hello (clone (let (step 1)
+                    (ref (loop (turn 0)
+                           (if (= turn 1)
+                             "leaf"
+                             (recur (+ turn step)))))))))
+  g)
+
+(defn returned ()
+  (hello (clone (let (step 1)
+                  (ref (loop (turn 0)
+                         (if (= turn 1)
+                           "leaf"
+                           (recur (+ turn step)))))))))
+
+(defn matched ()
+  (typed (match (clone (let (step 1)
+                         (ref (loop (turn 0)
+                                (if (= turn 1)
+                                  "leaf"
+                                  (recur (+ turn step)))))))
+           (text text))))
+
+(defn main ()
+  ((bound))
+  ((returned))
+  ((matched)))

@@ -1,0 +1,4 @@
+(use passing_module/box_up greet-boxed)
+(use passing_module/aged a-secret)
+
+(defn main () (greet-boxed (a-secret)))

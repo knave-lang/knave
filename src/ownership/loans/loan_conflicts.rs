@@ -2,24 +2,21 @@ use rustc_hash::FxHashSet;
 
 use super::body_facts::BodyFacts;
 use super::body_findings::BodyFindings;
-use super::body_walk::BodyWalk;
+use super::body_loans::BodyLoans;
 use super::escaping_loans::EscapingLoans;
 use super::kept_names::KeptNames;
 use super::labeled_spans::LabeledSpans;
 use super::loan_findings::LoanFindings;
 use super::loan_problems::LoanProblem;
-use super::loan_rules::LoanRules;
 use crate::core::BindingId;
-use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::owned_values::OwnedValues;
 use crate::ownership::parameter_owner::ParameterOwner;
-use crate::ownership::result_ties::ResultTies;
 use crate::types::owners::PlainDrop;
 use crate::types::{ProgramDefinitions, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LoanConflicts<'p> {
     program: &'p TypedProgram,
-    rules: LoanRules<'p>,
+    loans: BodyLoans<'p>,
     plain_drop: PlainDrop<'p>,
 }
 
@@ -27,7 +24,7 @@ impl<'p> LoanConflicts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
+            loans: BodyLoans::new(program),
             plain_drop: PlainDrop::new(program),
         }
     }
@@ -48,13 +45,13 @@ impl<'p> LoanConflicts<'p> {
             })
     }
 
-    fn body_findings(
-        &self,
-        lambda: &'p TypedLambda,
+    fn body_findings<'s>(
+        &'s self,
+        lambda: &'s TypedLambda,
         owner: ParameterOwner,
         labeled: &LabeledSpans,
     ) -> BodyFindings {
-        let facts = BodyWalk::new(&self.rules).walk(lambda);
+        let facts = self.loans.facts(lambda);
         let mut pairs = FxHashSet::default();
         let mut problems: Vec<LoanProblem> = facts
             .conflicts()
@@ -78,9 +75,9 @@ impl<'p> LoanConflicts<'p> {
         let kept_names = KeptNames::new(
             self.program,
             &self.plain_drop,
-            self.rules.borrow_holding_types(),
+            self.loans.borrow_holding_types(),
         );
-        (facts.origins().outlived_arm_binders())
+        (facts.outlived_arm_binders().iter())
             .filter(|outlived| kept_names.admit(outlived))
             .map(|outlived| outlived.binding())
             .collect()

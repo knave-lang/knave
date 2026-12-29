@@ -1,0 +1,10 @@
+(export held)
+
+(defstruct person
+  :name string)
+
+(defstruct house
+  :owner person)
+
+(defn held ()
+  (->house (->person (str "o"))))

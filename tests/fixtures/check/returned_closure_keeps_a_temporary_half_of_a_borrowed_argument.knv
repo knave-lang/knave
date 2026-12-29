@@ -1,0 +1,16 @@
+(type second-behind
+  (where ('a 'b 'r)
+    (fn ((ref 'r
+              (pair (ref 'a str) (ref 'b str))))
+      (ref 'b str))))
+
+(defn second-behind (p)
+  (let-match ((pair a b) (deref p)) b))
+
+(defn greeter (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local s (str "a"))
+  (let (g (greeter (second-behind (pair (as-str s) (as-str (str "zz"))))))
+    (g)))

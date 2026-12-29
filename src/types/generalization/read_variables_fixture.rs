@@ -1,6 +1,6 @@
 use super::read_variables::ReadVariables;
 use crate::core::BindingId;
-use crate::types::fields::FieldTraitBindings;
+use crate::types::fields::{FieldTraitBindings, SharedField};
 use crate::types::generic_registry::GenericRegistry;
 use crate::types::ty::{Bound, GenericParam, Type, TypeVar};
 use crate::types::unifier::Unifier;
@@ -16,7 +16,10 @@ impl ReadVariablesFixture {
 
     pub(super) fn new() -> Self {
         let mut field_traits = FieldTraitBindings::default();
-        field_traits.record("name".into(), Self::HAS_NAME);
+        field_traits.record(
+            "name".into(),
+            SharedField::new(Self::HAS_NAME, Box::new([])),
+        );
         Self {
             field_traits,
             unifier: Unifier::default(),

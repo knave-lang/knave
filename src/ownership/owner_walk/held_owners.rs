@@ -24,7 +24,7 @@ impl<'p> HeldOwners<'p> {
         let params = function.scheme.params.iter().map(|param| param.id);
         Self {
             program,
-            signatures: CallSignatures::of(&program.modules, &program.template_borrows),
+            signatures: CallSignatures::of(&program.modules, &program.templates.borrows),
             moving: params.filter(|param| owners.include(*param)).collect(),
             scope: CallScope::of(function),
         }

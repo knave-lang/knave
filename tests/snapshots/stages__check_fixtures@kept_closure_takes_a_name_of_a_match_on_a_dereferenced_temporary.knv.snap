@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/kept_closure_takes_a_name_of_a_match_on_a_dereferenced_temporary.knv
+---
+error[L0520]: the result of `keep` keeps a borrow of a temporary
+ --> check/kept_closure_takes_a_name_of_a_match_on_a_dereferenced_temporary.knv:5:47
+  |
+1 | (defn keep (name) (fn () name))
+  |             ---- the returned closure keeps the borrow that `name` holds
+...
+5 |   (let (g (keep (match (deref (ref (some (ref (as-str text)))))
+  |                                               ^^^^^^^^^^^^^ this temporary is dropped at the end of the statement
+  |
+  = help: bind the argument with `let` before the statement that binds the result, so it lives as long as the result
+  = note: run `knave doc L0520` for an explanation

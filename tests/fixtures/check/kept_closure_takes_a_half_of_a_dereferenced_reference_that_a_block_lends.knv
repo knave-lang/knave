@@ -1,0 +1,19 @@
+(type hello
+  (where ('a)
+    (fn ((ref 'a str)) (fn () unit))))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (let (g (hello (at (ref (vec (let-match ((pair half _) (deref
+                                                           (let (halves (ref
+                                                                          (pair
+                                                                            (as-str
+                                                                              text)
+                                                                            1)))
+                                                             halves)))
+                                 half)))
+                     0)))
+    (g)))

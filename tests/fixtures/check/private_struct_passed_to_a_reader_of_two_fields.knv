@@ -1,0 +1,5 @@
+(use passing_module/introduction introduce)
+(use passing_module/hidden_age newborn)
+
+(defn main ()
+  (println (introduce (newborn))))

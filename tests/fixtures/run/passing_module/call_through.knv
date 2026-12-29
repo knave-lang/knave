@@ -1,0 +1,4 @@
+(export call-through)
+
+(defmacro call-through (f v)
+  (template ((unquote f) (unquote v))))

@@ -1,0 +1,7 @@
+(defn hello (a) (fn () (println a)))
+
+(type mk (fn (i64) (fn () unit)))
+
+(defn mk (y) (hello (ref y)))
+
+(defn main () ((mk 1)))

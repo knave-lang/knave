@@ -26,7 +26,7 @@ impl<'a> WrittenModes<'a> {
     }
 
     pub fn check(&self) -> Diagnostics {
-        (self.program.pending_mode_checks.iter())
+        (self.program.pending_checks.modes.iter())
             .filter_map(|check| self.mismatch(check))
             .collect()
     }

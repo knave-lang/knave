@@ -1,4 +1,5 @@
 mod access;
+mod argument_arrangement;
 mod argument_passing;
 mod argument_positions;
 mod arithmetic_operation;
@@ -19,6 +20,7 @@ mod declaration;
 mod deferred_arguments;
 mod deferred_placeholders;
 mod drop_trait;
+mod early_drops;
 mod early_exit;
 mod effect_free_operator;
 mod expr;
@@ -33,6 +35,7 @@ mod keyword;
 mod lambda_origin;
 mod lexeme;
 mod lint_facts;
+mod literal;
 mod macro_arguments;
 #[cfg(test)]
 mod made_ids;
@@ -57,6 +60,7 @@ mod passing_allowance;
 mod passing_difference;
 mod passing_relaxation;
 mod path_part;
+mod pattern;
 mod piece;
 mod piece_literals;
 mod placeholder_order;
@@ -97,6 +101,7 @@ mod writing_module;
 mod written_types;
 
 pub use access::Access;
+pub use argument_arrangement::ArgumentArrangement;
 pub use argument_positions::ArgumentPositions;
 pub use arithmetic_operation::ArithmeticOperation;
 pub use arithmetic_operator::ArithmeticOperator;
@@ -118,10 +123,11 @@ pub use declaration::Declaration;
 pub use deferred_arguments::DeferredArguments;
 pub use deferred_placeholders::DeferredPlaceholders;
 pub use drop_trait::DropTrait;
+pub use early_drops::EarlyDrops;
 pub use effect_free_operator::EffectFreeOperator;
 pub use expr::{
-    Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, Literal,
-    PathStep, Pattern, PatternArguments, PatternKind, PatternPart, Push, StructExpr,
+    Arm, Binder, Block, BodyItem, Control, Expr, ExprKind, KeyedPath, Lambda, Leaf, PathStep, Push,
+    StructExpr,
 };
 pub use expression_operators::{BinaryOperator, UnaryOperator};
 pub use field_label::{FieldLabel, FieldSpelling};
@@ -135,6 +141,7 @@ pub use kernel::{
 pub use keyword::Keyword;
 pub use lambda_origin::LambdaOrigin;
 pub use lint_facts::{Import, ImportedName, LintFacts, Provenance, WrittenName, WrittenUse};
+pub use literal::Literal;
 pub use map_operation::MapOperation;
 pub use member_owners::MemberOwners;
 pub use mismatch_help::MismatchHelp;
@@ -161,6 +168,7 @@ pub use parameter_marks::{ParameterMark, ParameterMarks};
 pub use passed_arguments::PassedArguments;
 pub use passing_allowance::PassingAllowance;
 pub use passing_difference::{PassingAspect, PassingDifference};
+pub use pattern::{Pattern, PatternArguments, PatternKind, PatternPart};
 pub use piece::Piece;
 pub use piece_literals::PieceLiterals;
 pub use placeholder_order::PlaceholderOrder;

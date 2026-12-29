@@ -42,6 +42,7 @@ impl<'e> LocalBinding<'e> {
             span: self.binder.span,
             annotated: self.binder.annotation.is_some(),
             written_view: false,
+            bound_by: self.value.passing_expansion(),
         };
         Ok(TypedBodyItem::Let(binder, value))
     }

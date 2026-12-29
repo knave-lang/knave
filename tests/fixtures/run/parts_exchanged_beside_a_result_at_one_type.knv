@@ -12,10 +12,19 @@
   (prn (swap! other label))
   label)
 
+(defn put-swapped! (both value)
+  (match value
+    ((pair left right) (set! both (pair right left)))))
+
+(defn swap-through-a-call! (both label)
+  (let (old both) (put-swapped! both old))
+  label)
+
 (defn main ()
   (let (both (pair "left" "right")
         more (pair "up" "down"))
     (let (label (str "short"))
       (print-swapped! both (as-str label))
+      (prn (swap-through-a-call! more (as-str label)))
       (prn (swap-each! both more (as-str label))))
     (prn both more)))

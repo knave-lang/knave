@@ -209,6 +209,7 @@ mod tests {
         ChangedPlace::PAIR.assert_restored_by(&[
             "(set! p (deref p))",
             "(let (x (clone p)) (set! p x))",
+            "(let (x (deref p)) (set! x (deref p)) (set! p x))",
             "(let (x (same (deref p))) (set! p x))",
             "(let (x (deref p)) (set! p (if (= 1 1) x (deref p))))",
             "(loop (x (deref p) n 1) (if (> n 0) (recur x (- n 1)) (set! p x)))",
@@ -219,17 +220,26 @@ mod tests {
     fn parts_put_back_in_their_places_rearrange_nothing() {
         ChangedPlace::PAIR.assert_restored_by(&[
             "(set! p (pair (first p) (second p)))",
+            "(set! p (pair \"u\" (second p)))",
             "(let (x (deref p)) (match x ((pair a b) (set! p (pair a b)))))",
         ]);
         ChangedPlace::TIN.assert_restored_by(&[
             "(let (x (:other p)) (set! (:other p) none) (set! (:other p) x))",
             "(let (x (deref p)) (set! p (->tin (:item x) (:other x))))",
+            "(let (x (deref p)) (match x ((tin a b) (set! p (->tin a b)))))",
+            "(let (x (deref p)) (set! p (assoc x :item (:item x))))",
         ]);
     }
 
     #[test]
     fn a_value_of_literals_rearranges_nothing() {
-        ChangedPlace::PAIR.assert_restored_by(&["(set! p (literal))"]);
+        ChangedPlace::PAIR.assert_restored_by(&[
+            "(set! p (literal))",
+            "(set! p (if (= 1 1) (literal) (deref p)))",
+        ]);
+        ChangedPlace::TIN.assert_restored_by(&[
+            "(let (x (->tin none none)) (set! (:item x) (some \"u\")) (set! p x))",
+        ]);
     }
 
     #[test]
@@ -237,9 +247,15 @@ mod tests {
         ChangedPlace::PAIR.assert_rearranged_by(&[
             "(let (x (deref p)) (match x ((pair a b) (set! p (pair b a)))))",
             "(set! p (pair (second p) (first p)))",
+            "(set! p (pair (first p) (first p)))",
+            "(set! p (if (= 1 1) (deref p) (pair (second p) (first p))))",
             "(let (x (deref p)) (set! x (pair \"u\" (first x))) (set! p x))",
         ]);
-        ChangedPlace::TIN.assert_rearranged_by(&["(let (x (:other p)) (set! (:item p) x))"]);
+        ChangedPlace::TIN.assert_rearranged_by(&[
+            "(let (x (:other p)) (set! (:item p) x))",
+            "(let (x (deref p)) (set! (:item x) (:other x)) (set! p x))",
+            "(let (x (deref p)) (set! p (assoc x :item (:other x))))",
+        ]);
     }
 
     #[test]

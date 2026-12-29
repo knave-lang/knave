@@ -118,6 +118,7 @@ impl GeneralizationFixture {
                 span: Self::span(),
                 annotated: false,
                 written_view: false,
+                bound_by: None,
             })
             .collect();
         let lambda = TypedLambda {

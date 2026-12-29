@@ -1,0 +1,5 @@
+(use passing_module/greet_trio three-backwards)
+(use passing_module/holders last-secret)
+
+(defn main ()
+  (println (three-backwards (last-secret))))

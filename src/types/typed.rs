@@ -1,3 +1,8 @@
+mod call_arguments;
+mod closure_type;
+mod pending_checks;
+mod pending_mode_check;
+
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -21,7 +26,13 @@ use crate::core::{
     ModuleId, ModulePath, ReferenceKind, RustTemplate,
 };
 use crate::diagnostic::Diagnostics;
+use crate::scope::Scope;
 use crate::source::Span;
+
+pub use call_arguments::CallArguments;
+pub use closure_type::ClosureType;
+pub use pending_checks::PendingChecks;
+pub use pending_mode_check::PendingModeCheck;
 
 #[derive(Clone, Debug)]
 pub struct TypedExpr {
@@ -79,7 +90,7 @@ impl TypedExpr {
 pub enum TypedExprKind {
     Leaf(TypedLeaf),
     Fn(Rc<TypedLambda>),
-    Call(Box<TypedExpr>, Vec<TypedArgument>),
+    Call(Box<TypedExpr>, CallArguments<TypedArgument>),
     Recur(Vec<TypedArgument>),
     Try {
         value: Box<TypedExpr>,
@@ -180,6 +191,7 @@ pub struct TypedBinder {
     pub span: Span,
     pub annotated: bool,
     pub written_view: bool,
+    pub bound_by: Option<Scope>,
 }
 
 #[derive(Clone, Debug)]
@@ -206,20 +218,6 @@ pub enum TypedBodyItem {
 pub struct LetValue {
     pub binder_span: Span,
     pub annotated: bool,
-}
-
-#[derive(Clone, Debug)]
-pub struct PendingModeCheck {
-    pub callee: BindingId,
-    pub position: usize,
-    pub kind: ReferenceKind,
-    pub span: Span,
-}
-
-#[derive(Clone, Debug)]
-pub struct ClosureType {
-    pub definition: BindingId,
-    pub ty: Type,
 }
 
 #[derive(Clone, Debug)]
@@ -258,7 +256,7 @@ pub struct TypedProgram {
     pub implied_bounds: FxHashMap<GenericId, Vec<Bound>>,
     pub template_borrows: TemplateBorrows,
     pub template_clauses: TemplateClauses,
-    pub pending_mode_checks: Vec<PendingModeCheck>,
+    pub pending_checks: PendingChecks,
     pub ownership: OwnershipFacts,
     pub unnameable_types: Diagnostics,
     pub closure_types: Vec<ClosureType>,

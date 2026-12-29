@@ -4,7 +4,7 @@ use super::reader_pool::ReaderPool;
 use super::spread_links::{SpreadLinks, SpreadStep};
 use crate::core::BindingId;
 use crate::types::fields::FieldReader;
-use crate::types::function_uses::SitedUse;
+use crate::types::function_uses::{DefinitionUses, SitedUse};
 use crate::types::generalization::MentionedGenerics;
 use crate::types::pinning::InstantiationReport;
 use crate::types::ty::{GenericId, Type};
@@ -70,39 +70,34 @@ impl<'r> ReaderSpread<'r> {
     }
 
     fn link_callers(&mut self) {
-        self.link_each_caller(
-            InstantiationReport::passed_types_of,
-            |spread, passed, caller| {
-                let from = SpreadStep::OwnerFromCaller(passed.0, passed.1);
-                spread.link_owner(
-                    from,
-                    SpreadStep::OwnerFromCaller(caller.0, caller.1),
-                    caller,
-                );
-            },
-        );
+        self.link_each_caller(DefinitionUses::passed, |spread, passed, caller| {
+            let from = SpreadStep::OwnerFromCaller(passed.0, passed.1);
+            spread.link_owner(
+                from,
+                SpreadStep::OwnerFromCaller(caller.0, caller.1),
+                caller,
+            );
+        });
     }
 
     fn link_receivers(&mut self) {
-        self.link_each_caller(
-            InstantiationReport::sited_uses_of,
-            |spread, passed, caller| {
-                let from = SpreadStep::ReadToReceiver(caller.1);
-                spread.link_owner(from, SpreadStep::ReadToReceiver(passed.1), passed);
-            },
-        );
+        self.link_each_caller(DefinitionUses::sited, |spread, passed, caller| {
+            let from = SpreadStep::ReadToReceiver(caller.1);
+            spread.link_owner(from, SpreadStep::ReadToReceiver(passed.1), passed);
+        });
     }
 
     fn link_each_caller(
         &mut self,
-        uses_of: impl Fn(&InstantiationReport, BindingId, GenericId) -> Vec<SitedUse>,
+        uses_of: impl Fn(&DefinitionUses, BindingId, GenericId) -> Vec<SitedUse>,
         link: impl Fn(&mut Self, OwnerKey, OwnerKey),
     ) {
         let mut pending: Vec<OwnerKey> = self.owners.iter().copied().collect();
         let mut linked = FxHashSet::default();
         while let Some(passed) = pending.pop() {
             if linked.insert(passed) {
-                let callers = Self::generic_callers(uses_of(self.report, passed.0, passed.1));
+                let callers =
+                    Self::generic_callers(uses_of(self.report.uses(), passed.0, passed.1));
                 for caller in &callers {
                     link(self, passed, *caller);
                 }

@@ -1,0 +1,7 @@
+(export hidden-point)
+
+(defstruct point
+  :x int
+  :y int)
+
+(defn hidden-point () (->point 3 4))

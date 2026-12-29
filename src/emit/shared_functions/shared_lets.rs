@@ -50,11 +50,15 @@ mod tests {
             (defn seven () 7)
             (defn eight () 8)
             (defn nine () 9)
+            (defstruct (shelf a) :item a :size int)
+            (defn big? (badge) (> (:size badge) 3))
+            (defn small? (badge) (< (:size badge) 3))
             (defn run-it ((action (fn () int))) (action))
             (defn width ((text (ref str))) (len text))
             (defn height ((text (ref str))) (+ 1 (len text)))
             (defn add! ((actions (mut (vec (fn () int))))) (push! actions eight))
             (def chosen (if true seven eight))
+            (def three (the (fn () int) (fn () 3)))
         ";
 
         fn shared_let_count(body: &str) -> usize {
@@ -95,6 +99,7 @@ mod tests {
             "(let (h seven) (set! h seven) (println (h)))",
             "(let (h (vec seven)) (push! h seven) (println (len h)))",
             "(let (h (pair seven eight)) (set! h (pair seven eight)) (println 1))",
+            "(let (h (pair (some seven) (some eight))) (set! h (pair (some seven) (some eight))) (println 1))",
             "(let (h (row/two seven eight)) (set! h row/empty) (println (match h ((row/one f) (f)) (_ 0))))",
             "(let (h (vec seven)) (println (len h)))",
             "(let (h 1) (set! h 2) (println h))",
@@ -117,10 +122,14 @@ mod tests {
     fn a_function_that_is_not_written_directly_leaves_the_let_alone() {
         for body in [
             "(let (h chosen) (set! h seven) (set! h eight) (println (h)))",
+            "(let (h (vec three)) (push! h seven) (push! h eight) (println (len h)))",
             "(let (h (vec)) (push! h chosen) (push! h seven) (push! h eight) (println (len h)))",
             "(let (n 1 h (vec)) (push! h seven) (push! h (fn () n)) (println (len h)))",
+            "(let (h (rust \"Vec::new()\" (vec (fn () int)))) (push! h seven) (push! h eight) (println (len h)))",
             "(let (h (vec)) (push! h (the (fn () int) seven)) (push! h eight) (println (len h)))",
             "(let (h (vec seven) g (vec eight)) (push! h eight) (set! h g) (println (len h)))",
+            "(let (h (some big?)) (set! h (some small?)) (println ((unwrap h) (->badge (str \"x\") 5))))",
+            "(let (h (vec)) (set! (:item (at h 0)) seven) (set! (:item (at h 0)) eight) (println (len (the (vec (shelf (fn () int))) h))))",
             "(let (h (vec)) (add! h) (push! h seven) (push! h nine) (println (len h)))",
             "(let (h (vec)) (push! h seven) (insert-at! h 0 eight) (push! h nine) (println (len h)))",
             "(let (h (vec)) (push! h seven) (push! h eight) (let (r (mut h)) (push! r nine)) (println (len h)))",
@@ -135,6 +144,7 @@ mod tests {
     fn a_function_type_that_the_let_cannot_write_stays_out() {
         for body in [
             "(let (h (pair seven (iter (vec 1)))) (set! h (pair eight (iter (vec 2)))) (println 1))",
+            "(let (h (vec)) (push! h (fn ((b (ref badge))) (:size b))) (push! h (fn ((b (ref badge))) 1)) (println (len h)))",
             "(let (h width) (set! h height) (println (h \"a\")))",
             "(let (h (fn () (fn () 1))) (set! h (fn () (fn () 2))) (println ((h))))",
             "(let (h run-it) (set! h (fn ((f (fn () int))) (f))) (println (h seven)))",

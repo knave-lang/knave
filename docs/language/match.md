@@ -121,7 +121,7 @@ A constructor or an `assoc` copies the function where the declaration writes a `
 
 The type of a result or of a `let` reaches the name through an arm of a `match`, the last form of a function's body and a case such as `some`. It does not reach the name through `if`, `cond`, `do`, `let`, `vec` or the type parameter of a struct, and an argument's type does not reach into `some`. Those are `L0401`, and `(deref key)` repairs them.
 
-`set!` of a local with a written `fn` type to the name is `L0401` too.
+`set!` of a local or a field to the name and `push!` of the name are `L0401` too, also where the local, the field or the items have a written `fn` type. `(deref key)` repairs them.
 
 Every other use gets the borrow. With `chosen : (ref rule)` and the case `(by-key (fn ((ref user)) u16))`, the arm `((by-key key) (key someone))` emits `Rule::ByKey(key) => key(someone)`, and passing `key` to a parameter with a written `fn` type emits `*key`.
 

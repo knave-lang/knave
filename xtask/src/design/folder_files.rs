@@ -13,17 +13,11 @@ impl FolderFiles {
     pub fn count(root: &Path) -> Result<Counts, TaskFailure> {
         let mut counts = Counts::new();
         for file in Git::new(root).files_not_ignored()? {
-            if Self::is_rust(&file) {
+            if SourceFile::is_rust(Path::new(&file)) {
                 *counts.entry(Self::folder_of(&file)).or_default() += 1;
             }
         }
         Ok(counts)
-    }
-
-    fn is_rust(file: &str) -> bool {
-        Path::new(file)
-            .extension()
-            .is_some_and(|extension| extension == SourceFile::EXTENSION)
     }
 
     fn folder_of(file: &str) -> String {

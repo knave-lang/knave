@@ -1,5 +1,6 @@
 mod number_trait;
 mod part_names;
+mod part_search;
 mod runtime_function;
 mod runtime_source;
 mod test_marker_variable;
@@ -8,13 +9,13 @@ use std::collections::BTreeSet;
 
 use number_trait::NumberTrait;
 pub use part_names::PartNames;
+use part_search::PartSearch;
 use runtime_function::RuntimeFunction;
 pub use runtime_source::RuntimeSource;
 pub use test_marker_variable::TestMarkerVariable;
 
 use super::emitted_code::EmittedCode;
 use super::runtime_part::RuntimePart;
-use super::scanned_part::ScannedPart;
 
 pub struct RuntimeModule {
     parts: BTreeSet<RuntimePart>,
@@ -26,37 +27,8 @@ impl RuntimeModule {
     const INSTALL_PANIC_REPORT: &'static str = "PanicReport::install";
 
     pub fn of(code: &str) -> Option<RuntimeModule> {
-        let code = EmittedCode::new(code);
-        let named = Self::with_required(code.named_parts());
-        let scanned = ScannedPart::ALL
-            .iter()
-            .filter(|scanned| scanned.found_in(&code, &named))
-            .map(ScannedPart::part)
-            .chain(Self::panic_message_part(&named));
-        let parts = Self::with_required(named.iter().copied().chain(scanned).collect());
+        let parts = PartSearch::new(code).needed_parts();
         (!parts.is_empty()).then_some(RuntimeModule { parts })
-    }
-
-    fn panic_message_part(named: &BTreeSet<RuntimePart>) -> Option<RuntimePart> {
-        if !named.contains(&RuntimePart::RunTest) {
-            None
-        } else if named.contains(&RuntimePart::PanicReport) {
-            Some(RuntimePart::HookPanicMessage)
-        } else {
-            Some(RuntimePart::PanicMessage)
-        }
-    }
-
-    fn with_required(mut parts: BTreeSet<RuntimePart>) -> BTreeSet<RuntimePart> {
-        let mut unchecked: Vec<RuntimePart> = parts.iter().copied().collect();
-        while let Some(part) = unchecked.pop() {
-            for required in part.required() {
-                if parts.insert(*required) {
-                    unchecked.push(*required);
-                }
-            }
-        }
-        parts
     }
 
     pub fn panic_report_call() -> String {
@@ -211,6 +183,17 @@ mod tests {
         assert!(RuntimeModule::of(map_alone).is_none());
         let module = RuntimeModule::of(measured).expect("the code needs the runtime");
         assert!(module.source().contains("HashMap"));
+    }
+
+    #[test]
+    fn a_run_marker_call_declares_the_variable_that_carries_the_marker() {
+        let module =
+            RuntimeModule::of("crate::rt::run_marker()").expect("the code needs the runtime");
+        let declaration = format!(
+            "{}\n\npub fn run_marker()",
+            TestMarkerVariable::declaration()
+        );
+        assert!(module.source().starts_with(&declaration));
     }
 
     #[test]

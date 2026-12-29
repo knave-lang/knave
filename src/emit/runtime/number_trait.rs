@@ -94,3 +94,46 @@ impl<'p> NumberTrait<'p> {
         format!("{{\n{}\n{indent}}}", members.join("\n\n"))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::NumberTrait;
+    use crate::emit::runtime_part::RuntimePart;
+
+    struct WrittenTrait;
+
+    impl WrittenTrait {
+        fn beside(parts: &[RuntimePart]) -> String {
+            let parts: BTreeSet<RuntimePart> = parts.iter().copied().collect();
+            NumberTrait::new(&parts).source()
+        }
+    }
+
+    #[test]
+    fn the_negation_import_comes_only_with_the_signed_trait() {
+        assert!(WrittenTrait::beside(&[RuntimePart::Signed]).contains("Neg, "));
+        assert!(!WrittenTrait::beside(&[]).contains("Neg, "));
+    }
+
+    #[test]
+    fn a_trait_without_a_conversion_has_an_empty_body() {
+        let source = WrittenTrait::beside(&[]);
+        assert!(source.contains("RemAssign\n{}\n\n"));
+        assert!(source.contains("impl Number for $number {}\n"));
+    }
+
+    #[test]
+    fn each_needed_conversion_is_declared_and_implemented() {
+        let source =
+            WrittenTrait::beside(&[RuntimePart::FromLiteral, RuntimePart::FromFloatLiteral]);
+        for conversion in [
+            "fn from_literal(value: i128) -> Self",
+            "fn from_float_literal(value: f64) -> Self",
+        ] {
+            assert!(source.contains(&format!("{conversion};")), "{conversion}");
+            assert!(source.contains(&format!("{conversion} {{")), "{conversion}");
+        }
+    }
+}

@@ -102,20 +102,45 @@ fn a_malformed_defn_of_a_name_that_a_sound_use_brings_stops_only_its_users() {
     OutsideName::also_in("eval_used_name", module).assert_stops_only("(area 1)");
 }
 
+struct UnreachedName;
+
+impl UnreachedName {
+    fn assert_runs(name: &str, module: &str) {
+        let evaluation = Evaluation::of(name, &format!("{module}\n"));
+        let outcome = evaluation.outcome("(g 1)");
+        assert_eq!(outcome.stdout(), "2\n");
+        outcome.assert_exit_code(0);
+    }
+}
+
 #[test]
 fn a_function_that_binds_the_name_of_a_malformed_defn_runs() {
-    let evaluation = Evaluation::of(
-        "eval_prelude_local",
-        "(defn inc)\n(defn g (inc) (* inc 2))\n",
-    );
-    assert_eq!(evaluation.outcome("(g 1)").stdout(), "2\n");
+    UnreachedName::assert_runs("eval_prelude_local", "(defn inc)\n(defn g (inc) (* inc 2))");
 }
 
 #[test]
 fn a_defn_without_a_name_does_not_stop_the_users_of_a_function_that_its_body_calls() {
-    let evaluation = Evaluation::of(
-        "eval_nameless_body",
-        "(defn (x) (* x 1))\n(defn g (x) (* x 2))\n",
-    );
-    assert_eq!(evaluation.outcome("(g 1)").stdout(), "2\n");
+    let module = "(defn (x) (* x 1))\n(defn g (x) (* x 2))";
+    UnreachedName::assert_runs("eval_nameless_body", module);
+}
+
+#[test]
+fn a_def_without_a_name_does_not_stop_the_users_of_its_value() {
+    UnreachedName::assert_runs("eval_nameless_def", "(def 3 inc)\n(defn g (x) (inc x))");
+}
+
+#[test]
+fn a_malformed_defn_of_a_name_that_only_a_prelude_macro_writes_stops_no_form() {
+    UnreachedName::assert_runs("eval_macro_name", "(defn +)\n(defn g (x) (inc x))");
+}
+
+#[test]
+fn a_malformed_use_that_writes_a_name_of_the_module_does_not_stop_its_users() {
+    UnreachedName::assert_runs("eval_own_name", "(use shapes 3 g)\n(defn g (x) (* x 2))");
+}
+
+#[test]
+fn a_malformed_impl_does_not_stop_the_users_of_a_prelude_type_that_it_writes() {
+    let module = "(impl 3 int)\n(type g (fn (int) int))\n(defn g (x) (* x 2))";
+    UnreachedName::assert_runs("eval_impl_type", module);
 }

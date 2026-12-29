@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::{DeclaredByMacro, Definer, KeptForm};
-use crate::core::{BindingArena, Declaration, DefinitionForm, Keyword, QualifiedName};
+use crate::core::{BindingArena, Declaration, DefinitionForm, QualifiedName};
 use crate::expand::budget_arena::BudgetId;
 use crate::expand::reach_record::{Defined, GivenFields, GivenNames, WrittenNames};
 use crate::reader::Form;
@@ -108,8 +108,7 @@ impl DeclaredByMacro {
     }
 
     fn has_a_name(&self) -> bool {
-        let symbol = self.name.as_symbol();
-        symbol.is_some_and(|symbol| Keyword::field_name(symbol.name()).is_none())
+        self.name.as_symbol().is_some()
     }
 
     fn case(&self) -> Option<Rc<str>> {

@@ -145,9 +145,36 @@ mod tests {
     #[test]
     fn a_binder_keeps_its_type_in_a_user_of_a_mistyped_definition() {
         let fixture = MistypedFixture::new(
-            "(defn f () (+ 1 \"one\"))
+            "(defn f () (println (fn () 1)))
 (defn k () (f) (match true (stranger 1)))",
         );
         assert!(!fixture.may_be_a_case("stranger"));
+    }
+
+    #[test]
+    fn a_name_that_is_a_case_in_scope_binds_no_open_value() {
+        let fixture = MistypedFixture::new(
+            "(defenum color crimson)
+(type k (fn (color) int))
+(defn k (c) (match c (crimson (+ 1 \"one\"))))",
+        );
+        assert!(!fixture.may_be_a_case("crimson"));
+    }
+
+    #[test]
+    fn a_binder_before_the_mistyped_part_of_its_pattern_keeps_its_type() {
+        let fixture = MistypedFixture::new(
+            "(defenum pair (both int int))
+(type k (fn (pair) int))
+(defn k (c) (match c ((both stranger \"two\") 1)))",
+        );
+        assert!(!fixture.may_be_a_case("stranger"));
+    }
+
+    #[test]
+    fn a_binder_in_a_function_whose_parameter_type_fails_may_be_a_case() {
+        let fixture =
+            MistypedFixture::new("(defn k () (fn ((c (vec int int))) (match c (stranger 1))))");
+        assert!(fixture.may_be_a_case("stranger"));
     }
 }

@@ -6,6 +6,7 @@ mod example_folder;
 mod example_layout;
 mod explanation_examples;
 mod fixture_glob;
+mod fixture_process;
 mod fixture_queue;
 mod formatting;
 mod headers;
@@ -34,11 +35,8 @@ mod stage_test_source;
 mod test_binary_probe;
 
 use std::fs;
-use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Output, Stdio};
-use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
+use std::process::{Command, Output};
 
 use knave::build::{BuildError, BuildProfile, EmittedFormatting, RustCompiler};
 use knave::check::ProgramChecker;
@@ -58,7 +56,7 @@ use knave::types::TypedProgram;
 use rustc_hash::FxHashMap;
 
 use built_program::BuiltProgram;
-use child_input::ChildInput;
+use fixture_process::FixtureProcess;
 use interpretation::Interpretation;
 
 pub use agreement::AgreementReport;
@@ -97,8 +95,6 @@ pub struct Fixture {
 
 impl Fixture {
     pub const FIXTURE_ROOT: &str = "tests/fixtures";
-    const RUN_DEADLINE: Duration = Duration::from_secs(10);
-    const EXIT_POLL_INTERVAL: Duration = Duration::from_millis(10);
 
     pub fn path_of(name: &str) -> PathBuf {
         Self::root().join(name)
@@ -402,72 +398,26 @@ impl Fixture {
     }
 
     fn run(&self, binary: &Path) -> Output {
-        let mut child = Command::new(binary)
+        let mut command = Command::new(binary);
+        command
             .args(self.arguments())
             .env_remove("RUST_BACKTRACE")
-            .current_dir(self.directory())
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("the compiled fixture runs");
-        let offer = Self::offer(ChildInput::taken_from(&mut child), self.standard_input());
-        let stdout = Self::collect(child.stdout.take().expect("the fixture's stdout is piped"));
-        let stderr = Self::collect(child.stderr.take().expect("the fixture's stderr is piped"));
-        let status = Self::await_exit(&mut child);
-        offer.join().expect("the standard input offer ends");
-        Output {
-            status,
-            stdout: stdout.join().expect("the fixture's stdout is collected"),
-            stderr: stderr.join().expect("the fixture's stderr is collected"),
-        }
-    }
-
-    fn collect(mut stream: impl Read + Send + 'static) -> JoinHandle<Vec<u8>> {
-        thread::spawn(move || {
-            let mut bytes = Vec::new();
-            stream
-                .read_to_end(&mut bytes)
-                .expect("the fixture's output is readable");
-            bytes
-        })
-    }
-
-    fn await_exit(child: &mut Child) -> ExitStatus {
-        let deadline = Instant::now() + Self::RUN_DEADLINE;
-        loop {
-            if let Some(status) = child
-                .try_wait()
-                .expect("the compiled fixture's status is readable")
-            {
-                return status;
-            }
-            if Instant::now() >= deadline {
-                Self::stop_past_deadline(child);
-            }
-            thread::sleep(Self::EXIT_POLL_INTERVAL);
-        }
-    }
-
-    fn stop_past_deadline(child: &mut Child) -> ! {
-        child.kill().expect("the compiled fixture stops");
-        panic!("the compiled fixture ran past its deadline");
+            .current_dir(self.directory());
+        FixtureProcess::started(&mut command).output_given(self.standard_input())
     }
 
     fn standard_input(&self) -> Vec<u8> {
         fs::read(self.path.with_extension("stdin")).unwrap_or_default()
     }
 
-    fn offer(input: ChildInput, bytes: Vec<u8>) -> JoinHandle<()> {
-        thread::spawn(move || input.offer(&bytes))
-    }
-
     fn expand(&mut self) -> Result<knave::expand::Program, Diagnostics> {
         let module_sources = ModuleSources::new(self.directory(), self.display_directory());
         let module_path = ModulePath::new(self.module_name());
         let expander = Expander::new(&mut self.sources, module_sources, &MacroInterpreter);
-        let prelude = self.prelude.take().into_iter();
-        let expander = prelude.fold(expander, Expander::with_prelude);
+        let expander = match self.prelude.take() {
+            Some(prelude) => expander.with_prelude(prelude),
+            None => expander,
+        };
         expander.expand(module_path, self.entry)
     }
 

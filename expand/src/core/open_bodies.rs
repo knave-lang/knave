@@ -43,7 +43,7 @@ impl OpenBodies {
     }
 
     pub fn close(&mut self, closer: char, symbol: std::ops::Range<TemplatePoint>) {
-        while let Some(region) = self.regions.pop() {
+        while let Some(region) = self.regions.pop_if(|_| true) {
             if region.closes_with(closer) {
                 self.end_if(
                     |region| matches!(region, TemplateRegion::LetLoop { .. }),

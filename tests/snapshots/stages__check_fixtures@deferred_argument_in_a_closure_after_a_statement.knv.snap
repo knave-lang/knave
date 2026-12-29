@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/deferred_argument_in_a_closure_after_a_statement.knv
+---
+error[L0521]: the result of `after-a-statement` borrows a temporary that does not live long enough
+  --> check/deferred_argument_in_a_closure_after_a_statement.knv:13:31
+   |
+13 |   (println (after-a-statement (as-str (announced "k")))))
+   |                               ^^^^^^^^^^^^^^^^^^^^^^^^ `after-a-statement` runs this argument inside a closure or a loop, which drops its temporary before the result is used
+   |
+   = help: bind the value with `let` before the call and pass its name, so it lives as long as the result; the value is then built once, before the call
+   = note: run `knave doc L0521` for an explanation

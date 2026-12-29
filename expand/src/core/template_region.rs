@@ -1,4 +1,5 @@
 use super::body_shape::BodyShape;
+use super::leading_block::LeadingBlock;
 use super::lexeme::Lexeme;
 use super::lexeme_trail::LexemeTrail;
 use super::match_arm::MatchArm;
@@ -19,6 +20,7 @@ pub(super) enum TemplateRegion {
         closer: char,
         start: TemplatePoint,
     },
+    Statement(LeadingBlock),
     ClosureParameters,
     ClosureHead(UnbracedBody),
     ClosureHeadThenMinus(UnbracedBody),
@@ -67,6 +69,7 @@ impl TemplateRegion {
         let advance = |body: UnbracedBody| body.before(lexeme, trail, end);
         match self {
             Self::Arm(arm) => Self::Arm(arm.before(lexeme, trail, end)),
+            Self::Statement(statement) => Self::Statement(statement.before(lexeme, trail, end)),
             Self::ClosureHead(body) => Self::closure_head_before(lexeme, advance(body), end),
             Self::ClosureHeadThenMinus(body) => Self::closure_minus_before(lexeme, body),
             Self::WhileCondition(body) => Self::while_condition_before(lexeme, advance(body)),

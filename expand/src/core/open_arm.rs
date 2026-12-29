@@ -19,7 +19,12 @@ impl<'r> OpenArm<'r> {
         self.regions
             .iter()
             .rev()
-            .find(|region| !matches!(region, TemplateRegion::Bracket { .. }))
+            .find(|region| {
+                !matches!(
+                    region,
+                    TemplateRegion::Bracket { .. } | TemplateRegion::Statement(_)
+                )
+            })
             .is_some_and(|region| matches!(region, TemplateRegion::Arm(MatchArm::Pattern(_))))
     }
 

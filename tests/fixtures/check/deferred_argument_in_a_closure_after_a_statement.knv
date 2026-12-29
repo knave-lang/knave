@@ -1,0 +1,13 @@
+(def after-a-statement
+  (rust "{{ let f = {{ if 1 > 5 {{ }} |_: u8| {0} }}; f(1) }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn main ()
+  (println (after-a-statement (as-str (announced "k")))))

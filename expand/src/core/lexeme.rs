@@ -29,6 +29,10 @@ impl Lexeme<'_> {
         Self::KEYWORDS_THAT_END_AN_OPERAND.contains(&word)
     }
 
+    pub fn is_a_name(self) -> bool {
+        matches!(self, Self::Word(_) | Self::Name) && self.ends_operand()
+    }
+
     pub fn starts_a_block_expression(self) -> bool {
         match self {
             Self::Symbol(symbol) => Self::BLOCK_EXPRESSION_STARTS.contains(symbol),

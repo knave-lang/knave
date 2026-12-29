@@ -1,0 +1,82 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def skip
+  (rust "&{0}[{1}.len() - {1}.len()..]"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def after-if
+  (rust "{{ let mut t = 0; for i in 0..2usize {{ let f = {{ if i > 5 {{ panic!(); }} |x: usize| x + {0}.len() }}; t += f(i); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def after-for
+  (rust "{{ let mut t = 0; for i in 0..2usize {{ let f = {{ for _ in 0..1 {{ }} |x: usize| x + {0}.len() }}; t += f(i); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def after-a-macro
+  (rust "{{ let mut t = 0; for i in 0..2usize {{ let f = {{ thread_local! {{ static A: u8 = 1; }} |x: usize| x + {0}.len() }}; t += f(i); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def after-an-item
+  (rust "Some(1usize).map_or(0, |a| {{ let f = {{ fn two() -> usize {{ 2 }} |x: usize| x + two() + {0}.len() }}; f(a) }})"
+    (fn ((ref str)) usize)))
+
+(def without-parameters
+  (rust "{{ let mut t = 0; for i in 0..2usize {{ let f = {{ match i {{ 0 => {{ }} _ => {{ }} }} || i + {0}.len() }}; t += f(); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def in-braces
+  (rust "{{ let mut t = 0; for i in 0..2usize {{ let f = {{ if i > 5 {{ panic!(); }} else {{ }} |x: usize| {{ x + {0}.len() }} }}; t += f(i); }} t }}"
+    (fn ((ref str)) usize)))
+
+(def after-an-operand
+  (rust "{{ let mut t = 0; for i in 0..2usize {{ let n = match i {{ 0 => 1, _ => 2 }} | {0}.len(); t += n; }} t }}"
+    (fn ((ref str)) usize)))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text)
+  (println text)
+  (str text))
+
+(defn after-if-twice ()
+  (println (after-if (skip "abc" (as-str (announced "k")))))
+  (println (after-if (longer (as-str (announced "k")) "l"))))
+
+(defn after-for-twice ()
+  (println (after-for (skip "abc" (as-str (announced "k")))))
+  (println (after-for (longer (as-str (announced "k")) "l"))))
+
+(defn after-a-macro-twice ()
+  (println (after-a-macro (skip "abc" (as-str (announced "k")))))
+  (println (after-a-macro (longer (as-str (announced "k")) "l"))))
+
+(defn after-an-item-twice ()
+  (println (after-an-item (skip "abc" (as-str (announced "k")))))
+  (println (after-an-item (longer (as-str (announced "k")) "l"))))
+
+(defn without-parameters-twice ()
+  (println (without-parameters (skip "abc" (as-str (announced "k")))))
+  (println (without-parameters (longer (as-str (announced "k")) "l"))))
+
+(defn in-braces-twice ()
+  (println (in-braces (skip "abc" (as-str (announced "k")))))
+  (println (in-braces (longer (as-str (announced "k")) "l"))))
+
+(defn after-an-operand-twice ()
+  (println (after-an-operand (skip "abc" (as-str (announced "k")))))
+  (println (after-an-operand (longer (as-str (announced "k")) "l"))))
+
+(defn main ()
+  (after-if-twice)
+  (after-for-twice)
+  (after-a-macro-twice)
+  (after-an-item-twice)
+  (without-parameters-twice)
+  (in-braces-twice)
+  (after-an-operand-twice))

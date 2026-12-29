@@ -1,8 +1,10 @@
 use super::bracket_pairs::BracketPairs;
+use super::leading_block::LeadingBlock;
 use super::lexeme::Lexeme;
 use super::lexeme_trail::LexemeTrail;
 use super::match_arm::MatchArm;
 use super::open_bodies::OpenBodies;
+use super::open_generics::OpenGenerics;
 use super::piece::Piece;
 use super::placeholder_body::PlaceholderBody;
 use super::template_lexer::TemplateLexer;
@@ -19,13 +21,17 @@ pub(super) struct PlaceholderScan<'t> {
 impl<'t> PlaceholderScan<'t> {
     const CLOSURE_BAR: char = '|';
     const GENERIC_OPENER: char = '<';
-    const GENERIC_CLOSER: char = '>';
-    const RESULT_ARROW_START: Lexeme<'static> = Lexeme::Symbol('-');
     const RAW_NAME_MARK: Lexeme<'static> = Lexeme::Symbol('#');
     const BLOCK_CLOSER: char = '}';
     const ARM_ARROW_START: char = '=';
     const ARM_ARROW_END: char = '>';
     const PATTERN_WORDS: [Lexeme<'static>; 2] = [Lexeme::Word("let"), Lexeme::Word("for")];
+    const STATEMENT_END: Lexeme<'static> = Lexeme::Symbol(';');
+    const PATTERN_MACROS: [Lexeme<'static>; 3] = [
+        Lexeme::Word("matches"),
+        Lexeme::Word("assert_matches"),
+        Lexeme::Word("debug_assert_matches"),
+    ];
     const EXPRESSION_ENDS: &'static str = ",;";
 
     pub fn of(pieces: &'t [Piece]) -> Vec<(usize, PlaceholderBody)> {
@@ -70,9 +76,10 @@ impl<'t> PlaceholderScan<'t> {
     }
 
     fn read(&mut self, lexeme: Lexeme<'t>, end: TemplatePoint) {
+        self.end_statement_before(lexeme);
         self.bodies.regions_mut().advance(lexeme, &self.trail, end);
-        if self.ends_generics(lexeme) {
-            self.bodies.regions_mut().pop();
+        if self.generics().are_ended_by(lexeme) {
+            self.bodies.regions_mut().pop_if(|_| true);
             self.trail.follow(Lexeme::Name);
         } else if self.is_raw_name(lexeme) {
             self.trail.follow(Lexeme::Name);
@@ -82,10 +89,18 @@ impl<'t> PlaceholderScan<'t> {
         }
     }
 
-    fn ends_generics(&self, lexeme: Lexeme<'t>) -> bool {
-        lexeme == Lexeme::Symbol(Self::GENERIC_CLOSER)
-            && self.is_in_generics()
-            && !self.trail.follows(Self::RESULT_ARROW_START)
+    fn end_statement_before(&mut self, lexeme: Lexeme<'t>) {
+        let statement = self.bodies.regions_mut().statement();
+        if let Some(statement) = statement
+            && statement.ends_before(lexeme, &self.trail)
+        {
+            *statement = LeadingBlock::STATEMENT_START;
+            self.trail.follow(Self::STATEMENT_END);
+        }
+    }
+
+    fn generics(&mut self) -> OpenGenerics<'_, 't> {
+        OpenGenerics::new(self.bodies.regions_mut(), &self.trail)
     }
 
     fn is_raw_name(&self, lexeme: Lexeme<'t>) -> bool {
@@ -105,6 +120,10 @@ impl<'t> PlaceholderScan<'t> {
         let regions = self.bodies.regions_mut();
         match word {
             "while" => regions.push(TemplateRegion::WhileCondition(UnbracedBody::new(end))),
+            "for"
+                if regions
+                    .statement()
+                    .is_some_and(|statement| statement.is_an_item()) => {}
             "for" => regions.push(TemplateRegion::ForPattern),
             "loop" => regions.push(TemplateRegion::LoopHead),
             "match" => regions.push(TemplateRegion::MatchHead),
@@ -121,7 +140,7 @@ impl<'t> PlaceholderScan<'t> {
         if symbol == Self::CLOSURE_BAR {
             self.read_bar(start, end);
         } else if symbol == Self::GENERIC_OPENER {
-            self.open_generics();
+            self.generics().open();
         } else if let Some(closer) = BracketPairs::closer_of(symbol) {
             self.open(closer, start, end);
         } else if BracketPairs::is_closer(symbol) {
@@ -144,6 +163,9 @@ impl<'t> PlaceholderScan<'t> {
         self.bodies.end_closures(end);
         self.end_guard(end);
         self.bodies.regions_mut().arm().read_comma();
+        if let Some(statement) = self.bodies.regions_mut().statement() {
+            *statement = LeadingBlock::STATEMENT_START;
+        }
     }
 
     fn end_pattern(&mut self, end: TemplatePoint) {
@@ -161,25 +183,6 @@ impl<'t> PlaceholderScan<'t> {
             },
             end,
         );
-    }
-
-    fn open_generics(&mut self) {
-        self.bodies
-            .regions_mut()
-            .pop_if(|region| region == TemplateRegion::ForPattern);
-        if self.trail.expects_generics() || self.is_in_generics() {
-            self.bodies.regions_mut().push(TemplateRegion::Bracket {
-                closer: Self::GENERIC_CLOSER,
-            });
-        }
-    }
-
-    fn is_in_generics(&self) -> bool {
-        self.bodies
-            .regions()
-            .innermost_first()
-            .next()
-            .is_some_and(|region| region.closes_with(Self::GENERIC_CLOSER))
     }
 
     fn read_bar(&mut self, start: TemplatePoint, end: TemplatePoint) {
@@ -211,38 +214,47 @@ impl<'t> PlaceholderScan<'t> {
     }
 
     fn open(&mut self, closer: char, start: TemplatePoint, end: TemplatePoint) {
-        if closer == Self::BLOCK_CLOSER {
+        let called_macro = self.trail.called_macro();
+        if closer == Self::BLOCK_CLOSER && called_macro.is_none() {
             self.open_block(start, end);
         } else {
             let bracket = TemplateRegion::Bracket { closer };
             self.bodies.regions_mut().push(bracket);
         }
-        if self.trail.calls_a_pattern_macro() {
+        if called_macro.is_some_and(|name| Self::PATTERN_MACROS.contains(&name)) {
             let subject = TemplateRegion::Arm(MatchArm::Subject);
             self.bodies.regions_mut().push(subject);
         }
     }
 
     fn open_block(&mut self, block: TemplatePoint, start: TemplatePoint) {
-        let closer = Self::BLOCK_CLOSER;
         let ended_head = self.end_head(block);
+        let region = self.block_after(ended_head, start);
         let regions = self.bodies.regions_mut();
+        if let Some(TemplateRegion::WhileLetValue { start }) = ended_head {
+            regions.push(TemplateRegion::LetLoop { start });
+        }
+        regions.push(region);
+        regions.push(match ended_head {
+            Some(TemplateRegion::MatchHead) => TemplateRegion::Arm(MatchArm::START),
+            _ => TemplateRegion::Statement(LeadingBlock::STATEMENT_START),
+        });
+    }
+
+    fn block_after(
+        &self,
+        ended_head: Option<TemplateRegion>,
+        start: TemplatePoint,
+    ) -> TemplateRegion {
+        let closer = Self::BLOCK_CLOSER;
         match ended_head {
-            Some(TemplateRegion::MatchHead) => {
-                regions.push(TemplateRegion::Bracket { closer });
-                regions.push(TemplateRegion::Arm(MatchArm::START));
-            }
             None if self.trail.starts_an_async_block() => {
-                regions.push(TemplateRegion::AsyncBlock { closer, start });
+                TemplateRegion::AsyncBlock { closer, start }
             }
-            None | Some(TemplateRegion::BranchHead) => {
-                regions.push(TemplateRegion::Bracket { closer });
+            None | Some(TemplateRegion::BranchHead | TemplateRegion::MatchHead) => {
+                TemplateRegion::Bracket { closer }
             }
-            Some(TemplateRegion::WhileLetValue { start: condition }) => {
-                regions.push(TemplateRegion::LetLoop { start: condition });
-                regions.push(TemplateRegion::DeferredBlock { closer, start });
-            }
-            Some(_) => regions.push(TemplateRegion::DeferredBlock { closer, start }),
+            Some(_) => TemplateRegion::DeferredBlock { closer, start },
         }
     }
 

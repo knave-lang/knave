@@ -12,7 +12,6 @@ impl<'t> LexemeTrail<'t> {
     const POINTER_MARKS: &'static str = "*&";
     const NAME_MARKS: &'static str = ":'";
     const MACRO_MARK: Lexeme<'static> = Lexeme::Symbol('!');
-    const PATTERN_MACROS: [&'static str; 3] = ["matches", "assert_matches", "debug_assert_matches"];
     const WORDS_BEFORE_AN_ASYNC_BLOCK: [&'static str; 2] = ["async", "move"];
     const LABEL_MARK: Lexeme<'static> = Lexeme::Symbol('\'');
     const JUMPS: [Lexeme<'static>; 2] = [Lexeme::Word("break"), Lexeme::Word("continue")];
@@ -56,9 +55,9 @@ impl<'t> LexemeTrail<'t> {
         self.previous == Some(lexeme)
     }
 
-    pub fn calls_a_pattern_macro(&self) -> bool {
-        self.follows(Self::MACRO_MARK)
-            && matches!(self.before_previous, Some(Lexeme::Word(word)) if Self::PATTERN_MACROS.contains(&word))
+    pub fn called_macro(&self) -> Option<Lexeme<'t>> {
+        self.before_previous
+            .filter(|name| self.follows(Self::MACRO_MARK) && name.is_a_name())
     }
 
     pub fn starts_an_async_block(&self) -> bool {

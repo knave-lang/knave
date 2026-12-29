@@ -1,3 +1,4 @@
+use super::leading_block::LeadingBlock;
 use super::lexeme::Lexeme;
 use super::lexeme_trail::LexemeTrail;
 use super::open_arm::OpenArm;
@@ -12,10 +13,6 @@ pub(super) struct OpenRegions {
 impl OpenRegions {
     pub fn push(&mut self, region: TemplateRegion) {
         self.regions.push(region);
-    }
-
-    pub fn pop(&mut self) -> Option<TemplateRegion> {
-        self.regions.pop()
     }
 
     pub fn pop_if(
@@ -39,6 +36,13 @@ impl OpenRegions {
 
     pub fn innermost_first(&self) -> impl Iterator<Item = TemplateRegion> {
         self.regions.iter().rev().copied()
+    }
+
+    pub fn statement(&mut self) -> Option<&mut LeadingBlock> {
+        match self.regions.last_mut()? {
+            TemplateRegion::Statement(statement) => Some(statement),
+            _ => None,
+        }
     }
 
     pub fn arm(&mut self) -> OpenArm<'_> {

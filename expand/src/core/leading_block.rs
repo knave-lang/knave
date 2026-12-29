@@ -1,67 +1,60 @@
 use super::lexeme::Lexeme;
 use super::lexeme_trail::LexemeTrail;
+use super::statement_start::StatementStart;
 use super::template_point::TemplatePoint;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum LeadingBlock {
     ArmStart,
-    StatementStart,
-    MacroPath,
-    MacroMark,
-    Absent,
-    Open,
+    Statement(StatementStart),
     FollowedByADot(TemplatePoint),
     ContinuedAt(TemplatePoint),
 }
 
 impl LeadingBlock {
+    pub const STATEMENT_START: Self = Self::Statement(StatementStart::Fresh);
+    const ABSENT: Self = Self::Statement(StatementStart::Other);
     const BLOCK_END: Lexeme<'static> = Lexeme::Symbol('}');
     const DOT: Lexeme<'static> = Lexeme::Symbol('.');
     const TRY: Lexeme<'static> = Lexeme::Symbol('?');
     const ELSE: Lexeme<'static> = Lexeme::Word("else");
-    const MACRO_MARK: Lexeme<'static> = Lexeme::Symbol('!');
-    const BLOCK_START: Lexeme<'static> = Lexeme::Symbol('{');
-    const PATH_MARKS: [Lexeme<'static>; 2] = [Lexeme::Symbol(':'), Lexeme::Symbol('#')];
+    const CONTINUATIONS: [Lexeme<'static>; 3] = [Self::DOT, Self::TRY, Self::ELSE];
 
     pub fn before(self, lexeme: Lexeme<'_>, trail: &LexemeTrail<'_>, end: TemplatePoint) -> Self {
         match self {
-            Self::ArmStart | Self::StatementStart if lexeme.starts_a_block_expression() => {
-                Self::Open
+            Self::ArmStart if lexeme.starts_a_block_expression() => {
+                Self::STATEMENT_START.before(lexeme, trail, end)
             }
-            Self::StatementStart | Self::MacroPath | Self::MacroMark => {
-                self.in_a_macro_call(lexeme)
+            Self::Statement(_) if self.has_ended_a_block(trail) => {
+                self.after_the_block(lexeme, end)
             }
-            Self::Open if trail.follows(Self::BLOCK_END) => Self::after_the_block(lexeme, end),
+            Self::Statement(start) => Self::Statement(start.before(lexeme, trail)),
             Self::FollowedByADot(dot) if lexeme == Self::DOT => Self::ContinuedAt(dot),
-            Self::ArmStart | Self::FollowedByADot(_) => Self::Absent,
-            Self::Absent | Self::Open | Self::ContinuedAt(_) => self,
+            Self::ArmStart | Self::FollowedByADot(_) => Self::ABSENT,
+            Self::ContinuedAt(_) => self,
         }
     }
 
-    fn in_a_macro_call(self, lexeme: Lexeme<'_>) -> Self {
-        match self {
-            Self::MacroPath if lexeme == Self::MACRO_MARK => Self::MacroMark,
-            Self::MacroMark if lexeme == Self::BLOCK_START => Self::Open,
-            Self::MacroMark => Self::Absent,
-            _ => Self::along_a_macro_path(lexeme),
-        }
-    }
-
-    fn along_a_macro_path(lexeme: Lexeme<'_>) -> Self {
+    fn after_the_block(self, lexeme: Lexeme<'_>, end: TemplatePoint) -> Self {
         match lexeme {
-            Lexeme::Word(_) if lexeme.ends_operand() => Self::MacroPath,
-            _ if Self::PATH_MARKS.contains(&lexeme) => Self::MacroPath,
-            _ => Self::Absent,
-        }
-    }
-
-    fn after_the_block(lexeme: Lexeme<'_>, end: TemplatePoint) -> Self {
-        match lexeme {
-            Self::ELSE => Self::Open,
+            Self::ELSE => self,
             Self::DOT => Self::FollowedByADot(end),
-            Self::TRY => Self::Absent,
+            Self::TRY => Self::ABSENT,
             _ => Self::ContinuedAt(end),
         }
+    }
+
+    fn has_ended_a_block(self, trail: &LexemeTrail<'_>) -> bool {
+        matches!(self, Self::Statement(start) if start.has_a_block())
+            && trail.follows(Self::BLOCK_END)
+    }
+
+    pub fn ends_before(self, lexeme: Lexeme<'_>, trail: &LexemeTrail<'_>) -> bool {
+        self.has_ended_a_block(trail) && !Self::CONTINUATIONS.contains(&lexeme)
+    }
+
+    pub fn is_an_item(self) -> bool {
+        self == Self::Statement(StatementStart::Item)
     }
 
     pub fn is_continued_before(self, end: TemplatePoint) -> bool {
@@ -70,7 +63,7 @@ impl LeadingBlock {
 
     pub fn is_whole_before(self, end: TemplatePoint) -> bool {
         match self {
-            Self::Open => true,
+            Self::Statement(start) => start.has_a_block(),
             Self::ContinuedAt(continuation) => continuation > end,
             _ => false,
         }

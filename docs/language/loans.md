@@ -168,7 +168,9 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A guard that holds a `let` cannot stand in a block, so an argument in it gets no `owner`, and rustc refuses a template there whose result borrows a lent temporary.
 
-  A closure starts at a `|` that does not follow a whole operand, such as after `&mut`, `move`, `break` or `break 'found`, and its parameters end at the first `|` outside the brackets that they open, as in `|(Ok(x) | Err(x))|`.
+  A closure starts at a `|` that does not follow a whole operand, such as after `&mut`, `move`, `break`, `break 'found` or a statement, and its parameters end at the first `|` outside the brackets that they open, as in `|(Ok(x) | Err(x))|`.
+
+  A block that ends a statement is no operand, as the block of `if a {{ }} |x| x + {0}.len()`, of a nested `fn`, or of a macro called in braces at the start of a statement. A block inside a longer expression ends an operand, so the `|` in `let y = match i {{ 0 => 1, _ => 2 }} | {0}.len();` joins two operands.
 
   The body of a closure goes on after a leading block, as in `|i| {{ i }} + {0}.len()`, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
 

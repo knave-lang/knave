@@ -2,6 +2,7 @@ use std::fmt;
 
 use super::footprint_measure::FootprintMeasure;
 use super::footprint_row::FootprintRow;
+use crate::known_problems::KnownProblem;
 
 pub struct KnownMiss {
     measure: FootprintMeasure,
@@ -28,8 +29,12 @@ impl KnownMiss {
     pub const fn new(measure: FootprintMeasure, met_by: &'static str) -> Self {
         Self { measure, met_by }
     }
+}
 
-    pub fn covers(&self, row: &FootprintRow) -> bool {
+impl KnownProblem for KnownMiss {
+    type Problem = FootprintRow;
+
+    fn covers(&self, row: &FootprintRow) -> bool {
         row.is_of(&self.measure)
     }
 }

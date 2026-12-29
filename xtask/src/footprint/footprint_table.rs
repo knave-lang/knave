@@ -1,8 +1,8 @@
 use super::footprint_row::FootprintRow;
+use super::footprint_verdict::FootprintVerdict;
 use super::known_miss::KnownMiss;
 use crate::bench::MarkdownTable;
 use crate::failure::TaskFailure;
-use crate::listed_problem::ListedProblem;
 
 pub struct FootprintTable {
     rows: Vec<FootprintRow>,
@@ -37,42 +37,7 @@ impl FootprintTable {
     }
 
     pub fn check(&self, known: &[KnownMiss]) -> Result<String, TaskFailure> {
-        let problems: Vec<String> = [self.new_misses(known), self.met_entries(known)]
-            .into_iter()
-            .flatten()
-            .collect();
-        match problems.is_empty() {
-            true => Ok(format!(
-                "Every target is met except the {} known misses.\n",
-                known.len()
-            )),
-            false => Err(TaskFailure::new(problems.join("\n\n"))),
-        }
-    }
-
-    fn new_misses(&self, known: &[KnownMiss]) -> Option<String> {
-        let unknown = self
-            .misses()
-            .filter(|row| !known.iter().any(|known| known.covers(row)));
-        ListedProblem::of(
-            "These footprints exceed their targets, and `KnownMiss::ALL` does not list them. \
-             Only the project owner approves a new entry:",
-            unknown,
-        )
-    }
-
-    fn met_entries(&self, known: &[KnownMiss]) -> Option<String> {
-        let met = known
-            .iter()
-            .filter(|known| !self.misses().any(|row| known.covers(row)));
-        ListedProblem::of(
-            "These footprints meet their targets. Remove their entries from `KnownMiss::ALL`:",
-            met,
-        )
-    }
-
-    fn misses(&self) -> impl Iterator<Item = &FootprintRow> {
-        self.rows.iter().filter(|row| !row.meets_target())
+        FootprintVerdict::new(&self.rows, known).check()
     }
 }
 

@@ -3,6 +3,7 @@ use std::fmt;
 use super::scaled_program::ScaledProgram;
 use super::subject_growth::SubjectGrowth;
 use crate::bench::GatedCounters;
+use crate::known_problems::KnownProblem;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KnownSlowdown {
@@ -37,8 +38,12 @@ impl KnownSlowdown {
             fixed_by,
         }
     }
+}
 
-    pub fn covers(&self, slowdown: &SubjectGrowth) -> bool {
+impl KnownProblem for KnownSlowdown {
+    type Problem = SubjectGrowth;
+
+    fn covers(&self, slowdown: &SubjectGrowth) -> bool {
         slowdown.is_of(self.program, self.subject)
     }
 }

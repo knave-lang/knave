@@ -8,6 +8,7 @@ mod footprint_measure;
 mod footprint_meter;
 mod footprint_row;
 mod footprint_table;
+mod footprint_verdict;
 mod front_end;
 mod front_ends;
 mod known_miss;

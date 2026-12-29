@@ -1,4 +1,4 @@
-use super::identifier::Identifier;
+use crate::emit::identifier::Identifier;
 
 pub struct RuntimeFunction;
 

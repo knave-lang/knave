@@ -1,6 +1,5 @@
 use super::emitted_code::EmittedCode;
-use super::runtime::RuntimeModule;
-use super::runtime_part::RuntimePart;
+use super::runtime::{PartNames, RuntimeSource};
 use super::runtime_signature::RuntimeSignature;
 use super::written_callee::WrittenCallee;
 
@@ -28,7 +27,7 @@ impl<'t> RuntimeCallee<'t> {
         let (item, function) = path
             .split_once(Self::PATH_SEPARATOR)
             .unwrap_or((path, path));
-        let source = RuntimeModule::fixed_source(RuntimePart::named(item)?)?;
+        let source = RuntimeSource::of(PartNames::part_of(item)?)?;
         RuntimeSignature::of(function, source)
     }
 }

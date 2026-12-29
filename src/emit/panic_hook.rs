@@ -1,5 +1,5 @@
 use super::indented_source::IndentedSource;
-use super::runtime_source::RuntimeSource;
+use super::runtime::RuntimeSource;
 
 pub struct PanicHook;
 

@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use super::identifier::Identifier;
+use super::runtime::PartNames;
 use super::runtime_part::RuntimePart;
 
 pub struct EmittedCode<'a> {
@@ -18,7 +19,7 @@ impl<'a> EmittedCode<'a> {
     pub fn named_parts(&self) -> BTreeSet<RuntimePart> {
         self.text
             .match_indices(Self::RUNTIME_PATH)
-            .filter_map(|(start, path)| RuntimePart::named(self.identifier_at(start + path.len())))
+            .filter_map(|(start, path)| PartNames::part_of(self.identifier_at(start + path.len())))
             .collect()
     }
 

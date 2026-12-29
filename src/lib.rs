@@ -5,6 +5,7 @@ pub mod counters;
 pub mod emit;
 pub mod lint;
 pub mod ownership;
+pub mod run;
 pub mod types;
 
 pub use knave_expand::{

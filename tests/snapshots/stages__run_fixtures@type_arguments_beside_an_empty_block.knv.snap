@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_beside_an_empty_block.knv
+---
+1
+1
+2

@@ -94,8 +94,7 @@ where
         context: &mut C,
         hint: Option<Expectation>,
     ) -> Result<TypedExpr, Diagnostic> {
-        let expected = hint.map(|hint| hint.expected);
-        let site = context.variant_site(self.binding, expected);
+        let site = context.variant_site(self.binding, hint.as_ref());
         if self.arguments.len() != site.info.arity {
             return Err(TypeProblems::wrong_argument_count(
                 site.info.arity,
@@ -105,8 +104,10 @@ where
         }
         self.refuse_keyword_on_value_payload(context, &site)?;
         let mut typed = Vec::new();
-        for (argument, expected) in self.arguments.iter().zip(&site.payload) {
-            typed.push(context.type_child_against(argument, Expectation::plain(expected))?);
+        for (position, (argument, expected)) in self.arguments.iter().zip(&site.payload).enumerate()
+        {
+            let expectation = Expectation::plain(expected).with_extent(site.written.at(position));
+            typed.push(context.type_child_against(argument, expectation)?);
         }
         if context.is_result_ok(site.info)
             && let Some(value) = Self::ok_of_try(&typed)
@@ -141,6 +142,7 @@ mod tests {
     use crate::types::ty::{GenericId, Type, TypeVar};
     use crate::types::typed::{TryErrorConversion, TypedExpr, TypedExprKind};
     use crate::types::variant_site::VariantSite;
+    use crate::types::written_parameters::WrittenParts;
 
     struct VariantFixture {
         result_ok: bool,
@@ -311,8 +313,8 @@ mod tests {
     }
 
     impl VariantSites for VariantFixture {
-        fn variant_site(&mut self, _binding: BindingId, expected: Option<&Type>) -> VariantSite {
-            self.site_expected = Some(expected.cloned());
+        fn variant_site(&mut self, _binding: BindingId, hint: Option<&Expectation>) -> VariantSite {
+            self.site_expected = Some(hint.map(|hint| hint.expected.clone()));
             VariantSite {
                 info: VariantInfo {
                     owner: Self::OWNER,
@@ -321,6 +323,7 @@ mod tests {
                 },
                 type_arguments: vec![Self::type_argument()],
                 payload: vec![self.payload.clone()],
+                written: WrittenParts::with_fresh_arguments(&[]),
             }
         }
 

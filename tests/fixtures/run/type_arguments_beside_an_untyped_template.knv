@@ -1,0 +1,44 @@
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(def zero
+  (rust "Default::default()"
+    (where (a) (fn () a))))
+
+(def blank
+  (rust "Default::default()" (fn () float)))
+
+(def nothing (rust "Default::default()" float))
+
+(type apply
+  (where (a) (fn ((fn (a) a) a) a)))
+
+(defn apply (f x) (f x))
+
+(type keep (where (a) (fn (a) a)))
+
+(defn keep (x) x)
+
+(defn main ()
+  (println (+ 1.5
+              (same (unwrap-or none (zero)) (port))))
+  (println (+ 1 (same (port) (len "abc"))))
+  (println (same (port)
+                 (+ 1 (if (< 1 2) 3000000000 3))))
+  (println (+ 1.5 (apply keep (port))))
+  (println (+ 1.5 (same (zero) (port))))
+  (println (+ 1.5 (same (port) (blank))))
+  (println (+ 1.5 (same (port) nothing)))
+  (println (+ 1.5
+              (same (port) (rust "Default::default()" float))))
+  (println (+ 1.5 (if (< 1 2) (port) (blank))))
+  (let (n (port))
+    (println (+ 1.5 (same n (blank)))))
+  (let (n (port))
+    (println (+ 1.5 (same (- (port)) n)))))

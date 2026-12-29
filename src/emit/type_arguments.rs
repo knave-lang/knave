@@ -1,4 +1,5 @@
 use super::fragment::Code;
+use super::function_types::FunctionTypes;
 use super::template::type_names::TypeNames;
 use crate::types::Type;
 
@@ -35,6 +36,18 @@ impl<'p> TypeArguments<'p> {
 
     pub fn rust_type(&self, parameter: &str) -> Option<Code> {
         self.argument(parameter)
+            .map(|argument| argument.rust.clone())
+    }
+
+    pub(super) fn nameable_type(
+        &self,
+        parameter: &str,
+        function_types: FunctionTypes,
+    ) -> Option<Code> {
+        (self.argument(parameter))
+            .filter(|argument| {
+                function_types == FunctionTypes::Spelled || !argument.ty.holds_function()
+            })
             .map(|argument| argument.rust.clone())
     }
 

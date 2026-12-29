@@ -35,6 +35,7 @@ mod keyword;
 mod lambda_origin;
 mod lexeme;
 mod lint_facts;
+mod listed_arguments;
 mod literal;
 mod macro_arguments;
 #[cfg(test)]
@@ -77,6 +78,7 @@ mod rust_drop;
 mod rust_template;
 mod saved_bindings;
 mod saved_value;
+mod shared_borrow;
 mod structural;
 mod template;
 mod template_braces;
@@ -95,6 +97,7 @@ mod text_view;
 mod tuple_template;
 mod types;
 mod unnamed_part_path;
+mod where_binders;
 mod wide_integer;
 mod writing_module;
 mod written_types;
@@ -184,6 +187,7 @@ pub use rust_drop::RustDrop;
 pub use rust_template::RustTemplate;
 pub use saved_bindings::{BindingTables, SavedBindings};
 pub use saved_value::SavedValue;
+pub use shared_borrow::SharedBorrow;
 pub use structural::{
     StructuralClause, StructuralKey, StructuralPiece, StructuralTemplate, StructuralValues,
     UnfilledPlaceholder,
@@ -200,6 +204,7 @@ pub use text_view::TextView;
 pub use tuple_template::TupleTemplate;
 pub use types::{ClosureKind, TypeBinder, TypeBound, TypeExpr, TypeExprKind};
 pub use unnamed_part_path::UnnamedPartPath;
+pub use where_binders::WhereBinders;
 pub use wide_integer::WideInteger;
 pub use writing_module::WritingModule;
 pub use written_types::WrittenTypes;

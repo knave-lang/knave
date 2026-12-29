@@ -1,0 +1,243 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(type fill
+  (where ((a number)) (fn () (cell a))))
+
+(defn fill ()
+  (new cell (held (port)) (weight 1)))
+
+(type xfill
+  (where ((a number)) (fn () (vec a))))
+
+(defn xfill () (vec (port)))
+
+(type held-of
+  (fn ((ref (cell float))) float))
+
+(defn held-of (c) (:held c))
+
+(type takev
+  (fn ((ref (vec float))) int))
+
+(defn takev (v) (len v))
+
+(def absolute
+  (rust "{0}.abs()"
+    (where ((a number)) (fn (a) a))))
+
+(type empty (where (a) (fn () (vec a))))
+
+(defn empty () (vec))
+
+(type len2
+  (where (a) (fn ((ref (vec a))) int)))
+
+(defn len2 (xs) (len xs))
+
+(deftrait sized
+  (size-it (fn ((ref self)) int)))
+
+(impl sized float (size-it (x) 1))
+
+(impl sized int (size-it (x) 1))
+
+(def plain
+  (rust "{0} * {1}" (fn (float float) float)))
+
+(def dup
+  (rust "{0} * {0}" (fn (float) float)))
+
+(def rev
+  (rust "{1} - {0}" (fn (float float) float)))
+
+(def vec-of
+  (rust "vec![{0}]"
+    (fn (float) (vec float))))
+
+(type mf
+  (where ((a number)) (fn () (fn () a))))
+
+(defn mf () (fn () 3))
+
+(type mt
+  (where ((a number))
+    (fn (int) (fn (int) a))))
+
+(defn mt (x) (fn (y) 3))
+
+(type usef (fn ((fn () float)) float))
+
+(defn usef (f) (f))
+
+(defstruct (duo a b)
+  :one a
+  :two b)
+
+(defn borrowed-list-of-functions ()
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (len2 (ref v)))))
+
+(defn stored-after-a-read ()
+  (let (n (port)
+        s (+ n 1.5))
+    (set! n 2.5)
+    (println (- s)))
+  (let (n (port)
+        m 2.5
+        s (+ n n))
+    (set! n m)
+    (println (- s)))
+  (let (n (port)
+        s (* n 2)
+        v (vec n 2.5))
+    (println (len v))
+    (println (- s)))
+  (let (c (fill)
+        s (+ (:held c) (:held c)))
+    (set! (:held c) 2.5)
+    (println (- s))))
+
+(defn stored-from-its-own-read ()
+  (let (n (port))
+    (set! n (if (< (- n) 1) 2.5 1.5))
+    (println (take n)))
+  (let (n (port))
+    (set! n (same (- n) 2.5))
+    (println (take n)))
+  (let (n (port))
+    (set! n (unwrap-or (some (- n)) 2.5))
+    (println (take n)))
+  (let (n (port)
+        m 1.5)
+    (set! n (same (- n) m))
+    (println (take n)))
+  (let (n (port))
+    (set! n (do (println (- n)) 2.5))
+    (println (take n)))
+  (let (n (port))
+    (set! n (if (= (size-it n) 1) 2.5 1.5))
+    (println (take n)))
+  (let (c (fill))
+    (set! (:held c)
+          (same (- (:held c)) 2.5))
+    (println (held-of c)))
+  (let (xs (xfill))
+    (set! (at xs 0)
+          (same (- (at xs 0)) 2.5))
+    (println (takev xs)))
+  (let (xs (xfill))
+    (push! xs (same (- (at xs 0)) 2.5))
+    (println (takev xs))))
+
+(defn read-through-a-template ()
+  (let (n (port)
+        s (plain n 1.5))
+    (println (- s))
+    (println (take n)))
+  (let (n (port))
+    (println (- (plain n 1.5)))
+    (println (take n)))
+  (let (n (port)
+        s (dup n))
+    (println (- s))
+    (println (take n)))
+  (let (n (port)
+        s (rev n 1.5))
+    (println (- s))
+    (println (take n)))
+  (let (n (port)
+        v (vec-of n))
+    (println (- (at v 0)))))
+
+(defn stored-through-a-pair ()
+  (let (m (port)
+        n (port))
+    (set! m (first (pair n 1)))
+    (println (- m))
+    (println (take n))
+    (println (take m)))
+  (let (n (port)
+        m (port))
+    (println (same m (first (pair n 1))))
+    (println (- m))
+    (println (take n)))
+  (let (m (port)
+        n (port))
+    (set! m (second (pair (take 1.5) n)))
+    (println (- m))
+    (println (take n))
+    (println (take m)))
+  (let (m (port)
+        n (port)
+        p (pair n (take 1.5)))
+    (set! m (first p))
+    (println (- m))
+    (println (take n))
+    (println (take m)))
+  (let (m (port)
+        c (fill))
+    (set! m (first (pair (:held c) 1)))
+    (println (- m))
+    (println (held-of c))
+    (println (take m)))
+  (let (m (port)
+        n (port))
+    (set! m (first (pair n 1)))
+    (println (absolute m))
+    (println (take n))
+    (println (take m)))
+  (let (m (port)
+        n (port))
+    (set! m (:one (->duo :one n :two 1)))
+    (println (- m))
+    (println (take n))
+    (println (take m)))
+  (let (n (port))
+    (println (take (first (pair n 3))))))
+
+(defn read-from-a-returned-function ()
+  (let (f (mf))
+    (println (- (f)))
+    (println (take (f))))
+  (let (f (mf))
+    (println (absolute (f)))
+    (println (take (f))))
+  (let (f (mf)
+        s (+ (f) (f)))
+    (println (- s))
+    (println (take (f))))
+  (let (f (mf)
+        s (f))
+    (println (- s))
+    (println (take s)))
+  (let (f (mf))
+    (println (- (f)))
+    (println (usef f)))
+  (let (f (mt 1))
+    (println (- (f 1)))
+    (println (take (f 2)))))
+
+(defn main ()
+  (borrowed-list-of-functions)
+  (stored-after-a-read)
+  (stored-from-its-own-read)
+  (read-through-a-template)
+  (stored-through-a-pair)
+  (read-from-a-returned-function))

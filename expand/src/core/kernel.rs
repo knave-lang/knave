@@ -185,7 +185,7 @@ impl KernelForm {
         KernelFormRow {
             form: KernelForm::Expression(ExpressionForm::Leaf(LeafForm::Rust)),
             name: "rust",
-            shape: "(rust \"template\" type (target \"template\") ...)",
+            shape: "(rust \"template\" type (lent view \"template\")? (target \"template\") ...)",
         },
         KernelFormRow {
             form: KernelForm::Definition(DefinitionForm::RustTrait),

@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_of_an_open_local.knv
+---
+-80
+80
+80
+-80
+-160
+80
+-80
+80
+-80
+80
+-80
+80
+-80
+81
+80
+2.5
+-80
+-80
+80
+81.5
+81.580
+81.5
+2
+81.51
+2
+160
+80
+false
+80
+81
+80
+80
+-80
+80
+eighty

@@ -3,7 +3,7 @@ use std::rc::Rc;
 use super::callee_definitions::{CalleeDefinition, CalleeDefinitions};
 use super::plan::EmitPlan;
 use crate::core::{BindingId, RustTemplate};
-use crate::types::{ClauseChoice, Type, TypedExpr, TypedProgram};
+use crate::types::{ClauseChoice, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 #[derive(Clone, Copy)]
 pub(super) struct CalledTemplates<'p> {
@@ -27,6 +27,10 @@ impl<'p> CalledTemplates<'p> {
     ) -> Option<Rc<RustTemplate>> {
         let definition = CalleeDefinitions::new(self.plan).of_definition(binding);
         self.with_chosen_clause(definition, instantiated)
+    }
+
+    pub(super) fn is_inline_with_clauses(callee: &TypedExpr) -> bool {
+        matches!(&callee.kind, TypedExprKind::Leaf(TypedLeaf::Rust(template)) if !template.clauses.is_empty())
     }
 
     fn with_chosen_clause(

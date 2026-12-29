@@ -1,18 +1,16 @@
 use super::arm_exits::ArmExits;
+use super::binding_points::BindingPoints;
 use super::body_record::BodyRecord;
 use super::control_flow_graph::ControlFlowGraph;
 use super::finished_body::FinishedBody;
-use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_table::LoanTable;
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::losses::Losses;
 use super::point_id::PointId;
+use super::possible_mut_loans::PossibleMutLoans;
 use super::value_regions::ValueRegions;
-use crate::core::BindingId;
-use crate::source::Span;
-use crate::types::TypedBinder;
 
 #[derive(Default)]
 pub struct BodyBuilder<'w> {
@@ -29,19 +27,8 @@ impl<'w> BodyBuilder<'w> {
         self.graph.join(before)
     }
 
-    pub fn read(&mut self, at: PointId, binding: BindingId, span: Span) -> PointId {
-        let point = self.graph.join(&[at]);
-        self.graph.using(point, binding, span);
-        point
-    }
-
-    pub fn define(&mut self, point: PointId, binder: &TypedBinder, held: &Holdings) {
-        self.graph.define(point, binder.binding);
-        self.regions.flow_into(binder.binding, held);
-        let lost = held.lost();
-        if !lost.is_empty() {
-            (self.losses.defined.entry(binder.binding).or_default()).extend(lost);
-        }
+    pub fn bindings(&mut self) -> BindingPoints<'_, 'w> {
+        BindingPoints::new(&mut self.graph, &mut self.regions, &mut self.losses)
     }
 
     pub fn lender(&mut self, point: PointId) -> Lender<'_> {
@@ -49,7 +36,11 @@ impl<'w> BodyBuilder<'w> {
     }
 
     pub fn loops(&mut self) -> LoopScope<'_, 'w> {
-        LoopScope::new(&mut self.graph, &mut self.loops, &self.loans)
+        LoopScope::new(&mut self.graph, &mut self.loops)
+    }
+
+    pub fn possible_mut_loans(&self) -> PossibleMutLoans<'_, 'w> {
+        PossibleMutLoans::new(self.loans.roots_lent_as_mut(), &self.loops)
     }
 
     pub fn losses(&mut self) -> &mut Losses<'w> {

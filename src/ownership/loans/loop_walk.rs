@@ -72,7 +72,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let passed = values.pass(evaluated.arguments, builder, point);
         for (parameter, passed) in parameters.iter().zip(passed) {
             let held = outlived.kept_as(&parameter.ty, passed.all());
-            builder.define(point, parameter, &held);
+            builder.bindings().define(point, parameter, &held);
         }
         point
     }

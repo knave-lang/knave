@@ -125,7 +125,7 @@ impl<'w> BodyWalk<'w> {
     fn value(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         match &expr.kind {
             TypedExprKind::Leaf(TypedLeaf::Local(binding)) => {
-                let point = self.builder.read(at, *binding, expr.span);
+                let point = self.builder.bindings().read(at, *binding, expr.span);
                 Walked::holding(point, HeldValue::of(*binding).into())
             }
             TypedExprKind::Fn(lambda) => {
@@ -238,7 +238,8 @@ impl<'w> LambdaBodies<'w> for BodyWalk<'w> {
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         let walked = self.unread(expr, at);
-        let copied = ValuePlaces::new(self.rules).copied_by(expr, &self.builder.loops());
+        let copied =
+            ValuePlaces::new(self.rules).copied_by(expr, &self.builder.possible_mut_loans());
         if let Some(place) = copied {
             self.builder.lender(walked.end).copy(place, expr.span);
         }
@@ -265,7 +266,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
                     let read = self.expr(value, walked.end);
                     let bound = self.moved_after(read, value);
                     let held = BoundLocal::new(binder, value).holding(bound.held, self.rules);
-                    self.builder.define(bound.end, binder, &held);
+                    self.builder.bindings().define(bound.end, binder, &held);
                     Walked::at(bound.end)
                 }
                 TypedBodyItem::Expr(value) => self.expr(value, walked.end),

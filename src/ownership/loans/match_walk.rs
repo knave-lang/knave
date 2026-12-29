@@ -46,7 +46,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
         if held.is_empty() || !self.binds_a_borrow(pattern) {
             let nothing = Holdings::default();
             for binder in pattern.binders() {
-                self.walk.builder().define(at, binder, &nothing);
+                self.walk.builder().bindings().define(at, binder, &nothing);
             }
             return;
         }
@@ -59,7 +59,7 @@ impl<'c, 'w> MatchWalk<'c, 'w> {
             } else {
                 Holdings::default()
             };
-            self.walk.builder().define(at, binder, &bound);
+            self.walk.builder().bindings().define(at, binder, &bound);
         }
     }
 

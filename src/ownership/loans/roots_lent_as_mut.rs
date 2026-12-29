@@ -1,0 +1,21 @@
+use rustc_hash::FxHashSet;
+
+use super::lent_place::LentPlace;
+use crate::core::BindingId;
+
+#[derive(Default)]
+pub struct RootsLentAsMut {
+    roots: FxHashSet<BindingId>,
+}
+
+impl RootsLentAsMut {
+    pub fn note_exclusive(&mut self, lent: LentPlace<'_>) {
+        if lent.is_exclusive() {
+            self.roots.insert(lent.root());
+        }
+    }
+
+    pub fn include(&self, root: BindingId) -> bool {
+        self.roots.contains(&root)
+    }
+}

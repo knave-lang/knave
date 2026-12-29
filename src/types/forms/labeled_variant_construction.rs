@@ -211,7 +211,7 @@ mod tests {
                 },
                 type_arguments: vec![Self::type_argument()],
                 payload: vec![Self::first_type(), Self::second_type()],
-                written: WrittenParts::all_whole(),
+                written: WrittenParts::with_fresh_arguments(&[]),
             }
         }
 

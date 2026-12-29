@@ -24,7 +24,7 @@ impl StructFields {
         Self {
             owner: binding,
             declared: context.instantiated_fields(binding, arguments),
-            written: context.written_fields(binding, WrittenExtent::Whole),
+            written: WrittenParts::with_fresh_arguments(&context.declared_field_types(binding)),
         }
     }
 
@@ -36,7 +36,10 @@ impl StructFields {
         Self {
             owner: binding,
             declared: context.instantiated_fields(binding, arguments),
-            written: context.written_fields(binding, WrittenExtent::Nowhere),
+            written: WrittenParts::of_declared(
+                &context.declared_field_types(binding),
+                WrittenExtent::Nowhere,
+            ),
         }
     }
 

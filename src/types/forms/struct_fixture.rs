@@ -15,13 +15,13 @@ use crate::types::forms::{
 };
 use crate::types::pasted_type::PastedType;
 use crate::types::problems::{BorrowedStruct, OwnerName, PathProblems, TypeProblems};
-use crate::types::ty::{Type, TypeVar};
+use crate::types::ty::{GenericId, Type, TypeVar};
 use crate::types::typed::TypedExpr;
 use crate::types::unifier::LiteralKind;
-use crate::types::written_parameters::{WrittenExtent, WrittenParts};
 
 pub(in crate::types) struct StructFixture {
     pub(in crate::types) base: Type,
+    pub(in crate::types) declared: Vec<Type>,
     pub(in crate::types) literal: Option<LiteralKind>,
     pub(in crate::types) candidates: Vec<BindingId>,
     pub(in crate::types) moved: usize,
@@ -39,6 +39,7 @@ impl StructFixture {
     pub(in crate::types) fn of(base: Type) -> Self {
         Self {
             base,
+            declared: vec![Type::Generic(GenericId::new(0)), Type::unit()],
             literal: None,
             candidates: vec![Self::POINT],
             moved: 0,
@@ -138,8 +139,8 @@ impl StructDeclarations for StructFixture {
         ]
     }
 
-    fn written_fields(&self, _binding: BindingId, _arguments: WrittenExtent) -> WrittenParts {
-        WrittenParts::all_whole()
+    fn declared_field_types(&self, _binding: BindingId) -> Vec<&Type> {
+        self.declared.iter().collect()
     }
 
     fn is_struct(&self, binding: BindingId) -> bool {

@@ -1,3 +1,4 @@
+use super::declared_types::DeclaredPartTypes;
 use super::display::NameDisplay;
 use super::expectation::Expectation;
 use super::passing::PassingTables;
@@ -10,7 +11,6 @@ use super::variant_names::VariantNames;
 use super::variant_payloads::VariantPayloads;
 use super::variant_site::VariantSite;
 use super::variant_target::VariantTarget;
-use super::written_parameters::WrittenExtent;
 use super::written_parameters::WrittenParts;
 use crate::core::{BindingId, BindingKind, QualifiedName, VariantInfo};
 use crate::diagnostic::Diagnostic;
@@ -33,35 +33,28 @@ impl<'a> VariantCandidates<'a> {
     ) -> VariantSite {
         let info = self.variant_info(binding);
         let expected = hint.map(|hint| (self.unifier.shallow(hint.expected), hint.written_parts()));
+        let types = self.tables.declarations.types();
+        let declared = DeclaredPartTypes::new(types).of_payload(info.owner, info.index);
         let (type_arguments, written) = match expected {
-            Some((Type::Named(expected_owner, arguments), written))
+            Some((Type::Named(expected_owner, arguments), extent))
                 if expected_owner == info.owner =>
             {
-                (arguments, self.written_payload(info, written))
+                (arguments, WrittenParts::of_declared(&declared, extent))
             }
             _ => (
                 self.fresh_arguments(info.owner),
-                self.written_payload(info, WrittenExtent::Whole),
+                WrittenParts::with_fresh_arguments(&declared),
             ),
         };
-        let shape = self.tables.declarations.types().enums.variant_shape(info);
+        let shape = types.enums.variant_shape(info);
         let stored = shape.storage(&type_arguments, self.unifier);
-        let payload = VariantPayloads::new(self.tables.declarations.types())
-            .seen_by_patterns(info.owner, info.index, stored);
+        let payload = VariantPayloads::new(types).seen_by_patterns(info.owner, info.index, stored);
         VariantSite {
             info,
             type_arguments,
             payload,
             written,
         }
-    }
-
-    fn written_payload(&self, info: VariantInfo, arguments: WrittenExtent) -> WrittenParts {
-        let definition = self.tables.declarations.types().enums.get(info.owner);
-        let declared = definition.map_or_else(Vec::new, |definition| {
-            definition.variants[info.index].payload_types()
-        });
-        WrittenParts::of_declared(&declared, arguments)
     }
 
     pub(super) fn short_pattern_target(

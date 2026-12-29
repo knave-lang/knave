@@ -7,6 +7,7 @@ use crate::types::GenericAnswer;
 use crate::types::access::BindingAccess;
 use crate::types::collection::Collection;
 use crate::types::declarations::{Declarations, DeclaredTypes};
+use crate::types::declared_types::DeclaredPartTypes;
 use crate::types::forms::{
     BoxCoercion, BoxedTypes, CollectionLookups, CopyValues, IteratorItems, IteratorShapes,
     MapKeyTraits, MissingTraitReports, OptionShapes, PairParts, PairShapes, ReferentCollections,
@@ -20,7 +21,6 @@ use crate::types::structs::StructDefinition;
 use crate::types::try_source::TrySource;
 use crate::types::ty::{Bound, Type};
 use crate::types::typed::TypedExpr;
-use crate::types::written_parameters::{WrittenExtent, WrittenParts};
 
 pub(in crate::types) trait DeclarationAccess {
     fn declarations(&self) -> &Declarations;
@@ -147,10 +147,8 @@ impl<C: DeclarationAccess + ShallowResolution> StructDeclarations for C {
             .unwrap_or_default()
     }
 
-    fn written_fields(&self, binding: BindingId, arguments: WrittenExtent) -> WrittenParts {
-        let definition = self.declarations().types().structs.get(binding);
-        let declared = definition.map_or_else(Vec::new, StructDefinition::field_types);
-        WrittenParts::of_declared(&declared, arguments)
+    fn declared_field_types(&self, binding: BindingId) -> Vec<&Type> {
+        DeclaredPartTypes::new(self.declarations().types()).of_fields(binding)
     }
 
     fn is_struct(&self, binding: BindingId) -> bool {

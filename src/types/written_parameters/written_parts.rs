@@ -6,15 +6,26 @@ pub(in crate::types) struct WrittenParts {
 }
 
 impl WrittenParts {
-    pub(in crate::types) fn all_whole() -> Self {
-        Self { declared: None }
+    pub(in crate::types) fn with_fresh_arguments(declared: &[&Type]) -> Self {
+        Self::hiding_no_argument(declared)
     }
 
     pub(in crate::types) fn of_declared(declared: &[&Type], arguments: WrittenExtent) -> Self {
-        let holds_a_hole = declared.iter().any(|declared| declared.has_vars());
-        if arguments == WrittenExtent::Whole && !holds_a_hole {
-            return Self::all_whole();
+        match arguments {
+            WrittenExtent::Whole => Self::hiding_no_argument(declared),
+            WrittenExtent::Nowhere | WrittenExtent::Outermost => Self::of_each(declared),
         }
+    }
+
+    fn hiding_no_argument(declared: &[&Type]) -> Self {
+        if declared.iter().any(|declared| declared.has_vars()) {
+            Self::of_each(declared)
+        } else {
+            Self { declared: None }
+        }
+    }
+
+    fn of_each(declared: &[&Type]) -> Self {
         let extents = declared.iter().copied().map(WrittenExtent::of_declared);
         Self {
             declared: Some(extents.collect()),
@@ -32,6 +43,7 @@ impl WrittenParts {
 #[cfg(test)]
 mod tests {
     use super::WrittenParts;
+    use crate::types::ClosureKind;
     use crate::types::ty::{GenericId, Type, TypeVar};
     use crate::types::written_parameters::WrittenExtent;
 
@@ -54,6 +66,24 @@ mod tests {
     fn an_unwritten_argument_leaves_the_type_parameter_unwritten() {
         let generic = Type::Generic(GenericId::new(0));
         let extent = PartsFixture::extent(generic, WrittenExtent::Nowhere);
+        assert_eq!(extent, WrittenExtent::Nowhere);
+    }
+
+    #[test]
+    fn a_fresh_argument_leaves_the_declaration_around_it_written() {
+        let function = Type::Function(
+            ClosureKind::Fn,
+            vec![Type::Generic(GenericId::new(0))],
+            Box::new(Type::bool()),
+        );
+        let extent = WrittenParts::with_fresh_arguments(&[&function]).at(0);
+        assert_eq!(extent, WrittenExtent::Whole);
+    }
+
+    #[test]
+    fn a_fresh_argument_writes_no_hole_of_the_declaration() {
+        let hole = Type::Var(TypeVar::new(0));
+        let extent = WrittenParts::with_fresh_arguments(&[&hole]).at(0);
         assert_eq!(extent, WrittenExtent::Nowhere);
     }
 

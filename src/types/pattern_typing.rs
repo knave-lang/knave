@@ -1,10 +1,10 @@
+use super::declared_types::DeclaredPartTypes;
 use super::enums::VariantPayload;
 use super::expectation::Expectation;
 use super::forms::{LiteralUnknowns, LiteralValue};
 use super::locals::Locals;
 use super::passing::PassingTables;
 use super::short_pattern::ShortPattern;
-use super::structs::StructDefinition;
 use super::ty::Type;
 use super::typed::{TypedBinder, TypedPattern, TypedPatternKind};
 use super::unification::Unification;
@@ -289,8 +289,12 @@ impl<'a> PatternTyping<'a> {
         } = named;
         let mode = value.mode();
         let arguments = self.match_arguments(value.into_matched(), binding, span)?;
-        let definition = self.tables.declarations.types().structs.get(binding);
-        let fields = definition
+        let fields = self
+            .tables
+            .declarations
+            .types()
+            .structs
+            .get(binding)
             .map(|definition| definition.instantiated_fields(&arguments))
             .unwrap_or_default();
         let names = fields.iter().map(|(name, _)| name.as_ref()).collect();
@@ -304,7 +308,7 @@ impl<'a> PatternTyping<'a> {
             .zip(&fields)
             .map(|(pattern, (_, field_type))| self.lower_pattern(pattern, field_type, mode))
             .collect::<Result<Vec<_>, Diagnostic>>()?;
-        let declared = definition.map_or_else(Vec::new, StructDefinition::field_types);
+        let declared = self.declared_part_types().of_fields(binding);
         self.mark_declared_functions(&typed, &declared);
         Ok(TypedPatternKind::Struct(binding, typed))
     }
@@ -342,12 +346,13 @@ impl<'a> PatternTyping<'a> {
             value.boxed = inferred;
             typed.push(value);
         }
-        let definition = self.tables.declarations.types().enums.get(owner);
-        let declared = definition.map_or_else(Vec::new, |definition| {
-            definition.variants[variant].payload_types()
-        });
+        let declared = self.declared_part_types().of_payload(owner, variant);
         self.mark_declared_functions(&typed, &declared);
         Ok(typed)
+    }
+
+    fn declared_part_types(&self) -> DeclaredPartTypes<'a> {
+        DeclaredPartTypes::new(self.tables.declarations.types())
     }
 
     fn mark_declared_functions(&mut self, patterns: &[TypedPattern], declared: &[&Type]) {

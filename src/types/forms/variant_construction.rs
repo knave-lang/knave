@@ -323,7 +323,7 @@ mod tests {
                 },
                 type_arguments: vec![Self::type_argument()],
                 payload: vec![self.payload.clone()],
-                written: WrittenParts::all_whole(),
+                written: WrittenParts::with_fresh_arguments(&[]),
             }
         }
 

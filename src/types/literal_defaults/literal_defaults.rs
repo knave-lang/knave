@@ -21,8 +21,8 @@ pub struct LiteralDefaults {
 
 impl LiteralDefaults {
     pub fn of(report: &InstantiationReport, typed: &TypedProgram) -> Self {
-        let display = TypeDisplay::new(&typed.bindings, &typed.generics)
-            .with_projections(typed.declarations.traits().table().projections());
+        let display =
+            TypeDisplay::of_declarations(&typed.bindings, &typed.generics, &typed.declarations);
         let program = ProgramUses {
             report,
             typed,
@@ -149,8 +149,8 @@ impl LiteralSignature<'_> {
         let Type::Generic(generic) = shown else {
             return None;
         };
-        let literal = self.typed.literal_generics.get(generic)?;
-        (self.uses.disagree(*generic)).then_some((*generic, *literal))
+        let literal = self.typed.generic_origins.literal(*generic)?;
+        (self.uses.disagree(*generic)).then_some((*generic, literal))
     }
 
     fn default_name(literal: LiteralKind) -> String {

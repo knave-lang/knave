@@ -7,6 +7,7 @@ use super::owner_pass::{CallerStep, OwnerPass};
 use super::owner_passes::OwnerPasses;
 use crate::core::BindingId;
 use crate::types::copy::CopyRules;
+use crate::types::display::NameDisplay;
 use crate::types::pinning::InstantiationReport;
 use crate::types::program_definitions::ProgramDefinitions;
 use crate::types::ty::{GenericId, Type};
@@ -48,7 +49,7 @@ impl<'r> MovingOwners<'r> {
         Some(MovingOwner {
             parameter,
             function: self.name(reader.binding),
-            moving_struct: self.name(pass.passed_struct()?),
+            moving_struct: NameDisplay::new(&self.program.bindings).show(pass.passed_struct()?),
             open_parameters: self.open_parameters(&pass.passed),
             passed_at: pass.span,
             passed_by: pass.kind,

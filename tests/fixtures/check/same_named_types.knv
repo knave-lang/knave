@@ -1,0 +1,16 @@
+(use same_named_types/map latitude latitudes summit)
+(use same_named_types/screen ->corner corners origin)
+
+(defn corner-latitude ()
+  (latitude (ref (origin))))
+
+(defn corner-latitudes ()
+  (latitudes (ref (corners))))
+
+(defn corner-of-summit ()
+  (->corner :at (summit)))
+
+(defn corner-count () (+ 1 (origin)))
+
+(defn main ()
+  (println (corner-latitude)))

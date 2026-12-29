@@ -1,0 +1,25 @@
+(defstruct (duo a b)
+  :size a
+  :width b)
+
+(defstruct shelf
+  :size int
+  :width int)
+
+(defn total (x)
+  (+ (:size x) (:width x)))
+
+(defn unused (value)
+  (total (->duo value value)))
+
+(defn copier (items)
+  (fn () (clone items)))
+
+(defn mk (name)
+  (let (kept name
+        lent (ref kept))
+    (copier lent)))
+
+(defn main ()
+  (println (total (->duo 1 2)))
+  (println ((mk (str "Leaf")))))

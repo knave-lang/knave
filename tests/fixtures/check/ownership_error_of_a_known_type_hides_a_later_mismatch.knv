@@ -1,0 +1,17 @@
+(defn dup (x)
+  (let (y (some x)) (vec y y)))
+
+(defn twice ()
+  (let (name (str "Leaf"))
+    (vec name name)))
+
+(defn zero () 0)
+
+(defn later-mismatch ()
+  (println (+ (zero) 1))
+  (println (+ (zero) (the i32 4))))
+
+(defn main ()
+  (println (len (dup (the u16 7))))
+  (println (len (twice)))
+  (later-mismatch))

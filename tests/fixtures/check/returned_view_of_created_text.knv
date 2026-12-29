@@ -1,0 +1,6 @@
+(defn tidy (s) (trim s))
+
+(defn f (n)
+  (tidy (as-str (str " a" n))))
+
+(defn main () (println (f 1)))

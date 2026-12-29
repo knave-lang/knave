@@ -24,11 +24,21 @@ impl KeptValueReports {
         self.reports.is_empty()
     }
 
+    pub fn retaining_local_borrows(mut self, stands: impl Fn(&Diagnostic) -> bool) -> Self {
+        (self.local_borrows).retain(|borrow| stands(borrow.diagnostic()));
+        self
+    }
+
+    pub fn without_local_borrows(mut self) -> Self {
+        self.local_borrows.clear();
+        self
+    }
+
     pub fn followed_by(mut self, later: Self) -> Self {
         self.reports
             .retain(|report| report.printed_error().is_some());
         self.reports.extend(later.reports);
-        self.local_borrows = later.local_borrows;
+        self.local_borrows.extend(later.local_borrows);
         self
     }
 
@@ -224,8 +234,18 @@ mod tests {
     fn a_later_run_without_the_local_borrow_brings_the_report_back() {
         let kept = ReportsFixture::kept_by(0, "kept")
             .followed_by(ReportsFixture::borrow_of(0))
+            .without_local_borrows()
             .followed_by(KeptValueReports::default());
         assert_eq!(ReportsFixture::titles(kept), ["kept"]);
+    }
+
+    #[test]
+    fn a_local_borrow_that_stands_after_a_later_run_still_replaces_its_report() {
+        let kept = ReportsFixture::kept_by(0, "kept")
+            .followed_by(ReportsFixture::borrow_of(0))
+            .retaining_local_borrows(|_| true)
+            .followed_by(KeptValueReports::default());
+        assert!(ReportsFixture::titles(kept).is_empty());
     }
 
     #[test]

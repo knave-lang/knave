@@ -1,0 +1,17 @@
+(use macro_field_read_of_two_same_named_types/map define-item
+                                                  read-field)
+
+(defstruct point
+  :y string)
+
+(define-item item point)
+
+(define-item kept point)
+
+(defn main ()
+  (local held
+    (->item (err (->point (str "plum")))))
+  (local names (vec (ref held)))
+  (local copy
+    (->kept (read-field (at names 0) :at)))
+  (println "done"))

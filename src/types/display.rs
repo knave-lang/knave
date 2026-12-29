@@ -1,3 +1,5 @@
+mod name_display;
+
 use rustc_hash::FxHashMap;
 
 use super::bounds::BoundOrigins;
@@ -8,12 +10,15 @@ use super::projection::ProjectionTable;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use crate::core::{BindingArena, BindingId, PrimitiveType};
 
+pub use name_display::NameDisplay;
+
 #[derive(Clone, Copy)]
 pub struct TypeDisplay<'a> {
     bindings: &'a BindingArena,
     generics: &'a FxHashMap<GenericId, GenericParam>,
     projections: Option<&'a ProjectionTable>,
     text: TextSpelling,
+    names: NameDisplay<'a>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -36,11 +41,19 @@ impl<'a> TypeDisplay<'a> {
             generics,
             projections: None,
             text: TextSpelling::OneType,
+            names: NameDisplay::new(bindings),
         }
     }
 
     pub fn with_text(self, text: TextSpelling) -> Self {
         Self { text, ..self }
+    }
+
+    pub fn outside_messages(self) -> Self {
+        Self {
+            names: self.names.outside_messages(),
+            ..self
+        }
     }
 
     pub fn of_declarations(
@@ -51,7 +64,7 @@ impl<'a> TypeDisplay<'a> {
         Self::new(bindings, generics).with_projections(declarations.traits().table.projections())
     }
 
-    pub fn with_projections(self, projections: &'a ProjectionTable) -> Self {
+    fn with_projections(self, projections: &'a ProjectionTable) -> Self {
         Self {
             projections: Some(projections),
             ..self
@@ -81,7 +94,7 @@ impl<'a> TypeDisplay<'a> {
             Type::Ref(lifetime, inner) | Type::Mut(lifetime, inner) => {
                 self.reference(shown, *lifetime, inner)
             }
-            Type::TraitObject(binding) => self.bindings.get(*binding).name().to_string(),
+            Type::TraitObject(binding) => self.names.show(*binding),
         }
     }
 
@@ -107,7 +120,7 @@ impl<'a> TypeDisplay<'a> {
     }
 
     fn named(&self, binding: BindingId, arguments: &[Type]) -> String {
-        let name = self.bindings.get(binding).name().to_string();
+        let name = self.names.show(binding);
         if arguments.is_empty() {
             return name;
         }

@@ -1,0 +1,9 @@
+(defstruct (cell t)
+  :c t)
+
+(defn lent (x)
+  (vec x x)
+  (at (vec (:c x)) 0))
+
+(defn main ()
+  (println (lent (->cell 1))))

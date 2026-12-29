@@ -1,0 +1,11 @@
+(use update_out_of_two_same_named_structs/map define-holder
+                                              make-inner)
+
+(define-holder point)
+
+(impl destructor point
+  (drop (self) (println "outer")))
+
+(defn main ()
+  (let (kept (->point :inner (make-inner) :title (str "d")))
+    (println (len (:title (assoc-in kept (:inner :start :x) 3))))))

@@ -22,6 +22,7 @@ impl Expander<'_> {
             if let Some(function) = self.answered_function(answering, name) {
                 self.tables
                     .bindings
+                    .origins_mut()
                     .record_answering_macro(function, answering);
             }
         }
@@ -45,6 +46,6 @@ impl Expander<'_> {
             .ok()?;
         let symbol = expansion.form().as_symbol()?;
         let lookup = self.bindings().lookup(symbol, Namespace::Value);
-        lookup.bound_where(|function| self.tables.bindings.origin(function).is_introduced())
+        lookup.bound_where(|function| self.tables.bindings.origins().of(function).is_introduced())
     }
 }

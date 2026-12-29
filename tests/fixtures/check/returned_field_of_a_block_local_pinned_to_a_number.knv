@@ -1,0 +1,10 @@
+(defstruct (cell t)
+  :c t)
+
+(defn labeled (x label)
+  (pair (let (y x) (:c y)) label))
+
+(defn main ()
+  (let (result (labeled (->cell 1) "a"))
+    (println (first result))
+    (println (second result))))

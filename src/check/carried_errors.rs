@@ -1,9 +1,13 @@
-use super::refused_check::RefusedCheck;
+use super::held_refusals::HeldRefusals;
+use super::refused_runs::RefusedRuns;
+use super::refused_typing::RefusedTyping;
 use crate::diagnostic::Diagnostics;
 use crate::ownership::{KeptValueReports, OwnershipErrors, PostponedErrors};
+use crate::types::TypedProgram;
 
 #[derive(Default)]
 pub(super) struct CarriedErrors {
+    refusals: HeldRefusals,
     kept_values: KeptValueReports,
     postponed: PostponedErrors,
     of_the_latest_run: Diagnostics,
@@ -11,26 +15,40 @@ pub(super) struct CarriedErrors {
 
 impl CarriedErrors {
     pub(super) fn is_empty(&self) -> bool {
-        self.kept_values.is_empty()
+        self.refusals.is_empty()
+            && self.kept_values.is_empty()
             && self.postponed.is_empty()
             && self.of_the_latest_run.is_empty()
     }
 
-    pub(super) fn followed_by(self, later: OwnershipErrors) -> Self {
+    pub(super) fn followed_by(self, later: OwnershipErrors, program: &TypedProgram) -> Self {
+        let refusals = self.refusals.judged_again(later.refusals, program);
+        let kept_values = ((self.kept_values)
+            .retaining_local_borrows(|borrow| refusals.include(borrow)))
+        .followed_by(later.kept_values);
         Self {
-            kept_values: self.kept_values.followed_by(later.kept_values),
+            refusals,
+            kept_values,
             postponed: self.postponed.confirmed_by(later.postponed),
             of_the_latest_run: later.of_the_latest_run,
         }
     }
 
-    pub(super) fn with_the_latest_run_replaced_by(self, refused: RefusedCheck) -> Diagnostics {
-        self.kept_values
-            .followed_by(refused.kept_values)
-            .joined_to(self.postponed.joined_to(refused.run.diagnostics))
+    pub(super) fn with_the_latest_run_replaced_by(self, refused: RefusedTyping) -> RefusedRuns {
+        let mut found = refused.run.diagnostics;
+        let certain = self.refusals.into_certain_errors();
+        if certain.is_empty() {
+            let kept_values =
+                (self.kept_values.without_local_borrows()).followed_by(refused.kept_values);
+            return RefusedRuns::Typing(kept_values.joined_to(self.postponed.joined_to(found)));
+        }
+        found.retain(|diagnostic| !diagnostic.severity().is_error());
+        found.extend(certain);
+        RefusedRuns::Ownership(self.kept_values.joined_to(self.postponed.joined_to(found)))
     }
 
-    pub(super) fn with_the_latest_run_added_to(self, mut found: Diagnostics) -> Diagnostics {
+    pub(super) fn into_errors(self) -> Diagnostics {
+        let mut found = self.refusals.into_errors();
         found.extend(self.of_the_latest_run);
         self.kept_values.joined_to(self.postponed.joined_to(found))
     }

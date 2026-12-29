@@ -1,0 +1,16 @@
+(defn bump! (x)
+  (let (before (ref x))
+    (set! x (clone x))
+    (println before)))
+
+(defn zero () 0)
+
+(defn later ()
+  (println (+ (zero) 1))
+  (println (+ (zero) (the i32 4))))
+
+(defn main ()
+  (local count 1)
+  (bump! count)
+  (println count)
+  (later))

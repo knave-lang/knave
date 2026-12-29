@@ -5,7 +5,7 @@
 (use prelude/number < > ord partial-eq)
 (use prelude/ownership copy)
 
-(use code concat empty? len list number-lt number-sub
+(use code concat drop empty? len list number-lt number-sub
           prepend rest string symbol?)
 
 (module
@@ -21,10 +21,15 @@
 
 (def repeated-item-onto
   (fn (items count)
-    (if (number-lt 0 count)
-      (recur (concat items (list (quote item)))
-             (number-sub count 1))
-      items)))
+    (if (number-lt (len item-group) count)
+      (recur (concat items item-group)
+             (number-sub count (len item-group)))
+      (concat items
+              (drop item-group (number-sub (len item-group) count))))))
+
+(def item-group
+  (quote (item item item item item item item item item item
+               item item item item item item)))
 
 (def elements-type
   (fn (count)

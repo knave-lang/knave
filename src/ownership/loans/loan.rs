@@ -2,6 +2,7 @@ use super::lending::Lending;
 use super::loan_life::LoanLife;
 use super::loan_names::LoanNames;
 use super::point_id::PointId;
+use crate::core::BindingId;
 
 pub struct Loan {
     lending: Lending,
@@ -26,6 +27,10 @@ impl Loan {
 
     pub fn life_mut(&mut self) -> &mut LoanLife {
         &mut self.life
+    }
+
+    pub fn root(&self) -> BindingId {
+        self.lending.lent().root()
     }
 
     pub fn source_order(&self) -> (usize, usize) {

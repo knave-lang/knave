@@ -49,10 +49,7 @@ impl<'b> LostLoans<'b> {
 
     fn among(&self, held: &Holdings) -> Vec<LoanId> {
         (self.record.regions.of_holdings(held).into_iter())
-            .filter(|loan| {
-                self.lenders
-                    .include(self.record.loans.loan(*loan).lending().lent().root())
-            })
+            .filter(|loan| self.lenders.include(self.record.loans.loan(*loan).root()))
             .map(|loan| self.partners.of(loan))
             .collect()
     }

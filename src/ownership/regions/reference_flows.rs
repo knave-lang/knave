@@ -125,10 +125,11 @@ impl<'r> ReferenceFlows<'r> {
     }
 
     fn local(&self, binding: BindingId) -> FxHashSet<BindingId> {
+        let mut references = self.held.held_by(binding);
         if self.parameters.contains(&binding) {
-            return FxHashSet::from_iter([binding]);
+            references.insert(binding);
         }
-        self.held.held_by(binding)
+        references
     }
 
     fn copied(&self, place: &TypedExpr) -> FxHashSet<BindingId> {

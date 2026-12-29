@@ -26,13 +26,13 @@ impl<'r> ReferenceWalk<'r> {
             ties,
             flows: ReferenceFlows::new(ties, parameters),
         };
-        while walk.grow_from(&lambda.body) {}
+        while walk.grow_from(lambda) {}
         walk.flows.leaving(lambda)
     }
 
-    fn grow_from(&mut self, body: &TypedBlock) -> bool {
+    fn grow_from(&mut self, function: &TypedLambda) -> bool {
         let known = self.flows.count();
-        self.block(body);
+        self.lambda(function);
         self.flows.count() > known
     }
 
@@ -49,7 +49,7 @@ impl<'r> ReferenceWalk<'r> {
         match &expr.kind {
             TypedExprKind::Control(TypedControl::Block(block)) => self.block(block),
             TypedExprKind::Control(TypedControl::Match(matched)) => self.matched(matched),
-            TypedExprKind::Fn(lambda) => self.closure(lambda),
+            TypedExprKind::Fn(lambda) => self.lambda(lambda),
             _ => self.value(expr),
         }
     }
@@ -62,7 +62,7 @@ impl<'r> ReferenceWalk<'r> {
         }
     }
 
-    fn closure(&mut self, lambda: &TypedLambda) {
+    fn lambda(&mut self, lambda: &TypedLambda) {
         self.block(&lambda.body);
         self.receive(InPlaceCall::values_of_each_recur(lambda));
     }

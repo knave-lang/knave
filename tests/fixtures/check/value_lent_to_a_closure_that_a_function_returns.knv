@@ -31,6 +31,20 @@
   (local counted (vec 1))
   (read-twice-later counted))
 
+(defn read-through (f x)
+  (f x)
+  (f x))
+
+(defn pass-through (passed)
+  (read-through show-count passed))
+
+(defn pass-through-later (held)
+  (fn () (pass-through held)))
+
+(defn passer-of-a-local ()
+  (local counted (vec 1))
+  (pass-through-later counted))
+
 (defn main ()
   (local changed (vec 1))
   (local change (change-later! push-one! changed))
@@ -41,4 +55,6 @@
   (local read-again (double-reader-of-a-local))
   (read-again)
   (local read-owned (owner-of-a-local))
-  (read-owned))
+  (read-owned)
+  (local read-passed (passer-of-a-local))
+  (read-passed))

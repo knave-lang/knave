@@ -4,6 +4,7 @@ use crate::core::BindingId;
 use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::kept_binders::KeptBinders;
 use crate::emit::kept_declarations::KeptDeclarations;
+use crate::emit::prologue::Prologue;
 use crate::emit::type_context::TypeContext;
 use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{
@@ -190,7 +191,7 @@ impl ExpressionEmitter<'_> {
             inner.extend(head);
             inner.push(Fragment::Text(" => {".to_string()));
             let body = self.loop_block(&arm.body);
-            inner.push(Fragment::Indented(Self::with_prologue(body, &prologue)));
+            inner.push(Fragment::Indented(Prologue::ahead_of(body, &prologue)));
             inner.push(Fragment::Newline);
             inner.push(Fragment::Text("}".to_string()));
             self.locals.leave();
@@ -207,7 +208,7 @@ impl ExpressionEmitter<'_> {
         self.locals.enter();
         let (mut fragments, prologue) = self.sure_binding(matched, arm, value);
         let body = self.loop_block(&arm.body);
-        fragments.extend(Self::with_prologue(body, &prologue));
+        fragments.extend(Prologue::ahead_of(body, &prologue));
         self.locals.leave();
         fragments
     }

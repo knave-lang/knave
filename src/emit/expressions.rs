@@ -571,7 +571,7 @@ impl<'a> ExpressionEmitter<'a> {
         let mut statements = vec![Fragment::Newline];
         statements.extend(binding);
         let body = self.block_contents(&arm.body);
-        statements.extend(Self::with_prologue(body, &prologue));
+        statements.extend(Prologue::ahead_of(body, &prologue));
         self.locals.leave();
         statements
     }
@@ -643,7 +643,7 @@ impl<'a> ExpressionEmitter<'a> {
             .filter(|entry| entry.expression_of(binding).is_none())
             .collect();
         let body = vec![Fragment::Text(expression)];
-        let contents = Self::with_prologue(body, &remaining);
+        let contents = Prologue::ahead_of(body, &remaining);
         Fragment::braced(contents)
     }
 
@@ -660,7 +660,7 @@ impl<'a> ExpressionEmitter<'a> {
         };
         let arm = matched.sole_sure_arm(self.program)?;
         let contents = self.sure_arm_contents(matched, arm);
-        Some(Fragment::braced(Self::with_prologue(contents, prologue)))
+        Some(Fragment::braced(Prologue::ahead_of(contents, prologue)))
     }
 
     fn prologue_body(&mut self, body: &TypedBlock, prologue: Vec<Prologue>) -> Vec<Fragment> {
@@ -668,7 +668,7 @@ impl<'a> ExpressionEmitter<'a> {
         if prologue.is_empty() {
             return body;
         }
-        Fragment::braced(Self::with_prologue(body, &prologue))
+        Fragment::braced(Prologue::ahead_of(body, &prologue))
     }
 
     fn peeled_local(prologue: &[Prologue], binding: BindingId) -> Option<&str> {
@@ -688,19 +688,6 @@ impl<'a> ExpressionEmitter<'a> {
             }
             _ => self.block(body).fragments,
         }
-    }
-
-    fn with_prologue(body: Vec<Fragment>, prologue: &[Prologue]) -> Vec<Fragment> {
-        let mut fragments = Vec::new();
-        for entry in prologue {
-            fragments.push(Fragment::Newline);
-            fragments.push(Fragment::Text(entry.statement().to_string()));
-        }
-        if !fragments.is_empty() && !matches!(body.first(), Some(Fragment::Newline)) {
-            fragments.push(Fragment::Newline);
-        }
-        fragments.extend(body);
-        fragments
     }
 
     fn pattern(&mut self, pattern: &TypedPattern, place: PatternPlace<'_>) -> PatternEmission {

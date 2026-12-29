@@ -57,3 +57,36 @@ impl<'p> LentPlaces<'p> {
         declared.instantiated_field(field, arguments)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::LentPlaces;
+    use crate::types::TypedProgramFixture;
+
+    struct ReadFixture {
+        program: TypedProgramFixture,
+    }
+
+    impl ReadFixture {
+        const SOURCE: &str = "
+            (defstruct page :size int)
+            (type same (where (a) (fn ((ref a)) (ref a))))
+            (defn same (value) value)
+            (type size-of (fn (page) int))
+            (defn size-of (page) (local read (same (:size page))) (deref read))
+            (defn main () (println (size-of (->page :size 1))))";
+
+        fn new() -> Self {
+            Self {
+                program: TypedProgramFixture::new(Self::SOURCE),
+            }
+        }
+    }
+
+    #[test]
+    fn a_call_is_no_read_that_lends() {
+        let fixture = ReadFixture::new();
+        let call = fixture.program.last_let_value("size-of");
+        assert!(!LentPlaces::new(fixture.program.program()).lends_read(call));
+    }
+}

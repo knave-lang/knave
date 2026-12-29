@@ -10,7 +10,6 @@ impl ValueParts {
     pub fn of(form: &TypedExpr) -> impl Iterator<Item = &TypedExpr> {
         let called = PassedCall::of(form).map(|call| call.callee);
         (form.children().into_iter()).filter(move |part| match part.kind {
-            TypedExprKind::Leaf(_) => false,
             TypedExprKind::Fn(_) => called.is_some_and(|called| std::ptr::eq(called, *part)),
             _ => true,
         })

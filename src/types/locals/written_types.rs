@@ -14,6 +14,6 @@ impl WrittenTypes {
     }
 
     pub(in crate::types) fn extent_of(&self, local: BindingId) -> WrittenExtent {
-        (self.extents.get(&local).copied()).unwrap_or(WrittenExtent::Nowhere)
+        self.extents[&local]
     }
 }

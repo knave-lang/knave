@@ -450,6 +450,19 @@ mod tests {
     }
 
     #[test]
+    fn only_the_tail_of_a_signed_closure_is_signed() {
+        let origins = [ExpectedOrigin::Signature, ExpectedOrigin::CalleeParameter]
+            .map(ClosureFixture::origin_of_tail);
+        assert_eq!(
+            origins,
+            [
+                Some(ExpectedOrigin::Signature),
+                Some(ExpectedOrigin::Surroundings)
+            ]
+        );
+    }
+
+    #[test]
     fn the_tail_is_fitted_to_the_result_in_the_expected_context() {
         let mut fixture = ClosureFixture::default();
         let parameters = [ClosureFixture::text()];

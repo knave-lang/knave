@@ -42,6 +42,7 @@ pub(in crate::types) struct ClosureFixture {
     pub(in crate::types) fits: Vec<Fit>,
     pub(in crate::types) frames: Vec<RecurTarget>,
     pub(in crate::types) tail: Option<(Type, Option<Span>)>,
+    pub(in crate::types) tail_origin: Option<ExpectedOrigin>,
     pub(in crate::types) views: Vec<(Type, Type)>,
     pub(in crate::types) solved: Option<(Type, Type)>,
     pub(in crate::types) inferring: InferredSpan,
@@ -126,6 +127,13 @@ impl ClosureFixture {
         fixture.written[0].1
     }
 
+    pub(in crate::types) fn origin_of_tail(origin: ExpectedOrigin) -> Option<ExpectedOrigin> {
+        let mut fixture = Self::default();
+        let result = Self::text();
+        fixture.type_closure(Vec::new(), Some(Self::expecting(&[], &result, origin)));
+        fixture.tail_origin
+    }
+
     pub(in crate::types) fn unknown(index: usize) -> Type {
         Type::Var(TypeVar::new(index))
     }
@@ -180,6 +188,7 @@ impl ExpectedChildTyping for ClosureFixture {
         expectation: Expectation,
     ) -> Result<TypedExpr, Diagnostic> {
         self.tail = Some((expectation.expected.clone(), self.inferring.innermost()));
+        self.tail_origin = Some(expectation.origin);
         let mut typed = FormFixtures::typed_leaf(Literal::Bool(true), Self::text());
         typed.span = child.span();
         Ok(typed)

@@ -37,6 +37,32 @@ When the emitted Rust declares that name before its statement, as `docs/language
 
 A `recur`, and a call that a function makes to itself as its last step, drops every `local` and every temporary of the turn it ends.
 
+## Borrows that a written type ties
+
+The written type decides which arguments a result borrows from, for a `rust` template as for a function. The text of the template does not count, even when it drops the argument.
+
+So `(push! seen (last-of (as-str own) "Di"))` is an error when `own` is dropped before a later `(len seen)` and `last-of` is this template, whose type says that the result may borrow from either argument:
+
+```knave
+(def last-of
+  (rust "{{ let _ = {0}; {1} }}"
+    (where (a) (fn (a a) a))))
+```
+
+A type with one borrow, such as `(fn ((ref str)) (ref str))`, ties the result to that borrow in the same way.
+
+A type with two type parameters or two lifetimes says that the result borrows from the second argument alone, so the same `push!` runs:
+
+```knave
+(def last-of
+  (rust "{{ let _ = {0}; {1} }}"
+    (where ('a 'b)
+      (fn ((ref 'a str) (ref 'b str))
+        (ref 'b str)))))
+```
+
+A result that holds no borrow, such as a `string`, ties to no argument.
+
 ## Borrows still in use
 
 The borrow is still in use in each of these cases:
@@ -78,6 +104,7 @@ rustc checks these borrows, and `check` does not follow them:
 - a borrow stored through a `local` that holds a `mut` borrow
 - a borrow of a temporary or of another `local`, when a template that binds its arguments takes the borrow and gives its result to a closure bound by a `local`, as in `(g (longer (as-str (str "Zoe")) "z"))` with `(local g (fn ((s (ref str))) s))`
 - a borrow of a temporary in a `local` with a written type, when the value calls a template that binds its arguments and whose text ends in a method call without arguments, such as `{1}.trim_start_matches({0}).trim()`, and a block gives that `local` to the code around it
+- a borrow that a function gives back through a type parameter that its written type shares between two arguments, as `last-of` does with `(type last-of (where (a) (fn (a a) a)))` and `(defn last-of (x y) y)`
 - a borrow that `collect` puts in the vector it builds
 - a borrow that a struct in a `local` held before a `set!` replaced the struct, which rustc still counts
 - a borrow in a part, such as `(second both)`, of a value that holds several borrows side by side

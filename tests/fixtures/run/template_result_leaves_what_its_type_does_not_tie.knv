@@ -1,0 +1,39 @@
+(def last-of
+  (rust "{{ let _ = {0}; {1} }}"
+    (where (a b) (fn (a b) b))))
+
+(def last-text
+  (rust "{{ let _ = {0}; {1} }}"
+    (where ('a 'b)
+      (fn ((ref 'a str) (ref 'b str))
+        (ref 'b str)))))
+
+(def copied-last
+  (rust "{{ let _ = {0}; {1}.to_string() }}"
+    (fn ((ref str) (ref str)) string)))
+
+(defn two-type-parameters ()
+  (local seen (vec "Bo"))
+  (do
+    (local own (str "Zoe"))
+    (push! seen (last-of (as-str own) "Di")))
+  (println (at seen 1)))
+
+(defn two-lifetimes ()
+  (local seen (vec "Bo"))
+  (do
+    (local own (str "Zoe"))
+    (push! seen (last-text (as-str own) "Ed")))
+  (println (at seen 1)))
+
+(defn an-owned-result ()
+  (local seen (vec (str "Bo")))
+  (do
+    (local own (str "Zoe"))
+    (push! seen (copied-last (as-str own) "Flo")))
+  (println (at seen 1)))
+
+(defn main ()
+  (two-type-parameters)
+  (two-lifetimes)
+  (an-owned-result))

@@ -1,5 +1,5 @@
-(export log-another-then-grow! log-one-then-grow-another!
-        log-then-grow!)
+(export log-another-then-grow! log-name-then-grow!
+        log-one-then-grow-another! log-then-grow!)
 
 (defstruct tree
   :name string
@@ -21,3 +21,10 @@
 (defn log-then-grow! (x) (log-then-set! x x))
 
 (defn log-one-then-grow-another! (x y) (log-then-set! x y))
+
+(defmacro log-name-then-set! (x)
+  (template (do
+              (println (:name (unquote x)))
+              (set! (:age (unquote x)) 5))))
+
+(defn log-name-then-grow! (x) (log-name-then-set! x))

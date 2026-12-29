@@ -49,4 +49,14 @@
     (where a (fn (a) (vec a)))
     (lent (ref (slice a)) "&[{0}]")))
 
+(def where-without-a-type
+  (rust "vec![{0}]"
+    (where (a))
+    (lent (ref (slice a)) "&[{0}]")))
+
+(def where-with-two-types
+  (rust "vec![{0}]"
+    (where (a) (fn (a) (vec a)) (vec a))
+    (lent (ref (slice a)) "&[{0}]")))
+
 (defn main ())

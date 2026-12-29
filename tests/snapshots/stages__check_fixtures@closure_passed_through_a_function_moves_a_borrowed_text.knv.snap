@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_passed_through_a_function_moves_a_borrowed_text.knv
+---
+error[L0519]: `a` moves while `size` still borrows it
+ --> check/closure_passed_through_a_function_moves_a_borrowed_text.knv:6:29
+  |
+5 |   (local size (fn () (len a)))
+  |                           - `size` borrows `a` here
+6 |   (local taken (same (fn () a)))
+  |                             ^ `a` moves into this closure
+7 |   (println (len (taken)))
+8 |   (println (size)))
+  |             ---- `size` is used here, after the move
+  |
+  = help: finish using `size` before you make this closure, or bind a `clone` of `a` to a local and return the local from this closure
+  = note: run `knave doc L0519` for an explanation

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/vector_is_read_beside_a_closure_that_changes_it.knv
+---
+error[L0518]: `m` is borrowed while a closure in the call still borrows it as `mut`
+ --> check/vector_is_read_beside_a_closure_that_changes_it.knv:9:16
+  |
+7 |   (beside (pick (fn () (push! m 1) (len m))
+  |                               - a closure in the call borrows `m` here
+8 |             (fn () 1))
+9 |           (len m)))
+  |                ^ `m` is borrowed here
+  |
+  = help: bind what you need from `m` to a local before the call, and pass the local
+  = note: run `knave doc L0518` for an explanation

@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_passes_a_function_parameter_is_called_twice.knv
+---
+error[L0501]: use of moved value `x`
+  --> check/closure_that_passes_a_function_parameter_is_called_twice.knv:12:13
+   |
+12 |     (+ (x) (x))))
+   |         -   ^ value used here after it moved
+   |         |
+   |         value moved here
+   |
+   = note: `x` runs once, because it moves the captured function `q`
+   = help: pass a closure that calls `q` in place of `q`
+   = note: run `knave doc L0501` for an explanation

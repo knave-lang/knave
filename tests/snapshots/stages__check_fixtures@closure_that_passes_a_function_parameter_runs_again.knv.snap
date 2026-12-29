@@ -1,0 +1,40 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_that_passes_a_function_parameter_runs_again.knv
+---
+error[L0501]: use of moved value `x`
+  --> check/closure_that_passes_a_function_parameter_runs_again.knv:13:20
+   |
+12 |     (println (x))
+   |               - value moved here
+13 |     (if (< 1 2) 3 (x))))
+   |                    ^ value used here after it moved
+   |
+   = note: `x` runs once, because it moves the captured function `q`
+   = help: pass a closure that calls `q` in place of `q`
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/closure_that_passes_a_function_parameter_runs_again.knv:17:20
+   |
+17 |     (if (< (x) 2) (x) 3)))
+   |             -      ^ value used here after it moved
+   |             |
+   |             value moved here
+   |
+   = note: `x` runs once, because it moves the captured function `q`
+   = help: pass a closure that calls `q` in place of `q`
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/closure_that_passes_a_function_parameter_runs_again.knv:22:22
+   |
+21 |     (println (+ 1 (x)))
+   |                    - value moved here
+22 |     (let (n 1) (+ n (x)))))
+   |                      ^ value used here after it moved
+   |
+   = note: `x` runs once, because it moves the captured function `q`
+   = help: pass a closure that calls `q` in place of `q`
+   = note: run `knave doc L0501` for an explanation

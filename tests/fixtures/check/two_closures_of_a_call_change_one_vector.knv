@@ -1,0 +1,8 @@
+(defn call2 (f) (+ (f) (f)))
+
+(defn pick (a b) (let (gone b) a))
+
+(defn main ()
+  (local m (vec 1))
+  (println (call2 (pick (fn () (push! m 1) (len m))
+                    (fn () (push! m 1) (len m))))))

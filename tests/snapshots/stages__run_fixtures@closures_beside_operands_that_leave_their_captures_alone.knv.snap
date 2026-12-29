@@ -1,0 +1,10 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closures_beside_operands_that_leave_their_captures_alone.knv
+---
+4453
+2649
+036
+15
+12

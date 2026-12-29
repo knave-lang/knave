@@ -1,0 +1,16 @@
+(defstruct (box a)
+  :in a
+  :k int)
+
+(defn in-of (b) (:in b))
+
+(defn of-a-struct (s)
+  (in-of (->box :in s :k 1)))
+
+(defn beside (f n) (+ (f) n))
+
+(defn main ()
+  (local total 3)
+  (println (beside (fn () (set! total 4) total)
+                   total))
+  (println (of-a-struct (str 4))))

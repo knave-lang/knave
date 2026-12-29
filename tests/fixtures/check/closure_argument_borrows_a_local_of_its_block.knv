@@ -1,0 +1,11 @@
+(defn call-once (f) (f))
+
+(defn beside (f n) (+ (f) n))
+
+(defn main ()
+  (println (call-once (let (v 2) (fn () v))))
+  (println (beside (do
+                     (local names (vec 1))
+                     (local size 2)
+                     (fn () (+ (len names) 1)))
+                   3)))

@@ -1,0 +1,27 @@
+(deftrait keeper
+  (hold
+    (fn ((ref self) (fn () int)) int)))
+
+(defstruct shop
+  :size int)
+
+(impl keeper shop (hold (self f) (f)))
+
+(defn before-a-branch (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (x))
+    (if (< 1 2) 3 (x))))
+
+(defn in-a-condition (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (if (< (x) 2) (x) 3)))
+
+(defn in-an-argument (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (println (+ 1 (x)))
+    (let (n 1) (+ n (x)))))
+
+(defn main ()
+  (println (before-a-branch (fn () 3)))
+  (println (in-a-condition (fn () 3)))
+  (println (in-an-argument (fn () 3))))

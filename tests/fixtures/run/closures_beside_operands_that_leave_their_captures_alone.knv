@@ -1,0 +1,149 @@
+(defstruct basket
+  :fresh (vec int)
+  :stale (vec int))
+
+(defstruct label
+  :name (ref str))
+
+(def stop-with
+  (rust "panic!(\"{{}}\", {0})" (fn (int) int)))
+
+(def print-exit
+  (rust "println!(\"{{}}\", std::process::exit({0} as i32))"
+    (fn (int) unit)))
+
+(def spin
+  (rust "loop {{}}" (fn () int)))
+
+(def ignored
+  (rust "0" (where (a) (fn (a) int))))
+
+(def named
+  (rust "stringify!({0}).len() as i64"
+    (where (a) (fn (a) int))))
+
+(def exit-with
+  (rust "std::process::exit({0} as i32)" (fn (int) int)))
+
+(defn call-once (f) (f))
+
+(defn beside (f n) (+ (f) n))
+
+(defn after (n f) (+ n (f)))
+
+(defn same (f) f)
+
+(defn other-field ()
+  (local held
+    (->basket (vec 1) (vec 2 3)))
+  (beside (fn ()
+            (push! (:fresh held) 1)
+            (len (:fresh held)))
+          (len (:stale held))))
+
+(defn other-part ()
+  (local held (pair (vec 1) (vec 2 3)))
+  (beside (fn ()
+            (push! (first held) 1)
+            (len (first held)))
+          (len (second held))))
+
+(defn earlier-operand (start)
+  (local total start)
+  (after total
+    (fn () (set! total 4) total)))
+
+(defn shadowed-name (total)
+  (beside (fn ()
+            (let (total (vec 1))
+              (push! total 2)
+              (len total)))
+          total))
+
+(defn two-readers (names)
+  (beside (fn () (len names)) (len names)))
+
+(defn left-in-place (start)
+  (local total start)
+  (beside (fn () (set! total 4) total)
+          (let (_ total) 2)))
+
+(defn ignored-operand (start)
+  (local total start)
+  (beside (fn () (set! total 4) total)
+          (ignored total)))
+
+(defn unread-operand (start)
+  (local total start)
+  (beside (fn () (set! total 4) total)
+          (named total)))
+
+(defn ignored-block (n)
+  (ignored (pair (let (m 3) (fn () (+ n m))) 1)))
+
+(defn moved-out-of-its-block (text)
+  (len (call-once (let (owned text) (fn () owned)))))
+
+(defn taken-out-of-its-block (n)
+  (call-once (let (made (same (fn () 5)))
+               (fn () (+ n (call-once made))))))
+
+(defn outer-local (n)
+  (call-once (let (unused 1) (fn () n))))
+
+(defn borrowed-text (n)
+  (call-once (let (word "text")
+               (fn () (+ n (len word))))))
+
+(defn field-behind-a-borrow ((held (ref basket)))
+  (call-once (let (again held)
+               (fn () (len (:fresh again))))))
+
+(defn text-in-a-label ((name (ref str)))
+  (call-once (let (tag (->label name))
+               (fn () (len (:name tag))))))
+
+(defn after-a-panic (start)
+  (local total start)
+  (println (stop-with total))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-an-exit-inside-a-macro (start)
+  (local total start)
+  (print-exit total)
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn after-an-endless-loop (start)
+  (local total start)
+  (println (spin))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn never-reached (start)
+  (local total start)
+  (println (exit-with total))
+  (beside (fn () (set! total 4) total)
+          total))
+
+(defn main ()
+  (println (other-field)
+           (other-part)
+           (earlier-operand 1)
+           (shadowed-name 1))
+  (println (two-readers (vec 1))
+           (left-in-place 1)
+           (ignored-operand 1)
+           (unread-operand 1))
+  (println (ignored-block 1)
+           (moved-out-of-its-block (str "abc"))
+           (taken-out-of-its-block 1))
+  (println (outer-local 1) (borrowed-text 1))
+  (println (field-behind-a-borrow (->basket (vec 1) (vec 2)))
+           (text-in-a-label "ab"))
+  (when (< (outer-local 1) 0)
+    (println (after-a-panic 1)
+             (after-an-exit-inside-a-macro 1)
+             (after-an-endless-loop 1)))
+  (println (never-reached 0)))

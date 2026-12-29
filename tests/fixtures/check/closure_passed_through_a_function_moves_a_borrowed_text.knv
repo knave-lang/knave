@@ -1,0 +1,8 @@
+(defn same (f) f)
+
+(defn main ()
+  (local a (str "x"))
+  (local size (fn () (len a)))
+  (local taken (same (fn () a)))
+  (println (len (taken)))
+  (println (size)))

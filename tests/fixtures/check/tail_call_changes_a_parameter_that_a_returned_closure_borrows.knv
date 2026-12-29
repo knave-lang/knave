@@ -1,0 +1,21 @@
+(defn same (f) f)
+
+(defn kept-in-a-vector (n a)
+  (local kept (vec (same (fn () a))))
+  (if (< n 1)
+    (len kept)
+    (kept-in-a-vector (- n 1) 3)))
+
+(defn kept-by-name (n a)
+  (local kept (same (fn () a)))
+  (if (< n 1)
+    (do
+      (println a)
+      (kept-by-name 4 (+ a 1)))
+    (if (< n 2)
+      (kept)
+      (kept-by-name (- n 1) a))))
+
+(defn main ()
+  (println (kept-in-a-vector 2 3))
+  (println (kept-by-name 2 3)))

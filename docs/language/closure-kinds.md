@@ -94,6 +94,12 @@ When the argument is itself a parameter, its kind follows from its own callers.
 
 A closure that moves such a parameter out of its captures, as `(fn () (len (vec action)))` does, is `FnOnce`, unless the parameter is emitted as a `fn` pointer, which is Copy.
 
+A closure that passes a function parameter on, as `(fn () (call-twice action))` does, moves the parameter too, so it runs once.
+
+In a function that something calls, a second call of such a closure is `L0501`, and a pass of it to a trait method that takes a `Fn` closure is `L0509`. These two are reported only when every other check passes.
+
+rustc still reports such a closure when it is written inside another closure, has a second name, is called again in a `match`, or goes to a function or to a trait method that takes a `FnMut` closure.
+
 A borrow such as `(ref action)` is not counted as a use.
 
 ## A closure in a value

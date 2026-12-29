@@ -62,6 +62,30 @@ A template's result lends what its ties say, and a function's result lends each 
 
 A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))`, lends nothing for now, and rustc checks that argument.
 
+## Closures inside one expression
+
+After every other check passes, `check` looks for clashes of a closure that rustc is sure to refuse. It looks only in the functions of the program's own modules that something calls.
+
+When it is not sure, it reports nothing, and rustc checks the program. It reports nothing in a function that holds a call that may never return, such as `(exit 1)`.
+
+- A call of a function, a `pair`: when one argument is a closure that changes a place, a later argument cannot use that place, `L0518`. `(two (fn () (push! m 1) 1) (fn () (len m)))` is an error.
+- A closure that returns a captured value takes the value, so a named closure that borrows the value cannot be used after it in the same block, `L0519`.
+- A local holds a closure that a function returned, such as `(same (fn () a))`, until its block ends. A tail call cannot give the borrowed parameter `a` a new value before then, `L0518`.
+- An argument written as a block cannot give a closure that borrows a local of the block, `L0510`.
+
+`docs/language/closure-kinds.md` holds the rule for a closure that passes a function parameter on.
+
+rustc still reports these clashes:
+
+- one inside the body of another closure, or beside a template that is not a call of a function or a `pair`
+- one of a closure that a branch, a `match`, a struct or a call of a trait method gives
+- a move that a closure makes other than by returning the value, as `(fn () (eat text))` does
+- a `set!` or a move of a value that a returned closure still borrows, except in a tail call
+- a tail call that comes after another use of the local that holds the returned closure
+- a use of a place between two calls of a named closure that changes it, in one expression
+- a block outside an argument whose closure borrows a local of the block
+- one that involves a value whose type holds a function or a borrow
+
 ## rustc
 
 Any lifetime or aliasing error that slips past these checks, such as one through a trait method's result, a closure's capture or a borrow that outlives its local, comes from rustc, mapped back to the source and the user's names.

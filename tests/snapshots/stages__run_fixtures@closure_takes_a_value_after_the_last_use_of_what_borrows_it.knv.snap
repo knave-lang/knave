@@ -1,0 +1,15 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_takes_a_value_after_the_last_use_of_what_borrows_it.knv
+---
+false
+4
+false
+a
+false
+4
+1
+false
+a
+1

@@ -1,0 +1,44 @@
+(deftrait keeper
+  (hold
+    (fn ((ref self) (fn () int)) int))
+
+  (add (fn ((ref self) int) int)))
+
+(defstruct shop
+  :size int)
+
+(impl keeper shop
+  (hold (self f) (f))
+
+  (add (self n) n))
+
+(defn call-twice (f) (+ (f) (f)))
+
+(defn once-in-each-branch (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (if (< 1 2) (x) (+ 1 (x)))))
+
+(defn called-and-not-passed (q)
+  (let (x (fn () (q))) (+ (x) (x))))
+
+(defn passed-inside-another-closure (q)
+  (hold (->shop 1)
+    (fn () (call-twice (fn () (q))))))
+
+(defn result-passed (q)
+  (let (x (fn () (add (->shop 1) (q))))
+    (+ (x) (x))))
+
+(defn never-called (q)
+  (let (x (fn () (hold (->shop 1) q)))
+    (hold (->shop 1) x)))
+
+(defn never-called-in-place (q)
+  (hold (->shop 1)
+    (fn () (hold (->shop 1) q))))
+
+(defn main ()
+  (println (once-in-each-branch (fn () 3)))
+  (println (called-and-not-passed (fn () 3)))
+  (println (passed-inside-another-closure (fn () 3)))
+  (println (result-passed (fn () 3))))

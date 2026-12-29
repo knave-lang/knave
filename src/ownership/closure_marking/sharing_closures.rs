@@ -12,11 +12,13 @@ use std::rc::Rc;
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
+use crate::ownership::every_borrow_kept::EveryBorrowKept;
 use crate::ownership::lambda_address::LambdaAddress;
 use crate::ownership::loans::{
-    BodyFacts, BodyWalk, LateDrops, LoanPremises, LoanRules, PossibleBorrows, SharedCaptures,
-    StoredLoans, StoringLocals, TakingClosure,
+    BodyFacts, BodyWalk, BorrowHoldingTypes, KeptReads, LateDrops, LoanPremises, LoanRules,
+    PossibleBorrows, SharedCaptures, StoredLoans, StoringLocals, TakingClosure, WholeValues,
 };
+use crate::ownership::result_ties::ResultTies;
 use crate::types::owners::PlainDrop;
 use crate::types::{TypedLambda, TypedProgram};
 use capture_taking::CaptureTaking;
@@ -47,12 +49,15 @@ impl SharingClosures {
         destroyed: &FxHashSet<BindingId>,
     ) -> Self {
         let caution = Rc::new(SharingSearchCaution::new(program));
+        let ties = Rc::new(ResultTies::new(program));
+        let premises = LoanPremises {
+            values: Box::new(WholeValues::new(Rc::clone(&ties))),
+            ties: Box::new(HolderResultTies::new(ties, Rc::clone(&caution))),
+            kept: KeptReads::new(program, EveryBorrowKept),
+            borrow_holding: BorrowHoldingTypes::cautioned(program, caution),
+        };
         let search = SharingSearch {
-            rules: LoanRules::from(LoanPremises {
-                ties: Box::new(HolderResultTies::new(program, Rc::clone(&caution))),
-                caution,
-                ..LoanPremises::from(program)
-            }),
+            rules: LoanRules::from(premises),
             taking: CaptureTaking::new(program, destroyed),
             plain_drop: PlainDrop::new(program),
         };

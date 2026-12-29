@@ -4,25 +4,30 @@ use super::sharing_search_caution::SharingSearchCaution;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::result_ties::ResultTies;
-use crate::types::{PassedCall, TemplateTies, Type, TypedExpr, TypedProgram};
+use crate::types::{PassedCall, TemplateTies, Type, TypedExpr};
 
 pub struct HolderResultTies<'p> {
-    known: ResultTies<'p>,
+    known: Rc<ResultTies<'p>>,
     caution: Rc<SharingSearchCaution<'p>>,
 }
 
 impl<'p> HolderResultTies<'p> {
-    pub fn new(program: &'p TypedProgram, caution: Rc<SharingSearchCaution<'p>>) -> Self {
-        Self {
-            known: ResultTies::new(program),
-            caution,
-        }
+    pub fn new(known: Rc<ResultTies<'p>>, caution: Rc<SharingSearchCaution<'p>>) -> Self {
+        Self { known, caution }
     }
 }
 
 impl CallTies for HolderResultTies<'_> {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
         self.known.of(call)
+    }
+
+    fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.known.leave_out(callee, position)
+    }
+
+    fn references_declared(&self, callee: &TypedExpr, position: usize) -> usize {
+        self.known.references_declared(callee, position)
     }
 
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {

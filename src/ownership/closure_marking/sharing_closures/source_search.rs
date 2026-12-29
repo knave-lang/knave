@@ -6,7 +6,7 @@ use super::every_binder::EveryBinder;
 use super::read_sources::ReadSources;
 use super::result_reads::ResultReads;
 use crate::core::BindingId;
-use crate::ownership::loans::StoredParts;
+use crate::ownership::loan_slots::StoredParts;
 use crate::types::{
     ChangedRoot, PassedCall, Type, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem,
     TypedControl, TypedExpr, TypedExprKind, TypedLambda,

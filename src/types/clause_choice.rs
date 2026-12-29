@@ -45,7 +45,8 @@ impl<'p> ClauseChoice<'p> {
             Some(parsed) => read(&parsed),
             None => self
                 .program
-                .template_borrows
+                .templates
+                .borrows
                 .read_template(callee, absent, |parsed, _| read(parsed)),
         }
     }
@@ -54,7 +55,7 @@ impl<'p> ClauseChoice<'p> {
         let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = &callee.kind else {
             return None;
         };
-        if !self.program.template_clauses.lists(*binding) {
+        if !self.program.templates.clauses.lists(*binding) {
             return None;
         }
         let definition = ProgramDefinitions::new(self.program).find(*binding)?;
@@ -72,7 +73,8 @@ impl<'p> ClauseChoice<'p> {
         let parameter = self.decided(binder);
         let implements = |bound: &Bound| self.satisfies(bound, &parameter);
         self.program
-            .template_clauses
+            .templates
+            .clauses
             .chosen(definition.binding, &parameter, &implements)
     }
 

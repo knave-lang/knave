@@ -1,23 +1,17 @@
-use std::rc::Rc;
-
 use super::borrow_holding_types::BorrowHoldingTypes;
+use super::kept_reads::KeptReads;
 use super::loan_premises::LoanPremises;
-use super::stored_references::StoredReferences;
 use super::type_memo::TypeMemo;
-use super::walk_caution::WalkCaution;
+use super::value_detail::ValueDetail;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::instantiated_copies::InstantiatedCopies;
-use crate::ownership::kept_borrows::KeptBorrows;
-use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
 use crate::ownership::update_bases::UpdateBases;
-use crate::types::{Type, TypedProgram};
+use crate::types::Type;
 
 pub struct LoanRules<'p> {
-    program: &'p TypedProgram,
     ties: Box<dyn CallTies + 'p>,
-    kept: Box<dyn KeptBorrows + 'p>,
-    caution: Rc<dyn WalkCaution + 'p>,
-    one_lifetime: OneLifetimeStructs<'p>,
+    kept: KeptReads<'p>,
+    values: Box<dyn ValueDetail + 'p>,
     copy: InstantiatedCopies<'p>,
     moved: TypeMemo,
     borrow_holding: BorrowHoldingTypes<'p>,
@@ -25,21 +19,31 @@ pub struct LoanRules<'p> {
 
 impl<'p> From<LoanPremises<'p>> for LoanRules<'p> {
     fn from(premises: LoanPremises<'p>) -> Self {
-        let program = premises.program;
         Self {
-            program,
-            borrow_holding: BorrowHoldingTypes::new(program, premises.caution.closure_holders()),
+            copy: InstantiatedCopies::new(premises.kept.program()),
             ties: premises.ties,
             kept: premises.kept,
-            caution: premises.caution,
-            one_lifetime: OneLifetimeStructs::new(program),
-            copy: InstantiatedCopies::new(program),
+            values: premises.values,
             moved: TypeMemo::default(),
+            borrow_holding: premises.borrow_holding,
         }
     }
 }
 
 impl<'p> LoanRules<'p> {
+    pub fn new(
+        values: impl ValueDetail + 'p,
+        ties: impl CallTies + 'p,
+        kept: KeptReads<'p>,
+    ) -> Self {
+        Self::from(LoanPremises {
+            values: Box::new(values),
+            ties: Box::new(ties),
+            borrow_holding: BorrowHoldingTypes::new(kept.program()),
+            kept,
+        })
+    }
+
     pub fn moves(&self, ty: &Type) -> bool {
         self.moved.answer(ty, |ty| !self.copy.is_copy(ty))
     }
@@ -48,23 +52,17 @@ impl<'p> LoanRules<'p> {
         self.ties.as_ref()
     }
 
-    pub fn caution(&self) -> &(dyn WalkCaution + 'p) {
-        self.caution.as_ref()
-    }
-
-    pub fn kept_borrows(&self) -> &(dyn KeptBorrows + 'p) {
-        self.kept.as_ref()
+    pub fn kept_reads(&self) -> &KeptReads<'p> {
+        &self.kept
     }
 
     pub fn update_bases(&self) -> UpdateBases<'_> {
-        UpdateBases::new(
-            self.program.declarations.types().structs(),
-            self.copy.rules(),
-        )
+        let program = self.values.fields().parts().program();
+        UpdateBases::new(program.declarations.types().structs(), self.copy.rules())
     }
 
-    pub fn stored_references(&self) -> StoredReferences<'_> {
-        StoredReferences::new(self.program, self.kept.as_ref(), &self.one_lifetime)
+    pub fn values(&self) -> &(dyn ValueDetail + 'p) {
+        self.values.as_ref()
     }
 
     pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {

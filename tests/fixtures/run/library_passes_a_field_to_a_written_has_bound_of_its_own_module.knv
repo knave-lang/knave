@@ -1,0 +1,12 @@
+(use passing_module/label_field label-last)
+
+(defstruct person
+  :name string)
+
+(defstruct queue
+  :first person
+  :last person)
+
+(defn main ()
+  (println (label-last (->queue (->person (str "Ada"))
+                                (->person (str "Bo"))))))

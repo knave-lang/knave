@@ -1,0 +1,20 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn show-half (y)
+  (let (g (hello (let (halves (let (built (pair y 1)) (ref built)))
+                   (first halves))))
+    (g)))
+
+(defn show-item (y)
+  (let (g (hello (do
+                   (local items
+                     (let (built (vec y)) (ref built)))
+                   (local item (unwrap (first items)))
+                   item)))
+    (g)))
+
+(defn main ()
+  (local y (str "leaf"))
+  (show-half (as-str y))
+  (show-item (as-str y)))

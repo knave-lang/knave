@@ -1,0 +1,14 @@
+(type greeter
+  (where ('a)
+    (fn ((ref 'a str)) (fn () (ref 'a str)))))
+
+(defn greeter (name) (fn () name))
+
+(defn made ()
+  (local text (str "leaf"))
+  (local g
+    (greeter (at (ref (vec (as-str text))) 0)))
+  g)
+
+(defn main ()
+  (let (g (made)) (println (g))))

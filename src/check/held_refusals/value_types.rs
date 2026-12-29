@@ -1,6 +1,6 @@
 use crate::ownership::BorrowHoldingTypes;
 use crate::source::Span;
-use crate::types::{ClosureHolders, CopyRules, ProgramDefinitions, Type, TypedExpr, TypedProgram};
+use crate::types::{CopyRules, ProgramDefinitions, Type, TypedExpr, TypedProgram};
 
 #[derive(PartialEq)]
 pub(super) struct ValueTypes(Vec<Type>);
@@ -34,7 +34,7 @@ impl ValueTypes {
     }
 
     pub(super) fn may_hold_a_borrow(&self, program: &TypedProgram) -> bool {
-        let holding = BorrowHoldingTypes::new(program, ClosureHolders::KnownToHold);
+        let holding = BorrowHoldingTypes::new(program);
         self.0.is_empty() || (self.0.iter()).any(|ty| !ty.is_concrete() || holding.include(ty))
     }
 

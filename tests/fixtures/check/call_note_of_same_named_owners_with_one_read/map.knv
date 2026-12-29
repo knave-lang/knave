@@ -1,4 +1,4 @@
-(export marked)
+(export marked point)
 
 (defstruct point
   :name i32)

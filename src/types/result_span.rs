@@ -59,6 +59,7 @@ mod tests {
                 span: Self::span(at),
                 annotated: false,
                 written_view: false,
+                bound_by: None,
             };
             TypedBodyItem::Let(binder, Self::literal(at))
         }

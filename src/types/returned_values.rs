@@ -14,6 +14,12 @@ type Lets<'e> = FxHashMap<BindingId, &'e TypedExpr>;
 
 type ClosureTest<'p> = Box<dyn Fn(&TypedLambda) -> bool + 'p>;
 
+#[derive(Clone, Copy)]
+pub enum ReturnedFrom<'e> {
+    Value(&'e TypedExpr),
+    Body(&'e TypedBlock),
+}
+
 pub struct ReturnedValues<'p> {
     program: &'p TypedProgram,
     holders: ClosureHolders,
@@ -64,8 +70,8 @@ impl<'p> ReturnedValues<'p> {
         values
     }
 
-    pub fn visit_values<'e>(&self, lambda: &'e TypedLambda, mut visit: impl FnMut(&'e TypedExpr)) {
-        Self::visit_block(&lambda.body, Lets::default(), &mut |value, _| visit(value));
+    pub fn visit_values<'e>(&self, body: &'e TypedBlock, mut visit: impl FnMut(&'e TypedExpr)) {
+        Self::visit_block(body, Lets::default(), &mut |value, _| visit(value));
     }
 
     pub fn of_value<'e>(&self, value: &'e TypedExpr) -> Vec<&'e TypedExpr> {
@@ -76,11 +82,11 @@ impl<'p> ReturnedValues<'p> {
 
     pub fn through_locals_and_parts<'e>(
         &self,
-        value: &'e TypedExpr,
+        returned: ReturnedFrom<'e>,
         parts_of: impl Fn(&'e TypedExpr) -> Vec<&'e TypedExpr>,
     ) -> Vec<&'e TypedExpr> {
         let mut values = Vec::new();
-        let mut pending = vec![(value, Lets::default())];
+        let mut pending = Self::returned_from(returned);
         while let Some((next, lets)) = pending.pop() {
             Self::visit_value(next, &lets, &mut |reached, lets| {
                 if let Some(bound) = Self::bound_local(reached, lets) {
@@ -94,6 +100,16 @@ impl<'p> ReturnedValues<'p> {
                     );
                 }
             });
+        }
+        values
+    }
+
+    fn returned_from<'e>(returned: ReturnedFrom<'e>) -> Vec<(&'e TypedExpr, Lets<'e>)> {
+        let mut values = Vec::new();
+        let mut visit = |value, lets: &Lets<'e>| values.push((value, lets.clone()));
+        match returned {
+            ReturnedFrom::Value(value) => visit(value, &Lets::default()),
+            ReturnedFrom::Body(body) => Self::visit_block(body, Lets::default(), &mut visit),
         }
         values
     }

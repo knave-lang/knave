@@ -1,14 +1,13 @@
-use super::access::Move;
+use super::access::{Borrowing, Move};
 use super::body_records::BodyRecords;
 use super::holdings::Holdings;
 use super::lending::Lending;
 use super::loan_place::LoanPlace;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
-use super::receiving_call::ReceivingCall;
-use super::temporary::Temporary;
+use super::receipt_writer::ReceiptWriter;
+use crate::ownership::loan_slots::Slot;
 use crate::source::Span;
-use crate::types::TypedExpr;
 
 pub struct Lender<'l> {
     records: BodyRecords<'l>,
@@ -27,20 +26,26 @@ impl<'l> Lender<'l> {
         Holdings::from(loan)
     }
 
+    pub fn record(&mut self, (slot, lending): (Slot, Lending)) -> Holdings {
+        Holdings::from((
+            slot,
+            self.records.loans.record_captured(lending, self.point),
+        ))
+    }
+
+    pub fn read(&mut self, place: LoanPlace, span: Span) {
+        self.access(PlaceAccess::new(place, &Borrowing, span));
+    }
+
     pub fn move_out(&mut self, place: LoanPlace, span: Span) {
         self.access(PlaceAccess::new(place, &Move, span));
     }
 
-    pub fn lend_temporary(&mut self, value: &TypedExpr, held: &Holdings) {
-        let temporary = Temporary::holding(held, &value.ty, self.point);
-        self.records.receipts.add_temporary(temporary);
+    pub fn receipts(&mut self) -> ReceiptWriter<'_> {
+        ReceiptWriter::new(self.records.receipts, self.point)
     }
 
-    pub fn add_call(&mut self, call: ReceivingCall) {
-        self.records.receipts.add_call(call);
-    }
-
-    pub fn access(&mut self, access: PlaceAccess) {
+    fn access(&mut self, access: PlaceAccess) {
         self.records.graph.access(self.point, access);
     }
 
@@ -49,7 +54,7 @@ impl<'l> Lender<'l> {
         self.records
             .graph
             .receive(point, passed.loans().map(|(_, loan)| loan));
-        for value in passed.values() {
+        for value in passed.known().values() {
             self.records.graph.using(point, value.binding(), span);
         }
     }

@@ -13,7 +13,12 @@ pub struct StoringLocals {
 impl StoringLocals {
     pub fn among(binders: &[&TypedBinder], rules: &LoanRules<'_>) -> Self {
         let hiding: FxHashSet<BindingId> = (binders.iter())
-            .filter(|binder| rules.caution().may_hide_a_borrow(&binder.ty))
+            .filter(|binder| {
+                rules
+                    .borrow_holding_types()
+                    .caution()
+                    .may_hide_a_borrow(&binder.ty)
+            })
             .map(|binder| binder.binding)
             .collect();
         let holding = (binders.iter())

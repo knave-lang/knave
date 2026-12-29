@@ -12,7 +12,7 @@ impl<'p> SharingSearchCaution<'p> {
         Self {
             rust_types: program.declarations.types().rust_types(),
             hidden: HiddenBorrows::new(program),
-            templates: &program.template_borrows,
+            templates: &program.templates.borrows,
         }
     }
 

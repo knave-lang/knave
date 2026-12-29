@@ -14,7 +14,7 @@ pub(super) struct ClosurePasses<'a> {
 impl<'a> ClosurePasses<'a> {
     pub(super) fn new(program: &'a TypedProgram) -> Self {
         Self {
-            templates: &program.template_borrows,
+            templates: &program.templates.borrows,
             borrowed_parameters: &program.ownership.lambdas.borrowing,
             parameters: FxHashMap::default(),
         }

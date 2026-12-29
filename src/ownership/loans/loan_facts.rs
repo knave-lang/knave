@@ -1,20 +1,18 @@
-use super::body_walk::BodyWalk;
+use super::body_loans::BodyLoans;
 use super::loan_names::LoanNames;
-use super::loan_premises::LoanPremises;
-use super::loan_rules::LoanRules;
 use crate::source::SourceMap;
 use crate::types::{TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LoanFacts<'p> {
     program: &'p TypedProgram,
-    rules: LoanRules<'p>,
+    loans: BodyLoans<'p>,
 }
 
 impl<'p> LoanFacts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            rules: LoanRules::from(LoanPremises::from(program)),
+            loans: BodyLoans::new(program),
         }
     }
 
@@ -39,13 +37,13 @@ impl<'p> LoanFacts<'p> {
             })
     }
 
-    fn body_report(
-        &self,
+    fn body_report<'s>(
+        &'s self,
         heading: String,
-        lambda: &'p TypedLambda,
+        lambda: &'s TypedLambda,
         names: &LoanNames<'_>,
     ) -> String {
-        let facts = BodyWalk::new(&self.rules).walk(lambda);
+        let facts = self.loans.facts(lambda);
         let accesses: String = facts
             .accesses_with_every_live_loan()
             .iter()

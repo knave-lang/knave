@@ -1,0 +1,8 @@
+(defn hello (a) (fn () (println a)))
+
+(type mk (fn (i64) (fn () unit)))
+
+(defn mk (y)
+  (hello (let (r (ref y)) r)))
+
+(defn main () ((mk 1)))

@@ -71,7 +71,7 @@ impl<'e, 'x> MacroCodeTrial<'e, 'x> {
     }
 
     fn checked(&mut self, trial: &TrialForm, body: &Form) -> Result<(), Diagnostic> {
-        let parameters = Form::new(FormKind::List(vec![trial.stand_in()]), body.span());
+        let parameters = Form::new(FormKind::List(vec![trial.stand_in()].into()), body.span());
         let shape = Shape::new(KernelForm::Macro, body);
         let lambda = self
             .expander

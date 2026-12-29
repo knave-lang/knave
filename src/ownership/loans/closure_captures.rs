@@ -4,6 +4,7 @@ use super::holdings::{CaptureLoans, Holdings};
 use super::lending::Lending;
 use super::loan_kind::LoanKind;
 use super::loan_place::LoanPlace;
+use super::loan_rules::LoanRules;
 use super::point_id::PointId;
 use super::walked::Walked;
 use crate::core::{BindingId, ReferenceKind};
@@ -19,14 +20,33 @@ impl<'w> ClosureCaptures<'w> {
         Self { lambda }
     }
 
-    pub fn lend_at(&self, builder: &mut BodyBuilder<'_>, at: PointId) -> Walked {
+    pub fn lend_at(
+        &self,
+        (builder, rules): (&mut BodyBuilder<'_>, &LoanRules<'_>),
+        at: PointId,
+    ) -> Walked {
         let point = builder.join(&[at]);
         let (kept, others) = self.uses_split_by_result_captures();
+        let stores = Self::may_store_a_borrow(kept.iter().chain(&others), rules);
         let loans = CaptureLoans {
             result_captures: Self::lend_all(builder, point, Self::lendings(&kept)),
             others: Self::lend_all(builder, point, Self::lendings(&others)),
         };
-        Walked::holding(point, Holdings::from(loans))
+        let held = Holdings::from(loans);
+        if stores {
+            builder.losses().unfollowed.push(held.clone());
+            builder.losses().stored_into.push(held.clone());
+        }
+        Walked::holding(point, held)
+    }
+
+    fn may_store_a_borrow<'c>(
+        captured: impl Iterator<Item = &'c CaptureUse<'c>>,
+        rules: &LoanRules<'_>,
+    ) -> bool {
+        captured
+            .filter(|captured| captured.kind == ReferenceKind::Mutable)
+            .any(|changed| rules.borrow_holding_types().include(&changed.read.ty))
     }
 
     fn lend_all(builder: &mut BodyBuilder<'_>, point: PointId, lendings: Vec<Lending>) -> Holdings {

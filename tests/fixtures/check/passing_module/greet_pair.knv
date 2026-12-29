@@ -1,0 +1,11 @@
+(export both swapped)
+
+(defn hello (x) (str "hi " (:name x)))
+
+(defn both (x)
+  (str (hello (:left x))
+       (hello (:right x))))
+
+(defn swapped (x)
+  (str (hello (:right x))
+       (hello (:left x))))

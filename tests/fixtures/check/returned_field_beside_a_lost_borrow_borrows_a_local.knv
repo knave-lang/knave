@@ -1,0 +1,16 @@
+(defstruct (both a b)
+  :one a
+  :other b)
+
+(type pick (fn ((ref str)) (ref str)))
+
+(defn pick (s)
+  (local x (str "b"))
+  (local p (pair (as-str x) s))
+  (local b
+    (->both :one (first p)
+            :other (unwrap (map-some (some p) (fn (q) (first q))))))
+  (local r (:other b))
+  r)
+
+(defn main () (println (pick "a")))

@@ -111,7 +111,7 @@ mod tests {
         fn calling(name: &str) -> Form {
             let span = Self::span();
             let head = Form::new(FormKind::Symbol(Symbol::new(name)), span);
-            Form::new(FormKind::List(vec![head]), span)
+            Form::new(FormKind::List(vec![head].into()), span)
         }
 
         fn form_naming(name: &str, phase: Phase) -> Form {

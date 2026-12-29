@@ -1,0 +1,40 @@
+(type inner-of
+  (where ('a a)
+    (fn ((ref (ref 'a a))) (ref 'a a))))
+
+(defn inner-of (held) (deref held))
+
+(def last-of
+  (rust "{0}.last().unwrap()"
+    (where ('a a)
+      (fn ((ref (ref 'a (vec a)))) (ref 'a a)))))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn text-of (text)
+  (hello (clone (ref (ref text)))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (local values (hash-map 1 (as-str text)))
+  (local rows
+    (vec (hash-map 1 (as-str text))))
+  (let (from-a-function (hello (do
+                                 (local value
+                                   (unwrap (get (inner-of (ref (ref values)))
+                                                1)))
+                                 value))
+        from-a-template (hello (do
+                                 (local value
+                                   (unwrap (get (last-of (ref (ref rows))) 1)))
+                                 value))
+        from-a-copy (hello (deref (unwrap (get (clone (ref (ref (hash-map 1
+                                                                          (as-str
+                                                                            text)))))
+                                               1))))
+        from-text (text-of (as-str text)))
+    (from-a-function)
+    (from-a-template)
+    (from-a-copy)
+    (from-text)))

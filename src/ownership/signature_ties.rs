@@ -16,8 +16,4 @@ impl SignatureTies {
         let regions = ResultRegions::of(&program.ownership.regions, lambda);
         Self::Named(lambda.positions_of(&regions.sharing()))
     }
-
-    pub fn are_named(&self) -> bool {
-        matches!(self, Self::Named(_))
-    }
 }

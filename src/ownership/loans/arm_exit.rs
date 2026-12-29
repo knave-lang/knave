@@ -16,10 +16,6 @@ impl<'w> ArmExit<'w> {
         Self { arm, matched, held }
     }
 
-    pub fn holds_something(&self) -> bool {
-        !self.held.is_empty()
-    }
-
     pub fn outlived_binders(
         &self,
         regions: &ValueRegions,

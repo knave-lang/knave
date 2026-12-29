@@ -1,0 +1,18 @@
+(use private_struct_fields/point origin)
+
+(defstruct spot
+  :x int)
+
+(defstruct mark
+  :x int)
+
+(type x-of
+  (where ((a (has :x int)))
+    (fn ((ref a)) int)))
+
+(defn x-of (value) (:x value))
+
+(defn main ()
+  (println (x-of (->spot 1))
+           (x-of (->mark 2))
+           (x-of (origin))))

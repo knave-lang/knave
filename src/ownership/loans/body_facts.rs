@@ -1,4 +1,5 @@
 use super::access_facts::AccessFacts;
+use super::body_record::BodyRecord;
 use super::closure::Closure;
 use super::holders_by_loan::HoldersByLoan;
 use super::live_loan::LiveLoan;
@@ -8,12 +9,14 @@ use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
+use super::outlived_binder::OutlivedBinder;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
+use super::point_graph::PointGraph;
+use super::result_flows::ResultFlows;
 use super::result_loans::ResultLoans;
 use super::stored_loans::StoredLoans;
 use super::value_origins::ValueOrigins;
-use super::walked_body::WalkedBody;
 
 struct LiveLoanFinder<'b> {
     loans: &'b LoanTable,
@@ -24,19 +27,17 @@ struct LiveLoanFinder<'b> {
 }
 
 pub struct BodyFacts<'w> {
-    body: WalkedBody<'w>,
+    graph: PointGraph,
+    record: BodyRecord<'w>,
 }
 
 impl<'w> BodyFacts<'w> {
-    pub fn new(walked: WalkedBody<'w>) -> Self {
-        let regions = walked.regions.resolved();
-        Self {
-            body: WalkedBody { regions, ..walked },
-        }
+    pub fn new(graph: PointGraph, record: BodyRecord<'w>) -> Self {
+        Self { graph, record }
     }
 
     pub fn closures(&self) -> &[Closure<'w>] {
-        &self.body.closures
+        &self.record.closures
     }
 
     pub fn accesses_with_every_live_loan(&self) -> Vec<AccessFacts<'_>> {
@@ -44,14 +45,33 @@ impl<'w> BodyFacts<'w> {
         self.each_access(|facts, access| self.every_live_loan(facts, access, &finder))
     }
 
+    pub fn result_flows(&self) -> ResultFlows<'_> {
+        ResultFlows::new(
+            (&self.record.loans, &self.record.regions),
+            &self.record.returned,
+            &self.graph,
+        )
+    }
+
+    pub fn outlived_arm_binders(&self) -> &[OutlivedBinder<'w>] {
+        &self.record.outlived
+    }
+
     pub fn origins(&self) -> ValueOrigins<'_> {
-        ValueOrigins::new(&self.body.loans, &self.body.regions, &self.body.exits)
+        ValueOrigins::new(
+            &self.record.loans,
+            &self.record.regions,
+            &self.record.returned,
+        )
     }
 
     pub fn conflicts(&self) -> Vec<LoanConflict<'_>> {
+        if self.record.loans.is_empty() {
+            return Vec::new();
+        }
         self.accesses()
             .iter()
-            .flat_map(|access| access.conflicts(&self.body.graph))
+            .flat_map(|access| access.conflicts(&self.graph))
             .collect()
     }
 
@@ -61,13 +81,14 @@ impl<'w> BodyFacts<'w> {
     }
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
-        let returned = self.body.regions.of_holdings(&self.body.exits.returned);
-        let holders = HoldersByLoan::of(&self.body.regions);
+        let returned = self.record.regions.of_holdings(&self.record.returned);
+        let restored = self.record.restored.iter().copied();
+        let holders = HoldersByLoan::of(self.record.regions.held().chain(restored));
         LiveLoanFinder {
-            loans: &self.body.loans,
-            values: LiveValues::of(&self.body.graph, holders.holding_values()),
-            result: ResultLoans::of(&self.body.graph, &self.body.loans, &returned),
-            lent: LoansByRoot::of(&self.body.loans),
+            loans: &self.record.loans,
+            values: LiveValues::of(&self.graph, holders.holding_values()),
+            result: ResultLoans::of(&self.graph, &self.record.loans, &returned),
+            lent: LoansByRoot::of(&self.record.loans),
             holders,
         }
     }
@@ -76,8 +97,7 @@ impl<'w> BodyFacts<'w> {
         &'s self,
         live_loans: impl Fn(&PointFacts<'s>, &'s PlaceAccess) -> Vec<LiveLoan<'s>>,
     ) -> Vec<AccessFacts<'s>> {
-        self.body
-            .graph
+        self.graph
             .points()
             .flat_map(|(point, facts)| {
                 facts
@@ -101,7 +121,7 @@ impl<'w> BodyFacts<'w> {
             .iter()
             .copied()
             .filter(|loan| {
-                self.body
+                self.record
                     .loans
                     .loan(*loan)
                     .lending()
@@ -116,13 +136,13 @@ impl<'w> BodyFacts<'w> {
         access: &PlaceAccess,
         finder: &LiveLoanFinder<'s>,
     ) -> Vec<LiveLoan<'s>> {
-        finder.listed(self.body.loans.ids(), facts, access)
+        finder.listed(self.record.loans.ids(), facts, access)
     }
 }
 
 impl<'b> From<&'b BodyFacts<'_>> for StoredLoans<'b> {
     fn from(facts: &'b BodyFacts<'_>) -> Self {
-        Self::of(&facts.body)
+        Self::new(&facts.graph, &facts.record)
     }
 }
 

@@ -2,19 +2,19 @@ use super::loan_place::LoanPlace;
 use crate::core::ReferenceKind;
 use crate::types::{ChangedRoot, PassedCall, TypedExpr, TypedExprKind, TypedLambda};
 
-pub struct CaptureUse<'l> {
+pub struct CaptureUse<'e> {
     pub place: LoanPlace,
     pub kind: ReferenceKind,
-    pub read: &'l TypedExpr,
+    pub read: &'e TypedExpr,
 }
 
 #[derive(Default)]
-pub struct CaptureUses<'l> {
-    uses: Vec<CaptureUse<'l>>,
+pub struct CaptureUses<'e> {
+    uses: Vec<CaptureUse<'e>>,
 }
 
-impl<'l> CaptureUses<'l> {
-    pub fn in_body_of(lambda: &'l TypedLambda) -> Vec<CaptureUse<'l>> {
+impl<'e> CaptureUses<'e> {
+    pub fn in_body_of(lambda: &'e TypedLambda) -> Vec<CaptureUse<'e>> {
         let mut found = Self::default();
         for expr in lambda.body.expressions() {
             found.collect(expr);
@@ -22,7 +22,7 @@ impl<'l> CaptureUses<'l> {
         found.uses
     }
 
-    fn collect(&mut self, expr: &'l TypedExpr) {
+    fn collect(&mut self, expr: &'e TypedExpr) {
         if let Some(call) = PassedCall::of(expr) {
             return self.collect_call(&call);
         }
@@ -35,7 +35,7 @@ impl<'l> CaptureUses<'l> {
         }
     }
 
-    fn collect_call(&mut self, call: &PassedCall<'l>) {
+    fn collect_call(&mut self, call: &PassedCall<'e>) {
         self.collect(call.callee);
         let parameters = call.callee.ty.parameters().unwrap_or_default();
         for (position, argument) in call.arguments.iter().enumerate() {
@@ -47,20 +47,20 @@ impl<'l> CaptureUses<'l> {
         }
     }
 
-    fn collect_changed(&mut self, expr: &'l TypedExpr) {
+    fn collect_changed(&mut self, expr: &'e TypedExpr) {
         match LoanPlace::of(expr) {
             Some(place) => self.record(place, ReferenceKind::Mutable, expr),
             None => self.collect(expr),
         }
     }
 
-    fn collect_children(&mut self, expr: &'l TypedExpr) {
+    fn collect_children(&mut self, expr: &'e TypedExpr) {
         for child in expr.children() {
             self.collect(child);
         }
     }
 
-    fn record(&mut self, place: LoanPlace, kind: ReferenceKind, read: &'l TypedExpr) {
+    fn record(&mut self, place: LoanPlace, kind: ReferenceKind, read: &'e TypedExpr) {
         self.uses.push(CaptureUse { place, kind, read });
     }
 }

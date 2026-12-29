@@ -60,15 +60,15 @@ mod tests {
 
     impl SetsFixture {
         fn returned() -> LoanId {
-            LoanId::new(0)
+            LoanId::Lent(0)
         }
 
         fn own() -> LoanId {
-            LoanId::new(1)
+            LoanId::Lent(1)
         }
 
         fn plain() -> LoanId {
-            LoanId::new(2)
+            LoanId::Lent(2)
         }
 
         fn sets() -> CaptureSets {

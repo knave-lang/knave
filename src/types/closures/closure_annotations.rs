@@ -1,3 +1,4 @@
+use crate::types::rust_types::OpaqueTypes;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedLambda, TypedProgram};
 
@@ -9,6 +10,14 @@ pub struct ClosureAnnotations<'p> {
 impl<'p> ClosureAnnotations<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self { program }
+    }
+
+    pub fn written_parameter_types<'l>(&self, lambda: &'l TypedLambda) -> Vec<Option<&'l Type>> {
+        let are_left_out = self.are_left_out(lambda);
+        let opaque = OpaqueTypes::new(self.program.declarations.types().rust_types());
+        (lambda.params.iter())
+            .map(|param| (!are_left_out && !opaque.occur_in(&param.ty)).then_some(&param.ty))
+            .collect()
     }
 
     pub fn are_left_out(&self, lambda: &TypedLambda) -> bool {

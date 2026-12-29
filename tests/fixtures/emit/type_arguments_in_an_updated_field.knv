@@ -1,0 +1,15 @@
+(use kernel new)
+
+(type port
+  (where ((a number)) (fn () a)))
+
+(defn port () 80)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(defn main ()
+  (let (c (the (cell float)
+               (new cell (held 3.5) (weight 1))))
+    (println (:held (assoc c :held (port))))))

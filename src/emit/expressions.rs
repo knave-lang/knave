@@ -1475,7 +1475,7 @@ impl<'a> ExpressionEmitter<'a> {
         argument: &TypedArgument,
     ) -> Code {
         let declared = DeclaredParameters::new(self.program, self.plan);
-        let parameter = declared.of_callee(callee).get(position);
+        let parameter = declared.of_borrowed(callee, position, argument);
         if let Some(lent) = parameter.and_then(|ty| self.lent_argument(ty, argument)) {
             return lent;
         }

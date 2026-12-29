@@ -4,8 +4,8 @@ use super::called_templates::CalledTemplates;
 use super::plan::EmitPlan;
 use super::template::judged_templates::JudgedTemplates;
 use crate::core::{
-    ParsedTemplate, ReferenceKind, RustTemplate, TemplateExpression, TemplateValue, TypeExpr,
-    TypeExprKind,
+    ParsedTemplate, PlaceholderOrder, ReferenceKind, RustTemplate, TemplateExpression,
+    TemplateValue, TypeExpr, TypeExprKind,
 };
 use crate::types::{
     Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedProgram,
@@ -42,6 +42,10 @@ impl<'p> LentRenderings<'p> {
         })
     }
 
+    pub(super) fn may_replace(argument: &TypedArgument) -> bool {
+        Self::lent_value(argument).is_some()
+    }
+
     fn lent_value(argument: &TypedArgument) -> Option<&TypedExpr> {
         match &argument.value.kind {
             TypedExprKind::Borrow(ReferenceKind::Shared, value) => Some(value),
@@ -55,12 +59,12 @@ impl<'p> LentRenderings<'p> {
     }
 
     fn stands_alone(&self, text: &Rc<str>) -> bool {
-        const NO_PLACES: &[bool] = &[];
-        Self::builds_a_value(text) && !self.judged.template(text).binds_arguments(NO_PLACES)
+        let parsed = self.judged.parsed(text);
+        !PlaceholderOrder::of(&parsed).repeats_or_reorders_arguments()
+            && Self::builds_a_value(&parsed)
     }
 
-    fn builds_a_value(text: &str) -> bool {
-        let parsed = ParsedTemplate::parse(text).expect("the expansion stage checked the template");
+    fn builds_a_value(parsed: &ParsedTemplate) -> bool {
         let operation = parsed.operation();
         (operation.expression()).is_ok_and(|expression| match expression.unwrapped() {
             TemplateExpression::Reference { value, .. } => TemplateValue::of(value).is_built(),

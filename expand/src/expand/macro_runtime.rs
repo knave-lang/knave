@@ -1,6 +1,6 @@
 use crate::core::Expr;
 use crate::diagnostic::Diagnostic;
-use crate::interpret::{Host, StepBudget, Value};
+use crate::interpret::{Host, Interpreter, StepBudget, Value};
 use crate::source::Span;
 
 pub trait MacroRuntime {
@@ -15,9 +15,9 @@ pub trait MacroRuntime {
 }
 
 pub struct MacroRun<'h> {
-    pub host: &'h mut dyn Host,
-    pub call_site: Span,
-    pub steps: StepBudget,
+    host: &'h mut dyn Host,
+    call_site: Span,
+    steps: StepBudget,
 }
 
 impl<'h> MacroRun<'h> {
@@ -27,6 +27,14 @@ impl<'h> MacroRun<'h> {
             call_site,
             steps,
         }
+    }
+
+    pub fn call_site(&self) -> Span {
+        self.call_site
+    }
+
+    pub fn into_interpreter(self) -> Interpreter<'h> {
+        Interpreter::new(self.host, self.call_site, self.steps)
     }
 }
 

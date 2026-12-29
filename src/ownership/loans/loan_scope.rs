@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::body_record::BodyRecord;
 use super::fact_row::FactRow;
@@ -9,15 +9,18 @@ use super::held_value::HeldValue;
 use super::holdings::Holdings;
 use super::live_ranges::LiveRanges;
 use super::loan_id::LoanId;
+use super::loan_table::LoanTable;
 use super::point_graph::PointGraph;
 use super::point_id::PointId;
 use super::recorded_definitions::RecordedDefinitions;
 use super::value_use::UseKind;
+use crate::core::BindingId;
 
 #[derive(Default)]
 pub struct LoanScope {
     scoped: ScopedLoans,
     entering: ForwardFacts,
+    repeated: FxHashSet<LoanId>,
 }
 
 #[derive(Default)]
@@ -28,6 +31,11 @@ struct ScopedLoans {
 struct ScopeTransfer {
     held: Vec<FactRow>,
     started: FxHashMap<PointId, FactRow>,
+}
+
+struct RepeatTransfer<'s> {
+    scope: &'s ScopeTransfer,
+    freed: FxHashMap<PointId, FactRow>,
 }
 
 impl LoanScope {
@@ -41,11 +49,38 @@ impl LoanScope {
             started: scoped.started_by(&record.definitions),
         };
         let entering = ForwardFacts::solved(ranges.graph(), scoped.facts.len(), &transfer);
-        Self { scoped, entering }
+        let scope = Self {
+            scoped,
+            entering,
+            ..Self::default()
+        };
+        let repeated = scope.lasting_until_made_again(ranges.graph(), (record, &transfer));
+        Self { repeated, ..scope }
     }
 
     pub fn includes(&self, loan: LoanId, point: PointId) -> bool {
         (self.scoped.facts.get(&loan)).is_none_or(|fact| self.entering.hold_entering(point, *fact))
+    }
+
+    pub fn lasts_until_made_again(&self, loan: LoanId) -> bool {
+        self.repeated.contains(&loan)
+    }
+
+    fn lasting_until_made_again(
+        &self,
+        graph: &PointGraph,
+        (record, scope): (&BodyRecord<'_>, &ScopeTransfer),
+    ) -> FxHashSet<LoanId> {
+        let met = (self.scoped).entering_where_made(&self.entering, &record.loans);
+        if met.is_empty() {
+            return met;
+        }
+        let transfer = RepeatTransfer {
+            scope,
+            freed: self.scoped.freed_by_a_new_lender(graph, &record.loans),
+        };
+        let unfreed = ForwardFacts::solved(graph, self.scoped.facts.len(), &transfer);
+        (self.scoped).entering_where_made(&unfreed, &record.loans)
     }
 }
 
@@ -110,6 +145,39 @@ impl ScopedLoans {
         started
     }
 
+    fn entering_where_made(&self, entering: &ForwardFacts, loans: &LoanTable) -> FxHashSet<LoanId> {
+        (self.facts.iter())
+            .filter(|(loan, fact)| {
+                let made = loans.loan(**loan);
+                made.lending().lent().is_exclusive()
+                    && entering.hold_entering(made.made_at(), **fact)
+            })
+            .map(|(loan, _)| *loan)
+            .collect()
+    }
+
+    fn freed_by_a_new_lender(
+        &self,
+        graph: &PointGraph,
+        loans: &LoanTable,
+    ) -> FxHashMap<PointId, FactRow> {
+        let mut lent: FxHashMap<BindingId, FactRow> = FxHashMap::default();
+        for (loan, fact) in &self.facts {
+            (lent.entry(loans.lender_of(*loan)))
+                .or_insert_with(|| self.empty_row())
+                .set(*fact);
+        }
+        let mut freed: FxHashMap<PointId, FactRow> = FxHashMap::default();
+        for (point, _) in graph.points() {
+            for loans in (graph.defined_values(point)).filter_map(|defined| lent.get(&defined)) {
+                (freed.entry(point))
+                    .or_insert_with(|| self.empty_row())
+                    .absorb(loans);
+            }
+        }
+        freed
+    }
+
     fn empty_row(&self) -> FactRow {
         FactRow::sized(self.facts.len())
     }
@@ -124,17 +192,30 @@ impl FactTransfer for ScopeTransfer {
     }
 }
 
+impl FactTransfer for RepeatTransfer<'_> {
+    fn transfer(&self, point: PointId, facts: &mut FactRow) {
+        self.scope.transfer(point, facts);
+        if let Some(freed) = self.freed.get(&point) {
+            facts.remove(freed);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::LoanScope;
-    use crate::core::BindingId;
+    use crate::core::{BindingId, ReferenceKind};
     use crate::ownership::loans::body_record::BodyRecord;
     use crate::ownership::loans::control_flow_graph::ControlFlowGraph;
     use crate::ownership::loans::defined_local::{DefinedLocal, DefinitionKind};
     use crate::ownership::loans::held_value::HeldValue;
     use crate::ownership::loans::holdings::Holdings;
+    use crate::ownership::loans::lending::Lending;
     use crate::ownership::loans::live_ranges::LiveRanges;
     use crate::ownership::loans::loan_id::LoanId;
+    use crate::ownership::loans::loan_kind::LoanKind;
+    use crate::ownership::loans::loan_place::LoanPlace;
+    use crate::ownership::loans::loan_table::LoanTable;
     use crate::ownership::loans::pending_operands::PendingOperands;
     use crate::ownership::loans::point_id::PointId;
     use crate::ownership::loans::point_range::PointRange;
@@ -142,14 +223,16 @@ mod tests {
     use crate::ownership::loans::value_regions::ValueRegions;
     use crate::ownership::loans::value_use::ValueUse;
     use crate::source::{SourceId, Span};
-    use crate::types::Type;
+    use crate::types::{Type, TypedExpr, TypedExprKind, TypedLeaf};
 
     const VALUE: BindingId = BindingId::from_index(1);
+    const LENDER: BindingId = BindingId::from_index(2);
     const LOAN: LoanId = LoanId::Lent(0);
 
     #[derive(Default)]
     struct ScopeFixture {
         graph: ControlFlowGraph,
+        loans: LoanTable,
         regions: ValueRegions,
         definitions: RecordedDefinitions,
         pending: PendingOperands,
@@ -158,6 +241,28 @@ mod tests {
     impl ScopeFixture {
         fn after(&mut self, point: PointId) -> PointId {
             self.graph.join(&[point])
+        }
+
+        fn lent_after(&mut self, point: PointId, kind: ReferenceKind) -> PointId {
+            let made = self.after(point);
+            let lending = Lending::new(Self::lender(), <dyn LoanKind>::of(kind), Self::span());
+            assert_eq!(self.loans.record(lending, made), LOAN);
+            made
+        }
+
+        fn lender() -> LoanPlace {
+            let local = TypedExpr {
+                kind: TypedExprKind::Leaf(TypedLeaf::Local(LENDER)),
+                ty: Type::unit(),
+                span: Self::span(),
+            };
+            LoanPlace::of(&local).expect("a local is a place")
+        }
+
+        fn replaced_lender_after(&mut self, point: PointId) -> PointId {
+            let replaced = self.after(point);
+            self.graph.define(replaced, LENDER);
+            replaced
         }
 
         fn defined_after(&mut self, point: PointId, held: &Holdings) -> PointId {
@@ -176,9 +281,13 @@ mod tests {
 
         fn read_after(&mut self, point: PointId) -> PointId {
             let read = self.after(point);
-            let span = Span::new(SourceId::new(0), 0..1);
-            (self.graph).using(read, ValueUse::read(HeldValue::of(VALUE), span));
+            let used = ValueUse::read(HeldValue::of(VALUE), Self::span());
+            self.graph.using(read, used);
             read
+        }
+
+        fn span() -> Span {
+            Span::new(SourceId::new(0), 0..1)
         }
 
         fn joined(&mut self, points: &[PointId]) -> PointId {
@@ -188,6 +297,7 @@ mod tests {
         fn scope(self) -> LoanScope {
             let graph = self.graph.finished();
             let record = BodyRecord {
+                loans: self.loans,
                 regions: self.regions.resolved(),
                 definitions: self.definitions,
                 pending: self.pending,
@@ -200,7 +310,7 @@ mod tests {
     #[test]
     fn a_loan_starts_at_a_definition_later_than_its_creation() {
         let mut fixture = ScopeFixture::default();
-        let created = fixture.joined(&[PointId::ENTRY]);
+        let created = fixture.lent_after(PointId::ENTRY, ReferenceKind::Shared);
         let defined = fixture.defined_after(created, &Holdings::from(LOAN));
         let read = fixture.read_after(defined);
         let reset = fixture.defined_after(read, &Holdings::default());
@@ -214,7 +324,8 @@ mod tests {
     #[test]
     fn a_reset_on_one_arm_ends_the_loan_only_on_that_arm() {
         let mut fixture = ScopeFixture::default();
-        let bound = fixture.defined_after(PointId::ENTRY, &Holdings::from(LOAN));
+        let lent = fixture.lent_after(PointId::ENTRY, ReferenceKind::Shared);
+        let bound = fixture.defined_after(lent, &Holdings::from(LOAN));
         let read = fixture.read_after(bound);
         let reset = fixture.defined_after(read, &Holdings::default());
         let kept = fixture.read_after(read);
@@ -230,7 +341,8 @@ mod tests {
     #[test]
     fn a_reset_on_both_arms_ends_the_loan_after_the_join() {
         let mut fixture = ScopeFixture::default();
-        let bound = fixture.defined_after(PointId::ENTRY, &Holdings::from(LOAN));
+        let lent = fixture.lent_after(PointId::ENTRY, ReferenceKind::Shared);
+        let bound = fixture.defined_after(lent, &Holdings::from(LOAN));
         let read = fixture.read_after(bound);
         let first = fixture.defined_after(read, &Holdings::default());
         let second = fixture.defined_after(read, &Holdings::default());
@@ -245,7 +357,8 @@ mod tests {
     fn a_reset_at_a_back_edge_ends_the_loan_for_the_next_pass() {
         let mut fixture = ScopeFixture::default();
         let head = fixture.joined(&[PointId::ENTRY]);
-        let body = fixture.defined_after(head, &Holdings::from(LOAN));
+        let lent = fixture.lent_after(head, ReferenceKind::Shared);
+        let body = fixture.defined_after(lent, &Holdings::from(LOAN));
         let read = fixture.read_after(body);
         let reset = fixture.defined_after(read, &Holdings::default());
         fixture.graph.link(reset, head);
@@ -259,7 +372,8 @@ mod tests {
     #[test]
     fn a_reset_while_an_operand_holds_the_value_keeps_the_loan_until_the_call() {
         let mut fixture = ScopeFixture::default();
-        let bound = fixture.defined_after(PointId::ENTRY, &Holdings::from(LOAN));
+        let lent = fixture.lent_after(PointId::ENTRY, ReferenceKind::Shared);
+        let bound = fixture.defined_after(lent, &Holdings::from(LOAN));
         let operand = fixture.read_after(bound);
         let reset = fixture.defined_after(operand, &Holdings::default());
         let changed = fixture.joined(&[reset]);
@@ -271,5 +385,64 @@ mod tests {
         let scope = fixture.scope();
         assert!(scope.includes(LOAN, changed));
         assert!(!scope.includes(LOAN, past_the_call));
+    }
+
+    impl ScopeFixture {
+        fn read_in_the_next_pass(kind: ReferenceKind) -> LoanScope {
+            Self::looped(kind, |fixture, defined| fixture.after(defined))
+        }
+
+        fn looped(
+            kind: ReferenceKind,
+            rest_of_the_pass: impl Fn(&mut Self, PointId) -> PointId,
+        ) -> LoanScope {
+            let mut fixture = Self::default();
+            let bound = fixture.defined_after(PointId::ENTRY, &Holdings::default());
+            let head = fixture.joined(&[bound]);
+            let made = fixture.lent_after(head, kind);
+            let read = fixture.read_after(made);
+            let defined = fixture.defined_after(read, &Holdings::from(LOAN));
+            let end = rest_of_the_pass(&mut fixture, defined);
+            fixture.graph.link(end, head);
+            fixture.scope()
+        }
+    }
+
+    #[test]
+    fn a_mut_loan_read_in_the_next_pass_lasts_until_it_is_made_again() {
+        let scope = ScopeFixture::read_in_the_next_pass(ReferenceKind::Mutable);
+        assert!(scope.lasts_until_made_again(LOAN));
+    }
+
+    #[test]
+    fn a_shared_loan_never_meets_itself() {
+        let scope = ScopeFixture::read_in_the_next_pass(ReferenceKind::Shared);
+        assert!(!scope.lasts_until_made_again(LOAN));
+    }
+
+    #[test]
+    fn a_mut_loan_that_a_reset_ends_is_over_before_it_is_made_again() {
+        let scope = ScopeFixture::looped(ReferenceKind::Mutable, |fixture, defined| {
+            fixture.defined_after(defined, &Holdings::default())
+        });
+        assert!(!scope.lasts_until_made_again(LOAN));
+    }
+
+    #[test]
+    fn a_mut_loan_of_a_lender_replaced_since_is_not_made_again() {
+        let scope = ScopeFixture::looped(ReferenceKind::Mutable, |fixture, defined| {
+            fixture.replaced_lender_after(defined)
+        });
+        assert!(!scope.lasts_until_made_again(LOAN));
+    }
+
+    #[test]
+    fn a_mut_loan_on_an_arm_that_leaves_its_lender_lasts_until_it_is_made_again() {
+        let scope = ScopeFixture::looped(ReferenceKind::Mutable, |fixture, defined| {
+            let replaced = fixture.replaced_lender_after(defined);
+            let kept = fixture.after(defined);
+            fixture.joined(&[replaced, kept])
+        });
+        assert!(scope.lasts_until_made_again(LOAN));
     }
 }

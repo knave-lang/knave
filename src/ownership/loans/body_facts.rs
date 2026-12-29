@@ -159,16 +159,24 @@ impl<'b> LiveLoanFinder<'b> {
         access: &PlaceAccess,
     ) -> Vec<LiveLoan<'b>> {
         let mut live: Vec<_> = candidates
-            .filter(|loan| !access.is_lent_as(*loan))
             .filter_map(|loan| {
-                Some(LiveLoan::new(
-                    self.loans.loan(loan),
-                    self.holder(loan, facts)?,
-                ))
+                let holder = if access.is_lent_as(loan) {
+                    self.holder_since_an_earlier_pass(loan, facts.point())
+                } else {
+                    self.holder(loan, facts)
+                };
+                Some(LiveLoan::new(self.loans.loan(loan), holder?))
             })
             .collect();
         live.sort_by_key(LiveLoan::source_order);
         live
+    }
+
+    fn holder_since_an_earlier_pass(&self, loan: LoanId, point: PointId) -> Option<LoanHolder> {
+        Some(loan)
+            .filter(|loan| self.scope.lasts_until_made_again(*loan))
+            .and_then(|loan| self.live_holder(loan, point))
+            .map(LoanHolder::EarlierPass)
     }
 
     fn holder(&self, loan: LoanId, facts: &PointFacts<'_>) -> Option<LoanHolder> {
@@ -241,6 +249,17 @@ mod tests {
         assert_eq!(
             source.line_of("change `c.year`"),
             "8:9 change `c.year`: `c.make` lent at 6:17, held by `m`; `d.make` lent at 7:17, held by `n`"
+        );
+    }
+
+    #[test]
+    fn a_mut_loan_made_again_is_held_since_an_earlier_pass() {
+        let source = LoanSource::new(
+            "(defn main ()\n  (local a (vec 1))\n  (local k (the (vec (mut (vec int))) (vec)))\n  (loop (i 0) (when (< i 2)\n    (local t (vec (mut a)))\n    (println (len k))\n    (set! k t)\n    (recur (+ i 1)))))",
+        );
+        assert_eq!(
+            source.line_of("change `a`"),
+            "5:24 change `a`: mut `a` lent at 5:24, held by `k` since an earlier pass"
         );
     }
 

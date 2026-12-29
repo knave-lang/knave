@@ -38,6 +38,12 @@ impl FactRow {
         }
     }
 
+    pub fn remove(&mut self, other: &Self) {
+        for (word, removed) in self.words.iter_mut().zip(&other.words) {
+            *word &= !removed;
+        }
+    }
+
     fn bit(fact: usize) -> u64 {
         1 << (fact % FACTS_PER_WORD)
     }
@@ -69,5 +75,19 @@ mod tests {
         row.meet(&kept);
         assert!(!row.contains(1));
         assert!(row.contains(65));
+    }
+
+    #[test]
+    fn a_row_loses_only_the_removed_facts_it_holds() {
+        let mut row = FactRow::sized(70);
+        row.set(1);
+        row.set(65);
+        let mut removed = FactRow::sized(70);
+        removed.set(2);
+        removed.set(65);
+        row.remove(&removed);
+        assert!(row.contains(1));
+        assert!(!row.contains(2));
+        assert!(!row.contains(65));
     }
 }

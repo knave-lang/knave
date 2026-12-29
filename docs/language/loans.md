@@ -36,6 +36,12 @@ A loan lives wherever a value that holds it is still used, and from the loan to 
 
 While it lives, its place cannot change or move, and cannot be borrowed as `mut`, `L0518` and `L0519`; a `mut` loan also stops every other borrow of its place.
 
+A `mut` loan also conflicts with itself when a loop makes it again while a value still holds it from an earlier pass. So a loop that runs `(local t (vec (mut a)))`, then `(println (len k))`, then `(set! k t)` is `L0518`.
+
+A loan from an earlier pass does not conflict with the new one when the local it lends was declared, or got a new value, since the loan began. So a loop can walk down nested values with `(recur (next-of cur))`, where `cur` holds a `mut` reference.
+
+This rule covers only the loans that a `set!` or a `recur` can end.
+
 A pass that ends in `recur` never reaches the code after the loop, so a loan it makes lives there only if a later pass keeps it.
 
 A `set!` of a whole local replaces its value, as Rust's assignment does. The local then holds the loans of the new value, and a loan that only the old value held ends.

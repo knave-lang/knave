@@ -57,7 +57,7 @@ impl LoanConflictProblems {
 
     fn holder(&self) -> String {
         match &self.parts.holder {
-            NamedHolder::Value(name) => format!("`{name}`"),
+            NamedHolder::Value(name) | NamedHolder::EarlierPass(name) => format!("`{name}`"),
             NamedHolder::Call => "the call".to_string(),
             NamedHolder::Result => "the result".to_string(),
         }
@@ -66,7 +66,7 @@ impl LoanConflictProblems {
     fn help(&self, acting: &str) -> String {
         let finishing = self.finishing_help(acting);
         match &self.parts.holder {
-            NamedHolder::Value(_) => format!(
+            NamedHolder::Value(_) | NamedHolder::EarlierPass(_) => format!(
                 "{finishing}, or copy what you need out of `{}` first",
                 self.parts.lent_place
             ),
@@ -77,7 +77,7 @@ impl LoanConflictProblems {
     fn finishing_help(&self, acting: &str) -> String {
         let (place, lent) = (&self.parts.place, &self.parts.lent_place);
         match &self.parts.holder {
-            NamedHolder::Value(_) => {
+            NamedHolder::Value(_) | NamedHolder::EarlierPass(_) => {
                 format!("finish using {} before {acting} `{place}`", self.holder())
             }
             NamedHolder::Call => {
@@ -89,12 +89,16 @@ impl LoanConflictProblems {
         }
     }
 
+    fn lent(&self) -> String {
+        let lent = format!("{} borrows `{}` here", self.holder(), self.parts.lent_place);
+        match &self.parts.holder {
+            NamedHolder::EarlierPass(_) => format!("{lent}, on an earlier pass of the loop"),
+            NamedHolder::Value(_) | NamedHolder::Call | NamedHolder::Result => lent,
+        }
+    }
+
     fn labeled(&self, diagnostic: Diagnostic, conflicting: &str) -> Diagnostic {
-        let lent = Label::new(
-            self.parts.lent_span,
-            format!("{} borrows `{}` here", self.holder(), self.parts.lent_place),
-        );
-        let diagnostic = diagnostic.with_label(lent);
+        let diagnostic = diagnostic.with_label(Label::new(self.parts.lent_span, self.lent()));
         match self.parts.later_use {
             Some(span) => diagnostic.with_label(Label::new(
                 span,

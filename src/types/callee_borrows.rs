@@ -1,6 +1,8 @@
 use super::passing::SharedGroup;
 use super::templates::TemplateBorrows;
-use super::typed::TypedExpr;
+use super::ty::Type;
+use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
+use crate::core::BindingId;
 
 #[derive(Clone, Copy)]
 pub(super) struct CalleeBorrows<'a> {
@@ -16,6 +18,17 @@ impl<'a> CalleeBorrows<'a> {
     pub(super) fn borrows_at(&self, position: usize) -> bool {
         self.callee
             .is_some_and(|callee| self.templates.borrows(callee, position))
+    }
+
+    pub(super) fn function(&self) -> Option<BindingId> {
+        match &self.callee?.kind {
+            TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) => Some(*binding),
+            _ => None,
+        }
+    }
+
+    pub(super) fn result(&self) -> Option<&'a Type> {
+        self.callee?.ty.function_result()
     }
 
     pub(super) fn borrows_every(&self, group: &SharedGroup) -> bool {

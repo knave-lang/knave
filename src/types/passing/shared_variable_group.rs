@@ -1,5 +1,6 @@
 use rustc_hash::FxHashMap;
 
+use super::lent_fields::LentFields;
 use super::passing_facts::PassingFacts;
 use super::passing_tables::PassingTables;
 use super::shared_call::SharedCall;
@@ -53,12 +54,17 @@ impl<'a> SharedVariableGroup<'a> {
 
     pub(in crate::types) fn depths(&self, arguments: &[TypedArgument]) -> GroupDepths {
         let places = self.places();
+        let lent = self.lent_fields().fill(arguments);
         let written = (self.group.positions()).map(|position| {
             let value = &arguments[position].value;
             WrittenArgument {
                 position,
                 resolved: self.unifier.resolve(&value.ty),
-                depth: places.reference_depth_as_written(value),
+                depth: if lent {
+                    1
+                } else {
+                    places.reference_depth_as_written(value)
+                },
             }
         });
         GroupDepths::new(written.collect())
@@ -189,6 +195,14 @@ impl<'a> SharedVariableGroup<'a> {
             implementor,
             &DeclaredGenericBounds::new(self.unifier),
         )
+    }
+
+    fn lent_fields(&self) -> LentFields<'a> {
+        let call = SharedCall {
+            group: self.group,
+            callee: self.callee,
+        };
+        LentFields::new(call, self.tables, self.unifier)
     }
 
     fn facts(&self) -> PassingFacts<'a> {

@@ -5,6 +5,7 @@ mod callee_passing;
 mod extra_layers;
 mod lambda_parameters;
 mod lasting_lenders;
+mod lent_fields;
 mod parameter_call_labels;
 mod parameter_call_request;
 mod parameter_call_search;

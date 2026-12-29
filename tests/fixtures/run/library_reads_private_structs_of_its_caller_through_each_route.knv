@@ -1,0 +1,31 @@
+(use passing_module/greet hello label-of name-of relay)
+
+(defstruct user
+  :name string
+  :age int)
+
+(defstruct pet
+  :name string)
+
+(defstruct (cell a)
+  :value a)
+
+(deftrait shown-name
+  (shown-name
+    (fn ((ref self)) string)))
+
+(impl shown-name (cell a)
+  (shown-name (self)
+    (name-of (:value self))))
+
+(defn show-all (value) (shown-name value))
+
+(defn main ()
+  (println (relay (->user (str "Ada") 3)))
+  (println (relay (->pet (str "Rex"))))
+  (println (label-of (->user (str "Bob") 4)))
+  (println (shown-name (->cell (->user (str "Cy") 5))))
+  (println (show-all (->cell (->pet (str "Tom")))))
+  (for-each (map (iter (vec (->user (str "Dee") 6)))
+                 hello)
+            (fn (line) (println line))))

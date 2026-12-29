@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/kept_closure_takes_a_reference_to_a_literal_that_a_block_binds.knv
+---
+hi leaf

@@ -1,6 +1,6 @@
+use super::bound_local::BoundLocal;
 use super::drop_scopes::{DropScopes, LeftValue};
 use super::expression_walk::ExpressionWalk;
-use super::moved_value::MovedValue;
 use super::point_id::PointId;
 use super::scope_form::ScopeForm;
 use super::scope_notes::ScopeNote;
@@ -83,11 +83,13 @@ impl<'c, 'w> BlockWalk<'c, 'w> {
         }
         self.scopes().enter(ScopeForm::Binding);
         let read = self.walk.expr(value, at);
-        let bound = MovedValue::new(value).after(read, self.walk);
-        self.walk.builder().define(bound.end, binder, &bound.held);
+        let moved = self.walk.moved_after(read, value);
+        let held = BoundLocal::new(binder, value).holding(moved.held, self.walk.rules());
+        self.walk.builder().define(moved.end, binder, &held);
+        let bound = Walked::at(moved.end);
         self.scopes().leave(&bound, LeftValue::Unused);
         self.scopes().declare(binder);
-        Walked::at(bound.end)
+        bound
     }
 
     fn scopes(&mut self) -> &mut DropScopes<'w> {

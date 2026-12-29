@@ -10,14 +10,6 @@ pub struct LoanPlace {
 }
 
 impl LoanPlace {
-    pub fn of(expr: &TypedExpr) -> Option<Self> {
-        let place = expr.field_place()?;
-        Some(Self {
-            root: place.root,
-            fields: place.path.iter().map(|label| label.name.clone()).collect(),
-        })
-    }
-
     pub fn owner_at_the_root(owner: &TypedExpr) -> &TypedExpr {
         match &owner.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(inner, _)) => {
@@ -25,6 +17,14 @@ impl LoanPlace {
             }
             _ => owner,
         }
+    }
+
+    pub fn of(expr: &TypedExpr) -> Option<Self> {
+        let place = expr.field_place()?;
+        Some(Self {
+            root: place.root,
+            fields: place.path.iter().map(|label| label.name.clone()).collect(),
+        })
     }
 
     pub fn root(&self) -> BindingId {

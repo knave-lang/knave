@@ -54,8 +54,23 @@ impl<'e> LendingExpression<'e> {
 
     pub fn borrowed_temporary(self) -> Option<&'e TypedExpr> {
         match &self.expr.kind {
-            TypedExprKind::Borrow(_, value) if TemporaryValue::is_built_by(value) => Some(value),
+            TypedExprKind::Borrow(_, value)
+                if TemporaryValue::is_built_by(value)
+                    && (value.ty != self.expr.ty || Self::reads_through_a_dereference(value)) =>
+            {
+                Some(value)
+            }
             _ => None,
+        }
+    }
+
+    fn reads_through_a_dereference(value: &TypedExpr) -> bool {
+        match &value.kind {
+            TypedExprKind::Deref(_) => true,
+            TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
+                Self::reads_through_a_dereference(owner)
+            }
+            _ => false,
         }
     }
 
@@ -203,6 +218,7 @@ mod tests {
     impl LendingFixture {
         const SOURCE: &str = "
             (defstruct label :text (ref str))
+            (defstruct note :body string)
             (type first-letter (fn ((ref str)) (ref str)))
             (defn first-letter (text) (subs text 0 1))
             (type announced (fn ((ref str)) string))
@@ -213,6 +229,9 @@ mod tests {
             (defn written-borrow () (local t (ref (announced \"a\"))) t)
             (defn field-of-temporary () (local t (first-letter (:text (->label :text \"a\")))) t)
             (defn plain-number () (local n (+ 1 2)) n)
+            (defn borrow-of-a-read-field () (local t (ref (:body (->note :body (str \"a\"))))) t)
+            (defn borrow-of-a-field-read-behind-a-dereference ()
+              (local t (ref (:text (deref (ref (->label :text \"a\")))))) t)
             (type pick-label (fn ((ref label)) (ref label)))
             (defn pick-label (tag) tag)
             (defn field-of-a-returned-reference (tag) (local t (first-letter (:text (pick-label tag)))) t)
@@ -239,6 +258,19 @@ mod tests {
     #[test]
     fn a_call_on_a_temporary_may_lend() {
         assert!(LendingFixture::new().may_lend("lent-argument"));
+    }
+
+    #[test]
+    fn a_borrow_of_a_field_read_as_a_borrow_borrows_no_temporary() {
+        let fixture = LendingFixture::new();
+        assert!(fixture.borrows_a_temporary("written-borrow"));
+        assert!(!fixture.borrows_a_temporary("borrow-of-a-read-field"));
+    }
+
+    #[test]
+    fn a_borrow_of_a_field_read_behind_a_dereference_borrows_a_temporary() {
+        let fixture = LendingFixture::new();
+        assert!(fixture.borrows_a_temporary("borrow-of-a-field-read-behind-a-dereference"));
     }
 
     #[test]

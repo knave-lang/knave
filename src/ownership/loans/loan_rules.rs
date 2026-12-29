@@ -1,46 +1,37 @@
 use super::borrow_holding_types::BorrowHoldingTypes;
 use super::drop_rules::DropRules;
-use super::stored_references::StoredReferences;
+use super::kept_reads::KeptReads;
 use super::type_memo::TypeMemo;
+use super::value_detail::ValueDetail;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::instantiated_copies::InstantiatedCopies;
-use crate::ownership::kept_borrows::KeptBorrows;
-use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
-use crate::ownership::update_bases::UpdateBases;
-use crate::types::{Type, TypedProgram};
+use crate::types::Type;
 
 pub struct LoanRules<'p> {
-    program: &'p TypedProgram,
-    traced: TracedBorrows<'p>,
-    drops: DropRules<'p>,
-    one_lifetime: OneLifetimeStructs<'p>,
+    ties: Box<dyn CallTies + 'p>,
+    kept: KeptReads<'p>,
+    values: Box<dyn ValueDetail + 'p>,
     copy: InstantiatedCopies<'p>,
     moved: TypeMemo,
     borrow_holding: BorrowHoldingTypes<'p>,
-}
-
-pub struct TracedBorrows<'p> {
-    pub ties: Box<dyn CallTies + 'p>,
-    pub kept: Box<dyn KeptBorrows + 'p>,
+    drops: DropRules<'p>,
 }
 
 impl<'p> LoanRules<'p> {
     pub fn new(
-        program: &'p TypedProgram,
+        values: impl ValueDetail + 'p,
         ties: impl CallTies + 'p,
-        kept: impl KeptBorrows + 'p,
+        kept: KeptReads<'p>,
     ) -> Self {
+        let program = kept.program();
         Self {
-            program,
-            traced: TracedBorrows {
-                ties: Box::new(ties),
-                kept: Box::new(kept),
-            },
-            drops: DropRules::new(program),
-            one_lifetime: OneLifetimeStructs::new(program),
+            ties: Box::new(ties),
+            kept,
+            values: Box::new(values),
             copy: InstantiatedCopies::new(program),
             moved: TypeMemo::default(),
             borrow_holding: BorrowHoldingTypes::new(program),
+            drops: DropRules::new(program),
         }
     }
 
@@ -48,23 +39,20 @@ impl<'p> LoanRules<'p> {
         self.moved.answer(ty, |ty| !self.copy.is_copy(ty))
     }
 
-    pub fn traced(&self) -> &TracedBorrows<'p> {
-        &self.traced
-    }
-
     pub fn drops(&self) -> &DropRules<'p> {
         &self.drops
     }
 
-    pub fn update_bases(&self) -> UpdateBases<'_> {
-        UpdateBases::new(
-            self.program.declarations.types().structs(),
-            self.copy.rules(),
-        )
+    pub fn ties(&self) -> &(dyn CallTies + 'p) {
+        self.ties.as_ref()
     }
 
-    pub fn stored_references(&self) -> StoredReferences<'_> {
-        StoredReferences::new(self.program, self.traced.kept.as_ref(), &self.one_lifetime)
+    pub fn kept_reads(&self) -> &KeptReads<'p> {
+        &self.kept
+    }
+
+    pub fn values(&self) -> &(dyn ValueDetail + 'p) {
+        self.values.as_ref()
     }
 
     pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {

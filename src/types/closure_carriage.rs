@@ -74,7 +74,7 @@ mod tests {
                 TypedExprKind::Leaf(TypedLeaf::Rust(template))
                     if template.template.starts_with("template") =>
                 {
-                    let templates = program.template_borrows.inline();
+                    let templates = program.templates.borrows.inline();
                     templates.carried_scheme(template).is_some()
                 }
                 _ => false,

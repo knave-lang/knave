@@ -1,16 +1,18 @@
-use super::{ArgumentListTyping, CalleePassings};
-use crate::core::{Expr, ExprKind};
+use super::{ArgumentListTyping, CalleePassings, CalleeTexts, ExpectedFunction};
+use crate::core::{Expr, ExprKind, Lambda};
 use crate::diagnostic::Diagnostic;
 use crate::types::borrowed_items::ArgumentSite;
-use crate::types::expectation::Expectation;
-use crate::types::function_shape::FunctionShape;
+use crate::types::expectation::{Expectation, ExpectedOrigin};
+use crate::types::problems::MismatchContext;
 use crate::types::ty::Type;
 use crate::types::typed::{Borrow, TypedExpr};
+use crate::types::written_parameters::WrittenExtent;
 
 pub(super) struct PassedArgument<'a> {
     parameter: &'a Type,
     argument: &'a Expr,
     site: ArgumentSite<'a>,
+    written: Option<WrittenExtent>,
 }
 
 impl<'a> PassedArgument<'a> {
@@ -19,34 +21,80 @@ impl<'a> PassedArgument<'a> {
             parameter,
             argument,
             site,
+            written: None,
         }
+    }
+
+    pub(super) fn written(self, written: Option<WrittenExtent>) -> Self {
+        Self { written, ..self }
     }
 
     pub(super) fn infer<C: ArgumentListTyping>(
         &self,
         context: &mut C,
     ) -> Result<TypedExpr, Diagnostic> {
-        let parameter = self.parameter;
-        let argument = self.argument;
-        let ExprKind::Fn(lambda) = argument.kind() else {
-            let expected = parameter.clone().without_reference();
-            let value = if context.contains_box_object(&expected) {
-                context.type_child_guided_by(argument, &Expectation::plain(&expected))?
-            } else {
-                context.type_child(argument)?
-            };
-            let value = context.wrap_function_value(parameter, value)?;
-            return context.iterate_argument(parameter, &self.site, value);
-        };
-        match context.shallow(parameter) {
+        match self.argument.kind() {
+            ExprKind::Fn(lambda) => self.infer_closure(context, lambda),
+            _ => self.infer_value(context),
+        }
+    }
+
+    fn infer_closure<C: ArgumentListTyping>(
+        &self,
+        context: &mut C,
+        lambda: &Lambda,
+    ) -> Result<TypedExpr, Diagnostic> {
+        match context.shallow(self.parameter) {
             Type::Function(_, parameters, result) if parameters.len() == lambda.params.len() => {
-                let shape = FunctionShape {
-                    parameters,
-                    result: *result,
+                let expected = ExpectedFunction {
+                    parameters: &parameters,
+                    result: &result,
+                    context: MismatchContext::Plain,
+                    origin: ExpectedOrigin::CalleeParameter,
+                    extent_of_parts: self.written_extent(context).of_parts(self.parameter),
                 };
-                context.type_closure_argument(lambda, argument.span(), &shape)
+                context.type_closure_argument(lambda, self.argument.span(), expected)
             }
-            _ => context.type_child(argument),
+            _ => context.type_child(self.argument),
+        }
+    }
+
+    fn infer_value<C: ArgumentListTyping>(&self, context: &mut C) -> Result<TypedExpr, Diagnostic> {
+        let value = self.type_value(context)?;
+        let value = if self.writes_a_function(context) {
+            context.copy_bound_function(value)
+        } else {
+            value
+        };
+        let value = context.wrap_function_value(self.parameter, value)?;
+        context.iterate_argument(self.parameter, &self.site, value)
+    }
+
+    fn type_value<C: ArgumentListTyping>(&self, context: &mut C) -> Result<TypedExpr, Diagnostic> {
+        let expected = self.parameter.referent().clone();
+        if context.contains_box_object(&expected) {
+            context.type_child_guided_by(self.argument, &Expectation::plain(&expected))
+        } else {
+            context.type_child(self.argument)
+        }
+    }
+
+    fn writes_a_function(&self, context: &impl CalleeTexts) -> bool {
+        self.written_extent(context).writes_function(self.parameter)
+            || self.callee_annotates_a_function(context)
+    }
+
+    fn callee_annotates_a_function(&self, context: &impl CalleeTexts) -> bool {
+        self.site
+            .callee
+            .is_some_and(|callee| context.annotates_function(callee, self.site.position))
+    }
+
+    fn written_extent(&self, context: &impl CalleeTexts) -> WrittenExtent {
+        match (self.written, self.site.callee) {
+            (Some(written), _) => written,
+            (None, Some(callee)) => context.written_parameter(callee, self.site.position),
+            (None, None) => WrittenExtent::Nowhere,
         }
     }
 

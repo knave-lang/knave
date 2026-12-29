@@ -24,8 +24,7 @@ impl<'w> ClosureResults<'w> {
                 .fold(ReturnedBorrows::default(), ReturnedBorrows::merged),
             _ => (self
                 .rules
-                .traced()
-                .ties
+                .ties()
                 .kept_by_the_result_of(closure)
                 .traced_closures()
                 .iter())

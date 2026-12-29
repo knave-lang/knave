@@ -1,0 +1,31 @@
+(def pair-of
+  (rust "vec![{0}, {1}]"
+    (where (a) (fn (a a) (vec a)))
+    (lent (ref (slice a)) "&[{0}, {1}]")
+    (int "Vec::from([{0}, {1}])")))
+
+(def pair-after-a-clause
+  (rust "vec![{0}, {1}]"
+    (where (a) (fn (a a) (vec a)))
+    (int "Vec::from([{0}, {1}])")
+    (lent (ref (slice a)) "&[{0}, {1}]")))
+
+(def ones
+  (rust "vec![1, 1]"
+    (vec int)
+    (lent (ref (slice int)) "&[1, 1]")))
+
+(defstruct lent
+  :to int)
+
+(def doubled
+  (rust "std::convert::identity({0})"
+    (where (a) (fn (a) a))
+    (lent "std::hint::black_box({0})")
+    (lent (ref lent) "&std::convert::identity({0})")))
+
+(defn main ()
+  (println (len ((rust "vec![{0}]"
+                   (where (a) (fn (a) (vec a)))
+                   (lent (ref (slice a)) "&[{0}]"))
+                 1))))

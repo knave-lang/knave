@@ -1,0 +1,22 @@
+(defstruct (both a b)
+  :one a
+  :other b)
+
+(defstruct (boxed a)
+  :inner a)
+
+(defstruct crate
+  :inner int)
+
+(defn inner-of (held) (:inner held))
+
+(defn main ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local w
+    (->both :one (as-str x) :other (as-str y)))
+  (local inner
+    (inner-of (ref (->boxed :inner (deref (ref w))))))
+  (local r (:other inner))
+  (set! y (str "c"))
+  (println r x y (inner-of (->crate :inner 1))))

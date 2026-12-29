@@ -118,13 +118,6 @@ impl Type {
         self.has_vars() || matches!(self, Self::Generic(_))
     }
 
-    pub fn without_reference(self) -> Self {
-        match self {
-            Self::Ref(_, inner) | Self::Mut(_, inner) => *inner,
-            other => other,
-        }
-    }
-
     pub fn referent(&self) -> &Self {
         match self {
             Self::Ref(_, inner) | Self::Mut(_, inner) => inner,
@@ -275,6 +268,13 @@ impl Type {
     pub fn parameters(&self) -> Option<&[Type]> {
         match self {
             Self::Function(_, parameters, _) => Some(parameters),
+            _ => None,
+        }
+    }
+
+    pub fn function_result(&self) -> Option<&Type> {
+        match self {
+            Self::Function(_, _, result) => Some(result),
             _ => None,
         }
     }

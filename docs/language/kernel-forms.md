@@ -27,7 +27,7 @@ These forms are the compiler's complete vocabulary. Every other form is a macro 
 | `deref` | `(deref value)` | `*value` | value: expression. |
 | `quote` | `(quote form)` | none | form: data. |
 | `macro` | `(macro (form) body...)`, the value of a `def` | none | form: binder. body: expressions. |
-| `rust` | `(rust "template" type (native name)? (target "template")...)` | the inlined template | type: type. native: the name of the template's native, which only the prelude writes, anywhere after the type. clauses: a type or a trait's name, and a template. |
+| `rust` | `(rust "template" type (native name)? (lent view "template")? (target "template")...)` | the inlined template | type: type. native: the name of the template's native, which only the prelude writes, anywhere after the type. lent: a shared borrow type and a Rust template, anywhere after the type. clauses: a type or a trait's name, and a template. |
 | `recur` | `(recur argument...)` | `loop` | arguments: expressions. |
 | `try` | `(try expression)` | `expression?` | expression: expression. |
 | `infer` | `(infer expression)` | a string literal | expression: expression, checked and never run. |
@@ -155,6 +155,14 @@ A program holds one row for each lent type, and the prelude's row counts, so a s
 The prelude also views an `option` and an `iterator` of lent text, by `{0}.map(String::as_str)`.
 
 A row whose lent type is neither a `(ref string)` nor a type whose one type argument is a `(ref string)` would never take effect and is `L0471`.
+
+## Why `rust` has a `lent` clause
+
+`lent` belongs to the `rust` kernel form because only the compiler knows the type of the parameter that a new value is lent to, after mode inference chooses `&[T]` for it ([RFC 0107](../../rfcs/0107-lent-rendering.md)).
+
+A prelude macro sees the elements of `(vec 1 2)` and not the call around it, and a prelude function would take the vector already built.
+
+[Lent rendering](rust-templates.md#lent-rendering) gives the clause's rules.
 
 ## Why `derive` is a kernel form
 

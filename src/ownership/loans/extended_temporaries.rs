@@ -22,11 +22,27 @@ impl<'r, 'e> ExtendedTemporaries<'r, 'e> {
         search.found
     }
 
+    pub fn of_argument(
+        argument: &'e TypedArgument,
+        rules: &'r LoanRules<'r>,
+    ) -> Vec<LastingTemporary<'e>> {
+        if !matches!(argument.borrow, Borrow::Shared | Borrow::Mutable) {
+            return Self::of(&argument.value, rules);
+        }
+        let mut search = Self {
+            rules,
+            found: Vec::new(),
+        };
+        search.borrowed(&argument.value);
+        search.found
+    }
+
     fn bound(&mut self, value: &'e TypedExpr) {
         match &value.kind {
             TypedExprKind::Borrow(_, borrowed) => self.borrowed(borrowed),
             TypedExprKind::Struct(TypedStructExpr::Field(..))
-                if (self.rules.stored_references()).are_borrowed_by(value) =>
+                if value.ty.is_reference()
+                    && !(self.rules.values().fields()).copies_a_reference(value) =>
             {
                 self.place(LoanPlace::owner_at_the_root(value));
             }

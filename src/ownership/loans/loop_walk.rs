@@ -1,9 +1,10 @@
-use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::drop_scopes::{DropScopes, EndedScopes, LeftValue};
 use super::expression_walk::ExpressionWalk;
 use super::extended_temporaries::ExtendedTemporaries;
+use super::fitted_passing::FittedPassing;
 use super::holdings::Holdings;
+use super::outlived_borrows::OutlivedBorrows;
 use super::point_id::PointId;
 use super::scope_form::ScopeForm;
 use super::scope_notes::ScopeNote;
@@ -45,7 +46,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         at: PointId,
     ) -> PointId {
         for argument in arguments {
-            let extended = ExtendedTemporaries::of(&argument.value, self.walk.rules());
+            let extended = ExtendedTemporaries::of_argument(argument, self.walk.rules());
             self.scopes().note(ScopeNote::Extended(extended));
         }
         self.scopes().enter(ScopeForm::Operand);
@@ -75,14 +76,19 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         parameters: &[TypedBinder],
         arguments: &[TypedArgument],
     ) -> LeftValue<'static> {
-        let changed = (parameters.iter().zip(arguments))
-            .filter(|(parameter, argument)| !argument.passes_local(parameter.binding))
-            .count();
-        if changed > 1 {
+        if Self::changed(parameters, arguments).count() > 1 {
             LeftValue::Assigned
         } else {
             LeftValue::Unused
         }
+    }
+
+    fn changed<'e>(
+        parameters: &'e [TypedBinder],
+        arguments: &'e [TypedArgument],
+    ) -> impl Iterator<Item = (&'e TypedBinder, &'e TypedArgument)> {
+        (parameters.iter().zip(arguments))
+            .filter(|(parameter, argument)| !argument.passes_local(parameter.binding))
     }
 
     fn bound(
@@ -92,26 +98,21 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         at: PointId,
     ) -> Walked {
         let rules = self.walk.rules();
-        let passings = arguments
-            .iter()
-            .zip(parameters)
-            .map(|(argument, parameter)| {
-                <dyn Passing>::to_the_next_turn(argument, parameter, rules)
-            })
+        let changed: Vec<_> = Self::changed(parameters, arguments).collect();
+        let passings = (changed.iter())
+            .map(|(parameter, argument)| FittedPassing::new(argument, &(*parameter).into(), rules))
             .collect();
-        let values = ArgumentValues::new(arguments, passings, rules.stored_references());
+        let values = ArgumentValues::new(passings);
         let evaluated = values.evaluate(self.walk, at);
+        let outlived = OutlivedBorrows::new(rules);
         let builder = self.walk.builder();
         let point = builder.join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, builder, point);
         let mut bound = Holdings::default();
-        for (position, passed) in passed.into_iter().enumerate() {
-            let parameter = &parameters[position];
-            if !arguments[position].passes_local(parameter.binding) {
-                let held = passed.into_all();
-                builder.define(point, parameter, &held);
-                bound = bound.merged(held);
-            }
+        for ((parameter, _), passed) in changed.into_iter().zip(passed) {
+            let held = outlived.kept_as(&parameter.ty, passed.all());
+            builder.define(point, parameter, &held);
+            bound = bound.merged(held);
         }
         Walked::holding(point, bound)
     }

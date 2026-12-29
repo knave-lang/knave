@@ -1,14 +1,13 @@
-use super::access::{Borrowing, Move};
 use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lending::Lending;
 use super::loan_id::LoanId;
-use super::loan_place::LoanPlace;
 use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
 use super::value_use::ValueUse;
 use super::value_write::ValueWrite;
+use crate::ownership::loan_slots::Slot;
 use crate::source::Span;
 
 pub struct Lender<'l> {
@@ -33,6 +32,10 @@ impl<'l> Lender<'l> {
         Holdings::from(loan)
     }
 
+    pub fn record(&mut self, (slot, lending): (Slot, Lending)) -> Holdings {
+        Holdings::from((slot, self.loans.record_captured(lending, self.point)))
+    }
+
     pub fn lend_temporary(&mut self) -> LoanId {
         self.loans.record_temporary()
     }
@@ -41,15 +44,7 @@ impl<'l> Lender<'l> {
         self.graph.write(self.point, write);
     }
 
-    pub fn read(&mut self, place: LoanPlace, span: Span) {
-        self.access(PlaceAccess::new(place, &Borrowing, span));
-    }
-
-    pub fn move_out(&mut self, place: LoanPlace, span: Span) {
-        self.access(PlaceAccess::new(place, &Move, span));
-    }
-
-    fn access(&mut self, access: PlaceAccess) {
+    pub fn access(&mut self, access: PlaceAccess) {
         self.graph.access(self.point, access);
     }
 
@@ -57,9 +52,8 @@ impl<'l> Lender<'l> {
         let point = self.point;
         self.graph
             .receive(point, passed.loans().map(|(_, loan)| loan));
-        for value in passed.values() {
-            self.graph
-                .using(point, ValueUse::passed_on(value.binding(), span));
+        for value in passed.known().values() {
+            (self.graph).using(point, ValueUse::passed_on(value.binding(), span));
         }
     }
 }

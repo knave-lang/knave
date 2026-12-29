@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_tail_call_keeps_a_borrowed_parameter.knv
+---
+0
+3
+2 1

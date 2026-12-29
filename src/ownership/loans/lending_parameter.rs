@@ -1,4 +1,4 @@
-use super::call_site::CallSite;
+use super::call_result::CallResult;
 use super::loan_rules::LoanRules;
 use crate::core::{BindingArena, BindingId};
 use crate::source::Span;
@@ -57,8 +57,7 @@ impl<'e> LendingParameters<'e> {
     }
 
     fn reaches(&self, call: PassedCall<'e>, position: usize) -> Option<()> {
-        let site = CallSite::new(call.callee, call.arguments, self.rules);
-        site.lends(position).then_some(())
+        (CallResult::of(call, self.rules).lends(position)).then_some(())
     }
 
     fn named(&self, call: PassedCall<'e>, position: usize) -> Option<LendingParameter> {

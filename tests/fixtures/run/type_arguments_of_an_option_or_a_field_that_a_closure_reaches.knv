@@ -1,0 +1,118 @@
+(use kernel new)
+
+(type empty (where (a) (fn () (vec a))))
+
+(defn empty () (vec))
+
+(type none-of
+  (where (a) (fn () (option a))))
+
+(defn none-of () none)
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(defn pushed-through-a-field (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        c (new cell (held v) (weight 1)))
+    (push! (:held c)
+      (fn (x) (+ x (the int step))))
+    (println (len (:held c)))))
+
+(defn replaced-in-a-field (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        c (new cell (held v) (weight 1)))
+    (set! (:held c)
+          (vec (fn (x) (+ x (the int step)))))
+    (println (len (:held c)))))
+
+(defn pushed-through-a-typed-struct (step)
+  (let (c (the (cell (vec (fn (int) int)))
+               (new cell (held (empty)) (weight 1))))
+    (push! (:held c)
+      (fn (x) (+ x (the int step))))
+    (println (len (:held c)))))
+
+(defn replaced-in-an-option (step)
+  (let (o (the (option (fn (int) int)) (none-of)))
+    (println (some? o))
+    (set! o
+          (some (fn (x) (+ x (the int step)))))
+    (println (some? o))))
+
+(defn chosen-beside-an-option (step)
+  (let (o (the (option (fn (int) int)) (none-of))
+        p (if (> step 1)
+            o
+            (some (fn (x) (+ x (the int step))))))
+    (println (some? p))))
+
+(defn unwrapped-with-a-default (step)
+  (let (o (the (option (fn (int) int)) (none-of))
+        g (unwrap-or o
+            (fn (x) (+ x (the int step)))))
+    (println (g 1))))
+
+(defn matched-beside-a-closure (step)
+  (let (o (the (option (fn (int) int)) (none-of))
+        g (match o
+            ((some h) h)
+            (none (fn (x) (+ x (the int step))))))
+    (println (g 1))))
+
+(defn called-in-an-arm (step)
+  (let (o (the (option (fn (int) int)) (none-of)))
+    (println (match o
+               ((some h) (h 1))
+               (none ((fn (x) (+ x (the int step))) 1))))))
+
+(defn replaced-in-a-closure (step)
+  (let (o (the (option (fn (int) int)) (none-of))
+        arm (fn ()
+              (set! o
+                    (some (fn (x) (+ x (the int step)))))))
+    (arm)
+    (println 1)))
+
+(defn chosen-after-a-local (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        w (vec (fn (x) (+ x (the int step))))
+        z (if (> step 0) w v))
+    (println (len z))))
+
+(defn replaced-by-an-update (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        c (new cell
+            (held (vec (fn (x) (+ x (the int step)))))
+            (weight 1)))
+    (println (len (:held (assoc c :held v))))))
+
+(defn replaced-in-an-arm-of-its-match (step)
+  (let (o (the (option (fn (int) int)) (none-of)))
+    (match o
+      ((some _) (println 1))
+      (none (set! o (some (fn (x) (+ x (the int step)))))))
+    (println (some? o))))
+
+(defn replaced-after-a-match (step)
+  (let (o (the (option (fn (int) int)) (none-of)))
+    (println (match o ((some _) 1) (none 0)))
+    (set! o
+          (some (fn (x) (+ x (the int step)))))
+    (println (some? o))))
+
+(defn main ()
+  (pushed-through-a-field 2)
+  (replaced-in-a-field 2)
+  (pushed-through-a-typed-struct 2)
+  (replaced-in-an-option 2)
+  (chosen-beside-an-option 2)
+  (unwrapped-with-a-default 2)
+  (matched-beside-a-closure 2)
+  (called-in-an-arm 2)
+  (replaced-in-a-closure 2)
+  (chosen-after-a-local 2)
+  (replaced-by-an-update 2)
+  (replaced-in-an-arm-of-its-match 2)
+  (replaced-after-a-match 2))

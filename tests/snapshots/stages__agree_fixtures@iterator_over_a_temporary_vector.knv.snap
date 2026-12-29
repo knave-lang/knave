@@ -6,4 +6,5 @@ input_file: tests/fixtures/agree/iterator_over_a_temporary_vector.knv
 Checker: rejected: L0525 in `main`
 CheckerWithoutOwnership: rejected: E0716 in `main`
 CompiledDebug: rejected: L0525 in `main`
+Interpreted: rejected: L0525 in `main`
 NeedlessTypeProbe: unsupported: check refuses the program with every signature declared

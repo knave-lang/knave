@@ -56,7 +56,7 @@ where
         let value = MatchedText::new(self.arms).viewed(context, value)?;
         let expectations = ArmExpectations {
             pattern: value.ty.clone(),
-            body: hint.map(|hint| hint.expected),
+            body: hint,
         };
         let (arms, ty) = self.type_arms(context, &expectations)?.into_parts();
         let coverage = context.report_coverage(&value.ty, &arms, self.span);
@@ -119,7 +119,7 @@ impl PatternMatch<'_> {
 
 struct ArmExpectations<'t> {
     pattern: Type,
-    body: Option<&'t Type>,
+    body: Option<Expectation<'t>>,
 }
 
 impl ArmExpectations<'_> {
@@ -128,7 +128,7 @@ impl ArmExpectations<'_> {
         C: BodyTyping + PatternLowering,
     {
         let pattern = context.lower_pattern(&arm.pattern, &self.pattern)?;
-        let tail = self.body.map(Expectation::plain);
+        let tail = self.body.as_ref().map(Expectation::without_context);
         let (body, body_type) = Body::new(&arm.body).type_with(context, tail)?;
         Ok((
             TypedArm {

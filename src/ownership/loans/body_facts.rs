@@ -1,5 +1,5 @@
 use super::access_facts::AccessFacts;
-use super::body_exits::BodyExits;
+use super::body_record::BodyRecord;
 use super::closure::Closure;
 use super::holders_by_loan::HoldersByLoan;
 use super::live_loan::LiveLoan;
@@ -9,15 +9,13 @@ use super::loan_holder::LoanHolder;
 use super::loan_id::LoanId;
 use super::loan_table::LoanTable;
 use super::loans_by_root::LoansByRoot;
-use super::outlived_loans::{OutlivedLoan, OutlivedLoans};
+use super::outlived_values::OutlivedValues;
 use super::place_access::PlaceAccess;
 use super::point_facts::PointFacts;
 use super::point_graph::PointGraph;
+use super::result_flows::ResultFlows;
 use super::result_loans::ResultLoans;
-use super::scope_ending::ScopeEnding;
 use super::value_origins::ValueOrigins;
-use super::value_regions::ValueRegions;
-use super::walked_body::WalkedBody;
 
 struct LiveLoanFinder<'b> {
     loans: &'b LoanTable,
@@ -29,29 +27,16 @@ struct LiveLoanFinder<'b> {
 
 pub struct BodyFacts<'w> {
     graph: PointGraph,
-    loans: LoanTable,
-    regions: ValueRegions,
-    exits: BodyExits<'w>,
-    closures: Vec<Closure<'w>>,
-    endings: Vec<ScopeEnding<'w>>,
-}
-
-impl<'w> From<WalkedBody<'w>> for BodyFacts<'w> {
-    fn from(walked: WalkedBody<'w>) -> Self {
-        Self {
-            graph: walked.graph,
-            loans: walked.loans,
-            regions: walked.regions.resolved(),
-            exits: walked.exits,
-            closures: walked.closures,
-            endings: walked.endings,
-        }
-    }
+    record: BodyRecord<'w>,
 }
 
 impl<'w> BodyFacts<'w> {
+    pub fn new(graph: PointGraph, record: BodyRecord<'w>) -> Self {
+        Self { graph, record }
+    }
+
     pub fn closures(&self) -> &[Closure<'w>] {
-        &self.closures
+        &self.record.closures
     }
 
     pub fn accesses_with_every_live_loan(&self) -> Vec<AccessFacts<'_>> {
@@ -59,21 +44,33 @@ impl<'w> BodyFacts<'w> {
         self.each_access(|facts, access| self.every_live_loan(facts, access, &finder))
     }
 
+    pub fn result_flows(&self) -> ResultFlows<'_> {
+        ResultFlows::new(
+            (&self.record.loans, &self.record.regions),
+            &self.record.returned,
+            &self.graph,
+        )
+    }
+
+    pub fn outlived(&self) -> OutlivedValues<'_, 'w> {
+        OutlivedValues::new(&self.graph, &self.record)
+    }
+
     pub fn origins(&self) -> ValueOrigins<'_> {
-        ValueOrigins::new(&self.loans, &self.regions, &self.exits)
+        ValueOrigins::new(
+            &self.record.loans,
+            &self.record.regions,
+            &self.record.returned,
+        )
     }
 
     pub fn conflicts(&self) -> Vec<LoanConflict<'_>> {
+        if self.record.loans.is_empty() {
+            return Vec::new();
+        }
         self.accesses()
             .iter()
             .flat_map(|access| access.conflicts(&self.graph))
-            .collect()
-    }
-
-    pub fn outlived_loans(&self) -> Vec<OutlivedLoan<'_>> {
-        let outlived = OutlivedLoans::new(&self.graph, &self.loans, &self.regions);
-        (self.endings.iter())
-            .flat_map(|ending| outlived.at(ending))
             .collect()
     }
 
@@ -83,15 +80,16 @@ impl<'w> BodyFacts<'w> {
     }
 
     fn live_loan_finder(&self) -> LiveLoanFinder<'_> {
-        let returned = self.regions.of_holdings(&self.exits.returned);
-        let holders = HoldersByLoan::of(
-            (self.regions.held()).filter(|(_, loan)| self.loans.place(*loan).is_some()),
-        );
+        let returned = self.record.regions.of_holdings(&self.record.returned);
+        let restored = self.record.restored.iter().copied();
+        let held = (self.record.regions.held())
+            .filter(|(_, loan)| self.record.loans.place(*loan).is_some());
+        let holders = HoldersByLoan::of(held.chain(restored));
         LiveLoanFinder {
-            loans: &self.loans,
+            loans: &self.record.loans,
             values: LiveValues::of(&self.graph, holders.holding_values()),
-            result: ResultLoans::of(&self.graph, &self.loans, &returned),
-            lent: LoansByRoot::of(&self.loans),
+            result: ResultLoans::of(&self.graph, &self.record.loans, &returned),
+            lent: LoansByRoot::of(&self.record.loans),
             holders,
         }
     }
@@ -124,7 +122,7 @@ impl<'w> BodyFacts<'w> {
             .iter()
             .copied()
             .filter(|loan| {
-                (self.loans.place(*loan))
+                (self.record.loans.place(*loan))
                     .is_some_and(|lent| lent.lending().overlaps(access.place()))
             });
         finder.listed(lent_from_the_place, facts, access)
@@ -136,7 +134,11 @@ impl<'w> BodyFacts<'w> {
         access: &PlaceAccess,
         finder: &LiveLoanFinder<'s>,
     ) -> Vec<LiveLoan<'s>> {
-        finder.listed(self.loans.places().map(|(loan, _)| loan), facts, access)
+        finder.listed(
+            self.record.loans.places().map(|(loan, _)| loan),
+            facts,
+            access,
+        )
     }
 }
 

@@ -1,0 +1,12 @@
+(export ->box box shown)
+
+(use passing_module/next_x next-x)
+
+(defstruct (box a)
+  :item a)
+
+(deftrait shown
+  (shown (fn ((ref self)) int)))
+
+(impl shown (box a)
+  (shown (self) (next-x (:item self))))

@@ -23,7 +23,7 @@ pub(super) mod plan_templates;
 pub(super) mod type_names;
 
 pub struct Template {
-    parsed: ParsedTemplate,
+    parsed: Rc<ParsedTemplate>,
     formatted: OnceCell<Rc<[usize]>>,
 }
 
@@ -34,8 +34,9 @@ impl Template {
     const SEPARATORS_BEFORE: [char; 3] = ['(', ',', '['];
 
     pub fn new(text: &str) -> Self {
+        let parsed = ParsedTemplate::parse(text).expect("the expansion stage checked the template");
         Self {
-            parsed: ParsedTemplate::parse(text).expect("the expansion stage checked the template"),
+            parsed: Rc::new(parsed),
             formatted: OnceCell::new(),
         }
     }
@@ -87,16 +88,11 @@ impl Template {
     }
 
     pub fn with_literals(self, literals: &impl PieceLiterals) -> Self {
-        if !self
-            .parsed
-            .pieces()
-            .iter()
-            .any(|piece| literals.literal(piece).is_some())
-        {
+        if !(self.parsed.pieces().iter()).any(|piece| literals.literal(piece).is_some()) {
             return self;
         }
         Self {
-            parsed: self.parsed.with_literals(literals),
+            parsed: Rc::new(Rc::unwrap_or_clone(self.parsed).with_literals(literals)),
             formatted: OnceCell::new(),
         }
     }

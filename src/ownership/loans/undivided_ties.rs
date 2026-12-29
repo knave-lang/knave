@@ -1,30 +1,30 @@
-use super::coerced_arguments::CoercedArguments;
+use std::rc::Rc;
+
 use super::exit_templates::ExitTemplates;
 use super::iterated_items::IteratedItems;
 use super::side_by_side_borrows::SideBySideBorrows;
 use super::template_places::TemplatePlaces;
-use crate::ownership::call_ties::{CallTies, CoercedValue};
+use crate::ownership::call_ties::CallTies;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::kept_by_result::KeptByResult;
 use crate::ownership::result_ties::ResultTies;
-use crate::types::{
-    DefinitionTable, PassedCall, Pipelines, TemplateTies, Type, TypedExpr, TypedProgram,
-};
+use crate::types::{DefinitionTable, PassedCall, Pipelines, TemplateTies, Type, TypedExpr};
 
 pub struct UndividedTies<'p> {
-    ties: ResultTies<'p>,
+    ties: Rc<ResultTies<'p>>,
     borrows: SideBySideBorrows<'p>,
     items: IteratedItems<'p>,
     definitions: DefinitionTable<'p>,
 }
 
 impl<'p> UndividedTies<'p> {
-    pub fn new(program: &'p TypedProgram) -> Self {
+    pub fn new(ties: Rc<ResultTies<'p>>) -> Self {
+        let program = ties.program();
         Self {
-            ties: ResultTies::new(program),
             borrows: SideBySideBorrows::new(program),
             definitions: DefinitionTable::of(program),
             items: IteratedItems::new(Pipelines::new(program.declarations.types().rust_types())),
+            ties,
         }
     }
 
@@ -51,8 +51,16 @@ impl CallTies for UndividedTies<'_> {
         self.ties.kept_by_the_result_of(callee)
     }
 
-    fn coerced_by<'e>(&self, call: PassedCall<'e>) -> Vec<CoercedValue<'e>> {
-        CoercedArguments::new(&self.definitions).taken_by(call)
+    fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.ties.leave_out(callee, position)
+    }
+
+    fn references_declared(&self, callee: &TypedExpr, position: usize) -> usize {
+        self.ties.references_declared(callee, position)
+    }
+
+    fn gives_a_lent_place(&self, value: &TypedExpr) -> bool {
+        TemplatePlaces::new(&self.definitions).are_lent_by(value)
     }
 
     fn may_return_from(&self, call: PassedCall<'_>) -> bool {

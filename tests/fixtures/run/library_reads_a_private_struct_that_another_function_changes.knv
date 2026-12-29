@@ -1,0 +1,8 @@
+(use passing_module/show show)
+
+(defstruct pine
+  :name string
+  :age int)
+
+(defn main ()
+  (show (->pine (str "p") 1)))

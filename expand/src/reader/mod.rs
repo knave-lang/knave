@@ -2,6 +2,7 @@ mod cursor;
 mod form;
 mod form_shape;
 mod list_close;
+mod list_form;
 mod literal_forms;
 mod number;
 mod problems;
@@ -9,9 +10,11 @@ mod string_literal;
 mod syntax;
 mod token;
 
+pub use form::form_writer::FormWriter;
 pub use form::{Form, FormKind, FormNesting, Number, NumberValue, Symbol};
 pub use form_shape::FormShape;
 pub(crate) use list_close::ListClose;
+pub use list_form::ListForm;
 pub use literal_forms::LiteralForms;
 pub use string_literal::StringLiteral;
 pub use syntax::Syntax;
@@ -117,7 +120,8 @@ impl<'a> Reader<'a> {
         self.open_lists += 1;
         let items = self.read_list_items(start);
         self.open_lists -= 1;
-        Some(Form::new(FormKind::List(items), self.span_from(start)))
+        let list = ListForm::written_in_source(items);
+        Some(Form::new(FormKind::List(list), self.span_from(start)))
     }
 
     fn skip_list_past_limit(&mut self) {

@@ -1,0 +1,37 @@
+(type snd
+  (where (a b) (fn ((pair a b)) b)))
+
+(defn snd (p)
+  (let-match ((pair _ b) p) b))
+
+(type pick (fn ((ref str)) (ref str)))
+
+(defn pick (s)
+  (local y (str "b"))
+  (local p (pair s (as-str y)))
+  (if (= (len s) 9) (first p) (snd p)))
+
+(type pick-by-name
+  (fn ((ref str)) (ref str)))
+
+(defn pick-by-name (s)
+  (local y (str "b"))
+  (local p (pair s (as-str y)))
+  (local r
+    (if (= (len s) 9) (first p) (snd p)))
+  r)
+
+(type picks
+  (fn ((ref str)) (vec (ref str))))
+
+(defn picks (s)
+  (local y (str "b"))
+  (local p (pair s (as-str y)))
+  (local v (vec (first p)))
+  (push! v (second p))
+  v)
+
+(defn main ()
+  (println (pick "a")
+           (pick-by-name "a")
+           (len (picks "a"))))

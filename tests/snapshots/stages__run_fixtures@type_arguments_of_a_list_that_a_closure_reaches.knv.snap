@@ -1,0 +1,42 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/type_arguments_of_a_list_that_a_closure_reaches.knv
+---
+1
+0
+1
+0
+1
+1
+1
+1
+1
+1
+1
+1
+2
+1
+1
+1
+1
+1
+1
+0
+0
+1
+1
+2
+2
+0
+1
+1
+22
+1
+1
+1
+1
+1
+1
+1
+01

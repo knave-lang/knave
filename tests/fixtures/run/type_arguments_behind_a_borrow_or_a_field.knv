@@ -1,0 +1,180 @@
+(use kernel new)
+
+(deftrait fresh (made (fn () self)))
+
+(impl fresh float (made () 2.5))
+
+(impl fresh (vec float)
+  (made () (vec 1.5)))
+
+(defstruct car
+  :year int
+  :price float)
+
+(impl fresh car
+  (made ()
+    (new car (year 2020) (price 9.5))))
+
+(defstruct (cell a)
+  :held a
+  :weight int)
+
+(defstruct (both a b)
+  :left a
+  :right b)
+
+(type build
+  (where ((a fresh)) (fn () a)))
+
+(defn build () (made))
+
+(type fill
+  (where ((a fresh)) (fn () (cell a))))
+
+(defn fill ()
+  (new cell (held (build)) (weight 1)))
+
+(type fill-both
+  (where ((a fresh) (b fresh))
+    (fn () (both a b))))
+
+(defn fill-both ()
+  (new both
+    (left (build))
+    (right (build))))
+
+(type maybe
+  (where ((a fresh)) (fn () (option a))))
+
+(defn maybe () (some (build)))
+
+(type attempt
+  (where ((a fresh))
+    (fn () (result a string))))
+
+(defn attempt () (ok (build)))
+
+(type total
+  (fn ((ref (slice float))) float))
+
+(defn total (xs) (sum xs))
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type keep (where (a) (fn (a) a)))
+
+(defn keep (x) x)
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(type total-of-attempt
+  (fn () (result float string)))
+
+(defn total-of-attempt ()
+  (let (xs (try (attempt)))
+    (ok (total xs))))
+
+(type total-of-try
+  (fn () (result float string)))
+
+(defn total-of-try ()
+  (ok (total (try (attempt)))))
+
+(type descend (fn (int) float))
+
+(defn descend (n)
+  (if (= n 0) (build) (descend (- n 1))))
+
+(defn borrowed ()
+  (println (total (if (< 1 2) (build) (build))))
+  (println (total (match (the int 1)
+                    (1 (build))
+                    (_ (build)))))
+  (println (total (keep (build))))
+  (println (total (ref (keep (build)))))
+  (println (total (same (build) (build))))
+  (println (total (same (build) (the (vec float) (build)))))
+  (println (total (unwrap-or none (build))))
+  (println (total (unwrap-or (maybe) (build))))
+  (println (total (:held (fill))))
+  (let (x (:held (fill)))
+    (println (total x)))
+  (let (x (unwrap-or (maybe) (build)))
+    (println (total x)))
+  (let (x (keep (build)))
+    (println (total x)))
+  (let (c (new cell (held (build)) (weight 1)))
+    (println (total (:held c)))))
+
+(defn settled ()
+  (println (take (:held (fill))))
+  (let (c (fill))
+    (println (take (:held c))))
+  (let (c (keep (fill)))
+    (println (take (:held c))))
+  (let (c (new cell (held (build)) (weight 1)))
+    (println (take (:held c))))
+  (let (xs (vec (build)))
+    (println (total xs)))
+  (let (x (build)
+        xs (vec x))
+    (println (total xs)))
+  (println (take (deref (ref (build)))))
+  (println (:price (assoc (build) :price 3.5)))
+  (println (take (:held (assoc (fill) :weight 2))))
+  (let (x (:held (fill)))
+    (println (take x))))
+
+(defn beside-a-struct ()
+  (println (take (:held (same (fill)
+                              (new cell (held 1.5) (weight 1))))))
+  (println (descend 2)))
+
+(type left-of
+  (where (a b) (fn ((both a b)) a)))
+
+(defn left-of (pair)
+  (match pair ((both left _) left)))
+
+(defn two-parameters ()
+  (let (pair (fill-both))
+    (println (take (:right pair))
+             (take (left-of pair)))))
+
+(type inner
+  (where (a) (fn ((cell a)) a)))
+
+(defn inner (c)
+  (match c ((cell held _) held)))
+
+(type keep-cell
+  (where (a) (fn ((cell a)) (cell a))))
+
+(defn keep-cell (c) c)
+
+(defn opened ()
+  (let (x (inner (fill)))
+    (println (total x)))
+  (let (x (inner (keep-cell (fill))))
+    (println (total x))))
+
+(defn unsettled ()
+  (println (+ 1.5 (:held (fill))))
+  (println (:weight (the (cell float) (fill))))
+  (let (pair (fill-both))
+    (println (take (:left pair))
+             (take (:right pair)))))
+
+(defn main ()
+  (borrowed)
+  (settled)
+  (beside-a-struct)
+  (two-parameters)
+  (opened)
+  (unsettled)
+  (println (ok? (total-of-attempt))
+           (ok? (total-of-try))))

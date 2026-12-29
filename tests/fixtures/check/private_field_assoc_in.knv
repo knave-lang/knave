@@ -1,0 +1,9 @@
+(use private_struct_fields/point origin)
+
+(defstruct line
+  :start int)
+
+(defn main ()
+  (let (moved (assoc-in (origin) (:y) 9)
+        line (assoc-in (->line 1) (:start) 2))
+    (println (:start line))))

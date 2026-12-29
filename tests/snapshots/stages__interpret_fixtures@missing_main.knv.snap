@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/interpret/missing_main.knv
+---
+error[L0601]: the entry file has no `main` function
+ --> interpret/missing_main.knv:1:1
+  |
+1 | (defn helper () 1)
+  | ^ a program starts at `main`
+  |
+  = help: add `(def main (fn () ...))` to the file you build
+  = note: run `knave doc L0601` for an explanation

@@ -1,4 +1,5 @@
 use super::argument_binding::ArgumentBinding;
+use super::coerced_arguments::{CoercedArgument, CoercedArguments};
 use super::template_arguments::TemplateArguments;
 use crate::core::RustTemplate;
 use crate::ownership::block_calls::{ConflictingArguments, TraitMethodCallee};
@@ -65,6 +66,10 @@ impl<'r> CallArguments<'r> {
             .filter(|(position, _)| !conflicts.takes_mutably(*position))
             .map(|(_, argument)| argument)
             .collect()
+    }
+
+    pub fn coerced_in<'e>(&self, call: PassedCall<'e>) -> Vec<CoercedArgument<'e>> {
+        CoercedArguments::new(self.definitions).taken_by(call)
     }
 
     pub fn defers(&self, callee: &TypedExpr, position: usize) -> bool {

@@ -8,7 +8,7 @@ use super::declared_shapes::DeclaredShapes;
 use super::shape_pair::ShapePair;
 use crate::core::BindingId;
 use crate::ownership::slots::DeclaredSlots;
-use crate::types::{Type, TypedBinder, TypedPattern, TypedPatternKind, TypedProgram};
+use crate::types::{FunctionCopy, TypedBinder, TypedPattern, TypedPatternKind, TypedProgram};
 
 pub struct LocalShapes<'p> {
     slots: DeclaredSlots<'p>,
@@ -49,16 +49,12 @@ impl<'p> LocalShapes<'p> {
     }
 
     fn bind_part(&mut self, binder: &TypedBinder, part: ClosureShape<'p>) {
-        let shape = if Self::borrows_a_function(&binder.ty) {
+        let shape = if FunctionCopy::borrows_function(&binder.ty) {
             ClosureShape::Function(ClosureIdentity::BorrowedFunction)
         } else {
             part
         };
         self.bind(binder, shape);
-    }
-
-    fn borrows_a_function(ty: &Type) -> bool {
-        ty.is_reference() && matches!(ty.referent(), Type::Function(..))
     }
 
     pub fn assign(&mut self, local: BindingId, shape: &ClosureShape<'p>) {

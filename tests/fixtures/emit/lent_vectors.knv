@@ -1,0 +1,123 @@
+(type leaves
+  (fn ((ref (slice (ref str)))) int))
+
+(defn leaves (names) (len names))
+
+(type labels
+  (fn ((ref (slice string))) int))
+
+(defn labels (texts) (len texts))
+
+(type readings
+  (fn ((ref (slice int))) int))
+
+(defn readings (values) (len values))
+
+(type grid
+  (fn ((ref (slice (vec int)))) int))
+
+(defn grid (rows) (len rows))
+
+(type items
+  (where (a) (fn ((ref (slice a))) int)))
+
+(defn items (parts) (len parts))
+
+(type applied
+  (fn ((fn ((ref (slice int))) int)) int))
+
+(defn applied (measure)
+  (measure (vec 1 2)))
+
+(type written
+  (fn ((ref (vec int))) int))
+
+(defn written (values) (len values))
+
+(defn inferred (values)
+  (+ (at values 0) 1))
+
+(type anything
+  (where ((c clone)) (fn ((ref c)) c)))
+
+(defn anything (value) (clone value))
+
+(type owned (fn ((vec int)) (vec int)))
+
+(defn owned (values) values)
+
+(type head
+  (fn ((ref (slice int))) (ref int)))
+
+(defn head (values) (at values 0))
+
+(type draining (fn ((vec int) int) int))
+
+(defn draining (values steps)
+  (if (> steps 0)
+    (draining (vec steps steps) (- steps 1))
+    (len values)))
+
+(def capacity-of
+  (rust "{0}.capacity()"
+    (fn ((ref (vec int))) usize)))
+
+(defn capacity-from (values) (capacity-of values))
+
+(def measured
+  (rust "std::mem::size_of_val({0})"
+    (fn ((ref (vec int))) usize)))
+
+(defstruct meter
+  :scale int)
+
+(deftrait scaling
+  (scaled
+    (fn ((ref self) (ref (slice int))) int))
+
+  (unscaled
+    (fn ((ref (slice int)) self) int)))
+
+(impl scaling meter
+  (scaled (m values)
+    (* (:scale m) (len values)))
+
+  (unscaled (values m)
+    (- (len values) (:scale m))))
+
+(defn main ()
+  (println (leaves (vec "Leaf" "Ariya")))
+  (println (labels (vec (str "Leaf") (str "Ariya"))))
+  (println (readings (vec 1 2)))
+  (println (grid (vec (vec 1 2) (vec 3))))
+  (println (readings (vec 1 2 3 4 5 6 7 8 9 10 11 12 13)))
+  (println (readings (vec)))
+  (println (items (vec 1 2)))
+  (println (items (vec "Leaf")))
+  (println (written (vec 1 2)))
+  (println (written (vec)))
+  (println (inferred (vec 1 2)))
+  (println (readings (ref (vec 1 2))))
+  (println (scaled (->meter 2) (vec 1 2)))
+  (println (unscaled (vec 1 2) (->meter 2)))
+  (local counted
+    (fn (values) (+ (readings values) 1)))
+  (println (counted (vec 1 2)))
+  (local measuring
+    (fn ((values (ref (slice int))))
+      (+ (len values) 1)))
+  (println (measuring (vec 1 2)))
+  (println (applied measuring))
+  (println (len (anything (vec 1 2))))
+  (println (len (owned (vec 1 2))))
+  (println (readings (if (> (readings (vec)) 0)
+                       (vec 1)
+                       (vec 2 3))))
+  (println ((fn ((values (ref (slice int))))
+              (len values))
+            (vec 1 2)))
+  (println (capacity-from (vec 1 2)))
+  (println (measured (vec 1 2)))
+  (local kept (head (vec 4 5)))
+  (println kept)
+  (println (draining (vec 1 2) 2)))

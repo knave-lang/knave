@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/macro_quotes_the_call_that_passes_its_private_struct.knv
+---
+42

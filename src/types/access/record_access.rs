@@ -7,14 +7,16 @@ use crate::source::Span;
 use crate::types::callee_borrows::CalleeBorrows;
 use crate::types::declarations::{Declarations, TraitDeclarations};
 use crate::types::definition_order::DefinitionOrder;
+use crate::types::expected_borrow::ExpectedBorrow;
 use crate::types::forms::{
-    MacroFieldReads, MacroOriginLookups, SharedPassingRules, TemplateSchemes, TypeTextRecords,
+    ExpectedBorrows, MacroFieldReads, MacroOriginLookups, SharedPassingRules, TemplateSchemes,
+    TypeTextRecords,
 };
 use crate::types::passing::{SharedCall, SharedGroup, SharedMemberPassing, SharedVariableGroup};
 use crate::types::structural_use_records::StructuralUseRecords;
 use crate::types::structural_uses::{ImplBoundUse, StructuralUse, StructuralUses};
 use crate::types::templates::{TemplateBorrows, TemplateName};
-use crate::types::ty::Scheme;
+use crate::types::ty::{Scheme, Type};
 use crate::types::typed::TypedExpr;
 use crate::types::typing_records::TypingRecords;
 
@@ -36,6 +38,15 @@ impl<C: RecordAccess + FactAccess> MacroFieldReads for C {
         if let (None, Some(name)) = (self.macro_name(label.span), self.macro_name(span)) {
             self.records_mut().macros.record_field_reader(span, name);
         }
+    }
+}
+
+impl<C: RecordAccess + FactAccess + SubstitutionAccess> ExpectedBorrows for C {
+    fn fit_borrow(&mut self, value: TypedExpr, expected: &Type) -> TypedExpr {
+        let fitted =
+            ExpectedBorrow::new(self.passing_tables(), self.unifier()).fit(value, expected);
+        (self.records_mut().coercions).record_local(fitted.coerced_local());
+        fitted.into_value()
     }
 }
 
@@ -66,7 +77,7 @@ impl<C: RecordAccess + FactAccess + SubstitutionAccess> SharedPassingRules for C
         group: &'g SharedGroup,
         callee: Option<&'g TypedExpr>,
     ) -> SharedVariableGroup<'g> {
-        let callee = CalleeBorrows::new(callee, &self.records().template_borrows);
+        let callee = CalleeBorrows::new(callee, &self.records().templates.borrows);
         let call = SharedCall { group, callee };
         SharedVariableGroup::new(call, self.passing_tables(), self.unifier())
     }
@@ -75,7 +86,7 @@ impl<C: RecordAccess + FactAccess + SubstitutionAccess> SharedPassingRules for C
         &'g self,
         callee: Option<&'g TypedExpr>,
     ) -> SharedMemberPassing<'g> {
-        let callee = CalleeBorrows::new(callee, &self.records().template_borrows);
+        let callee = CalleeBorrows::new(callee, &self.records().templates.borrows);
         SharedMemberPassing::new(self.place_types(), self.unifier(), callee)
     }
 }

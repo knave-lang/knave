@@ -1,0 +1,23 @@
+(use private_struct_fields/point origin)
+
+(defstruct spot
+  :x int)
+
+(defstruct mark
+  :x int)
+
+(defstruct (cell a)
+  :value a)
+
+(defn x-of (value) (:x value))
+
+(deftrait measured
+  (measure (fn ((ref self)) int)))
+
+(impl measured (cell a)
+  (measure (self) (x-of (:value self))))
+
+(defn main ()
+  (let (_held (->cell (origin)))
+    (println (measure (->cell (->spot 1)))
+             (measure (->cell (->mark 2))))))

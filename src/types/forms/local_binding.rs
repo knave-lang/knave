@@ -4,6 +4,7 @@ use crate::diagnostic::Diagnostic;
 use crate::types::expectation::Expectation;
 use crate::types::problems::MismatchContext;
 use crate::types::typed::{TypedBinder, TypedBodyItem};
+use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) struct LocalBinding<'e> {
     binder: &'e Binder,
@@ -25,7 +26,8 @@ impl<'e> LocalBinding<'e> {
                 let annotation_context = MismatchContext::Annotation {
                     annotation: annotation.span(),
                 };
-                let expectation = Expectation::new(&ty, annotation_context);
+                let expectation =
+                    Expectation::new(&ty, annotation_context).with_extent(self.written_extent());
                 (context.type_child_against(self.value, expectation)?, ty)
             }
             None => {
@@ -34,7 +36,7 @@ impl<'e> LocalBinding<'e> {
                 (value, ty)
             }
         };
-        context.bind_local(self.binder.binding, ty.clone());
+        context.bind_local(self.binder.binding, ty.clone(), self.written_extent());
         context.require_copy_when_copied_again(self.binder.binding, &ty);
         let binder = TypedBinder {
             binding: self.binder.binding,
@@ -42,8 +44,13 @@ impl<'e> LocalBinding<'e> {
             span: self.binder.span,
             annotated: self.binder.annotation.is_some(),
             written_view: false,
+            bound_by: self.value.passing_expansion(),
         };
         Ok(TypedBodyItem::Let(binder, value))
+    }
+
+    fn written_extent(&self) -> WrittenExtent {
+        (self.binder.annotation.as_ref()).map_or(WrittenExtent::Nowhere, WrittenExtent::of_text)
     }
 }
 
@@ -55,6 +62,7 @@ mod tests {
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::ty::Type;
     use crate::types::typed::TypedBodyItem;
+    use crate::types::written_parameters::WrittenExtent;
 
     struct LetFixture;
 
@@ -96,6 +104,22 @@ mod tests {
     fn a_let_records_whether_it_was_annotated() {
         let item = LetFixture::bind(Some(PrimitiveType::I64), &mut BodyFixture::default());
         assert!(matches!(item, TypedBodyItem::Let(binder, _) if binder.annotated));
+    }
+
+    #[test]
+    fn an_annotated_let_has_a_written_type() {
+        let mut fixture = BodyFixture::default();
+        LetFixture::bind(Some(PrimitiveType::I64), &mut fixture);
+        let written = (BodyFixture::LOCAL, WrittenExtent::Whole);
+        assert_eq!(fixture.written, [written]);
+    }
+
+    #[test]
+    fn an_unannotated_let_has_no_written_type() {
+        let mut fixture = BodyFixture::default();
+        LetFixture::bind(None, &mut fixture);
+        let unwritten = (BodyFixture::LOCAL, WrittenExtent::Nowhere);
+        assert_eq!(fixture.written, [unwritten]);
     }
 
     #[test]

@@ -26,7 +26,7 @@ impl<'a> DeclaredHolders<'a> {
 
     pub fn fields(&self, structure: BindingId) -> Option<DeclaredParts<'a>> {
         let definition = self.types.structs().get(structure)?;
-        let fields = definition.fields.iter().map(|(_, field)| field).collect();
+        let fields = definition.field_types();
         Some(DeclaredParts::new(structure, &definition.params, fields))
     }
 

@@ -1,5 +1,6 @@
 use super::fragment::{Code, Precedence};
 use super::type_context::TypeContext;
+use super::types::{RustTypes, TypePosition};
 use crate::reader::{Number, NumberValue};
 use crate::types::Type;
 
@@ -9,6 +10,9 @@ pub struct NumberLiteral<'n> {
 }
 
 impl<'n> NumberLiteral<'n> {
+    const INTEGER_CONVERSION: &'static str = "from_literal";
+    const FLOAT_CONVERSION: &'static str = "from_float_literal";
+
     pub fn new(number: &'n Number, ty: &'n Type) -> Self {
         Self { number, ty }
     }
@@ -21,6 +25,16 @@ impl<'n> NumberLiteral<'n> {
             }
             _ => Self::signed(digits),
         }
+    }
+
+    pub(super) fn converted(&self, types: &RustTypes) -> Code {
+        let conversion = match self.number.value() {
+            NumberValue::Integer(_) => Self::INTEGER_CONVERSION,
+            NumberValue::Float(_) => Self::FLOAT_CONVERSION,
+        };
+        let parameter = types.show(self.ty, TypePosition::Value);
+        let text = self.number.text().trim_start_matches('+');
+        Code::atom(format!("{parameter}::{conversion}({text})"))
     }
 
     pub fn digits(&self) -> String {

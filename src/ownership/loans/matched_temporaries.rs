@@ -28,7 +28,7 @@ impl<'r> MatchedTemporaries<'r> {
 
     fn are_absent_from_borrows_in(&self, value: &TypedExpr) -> bool {
         match &value.kind {
-            TypedExprKind::Leaf(_) => !self.program.template_borrows.is_template(value),
+            TypedExprKind::Leaf(_) => !self.program.templates.borrows.is_template(value),
             TypedExprKind::Borrow(_, lent) => self.outlives_the_match(lent),
             TypedExprKind::Variant(_, parts, _) => self.are_absent_from_each(parts),
             TypedExprKind::Struct(TypedStructExpr::New(_, fields)) => {
@@ -63,7 +63,7 @@ impl<'r> MatchedTemporaries<'r> {
 
     fn outlives_the_match(&self, lent: &TypedExpr) -> bool {
         match &lent.kind {
-            TypedExprKind::Leaf(_) => !self.program.template_borrows.is_template(lent),
+            TypedExprKind::Leaf(_) => !self.program.templates.borrows.is_template(lent),
             TypedExprKind::Deref(reference) => self.outlives_the_match(reference),
             _ => lent.is_place(),
         }

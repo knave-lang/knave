@@ -1,6 +1,4 @@
-mod coerced_value;
-
-pub use coerced_value::CoercedValue;
+use std::rc::Rc;
 
 use super::kept_by_result::KeptByResult;
 use crate::types::{PassedCall, TemplateTies, TypedExpr};
@@ -8,13 +6,35 @@ use crate::types::{PassedCall, TemplateTies, TypedExpr};
 pub trait CallTies {
     fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies>;
 
+    fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool;
+
+    fn references_declared(&self, callee: &TypedExpr, position: usize) -> usize;
+
     fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult;
+
+    fn gives_a_lent_place(&self, _value: &TypedExpr) -> bool {
+        false
+    }
 
     fn may_return_from(&self, _call: PassedCall<'_>) -> bool {
         true
     }
+}
 
-    fn coerced_by<'e>(&self, _call: PassedCall<'e>) -> Vec<CoercedValue<'e>> {
-        Vec::new()
+impl<T: CallTies> CallTies for Rc<T> {
+    fn of(&self, call: PassedCall<'_>) -> Option<TemplateTies> {
+        self.as_ref().of(call)
+    }
+
+    fn leave_out(&self, callee: &TypedExpr, position: usize) -> bool {
+        self.as_ref().leave_out(callee, position)
+    }
+
+    fn references_declared(&self, callee: &TypedExpr, position: usize) -> usize {
+        self.as_ref().references_declared(callee, position)
+    }
+
+    fn kept_by_the_result_of(&self, callee: &TypedExpr) -> KeptByResult {
+        self.as_ref().kept_by_the_result_of(callee)
     }
 }

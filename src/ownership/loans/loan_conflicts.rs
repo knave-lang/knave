@@ -1,28 +1,30 @@
 use std::cell::OnceCell;
+use std::rc::Rc;
 
 use rustc_hash::FxHashSet;
 
 use super::body_facts::BodyFacts;
 use super::body_findings::BodyFindings;
+use super::body_loans::BodyLoans;
 use super::body_walk::BodyWalk;
 use super::checked_body::CheckedBody;
+use super::divided_values::DividedValues;
 use super::kept_names::KeptNames;
+use super::kept_reads::KeptReads;
 use super::labeled_spans::LabeledSpans;
 use super::loan_findings::LoanFindings;
 use super::loan_problems::LoanProblem;
 use super::loan_rules::LoanRules;
-use super::outlived_borrows::OutlivedBorrows;
+use super::outlived_borrow_report::OutlivedBorrowReport;
 use super::side_by_side_borrows::SideBySideBorrows;
 use super::undivided_ties::UndividedTies;
 use crate::core::BindingId;
-use crate::ownership::every_borrow_kept::EveryBorrowKept;
-use crate::ownership::result_ties::ResultTies;
 use crate::types::owners::PlainDrop;
 use crate::types::{ProgramDefinitions, TypedProgram};
 
 pub struct LoanConflicts<'p> {
     program: &'p TypedProgram,
-    rules: LoanRules<'p>,
+    loans: BodyLoans<'p>,
     undivided: OnceCell<LoanRules<'p>>,
     plain_drop: PlainDrop<'p>,
 }
@@ -31,7 +33,7 @@ impl<'p> LoanConflicts<'p> {
     pub fn of(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            rules: LoanRules::new(program, ResultTies::new(program), EveryBorrowKept),
+            loans: BodyLoans::new(program),
             undivided: OnceCell::new(),
             plain_drop: PlainDrop::new(program),
         }
@@ -45,7 +47,7 @@ impl<'p> LoanConflicts<'p> {
     }
 
     fn body_findings(&self, body: &CheckedBody<'_>, labeled: &LabeledSpans) -> BodyFindings {
-        let facts = body.facts(BodyWalk::new(&self.rules));
+        let facts = self.loans.facts(body.form());
         let mut pairs = FxHashSet::default();
         let mut problems: Vec<LoanProblem> = facts
             .conflicts()
@@ -60,7 +62,7 @@ impl<'p> LoanConflicts<'p> {
         } else {
             FxHashSet::default()
         };
-        if !facts.outlived_loans().is_empty() || self.names_a_closure_of_one_lifetime(body) {
+        if !facts.outlived().loans().is_empty() || self.names_a_closure_of_one_lifetime(body) {
             problems.extend(self.outlived_borrows(body, &kept_arm_binders, labeled));
         }
         let findings = BodyFindings {
@@ -83,9 +85,9 @@ impl<'p> LoanConflicts<'p> {
         let kept_names = KeptNames::new(
             self.program,
             &self.plain_drop,
-            self.rules.borrow_holding_types(),
+            self.loans.borrow_holding_types(),
         );
-        (facts.origins().outlived_arm_binders())
+        (facts.outlived().arm_binders().iter())
             .filter(|outlived| kept_names.admit(outlived))
             .map(|outlived| outlived.binding())
             .collect()
@@ -98,10 +100,14 @@ impl<'p> LoanConflicts<'p> {
         labeled: &LabeledSpans,
     ) -> Vec<LoanProblem> {
         let rules = (self.undivided).get_or_init(|| {
-            let ties = UndividedTies::new(self.program);
-            LoanRules::new(self.program, ties, SideBySideBorrows::new(self.program))
+            LoanRules::new(
+                DividedValues::new(Rc::clone(self.loans.ties())),
+                UndividedTies::new(Rc::clone(self.loans.ties())),
+                KeptReads::new(self.program, SideBySideBorrows::new(self.program)),
+            )
         });
-        let facts = body.facts(BodyWalk::new(rules).keeping(kept.clone()));
-        OutlivedBorrows::new(self.program, rules, body.definition()).problems(&facts, labeled)
+        let walk = BodyWalk::new(rules).keeping(kept.clone());
+        let facts = body.form().finished(walk).facts();
+        OutlivedBorrowReport::new(self.program, rules, body.definition()).problems(&facts, labeled)
     }
 }

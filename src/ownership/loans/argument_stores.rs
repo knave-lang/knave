@@ -1,18 +1,19 @@
-use super::item_sources::ItemSources;
-use super::stored_part::StoredPart;
+use super::holdings::Holdings;
+use super::passed_holdings::PassedHoldings;
 use super::template_stores::{MethodArgument, TemplateStores};
 use super::value_write::WriteExtent;
 use crate::core::{BindingId, RustTemplate};
+use crate::ownership::loan_slots::{Slot, SlotMove, SlotStep};
 use crate::types::{
-    ArgumentChange, DefinitionTable, GenericId, ParameterRole, PassedCall, Pipelines, Type,
-    TypedAssignment, TypedDefinition, TypedExpr, TypedLambda, TypedProgram, WholeWrite,
+    ArgumentChange, DefinitionTable, GenericId, ParameterRole, PassedCall, Type, TypedAssignment,
+    TypedDefinition, TypedLambda, TypedProgram, WholeWrite,
 };
 
 #[derive(Clone, Copy)]
 pub struct ArgumentStore {
     pub target: BindingId,
     pub value: usize,
-    pub part: StoredPart,
+    pub part: SlotMove,
     pub extent: WriteExtent,
 }
 
@@ -29,7 +30,30 @@ struct StoredPosition {
 
 struct StoredValue {
     position: StoredPosition,
-    part: StoredPart,
+    part: SlotMove,
+}
+
+impl ArgumentStore {
+    pub fn held_of(&self, value: &PassedHoldings) -> Holdings {
+        let received = value.received().into_owned();
+        if self.part == SlotMove::STAY {
+            received
+        } else {
+            Self::placed_exactly(&received).moved(&self.part.into())
+        }
+    }
+
+    fn placed_exactly(held: &Holdings) -> Holdings {
+        let loans = (held.loans())
+            .filter(|(slot, _)| slot.is_exact())
+            .map(Holdings::from);
+        let values = (held.known().values())
+            .filter(|value| value.placement().keeps_slots_exact())
+            .map(Holdings::from);
+        loans
+            .chain(values)
+            .fold(Holdings::default(), Holdings::merged)
+    }
 }
 
 impl<'p> ArgumentStores<'p> {
@@ -55,7 +79,7 @@ impl<'p> ArgumentStores<'p> {
         Some(ArgumentStore {
             target: place.value.place_root()?,
             value,
-            part: StoredPart::Whole,
+            part: SlotMove::STAY,
             extent: replaced.map_or(WriteExtent::Part, |_| WriteExtent::Replaced {
                 target: place.value.span,
             }),
@@ -88,7 +112,7 @@ impl<'p> ArgumentStores<'p> {
             Some(definition) => (self.written(definition).into_iter())
                 .map(|position| StoredValue {
                     position,
-                    part: StoredPart::Whole,
+                    part: SlotMove::STAY,
                 })
                 .collect(),
             None => Vec::new(),
@@ -105,13 +129,12 @@ impl<'p> ArgumentStores<'p> {
         (self.templates.of(template).into_iter())
             .filter_map(|MethodArgument { receiver, argument }| {
                 let item = self.vector_item(parameters.get(receiver)?)?;
-                let value = &call.arguments.get(argument)?.value;
                 Some(StoredValue {
                     position: StoredPosition {
                         target: receiver,
                         value: argument,
                     },
-                    part: self.part_stored_as(item, parameters.get(argument)?, value)?,
+                    part: self.part_stored_as(item, parameters.get(argument)?)?,
                 })
             })
             .collect()
@@ -130,35 +153,24 @@ impl<'p> ArgumentStores<'p> {
             .filter(|item| self.program.type_holds_borrow(item))
     }
 
-    fn part_stored_as(
-        &self,
-        item: &Type,
-        parameter: &Type,
-        value: &TypedExpr,
-    ) -> Option<StoredPart> {
+    fn part_stored_as(&self, item: &Type, parameter: &Type) -> Option<SlotMove> {
         let item = item.without_written_lifetimes();
         let parameter = parameter.without_written_lifetimes();
         if parameter == item {
-            return Some(StoredPart::Whole);
+            return Some(SlotMove::STAY);
         }
-        if !Self::holds_by_value(&parameter, &item) {
-            return None;
-        }
-        let pipelines = Pipelines::new(self.program.declarations.types().rust_types());
-        if pipelines.is_pipeline(&parameter) {
-            ItemSources::new(self.program, self.definitions)
-                .layers_around_the_items_of(value)
-                .map(StoredPart::ItemsWithin)
-        } else {
-            Some(StoredPart::Whole)
-        }
+        let held = Self::argument_holding(&parameter, &item)?;
+        Some(SlotMove::subtree(
+            Slot::TOP.step(SlotStep::Argument(held)),
+            Slot::TOP,
+        ))
     }
 
-    fn holds_by_value(whole: &Type, item: &Type) -> bool {
+    fn argument_holding(whole: &Type, item: &Type) -> Option<usize> {
         let Type::Named(_, arguments) = whole else {
-            return false;
+            return None;
         };
-        arguments.contains(item)
+        arguments.iter().position(|argument| argument == item)
     }
 
     fn written(&self, definition: &TypedDefinition) -> Vec<StoredPosition> {

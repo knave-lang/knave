@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/macro_calls_the_reader_it_is_given_with_its_private_struct.knv
+---
+42

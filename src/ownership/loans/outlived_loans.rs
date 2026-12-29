@@ -131,7 +131,7 @@ mod tests {
         fn outlived_in(body: &str) -> Vec<String> {
             let text = format!("{}(defn main ()\n{body})", Self::FUNCTIONS);
             LoanSource::new(&text).read_main(|facts, _| {
-                (facts.outlived_loans().iter())
+                (facts.outlived().loans().iter())
                     .map(|outlived| {
                         let lent = match outlived.lent {
                             OutlivedStorage::Local { .. } => "local",

@@ -55,7 +55,8 @@ impl<'p> DeferredTemporaries<'p> {
     fn deferred_lent_arguments(&mut self, call: &PassedCall<'p>) -> Vec<&'p TypedArgument> {
         let lent =
             self.program
-                .template_borrows
+                .templates
+                .borrows
                 .read_template(call.callee, Vec::new(), |_, ties| {
                     Self::tied_lent_positions(call.arguments, ties)
                 });

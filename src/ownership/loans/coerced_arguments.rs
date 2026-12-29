@@ -1,5 +1,10 @@
-use crate::ownership::call_ties::CoercedValue;
 use crate::types::{DefinitionTable, PassedCall, Type, TypedExpr, TypedExprKind, TypedLeaf};
+
+pub struct CoercedArgument<'e> {
+    pub position: usize,
+    pub value: &'e TypedExpr,
+    pub layers: usize,
+}
 
 pub struct CoercedArguments<'p> {
     definitions: &'p DefinitionTable<'p>,
@@ -10,19 +15,31 @@ impl<'p> CoercedArguments<'p> {
         Self { definitions }
     }
 
-    pub fn taken_by<'e>(&self, call: PassedCall<'e>) -> Vec<CoercedValue<'e>> {
+    pub fn taken_by<'e>(&self, call: PassedCall<'e>) -> Vec<CoercedArgument<'e>> {
         (call.arguments.iter().enumerate())
-            .filter(|(_, argument)| matches!(argument.value.kind, TypedExprKind::Control(_)))
-            .filter_map(|(position, argument)| {
+            .map(|(position, argument)| (position, Self::folded(&argument.value)))
+            .filter(|(_, value)| matches!(value.kind, TypedExprKind::Control(_)))
+            .filter_map(|(position, value)| {
                 let parameter = self.coerced_parameter(call.callee, position)?;
                 let kept = parameter.depth_of_references_and_muts()
                     + usize::from(parameter.is_held_as_view());
-                (kept > 0).then_some(CoercedValue {
-                    value: &argument.value,
+                (kept > 0).then_some(CoercedArgument {
+                    position,
+                    value,
                     layers: kept,
                 })
             })
             .collect()
+    }
+
+    fn folded(value: &TypedExpr) -> &TypedExpr {
+        match &value.kind {
+            TypedExprKind::Deref(reference) => match &reference.kind {
+                TypedExprKind::Borrow(_, lent) => Self::folded(lent),
+                _ => value,
+            },
+            _ => value,
+        }
     }
 
     fn coerced_parameter<'e>(&'e self, callee: &'e TypedExpr, position: usize) -> Option<&'e Type> {

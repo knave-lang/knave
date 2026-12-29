@@ -76,6 +76,6 @@ mod tests {
         assert!(result.holds_at(loan, exit));
         assert!(!result.holds_at(loan, other));
         assert!(!result.holds_at(loan, PointId::ENTRY));
-        assert!(!result.holds_at(LoanId::new(loan.index() + 1), exit));
+        assert!(!result.holds_at(LoanId::Lent(1), exit));
     }
 }

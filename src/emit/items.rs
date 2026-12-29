@@ -79,7 +79,7 @@ impl<'a> ItemEmitter<'a> {
             program,
             plan,
             types,
-            generic_callees: GenericCallees::new(plan),
+            generic_callees: GenericCallees::new(program, plan),
             structural_impls: StructuralImpls::new(program, plan, types),
             module_index: ModuleIndex::new(program),
             problems: Vec::new(),

@@ -7,9 +7,10 @@ pub struct StageRun {
 }
 
 impl StageRun {
-    pub const FIXTURE_TESTS: [&str; 6] = [
+    pub const FIXTURE_TESTS: [&str; 7] = [
         "check_fixtures",
         "emit_fixtures",
+        "interpreted_run_fixtures",
         "run_fixtures",
         "saved_prelude_check_fixtures",
         "saved_prelude_emit_fixtures",
@@ -39,7 +40,7 @@ impl StageRun {
     }
 
     pub fn heavy_tests() -> Vec<&'static str> {
-        [Self::FIXTURE_TESTS, Self::EXPLANATION_TESTS].concat()
+        [&Self::FIXTURE_TESTS[..], &Self::EXPLANATION_TESTS[..]].concat()
     }
 
     pub fn is_heavy_name(test: &str) -> bool {

@@ -95,8 +95,10 @@ impl<'b> StoredValues<'b> {
         held: &'h Holdings,
         loan: LoanId,
     ) -> impl Iterator<Item = BindingId> + 'h {
-        (held.values())
-            .filter(move |value| self.regions.hold(&Holdings::from(*value), loan))
+        (held.known().values())
+            .filter(move |value| {
+                (self.regions.slotted(&Holdings::from(*value))).any(|(_, held)| held == loan)
+            })
             .map(|value| value.binding())
     }
 

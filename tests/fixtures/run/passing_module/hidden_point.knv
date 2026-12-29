@@ -1,0 +1,26 @@
+(export apply-origin bind-and-call call-on origin
+        run-with-origin thread-on)
+
+(use passing_module/call_one call-one)
+
+(defstruct point
+  :x int
+  :y int)
+
+(defn origin () (->point 41 2))
+
+(defmacro apply-origin (f)
+  (template ((unquote f) (origin))))
+
+(defmacro call-on (f v)
+  (template ((unquote f) (unquote v))))
+
+(defmacro run-with-origin (f)
+  (template (call-one (unquote f) (origin))))
+
+(defmacro bind-and-call (f)
+  (template (let (reader (unquote f))
+              (reader (origin)))))
+
+(defmacro thread-on (v f)
+  (template (-> (unquote v) (unquote f))))

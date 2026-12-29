@@ -238,6 +238,8 @@ diagnostic_codes! {
     STEP_AFTER_MAP_KEY = "L0479",
     FAILING_CONSTANT = "L0480",
     VALUE_CYCLE = "L0481",
+    PRIVATE_FIELD = "L0482",
+    UNMET_LENT_VIEW = "L0483",
 
     USE_AFTER_MOVE = "L0501",
     NEEDS_OWNERSHIP = "L0503",
@@ -266,6 +268,7 @@ diagnostic_codes! {
     BAD_TEMPLATE = "L0603",
     RUST_ERROR = "L0604",
     UNCAPTURABLE_CHANGED_COPY = "L0606",
+    UNINTERPRETED_FORM = "L0607",
 }
 
 impl DiagnosticCode {

@@ -12,13 +12,46 @@ use crate::types::{
 #[derive(Clone, Copy)]
 pub enum BoundLocal<'e> {
     Value(&'e TypedExpr),
-    LoopBinder(&'e TypedBinder, &'e TypedExpr),
-    Whole(&'e TypedExpr),
-    PartOf(&'e TypedExpr),
+    LoopBinder(LoopBinder<'e>),
+    Whole(&'e TypedExpr, TakenPart<'e>),
+    PartOf(&'e TypedExpr, TakenPart<'e>),
+    Untraced(TakenPart<'e>),
     Unresolved,
 }
 
-type TakenValue<'e> = fn(&'e TypedExpr) -> BoundLocal<'e>;
+#[derive(Clone, Copy)]
+pub struct TakenPart<'e> {
+    pub pattern: &'e TypedPattern,
+    pub taken_from: &'e TypedMatch,
+}
+
+#[derive(Clone, Copy)]
+pub struct LoopBinder<'e> {
+    pub binder: &'e TypedBinder,
+    pub start: &'e TypedExpr,
+    pub position: usize,
+}
+
+impl BoundLocal<'_> {
+    pub fn is_passed_again(&self, (holder, position): (&TypedExpr, usize)) -> bool {
+        matches!(self, Self::LoopBinder(binder) if binder.position == position)
+            && matches!(holder.kind, TypedExprKind::Recur(_))
+    }
+}
+
+impl<'e> TakenPart<'e> {
+    pub fn matched(self) -> &'e TypedExpr {
+        &self.taken_from.value
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Taking<'e> {
+    local: TakenValue<'e>,
+    part: TakenPart<'e>,
+}
+
+type TakenValue<'e> = fn(&'e TypedExpr, TakenPart<'e>) -> BoundLocal<'e>;
 
 pub struct BoundLocals<'b, 'p, 'e> {
     parts: &'b BuiltParts<'p>,
@@ -26,6 +59,15 @@ pub struct BoundLocals<'b, 'p, 'e> {
     locals: FxHashMap<BindingId, BoundLocal<'e>>,
     owners: FxHashMap<BindingId, &'e TypedExpr>,
     taken_by_binders: FxHashMap<BindingId, &'e TypedExpr>,
+}
+
+impl Taking<'_> {
+    fn of_a_part(self) -> Self {
+        Self {
+            local: BoundLocal::PartOf,
+            ..self
+        }
+    }
 }
 
 impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
@@ -107,38 +149,42 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
             for binder in arm.pattern.binders() {
                 self.taken_by_binders.insert(binder.binding, &matched.value);
             }
-            self.pattern(&arm.pattern, &matched.value, BoundLocal::Whole);
+            let part = TakenPart {
+                pattern: &arm.pattern,
+                taken_from: matched,
+            };
+            let taking = Taking {
+                local: BoundLocal::Whole,
+                part,
+            };
+            self.pattern(&arm.pattern, &matched.value, taking);
             self.lets(&arm.body);
         }
     }
 
-    fn pattern(
-        &mut self,
-        pattern: &'e TypedPattern,
-        scrutinee: &'e TypedExpr,
-        taken: TakenValue<'e>,
-    ) {
+    fn pattern(&mut self, pattern: &'e TypedPattern, scrutinee: &'e TypedExpr, taking: Taking<'e>) {
         match &pattern.kind {
             TypedPatternKind::Bind(binder) => {
-                self.locals.insert(binder.binding, taken(scrutinee));
+                self.locals
+                    .insert(binder.binding, (taking.local)(scrutinee, taking.part));
             }
             TypedPatternKind::Variant(variant, parts) => {
                 let built = self.bound_value(scrutinee);
                 for (position, part) in parts.iter().enumerate() {
                     let selected = self.parts.variant_part(built, *variant, position);
                     let selects_whole = selected.is_some_and(|value| std::ptr::eq(value, built));
-                    let part_taken = if selects_whole {
-                        BoundLocal::PartOf
+                    let part_taking = if selects_whole {
+                        taking.of_a_part()
                     } else {
-                        taken
+                        taking
                     };
-                    self.part(part, selected, part_taken);
+                    self.part(part, selected, part_taking);
                 }
             }
             TypedPatternKind::Struct(structure, parts) => {
                 let selected = self.parts.whole_struct(scrutinee, *structure);
                 for part in parts {
-                    self.part(part, selected, BoundLocal::PartOf);
+                    self.part(part, selected, taking.of_a_part());
                 }
             }
             TypedPatternKind::Wildcard | TypedPatternKind::Literal(..) => {}
@@ -149,13 +195,14 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
         &mut self,
         pattern: &'e TypedPattern,
         selected: Option<&'e TypedExpr>,
-        taken: TakenValue<'e>,
+        taking: Taking<'e>,
     ) {
         match selected {
-            Some(value) => self.pattern(pattern, value, taken),
+            Some(value) => self.pattern(pattern, value, taking),
             None => {
                 for binder in pattern.binders() {
-                    self.locals.insert(binder.binding, BoundLocal::Unresolved);
+                    self.locals
+                        .insert(binder.binding, BoundLocal::Untraced(taking.part));
                 }
             }
         }
@@ -169,12 +216,16 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
     }
 
     fn loop_binders(&mut self, body: &'e TypedLambda, arguments: &'e [TypedArgument]) {
-        for (parameter, argument) in body.params.iter().zip(arguments) {
+        for (position, (parameter, argument)) in body.params.iter().zip(arguments).enumerate() {
             self.taken_by_binders
                 .insert(parameter.binding, &argument.value);
             self.bind_local(
                 parameter.binding,
-                BoundLocal::LoopBinder(parameter, &argument.value),
+                BoundLocal::LoopBinder(LoopBinder {
+                    binder: parameter,
+                    start: &argument.value,
+                    position,
+                }),
             );
         }
         self.lets(&body.body);

@@ -24,7 +24,7 @@ impl<C: RecurTargets + ArgumentTyping> ExpressionForm<C> for Recurrence<'_> {
         _hint: Option<Expectation>,
     ) -> Result<TypedExpr, Diagnostic> {
         let target = context.recur_target();
-        let expected = ExpectedCall::of_any_result(&target.parameters);
+        let expected = ExpectedCall::of_recur(&target);
         let arguments = context.type_arguments(None, &expected, self.arguments)?;
         Ok(TypedExpr {
             kind: TypedExprKind::Recur(arguments),
@@ -45,6 +45,7 @@ mod tests {
     use crate::types::recur_target::RecurTarget;
     use crate::types::ty::Type;
     use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
+    use crate::types::written_parameters::WrittenExtent;
 
     #[derive(Default)]
     struct RecurFixture {
@@ -70,6 +71,7 @@ mod tests {
         fn recur_target(&self) -> RecurTarget {
             RecurTarget {
                 parameters: Self::parameters(),
+                written: vec![WrittenExtent::Whole],
                 result: Self::result(),
             }
         }

@@ -47,7 +47,7 @@ impl<'a> ResultHeldParameters<'a> {
             Self::collect_held(closure, &mut held);
         }
         if lambda.returns_closure() {
-            returned.visit_values(lambda, |value| {
+            returned.visit_values(&lambda.body, |value| {
                 held.extend(self.held_through(value, &scope));
             });
         }

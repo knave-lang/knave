@@ -1,8 +1,8 @@
 use std::ops::Range;
 
 use super::form_scan::FormScan;
-use super::identifier::Identifier;
 use super::panic_range::PanicRange;
+use crate::emit::identifier::Identifier;
 
 pub struct PanicLocations<'a> {
     code: &'a str,
@@ -72,7 +72,7 @@ mod tests {
     use std::ops::Range;
 
     use super::PanicLocations;
-    use crate::emit::panic_kinds::PanicKinds;
+    use crate::emit::panic_report::panic_kinds::PanicKinds;
 
     struct FinishedForms;
 

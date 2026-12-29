@@ -1,9 +1,9 @@
-use super::emitted_code::EmittedCode;
 use super::panic_locations::PanicLocations;
 use super::panic_range::PanicRange;
 use super::panic_span_encoding::PanicSpanEncoding;
 use super::rust_positions::RustPositions;
-use super::writer::SpanMap;
+use crate::emit::emitted_code::EmittedCode;
+use crate::emit::writer::SpanMap;
 use crate::source::{LineStarts, SourceId, SourceMap, Span};
 
 struct SpannedFile<'a> {
@@ -106,7 +106,7 @@ impl<'a> PanicSpanTable<'a> {
 mod tests {
     use super::PanicSpanTable;
     use crate::emit::fragment::Fragment;
-    use crate::emit::panic_span_encoding::PanicSpanEncoding;
+    use crate::emit::panic_report::panic_span_encoding::PanicSpanEncoding;
     use crate::emit::writer::RustWriter;
     use crate::source::{SourceMap, Span};
 

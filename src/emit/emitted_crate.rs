@@ -1,7 +1,6 @@
 use super::emission_work::EmissionWork;
 use super::fragment::Fragment;
-use super::panic_hook::PanicHook;
-use super::panic_span_table::PanicSpanTable;
+use super::panic_report::PanicReport;
 use super::writer::{RustWriter, SpanMap};
 use crate::source::SourceMap;
 
@@ -31,9 +30,8 @@ impl EmittedCrate {
 
     #[inline(never)]
     pub fn with_panic_report(mut self, sources: &SourceMap) -> Self {
-        let table = PanicSpanTable::new(&self.code, sources).line_of(&self.span_map);
-        PanicHook::write_at_the_end_of_the_runtime(&mut self.code);
-        self.code.push_str(&table);
+        let report = PanicReport::of(&self.code, &self.span_map, sources);
+        report.write_at_the_end_of(&mut self.code);
         self
     }
 }

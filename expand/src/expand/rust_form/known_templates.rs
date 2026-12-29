@@ -163,7 +163,11 @@ mod tests {
     fn the_value_of_a_lent_text_is_what_its_shared_borrow_holds() {
         let mut known = KnownTemplates::default();
         for _ in 0..2 {
-            for (text, value) in [("&[{0}]", "[{0}]"), ("\"hello\"", "\"hello\"")] {
+            for (text, value) in [
+                ("&[{0}]", "[{0}]"),
+                ("\"hello\"", "\"hello\""),
+                ("&loop {{ }}", "loop {{ }}"),
+            ] {
                 let lent = known.lent_value(text).ok().expect("a shared borrow");
                 assert_eq!(&*lent.text(), value);
             }

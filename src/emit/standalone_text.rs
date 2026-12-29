@@ -203,6 +203,7 @@ mod tests {
                 "&[{0}, &mut String::new()]",
                 "&({0}, [&mut String::new()])",
                 "&[&mut 1]",
+                "&[1, &mut 1]",
                 "&[(&[&mut 1], 2)]",
             ],
             false,

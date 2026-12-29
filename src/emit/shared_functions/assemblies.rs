@@ -7,7 +7,7 @@ use crate::emit::item_kind::ItemKind;
 use crate::emit::plan::EmitPlan;
 use crate::emit::unnamed_type::UnnamedType;
 use crate::types::{
-    DeclaredHolders, PassedCall, StoringConstructor, Type, TypedDefinition, TypedExpr,
+    DeclaredHolders, FieldOrder, PassedCall, StoringConstructor, Type, TypedDefinition, TypedExpr,
     TypedExprKind, TypedLeaf, TypedProgram, TypedStructExpr,
 };
 
@@ -51,25 +51,10 @@ impl<'a> Assemblies<'a> {
     pub(super) fn of<'e>(&self, value: &'e TypedExpr) -> Option<Assembly<'e>> {
         match &value.kind {
             TypedExprKind::Variant(variant, payloads, order) => {
-                let declared = self.holders.payloads(*variant)?;
-                let types = (0..payloads.len()).map(|part| declared.types()[order.field_of(part)]);
-                let parts = types.cloned().zip(payloads).collect();
-                Some(Assembly {
-                    result: declared.holder(),
-                    parts,
-                    form: AssemblyForm::Call,
-                })
+                self.of_variant(*variant, payloads, order)
             }
             TypedExprKind::Struct(TypedStructExpr::New(owner, fields)) => {
-                let field = |(label, value): &'e (FieldLabel, TypedExpr)| {
-                    let declared = self.holders.field(*owner, label)?;
-                    Some(((*declared.types().first()?).clone(), value))
-                };
-                Some(Assembly {
-                    result: self.holders.fields(*owner)?.holder(),
-                    parts: (fields.iter()).map(field).collect::<Option<_>>()?,
-                    form: AssemblyForm::Literal,
-                })
+                self.of_fields(*owner, fields)
             }
             _ if matches!(value.ty, Type::Function(..)) => None,
             TypedExprKind::Leaf(leaf) => Some(Assembly {
@@ -79,6 +64,38 @@ impl<'a> Assemblies<'a> {
             }),
             _ => self.of_call(PassedCall::of(value)?),
         }
+    }
+
+    fn of_variant<'e>(
+        &self,
+        variant: BindingId,
+        payloads: &'e [TypedExpr],
+        order: &FieldOrder,
+    ) -> Option<Assembly<'e>> {
+        let declared = self.holders.payloads(variant)?;
+        let types = (0..payloads.len()).map(|part| declared.types()[order.field_of(part)]);
+        let parts = types.cloned().zip(payloads).collect();
+        Some(Assembly {
+            result: declared.holder(),
+            parts,
+            form: AssemblyForm::Call,
+        })
+    }
+
+    fn of_fields<'e>(
+        &self,
+        owner: BindingId,
+        fields: &'e [(FieldLabel, TypedExpr)],
+    ) -> Option<Assembly<'e>> {
+        let field = |(label, value): &'e (FieldLabel, TypedExpr)| {
+            let declared = self.holders.field(owner, label)?;
+            Some(((*declared.types().first()?).clone(), value))
+        };
+        Some(Assembly {
+            result: self.holders.fields(owner)?.holder(),
+            parts: (fields.iter()).map(field).collect::<Option<_>>()?,
+            form: AssemblyForm::Literal,
+        })
     }
 
     fn holder_named(&self, leaf: &TypedLeaf) -> Option<Type> {

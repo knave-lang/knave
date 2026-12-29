@@ -27,6 +27,7 @@
 
 (defn main ()
   (measured)
+  (println (:size (->kept (->duo seven eight) 4)))
   (match (->kept (->duo seven eight) 1)
     ((kept :held (duo :first first :last last) :size size)
      (println (first) (last) size)))

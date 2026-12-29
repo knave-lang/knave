@@ -28,7 +28,17 @@
   (the (duo (fn () int))
        (->duo seven eight)))
 
+(defn repeated ()
+  (loop (held (->duo chosen seven))
+    (match held
+      ((duo :first first :last last)
+       (if (= (last) 8)
+         (println (first))
+         (recur (->duo seven eight)))))))
+
 (defn main ()
+  (repeated)
+  (call (ref (->duo seven eight)))
   (println (:first (->duo 1 2))
            (:lead (->crew 1 (vec 2))))
   (call (->duo seven eight))

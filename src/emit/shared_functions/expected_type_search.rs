@@ -3,8 +3,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::assemblies::Assemblies;
 use super::assembly::Assembly;
 use super::function_places::FunctionPlaces;
+use super::untyped_locals::UntypedLocals;
 use super::untyped_positions::UntypedPositions;
-use crate::core::BindingId;
+use crate::core::{BindingId, FieldLabel};
 use crate::emit::let_annotation::LetAnnotation;
 use crate::emit::unnamed_closures::UnnamedClosures;
 use crate::emit::unnamed_type::UnnamedType;
@@ -19,7 +20,7 @@ pub(super) struct ExpectedTypeSearch<'a> {
     definition: &'a TypedExpr,
     unnamed_closures: UnnamedClosures<'a>,
     untyped_positions: UntypedPositions<'a>,
-    untyped_locals: FxHashSet<BindingId>,
+    untyped_locals: UntypedLocals<'a>,
     recurring: Vec<BindingId>,
     cast: FxHashSet<Span>,
 }
@@ -32,7 +33,7 @@ impl<'a> ExpectedTypeSearch<'a> {
             unnamed_closures: UnnamedClosures::new(assemblies.program(), assemblies.plan())
                 .within(definition),
             untyped_positions: UntypedPositions::new(&assemblies.program().templates.borrows),
-            untyped_locals: FxHashSet::default(),
+            untyped_locals: UntypedLocals::new(assemblies),
             recurring: Vec::new(),
             cast: FxHashSet::default(),
         }
@@ -47,9 +48,9 @@ impl<'a> ExpectedTypeSearch<'a> {
         match &value.kind {
             TypedExprKind::Fn(lambda) => self.lambda(lambda, &Self::result_of(expected)),
             TypedExprKind::Control(control) => self.control(control, expected),
-            _ => match (Self::root_of(value), self.assemblies.of(value)) {
+            _ => match (UntypedLocals::root_of(value), self.assemblies.of(value)) {
                 (Some(local), _) => {
-                    self.untyped_locals.remove(&local);
+                    self.untyped_locals.settle(local);
                 }
                 (None, Some(assembly)) => self.assembly(value, &assembly, expected),
                 (None, None) => self.other(value, expected),
@@ -76,26 +77,34 @@ impl<'a> ExpectedTypeSearch<'a> {
             TypedExprKind::Borrow(_, borrowed) => self.expr(borrowed, expected.referent()),
             TypedExprKind::Recur(arguments) => self.recurrence(arguments),
             _ if let Some(call) = PassedCall::of(value) => self.other_call(value, call, expected),
-            TypedExprKind::Assoc(base, _, item) => {
-                let is_typed = self.gives_type(base);
-                self.expr(base, &UnnamedType::placeholder());
-                if is_typed {
-                    self.expr(item, &item.ty);
-                } else {
-                    self.expr(item, &UnnamedType::placeholder());
-                }
-            }
+            TypedExprKind::Assoc(base, _, item) => self.entry(base, item),
             TypedExprKind::Struct(TypedStructExpr::Update(_, base, fields)) => {
-                self.expr(base, &UnnamedType::placeholder());
-                for (_, field) in fields {
-                    self.expr(field, &field.ty);
-                }
+                self.update(base, fields);
             }
-            _ => {
-                for child in value.children() {
-                    self.expr(child, &UnnamedType::placeholder());
-                }
-            }
+            _ => self.values_without_type(value.children()),
+        }
+    }
+
+    fn entry(&mut self, base: &TypedExpr, item: &TypedExpr) {
+        let is_typed = self.untyped_locals.gives_type(base);
+        self.expr(base, &UnnamedType::placeholder());
+        if is_typed {
+            self.expr(item, &item.ty);
+        } else {
+            self.expr(item, &UnnamedType::placeholder());
+        }
+    }
+
+    fn update(&mut self, base: &TypedExpr, fields: &[(FieldLabel, TypedExpr)]) {
+        self.expr(base, &UnnamedType::placeholder());
+        for (_, field) in fields {
+            self.expr(field, &field.ty);
+        }
+    }
+
+    fn values_without_type<'e>(&mut self, values: impl IntoIterator<Item = &'e TypedExpr>) {
+        for value in values {
+            self.expr(value, &UnnamedType::placeholder());
         }
     }
 
@@ -106,16 +115,13 @@ impl<'a> ExpectedTypeSearch<'a> {
             .collect();
         match changed.as_slice() {
             [only] => self.expr(only, &only.ty),
-            _ => (changed.into_iter())
-                .for_each(|value| self.expr(value, &UnnamedType::placeholder())),
+            _ => self.values_without_type(changed),
         }
     }
 
     fn other_call(&mut self, value: &TypedExpr, call: PassedCall<'_>, expected: &Type) {
         let arguments = || call.arguments.iter().map(|argument| &argument.value);
-        let takes_untyped_local = self.is_template_call(value)
-            && (arguments().filter_map(Self::root_of))
-                .any(|local| self.untyped_locals.contains(&local));
+        let takes_untyped_local = self.untyped_locals.reach_template_call(value, arguments());
         for (position, argument) in arguments().enumerate() {
             if takes_untyped_local || self.untyped_positions.include(call.callee, position) {
                 self.part(argument, &UnnamedType::placeholder());
@@ -123,7 +129,7 @@ impl<'a> ExpectedTypeSearch<'a> {
                 self.part(argument, &argument.ty);
             }
         }
-        self.settle_locals(value, arguments());
+        self.untyped_locals.settle_passed(value, arguments());
         match &call.callee.kind {
             TypedExprKind::Fn(inlined) => self.lambda(inlined, expected),
             _ => self.expr(call.callee, &UnnamedType::placeholder()),
@@ -163,18 +169,8 @@ impl<'a> ExpectedTypeSearch<'a> {
         if LetAnnotation::new(self.assemblies.program()).is_emitted(&binder) {
             return self.expr(value, &binder.ty);
         }
-        if self.is_empty_holder(value) {
-            self.untyped_locals.insert(binder.binding);
-        }
+        self.untyped_locals.bind(binder.binding, value);
         self.expr(value, &UnnamedType::placeholder());
-    }
-
-    fn is_empty_holder(&self, value: &TypedExpr) -> bool {
-        self.assemblies.of(value).is_some_and(|assembly| {
-            !assembly.result.holds_function()
-                && (assembly.parts.iter())
-                    .all(|(_, part)| !part.ty.holds_function() || self.is_empty_holder(part))
-        })
     }
 
     fn assembly(&mut self, value: &TypedExpr, assembly: &Assembly<'_>, expected: &Type) {
@@ -186,7 +182,8 @@ impl<'a> ExpectedTypeSearch<'a> {
             self.cast.extend(places.functions_to_cast(assembly, open));
         }
         self.parts(value, assembly, known);
-        self.settle_locals(value, assembly.parts.iter().map(|(_, part)| *part));
+        self.untyped_locals
+            .settle_passed(value, assembly.parts.iter().map(|(_, part)| *part));
     }
 
     fn parts(
@@ -205,7 +202,7 @@ impl<'a> ExpectedTypeSearch<'a> {
                 &known
             };
             self.part(part, &declared.substitute(context));
-            if self.gives_type(part) {
+            if self.untyped_locals.gives_type(part) {
                 for (generic, ty) in Self::known_functions(declared, &part.ty) {
                     known.entry(generic).or_insert_with(|| ty.clone());
                     known_from_parts.entry(generic).or_insert(ty);
@@ -215,7 +212,7 @@ impl<'a> ExpectedTypeSearch<'a> {
     }
 
     fn part(&mut self, part: &TypedExpr, expected: &Type) {
-        if Self::root_of(part).is_none() {
+        if UntypedLocals::root_of(part).is_none() {
             self.expr(part, expected);
         }
     }
@@ -224,40 +221,5 @@ impl<'a> ExpectedTypeSearch<'a> {
         let mut bound = Assembly::bound(declared.referent(), actual.referent());
         bound.retain(|_, ty| ty.holds_function());
         bound
-    }
-
-    fn gives_type(&self, part: &TypedExpr) -> bool {
-        match Self::root_of(part) {
-            Some(local) => !self.untyped_locals.contains(&local),
-            None => !self.is_empty_holder(part),
-        }
-    }
-
-    fn root_of(part: &TypedExpr) -> Option<BindingId> {
-        match &part.kind {
-            TypedExprKind::Borrow(_, borrowed) => Self::root_of(borrowed),
-            _ => part.place_root(),
-        }
-    }
-
-    fn settle_locals<'e>(
-        &mut self,
-        value: &TypedExpr,
-        passed: impl Iterator<Item = &'e TypedExpr> + Clone,
-    ) {
-        let leaves_untyped = self.is_template_call(value)
-            && !value.ty.holds_function()
-            && !(passed.clone()).any(|part| part.ty.holds_function() && self.gives_type(part));
-        if !leaves_untyped {
-            for local in passed.filter_map(Self::root_of) {
-                self.untyped_locals.remove(&local);
-            }
-        }
-    }
-
-    fn is_template_call(&self, value: &TypedExpr) -> bool {
-        PassedCall::of(value).is_some_and(|call| {
-            (self.assemblies.program().templates.borrows).is_template(call.callee)
-        })
     }
 }

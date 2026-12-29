@@ -5,6 +5,7 @@ mod expected_type_search;
 mod function_places;
 mod function_source;
 mod sharing_structs;
+mod untyped_locals;
 mod untyped_positions;
 
 pub(super) use assemblies::Assemblies;

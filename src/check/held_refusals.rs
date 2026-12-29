@@ -67,7 +67,8 @@ mod tests {
     use super::HeldRefusals;
     use crate::diagnostic::{Diagnostic, DiagnosticCode, Diagnostics, Label};
     use crate::source::Span;
-    use crate::types::{SingleInstantiations, Type, TypedExprKind, TypedProgram, TypedSource};
+    use crate::typed_fixtures::TypedSource;
+    use crate::types::{SingleInstantiations, Type, TypedExprKind, TypedProgram};
 
     struct HeldFixture {
         program: TypedProgram,

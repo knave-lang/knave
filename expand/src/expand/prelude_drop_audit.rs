@@ -6,6 +6,7 @@ use rustc_hash::FxHashMap;
 
 use super::{Expander, Program};
 use crate::core::{BindingId, ItemKind, ModulePath, RustDrop};
+use crate::expand::FixtureRuntime;
 use crate::modules::ModuleSources;
 use crate::source::SourceMap;
 
@@ -125,7 +126,7 @@ impl PreludeDropAudit {
         let mut sources = SourceMap::default();
         let entry = sources.add("fixture", "(defn main ())");
         let module_sources = ModuleSources::new(PathBuf::from("."), PathBuf::from("."));
-        Expander::new(&mut sources, module_sources)
+        Expander::new(&mut sources, module_sources, &FixtureRuntime)
             .expand(ModulePath::new("fixture"), entry)
             .expect("the source expands")
     }

@@ -39,7 +39,8 @@ impl MentionedName {
 #[cfg(test)]
 mod tests {
     use super::MentionedName;
-    use crate::types::{TypedBinder, TypedBodyItem, TypedExpr, TypedExprKind, TypedProgramFixture};
+    use crate::typed_fixtures::TypedProgramFixture;
+    use crate::types::{TypedBinder, TypedBodyItem, TypedExpr, TypedExprKind};
 
     struct MentionFixture;
 

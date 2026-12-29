@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use rustc_hash::FxHashSet;
 
-use super::super::{Expander, ExpansionTables, MacroCallLookup};
+use super::super::{Expander, ExpansionTables, MacroCallLookup, MacroRuntime};
 use super::entry_source::EntrySource;
 use crate::core::{BindingKind, CoreModule, ModuleId, ModulePath};
 use crate::diagnostic::{DiagnosticRenderer, Diagnostics};
@@ -18,40 +18,36 @@ pub(super) struct LonePreludeModule {
 }
 
 impl LonePreludeModule {
-    pub(super) fn expanded(path: &ModulePath) -> Self {
-        Self::expanded_from(ModuleSources::new(PathBuf::new(), PathBuf::new()), path)
+    pub(super) fn expanded(path: &ModulePath, runtime: &dyn MacroRuntime) -> Self {
+        let embedded_alone = ModuleSources::new(PathBuf::new(), PathBuf::new());
+        Self::expanded_from(embedded_alone, path, runtime)
     }
 
-    pub(super) fn expanded_from(module_sources: ModuleSources, path: &ModulePath) -> Self {
-        let mut sources = SourceMap::from(SourceNumbering::set_apart());
-        Self::expanding(&mut sources, module_sources, path).unwrap_or_else(|problems| {
-            panic!(
-                "{path} expands without problems, but it reports:\n{}",
-                DiagnosticRenderer::plain(&sources).render_all(&problems)
-            )
-        })
-    }
-
-    fn expanding(
-        sources: &mut SourceMap,
+    pub(super) fn expanded_from(
         module_sources: ModuleSources,
         path: &ModulePath,
-    ) -> Result<Self, Diagnostics> {
-        let (tables, module) = Self::expansion(sources, module_sources, path)?;
-        Ok(Self {
-            tables,
-            module,
-            sources: std::mem::take(sources),
-        })
+        runtime: &dyn MacroRuntime,
+    ) -> Self {
+        let mut sources = SourceMap::from(SourceNumbering::set_apart());
+        let expander = Expander::new(&mut sources, module_sources, runtime);
+        match Self::expansion(expander, path) {
+            Ok((tables, module)) => Self {
+                tables,
+                module,
+                sources,
+            },
+            Err(problems) => panic!(
+                "{path} expands without problems, but it reports:\n{}",
+                DiagnosticRenderer::plain(&sources).render_all(&problems)
+            ),
+        }
     }
 
     fn expansion(
-        sources: &mut SourceMap,
-        module_sources: ModuleSources,
+        mut expander: Expander<'_>,
         path: &ModulePath,
     ) -> Result<(ExpansionTables, ModuleId), Diagnostics> {
-        let entry = EntrySource::add_to(sources);
-        let mut expander = Expander::new(sources, module_sources);
+        let entry = EntrySource::add_to(expander.sources);
         let loaded = expander.load_module(path, Span::new(entry, 0..0));
         let mut problems = expander.take_diagnostics();
         problems.extend(expander.problems.take_warnings());
@@ -115,7 +111,8 @@ mod tests {
 
     use super::LonePreludeModule;
     use crate::core::ModulePath;
-    use crate::diagnostic::{DiagnosticCode, Diagnostics};
+    use crate::diagnostic::DiagnosticCode;
+    use crate::expand::{Expander, FixtureRuntime};
     use crate::modules::{EmbeddedModules, ModuleSources};
     use crate::project::{LintDefaults, WrittenEntries};
     use crate::source::{SourceMap, Span};
@@ -127,7 +124,7 @@ mod tests {
         const FORM_GAP: &str = "\n\n";
 
         fn lint() -> LonePreludeModule {
-            LonePreludeModule::expanded(&ModulePath::new(EmbeddedModules::LINT))
+            LonePreludeModule::expanded(&ModulePath::new(EmbeddedModules::LINT), &FixtureRuntime)
         }
 
         fn first_default_lint(module: &LonePreludeModule) -> Span {
@@ -144,19 +141,11 @@ mod tests {
             Span::new(inside.source(), gap..gap + Self::FORM_GAP.len())
         }
 
-        fn expanding(module: &str) -> Result<LonePreludeModule, Diagnostics> {
+        fn codes_of(module: &str) -> Vec<DiagnosticCode> {
             let mut sources = SourceMap::default();
-            let path = ModulePath::new(module);
-            LonePreludeModule::expanding(&mut sources, Self::broken_sources(), &path)
-        }
-
-        fn broken_sources() -> ModuleSources {
-            let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(Self::BROKEN);
-            ModuleSources::new(root, PathBuf::new())
-        }
-
-        fn codes(failure: Result<LonePreludeModule, Diagnostics>) -> Vec<DiagnosticCode> {
-            let Err(problems) = failure else {
+            let expander = Expander::new(&mut sources, Self::broken_sources(), &FixtureRuntime);
+            let Err(problems) = LonePreludeModule::expansion(expander, &ModulePath::new(module))
+            else {
                 return Vec::new();
             };
             problems
@@ -164,6 +153,11 @@ mod tests {
                 .into_iter()
                 .filter_map(|problem| problem.code().cloned())
                 .collect()
+        }
+
+        fn broken_sources() -> ModuleSources {
+            let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(Self::BROKEN);
+            ModuleSources::new(root, PathBuf::new())
         }
     }
 
@@ -194,7 +188,7 @@ mod tests {
 
     #[test]
     fn a_lone_prelude_module_with_an_error_fails() {
-        let codes = LonePreludeFixture::codes(LonePreludeFixture::expanding("project-file"));
+        let codes = LonePreludeFixture::codes_of("project-file");
         assert_eq!(codes, [DiagnosticCode::UNBOUND_NAME]);
     }
 
@@ -202,12 +196,16 @@ mod tests {
     #[should_panic(expected = "--> project-file.knv:1:2")]
     fn a_lone_prelude_module_with_an_error_stops_the_build_at_its_source_position() {
         let path = ModulePath::new("project-file");
-        LonePreludeModule::expanded_from(LonePreludeFixture::broken_sources(), &path);
+        LonePreludeModule::expanded_from(
+            LonePreludeFixture::broken_sources(),
+            &path,
+            &FixtureRuntime,
+        );
     }
 
     #[test]
     fn a_lone_prelude_module_that_cannot_load_fails() {
-        let codes = LonePreludeFixture::codes(LonePreludeFixture::expanding("absent"));
+        let codes = LonePreludeFixture::codes_of("absent");
         assert_eq!(codes, [DiagnosticCode::UNKNOWN_MODULE]);
     }
 }

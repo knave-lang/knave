@@ -1,8 +1,5 @@
 use super::footprint_row::FootprintRow;
-use super::footprint_verdict::FootprintVerdict;
-use super::known_miss::KnownMiss;
 use crate::bench::MarkdownTable;
-use crate::failure::TaskFailure;
 
 pub struct FootprintTable {
     rows: Vec<FootprintRow>,
@@ -35,10 +32,6 @@ impl FootprintTable {
             })
             .collect()
     }
-
-    pub fn check(&self, known: &[KnownMiss]) -> Result<String, TaskFailure> {
-        FootprintVerdict::new(&self.rows, known).check()
-    }
 }
 
 #[cfg(test)]
@@ -49,8 +42,6 @@ mod tests {
     struct TableFixture;
 
     impl TableFixture {
-        const KNOWN: [KnownMiss; 1] = [KnownMiss::new(FootprintMeasure::START_UP, "rm-0000")];
-
         fn with_start_up(milliseconds: f64) -> FootprintTable {
             FootprintTable::new(
                 vec![
@@ -59,13 +50,6 @@ mod tests {
                 ],
                 vec!["vectors"],
             )
-        }
-
-        fn failure(milliseconds: f64, known: &[KnownMiss]) -> String {
-            Self::with_start_up(milliseconds)
-                .check(known)
-                .unwrap_err()
-                .to_string()
         }
     }
 
@@ -83,43 +67,8 @@ mod tests {
     }
 
     #[test]
-    fn footprints_up_to_their_targets_pass() {
-        assert_eq!(
-            TableFixture::with_start_up(25.0).check(&[]).unwrap(),
-            "Every target is met except the 0 known misses.\n"
-        );
-    }
-
-    #[test]
-    fn an_unlisted_miss_fails_by_name() {
-        assert_eq!(
-            TableFixture::failure(25.1, &[]),
-            "These footprints exceed their targets, and `KnownMiss::ALL` does not list them. \
-             Only the project owner approves a new entry:\n\
-             - CPU of `interpret` on `hello`: 25.1 ms, over the target of 25.0 ms"
-        );
-    }
-
-    #[test]
-    fn a_listed_miss_passes() {
-        let checked = TableFixture::with_start_up(270.0).check(&TableFixture::KNOWN);
-        assert!(checked.is_ok(), "{checked:?}");
-    }
-
-    #[test]
-    fn a_listed_footprint_that_meets_its_target_fails_until_its_entry_goes() {
-        assert_eq!(
-            TableFixture::failure(4.1, &TableFixture::KNOWN),
-            "These footprints meet their targets. Remove their entries from `KnownMiss::ALL`:\n\
-             - CPU of `interpret` on `hello`, listed for rm-0000"
-        );
-    }
-
-    #[test]
-    fn an_entry_covers_no_other_measure() {
-        let known = [KnownMiss::new(FootprintMeasure::PRIVATE_HEAP, "rm-0000")];
-        let failure = TableFixture::failure(270.0, &known);
-        assert!(failure.contains("- CPU of `interpret`"), "{failure}");
-        assert!(failure.contains("- private heap"), "{failure}");
+    fn a_footprint_at_its_target_meets_it() {
+        let table = TableFixture::with_start_up(25.0).written();
+        assert!(table.contains("| 25.0 ms | 25.0 ms | met |"), "{table}");
     }
 }

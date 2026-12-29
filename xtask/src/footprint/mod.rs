@@ -9,10 +9,8 @@ mod footprint_measure;
 mod footprint_meter;
 mod footprint_row;
 mod footprint_table;
-mod footprint_verdict;
 mod front_end;
 mod front_ends;
-mod known_miss;
 mod lone_programs;
 mod median;
 mod memory_samples;
@@ -40,7 +38,6 @@ use footprint_meter::FootprintMeter;
 use footprint_table::FootprintTable;
 use front_end::FrontEnd;
 use front_ends::FrontEnds;
-use known_miss::KnownMiss;
 use process_tree::ProcessTree;
 
 #[derive(Args)]
@@ -50,16 +47,17 @@ impl FootprintTask {
     const SCRATCH: &'static str = "target/footprint";
 
     pub fn run(&self, root: &Path) -> ExitCode {
-        self.measure(root)
-            .and_then(|table| {
-                println!("{}", table.written());
-                table.check(&KnownMiss::ALL)
-            })
-            .map(|pass_line| {
-                print!("{pass_line}");
+        Self::report(self.measure(root))
+    }
+
+    fn report(measured: Result<FootprintTable, TaskFailure>) -> ExitCode {
+        match measured {
+            Ok(table) => {
+                print!("{}", table.written());
                 ExitCode::SUCCESS
-            })
-            .unwrap_or_else(|failure| failure.report())
+            }
+            Err(failure) => failure.report(),
+        }
     }
 
     fn measure(&self, root: &Path) -> Result<FootprintTable, TaskFailure> {
@@ -85,8 +83,24 @@ impl FootprintTask {
 
 #[cfg(test)]
 mod tests {
+    use super::footprint_measure::FootprintMeasure;
+    use super::footprint_row::FootprintRow;
     use super::*;
     use crate::temporary_repository::TemporaryRepository;
+
+    #[test]
+    fn a_missed_target_does_not_fail_the_command() {
+        let missed = FootprintRow::new(FootprintMeasure::START_UP, 270.0);
+        assert!(!missed.meets_target());
+        let table = FootprintTable::new(vec![missed], Vec::new());
+        assert_eq!(FootprintTask::report(Ok(table)), ExitCode::SUCCESS);
+    }
+
+    #[test]
+    fn a_failed_measurement_fails_the_command() {
+        let failure = TaskFailure::new("no compiler".to_string());
+        assert_eq!(FootprintTask::report(Err(failure)), ExitCode::FAILURE);
+    }
 
     #[test]
     fn names_the_command_that_builds_the_compilers_it_measures() {

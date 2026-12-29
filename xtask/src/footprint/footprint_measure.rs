@@ -1,6 +1,5 @@
 use super::unit::Unit;
 
-#[derive(Debug, PartialEq)]
 pub struct FootprintMeasure {
     name: &'static str,
     conditions: &'static str,

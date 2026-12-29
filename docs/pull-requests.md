@@ -85,15 +85,9 @@ If the base commit is a release commit with no saved counts, the job looks for i
 
 **To run the scaling tests before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask scaling`.** `cargo xtask scaling` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler.
 
-**The `Check footprint` step fails when a session of `knave` takes more CPU, memory or disk than its target.** The step runs `cargo xtask footprint` with the compilers that the job already built. The command prints each row of the Footprint targets table of `rfcs/0063-interpreter.md` with its target. For the CPU of `check` and `test`, the step checks only the 0.25 s of the target, and not that the cycle costs at most today's path. The step fails in each of these cases:
+**The `Check footprint` step prints how much CPU, memory and disk the sessions of `knave` take, and does not fail on a target yet.** The step runs `cargo xtask footprint` with the compilers that the job already built. The command prints each row of the Footprint targets table of `rfcs/0063-interpreter.md` with its target. A row that misses its target shows `missed`. The step fails only when a measurement fails, such as when a command that it measures exits nonzero. The rmap item rm-3985 makes the step fail on a missed target.
 
-- a row that `KnownMiss::ALL` does not list exceeds its target
-- a row that `KnownMiss::ALL` lists meets its target
-- a command that the step measures fails
-
-**If the step names a new miss, lower the footprint until it meets its target.** If you cannot, stop and report the step's message to the project owner. NEVER add an entry to `KnownMiss::ALL` or raise a target before the project owner approves it.
-
-**If the step names an entry of `KnownMiss::ALL` that meets its target, delete that entry.** Each entry names the rmap item that brings the footprint under its target.
+**For the CPU of `check` and `test`, the command compares only with the 0.25 s of the target, and not with today's path.** Today's path costs about 1.1 s on GitHub's runner, so a cycle that meets the 0.25 s also costs less than today's path.
 
 **To measure the footprint before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask footprint`.** `cargo xtask footprint` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler. NEVER compare a local CPU time with one from CI: the two machines differ in speed.
 

@@ -1,5 +1,3 @@
-use std::fmt;
-
 use super::footprint_measure::FootprintMeasure;
 
 pub struct FootprintRow {
@@ -10,10 +8,6 @@ pub struct FootprintRow {
 impl FootprintRow {
     pub fn new(measure: FootprintMeasure, amount: f64) -> Self {
         Self { measure, amount }
-    }
-
-    pub fn is_of(&self, measure: &FootprintMeasure) -> bool {
-        self.measure == *measure
     }
 
     pub fn meets_target(&self) -> bool {
@@ -32,17 +26,5 @@ impl FootprintRow {
             self.measure.written_target(),
             result.to_string(),
         ]
-    }
-}
-
-impl fmt::Display for FootprintRow {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            formatter,
-            "{}: {}, over the target of {}",
-            self.measure.name(),
-            self.measure.written(self.amount),
-            self.measure.written_target()
-        )
     }
 }

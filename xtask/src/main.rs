@@ -25,7 +25,6 @@ mod functions;
 mod gate;
 mod git;
 mod instrumented_tests;
-mod known_problems;
 mod language;
 mod language_rules;
 mod lcov;

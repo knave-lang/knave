@@ -1,8 +1,9 @@
+use std::fmt::Display;
+
 use super::growth::Growth;
 use super::known_slowdown::KnownSlowdown;
 use super::subject_growth::SubjectGrowth;
 use crate::failure::TaskFailure;
-use crate::known_problems::{KnownProblemsVerdict, VerdictWording};
 
 pub struct ScalingVerdict<'a> {
     slowdowns: Vec<&'a SubjectGrowth>,
@@ -18,27 +19,58 @@ impl<'a> ScalingVerdict<'a> {
         Self { slowdowns, known }
     }
 
-    pub fn check(self) -> Result<String, TaskFailure> {
-        let wording = self.wording();
-        KnownProblemsVerdict::new(self.slowdowns, self.known, wording).check()
+    pub fn check(&self) -> Result<String, TaskFailure> {
+        let problems: Vec<String> = [self.new_slowdowns(), self.stale_entries()]
+            .into_iter()
+            .flatten()
+            .collect();
+        match problems.is_empty() {
+            true => Ok(self.pass_line()),
+            false => Err(TaskFailure::new(problems.join("\n\n"))),
+        }
     }
 
-    fn wording(&self) -> VerdictWording {
-        let limit = Growth::MAXIMUM_GROWTH_EXPONENT;
-        VerdictWording {
-            new_problems: format!(
-                "These counts reach the growth exponent {limit}, and `KnownSlowdown::ALL` does not \
-                 list them. Only the project owner approves a new entry:"
+    fn new_slowdowns(&self) -> Option<String> {
+        let unknown = self
+            .slowdowns
+            .iter()
+            .filter(|slowdown| !self.known.iter().any(|known| known.covers(slowdown)));
+        Self::listed(
+            format!(
+                "These counts reach the growth exponent {}, and `KnownSlowdown::ALL` does not \
+                 list them. Only the project owner approves a new entry:",
+                Growth::MAXIMUM_GROWTH_EXPONENT
             ),
-            stale_entries: format!(
-                "These counts no longer reach the growth exponent {limit}. Remove their entries \
-                 from `KnownSlowdown::ALL`:"
+            unknown,
+        )
+    }
+
+    fn stale_entries(&self) -> Option<String> {
+        let stale = self
+            .known
+            .iter()
+            .filter(|known| !self.slowdowns.iter().any(|slowdown| known.covers(slowdown)));
+        Self::listed(
+            format!(
+                "These counts no longer reach the growth exponent {}. Remove their entries from \
+                 `KnownSlowdown::ALL`:",
+                Growth::MAXIMUM_GROWTH_EXPONENT
             ),
-            pass_line: format!(
-                "No count reaches the growth exponent {limit} except the {} known slowdowns.\n",
-                self.known.len()
-            ),
-        }
+            stale,
+        )
+    }
+
+    fn listed(heading: String, items: impl Iterator<Item = impl Display>) -> Option<String> {
+        let list: String = items.map(|item| format!("\n- {item}")).collect();
+        (!list.is_empty()).then(|| format!("{heading}{list}"))
+    }
+
+    fn pass_line(&self) -> String {
+        format!(
+            "No count reaches the growth exponent {} except the {} known slowdowns.\n",
+            Growth::MAXIMUM_GROWTH_EXPONENT,
+            self.known.len()
+        )
     }
 }
 

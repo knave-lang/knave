@@ -71,8 +71,10 @@ mod tests {
 
     impl TextFixture {
         const DECLARATIONS: &str = "
-            (defstruct point :w int :name string)
-            (defstruct plot :w int :name string :id int)
+            (defstruct coin :x int)
+            (derive coin clone copy)
+            (defstruct point :w int :name string :coin coin)
+            (defstruct plot :w int :name string :coin coin :id int)
             (type name (fn () string))
             (defn name () (str \"abc\"))
             (type same (fn ((ref string)) (ref string)))
@@ -102,8 +104,8 @@ mod tests {
 
         fn may_be_borrowed_by(argument: &str) -> bool {
             let fixture = TypedProgramFixture::new(&format!(
-                "{} (type probe (where ((a clone) (t (has :w int) (has :name string))) (fn (string (ref string) (fn () a) (ref t)) int)))
-                 (defn probe (owned lent made p) (local named (->point :w 1 :name (str \"n\"))) (local bound {argument}) 1)
+                "{} (type probe (where ((a clone) (t (has :w int) (has :name string) (has :coin coin))) (fn (string (ref string) (fn () a) (ref t)) int)))
+                 (defn probe (owned lent made p) (local named (->point :w 1 :name (str \"n\") :coin (->coin :x 2))) (local bound {argument}) 1)
                  (defn main ())",
                 Self::DECLARATIONS
             ));
@@ -140,6 +142,7 @@ mod tests {
             "(size-of-text (name))",
             "(shouted (name))",
             "(len lent)",
+            "(do (println \"text\") lent)",
         ] {
             assert!(!TextFixture::may_be_borrowed_by(argument), "{argument}");
         }
@@ -150,6 +153,7 @@ mod tests {
         for argument in [
             "(same-number (:w p))",
             "(same-number (ref (:w p)))",
+            "(same-number (:x (:coin p)))",
             "(some (same-number (:w p)))",
             "(unwrapped (some (ref (:w p))))",
             "(number-of (:w p))",

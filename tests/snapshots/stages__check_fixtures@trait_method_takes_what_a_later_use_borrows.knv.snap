@@ -42,6 +42,19 @@ error[L0519]: `c` moves while `g` still borrows it
    = help: finish using `g` before moving `c`, or copy what you need out of `c.name` first
    = note: run `knave doc L0519` for an explanation
 
+error[L0519]: `s` moves while `g` still borrows it
+  --> check/trait_method_takes_what_a_later_use_borrows.knv:58:20
+   |
+56 |   (local g (same (fn () (len s))))
+   |                              - `g` borrows `s` here
+57 |   (println (g))
+58 |   (println (feed c s)))
+   |                    ^ `s` moves here
+   |
+   = note: `g` holds a closure that a function returned, so it borrows `s` until its block ends
+   = help: bind `g` in a block that ends before moving `s`
+   = note: run `knave doc L0519` for an explanation
+
 error[L0519]: `s` moves while `r` still borrows it
   --> check/trait_method_takes_what_a_later_use_borrows.knv:66:20
    |

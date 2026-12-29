@@ -77,14 +77,12 @@ impl LeftTemporaries {
             TemplateExpression::Reference {
                 mutable: false,
                 value,
-            } => self.is_a_place(value) && self.value_of(value).lasts_while_shared(),
+            } => self.may_be_shared(value),
             TemplateExpression::Reference { value, .. } => self.may_be_changed(value),
             TemplateExpression::MethodCall(receiver, arguments) => {
-                self.may_be_changed(receiver) && self.are_places(arguments)
+                self.may_be_called_on(receiver, arguments)
             }
-            TemplateExpression::Binary(_, left, right) => {
-                self.is_a_place(left) && self.is_a_place(right)
-            }
+            TemplateExpression::Binary(..) => self.are_places(expression.children()),
             TemplateExpression::Macro(path, Ok(arguments)) => {
                 MacroArguments::evaluates_each(path) && self.are_places(arguments)
             }
@@ -92,12 +90,27 @@ impl LeftTemporaries {
         }
     }
 
+    fn may_be_shared(&self, expression: &TemplateExpression) -> bool {
+        self.is_a_place(expression) && self.value_of(expression).lasts_while_shared()
+    }
+
+    fn may_be_called_on(
+        &self,
+        receiver: &TemplateExpression,
+        arguments: &[TemplateExpression],
+    ) -> bool {
+        self.may_be_changed(receiver) && self.are_places(arguments)
+    }
+
     fn may_be_changed(&self, expression: &TemplateExpression) -> bool {
         self.is_a_place(expression) && self.value_of(expression).lasts_while_changed()
     }
 
-    fn are_places(&self, expressions: &[TemplateExpression]) -> bool {
-        (expressions.iter()).all(|expression| self.is_a_place(expression))
+    fn are_places<'e, 't: 'e>(
+        &self,
+        expressions: impl IntoIterator<Item = &'e TemplateExpression<'t>>,
+    ) -> bool {
+        (expressions.into_iter()).all(|expression| self.is_a_place(expression))
     }
 
     fn is_a_place(&self, expression: &TemplateExpression) -> bool {

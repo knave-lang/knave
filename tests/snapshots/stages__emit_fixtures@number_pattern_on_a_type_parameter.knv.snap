@@ -18,7 +18,7 @@ fn through<A: crate::rt::Number>(x: &A) -> &str {
     }
 }
 
-fn twice<'a, A: crate::rt::Number>(x: &'a &'a A) -> &'a str {
+fn twice<'a, A: crate::rt::Number>(x: &&'a A) -> &'a str {
     match x {
         &&number if number == A::from_literal(0) => "zero",
         _ => "many",
@@ -49,7 +49,7 @@ fn inside_ref<A: crate::rt::Number>(x: &Option<A>) -> &str {
     }
 }
 
-fn inside_ref_ref<'a, A: crate::rt::Number>(x: &'a Option<&'a A>) -> &'a str {
+fn inside_ref_ref<'a, A: crate::rt::Number>(x: &Option<&'a A>) -> &'a str {
     match x {
         Some(number) if **number == A::from_literal(0) => "zero",
         Some(_) => "many",

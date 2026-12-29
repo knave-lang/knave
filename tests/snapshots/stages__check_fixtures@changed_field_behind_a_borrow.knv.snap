@@ -4,25 +4,13 @@ expression: report
 input_file: tests/fixtures/check/changed_field_behind_a_borrow.knv
 ---
 error[L0514]: a call cannot change a field behind a shared borrow
-  --> check/changed_field_behind_a_borrow.knv:14:11
+  --> check/changed_field_behind_a_borrow.knv:17:11
    |
-10 | (defn put! (place value) (set! place value))
+13 | (defn put! (place value) (set! place value))
    |                          ------------------ `put!` changes its parameter here
 ...
-14 |     (put! (:item borrowed) value)))
+17 |     (put! (:item borrowed) value)))
    |           ^^^^^^^^^^^^^^^^ this field is read through a borrow
-   |
-   = help: pass the field of the value itself, not of a borrow of it
-   = note: run `knave doc L0514` for an explanation
-
-error[L0514]: a call cannot change a field behind a shared borrow
-  --> check/changed_field_behind_a_borrow.knv:17:9
-   |
-10 | (defn put! (place value) (set! place value))
-   |                          ------------------ `put!` changes its parameter here
-...
-17 |   (put! (:item (:tin shelf)) value))
-   |         ^^^^^^^^^^^^^^^^^^^^ this field is read through a borrow
    |
    = help: pass the field of the value itself, not of a borrow of it
    = note: run `knave doc L0514` for an explanation
@@ -30,11 +18,11 @@ error[L0514]: a call cannot change a field behind a shared borrow
 error[L0514]: a call cannot change a field behind a shared borrow
   --> check/changed_field_behind_a_borrow.knv:20:9
    |
-10 | (defn put! (place value) (set! place value))
+13 | (defn put! (place value) (set! place value))
    |                          ------------------ `put!` changes its parameter here
 ...
-20 |   (put! (:item (:tin display)) value))
-   |         ^^^^^^^^^^^^^^^^^^^^^^ this field is read through a borrow
+20 |   (put! (:item (:tin shelf)) value))
+   |         ^^^^^^^^^^^^^^^^^^^^ this field is read through a borrow
    |
    = help: pass the field of the value itself, not of a borrow of it
    = note: run `knave doc L0514` for an explanation
@@ -42,23 +30,47 @@ error[L0514]: a call cannot change a field behind a shared borrow
 error[L0514]: a call cannot change a field behind a shared borrow
   --> check/changed_field_behind_a_borrow.knv:23:9
    |
-10 | (defn put! (place value) (set! place value))
+13 | (defn put! (place value) (set! place value))
    |                          ------------------ `put!` changes its parameter here
 ...
-23 |   (put! (:item lent) value))
+23 |   (put! (:item (:tin display)) value))
+   |         ^^^^^^^^^^^^^^^^^^^^^^ this field is read through a borrow
+   |
+   = help: pass the field of the value itself, not of a borrow of it
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: a call cannot change a field behind a shared borrow
+  --> check/changed_field_behind_a_borrow.knv:26:9
+   |
+13 | (defn put! (place value) (set! place value))
+   |                          ------------------ `put!` changes its parameter here
+...
+26 |   (put! (:item lent) value))
    |         ^^^^^^^^^^^^ this field is read through a borrow
    |
    = help: pass the field of the value itself, not of a borrow of it
    = note: run `knave doc L0514` for an explanation
 
 error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
-  --> check/changed_field_behind_a_borrow.knv:26:9
+  --> check/changed_field_behind_a_borrow.knv:29:9
    |
-10 | (defn put! (place value) (set! place value))
+13 | (defn put! (place value) (set! place value))
    |                          ------------------ `put!` changes its parameter here
 ...
-26 |   (put! (:item (->tin value)) value))
+29 |   (put! (:item (->tin value)) value))
    |         ^^^^^^^^^^^^^^^^^^^^^ this value is borrowed, not passed as a place
+   |
+   = help: change it in place with `set!`
+   = note: run `knave doc L0514` for an explanation
+
+error[L0514]: a call cannot change a value behind a shared borrow, such as an element, yet
+  --> check/changed_field_behind_a_borrow.knv:32:9
+   |
+13 | (defn put! (place value) (set! place value))
+   |                          ------------------ `put!` changes its parameter here
+...
+32 |   (put! (:text note) text))
+   |         ^^^^^^^^^^^^ this value is borrowed, not passed as a place
    |
    = help: change it in place with `set!`
    = note: run `knave doc L0514` for an explanation

@@ -9,8 +9,13 @@
   (match (match (do p) (inner inner))
     (whole (set! p q) (look whole))))
 
+(defn after-match-in-do! (p q)
+  (match (do (match p (inner inner)))
+    (whole (set! p q) (look whole))))
+
 (defn main ()
   (let (name (str "one"))
     (after-if! true name (str "two"))
     (after-do! name (str "three"))
+    (after-match-in-do! name (str "seven"))
     (prn name)))

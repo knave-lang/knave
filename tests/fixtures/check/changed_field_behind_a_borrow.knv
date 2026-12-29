@@ -7,6 +7,9 @@
 (defstruct display
   :tin (ref (tin int)))
 
+(defstruct note
+  :text (ref str))
+
 (defn put! (place value) (set! place value))
 
 (defn fill-borrowed! (tin value)
@@ -25,14 +28,19 @@
 (defn fill-temporary! (value)
   (put! (:item (->tin value)) value))
 
+(defn retitle-lent! ((note (ref note)) (text (ref str)))
+  (put! (:text note) text))
+
 (defn main ()
   (let (count (->tin 1)
         flag (->tin true)
         shelf (->shelf (->tin 1))
-        display (->display (ref count)))
+        display (->display (ref count))
+        note (->note "one"))
     (fill-borrowed! count 2)
     (fill-borrowed! flag false)
     (fill-shelf! shelf 3)
     (fill-display! display 4)
     (fill-temporary! 5)
-    (prn count flag shelf display)))
+    (retitle-lent! (ref note) "two")
+    (prn count flag shelf display note)))

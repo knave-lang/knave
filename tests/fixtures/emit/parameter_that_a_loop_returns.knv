@@ -1,0 +1,14 @@
+(defn last-of ((first (ref (option (ref str))))
+               (second (ref (option (ref str))))
+               (turns int))
+  (loop (here first
+         there second
+         left turns)
+    (if (> left 0)
+      (recur there here (- left 1))
+      here)))
+
+(defn main ()
+  (let (ann (some "ann")
+        bea (some "bea"))
+    (prn (last-of (ref ann) (ref bea) 1))))

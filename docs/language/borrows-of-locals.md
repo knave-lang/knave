@@ -68,8 +68,6 @@ A callback's result is part of the call's result when the callee's type gives bo
 
 A callback can be the name of a function of the program, of the prelude or of a trait, or a name that a `let` binds to one. The call then gives back what a direct call of that function gives back, so `(map-some (some (as-str (str n))) trim)` is the error, as it is with `(fn (x) (trim x))`. `(map-some (some (as-str (str n))) len)` runs, because `len` returns no borrow.
 
-The check reports nothing for a callback whose function it cannot tell, such as a parameter or an `if` that chooses one of two functions.
-
 The check follows an argument into a callback's parameter only through a type parameter that the callee's type gives to both. The first parameter of the callback of `reduce` holds the start, so `(reduce items (as-str (str n)) (fn (longest item) (tidy longest)))` is the error at the `str`.
 
 A callback's parameter that owns its value is a local, so `(map-some (some (->tag :name (str n))) (fn (tag) (as-str (:name tag))))` is the error at the `as-str`.
@@ -116,6 +114,8 @@ rustc still reports these returned borrows of a temporary:
 - one that a `recur` passes to a loop name that the function returns (rm-3d6a)
 - one of a field of a generic struct that a function builds at two types (rm-47ef)
 - one that a callback returns as `(ref a)`, where `a` is a type parameter of the callee, as with the type `(where (a) (fn ((fn (int) (ref a))) (ref a)))` (rm-2dc1)
+- one that a callback returns when the check cannot tell its function, such as a parameter or an `if` that chooses one of two functions
+- one that a callback reads from the result of another callback, as with the type `(where (a b c) (fn (a (fn (a) b) (fn (b) c)) c))`
 - one that a `match` pattern binds to a name, as in `(match (some (as-str (str n))) ((some m) m) (none s))` (rm-0a6d)
 - one that a call of a `rust` template that the program writes, or of a method of a Rust trait that the program declares, gives back or creates (rm-e2ee)
 

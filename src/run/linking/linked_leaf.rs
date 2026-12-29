@@ -70,3 +70,16 @@ impl LinkedLeaf {
         }))))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::LinkedLeaf;
+    use crate::types::Type;
+
+    #[test]
+    fn a_native_takes_what_a_borrow_refers_to_and_a_function_takes_the_borrow() {
+        let borrowed = [Type::mutable(Type::bool())];
+        assert_eq!(LinkedLeaf::TextView.taken(&borrowed), [Type::bool()]);
+        assert_eq!(LinkedLeaf::Function(0).taken(&borrowed), borrowed);
+    }
+}

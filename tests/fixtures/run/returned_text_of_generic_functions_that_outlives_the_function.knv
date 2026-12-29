@@ -47,6 +47,17 @@
   (let (created (tidy (as-str (str " a" n))))
     (kept-beside (fn (_) created) kept)))
 
+(type first-made
+  (where (a b c)
+    (fn (c (fn (c) (pair a b))) a)))
+
+(defn first-made (value make)
+  (first (make value)))
+
+(defn borrowed-beside-created-text-in-a-callback ((kept (ref str)) (n int))
+  (first-made (tidy (as-str (str " a" n)))
+    (fn (text) (pair kept text))))
+
 (defn the-larger-text (c)
   (larger (as-str (:make c)) "Kite"))
 
@@ -69,4 +80,6 @@
                  "-"))
   (println (the-larger-text c))
   (println (the-larger-owned-text c))
-  (println (borrowed-beside-a-callback "kept" 1)))
+  (println (borrowed-beside-a-callback "kept" 1))
+  (println (borrowed-beside-created-text-in-a-callback "kept in a pair"
+                                                       1)))

@@ -1,0 +1,12 @@
+(type hello
+  (where ('a)
+    (fn ((ref 'a str)) (fn () unit))))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (let (g (hello (let (item (unwrap (deref (ref (some (as-str text))))))
+                   item)))
+    (g)))

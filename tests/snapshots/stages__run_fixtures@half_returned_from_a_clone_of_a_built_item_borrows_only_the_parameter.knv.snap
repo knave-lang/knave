@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_returned_from_a_clone_of_a_built_item_borrows_only_the_parameter.knv
+---
+a

@@ -1,6 +1,5 @@
 use super::TypeShape;
 use crate::types::closures::ClosureAnnotations;
-use crate::types::rust_types::OpaqueTypes;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedLambda, TypedProgram};
 
@@ -15,17 +14,15 @@ impl<'p> LambdaParameters<'p> {
     }
 
     pub(super) fn emitted(&self, lambda: &TypedLambda) -> Vec<Type> {
-        let are_left_out = ClosureAnnotations::new(self.program).are_left_out(lambda);
-        let opaque = OpaqueTypes::new(self.program.declarations.types().rust_types());
-        let checked = lambda.params.iter().map(|param| &param.ty);
-        let emitted = checked.map(|checked| {
-            if are_left_out || opaque.occur_in(checked) {
-                TypeShape::of(checked).without_references()
-            } else {
-                checked.clone()
-            }
-        });
-        emitted.collect()
+        let written = ClosureAnnotations::new(self.program).written_parameter_types(lambda);
+        (lambda.params.iter().zip(written))
+            .map(|(param, written)| {
+                written.map_or_else(
+                    || TypeShape::of(&param.ty).without_references(),
+                    Type::clone,
+                )
+            })
+            .collect()
     }
 }
 

@@ -1,0 +1,25 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn by-at ()
+  (local text (str "leaf"))
+  (let (g (hello (at (ref (vec (at (vec (as-str text)) 0)))
+                     0)))
+    (g)))
+
+(defn by-first ()
+  (local text (str "leaf"))
+  (let (g (hello (at (ref (vec (unwrap (first (vec (as-str text))))))
+                     0)))
+    (g)))
+
+(defn by-get ()
+  (local text (str "leaf"))
+  (let (g (hello (at (ref (vec (unwrap (get (hash-map 1 (as-str text)) 1))))
+                     0)))
+    (g)))
+
+(defn main ()
+  (by-at)
+  (by-first)
+  (by-get))

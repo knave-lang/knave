@@ -1,0 +1,184 @@
+(use kernel new)
+
+(deftrait fresh (made (fn () self)))
+
+(impl fresh float (made () 2.5))
+
+(impl fresh int (made () 7))
+
+(impl fresh string
+  (made () (str "new")))
+
+(impl fresh (vec float)
+  (made () (vec 1.5)))
+
+(defstruct car
+  :year int
+  :price float)
+
+(impl fresh car
+  (made ()
+    (new car (year 2020) (price 9.5))))
+
+(type build
+  (where ((a fresh)) (fn () a)))
+
+(defn build () (made))
+
+(type take (fn (float) float))
+
+(defn take (x) x)
+
+(type total
+  (fn ((ref (slice float))) float))
+
+(defn total (xs) (sum xs))
+
+(type length (fn ((ref str)) int))
+
+(defn length (text) (len text))
+
+(type exact-length
+  (fn ((ref string)) int))
+
+(defn exact-length (text) (len text))
+
+(type year-of (fn ((ref car)) int))
+
+(defn year-of (car) (:year car))
+
+(type same (where (a) (fn (a a) a)))
+
+(defn same (x y) y)
+
+(type held
+  (where (a) (fn ((ref a) (ref a)) int)))
+
+(defn held (x y) 1)
+
+(type parsed
+  (where ((a from-str))
+    (fn (bool) (result float a))))
+
+(defn parsed (flag)
+  (if flag (ok 1.5) (ok 2.5)))
+
+(type tried
+  (fn () (result float string)))
+
+(defn tried ()
+  (let (x (try (parsed true))) (ok x)))
+
+(type descend (fn (int float) float))
+
+(defn descend (n x)
+  (if (= n 0) x (descend (- n 1) (build))))
+
+(deftrait scaled
+  (scale
+    (fn ((ref self) float) float)))
+
+(impl scaled float
+  (scale (self by) (* (deref self) by)))
+
+(impl scaled int (scale (self by) by))
+
+(defstruct (pair a)
+  :left a
+  :right a)
+
+(defenum (slot a)
+  empty
+  (full a a))
+
+(type identity (where (a) (fn (a) a)))
+
+(defn identity (x) x)
+
+(defn read-after-an-operator ()
+  (let (n (build)
+        m (+ n n))
+    (println (scale m 2.0))
+    (println (take n))))
+
+(deftrait container
+  (type item)
+  (size (fn ((ref self)) int)))
+
+(impl container (pair a)
+  (type item a)
+  (size (self) 2))
+
+(type first-of
+  (where ((c (container item)) (item fresh))
+    (fn ((ref c)) (option item))))
+
+(defn first-of (c)
+  (if (= (size c) 0) none (some (build))))
+
+(defn main ()
+  (let (p (->pair 1.5 2.5))
+    (println (match (first-of (ref p))
+               ((some x) (+ x 1.0))
+               (none 0.5))
+             (:left p)
+             (:right p)))
+  (read-after-an-operator)
+  (println (total (ref (build))))
+  (println (length (ref (the string (build)))))
+  (let (s (build))
+    (println (exact-length s))
+    (println (length (ref s))))
+  (println (year-of (ref (build))))
+  (println (:year (the car (build))))
+  (let (v (build))
+    (println (total (ref v))))
+  (let (v (build)) (println (total v)))
+  (let (c (build)) (println (year-of c)))
+  (let (c (build))
+    (println (:year c) (year-of c)))
+  (println (held (build) 2.5)
+           (held 2.5 (build)))
+  (println (ok? (tried)))
+  (println (descend 3 1.5))
+  (println (scale (ref 2.5) (build))
+           (scale (ref (the float (build))) 2.0))
+  (let (n (build))
+    (println (scale n 2.0) (take n)))
+  (println (:price (assoc (build) :price 3.5))
+           (:price (assoc (new car (year 1) (price 2.0))
+                          :price (build))))
+  (println (:left (->pair (build) (the float 2.5)))
+           (:right (->pair 1.5 (build))))
+  (println (match (slot/full (build) 2.5)
+             ((slot/full a b) (take a))
+             (slot/empty 0.0)))
+  (let (s (the (slot float) slot/empty))
+    (println (match s
+               ((slot/full a _) a)
+               (slot/empty 0.5))))
+  (let (xs (vec (build) (build)))
+    (println (total xs)))
+  (println (take (at (vec 1.5 (build)) 1)))
+  (let (xs (vec 1.0 2.0))
+    (println (total (assoc xs 0 (build)))))
+  (let (f (fn (x) (take (same x (build)))))
+    (println (f 1.5)))
+  (println (take (deref (ref (build)))))
+  (println (take (if (< 1 2) (build) (build))))
+  (let (n (build)
+        m (vec n))
+    (println (len m) (total m)))
+  (let (n (build)
+        m (max n 1.5))
+    (println m))
+  (let (n (if (< 1 2) (build) 1.5))
+    (println (take n)))
+  (let (n (build))
+    (let (g (fn () (take n))) (println (g))))
+  (println (take (identity (identity (build)))))
+  (println (unwrap-or (some (build)) 1.5))
+  (let (xs (vec 1.5))
+    (push! xs 3.5)
+    (println (contains? xs (build))))
+  (println (min (build) 1.5)))

@@ -170,15 +170,32 @@ impl OperatorToken {
     ];
 
     const ARM_ARROW: &'static str = "=>";
+    const STARTS: [bool; Self::ASCII_CHARACTERS] = Self::first_characters();
+    const ASCII_CHARACTERS: usize = 128;
+
+    const fn first_characters() -> [bool; Self::ASCII_CHARACTERS] {
+        let mut starts = [false; Self::ASCII_CHARACTERS];
+        let mut position = 0;
+        while position < Self::SPELLINGS.len() {
+            starts[Self::SPELLINGS[position].0.as_bytes()[0] as usize] = true;
+            position += 1;
+        }
+        starts
+    }
 
     pub fn read(lexemes: &[Lexeme]) -> Option<(Self, usize)> {
-        if Self::spells(lexemes, Self::ARM_ARROW) {
+        if !Self::may_start(lexemes.first()?) || Self::spells(lexemes, Self::ARM_ARROW) {
             return None;
         }
         Self::SPELLINGS
             .iter()
             .find(|(spelling, _)| Self::spells(lexemes, spelling))
             .map(|(spelling, token)| (*token, spelling.len()))
+    }
+
+    fn may_start(lexeme: &Lexeme) -> bool {
+        matches!(lexeme, Lexeme::Symbol(symbol)
+            if Self::STARTS.get(*symbol as usize).is_some_and(|starts| *starts))
     }
 
     fn spells(lexemes: &[Lexeme], spelling: &str) -> bool {

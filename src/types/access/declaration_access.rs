@@ -7,6 +7,7 @@ use crate::types::GenericAnswer;
 use crate::types::access::BindingAccess;
 use crate::types::collection::Collection;
 use crate::types::declarations::{Declarations, DeclaredTypes};
+use crate::types::declared_types::DeclaredPartTypes;
 use crate::types::fields::{DeclaringStructs, FieldVisibility};
 use crate::types::forms::{
     BoxCoercion, BoxedTypes, CollectionLookups, CopyValues, IteratorItems, IteratorShapes,
@@ -144,6 +145,10 @@ impl<C: DeclarationAccess + ShallowResolution> StructDeclarations for C {
             .get(binding)
             .map(|definition| definition.instantiated_fields(arguments))
             .unwrap_or_default()
+    }
+
+    fn declared_field_types(&self, binding: BindingId) -> Vec<&Type> {
+        DeclaredPartTypes::new(self.declarations().types()).of_fields(binding)
     }
 
     fn is_struct(&self, binding: BindingId) -> bool {

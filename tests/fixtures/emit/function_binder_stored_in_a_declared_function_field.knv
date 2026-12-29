@@ -1,0 +1,60 @@
+(defenum step
+  (run (fn (int) int))
+  (named :act (fn (int) int))
+  idle)
+
+(defstruct job
+  :act (fn (int) int)
+  :count int)
+
+(defstruct (reader a)
+  :read (fn (int) a)
+  :seen a)
+
+(defstruct (cell a)
+  :value a
+  :size int)
+
+(defn double ((x int)) (* x 2))
+
+(defn update-job ((chosen (ref step)))
+  (match chosen
+    ((run key) (assoc (->job :act double :count 1) :act key))
+    (_ (->job :act double :count 2))))
+
+(defn update-reader ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (assoc (->reader :read double :seen 0) :read key))
+    (_ (->reader :read double :seen 0))))
+
+(defn update-step ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (assoc (->cell :value step/idle :size 1)
+            :value (step/run key)))
+    (_ (->cell :value step/idle :size 1))))
+
+(defn update-named-step ((chosen (ref step)))
+  (match chosen
+    ((run key)
+     (assoc (->cell :value step/idle :size 1)
+            :value (step/named :act key)))
+    (_ (->cell :value step/idle :size 1))))
+
+(defn call-step ((held (ref (cell step))))
+  (match (:value held)
+    ((run key) (+ (key 30) (:size held)))
+    ((named :act key) (+ (key 40) (:size held)))
+    (idle (:size held))))
+
+(defn main ()
+  (let (chosen (step/run (fn (x) (+ x 1)))
+        updated (update-job chosen)
+        read (update-reader chosen))
+    (println ((:act updated) 10))
+    (println (:count updated))
+    (println ((:read read) 20))
+    (println (:seen read))
+    (println (call-step (update-step chosen)))
+    (println (call-step (update-named-step chosen)))))

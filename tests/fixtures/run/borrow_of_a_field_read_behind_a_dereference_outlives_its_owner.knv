@@ -1,0 +1,17 @@
+(defstruct (boxed a)
+  :inner a)
+
+(type reader
+  (where ('a)
+    (fn ((ref 'a (ref 'a str)))
+      (fn () (ref 'a str)))))
+
+(defn reader (name)
+  (fn () (deref name)))
+
+(defn main ()
+  (local text (str "leaf"))
+  (let (once (reader (ref (:inner (deref (ref (->boxed :inner (as-str
+                                                                text)))))))
+        twice (reader (ref (:inner (deref (ref (ref (->boxed :inner (as-str text)))))))))
+    (println (once) (twice))))

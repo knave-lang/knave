@@ -10,6 +10,7 @@ mod every_command;
 mod expand;
 mod fmt;
 mod heavy_run_guard;
+mod interpret;
 mod lint;
 mod new;
 mod remove;

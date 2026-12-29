@@ -88,6 +88,7 @@ impl<'a> ArgumentList<'a> {
             &self.arguments[position],
             ArgumentSite::of(self.callee, position),
         )
+        .written(self.expected.written_at(position))
     }
 }
 
@@ -164,7 +165,7 @@ mod tests {
         fixture
             .type_arguments(
                 None,
-                &ExpectedCall::of_any_result(&parameters),
+                &ExpectedCall::of_result(&parameters, None),
                 &[ArgumentListFixture::argument()],
             )
             .expect("the argument types");

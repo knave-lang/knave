@@ -1,0 +1,9 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (let (g (hello (unwrap (get (let (texts (hash-map 1 (as-str text)))
+                                (ref texts))
+                              1))))
+    (g)))

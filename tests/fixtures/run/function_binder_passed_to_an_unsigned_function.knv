@@ -1,0 +1,42 @@
+(defenum step
+  (run (fn (int) int))
+  idle)
+
+(defstruct (cell a)
+  :value a)
+
+(defn double ((x int)) (* x 2))
+
+(defn shared-number ((_action (ref (fn (int) int))) (x int))
+  x)
+
+(defn wrap-field (value) (->cell :value value))
+
+(defn wrap-item (value) (vec value))
+
+(defn pick (first second flag) (if flag first second))
+
+(defn pass-field ((chosen (ref step)))
+  (match chosen
+    ((run action)
+     (shared-number (:value (wrap-field action)) 3))
+    (idle 0)))
+
+(defn pass-item ((chosen (ref step)))
+  (match chosen
+    ((run action) (shared-number (at (wrap-item action) 0) 4))
+    (idle 0)))
+
+(defn pick-beside-a-borrow ((chosen (ref step)))
+  (let ((other (fn (int) int)) double)
+    (match chosen
+      ((run action)
+       (shared-number (pick action (ref other) true) 5))
+      (idle (other 0)))))
+
+(defn main ()
+  (let (chosen (step/run (fn (x) (+ x 1))))
+    (println (pass-field chosen))
+    (println (pass-item chosen))
+    (println (pass-item step/idle))
+    (println (pick-beside-a-borrow chosen))))

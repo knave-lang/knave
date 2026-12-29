@@ -151,6 +151,10 @@ impl StructDeclarations for FieldFixture {
         unreachable!("a field read reads one declared field")
     }
 
+    fn declared_field_types(&self, _binding: BindingId) -> Vec<&Type> {
+        unreachable!("a field read types no field value")
+    }
+
     fn is_struct(&self, binding: BindingId) -> bool {
         binding == Self::POINT || self.declarations.types().structs.get(binding).is_some()
     }

@@ -86,6 +86,8 @@ A reference into a place, as `(as-str s)` or `(at names 0)`, borrows no temporar
 
 A reference into a temporary, as `(as-str (str "ana"))` or `(at (vec 1 2) 0)`, is checked as the temporary it points into, through each call whose result borrows from an argument, and so is a borrow held inside an owned argument, as `(vec (as-str (str "a")))`.
 
+[dropped-temporaries.md](dropped-temporaries.md) says when the result keeps only what lies beneath a temporary, and which temporaries an argument drops before the call.
+
 A value that a local inside the argument owns, as `x` in `(let (x (str "ana")) (as-str x))`, is an `L0520` too, labeled as dropped at the end of its block.
 
 So is a value that a local of a block the result leaves owns, as `v` in `(if c (let (v (vec 1)) (sizer v)) ...)` or in a `match` arm's `let`, also when the block returns the result through a local, as `g` in `(let (v (vec 1) g (sizer v)) g)`, and when the local takes a value moved out of a place, as `ys` in `(let (ys xs) (sizer ys))`.
@@ -98,6 +100,8 @@ Any other place is a local of the block or, when a function or a closure returns
 
 For a returned result, a borrow of a local of the returning function that owns its value is an `L0520` too, at the argument, labeled as dropped when the function returns, whatever the local was bound to: `name` in `(let (name (str "ana")) (greeter name))`, or in `(let (name moved) (greeter name))` for an owned parameter `moved`.
 
+The same holds for a result that a `local` binds before the function or the closure returns it, as `g` in `(local g (hello (as-str y)))`.
+
 A local bound to a borrow, such as a borrowed parameter, or to a value of a type parameter's type, which may be a borrow, is not reported.
 
 A local of the returning function is checked even when the function changes it, because the local is dropped when the function returns whatever value it holds.
@@ -108,13 +112,13 @@ So keeping the half of `(pair (as-str (str "zz")) (as-str s))` that borrows `s` 
 
 A binder directly under an `option`, or under a struct or enum whose definition has at most one lifetime or type parameter, stands for the whole matched value.
 
-Any other binder that holds a borrow is not checked, and rustc reports a borrow it keeps of a temporary.
+Any other binder that holds a borrow is checked only for what a block drops, as [dropped-temporaries.md](dropped-temporaries.md) says, and rustc reports a borrow it keeps of a temporary.
 
 Neither is a value held by a `let` or `loop` local that the argument changes, by `set!`, by a `mut` argument or by a `(mut x)` borrow, since its first value may be dead before the result is read.
 
 A borrow of such a `let` local itself that owns its value is still an `L0520`, as `y` in `(let (y (str "a")) (set! y (str "b")) (as-str y))`, since the local is dropped at the end of its block whatever it holds.
 
-Likewise, an argument is not checked when the callee's signature ties the result to only part of the parameter's type, as a result of `(ref 'b str)` does for a parameter of type `(pair (ref 'a str) (ref 'b str))`.
+When the callee's signature ties the result to only part of the parameter's type, as a result of `(ref 'b str)` does for a parameter of type `(pair (ref 'a str) (ref 'b str))`, only that part of the argument is checked.
 
 A `loop` binder whose type owns its value, as `s` in `(loop (s (str "zz")) (as-str s))`, is left to `L0510`.
 

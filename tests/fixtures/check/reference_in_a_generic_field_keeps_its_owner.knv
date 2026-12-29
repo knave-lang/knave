@@ -1,0 +1,10 @@
+(defstruct (labelled a b)
+  :number a
+  :label b)
+
+(defn main ()
+  (local x (str "a"))
+  (local b (->labelled 1 (as-str x)))
+  (local r (:label b))
+  (set! x (str "c"))
+  (println r x))

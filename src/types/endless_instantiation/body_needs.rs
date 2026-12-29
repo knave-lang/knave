@@ -190,7 +190,7 @@ impl<'p> BodyNeeds<'p> {
     fn visit_dereferenced(&mut self, reference: &TypedExpr) -> Type {
         match &reference.kind {
             TypedExprKind::Borrow(_, place) => self.visit_place(place),
-            _ => self.visit(reference).without_reference(),
+            _ => self.visit(reference).referent().clone(),
         }
     }
 
@@ -200,7 +200,7 @@ impl<'p> BodyNeeds<'p> {
                 self.visit_field(owner, &label.name, &place.ty)
             }
             TypedExprKind::Call(callee, _) if self.calls.indexes_in_place(callee) => {
-                self.visit(place).without_reference()
+                self.visit(place).referent().clone()
             }
             _ => self.visit(place),
         }

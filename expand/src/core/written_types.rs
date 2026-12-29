@@ -13,7 +13,7 @@ impl WrittenTypes {
     pub(super) fn note(&mut self, expr: &Expr) {
         match expr.kind() {
             ExprKind::Leaf(Leaf::Rust(template)) => {
-                let clauses = template.clauses.iter().map(|clause| &clause.target);
+                let clauses = template.stated_clauses().map(|clause| &clause.target);
                 self.name_all(std::iter::once(&template.type_expr).chain(clauses));
             }
             ExprKind::Fn(lambda) => self.name_all(lambda.annotations()),
@@ -86,6 +86,7 @@ mod tests {
             template: "{0}.len()".into(),
             type_expr: WrittenTypesFixture::named(1),
             clauses: Vec::new(),
+            lent: None,
             native: None,
             origin: TextOrigin::Written,
         };
@@ -148,6 +149,7 @@ mod tests {
                 template: "{0}.size()".into(),
                 passing: ClausePassing::default(),
             }],
+            lent: None,
             native: None,
             origin: TextOrigin::Written,
         };

@@ -92,6 +92,7 @@ mod tests {
                     PassingFixture::span(),
                 ),
                 clauses: Vec::new(),
+                lent: None,
                 native: None,
                 origin: TextOrigin::Written,
             }))

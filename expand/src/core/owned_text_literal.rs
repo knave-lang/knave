@@ -5,21 +5,27 @@ use super::template_lexer::TemplateLexer;
 
 pub struct OwnedTextLiteral<'t> {
     literal: &'t str,
+    code: &'t str,
 }
 
 impl<'t> OwnedTextLiteral<'t> {
     const CONVERSION: &'static str = ".to_string()";
 
     pub fn of(template: &'t ParsedTemplate) -> Option<Self> {
-        let [Piece::Literal(_)] = template.pieces() else {
+        let [Piece::Literal(code)] = template.pieces() else {
             return None;
         };
         let literal = template.text().strip_suffix(Self::CONVERSION)?;
-        Self::is_one_text_literal(literal).then_some(Self { literal })
+        let code = code.strip_suffix(Self::CONVERSION)?;
+        Self::is_one_text_literal(literal).then_some(Self { literal, code })
     }
 
     pub fn literal(&self) -> &'t str {
         self.literal
+    }
+
+    pub fn code(&self) -> &'t str {
+        self.code
     }
 
     fn is_one_text_literal(code: &str) -> bool {
@@ -56,6 +62,13 @@ mod tests {
                 "{text}"
             );
         }
+    }
+
+    #[test]
+    fn the_code_of_a_literal_has_the_braces_that_rust_reads() {
+        let template = ParsedTemplate::parse("\"{{a}}\".to_string()").expect("a valid template");
+        let owned = OwnedTextLiteral::of(&template).expect("an owned literal");
+        assert_eq!(owned.code(), "\"{a}\"");
     }
 
     #[test]

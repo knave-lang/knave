@@ -1,0 +1,100 @@
+(defstruct job
+  :act (fn (int) int)
+  :fallback (fn (int) int))
+
+(defstruct (cell a)
+  :value a)
+
+(defenum (holder a) (held a))
+
+(defn double ((x int)) (* x 2))
+
+(defn replace! ((slot (mut (fn (int) int))))
+  (set! slot double))
+
+(defn change-in-option! ((work (mut job)))
+  (match work
+    ((job action _)
+     (let (kept (some action))
+       (match kept
+         ((some place) (set! place double))
+         (none (println "none")))))))
+
+(defn change-in-nested-option! ((work (mut job)))
+  (match work
+    ((job action _)
+     (match (some (some action))
+       ((some (some place)) (set! place double))
+       (_ (println "none"))))))
+
+(defn change-in-field! ((work (mut job)))
+  (match work
+    ((job action _)
+     (let (kept (->cell :value action))
+       (replace! (:value kept))))))
+
+(defn change-in-payload! ((work (mut job)))
+  (match work
+    ((job action _)
+     (match (holder/held action)
+       ((held place) (replace! place))))))
+
+(defn change-in-pair! ((work (mut job)))
+  (match work
+    ((job action _)
+     (match (pair action 1)
+       ((pair place _) (set! place double))))))
+
+(defn change-matched-name! ((work (mut job)))
+  (match work
+    ((job action _) (match action (place (replace! place))))))
+
+(defn change-second-name! ((work (mut job)))
+  (match work
+    ((job action _)
+     (let (first action
+           second first)
+       (set! second double)))))
+
+(defn change-chosen! ((work (mut job)) (flag bool))
+  (match work
+    ((job action fallback)
+     (let (place (if flag action fallback))
+       (replace! place)))))
+
+(defn main ()
+  (do
+    (let (work (->job :act (fn (x) (+ x 1))
+                      :fallback double))
+      (change-in-option! (mut work))
+      (println ((:act work) 50)))
+    (let (work (->job :act (fn (x) (+ x 1))
+                      :fallback double))
+      (change-in-nested-option! (mut work))
+      (println ((:act work) 50)))
+    (let (work (->job :act (fn (x) (+ x 1))
+                      :fallback double))
+      (change-in-field! (mut work))
+      (println ((:act work) 50)))
+    (let (work (->job :act (fn (x) (+ x 1))
+                      :fallback double))
+      (change-in-payload! (mut work))
+      (println ((:act work) 50)))
+    (let (work (->job :act (fn (x) (+ x 1))
+                      :fallback double))
+      (change-in-pair! (mut work))
+      (println ((:act work) 50)))
+    (let (work (->job :act (fn (x) (+ x 1))
+                      :fallback double))
+      (change-matched-name! (mut work))
+      (println ((:act work) 50)))
+    (let (work (->job :act (fn (x) (+ x 1))
+                      :fallback double))
+      (change-second-name! (mut work))
+      (println ((:act work) 50)))
+    (let (work (->job :act (fn (x) (+ x 1))
+                      :fallback (fn (x) (- x 1))))
+      (change-chosen! (mut work) true)
+      (println ((:act work) 50))
+      (change-chosen! (mut work) false)
+      (println ((:fallback work) 50)))))

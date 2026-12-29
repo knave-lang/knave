@@ -28,7 +28,7 @@ impl<'p> EmittedTemplates<'p> {
         }
         (self.clauses)
             .read_selected_template(call.callee, None, |template| {
-                (!SyntheticTemplate::MAP_UPDATE.is_written_as(template.text()))
+                (*template.text() != *SyntheticTemplate::MAP_UPDATE.text())
                     .then(|| Self::surely_written(template, values.clone()))
             })
             .unwrap_or_else(|| values.map(Some).collect())

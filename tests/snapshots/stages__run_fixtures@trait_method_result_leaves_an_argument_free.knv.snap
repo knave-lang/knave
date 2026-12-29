@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/trait_method_result_leaves_an_argument_free.knv
+---
+xbz

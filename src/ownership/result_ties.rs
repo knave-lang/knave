@@ -224,8 +224,10 @@ impl<'p> ResultTies<'p> {
     fn signature_lent(&self, lambda: &TypedLambda, result: &Type) -> Vec<usize> {
         let lending = self.lending_parameters(lambda);
         let types: Vec<&Type> = lending.iter().map(|(_, ty)| *ty).collect();
+        if !LifetimeTies::name_each_lender(&types, result) {
+            return Vec::new();
+        }
         LifetimeTies::lent_positions(&types, result)
-            .unwrap_or_default()
             .into_iter()
             .map(|index| lending[index].0)
             .collect()

@@ -32,13 +32,13 @@ impl TemplateTies {
         }
     }
 
-    pub fn of(scheme: &Scheme, pipelines: Pipelines, author: TemplateAuthor) -> Option<Self> {
+    pub fn of(scheme: &Scheme, pipelines: Pipelines, author: TemplateAuthor) -> Self {
         let Type::Function(_, parameters, result) = &scheme.body else {
-            return Some(Self::default());
+            return Self::default();
         };
         let generics: Vec<GenericId> = scheme.params.iter().map(|param| param.id).collect();
         let iterators = IteratorTies::new(pipelines, author);
-        let lifetime = TiedPositions::of(LifetimeTies::lent_positions(parameters, result)?).union(
+        let lifetime = TiedPositions::of(LifetimeTies::lent_positions(parameters, result)).union(
             &TiedPositions::of(iterators.kept_references(parameters, result)),
         );
         let held = TiedPositions::of(Self::held_ties(parameters, result, &generics))
@@ -47,12 +47,26 @@ impl TemplateTies {
             Self::behind_references(&held, parameters)
                 .filter(|position| !lifetime.contains(*position)),
         );
-        Some(Self {
+        Self {
             lifetime,
             held,
             beneath,
             outermost: TiedPositions::default(),
-        })
+        }
+    }
+
+    pub fn of_method(
+        scheme: &Scheme,
+        pipelines: Pipelines,
+        author: TemplateAuthor,
+    ) -> Option<Self> {
+        let names_each_lender = match &scheme.body {
+            Type::Function(_, parameters, result) => {
+                LifetimeTies::name_each_lender(parameters, result)
+            }
+            _ => true,
+        };
+        names_each_lender.then(|| Self::of(scheme, pipelines, author))
     }
 
     pub fn holding(parameters: &[Type], positions: Vec<usize>) -> Self {
@@ -67,10 +81,6 @@ impl TemplateTies {
     fn behind_references(held: &TiedPositions, parameters: &[Type]) -> impl Iterator<Item = usize> {
         held.positions()
             .filter(|position| parameters[*position].is_reference())
-    }
-
-    pub fn widened(known: Option<Self>, other: Option<Self>) -> Option<Self> {
-        Some(known? | other?)
     }
 
     pub fn keeping(&self, keeps: impl Fn(usize, PositionTie) -> bool) -> Self {
@@ -239,7 +249,7 @@ mod tests {
             }
         }
 
-        fn ties(parameters: Vec<Type>, result: Type) -> Option<TemplateTies> {
+        fn ties(parameters: Vec<Type>, result: Type) -> TemplateTies {
             let scheme = Scheme {
                 lifetimes: Vec::new(),
                 params: vec![Self::param(0, "a"), Self::param(1, "b")],
@@ -260,15 +270,15 @@ mod tests {
             vec![Type::shared(TiesFixture::generic()), index],
             Type::shared(TiesFixture::generic()),
         );
-        assert_eq!(at, Some(TemplateTies::new(&[0], &[0])));
+        assert_eq!(at, TemplateTies::new(&[0], &[0]));
     }
 
     #[test]
-    fn an_elided_result_with_two_borrowed_parameters_is_not_settled() {
+    fn an_elided_result_borrows_every_parameter_that_holds_a_reference() {
         let text = Type::str_ref();
         assert_eq!(
             TiesFixture::ties(vec![text.clone(), text.clone()], text),
-            None
+            TemplateTies::new(&[0, 1], &[])
         );
     }
 
@@ -276,7 +286,7 @@ mod tests {
     fn a_written_lifetime_ties_every_parameter_that_carries_it() {
         let text = || TiesFixture::written(Type::Primitive(PrimitiveType::Str));
         let ties = TiesFixture::ties(vec![text(), text(), Type::str_ref()], text());
-        assert_eq!(ties, Some(TemplateTies::new(&[0, 1], &[])));
+        assert_eq!(ties, TemplateTies::new(&[0, 1], &[]));
     }
 
     #[test]
@@ -287,8 +297,8 @@ mod tests {
             vec![TiesFixture::generic(), TiesFixture::generic()],
             TiesFixture::generic(),
         );
-        assert_eq!(pop, Some(TemplateTies::new(&[], &[0]).beneath(&[0])));
-        assert_eq!(either, Some(TemplateTies::new(&[], &[0, 1])));
+        assert_eq!(pop, TemplateTies::new(&[], &[0]).beneath(&[0]));
+        assert_eq!(either, TemplateTies::new(&[], &[0, 1]));
     }
 
     #[test]
@@ -297,22 +307,19 @@ mod tests {
             vec![TiesFixture::generic(), TiesFixture::other_generic()],
             TiesFixture::generic(),
         );
-        assert_eq!(lookup, Some(TemplateTies::new(&[], &[0])));
+        assert_eq!(lookup, TemplateTies::new(&[], &[0]));
     }
 
     #[test]
     fn each_position_has_the_strongest_tie_its_parameter_carries() {
         let vector = Type::mutable(TiesFixture::generic());
         let index = Type::Primitive(PrimitiveType::Usize);
-        let pop = TiesFixture::ties(vec![vector, index], TiesFixture::generic())
-            .expect("a type variable ties the result");
+        let pop = TiesFixture::ties(vec![vector, index], TiesFixture::generic());
         let at = TiesFixture::ties(
             vec![Type::shared(TiesFixture::generic())],
             Type::shared(TiesFixture::generic()),
-        )
-        .expect("an elided result borrows its one reference");
-        let either = TiesFixture::ties(vec![TiesFixture::generic()], TiesFixture::generic())
-            .expect("a type variable ties the result");
+        );
+        let either = TiesFixture::ties(vec![TiesFixture::generic()], TiesFixture::generic());
         assert_eq!(at.tie_at(0), Some(PositionTie::Lent));
         assert_eq!(pop.tie_at(0), Some(PositionTie::HeldBeneath));
         assert_eq!(either.tie_at(0), Some(PositionTie::Held));
@@ -323,8 +330,7 @@ mod tests {
     fn a_reference_past_the_sixty_fourth_parameter_is_held_beneath() {
         let mut parameters = vec![Type::Primitive(PrimitiveType::Usize); 64];
         parameters.push(Type::shared(TiesFixture::generic()));
-        let element = TiesFixture::ties(parameters, TiesFixture::generic())
-            .expect("a type variable ties the result");
+        let element = TiesFixture::ties(parameters, TiesFixture::generic());
         assert_eq!(element.tie_at(64), Some(PositionTie::HeldBeneath));
     }
 
@@ -336,37 +342,37 @@ mod tests {
             Box::new(Type::bool()),
         );
         let ties = TiesFixture::ties(vec![Type::str_ref(), callback], Type::str_ref());
-        assert_eq!(ties, Some(TemplateTies::new(&[0], &[])));
+        assert_eq!(ties, TemplateTies::new(&[0], &[]));
     }
 
     #[test]
     fn a_template_seen_at_two_types_keeps_the_ties_of_both() {
-        let lent = Some(TemplateTies::new(&[0], &[]));
-        let held = Some(TemplateTies::new(&[], &[0]));
-        assert_eq!(
-            TemplateTies::widened(lent, held),
-            Some(TemplateTies::new(&[0], &[0]))
-        );
-    }
-
-    #[test]
-    fn a_template_unsettled_at_one_type_is_unsettled() {
-        let lent = Some(TemplateTies::new(&[0], &[]));
-        assert_eq!(TemplateTies::widened(lent, None), None);
+        let lent = TemplateTies::new(&[0], &[]);
+        let held = TemplateTies::new(&[], &[0]);
+        assert_eq!(lent | held, TemplateTies::new(&[0], &[0]));
     }
 
     #[test]
     fn a_widened_tie_reads_beneath_a_reference_only_when_every_type_does() {
-        let behind = Some(TemplateTies::new(&[], &[0]).beneath(&[0]));
-        let plain = Some(TemplateTies::new(&[], &[0]));
-        let untied = Some(TemplateTies::new(&[], &[]));
-        assert_eq!(
-            TemplateTies::widened(behind.clone(), plain),
-            Some(TemplateTies::new(&[], &[0]))
+        let behind = TemplateTies::new(&[], &[0]).beneath(&[0]);
+        let plain = TemplateTies::new(&[], &[0]);
+        let untied = TemplateTies::new(&[], &[]);
+        assert_eq!(behind.clone() | plain, TemplateTies::new(&[], &[0]));
+        assert_eq!(behind | untied, TemplateTies::new(&[], &[0]).beneath(&[0]));
+    }
+
+    #[test]
+    fn a_method_whose_type_is_no_function_ties_nothing() {
+        let scheme = Scheme {
+            lifetimes: Vec::new(),
+            params: Vec::new(),
+            body: TiesFixture::generic(),
+        };
+        let ties = TemplateTies::of_method(
+            &scheme,
+            Pipelines::new(&RustTypeTable::default()),
+            TemplateAuthor::Prelude,
         );
-        assert_eq!(
-            TemplateTies::widened(behind, untied),
-            Some(TemplateTies::new(&[], &[0]).beneath(&[0]))
-        );
+        assert_eq!(ties, Some(TemplateTies::default()));
     }
 }

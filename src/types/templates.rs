@@ -24,6 +24,7 @@ pub struct TemplateRecords {
 
 pub enum TemplateName<'a> {
     Declared(BindingId, &'a Rc<str>, TemplateAuthor),
+    Method(BindingId, &'a Rc<str>, TemplateAuthor),
     Inline(&'a Rc<RustTemplate>, Option<&'a Scheme>),
 }
 
@@ -39,7 +40,7 @@ impl<'a> TemplateName<'a> {
 
     fn author(&self) -> TemplateAuthor {
         match self {
-            Self::Declared(_, _, author) => *author,
+            Self::Declared(_, _, author) | Self::Method(_, _, author) => *author,
             Self::Inline(..) => TemplateAuthor::User,
         }
     }
@@ -68,22 +69,30 @@ impl TemplateBorrows {
         scheme: &Scheme,
         rust_types: &RustTypeTable,
     ) {
-        let ties = TemplateTies::of(scheme, Pipelines::new(rust_types), name.author());
+        let (pipelines, author) = (Pipelines::new(rust_types), name.author());
         match name {
             TemplateName::Declared(binding, text, _) => {
-                let registered = RegisteredTemplate::declared(text, ties);
-                let conversions =
-                    registered.read(None, |parsed, _| Self::written_conversions(parsed));
-                if let Some(conversions) = conversions {
-                    self.conversions.insert(binding, conversions);
-                }
-                self.declared.insert(binding, registered);
+                let ties = TemplateTies::of(scheme, pipelines, author);
+                self.declare(binding, RegisteredTemplate::declared(text, Some(ties)));
+            }
+            TemplateName::Method(binding, text, _) => {
+                let ties = TemplateTies::of_method(scheme, pipelines, author);
+                self.declare(binding, RegisteredTemplate::declared(text, ties));
             }
             TemplateName::Inline(template, carried) => {
+                let ties = TemplateTies::of(scheme, pipelines, author);
                 self.inline.register(template, scheme, ties);
                 self.inline.record_carried(template, carried);
             }
         }
+    }
+
+    fn declare(&mut self, binding: BindingId, registered: RegisteredTemplate) {
+        let conversions = registered.read(None, |parsed, _| Self::written_conversions(parsed));
+        if let Some(conversions) = conversions {
+            self.conversions.insert(binding, conversions);
+        }
+        self.declared.insert(binding, registered);
     }
 
     pub fn conversions(&self, callee: &TypedExpr) -> Option<Conversions> {

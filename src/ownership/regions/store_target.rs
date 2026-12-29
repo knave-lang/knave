@@ -18,7 +18,7 @@ impl<'e> StoreTarget<'e> {
         let expr = &assignment.place().value;
         Self {
             expr,
-            replaced_part: PlacePath::of_fields_alone(&assignment.path),
+            replaced_part: (assignment.path.is_the_whole_place()).then(PlacePath::default),
             crossed_from_root: CrossedReferences::by_assignment(assignment).counted_from_root(expr),
         }
     }

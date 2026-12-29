@@ -171,7 +171,8 @@ impl Pinning {
     pub fn of(report: &InstantiationReport) -> Self {
         let mut pinning = Self::default();
         for (binding, entry) in &report.entries {
-            if let Some(substitution) = report.one_type(*binding) {
+            if let Some(mut substitution) = report.one_type(*binding) {
+                substitution.retain(|param, ty| !entry.target().stays_generic(*param, ty));
                 pinning.pin(*binding, entry, &substitution);
             }
         }

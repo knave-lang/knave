@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 
 use super::function_uses::{LiteralGenerics, UseTypes};
+use super::structs::{StoringConstructor, StructDefinition};
 use super::ty::{GenericId, Type};
 use super::typed::{TypedDefinition, TypedExprKind, TypedProgram};
 use super::written_signatures::WrittenSignatures;
@@ -11,6 +12,7 @@ pub(super) struct InstantiationTarget {
     literals: LiteralGenerics,
     body: Type,
     written: bool,
+    stored_together: Vec<GenericId>,
 }
 
 impl InstantiationTarget {
@@ -42,7 +44,25 @@ impl InstantiationTarget {
             literals: LiteralGenerics::new(literals.collect()),
             body: definition.scheme.body.clone(),
             written: written.contains(definition.binding),
+            stored_together: Self::stored_together(definition),
         }
+    }
+
+    fn stored_together(definition: &TypedDefinition) -> Vec<GenericId> {
+        let constructor = (definition.value.lambda_value()).and_then(StoringConstructor::of);
+        let Some(parameters) = constructor.and(definition.scheme.body.parameters()) else {
+            return Vec::new();
+        };
+        let types: Vec<&Type> = parameters.iter().collect();
+        (definition.scheme.params.iter())
+            .map(|param| param.id)
+            .filter(|param| parameters.contains(&Type::Generic(*param)))
+            .filter(|param| StructDefinition::is_shared(*param, &types))
+            .collect()
+    }
+
+    pub(super) fn stays_generic(&self, param: GenericId, ty: &Type) -> bool {
+        matches!(ty, Type::Function(..)) && self.stored_together.contains(&param)
     }
 
     pub(super) fn params(&self) -> &[GenericId] {

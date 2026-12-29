@@ -1,30 +1,39 @@
 use super::generic_callees::GenericCallees;
 use super::open_literals::OpenLiterals;
+use super::shared_functions::{Assemblies, SharedFunctions};
 use super::slice_coercions::SliceCoercions;
 use super::type_context::TypeContext;
 use crate::core::RustTemplate;
 use crate::source::Span;
-use crate::types::{TypedExpr, TypedProgram};
+use crate::types::{TypedDefinition, TypedExpr, TypedProgram};
 
 #[derive(Default)]
 pub(super) struct ExpectedTypes<'a> {
     open_literals: OpenLiterals,
     slice_coercions: Option<SliceCoercions<'a>>,
+    shared_functions: SharedFunctions,
 }
 
 impl<'a> ExpectedTypes<'a> {
     pub(super) fn of<'c>(
         program: &'a TypedProgram,
         callees: &GenericCallees<'c>,
-        item: &'a TypedExpr,
+        definition: &'a TypedDefinition,
     ) -> Self
     where
         'c: 'a,
     {
+        let item = &definition.value;
+        let assemblies = Assemblies::new(program, callees);
         Self {
             open_literals: OpenLiterals::of(program, callees, item),
             slice_coercions: Some(SliceCoercions::of(program, callees.plan(), item)),
+            shared_functions: SharedFunctions::of(assemblies, definition),
         }
+    }
+
+    pub(super) fn need_function_type_at(&self, value: &TypedExpr) -> bool {
+        self.shared_functions.need_type_at(value)
     }
 
     pub(super) fn literal_context(&self, literal: &TypedExpr, context: TypeContext) -> TypeContext {

@@ -1,0 +1,66 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (crew a)
+  :lead a
+  :others (vec a))
+
+(defstruct (couple a)
+  :first a
+  :last (option a))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def chosen
+  (if (> (len (vec 1)) 0) seven eight))
+
+(defn found () (some eight))
+
+(defn call (held)
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn main ()
+  (println (:first (->duo 1 2))
+           (:lead (->crew 1 (vec 2)))
+           (:first (->couple 1 none)))
+  (match (->crew chosen (vec seven eight))
+    ((crew :lead lead :others others)
+     (println (lead) (len others))))
+  (match (->crew chosen (vec chosen seven))
+    ((crew :lead lead :others others)
+     (println (lead) (len others))))
+  (match (->couple :last (some chosen) :first eight)
+    ((couple :first first :last last)
+     (println (first) (some? last))))
+  (let (first seven
+        kept (some first))
+    (match (->couple first kept)
+      ((couple :first first :last last)
+       (println (first) (some? last)))))
+  (match (->duo len len)
+    ((duo :first first :last last)
+     (println (first (vec 1))
+              (last (vec 1 2)))))
+  (match (->duo (found) (found))
+    ((duo :first first :last last)
+     (println (some? first) (some? last))))
+  (let (held (vec chosen))
+    (push! held seven)
+    (println (len held)))
+  (let (held (the (vec (duo (fn () int))) (vec)))
+    (push! held (->duo seven eight))
+    (for-each held call))
+  (let (held (vec (->duo chosen eight)))
+    (push! held (->duo seven eight))
+    (set! (at held 0) (->duo eight seven))
+    (for-each held call))
+  (let (job (assoc (->couple chosen none) :last (some chosen)))
+    (println (some? (:last job))))
+  (let (held (vec))
+    (push! held (->duo chosen eight))
+    (push! held (->duo seven eight))
+    (println (len held))))

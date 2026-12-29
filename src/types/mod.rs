@@ -456,7 +456,7 @@ pub use single_instantiations::SingleInstantiations;
 pub use sought_locals::SoughtLocals;
 pub use spelled_apart::SpelledApart;
 pub use stored_flows::StoredFlows;
-pub use structs::{StructDefinition, StructTable, UnderlyingStruct};
+pub use structs::{StoringConstructor, StructDefinition, StructTable, UnderlyingStruct};
 pub use structural_uses::{StructuralUse, StructuralUses};
 pub use synthetic_template::SyntheticTemplate;
 pub use tail_calls::TailCalls;

@@ -139,6 +139,7 @@ mod rust_prelude_methods;
 mod rust_template_local;
 mod scanned_part;
 mod scoped_lifts;
+mod shared_functions;
 mod short_form;
 mod signature_parts;
 mod slice_coercions;

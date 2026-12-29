@@ -68,7 +68,8 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
         instantiated: &Type,
         passed: &[ClosureShape<'p>],
     ) -> ClosureShape<'p> {
-        let Type::Function(_, parameters, result) = &definition.scheme.body else {
+        let agreed = self.agreed_signature(definition);
+        let Type::Function(_, parameters, result) = &agreed else {
             return ClosureShape::Unknown;
         };
         if self.user_rust().writes_the_value_of(definition) {
@@ -89,6 +90,18 @@ impl<'p, 'd> CalledShapes<'p, 'd> {
             bindings.bind(parameter, shape);
         }
         bindings.instantiate(result)
+    }
+
+    fn agreed_signature(&self, definition: &TypedDefinition) -> Type {
+        let instantiations = &self.results.program().ownership.single_instantiations;
+        if !instantiations.is_pinned(definition.binding) {
+            return definition.scheme.body.clone();
+        }
+        let functions = definition.scheme.params.iter().filter_map(|param| {
+            let ty = instantiations.type_of(param.id)?;
+            matches!(ty, Type::Function(..)).then(|| (param.id, ty.clone()))
+        });
+        definition.scheme.body.substitute(&functions.collect())
     }
 
     fn hides_functions_in_its_result(&self, definition: &TypedDefinition) -> bool {

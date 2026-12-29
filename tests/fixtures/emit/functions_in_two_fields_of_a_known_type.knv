@@ -1,0 +1,51 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (crew a)
+  :lead a
+  :others (vec a))
+
+(defstruct job
+  :act (duo (fn () int)))
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(def chosen
+  (if (> (len (vec 1)) 0) seven eight))
+
+(def stored
+  (the (duo (fn () int))
+       (->duo seven eight)))
+
+(defn call (held)
+  (match held
+    ((duo :first first :last last) (println (first) (last)))))
+
+(defn made ()
+  (the (duo (fn () int))
+       (->duo seven eight)))
+
+(defn main ()
+  (println (:first (->duo 1 2))
+           (:lead (->crew 1 (vec 2))))
+  (call (->duo seven eight))
+  (call (ref stored))
+  (match (made)
+    ((duo :first first :last last) (println (first) (last))))
+  (call (->duo seven seven))
+  (call (->duo chosen seven))
+  (let (days 3
+        captured (fn () days))
+    (match (->duo captured captured)
+      ((duo :first first :last last) (println (first) (last)))))
+  (match (->job (->duo seven eight))
+    ((job :act act) (call act)))
+  (match (->crew :others (vec seven eight) :lead seven)
+    ((crew :lead lead :others others)
+     (println (lead) (len others))))
+  (match (->crew (fn () 1) (vec seven eight))
+    ((crew :lead lead :others others)
+     (println (lead) (len others)))))

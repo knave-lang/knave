@@ -387,6 +387,15 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn expr_in(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
+        let code = self.uncast(expr, context);
+        if self.expected_types.need_function_type_at(expr) {
+            TypeCast::of(code, &self.types().show(&expr.ty, TypePosition::Value))
+        } else {
+            code
+        }
+    }
+
+    fn uncast(&mut self, expr: &TypedExpr, context: TypeContext) -> Code {
         self.emission.emitted_expressions += 1;
         match &expr.kind {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, expr, context),

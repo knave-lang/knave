@@ -267,7 +267,7 @@ impl<'a, Gate: OwnershipGate> CheckRuns<'a, Gate> {
 
     fn typed_and_owned(&self, inherited: InheritedRules) -> Result<CheckedProgram, RefusedCheck> {
         let run = self.run(self.pinning.pins(), inherited.clone());
-        let ownership = OwnershipRun::<Gate>::new(self.program, &self.graph);
+        let ownership = OwnershipRun::<Gate>::new(self.program, &self.graph, &self.pinning);
         (self.learned.latest).or_from_nothing(|learned| {
             let owned = |learned: &LearnedFacts, copied: &InferredCopies| {
                 ownership.owned(run.check::<Gate::Schemes>(learned)?, &inherited, copied)

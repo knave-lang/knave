@@ -237,7 +237,7 @@ impl<'w> LambdaBodies<'w> for BodyWalk<'w> {
 
 impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        let walked = self.unread(expr, at);
+        let walked = self.walk_without_copying(expr, at);
         let copied =
             ValuePlaces::new(self.rules).copied_by(expr, &self.builder.possible_mut_loans());
         if let Some(place) = copied {
@@ -246,7 +246,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
         walked
     }
 
-    fn unread(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
+    fn walk_without_copying(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
         if self.rules.borrow_holding_types().include(&expr.ty) {
             let coerced_away = self.rules.kept_reads().layers_coerced_away(expr);
             let layers = self.rules.values().layers_followed(coerced_away);

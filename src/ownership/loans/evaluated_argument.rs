@@ -8,6 +8,6 @@ pub struct EvaluatedArgument {
 }
 
 pub enum ArgumentValue {
-    Lent(PassedHoldings),
+    Passed(PassedHoldings),
     Waiting(PlaceHoldings),
 }

@@ -9,7 +9,7 @@ use crate::types::{TypedBlock, TypedExpr};
 pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
     fn expr(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked;
 
-    fn unread(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked;
+    fn walk_without_copying(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked;
 
     fn block(&mut self, block: &'w TypedBlock, at: PointId) -> Walked;
 

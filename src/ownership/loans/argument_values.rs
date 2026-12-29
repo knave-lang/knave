@@ -51,7 +51,7 @@ impl<'w> ArgumentValues<'w> {
             ArgumentValue::Waiting(walked.held)
         } else {
             let mut lender = walk.builder().lender(walked.end);
-            ArgumentValue::Lent(passing.pass(walked.held, &mut lender))
+            ArgumentValue::Passed(passing.pass(walked.held, &mut lender))
         };
         EvaluatedArgument {
             evaluated_at: walked.end,
@@ -77,7 +77,7 @@ impl<'w> ArgumentValues<'w> {
         (self.passings.iter().zip(evaluated))
             .map(|(passing, evaluated)| {
                 let passed = match evaluated.value {
-                    ArgumentValue::Lent(passed) => passed,
+                    ArgumentValue::Passed(passed) => passed,
                     ArgumentValue::Waiting(held) => passing.pass(held, &mut lender),
                 };
                 let span = passing.argument().value.span;

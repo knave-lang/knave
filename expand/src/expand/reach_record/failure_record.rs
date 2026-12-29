@@ -1,18 +1,23 @@
 use std::rc::Rc;
 
+use rustc_hash::FxHashMap;
+
 use super::BudgetLink;
 use super::written_names::WrittenNames;
+use crate::core::QualifiedName;
 use crate::expand::budget_arena::BudgetId;
 
 #[derive(Default)]
 pub(super) struct FailureRecord {
-    failed: Vec<(BudgetId, WrittenNames)>,
+    givers: FxHashMap<Rc<str>, Vec<BudgetId>>,
     sought: Vec<(BudgetId, Rc<str>)>,
 }
 
 impl FailureRecord {
     pub(super) fn write(&mut self, form: BudgetId, names: WrittenNames) {
-        self.failed.push((form, names));
+        for name in names.into_all() {
+            self.givers.entry(name).or_default().push(form);
+        }
     }
 
     pub(super) fn seek(&mut self, name: &str, user: BudgetId) {
@@ -21,8 +26,10 @@ impl FailureRecord {
 
     pub(super) fn links(&self) -> impl Iterator<Item = BudgetLink> {
         self.sought.iter().flat_map(|(user, name)| {
-            let givers = self.failed.iter().filter(|(_, names)| names.give(name));
-            BudgetLink::to_each(*user, givers.map(|(giver, _)| *giver))
+            let owner = QualifiedName::new(name).owner();
+            let givers = [Some(&**name), owner].into_iter().flatten();
+            let givers = givers.filter_map(|name| self.givers.get(name)).flatten();
+            BudgetLink::to_each(*user, givers.copied())
         })
     }
 }

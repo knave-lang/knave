@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::core::{Keyword, QualifiedName};
+use crate::core::Keyword;
 use crate::reader::Form;
 
 #[derive(Default)]
@@ -12,6 +12,11 @@ pub(in crate::expand) struct WrittenNames {
 impl WrittenNames {
     pub(in crate::expand) fn of(form: &Form) -> Self {
         Self::in_parts(form.as_list().unwrap_or_default().iter().skip(1))
+    }
+
+    pub(in crate::expand) fn bare_in(form: &Form) -> Self {
+        let parts = form.as_list().unwrap_or_default().iter().skip(1);
+        Self::in_parts(parts.filter(|part| part.as_symbol().is_some()))
     }
 
     pub(in crate::expand) fn first_of(form: &Form) -> Self {
@@ -30,14 +35,8 @@ impl WrittenNames {
         self.plain
     }
 
-    pub(super) fn give(&self, name: &str) -> bool {
-        let owner = QualifiedName::new(name).owner();
-        self.hold(name) || owner.is_some_and(|owner| self.hold(owner))
-    }
-
-    fn hold(&self, name: &str) -> bool {
-        let mut names = self.keywords.iter().chain(&self.plain);
-        names.any(|written| **written == *name)
+    pub(super) fn into_all(self) -> impl Iterator<Item = Rc<str>> {
+        self.keywords.into_iter().chain(self.plain)
     }
 
     fn in_parts<'f>(parts: impl Iterator<Item = &'f Form>) -> Self {

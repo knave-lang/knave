@@ -38,6 +38,7 @@
 1. `eval` checks the module without the evaluated forms, as `check` does. A module that checks takes this one round. A lint at level `deny` is an error of the module, as `check` prints it. A type that only the evaluated forms would fix is an error too.
 2. `eval` locates each error at a top-level form of the module, by the prompt's rule of [locating an error](prompt.md). An error inside the evaluated forms, or at no top-level form, is the evaluated forms' own error.
 3. A form reaches each top-level form that defines a name it uses, directly or through other top-level forms. It also reaches these forms:
+   - each form that fails and would define or import a name that it uses, whether the name is a value, a macro, a type or a case. The prelude or a sound `use` MAY give the same name: `(inc 1)` reaches a failed `(defn inc)`. A macro call that fails counts for each name that it writes and could define
    - each `impl`, `derive`, `type` and `document` of a trait, a type or a name that it uses and that the module defines or imports. Such a form belongs to every name that its text lets `eval` find, even when the form is malformed: `(type f)` belongs to `f`. An `impl` whose trait `eval` does not find belongs to the traits of the methods that it writes
    - as a `document`, the definition of the term that it documents
    - the struct that declares a field it reads or sets, unless several forms declare a field of that name. A `defstruct` declares each field it writes, even when it fails, and counts once

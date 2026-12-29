@@ -5,6 +5,7 @@ mod field_record;
 mod given_names;
 mod name_record;
 mod open_names;
+mod outside_names;
 mod written_names;
 
 use std::rc::Rc;
@@ -15,13 +16,14 @@ use super::budget_arena::BudgetId;
 use super::definition_reach::{DefinitionReach, ReachNode};
 use crate::core::{BindingId, ModuleId};
 use crate::reader::Form;
-use crate::scope::{BindingTable, RecordedUses, UseLog};
+use crate::scope::{BindingTable, LoggedUse, RecordedUses, UseLog};
 use crate::source::{SourceId, Span};
 use budget_link::BudgetLink;
 pub(super) use case_record::{MatchedName, NameMeaning};
 pub(super) use given_names::{GivenFields, GivenNames};
 use name_record::NameRecord;
 pub use open_names::{OpenNames, PatternName};
+pub(super) use outside_names::OutsideNames;
 pub(super) use written_names::WrittenNames;
 
 #[derive(Default)]
@@ -32,7 +34,7 @@ pub(super) struct ReachRecord {
     writers: FxHashMap<BudgetId, Writer>,
     definers: FxHashMap<BindingId, Vec<BudgetId>>,
     names: NameRecord,
-    named: FxHashMap<BudgetId, FxHashSet<BindingId>>,
+    named: FxHashMap<BudgetId, FxHashSet<LoggedUse>>,
     imported: Vec<(BudgetId, ModuleId)>,
     attached: Vec<(BindingId, BudgetId)>,
 }
@@ -132,8 +134,13 @@ impl ReachRecord {
         }
     }
 
-    pub(super) fn into_reach(mut self, evaluation: BudgetId) -> SurveyedReach {
+    pub(super) fn into_reach(
+        mut self,
+        evaluation: BudgetId,
+        outside: &OutsideNames<'_>,
+    ) -> SurveyedReach {
         self.attribute_uses();
+        self.seek_outside_names(outside);
         let mut reach = DefinitionReach::default();
         self.link_names(&mut reach, evaluation);
         self.link_written_names(&mut reach, evaluation);
@@ -192,12 +199,20 @@ impl ReachRecord {
         }
     }
 
+    fn seek_outside_names(&mut self, outside: &OutsideNames<'_>) {
+        for (user, named) in &self.named {
+            for name in named.iter().filter_map(|used| outside.name_of(used)) {
+                self.names.seek(name, *user);
+            }
+        }
+    }
+
     fn link_names(&self, reach: &mut DefinitionReach, evaluation: BudgetId) {
         for (budget, named) in &self.named {
             let Some(user) = self.user(*budget, evaluation) else {
                 continue;
             };
-            for definer in named.iter().flat_map(|binding| self.definers_of(*binding)) {
+            for definer in named.iter().flat_map(|used| self.definers_of(used.binding)) {
                 reach.add_use(user, definer);
             }
         }

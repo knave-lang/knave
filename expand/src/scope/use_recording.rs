@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use super::name_entry::NameEntry;
-use super::use_log::UseLog;
+use super::use_log::{LoggedUse, UseLog};
 
 #[derive(Clone, Default)]
 pub(super) enum TableUses {
@@ -36,7 +36,10 @@ impl UseRecording<'_> {
             Self::Recorded => entry.use_mark().mark(),
             Self::Logged(log) => {
                 entry.use_mark().mark();
-                log.note(entry.binding());
+                log.note(LoggedUse {
+                    binding: entry.binding(),
+                    bound_in: entry.scopes().clone(),
+                });
             }
             Self::Ignored => {}
         }

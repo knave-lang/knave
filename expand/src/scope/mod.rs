@@ -65,5 +65,5 @@ pub(crate) use scope_kind::ScopeKind;
 pub use scope_set::ScopeSet;
 pub use scope_supply::ScopeSupply;
 pub(crate) use scopes::Scopes;
-pub use use_log::UseLog;
+pub use use_log::{LoggedUse, UseLog};
 pub use visible_names::VisibleNames;

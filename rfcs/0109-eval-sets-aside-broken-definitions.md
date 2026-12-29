@@ -125,6 +125,10 @@ Three rulings of 2026-12-29 settle what a form reaches when the form that it nee
 - **A case in a pattern** (rm-dfde). A failed `defenum` gives each case name that it writes. The text of a failed `use` does not say which of its names are cases, so `eval` asks the types after the rest checks: a bare name reaches the `use` if it binds a value of an enum with a case of that name, or a value whose type is still open. A binder of any other type, as `n` in `(some n)` over an `(option int)`, reaches nothing. The forms this finds are set aside with no note and no lint.
 - **An attached form** (rm-a9e4). A `type`, `impl`, `derive` or `document` belongs to every subject that its text names, in whatever order its parts stand and even if it is malformed. An `impl` with no findable subject belongs to nothing and is a note.
 
+A later ruling of the same day completes these rules:
+
+- **A name that something else has** (rm-295d). A failed form that would define or import a name is reached by each use of that name, even if the prelude or a sound `use` also has the name. With `(defn inc)`, the form `(inc 1)` would otherwise run the prelude's `inc`, though the module means its own. A failed macro call counts for each name that it writes and could define. `eval` can then stop for a name that the form would not have defined, which is safer than a value from the wrong definition.
+
 A failed `use` also takes away fields, types and `impl`s that nothing in the module's text names. `check` stops at the failed `use` and types nothing. So a form that first fails to type after the `use` is set aside reaches the `use`, and gets no note of its own.
 
 ## Rejected options and why

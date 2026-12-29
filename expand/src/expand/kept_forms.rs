@@ -1,7 +1,5 @@
 mod kept_names;
 
-use std::rc::Rc;
-
 use super::budget_arena::BudgetId;
 use crate::core::{BindingId, Declaration, DefinitionForm};
 use crate::diagnostic::Diagnostic;
@@ -26,7 +24,7 @@ pub(super) enum Definer {
 }
 
 pub(super) struct DeclaredByMacro {
-    pub(super) name: Rc<str>,
+    pub(super) name: Form,
     pub(super) declaration: Declaration,
 }
 

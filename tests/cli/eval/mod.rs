@@ -11,6 +11,7 @@ mod json_values;
 mod naming_forms;
 mod outcomes;
 mod pattern_names;
+mod prelude_names;
 mod project;
 mod set_aside;
 mod values;

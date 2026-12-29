@@ -8,8 +8,7 @@ use crate::expand::documented_terms::DocumentedTerms;
 use crate::expand::evaluated_forms::EvaluatedForms;
 use crate::expand::form_records::FormRecords;
 use crate::expand::kept_forms::{KeptForms, KeptNames};
-use crate::expand::reach_record::OpenNames;
-use crate::expand::reach_record::{ReachRecord, SurveyedReach};
+use crate::expand::reach_record::{OpenNames, OutsideNames, ReachRecord, SurveyedReach};
 use crate::expand::recorded_inputs::{BoundName, LoadedModule, RecordedInputs};
 use crate::expand::set_aside_forms::SetAsideForms;
 use crate::expand::written_notes::{WrittenNote, WrittenNotes};
@@ -63,7 +62,7 @@ impl<'s> EvaluationSession<'s> {
         self.use_documented_terms();
         self.give_kept_names();
         let records = std::mem::take(&mut self.session.expander.records);
-        let reached = records.reach.into_reach(self.evaluation);
+        let reached = (records.reach).into_reach(self.evaluation, &self.outside_names());
         let survey = EvaluationSurvey {
             forms: self.forms,
             modules: Self::modules(&self.session.expander),
@@ -76,6 +75,15 @@ impl<'s> EvaluationSession<'s> {
             .into_result(())
             .and_then(|()| session.finish());
         (program, survey)
+    }
+
+    fn outside_names(&self) -> OutsideNames<'_> {
+        let ExpansionSession { expander, entry } = &self.session;
+        OutsideNames {
+            bindings: &expander.tables.bindings,
+            module: *entry,
+            scopes: expander.modules.get(*entry).scopes(),
+        }
     }
 
     fn use_documented_terms(&mut self) {

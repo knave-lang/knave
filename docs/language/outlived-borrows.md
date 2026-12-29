@@ -27,6 +27,10 @@ The value of a `match` and the last step of a function or a `loop` that repeats 
 - `(match (split (shown (as-str (str "Zoe"))) ",") (parts (println (count parts))))`
 - `(match (some (longer (shown (as-str (str "Zoe"))) "z")) ((some q) (println q)) (none (println 1)))`
 
+When a call changes a value that a later argument reads, each argument up to that one, except a changed value, binds in a `let` first, so a temporary of such an argument is dropped at the end of that `let`, unless an `owner` keeps it or Rust extends it to the `let`.
+
+So `(println (len (kept! seen (shown (as-str (str "Zoe"))) (len seen))))` is an error when `kept!` changes `seen` and gives its second argument back.
+
 A name that a `match` arm binds is dropped at the end of its arm.
 
 When the emitted Rust declares that name before its statement, as `docs/language/loans.md` says, the name lives until the end of the statement or as long as the `local` that the statement binds. So `(println (match (str "tt") (y (shown (as-str y)))))` runs, and `(push! seen (match (str "tt") (y (shown (as-str y)))))` with a later `(len seen)` is an error.

@@ -1,8 +1,9 @@
 use super::form_fixtures::FormFixtures;
 use super::{
-    BorrowedStringViews, CalleePassings, ChildTyping, ClosureArguments, CopiedOptions,
-    ExpectedChildTyping, FunctionValues, IteratedArguments, ParameterSharing, PlaceReads,
-    ShallowResolution, SharedPassingRules, SyntheticCall, TypeFitting, UnknownResolution,
+    BorrowedStringViews, CalleePassings, CalleeTexts, ChildTyping, ClosureArguments, CopiedOptions,
+    ExpectedChildTyping, ExpectedFunction, FunctionCopying, FunctionValues, IteratedArguments,
+    ParameterSharing, PlaceReads, ShallowResolution, SharedPassingRules, SyntheticCall,
+    TypeFitting, UnknownResolution,
 };
 use crate::core::{Expr, Lambda, Literal};
 use crate::diagnostic::Diagnostic;
@@ -10,7 +11,6 @@ use crate::source::Span;
 use crate::types::TraitTable;
 use crate::types::borrowed_items::ArgumentSite;
 use crate::types::expectation::Expectation;
-use crate::types::function_shape::FunctionShape;
 use crate::types::passing::{
     SharedGroup, SharedMemberPassing, SharedVariableGroup, SharedVariables,
 };
@@ -18,6 +18,7 @@ use crate::types::synthetic_signature::SyntheticSignature;
 use crate::types::ty::{Type, TypeVar};
 use crate::types::typed::{Borrow, TypedArgument, TypedExpr};
 use crate::types::unifier::Unifier;
+use crate::types::written_parameters::WrittenExtent;
 
 #[derive(Default)]
 pub(in crate::types) struct ArgumentListFixture {
@@ -105,7 +106,7 @@ impl ClosureArguments for ArgumentListFixture {
         &mut self,
         _lambda: &Lambda,
         _span: Span,
-        _parameter: &FunctionShape,
+        _expected: ExpectedFunction<'_>,
     ) -> Result<TypedExpr, Diagnostic> {
         unreachable!("the fixture passes no closure")
     }
@@ -242,5 +243,25 @@ impl UnknownResolution for ArgumentListFixture {
         } else {
             value.clone()
         }
+    }
+}
+
+impl FunctionCopying for ArgumentListFixture {
+    fn copy_bound_function(&self, value: TypedExpr) -> TypedExpr {
+        value
+    }
+
+    fn binds_function(&self, _value: &TypedExpr) -> bool {
+        false
+    }
+}
+
+impl CalleeTexts for ArgumentListFixture {
+    fn written_parameter(&self, _callee: &TypedExpr, _position: usize) -> WrittenExtent {
+        WrittenExtent::Whole
+    }
+
+    fn annotates_function(&self, _callee: &TypedExpr, _position: usize) -> bool {
+        false
     }
 }

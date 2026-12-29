@@ -1497,7 +1497,7 @@ impl<'a> ExpressionEmitter<'a> {
             callee.kind,
             TypedExprKind::Struct(TypedStructExpr::Field(..))
         );
-        let callee = self.expr(callee);
+        let callee = self.expr(crate::types::FunctionCopy::called_binder(callee));
         let callee = if callee.is_atomic() && !reads_field {
             callee
         } else {

@@ -2,8 +2,10 @@ use super::DeferralAccess;
 use crate::core::{BindingId, Pattern};
 use crate::diagnostic::Diagnostic;
 use crate::types::body_scope::BodyScope;
+use crate::types::copied_out::FunctionCopy;
 use crate::types::forms::{
-    FunctionFrames, LocalScope, LocalTypes, PatternLowering, RecurTargets, TryTargets, VariantArms,
+    FunctionCopying, FunctionFrames, LocalScope, LocalTypes, PatternLowering, RecurTargets,
+    TryTargets, VariantArms,
 };
 use crate::types::function_frame::FunctionFrame;
 use crate::types::inferred_span::{InferredSpan, InferredSpanHolder};
@@ -12,8 +14,9 @@ use crate::types::pattern_typing::PatternTyping;
 use crate::types::recur_target::RecurTarget;
 use crate::types::try_target::TryTarget;
 use crate::types::ty::Type;
-use crate::types::typed::TypedPattern;
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedPattern};
 use crate::types::variant_arm_reference::VariantArmReference;
+use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) trait ScopeAccess {
     fn scope(&self) -> &BodyScope;
@@ -27,8 +30,23 @@ impl<C: ScopeAccess> InferredSpanHolder for C {
 }
 
 impl<C: ScopeAccess> LocalScope for C {
-    fn bind_local(&mut self, binding: BindingId, ty: Type) {
-        self.scope_mut().locals_mut().bind(binding, ty);
+    fn bind_local(&mut self, binding: BindingId, ty: Type, extent: WrittenExtent) {
+        self.scope_mut().locals_mut().bind(binding, ty, extent);
+    }
+}
+
+impl<C: ScopeAccess> FunctionCopying for C {
+    fn copy_bound_function(&self, value: TypedExpr) -> TypedExpr {
+        if self.binds_function(&value) {
+            FunctionCopy::of(value)
+        } else {
+            value
+        }
+    }
+
+    fn binds_function(&self, value: &TypedExpr) -> bool {
+        matches!(value.kind, TypedExprKind::Leaf(TypedLeaf::Local(binding))
+            if self.scope().locals().copies_function(binding))
     }
 }
 

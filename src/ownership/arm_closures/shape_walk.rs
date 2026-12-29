@@ -99,13 +99,20 @@ impl<'p, 'd> ShapeWalk<'p, 'd> {
             TypedExprKind::Leaf(leaf) => self.leaf(leaf, &expr.ty),
             TypedExprKind::Fn(lambda) => self.literal(expr, lambda),
             TypedExprKind::Call(callee, arguments) => self.call(expr, callee, arguments),
-            TypedExprKind::Infer(inner)
-            | TypedExprKind::Borrow(_, inner)
-            | TypedExprKind::Deref(inner) => self.expr(inner),
+            TypedExprKind::Deref(inner) => self.dereference(expr, inner),
+            TypedExprKind::Infer(inner) | TypedExprKind::Borrow(_, inner) => self.expr(inner),
             TypedExprKind::Control(control) => self.control(expr, control),
             _ => self.holder(expr),
         };
         shape.settled(self.user_rust)
+    }
+
+    fn dereference(&mut self, expr: &TypedExpr, inner: &'p TypedExpr) -> ClosureShape<'p> {
+        let shape = self.expr(inner);
+        match expr.ty {
+            Type::Function(..) => shape.copied_out(),
+            _ => shape,
+        }
     }
 
     fn holder(&mut self, expr: &'p TypedExpr) -> ClosureShape<'p> {

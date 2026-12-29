@@ -34,7 +34,7 @@ impl<C: StructConstructionTyping> ExpressionForm<C> for StructConstruction<'_> {
         _hint: Option<Expectation>,
     ) -> Result<TypedExpr, Diagnostic> {
         let arguments = context.fresh_arguments(self.binding);
-        let fields = StructFields::declared_by(context, self.binding, &arguments);
+        let fields = StructFields::constructed(context, self.binding, &arguments);
         let typed_fields = fields.type_values(context, self.fields)?;
         fields.require_every_field(context, self.fields, self.span)?;
         Ok(TypedExpr {

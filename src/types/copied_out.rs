@@ -1,6 +1,9 @@
 use super::typed::{Borrow, TypedArgument, TypedExpr};
 use super::written_borrows::WrittenBorrows;
 
+mod function_copy;
+pub use function_copy::FunctionCopy;
+
 pub enum CopiedOut<'a> {
     IndexedPlace { dereferences: usize },
     DereferencedPlace(&'a TypedExpr),

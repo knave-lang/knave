@@ -1,7 +1,6 @@
 use super::recur_target::RecurTarget;
 use super::returned_call::ReturnedCall;
 use super::try_target::TryTarget;
-use super::ty::Type;
 use crate::core::Expr;
 
 pub(super) struct FunctionFrame {
@@ -11,16 +10,12 @@ pub(super) struct FunctionFrame {
 }
 
 impl FunctionFrame {
-    pub(super) fn new(
-        parameters: Vec<Type>,
-        result: Type,
-        returned_call: Option<ReturnedCall>,
-    ) -> Self {
+    pub(super) fn new(recur_target: RecurTarget, returned_call: Option<ReturnedCall>) -> Self {
         Self {
             try_target: TryTarget {
-                returns: result.clone(),
+                returns: recur_target.result.clone(),
             },
-            recur_target: RecurTarget { parameters, result },
+            recur_target,
             returned_call,
         }
     }

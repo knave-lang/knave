@@ -31,6 +31,15 @@ impl<'p> ClosureShape<'p> {
         }
     }
 
+    pub fn copied_out(self) -> Self {
+        match self {
+            Self::Function(ClosureIdentity::BorrowedFunction) => {
+                Self::Function(ClosureIdentity::FunctionPointer)
+            }
+            shape => shape,
+        }
+    }
+
     pub fn is_known(&self) -> bool {
         !matches!(self, Self::Unknown)
     }

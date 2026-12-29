@@ -4,7 +4,7 @@ use crate::types::typed::{TypedExpr, TypedExprKind};
 pub struct FunctionCopy;
 
 impl FunctionCopy {
-    pub(super) fn called_binder(callee: &TypedExpr) -> &TypedExpr {
+    pub fn called_binder(callee: &TypedExpr) -> &TypedExpr {
         match &callee.kind {
             TypedExprKind::Deref(binder) if Self::borrows_function(&binder.ty) => binder,
             _ => callee,

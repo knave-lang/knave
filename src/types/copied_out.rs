@@ -11,10 +11,6 @@ pub enum CopiedOut<'a> {
 }
 
 impl<'a> CopiedOut<'a> {
-    pub fn called_binder(callee: &'a TypedExpr) -> &'a TypedExpr {
-        FunctionCopy::called_binder(callee)
-    }
-
     pub fn of(
         argument: &'a TypedArgument,
         indexes_in_place: impl FnOnce(&TypedExpr) -> bool,

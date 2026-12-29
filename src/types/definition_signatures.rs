@@ -78,14 +78,14 @@ impl<'l> DefinitionSignatures<'l> {
     ) -> Result<SignatureScheme, Diagnostic> {
         let scheme = self.schemes.lower_scheme(&template.type_expr)?;
         ResultBorrowSource::declared(&template.type_expr, binding, self.traits)?;
-        let lent = self.lent_problem(template, &scheme);
+        let lent_problem = self.lent_problem(template, &scheme);
         let held = self.check_held_binders(scheme, |signatures| Signature {
             owner: SignatureOwner::Template,
             template_names: Self::named_type_parameters(std::iter::once(&template.template)),
             clause_names: Self::clause_names(template),
             ..signatures.signature_of(&template.type_expr, binding)
         })?;
-        Ok(held.with_lent(lent))
+        Ok(held.with_lent_problem(lent_problem))
     }
 
     pub(super) fn lower_inline_template(
@@ -94,7 +94,7 @@ impl<'l> DefinitionSignatures<'l> {
     ) -> Result<SignatureScheme, Diagnostic> {
         let type_expr = &template.type_expr;
         let scheme = self.schemes.lower_template(type_expr)?;
-        let lent = self.lent_problem(template, &scheme);
+        let lent_problem = self.lent_problem(template, &scheme);
         let held = self.check_held_binders(scheme, |_| Signature {
             type_expr,
             name: type_expr.span(),
@@ -106,7 +106,7 @@ impl<'l> DefinitionSignatures<'l> {
             template_names: Self::named_type_parameters(std::iter::once(&template.template)),
             clause_names: Self::clause_names(template),
         })?;
-        Ok(held.with_lent(lent))
+        Ok(held.with_lent_problem(lent_problem))
     }
 
     pub(super) fn lower_implementor(

@@ -1,7 +1,11 @@
+mod child_visit;
+
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
 use crate::types::{TypedExpr, TypedExprKind, TypedLeaf};
+
+pub use child_visit::ChildVisit;
 
 pub struct Subtree;
 

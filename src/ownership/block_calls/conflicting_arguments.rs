@@ -50,6 +50,9 @@ impl<'a> ConflictingArguments<'a> {
             .iter()
             .filter_map(ChangedRoot::of_new_loan)
             .collect();
+        if lent.is_empty() {
+            return None;
+        }
         (0..self.arguments.len()).rposition(|position| {
             !self.takes_mutably(position)
                 && lent

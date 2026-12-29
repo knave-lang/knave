@@ -2,6 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::lambda_address::LambdaAddress;
 use super::returning::Returning;
+use crate::ownership::subtree::ChildVisit;
 use crate::types::{TypedExpr, TypedExprKind, TypedLambda, TypedProgram};
 
 pub struct LambdaNesting<'p> {
@@ -76,8 +77,6 @@ impl<'p> LambdaNesting<'p> {
             }
             innermost = Some(address);
         }
-        for child in expr.children() {
-            self.collect_closures(child, innermost);
-        }
+        ChildVisit::of(expr).each(&mut |child| self.collect_closures(child, innermost));
     }
 }

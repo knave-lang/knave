@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 
 use super::changed_locals::ChangedLocals;
 use crate::core::BindingId;
+use crate::ownership::subtree::ChildVisit;
 use crate::types::owners::BuiltParts;
 use crate::types::{
     TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
@@ -85,9 +86,7 @@ impl<'b, 'p, 'e> BoundLocals<'b, 'p, 'e> {
 
     fn collect(&mut self, expr: &'e TypedExpr) {
         self.bind(expr);
-        for child in expr.children() {
-            self.collect(child);
-        }
+        ChildVisit::of(expr).each(&mut |child| self.collect(child));
     }
 
     fn bind(&mut self, expr: &'e TypedExpr) {

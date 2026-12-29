@@ -3,6 +3,7 @@ use rustc_hash::FxHashMap;
 use super::problems::OwnershipProblems;
 use crate::core::{BindingId, ReferenceKind};
 use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::ownership::subtree::ChildVisit;
 use crate::types::{
     FieldPlace, PassedCall, ProgramDefinitions, Type, TypedArgument, TypedExpr, TypedExprKind,
     TypedLeaf, TypedProgram,
@@ -41,9 +42,7 @@ impl<'a> AliasedChanges<'a> {
         if let Some(PassedCall { callee, arguments }) = PassedCall::of(expr) {
             self.call(callee, arguments, diagnostics);
         }
-        for child in expr.children() {
-            self.visit(child, diagnostics);
-        }
+        ChildVisit::of(expr).each(&mut |child| self.visit(child, diagnostics));
     }
 
     fn call(&self, callee: &TypedExpr, arguments: &[TypedArgument], diagnostics: &mut Diagnostics) {

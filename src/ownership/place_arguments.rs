@@ -5,6 +5,7 @@ use super::problems::{ChangeSite, OwnershipProblems};
 use super::whole_value_changes::WholeValueChanges;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
+use crate::ownership::subtree::ChildVisit;
 use crate::types::{
     CopyRules, PassedCall, ProgramDefinitions, TailCalls, Type, TypedArgument, TypedExpr,
     TypedExprKind, TypedLeaf, TypedProgram,
@@ -57,9 +58,7 @@ impl<'a> PlaceArguments<'a> {
         {
             self.call(callee, arguments, diagnostics);
         }
-        for child in expr.children() {
-            self.visit(child, tail_calls, diagnostics);
-        }
+        ChildVisit::of(expr).each(&mut |child| self.visit(child, tail_calls, diagnostics));
     }
 
     fn is_tail_call(arguments: &[TypedArgument], tail_calls: &[&[TypedArgument]]) -> bool {

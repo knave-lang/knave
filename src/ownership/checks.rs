@@ -12,6 +12,7 @@ use super::place_text::PlaceText;
 use super::written_functions::WrittenFunctions;
 use crate::core::{BindingId, PrimitiveType};
 use crate::diagnostic::Diagnostic;
+use crate::ownership::subtree::ChildVisit;
 use crate::source::Span;
 use crate::types::{
     Borrow, PassedCall, Pipelines, SuggestedType, Type, TypeDisplay, TypedArgument,
@@ -100,9 +101,7 @@ impl<'a> OwnershipNeeds<'a> {
             TypedExprKind::Fn(_) => None,
             _ => current,
         };
-        for child in expr.children() {
-            self.value(child, child_current);
-        }
+        ChildVisit::of(expr).each(&mut |child| self.value(child, child_current));
     }
 
     fn check_arguments(&mut self, callee: &TypedExpr, arguments: &[TypedArgument]) {

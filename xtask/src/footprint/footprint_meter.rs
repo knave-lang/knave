@@ -40,13 +40,14 @@ impl<'a> FootprintMeter<'a> {
     }
 
     pub fn measure(&self) -> Result<FootprintTable, TaskFailure> {
-        let compute = self.programs()?.compute()?;
+        let programs = self.copy_programs()?;
+        let compute = programs.compute()?;
         let rows = [
             self.batch_rows()?,
             vec![
                 self.memory_together()?,
                 self.disk()?,
-                self.start_up()?,
+                Self::start_up(&programs)?,
                 FootprintRow::new(FootprintMeasure::WORK_RATIO, compute.work_ratio),
                 self.private_heap()?,
             ],
@@ -95,8 +96,8 @@ impl<'a> FootprintMeter<'a> {
         Ok(FootprintRow::new(FootprintMeasure::DISK, written as f64))
     }
 
-    fn start_up(&self) -> Result<FootprintRow, TaskFailure> {
-        let milliseconds = self.programs()?.start_up_milliseconds()?;
+    fn start_up(programs: &LonePrograms) -> Result<FootprintRow, TaskFailure> {
+        let milliseconds = programs.start_up_milliseconds()?;
         Ok(FootprintRow::new(FootprintMeasure::START_UP, milliseconds))
     }
 
@@ -128,7 +129,7 @@ impl<'a> FootprintMeter<'a> {
         SessionBatch::new(&self.front_ends.plain, &self.processes)
     }
 
-    fn programs(&self) -> Result<LonePrograms<'_>, TaskFailure> {
+    fn copy_programs(&self) -> Result<LonePrograms<'_>, TaskFailure> {
         let programs = self.files.copy_programs()?;
         Ok(LonePrograms::new(&self.front_ends.plain, programs))
     }

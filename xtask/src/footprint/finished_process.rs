@@ -15,13 +15,13 @@ pub struct FinishedProcess {
 }
 
 impl FinishedProcess {
-    pub fn of(mut command: Command) -> Result<Self, TaskFailure> {
+    pub fn run(mut command: Command) -> Result<Self, TaskFailure> {
         let description = format!("{command:?}");
-        Self::run(&mut command, &description)
+        Self::spawn_and_wait(&mut command, &description)
             .map_err(|error| TaskFailure::new(format!("cannot measure `{description}`: {error}")))
     }
 
-    fn run(command: &mut Command, description: &str) -> io::Result<Self> {
+    fn spawn_and_wait(command: &mut Command, description: &str) -> io::Result<Self> {
         let mut child = command
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -92,7 +92,7 @@ mod tests {
         fn finished(script: &str) -> FinishedProcess {
             let mut command = Command::new("sh");
             command.args(["-c", script]);
-            FinishedProcess::of(command).unwrap()
+            FinishedProcess::run(command).unwrap()
         }
     }
 
@@ -136,7 +136,7 @@ mod tests {
 
     #[test]
     fn a_missing_program_fails_by_name() {
-        let failure = FinishedProcess::of(Command::new("no-such-front-end"))
+        let failure = FinishedProcess::run(Command::new("no-such-front-end"))
             .err()
             .unwrap();
         assert!(failure.to_string().contains("no-such-front-end"));

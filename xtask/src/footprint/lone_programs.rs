@@ -37,13 +37,13 @@ impl<'a> LonePrograms<'a> {
     }
 
     pub fn compute(&self) -> Result<ComputeFootprint, TaskFailure> {
-        let start = self.compiled_milliseconds(Self::IDLE)?;
+        let compiled_start_up_milliseconds = self.compiled_milliseconds(Self::IDLE)?;
         let mut works = Vec::new();
         let mut refused_programs = Vec::new();
         for program in Self::COMPUTE_BOUND {
             match self.is_refused(program)? {
                 true => refused_programs.push(program),
-                false => works.push(self.work_of(program, start)?),
+                false => works.push(self.work_of(program, compiled_start_up_milliseconds)?),
             }
         }
         Ok(ComputeFootprint {
@@ -60,11 +60,16 @@ impl<'a> LonePrograms<'a> {
         Ok(interpreted.reports(&DiagnosticCode::UNINTERPRETED_FORM))
     }
 
-    fn work_of(&self, program: &str, start: f64) -> Result<ProgramWork, TaskFailure> {
+    fn work_of(
+        &self,
+        program: &str,
+        compiled_start_up_milliseconds: f64,
+    ) -> Result<ProgramWork, TaskFailure> {
         let check = self.front_end_milliseconds("check", program)?;
         Ok(ProgramWork {
             interpreted_milliseconds: self.front_end_milliseconds("interpret", program)? - check,
-            compiled_milliseconds: self.compiled_milliseconds(program)? - start,
+            compiled_milliseconds: self.compiled_milliseconds(program)?
+                - compiled_start_up_milliseconds,
         })
     }
 
@@ -75,7 +80,7 @@ impl<'a> LonePrograms<'a> {
 
     fn compiled_milliseconds(&self, program: &str) -> Result<f64, TaskFailure> {
         let binary = self.build(program)?;
-        Self::least_milliseconds(|| FinishedProcess::of(Command::new(&binary)))
+        Self::least_milliseconds(|| FinishedProcess::run(Command::new(&binary)))
     }
 
     fn build(&self, program: &str) -> Result<PathBuf, TaskFailure> {

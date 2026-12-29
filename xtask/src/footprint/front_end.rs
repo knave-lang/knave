@@ -41,6 +41,6 @@ impl FrontEnd {
             .arg0(Language::NAME)
             .args(command_line)
             .current_dir(directory);
-        FinishedProcess::of(command)
+        FinishedProcess::run(command)
     }
 }

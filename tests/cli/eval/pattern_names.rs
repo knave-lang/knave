@@ -174,3 +174,21 @@ fn eval_reports_a_call_of_a_macro_whose_body_defines_an_enum_that_writes_a_case(
     let failing = "(use prelude/macros defmacro)\n(defmacro cases (first more ...)\n  (\"text\" (defenum (unquote first))))\n(cases red blue)";
     PatternName::beside("eval_body_enum_case", failing, BARE_CASES).assert_reaches("(k 4)");
 }
+
+#[test]
+fn eval_reports_a_kernel_enum_without_a_name_whose_case_a_bare_pattern_names() {
+    let failing = "(use kernel enum)\n(enum 3 red blue)";
+    PatternName::beside("eval_kernel_case", failing, BARE_CASES).assert_reaches("(k 4)");
+}
+
+#[test]
+fn eval_reports_an_enum_that_repeats_the_case_a_bare_pattern_names() {
+    let failing = "(defenum shade red red blue)";
+    PatternName::beside("eval_repeated_case", failing, BARE_CASES).assert_reaches("(k 4)");
+}
+
+#[test]
+fn eval_runs_a_match_that_binds_an_enum_to_a_name_of_no_case_beside_a_failed_use() {
+    let matching = "(defenum shade dark light)\n(defn k ()\n  (match shade/dark (other 7)))";
+    PatternName::beside("eval_bound_enum", FAILED_USE, matching).assert_prints("(k)", "7\n");
+}

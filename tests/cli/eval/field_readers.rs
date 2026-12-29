@@ -26,6 +26,11 @@ impl FieldReader {
         assert_eq!(self.evaluation.transcript("(k 1)"), self.evaluation.check());
     }
 
+    fn assert_leaves_notes(&self, count: usize) {
+        let notes = self.evaluation.outcome("(k 1)").stderr();
+        assert_eq!(notes.matches("`eval` set aside").count(), count, "{notes}");
+    }
+
     fn assert_adds_no_note(&self) {
         let outcome = self.evaluation.outcome("(g 1)");
         let notes = outcome.stderr();
@@ -119,4 +124,28 @@ fn eval_runs_a_reader_of_a_field_that_a_sound_struct_also_declares() {
     let reader = FieldReader::beside("eval_shared_field", &structs, READER);
     let outcome = reader.evaluation.outcome("(k (->dot :x 4))");
     assert_eq!(outcome.assert_exit_code(0).stdout(), "4\n");
+}
+
+#[test]
+fn eval_reports_a_struct_that_does_not_expand_whose_field_a_later_step_names() {
+    let setter = "(defn k (p)\n  (assoc-in p (0 :x) 2))";
+    FieldReader::beside("eval_untyped_step", UNTYPED_FIELD, setter).assert_reaches_the_struct();
+}
+
+#[test]
+fn eval_reports_a_call_of_a_missing_macro_whose_field_a_form_reads() {
+    let call = "(record point :x int)";
+    FieldReader::beside("eval_missing_macro_field", call, READER).assert_reaches_the_struct();
+}
+
+#[test]
+fn eval_notes_a_failed_struct_that_writes_other_fields_than_a_form_reads() {
+    let structures = "(defstruct point :x int :y)\n(defstruct size :z int :w)";
+    FieldReader::beside("eval_other_struct", structures, READER).assert_leaves_notes(1);
+}
+
+#[test]
+fn eval_notes_failed_definitions_that_declare_no_field_beside_a_reader() {
+    let definitions = "(def f 1 2)\n(defn h (x)\n  (let))\n(defenum 3 red blue)";
+    FieldReader::beside("eval_fieldless", definitions, READER).assert_leaves_notes(3);
 }

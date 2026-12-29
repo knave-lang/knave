@@ -133,3 +133,11 @@ fn an_impl_of_a_missing_trait_stops_the_trait_whose_method_it_writes() {
     )
     .assert_stops_only("(k)");
 }
+
+#[test]
+fn an_impl_of_a_missing_trait_does_not_stop_a_function_it_writes_as_a_method() {
+    let attached = "(impl nosuch int\n  (f (s) 1))";
+    let attached = AttachedForm::after(FUNCTION, "eval_impl_function", attached);
+    let outcome = attached.evaluation.outcome("(f 1)");
+    assert_eq!(outcome.assert_exit_code(0).stdout(), "1\n");
+}

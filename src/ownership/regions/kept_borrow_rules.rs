@@ -4,7 +4,7 @@ use super::callee_visit::CalleeVisit;
 use super::definition_stores::DefinitionStores;
 use super::region_rules::RegionRules;
 use crate::core::BindingId;
-use crate::types::{BorrowingTypes, Type, TypedProgram};
+use crate::types::{BorrowingTypes, Type, TypedDefinition, TypedProgram};
 
 pub(super) struct KeptBorrowRules<'r> {
     rules: &'r dyn RegionRules,
@@ -23,6 +23,10 @@ impl RegionRules for KeptBorrowRules<'_> {
 
     fn carries_borrow(&self, ty: &Type) -> bool {
         self.rules.carries_borrow(ty) || BorrowingTypes::of(self.program()).keeps_borrow(ty)
+    }
+
+    fn definition(&self, binding: BindingId) -> Option<&TypedDefinition> {
+        self.rules.definition(binding)
     }
 
     fn callee_visit(&self, callee: BindingId) -> CalleeVisit {

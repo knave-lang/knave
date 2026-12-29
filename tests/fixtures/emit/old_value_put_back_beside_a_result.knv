@@ -1,0 +1,24 @@
+(defn show-as! (place label)
+  (let (old place)
+    (set! place none)
+    (prn place)
+    (set! place old))
+  label)
+
+(defn swap! (both label)
+  (match both
+    ((pair left right) (set! both (pair right left))))
+  label)
+
+(defn choose! (place next keep?)
+  (let (old place)
+    (set! place (if keep? old next)))
+  next)
+
+(defn main ()
+  (let (place (some "first")
+        both (pair "left" "right"))
+    (prn (show-as! place (some "label")))
+    (prn (choose! place (some "next") true))
+    (prn (swap! both "label"))
+    (prn place both)))

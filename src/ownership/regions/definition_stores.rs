@@ -4,7 +4,7 @@ use super::crossed_references::CrossedReferences;
 use super::store::{Store, StoredPart};
 use super::stored_arguments::StoredArguments;
 use crate::core::BindingId;
-use crate::types::{ParameterRole, Regions, StoredFlows, TypedLambda};
+use crate::types::{ParameterRole, Parameterized, Regions, StoreTargets, StoredFlows, TypedLambda};
 
 #[derive(Default)]
 pub struct DefinitionStores {
@@ -32,15 +32,16 @@ impl DefinitionStores {
         let flows = StoredFlows::new(
             regions.of(ParameterRole::StoredValue, lambda),
             regions.of(ParameterRole::LookedUpKey, lambda),
-            regions.crossed_references_by_target(lambda),
+            StoreTargets::recorded(regions, lambda),
         );
         Self::new(flows, lambda)
     }
 
     fn changed(flows: &StoredFlows, lambda: &TypedLambda) -> Vec<Store> {
+        let crossed_references = flows.targets().crossed_references();
         (lambda.params.iter().enumerate())
             .filter_map(|(target, param)| {
-                let crossed = (flows.crossed_references_by_target()).get(&param.binding)?;
+                let crossed = crossed_references.get(&param.binding)?;
                 Some(Store {
                     target,
                     value: target,
@@ -60,7 +61,9 @@ impl DefinitionStores {
             StoredPart::BeneathItsReference,
         );
         let values: Vec<(usize, StoredPart)> = whole.chain(keys).collect();
+        let tied = lambda.positions_of(flows.targets().tied_to_others());
         (changed.iter())
+            .filter(|change| tied.contains(&change.target))
             .flat_map(|change| {
                 (values.iter())
                     .filter(|(value, _)| *value != change.target)

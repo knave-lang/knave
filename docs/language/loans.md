@@ -38,6 +38,12 @@ A type parameter of the result also stands for each type parameter that a functi
 
 A stored value that borrows from no parameter, such as a struct of literals, adds no lifetime.
 
+A value that comes out of a parameter and goes back into the same parameter ties it to nothing else, so its caller can use the parameter beside a result that lives shorter: `(defn show-as! (place label) (let (old place) (set! place none) (prn place) (set! place old)) label)` emits `fn show_as<'a>(place: &mut Option<&str>, label: Option<&'a str>) -> Option<&'a str>`.
+
+The rule holds for the parameter itself, a local, a `match` binder, a field and a clone. A store that may also put another parameter's borrow there, such as `(set! place (if keep? old next))`, still ties the two.
+
+A store that moves a borrow from one part of a parameter to another ties the parts to each other alone, under a lifetime that the result does not use. `(defn swap! (both label) (match both ((pair left right) (set! both (pair right left)))) label)` emits `fn swap<'a, 'b>(both: &mut (&'b str, &'b str), label: &'a str) -> &'a str`.
+
 A tail call or `recur` that passes one parameter's borrow as another parameter's next value stores it in that parameter, so both parameters take the shared lifetime in their whole types, because the loop assigns one to the other.
 
 `(recur years spare label (- count 1))` on two `(mut (vec int))` parameters emits `fn fill<'a>(mut spare: &'a mut Vec<i64>, mut years: &'a mut Vec<i64>, label: &str, mut count: i64)`.

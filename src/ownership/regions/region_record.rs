@@ -121,7 +121,12 @@ impl<'a> RegionRecord<'a> {
             stored.looked_up_keys().clone(),
         );
         self.regions
-            .record_store_targets(lambda, stored.crossed_references_by_target());
+            .record_store_targets(lambda, stored.targets().crossed_references());
+        self.regions.record(
+            ParameterRole::Rearranged,
+            lambda,
+            stored.targets().rearranged(),
+        );
         self.regions.record(
             ParameterRole::LendsContentAlone,
             lambda,
@@ -196,7 +201,8 @@ mod tests {
                 ParameterRole::HigherRanked => Some(ParameterRole::Reassigned),
                 ParameterRole::Reassigned => Some(ParameterRole::StoredValue),
                 ParameterRole::StoredValue => Some(ParameterRole::LookedUpKey),
-                ParameterRole::LookedUpKey => Some(ParameterRole::LendsContentAlone),
+                ParameterRole::LookedUpKey => Some(ParameterRole::Rearranged),
+                ParameterRole::Rearranged => Some(ParameterRole::LendsContentAlone),
                 ParameterRole::LendsContentAlone => Some(ParameterRole::SharesFunctionArgument),
                 ParameterRole::SharesFunctionArgument => None,
             }

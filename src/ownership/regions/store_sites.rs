@@ -5,7 +5,8 @@ use super::store_target::StoreTarget;
 use super::stored_arguments::StoredArguments;
 use crate::core::BindingId;
 use crate::types::{
-    AccessStep, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
+    AccessStep, Type, TypedArgument, TypedAssignment, TypedExpr, TypedExprKind, TypedLambda,
+    TypedLeaf,
 };
 
 pub(super) struct StoreSite<'e> {
@@ -44,10 +45,10 @@ impl<'r, 'e> StoreSites<'r, 'e> {
 
     fn assignment(&mut self, assignment: &'e TypedAssignment) {
         let target = StoreTarget::assigned(assignment);
-        self.stored_whole(target, &assignment.value().value);
+        self.stored_whole(target.clone(), &assignment.value().value);
         for step in assignment.keyed_path().steps() {
             if let AccessStep::MapKey(key) = step {
-                self.looked_up(target, &key.value);
+                self.looked_up(target.clone(), &key.value);
             }
         }
     }
@@ -57,7 +58,7 @@ impl<'r, 'e> StoreSites<'r, 'e> {
             if let (Some(target), Some(value)) =
                 (arguments.get(store.target), arguments.get(store.value))
             {
-                let target = StoreTarget::passed(&target.value, &store);
+                let target = self.target_of(callee, &store, &target.value);
                 match store.part {
                     StoredPart::Whole => self.stored_whole(target, &value.value),
                     StoredPart::BeneathItsReference => self.looked_up(target, &value.value),
@@ -67,6 +68,32 @@ impl<'r, 'e> StoreSites<'r, 'e> {
         for changed in self.changed_by(callee) {
             self.joined_lifetimes(&changed, &arguments[changed.target].value);
         }
+    }
+
+    fn target_of(
+        &self,
+        callee: &TypedExpr,
+        store: &Store,
+        changed: &'e TypedExpr,
+    ) -> StoreTarget<'e> {
+        let target = StoreTarget::passed(changed, store);
+        if self.stores_one_type_parameter(callee, store) {
+            target.replaced_whole()
+        } else {
+            target
+        }
+    }
+
+    fn stores_one_type_parameter(&self, callee: &TypedExpr, store: &Store) -> bool {
+        let TypedExprKind::Leaf(TypedLeaf::Global(binding, _)) = callee.kind else {
+            return false;
+        };
+        (self.rules.definition(binding))
+            .and_then(|definition| definition.value.ty.parameters())
+            .is_some_and(|parameters| {
+                let changed = parameters[store.target].referent();
+                matches!(changed, Type::Generic(_)) && *changed == parameters[store.value]
+            })
     }
 
     fn changed_by(&self, callee: &TypedExpr) -> Vec<Store> {

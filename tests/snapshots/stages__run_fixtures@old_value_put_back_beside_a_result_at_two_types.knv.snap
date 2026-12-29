@@ -1,0 +1,34 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/old_value_put_back_beside_a_result_at_two_types.knv
+---
+none
+(some "short")
+(some "short")
+none
+(some "short")
+none
+(some "short")
+(some "first")
+(some "first")
+(some "chosen")
+(some "first")
+(some "chosen")
+(some "chosen")
+none
+(some 2)
+none
+(some 2)
+(some 1)
+(some 2)
+(some 1)
+(some 3)
+(some 3)
+(some 3)
+"short"
+(->tin :item (some "tea"))
+(->tin :item (some "tea"))
+5
+(->tin :item (some 4))
+(->tin :item (some 4))

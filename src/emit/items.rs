@@ -829,7 +829,7 @@ impl<'a> ItemEmitter<'a> {
         let parameter_types = ParameterShowings::new(&opaque_lifetimes, inferred.as_deref())
             .with_capture(result_capture.as_ref())
             .sharing_result(&sharing)
-            .sharing_argument(regions.of(ParameterRole::SharesFunctionArgument, lambda.as_ref()))
+            .with_roles_in(regions, lambda.as_ref())
             .show_knowing_every_lifetime(
                 lambda.params.iter(),
                 |param, parameter_lifetimes, lender_lifetimes| {

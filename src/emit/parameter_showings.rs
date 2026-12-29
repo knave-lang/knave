@@ -7,6 +7,7 @@ use super::lender_lifetimes::LenderLifetimes;
 use super::parameter_lifetimes::ParameterLifetimes;
 use super::result_capture::ResultCapture;
 use crate::core::BindingId;
+use crate::types::{ParameterRole, Regions, TypedLambda};
 
 pub(super) struct ParameterShowings<'f, 'c> {
     fresh: &'f Rc<FreshLifetimes>,
@@ -14,6 +15,7 @@ pub(super) struct ParameterShowings<'f, 'c> {
     capture: Option<&'f ResultCapture<'c>>,
     sharing_result: FxHashSet<BindingId>,
     sharing_argument: FxHashSet<BindingId>,
+    rearranged: FxHashSet<BindingId>,
 }
 
 impl<'f, 'c> ParameterShowings<'f, 'c> {
@@ -24,6 +26,7 @@ impl<'f, 'c> ParameterShowings<'f, 'c> {
             capture: None,
             sharing_result: FxHashSet::default(),
             sharing_argument: FxHashSet::default(),
+            rearranged: FxHashSet::default(),
         }
     }
 
@@ -37,8 +40,9 @@ impl<'f, 'c> ParameterShowings<'f, 'c> {
         self
     }
 
-    pub(super) fn sharing_argument(mut self, parameters: FxHashSet<BindingId>) -> Self {
-        self.sharing_argument = parameters;
+    pub(super) fn with_roles_in(mut self, regions: &Regions, lambda: &TypedLambda) -> Self {
+        self.sharing_argument = regions.of(ParameterRole::SharesFunctionArgument, lambda);
+        self.rearranged = regions.of(ParameterRole::Rearranged, lambda);
         self
     }
 
@@ -66,7 +70,8 @@ impl<'f, 'c> ParameterShowings<'f, 'c> {
             self.function_lifetime.map(str::to_string),
         );
         let parameter_lifetimes =
-            ParameterLifetimes::new(self.capture, &self.sharing_result, &self.sharing_argument);
+            ParameterLifetimes::new(self.capture, &self.sharing_result, &self.sharing_argument)
+                .naming_rearranged(&self.rearranged);
         parameters
             .map(|parameter| show(parameter, &parameter_lifetimes, &lender_lifetimes))
             .collect()

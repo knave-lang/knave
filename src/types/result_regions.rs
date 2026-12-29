@@ -2,7 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::passing::ParameterRole;
 use super::passing::Parameterized;
-use super::regions::Regions;
+use super::regions::{Regions, StoreTargets};
 use crate::core::BindingId;
 
 pub struct ResultRegions<'r, L> {
@@ -29,7 +29,7 @@ impl<'r, L: Parameterized> ResultRegions<'r, L> {
             ParameterRole::LookedUpKey,
             ParameterRole::Reassigned,
         ]);
-        sharing.extend(self.crossed_references_by_target().into_keys());
+        sharing.extend(StoreTargets::recorded(self.regions, self.lambda).tied_to_others());
         sharing
     }
 
@@ -144,6 +144,7 @@ mod tests {
             (ParameterRole::StoredValue, vec![]),
             (ParameterRole::LookedUpKey, vec![]),
             (ParameterRole::Reassigned, vec![]),
+            (ParameterRole::Rearranged, vec![]),
         ] {
             regions.record(role, &lambda, FxHashSet::from_iter(parameters));
         }

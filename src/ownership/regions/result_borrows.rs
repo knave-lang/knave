@@ -11,11 +11,13 @@ use super::lambda_flows::{FunctionFlows, LambdaFlows};
 use super::parameter_joins::ParameterJoins;
 use super::region_rules::RegionRules;
 use super::remembered_stores::RememberedStores;
+use super::store_joins::StoreJoins;
 use super::store_sites::StoreSites;
 use super::value_parameters::ValueParameters;
 use crate::core::BindingId;
 use crate::types::{
-    DefinitionTable, StoredFlows, TailCalls, Type, TypedExprKind, TypedLambda, TypedProgram,
+    DefinitionTable, StoredFlows, TailCalls, Type, TypedDefinition, TypedExprKind, TypedLambda,
+    TypedProgram,
 };
 
 pub(super) struct ResultBorrows<'a> {
@@ -88,7 +90,7 @@ impl<'a> ResultBorrows<'a> {
         if sites.is_empty() {
             return StoredFlows::default();
         }
-        ParameterJoins::of_stores(self, lambda, &sites)
+        StoreJoins::at(self, lambda, &sites)
     }
 
     fn changes_a_parameter(lambda: &TypedLambda) -> bool {
@@ -180,6 +182,10 @@ impl RegionRules for ResultBorrows<'_> {
 
     fn carries_borrow(&self, ty: &Type) -> bool {
         self.program.type_holds_borrow(ty) || ty.is_held_as_view()
+    }
+
+    fn definition(&self, binding: BindingId) -> Option<&TypedDefinition> {
+        self.definitions.definition(binding)
     }
 
     fn callee_visit(&self, callee: BindingId) -> CalleeVisit {

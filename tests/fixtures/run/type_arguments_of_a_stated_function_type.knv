@@ -1,0 +1,178 @@
+(type empty (where (a) (fn () (vec a))))
+
+(defn empty () (vec))
+
+(type none-of
+  (where (a) (fn () (option a))))
+
+(defn none-of () none)
+
+(type count-of
+  (where (a) (fn ((ref (vec a))) int)))
+
+(defn count-of (xs) (len xs))
+
+(type increment (fn (int) int))
+
+(defn increment (x) (+ x 1))
+
+(defn stated ()
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (empty? v)))
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (count-of (ref v))))
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (len v))
+    (set! v (empty))
+    (println (len v)))
+  (let ((v (vec (fn (int) int))) (empty))
+    (println (empty? v)))
+  (let (v (the (vec float) (empty)))
+    (println (empty? v)))
+  (let ((v (vec float)) (empty))
+    (println (empty? v))))
+
+(defn stored (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (len v))
+    (push! v (fn (x) (+ x (the int step))))
+    (println (len v)))
+  (let (v (empty))
+    (println (len v))
+    (push! v (fn (x) (+ x (the int step))))
+    (println (len v)))
+  (let (v (empty)
+        add (fn (x) (+ x (the int step))))
+    (push! v add)
+    (println (len v))))
+
+(defn matched ()
+  (let (handler (the (option (fn (int) int)) (none-of)))
+    (println (some? handler))
+    (println (match handler
+               ((some handle) (handle 1))
+               (none 0)))
+    (set! handler (some increment))
+    (println (some? handler))))
+
+(type handlers
+  (fn (int) (vec (fn (int) int))))
+
+(defn handlers (_) (empty))
+
+(type handlers-from
+  (fn (int) (vec (fn (int) int))))
+
+(defn handlers-from (step)
+  (if (= step 0)
+    (empty)
+    (vec (fn (x) (+ x step)))))
+
+(type handler-of
+  (fn (int) (option (fn (int) int))))
+
+(defn handler-of (step)
+  (let (none-yet (none-of))
+    (println step)
+    none-yet))
+
+(defn returned ()
+  (println (len (handlers 1)))
+  (println (len (handlers-from 0)))
+  (println (len (handlers-from 2)))
+  (println (some? (handler-of 3))))
+
+(type handlers-or
+  (fn ((fn (int) int) int)
+    (vec (fn (int) int))))
+
+(defn handlers-or (handler n)
+  (if (= n 0) (empty) (vec handler)))
+
+(type increments
+  (fn (int) (vec (fn (int) int))))
+
+(defn increments (n)
+  (if (= n 0) (empty) (vec increment)))
+
+(type adder (fn (int) (fn (int) int)))
+
+(defn adder (step) (fn (x) (+ x step)))
+
+(type adders
+  (fn (int) (vec (fn (int) int))))
+
+(defn adders (n)
+  (if (= n 0) (empty) (vec (adder n))))
+
+(type getter
+  (where ((a number)) (fn () (fn () a))))
+
+(defn getter () (fn () 3))
+
+(type float-getter
+  (fn () (fn () float)))
+
+(defn float-getter () (getter))
+
+(defn returned-beside-a-function ()
+  (println (len (handlers-or (fn (x) (* x 2)) 0)))
+  (println (len (increments 0)))
+  (println (len (adders 0)))
+  (println ((float-getter))))
+
+(type put!
+  (where (a) (fn ((mut (vec a)) a) int)))
+
+(defn put! (xs x)
+  (push! xs x)
+  (len xs))
+
+(defn stored-in-another-way (step)
+  (let (handler (the (option (fn (int) int)) (none-of)))
+    (println (some? handler))
+    (set! handler
+          (some (fn (x) (+ x (the int step)))))
+    (println (some? handler)))
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (put! v (fn (x) (+ x (the int step)))))))
+
+(type filled-adders
+  (fn () (vec (fn (int) int))))
+
+(defn filled-adders ()
+  (let (v (empty))
+    (push! v (fn (x) (+ x 1)))
+    v))
+
+(type filled-increments
+  (fn () (vec (fn (int) int))))
+
+(defn filled-increments ()
+  (let (v (empty)) (push! v increment) v))
+
+(defn returned-after-a-store ()
+  (println (len (filled-adders)))
+  (println (len (filled-increments))))
+
+(defn stored-from-a-local (step)
+  (let (v (the (vec (fn (int) int)) (empty))
+        add (fn (x) (+ x (the int step))))
+    (push! v add)
+    (println (len v))))
+
+(defn stored-through-a-written-borrow (step)
+  (let (v (the (vec (fn (int) int)) (empty)))
+    (println (put! (mut v)
+               (fn (x) (+ x (the int step)))))))
+
+(defn main ()
+  (stated)
+  (stored 2)
+  (matched)
+  (returned)
+  (returned-beside-a-function)
+  (stored-in-another-way 2)
+  (returned-after-a-store)
+  (stored-through-a-written-borrow 2)
+  (stored-from-a-local 2))

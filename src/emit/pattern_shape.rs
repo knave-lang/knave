@@ -20,6 +20,16 @@ impl PatternShape {
         }
     }
 
+    pub(super) fn compared(guard: String, binding: String, comparison: String) -> Self {
+        Self {
+            guard: Code::atom(guard),
+            binding: Code::atom(binding),
+            destructure: Code::atom("_"),
+            guards: vec![Code::atom(comparison)],
+            prologue: Vec::new(),
+        }
+    }
+
     pub(super) fn bound(name: Code) -> Self {
         Self {
             guard: Code::atom("_"),

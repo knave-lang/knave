@@ -85,7 +85,7 @@ If the base commit is a release commit with no saved counts, the job looks for i
 
 **To run the scaling tests before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask scaling`.** `cargo xtask scaling` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler.
 
-**The `Check footprint` step fails when a session of `knave` takes more CPU, memory or disk than its target.** The step runs `cargo xtask footprint` with the compilers that the job already built. The command prints each row of the Footprint targets table of `rfcs/0063-interpreter.md` with its target. The step fails in each of these cases:
+**The `Check footprint` step fails when a session of `knave` takes more CPU, memory or disk than its target.** The step runs `cargo xtask footprint` with the compilers that the job already built. The command prints each row of the Footprint targets table of `rfcs/0063-interpreter.md` with its target. For the CPU of `check` and `test`, the step checks only the 0.25 s of the target, and not that the cycle costs at most today's path. The step fails in each of these cases:
 
 - a row that `KnownMiss::ALL` does not list exceeds its target
 - a row that `KnownMiss::ALL` lists meets its target

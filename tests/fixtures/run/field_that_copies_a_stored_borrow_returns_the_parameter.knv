@@ -1,0 +1,52 @@
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn through-a-local (name)
+  (local years (vec 1998 2003))
+  (local entry
+    (->sides :left (ref name) :right (ref years)))
+  (:left entry))
+
+(defn in-place (name)
+  (local years (vec 1998 2003))
+  (:left (->sides :left (ref name) :right (ref years))))
+
+(defn under-a-name (name)
+  (local years (vec 1998 2003))
+  (local entry
+    (->sides :left (ref name) :right (ref years)))
+  (let (left (:left entry)) left))
+
+(defn from-either-branch (name)
+  (local years (vec 1998 2003))
+  (local entry
+    (->sides :left (ref name) :right (ref years)))
+  (if (> (len years) 1)
+    (:left entry)
+    (:left entry)))
+
+(defn at-two-types (item)
+  (:left (->sides :left (ref item) :right 1)))
+
+(defn of-a-borrowed-struct ((entry (ref (sides string int))))
+  (:left entry))
+
+(defn copied-by-a-closure (name)
+  (local copied
+    (fn (i)
+      (:left (->sides :left (ref name) :right i))))
+  (println (copied 1)))
+
+(defn main ()
+  (println (through-a-local (str "leaf")))
+  (println (in-place (str "stem")))
+  (println (under-a-name (str "root")))
+  (println (from-either-branch (str "bark")))
+  (println (at-two-types (str "seed")))
+  (println (at-two-types 7))
+  (local text (str "twig"))
+  (local entry (->sides :left (ref text) :right 1))
+  (println (deref (:left entry)))
+  (println (of-a-borrowed-struct (ref (->sides :left (str "cone") :right 1))))
+  (copied-by-a-closure (str "moss")))

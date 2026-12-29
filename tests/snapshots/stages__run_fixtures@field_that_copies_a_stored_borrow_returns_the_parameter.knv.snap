@@ -1,0 +1,14 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/field_that_copies_a_stored_borrow_returns_the_parameter.knv
+---
+leaf
+stem
+root
+bark
+seed
+7
+twig
+cone
+moss

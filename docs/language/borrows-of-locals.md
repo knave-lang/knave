@@ -54,6 +54,14 @@ It also follows each loan that reaches the result, as `check` tracks loans: a fi
 
 A field that holds a reference, such as a `str` field, gives back that reference and borrows nothing of the struct, and a value bound by a `match` over a borrowed parameter borrows through it.
 
+A field of a type parameter that a struct fills with a reference gives back that reference too.
+
+So with `(defstruct (sides left right) :left left :right right)`, a function that returns `(:left entry)` for a local `entry` bound to `(->sides :left (ref name) :right (ref years))` returns the borrow of `name`.
+
+That holds where the function returns the read itself, by a `let` name or from every branch of an `if` or a `match`.
+
+A read that reaches the result through another value, as in `(first (pair (:left entry) 1))`, is the error at the read. A `type` signature that names the result makes it run.
+
 A program function's result borrows each argument whose parameter its result borrows, so with `(defn title-of (b) (:title b))`, returning `(title-of u)` for a local `u` is the error.
 
 A temporary that a call borrows is the error too: with `(defn lines-of (o) (:lines o))`, a function that returns `(lines-of (->order :id 7 :lines (vec 3 4)))` is the error at the `->order`.

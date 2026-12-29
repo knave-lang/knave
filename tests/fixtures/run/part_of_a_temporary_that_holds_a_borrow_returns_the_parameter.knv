@@ -1,0 +1,33 @@
+(defstruct view
+  :text (ref str)
+  :id int)
+
+(defstruct (sides left right)
+  :left left
+  :right right)
+
+(defn text-of (v) (:text v))
+
+(defn text-behind-a-call (name)
+  (text-of (->view :text (as-str name) :id 1)))
+
+(defn read-out-of-a-vector (name)
+  (deref (at (vec (ref name)) 0)))
+
+(defn matched-out-of-a-vector (name)
+  (match (pair (deref (at (vec (ref name)) 0)) 1)
+    ((pair item count) item)))
+
+(defn read-by-a-closure (name)
+  (local names (ref (vec (ref name))))
+  (let (item (fn (i) (at names i)))
+    (println (item 0))))
+
+(defn main ()
+  (println (text-behind-a-call (str "leaf")))
+  (println (read-out-of-a-vector (str "stem")))
+  (println (matched-out-of-a-vector (str "root")))
+  (read-by-a-closure (str "seed"))
+  (local text (str "bark"))
+  (local entry (->sides :left (ref text) :right 1))
+  (println (deref (:left entry))))

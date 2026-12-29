@@ -6,6 +6,8 @@ A closure's body decides its kind.
 
 A closure that moves a capture or a field of one, calls a captured `FnOnce` closure, or passes a capture to a parameter that owns it, unless its template borrows it, is `FnOnce`.
 
+A capture that is the value of a block, an `if`, a `match` or a `loop` moves out of its place, even when a call only borrows that value, so `(fn () (len (do name)))` is `FnOnce` unless `name` is Copy. A `mut` reference that such a form passes to a call stays in place, because Rust reborrows it.
+
 A struct update moves its base's fields by the rule under [Fields](moves-and-updates.md#fields), so a closure that updates a capture moves it only when the update leaves out a field that is not Copy: with `(defstruct garage :name string :city string :size u16)` bound to `g`, `(fn () (assoc g :name (str "x") :city (str "York")))` stays `Fn`, because `size`, the only unlisted field, is Copy.
 
 A `match` on a capture moves it only when a pattern takes a part.

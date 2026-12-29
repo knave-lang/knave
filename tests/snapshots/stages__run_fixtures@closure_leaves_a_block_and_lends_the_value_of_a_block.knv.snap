@@ -1,0 +1,31 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_leaves_a_block_and_lends_the_value_of_a_block.knv
+---
+do
+3
+do
+3
+let
+3
+match
+3
+if
+3
+loop
+3
+nested
+3
+println
+ada
+str
+ada!
+=
+true
+inner
+3
+3
+1
+returned
+3

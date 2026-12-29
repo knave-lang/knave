@@ -268,7 +268,9 @@ impl<'a> ClosureKinds<'a> {
                 self.scan_call(callee, arguments, own, &mut report);
                 report
             }
-            TypedExprKind::Control(control) => self.scan_control(control, own, usage),
+            TypedExprKind::Control(control) => {
+                self.scan_control(control, own, usage.of_the_value_of(expr))
+            }
             TypedExprKind::Struct(TypedStructExpr::Field(..)) if usage != ReadUsage::Borrow => {
                 self.scan_moved_field(expr, own)
             }

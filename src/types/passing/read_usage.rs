@@ -20,6 +20,14 @@ impl ReadUsage {
         }
     }
 
+    pub fn of_the_value_of(self, control_form: &TypedExpr) -> Self {
+        if control_form.ty.is_reference() {
+            self
+        } else {
+            ReadUsage::Move
+        }
+    }
+
     pub fn of_scrutinee(matched: &TypedMatch, copy: &CopyRules) -> Self {
         let matches_call_result = PassedCall::of(&matched.value).is_some();
         if matches_call_result || Self::binds_owned_part(matched, copy) {

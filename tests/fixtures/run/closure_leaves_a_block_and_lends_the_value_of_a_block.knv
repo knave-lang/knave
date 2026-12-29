@@ -1,0 +1,130 @@
+(defn size (s) (len s))
+
+(defn from-a-do ()
+  (local mark (str "do"))
+  (local made
+    (let (name (str "ada"))
+      (fn () (println mark) (size (do name)))))
+  (println (made)))
+
+(defn from-a-do-that-prints ()
+  (local mark (str "do"))
+  (local made
+    (let (name (str "ada"))
+      (fn () (size (do (println mark) name)))))
+  (println (made)))
+
+(defn from-a-let ()
+  (local mark (str "let"))
+  (local made
+    (let (name (str "ada"))
+      (fn ()
+        (println mark)
+        (size (let (extra 1) name)))))
+  (println (made)))
+
+(defn from-a-match (choice)
+  (local mark (str "match"))
+  (local made
+    (let (name (str "ada"))
+      (fn ()
+        (println mark)
+        (size (match choice (1 name) (_ name))))))
+  (println (made)))
+
+(defn from-an-if (choice)
+  (local mark (str "if"))
+  (local made
+    (let (name (str "ada"))
+      (fn ()
+        (println mark)
+        (len (if (> choice 0) name name)))))
+  (println (made)))
+
+(defn from-a-loop ()
+  (local mark (str "loop"))
+  (local made
+    (let (name (str "ada"))
+      (fn ()
+        (println mark)
+        (size (loop (i 0)
+                (if (< i 1) (recur (+ i 1)) name))))))
+  (println (made)))
+
+(defn from-nested-blocks (choice)
+  (local mark (str "nested"))
+  (local made
+    (let (name (str "ada"))
+      (fn ()
+        (println mark)
+        (size (do
+                (if (> choice 0)
+                  (let (extra 1) name)
+                  name))))))
+  (println (made)))
+
+(defn printed ()
+  (local mark (str "println"))
+  (local made
+    (let (name (str "ada"))
+      (fn ()
+        (println mark)
+        (println (do name)))))
+  (made))
+
+(defn joined ()
+  (local mark (str "str"))
+  (local made
+    (let (name (str "ada"))
+      (fn ()
+        (println mark)
+        (str (do name) "!"))))
+  (println (made)))
+
+(defn compared ()
+  (local mark (str "="))
+  (local made
+    (let (name (str "ada"))
+      (fn ()
+        (println mark)
+        (= (do name) "ada"))))
+  (println (made)))
+
+(defn from-an-inner-closure ()
+  (local mark (str "inner"))
+  (local made
+    (let (name (str "ada"))
+      (fn ()
+        (println mark)
+        ((fn () (size (do name)))))))
+  (println (made)))
+
+(defn counted ()
+  (local count 0)
+  (local sized
+    (let (name (str "ada"))
+      (fn ()
+        (set! count (+ count 1))
+        (size (do name)))))
+  (println (sized))
+  (println count))
+
+(defn returned ()
+  (local mark (str "returned"))
+  (let (name (str "ada"))
+    (fn () (println mark) (size (do name)))))
+
+(defn main ()
+  (from-a-do)
+  (from-a-do-that-prints)
+  (from-a-let)
+  (from-a-match 1)
+  (from-an-if 1)
+  (from-a-loop)
+  (from-nested-blocks 1)
+  (printed)
+  (joined)
+  (compared)
+  (from-an-inner-closure)
+  (counted)
+  (println ((returned))))

@@ -1,0 +1,7 @@
+(defn size (s) (len s))
+
+(defn twice (f) (+ (f) (f)))
+
+(defn main ()
+  (local name (str "ada"))
+  (println (twice (fn () (size (do name))))))

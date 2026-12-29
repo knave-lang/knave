@@ -1,7 +1,8 @@
 use super::evaluation::Evaluation;
 use super::frame::Frame;
+use super::function::Function;
+use super::linked_program::LinkedProgram;
 use super::natives::Native;
-use super::node::{Function, LinkedProgram};
 use super::panic::Panic;
 use super::program_calls::ProgramCalls;
 use super::program_output::ProgramOutput;

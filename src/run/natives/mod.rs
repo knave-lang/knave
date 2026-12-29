@@ -2,7 +2,10 @@ mod arithmetic;
 mod comparison;
 mod format_text;
 mod formatting;
+mod native;
 mod native_call;
+mod native_refusal;
+mod native_signature;
 mod native_table;
 mod operands;
 #[expect(
@@ -11,5 +14,7 @@ mod operands;
 )]
 mod show;
 
-pub use native_call::Native;
-pub use native_table::{NativeRefusal, NativeSignature, NativeTable};
+pub use native::Native;
+pub use native_refusal::NativeRefusal;
+pub use native_signature::NativeSignature;
+pub use native_table::NativeTable;

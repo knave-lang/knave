@@ -1,6 +1,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use super::parted::Parted;
+use super::place::Place;
 use crate::core::PrimitiveType;
 
 pub type Cell = Rc<RefCell<Value>>;
@@ -15,7 +17,7 @@ pub enum Value {
     Text(Rc<str>),
     Record(Rc<Record>),
     Closure(Rc<Closure>),
-    Reference(Place),
+    Reference(Place<Value>),
 }
 
 #[derive(Clone)]
@@ -35,12 +37,6 @@ pub struct CapturedCell {
     pub cell: Cell,
 }
 
-#[derive(Clone)]
-pub struct Place {
-    cell: Cell,
-    path: Vec<usize>,
-}
-
 impl Value {
     pub const FIRST_VARIANT: usize = 0;
 
@@ -52,7 +48,7 @@ impl Value {
         Rc::new(RefCell::new(self))
     }
 
-    pub fn into_place(self) -> Place {
+    pub fn into_place(self) -> Place<Self> {
         match self {
             Self::Reference(place) => place,
             _ => unreachable!("linking follows a value only where its type is a `mut` type"),
@@ -67,7 +63,7 @@ impl Value {
     }
 
     pub fn part(&self, part: usize) -> Self {
-        self.as_record().parts[part].clone()
+        self.part_ref(part).clone()
     }
 
     pub fn is_same_literal(&self, literal: &Value) -> bool {
@@ -80,6 +76,12 @@ impl Value {
             _ => false,
         }
     }
+}
+
+impl Parted for Value {
+    fn part_ref(&self, part: usize) -> &Self {
+        &self.as_record().parts[part]
+    }
 
     fn part_mut(&mut self, part: usize) -> &mut Self {
         match self {
@@ -89,91 +91,9 @@ impl Value {
     }
 }
 
-impl Place {
-    pub fn of_cell(cell: Cell) -> Self {
-        Self {
-            cell,
-            path: Vec::new(),
-        }
-    }
-
-    pub fn part(&self, part: usize) -> Self {
-        let mut path = self.path.clone();
-        path.push(part);
-        Self {
-            cell: Rc::clone(&self.cell),
-            path,
-        }
-    }
-
-    pub fn read(&self) -> Value {
-        let root = self.cell.borrow();
-        (self.path.iter())
-            .fold(&*root, |value, part| &value.as_record().parts[*part])
-            .clone()
-    }
-
-    pub fn write(&self, value: Value) {
-        let mut root = self.cell.borrow_mut();
-        *(self.path.iter()).fold(&mut *root, |value, part| value.part_mut(*part)) = value;
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
-    use super::{Place, Value};
-    use crate::core::PrimitiveType;
-
-    struct ValueFixture;
-
-    impl ValueFixture {
-        fn integer(value: i128) -> Value {
-            Value::Integer(value, PrimitiveType::I64)
-        }
-
-        fn pair() -> Value {
-            Value::record(
-                Value::FIRST_VARIANT,
-                vec![Self::integer(1), Self::integer(2)],
-            )
-        }
-
-        fn assert_is(value: &Value, expected: i128) {
-            assert!(value.is_same_literal(&Self::integer(expected)));
-        }
-    }
-
-    #[test]
-    fn a_write_through_a_part_changes_the_cell_and_no_copy() {
-        let cell = ValueFixture::pair().into_cell();
-        let copy = cell.borrow().clone();
-        Place::of_cell(Rc::clone(&cell))
-            .part(1)
-            .write(ValueFixture::integer(9));
-        ValueFixture::assert_is(&cell.borrow().part(1), 9);
-        ValueFixture::assert_is(&copy.part(1), 2);
-    }
-
-    #[test]
-    fn a_write_to_a_place_that_holds_a_reference_replaces_the_reference() {
-        let first = ValueFixture::integer(1).into_cell();
-        let second = ValueFixture::integer(2).into_cell();
-        let holder = Value::Reference(Place::of_cell(Rc::clone(&first))).into_cell();
-        Place::of_cell(Rc::clone(&holder)).write(Value::Reference(Place::of_cell(second)));
-        let held = holder.borrow().clone();
-        ValueFixture::assert_is(&held.into_place().read(), 2);
-        ValueFixture::assert_is(&first.borrow(), 1);
-    }
-
-    #[test]
-    fn a_write_to_the_place_of_a_reference_changes_what_it_refers_to() {
-        let owner = ValueFixture::integer(1).into_cell();
-        let reference = Value::Reference(Place::of_cell(Rc::clone(&owner)));
-        reference.into_place().write(ValueFixture::integer(5));
-        ValueFixture::assert_is(&owner.borrow(), 5);
-    }
+    use super::Value;
 
     #[test]
     fn literals_are_the_same_only_with_one_kind_and_one_value() {

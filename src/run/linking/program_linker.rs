@@ -1,8 +1,10 @@
 use super::body_linker::BodyLinker;
-use super::links::{Global, Links, PendingDefinition};
+use super::global::Global;
+use super::links::Links;
+use super::pending_definition::PendingDefinition;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
-use crate::run::node::LinkedProgram;
+use crate::run::linked_program::LinkedProgram;
 use crate::run::problems::{RunProblems, UninterpretedForm};
 use crate::source::Span;
 use crate::types::{Type, TypedDefinition, TypedExprKind, TypedLeaf, TypedProgram};

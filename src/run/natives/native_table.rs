@@ -2,24 +2,15 @@ use super::arithmetic::Arithmetic;
 use super::comparison::Comparison;
 use super::format_text::FormatText;
 use super::formatting::Formatting;
-use super::native_call::{Native, NativeFunction};
+use super::native::Native;
+use super::native_call::NativeFunction;
+use super::native_refusal::NativeRefusal;
+use super::native_signature::NativeSignature;
 use super::operands::Operands;
 use crate::core::PrimitiveType;
 use crate::types::Type;
 
 pub struct NativeTable;
-
-pub struct NativeSignature {
-    pub parameters: Vec<Type>,
-    pub result: Type,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NativeRefusal {
-    UnknownName,
-    OtherTypes,
-    OtherTemplate,
-}
 
 struct NativeRow {
     name: &'static str,

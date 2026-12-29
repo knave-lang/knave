@@ -1,7 +1,8 @@
 use rustc_hash::FxHashMap;
 
+use super::scope_layout::ScopeLayout;
 use crate::core::BindingId;
-use crate::run::node::Capture;
+use crate::run::capture::Capture;
 use crate::types::TypedBinder;
 
 #[derive(Default)]
@@ -15,11 +16,6 @@ struct FunctionScope {
     slots: FxHashMap<BindingId, usize>,
     captures: Vec<Capture>,
     count: usize,
-}
-
-pub struct ScopeLayout {
-    pub slots: usize,
-    pub captures: Vec<Capture>,
 }
 
 impl Scopes {

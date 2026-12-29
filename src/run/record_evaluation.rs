@@ -1,5 +1,7 @@
-use super::node::{Construction, Node, RecordNode, UpdateOrder};
-use super::node_evaluation::{Evaluated, NodeEvaluation};
+use super::interruption::Evaluated;
+use super::node::{Construction, Node, RecordNode};
+use super::node_evaluation::NodeEvaluation;
+use super::update_order::UpdateOrder;
 use super::value::Value;
 
 pub struct RecordEvaluation<'e, 'r> {

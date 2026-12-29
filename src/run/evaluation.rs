@@ -1,16 +1,22 @@
 use std::rc::Rc;
 
+use super::capture_holding::CaptureHolding;
+use super::closure_node::ClosureNode;
+use super::error_conversion::ErrorConversion;
 use super::frame::Frame;
+use super::function::Function;
+use super::interruption::{Evaluated, Interruption};
+use super::leaf::Leaf;
+use super::matched::Matched;
 use super::node::{
-    Access, Arm, Assignment, Branches, Call, Callee, CaptureHolding, ClosureNode, Control,
-    ErrorConversion, Function, Leaf, NextParameter, Node, Store,
+    Access, Arm, Assignment, Branches, Call, Callee, Control, NextParameter, Node, Store,
 };
-use super::node_evaluation::{Evaluated, Interruption, NodeEvaluation};
+use super::node_evaluation::NodeEvaluation;
 use super::panic::Panic;
-use super::pattern::Matched;
+use super::place::Place;
 use super::program_calls::ProgramCalls;
 use super::record_evaluation::RecordEvaluation;
-use super::value::{CapturedCell, Closure, Place, Value};
+use super::value::{CapturedCell, Closure, Value};
 
 pub struct Evaluation<'m> {
     program: &'m mut dyn ProgramCalls,
@@ -151,7 +157,7 @@ impl<'m, 'r> Evaluation<'m> {
         }))
     }
 
-    fn place(&mut self, node: &'r Node) -> Evaluated<Place> {
+    fn place(&mut self, node: &'r Node) -> Evaluated<Place<Value>> {
         match node {
             Node::Leaf(Leaf::Local(slot)) => Ok(Place::of_cell(self.frame.cell(*slot))),
             Node::Access(Access::Part(owner, part)) => Ok(self.place(owner)?.part(*part)),

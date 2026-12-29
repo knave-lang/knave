@@ -7,8 +7,9 @@ use super::passage::Passage;
 use crate::core::{BindingId, BindingKind, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::ownership::StructUpdateOrder;
-use crate::run::node::{Access, Construction, Node, RecordNode, UpdateOrder};
+use crate::run::node::{Access, Construction, Node, RecordNode};
 use crate::run::problems::UninterpretedForm;
+use crate::run::update_order::UpdateOrder;
 use crate::run::value::Value;
 use crate::source::Span;
 use crate::types::{

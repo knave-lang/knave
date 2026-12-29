@@ -2,8 +2,10 @@ use std::rc::Rc;
 
 use super::links::Links;
 use super::passage::Passage;
+use crate::run::function::Function;
+use crate::run::leaf::Leaf;
 use crate::run::natives::Native;
-use crate::run::node::{Call, Callee, Control, Function, Leaf, Node};
+use crate::run::node::{Call, Callee, Control, Node};
 use crate::run::value::{Closure, Value};
 use crate::source::Span;
 use crate::types::{Type, Unborrowed};

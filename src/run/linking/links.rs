@@ -3,9 +3,12 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::call_sites::CallSites;
-use crate::core::{BindingId, RustTemplate};
+use super::global::Global;
+use super::pending_definition::PendingDefinition;
+use crate::core::BindingId;
 use crate::modules::ModuleSources;
-use crate::run::node::{Function, LinkedProgram};
+use crate::run::function::Function;
+use crate::run::linked_program::LinkedProgram;
 use crate::source::Span;
 use crate::types::{
     DefinitionEntry, DefinitionTable, Destructors, TypedDefinition, TypedExprKind, TypedLeaf,
@@ -20,19 +23,6 @@ pub struct Links<'p> {
     constants: Vec<Option<Function>>,
     pending: Vec<PendingDefinition<'p>>,
     destroyed: Rc<FxHashSet<BindingId>>,
-}
-
-#[derive(Clone)]
-pub enum Global {
-    Function(usize),
-    Constant(usize),
-    Template(Rc<RustTemplate>),
-}
-
-pub struct PendingDefinition<'p> {
-    pub definition: &'p TypedDefinition,
-    pub global: Global,
-    pub sites: CallSites,
 }
 
 impl<'p> Links<'p> {

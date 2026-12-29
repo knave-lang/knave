@@ -1,8 +1,9 @@
 use std::rc::Rc;
 
 use super::call_sites::CallSites;
+use super::global::Global;
 use super::linked_leaf::LinkedLeaf;
-use super::links::{Global, Links};
+use super::links::Links;
 use super::template_linker::TemplateLinker;
 use crate::core::{BindingId, RustTemplate};
 use crate::diagnostic::Diagnostic;

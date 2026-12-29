@@ -1,5 +1,6 @@
 use super::frame::Frame;
-use super::value::{Place, Value};
+use super::matched::Matched;
+use super::value::Value;
 
 pub enum Pattern {
     Wildcard,
@@ -13,11 +14,6 @@ pub enum Pattern {
 pub struct RecordPattern {
     pub variant: usize,
     pub parts: Vec<Pattern>,
-}
-
-pub enum Matched {
-    Held(Value),
-    Placed(Place),
 }
 
 impl Pattern {
@@ -49,36 +45,15 @@ impl RecordPattern {
     }
 }
 
-impl Matched {
-    fn value(&self) -> Value {
-        match self {
-            Self::Held(value) => value.clone(),
-            Self::Placed(place) => place.read(),
-        }
-    }
-
-    fn place(&self) -> Place {
-        match self {
-            Self::Held(_) => unreachable!("a pattern borrows a part of a borrowed value only"),
-            Self::Placed(place) => place.clone(),
-        }
-    }
-
-    fn part(&self, part: usize) -> Self {
-        match self {
-            Self::Held(value) => Self::Held(value.part(part)),
-            Self::Placed(place) => Self::Placed(place.part(part)),
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
 
-    use super::{Matched, Pattern, RecordPattern};
+    use super::{Pattern, RecordPattern};
     use crate::run::frame::Frame;
-    use crate::run::value::{Place, Value};
+    use crate::run::matched::Matched;
+    use crate::run::place::Place;
+    use crate::run::value::Value;
 
     struct PatternFixture;
 

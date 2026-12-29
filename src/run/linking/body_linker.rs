@@ -13,13 +13,15 @@ use super::links::Links;
 use super::passage::Passage;
 use super::pattern_linker::PatternLinker;
 use super::record_linker::RecordLinker;
-use super::scopes::{ScopeLayout, Scopes};
+use super::scope_layout::ScopeLayout;
+use super::scopes::Scopes;
 use crate::diagnostic::Diagnostic;
 use crate::ownership::TailLoop;
-use crate::run::node::{
-    Arm, Branches, Call, Callee, CaptureHolding, ClosureNode, Control, Function, Leaf,
-    NextParameter, Node, Store,
-};
+use crate::run::capture_holding::CaptureHolding;
+use crate::run::closure_node::ClosureNode;
+use crate::run::function::Function;
+use crate::run::leaf::Leaf;
+use crate::run::node::{Arm, Branches, Call, Callee, Control, NextParameter, Node, Store};
 use crate::run::problems::{RunProblems, UninterpretedForm};
 use crate::source::Span;
 use crate::types::{

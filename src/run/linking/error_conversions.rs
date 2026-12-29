@@ -1,4 +1,4 @@
-use crate::run::node::ErrorConversion;
+use crate::run::error_conversion::ErrorConversion;
 use crate::types::{TryErrorConversion, Type, TypedProgram};
 
 pub struct ErrorConversions<'p> {

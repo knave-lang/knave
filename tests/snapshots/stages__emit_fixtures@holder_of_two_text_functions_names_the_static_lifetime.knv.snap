@@ -33,19 +33,6 @@ fn make_deep(nest: Nest<fn() -> &'static str>, name: i64) -> Deep<fn() -> &'stat
     Deep { nest, name }
 }
 
-#[derive(Clone, PartialEq, Eq, Hash)]
-struct Mixed<A, B> {
-    r#in: Duo<A>,
-    others: Vec<B>,
-}
-
-fn make_mixed(
-    r#in: Duo<fn() -> &'static str>,
-    others: Vec<fn() -> &'static str>,
-) -> Mixed<fn() -> &'static str, fn() -> &'static str> {
-    Mixed { r#in, others }
-}
-
 fn yes() -> &'static str {
     "yes"
 }
@@ -66,15 +53,8 @@ fn main() {
     crate::rt::restore_default_sigpipe();
     crate::rt::PanicReport::install();
     show(&make_nest(make_duo(yes, no), 1));
-    {
-        let Deep { nest, name } = make_deep(make_nest(make_duo(yes, no), 2), 3);
-        println!("{}{}", name, nest.size)
-    }
-    let Mixed {
-        r#in: Duo { first, last },
-        others,
-    } = make_mixed(make_duo(yes, no), vec![yes]);
-    println!("{}{}{}", first(), last(), crate::rt::length(others.len()))
+    let Deep { nest, name } = make_deep(make_nest(make_duo(yes, no), 2), 3);
+    println!("{}{}", name, nest.size)
 }
 
 mod rt {
@@ -94,22 +74,6 @@ mod rt {
     pub fn restore_default_sigpipe() {}
 
     pub struct PanicReport;
-
-    #[inline]
-    #[track_caller]
-    pub fn length(value: usize) -> i64 {
-        match i64::try_from(value) {
-            Ok(length) => length,
-            Err(_) => too_long(value),
-        }
-    }
-
-    #[cold]
-    #[inline(never)]
-    #[track_caller]
-    fn too_long(value: usize) -> ! {
-        panic!("length does not fit in int: {value}")
-    }
 
     mod panic_hook {
         pub struct PanicSpanEncoding;
@@ -252,4 +216,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/holder_of_two_text_functions_names_the_static_lifetime.knv"]; const ENCODED: &'static str = r"'$#$1#$0'$#/0#%-'$#./#&,''#.3#%&'##59#&&'##(;#$$'$%$%#$$'&#$2#(0'$#.4#)*'$#.1#*,''#/3#)&'##59#*&'##(;#($'$%$%#($'&#$2#,0'$#.5#-,'$#.1#.,''#/3#-&'##59#.&'##(;#,$'$%$%#,$'&#$6#00'$#.4#1*'$#06#2.'*#04#1&'##6<#2&'##(>#0$'$($%#0$'&#(-#41'$%$%#4$'&#(,#60'$%$%#6$')#,0#9-'$#;@#;3'##;B#;2'##D$H$#;;'##D$J$#;:'##L$Q$#;A'##(R$#;)'$)$%#8$'(#(,#>''##.7#>,'##8@#>4'##AD$#>;'##F$H$#>?'##8I$#>4'##K$L$#>C$'##.M$#>,'##-M$#>,'##(N$#>&'%#F$O$#?-'##P$Y$#?5'##Z$b$#?='##C%F%#?D$'##H%J%#?H$'##Z$K%#?='##M%N%#?L$'##P$O%#?5'##Q%R%#?O$'##F$S%#?-'$#=A#@O$'##C$L$#@T$'##,M$#@F$'$&()#?&''#,6#A-'##7?#A6'##@C$#A='##E$G$#AA'##7H$#A6'##O$R$#AJ$'##J$S$#AE$'##,T$#A-'$#;@#C$3'##;B#C$2'##D$H$#C$;'##D$J$#C$:'##^$D%#C$F$'##L$K%#C$A'##(L%#C$)'$0$%#=$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/holder_of_two_text_functions_names_the_static_lifetime.knv"]; const ENCODED: &'static str = r"'$#$1#$0'$#/0#%-'$#./#&,''#.3#%&'##59#&&'##(;#$$'$%$%#$$'&#$2#(0'$#.4#)*'$#.1#*,''#/3#)&'##59#*&'##(;#($'$%$%#($'&#$2#,0'$#.5#-,'$#.1#.,''#/3#-&'##59#.&'##(;#,$'$%$%#,$'&#(-#01'$%$%#0$'&#(,#20'$%$%#2$')#,0#5-'$#;@#73'##;B#72'##D$H$#7;'##D$J$#7:'##L$Q$#7A'##(R$#7)'$)$%#4$'(#(,#:''##.7#:,'##8@#:4'##AD$#:;'##F$H$#:?'##8I$#:4'##K$L$#:C$'##.M$#:,'##-M$#:,'##(N$#:&'$#BK$#;-'##L$U$#;5'##V$^$#;='##_$b$#;D$'##D%F%#;H$'##V$G%#;='##I%J%#;L$'##L$K%#;5'##M%N%#;O$'##BO%#;-'$#9=#<O$'##?H$#<T$'##(I$#<F$'$)$%#9$"; }

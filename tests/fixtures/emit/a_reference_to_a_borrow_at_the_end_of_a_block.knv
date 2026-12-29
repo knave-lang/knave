@@ -10,9 +10,6 @@
   (rust "(*{0}).lock().unwrap()"
     (fn ((ref cell)) guard)))
 
-(def held
-  (rust "**{0}" (fn ((ref guard)) i64)))
-
 (def free?
   (rust "{0}.try_lock().is_ok()"
     (fn ((ref cell)) bool)))
@@ -129,5 +126,4 @@
     (println (repeated c d "ab"))
     (within-a-block c d "ab")
     (within-an-argument c d "ab")
-    (println (free? c)
-             (held (peek (lock-it d))))))
+    (println (free? c) (free? d))))

@@ -36,6 +36,14 @@
                             :held (->held :id 6 :size (len "ab")))))))
   (println (:id held)))
 
+(defn field-of-a-borrow-beside-a-changed-value ()
+  (local own (str "Zoe"))
+  (local held
+    (ref (:held (ref (->tag :name (as-str own)
+                            :held (->held :id 7 :size (len "ab")))))))
+  (set! own (str "Bo"))
+  (println (:id held) own))
+
 (defn field-copied-out-of-a-call ()
   (local id
     (same-id (ref (:id (same (ref (->held :id 4 :size (len "ab"))))))))
@@ -55,5 +63,6 @@
   (field-of-a-borrow-given-by-a-block)
   (field-beside-a-borrow)
   (field-of-a-borrow-beside-a-borrow)
+  (field-of-a-borrow-beside-a-changed-value)
   (field-copied-out-of-a-call)
   (field-copied-in-a-block))

@@ -3,20 +3,34 @@ use super::macro_arguments::MacroArguments;
 use super::template::ParsedTemplate;
 use super::template_expression::TemplateExpression;
 
-pub struct LeftTemporaries;
+pub struct LeftTemporaries {
+    computed_arguments: Vec<usize>,
+}
 
 impl LeftTemporaries {
-    pub fn may_follow(template: &ParsedTemplate) -> bool {
-        !(template.operation().expression()).is_ok_and(Self::passes_each_value_on)
+    pub fn beside_places() -> Self {
+        Self::beside_computed(Vec::new())
     }
 
-    fn passes_each_value_on(expression: &TemplateExpression) -> bool {
-        matches!(expression, TemplateExpression::Path(_))
-            || Self::is_a_place(expression)
-            || (Self::taken_by_value(expression))
-                .is_some_and(|taken| taken.into_iter().all(Self::passes_each_value_on))
+    pub fn beside_computed(computed_arguments: Vec<usize>) -> Self {
+        Self { computed_arguments }
+    }
+
+    pub fn may_follow(&self, template: &ParsedTemplate) -> bool {
+        !(template.operation().expression())
+            .is_ok_and(|expression| self.passes_each_value_on(expression))
+    }
+
+    fn passes_each_value_on(&self, expression: &TemplateExpression) -> bool {
+        matches!(
+            expression,
+            TemplateExpression::Path(_) | TemplateExpression::Placeholder(_)
+        ) || self.is_a_place(expression)
+            || (Self::taken_by_value(expression)).is_some_and(|taken| {
+                (taken.into_iter()).all(|value| self.passes_each_value_on(value))
+            })
             || (Self::read_as_places(expression))
-                .is_some_and(|read| read.into_iter().all(Self::is_a_place))
+                .is_some_and(|read| read.into_iter().all(|value| self.is_a_place(value)))
     }
 
     fn taken_by_value<'e, 't>(
@@ -57,16 +71,19 @@ impl LeftTemporaries {
         }
     }
 
-    fn is_a_place(expression: &TemplateExpression) -> bool {
+    fn is_a_place(&self, expression: &TemplateExpression) -> bool {
         match expression {
-            TemplateExpression::Placeholder(_) | TemplateExpression::Literal(_) => true,
+            TemplateExpression::Placeholder(argument) => {
+                !self.computed_arguments.contains(argument)
+            }
+            TemplateExpression::Literal(_) => true,
             TemplateExpression::Group(value)
             | TemplateExpression::Field(value)
             | TemplateExpression::Unary(UnaryOperator::Dereference, value) => {
-                Self::is_a_place(value)
+                self.is_a_place(value)
             }
             TemplateExpression::Index(value, index) => {
-                Self::is_a_place(value) && Self::is_a_place(index)
+                self.is_a_place(value) && self.is_a_place(index)
             }
             _ => false,
         }
@@ -82,7 +99,15 @@ mod tests {
 
     impl TextFixture {
         fn may_leave_a_temporary(text: &str) -> bool {
-            LeftTemporaries::may_follow(&ParsedTemplate::parse(text).expect("a valid template"))
+            Self::may_be_left(text, &LeftTemporaries::beside_places())
+        }
+
+        fn may_leave_a_computed_argument(text: &str) -> bool {
+            Self::may_be_left(text, &LeftTemporaries::beside_computed(vec![0]))
+        }
+
+        fn may_be_left(text: &str, left: &LeftTemporaries) -> bool {
+            left.may_follow(&ParsedTemplate::parse(text).expect("a valid template"))
         }
     }
 
@@ -170,6 +195,46 @@ mod tests {
             "@map-update",
         ] {
             assert!(TextFixture::may_leave_a_temporary(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_text_that_uses_a_computed_argument_as_a_place_leaves_it() {
+        for text in [
+            "{0}.as_str()",
+            "{&0}.as_str()",
+            "({0}).as_str()",
+            "{0}.name",
+            "{0}[0]",
+            "{1}[{0}]",
+            "&{0}",
+            "&mut {0}",
+            "*{0}",
+            "{0} == {1}",
+            "println!(\"{{}}\", {0})",
+            "f({0}.as_str())",
+            "f(&{0})",
+            "{{ {0} }}",
+            "{0}?",
+        ] {
+            assert!(TextFixture::may_leave_a_computed_argument(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_text_that_passes_a_computed_argument_on_leaves_none() {
+        for text in [
+            "{0}",
+            "({0})",
+            "f({0})",
+            "f(g({0}), {1}.as_str())",
+            "({0}, 1)",
+            "{0} + 1",
+            "-{0} as f64",
+            "{1}.len()",
+            "&{1}",
+        ] {
+            assert!(!TextFixture::may_leave_a_computed_argument(text), "{text}");
         }
     }
 }

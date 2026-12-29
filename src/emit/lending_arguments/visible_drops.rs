@@ -1,23 +1,22 @@
 use super::plain_values::PlainValues;
 use super::taken_arguments::TakenArguments;
-use crate::core::LeftTemporaries;
+use super::text_temporaries::TextTemporaries;
 use crate::types::{
-    Borrow, ClauseChoice, PassedCall, Type, TypedControl, TypedExpr, TypedExprKind, TypedProgram,
-    TypedStructExpr,
+    Borrow, PassedCall, Type, TypedControl, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
 };
 
 pub(super) struct VisibleDrops<'p> {
-    program: &'p TypedProgram,
     plain: PlainValues<'p>,
     taken: TakenArguments<'p>,
+    texts: TextTemporaries<'p>,
 }
 
 impl<'p> VisibleDrops<'p> {
     pub(super) fn new(program: &'p TypedProgram) -> Self {
         Self {
-            program,
             plain: PlainValues::new(program),
             taken: TakenArguments::new(program),
+            texts: TextTemporaries::new(program),
         }
     }
 
@@ -40,14 +39,14 @@ impl<'p> VisibleDrops<'p> {
 
     fn start_in_a_call(&self, call: PassedCall) -> bool {
         self.is_visible_temporary(call.callee)
-            || self.may_start_in_the_text_of(call.callee)
+            || self.texts.may_follow(call.callee)
             || (0..call.arguments.len()).any(|position| self.start_at(call, position))
     }
 
     fn start_in_a_form(&self, value: &TypedExpr) -> bool {
         match &value.kind {
             TypedExprKind::Leaf(_) => {
-                !matches!(value.ty, Type::Function(..)) && self.may_start_in_the_text_of(value)
+                !matches!(value.ty, Type::Function(..)) && self.texts.may_follow(value)
             }
             TypedExprKind::Control(TypedControl::Match(matched)) => {
                 self.is_visible_temporary(&matched.value)
@@ -58,14 +57,6 @@ impl<'p> VisibleDrops<'p> {
             }
             _ => false,
         }
-    }
-
-    fn may_start_in_the_text_of(&self, template: &TypedExpr) -> bool {
-        ClauseChoice::new(self.program).read_selected_template(
-            template,
-            false,
-            LeftTemporaries::may_follow,
-        )
     }
 
     fn start_at(&self, call: PassedCall, position: usize) -> bool {

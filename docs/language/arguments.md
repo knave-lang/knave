@@ -52,11 +52,12 @@ A method call starts that borrow after its arguments, so `(grow! c (size c))` st
 
 A temporary that those arguments lend gets its own `let` in the block.
 
-A `match`, which keeps temporaries until the statement ends, binds the arguments in three cases:
+A `match`, which keeps temporaries until the statement ends, binds the arguments in four cases:
 
 - The method's result may borrow from a computed argument.
 - A computed argument is an iterator or a function.
 - An argument holds, at any depth, a value with a destructor, one of a Rust type whose drop is unknown, or a template that uses a value it computes as a place, as in `make({0}).id`: `(weigh! c (id-of (ref (make "a"))) (size c))` emits `match (id_of(&make("a")), Shaped::size(&c)) { .. }`.
+- An argument whose value may borrow holds a template that uses a computed argument it takes by value as a place, as in `{0}.as_str()`: `(show! c (text-of (name)) (len c))` emits `match (name().as_str(), crate::rt::length(c.len())) { .. }`.
 
 That `match` gives a value around a function its parameter's type with `std::convert::identity`.
 

@@ -1,31 +1,47 @@
+mod borrowing_types;
 mod plain_values;
 mod taken_arguments;
+mod text_temporaries;
 mod visible_drops;
 
+use borrowing_types::BorrowingTypes;
+use text_temporaries::TextTemporaries;
 use visible_drops::VisibleDrops;
 
 use super::given_function::GivenFunction;
-use crate::types::{OpaqueTypes, PassedCall, Type, TypedExprKind, TypedProgram};
+use crate::types::{PassedCall, Type, TypedExprKind, TypedProgram};
 
 pub(super) struct LendingArguments<'a> {
     program: &'a TypedProgram,
     call: PassedCall<'a>,
+    borrowing: BorrowingTypes<'a>,
 }
 
 impl<'a> LendingArguments<'a> {
     pub(super) fn new(program: &'a TypedProgram, call: PassedCall<'a>) -> Self {
-        Self { program, call }
+        Self {
+            program,
+            call,
+            borrowing: BorrowingTypes::new(program),
+        }
     }
 
     pub(super) fn need_a_match(&self, conflicting: &[usize], movable: &[usize]) -> bool {
-        self.any(conflicting, |ty| self.hides_its_borrow(ty))
-            || self.result_may_lend() && self.any(movable, |ty| self.may_lend(ty))
+        self.any(conflicting, |ty| self.borrowing.hide_a_borrow_in(ty))
+            || self.result_may_lend() && self.any(movable, |ty| self.borrowing.may_include(ty))
             || self.any_holds_a_visible_drop(movable)
+            || self.any_borrows_from_its_own_text(movable)
     }
 
     fn any_holds_a_visible_drop(&self, positions: &[usize]) -> bool {
         let drops = VisibleDrops::new(self.program);
         (positions.iter()).any(|position| drops.occur_in_argument(self.call, *position))
+    }
+
+    fn any_borrows_from_its_own_text(&self, positions: &[usize]) -> bool {
+        let texts = TextTemporaries::new(self.program);
+        (positions.iter())
+            .any(|position| texts.may_be_borrowed_by(&self.call.arguments[*position].value))
     }
 
     fn any(&self, positions: &[usize], holds: impl Fn(&Type) -> bool) -> bool {
@@ -44,15 +60,7 @@ impl<'a> LendingArguments<'a> {
     }
 
     fn result_may_lend(&self) -> bool {
-        (self.call.callee.ty.parts().last()).is_some_and(|result| self.may_lend(result))
-    }
-
-    fn may_lend(&self, ty: &Type) -> bool {
-        self.program.type_holds_borrow(ty) || self.hides_its_borrow(ty)
-    }
-
-    fn hides_its_borrow(&self, ty: &Type) -> bool {
-        let rust_types = self.program.declarations.types().rust_types();
-        matches!(ty, Type::Function(..)) || OpaqueTypes::new(rust_types).occur_in(ty)
+        (self.call.callee.ty.parts().last())
+            .is_some_and(|result| self.borrowing.may_include(result))
     }
 }

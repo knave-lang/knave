@@ -4,11 +4,13 @@ use super::ExpansionSession;
 use crate::core::{ModuleId, ModulePath};
 use crate::diagnostic::Diagnostics;
 use crate::expand::budget_arena::BudgetId;
+use crate::expand::documented_terms::DocumentedTerms;
 use crate::expand::evaluated_forms::EvaluatedForms;
 use crate::expand::form_records::FormRecords;
 use crate::expand::reach_record::ReachRecord;
 use crate::expand::recorded_inputs::{BoundName, LoadedModule, RecordedInputs};
 use crate::expand::set_aside_forms::SetAsideForms;
+use crate::expand::written_notes::{WrittenNote, WrittenNotes};
 use crate::expand::{DefinitionReach, Expander, Program, ReachNode};
 use crate::reader::Reader;
 use crate::source::{SourceId, Span};
@@ -41,6 +43,7 @@ impl<'s> EvaluationSession<'s> {
         let entry = expander.load_source_module(module.path, module.sources);
         let module_errors = expander.take_diagnostics();
         let evaluation = expander.form_budgets.open();
+        expander.form_budgets.spend_from(evaluation);
         (expander.records.reach).switch(evaluation, &mut expander.tables.table);
         Self {
             session: ExpansionSession { expander, entry },
@@ -55,6 +58,7 @@ impl<'s> EvaluationSession<'s> {
     }
 
     pub fn finish(mut self) -> (Result<Program, Diagnostics>, EvaluationSurvey) {
+        self.use_documented_terms();
         let records = std::mem::take(&mut self.session.expander.records);
         let survey = EvaluationSurvey {
             forms: self.forms,
@@ -70,6 +74,28 @@ impl<'s> EvaluationSession<'s> {
         (program, survey)
     }
 
+    fn use_documented_terms(&mut self) {
+        let expander = &mut self.session.expander;
+        let written = expander.records.notes.take();
+        if written.is_empty() {
+            return;
+        }
+        let Some(notes) = expander.docstring_notes() else {
+            return;
+        };
+        for WrittenNote { writer, key, note } in written {
+            if !notes.keys().contains(&&key) {
+                continue;
+            }
+            if let Some(documented) = expander.noted_term(notes.noted_term(), note) {
+                expander.spending(writer, |expander| {
+                    DocumentedTerms::NAMESPACES
+                        .map(|namespace| expander.namespace_binding(&documented.term, namespace))
+                });
+            }
+        }
+    }
+
     fn modules(expander: &Expander<'_>) -> FxHashMap<SourceId, ModuleId> {
         let expanded = expander.tables.expanded.values();
         expanded.map(|module| (module.source, module.id)).collect()
@@ -81,6 +107,7 @@ impl<'s> EvaluationSession<'s> {
             inputs: RecordedInputs::new(forms.to_vec()),
             reach: ReachRecord::watching(module.sources),
             set_aside: SetAsideForms::new(module.set_aside),
+            notes: WrittenNotes::keeping(),
         }
     }
 

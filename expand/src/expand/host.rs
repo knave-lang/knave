@@ -168,6 +168,8 @@ impl ModuleNotes for Expander<'_> {
         let module = self
             .current_module
             .expect("macro code runs while a module expands");
+        let writer = self.form_budgets.spending();
+        self.records.notes.add(writer, key, &note);
         self.tables.module_notes.add(module, key, note)
     }
 
@@ -341,11 +343,8 @@ impl Expander<'_> {
         term: &Symbol,
         namespace: Namespace,
     ) -> Option<BindingId> {
-        match self
-            .tables
-            .table
-            .resolve_use(term, namespace, Phase::Runtime)
-        {
+        let table = &self.tables.table;
+        match table.resolve_use(term, namespace, Phase::Runtime) {
             Resolution::Bound(binding) => Some(binding),
             _ => None,
         }

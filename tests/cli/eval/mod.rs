@@ -5,6 +5,7 @@ mod evaluation;
 mod failed_names;
 mod json_outcomes;
 mod json_values;
+mod naming_forms;
 mod outcomes;
 mod project;
 mod set_aside;

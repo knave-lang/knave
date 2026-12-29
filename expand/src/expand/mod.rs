@@ -135,6 +135,7 @@ mod type_note;
 mod type_parameter_problems;
 mod type_parameters;
 mod type_placeholder_problems;
+mod written_notes;
 
 use std::rc::Rc;
 

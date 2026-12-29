@@ -15,7 +15,7 @@ pub(super) struct DocumentedTerms<'t> {
 }
 
 impl<'t> DocumentedTerms<'t> {
-    const TERM_NAMESPACES: [Namespace; 2] = [Namespace::Value, Namespace::Type];
+    pub(super) const NAMESPACES: [Namespace; 2] = [Namespace::Value, Namespace::Type];
 
     pub(super) fn new(
         bindings: Bindings<'t>,
@@ -49,7 +49,7 @@ impl<'t> DocumentedTerms<'t> {
     }
 
     fn defines(&self, term: &Symbol) -> bool {
-        Self::TERM_NAMESPACES
+        Self::NAMESPACES
             .into_iter()
             .filter_map(|namespace| self.bindings.resolve(term, namespace))
             .any(|binding| self.is_own(binding))
@@ -60,7 +60,7 @@ impl<'t> DocumentedTerms<'t> {
             return None;
         }
         let is_own = |_: &str, binding| self.is_own(binding);
-        let closest_in_each_namespace = Self::TERM_NAMESPACES
+        let closest_in_each_namespace = Self::NAMESPACES
             .into_iter()
             .filter_map(|namespace| self.bindings.closest_visible(term, namespace, is_own));
         SimilarName::closest_accepted(term.name(), closest_in_each_namespace, |_| true)
@@ -68,7 +68,7 @@ impl<'t> DocumentedTerms<'t> {
     }
 
     fn resolves(&self, term: &Symbol) -> bool {
-        Self::TERM_NAMESPACES
+        Self::NAMESPACES
             .into_iter()
             .any(|namespace| self.bindings.resolve(term, namespace).is_some())
     }

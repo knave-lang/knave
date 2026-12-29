@@ -194,6 +194,7 @@ mod written_callee;
 mod written_closures;
 mod written_generics;
 mod written_type_call;
+mod written_types;
 
 pub use runtime::RuntimeModule;
 pub use rust_prelude_methods::RustPreludeMethods;

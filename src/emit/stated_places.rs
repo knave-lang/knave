@@ -7,6 +7,7 @@ use super::function_types::FunctionTypes;
 use super::function_values::FunctionValues;
 use super::generic_callees::GenericCallees;
 use super::place::Place;
+use super::written_types::WrittenTypes;
 use crate::core::{BindingId, FieldLabel};
 use crate::source::Span;
 use crate::types::{
@@ -18,6 +19,7 @@ pub(super) struct StatedPlaces<'a> {
     callees: &'a GenericCallees<'a>,
     declared: DeclaredPlaces<'a>,
     function_types: FunctionTypes,
+    loop_parameters: Vec<Place>,
     spans: FxHashMap<Span, FunctionTypes>,
 }
 
@@ -30,6 +32,7 @@ impl<'a> StatedPlaces<'a> {
             callees,
             declared: DeclaredPlaces::new(callees),
             function_types: FunctionTypes::Inferred,
+            loop_parameters: Vec::new(),
             spans: FxHashMap::default(),
         };
         search.definition(value);
@@ -43,15 +46,19 @@ impl<'a> StatedPlaces<'a> {
             self.function_types = FunctionTypes::Spelled;
         }
         match &value.kind {
-            TypedExprKind::Fn(lambda) if Self::returns_a_function(value) => {
-                self.lambda(lambda, Place::Opaque);
+            TypedExprKind::Fn(lambda) => {
+                let parameters = self.written().of_declared_parameters(lambda);
+                self.lambda(lambda, parameters, Self::result_of(value));
             }
             _ => self.expr(value, Place::Stated),
         }
     }
 
-    fn returns_a_function(function: &TypedExpr) -> bool {
-        matches!(&function.ty, Type::Function(_, _, result) if result.holds_function())
+    fn result_of(function: &TypedExpr) -> Place {
+        match &function.ty {
+            Type::Function(_, _, result) if result.holds_function() => Place::Opaque,
+            _ => Place::Stated,
+        }
     }
 
     fn expr(&mut self, expr: &TypedExpr, place: Place) {
@@ -60,7 +67,10 @@ impl<'a> StatedPlaces<'a> {
                 self.function(*function, expr, place)
             }
             TypedExprKind::Leaf(_) => {}
-            TypedExprKind::Fn(lambda) => self.lambda(lambda, place),
+            TypedExprKind::Fn(lambda) => {
+                let parameters = self.written().of_closure_parameters(lambda);
+                self.lambda(lambda, parameters, place);
+            }
             TypedExprKind::Control(control) => self.control(control, place),
             TypedExprKind::Struct(structure) => self.structure(structure),
             _ => self.parts(expr, place),
@@ -77,11 +87,16 @@ impl<'a> StatedPlaces<'a> {
                 let place = self.behind_a_borrow(value, place);
                 self.expr(value, place);
             }
-            TypedExprKind::Recur(arguments) => {
-                (arguments.iter()).for_each(|argument| self.argument(argument, Place::Stated))
-            }
+            TypedExprKind::Recur(arguments) => self.next_round(arguments),
             _ if let Some(call) = PassedCall::of(expr) => self.call(expr, &call, place),
             _ => self.open(expr.children()),
+        }
+    }
+
+    fn next_round(&mut self, arguments: &[TypedArgument]) {
+        let places = self.loop_parameters.clone();
+        for (argument, place) in arguments.iter().zip(places) {
+            self.argument(argument, place);
         }
     }
 
@@ -106,9 +121,11 @@ impl<'a> StatedPlaces<'a> {
         }
     }
 
-    fn lambda(&mut self, lambda: &TypedLambda, place: Place) {
-        self.declared.declare_parameters(lambda);
-        self.block(&lambda.body, place);
+    fn lambda(&mut self, lambda: &TypedLambda, parameters: Vec<Place>, result: Place) {
+        self.declared.declare_parameters(lambda, &parameters);
+        let outer = std::mem::replace(&mut self.loop_parameters, parameters);
+        self.block(&lambda.body, result);
+        self.loop_parameters = outer;
     }
 
     fn behind_a_borrow(&self, value: &TypedExpr, place: Place) -> Place {
@@ -117,11 +134,14 @@ impl<'a> StatedPlaces<'a> {
     }
 
     fn call(&mut self, expr: &TypedExpr, call: &PassedCall, place: Place) {
-        let result = match &call.callee.kind {
-            TypedExprKind::Leaf(_) => place,
-            _ => Place::Open,
-        };
-        self.expr(call.callee, result);
+        match &call.callee.kind {
+            TypedExprKind::Leaf(_) => self.expr(call.callee, place),
+            TypedExprKind::Fn(closure) => {
+                let parameters = self.written().of_called_literal(call.callee, closure);
+                self.lambda(closure, parameters, Place::Open);
+            }
+            _ => self.expr(call.callee, Place::Open),
+        }
         let is_assignment = matches!(expr.kind, TypedExprKind::Assign(_));
         for (position, argument) in call.arguments.iter().enumerate() {
             let place = if is_assignment && position == 1 {
@@ -190,6 +210,10 @@ impl<'a> StatedPlaces<'a> {
         self.function_types = outer;
     }
 
+    fn written(&self) -> WrittenTypes<'a> {
+        WrittenTypes::new(self.callees.program())
+    }
+
     fn closure_reach(&self) -> ClosureReach<'a> {
         ClosureReach::new(self.callees.plan())
     }
@@ -215,5 +239,92 @@ impl<'a> StatedPlaces<'a> {
         for (value, declared) in values.iter().zip(declared.types()) {
             self.expr(value, Place::of_declared(declared));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::StatedPlaces;
+    use crate::emit::generic_callees::GenericCallees;
+    use crate::emit::test_program::TestProgram;
+
+    struct PlacesFixture {
+        program: TestProgram,
+    }
+
+    impl PlacesFixture {
+        const SOURCE: &str = "
+            (type port (where ((a number)) (fn () a)))
+            (defn port () 80)
+            (deftrait shape (area (fn ((ref self)) float)))
+            (defn change-beside-a-text ()
+              (local held (fn () (fn ((s (ref string)) (x float)) (set! x (port)) (println x))))
+              held)
+            (defn change-beside-a-boxed-trait ()
+              (local held (fn () (fn ((s (ref (box shape))) (x float)) (set! x (port)) (println x))))
+              held)
+            (defn function-beside-a-text ()
+              (local held (fn () (fn ((s (ref string)) (show (fn (float) unit))) (show (port)))))
+              held)
+            (defn function-beside-a-boxed-trait ()
+              (local held (fn () (fn ((s (ref (box shape))) (show (fn (float) unit))) (show (port)))))
+              held)
+            (defn round-beside-a-text ()
+              (local held (fn () (fn ((s (ref string)) (x float)) (if (> x 1.0) x (recur s (port))))))
+              held)
+            (defn round-beside-a-boxed-trait ()
+              (local held (fn () (fn ((s (ref (box shape))) (x float)) (if (> x 1.0) x (recur s (port))))))
+              held)
+            (defn call-in-place ()
+              (local held (fn (b) ((fn ((s (ref (box shape))) (x float)) (println x)) (ref (the (box shape) b)) (port))))
+              held)
+            (defn call-in-place-with-a-try ()
+              (local held
+                (fn (b)
+                  ((fn ((s (ref (box shape))) (x float)) (println (try (some x))) (some x))
+                    (ref (the (box shape) b))
+                    (port))))
+              held)
+            (defn main () (println (the u8 (port))))";
+
+        fn new() -> Self {
+            Self {
+                program: TestProgram::new(Self::SOURCE),
+            }
+        }
+
+        fn writes_an_argument(&self, function: &str) -> bool {
+            let plan = self.program.plan();
+            let callees = GenericCallees::new(self.program.program(), &plan);
+            let closure = self.program.last_let_value(function);
+            !StatedPlaces::written_in(&callees, closure).is_empty()
+        }
+
+        fn assert_only_a_boxed_trait_leaves_types_out(&self, place: &str) {
+            assert!(!self.writes_an_argument(&format!("{place}-beside-a-text")));
+            assert!(self.writes_an_argument(&format!("{place}-beside-a-boxed-trait")));
+        }
+    }
+
+    #[test]
+    fn an_untyped_parameter_states_no_type_for_a_value_that_it_stores() {
+        PlacesFixture::new().assert_only_a_boxed_trait_leaves_types_out("change");
+    }
+
+    #[test]
+    fn an_untyped_function_parameter_states_no_type_for_its_argument() {
+        PlacesFixture::new().assert_only_a_boxed_trait_leaves_types_out("function");
+    }
+
+    #[test]
+    fn an_untyped_parameter_states_no_type_for_its_next_value() {
+        PlacesFixture::new().assert_only_a_boxed_trait_leaves_types_out("round");
+    }
+
+    #[test]
+    fn a_closure_called_in_place_states_its_types_unless_it_holds_a_try() {
+        let fixture = PlacesFixture::new();
+        assert!(!fixture.writes_an_argument("call-in-place"));
+        assert!(fixture.writes_an_argument("call-in-place-with-a-try"));
     }
 }

@@ -189,7 +189,11 @@ impl<'p> ResultTies<'p> {
         let elided = ResultRegions::of(self.regions(), lambda).elided_references();
         let (content, lent): (Vec<usize>, Vec<usize>) = (lent.into_iter())
             .partition(|position| elided.contains_key(&lambda.params[*position].binding));
-        TemplateTies::new(&lent, &[]) | Self::content_ties(lambda, content)
+        let ties = TemplateTies::new(&lent, &[]);
+        if content.is_empty() {
+            return ties;
+        }
+        ties | Self::content_ties(lambda, content)
     }
 
     fn content_ties(lambda: &TypedLambda, content: Vec<usize>) -> TemplateTies {

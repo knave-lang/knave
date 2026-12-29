@@ -20,7 +20,7 @@ use super::view_passing::ViewPassing;
 use crate::core::{BindingId, ReferenceKind};
 use crate::types::{
     Borrow, CopyRules, ExtraLayers, Lifetime, Type, TypedArgument, TypedControl, TypedDefinition,
-    TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    TypedExpr, TypedExprKind, TypedLeaf, TypedMatch, TypedProgram,
 };
 
 pub struct ModeRewrite<'a> {
@@ -185,7 +185,9 @@ impl<'a> ModeRewrite<'a> {
     fn expr(&mut self, expr: &mut TypedExpr, current: Option<&[Type]>) {
         self.rewrite_local(expr);
         self.rewrite_params(expr);
-        self.prepare_match(expr);
+        if let TypedExprKind::Control(TypedControl::Match(matched)) = &mut expr.kind {
+            self.prepare_match(matched);
+        }
         let child_current = match expr.kind {
             TypedExprKind::Fn(_) => None,
             _ => current,
@@ -204,10 +206,7 @@ impl<'a> ModeRewrite<'a> {
         }
     }
 
-    fn prepare_match(&mut self, expr: &mut TypedExpr) {
-        let TypedExprKind::Control(TypedControl::Match(matched)) = &mut expr.kind else {
-            return;
-        };
+    fn prepare_match(&mut self, matched: &mut TypedMatch) {
         self.prepare_ends(&mut matched.value);
         let original = matched.value.ty.clone();
         self.rewrite_local(&mut matched.value);
@@ -229,8 +228,10 @@ impl<'a> ModeRewrite<'a> {
     }
 
     fn prepare_ends(&mut self, value: &mut TypedExpr) {
-        self.prepare_match(value);
         if let TypedExprKind::Control(control) = &mut value.kind {
+            if let TypedControl::Match(matched) = control {
+                self.prepare_match(matched);
+            }
             (control.tails_mut().into_iter()).for_each(|tail| self.prepare_ends(tail));
         }
     }
@@ -243,7 +244,7 @@ impl<'a> ModeRewrite<'a> {
         )
     }
 
-    fn wrap_copy_binders(&mut self, matched: &mut crate::types::TypedMatch) -> CopiedBinders {
+    fn wrap_copy_binders(&mut self, matched: &mut TypedMatch) -> CopiedBinders {
         let mut copies = CopiedBinders::default();
         for arm in &mut matched.arms {
             for binder in arm.pattern.binders_mut() {

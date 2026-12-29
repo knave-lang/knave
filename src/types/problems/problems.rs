@@ -538,14 +538,6 @@ impl TypeProblems {
         .with_help("remove this requirement: Rust rejects a trait that is its own supertrait")
     }
 
-    pub fn out_of_range(literal: &str, type_name: &str, span: Span) -> Diagnostic {
-        Diagnostic::error(
-            DiagnosticCode::LITERAL_OUT_OF_RANGE,
-            format!("the literal `{literal}` does not fit in `{type_name}`"),
-            Label::new(span, format!("out of range for `{type_name}`")),
-        )
-    }
-
     pub fn literal_of_any_type(literal: &str, parameter: &str, span: Span) -> Diagnostic {
         Diagnostic::error(
             DiagnosticCode::LITERAL_TYPE_PARAMETER,

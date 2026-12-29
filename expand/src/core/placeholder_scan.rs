@@ -23,7 +23,6 @@ impl<'t> PlaceholderScan<'t> {
     const GENERIC_OPENER: char = '<';
     const GENERIC_CLOSER: char = '>';
     const RESULT_ARROW_START: Lexeme<'static> = Lexeme::Symbol('-');
-    const ARM_END: char = ',';
     const RAW_NAME_MARK: Lexeme<'static> = Lexeme::Symbol('#');
     const BLOCK_CLOSER: char = '}';
     const EXPRESSION_ENDS: &'static str = ",;";
@@ -145,17 +144,15 @@ impl<'t> PlaceholderScan<'t> {
         } else if BracketPairs::is_closer(symbol) {
             self.close(symbol, start);
         } else if Self::EXPRESSION_ENDS.contains(symbol) && !self.closure_parameters {
-            self.end_expression(symbol, start);
+            self.end_expression(start);
         } else if self.trail.ends_an_arm_arrow(Lexeme::Symbol(symbol)) {
             self.regions.arm().start_value();
         }
     }
 
-    fn end_expression(&mut self, symbol: char, end: TemplatePoint) {
+    fn end_expression(&mut self, end: TemplatePoint) {
         self.end_closure_expressions(end);
-        if symbol == Self::ARM_END {
-            self.regions.arm().start_pattern();
-        }
+        self.regions.arm().start_pattern();
     }
 
     fn open_generics(&mut self) {

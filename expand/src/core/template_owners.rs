@@ -504,6 +504,9 @@ mod tests {
             "7 => {{ a }}? | {0}, _ if false",
             "7 => a | if b {{ {0} }} else {{ c }}, _ if false",
             "7 if a | b | {0}",
+            "0 | 1 if a => {0}, _ if false",
+            "7 => Row {{ a }} | b | if {0} {{ 1 }} else {{ 2 }}, _ if false",
+            "7 => {{ a }}.b | if {0} {{ 1 }} else {{ 2 }}, _ if false",
         ] {
             assert_eq!(
                 OwnersFixture::with_owner(&format!(
@@ -527,11 +530,29 @@ mod tests {
     }
 
     #[test]
-    fn a_macro_without_a_pattern_has_no_guard() {
-        assert_eq!(
-            OwnersFixture::with_owner("loop {{ call!(n, 0 | 1, if {0} {{ 1 }} else {{ 2 }}) }}"),
-            "loop {{ let owner; call!(n, 0 | 1, if {0} {{ 1 }} else {{ 2 }}) }}"
-        );
+    fn a_comparison_in_a_guard_does_not_end_the_guard() {
+        for operator in ["==", ">", ">="] {
+            assert_eq!(
+                OwnersFixture::with_owner(&format!(
+                    "loop {{{{ matches!(n, 0 | 1 if a {operator} {{0}}) }}}}"
+                )),
+                format!("loop {{{{ let mut owner; matches!(n, 0 | 1 if a {operator} {{0}}) }}}}")
+            );
+        }
+    }
+
+    #[test]
+    fn values_outside_a_pattern_macro_have_no_guard() {
+        for opening in ["call!", "matches ="] {
+            assert_eq!(
+                OwnersFixture::with_owner(&format!(
+                    "loop {{{{ {opening} (n, a | if {{0}} {{{{ 1 }}}} else {{{{ 2 }}}}); }}}}"
+                )),
+                format!(
+                    "loop {{{{ let owner; {opening} (n, a | if {{0}} {{{{ 1 }}}} else {{{{ 2 }}}}); }}}}"
+                )
+            );
+        }
     }
 
     #[test]

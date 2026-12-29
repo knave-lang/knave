@@ -1,12 +1,12 @@
 use crate::diagnostic::{Diagnostic, DiagnosticCode, Label};
 use crate::source::Span;
 
-pub(in crate::types) struct UnsizedArgumentProblems<'a> {
-    holder: &'a str,
+pub(in crate::types) struct UnsizedArgumentProblems {
+    holder: String,
 }
 
-impl<'a> UnsizedArgumentProblems<'a> {
-    pub(in crate::types) fn new(holder: &'a str) -> Self {
+impl UnsizedArgumentProblems {
+    pub(in crate::types) fn new(holder: String) -> Self {
         Self { holder }
     }
 

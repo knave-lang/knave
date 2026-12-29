@@ -6,7 +6,7 @@ use crate::types::function_uses::UseKind;
 pub struct MovingOwner {
     pub parameter: Rc<str>,
     pub function: Rc<str>,
-    pub moving_struct: Rc<str>,
+    pub moving_struct: String,
     pub open_parameters: Vec<Rc<str>>,
     pub passed_at: Span,
     pub passed_by: UseKind,

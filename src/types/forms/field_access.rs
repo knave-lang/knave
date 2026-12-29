@@ -36,9 +36,8 @@ impl<'e> FieldAccess<'e> {
         let (owner, arguments) = FieldOwner::new(value, self.label).resolve(context)?;
         let Some(read) = context.declared_read(owner, &self.label.name, &arguments) else {
             let similar = context.closest_field_of(owner, &self.label.name);
-            let owner_name = context.binding_name(owner);
             return Err(TypeProblems::unknown_field(
-                &owner_name,
+                &context.shown_name(owner),
                 self.label,
                 similar,
             ));

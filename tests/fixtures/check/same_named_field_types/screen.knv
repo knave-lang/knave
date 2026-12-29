@@ -1,0 +1,10 @@
+(export pin)
+
+(defstruct point
+  :x i64)
+
+(defn pin ()
+  (->marker :at (->point :x 0)))
+
+(defstruct marker
+  :at point)

@@ -21,8 +21,8 @@ use super::slots::DeclaredSlots;
 use crate::core::{BindingId, FieldLabel, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
-    DefinitionTable, PastedType, RustType, Type, TypeDisplay, TypePaster, TypedDefinition,
-    TypedExprKind, TypedLambda, TypedProgram,
+    DefinitionTable, NameDisplay, PastedType, RustType, Type, TypeDisplay, TypePaster,
+    TypedDefinition, TypedExprKind, TypedLambda, TypedProgram,
 };
 use nested_lambdas::NestedLambdas;
 
@@ -130,7 +130,7 @@ impl<'p> ReturnedBorrows<'p> {
         let slot = self.slots.field(owner, label)?;
         Some(BorrowedStorage::Field {
             field: slot.name.to_string(),
-            owner: self.name(slot.owner),
+            owner: self.shown_owner(slot.owner),
             owned: self.owned(slot.declared)?,
             declared: slot.span,
         })
@@ -138,7 +138,7 @@ impl<'p> ReturnedBorrows<'p> {
 
     fn payload_storage(&self, variant: BindingId, position: usize) -> Option<BorrowedStorage> {
         let slot = self.slots.payload(variant, position)?;
-        let owner = self.name(slot.owner);
+        let owner = self.shown_owner(slot.owner);
         let owned = self.owned(slot.declared)?;
         Some(match self.slots.payload_label(variant, position) {
             Some(field) => BorrowedStorage::NamedPayload {
@@ -160,7 +160,7 @@ impl<'p> ReturnedBorrows<'p> {
     fn owned(&self, declared: &Type) -> Option<PastedType> {
         let owned = self.owned_type(declared)?;
         let declares_borrow = declared.holds_reference() && !owned.holds_reference();
-        declares_borrow.then(|| TypePaster::paste(&self.display(), &owned))
+        declares_borrow.then(|| TypePaster::paste_as_code(&self.display(), &owned))
     }
 
     fn owned_type(&self, ty: &Type) -> Option<Type> {
@@ -202,8 +202,8 @@ impl<'p> ReturnedBorrows<'p> {
             .binding_with_template(RustType::VECTOR_TEMPLATE)
     }
 
-    fn name(&self, binding: BindingId) -> String {
-        self.program.bindings.get(binding).name().to_string()
+    fn shown_owner(&self, owner: BindingId) -> String {
+        NameDisplay::new(&self.program.bindings).show(owner)
     }
 
     fn display(&self) -> TypeDisplay<'p> {

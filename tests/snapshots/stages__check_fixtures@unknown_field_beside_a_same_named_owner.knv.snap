@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/unknown_field_beside_a_same_named_owner.knv
+---
+error[L0408]: `unknown_field_beside_a_same_named_owner/pd/point` has no field `:lat`
+ --> check/unknown_field_beside_a_same_named_owner.knv:8:26
+  |
+8 | (defn lat-of (x) (+ 1.0 (:lat (:at x))))
+  |                          ^^^^ unknown field
+  |
+  = note: `lat-of` is called with `unknown_field_beside_a_same_named_owner/point`, whose `:at` reads as `unknown_field_beside_a_same_named_owner/pd/point`
+  = note: run `knave doc L0408` for an explanation

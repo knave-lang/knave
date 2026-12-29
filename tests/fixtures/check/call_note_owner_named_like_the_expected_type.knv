@@ -1,0 +1,14 @@
+(use call_note_owner_named_like_the_expected_type/pinned lat
+                                                         pinned)
+
+(defstruct town
+  :z i64)
+
+(defstruct point
+  :at town)
+
+(defn place-of (x) (lat (ref (:at x))))
+
+(defn main ()
+  (println (place-of (->point :at (->town :z 0))))
+  (println (place-of (pinned))))

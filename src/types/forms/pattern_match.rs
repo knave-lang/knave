@@ -5,11 +5,11 @@ use super::{
     MatchedText, PatternLowering, ReferenceLayers, ShallowResolution, SmallCopies, TextViewing,
     TypeArguments, TypeFitting, TypeUnification, UnknownResolution, VariantOwners,
 };
-use crate::core::{Arm, BindingId, Expr, Pattern, PatternKind};
+use crate::core::{Arm, BindingId, Expr, ModulePath, Pattern, PatternKind};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::expectation::Expectation;
-use crate::types::problems::TypeProblems;
+use crate::types::problems::CaseProblems;
 use crate::types::result_span::ResultSpan;
 use crate::types::ty::Type;
 use crate::types::typed::{
@@ -273,11 +273,10 @@ impl MatchedEnumGuess {
                 let (name, span) = self
                     .first
                     .expect("a fitting enum comes from a variant pattern");
-                let names: Vec<String> = fitting
-                    .iter()
-                    .map(|owner| context.binding_name(*owner))
-                    .collect();
-                Err(TypeProblems::ambiguous_variant(&name, &names, span))
+                let names: Vec<String> =
+                    (fitting.iter().map(|owner| context.shown_name(*owner))).collect();
+                let qualified = ModulePath::joined(&[&context.binding_name(fitting[0]), &name]);
+                Err(CaseProblems::ambiguous_arm(&names, &qualified, span))
             }
         }
     }
@@ -319,7 +318,7 @@ mod tests {
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::forms::match_fixture::{CIRCLE, COLOR, MATCH_AT, MatchFixture, RED, SHAPE};
     use crate::types::forms::{LiteralChecks, UnknownResolution};
-    use crate::types::problems::TypeProblems;
+    use crate::types::problems::CaseProblems;
     use crate::types::ty::{GenericId, Type};
     use crate::types::unifier::LiteralKind;
 
@@ -644,7 +643,7 @@ mod tests {
         };
         let names = ["Shape".to_string(), "Color".to_string()];
         let expected =
-            TypeProblems::ambiguous_variant("Dot", &names, MatchFixture::pattern_span(1));
+            CaseProblems::ambiguous_arm(&names, "Shape/Dot", MatchFixture::pattern_span(1));
         assert_eq!(format!("{found:?}"), format!("{expected:?}"));
     }
 }

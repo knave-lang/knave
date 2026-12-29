@@ -1,0 +1,24 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/blocked_derive_beside_a_same_named_field_type.knv
+---
+error[L0404]: `blocked_derive_beside_a_same_named_field_type/point` does not implement `eq`
+  --> check/blocked_derive_beside_a_same_named_field_type.knv:12:10
+   |
+12 |   (same? (->point (origin))
+   |          ^^^^^^^^^^^^^^^^^^ this needs `eq`
+   |
+   = note: `blocked_derive_beside_a_same_named_field_type/point` cannot derive `eq`: field `at` is `blocked_derive_beside_a_same_named_field_type/map/point`
+   = note: run `knave doc L0404` for an explanation
+
+error[L0404]: `blocked_derive_beside_a_same_named_field_type/point` does not implement `ord`
+  --> check/blocked_derive_beside_a_same_named_field_type.knv:17:10
+   |
+17 |   (sort! points)
+   |          ^^^^^^ this needs `ord`
+   |
+   = note: `ord` is never inferred for a struct, so the struct needs a written `derive`
+   = note: `blocked_derive_beside_a_same_named_field_type/point` cannot derive `ord`: field `at` is `blocked_derive_beside_a_same_named_field_type/map/point`
+   = help: to sort by one field instead, use `sort-by!`
+   = note: run `knave doc L0404` for an explanation

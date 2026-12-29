@@ -1,0 +1,10 @@
+(export pinned)
+
+(defstruct point
+  :lat f64)
+
+(defstruct town
+  :at point)
+
+(defn pinned ()
+  (->town :at (->point :lat 0)))

@@ -28,6 +28,7 @@ mod expanded_call;
 pub(crate) mod expanded_module;
 mod expansion;
 mod expansion_limit;
+mod expansion_work;
 mod expression;
 mod failed_definition;
 mod field_bound_form;
@@ -139,7 +140,7 @@ use std::rc::Rc;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::core::{
-    BindingArena, BindingId, BindingKind, CoreModule, ModuleId, ModulePath, Namespace,
+    BindingArena, BindingId, BindingKind, CoreModule, ModuleId, ModulePath, ModulePaths, Namespace,
 };
 use crate::diagnostic::{DefinitionErrors, Diagnostics};
 use crate::interpret::{Closure, Interpreter, Value};
@@ -154,6 +155,7 @@ use docstring_notes::DocstringNotes;
 use documented_terms::DocumentedTerms;
 use duplicate_definitions::DuplicateDefinitions;
 use evaluated_forms::EvaluatedForms;
+pub use expansion_work::ExpansionWork;
 pub use generated_entry::GeneratedEntry;
 use globals::GlobalTable;
 pub use input_terms::InputTerms;
@@ -201,11 +203,6 @@ pub struct Program {
     pub shadowed_names: ShadowedNames,
     pub warnings: Diagnostics,
     pub expansion: ExpansionWork,
-}
-
-#[derive(Clone, Copy, Default)]
-pub struct ExpansionWork {
-    pub lowered_forms: usize,
 }
 
 impl Program {
@@ -416,6 +413,9 @@ impl<'s> Expander<'s> {
         let top_level =
             TopLevelLookup::new(&self.tables.table, &self.modules, &self.tables.bindings);
         let shadowed_names = ShadowedNames::of(&modules, &top_level);
+        let module_paths = modules.iter().map(|module| (module.id, &module.path));
+        let origins = self.tables.bindings.origins_mut();
+        origins.set_module_paths(ModulePaths::new(module_paths));
         let mut program = Program {
             modules,
             entry: ProgramEntry {

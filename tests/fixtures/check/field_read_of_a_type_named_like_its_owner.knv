@@ -1,0 +1,10 @@
+(use field_read_of_a_type_named_like_its_owner/map latitude-of)
+
+(defstruct town
+  :name i64)
+
+(defstruct point
+  :at town)
+
+(defn main ()
+  (println (latitude-of (->point :at (->town :name 1)))))

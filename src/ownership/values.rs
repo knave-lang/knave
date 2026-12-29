@@ -11,7 +11,7 @@ use crate::core::{BindingArena, BindingId, FieldLabel};
 use crate::diagnostic::Diagnostic;
 use crate::types::{
     AccessPath, CopyRules, FunctionValueWrapper, GenericId, GenericParam, PassedCallMut,
-    SpelledApart, StructTable, Type, TypeDisplay, TypePaster, TypedArgument, TypedBlock,
+    SpelledApart, StructTable, SuggestedType, Type, TypeDisplay, TypedArgument, TypedBlock,
     TypedBodyItem, TypedControl, TypedDefinition, TypedExpr, TypedExprKind, TypedLeaf,
     TypedProgram, TypedStructExpr,
 };
@@ -405,7 +405,7 @@ impl<'a> FunctionValueModes<'a> {
             param: self.bindings.get(lost.changed.param).name(),
             expected,
             found,
-            by_value: TypePaster::paste(&display, &by_value),
+            by_value: SuggestedType::of(&display, &by_value),
         };
         let diagnostic = match lost.site {
             ValueSite::Argument => OwnershipProblems::changing_function_argument(

@@ -9,9 +9,11 @@ use crate::types::explanation_sources::ExplanationSources;
 use crate::types::generalized_parameters::GeneralizedParameters;
 use crate::types::obligations::Obligation;
 use crate::types::open_item_site::OpenItemSite;
+use crate::types::pasted_type::PastedType;
 use crate::types::problems::OpenItemProblems;
 use crate::types::traits::TraitRows;
 use crate::types::ty::{Bound, Type, TypeVar};
+use crate::types::type_paster::TypePaster;
 use crate::types::typed::TypedBinder;
 use crate::types::unifier::Unifier;
 
@@ -88,19 +90,22 @@ impl<'a> OpenItemExplanation<'a> {
         let shown_rows: Vec<String> = (rows.iter())
             .map(|row| listing.show_implementor(row.implementor))
             .collect();
-        let parameter_types: Vec<String> = (rows.iter())
+        let parameter_types: Vec<PastedType> = (rows.iter())
             .filter_map(|row| self.parameter_type(item, row))
             .collect();
         problems.several_rows(&shown_rows, &parameter_types)
     }
 
-    fn parameter_type(&self, item: &OpenItem<'_>, row: &FittingRow<'_>) -> Option<String> {
+    fn parameter_type(&self, item: &OpenItem<'_>, row: &FittingRow<'_>) -> Option<PastedType> {
         let argument = item.bound.argument.as_ref()?;
         let row_argument = self.unifier.resolve(&row.argument);
         let part = Self::part_at(item.variable, argument, &row_argument)?;
         let replacement = FxHashMap::from_iter([(item.variable, part)]);
         let parameter = self.unifier.resolve(&item.parameter.ty);
-        Some(self.show(&parameter.substitute_vars(&replacement)))
+        Some(TypePaster::paste_as_code(
+            &self.sources.display,
+            &parameter.substitute_vars(&replacement),
+        ))
     }
 
     fn part_at(variable: TypeVar, open: &Type, known: &Type) -> Option<Type> {

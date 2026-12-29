@@ -86,8 +86,9 @@ mod tests {
                  (deftrait shown (called {method}))
                  (defn main ())"
             ));
-            OwnershipChecker::check(typed.program_mut(), &InstantiationReport::default())
-                .expect("the source checks");
+            let verdict =
+                OwnershipChecker::check(typed.program_mut(), &InstantiationReport::default());
+            assert!(!verdict.is_refused(), "the source checks");
             Self { typed }
         }
 

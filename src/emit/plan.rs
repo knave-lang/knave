@@ -212,7 +212,7 @@ impl<'p> EmitPlan<'p> {
     }
 
     fn yields_name(&self, binding: BindingId, holder: BindingId) -> bool {
-        self.entry.is(holder) || self.program.bindings.origin(binding).is_introduced()
+        self.entry.is(holder) || self.program.bindings.origins().of(binding).is_introduced()
     }
 
     fn claim(

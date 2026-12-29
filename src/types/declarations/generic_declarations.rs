@@ -44,7 +44,7 @@ impl<'a> GenericDeclarations<'a> {
 
     pub(in crate::types) fn declare_associated_type(&mut self, name: &str) -> GenericParam {
         let param = self.declare(name, Vec::new());
-        (self.registry.origins_mut()).name_associated_type(param.id, Rc::from(name));
+        (self.registry.associated_types_mut()).record(param.id, Rc::from(name));
         param
     }
 
@@ -134,7 +134,10 @@ mod tests {
         let param = fixture.declarations().declare_associated_type("item");
         let declared = DeclaredGenerics::from(fixture.registry);
         assert_eq!(
-            declared.associated_types.get(&param.id).map(|name| &**name),
+            declared
+                .associated_types
+                .name_of(param.id)
+                .map(|name| &**name),
             Some("item")
         );
         assert!(declared.params.contains_key(&param.id));

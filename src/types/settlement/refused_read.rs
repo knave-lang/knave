@@ -30,10 +30,10 @@ impl RefusedRead {
     }
 
     pub(super) fn repeats(&self, other: &Self) -> bool {
-        self.read() == other.read()
+        self.place() == other.place() && self.read() == other.read()
     }
 
-    fn read(&self) -> (Span, &str, BindingId) {
-        (self.label.span, &self.label.name, self.owner)
+    fn read(&self) -> (Span, &str) {
+        (self.label.span, &self.label.name)
     }
 }

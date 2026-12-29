@@ -1,4 +1,5 @@
-(export log-another-then-grow! log-then-grow!)
+(export log-another-then-grow! log-one-then-grow-another!
+        log-then-grow!)
 
 (defstruct tree
   :name string
@@ -18,3 +19,5 @@
     (log-then-set! sapling x)))
 
 (defn log-then-grow! (x) (log-then-set! x x))
+
+(defn log-one-then-grow-another! (x y) (log-then-set! x y))

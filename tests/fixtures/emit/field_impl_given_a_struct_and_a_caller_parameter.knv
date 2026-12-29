@@ -1,0 +1,23 @@
+(defstruct pixel
+  :x int)
+
+(defstruct open
+  :x int)
+
+(defstruct (cell a)
+  :value a)
+
+(defn read-x (v) (:x v))
+
+(deftrait measured
+  (measure (fn ((ref self)) int)))
+
+(impl measured (cell a)
+  (measure (self) (read-x (:value self))))
+
+(defn wrapped (v) (measure (->cell v)))
+
+(defn main ()
+  (println (measure (->cell (->open 3))))
+  (println (wrapped (->pixel 1)))
+  (println (wrapped (->open 2))))

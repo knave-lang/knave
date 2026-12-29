@@ -1,0 +1,7 @@
+(use passing_module/hidden_tree planted)
+(use passing_module/log_then_set log-one-then-grow-another!)
+
+(defn main ()
+  (let (logged (planted)
+        changed (planted))
+    (log-one-then-grow-another! logged changed)))

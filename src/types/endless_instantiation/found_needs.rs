@@ -1,20 +1,19 @@
 use std::rc::Rc;
 
-use super::{CompiledCode, Need, PassedType};
+use super::{Need, PassedType, SitedExpr, SoughtBodyUses};
 use crate::types::passing::PassedCall;
 use crate::types::ty::Type;
-use crate::types::typed::TypedExpr;
 
 #[derive(Default)]
 pub(super) struct FoundNeeds {
-    code: Rc<CompiledCode>,
+    uses: SoughtBodyUses,
     needs: Vec<Need>,
 }
 
 impl FoundNeeds {
-    pub(super) fn within(code: Rc<CompiledCode>) -> Self {
+    pub(super) fn among(uses: SoughtBodyUses) -> Self {
         Self {
-            code,
+            uses,
             needs: Vec::new(),
         }
     }
@@ -23,26 +22,26 @@ impl FoundNeeds {
         self.needs
     }
 
-    pub(super) fn add_call(&mut self, call: &PassedCall<'_>, used: &TypedExpr) -> Option<usize> {
-        if !self.code.surely_uses(used) {
+    pub(super) fn add_call(&mut self, call: &PassedCall<'_>, used: SitedExpr<'_>) -> Option<usize> {
+        if !self.uses.include(used.expr) {
             return None;
         }
         let arguments = call.arguments.iter();
         let argument_sites = arguments.map(|argument| argument.value.span).collect();
-        Some(self.push(Need::of(call.callee, used.span, argument_sites)?))
+        Some(self.push(Need::of(call.callee, used.site, argument_sites)?))
     }
 
-    pub(super) fn add_held(&mut self, function: &TypedExpr, held: Type) -> Option<usize> {
+    pub(super) fn add_held(&mut self, function: SitedExpr<'_>, held: Type) -> Option<usize> {
         let need = self.add(function);
         self.give_type(need, held);
         need
     }
 
-    pub(super) fn add(&mut self, used: &TypedExpr) -> Option<usize> {
-        if !self.code.surely_uses(used) {
+    pub(super) fn add(&mut self, used: SitedExpr<'_>) -> Option<usize> {
+        if !self.uses.include(used.expr) {
             return None;
         }
-        Some(self.push(Need::of(used, used.span, Rc::default())?))
+        Some(self.push(Need::of(used.expr, used.site, Rc::default())?))
     }
 
     fn push(&mut self, need: Need) -> usize {

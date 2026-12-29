@@ -14,6 +14,7 @@ impl TypedBinder {
             span,
             annotated: false,
             written_view: false,
+            bound_by: None,
         }
     }
 

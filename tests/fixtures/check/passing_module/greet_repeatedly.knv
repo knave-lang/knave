@@ -1,0 +1,31 @@
+(export both-times crawl to-and)
+
+(defn hello (x) (str "hi " (:name x)))
+
+(defn both-times (x times)
+  (println (hello (:left x))
+           (hello (:right x)))
+  (if (> times 1)
+    (both-times x (- times 1))
+    (println "done")))
+
+(defn to-and (x times)
+  (println (hello (:left x)))
+  (if (> times 1)
+    (fro x (- times 1))
+    (println "done")))
+
+(defn fro (x times)
+  (println (hello (:right x)))
+  (if (> times 1)
+    (to-and x (- times 1))
+    (println "done")))
+
+(defstruct linked
+  :name string
+  :next (vec linked))
+
+(defn crawl (x)
+  (println (:name x))
+  (for-each (iter (:next x))
+    (fn (deeper) (crawl deeper))))

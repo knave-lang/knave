@@ -1,0 +1,30 @@
+(export compare-then-grow! log-then-grow!)
+
+(defstruct tree
+  :name string
+  :age int)
+
+(defstruct bush
+  :name string
+  :age int)
+
+(defmacro log-then-set! (logged changed)
+  (template (do
+              (println (:age (unquote logged)))
+              (set! (:age (unquote changed)) 5))))
+
+(defmacro log-both-then-set! (first-logged second-logged changed)
+  (template (do
+              (println (:age (unquote first-logged)))
+              (println (:age (unquote second-logged)))
+              (set! (:age (unquote changed)) 5))))
+
+(defn log-then-grow! (x)
+  (let (sapling (->tree (str "t") 0))
+    (log-then-set! x sapling)
+    (:age sapling)))
+
+(defn compare-then-grow! (x y)
+  (let (sapling (->tree (str "t") 0))
+    (log-both-then-set! x y sapling)
+    (:age sapling)))

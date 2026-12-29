@@ -1,0 +1,21 @@
+(export grow! grow-with)
+
+(defstruct sapling
+  :name string
+  :age int)
+
+(defstruct acorn
+  :age int)
+
+(defmacro grow! (x)
+  (template (set! (:age (unquote x)) 5)))
+
+(defn planted ()
+  (->sapling (str "s") 0))
+
+(defn age-of (x) (:age x))
+
+(defmacro grow-with (tend)
+  (template (let (sapling (planted))
+              ((unquote tend) sapling)
+              (println (age-of sapling)))))

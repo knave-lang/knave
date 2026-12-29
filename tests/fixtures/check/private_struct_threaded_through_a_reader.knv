@@ -1,0 +1,5 @@
+(use passing_module/greet hello)
+(use passing_module/hidden origin)
+
+(defn main ()
+  (println (-> (origin) hello)))

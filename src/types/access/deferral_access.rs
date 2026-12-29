@@ -18,7 +18,8 @@ use crate::types::template_ties::TemplateTies;
 use crate::types::try_conversion::TryConversion;
 use crate::types::try_source::TrySource;
 use crate::types::ty::Type;
-use crate::types::typed::{Borrow, PendingModeCheck, TypedExpr};
+use crate::types::typed::PendingModeCheck;
+use crate::types::typed::{Borrow, TypedExpr};
 
 pub(in crate::types) trait DeferralAccess {
     fn deferred(&self) -> &DeferredDecisions;

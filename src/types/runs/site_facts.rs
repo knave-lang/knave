@@ -4,11 +4,13 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::source::Span;
 use crate::types::settled_read::SettledRead;
+use crate::types::settlement::PrivateReadVerdict;
 
 #[derive(Clone, Default)]
 pub(in crate::types) struct SiteFacts {
     vector_bases: FxHashSet<Span>,
     settled_reads: Rc<FxHashMap<Span, SettledRead>>,
+    private_reads: PrivateReadVerdict,
 }
 
 impl SiteFacts {
@@ -30,5 +32,13 @@ impl SiteFacts {
 
     pub(super) fn settle_reads(&mut self, reads: FxHashMap<Span, SettledRead>) {
         self.settled_reads = Rc::new(reads);
+    }
+
+    pub(in crate::types) fn private_reads(&self) -> &PrivateReadVerdict {
+        &self.private_reads
+    }
+
+    pub(super) fn judge_private_reads(&mut self, verdict: PrivateReadVerdict) {
+        self.private_reads = verdict;
     }
 }

@@ -5,7 +5,8 @@ use rustc_hash::FxHashMap;
 
 use super::field_implementor::FieldImplementor;
 use super::field_trait::FieldTrait;
-use crate::core::BindingId;
+use super::private_structs::PrivateStructs;
+use crate::core::{BindingId, CoreModule};
 use crate::types::copy::CopyRules;
 use crate::types::declarations::Declarations;
 use crate::types::open_read::OpenRead;
@@ -16,6 +17,7 @@ type DeclaringStructs<'a> = BTreeMap<BindingId, &'a StructDefinition>;
 
 pub(in crate::types) struct StructFieldTraits<'a> {
     structs: &'a StructTable,
+    private_structs: &'a PrivateStructs,
     reads: OpenRead<'a>,
 }
 
@@ -26,17 +28,24 @@ impl<'a> StructFieldTraits<'a> {
     ) -> Self {
         Self {
             structs: &declarations.types().structs,
+            private_structs: &declarations.types().private_structs,
             reads: OpenRead::new(CopyRules::new(declarations, generics)),
         }
     }
 
-    pub(in crate::types) fn of_shared_fields(&self) -> Vec<FieldTrait> {
+    pub(in crate::types) fn of_shared_fields(&self, modules: &[CoreModule]) -> Vec<FieldTrait> {
         (self.declaring_structs().into_iter())
-            .filter(|(_, declaring)| declaring.len() > 1)
+            .filter(|(_, declaring)| self.are_read_by_name(declaring, modules))
             .map(|(field, declaring)| {
                 FieldTrait::new(Rc::clone(field), self.implementors(field, &declaring))
             })
             .collect()
+    }
+
+    fn are_read_by_name(&self, declaring: &DeclaringStructs, modules: &[CoreModule]) -> bool {
+        declaring.len() > 1
+            || (declaring.keys())
+                .any(|sole| (self.private_structs).is_readable_outside_its_module(*sole, modules))
     }
 
     fn declaring_structs(&self) -> BTreeMap<&'a Rc<str>, DeclaringStructs<'a>> {

@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/ownership_error_of_a_known_type_hides_a_later_mismatch.knv
+---
+error[L0501]: use of moved value `name`
+ --> check/ownership_error_of_a_known_type_hides_a_later_mismatch.knv:6:15
+  |
+6 |     (vec name name)))
+  |          ---- ^^^^ value used here after it moved
+  |          |
+  |          value moved here
+  |
+help: clone the value if both places need it
+  |
+6 -     (vec name name)))
+6 +     (vec (clone name) name)))
+  |
+  = note: run `knave doc L0501` for an explanation

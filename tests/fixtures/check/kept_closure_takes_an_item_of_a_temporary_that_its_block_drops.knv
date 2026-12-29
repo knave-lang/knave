@@ -1,0 +1,31 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn in-a-pattern ()
+  (local text (str "leaf"))
+  (let (g (hello (at (let-match ((pair _ items) (pair 1
+                                                      (ref (ref (vec (as-str text))))))
+                       items)
+                     0)))
+    (g)))
+
+(defn in-a-loop ()
+  (local text (str "leaf"))
+  (let (g (hello (at (loop (n 0)
+                       (if (= n 1)
+                         (ref (ref (vec (as-str text))))
+                         (recur (+ n 1))))
+                     0)))
+    (g)))
+
+(defn in-a-match ()
+  (local text (str "leaf"))
+  (let (g (hello (at (match 1
+                       (n (ref (ref (vec (as-str text))))))
+                     0)))
+    (g)))
+
+(defn main ()
+  (in-a-pattern)
+  (in-a-loop)
+  (in-a-match))

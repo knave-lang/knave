@@ -1,0 +1,72 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn from-an-item ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local b (->boxed :inner p))
+  (local r
+    (second (at (vec (:inner b) (:inner b)) 0)))
+  (set! x (str "d"))
+  (println r x))
+
+(defn from-get ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local b (->boxed :inner p))
+  (local r
+    (second (unwrap (get (vec (:inner b) (:inner b)) 0))))
+  (set! x (str "d"))
+  (println r x))
+
+(defn from-the-first ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local b (->boxed :inner p))
+  (local r
+    (second (unwrap (first (vec (:inner b) (:inner b))))))
+  (set! x (str "d"))
+  (println r x))
+
+(defn from-a-nested-vector ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local b (->boxed :inner p))
+  (local r
+    (second (at (at (vec (vec (:inner b) (:inner b))) 0)
+                0)))
+  (set! x (str "d"))
+  (println r x))
+
+(defn from-a-clone ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local b (->boxed :inner p))
+  (local r
+    (second (clone (at (vec (:inner b) (:inner b)) 0))))
+  (set! x (str "d"))
+  (println r x))
+
+(defn from-a-map ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local p (pair (as-str x) (as-str y)))
+  (local b (->boxed :inner p))
+  (local r
+    (second (unwrap (get (hash-map 1 (:inner b) 2 (:inner b))
+                         1))))
+  (set! x (str "d"))
+  (println r x))
+
+(defn main ()
+  (from-an-item)
+  (from-get)
+  (from-the-first)
+  (from-a-nested-vector)
+  (from-a-clone)
+  (from-a-map))

@@ -16,7 +16,7 @@ impl RecordAccess for TypingSession<'_> {
     }
 
     fn templates_beside_declarations(&mut self) -> (&mut TemplateBorrows, &Declarations) {
-        (&mut self.records.template_borrows, self.declarations)
+        (&mut self.records.templates.borrows, self.declarations)
     }
 
     fn structural_uses_beside_order(&mut self) -> (&mut StructuralUses, &DefinitionOrder) {

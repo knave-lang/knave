@@ -1,5 +1,5 @@
-use super::functions::{ParamMode, ParamSlot};
-use crate::types::CopyRules;
+use super::functions::ParamMode;
+use crate::types::{CopyRules, Type};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ValueKind {
@@ -9,10 +9,10 @@ pub enum ValueKind {
 }
 
 impl ValueKind {
-    pub fn of(slot: &ParamSlot, copy: &CopyRules) -> Self {
-        if copy.is_small_copy(&slot.ty) {
+    pub fn of(ty: &Type, copy: &CopyRules) -> Self {
+        if copy.is_small_copy(ty) {
             ValueKind::SmallCopy
-        } else if copy.is_copy(&slot.ty) {
+        } else if copy.is_copy(ty) {
             ValueKind::LargeCopy
         } else {
             ValueKind::Moving

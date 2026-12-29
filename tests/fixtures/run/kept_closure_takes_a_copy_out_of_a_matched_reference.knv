@@ -1,0 +1,11 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn from-a-matched-option ()
+  (local text (str "leaf"))
+  (let (g (hello (match (ref (some (vec (as-str text))))
+                   ((some items) (at items 0))
+                   (none "none"))))
+    (g)))
+
+(defn main () (from-a-matched-option))

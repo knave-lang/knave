@@ -1,0 +1,20 @@
+(type same (fn ((ref str)) (ref str)))
+
+(defn same (text) text)
+
+(defn hello (name)
+  (fn () (println "hi" name)))
+
+(defn main ()
+  (local found (some 1))
+  (local greet
+    (hello (do
+             (println "start")
+             (loop (chosen (same (match found
+                                   ((some _)
+                                    (local kept (some (as-str (str "a"))))
+                                    (set! kept (some "b"))
+                                    (unwrap kept))
+                                   (none "c"))))
+               chosen))))
+  (greet))

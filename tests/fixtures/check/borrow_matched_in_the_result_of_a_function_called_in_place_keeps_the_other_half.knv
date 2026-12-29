@@ -1,0 +1,8 @@
+(defn main ()
+  (local x (str "a"))
+  (local w (pair (as-str x) (str "t")))
+  (local r
+    (let-match ((pair _ b) ((fn (q) q) (ref w)))
+      b))
+  (set! x (str "c"))
+  (println r x))

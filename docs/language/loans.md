@@ -56,11 +56,37 @@ This rule does not apply to a function that another call makes generic over its 
 
 A call whose result cannot hold a closure ends them, so `(collect (filter ...))` or `(max (filter ...))` leaves the captures free to change.
 
+A borrow of a capture that the closure returns is not ended when it reaches the result: `(collect (map v (fn (e) (pair e (as-str z)))))` keeps lending `z`.
+
 `check` decides loans in the functions of the program's own modules, not the prelude's.
 
 A template's result lends what its ties say, and a function's result lends each argument whose parameter the result borrows, the parameters its emitted lifetime ties to the result, so `(local r (first-of v))` lends `v` while `r` is used.
 
-A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))`, lends nothing for now, and rustc checks that argument.
+A result that ties only part of a parameter, such as one lifetime of a `(pair (ref 'a str) (ref 'b str))`, lends that part of the argument, whether the argument is written in the call, held by a local or passed through another function ([RFC 0101](../../rfcs/0101-a-partial-tie-lends-its-part.md)).
+
+A pattern or a field read that takes one part of a value takes only the loans of that part.
+
+## Loans beneath a reference
+
+[loans-beneath-references.md](loans-beneath-references.md) says which loans a borrow keeps from behind its reference.
+
+## Parts through a passed function
+
+A closure or a named function passed to a call shows where each part of its argument goes, so the parts stay apart through the call when the callee's type ties its result to what the function returns: in `(collect (map ps (fn (p) (pair (second p) (first p)))))`, each item lends the two halves of `p` swapped.
+
+What the closure returns lends whole when it is itself a closure, an iterator or a trait object, when the closure changes a value that it returns, or when the closure is held by a local.
+
+A call in the closure's body can take a borrow that its result does not show, as a call of a closure held by a local does. Each part of the closure's result that the call's result reaches then lends every part of the closure's arguments, even when another branch gives that part a borrow that the types show.
+
+## Borrows that a call does not show
+
+A call or a store can take a borrow that no value shows. [lost-borrows.md](lost-borrows.md) says which values may then hold it and what they lend.
+
+## Values that lend whole
+
+A closure, an iterator or a trait object that the value keeps lends whole, because its type does not show which part holds a loan.
+
+So does a value that sits more than 12 steps deep in a type, where each type argument and each reference is one step, or that sits past the first 15 type arguments or lifetimes of one type.
 
 ## Closures inside one expression
 
@@ -118,35 +144,7 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A `local` in any other block whose value holds a borrow, or in a `match` arm, is on the way to that value.
 
-  A name that a `match` arm binds, and whose value a borrow leaves the arm with, is declared before the statement that uses the borrow, whether or not that statement binds a name.
-
-  The arm assigns it where the pattern binds it, so `(println (match (str "tt") (y (as-str y))))` emits `let y; println!("{}", { y = "tt".to_string(); y.as_str() });`.
-
-  When the pattern binds the name inside a case or a struct, the pattern binds `y_2` and the arm starts with `y = y_2;`.
-
-  A statement that declares such a name and has forms after it goes into its own block, so the value drops at the end of the statement and not at the end of the function.
-
-  The block holds only such names.
-
-  An `owner` that the statement needs is declared before the block, as `let owner; { let v; out.push(...); }`, so it still drops at the end of the enclosing body.
-
-  When the value of such an `owner` binds before the statement, each name that the value assigns is declared before that `owner`, outside the block.
-
-  A loop declares the name at the start of each turn.
-
-  A `match` whose value nothing uses declares no name further out, and neither does a `match` or a block in one of its arms whose value goes only into that value.
-
-  When the pattern is one name and the matched value may lend a temporary, as in `(match (pair (ref (vec 1)) (str "a")) (w ...))`, the name stays in its arm, where its `let` keeps the temporary.
-
-  A part of the matched value whose type holds a borrow may lend one unless it is a name, a literal, a case, a struct or a pair of such parts, or a `ref` of a local, of its field, of a literal or of a `def` that emits no template.
-
-  A call therefore keeps the name in its arm, even `(vec "a")`, and so does a `def` that emits as its template, because the text of a template can borrow what it builds, as `&[{0}, {1}]` does.
-
-  In an `if`, a block or a `match` inside the matched value, the rule reads the value of each branch.
-
-  A name whose value may run a destructor stays in its arm, so the destructor still runs at the end of the arm.
-
-  A pattern on a reference binds references, so no name inside it is declared further out.
+  A name that a `match` arm binds, and whose value a borrow leaves the arm with, is declared before the statement, as `docs/language/match-names.md` says.
 
   Only the first form of a block binds before the `let`, because a later form can read the block's earlier locals, so the value of a named call that reorders its arguments, such as `(cut :size 2 :text (as-str (:title (make-page "ab"))))`, binds before the `let` that holds the call, and a value after another local of the block is assigned in place.
 

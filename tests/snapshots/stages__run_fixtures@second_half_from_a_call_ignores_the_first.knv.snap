@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/second_half_from_a_call_ignores_the_first.knv
+---
+bcb

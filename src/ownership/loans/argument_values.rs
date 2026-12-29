@@ -1,47 +1,37 @@
-use super::argument_passing::{PassedArgument, Passing};
 use super::expression_walk::ExpressionWalk;
-use super::holdings::Holdings;
+use super::fitted_passing::FittedPassing;
 use super::lender::Lender;
 use super::passed_holdings::PassedHoldings;
+use super::place_holdings::PlaceHoldings;
+use super::place_walk::{PlaceWalk, WalkedPlace};
 use super::point_id::PointId;
-use super::stored_references::StoredReferences;
-use crate::types::TypedArgument;
+use crate::types::TypedExpr;
 
 pub struct ArgumentValues<'w> {
-    arguments: &'w [TypedArgument],
-    passings: Vec<&'static dyn Passing>,
-    stored: StoredReferences<'w>,
+    passings: Vec<FittedPassing<'w>>,
 }
 
 pub struct EvaluatedArguments {
     pub end: PointId,
-    pub held: Vec<Holdings>,
+    pub held: Vec<PlaceHoldings>,
 }
 
 impl<'w> ArgumentValues<'w> {
-    pub fn new(
-        arguments: &'w [TypedArgument],
-        passings: Vec<&'static dyn Passing>,
-        stored: StoredReferences<'w>,
-    ) -> Self {
-        Self {
-            arguments,
-            passings,
-            stored,
-        }
+    pub fn new(passings: Vec<FittedPassing<'w>>) -> Self {
+        Self { passings }
     }
 
     pub fn evaluate(&self, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> EvaluatedArguments {
         let mut evaluated = EvaluatedArguments {
             end: at,
-            held: Vec::new(),
+            held: Vec::with_capacity(self.passings.len()),
         };
-        for (position, argument) in self.arguments.iter().enumerate() {
-            let walked = match self.passings.get(position) {
-                Some(passing) if passing.takes_the_place() => {
-                    walk.place_root(&argument.value, evaluated.end)
-                }
-                _ => walk.expr(&argument.value, evaluated.end),
+        for passing in &self.passings {
+            let value = &passing.argument().value;
+            let walked = if passing.takes_the_place() {
+                PlaceWalk::new(walk).walk(value, evaluated.end)
+            } else {
+                Self::read(value, walk, evaluated.end)
             };
             evaluated.end = walked.end;
             evaluated.held.push(walked.held);
@@ -49,15 +39,19 @@ impl<'w> ArgumentValues<'w> {
         evaluated
     }
 
-    pub fn pass(&self, held: Vec<Holdings>, lender: &mut Lender<'_>) -> Vec<PassedHoldings> {
-        self.arguments
-            .iter()
-            .zip(&self.passings)
-            .zip(held)
-            .map(|((argument, passing), held)| {
-                let passed =
-                    passing.pass(PassedArgument::new(argument, held, &self.stored), lender);
-                lender.receive(&passed.all(), argument.value.span);
+    fn read(value: &'w TypedExpr, walk: &mut dyn ExpressionWalk<'w>, at: PointId) -> WalkedPlace {
+        let read = walk.expr(value, at);
+        WalkedPlace {
+            end: read.end,
+            held: PlaceHoldings::from(read.held),
+        }
+    }
+
+    pub fn pass(&self, held: Vec<PlaceHoldings>, lender: &mut Lender<'_>) -> Vec<PassedHoldings> {
+        (self.passings.iter().zip(held))
+            .map(|(passing, held)| {
+                let passed = passing.pass(held, lender);
+                lender.receive(&passed.received(), passing.argument().value.span);
                 passed
             })
             .collect()

@@ -1,0 +1,28 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/returned_closure_borrows_a_name_of_a_match_that_holds_a_borrow.knv
+---
+error[L0520]: the result of `show` keeps a borrow of a local of the block that returns it
+  --> check/returned_closure_borrows_a_name_of_a_match_that_holds_a_borrow.knv:10:42
+   |
+ 4 | (defn show (items)
+   |             ----- the returned closure keeps this borrow of `items`
+...
+10 |                        (items (show (ref items))))
+   |                                          ^^^^^ this value is dropped at the end of its block, while the result still borrows it
+   |
+   = help: bind the value with `let` before the statement that binds the result, moving into that `let` any `if` or `match` that chooses the value, and make the call after it
+   = note: run `knave doc L0520` for an explanation
+
+error[L0520]: the result of `show` keeps a borrow of a local of the block that returns it
+  --> check/returned_closure_borrows_a_name_of_a_match_that_holds_a_borrow.knv:12:55
+   |
+ 4 | (defn show (items)
+   |             ----- the returned closure keeps this borrow of `items`
+...
+12 |                      ((boxed :inner items) (show (ref items)))))
+   |                                                       ^^^^^ this value is dropped at the end of its block, while the result still borrows it
+   |
+   = help: bind the value with `let` before the statement that binds the result, moving into that `let` any `if` or `match` that chooses the value, and make the call after it
+   = note: run `knave doc L0520` for an explanation

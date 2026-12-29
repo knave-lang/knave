@@ -74,7 +74,7 @@ impl<'a> ProgramEndChecks<'a> {
             definitions,
             closures: &records.closure_types,
         };
-        let receivers = MethodReceivers::new(&records.template_borrows);
+        let receivers = MethodReceivers::new(&records.templates.borrows);
         OpaquePositions::new(self.sources.declarations.types(), receivers, checked)
     }
 }

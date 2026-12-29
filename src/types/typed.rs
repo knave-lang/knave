@@ -14,8 +14,7 @@ use super::fields::{AccessPath, FieldOrder, FieldPlace};
 use super::named_functions::{NamedFunction, WrappedFunction};
 use super::ownership_facts::OwnershipFacts;
 use super::runs::CheckWork;
-use super::template_clauses::TemplateClauses;
-use super::templates::TemplateBorrows;
+use super::templates::TemplateRecords;
 pub use super::try_error_conversion::TryErrorConversion;
 use super::ty::{Bound, GenericId, GenericParam, Lifetime, Scheme, Type};
 use super::typed_conversion::TypedConversion;
@@ -246,6 +245,7 @@ pub struct TypedProgram {
     pub entry_function: Option<BindingId>,
     pub bindings: BindingArena,
     pub macros: super::macros::MacroFacts,
+    pub coercions: super::coercions::Coercions,
     pub declarations: Declarations,
     pub structural_uses: StructuralUses,
     pub conversions: Vec<TypedConversion>,
@@ -254,8 +254,7 @@ pub struct TypedProgram {
     pub generic_origins: super::generic_registry::GenericOrigins,
     pub associated_types: super::generic_registry::AssociatedTypeNames,
     pub implied_bounds: FxHashMap<GenericId, Vec<Bound>>,
-    pub template_borrows: TemplateBorrows,
-    pub template_clauses: TemplateClauses,
+    pub templates: TemplateRecords,
     pub pending_checks: PendingChecks,
     pub ownership: OwnershipFacts,
     pub unnameable_types: Diagnostics,

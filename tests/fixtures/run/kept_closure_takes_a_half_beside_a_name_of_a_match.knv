@@ -1,0 +1,32 @@
+(type snd-of
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'b str))))
+
+(defn snd-of (p) (second p))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn beside-a-payload (text)
+  (let (g (hello (snd-of (match (some (str "z"))
+                           ((some other) (pair (as-str other) text))
+                           (none (pair "a" "b"))))))
+    (g)))
+
+(defn beside-a-matched-text (text)
+  (let (g (hello (snd-of (match (str "z")
+                           (other (pair (as-str other) text))))))
+    (g)))
+
+(defn beside-a-payload-read-in-place (text)
+  (let (g (hello (second (match (some (str "z"))
+                           ((some other) (pair (as-str other) text))
+                           (none (pair "a" "b"))))))
+    (g)))
+
+(defn main ()
+  (local text (str "leaf"))
+  (beside-a-payload (as-str text))
+  (beside-a-matched-text (as-str text))
+  (beside-a-payload-read-in-place (as-str text)))

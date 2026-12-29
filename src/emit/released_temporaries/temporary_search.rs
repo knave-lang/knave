@@ -183,7 +183,7 @@ impl<'r, 'p, 'e> TemporarySearch<'r, 'p, 'e> {
     }
 
     fn borrowed_borrow(&mut self, inner: &'e TypedExpr) {
-        if self.found.holds(inner) && !self.released.keeps_each_temporary() {
+        if self.found.need_no_second(inner, self.released) {
             return;
         }
         if self.start.admits(&self.path) {

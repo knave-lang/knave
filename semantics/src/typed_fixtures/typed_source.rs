@@ -5,6 +5,7 @@ use crate::expand::{Expander, PreludeState, Program};
 use crate::language::Language;
 use crate::modules::ModuleSources;
 use crate::run::MacroInterpreter;
+use crate::scope::Scope;
 use crate::source::SourceMap;
 use crate::types::{
     CheckRun, DefinitionGraph, DroppedInlineSchemes, LearnedFacts, RunRules, TypedProgram,
@@ -73,6 +74,10 @@ impl TypedSource {
 
     pub fn check_also(&mut self, binding: BindingId) {
         self.program.check_also(binding);
+    }
+
+    pub fn fresh_scope(&mut self) -> Scope {
+        self.program.scopes.fresh()
     }
 
     pub fn program(&self) -> &Program {

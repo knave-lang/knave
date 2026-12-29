@@ -38,11 +38,11 @@ where
                 written.extent_at(*function, position)
             }
             TypedExprKind::Leaf(TypedLeaf::Local(local)) => {
-                self.scope().locals().functions().written(*local)
+                self.scope().locals().written_types().extent_of(*local)
             }
             TypedExprKind::Fn(lambda) => {
                 let parameter = lambda.params[position].binding;
-                self.scope().locals().functions().written(parameter)
+                self.scope().locals().written_types().extent_of(parameter)
             }
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
                 FieldCallee { owner, label }.written_parameter(self, position)

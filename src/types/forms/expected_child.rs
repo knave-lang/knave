@@ -89,7 +89,15 @@ mod tests {
         }
     }
 
-    impl FunctionCopying for ExpectedChildFixture {}
+    impl FunctionCopying for ExpectedChildFixture {
+        fn copy_bound_function(&self, value: TypedExpr) -> TypedExpr {
+            value
+        }
+
+        fn binds_function(&self, _value: &TypedExpr) -> bool {
+            false
+        }
+    }
 
     impl ExpectedBorrows for ExpectedChildFixture {
         fn fit_borrow(&self, value: TypedExpr, expected: &Type) -> TypedExpr {

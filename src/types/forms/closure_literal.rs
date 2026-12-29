@@ -77,10 +77,8 @@ impl ClosureLiteral<'_> {
         let mut params = Vec::new();
         for (position, param) in self.lambda.params.iter().enumerate() {
             let expected = self.expected_parameter(position);
-            params.push(ParameterBinding::new(context).bind(param, expected)?);
-            if self.written_extent_of(param) == WrittenExtent::Whole {
-                context.mark_written_type(param.binding);
-            }
+            let extent = self.written_extent_of(param);
+            params.push(ParameterBinding::new(context).bind(param, expected, extent)?);
         }
         Ok(params)
     }
@@ -209,13 +207,14 @@ where
         &mut self,
         param: &Binder,
         expected: Option<ExpectedParameter>,
+        extent: WrittenExtent,
     ) -> Result<TypedBinder, Diagnostic> {
         let ty = match (&param.annotation, &expected) {
             (Some(annotation), _) => self.context.lower_annotation(annotation)?,
             (None, Some(expected)) => expected.ty().clone(),
             (None, None) => self.context.fresh(),
         };
-        self.context.bind_local(param.binding, ty.clone());
+        (self.context).bind_local(param.binding, ty.clone(), extent);
         (self.context).require_copy_when_copied_again(param.binding, &ty);
         let written_by_signature = matches!(
             expected,
@@ -253,6 +252,7 @@ mod tests {
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::ty::Type;
     use crate::types::typed::{TypedBinder, TypedBodyItem, TypedExpr, TypedExprKind, TypedLambda};
+    use crate::types::written_parameters::WrittenExtent;
     use crate::types::{TypedProgram, TypedSource};
 
     #[test]
@@ -378,6 +378,41 @@ mod tests {
         let written = ClosureFixture::parameter(ClosureFixture::FIRST, Some(PrimitiveType::I64));
         let typed = fixture.type_closure(vec![written], None);
         assert!(ClosureFixture::binder(&typed).annotated);
+    }
+
+    #[test]
+    fn only_a_signature_writes_the_extent_of_an_unannotated_parameter() {
+        let extents = [
+            ExpectedOrigin::Signature,
+            ExpectedOrigin::CalleeParameter,
+            ExpectedOrigin::Surroundings,
+        ]
+        .map(ClosureFixture::extent_of_unannotated);
+        assert_eq!(
+            extents,
+            [
+                WrittenExtent::Whole,
+                WrittenExtent::Nowhere,
+                WrittenExtent::Nowhere
+            ]
+        );
+    }
+
+    #[test]
+    fn an_annotation_writes_the_extent_of_its_parameter() {
+        let mut fixture = ClosureFixture::default();
+        let written = ClosureFixture::parameter(ClosureFixture::FIRST, Some(PrimitiveType::I64));
+        fixture.type_closure(vec![written], None);
+        let extent = (ClosureFixture::FIRST, WrittenExtent::Whole);
+        assert_eq!(fixture.written, [extent]);
+        assert_eq!(fixture.frames[0].written, [WrittenExtent::Whole]);
+    }
+
+    #[test]
+    fn an_unexpected_closure_writes_no_unannotated_parameter() {
+        let mut fixture = ClosureFixture::default();
+        fixture.type_closure(ClosureFixture::unannotated(), None);
+        assert_eq!(fixture.frames[0].written, [WrittenExtent::Nowhere; 2]);
     }
 
     #[test]

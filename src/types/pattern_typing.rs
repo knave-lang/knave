@@ -238,7 +238,7 @@ impl<'a> PatternTyping<'a> {
     ) -> TypedPatternKind {
         let resolved_position = self.unifier.resolve(value.expected());
         let ty = value.binder_type(resolved_position);
-        self.locals.bind(binding, ty.clone());
+        (self.locals).bind(binding, ty.clone(), WrittenExtent::Nowhere);
         TypedPatternKind::Bind(TypedBinder::new(binding, ty, span))
     }
 
@@ -360,7 +360,7 @@ impl<'a> PatternTyping<'a> {
             if let TypedPatternKind::Bind(binder) = &pattern.kind
                 && WrittenExtent::of_declared(declared).writes_function(declared)
             {
-                self.locals.functions_mut().mark_borrowed(binder.binding);
+                self.locals.mark_declared_as_function(binder.binding);
             }
         }
     }

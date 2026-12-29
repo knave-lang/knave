@@ -240,7 +240,15 @@ mod tests {
         }
     }
 
-    impl FunctionCopying for ApplicationFixture {}
+    impl FunctionCopying for ApplicationFixture {
+        fn copy_bound_function(&self, value: TypedExpr) -> TypedExpr {
+            value
+        }
+
+        fn binds_function(&self, _value: &TypedExpr) -> bool {
+            false
+        }
+    }
 
     impl ChildTyping for ApplicationFixture {
         fn type_child(&mut self, child: &Expr) -> Result<TypedExpr, Diagnostic> {

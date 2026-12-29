@@ -38,6 +38,7 @@ pub(in crate::types) struct ClosureFixture {
     pub(in crate::types) copied: Option<BindingId>,
     pub(in crate::types) copies: Vec<Type>,
     pub(in crate::types) bound: Vec<(BindingId, Type)>,
+    pub(in crate::types) written: Vec<(BindingId, WrittenExtent)>,
     pub(in crate::types) fits: Vec<Fit>,
     pub(in crate::types) frames: Vec<RecurTarget>,
     pub(in crate::types) tail: Option<(Type, Option<Span>)>,
@@ -116,6 +117,15 @@ impl ClosureFixture {
         }
     }
 
+    pub(in crate::types) fn extent_of_unannotated(origin: ExpectedOrigin) -> WrittenExtent {
+        let mut fixture = Self::default();
+        let parameters = [Self::text()];
+        let result = Self::text();
+        let expected = Self::expecting(&parameters, &result, origin);
+        fixture.type_closure(vec![Self::parameter(Self::FIRST, None)], Some(expected));
+        fixture.written[0].1
+    }
+
     pub(in crate::types) fn unknown(index: usize) -> Type {
         Type::Var(TypeVar::new(index))
     }
@@ -186,8 +196,9 @@ impl AnnotationLowering for ClosureFixture {
 }
 
 impl LocalScope for ClosureFixture {
-    fn bind_local(&mut self, binding: BindingId, ty: Type) {
+    fn bind_local(&mut self, binding: BindingId, ty: Type, extent: WrittenExtent) {
         self.bound.push((binding, ty));
+        self.written.push((binding, extent));
     }
 }
 

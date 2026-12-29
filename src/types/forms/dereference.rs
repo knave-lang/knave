@@ -104,7 +104,15 @@ mod tests {
         }
     }
 
-    impl FunctionCopying for DereferenceFixture {}
+    impl FunctionCopying for DereferenceFixture {
+        fn copy_bound_function(&self, value: TypedExpr) -> TypedExpr {
+            value
+        }
+
+        fn binds_function(&self, _value: &TypedExpr) -> bool {
+            false
+        }
+    }
 
     impl ChildTyping for DereferenceFixture {
         fn type_child(&mut self, child: &Expr) -> Result<TypedExpr, Diagnostic> {

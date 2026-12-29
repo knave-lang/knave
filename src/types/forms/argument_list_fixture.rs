@@ -246,7 +246,15 @@ impl UnknownResolution for ArgumentListFixture {
     }
 }
 
-impl FunctionCopying for ArgumentListFixture {}
+impl FunctionCopying for ArgumentListFixture {
+    fn copy_bound_function(&self, value: TypedExpr) -> TypedExpr {
+        value
+    }
+
+    fn binds_function(&self, _value: &TypedExpr) -> bool {
+        false
+    }
+}
 
 impl CalleeTexts for ArgumentListFixture {
     fn written_parameter(&self, _callee: &TypedExpr, _position: usize) -> WrittenExtent {

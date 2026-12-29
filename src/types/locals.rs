@@ -1,23 +1,26 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::copied_out::FunctionCopy;
 use super::ty::Type;
 use super::variant_arm_reference::VariantArmReference;
+use super::written_parameters::WrittenExtent;
 use crate::core::BindingId;
 
-mod local_functions;
-use local_functions::LocalFunctions;
+mod written_types;
+use written_types::WrittenTypes;
 
 #[derive(Default)]
 pub(super) struct Locals {
     types: FxHashMap<BindingId, Type>,
     variant_arms: FxHashMap<BindingId, VariantArmReference>,
-    functions: LocalFunctions,
+    declared_as_function: FxHashSet<BindingId>,
+    written_types: WrittenTypes,
 }
 
 impl Locals {
-    pub(super) fn bind(&mut self, binding: BindingId, ty: Type) {
+    pub(super) fn bind(&mut self, binding: BindingId, ty: Type, extent: WrittenExtent) {
         self.types.insert(binding, ty);
+        self.written_types.record(binding, extent);
     }
 
     pub(super) fn type_of(&self, binding: BindingId) -> Type {
@@ -28,16 +31,17 @@ impl Locals {
         self.variant_arms.insert(binding, reference);
     }
 
-    pub(super) fn functions(&self) -> &LocalFunctions {
-        &self.functions
+    pub(super) fn written_types(&self) -> &WrittenTypes {
+        &self.written_types
     }
 
-    pub(super) fn functions_mut(&mut self) -> &mut LocalFunctions {
-        &mut self.functions
+    pub(super) fn mark_declared_as_function(&mut self, binding: BindingId) {
+        self.declared_as_function.insert(binding);
     }
 
     pub(super) fn copies_function(&self, binding: BindingId) -> bool {
-        self.functions.is_borrowed(binding) && FunctionCopy::borrows_function(&self.types[&binding])
+        self.declared_as_function.contains(&binding)
+            && FunctionCopy::borrows_function(&self.types[&binding])
     }
 
     pub(super) fn variant_arm(&self, binding: BindingId) -> Option<VariantArmReference> {

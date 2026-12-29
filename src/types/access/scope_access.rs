@@ -16,6 +16,7 @@ use crate::types::try_target::TryTarget;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf, TypedPattern};
 use crate::types::variant_arm_reference::VariantArmReference;
+use crate::types::written_parameters::WrittenExtent;
 
 pub(in crate::types) trait ScopeAccess {
     fn scope(&self) -> &BodyScope;
@@ -29,13 +30,8 @@ impl<C: ScopeAccess> InferredSpanHolder for C {
 }
 
 impl<C: ScopeAccess> LocalScope for C {
-    fn bind_local(&mut self, binding: BindingId, ty: Type) {
-        self.scope_mut().locals_mut().bind(binding, ty);
-    }
-
-    fn mark_written_type(&mut self, binding: BindingId) {
-        let functions = self.scope_mut().locals_mut().functions_mut();
-        functions.mark_written(binding);
+    fn bind_local(&mut self, binding: BindingId, ty: Type, extent: WrittenExtent) {
+        self.scope_mut().locals_mut().bind(binding, ty, extent);
     }
 }
 

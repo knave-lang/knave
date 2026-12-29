@@ -36,10 +36,7 @@ impl<'e> LocalBinding<'e> {
                 (value, ty)
             }
         };
-        context.bind_local(self.binder.binding, ty.clone());
-        if self.written_extent() == WrittenExtent::Whole {
-            context.mark_written_type(self.binder.binding);
-        }
+        context.bind_local(self.binder.binding, ty.clone(), self.written_extent());
         context.require_copy_when_copied_again(self.binder.binding, &ty);
         let binder = TypedBinder {
             binding: self.binder.binding,
@@ -64,6 +61,7 @@ mod tests {
     use crate::types::forms::form_fixtures::FormFixtures;
     use crate::types::ty::Type;
     use crate::types::typed::TypedBodyItem;
+    use crate::types::written_parameters::WrittenExtent;
 
     struct LetFixture;
 
@@ -111,14 +109,16 @@ mod tests {
     fn an_annotated_let_has_a_written_type() {
         let mut fixture = BodyFixture::default();
         LetFixture::bind(Some(PrimitiveType::I64), &mut fixture);
-        assert_eq!(fixture.written, [BodyFixture::LOCAL]);
+        let written = (BodyFixture::LOCAL, WrittenExtent::Whole);
+        assert_eq!(fixture.written, [written]);
     }
 
     #[test]
     fn an_unannotated_let_has_no_written_type() {
         let mut fixture = BodyFixture::default();
         LetFixture::bind(None, &mut fixture);
-        assert!(fixture.written.is_empty());
+        let unwritten = (BodyFixture::LOCAL, WrittenExtent::Nowhere);
+        assert_eq!(fixture.written, [unwritten]);
     }
 
     #[test]

@@ -15,7 +15,7 @@ impl ValueTypes {
         Self(types)
     }
 
-    pub(super) fn of_scopes(values: Vec<Type>) -> Self {
+    pub(super) fn of(values: Vec<Type>) -> Self {
         Self(values)
     }
 

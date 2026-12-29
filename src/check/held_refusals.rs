@@ -1,6 +1,7 @@
 mod held_refusal;
 mod later_run;
 mod left_scopes;
+mod lent_value;
 mod refutation;
 mod value_types;
 
@@ -90,6 +91,8 @@ mod tests {
         const TEXT_BEFORE_BLOCK: &str = "(defn keep ((x str)) x (let (y x) y) true)";
         const OPEN_CLOSURE_CALL: &str = "(defn keep (x      ) ((fn () x)) true)";
         const TEXT_CLOSURE_CALL: &str = "(defn keep ((x str)) ((fn () x)) true)";
+        const OPEN_WRITTEN_BORROW: &str = "(defn keep (x) (ref x) true)";
+        const KNOWN_WRITTEN_BORROW: &str = "(defn keep ((x int)) (ref x) true)";
         const LITERAL: &str = "(defn keep () 1)";
         const OPEN_FUNCTIONS: &str = "(defn keep (x)       (fn () (fn () x)))";
         const KNOWN_FUNCTIONS: &str = "(defn keep ((x int)) (fn () (fn () x)))";
@@ -127,6 +130,35 @@ mod tests {
 
         fn place(&self, length: usize) -> Span {
             Span::new(self.value.source(), 0..length)
+        }
+
+        fn written_borrow(&self) -> Span {
+            let start = self.value.range().start + "(ref ".len();
+            Span::new(self.value.source(), start..start + "x".len())
+        }
+
+        fn conflicts(&self, lent: Span) -> [Diagnostics; 2] {
+            [
+                DiagnosticCode::CONFLICTS_WITH_LOAN,
+                DiagnosticCode::MOVED_WHILE_LENT,
+            ]
+            .map(|code| self.caused(code, self.outside_the_definition(), lent))
+        }
+
+        fn certain_conflicts(&self, lent: Span) -> [usize; 2] {
+            self.conflicts(lent).map(|conflict| {
+                let held = HeldRefusals::default().judged_again(conflict, &self.program);
+                held.into_certain_errors().len()
+            })
+        }
+
+        fn conflicts_left_after(&self, lent: Span, later: &Self) -> [usize; 2] {
+            self.conflicts(lent).map(|conflict| {
+                let held = HeldRefusals::default().judged_again(conflict, &self.program);
+                (held.judged_again(Diagnostics::default(), &later.program))
+                    .into_errors()
+                    .len()
+            })
         }
 
         fn outside_the_definition(&self) -> Span {
@@ -252,8 +284,6 @@ mod tests {
     fn no_learned_type_refutes_an_error_outside_the_list() {
         for code in [
             DiagnosticCode::LENT_LOCAL_BORROW,
-            DiagnosticCode::CONFLICTS_WITH_LOAN,
-            DiagnosticCode::MOVED_WHILE_LENT,
             DiagnosticCode::ALIASED_CHANGE,
             DiagnosticCode::KEPT_TEMPORARY_ARGUMENT,
         ] {
@@ -264,6 +294,43 @@ mod tests {
                 HeldFixture::KNOWN
             ));
         }
+    }
+
+    #[test]
+    fn a_loan_conflict_goes_away_once_the_lent_value_is_copied() {
+        let open = HeldFixture::of(HeldFixture::OPEN);
+        let known = HeldFixture::of(HeldFixture::KNOWN);
+        assert_eq!(open.conflicts_left_after(open.value, &known), [0, 0]);
+    }
+
+    #[test]
+    fn a_loan_conflict_stands_while_the_lent_value_is_open_or_moves() {
+        let open = HeldFixture::of(HeldFixture::OPEN_OWNED_TEXT);
+        let owned = HeldFixture::of(HeldFixture::OWNED_TEXT);
+        for later in [&open, &owned] {
+            assert_eq!(open.conflicts_left_after(open.value, later), [1, 1]);
+        }
+    }
+
+    #[test]
+    fn a_conflict_with_a_written_borrow_stands() {
+        let open = HeldFixture::of(HeldFixture::OPEN_WRITTEN_BORROW).pinned();
+        let known = HeldFixture::of(HeldFixture::KNOWN_WRITTEN_BORROW);
+        let lent = open.written_borrow();
+        assert_eq!(open.certain_conflicts(lent), [1, 1]);
+        assert_eq!(open.conflicts_left_after(lent, &known), [1, 1]);
+    }
+
+    #[test]
+    fn only_a_loan_conflict_whose_lent_value_may_be_copied_later_is_uncertain() {
+        let certain = [
+            HeldFixture::of(HeldFixture::OPEN).pinned(),
+            HeldFixture::of(HeldFixture::KNOWN),
+            HeldFixture::of(HeldFixture::OPEN),
+            HeldFixture::of(HeldFixture::OWNED_TEXT),
+        ]
+        .map(|first| first.certain_conflicts(first.value));
+        assert_eq!(certain, [[0, 0], [0, 0], [1, 1], [1, 1]]);
     }
 
     #[test]
@@ -482,7 +549,7 @@ mod tests {
     fn an_error_outside_the_list_is_certain_before_its_type_is_learned() {
         let open = HeldFixture::of(HeldFixture::OPEN).pinned();
         let certain_errors = [
-            DiagnosticCode::CONFLICTS_WITH_LOAN,
+            DiagnosticCode::ALIASED_CHANGE,
             DiagnosticCode::USE_AFTER_MOVE,
             DiagnosticCode::LOCAL_BORROW,
         ]

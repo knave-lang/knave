@@ -14,9 +14,9 @@ pub(super) struct HeldRefusal {
 impl HeldRefusal {
     pub(super) fn new(error: Diagnostic, program: &TypedProgram) -> Self {
         let types = ValueTypes::at(error.primary().span(), program);
-        let may_be_refuted = Refutation::of_errors_like(&error).is_some()
-            && !types.hold_a_function()
-            && types.are_learned_after(program);
+        let may_be_refuted = !types.hold_a_function()
+            && Refutation::of(&error, program)
+                .is_some_and(|refutation| refutation.may_come_after(program, &error));
         Self {
             is_certain: !may_be_refuted,
             types,
@@ -38,9 +38,10 @@ impl HeldRefusal {
 
     fn is_refuted_in(&self, program: &TypedProgram) -> bool {
         !self.types.hold_a_function()
-            && self.learns_its_type_in(program)
-            && (Refutation::of_errors_like(&self.error))
-                .is_some_and(|refutation| refutation.is_shown_by(program, &self.error))
+            && Refutation::of(&self.error, program).is_some_and(|refutation| {
+                (refutation.concerns_the_lent_value() || self.learns_its_type_in(program))
+                    && refutation.is_shown_by(program, &self.error)
+            })
     }
 
     fn uses_up_a_new_error_of(&self, later: &mut LaterRun<'_>) -> bool {

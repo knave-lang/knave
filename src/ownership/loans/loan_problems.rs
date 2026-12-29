@@ -41,16 +41,9 @@ impl LoanProblems {
         (self.0.iter()).filter_map(|problem| Some((problem.escaping?, &problem.diagnostic)))
     }
 
-    pub fn conflicts(&self) -> Diagnostics {
-        (self.0.iter())
-            .filter(|problem| problem.escaping.is_none())
-            .map(|problem| problem.diagnostic.clone())
-            .collect()
-    }
-
-    pub fn into_escapes(self) -> Diagnostics {
-        (self.0.into_iter())
-            .filter(|problem| problem.escaping.is_some())
+    pub fn into_diagnostics(self) -> Diagnostics {
+        self.0
+            .into_iter()
             .map(|problem| problem.diagnostic)
             .collect()
     }

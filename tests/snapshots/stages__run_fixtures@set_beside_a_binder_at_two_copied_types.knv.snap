@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/set_beside_a_binder_at_two_copied_types.knv
+---
+1
+true
+2 false

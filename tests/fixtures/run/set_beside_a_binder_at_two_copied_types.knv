@@ -1,0 +1,11 @@
+(defn show-and-replace! (place next)
+  (match place
+    (old (set! place next) (prn old)))
+  (set! place next))
+
+(defn main ()
+  (local count 1)
+  (local ready true)
+  (show-and-replace! count 2)
+  (show-and-replace! ready false)
+  (prn count ready))

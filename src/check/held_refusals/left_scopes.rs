@@ -23,7 +23,7 @@ impl<'r> LeftScopes<'r> {
         let values = (ProgramDefinitions::new(self.program).iter())
             .flat_map(|definition| self.values_left_in(&definition.value))
             .collect();
-        ValueTypes::of_scopes(values)
+        ValueTypes::of(values)
     }
 
     fn values_left_in(&self, expr: &TypedExpr) -> Vec<Type> {

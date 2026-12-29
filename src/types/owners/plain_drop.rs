@@ -35,7 +35,11 @@ impl<'p> PlainDrop<'p> {
     }
 
     pub fn runs_destructor(&self, ty: &Type) -> bool {
-        !self.dropping_traits.is_empty() && self.effect(ty) == DropEffect::RunsDestructor
+        self.knows_a_destructor() && self.effect(ty) == DropEffect::RunsDestructor
+    }
+
+    pub fn knows_a_destructor(&self) -> bool {
+        !self.dropping_traits.is_empty()
     }
 
     pub fn has_destructor(&self, ty: &Type) -> bool {
@@ -43,22 +47,6 @@ impl<'p> PlainDrop<'p> {
         self.dropping_traits
             .iter()
             .any(|dropping| traits.rows(*dropping).fits_subject(ty))
-    }
-
-    pub fn types_with_a_destructor_in(&self, ty: &Type) -> Vec<Type> {
-        let mut reached = FxHashSet::default();
-        let mut found = Vec::new();
-        let mut pending = vec![ty.clone()];
-        while let Some(ty) = pending.pop() {
-            if Self::gives_up_on(&ty, reached.len()) || !reached.insert(ty.clone()) {
-                continue;
-            }
-            pending.extend(self.parts.of(&ty).into_iter().flatten().map(|part| part.ty));
-            if self.has_destructor(&ty) {
-                found.push(ty);
-            }
-        }
-        found
     }
 
     fn effect(&self, ty: &Type) -> DropEffect {

@@ -271,12 +271,7 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
     fn kept_of(&mut self, expr: &'w TypedExpr, walked: Walked) -> Walked {
         let coerced_away = self.rules.kept_reads().layers_coerced_away(expr);
         let layers = self.rules.values().layers_followed(coerced_away);
-        let kept = walked.beneath(layers);
-        let reads = &self.rules.types().destructor_reads;
-        if reads.include_every_borrow_of(&expr.ty) {
-            (self.builder.exits().drops).read_by_a_destructor(&kept.held);
-        }
-        kept
+        walked.beneath(layers)
     }
 
     fn builder(&mut self) -> &mut BodyBuilder<'w> {

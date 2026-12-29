@@ -1,20 +1,19 @@
-use rustc_hash::FxHashSet;
+use std::cell::RefCell;
+use std::collections::VecDeque;
+use std::rc::Rc;
 
-use super::borrow_holding_types::BorrowHoldingTypes;
-use super::borrow_names::BorrowNames;
-use super::type_memo::TypeMemo;
+use rustc_hash::{FxHashMap, FxHashSet};
+
+use super::read_slots::ReadSlots;
+use crate::ownership::loan_slots::{PartLinks, Slot, SlotLinks, SlotMove, SlotStep, TypeSlots};
 use crate::types::owners::{DroppedPart, DroppedParts, KeptLocals, PlainDrop};
-use crate::types::{
-    DefinitionTable, Lifetime, PositionTie, Type, TypedBinder, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram,
-};
+use crate::types::{Type, TypedBinder, TypedExpr, TypedProgram};
 
 pub struct DestructorReads<'p> {
     program: &'p TypedProgram,
-    definitions: DefinitionTable<'p>,
-    borrow_holding: BorrowHoldingTypes<'p>,
     drops: PlainDrop<'p>,
-    every_borrow: TypeMemo,
+    links: PartLinks<'p>,
+    known: RefCell<FxHashMap<Type, Rc<ReadSlots>>>,
 }
 
 impl<'p> DestructorReads<'p> {
@@ -23,11 +22,14 @@ impl<'p> DestructorReads<'p> {
     pub fn new(program: &'p TypedProgram) -> Self {
         Self {
             program,
-            definitions: DefinitionTable::of(program),
-            borrow_holding: BorrowHoldingTypes::new(program),
             drops: PlainDrop::new(program),
-            every_borrow: TypeMemo::default(),
+            links: PartLinks::new(program, TypeSlots::new(program)),
+            known: RefCell::default(),
         }
+    }
+
+    pub fn can_happen(&self) -> bool {
+        self.drops.knows_a_destructor()
     }
 
     pub fn binds(&self, binder: &TypedBinder) -> bool {
@@ -42,159 +44,180 @@ impl<'p> DestructorReads<'p> {
         self.drops.runs_destructor(ty)
     }
 
-    pub fn include_every_borrow_of(&self, ty: &Type) -> bool {
-        self.drops.runs_destructor(ty)
-            && self
-                .every_borrow
-                .answer(ty, |ty| self.reach_every_borrow(ty))
-    }
-
     pub fn locals_kept_by(&self, value: &'p TypedExpr) -> Option<KeptLocals<'p>> {
         KeptLocals::of(self.program, value)
     }
 
-    pub fn arguments_read_in_the_result_of(&self, callee: &TypedExpr) -> Vec<(usize, PositionTie)> {
-        let Type::Function(_, passed, result) = &callee.ty else {
-            return Vec::new();
-        };
-        if !self.drops.runs_destructor(result) {
-            return Vec::new();
+    pub fn slots_of(&self, ty: &Type) -> Rc<ReadSlots> {
+        if let Some(known) = self.known.borrow().get(ty) {
+            return Rc::clone(known);
         }
-        let Some(Type::Function(_, declared, result)) = self.declared_type(callee) else {
-            return Vec::new();
-        };
-        let read: Vec<BorrowNames> = (self.drops.types_with_a_destructor_in(result).iter())
-            .map(|ty| BorrowNames::of(self.program, ty))
-            .collect();
-        (declared.iter().zip(passed).enumerate())
-            .filter_map(|(position, (declared, passed))| {
-                Some((position, self.tie_to_any(&read, declared, passed)?))
+        let every = self.links.slots().of(ty);
+        let every = every.iter().map(|held| held.slot());
+        let slots = Rc::new(ReadSlots::among(every, self.read_in(ty)));
+        (self.known.borrow_mut()).insert(ty.clone(), Rc::clone(&slots));
+        slots
+    }
+
+    fn read_in(&self, whole: &Type) -> Vec<Slot> {
+        let mut read = Vec::new();
+        let mut reached = FxHashSet::default();
+        let mut pending = VecDeque::from([(whole.clone(), SlotMove::STAY)]);
+        while let Some((part, into_whole)) = pending.pop_front() {
+            if PlainDrop::gives_up_on(&part, reached.len())
+                || !reached.insert((part.clone(), into_whole))
+            {
+                continue;
+            }
+            if self.drops.has_destructor(&part) {
+                let slots = self.links.slots().of(&part);
+                read.extend(
+                    slots
+                        .iter()
+                        .filter_map(|held| into_whole.carry(held.region())),
+                );
+            } else {
+                pending.extend(self.parts_of(&part, into_whole));
+            }
+        }
+        read
+    }
+
+    fn parts_of(&self, holder: &Type, into_whole: SlotMove) -> Vec<(Type, SlotMove)> {
+        let parts = DroppedParts::new(self.program.declarations.types())
+            .of(holder)
+            .unwrap_or_default();
+        (parts.into_iter().enumerate())
+            .flat_map(|(position, part)| {
+                let links = self.links_into(holder, position, &part);
+                let moves: Vec<SlotMove> = (links.moves())
+                    .filter_map(|link| link.then(into_whole))
+                    .collect();
+                moves.into_iter().map(move |link| (part.ty.clone(), link))
             })
             .collect()
     }
 
-    fn declared_type<'c>(&'c self, callee: &'c TypedExpr) -> Option<&'c Type> {
-        match callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(_)) => Some(&callee.ty),
-            _ => {
-                (self.definitions.called_definition(callee)).map(|definition| &definition.value.ty)
+    fn links_into(&self, holder: &Type, position: usize, part: &DroppedPart) -> SlotLinks {
+        match part.declared() {
+            Some(declared) => self.links.into_holder(holder, declared),
+            None if self.program.is_box(holder) => SlotMove::STAY.into(),
+            None => {
+                let argument = Slot::TOP.step(SlotStep::Argument(position));
+                SlotMove::subtree(Slot::TOP, argument).into()
             }
         }
-    }
-
-    fn tie_to_any(
-        &self,
-        read: &[BorrowNames],
-        declared: &Type,
-        passed: &Type,
-    ) -> Option<PositionTie> {
-        let names = BorrowNames::of(self.program, declared);
-        if read.iter().any(|read| names.share_a_lifetime(read)) {
-            return Some(PositionTie::Lent);
-        }
-        let holds_a_borrow = self
-            .borrow_holding
-            .include(Self::beneath_references(passed));
-        (holds_a_borrow && read.iter().any(|read| names.share_a_generic(read)))
-            .then(|| Self::tie_of_what_is_held_by(declared))
-    }
-
-    fn tie_of_what_is_held_by(declared: &Type) -> PositionTie {
-        if declared.is_reference() {
-            PositionTie::HeldBeneath
-        } else {
-            PositionTie::Held
-        }
-    }
-
-    fn beneath_references(ty: &Type) -> &Type {
-        match ty {
-            Type::Ref(_, inner) | Type::Mut(_, inner) => Self::beneath_references(inner),
-            _ => ty,
-        }
-    }
-
-    fn reach_every_borrow(&self, ty: &Type) -> bool {
-        self.reach_every_borrow_beyond(ty, &mut FxHashSet::default())
-    }
-
-    fn reach_every_borrow_beyond(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> bool {
-        if !self.borrow_holding.include(ty)
-            || self.drops.has_destructor(ty)
-            || !reached.insert(ty.clone())
-            || PlainDrop::gives_up_on(ty, reached.len())
-        {
-            return true;
-        }
-        if !self.drops.runs_destructor(ty) {
-            return false;
-        }
-        let parts = DroppedParts::new(self.program.declarations.types())
-            .of(ty)
-            .unwrap_or_default();
-        let read_lifetimes = self.read_lifetimes(&parts);
-        parts.iter().all(|part| {
-            let shares_read_lifetimes = self.declares_a_borrow(part)
-                && part.borrowed_lifetimes().is_subset(&read_lifetimes);
-            shares_read_lifetimes || self.reach_every_borrow_beyond(&part.ty, reached)
-        })
-    }
-
-    fn read_lifetimes(&self, parts: &[DroppedPart]) -> FxHashSet<Lifetime> {
-        (parts.iter())
-            .filter(|part| self.declares_a_borrow(part) && self.drops.runs_destructor(&part.ty))
-            .flat_map(DroppedPart::borrowed_lifetimes)
-            .collect()
-    }
-
-    fn declares_a_borrow(&self, part: &DroppedPart) -> bool {
-        part.declared()
-            .is_some_and(|declared| self.program.type_holds_borrow(declared))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::DestructorReads;
-    use crate::types::{PassedCall, PositionTie, TypedProgramFixture};
+    use crate::ownership::loan_slots::{Slot, TypeSlots};
+    use crate::types::{Type, TypedProgramFixture};
 
-    struct ReadsFixture;
+    struct ReadsFixture {
+        source: TypedProgramFixture,
+    }
 
     impl ReadsFixture {
         const DECLARATIONS: &str = "
-            (defstruct (owner item) :item item)
-            (impl destructor (owner item) (drop (self) (println \"drop\")))
-            (type owned (where (a) (fn (a) (owner a))))
-            (defn owned (item) (->owner :item item))
-            (type copied (where ((a clone)) (fn ((ref a)) (owner a))))
-            (defn copied (item) (->owner :item (clone item)))";
+            (defstruct (view item) :shown (ref item))
+            (impl destructor (view item) (drop (self) (println \"drop\")))
+            (defstruct (labeled a b) :read (view a) :unread b)
+            (defenum (choice a b) (left (view a)) (right b))
+            (defstruct (plain item) :shown (ref item))";
 
-        fn arguments_read_by(call: &str) -> Vec<(usize, PositionTie)> {
+        fn holding(value: &str) -> Self {
             let text = format!(
-                "{}\n(defn main ()\n  (local s (str \"a\"))\n  (local found (some (ref s)))\n  (local made {call}))",
+                "{}\n(defn main ()\n  (local s (str \"a\"))\n  (local r (ref s))\n  (local made {value}))",
                 Self::DECLARATIONS
             );
-            let source = TypedProgramFixture::new(&text);
-            let call = PassedCall::of(source.last_let_value("main")).expect("a call");
-            DestructorReads::new(source.program()).arguments_read_in_the_result_of(call.callee)
+            Self {
+                source: TypedProgramFixture::new(&text),
+            }
+        }
+
+        fn ty(&self) -> &Type {
+            &self.source.last_let_value("main").ty
+        }
+
+        fn reads(&self) -> DestructorReads<'_> {
+            DestructorReads::new(self.source.program())
+        }
+
+        fn read_slots(value: &str) -> Vec<bool> {
+            let fixture = Self::holding(value);
+            let read = fixture.reads().slots_of(fixture.ty());
+            let every = TypeSlots::new(fixture.source.program()).of(fixture.ty());
+            every.iter().map(|held| read.include(held.slot())).collect()
+        }
+
+        fn reads_an_unknown_slot(value: &str) -> bool {
+            let fixture = Self::holding(value);
+            let read = fixture.reads().slots_of(fixture.ty());
+            read.include(Slot::ANYWHERE)
         }
     }
 
     #[test]
-    fn a_destructor_reads_all_that_a_value_passed_as_its_part_holds() {
-        let read = ReadsFixture::arguments_read_by("(owned (some (ref s)))");
-        assert_eq!(read, [(0, PositionTie::Held)]);
+    fn a_destructor_reads_each_borrow_of_its_own_type() {
+        assert_eq!(ReadsFixture::read_slots("(->view :shown r)"), [true]);
     }
 
     #[test]
-    fn a_destructor_reads_what_lies_beneath_a_reference_to_its_part() {
-        let read = ReadsFixture::arguments_read_by("(copied (ref found))");
-        assert_eq!(read, [(0, PositionTie::HeldBeneath)]);
+    fn a_destructor_in_one_half_of_a_pair_leaves_the_other_half() {
+        let read = ReadsFixture::read_slots("(pair (->view :shown r) r)");
+        assert_eq!(read, [true, false]);
     }
 
     #[test]
-    fn a_destructor_reads_no_reference_to_a_part_that_holds_no_borrow() {
-        let read = ReadsFixture::arguments_read_by("(copied (ref s))");
-        assert_eq!(read, []);
+    fn a_destructor_in_one_field_leaves_the_other_field() {
+        let read = ReadsFixture::read_slots("(->labeled :read (->view :shown r) :unread r)");
+        assert_eq!(read, [true, false]);
+    }
+
+    #[test]
+    fn a_destructor_in_one_variant_leaves_the_other_variant() {
+        let read =
+            ReadsFixture::read_slots("(if true (choice/left (->view :shown r)) (choice/right r))");
+        assert_eq!(read, [true, false]);
+    }
+
+    #[test]
+    fn a_destructor_two_types_deep_leaves_the_borrows_beside_it() {
+        let read = ReadsFixture::read_slots("(pair (pair (->view :shown r) r) r)");
+        assert_eq!(read, [true, false, false]);
+    }
+
+    #[test]
+    fn a_destructor_is_found_in_a_box() {
+        assert_eq!(ReadsFixture::read_slots("(box (->view :shown r))"), [true]);
+    }
+
+    #[test]
+    fn a_destructor_is_found_among_the_items_of_a_vec() {
+        assert_eq!(ReadsFixture::read_slots("(vec (->view :shown r))"), [true]);
+    }
+
+    #[test]
+    fn a_type_without_a_destructor_has_no_read_slot() {
+        assert_eq!(ReadsFixture::read_slots("(->plain :shown r)"), [false]);
+    }
+
+    #[test]
+    fn an_unknown_slot_is_read_only_where_a_destructor_reads_every_slot() {
+        assert!(ReadsFixture::reads_an_unknown_slot("(->view :shown r)"));
+        assert!(!ReadsFixture::reads_an_unknown_slot(
+            "(pair (->view :shown r) r)"
+        ));
+    }
+
+    #[test]
+    fn a_type_asked_for_twice_has_one_answer() {
+        let fixture = ReadsFixture::holding("(->view :shown r)");
+        let reads = fixture.reads();
+        let first = reads.slots_of(fixture.ty());
+        assert!(std::rc::Rc::ptr_eq(&first, &reads.slots_of(fixture.ty())));
     }
 }

@@ -1,0 +1,92 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defstruct (both a b)
+  :left a
+  :right b)
+
+(defstruct viewed-record
+  :view (view (vec int))
+  :numbers (ref (vec int)))
+
+(defstruct (owner item)
+  :item item)
+
+(impl destructor (owner item)
+  (drop (self) (println "drop owner")))
+
+(defn take (value)
+  (println "take")
+  (vec value))
+
+(defn view-taken-before-a-pair ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (len (take (->view :shown r))))
+  (local p (pair (->view :shown r) 1))
+  (println (second p))
+  (push! s 3))
+
+(defn view-of-a-scope-before-a-struct ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (let (v (->view :shown r))
+    (println (len (:shown v))))
+  (local b (->both :left (->view :shown r) :right 1))
+  (println (:right b))
+  (push! s 3))
+
+(defn view-taken-before-a-record ()
+  (local s (vec 1 2))
+  (local o (vec 1))
+  (local r (ref s))
+  (println (len (take (->view :shown r))))
+  (local kept
+    (->viewed-record :view (->view :shown r) :numbers (ref o)))
+  (println (len (:numbers kept)))
+  (push! s 3))
+
+(defn borrow-copied-out-of-a-view ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local r (:shown v))
+  (println (len (take v)))
+  (local p (pair (->view :shown r) 1))
+  (println (second p))
+  (push! s 3))
+
+(defn view-of-the-changed-value-in-the-pair ()
+  (local s (vec 1 2))
+  (local o (vec 1))
+  (local r (ref o))
+  (local p
+    (pair (->view :shown (ref s)) r))
+  (println (len (second p)))
+  (push! s 3))
+
+(defn borrow-read-before-its-value-is-replaced ()
+  (local s (vec 1 2))
+  (local o (vec 1))
+  (local found (some (ref s)))
+  (local held (->owner :item found))
+  (set! found (some (ref o)))
+  (println (some? found))
+  (push! s 3))
+
+(defn owner-kept-by-its-name ()
+  (local s (vec 1 2))
+  (local held (->owner :item (ref s)))
+  (println (len (:item held)))
+  (push! s 3))
+
+(defn main ()
+  (view-taken-before-a-pair)
+  (view-of-a-scope-before-a-struct)
+  (view-taken-before-a-record)
+  (borrow-copied-out-of-a-view)
+  (view-of-the-changed-value-in-the-pair)
+  (borrow-read-before-its-value-is-replaced)
+  (owner-kept-by-its-name))

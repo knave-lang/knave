@@ -26,7 +26,7 @@ struct LiveLoanFinder<'b> {
     result: ResultLoans,
     lent: LoansByRoot,
     holders: HoldersByLoan,
-    dropped: Vec<DroppedLoans>,
+    dropped: DroppedLoans<'b>,
 }
 
 pub struct BodyFacts<'w> {
@@ -97,20 +97,15 @@ impl<'w> BodyFacts<'w> {
         }
     }
 
-    fn dropped_loans(&self) -> Vec<DroppedLoans> {
-        let BodyRecord { drops, regions, .. } = &self.record;
-        let ranges = DropRanges::of(&self.graph, &drops.events);
-        if ranges.is_empty() {
-            return Vec::new();
-        }
-        let read = regions.of_holdings(&drops.read_by_destructors);
-        ranges
-            .into_iter()
-            .map(|range| {
-                let held = regions.of_holdings(range.fill.held());
-                DroppedLoans::new(range, &held & &read)
-            })
-            .collect()
+    fn dropped_loans(&self) -> DroppedLoans<'_> {
+        let BodyRecord {
+            events,
+            regions,
+            regions_at_drops,
+            ..
+        } = &self.record;
+        let ranges = DropRanges::of(&self.graph, events);
+        DroppedLoans::of(ranges, regions_at_drops.as_ref().unwrap_or(regions))
     }
 
     fn each_access<'s>(
@@ -196,10 +191,7 @@ impl<'b> LiveLoanFinder<'b> {
     }
 
     fn dropped_holder(&self, loan: LoanId, point: PointId) -> Option<LoanHolder> {
-        self.dropped
-            .iter()
-            .find(|dropped| dropped.hold_after(point, loan))
-            .map(|dropped| LoanHolder::Dropped(dropped.value()))
+        (self.dropped.value_dropped_after(point, loan)).map(LoanHolder::Dropped)
     }
 }
 

@@ -1,0 +1,171 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defstruct session
+  :id int)
+
+(impl destructor session
+  (drop (self) (println "drop session")))
+
+(defstruct (both a b)
+  :left a
+  :right b)
+
+(defstruct record
+  :owner session
+  :numbers (ref (vec int)))
+
+(defstruct (owner item)
+  :item item)
+
+(impl destructor (owner item)
+  (drop (self) (println "drop owner")))
+
+(defstruct (holding a b)
+  :target (mut a)
+  :extra b)
+
+(defn take (value)
+  (println "take")
+  (vec value))
+
+(defn view-taken-before-a-pair ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (len (take (->view :shown r))))
+  (local p (pair (->session :id 1) r))
+  (println (len (second p)))
+  (push! s 3)
+  (println "pair " (len s)))
+
+(defn view-of-a-scope-before-a-struct ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (let (v (->view :shown r))
+    (println (len (:shown v))))
+  (local b (->both :left (->session :id 1) :right r))
+  (println (len (:right b)))
+  (push! s 3)
+  (println "struct " (len s)))
+
+(defn view-taken-before-a-record ()
+  (local s (vec 1 2))
+  (local r (ref s))
+  (println (len (take (->view :shown r))))
+  (local kept (->record :owner (->session :id 1) :numbers r))
+  (println (len (:numbers kept)))
+  (push! s 3)
+  (println "record " (len s)))
+
+(defn borrow-copied-out-of-a-view ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (local r (:shown v))
+  (println (len (take v)))
+  (local p (pair (->session :id 1) r))
+  (println (len (second p)))
+  (push! s 3)
+  (println "copied " (len s)))
+
+(defn view-of-another-value-in-the-pair ()
+  (local s (vec 1 2))
+  (local o (vec 1))
+  (local r (ref s))
+  (let (v (->view :shown r))
+    (println (len (:shown v))))
+  (local p
+    (pair (->view :shown (ref o)) r))
+  (println (len (second p)))
+  (push! s 3)
+  (println "other " (len s)))
+
+(defn borrow-read-after-its-value-is-replaced ()
+  (local s (vec 1 2))
+  (local o (vec 1))
+  (local found (some (ref s)))
+  (println (some? found))
+  (set! found (some (ref o)))
+  (local held (->owner :item found))
+  (println (some? (:item held)))
+  (push! s 3)
+  (println "replaced " (len s)))
+
+(defn owner-taken-by-a-call ()
+  (local s (vec 1 2))
+  (local held (->owner :item (ref s)))
+  (println (len (take held)))
+  (push! s 3)
+  (println "taken " (len s)))
+
+(defn owner-taken-by-a-closure ()
+  (local s (vec 1 2))
+  (local held (->owner :item (ref s)))
+  (let (taken (fn () (println (len (take held)))))
+    (taken))
+  (push! s 3)
+  (println "closure " (len s)))
+
+(defn borrow-assigned-beside-the-view ()
+  (local s (vec 1 2))
+  (local o (vec 1))
+  (local b
+    (->both :left (->view :shown (ref o))
+            :right (some (ref o))))
+  (set! (:right b) (some (ref s)))
+  (println (some? (:right b)))
+  (push! s 3)
+  (println "beside " (len s)))
+
+(defn borrow-assigned-to-a-field-of-a-field ()
+  (local s (vec 1 2))
+  (local o (vec 1))
+  (local b
+    (->both :left (->both :left (->view :shown (ref o))
+                          :right (some (ref o)))
+            :right 1))
+  (set! (:right (:left b)) (some (ref s)))
+  (println (some? (:right (:left b))))
+  (push! s 3)
+  (println "field " (len s)))
+
+(defn borrow-assigned-to-an-item ()
+  (local s (vec 1 2))
+  (local o (vec 1))
+  (local b
+    (->both :left (->view :shown (ref o))
+            :right (vec (some (ref o)))))
+  (set! (at (:right b) 0) (some (ref s)))
+  (println (len (:right b)))
+  (push! s 3)
+  (println "item " (len s)))
+
+(defn borrow-assigned-through-a-reference ()
+  (local s (vec 1 2))
+  (local o (vec 1))
+  (local kept
+    (->both :left 1 :right (some (ref o))))
+  (local h
+    (->holding :target (mut kept)
+               :extra (->view :shown (ref o))))
+  (set! (:right (:target h))
+        (some (ref s)))
+  (println (some? (:right (:target h))))
+  (push! s 3)
+  (println "through " (len s)))
+
+(defn main ()
+  (view-taken-before-a-pair)
+  (view-of-a-scope-before-a-struct)
+  (view-taken-before-a-record)
+  (borrow-copied-out-of-a-view)
+  (view-of-another-value-in-the-pair)
+  (borrow-read-after-its-value-is-replaced)
+  (owner-taken-by-a-call)
+  (owner-taken-by-a-closure)
+  (borrow-assigned-beside-the-view)
+  (borrow-assigned-to-a-field-of-a-field)
+  (borrow-assigned-to-an-item)
+  (borrow-assigned-through-a-reference))

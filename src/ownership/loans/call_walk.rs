@@ -26,7 +26,6 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     pub fn walk(mut self, at: PointId) -> Walked {
         let (called, passed) = self.passed(at);
-        self.note_reads_by_destructors(&passed);
         let result = CallResult::of(self.site.call(), self.walk.rules());
         let flows = (result.tied_call()).and_then(|call| PassedFlows::of(call, &*self.walk));
         let unfollowed = result.unfollowed(&called.held, &passed, flows.as_ref());
@@ -38,14 +37,6 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         });
         let held = kept.merged(captured).merged(lost).merged(lost_by_the_call);
         Walked::holding(called.end, held)
-    }
-
-    fn note_reads_by_destructors(&mut self, passed: &[PassedHoldings]) {
-        let reads = &self.walk.rules().types().destructor_reads;
-        for (position, tie) in reads.arguments_read_in_the_result_of(self.site.callee()) {
-            let drops = &mut self.walk.builder().exits().drops;
-            drops.read_by_a_destructor(&passed[position].clone().tied_by(tie));
-        }
     }
 
     fn lost_borrow(&self, called: &Holdings, flows: Option<&PassedFlows<'_>>) -> Holdings {

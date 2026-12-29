@@ -26,22 +26,18 @@ impl ValueEvents {
     }
 
     pub fn dropped_values(&self) -> FxHashSet<BindingId> {
-        self.events
-            .iter()
-            .filter(|(_, event, _)| *event == ValueEvent::Dropped)
-            .map(|(value, _, _)| *value)
+        self.points_of(ValueEvent::Dropped)
+            .map(|(value, _)| value)
             .collect()
     }
 
-    pub fn points_of(&self, value: BindingId, event: ValueEvent) -> FxHashSet<PointId> {
-        self.events
-            .iter()
-            .filter(|(of, kind, _)| *of == value && *kind == event)
-            .map(|(_, _, point)| *point)
-            .collect()
+    pub fn points_of(&self, event: ValueEvent) -> impl Iterator<Item = (BindingId, PointId)> + '_ {
+        (self.events.iter())
+            .filter(move |(_, kind, _)| *kind == event)
+            .map(|(value, _, point)| (*value, *point))
     }
 
-    pub fn fills_of(&self, value: BindingId) -> impl Iterator<Item = &Fill> {
-        self.fills.iter().filter(move |fill| fill.value() == value)
+    pub fn fills(&self) -> impl Iterator<Item = &Fill> {
+        self.fills.iter()
     }
 }

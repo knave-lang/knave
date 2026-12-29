@@ -9,6 +9,7 @@ use super::loop_scope::LoopScope;
 use super::losses::Losses;
 use super::point_id::PointId;
 use super::scope_exits::ScopeExits;
+use super::value_drops::ValueDrops;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 use crate::source::Span;
@@ -37,6 +38,7 @@ impl<'w> BodyBuilder<'w> {
 
     pub fn define(&mut self, point: PointId, binder: &TypedBinder, held: &Holdings) {
         self.graph.define(point, binder.binding);
+        (self.exits.drops.replaced).note_flow(binder.binding, held, &self.regions);
         self.regions.flow_into(binder.binding, held);
         let lost = held.lost();
         if !lost.is_empty() {
@@ -64,12 +66,15 @@ impl<'w> BodyBuilder<'w> {
 
 impl<'w> From<BodyBuilder<'w>> for FinishedBody<'w> {
     fn from(built: BodyBuilder<'w>) -> Self {
+        let ValueDrops { events, replaced } = built.exits.drops;
+        let regions_at_drops = replaced.regions_at_drops();
         let regions = built.regions.resolved();
         let record = BodyRecord {
             outlived: built.exits.arms.outlived_binders(&regions, &built.loans),
             loans: built.loans,
             regions,
-            drops: built.exits.drops,
+            events,
+            regions_at_drops,
             ..BodyRecord::default()
         };
         Self::new(built.graph, record, built.losses)

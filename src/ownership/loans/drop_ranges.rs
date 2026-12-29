@@ -1,111 +1,106 @@
-use rustc_hash::FxHashSet;
+use std::ops::Range;
 
+use rustc_hash::{FxHashMap, FxHashSet};
+
+use super::backward_facts::BackwardFacts;
 use super::fill::Fill;
+use super::forward_facts::ForwardFacts;
 use super::point_graph::PointGraph;
 use super::point_id::PointId;
+use super::point_transfer::PointTransfer;
 use super::value_events::{ValueEvent, ValueEvents};
 use crate::core::BindingId;
 
-pub struct DropRange<'e> {
-    pub fill: &'e Fill,
-    pub points: FxHashSet<PointId>,
+#[derive(Default)]
+pub struct DropRanges<'e> {
+    fills: DroppedFills<'e>,
+    kept: ForwardFacts,
+    awaited: BackwardFacts,
 }
 
-pub struct DropRanges<'g> {
-    graph: &'g PointGraph,
-    events: &'g ValueEvents,
-    predecessors: Vec<Vec<PointId>>,
+#[derive(Default)]
+struct DroppedFills<'e> {
+    fills: Vec<&'e Fill>,
+    of_values: FxHashMap<BindingId, Range<usize>>,
 }
 
-impl<'g> DropRanges<'g> {
-    pub fn of(graph: &'g PointGraph, events: &'g ValueEvents) -> Vec<DropRange<'g>> {
+impl<'e> DropRanges<'e> {
+    pub fn of(graph: &PointGraph, events: &'e ValueEvents) -> Self {
+        let fills = DroppedFills::among(events);
+        if fills.fills.is_empty() {
+            return Self::default();
+        }
+        let count = fills.fills.len();
+        Self {
+            kept: ForwardFacts::solved(graph, count, &fills.kept_between(events)),
+            awaited: BackwardFacts::solved(graph, count, &fills.awaited_between(events)),
+            fills,
+        }
+    }
+
+    pub fn fills(&self) -> impl Iterator<Item = &'e Fill> + '_ {
+        self.fills.fills.iter().copied()
+    }
+
+    pub fn value_dropped_after(&self, point: PointId, fill: usize) -> Option<BindingId> {
+        let is_dropped =
+            self.kept.hold_entering(point, fill) && self.awaited.hold_entering(point, fill);
+        is_dropped.then(|| self.fills.fills[fill].value())
+    }
+}
+
+impl<'e> DroppedFills<'e> {
+    fn among(events: &'e ValueEvents) -> Self {
         let dropped = events.dropped_values();
-        if dropped.is_empty() {
-            return Vec::new();
-        }
-        let ranges = Self {
-            graph,
-            events,
-            predecessors: Self::predecessors(graph),
-        };
-        dropped
-            .into_iter()
-            .flat_map(|value| ranges.of_value(value))
-            .collect()
-    }
-
-    fn predecessors(graph: &PointGraph) -> Vec<Vec<PointId>> {
-        let mut predecessors: Vec<Vec<PointId>> = graph.points().map(|_| Vec::new()).collect();
-        for (point, facts) in graph.points() {
-            for successor in facts.successors() {
-                predecessors[successor.index()].push(point);
-            }
-        }
-        predecessors
-    }
-
-    fn of_value(&self, value: BindingId) -> Vec<DropRange<'g>> {
-        let emptied = self.events.points_of(value, ValueEvent::Emptied);
-        let dropped = &self.events.points_of(value, ValueEvent::Dropped) - &emptied;
-        let mut ended = emptied;
-        let replacing = self.events.fills_of(value);
-        ended.extend(
-            replacing
-                .filter(|fill| fill.replaces_the_value())
-                .map(Fill::at),
-        );
-        self.events
-            .fills_of(value)
-            .map(|fill| {
-                let kept = self.kept_after(fill, &ended);
-                let points = self.before_drops(&dropped, fill, &kept);
-                DropRange { fill, points }
-            })
-            .collect()
-    }
-
-    fn kept_after(&self, fill: &Fill, ended: &FxHashSet<PointId>) -> FxHashSet<PointId> {
-        let mut kept = FxHashSet::default();
-        let mut pending = vec![fill.at()];
-        while let Some(point) = pending.pop() {
-            for after in self.graph.successors(point) {
-                if !ended.contains(&after) && kept.insert(after) {
-                    pending.push(after);
-                }
-            }
-        }
-        kept
-    }
-
-    fn before_drops(
-        &self,
-        dropped: &FxHashSet<PointId>,
-        fill: &Fill,
-        kept: &FxHashSet<PointId>,
-    ) -> FxHashSet<PointId> {
-        let mut live: FxHashSet<PointId> = (dropped.iter().copied())
-            .filter(|point| self.follows(*point, fill, kept))
+        let mut fills: Vec<&Fill> = (events.fills())
+            .filter(|fill| dropped.contains(&fill.value()))
             .collect();
-        let mut pending: Vec<PointId> = live.iter().copied().collect();
-        while let Some(point) = pending.pop() {
-            for before in &self.predecessors[point.index()] {
-                if kept.contains(before) && live.insert(*before) {
-                    pending.push(*before);
-                }
-            }
+        fills.sort_by_key(|fill| fill.value());
+        let mut of_values: FxHashMap<BindingId, Range<usize>> = FxHashMap::default();
+        for (index, fill) in fills.iter().enumerate() {
+            of_values.entry(fill.value()).or_insert(index..index).end = index + 1;
         }
-        live
+        Self { fills, of_values }
     }
 
-    fn follows(&self, point: PointId, fill: &Fill, kept: &FxHashSet<PointId>) -> bool {
-        self.predecessors[point.index()]
-            .iter()
-            .any(|before| *before == fill.at() || kept.contains(before))
+    fn kept_between(&self, events: &ValueEvents) -> PointTransfer {
+        let mut transfer = self.ended_by(events);
+        for (index, fill) in self.fills.iter().enumerate() {
+            transfer.start(fill.at(), index..index + 1);
+        }
+        transfer
+    }
+
+    fn awaited_between(&self, events: &ValueEvents) -> PointTransfer {
+        let mut transfer = self.ended_by(events);
+        let emptied: FxHashSet<_> = events.points_of(ValueEvent::Emptied).collect();
+        let dropped = events.points_of(ValueEvent::Dropped);
+        for (value, point) in dropped.filter(|dropped| !emptied.contains(dropped)) {
+            if let Some(fills) = self.of_values.get(&value) {
+                transfer.start(point, fills.clone());
+            }
+        }
+        transfer
+    }
+
+    fn ended_by(&self, events: &ValueEvents) -> PointTransfer {
+        let mut transfer = PointTransfer::of(self.fills.len());
+        let replaced = (self.fills.iter())
+            .filter(|fill| fill.replaces_the_value())
+            .map(|fill| (fill.value(), fill.at()));
+        for (value, point) in events.points_of(ValueEvent::Emptied).chain(replaced) {
+            if let Some(fills) = self.of_values.get(&value) {
+                transfer.end(point, fills.clone());
+            }
+        }
+        transfer
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
     use rustc_hash::FxHashSet;
 
     use super::DropRanges;
@@ -114,6 +109,7 @@ mod tests {
     use crate::ownership::loans::fill::Fill;
     use crate::ownership::loans::holdings::Holdings;
     use crate::ownership::loans::point_id::PointId;
+    use crate::ownership::loans::read_slots::ReadSlots;
     use crate::ownership::loans::value_events::{ValueEvent, ValueEvents};
 
     struct DropFixture {
@@ -128,16 +124,16 @@ mod tests {
             BindingId::from_index(Self::HELD)
         }
 
+        fn nothing() -> (Holdings, Rc<ReadSlots>) {
+            (Holdings::default(), Rc::default())
+        }
+
         fn filled_at_the_entry() -> Self {
             let mut fixture = Self {
                 graph: ControlFlowGraph::default(),
                 events: ValueEvents::default(),
             };
-            fixture.fill(Fill::whole(
-                Self::held(),
-                PointId::ENTRY,
-                Holdings::default(),
-            ));
+            fixture.fill(Fill::whole(Self::held(), PointId::ENTRY, Self::nothing()));
             fixture
         }
 
@@ -156,9 +152,14 @@ mod tests {
         }
 
         fn ranges(self) -> Vec<FxHashSet<PointId>> {
-            DropRanges::of(&self.graph.finished(), &self.events)
-                .into_iter()
-                .map(|range| range.points)
+            let graph = self.graph.finished();
+            let ranges = DropRanges::of(&graph, &self.events);
+            (0..ranges.fills().count())
+                .map(|fill| {
+                    (graph.points().map(|(point, _)| point))
+                        .filter(|point| ranges.value_dropped_after(*point, fill).is_some())
+                        .collect()
+                })
                 .collect()
         }
     }
@@ -207,7 +208,7 @@ mod tests {
         fixture.fill(Fill::whole(
             DropFixture::held(),
             refilled,
-            Holdings::default(),
+            DropFixture::nothing(),
         ));
         let dropped = fixture.point_with(ValueEvent::Dropped, &[refilled]);
         assert_eq!(
@@ -226,7 +227,7 @@ mod tests {
         fixture.fill(Fill::part(
             DropFixture::held(),
             written,
-            Holdings::default(),
+            DropFixture::nothing(),
         ));
         let dropped = fixture.point_with(ValueEvent::Dropped, &[written]);
         assert_eq!(
@@ -236,5 +237,25 @@ mod tests {
                 FxHashSet::from_iter([dropped])
             ]
         );
+    }
+
+    #[test]
+    fn a_fill_of_a_value_that_is_never_dropped_has_no_range() {
+        let mut fixture = DropFixture::filled_at_the_entry();
+        fixture.point_with(ValueEvent::Emptied, &[PointId::ENTRY]);
+        assert!(fixture.ranges().is_empty());
+    }
+
+    #[test]
+    fn the_events_of_one_value_leave_the_fills_of_another() {
+        let mut fixture = DropFixture::filled_at_the_entry();
+        let other = BindingId::from_index(DropFixture::HELD - 1);
+        let entry = PointId::ENTRY;
+        fixture.fill(Fill::whole(other, entry, DropFixture::nothing()));
+        let taken = fixture.point_with(ValueEvent::Emptied, &[entry]);
+        let dropped = fixture.point_with(ValueEvent::Dropped, &[taken]);
+        fixture.events.record(other, ValueEvent::Dropped, dropped);
+        let of_the_other = FxHashSet::from_iter([taken, dropped]);
+        assert_eq!(fixture.ranges(), [of_the_other, FxHashSet::default()]);
     }
 }

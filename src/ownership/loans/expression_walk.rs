@@ -22,8 +22,9 @@ pub trait ExpressionWalk<'w>: LambdaBodies<'w> {
         self.builder().define(at, binder, held);
         let reads = &self.rules().types().destructor_reads;
         if reads.follow_the_scope_of(binder) {
-            let events = &mut self.builder().exits().drops.events;
-            events.record_fill(Fill::whole(binder.binding, at, held.clone()));
+            let read = reads.slots_of(&binder.ty);
+            let fill = Fill::whole(binder.binding, at, (held.clone(), read));
+            self.builder().exits().drops.record_fill(fill);
         }
     }
 

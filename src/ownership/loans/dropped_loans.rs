@@ -1,32 +1,32 @@
-use std::collections::BTreeSet;
+use rustc_hash::FxHashMap;
 
-use rustc_hash::FxHashSet;
-
-use super::drop_ranges::DropRange;
+use super::drop_ranges::DropRanges;
 use super::loan_id::LoanId;
 use super::point_id::PointId;
+use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 
-pub struct DroppedLoans {
-    value: BindingId,
-    points: FxHashSet<PointId>,
-    loans: BTreeSet<LoanId>,
+pub struct DroppedLoans<'e> {
+    ranges: DropRanges<'e>,
+    fills_by_loan: FxHashMap<LoanId, Vec<usize>>,
 }
 
-impl DroppedLoans {
-    pub fn new(range: DropRange<'_>, loans: BTreeSet<LoanId>) -> Self {
+impl<'e> DroppedLoans<'e> {
+    pub fn of(ranges: DropRanges<'e>, regions: &ValueRegions) -> Self {
+        let mut fills_by_loan: FxHashMap<LoanId, Vec<usize>> = FxHashMap::default();
+        for (index, fill) in ranges.fills().enumerate() {
+            for loan in fill.loans_read_by_its_drop(regions) {
+                fills_by_loan.entry(loan).or_default().push(index);
+            }
+        }
         Self {
-            value: range.fill.value(),
-            points: range.points,
-            loans,
+            ranges,
+            fills_by_loan,
         }
     }
 
-    pub fn value(&self) -> BindingId {
-        self.value
-    }
-
-    pub fn hold_after(&self, point: PointId, loan: LoanId) -> bool {
-        self.loans.contains(&loan) && self.points.contains(&point)
+    pub fn value_dropped_after(&self, point: PointId, loan: LoanId) -> Option<BindingId> {
+        (self.fills_by_loan.get(&loan)?.iter())
+            .find_map(|index| self.ranges.value_dropped_after(point, *index))
     }
 }

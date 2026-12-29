@@ -1,0 +1,113 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_that_reads_the_borrow_of_a_second_value.knv
+---
+error[L0518]: `s` changes while `p` still borrows it
+  --> check/destructor_that_reads_the_borrow_of_a_second_value.knv:31:10
+   |
+27 |   (local r (ref s))
+   |                 - `p` borrows `s` here
+28 |   (println (len (take (->view :shown r))))
+29 |   (local p (pair (->view :shown r) 1))
+   |          - `p` is dropped at the end of its scope, after the change
+30 |   (println (second p))
+31 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `p` runs a destructor, which can still use `s`
+   = help: end the scope of `p` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `b` still borrows it
+  --> check/destructor_that_reads_the_borrow_of_a_second_value.knv:40:10
+   |
+35 |   (local r (ref s))
+   |                 - `b` borrows `s` here
+...
+38 |   (local b (->both :left (->view :shown r) :right 1))
+   |          - `b` is dropped at the end of its scope, after the change
+39 |   (println (:right b))
+40 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `b` runs a destructor, which can still use `s`
+   = help: end the scope of `b` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `kept` still borrows it
+  --> check/destructor_that_reads_the_borrow_of_a_second_value.knv:50:10
+   |
+45 |   (local r (ref s))
+   |                 - `kept` borrows `s` here
+46 |   (println (len (take (->view :shown r))))
+47 |   (local kept
+   |          ---- `kept` is dropped at the end of its scope, after the change
+...
+50 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `kept` runs a destructor, which can still use `s`
+   = help: end the scope of `kept` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `p` still borrows it
+  --> check/destructor_that_reads_the_borrow_of_a_second_value.knv:59:10
+   |
+54 |   (local v (->view :shown (ref s)))
+   |                                - `p` borrows `s` here
+...
+57 |   (local p (pair (->view :shown r) 1))
+   |          - `p` is dropped at the end of its scope, after the change
+58 |   (println (second p))
+59 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `p` runs a destructor, which can still use `s`
+   = help: end the scope of `p` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `p` still borrows it
+  --> check/destructor_that_reads_the_borrow_of_a_second_value.knv:68:10
+   |
+65 |   (local p
+   |          - `p` is dropped at the end of its scope, after the change
+66 |     (pair (->view :shown (ref s)) r))
+   |                               - `p` borrows `s` here
+67 |   (println (len (second p)))
+68 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `p` runs a destructor, which can still use `s`
+   = help: end the scope of `p` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `held` still borrows it
+  --> check/destructor_that_reads_the_borrow_of_a_second_value.knv:77:10
+   |
+73 |   (local found (some (ref s)))
+   |                           - `held` borrows `s` here
+74 |   (local held (->owner :item found))
+   |          ---- `held` is dropped at the end of its scope, after the change
+...
+77 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `held` runs a destructor, which can still use `s`
+   = help: end the scope of `held` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0518]: `s` changes while `held` still borrows it
+  --> check/destructor_that_reads_the_borrow_of_a_second_value.knv:83:10
+   |
+81 |   (local held (->owner :item (ref s)))
+   |          ----                     - `held` borrows `s` here
+   |          |
+   |          `held` is dropped at the end of its scope, after the change
+82 |   (println (len (:item held)))
+83 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `held` runs a destructor, which can still use `s`
+   = help: end the scope of `held` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation

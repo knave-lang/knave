@@ -1,11 +1,19 @@
+use std::collections::BTreeSet;
+use std::rc::Rc;
+
 use super::holdings::Holdings;
+use super::loan_id::LoanId;
 use super::point_id::PointId;
+use super::read_slots::ReadSlots;
+use super::replaced_values::ReplacedValues;
+use super::value_regions::ValueRegions;
 use crate::core::BindingId;
 
 pub struct Fill {
     value: BindingId,
     at: PointId,
     held: Holdings,
+    read: Rc<ReadSlots>,
     extent: Extent,
 }
 
@@ -16,21 +24,27 @@ enum Extent {
 }
 
 impl Fill {
-    pub fn whole(value: BindingId, at: PointId, held: Holdings) -> Self {
+    pub fn whole(value: BindingId, at: PointId, (held, read): (Holdings, Rc<ReadSlots>)) -> Self {
         Self {
             value,
             at,
             held,
+            read,
             extent: Extent::Whole,
         }
     }
 
-    pub fn part(value: BindingId, at: PointId, held: Holdings) -> Self {
+    pub fn part(value: BindingId, at: PointId, held: (Holdings, Rc<ReadSlots>)) -> Self {
         Self {
-            value,
-            at,
-            held,
             extent: Extent::Part,
+            ..Self::whole(value, at, held)
+        }
+    }
+
+    pub fn holding_no(self, replaced: &ReplacedValues) -> Self {
+        Self {
+            held: replaced.left_out_of(self.held),
+            ..self
         }
     }
 
@@ -42,8 +56,11 @@ impl Fill {
         self.at
     }
 
-    pub fn held(&self) -> &Holdings {
-        &self.held
+    pub fn loans_read_by_its_drop(&self, regions: &ValueRegions) -> BTreeSet<LoanId> {
+        (regions.slotted(&self.held))
+            .filter(|(slot, _)| self.read.include(*slot))
+            .map(|(_, loan)| loan)
+            .collect()
     }
 
     pub fn replaces_the_value(&self) -> bool {

@@ -89,7 +89,7 @@ impl<'c, 'w> BuiltValueWalk<'c, 'w> {
         self.part(keyed, item, TracedPart::BuiltAlong(into_item))
     }
 
-    fn into_item(collection: &Type, path: &AccessPath<TypedExpr>) -> SlotLinks {
+    pub fn into_item<K>(collection: &Type, path: &AccessPath<K>) -> SlotLinks {
         let mut item = Slot::TOP;
         let mut held = collection;
         for step in path.steps() {

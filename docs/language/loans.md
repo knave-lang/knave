@@ -42,6 +42,10 @@ The drop is no use if the value has moved out of the name on every path by then.
 
 A borrow beside such a value, as in `(pair (->view :shown (ref s)) (ref t))`, ends at its last use, unless a struct or an enum gives both borrows one lifetime, as it does for fields that name no lifetime.
 
+If the compiler cannot tell which part of such a value holds a borrow, the drop is no use of the loan, unless a destructor can read every part. rustc then reports a change before the drop, `E0502` or `E0505`.
+
+A borrow read out of a name after a `set!` of the whole name holds none of the old value's loans at that drop.
+
 A `set!` of the whole value drops the old value there, so it ends the old value's loans.
 
 If a `let` that a name binds gives out a borrow of one of its own locals, that local drops with the name's block instead of with the `let`.

@@ -12,7 +12,7 @@ use super::slot_origin::{SlotOrigin, TypeSlot};
 use super::slot_step::SlotStep;
 use super::type_slots::TypeSlots;
 use crate::core::BindingId;
-use crate::types::{EnumCases, GenericParam, Lifetime, TypedProgram};
+use crate::types::{EnumCases, GenericParam, Lifetime, Type, TypedProgram};
 
 type PartKey = (BindingId, usize);
 
@@ -82,6 +82,27 @@ impl<'p> PartLinks<'p> {
             let (_, field) = definition.fields.get(position)?;
             Some(holder.moves_of(&self.slots.of(field)))
         })
+    }
+
+    pub fn into_holder(&self, holder: &Type, declared: &Type) -> SlotLinks {
+        let holder = self.holder(holder);
+        holder.map_or_else(SlotLinks::everywhere, |holder| {
+            holder.moves_of(&self.slots.of(declared)).built().clone()
+        })
+    }
+
+    fn holder(&self, ty: &Type) -> Option<Holder<'p>> {
+        let Type::Named(binding, _) = ty else {
+            return None;
+        };
+        let of_a_struct = (self.program.declarations.types().structs().get(*binding))
+            .map(|definition| (&definition.lifetimes, &definition.params));
+        let of_an_enum = || {
+            (self.cases.enumeration(*binding))
+                .map(|definition| (&definition.lifetimes, &definition.params))
+        };
+        let (lifetimes, params) = of_a_struct.or_else(of_an_enum)?;
+        Some(Holder { lifetimes, params })
     }
 
     fn remembered(&self, part: PartKey, find: impl FnOnce() -> Option<PartMoves>) -> Rc<PartMoves> {

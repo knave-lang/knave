@@ -1,15 +1,15 @@
-use super::holdings::Holdings;
+use super::fill::Fill;
+use super::replaced_values::ReplacedValues;
 use super::value_events::ValueEvents;
 
 #[derive(Default)]
 pub struct ValueDrops {
     pub events: ValueEvents,
-    pub read_by_destructors: Holdings,
+    pub replaced: ReplacedValues,
 }
 
 impl ValueDrops {
-    pub fn read_by_a_destructor(&mut self, held: &Holdings) {
-        self.read_by_destructors =
-            std::mem::take(&mut self.read_by_destructors).merged(held.clone());
+    pub fn record_fill(&mut self, fill: Fill) {
+        self.events.record_fill(fill.holding_no(&self.replaced));
     }
 }

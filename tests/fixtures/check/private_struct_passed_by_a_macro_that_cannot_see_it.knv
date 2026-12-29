@@ -1,0 +1,4 @@
+(use passing_module/log log)
+(use passing_module/hidden origin)
+
+(defn main () (log (origin)))

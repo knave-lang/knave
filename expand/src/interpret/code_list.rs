@@ -66,7 +66,7 @@ impl ListConversion {
     fn form_of_list(&mut self, list: &CodeList) -> Result<Form, ListTooLarge> {
         self.spend(ListSize::EMPTY)?;
         let forms = self.forms_of(list)?;
-        Ok(Form::new(FormKind::List(forms), list.span))
+        Ok(Form::new(FormKind::List(forms.into()), list.span))
     }
 
     fn forms_of(&mut self, list: &CodeList) -> Result<Vec<Form>, ListTooLarge> {
@@ -93,7 +93,7 @@ impl ListNesting {
     pub const LIMIT: usize = 4 * Form::NESTING_LIMIT;
 
     pub fn form_list(items: Vec<Form>, span: Span) -> Result<Value, NestedTooDeep> {
-        let list = Form::new(FormKind::List(items), span);
+        let list = Form::new(FormKind::List(items.into()), span);
         Self::admitted(FormNesting::of(&list))?;
         Ok(Value::Form(list))
     }
@@ -266,7 +266,7 @@ impl CodeList {
                     .to_form_within(allowance, enclosing_lists + 1)?,
             );
         }
-        Ok(Form::new(FormKind::List(forms), self.span))
+        Ok(Form::new(FormKind::List(forms.into()), self.span))
     }
 
     fn grown(
@@ -464,7 +464,10 @@ mod tests {
     fn a_shared_form_is_charged_for_every_copy() {
         let leaf = Form::new(FormKind::Symbol(Symbol::new("leaf")), NestedList::span());
         let shared = (0..64).fold(leaf, |item, _| {
-            Form::new(FormKind::List(vec![item.clone(), item]), NestedList::span())
+            Form::new(
+                FormKind::List(vec![item.clone(), item].into()),
+                NestedList::span(),
+            )
         });
         let list = NestedList::list_of(vec![Value::Form(shared)]);
         assert_eq!(list.to_form().err(), Some(ListTooLarge));
@@ -485,9 +488,9 @@ mod tests {
 
     #[test]
     fn a_form_list_past_the_built_limit_is_refused() {
-        let inner = Form::new(FormKind::List(Vec::new()), NestedList::span());
+        let inner = Form::new(FormKind::List(Vec::new().into()), NestedList::span());
         let deep = (1..ListNesting::LIMIT).fold(inner, |form, _| {
-            Form::new(FormKind::List(vec![form]), NestedList::span())
+            Form::new(FormKind::List(vec![form].into()), NestedList::span())
         });
         assert_eq!(
             ListNesting::form_list(vec![deep], NestedList::span()).err(),
@@ -532,10 +535,13 @@ mod tests {
     #[test]
     fn a_read_list_charges_the_copied_items() {
         let read = Form::new(
-            FormKind::List(vec![Form::new(
-                FormKind::Symbol(Symbol::new("leaf")),
-                NestedList::span(),
-            )]),
+            FormKind::List(
+                vec![Form::new(
+                    FormKind::Symbol(Symbol::new("leaf")),
+                    NestedList::span(),
+                )]
+                .into(),
+            ),
             NestedList::span(),
         );
         assert_eq!(
@@ -558,16 +564,19 @@ mod tests {
     #[test]
     fn a_read_list_takes_its_size_from_its_form() {
         let leaf = Form::new(FormKind::Symbol(Symbol::new("leaf")), NestedList::span());
-        let form = Form::new(FormKind::List(vec![leaf.clone(), leaf]), NestedList::span());
+        let form = Form::new(
+            FormKind::List(vec![leaf.clone(), leaf].into()),
+            NestedList::span(),
+        );
         let read = CodeList::of_form(&form).expect("a list form");
         assert_eq!(read.built_size(), 3);
     }
 
     #[test]
     fn a_read_list_takes_its_nesting_from_its_form() {
-        let inner = Form::new(FormKind::List(Vec::new()), NestedList::span());
+        let inner = Form::new(FormKind::List(Vec::new().into()), NestedList::span());
         let deep = (1..ListNesting::LIMIT).fold(inner, |form, _| {
-            Form::new(FormKind::List(vec![form]), NestedList::span())
+            Form::new(FormKind::List(vec![form].into()), NestedList::span())
         });
         let read = CodeList::of_form(&deep).expect("a list form");
         let wrapped = CodeList::new(vec![Value::List(read)], NestedList::span());

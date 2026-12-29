@@ -14,7 +14,7 @@ impl<'p> BinderOrigins<'p> {
     }
 
     pub fn of(program: &'p Program) -> Self {
-        Self::new(&program.bindings, program.call_origins.as_ref())
+        Self::new(&program.bindings, program.macro_calls.origins.as_ref())
     }
 
     pub fn origin(self, binding: BindingId, place: Span) -> BinderOrigin {

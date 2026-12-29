@@ -1,0 +1,7 @@
+(use passing_module/greet relay)
+(use passing_module/hidden origin)
+
+(defn pass-on (value) (relay value))
+
+(defn main ()
+  (println (pass-on (origin))))

@@ -4,7 +4,7 @@ use rustc_hash::FxHashMap;
 
 use super::bound_links::BoundLinks;
 use super::bounds::{BoundOrigins, HeldBound};
-use super::fields::FieldBoundProblems;
+use super::fields::{FieldBoundProblems, JudgedReads, PossiblyPrivateRead};
 use super::missing_annotations::MissingAnnotations;
 use super::open_read_facts::OpenReadFacts;
 use super::open_reports::OpenReports;
@@ -27,10 +27,10 @@ pub(super) struct OpenAnnotations {
 }
 
 impl OpenAnnotations {
-    pub(super) fn new(settled: Rc<FxHashMap<Span, SettledRead>>) -> Self {
+    pub(super) fn new(settled: Rc<FxHashMap<Span, SettledRead>>, judged: JudgedReads) -> Self {
         Self {
             missing: MissingAnnotations::default(),
-            reads: OpenReadFacts::new(settled),
+            reads: OpenReadFacts::new(settled, judged),
             held: Vec::new(),
         }
     }
@@ -76,8 +76,15 @@ impl OpenAnnotations {
         OpenRoundEnd {
             missing: self.take_reports(missing, unifier, errors),
             held: std::mem::take(&mut self.held),
+            possibly_private_reads: self.take_possibly_private_reads(unifier),
             fixed_later,
         }
+    }
+
+    fn take_possibly_private_reads(&mut self, unifier: &Unifier) -> Vec<PossiblyPrivateRead> {
+        (self.reads.possibly_private_mut().take().into_iter())
+            .map(|read| read.resolved(unifier))
+            .collect()
     }
 
     fn take_reports(

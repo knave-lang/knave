@@ -1,0 +1,4 @@
+(use passing_module/greet hello)
+(use passing_module/hidden_reader origin show)
+
+(defn main () (show (hello (origin))))

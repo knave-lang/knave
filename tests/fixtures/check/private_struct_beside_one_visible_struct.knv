@@ -1,0 +1,10 @@
+(use private_struct_fields/point origin)
+
+(defstruct spot
+  :x int)
+
+(defn x-of (value) (:x value))
+
+(defn main ()
+  (println (x-of (->spot 1)))
+  (println (x-of (origin))))

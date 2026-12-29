@@ -1,0 +1,7 @@
+(export planted)
+
+(defstruct oak
+  :name string
+  :age int)
+
+(defn planted () (->oak (str "o") 1))

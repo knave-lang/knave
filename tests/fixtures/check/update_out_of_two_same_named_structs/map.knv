@@ -1,4 +1,4 @@
-(export define-holder make-inner)
+(export define-holder label make-inner point)
 
 (defstruct label
   :text string

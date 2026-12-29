@@ -1,0 +1,9 @@
+(export wider-than width-of)
+
+(type width-of
+  (where ((a (has :width int)))
+    (fn ((ref a)) int)))
+
+(defn width-of (x) (:width x))
+
+(defn wider-than (x) (+ 1 (width-of x)))

@@ -12,7 +12,8 @@ use crate::types::forms::{
 use crate::types::pasted_type::PastedType;
 use crate::types::problems::{AssumedCollectionProblems, LiteralDefaultProblems};
 use crate::types::ty::Type;
-use crate::types::typed::{Borrow, PendingModeCheck, TypedExpr, TypedExprKind, TypedLeaf};
+use crate::types::typed::PendingModeCheck;
+use crate::types::typed::{Borrow, TypedExpr, TypedExprKind, TypedLeaf};
 
 pub(in crate::types) struct CalleePassing<'c, C> {
     context: &'c mut C,

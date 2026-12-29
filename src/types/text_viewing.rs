@@ -20,7 +20,7 @@ impl<C: FormContext> TextViewing for C {
         let site = ArgumentSite::first_of(&view);
         let borrow = CalleePassing::new(self).pass_call_argument(&site, &parameters[0], &value)?;
         Ok(TypedExpr {
-            kind: TypedExprKind::Call(Box::new(view), vec![TypedArgument { value, borrow }]),
+            kind: TypedExprKind::Call(Box::new(view), vec![TypedArgument { value, borrow }].into()),
             ty: *result,
             span,
         })

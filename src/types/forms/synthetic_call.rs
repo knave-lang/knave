@@ -94,7 +94,7 @@ impl TypedSyntheticCall<'_> {
         let callee = signature.build_callee(self.span);
         context.note_call(&callee);
         TypedExpr {
-            kind: TypedExprKind::Call(Box::new(callee), self.arguments),
+            kind: TypedExprKind::Call(Box::new(callee), self.arguments.into()),
             ty: result,
             span: self.span,
         }

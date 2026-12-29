@@ -1,0 +1,50 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn view-read-later (word)
+  (let (name (str word)
+        view (as-str name)
+        size (run-once (fn () (len name))))
+    (println view)
+    size))
+
+(defn item-read-later ()
+  (let (items (vec 4 5 6)
+        head (first items)
+        size (run-once (fn () (len items))))
+    (println (unwrap head))
+    size))
+
+(defn unwrapped-item-read-later ()
+  (let (items (vec 4 5 6)
+        head (unwrap (first items))
+        size (run-once (fn () (len items))))
+    (println head)
+    size))
+
+(defn item-of-a-changed-parameter! (items)
+  (push! items 7)
+  (let (head (unwrap (first items))
+        size (run-once (fn () (len items))))
+    (println head)
+    size))
+
+(defn view-captured-beside-its-owner (word)
+  (let (name (str word)
+        part (as-str name))
+    (run-once (fn () (+ (len name) (len part))))))
+
+(defn main ()
+  (println (force (view-read-later "abc")))
+  (println (force (item-read-later)))
+  (println (force (unwrapped-item-read-later)))
+  (let (items (vec 1 2))
+    (println (force (item-of-a-changed-parameter! items))))
+  (println (force (view-captured-beside-its-owner "abc"))))

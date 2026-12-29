@@ -209,3 +209,11 @@ fn a_closure_that_wraps_a_moving_one_inside_a_moving_closure_leaves_move_to_it()
     let moves = HandOverFixture::over_a_text("(inside (fn () (size)))");
     assert_eq!(moves, [true, false]);
 }
+
+#[test]
+fn a_closure_that_a_local_closure_only_calls_moves() {
+    let moves = HandOverFixture::over_a_mut_borrow(
+        "(let (run (fn ((work (fn () int))) (work))) (println (run size)) (delay size))",
+    );
+    assert_eq!(moves[0], true);
+}

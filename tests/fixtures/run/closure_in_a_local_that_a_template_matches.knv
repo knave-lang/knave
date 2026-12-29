@@ -1,0 +1,19 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-matched
+  (rust "match {0} {{ work => {{ let value = work(); move || value }} }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn called-after-a-match-took-it (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (run-matched size))
+    (println (size))
+    held))
+
+(defn main ()
+  (println (force (called-after-a-match-took-it "abc"))))

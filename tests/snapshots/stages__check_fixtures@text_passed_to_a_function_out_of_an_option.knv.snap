@@ -1,0 +1,12 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/text_passed_to_a_function_out_of_an_option.knv
+---
+error[L0503]: this value is a reference to text, but this use needs owned text
+ --> check/text_passed_to_a_function_out_of_an_option.knv:5:39
+  |
+5 |     ((some measure) (println (measure " ab ")))
+  |                                       ^^^^^^ this needs owned text
+  |
+  = note: run `knave doc L0503` for an explanation

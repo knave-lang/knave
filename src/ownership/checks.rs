@@ -14,7 +14,7 @@ use crate::core::{BindingId, PrimitiveType};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::{
-    Borrow, PassedCall, Pipelines, SuggestedType, Type, TypeDisplay, TypedArgument,
+    Borrow, DeclaredTypes, PassedCall, Pipelines, SuggestedType, Type, TypeDisplay, TypedArgument,
     TypedAssignment, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr,
 };
 
@@ -29,6 +29,7 @@ enum PassingSite<'e> {
 struct PassedValue<'e> {
     position: usize,
     value: &'e TypedExpr,
+    parameter: &'e Type,
 }
 
 #[derive(Clone, Copy)]
@@ -151,6 +152,7 @@ impl<'a> OwnershipNeeds<'a> {
                     PassedValue {
                         position,
                         value: &argument.value,
+                        parameter: &parameters[position],
                     },
                 );
                 self.diagnostics.push(diagnostic);
@@ -176,7 +178,11 @@ impl<'a> OwnershipNeeds<'a> {
     }
 
     fn lent_text(&self, site: PassingSite<'_>, passed: PassedValue<'_>) -> LentText<'a> {
-        let PassedValue { position, value } = passed;
+        let PassedValue {
+            position,
+            value,
+            parameter,
+        } = passed;
         let origin = if site.takes_value_the_user_wrote(value) {
             LentTextOrigin::User(self.place_read(value))
         } else {
@@ -186,6 +192,8 @@ impl<'a> OwnershipNeeds<'a> {
             span: value.span,
             origin,
             owner: self.owner(site, position),
+            is_taken_by_view: DeclaredTypes::new(self.program.declarations.types())
+                .is_held_as_view(parameter),
         }
     }
 

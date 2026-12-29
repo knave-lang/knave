@@ -1,0 +1,6 @@
+(defn width (s) (len (trim s)))
+
+(defn main ()
+  (match (some width)
+    ((some measure) (println (measure " ab ")))
+    (none (println 0))))

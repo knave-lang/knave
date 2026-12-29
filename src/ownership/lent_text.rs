@@ -6,4 +6,5 @@ pub struct LentText<'n> {
     pub span: Span,
     pub origin: LentTextOrigin<'n>,
     pub owner: Option<OwningParameter<'n>>,
+    pub is_taken_by_view: bool,
 }

@@ -37,7 +37,12 @@ impl NeedsOwnershipProblems {
             Self::lent_text_title(text),
             Label::new(text.span, "this needs owned text"),
         );
-        Self::with_owner(diagnostic, text.owner.as_ref()).with_help(Self::owned_text_help(text))
+        let diagnostic = Self::with_owner(diagnostic, text.owner.as_ref());
+        if text.is_taken_by_view {
+            diagnostic
+        } else {
+            diagnostic.with_help(Self::owned_text_help(text))
+        }
     }
 
     pub fn with_owner(diagnostic: Diagnostic, owner: Option<&OwningParameter<'_>>) -> Diagnostic {

@@ -1,6 +1,6 @@
 use super::function_source::FunctionSource;
 use super::held_functions::HeldFunctions;
-use super::holder_call::HolderCall;
+use super::holder_constructors::HolderConstructors;
 use super::type_places::TypePlaces;
 use crate::core::BindingId;
 use crate::emit::item_kind::ItemKind;
@@ -12,7 +12,7 @@ use crate::types::{
 
 pub(super) struct WrittenFunctions<'a> {
     plan: &'a EmitPlan<'a>,
-    calls: HolderCall<'a>,
+    constructors: HolderConstructors<'a>,
     places: TypePlaces<'a>,
 }
 
@@ -20,7 +20,7 @@ impl<'a> WrittenFunctions<'a> {
     pub(super) fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
         Self {
             plan,
-            calls: HolderCall::new(program, plan),
+            constructors: HolderConstructors::new(program, plan),
             places: TypePlaces::new(program),
         }
     }
@@ -42,9 +42,14 @@ impl<'a> WrittenFunctions<'a> {
     fn of_leaf(&self, leaf: &TypedLeaf, value: &TypedExpr) -> Option<HeldFunctions> {
         match (leaf, &value.ty) {
             (TypedLeaf::Global(function, _), Type::Function(..)) => self.of_named(*function),
-            (_, Type::Named(..)) => self.calls.is_empty(value).then(HeldFunctions::default),
+            (_, Type::Named(..)) => self.of_holder(value),
             _ => None,
         }
+    }
+
+    fn of_holder(&self, holder: &TypedExpr) -> Option<HeldFunctions> {
+        let begins_empty = self.constructors.is_prelude_template(holder);
+        begins_empty.then(HeldFunctions::default)
     }
 
     fn of_named(&self, function: BindingId) -> Option<HeldFunctions> {
@@ -79,7 +84,7 @@ impl<'a> WrittenFunctions<'a> {
     }
 
     fn of_call(&self, call: PassedCall<'_>, holder: &Type) -> Option<HeldFunctions> {
-        let parts = self.calls.parts(call, holder)?;
+        let parts = self.constructors.parts(call, holder)?;
         HeldFunctions::joined(
             (parts.into_iter()).map(|(part, item)| Some(self.of(item)?.within(part))),
         )

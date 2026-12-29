@@ -5,12 +5,12 @@ use crate::emit::constructor_template::ConstructorTemplate;
 use crate::emit::plan::EmitPlan;
 use crate::types::{PassedCall, Type, TypedExpr, TypedProgram};
 
-pub(super) struct HolderCall<'a> {
+pub(super) struct HolderConstructors<'a> {
     templates: CalledTemplates<'a>,
     constructed: ConstructedTypes<'a>,
 }
 
-impl<'a> HolderCall<'a> {
+impl<'a> HolderConstructors<'a> {
     pub(super) fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
         Self {
             templates: CalledTemplates::new(program, plan),
@@ -18,8 +18,8 @@ impl<'a> HolderCall<'a> {
         }
     }
 
-    pub(super) fn is_empty(&self, holder: &TypedExpr) -> bool {
-        (self.templates.of(holder)).is_some_and(|template| template.origin == TextOrigin::Embedded)
+    pub(super) fn is_prelude_template(&self, value: &TypedExpr) -> bool {
+        (self.templates.of(value)).is_some_and(|template| template.origin == TextOrigin::Embedded)
     }
 
     pub(super) fn parts<'e>(

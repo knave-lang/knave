@@ -53,9 +53,9 @@
 
 ## CI failures
 
-**The `front-end instruction counts` job posts a comparison of instruction counts and counters.** The job also fails when a corpus program's `allocator.allocated_bytes`, `allocator.allocations` or `allocator.peak_live_bytes` rises more than 1% and no `Counters-Accepted:` trailer in a commit of the pull request names the program. The instruction counts leave out the allocator's own work, and the method text in the job's run summary, linked as `Every stage` from the counts comment, says what else they leave out, so those three counters are what show allocation growth. The job starts after the `front-end base counts` job and reads the base counts from it. The job's gate steps are `Check allocation growth`, `Check instruction growth` and `Check scaling`. If either job fails in another step, its tooling broke: treat the failure as a CI failure.
+**The `front-end instruction counts` job posts a comparison of instruction counts and counters.** The job also fails when a corpus program's `allocator.allocated_bytes`, `allocator.allocations` or `allocator.peak_live_bytes` rises more than 1% and no `Counters-Accepted:` trailer in a commit of the pull request names the program. The instruction counts leave out the allocator's own work, and the method text in the job's run summary, linked as `Every stage` from the counts comment, says what else they leave out, so those three counters are what show allocation growth. The job starts after the `front-end base counts` job and reads the base counts from it. The job's gate steps are `Check allocation growth`, `Check instruction growth`, `Check scaling` and `Check footprint`. If either job fails in another step, its tooling broke: treat the failure as a CI failure.
 
-**No gate reads the `Since the accepted baseline` section of the counts comment and of the run summary.** The section compares the pull request with the commit that carries the `bench-baseline` tag. `Check allocation growth` and `Check instruction growth` compare with the base counts, and `Check scaling` reads no base counts.
+**No gate reads the `Since the accepted baseline` section of the counts comment and of the run summary.** The section compares the pull request with the commit that carries the `bench-baseline` tag. `Check allocation growth` and `Check instruction growth` compare with the base counts, and `Check scaling` and `Check footprint` read no base counts.
 
 **The job measures two commands on each corpus program, and gates each one as a program of its own.** `<program>` names the counts of `knave emit`. `<program>:lint` names the counts of `knave lint`. A trailer that names `<program>` accepts nothing for `<program>:lint`. A trailer that names `<program>:lint` accepts nothing for `<program>`.
 
@@ -84,6 +84,18 @@ If the base commit is a release commit with no saved counts, the job looks for i
 **If the step names an entry of `KnownSlowdown::ALL` whose count stays under the limit, delete that entry.** Each entry names the rmap item that fixes its slowdown.
 
 **To run the scaling tests before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask scaling`.** `cargo xtask scaling` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler.
+
+**The `Check footprint` step fails when a session of `knave` takes more CPU, memory or disk than its target.** The step runs `cargo xtask footprint` with the compilers that the job already built. The command prints each row of the Footprint targets table of `rfcs/0063-interpreter.md` with its target. The step fails in each of these cases:
+
+- a row that `KnownMiss::ALL` does not list exceeds its target
+- a row that `KnownMiss::ALL` lists meets its target
+- a command that the step measures fails
+
+**If the step names a new miss, lower the footprint until it meets its target.** If you cannot, stop and report the step's message to the project owner. NEVER add an entry to `KnownMiss::ALL` or raise a target before the project owner approves it.
+
+**If the step names an entry of `KnownMiss::ALL` that meets its target, delete that entry.** Each entry names the rmap item that brings the footprint under its target.
+
+**To measure the footprint before a pull request is ready, run `cargo xtask bench measure` on Linux, then `cargo xtask footprint`.** `cargo xtask footprint` measures the compilers that the last `cargo xtask bench measure` built, so run both again after each change to the compiler. NEVER compare a local CPU time with one from CI: the two machines differ in speed.
 
 **To read a program's counters, such as its `allocator.allocations`, read the job's comment on a ready pull request.** Before the pull request is ready, run `cargo xtask bench measure --save <file>` on Linux and read the program's line in `<file>`. Compare a local count only with another local count, and CI's only with CI's: the two environments give different counts for one tree.
 

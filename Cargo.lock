@@ -811,6 +811,7 @@ dependencies = [
  "clap",
  "knave-agree",
  "knave-expand",
+ "libc",
  "proc-macro2",
  "quote",
  "serde_json",

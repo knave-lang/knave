@@ -63,18 +63,19 @@ use entry_point_check::EntryPointCheck;
 use growth_policy::GrowthPolicy;
 use header::ResultHeader;
 use method::MeasurementMethod;
-use placed_compilers::PlacedCompilers;
 use recall_options::RecallOptions;
 use report_length::ReportLength;
 use result_paths::ResultPaths;
 use results::ResultSet;
 
 pub use counted_run::CountedRun;
+pub use counter_report::CounterReport;
 pub use gated_counters::GatedCounters;
 pub use measured_command::MeasuredCommand;
 pub use measured_run::MeasuredRun;
 pub use measurement::Measurement;
 pub use measuring_compilers::MeasuringCompilers;
+pub use placed_compilers::PlacedCompilers;
 #[cfg(test)]
 pub use profiled_run::ProfiledRun;
 #[cfg(test)]

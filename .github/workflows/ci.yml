@@ -543,3 +543,6 @@ jobs:
       - name: Check scaling
         if: ${{ !cancelled() && steps.allocation-growth.outcome != 'skipped' }}
         run: nix develop .#ci -c cargo xtask scaling
+      - name: Check footprint
+        if: ${{ !cancelled() && steps.allocation-growth.outcome != 'skipped' }}
+        run: nix develop .#ci -c cargo xtask footprint

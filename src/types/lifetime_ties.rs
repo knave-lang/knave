@@ -78,7 +78,7 @@ mod tests {
     fn an_elided_result_names_its_lender_only_beside_one_lifetime() {
         let text = Type::str_ref();
         let of_texts = |parameters: &[Type]| LifetimeTies::name_each_lender(parameters, &text);
-        assert!(of_texts(&[text.clone()]));
+        assert!(of_texts(std::slice::from_ref(&text)));
         assert!(!of_texts(&[text.clone(), text.clone()]));
         assert!(!of_texts(&[Type::shared(text.clone())]));
         assert!(LifetimeTies::name_each_lender(

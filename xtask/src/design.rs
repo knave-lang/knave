@@ -35,11 +35,12 @@ impl DesignRules {
     const MAXIMUM_CYCLE_LINKS_PER_MODULE: usize = 0;
     const MAXIMUM_LATER_STAGE_DEPENDENCIES_PER_MODULE: usize = 0;
     const MAXIMUM_SESSION_NAMES_PER_FILE: usize = 0;
-    const STAGE_ORDER: [Stage; 8] = [
+    const STAGE_ORDER: [Stage; 9] = [
         Stage::new("expand/src", "reader"),
         Stage::new("expand/src", "expand"),
         Stage::new("src", "types"),
         Stage::new("src", "ownership"),
+        Stage::new("src", "run"),
         Stage::new("src", "lint"),
         Stage::new("src", "emit"),
         Stage::new("src", "build"),

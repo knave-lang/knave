@@ -1,0 +1,8 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_write_replaces_a_borrow_that_a_place_holds.knv
+---
+1 9
+1 9
+9 7

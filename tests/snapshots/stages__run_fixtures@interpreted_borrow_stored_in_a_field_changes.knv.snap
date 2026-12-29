@@ -1,0 +1,9 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/interpreted_borrow_stored_in_a_field_changes.knv
+---
+5
+7
+10
+102

@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/interpret/map_update.knv
+---
+error[L0607]: the interpreter cannot run an update of a map
+ --> interpret/map_update.knv:8:3
+  |
+8 |   (assoc ages (str "ann") 3))
+  |   ^^^^^^^^^^^^^^^^^^^^^^^^^^ the program reaches it here
+  |
+  = help: compile the program instead, with `knave run`
+  = note: run `knave doc L0607` for an explanation

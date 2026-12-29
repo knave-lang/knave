@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/interpret/native_of_another_template.knv
+---
+error[L0607]: the interpreter's native `string-literal` does not match this Rust template
+  --> interpret/native_of_another_template.knv:11:25
+   |
+11 | (defn main () (println ((shout))))
+   |                         ^^^^^^^ the program reaches it here
+   |
+   = help: compile the program instead, with `knave run`
+   = note: run `knave doc L0607` for an explanation

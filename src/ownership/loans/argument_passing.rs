@@ -549,6 +549,16 @@ mod tests {
     }
 
     #[test]
+    fn a_value_collapsed_onto_a_shared_reference_has_a_known_passing() {
+        let fixture = PassingFixture::new();
+        let collapsed = fixture.argument("r", Borrow::Collapse(0));
+        let owned = fixture.argument("v", Borrow::Collapse(0));
+        let rules = fixture.rules();
+        assert!(<dyn Passing>::known(&collapsed, None, &rules).is_some());
+        assert!(<dyn Passing>::known(&owned, None, &rules).is_none());
+    }
+
+    #[test]
     fn the_loan_check_records_no_loan_for_an_unknown_passing() {
         let fixture = PassingFixture::new();
         let unknown = fixture.outcome("v", Borrow::Pending(0), None);

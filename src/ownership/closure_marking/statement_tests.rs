@@ -59,6 +59,13 @@ fn a_template_whose_borrowed_result_a_let_holds_keeps_the_closure_borrowing() {
 }
 
 #[test]
+fn a_template_inside_the_value_of_a_let_that_holds_a_borrow_keeps_the_closure_borrowing() {
+    assert!(!StatementFixture::takes_number_in(
+        "(let (seen (lend (new-cell (read number)))) (println seen) (delay (fn () (read number))))"
+    ));
+}
+
+#[test]
 fn a_template_in_a_condition_leaves_the_closure_a_move() {
     assert!(StatementFixture::takes_number_in(
         "(loop (index 0) (if (< index (read number)) (recur (+ index 1)) (delay (fn () (read number)))))"

@@ -1,0 +1,14 @@
+(defstruct (shelf a)
+  :item a
+  :size int)
+
+(defn seven () 7)
+
+(defn eight () 8)
+
+(defn main ()
+  (let (held (->shelf (vec) 1))
+    (println (some? (get (:item held) 0)))
+    (push! (:item held) seven)
+    (push! (:item held) eight)
+    (println (len (:item held)))))

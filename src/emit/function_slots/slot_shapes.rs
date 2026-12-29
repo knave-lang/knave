@@ -64,9 +64,7 @@ impl<'s> SlotShapes<'s> {
         call: &PassedCall,
         result: &Type,
     ) -> SlotSignature {
-        let declared = &call.callee.ty;
         self.known_signature(called)
-            .or_else(|| self.signature(declared, declared, &HiddenParts::default()))
             .unwrap_or_else(|| self.open_signature(call, result))
     }
 
@@ -104,7 +102,7 @@ impl<'s> SlotShapes<'s> {
             })
             .collect();
         let parameters = (parameters.iter())
-            .map(|parameter| self.parameter(parameter, &bound))
+            .map(|parameter| self.parameter(parameter, &bound, hidden.held_in_parameters))
             .collect();
         let signature = SlotSignature::new(parameters, self.written(result, &bound, hidden.result));
         if hidden.result != SlotType::Pointer {
@@ -125,9 +123,9 @@ impl<'s> SlotShapes<'s> {
         }
     }
 
-    fn parameter(&mut self, ty: &Type, bound: &FxHashMap<GenericId, Type>) -> Type {
+    fn parameter(&mut self, ty: &Type, bound: &FxHashMap<GenericId, Type>, held: SlotType) -> Type {
         let Type::Function(_, parameters, result) = ty else {
-            return self.written(ty, bound, SlotType::Pointer);
+            return self.written(ty, bound, held);
         };
         let parameters = (parameters.iter())
             .map(|part| self.written(part, bound, SlotType::Pointer))
@@ -196,11 +194,12 @@ mod tests {
     }
 
     #[test]
-    fn a_callee_behind_two_borrows_keeps_its_signature() {
+    fn a_callee_that_no_definition_declares_takes_open_slots() {
         let mut fixture = CallFixture::new();
         let signature = fixture.signature_through(|ty| Type::shared(Type::mutable(ty)));
         assert_eq!(signature.parameters().len(), 1);
-        assert!(fixture.is_filled(signature.result()));
+        assert!(!fixture.is_filled(&signature.parameters()[0]));
+        assert!(!fixture.is_filled(signature.result()));
     }
 
     #[test]

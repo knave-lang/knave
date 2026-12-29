@@ -61,7 +61,16 @@ impl<'a> CalleeSlots<'a> {
         HiddenParts {
             parameters: self.hidden_params(function),
             result: self.held_by_result(function),
+            held_in_parameters: self.held_in_parameters(callee),
             written_generics: self.generics_written_by_template(callee, function),
+        }
+    }
+
+    fn held_in_parameters(&self, callee: &TypedExpr) -> SlotType {
+        if self.program.template_borrows.is_template(callee) {
+            SlotType::ReadByTemplate
+        } else {
+            SlotType::Pointer
         }
     }
 
@@ -144,7 +153,10 @@ impl<'a> CalleeSlots<'a> {
             TypedExprKind::Leaf(TypedLeaf::Global(function, _)) => {
                 self.hidden_parts(callee, function)
             }
-            _ => HiddenParts::default(),
+            _ => HiddenParts {
+                held_in_parameters: self.held_in_parameters(callee),
+                ..HiddenParts::default()
+            },
         };
         let declared = DeclaredCallee::of(self.program, self.plan, callee)?;
         shapes.signature(declared.signature(), &callee.ty, &hidden)

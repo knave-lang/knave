@@ -4,6 +4,7 @@ use crate::types::GenericId;
 pub(super) struct HiddenParts {
     pub(super) parameters: Vec<usize>,
     pub(super) result: SlotType,
+    pub(super) held_in_parameters: SlotType,
     pub(super) written_generics: Vec<GenericId>,
 }
 
@@ -12,6 +13,7 @@ impl Default for HiddenParts {
         Self {
             parameters: Vec::new(),
             result: SlotType::Captured,
+            held_in_parameters: SlotType::Pointer,
             written_generics: Vec::new(),
         }
     }

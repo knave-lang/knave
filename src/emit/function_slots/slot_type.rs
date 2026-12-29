@@ -9,6 +9,7 @@ pub(super) enum SlotType {
     Unnamed(usize),
     LendingClosure(usize),
     Pointer,
+    ReadByTemplate,
     Captured,
     Returned(BindingId),
 }
@@ -59,6 +60,7 @@ mod tests {
                 SlotType::LendingClosure(1),
                 SlotType::LendingClosure(2),
                 SlotType::Pointer,
+                SlotType::ReadByTemplate,
                 SlotType::Captured,
                 SlotType::Returned(first),
                 SlotType::Returned(second),

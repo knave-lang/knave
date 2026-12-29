@@ -28,14 +28,10 @@ impl<'p> RuntimeValues<'p> {
             TypedExprKind::Struct(TypedStructExpr::New(..) | TypedStructExpr::Update(..))
             | TypedExprKind::Variant(..)
             | TypedExprKind::Assoc(..) => value.children().into_iter().any(|part| self.reads(part)),
-            TypedExprKind::Control(TypedControl::Block(block)) => (value.let_block_value())
-                .map_or_else(|| self.block_reads(block), |only| self.reads(only)),
-            TypedExprKind::Control(TypedControl::If(_, then, otherwise)) => {
-                self.reads(then) && self.reads(otherwise)
-            }
-            TypedExprKind::Control(TypedControl::Match(matched)) => {
-                (matched.arms.iter()).all(|arm| self.block_reads(&arm.body))
-            }
+            TypedExprKind::Control(control) => (value.let_block_value()).map_or_else(
+                || self.is_built_by_control(control),
+                |only| self.reads(only),
+            ),
             _ => false,
         }
     }
@@ -55,11 +51,7 @@ impl<'p> RuntimeValues<'p> {
                             .is_ok_and(|text| self.is_built_by_a_text(text, arguments))
                     })
             }
-            CalleeDefinition::Unknown => match &callee.kind {
-                TypedExprKind::Leaf(TypedLeaf::Local(_)) => true,
-                TypedExprKind::Fn(lambda) => self.block_reads(&lambda.body),
-                _ => self.any_is_read(arguments),
-            },
+            CalleeDefinition::Unknown => self.is_built_by_an_undefined_callee(call),
         }
     }
 
@@ -78,6 +70,24 @@ impl<'p> RuntimeValues<'p> {
                 }
                 None => UnpromotedCalls::include(part),
             })
+    }
+
+    fn is_built_by_an_undefined_callee(&self, call: PassedCall) -> bool {
+        match &call.callee.kind {
+            TypedExprKind::Leaf(TypedLeaf::Local(_)) => true,
+            TypedExprKind::Fn(lambda) => self.block_reads(&lambda.body),
+            _ => self.any_is_read(call.arguments),
+        }
+    }
+
+    fn is_built_by_control(&self, control: &TypedControl) -> bool {
+        match control {
+            TypedControl::Block(block) => self.block_reads(block),
+            TypedControl::If(_, then, otherwise) => self.reads(then) && self.reads(otherwise),
+            TypedControl::Match(matched) => {
+                (matched.arms.iter()).all(|arm| self.block_reads(&arm.body))
+            }
+        }
     }
 
     fn any_is_read(&self, arguments: &[TypedArgument]) -> bool {

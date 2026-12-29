@@ -1,7 +1,7 @@
 use super::entry_argument::EntryArgument;
 use super::entry_span::EntrySpan;
 use super::exit_status::ExitStatus;
-use super::program_streams::ProgramStreams;
+use super::interpreted_output::InterpretedOutput;
 use super::standard_error::StandardError;
 use super::terminal::Terminal;
 use crate::diagnostic::Diagnostics;
@@ -37,7 +37,7 @@ impl InterpretCommand {
     }
 
     fn interpret(program: &LinkedProgram, terminal: &Terminal) -> ExitStatus {
-        match Machine::new(program, &mut ProgramStreams).run() {
+        match Machine::new(program, &mut InterpretedOutput).run() {
             Ok(()) => ExitStatus::Success,
             Err(panic) => Self::report(&panic, terminal),
         }

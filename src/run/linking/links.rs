@@ -112,7 +112,7 @@ impl<'p> Links<'p> {
         if in_prelude {
             CallSites::in_prelude(reached_from)
         } else {
-            CallSites::in_user_module(entry.definition.span)
+            CallSites::in_user_module(entry.definition.span, reached_from)
         }
     }
 }

@@ -1,5 +1,6 @@
 use super::body_linker::BodyLinker;
 use super::links::{Global, Links, PendingDefinition};
+use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
 use crate::run::node::LinkedProgram;
 use crate::run::problems::{RunProblems, UninterpretedForm};
@@ -29,13 +30,20 @@ impl<'p> ProgramLinker<'p> {
 
     fn entry(&mut self, entry_file: Span) -> Result<usize, Diagnostic> {
         let main = self.program.ownership.reach.required_main(entry_file)?;
-        let Some(Global::Function(function)) = self.links.global(main, entry_file) else {
+        let written = self.written_at(main).unwrap_or(entry_file);
+        let Some(Global::Function(function)) = self.links.global(main, written) else {
             unreachable!("the reached `main` is a function")
         };
         Ok(function)
     }
 
-    fn check_result(&self, main: &TypedDefinition) -> Result<(), Diagnostic> {
+    fn written_at(&self, main: BindingId) -> Option<Span> {
+        (self.program.entry_module().definitions.iter())
+            .find(|definition| definition.binding == main)
+            .map(|definition| definition.span)
+    }
+
+    fn check_result(main: &TypedDefinition) -> Result<(), Diagnostic> {
         match &main.value.ty {
             Type::Function(_, _, result) if **result == Type::unit() => Ok(()),
             _ => Err(RunProblems::uninterpreted(
@@ -48,7 +56,7 @@ impl<'p> ProgramLinker<'p> {
     fn link_definition(&mut self, pending: &PendingDefinition<'p>) -> Result<(), Diagnostic> {
         let definition = pending.definition;
         if self.program.entry_function == Some(definition.binding) {
-            self.check_result(definition)?;
+            Self::check_result(definition)?;
         }
         let linker = BodyLinker::new(self.program, &mut self.links, pending.sites);
         let linked = match &definition.value.kind {

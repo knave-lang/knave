@@ -69,6 +69,8 @@ rustc checks these borrows, and `check` does not follow them:
 - a borrow in a part, such as `(second both)`, of a value that holds several borrows side by side
 - a borrow of a name that itself holds a borrow, when a closure captures the name or a `match` arm binds it
 - a borrow of a temporary that is itself a borrow, such as `(ref (as-str own))`
+- a borrow that `ref` takes again of a value read with `deref`, as `(ref (deref (same (ref (->held :id 1)))))` does
+- a borrow read from a field of a struct that the same expression builds, inside another such read, as in `(:lent (->holder :lent (:lent (->holder :lent (ref (->held :id 1))))))`
 - a borrow that one parameter lends to another in a function that also stores into the lending parameter
 
 A closure in one of the cases that `docs/language/closure-results.md` lists needs a borrow that outlives the function, so its call gets `L0512` instead.

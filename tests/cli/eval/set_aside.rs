@@ -4,6 +4,7 @@ use crate::support::snapshots::assert_snapshot;
 const BROKEN_CALLEE: &str =
     "(defn f (x)\n  (+ x \"one\"))\n(defn g (x)\n  (* x 2))\n(defn h (x)\n  (f x))\n";
 const VALUE_TYPED_BY_A_BROKEN_CALLER: &str = "(def nothing none)\n(defn f ()\n  (+ (unwrap-or nothing 1) \"one\"))\n(defn g (x)\n  (* x 2))\n(defn absent ()\n  nothing)\n";
+const UNTYPED_VALUE: &str = "(def nothing none)\n(defn g (x)\n  (* x 2))\n";
 const DEFINITION_THAT_DOES_NOT_EXPAND: &str =
     "(defn f (x)\n  (let))\n(defn h (x)\n  (f x))\n(defn g (x)\n  (* x 2))\n";
 const BROKEN_MACRO: &str = "(defmacro twice (x)\n  (let))\n(defn g (x)\n  (* x 2))\n";
@@ -233,4 +234,19 @@ fn eval_reports_a_broken_library_that_the_second_use_reaches() {
     .with_file("first.knv", LIBRARY_IMPORTER)
     .with_file("second.knv", &LIBRARY_IMPORTER.replace("other", "another"));
     assert_snapshot!(evaluation.transcript("(another 1)"));
+}
+
+#[test]
+fn eval_reports_a_definition_whose_type_only_the_form_would_fix() {
+    let evaluation = Evaluation::of("eval_form_fixes_type", UNTYPED_VALUE);
+    assert_eq!(
+        evaluation.transcript("(unwrap-or nothing 1)"),
+        evaluation.check()
+    );
+}
+
+#[test]
+fn eval_notes_a_definition_whose_type_no_use_fixes() {
+    let evaluation = Evaluation::of("eval_untyped_value", UNTYPED_VALUE);
+    assert_snapshot!(evaluation.transcript("(g 1)"));
 }

@@ -35,7 +35,7 @@
 
 **If a top-level form of the module has an error, `eval` sets the form aside, and runs the evaluated forms unless they reach it** ([RFC 0109](../../rfcs/0109-eval-sets-aside-broken-definitions.md)).
 
-1. `eval` checks the module without the evaluated forms, as `check` does. A module that checks takes this one round. A lint at level `deny` is an error of the module, as `check` prints it.
+1. `eval` checks the module without the evaluated forms, as `check` does. A module that checks takes this one round. A lint at level `deny` is an error of the module, as `check` prints it. A type that only the evaluated forms would fix is an error too.
 2. `eval` locates each error at a top-level form of the module, by the prompt's rule of [locating an error](prompt.md). An error inside the evaluated forms, or at no top-level form, is the evaluated forms' own error.
 3. A form reaches each top-level form that defines a name it uses, directly or through other top-level forms. It also reaches these forms:
    - each `impl`, `derive` and `type` signature of a trait, a type or a name that it uses and that the module defines or imports
@@ -44,7 +44,9 @@
    - the struct that declares a field it reads, unless several forms declare a field of that name
    - through a `use`, the module that the `use` loads, and every module that one loads
 4. If the evaluated forms have an error of their own or reach a form that has an error, `eval` reports those errors as `check` prints them, runs nothing and exits 1.
-5. Otherwise `eval` sets aside each form that has an error and each form that reaches one, and starts again from step 1 with the rest. A removal can break another definition: `(def nothing none)` is `L0407` once the only use that fixes its type is set aside.
+5. Otherwise `eval` sets aside each form that has an error and each form that reaches one, and starts again from step 1 with the rest. Once the rest checks, `eval` checks it together with the evaluated forms and runs them. A removal can break another definition: `(def nothing none)` is `L0407` once the only use that fixes its type is set aside.
+
+**An evaluated form does not reach the `impl` of a library type that it gets only from a function of another `use`.** If that `impl` has an error, its error is a note. A form that needs the `impl` then reports `L0404`, which says that the type does not implement the trait.
 
 **Each error that `eval` does not report as an error is a `note` with no code,** such as `` `eval` set aside `f`, which does not check ``. The note marks the error's place and carries the error's title. A form set aside only because it reaches another one gets no note. The program's exit code stands.
 

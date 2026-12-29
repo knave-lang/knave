@@ -41,11 +41,11 @@ The prompt already answers the same question for its own buffer. When an input b
 
 `eval` treats the module's top-level forms as the prompt treats its buffered inputs, and the evaluated forms as the prompt treats the entered input:
 
-1. `eval` checks the module together with the forms, as today.
-2. Each error is located by the prompt's rule of [The prompt](../docs/language/prompt.md), with the forms as the new input. An error located at the forms, or at no input, is the forms' error: `eval` reports it and runs nothing, as it does today. Every other error is located at a top-level form of the module: the input of its outermost `in this macro call` label, then the input of its primary label, then the earliest `use` that reaches the file of its primary label.
+1. `eval` checks the module without the forms, as `knave check` does. A lint at level `deny` is an error of the module, as `knave check` prints it.
+2. Each error is located by the prompt's rule of [The prompt](../docs/language/prompt.md), with the forms as the new input. An error located at no input, or inside the forms where they are text of the module, is the forms' error: `eval` reports it and runs nothing, as it does today. Every other error is located at a top-level form of the module: the input of its outermost `in this macro call` label, then the input of its primary label, then the earliest `use` that reaches the file of its primary label.
 3. `eval` sets aside each top-level form that holds an error, and in the same round each top-level form that names a set-aside definition, directly or through other top-level forms. An `impl` or a `derive` is named by every form that names its trait or its type.
-4. `eval` checks the rest together with the forms. If the rest has a new error, as `nothing` does above, `eval` repeats from step 2. Each round sets aside at least one form, so the rounds end.
-5. If the forms name a set-aside definition, directly or through other definitions, `eval` reports the errors that set aside the definitions they reach, as `knave check` prints them, and runs nothing. Otherwise the forms run against the rest.
+4. `eval` checks the rest, again without the forms. If the rest has a new error, as `nothing` does above, `eval` repeats from step 2. Each round sets aside at least one form, so the rounds end.
+5. If the forms name a set-aside definition, directly or through other definitions, `eval` reports the errors that set aside the definitions they reach, as `knave check` prints them, and runs nothing. Otherwise `eval` checks the rest together with the forms, and the forms run against it.
 
 The rule depends only on the module's text and the forms, so it needs no session. A module that checks takes one round and behaves exactly as it does today.
 
@@ -113,6 +113,11 @@ When a definition is set aside, the rest may infer other types than the whole mo
 ## Decision
 
 The project owner accepted the recommendation on 2026-12-20 (decision rm-8962, option `accept`): `eval` sets aside each broken definition and everything that reaches it, checks the rest, and reports each error that set a definition aside as a note. This replaces decision 2 of [RFC 0049](0049-eval-amendments.md).
+
+The project owner settled two points on 2026-12-29:
+
+- **Each round checks the module without the forms** (decision rm-65e1, option `module-alone`). The accepted text checked the module together with the forms, so a form could decide whether the file is correct. With `(def nothing none)`, the form `(unwrap-or nothing 1)` would then run, though `knave check` reports `L0407` for the file. It now reports that `L0407` and runs nothing.
+- **A lint at level `deny` is an error like any other** (decision rm-9d1d, option `like-any-error`). `eval` sets aside a definition that holds one, with a note, and a form that reaches the definition reports the lint as `knave check` prints it.
 
 ## Rejected options and why
 

@@ -252,6 +252,12 @@
     (push! w (fn (x) (+ x (the int step))))
     (println (len w))))
 
+(defn pushed-after-a-list-that-is-only-read (step)
+  (let (r (the (vec (fn (int) int)) (empty))
+        v (the (vec (fn (int) int)) (empty)))
+    (push! v (fn (x) (+ x (the int step))))
+    (println (len r) (len v))))
+
 (defn main ()
   (pushed 2)
   (replaced-by-a-list 2)
@@ -286,4 +292,5 @@
   (pushed-in-a-match-of-its-length 2)
   (pushed-in-a-pipeline 2)
   (pushed-from-a-call 2)
-  (pushed-after-a-call-gives-it-back 2))
+  (pushed-after-a-call-gives-it-back 2)
+  (pushed-after-a-list-that-is-only-read 2))

@@ -1,24 +1,42 @@
 use super::expression_operators::UnaryOperator;
 use super::macro_arguments::MacroArguments;
+use super::placeholder_value::PlaceholderValue;
 use super::template::ParsedTemplate;
 use super::template_expression::TemplateExpression;
 
 pub struct LeftTemporaries {
-    computed_arguments: Vec<usize>,
+    values: Vec<PlaceholderValue>,
+    literal: PlaceholderValue,
 }
 
 impl LeftTemporaries {
-    pub fn beside_places() -> Self {
-        Self::beside_computed(Vec::new())
+    pub fn with_a_drop() -> Self {
+        Self {
+            values: Vec::new(),
+            literal: PlaceholderValue::Place,
+        }
     }
 
-    pub fn beside_computed(computed_arguments: Vec<usize>) -> Self {
-        Self { computed_arguments }
+    pub fn that_lend_beside(values: Vec<PlaceholderValue>) -> Self {
+        Self {
+            values,
+            literal: PlaceholderValue::Literal,
+        }
     }
 
     pub fn may_follow(&self, template: &ParsedTemplate) -> bool {
+        let written = Self {
+            values: self.values_written_in(template),
+            literal: self.literal,
+        };
         !(template.operation().expression())
-            .is_ok_and(|expression| self.passes_each_value_on(expression))
+            .is_ok_and(|expression| written.passes_each_value_on(expression))
+    }
+
+    fn values_written_in(&self, template: &ParsedTemplate) -> Vec<PlaceholderValue> {
+        (self.values.iter().enumerate())
+            .map(|(argument, value)| value.written_in(template, argument))
+            .collect()
     }
 
     fn passes_each_value_on(&self, expression: &TemplateExpression) -> bool {
@@ -29,8 +47,7 @@ impl LeftTemporaries {
             || (Self::taken_by_value(expression)).is_some_and(|taken| {
                 (taken.into_iter()).all(|value| self.passes_each_value_on(value))
             })
-            || (Self::read_as_places(expression))
-                .is_some_and(|read| read.into_iter().all(|value| self.is_a_place(value)))
+            || self.reads_only_places(expression)
     }
 
     fn taken_by_value<'e, 't>(
@@ -55,28 +72,39 @@ impl LeftTemporaries {
         }
     }
 
-    fn read_as_places<'e, 't>(
-        expression: &'e TemplateExpression<'t>,
-    ) -> Option<Vec<&'e TemplateExpression<'t>>> {
+    fn reads_only_places(&self, expression: &TemplateExpression) -> bool {
         match expression {
-            TemplateExpression::Binary(..)
-            | TemplateExpression::MethodCall(..)
-            | TemplateExpression::Reference { .. } => Some(expression.children()),
-            TemplateExpression::Macro(path, Ok(arguments))
-                if MacroArguments::evaluates_each(path) =>
-            {
-                Some(arguments.iter().collect())
+            TemplateExpression::Reference {
+                mutable: false,
+                value,
+            } => self.is_a_place(value) && self.value_of(value).lasts_while_shared(),
+            TemplateExpression::Reference { value, .. } => self.may_be_changed(value),
+            TemplateExpression::MethodCall(receiver, arguments) => {
+                self.may_be_changed(receiver) && self.are_places(arguments)
             }
-            _ => None,
+            TemplateExpression::Binary(_, left, right) => {
+                self.is_a_place(left) && self.is_a_place(right)
+            }
+            TemplateExpression::Macro(path, Ok(arguments)) => {
+                MacroArguments::evaluates_each(path) && self.are_places(arguments)
+            }
+            _ => false,
         }
+    }
+
+    fn may_be_changed(&self, expression: &TemplateExpression) -> bool {
+        self.is_a_place(expression) && self.value_of(expression).lasts_while_changed()
+    }
+
+    fn are_places(&self, expressions: &[TemplateExpression]) -> bool {
+        (expressions.iter()).all(|expression| self.is_a_place(expression))
     }
 
     fn is_a_place(&self, expression: &TemplateExpression) -> bool {
         match expression {
-            TemplateExpression::Placeholder(argument) => {
-                !self.computed_arguments.contains(argument)
+            TemplateExpression::Placeholder(_) | TemplateExpression::Literal(_) => {
+                self.value_of(expression) != PlaceholderValue::Computed
             }
-            TemplateExpression::Literal(_) => true,
             TemplateExpression::Group(value)
             | TemplateExpression::Field(value)
             | TemplateExpression::Unary(UnaryOperator::Dereference, value) => {
@@ -88,22 +116,36 @@ impl LeftTemporaries {
             _ => false,
         }
     }
+
+    fn value_of(&self, expression: &TemplateExpression) -> PlaceholderValue {
+        match expression.unwrapped() {
+            TemplateExpression::Literal(_) => self.literal,
+            TemplateExpression::Placeholder(argument) => (self.values.get(*argument))
+                .copied()
+                .unwrap_or(PlaceholderValue::Place),
+            _ => PlaceholderValue::Place,
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::LeftTemporaries;
-    use crate::core::ParsedTemplate;
+    use crate::core::{ParsedTemplate, PlaceholderValue};
 
     struct TextFixture;
 
     impl TextFixture {
         fn may_leave_a_temporary(text: &str) -> bool {
-            Self::may_be_left(text, &LeftTemporaries::beside_places())
+            Self::may_be_left(text, &LeftTemporaries::with_a_drop())
         }
 
         fn may_leave_a_computed_argument(text: &str) -> bool {
-            Self::may_be_left(text, &LeftTemporaries::beside_computed(vec![0]))
+            Self::may_be_left_beside(PlaceholderValue::Computed, text)
+        }
+
+        fn may_be_left_beside(value: PlaceholderValue, text: &str) -> bool {
+            Self::may_be_left(text, &LeftTemporaries::that_lend_beside(vec![value]))
         }
 
         fn may_be_left(text: &str, left: &LeftTemporaries) -> bool {
@@ -124,6 +166,11 @@ mod tests {
             "(f({0}) as i64) << 1",
             "{0}.max({1})",
             "\"abc\".len()",
+            "\"abc\".to_string()",
+            "&mut 5",
+            "f(5, &5)",
+            "{0}.join(\"abc\")",
+            "{0} == 5",
             "({0}.inner).len()",
             "(*{0}).id",
             "*{0}",
@@ -235,6 +282,65 @@ mod tests {
             "&{1}",
         ] {
             assert!(!TextFixture::may_leave_a_computed_argument(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_literal_lasts_only_under_a_shared_borrow_or_when_passed_on() {
+        for text in [
+            "&mut 5",
+            "&mut (5)",
+            "f(&mut 5)",
+            "Some(&mut 5).unwrap()",
+            "5.max(6)",
+            "\"abc\".trim()",
+            "&mut {0}",
+            "f(&mut {0})",
+            "{0}.max(6)",
+            "({0}).max(6)",
+        ] {
+            let left = TextFixture::may_be_left_beside(PlaceholderValue::Literal, text);
+            assert!(left, "{text}");
+        }
+        for text in [
+            "&5",
+            "f(5, &(5))",
+            "&{0}",
+            "f(&{0})",
+            "f({0})",
+            "{&0}.trim()",
+            "{1}.get({0})",
+        ] {
+            let left = TextFixture::may_be_left_beside(PlaceholderValue::Literal, text);
+            assert!(!left, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_text_that_borrows_a_written_borrow_leaves_it() {
+        for text in [
+            "&{0}",
+            "f(&{0})",
+            "&mut {0}",
+            "{1}.max({0}.id())",
+            "f({0}.id(), {0})",
+        ] {
+            let left = TextFixture::may_be_left_beside(PlaceholderValue::Borrow, text);
+            assert!(left, "{text}");
+        }
+        for text in [
+            "{0}",
+            "f({0})",
+            "&*{0}",
+            "&{0}.id",
+            "&{0}[1]",
+            "{0}.trim()",
+            "{&0}.trim()",
+            "{1}.get({0})",
+            "{&0} == {&1}",
+        ] {
+            let left = TextFixture::may_be_left_beside(PlaceholderValue::Borrow, text);
+            assert!(!left, "{text}");
         }
     }
 }

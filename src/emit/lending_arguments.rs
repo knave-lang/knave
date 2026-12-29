@@ -1,4 +1,5 @@
 mod borrowing_types;
+mod nameless_values;
 mod plain_values;
 mod taken_arguments;
 mod text_temporaries;

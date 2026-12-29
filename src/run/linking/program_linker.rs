@@ -54,10 +54,7 @@ impl<'p> ProgramLinker<'p> {
             _ => None,
         };
         parameter.map_or(Ok(()), |parameter| {
-            Err(RunProblems::uninterpreted(
-                UninterpretedForm::MAIN_PARAMETER,
-                parameter.span,
-            ))
+            Err(RunProblems::main_parameter(parameter.span))
         })
     }
 

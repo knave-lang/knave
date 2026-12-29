@@ -9,5 +9,5 @@ error[L0607]: the interpreter cannot run a `main` that takes a parameter
 1 | (defn main (x) (println (+ x 1)))
   |             ^ the program reaches it here
   |
-  = help: compile the program instead, with `knave run`
+  = help: remove the parameter from `main`
   = note: run `knave doc L0607` for an explanation

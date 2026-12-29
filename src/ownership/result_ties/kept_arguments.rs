@@ -27,10 +27,9 @@ impl<'a> KeptArguments<'a> {
             values.extend(borrows);
             return KeptByResult::of_values(values);
         }
-        KeptByResult::Arguments {
-            values,
-            borrows: self.lent_to_the_result(definition, borrows),
-        }
+        let mut borrows = self.lent_to_the_result(definition, borrows);
+        borrows.retain(|position| !values.contains(position));
+        KeptByResult::Arguments { values, borrows }
     }
 
     fn parameters_of_an_opaque_result<'d>(

@@ -313,8 +313,7 @@ impl<'a> RustTypes<'a> {
         match self.types.rust_types().get(binding) {
             Some(rust_type) => self.rust_type(rust_type, arguments, position, scope),
             None => {
-                let structure = self.types.structs().get(binding);
-                let inner = structure.map_or(position.inner(), |found| position.inside(found));
+                let inner = position.inside(binding, arguments, self.program.declarations.types());
                 let mut arguments: Vec<String> = arguments
                     .iter()
                     .map(|argument| self.show_in(argument, inner, scope))

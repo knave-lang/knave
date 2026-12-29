@@ -1,8 +1,7 @@
 use rustc_hash::FxHashSet;
 
 use crate::core::BindingId;
-use crate::emit::type_position::TypePosition;
-use crate::types::{StoringConstructor, StructTable, TypedLambda};
+use crate::types::StructTable;
 
 pub(in crate::emit) struct SharingStructs {
     structs: FxHashSet<BindingId>,
@@ -13,15 +12,6 @@ impl SharingStructs {
         let sharing = (structs.iter()).filter(|(_, structure)| structure.shares_a_parameter());
         Self {
             structs: sharing.map(|(binding, _)| binding).collect(),
-        }
-    }
-
-    pub(in crate::emit) fn parameter_position(&self, function: &TypedLambda) -> TypePosition {
-        let constructor = StoringConstructor::of(function);
-        if constructor.is_some_and(|constructor| self.contain(constructor.owner())) {
-            TypePosition::SharingSignature
-        } else {
-            TypePosition::Signature
         }
     }
 

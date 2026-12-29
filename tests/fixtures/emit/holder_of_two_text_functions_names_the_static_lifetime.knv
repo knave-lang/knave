@@ -1,0 +1,32 @@
+(defstruct (duo a)
+  :first a
+  :last a)
+
+(defstruct (nest a)
+  :in (duo a)
+  :size int)
+
+(defstruct (deep a)
+  :nest (nest a)
+  :name int)
+
+(defstruct (mixed a b)
+  :in (duo a)
+  :others (vec b))
+
+(defn yes () "yes")
+
+(defn no () "no")
+
+(defn show (held)
+  (match held
+    ((nest :in (duo :first first :last last) :size size)
+     (println (first) (last) size))))
+
+(defn main ()
+  (show (->nest (->duo yes no) 1))
+  (match (->deep (->nest (->duo yes no) 2) 3)
+    ((deep :nest nest :name name) (println name (:size nest))))
+  (match (->mixed (->duo yes no) (vec yes))
+    ((mixed :in (duo :first first :last last) :others others)
+     (println (first) (last) (len others)))))

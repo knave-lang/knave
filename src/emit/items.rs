@@ -826,7 +826,7 @@ impl<'a> ItemEmitter<'a> {
         let outer_references = OuterReferences::left_untied(&result_regions)
             .with_lenders(lenders, definition.binding, &lambda.params)
             .sharing_reassigned(&result_regions, &opaque_lifetimes);
-        let position = (self.generic_callees.sharing_structs()).parameter_position(lambda);
+        let position = TypePosition::of_parameters(lambda, self.program.declarations.types());
         let parameter_types = ParameterShowings::new(&opaque_lifetimes, inferred.as_deref())
             .with_capture(result_capture.as_ref())
             .sharing_result(&sharing)

@@ -1,5 +1,6 @@
+use crate::core::BindingId;
 use crate::ownership::ResultTie;
-use crate::types::StructDefinition;
+use crate::types::{SharedParameters, StoringConstructor, Type, TypeDeclarations, TypedLambda};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum TypePosition {
@@ -18,6 +19,17 @@ impl TypePosition {
         }
     }
 
+    pub(super) fn of_parameters(function: &TypedLambda, declared: &TypeDeclarations) -> Self {
+        let parameters = function.params.iter().map(|parameter| &parameter.ty);
+        let shared = SharedParameters::new(declared);
+        let constructor = StoringConstructor::of(function);
+        if constructor.is_some_and(|built| shared.may_hold_functions(built.owner(), parameters)) {
+            Self::SharingSignature
+        } else {
+            Self::Signature
+        }
+    }
+
     pub(super) fn inner(self) -> Self {
         match self {
             Self::StaticResult => Self::StaticResult,
@@ -26,9 +38,15 @@ impl TypePosition {
         }
     }
 
-    pub(super) fn inside(self, structure: &StructDefinition) -> Self {
+    pub(super) fn inside(
+        self,
+        holder: BindingId,
+        arguments: &[Type],
+        declared: &TypeDeclarations,
+    ) -> Self {
+        let shared = SharedParameters::new(declared);
         match self.inner() {
-            Self::Value if structure.shares_a_parameter() => Self::SharedField,
+            Self::Value if shared.may_hold_functions(holder, arguments.iter()) => Self::SharedField,
             position => position,
         }
     }

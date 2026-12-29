@@ -105,6 +105,14 @@ mod tests {
               (println (first (labelled 1)))
               (println (first (labelled \"b\"))))";
 
+        const TEMPORARY_THAT_A_FUNCTION_CREATES: &str = "
+            (defn tidy (s) (trim s))
+            (defn made () (str \"a\" 1))
+            (defn labelled (x) (pair x (tidy (as-str (made)))))
+            (defn main ()
+              (println (first (labelled 1)))
+              (println (first (labelled \"b\"))))";
+
         const TEMPORARY_READ_TWICE_BY_EACH_NAME: &str = "
             (defn tidy (s) (trim s))
             (defn pick ((a (ref str)) (b (ref str))) (if (> (len a) 1) a b))
@@ -185,6 +193,12 @@ mod tests {
     #[test]
     fn a_returned_temporary_of_a_function_of_any_type_is_a_problem() {
         let source = ReturnedFixture::TEMPORARY_BESIDE_ANY_VALUE;
+        assert_eq!(ReturnedFixture::problem_count(source), 1);
+    }
+
+    #[test]
+    fn a_temporary_that_a_function_without_arguments_creates_is_a_problem() {
+        let source = ReturnedFixture::TEMPORARY_THAT_A_FUNCTION_CREATES;
         assert_eq!(ReturnedFixture::problem_count(source), 1);
     }
 

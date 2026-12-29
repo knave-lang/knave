@@ -129,6 +129,11 @@ mod tests {
             Span::new(self.value.source(), 0..length)
         }
 
+        fn outside_the_definition(&self) -> Span {
+            let end = self.value.range().end;
+            Span::new(self.value.source(), end + 5..end + 6)
+        }
+
         fn closure_result(&self) -> Span {
             let start = self.value.range().start + "((fn () ".len();
             Span::new(self.value.source(), start..start + "x".len())
@@ -150,11 +155,15 @@ mod tests {
         }
 
         fn mismatched_functions(&self) -> Diagnostics {
+            let mut errors = self.mismatched(self.value);
+            errors.extend(self.mismatched(self.inner_function()));
+            errors
+        }
+
+        fn inner_function(&self) -> Span {
             let outer = self.value.range();
             let inner = outer.start + Self::INNER_FUNCTION..outer.end - 1;
-            let mut errors = self.mismatched(self.value);
-            errors.extend(self.mismatched(Span::new(self.value.source(), inner)));
-            errors
+            Span::new(self.value.source(), inner)
         }
 
         fn places_left(first: Diagnostics, later: Diagnostics) -> Vec<Span> {
@@ -221,10 +230,8 @@ mod tests {
     #[test]
     fn a_borrow_from_outside_every_function_stands() {
         let borrowed = |open: &HeldFixture| open.borrowed(open.value, open.place(0));
-        let elsewhere = |open: &HeldFixture| {
-            let end = open.value.range().end;
-            open.borrowed(open.value, Span::new(open.value.source(), end + 5..end + 6))
-        };
+        let elsewhere =
+            |open: &HeldFixture| open.borrowed(open.value, open.outside_the_definition());
         let stands =
             |error| HeldFixture::stands_after(HeldFixture::OPEN, error, HeldFixture::KNOWN);
         assert!(!stands(borrowed as fn(&HeldFixture) -> Diagnostics));
@@ -406,6 +413,47 @@ mod tests {
         let left = HeldFixture::places_left(open.mismatched_functions(), open.mismatched(new));
         assert_eq!(left.len(), 2);
         assert!(left.contains(&new));
+    }
+
+    #[test]
+    fn a_new_error_of_another_code_or_definition_refutes_no_error_of_a_function_value() {
+        let open = HeldFixture::of(HeldFixture::OPEN_FUNCTIONS);
+        let new = open.place(1);
+        let left = [
+            open.caused(DiagnosticCode::USE_AFTER_MOVE, new, new),
+            open.mismatched(open.outside_the_definition()),
+        ]
+        .map(|later| HeldFixture::places_left(open.mismatched(open.value), later).len());
+        assert_eq!(left, [2, 2]);
+    }
+
+    #[test]
+    fn a_new_error_refutes_no_error_of_a_function_value_that_learns_nothing() {
+        let open = HeldFixture::of(HeldFixture::OPEN_FUNCTIONS);
+        let new = open.mismatched(open.place(1));
+        assert_eq!(open.left_of_both(open.mismatched(open.value), new), 2);
+    }
+
+    #[test]
+    fn a_new_error_refutes_no_error_of_another_value() {
+        let open = HeldFixture::of(HeldFixture::OPEN_OWNED_TEXT);
+        let known = HeldFixture::of(HeldFixture::OWNED_TEXT);
+        let new = known.place(1);
+        let found = known.caused(DiagnosticCode::USE_AFTER_MOVE, new, new);
+        assert_eq!(open.left_after(&known, found), 2);
+    }
+
+    #[test]
+    fn no_learned_type_refutes_the_error_of_a_function_value() {
+        let returned = |open: &HeldFixture| {
+            let function = open.inner_function();
+            open.borrowed(function, function)
+        };
+        assert!(HeldFixture::stands_after(
+            HeldFixture::OPEN_FUNCTIONS,
+            returned,
+            HeldFixture::KNOWN_FUNCTIONS
+        ));
     }
 
     #[test]

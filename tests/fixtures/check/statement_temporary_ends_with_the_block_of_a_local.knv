@@ -1,0 +1,89 @@
+(def longer
+  (rust "if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}"
+    (where ('t)
+      (fn ((ref 't str) (ref 't str))
+        (ref 't str)))))
+
+(defn shown ((name (ref str))) name)
+
+(defn parts-of-a-text ()
+  (local names
+    (do
+      (local seen (vec "Bo"))
+      (extend! seen
+               (split (shown (as-str (str "Zoe"))) ","))
+      seen))
+  (println (len names)))
+
+(defn result-of-a-template ()
+  (local names
+    (do
+      (local seen (vec "Bo"))
+      (push! seen
+             (longer (shown (as-str (str "Zoe")))
+                     "z"))
+      seen))
+  (println (len names)))
+
+(defn result-of-a-function-over-a-template ()
+  (local names
+    (do
+      (local seen (vec "Bo"))
+      (push! seen
+             (shown (longer (as-str (str "Zoe")) "z")))
+      seen))
+  (println (len names)))
+
+(defn value-of-a-set ()
+  (let (name (do
+               (local kept (some "Bo"))
+               (set! kept
+                     (some (longer (shown (as-str (str "Zoe")))
+                                   "z")))
+               kept))
+    (println (some? name))))
+
+(defn branch-of-a-statement ()
+  (local names
+    (do
+      (local seen (vec "Bo"))
+      (if (> (len "mm") 1)
+        (push! seen
+               (longer (shown (as-str (str "Zoe")))
+                       "z"))
+        (println "none"))
+      seen))
+  (println (len names)))
+
+(defn block-within-a-block ()
+  (local names
+    (do
+      (local outer
+        (do
+          (local seen (vec "Bo"))
+          (push! seen
+                 (longer (shown (as-str (str "Zoe")))
+                         "z"))
+          seen))
+      outer))
+  (println (len names)))
+
+(def push-in-a-def-value
+  (do
+    (local names
+      (do
+        (local seen (vec "Bo"))
+        (push! seen
+               (longer (shown (as-str (str "Zoe")))
+                       "z"))
+        seen))
+    (len names)))
+
+(defn main ()
+  (parts-of-a-text)
+  (result-of-a-template)
+  (result-of-a-function-over-a-template)
+  (value-of-a-set)
+  (branch-of-a-statement)
+  (block-within-a-block)
+  (println push-in-a-def-value))

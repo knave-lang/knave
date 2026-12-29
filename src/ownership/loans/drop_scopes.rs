@@ -237,6 +237,7 @@ impl<'w> DropScopes<'w> {
     fn leading_statement(&self) -> OpenScope<'w> {
         let mut statement = self.statement();
         statement.homes.kept = self.open.len();
+        statement.homes.owners = self.innermost().homes.locals;
         statement
     }
 

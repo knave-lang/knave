@@ -1,0 +1,88 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/statement_temporary_ends_with_the_block_of_a_local.knv
+---
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/statement_temporary_ends_with_the_block_of_a_local.knv:14:38
+   |
+14 |                (split (shown (as-str (str "Zoe"))) ","))
+   |                              --------^^^^^^^^^^^-
+   |                              |       |
+   |                              |       this temporary value is dropped before its borrow ends
+   |                              the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/statement_temporary_ends_with_the_block_of_a_local.knv:23:37
+   |
+23 |              (longer (shown (as-str (str "Zoe")))
+   |                             --------^^^^^^^^^^^-
+   |                             |       |
+   |                             |       this temporary value is dropped before its borrow ends
+   |                             the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/statement_temporary_ends_with_the_block_of_a_local.knv:33:37
+   |
+33 |              (shown (longer (as-str (str "Zoe")) "z")))
+   |                     ----------------^^^^^^^^^^^------
+   |                     |               |
+   |                     |               this temporary value is dropped before its borrow ends
+   |                     the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/statement_temporary_ends_with_the_block_of_a_local.knv:41:51
+   |
+41 |                      (some (longer (shown (as-str (str "Zoe")))
+   |                                           --------^^^^^^^^^^^-
+   |                                           |       |
+   |                                           |       this temporary value is dropped before its borrow ends
+   |                                           the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/statement_temporary_ends_with_the_block_of_a_local.knv:52:39
+   |
+52 |                (longer (shown (as-str (str "Zoe")))
+   |                               --------^^^^^^^^^^^-
+   |                               |       |
+   |                               |       this temporary value is dropped before its borrow ends
+   |                               the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/statement_temporary_ends_with_the_block_of_a_local.knv:65:41
+   |
+65 |                  (longer (shown (as-str (str "Zoe")))
+   |                                 --------^^^^^^^^^^^-
+   |                                 |       |
+   |                                 |       this temporary value is dropped before its borrow ends
+   |                                 the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
+error[L0525]: a temporary value is dropped while a borrow of it is still in use
+  --> check/statement_temporary_ends_with_the_block_of_a_local.knv:77:39
+   |
+77 |                (longer (shown (as-str (str "Zoe")))
+   |                               --------^^^^^^^^^^^-
+   |                               |       |
+   |                               |       this temporary value is dropped before its borrow ends
+   |                               the result of `shown` borrows from its parameter `name`
+   |
+   = help: bind the value to a `local` that lives as long as the borrow, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation

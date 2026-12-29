@@ -1,0 +1,32 @@
+(def longer
+  (rust "if {0}.len() > {1}.len() {{ {0} }} else {{ {1} }}"
+    (where ('t)
+      (fn ((ref 't str) (ref 't str))
+        (ref 't str)))))
+
+(defn shown ((name (ref str))) name)
+
+(defn borrow-named-by-a-local ()
+  (local names
+    (do
+      (local seen (vec "Bo"))
+      (local name
+        (longer (shown (as-str (str "Zoe")))
+                "z"))
+      (push! seen name)
+      seen))
+  (println (at names 1)))
+
+(defn vector-read-within-the-block ()
+  (local size
+    (do
+      (local seen (vec "Bo"))
+      (push! seen
+             (longer (shown (as-str (str "Zoe")))
+                     "z"))
+      (len seen)))
+  (println size))
+
+(defn main ()
+  (borrow-named-by-a-local)
+  (vector-read-within-the-block))

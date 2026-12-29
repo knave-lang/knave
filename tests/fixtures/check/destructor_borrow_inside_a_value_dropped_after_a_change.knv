@@ -1,0 +1,68 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defstruct (labeled-view item)
+  :view (view item)
+  :label (ref string))
+
+(defenum (slot item)
+  (filled (view item))
+  empty)
+
+(defn inside-a-vector ()
+  (local s (vec 1 2))
+  (local views
+    (vec (->view :shown (ref s))))
+  (println (len views))
+  (push! s 3))
+
+(defn inside-an-option ()
+  (local s (vec 1 2))
+  (local found
+    (some (->view :shown (ref s))))
+  (println (some? found))
+  (push! s 3))
+
+(defn inside-a-pair ()
+  (local s (vec 1 2))
+  (local numbered
+    (pair (->view :shown (ref s)) 7))
+  (println (second numbered))
+  (push! s 3))
+
+(defn inside-a-field ()
+  (local s (vec 1 2))
+  (local label (str "a"))
+  (local labeled
+    (->labeled-view :view (->view :shown (ref s))
+                    :label (ref label)))
+  (println (:label labeled))
+  (push! s 3))
+
+(defn beside-the-field ()
+  (local s (vec 1 2))
+  (local label (str "a"))
+  (local labeled
+    (->labeled-view :view (->view :shown (ref s))
+                    :label (ref label)))
+  (println (:label labeled))
+  (set! label (str "b"))
+  (println label))
+
+(defn inside-an-enum ()
+  (local s (vec 1 2))
+  (local held
+    (slot/filled (->view :shown (ref s))))
+  (push! s 3)
+  (println (len s)))
+
+(defn main ()
+  (inside-a-vector)
+  (inside-an-option)
+  (inside-a-pair)
+  (inside-a-field)
+  (beside-the-field)
+  (inside-an-enum))

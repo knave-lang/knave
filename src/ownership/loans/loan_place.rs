@@ -31,6 +31,10 @@ impl LoanPlace {
         self.root
     }
 
+    pub fn whole_value(&self) -> Option<BindingId> {
+        self.fields.is_empty().then_some(self.root)
+    }
+
     pub fn overlaps(&self, other: &Self) -> bool {
         self.root == other.root
             && self

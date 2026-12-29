@@ -1,0 +1,16 @@
+(defstruct (view item)
+  :shown (ref item))
+
+(impl destructor (view item)
+  (drop (self) (println "drop view")))
+
+(defn grow (items)
+  (let (grown items)
+    (push! grown 3)
+    (println (len grown))))
+
+(defn main ()
+  (let (s (vec 1 2)
+        v (->view :shown (ref s)))
+    (println (len (:shown v)))
+    (grow s)))

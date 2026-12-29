@@ -1,0 +1,30 @@
+(rust-trait dropped "core::ops::Drop"
+  (method drop (fn ((mut self)) unit)))
+
+(defstruct view
+  :shown (ref (vec int)))
+
+(impl dropped view
+  (drop (self) (println "drop view")))
+
+(defn grow (items)
+  (let (grown items)
+    (push! grown 3)
+    (println (len grown))))
+
+(defn changed ()
+  (local s (vec 1 2))
+  (local v (->view :shown (ref s)))
+  (println (len (:shown v)))
+  (push! s 3))
+
+(defn moved ()
+  (local s (vec 1 2))
+  (local views
+    (vec (->view :shown (ref s))))
+  (println (len views))
+  (grow s))
+
+(defn main ()
+  (changed)
+  (moved))

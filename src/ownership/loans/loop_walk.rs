@@ -2,6 +2,8 @@ use super::argument_passing::Passing;
 use super::argument_values::ArgumentValues;
 use super::expression_walk::ExpressionWalk;
 use super::point_id::PointId;
+use super::scope_walk::ScopeWalk;
+use super::value_events::ValueEvent;
 use super::walked::Walked;
 use crate::types::{TypedArgument, TypedBinder, TypedLambda};
 
@@ -25,7 +27,8 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         self.walk.builder().loops().enter(head, &lambda.params);
         let body = self.walk.block(&lambda.body, head);
         self.walk.builder().loops().leave();
-        body
+        let parameters: Vec<&TypedBinder> = lambda.params.iter().collect();
+        ScopeWalk::new(self.walk).ended(body, &parameters)
     }
 
     pub fn recur(mut self, arguments: &'w [TypedArgument], at: PointId) -> Walked {
@@ -33,8 +36,19 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
             return Walked::at(at);
         };
         let again = self.bound(parameters, arguments, at);
+        self.drop_replaced(parameters, again);
         self.walk.builder().loops().return_to_innermost(again);
         Walked::at(again)
+    }
+
+    fn drop_replaced(&mut self, parameters: &'w [TypedBinder], at: PointId) {
+        let reads = &self.walk.rules().types().destructor_reads;
+        for parameter in parameters {
+            if reads.follow_the_scope_of(parameter) {
+                let records = self.walk.builder().records();
+                (records.events).record(parameter.binding, ValueEvent::Dropped, at);
+            }
+        }
     }
 
     fn bound(
@@ -55,7 +69,7 @@ impl<'c, 'w> LoopWalk<'c, 'w> {
         let point = builder.join(&[evaluated.end]);
         let passed = values.pass(evaluated.held, &mut builder.lender(point));
         for (parameter, passed) in parameters.iter().zip(passed) {
-            builder.define(point, parameter, &passed.all());
+            self.walk.bind(point, parameter, &passed.all());
         }
         point
     }

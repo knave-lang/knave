@@ -1,0 +1,95 @@
+use super::block_scope::BlockScope;
+use super::expression_walk::ExpressionWalk;
+use super::point_id::PointId;
+use super::value_events::ValueEvent;
+use super::walked::Walked;
+use crate::core::BindingId;
+use crate::types::owners::KeptLocals;
+use crate::types::{TypedBinder, TypedBlock, TypedBodyItem, TypedExpr};
+
+pub struct ScopeWalk<'c, 'w> {
+    walk: &'c mut dyn ExpressionWalk<'w>,
+}
+
+impl<'c, 'w> ScopeWalk<'c, 'w> {
+    pub fn new(walk: &'c mut dyn ExpressionWalk<'w>) -> Self {
+        Self { walk }
+    }
+
+    pub fn block(mut self, block: &'w TypedBlock, at: PointId) -> Walked {
+        let scope = self.scope(block, at);
+        self.ended(scope.walked, &scope.dropped)
+    }
+
+    fn scope(&mut self, block: &'w TypedBlock, at: PointId) -> BlockScope<'w> {
+        let start = BlockScope::starting(at);
+        block.items.iter().fold(start, |scope, item| match item {
+            TypedBodyItem::Let(binder, value) => {
+                let bound = self.let_value(binder, value, scope.walked.end);
+                let end = self.walk.builder().join(&[bound.walked.end]);
+                self.walk.bind(end, binder, &bound.walked.held);
+                let reads = &self.walk.rules().types().destructor_reads;
+                let own = Some(binder).filter(|binder| reads.follow_the_scope_of(binder));
+                scope
+                    .at(Walked::at(end))
+                    .dropping(own.into_iter().chain(bound.dropped))
+            }
+            TypedBodyItem::Expr(value) => {
+                let walked = self.walk.taken(value, scope.walked.end);
+                scope.at(walked)
+            }
+        })
+    }
+
+    fn let_value(
+        &mut self,
+        binder: &'w TypedBinder,
+        value: &'w TypedExpr,
+        at: PointId,
+    ) -> BlockScope<'w> {
+        let reads = &self.walk.rules().types().destructor_reads;
+        if let Some(kept) = reads.locals_kept_by(value) {
+            return self.kept_scope(value, &kept, at);
+        }
+        let walked = if reads.binds(binder) {
+            self.walk.taken(value, at)
+        } else {
+            self.walk.expr(value, at)
+        };
+        BlockScope::starting(at).at(walked)
+    }
+
+    fn kept_scope(
+        &mut self,
+        value: &'w TypedExpr,
+        kept: &KeptLocals<'w>,
+        at: PointId,
+    ) -> BlockScope<'w> {
+        let scope = self.scope(kept.block(), at);
+        let (kept, ended): (Vec<_>, Vec<_>) =
+            (scope.dropped.into_iter()).partition(|binder| kept.outlive_the_block(binder.binding));
+        let walked = self.ended(scope.walked, &ended);
+        BlockScope {
+            walked: self.walk.kept_of(value, walked),
+            dropped: kept,
+        }
+    }
+
+    pub fn ended(&mut self, scope: Walked, binders: &[&'w TypedBinder]) -> Walked {
+        let reads = &self.walk.rules().types().destructor_reads;
+        let dropped: Vec<BindingId> = binders
+            .iter()
+            .filter(|binder| reads.follow_the_scope_of(binder))
+            .map(|binder| binder.binding)
+            .collect();
+        if dropped.is_empty() {
+            return scope;
+        }
+        let end = self.walk.builder().join(&[scope.end]);
+        let events = &mut self.walk.builder().records().events;
+        for value in dropped {
+            events.record(value, ValueEvent::Dropped, end);
+        }
+        Walked::holding(end, scope.held)
+    }
+}

@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_inside_a_type_that_nests_in_itself.knv
+---
+error[L0518]: `s` changes while `held` still borrows it
+  --> check/destructor_inside_a_type_that_nests_in_itself.knv:17:10
+   |
+14 |   (local held
+   |          ---- `held` is dropped at the end of its scope, after the change
+15 |     (forked/leaf (->view :shown (ref s))))
+   |                                      - `held` borrows `s` here
+16 |   (println 1)
+17 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `held` runs a destructor, which can still use `s`
+   = help: end the scope of `held` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation

@@ -18,7 +18,16 @@ impl<'c, 'w> CallWalk<'c, 'w> {
 
     pub fn walk(mut self, at: PointId) -> Walked {
         let (called, passed) = self.passed(at);
+        self.note_reads_by_destructors(&passed);
         Walked::holding(called.end, self.site.result_holdings(called.held, passed))
+    }
+
+    fn note_reads_by_destructors(&mut self, passed: &[PassedHoldings]) {
+        let reads = &self.walk.rules().types().destructor_reads;
+        for position in reads.arguments_read_in_the_result_of(self.site.callee()) {
+            let records = self.walk.builder().records();
+            records.read_by_a_destructor(&passed[position].all());
+        }
     }
 
     pub fn passed(&mut self, at: PointId) -> (Walked, Vec<PassedHoldings>) {

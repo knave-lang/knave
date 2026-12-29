@@ -45,16 +45,32 @@ impl<'p> PlainDrop<'p> {
             .any(|dropping| traits.rows(*dropping).fits_subject(ty))
     }
 
-    fn effect(&self, ty: &Type) -> DropEffect {
-        if let Some(known) = self.answers.borrow().get(ty) {
-            return *known;
+    pub fn types_with_a_destructor_in(&self, ty: &Type) -> Vec<Type> {
+        let mut reached = FxHashSet::default();
+        let mut found = Vec::new();
+        let mut pending = vec![ty.clone()];
+        while let Some(ty) = pending.pop() {
+            if Self::gives_up_on(&ty, reached.len()) || !reached.insert(ty.clone()) {
+                continue;
+            }
+            pending.extend(self.parts.of(&ty).into_iter().flatten().map(|part| part.ty));
+            if self.has_destructor(&ty) {
+                found.push(ty);
+            }
         }
+        found
+    }
+
+    fn effect(&self, ty: &Type) -> DropEffect {
         let effect = self.reached_effect(ty, &mut FxHashSet::default());
         self.answers.borrow_mut().insert(ty.clone(), effect);
         effect
     }
 
     fn reached_effect(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> DropEffect {
+        if let Some(known) = self.answers.borrow().get(ty) {
+            return *known;
+        }
         match ty {
             Type::Primitive(_) | Type::Ref(..) | Type::Mut(..) => DropEffect::Plain,
             Type::Function(..) | Type::TraitObject(_) | Type::Var(_) => DropEffect::Unknown,
@@ -63,14 +79,20 @@ impl<'p> PlainDrop<'p> {
             Type::Named(..) if !reached.insert(ty.clone()) => DropEffect::Plain,
             Type::Named(..) if self.has_destructor(ty) => DropEffect::RunsDestructor,
             Type::Named(..) if self.copy.is_copy(ty) => DropEffect::Plain,
-            Type::Named(..) => self.effect_of_parts(ty, reached),
+            Type::Named(..) => self.remembered_effect_of_parts(ty, reached),
         }
     }
 
+    fn remembered_effect_of_parts(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> DropEffect {
+        let effect = self.effect_of_parts(ty, reached);
+        if effect == DropEffect::RunsDestructor {
+            self.answers.borrow_mut().insert(ty.clone(), effect);
+        }
+        effect
+    }
+
     fn effect_of_parts(&self, ty: &Type, reached: &mut FxHashSet<Type>) -> DropEffect {
-        if Self::node_count(ty) > Self::LARGEST_JUDGED_TYPE
-            || reached.len() > Self::MOST_JUDGED_TYPES
-        {
+        if Self::gives_up_on(ty, reached.len()) {
             return DropEffect::Unknown;
         }
         let Some(parts) = self.parts.of(ty) else {
@@ -80,6 +102,10 @@ impl<'p> PlainDrop<'p> {
             .map(|part| self.reached_effect(&part.ty, reached))
             .max()
             .unwrap_or(DropEffect::Plain)
+    }
+
+    pub fn gives_up_on(ty: &Type, reached: usize) -> bool {
+        reached > Self::MOST_JUDGED_TYPES || Self::node_count(ty) > Self::LARGEST_JUDGED_TYPE
     }
 
     fn node_count(ty: &Type) -> usize {

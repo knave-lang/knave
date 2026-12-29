@@ -1,4 +1,4 @@
-use super::borrow_holding_types::BorrowHoldingTypes;
+use super::loan_types::LoanTypes;
 use super::stored_references::StoredReferences;
 use super::type_memo::TypeMemo;
 use crate::ownership::call_ties::CallTies;
@@ -14,7 +14,7 @@ pub struct LoanRules<'p> {
     one_lifetime: OneLifetimeStructs<'p>,
     copy: CopyRules<'p>,
     moved: TypeMemo,
-    borrow_holding: BorrowHoldingTypes<'p>,
+    types: LoanTypes<'p>,
 }
 
 impl<'p> LoanRules<'p> {
@@ -30,7 +30,7 @@ impl<'p> LoanRules<'p> {
             one_lifetime: OneLifetimeStructs::new(program),
             copy: CopyRules::new(&program.declarations, &program.generics),
             moved: TypeMemo::default(),
-            borrow_holding: BorrowHoldingTypes::new(program),
+            types: LoanTypes::new(program),
         }
     }
 
@@ -54,7 +54,7 @@ impl<'p> LoanRules<'p> {
         StoredReferences::new(self.program, self.kept.as_ref(), &self.one_lifetime)
     }
 
-    pub fn borrow_holding_types(&self) -> &BorrowHoldingTypes<'p> {
-        &self.borrow_holding
+    pub fn types(&self) -> &LoanTypes<'p> {
+        &self.types
     }
 }

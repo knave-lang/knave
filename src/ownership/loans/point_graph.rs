@@ -48,6 +48,10 @@ impl PointGraph {
         self.facts.used.at(point).iter().map(|used| used.binding)
     }
 
+    pub fn successors(&self, point: PointId) -> impl Iterator<Item = PointId> + '_ {
+        self.facts.successors.at(point).iter().copied()
+    }
+
     pub fn reachable_from(&self, start: PointId) -> FxHashSet<PointId> {
         let mut reached = FxHashSet::default();
         let mut pending = vec![start];

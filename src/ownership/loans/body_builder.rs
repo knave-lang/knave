@@ -1,9 +1,8 @@
 use super::body_facts::BodyFacts;
+use super::body_records::BodyRecords;
 use super::closure::Closure;
-use super::control_flow_graph::ControlFlowGraph;
 use super::holdings::Holdings;
 use super::lender::Lender;
-use super::loan_table::LoanTable;
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
 use super::point_id::PointId;
@@ -14,38 +13,41 @@ use crate::types::TypedBinder;
 
 #[derive(Default)]
 pub struct BodyBuilder<'w> {
-    graph: ControlFlowGraph,
-    loans: LoanTable,
+    records: BodyRecords,
     regions: ValueRegions,
     loops: LoopHeads<'w>,
 }
 
 impl<'w> BodyBuilder<'w> {
     pub fn join(&mut self, before: &[PointId]) -> PointId {
-        self.graph.join(before)
+        self.records.graph.join(before)
     }
 
     pub fn read(&mut self, at: PointId, binding: BindingId, span: Span) -> PointId {
-        let point = self.graph.join(&[at]);
-        self.graph.using(point, binding, span);
+        let point = self.records.graph.join(&[at]);
+        self.records.graph.using(point, binding, span);
         point
     }
 
     pub fn define(&mut self, point: PointId, binder: &TypedBinder, held: &Holdings) {
-        self.graph.define(point, binder.binding);
+        self.records.graph.define(point, binder.binding);
         self.regions.flow_into(binder.binding, held);
     }
 
     pub fn lender(&mut self, point: PointId) -> Lender<'_> {
-        Lender::new(&mut self.graph, &mut self.loans, point)
+        Lender::new(&mut self.records, point)
     }
 
     pub fn loops(&mut self) -> LoopScope<'_, 'w> {
-        LoopScope::new(&mut self.graph, &mut self.loops)
+        LoopScope::new(&mut self.records.graph, &mut self.loops)
+    }
+
+    pub fn records(&mut self) -> &mut BodyRecords {
+        &mut self.records
     }
 
     pub fn into_facts(self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
-        BodyFacts::new(self.graph.finished(), self.loans, self.regions)
+        BodyFacts::new(self.records, self.regions)
             .returning(returned)
             .with_closures(closures)
     }

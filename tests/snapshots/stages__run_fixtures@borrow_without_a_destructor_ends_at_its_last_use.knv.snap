@@ -1,0 +1,11 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_without_a_destructor_ends_at_its_last_use.knv
+---
+2
+3
+2
+3
+1true7a
+3

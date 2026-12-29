@@ -61,6 +61,10 @@ impl<'b> LoanConflict<'b> {
                 LoanHolder::Value(value) => {
                     NamedHolder::Value(bindings.get(value).name().to_string())
                 }
+                LoanHolder::Dropped(value) => NamedHolder::Dropped {
+                    name: bindings.get(value).name().to_string(),
+                    bound: bindings.get(value).span(),
+                },
                 LoanHolder::Call => NamedHolder::Call,
                 LoanHolder::Result => NamedHolder::Result,
             },

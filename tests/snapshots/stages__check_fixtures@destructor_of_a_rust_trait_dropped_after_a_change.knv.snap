@@ -1,0 +1,44 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/destructor_of_a_rust_trait_dropped_after_a_change.knv
+---
+warning[L0217]: `dropped` binds the Rust trait that `destructor` already binds
+ --> check/destructor_of_a_rust_trait_dropped_after_a_change.knv:1:13
+  |
+1 | (rust-trait dropped "core::ops::Drop"
+  |             ^^^^^^^ this also binds `core::ops::Drop`
+  |
+  = note: two traits that bind one Rust trait can disagree about its implementors
+  = help: use `destructor`, or give `dropped` a different Rust trait
+  = note: run `knave doc L0217` for an explanation
+
+error[L0518]: `s` changes while `v` still borrows it
+  --> check/destructor_of_a_rust_trait_dropped_after_a_change.knv:19:10
+   |
+17 |   (local v (->view :shown (ref s)))
+   |          -                     - `v` borrows `s` here
+   |          |
+   |          `v` is dropped at the end of its scope, after the change
+18 |   (println (len (:shown v)))
+19 |   (push! s 3))
+   |          ^ `s` changes here
+   |
+   = note: dropping `v` runs a destructor, which can still use `s`
+   = help: end the scope of `v` before changing `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0518` for an explanation
+
+error[L0519]: `s` moves while `views` still borrows it
+  --> check/destructor_of_a_rust_trait_dropped_after_a_change.knv:26:9
+   |
+23 |   (local views
+   |          ----- `views` is dropped at the end of its scope, after the move
+24 |     (vec (->view :shown (ref s))))
+   |                              - `views` borrows `s` here
+25 |   (println (len views))
+26 |   (grow s))
+   |         ^ `s` moves here
+   |
+   = note: dropping `views` runs a destructor, which can still use `s`
+   = help: end the scope of `views` before moving `s`, with a `let` around its uses, or copy what you need out of `s` first
+   = note: run `knave doc L0519` for an explanation

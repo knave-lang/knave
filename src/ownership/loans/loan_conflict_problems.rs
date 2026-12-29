@@ -57,7 +57,7 @@ impl LoanConflictProblems {
 
     fn holder(&self) -> String {
         match &self.parts.holder {
-            NamedHolder::Value(name) => format!("`{name}`"),
+            NamedHolder::Value(name) | NamedHolder::Dropped { name, .. } => format!("`{name}`"),
             NamedHolder::Call => "the call".to_string(),
             NamedHolder::Result => "the result".to_string(),
         }
@@ -66,7 +66,7 @@ impl LoanConflictProblems {
     fn help(&self, acting: &str) -> String {
         let finishing = self.finishing_help(acting);
         match &self.parts.holder {
-            NamedHolder::Value(_) => format!(
+            NamedHolder::Value(_) | NamedHolder::Dropped { .. } => format!(
                 "{finishing}, or copy what you need out of `{}` first",
                 self.parts.lent_place
             ),
@@ -80,6 +80,10 @@ impl LoanConflictProblems {
             NamedHolder::Value(_) => {
                 format!("finish using {} before {acting} `{place}`", self.holder())
             }
+            NamedHolder::Dropped { .. } => format!(
+                "end the scope of {} before {acting} `{place}`, with a `let` around its uses",
+                self.holder()
+            ),
             NamedHolder::Call => {
                 format!("bind a `clone` of `{lent}` to a local before the call, and pass the local")
             }
@@ -94,13 +98,30 @@ impl LoanConflictProblems {
             self.parts.lent_span,
             format!("{} borrows `{}` here", self.holder(), self.parts.lent_place),
         );
-        let diagnostic = diagnostic.with_label(lent);
+        let diagnostic = self.dropped(diagnostic.with_label(lent), conflicting);
         match self.parts.later_use {
             Some(span) => diagnostic.with_label(Label::new(
                 span,
                 format!("{} is used here, after {conflicting}", self.holder()),
             )),
             None => diagnostic,
+        }
+    }
+
+    fn dropped(&self, diagnostic: Diagnostic, conflicting: &str) -> Diagnostic {
+        let NamedHolder::Dropped { name, bound } = &self.parts.holder else {
+            return diagnostic;
+        };
+        let explained = diagnostic.with_note(format!(
+            "dropping `{name}` runs a destructor, which can still use `{}`",
+            self.parts.lent_place
+        ));
+        match bound {
+            Some(bound) => explained.with_label(Label::new(
+                *bound,
+                format!("`{name}` is dropped at the end of its scope, after {conflicting}"),
+            )),
+            None => explained,
         }
     }
 }

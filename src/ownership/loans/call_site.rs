@@ -24,7 +24,7 @@ impl<'c> CallSite<'c> {
         rules: &LoanRules<'_>,
     ) -> Self {
         let result_keeps_closures = Self::result_of(callee)
-            .is_some_and(|result| rules.borrow_holding_types().can_keep_a_closure(result));
+            .is_some_and(|result| rules.types().borrow_holding.can_keep_a_closure(result));
         Self {
             callee,
             arguments,

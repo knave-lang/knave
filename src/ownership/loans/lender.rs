@@ -1,31 +1,26 @@
 use super::access::{Borrowing, Move};
-use super::control_flow_graph::ControlFlowGraph;
+use super::body_records::BodyRecords;
 use super::holdings::Holdings;
 use super::lending::Lending;
 use super::loan_place::LoanPlace;
-use super::loan_table::LoanTable;
 use super::place_access::PlaceAccess;
 use super::point_id::PointId;
+use super::value_events::ValueEvent;
 use crate::source::Span;
 
 pub struct Lender<'l> {
-    graph: &'l mut ControlFlowGraph,
-    loans: &'l mut LoanTable,
+    records: &'l mut BodyRecords,
     point: PointId,
 }
 
 impl<'l> Lender<'l> {
-    pub fn new(graph: &'l mut ControlFlowGraph, loans: &'l mut LoanTable, point: PointId) -> Self {
-        Self {
-            graph,
-            loans,
-            point,
-        }
+    pub fn new(records: &'l mut BodyRecords, point: PointId) -> Self {
+        Self { records, point }
     }
 
     pub fn lend(&mut self, lending: Lending) -> Holdings {
         let access = lending.access();
-        let loan = self.loans.record(lending, self.point);
+        let loan = self.records.loans.record(lending, self.point);
         self.access(access.lending(loan));
         Holdings::from(loan)
     }
@@ -35,19 +30,28 @@ impl<'l> Lender<'l> {
     }
 
     pub fn move_out(&mut self, place: LoanPlace, span: Span) {
+        if let Some(value) = place.whole_value() {
+            let events = &mut self.records.events;
+            events.record(value, ValueEvent::Emptied, self.point);
+        }
+        self.move_part_out(place, span);
+    }
+
+    pub fn move_part_out(&mut self, place: LoanPlace, span: Span) {
         self.access(PlaceAccess::new(place, &Move, span));
     }
 
     fn access(&mut self, access: PlaceAccess) {
-        self.graph.access(self.point, access);
+        self.records.graph.access(self.point, access);
     }
 
     pub fn receive(&mut self, passed: &Holdings, span: Span) {
         let point = self.point;
-        self.graph
+        self.records
+            .graph
             .receive(point, passed.loans().map(|(_, loan)| loan));
         for value in passed.values() {
-            self.graph.using(point, value.binding(), span);
+            self.records.graph.using(point, value.binding(), span);
         }
     }
 }

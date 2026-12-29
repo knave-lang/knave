@@ -19,6 +19,20 @@ impl<'w> ClosureCaptures<'w> {
         Self { lambda }
     }
 
+    pub fn taken(&self) -> Vec<BindingId> {
+        if !self.is_move_closure() {
+            let moved = &self.lambda.facts.moved_captures;
+            return moved.iter().map(|(binding, _)| *binding).collect();
+        }
+        let own = LocalDefinitions::default().of(self.lambda);
+        let copied = self.lambda.facts.copied_captures();
+        CaptureUses::in_body_of(self.lambda)
+            .into_iter()
+            .map(|captured| captured.place.root())
+            .filter(|root| !own.contains(root) && !copied.contains(root))
+            .collect()
+    }
+
     pub fn lend_at(&self, builder: &mut BodyBuilder<'_>, at: PointId) -> Walked {
         let point = builder.join(&[at]);
         let (kept, others) = self.uses_split_by_result_captures();

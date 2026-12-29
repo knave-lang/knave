@@ -3,12 +3,16 @@
 (defn in-a-vec ()
   (let (held (vec))
     (push! held seven)
-    (println (some? (get held 0)))))
+    (match (get held 1)
+      ((some _) (println "held"))
+      (none (println "empty")))))
 
 (defn in-a-map ()
   (let (held (hash-map))
     (set! held (assoc held "b" seven))
-    (println (some? (get held "b")))))
+    (match (get held "b")
+      ((some _) (println "held"))
+      (none (println "empty")))))
 
 (defn beside-a-template ()
   (let (held (vec))

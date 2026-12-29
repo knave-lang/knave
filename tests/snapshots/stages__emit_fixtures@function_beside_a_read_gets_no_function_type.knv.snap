@@ -10,7 +10,10 @@ fn seven() -> i64 {
 fn in_a_vec() {
     let mut held = Vec::new();
     held.push(seven);
-    println!("{}", held.get(0).is_some())
+    match held.get(1) {
+        Some(_) => println!("held"),
+        None => println!("empty"),
+    }
 }
 
 fn in_a_map() {
@@ -20,7 +23,10 @@ fn in_a_map() {
         held.insert("b", seven);
         held
     });
-    println!("{}", held.get("b").is_some())
+    match held.get("b") {
+        Some(_) => println!("held"),
+        None => println!("empty"),
+    }
 }
 
 fn beside_a_template() {
@@ -196,4 +202,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_beside_a_read_gets_no_function_type.knv"]; const ENCODED: &'static str = r"'$#()#$3'$%$%#$$'&#7A#'1'$#(,#(/'##27#(4###(8#(('$#7;#)=###7B#)8###7L$#)1'##(M$#)('$'$%#&$'&#7W$#,1'$#(,#-.'$#;?#-:'$#8;#-?'##=B#-C$'%'/*#-3##'(*#-('$#7;#.='##@C$#.B###7D$#.8###7N$#.1'##(O$#.('$+$%#+$'&#7A#11'$#(,#2/'##27#24###(8#2('$#7;#52###7A#31'##(B#3('$'$%#0$'(#(0#8''##(2#8&'$#(0#9''##(2#9&'$#(9#:''##(;#:&'$)$%#7$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/function_beside_a_read_gets_no_function_type.knv"]; const ENCODED: &'static str = r"'$#()#$3'$%$%#$$'&#7A#'1'$#(,#(/'##27#(4###(8#(('$#.2#)4###.9#)/'$#7G$#*4'$#4E$#+0'$&()#)('$*$%#&$'&#7W$#.1'$#(,#/.'$#;?#/:'$#8;#/?'##=B#/C$'%'/*#/3##'(*#/('$#.2#04'##7:#09###.;#0/'$#7G$#14'$#4E$#20'$&()#0('$.$%#-$'&#7A#51'$#(,#6/'##27#64###(8#6('$#7;#92###7A#71'##(B#7('$'$%#4$'(#(0#<''##(2#<&'$#(0#=''##(2#=&'$#(9#>''##(;#>&'$)$%#;$"; }

@@ -1,0 +1,9 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local y (str "b"))
+  (let (g (hello (deref (let (kept (as-str y)
+                              again (ref kept))
+                          again))))
+    (g)))

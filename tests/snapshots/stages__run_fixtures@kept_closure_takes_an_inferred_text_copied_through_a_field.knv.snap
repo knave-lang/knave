@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/kept_closure_takes_an_inferred_text_copied_through_a_field.knv
+---
+hi leaf
+hi leaf

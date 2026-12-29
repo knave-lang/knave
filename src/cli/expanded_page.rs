@@ -83,7 +83,7 @@ impl ExpandedPage {
         let span = Span::new(source, term.span().range());
         let head = Form::new(FormKind::Symbol(Symbol::new(lookup)), span);
         Form::new(
-            FormKind::List(vec![head, Self::relocated(term, source)]),
+            FormKind::List(vec![head, Self::relocated(term, source)].into()),
             span,
         )
     }

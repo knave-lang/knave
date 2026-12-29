@@ -59,7 +59,7 @@ impl CopiedMutReads {
             .filter(|(_, slot)| {
                 slot.inferable
                     && modes.get(&slot.binding) == Some(&ParamMode::Mut)
-                    && ValueKind::of(slot, copy) != ValueKind::Moving
+                    && ValueKind::of(&slot.ty, copy) != ValueKind::Moving
             })
             .map(|(position, slot)| {
                 let changed = ChangedCopy {

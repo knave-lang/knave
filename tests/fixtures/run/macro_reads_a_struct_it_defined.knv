@@ -1,0 +1,7 @@
+(use private_struct_fields/box define-parcel weight-of)
+
+(define-parcel letter)
+
+(defn main ()
+  (let (post (->letter :weight 3))
+    (println (:weight post) (weight-of post))))

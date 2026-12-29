@@ -1,0 +1,4 @@
+(export owner-name)
+
+(defn owner-name (x)
+  (str (:name (:owner x))))

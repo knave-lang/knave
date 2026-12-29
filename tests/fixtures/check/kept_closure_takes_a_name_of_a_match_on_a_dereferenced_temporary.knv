@@ -1,0 +1,10 @@
+(defn keep (name) (fn () name))
+
+(defn return-the-name ()
+  (local text (str "leaf"))
+  (let (g (keep (match (deref (ref (some (ref (as-str text)))))
+                  ((some name) name)
+                  (none (ref (as-str text))))))
+    (println (g))))
+
+(defn main () (return-the-name))

@@ -1,0 +1,10 @@
+(type keep
+  (where ('a)
+    (fn ((ref 'a str)) (fn () (ref 'a str)))))
+
+(defn keep (name) (fn () name))
+
+(defn main ()
+  (local y (str "b"))
+  (let (g (keep (clone (let (kept (ref (as-str y))) (ref kept)))))
+    (println (g))))

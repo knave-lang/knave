@@ -1,0 +1,6 @@
+(use passing_module/first_name first-name)
+(use passing_module/hidden origin)
+
+(defn main ()
+  (let (held (origin))
+    (println (first-name (vec (ref held))))))

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrow_of_a_field_read_behind_a_dereference_outlives_its_owner.knv
+---
+leafleaf

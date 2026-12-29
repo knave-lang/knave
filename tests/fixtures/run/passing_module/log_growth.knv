@@ -1,0 +1,10 @@
+(export log-growth!)
+
+(use passing_module/hidden_sapling grow!)
+
+(defmacro log-then-grow! (x)
+  (template (do
+              (println (:age (unquote x)))
+              (grow! (unquote x)))))
+
+(defn log-growth! (x) (log-then-grow! x))

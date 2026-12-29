@@ -34,7 +34,7 @@ impl<'e> PairPartRead<'e> {
             value: pair,
             borrow,
         };
-        let kind = TypedExprKind::Call(Box::new(callee), vec![argument]);
+        let kind = TypedExprKind::Call(Box::new(callee), vec![argument].into());
         Ok(TypedExpr {
             kind,
             ty: reader_shape.result,

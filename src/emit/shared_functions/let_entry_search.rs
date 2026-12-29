@@ -116,7 +116,7 @@ impl<'a> LetEntrySearch<'a> {
     }
 
     fn may_store_a_function(&self, callee: &TypedExpr) -> bool {
-        let is_template = self.program.template_borrows.is_template(callee);
+        let is_template = self.program.templates.borrows.is_template(callee);
         let mut parameters = (callee.ty.parameters().unwrap_or_default().iter())
             .filter(|parameter| !matches!(parameter, Type::Mut(..)));
         !is_template || parameters.any(Type::holds_function)

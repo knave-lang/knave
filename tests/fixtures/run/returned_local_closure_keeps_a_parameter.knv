@@ -1,0 +1,10 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn made (text)
+  (local g (hello text))
+  g)
+
+(defn main ()
+  (local text (str "leaf"))
+  (let (g (made (as-str text))) (g)))

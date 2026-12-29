@@ -1,0 +1,9 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (let (g (hello (unwrap (match (first (ref (pair (some (ref (as-str text)))
+                                                  1)))
+                           (found found)))))
+    (g)))

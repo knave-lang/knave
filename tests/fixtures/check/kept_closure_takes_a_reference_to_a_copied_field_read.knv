@@ -1,0 +1,28 @@
+(defstruct (boxed a)
+  :inner a)
+
+(type hello
+  (fn ((ref (ref str))) (fn () unit)))
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn leave-a-block ()
+  (local text (str "leaf"))
+  (let (g (hello (let (copied (ref (let (step 1)
+                                     (deref (:inner (->boxed :inner (ref (as-str
+                                                                           text))))))))
+                   copied)))
+    (g)))
+
+(defn read-from-a-struct ()
+  (local text (str "leaf"))
+  (let (g (hello (:inner (->boxed :inner (ref (let (step 1)
+                                                (deref (:inner (->boxed
+                                                                 :inner (ref (as-str
+                                                                               text)))))))))))
+    (g)))
+
+(defn main ()
+  (leave-a-block)
+  (read-from-a-struct))

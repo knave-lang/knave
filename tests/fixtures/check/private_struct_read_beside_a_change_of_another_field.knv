@@ -1,0 +1,10 @@
+(use passing_module/grow grow!)
+
+(defstruct pine
+  :name string
+  :age int)
+
+(defn main ()
+  (let (pine (->pine (str "p") 1))
+    (grow! pine)
+    (println (:age pine))))

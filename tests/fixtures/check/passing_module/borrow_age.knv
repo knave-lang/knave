@@ -1,0 +1,5 @@
+(export birthday!)
+
+(defn birthday! (x)
+  (println (:name x))
+  (let (age (mut (:age x))) (set! age 5)))

@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/reference_copied_out_of_a_borrowed_generic_field_leaves_the_other_borrow_free.knv
+---
+bcb

@@ -5,7 +5,7 @@ use crate::support::sandbox::Sandbox;
 struct NeedlessDeriveProject;
 
 impl NeedlessDeriveProject {
-    const BADGES: &str = "(export ->badge badge-level)\n\n(defstruct badge\n  :name string\n  :level int)\n\n(derive badge clone partial-eq)\n\n(defn badge-level (badge) (:level badge))\n";
+    const BADGES: &str = "(export ->badge badge badge-level)\n\n(defstruct badge\n  :name string\n  :level int)\n\n(derive badge clone partial-eq)\n\n(defn badge-level (badge) (:level badge))\n";
     const MAIN: &str = "(use badges ->badge badge-level)\n\n(defn main ()\n  (println (badge-level (->badge :name (str \"ana\") :level 2))))\n";
 
     fn at_level(name: &str, level: &str) -> Sandbox {

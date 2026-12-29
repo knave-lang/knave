@@ -164,7 +164,8 @@ impl<'r> BorrowReach<'r> {
     fn result_may_borrow(&self, callee: &TypedExpr, position: usize) -> bool {
         self.rules
             .program()
-            .template_borrows
+            .templates
+            .borrows
             .read_template(callee, true, |_, ties| {
                 ties.is_none_or(|ties| ties.tie_at(position).is_some())
             })

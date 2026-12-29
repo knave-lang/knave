@@ -1,0 +1,5 @@
+(use passing_module/greet label-of)
+(use passing_module/hidden origin)
+
+(defn main ()
+  (println (label-of (origin))))

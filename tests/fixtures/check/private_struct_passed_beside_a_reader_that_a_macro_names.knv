@@ -1,0 +1,5 @@
+(use passing_module/call_one call-one)
+(use passing_module/hidden_reader hello-fn origin)
+
+(defn main ()
+  (println (call-one (hello-fn) (origin))))

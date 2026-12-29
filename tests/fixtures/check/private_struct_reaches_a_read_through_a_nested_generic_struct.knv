@@ -1,0 +1,31 @@
+(use private_struct_fields/reader_of_its_own origin
+                                             show-all)
+
+(defstruct spot
+  :x int)
+
+(defstruct mark
+  :x int)
+
+(defstruct (cell a)
+  :value a)
+
+(defstruct (crate-of a)
+  :inner (cell a))
+
+(defn x-of (value) (:x value))
+
+(deftrait measured
+  (measure (fn ((ref self)) int)))
+
+(impl measured (cell a)
+  (measure (self) (x-of (:value self))))
+
+(impl measured (crate-of a)
+  (measure (self) (measure (:inner self))))
+
+(defn main ()
+  (show-all)
+  (println (x-of (->spot 1))
+           (x-of (->mark 2)))
+  (println (measure (->crate-of (->cell (origin))))))

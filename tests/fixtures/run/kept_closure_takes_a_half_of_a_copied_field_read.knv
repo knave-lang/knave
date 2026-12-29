@@ -1,0 +1,62 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(type greeter
+  (where ('a)
+    (fn ((ref 'a str)) (fn () (ref 'a str)))))
+
+(defn greeter (name) (fn () name))
+
+(defn print-from-a-let ()
+  (local text (str "leaf"))
+  (let (g (hello (let (halves (deref (:inner (->boxed
+                                               :inner (ref (pair (as-str text)
+                                                                 "l"))))))
+                   (first halves))))
+    (g)))
+
+(defn print-from-a-pattern ()
+  (local text (str "leaf"))
+  (let (g (hello (let-match ((pair half _) (deref (:inner (->boxed
+                                                            :inner (ref (pair (as-str
+                                                                                text)
+                                                                              "l"))))))
+                   half)))
+    (g)))
+
+(defn return-from-a-let ()
+  (local text (str "leaf"))
+  (let (g (greeter (let (halves (deref (:inner (->boxed
+                                                 :inner (ref (pair (as-str text)
+                                                                   "l"))))))
+                     (first halves))))
+    (println (g))))
+
+(defn return-from-a-pattern ()
+  (local text (str "leaf"))
+  (let (g (greeter (let-match ((pair half _) (deref (:inner (->boxed
+                                                              :inner (ref (pair
+                                                                            (as-str
+                                                                              text)
+                                                                            "l"))))))
+                     half)))
+    (println (g))))
+
+(defn return-from-a-borrowed-struct ()
+  (local text (str "leaf"))
+  (let (g (greeter (let (halves (deref (:inner (ref (->boxed
+                                                      :inner (ref (pair (as-str
+                                                                          text)
+                                                                        (as-str text))))))))
+                     (first halves))))
+    (println (g))))
+
+(defn main ()
+  (print-from-a-let)
+  (print-from-a-pattern)
+  (return-from-a-let)
+  (return-from-a-pattern)
+  (return-from-a-borrowed-struct))

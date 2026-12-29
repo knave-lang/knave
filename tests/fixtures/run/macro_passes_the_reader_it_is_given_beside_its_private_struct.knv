@@ -1,0 +1,5 @@
+(use passing_module/hidden_point run-with-origin)
+(use passing_module/next_x next-x)
+
+(defn main ()
+  (println (run-with-origin next-x)))

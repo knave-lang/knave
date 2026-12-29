@@ -1,0 +1,18 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/second_half_from_a_boxed_reference_pattern_keeps_the_second.knv
+---
+error[L0518]: `y` changes while `r` still borrows it
+  --> check/second_half_from_a_boxed_reference_pattern_keeps_the_second.knv:17:9
+   |
+ 8 |   (local p (pair (as-str x) (as-str y)))
+   |                                     - `r` borrows `y` here
+...
+17 |   (set! y (str "c"))
+   |         ^ `y` changes here
+18 |   (println r x y))
+   |            - `r` is used here, after the change
+   |
+   = help: finish using `r` before changing `y`, or copy what you need out of `y` first
+   = note: run `knave doc L0518` for an explanation

@@ -1,0 +1,21 @@
+(def dropped-borrow
+  (rust "describe(&{&0})"
+    (where (a) (fn (a) (own str)))
+    (lent (ref str) "&describe({0})")))
+
+(def dropped-borrow-of-a-reference
+  (rust "describe(&{&0})"
+    (where (a) (fn ((ref a)) (own str)))
+    (lent (ref str) "&describe({0})")))
+
+(def new-operand
+  (rust "describe({0})"
+    (where (a) (fn (a) (own str)))
+    (lent (ref str) "&{0} + 1")))
+
+(def new-operand-that-copies
+  (rust "describe({0})"
+    (where ((a copy)) (fn (a) (own str)))
+    (lent (ref str) "&{0} + 1")))
+
+(defn main ())

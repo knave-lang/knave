@@ -1,0 +1,14 @@
+(defstruct (boxed a)
+  :inner a)
+
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local y (str "leaf"))
+  (let (g (hello (let-match ((boxed :inner kept) (ref (at (ref (vec (->boxed
+                                                                      :inner (as-str
+                                                                               y))))
+                                                          0)))
+                   kept)))
+    (g)))

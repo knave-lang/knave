@@ -1,0 +1,16 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/private_struct_reaches_a_read_through_an_impl_whose_other_method_is_called.knv
+---
+error[L0482]: the field `:x` of `point` is private to `private_struct_fields/reader_of_its_own`
+  --> check/private_struct_reaches_a_read_through_an_impl_whose_other_method_is_called.knv:27:12
+   |
+13 | (defn x-of (value) (:x value))
+   |                     -- `:x` is read by name here
+...
+27 |   (println (seven (->cell (origin)))))
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^ `point` is not exported
+   |
+   = help: export `point` from `private_struct_fields/reader_of_its_own`, or export a function that reads `:x`
+   = note: run `knave doc L0482` for an explanation

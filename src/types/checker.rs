@@ -64,7 +64,6 @@ use super::vector_parameters::VectorParameters;
 use super::written_type_facts::WrittenTypeFacts;
 use super::written_type_lowering::WrittenTypeLowering;
 use super::written_type_owners::WrittenTypeOwners;
-use super::written_type_records::WrittenTypeRecords;
 use crate::core::{BindingArena, BindingId};
 use typing_session::TypingSession;
 
@@ -155,10 +154,7 @@ impl TypeChecker {
             declarations: &self.declarations,
             collected: &self.collected,
             generics: GenericDeclarations::new(&mut self.generics, &mut self.unifier),
-            records: WrittenTypeRecords {
-                projection_check: &mut self.deferred.projection_check,
-                diagnostics: &mut self.reports.diagnostics,
-            },
+            records: (self.deferred).written_records(&mut self.reports.diagnostics),
         }
         .into_parts()
     }

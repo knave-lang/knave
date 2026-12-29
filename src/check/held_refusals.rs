@@ -93,14 +93,6 @@ mod tests {
         const TEXT_CLOSURE_CALL: &str = "(defn keep ((x str)) ((fn () x)) true)";
         const OPEN_WRITTEN_BORROW: &str = "(defn keep (x) (ref x) true)";
         const KNOWN_WRITTEN_BORROW: &str = "(defn keep ((x int)) (ref x) true)";
-        const OPEN_PASSED: &str = "
-            (type look (where (a) (fn ((ref a) (option a)) bool)))
-            (defn look (value kept) (match kept ((some _) true) (none false)))
-            (defn keep (x            ) (look x none) true)";
-        const TEXT_PASSED: &str = "
-            (type look (where (a) (fn ((ref a) (option a)) bool)))
-            (defn look (value kept) (match kept ((some _) true) (none false)))
-            (defn keep ((x (ref str))) (look x none) true)";
         const LITERAL: &str = "(defn keep () 1)";
         const OPEN_FUNCTIONS: &str = "(defn keep (x)       (fn () (fn () x)))";
         const KNOWN_FUNCTIONS: &str = "(defn keep ((x int)) (fn () (fn () x)))";
@@ -141,15 +133,7 @@ mod tests {
         }
 
         fn written_borrow(&self) -> Span {
-            self.value_after("(ref ")
-        }
-
-        fn passed_value(&self) -> Span {
-            self.value_after("(look ")
-        }
-
-        fn value_after(&self, form: &str) -> Span {
-            let start = self.value.range().start + form.len();
+            let start = self.value.range().start + "(ref ".len();
             Span::new(self.value.source(), start..start + "x".len())
         }
 
@@ -335,16 +319,6 @@ mod tests {
         let lent = open.written_borrow();
         assert_eq!(open.certain_conflicts(lent), [1, 1]);
         assert_eq!(open.conflicts_left_after(lent, &known), [1, 1]);
-    }
-
-    #[test]
-    fn a_conflict_with_an_inferred_borrow_goes_away_once_the_value_is_copied() {
-        let open = HeldFixture::of(HeldFixture::OPEN_PASSED);
-        let text = HeldFixture::of(HeldFixture::TEXT_PASSED);
-        assert_eq!(
-            open.conflicts_left_after(open.passed_value(), &text),
-            [0, 0]
-        );
     }
 
     #[test]

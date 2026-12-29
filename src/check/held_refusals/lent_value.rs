@@ -63,3 +63,42 @@ impl<'r> LentValue<'r> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::LentValue;
+    use crate::source::{SourceId, Span};
+    use crate::types::TypedSource;
+
+    struct LentFixture;
+
+    impl LentFixture {
+        const WRITTEN: &str = "(defn keep ((x int)) (ref x) true)";
+        const INFERRED: &str = "
+            (type look (where (a) (fn ((ref a) (option a)) bool)))
+            (defn look (value kept) (match kept ((some _) true) (none false)))
+            (defn keep ((x (ref str))) (look x none))";
+
+        fn has_a_written_borrow_after(form: &str, source: &str) -> bool {
+            let start = source.find(form).expect("the source holds the form") + form.len();
+            let program = TypedSource::expand(source).typed();
+            let lent = LentValue {
+                span: Span::new(SourceId::new(0), start..start + "x".len()),
+                program: &program,
+            };
+            lent.has_a_written_borrow()
+        }
+    }
+
+    #[test]
+    fn only_a_borrow_that_the_source_writes_is_a_written_borrow() {
+        assert!(LentFixture::has_a_written_borrow_after(
+            "(ref ",
+            LentFixture::WRITTEN
+        ));
+        assert!(!LentFixture::has_a_written_borrow_after(
+            "(look ",
+            LentFixture::INFERRED
+        ));
+    }
+}

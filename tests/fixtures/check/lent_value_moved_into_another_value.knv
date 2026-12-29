@@ -1,0 +1,25 @@
+(defstruct crate
+  :items (vec int))
+
+(defn into-an-option ()
+  (local items (vec 1 2))
+  (local first-item (at items 0))
+  (local found (some items))
+  (println first-item (some? found)))
+
+(defn into-a-field ()
+  (local items (vec 1 2))
+  (local first-item (at items 0))
+  (local packed (->crate :items items))
+  (println first-item (len (:items packed))))
+
+(defn out-of-a-branch (early)
+  (local items (vec 1 2))
+  (local first-item (at items 0))
+  (local picked (if early items (vec 3)))
+  (println first-item (len picked)))
+
+(defn main ()
+  (into-an-option)
+  (into-a-field)
+  (out-of-a-branch true))

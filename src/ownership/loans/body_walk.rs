@@ -58,7 +58,7 @@ impl<'w> BodyWalk<'w> {
         match &expr.kind {
             TypedExprKind::Leaf(_) | TypedExprKind::Fn(_) => self.value(expr, at),
             TypedExprKind::Borrow(kind, inner) => self.borrowed(*kind, inner, at),
-            TypedExprKind::Deref(_) => self.dereferenced(expr, at),
+            TypedExprKind::Deref(inner) => self.dereferenced(inner, at),
             TypedExprKind::Struct(TypedStructExpr::Field(owner, _)) => {
                 self.field_read(expr, owner, at)
             }
@@ -98,18 +98,21 @@ impl<'w> BodyWalk<'w> {
         written: impl Iterator<Item = &'w TypedExpr>,
         at: PointId,
     ) -> Walked {
-        let read = self.expr(collection, at);
-        let moved = self.moved_after(read, collection);
+        let moved = self.taken(collection, at);
         let written = self.sequence(written, moved.end);
         Walked::holding(written.end, moved.held.merged(written.held))
     }
 
-    fn moved_after(&mut self, read: Walked, value: &'w TypedExpr) -> Walked {
-        let point = self.builder.join(&[read.end]);
-        if let Some(place) = LoanPlace::of(value).filter(|_| self.rules.moves(&value.ty)) {
-            self.builder.lender(point).move_out(place, value.span);
+    fn taken(&mut self, value: &'w TypedExpr, at: PointId) -> Walked {
+        let read = self.expr(value, at);
+        match LoanPlace::of(value).filter(|_| self.rules.moves(&value.ty)) {
+            Some(place) => {
+                let point = self.builder.join(&[read.end]);
+                self.builder.lender(point).move_out(place, value.span);
+                Walked::holding(point, read.held)
+            }
+            None => read,
         }
-        Walked::holding(point, read.held)
     }
 
     fn value(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
@@ -145,8 +148,8 @@ impl<'w> BodyWalk<'w> {
         }
     }
 
-    fn dereferenced(&mut self, expr: &'w TypedExpr, at: PointId) -> Walked {
-        let read = self.sequence(expr.children().into_iter(), at);
+    fn dereferenced(&mut self, inner: &'w TypedExpr, at: PointId) -> Walked {
+        let read = self.expr(inner, at);
         Walked::holding(read.end, read.held.referent())
     }
 
@@ -173,7 +176,7 @@ impl<'w> BodyWalk<'w> {
 
     fn sequence(&mut self, values: impl Iterator<Item = &'w TypedExpr>, at: PointId) -> Walked {
         values.fold(Walked::at(at), |walked, value| {
-            let next = self.expr(value, walked.end);
+            let next = self.taken(value, walked.end);
             Walked::holding(next.end, walked.held.merged(next.held))
         })
     }
@@ -184,8 +187,8 @@ impl<'w> BodyWalk<'w> {
             TypedControl::If(condition, then, otherwise) => {
                 let decided = self.expr(condition, at);
                 let branches = [
-                    self.expr(then, decided.end),
-                    self.expr(otherwise, decided.end),
+                    self.taken(then, decided.end),
+                    self.taken(otherwise, decided.end),
                 ];
                 self.joined(branches)
             }
@@ -260,12 +263,12 @@ impl<'w> ExpressionWalk<'w> for BodyWalk<'w> {
             .iter()
             .fold(Walked::at(at), |walked, item| match item {
                 TypedBodyItem::Let(binder, value) => {
-                    let read = self.expr(value, walked.end);
-                    let bound = self.moved_after(read, value);
-                    self.builder.define(bound.end, binder, &bound.held);
-                    Walked::at(bound.end)
+                    let taken = self.taken(value, walked.end);
+                    let bound = self.builder.join(&[taken.end]);
+                    self.builder.define(bound, binder, &taken.held);
+                    Walked::at(bound)
                 }
-                TypedBodyItem::Expr(value) => self.expr(value, walked.end),
+                TypedBodyItem::Expr(value) => self.taken(value, walked.end),
             })
     }
 

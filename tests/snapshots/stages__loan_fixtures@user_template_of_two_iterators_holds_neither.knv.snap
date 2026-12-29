@@ -5,6 +5,8 @@ input_file: tests/fixtures/loans/user_template_of_two_iterators_holds_neither.kn
 ---
 main
   8:32 borrow `v`: no live loan
+  8:6 move `result`: `v` lent at 8:32, held by `result`
   9:32 borrow `w`: `v` lent at 8:32, held by `result`
+  9:6 move `result`: `v` lent at 8:32, held by `result`; `w` lent at 9:32, held by `result`
   10:9 change `v`: no live loan
   11:19 move `it`: no live loan

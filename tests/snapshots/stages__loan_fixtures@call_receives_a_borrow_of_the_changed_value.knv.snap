@@ -1,9 +1,10 @@
 ---
 source: tests/stages.rs
-assertion_line: 102
-expression: reports.report(path)
+expression: report
 input_file: tests/fixtures/loans/call_receives_a_borrow_of_the_changed_value.knv
 ---
+make-car
+  2:3 move `make`: no live loan
 relabel!
   6:9 change `c.make`: no live loan
 main

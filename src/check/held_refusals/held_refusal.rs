@@ -14,8 +14,11 @@ pub(super) struct HeldRefusal {
 impl HeldRefusal {
     pub(super) fn new(error: Diagnostic, program: &TypedProgram) -> Self {
         let types = ValueTypes::at(error.primary().span(), program);
+        let may_be_refuted = Refutation::of_errors_like(&error).is_some()
+            && !types.hold_a_function()
+            && types.are_learned_after(program);
         Self {
-            is_certain: types.hold_a_function() || !types.are_learned_after(program),
+            is_certain: !may_be_refuted,
             types,
             error,
         }

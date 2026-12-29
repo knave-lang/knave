@@ -429,4 +429,19 @@ mod tests {
         .map(|first| first.held().into_certain_errors().len());
         assert_eq!(certain_errors, [0, 0, 1, 1, 0, 1]);
     }
+
+    #[test]
+    fn an_error_outside_the_list_is_certain_before_its_type_is_learned() {
+        let open = HeldFixture::of(HeldFixture::OPEN).pinned();
+        let certain_errors = [
+            DiagnosticCode::CONFLICTS_WITH_LOAN,
+            DiagnosticCode::USE_AFTER_MOVE,
+            DiagnosticCode::LOCAL_BORROW,
+        ]
+        .map(|code| {
+            let held = HeldRefusals::default().judged_again(open.error(code), &open.program);
+            held.into_certain_errors().len()
+        });
+        assert_eq!(certain_errors, [1, 0, 0]);
+    }
 }

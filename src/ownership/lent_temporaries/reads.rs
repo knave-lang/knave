@@ -65,18 +65,24 @@ impl<'w, 'b, 'p, 'e> Reads<'w, 'b, 'p, 'e> {
     pub(super) fn after(&self, read: Read<'e>) -> Vec<Read<'e>> {
         match read {
             Read::Source(source) => self.of_the_source(&source),
-            Read::Lent((argument, wanted)) => vec![self.of_the_loan(argument, &wanted)],
             Read::Whole(argument) => self.of_the_whole(argument),
-            Read::Behind(part) => self.behind(part).into_iter().collect(),
-            Read::Held(part) | Read::Referent(part) => self.held_by(part).into_iter().collect(),
-            Read::Built(part) => vec![self.of_the_built(part, Read::Held)],
-            Read::Bound(bound) => vec![*bound.next],
             Read::Chosen(_, values) => values,
             Read::Call(call, sources) => (sources.into_iter().map(Read::Source))
                 .chain([Read::DroppedEarly(call)])
                 .collect(),
             Read::Parts(_, parts) => parts.into_iter().map(Read::Held).collect(),
-            Read::Borrowed(_) | Read::DroppedEarly(_) => Vec::new(),
+            single => self.next_after(single).into_iter().collect(),
+        }
+    }
+
+    fn next_after(&self, read: Read<'e>) -> Option<Read<'e>> {
+        match read {
+            Read::Lent((argument, wanted)) => Some(self.of_the_loan(argument, &wanted)),
+            Read::Behind(part) => self.behind(part),
+            Read::Held(part) | Read::Referent(part) => self.held_by(part),
+            Read::Built(part) => Some(self.of_the_built(part, Read::Held)),
+            Read::Bound(bound) => Some(*bound.next),
+            _ => None,
         }
     }
 

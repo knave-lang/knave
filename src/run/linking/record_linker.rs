@@ -130,7 +130,7 @@ impl<'p, 'l> RecordLinker<'p, 'l> {
         let position = self.position(definition, label, label.span)?;
         let owner = Box::new(self.expressions.link(owner)?);
         let part = Node::Access(Access::Part(owner, position));
-        Ok(match ty {
+        Ok(match ty.innermost_referent() {
             Type::Mut(..) => Node::Access(Access::Borrow(Box::new(part))),
             _ => part,
         })

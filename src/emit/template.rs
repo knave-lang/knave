@@ -1,7 +1,6 @@
 use std::cell::OnceCell;
 use std::rc::Rc;
 
-use self::inlined_call::InlinedCall;
 use super::argument_role::ArgumentRole;
 use super::converted_argument::ConvertedArgument;
 use super::format_arguments::FormatArguments;
@@ -16,7 +15,7 @@ use super::type_arguments::TypeArguments;
 use crate::core::{Access, Conversion, ParsedTemplate, Piece, PieceLiterals, PlaceholderOrder};
 
 pub(super) mod call_layout;
-mod inlined_call;
+pub(super) mod inlining;
 pub(super) mod judged_templates;
 pub(super) mod known_call_layouts;
 pub(super) mod plan_templates;
@@ -99,47 +98,6 @@ impl Template {
             parsed: self.parsed.with_literals(literals),
             formatted: OnceCell::new(),
         }
-    }
-
-    pub fn without_inlined_calls(
-        &self,
-        arguments: usize,
-        mut inlines: impl FnMut(usize, &[&str]) -> bool,
-    ) -> InlinedCalls<'_> {
-        let mut rewritten: Option<Self> = None;
-        let mut calls = Vec::new();
-        for position in 0..arguments {
-            let template = rewritten.as_ref().unwrap_or(self);
-            let Some(call_arguments) = template.parsed.called_arguments(position) else {
-                continue;
-            };
-            if !inlines(position, &call_arguments) {
-                continue;
-            }
-            let Some(without) = template.without_call(position) else {
-                continue;
-            };
-            calls.push(InlinedCall::new(position, &call_arguments));
-            rewritten = Some(without);
-        }
-        InlinedCalls::new(self, rewritten, calls)
-    }
-
-    fn without_call(&self, argument: usize) -> Option<Self> {
-        let text = self.parsed.text();
-        let token = [format!("{{{argument}}}"), format!("{{&{argument}}}")]
-            .into_iter()
-            .find_map(|token| text.find(&token).map(|offset| (offset, token.len())))?;
-        let call = &text[token.0 + token.1..];
-        let trimmed = call.trim_start();
-        if !trimmed.starts_with('(') {
-            return None;
-        }
-        let open = call.len() - trimmed.len();
-        let close = call[open..].find(')')? + open;
-        let mut without = text.to_string();
-        without.replace_range(token.0 + token.1 + open..token.0 + token.1 + close + 1, "");
-        Some(Self::new(&without))
     }
 
     pub fn inline_with_types(
@@ -459,30 +417,6 @@ impl PieceFilling<'_> {
     }
 }
 
-pub struct InlinedCalls<'t> {
-    written: &'t Template,
-    rewritten: Option<Template>,
-    calls: Vec<InlinedCall>,
-}
-
-impl<'t> InlinedCalls<'t> {
-    fn new(written: &'t Template, rewritten: Option<Template>, calls: Vec<InlinedCall>) -> Self {
-        Self {
-            written,
-            rewritten,
-            calls,
-        }
-    }
-
-    pub fn template(&self) -> &Template {
-        self.rewritten.as_ref().unwrap_or(self.written)
-    }
-
-    pub fn calls(&self) -> &[InlinedCall] {
-        &self.calls
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use rustc_hash::FxHashMap;
@@ -752,33 +686,6 @@ mod tests {
     }
 
     #[test]
-    fn removes_a_called_placeholder() {
-        let template = Template::new("{0}.sort_by(|left, right| {1}(left, right).cmp(&0))");
-        assert_eq!(
-            template.without_call(1).expect("a call").text(),
-            "{0}.sort_by(|left, right| {1}.cmp(&0))"
-        );
-    }
-
-    #[test]
-    fn removes_a_borrowed_call() {
-        let template = Template::new("f({&1}(a))");
-        assert_eq!(template.without_call(1).expect("a call").text(), "f({&1})");
-    }
-
-    #[test]
-    fn leaves_a_placeholder_without_a_call_alone() {
-        let template = Template::new("{0}.len()");
-        assert!(template.without_call(0).is_none());
-    }
-
-    #[test]
-    fn reports_a_call_without_a_closing_parenthesis() {
-        let template = Template::new("{0}(a");
-        assert!(template.without_call(0).is_none());
-    }
-
-    #[test]
     fn reports_a_missing_argument() {
         let missing = Template::new("{0} + {1}")
             .inline_with_types(
@@ -824,30 +731,6 @@ mod tests {
     }
 
     #[test]
-    fn removes_each_call_that_is_inlined() {
-        let template = Template::new("{0}.sort_by(|left, right| {1}(left, right).cmp(&0))");
-        let inlined = template.without_inlined_calls(2, |_, _| true);
-        assert_eq!(
-            inlined.template().text(),
-            "{0}.sort_by(|left, right| {1}.cmp(&0))"
-        );
-        let calls: Vec<(usize, Vec<&str>)> = inlined
-            .calls()
-            .iter()
-            .map(|call| (call.position(), call.arguments()))
-            .collect();
-        assert_eq!(calls, [(1, vec!["left", "right"])]);
-    }
-
-    #[test]
-    fn keeps_a_call_that_is_not_inlined() {
-        let template = Template::new("{0}.sort_by(|left, right| {1}(left, right).cmp(&0))");
-        let inlined = template.without_inlined_calls(2, |_, _| false);
-        assert_eq!(inlined.template().text(), template.text());
-        assert!(inlined.calls().is_empty());
-    }
-
-    #[test]
     fn a_repeated_placeholder_binds_its_arguments() {
         assert!(Template::new("{0} * {0}").binds_arguments(&[false]));
     }
@@ -874,14 +757,6 @@ mod tests {
             .find("let template_argument_0 = owner.get();")
             .expect("the binding");
         assert!(owner < binding);
-    }
-
-    #[test]
-    fn keeps_a_call_it_cannot_remove() {
-        let template = Template::new("{0}(a");
-        let inlined = template.without_inlined_calls(1, |_, _| true);
-        assert_eq!(inlined.template().text(), "{0}(a");
-        assert!(inlined.calls().is_empty());
     }
 
     #[test]

@@ -42,8 +42,8 @@ use super::prologue::Prologue;
 use super::result_parameters::ResultParameters;
 use super::scoped_lifts::ScopedLifts;
 use super::stored_functions::StoredFunctions;
-use super::template::Template;
 use super::template::type_names::TypeNames;
+use super::template::{Template, inlining::InlinedCalls};
 use super::template_arguments::TemplateArguments;
 use super::template_problems::TemplateProblems;
 use super::tied_let::TiedLet;
@@ -1592,7 +1592,7 @@ impl<'a> ExpressionEmitter<'a> {
             .map(|role| *role == ArgumentRole::MutPlace)
             .collect();
         let compared = self.compares_borrowed_operands(&parsed, &roles);
-        let inlined = parsed.without_inlined_calls(arguments.len(), |position, call_arguments| {
+        let inlined = InlinedCalls::of(&parsed, arguments.len(), |position, call_arguments| {
             matches!(&arguments[position].value.kind,
                 TypedExprKind::Fn(lambda) if Self::inlines_call(lambda, call_arguments))
         });

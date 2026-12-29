@@ -37,14 +37,7 @@ impl<'c, 'r, 'e> RestoredPlace<'c, 'r, 'e> {
 
     fn place_of(place: &TypedExpr, received: &ReceivedValues) -> Option<(BindingId, PlacePath)> {
         match &place.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) => match received.of(*local) {
-                None => Some((*local, PlacePath::default())),
-                Some([ReceivedValue { value, part }]) => {
-                    let (root, outer) = Self::place_of(value, received)?;
-                    Some((root, outer.join(part)))
-                }
-                Some(_) => None,
-            },
+            TypedExprKind::Leaf(TypedLeaf::Local(local)) => Self::place_of_local(*local, received),
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
                 let (root, outer) = Self::place_of(owner, received)?;
                 Some((root, outer.join(&PlacePath::of_field(&label.name))))
@@ -53,6 +46,20 @@ impl<'c, 'r, 'e> RestoredPlace<'c, 'r, 'e> {
                 Self::place_of(inner, received)
             }
             _ => None,
+        }
+    }
+
+    fn place_of_local(
+        local: BindingId,
+        received: &ReceivedValues,
+    ) -> Option<(BindingId, PlacePath)> {
+        match received.of(local) {
+            None => Some((local, PlacePath::default())),
+            Some([ReceivedValue { value, part }]) => {
+                let (root, outer) = Self::place_of(value, received)?;
+                Some((root, outer.join(part)))
+            }
+            Some(_) => None,
         }
     }
 
@@ -73,6 +80,17 @@ impl<'c, 'r, 'e> RestoredPlace<'c, 'r, 'e> {
             TypedExprKind::Control(control) => {
                 (control.tails().into_iter()).all(|tail| self.holds(tail, path))
             }
+            TypedExprKind::Variant(..) | TypedExprKind::Struct(_) => {
+                self.held_by_built(value, path)
+            }
+            _ => PassedCall::of(value)
+                .is_some_and(|call| self.takes_no_borrow(call) || self.held_by_result(call, path)),
+        }
+    }
+
+    fn held_by_built(&self, value: &TypedExpr, path: &PlacePath) -> bool {
+        match &value.kind {
+            TypedExprKind::Struct(structure) => self.held_by_struct(structure, path),
             TypedExprKind::Variant(variant, payloads, order) => {
                 (order.in_field_order(payloads).into_iter().enumerate()).all(
                     |(position, payload)| {
@@ -81,9 +99,7 @@ impl<'c, 'r, 'e> RestoredPlace<'c, 'r, 'e> {
                     },
                 )
             }
-            TypedExprKind::Struct(structure) => self.held_by_struct(structure, path),
-            _ => PassedCall::of(value)
-                .is_some_and(|call| self.takes_no_borrow(call) || self.held_by_result(call, path)),
+            _ => false,
         }
     }
 

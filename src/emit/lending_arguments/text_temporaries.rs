@@ -104,6 +104,7 @@ mod tests {
             "(view-of (same lent))",
             "(number-of (+ 1 2))",
             "(copied (made))",
+            "(some (copied (made)))",
         ] {
             assert!(TextFixture::may_be_borrowed_by(argument), "{argument}");
         }

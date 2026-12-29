@@ -43,7 +43,7 @@ use super::result_parameters::ResultParameters;
 use super::scoped_lifts::ScopedLifts;
 use super::stored_functions::StoredFunctions;
 use super::template::type_names::TypeNames;
-use super::template::{Template, inlining::InlinedCalls};
+use super::template::{Template, filling::FilledTemplate, inlining::InlinedCalls};
 use super::template_arguments::TemplateArguments;
 use super::template_problems::TemplateProblems;
 use super::tied_let::TiedLet;
@@ -1076,12 +1076,9 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn fill_enum_template(&mut self, template: &ParsedTemplate, arguments: Vec<Code>) -> Code {
-        Template::new(template.text())
-            .inline_with_types(
-                TemplateArguments::Written(arguments),
-                &TypeArguments::default(),
-                &[],
-            )
+        let template = Template::new(template.text());
+        FilledTemplate::new(&template, &TypeArguments::default(), &[])
+            .code(TemplateArguments::Written(arguments))
             .expect("the expansion checked the template")
     }
 
@@ -1389,7 +1386,7 @@ impl<'a> ExpressionEmitter<'a> {
         places: &[bool],
         span: Span,
     ) -> Code {
-        match template.inline_with_types(arguments, &types, places) {
+        match FilledTemplate::new(template, &types, places).code(arguments) {
             Ok(code) => code,
             Err(error) => self.report_bad_template(&TemplateProblems::unfilled(&error), span),
         }

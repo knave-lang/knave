@@ -106,7 +106,8 @@ impl<'a> PlaceArguments<'a> {
         if self.borrowed_fields().include(value) {
             return Some(Self::obstacle_behind_a_borrow(value));
         }
-        let can_change = Self::names_a_place(value) && !Self::passes_a_shared_borrow(argument);
+        let can_change = Self::is_written_as_a_borrow(value)
+            || (value.is_place() && !Self::passes_a_shared_borrow(argument));
         (!can_change).then(|| Self::obstacle_of(value))
     }
 
@@ -117,8 +118,8 @@ impl<'a> PlaceArguments<'a> {
         }
     }
 
-    fn names_a_place(value: &TypedExpr) -> bool {
-        value.is_place() || matches!(value.kind, TypedExprKind::Borrow(..))
+    fn is_written_as_a_borrow(value: &TypedExpr) -> bool {
+        matches!(value.kind, TypedExprKind::Borrow(..))
     }
 
     fn passes_a_shared_borrow(argument: &TypedArgument) -> bool {

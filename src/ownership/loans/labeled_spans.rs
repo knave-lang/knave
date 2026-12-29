@@ -16,7 +16,7 @@ impl LabeledSpans {
         )
     }
 
-    fn of_reports<'d>(diagnostics: impl Iterator<Item = &'d Diagnostic>) -> Self {
+    pub fn of_reports<'d>(diagnostics: impl Iterator<Item = &'d Diagnostic>) -> Self {
         Self(
             diagnostics
                 .flat_map(Diagnostic::labels)

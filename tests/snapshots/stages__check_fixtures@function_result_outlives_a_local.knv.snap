@@ -138,6 +138,20 @@ error[L0525]: `name` is dropped while a borrow of it is still in use
    = help: bind `name` outside the block that drops it, or keep an owned copy instead of the borrow
    = note: run `knave doc L0525` for an explanation
 
+error[L0525]: `other` is dropped while a borrow of it is still in use
+  --> check/function_result_outlives_a_local.knv:86:42
+   |
+85 |                      (local other (str "Bo"))
+   |                             ----- this local is dropped at the end of its block
+86 |                      (same (pair (as-str other) (as-str own)))))))
+   |                            --------------^^^^^---------------
+   |                            |             |
+   |                            |             this borrows `other`
+   |                            the result of `same` borrows from its parameter `value`
+   |
+   = help: bind `other` outside the block that drops it, or keep an owned copy instead of the borrow
+   = note: run `knave doc L0525` for an explanation
+
 error[L0525]: `names` is dropped while a borrow of it is still in use
   --> check/function_result_outlives_a_local.knv:91:34
    |

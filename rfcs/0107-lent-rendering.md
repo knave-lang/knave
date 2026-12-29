@@ -96,6 +96,9 @@ The emitter writes the `lent` rendering in place of `&` and the template when al
 2. The argument is the `rust` form itself or a call of it. A local, an `owner` binding, an `if`, a `match` or a block keeps its value.
 3. The argument is passed by a shared borrow, whether the compiler adds it or the source writes `(ref (vec ...))`.
 4. The parameter's declared type, after mode inference, is a shared borrow of the view's own type, here `(ref (slice ...))`. The element may be a type parameter. The whole referent may not.
+5. The rendering is a literal, or `&` before an array or a tuple. The parts are placeholders alone, literals, and arrays and tuples of these at any depth, with each placeholder once and in order. A part that holds no placeholder may be any new value, such as `String::new()`, and so may the whole text after the `&`.
+
+A placeholder inside a call, a method call, a macro, an operator, a cast, an index, a field, a block or a borrow of its own keeps the template, whatever the type of its argument. The text does not show whether `{0}.trim()` or `{0}.to_uppercase()` returns a borrow of its argument. The ownership checks see an owned value, so they would miss such a borrow, and rustc would refuse a call that also changes or moves the argument. A placeholder that repeats or is out of order would need a temporary that dies before the call.
 
 The table leaves out the type suffix that a number literal can take, as in `1_i64`.
 
@@ -117,7 +120,7 @@ The length and the kind of the elements do not matter. Clippy is silent from 13 
 
 - **`(target "template")` clauses.** A target clause is chosen by a type and `lent` by a place, so they are independent. Where the place takes the `lent` rendering, the emitter uses it whichever target clause the call chooses. It must compile for every type that the bounds admit, as the template must. A `lent` clause needs no type parameter to choose by, so `L0246` does not apply to it, and an inline form may have one, where a target clause is `L0603`.
 - **`(native name)`.** The native stays the operation. The interpreter ignores `lent`, because both renderings give the same value.
-- **`text-view`.** A `text-view` row converts a value of lent text that already exists, and holds for a type across the program. A `lent` clause builds a new value in another way, and holds for one form. They never apply to one argument: a row takes a `(ref (own str))`, alone or inside one type, and places a call around it, while a `lent` clause replaces the form that builds the value. A form whose result is `(own str)` may have `(lent (ref str) ...)`. This design does not move the `str` macro to it.
+- **`text-view`.** A `text-view` row converts a value of lent text that already exists, and holds for a type across the program. A `lent` clause builds a new value in another way, and holds for one form. They never apply to one argument: a row takes a `(ref (own str))`, alone or inside one type, and places a call around it, while a `lent` clause replaces the form that builds the value. A form whose result is `(own str)` may have `(lent (ref str) ...)`, where only a text without a placeholder takes effect, such as the literal `"\"hello\""`. This design does not move the `str` macro to it.
 - **Ownership.** The choice is made in the emitter, after every ownership check. The checks see an owned value with a shared borrow, as today. `(local kept (head (vec 4 5)))` still emits `let owner = vec![4, 5];`, because the `owner` binding replaces the argument first.
 
 ### The Rust it relies on

@@ -120,7 +120,7 @@ Clauses belong to the `rust` kernel form because a macro sees forms and not type
 
 ## Lent rendering
 
-A `rust` form may state in one `(lent view "template")` clause how its new value is written where a call borrows it, anywhere after its type:
+One `(lent view "template")` clause, anywhere after the type, states how a new value is written where a call borrows it:
 
 ```lisp
 (rust "vec![{0}, {1}]"
@@ -131,15 +131,13 @@ A `rust` form may state in one `(lent view "template")` clause how its new value
 
 The `vec` macro writes this clause, so `(leaves (vec "Leaf" "Ariya"))` emits `leaves(&["Leaf", "Ariya"])` where `leaves` takes a slice.
 
-Any program may write it, on an inline form too.
-
-A second one is `L0210`. The clause has three parts, so `(lent "template")` is an ordinary clause whose target is a type named `lent`.
+Any program may write it, inline too. A second one is `L0210`. In `(lent "template")`, `lent` is a target type.
 
 The view is a shared borrow of the type of the form's result, or the borrow that such a borrow shrinks to: `(ref (slice a))` for a `(vec a)` and `(ref str)` for an `(own str)`. Any other view is `L0482`.
 
-The names that the `where` binds are in scope in the view and in the template.
+The names of the `where` are in scope in both parts.
 
-The template gives a value of the view's type, so it writes its own `&`. The text after that `&` passes each argument as the form's template does, by the rule that clauses follow, or is `L0247`.
+The template gives a value of the view's type, so it writes its own `&`. The text after that `&` passes each argument as the form's template does, as clauses do, or is `L0247`.
 
 The emitter writes the rendering when all of these hold:
 
@@ -148,7 +146,9 @@ The emitter writes the rendering when all of these hold:
 - The argument is the `rust` form itself or a call of it. A local, an `owner` binding, an `if`, a `match` and a block keep their value.
 - The argument is passed by a shared borrow, which the compiler adds or the source writes, as `(ref (vec 1 2))`.
 - The parameter's declared type, after mode inference, is a shared borrow of the view's own type. The element may be a type parameter, and the whole referent may not.
-- The rendering is a literal, or `&` before a new value that uses each placeholder once and in order. Another, as `{0}`, can lend a changed or moved argument, or a temporary that dies too early.
+- The rendering is a literal, or `&` before an array or a tuple that lists each argument once and in order. Its other parts are literals, nested arrays and tuples, and new values without a placeholder. `&` before a new value without a placeholder works too.
+
+A placeholder anywhere else, as in `&{0}.trim()`, keeps the template: the text does not show whether a call returns a borrow of its argument, which the ownership checks would miss.
 
 | Parameter | Emitted parameter | `(f (vec 1 2))` |
 |---|---|---|
@@ -158,9 +158,9 @@ The emitter writes the rendering when all of these hold:
 | `(ref c)`, where `c` is a vector at this call | `&C` | `f(&vec![1_i64, 2_i64])` |
 | `(vec int)`, owned | `Vec<i64>` | `f(vec![1_i64, 2_i64])` |
 
-The number of elements does not matter: an empty `(vec)` emits `&[]`.
+An empty `(vec)` emits `&[]`.
 
-An argument of a `rust` template keeps its value, because the emitter does not know what the Rust text does with the borrow.
+An argument of a `rust` template keeps its value, because its Rust text may do anything with the borrow.
 
 A self tail call that becomes a loop keeps its value, because it only assigns the parameter.
 

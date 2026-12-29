@@ -2,11 +2,9 @@ use std::rc::Rc;
 
 use super::called_templates::CalledTemplates;
 use super::plan::EmitPlan;
+use super::standalone_text::StandaloneText;
 use super::template::judged_templates::JudgedTemplates;
-use crate::core::{
-    ParsedTemplate, PlaceholderOrder, ReferenceKind, RustTemplate, TemplateExpression,
-    TemplateValue, TypeExpr, TypeExprKind,
-};
+use crate::core::{ReferenceKind, RustTemplate, TypeExpr, TypeExprKind};
 use crate::types::{
     Borrow, PassedCall, Type, TypedArgument, TypedExpr, TypedExprKind, TypedProgram,
 };
@@ -32,7 +30,8 @@ impl<'p> LentRenderings<'p> {
         let form = Self::lent_value(argument)?;
         let template = self.template_of(form)?;
         let lent = template.lent.as_deref()?;
-        let written = Self::borrows(parameter, &lent.target) && self.stands_alone(&lent.template);
+        let written = Self::borrows(parameter, &lent.target)
+            && StandaloneText::new(&self.judged.parsed(&lent.template)).lends_no_argument();
         written.then(|| {
             let rendering = RustTemplate {
                 template: Rc::clone(&lent.template),
@@ -56,21 +55,6 @@ impl<'p> LentRenderings<'p> {
     fn template_of(&self, form: &TypedExpr) -> Option<Rc<RustTemplate>> {
         let callee = PassedCall::of(form).map_or(form, |call| call.callee);
         (self.called.of(callee)).filter(|_| !CalledTemplates::is_inline_with_clauses(callee))
-    }
-
-    fn stands_alone(&self, text: &Rc<str>) -> bool {
-        let parsed = self.judged.parsed(text);
-        !PlaceholderOrder::of(&parsed).repeats_or_reorders_arguments()
-            && Self::builds_a_value(&parsed)
-    }
-
-    fn builds_a_value(parsed: &ParsedTemplate) -> bool {
-        let operation = parsed.operation();
-        (operation.expression()).is_ok_and(|expression| match expression.unwrapped() {
-            TemplateExpression::Reference { value, .. } => TemplateValue::of(value).is_built(),
-            TemplateExpression::Literal(_) => true,
-            _ => false,
-        })
     }
 
     fn borrows(parameter: &Type, view: &TypeExpr) -> bool {

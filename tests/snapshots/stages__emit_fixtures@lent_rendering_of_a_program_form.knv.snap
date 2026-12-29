@@ -7,6 +7,27 @@ fn total(values: &[i64]) -> i64 {
     crate::rt::length(values.len())
 }
 
+fn pair_count(pairs: &[(i64, i64)]) -> i64 {
+    crate::rt::length(pairs.len())
+}
+
+fn text_count(texts: &[String]) -> i64 {
+    crate::rt::length(texts.len())
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Point {
+    x: i64,
+}
+
+fn make_point(x: i64) -> Point {
+    Point { x }
+}
+
+fn left_of(place: &Point) -> i64 {
+    place.x
+}
+
 fn kept_whole<C: Clone>(value: &C) -> C {
     value.clone()
 }
@@ -31,9 +52,13 @@ fn main() {
     );
     println!("{}", total(&[]));
     println!("{}", width("hello"));
-    println!("{}", width(&"Leaf".to_uppercase()));
+    println!("{}", width(&str::to_uppercase("Leaf")));
     println!("{}", width(&String::from("Leaf")));
     println!("{}", total(&[7_i64]));
+    println!("{}", total(&Vec::from([7_i64])));
+    println!("{}", pair_count(&[(3_i64, 4_i64), (0, 1)]));
+    println!("{}", text_count(&[format!("Leaf{}", 1_i64), String::new()]));
+    println!("{}", left_of(&std::convert::identity(make_point(5))));
     println!(
         "{}",
         total(
@@ -221,4 +246,4 @@ mod rt {
     }
 }
 
-impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/lent_rendering_of_a_program_form.knv"]; const ENCODED: &'static str = r"'$#:@#K$>'##(G$#K$9'$%$%#K$$'&#(-#P$D$###(5#P$='$%$%#P$$'&#:>#T$<'##(E$#T$7'$%$%#T$$'(#7<#W$0'##?D$#W$?'##F$K$#W$A'##=L$#W$6'##7M$#W$/'##(N$#W$&'$#K$P$#X$>'##R$W$#X$@'##@Y$#X$5'$#7<#Y$0'##>E$#Y$6'##=E$#Y$6'##7F$#Y$/'##(G$#Y$&'&#>H$#Z$5'##U$Z$#Z$I$'##\$a$#Z$K$'##J$C%#Z$@'##I$C%#Z$@'##>D%#Z$4'$$,(#Z$/'#&()#Z$&'&#>H$#[$5'##O$U$#[$I$'##W$^$#[$P$'##J$_$#[$@'##I$_$#[$@'##>`$#[$4'$$,(#[$/'#&()#[$&'$#7<#\$0'##=@#\$6'##7A#\$/'##(B#\$&'$#7<#]$0'##=D$#]$;'##7E$#]$/'##(F$#]$&'$#7<#^$0'##>D$#^$D$'##=S$#^$;'##7T$#^$/'##(U$#^$&'$#7<#_$0'##K$Q$#_$I$'##>R$#_$;'##=R$#_$6'##7S$#_$/'##(T$#_$&'$#7<#`$0'##?D$#C%7'##=E$#`$6'##7F$#`$/'##(G$#`$&'&#,1#D%0'%#N$S$#D%B'##U$\$#D%H$'##T$\$#D%H$'##N$]$#D%A'%&12#D%6'$'0,#D%6'$),(#D%/'#+()#D%&'$#7<#E%0'##I$N$#E%B'##P$W$#E%H$'##O$W$#E%H$'##I$X$#E%A'##Z$_$#E%R$'##`$C%#E%X$'##Z$D%#E%Q$'##>F%#E%6'##=F%#E%6'##7G%#E%/'##(H%#E%&'$@$%#V$$"; }
+impl crate::rt::PanicReport { const FILES: &'static [&'static str] = &["emit/lent_rendering_of_a_program_form.knv"]; const ENCODED: &'static str = r"'$#:@#\$>'##(G$#\$9'$%$%#\$$'&#:?#a$B'##(F$#a$='$%$%#a$$'&#:?#F%B'##(F$#F%='$%$%#F%$'&#$0#H%/'$#+.#I%)''#01#I%&'##(3#H%$'$%$%#H%$'&#(/#R%:'$%$%#R%$'&#(-#W%D$###(5#W%='$%$%#W%$'&#:>#[%<'##(E$#[%7'$%$%#[%$'(#7<#^%0'##?D$#^%?'##F$K$#^%A'##=L$#^%6'##7M$#^%/'##(N$#^%&'$#K$P$#_%>'##R$W$#_%@'##@Y$#_%5'$#7<#`%0'##>E$#`%6'##=E$#`%6'##7F$#`%/'##(G$#`%&'&#>H$#a%5'##U$Z$#a%I$'##\$a$#a%K$'##J$C%#a%@'##I$C%#a%@'##>D%#a%4'$$,(#a%/'#&()#a%&'&#>H$#b%5'##O$U$#b%I$'##W$^$#b%P$'##J$_$#b%@'##I$_$#b%@'##>`$#b%4'$$,(#b%/'#&()#b%&'$#7<#C&0'##=@#C&6'##7A#C&/'##(B#C&&'$#7<#D&0'##=D$#D&;'##7E$#D&/'##(F$#D&&'$#7<#E&0'##P$V$#E&D$'##>W$#E&;'##=W$#E&6'##7X$#E&/'##(Y$#E&&'$#7<#F&0'##K$Q$#F&I$'##>R$#F&;'##=R$#F&6'##7S$#F&/'##(T$#F&&'$#7<#G&0'##?D$#J&7'##=E$#G&6'##7F$#G&/'##(G$#G&&'$#7<#K&0'##I$N$#K&?'##>P$#K&6'##=P$#K&6'##7Q$#K&/'##(R$#K&&'$#7A#L&0'##E$J$#L&E$'##L$Q$#L&G$'##B[$#L&;'##7\$#L&/'##(]$#L&&'$#7A#M&0'##V$[$#M&]$'##D$\$#M&Q$'##BL%#M&;'##7M%#M&/'##(N%#M&&'$#7>#N&0'##W$a$#N&D$'##b$C%#N&M$'##W$D%#N&D$'##@E%#N&8'##?E%#N&8'##7F%#N&/'##(G%#N&&'&#,1#O&0'%#N$S$#O&B'##U$\$#O&H$'##T$\$#O&H$'##N$]$#O&A'%&12#O&6'$'0,#O&6'$),(#O&/'#+()#O&&'$#7<#P&0'##I$N$#P&B'##P$W$#P&H$'##O$W$#P&H$'##I$X$#P&A'##Z$_$#P&R$'##`$C%#P&X$'##Z$D%#P&Q$'##>F%#P&6'##=F%#P&6'##7G%#P&/'##(H%#P&&'$D$$%#]%$"; }

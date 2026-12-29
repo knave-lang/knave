@@ -146,6 +146,7 @@ mod short_form;
 mod signature_parts;
 mod slice_coercions;
 mod slice_place;
+mod standalone_text;
 mod stored_functions;
 mod structural_impls;
 mod substitution;

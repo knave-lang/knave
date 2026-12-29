@@ -16,7 +16,7 @@ calls=1 0
 cfn=compiler::check::ProgramChecker::check
 calls=1 0
 0 200
-cfn=compiler::emit::RustEmitter::emit
+cfn=compiler::emit::rust_emitter::RustEmitter::emit
 calls=1 0
 0 50
 cfn=compiler::build::formatting::EmittedFormatting::apply

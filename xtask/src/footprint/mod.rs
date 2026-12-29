@@ -2,6 +2,7 @@ mod command_line;
 mod directory;
 #[cfg(test)]
 mod fake_front_end;
+mod file_copy;
 mod finished_process;
 mod footprint_files;
 mod footprint_measure;

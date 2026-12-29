@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use knave_expand::language::Language;
 
 use super::directory::Directory;
+use super::file_copy::FileCopy;
 use crate::failure::TaskFailure;
 
 pub struct SampleWorktrees<'a> {
@@ -42,9 +43,8 @@ impl<'a> SampleWorktrees<'a> {
         let modules = corpus.join(Self::PROGRAM);
         Directory::new(&modules).copy_to(&sources.join(Self::PROGRAM))?;
         let entry = corpus.join(Language::file_name(Self::PROGRAM));
-        std::fs::copy(&entry, sources.join(Language::file_name(Self::ENTRY)))
-            .map(drop)
-            .map_err(|error| TaskFailure::unreadable(&entry, error))
+        let copied = sources.join(Language::file_name(Self::ENTRY));
+        FileCopy::new(&entry, &copied).write()
     }
 }
 

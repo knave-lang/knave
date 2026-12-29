@@ -1,0 +1,13 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/one_arm_match_keeps_a_value_that_reads_a_part_of_a_local.knv
+---
+21
+11
+51
+511
+31
+601
+701
+2401

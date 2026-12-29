@@ -1,0 +1,36 @@
+(def peek
+  (rust "std::convert::identity({0})"
+    (where (t) (fn ((ref t)) (ref t)))))
+
+(def same
+  (rust "{0}" (where (t) (fn (t) t))))
+
+(defstruct point
+  :x int
+  :y int)
+
+(type moved (fn (int) point))
+
+(defn moved (x) (->point :x x :y x))
+
+(defn main ()
+  (let (xs (vec 1 2 3)
+        i 2
+        p (moved 40)
+        points (vec (moved 50)))
+    (let-match ((pair a k) (pair (peek (+ 1 (at xs 0))) 1))
+      (println a k))
+    (let-match ((pair a k) (pair (peek (some (deref (at xs 0)))) 1))
+      (println (unwrap (deref a)) k))
+    (let-match ((pair a k) (pair (peek (+ (at xs i) (at xs 1))) 1))
+      (println a k))
+    (let-match ((pair a k) (pair (peek (+ 1 (:x (at points 0)))) 1))
+      (println a k))
+    (let-match ((pair a k) (pair (peek (same (+ i 1))) 1))
+      (println a k))
+    (let-match ((pair a k) (pair (peek (:y (moved 60))) 1))
+      (println a k))
+    (let-match ((pair a k) (pair (peek (:x (assoc p :x 70))) 1))
+      (println a k))
+    (let-match ((pair a k) (pair (peek (assoc p :x i)) 1))
+      (println (:x a) (:y a) k))))

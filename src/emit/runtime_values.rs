@@ -63,7 +63,12 @@ impl<'p> RuntimeValues<'p> {
     }
 
     fn is_built_by_a_text(&self, text: &TemplateExpression, arguments: &[TypedArgument]) -> bool {
-        TemplateValue::of(text).is_built() && self.text_reads(text, arguments)
+        match text.placeholder() {
+            Some(position) => {
+                (arguments.get(position)).is_some_and(|argument| self.include(&argument.value))
+            }
+            None => TemplateValue::of(text).is_built() && self.text_reads(text, arguments),
+        }
     }
 
     fn text_reads(&self, text: &TemplateExpression, arguments: &[TypedArgument]) -> bool {
@@ -90,7 +95,7 @@ impl<'p> RuntimeValues<'p> {
                 self.any_field_is_read(fields)
                     || (self.leaves_a_field_to_its_base(*structure, fields) && self.reads(base))
             }
-            TypedStructExpr::Field(..) => false,
+            TypedStructExpr::Field(owner, _) => !owner.ty.is_reference() && self.include(owner),
         }
     }
 
@@ -127,6 +132,9 @@ impl<'p> RuntimeValues<'p> {
 
     fn reads(&self, part: &TypedExpr) -> bool {
         match &part.kind {
+            _ if let Some(call) = PassedCall::of(part) => {
+                self.computes(call, |text| self.text_reads(text, call.arguments))
+            }
             TypedExprKind::Leaf(leaf) => matches!(leaf, TypedLeaf::Local(_)),
             TypedExprKind::Borrow(_, inner)
             | TypedExprKind::Deref(inner)
@@ -203,6 +211,16 @@ mod tests {
             "(assoc spot :x 1)",
             "(assoc spot :x 1 :y n)",
             "(assoc mark :size 4)",
+            "(:x (->point :x 1 :y n))",
+            "(:x (assoc spot :x 1))",
+            "(+ 1 (at xs 0))",
+            "(+ (at xs n) (at xs 1))",
+            "(+ 1 (at (vec 1 2) n))",
+            "(+ 1 (:x (at spots 0)))",
+            "(some (at xs 0))",
+            "(some (deref (at xs 0)))",
+            "(same (+ n 1))",
+            "(+ 1 (same n))",
             "(assoc (vec 1 n) 0 7)",
             "(assoc (vec 1 2) 0 n)",
             "(some n)",

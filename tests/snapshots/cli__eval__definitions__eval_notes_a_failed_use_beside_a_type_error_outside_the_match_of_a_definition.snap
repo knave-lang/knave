@@ -1,0 +1,19 @@
+---
+source: tests/cli/eval/definitions.rs
+expression: "EvaluatedDefinition::beside_a_failed_use(\"eval_error_outside_definition\",\ndefinition)"
+---
+note: `eval` set aside this form, which does not check
+ --> session.knv:1:6
+  |
+1 | (use shapse color)
+  |      ^^^^^^ no module with this path
+  |
+  = note: error[L0204]: cannot find module `shapse`
+
+error[L0401]: mismatched types
+ --> session.knv:3:8
+  |
+3 |   (+ 1 "one")
+  |        ^^^^^ expected an integer, found `str`
+  |
+  = note: run `knave doc L0401` for an explanation

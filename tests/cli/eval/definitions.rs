@@ -155,3 +155,21 @@ fn eval_reports_the_type_error_of_an_evaluated_definition_beside_a_failed_use() 
         definition
     ));
 }
+
+#[test]
+fn eval_notes_a_failed_use_beside_a_type_error_inside_the_match_of_a_definition() {
+    let definition = "(defn k ()\n  (match (some 3) ((some n) (+ n \"one\")) (none 0)))";
+    assert_snapshot!(EvaluatedDefinition::beside_a_failed_use(
+        "eval_error_inside_definition",
+        definition
+    ));
+}
+
+#[test]
+fn eval_notes_a_failed_use_beside_a_type_error_outside_the_match_of_a_definition() {
+    let definition = "(defn k ()\n  (+ 1 \"one\")\n  (match (some 3) ((some n) n) (none 0)))";
+    assert_snapshot!(EvaluatedDefinition::beside_a_failed_use(
+        "eval_error_outside_definition",
+        definition
+    ));
+}

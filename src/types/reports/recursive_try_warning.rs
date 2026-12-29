@@ -1,20 +1,20 @@
 use rustc_hash::FxHashSet;
 
-use super::prelude_definitions::PreludeDefinitions;
-use super::problems::TypeProblems;
-use super::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 use crate::core::{BindingArena, BindingId};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
+use crate::types::prelude_definitions::PreludeDefinitions;
+use crate::types::problems::TypeProblems;
+use crate::types::typed::{TypedExpr, TypedExprKind, TypedLeaf};
 
-pub(super) struct RecursiveTryWarning<'a> {
+pub(in crate::types) struct RecursiveTryWarning<'a> {
     recursive_group: &'a [BindingId],
     bindings: &'a BindingArena,
     prelude: &'a PreludeDefinitions,
 }
 
 impl<'a> RecursiveTryWarning<'a> {
-    pub(super) fn new(
+    pub(in crate::types) fn new(
         recursive_group: &'a [BindingId],
         bindings: &'a BindingArena,
         prelude: &'a PreludeDefinitions,
@@ -26,7 +26,7 @@ impl<'a> RecursiveTryWarning<'a> {
         }
     }
 
-    pub(super) fn report_once(
+    pub(in crate::types) fn report_once(
         &self,
         value: &TypedExpr,
         span: Span,

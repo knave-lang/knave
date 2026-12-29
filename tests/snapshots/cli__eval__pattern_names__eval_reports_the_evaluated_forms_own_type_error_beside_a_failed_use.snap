@@ -12,6 +12,7 @@ note: `eval` set aside this form, which does not check
   |      ^^^^^^ no module with this path
   |
   = note: error[L0204]: cannot find module `shapse`
+
 error[L0401]: mismatched types
  --> <eval>:1:10
   |

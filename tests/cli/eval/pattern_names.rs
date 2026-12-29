@@ -26,6 +26,13 @@ impl PatternName {
         assert_eq!(self.evaluation.transcript(call), self.evaluation.check());
     }
 
+    fn assert_reaches_beside(&self, call: &str) {
+        let refusal = self.evaluation.transcript(call);
+        assert!(refusal.contains("error[L0204]"), "{refusal}");
+        assert!(refusal.contains("error[L0401]"), "{refusal}");
+        assert!(!refusal.contains("set aside"), "{refusal}");
+    }
+
     fn assert_prints(&self, call: &str, value: &str) {
         let outcome = self.evaluation.outcome(call);
         let notes = outcome.stderr();
@@ -111,7 +118,42 @@ fn eval_reports_a_failed_use_whose_case_an_evaluated_pattern_names() {
 #[test]
 fn eval_reports_a_failed_use_whose_case_an_evaluated_pattern_mistypes() {
     let matched = "(match (make) (red 1) (blue \"two\"))";
-    PatternName::beside("eval_mistyped_case", MADE, "").assert_reaches(matched);
+    let pattern = PatternName::beside("eval_mistyped_case", MADE, "");
+    assert_snapshot!(pattern.evaluation.transcript(matched));
+}
+
+#[test]
+fn eval_notes_a_failed_use_beside_a_type_error_inside_an_evaluated_match() {
+    let matched = "(match (some 3) ((some n) (+ n \"one\")) (none 0))";
+    let pattern = PatternName::beside("eval_error_inside_match", FAILED_USE, "");
+    assert_snapshot!(pattern.evaluation.transcript(matched));
+}
+
+#[test]
+fn eval_notes_a_failed_use_beside_a_type_error_before_an_evaluated_match() {
+    let matched = "(do (+ 1 \"one\") (match (some 3) ((some n) n) (none 0)))";
+    let pattern = PatternName::beside("eval_error_before_match", FAILED_USE, "");
+    assert_snapshot!(pattern.evaluation.transcript(matched));
+}
+
+#[test]
+fn eval_reports_a_failed_use_whose_case_a_mistyped_pattern_may_hold() {
+    let matched = "(match 3 ((some red) red))";
+    PatternName::beside("eval_mistyped_pattern", FAILED_USE, "").assert_reaches_beside(matched);
+}
+
+#[test]
+fn eval_notes_a_failed_use_beside_a_call_of_a_match_with_too_many_arguments() {
+    let matched = "(g (match 3 (red 1)) 4)";
+    let pattern = PatternName::beside("eval_match_in_a_bad_call", FAILED_USE, "");
+    assert_snapshot!(pattern.evaluation.transcript(matched));
+}
+
+#[test]
+fn eval_notes_a_failed_use_beside_a_match_whose_arms_differ_in_type() {
+    let matched = "(match 3 (4 1) (5 \"two\") (red 3))";
+    let pattern = PatternName::beside("eval_arms_that_differ", FAILED_USE, "");
+    assert_snapshot!(pattern.evaluation.transcript(matched));
 }
 
 #[test]

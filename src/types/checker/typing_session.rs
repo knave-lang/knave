@@ -7,6 +7,7 @@ mod fact_access;
 mod generic_access;
 mod operand_typing;
 mod record_access;
+mod recovered_child;
 mod report_access;
 mod scheme_access;
 mod scope_access;

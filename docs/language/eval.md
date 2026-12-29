@@ -56,6 +56,8 @@
 
 A name that binds a value of any other type stays a binder: with `(some n)` over an `(option int)`, `n` reaches nothing.
 
+**`eval` always reports the type errors of the evaluated forms beside such a `use`.** It asks the same question of their patterns, and types each form past its errors to answer it. If a pattern's name could be a case, `eval` also reports the error of the `use`. Otherwise the `use` stays a note.
+
 **After a failed `use`, a form of the module that first fails to type also reaches that `use`,** because `check` stops at the `use` and does not print the later error. `eval` sets each of these forms aside with no note. If the evaluated forms reach one, `eval` reports the error of the `use`.
 
 **An evaluated form does not reach the `impl` of a library type that it gets only from a function of another `use`.** If that `impl` has an error, its error is a note. A form that needs the `impl` then reports `L0404`, which says that the type does not implement the trait.

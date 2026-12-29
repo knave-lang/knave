@@ -1,6 +1,6 @@
 use rustc_hash::FxHashSet;
 
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::expand::{EvaluationSurvey, ReachNode, SetAsideProblems};
 use crate::source::Span;
 
@@ -33,6 +33,10 @@ impl BrokenForm {
 
     pub fn error(&self) -> &Diagnostic {
         &self.error
+    }
+
+    pub fn notes(broken: &[Self], survey: &EvaluationSurvey) -> Diagnostics {
+        broken.iter().map(|broken| broken.note(survey)).collect()
     }
 
     pub fn note(&self, survey: &EvaluationSurvey) -> Diagnostic {

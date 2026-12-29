@@ -1,5 +1,6 @@
 mod body_probe;
 mod body_probes;
+pub(in crate::types) mod pattern_round;
 mod set_aside_facts;
 
 use rustc_hash::FxHashSet;

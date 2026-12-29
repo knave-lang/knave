@@ -6,15 +6,17 @@ use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::arm_coverage::ArmCoverage;
 use crate::types::coverage::{ConstructorCatalog, MatchCoverage, WitnessText};
-use crate::types::forms::{MatchJudging, RecursiveTryWarnings};
+use crate::types::expectation::Expectation;
+use crate::types::forms::{MatchJudging, RecursiveTryWarnings, TypeFitting};
 use crate::types::peeling::ReferencePeeling;
-use crate::types::recursive_try_warning::RecursiveTryWarning;
+use crate::types::reports::RecursiveTryWarning;
 use crate::types::reports::Reports;
 use crate::types::ty::Type;
 use crate::types::typed::{TypedArm, TypedExpr};
 use crate::types::variant_payloads::VariantPayloads;
 
 pub(in crate::types) trait ReportAccess {
+    fn reports(&self) -> &Reports;
     fn reports_mut(&mut self) -> &mut Reports;
     fn recursive_try_warning(&mut self) -> (RecursiveTryWarning<'_>, &mut FxHashSet<BindingId>);
 }
@@ -27,6 +29,21 @@ impl<C: ReportAccess> RecursiveTryWarnings for C {
     ) -> Option<Result<(), Diagnostic>> {
         let (warning, reported_groups) = self.recursive_try_warning();
         warning.report_once(value, span, reported_groups)
+    }
+}
+
+impl<C: ReportAccess + SubstitutionAccess> TypeFitting for C {
+    fn fit(
+        &mut self,
+        expectation: Expectation,
+        found: &Type,
+        span: Span,
+    ) -> Result<(), Diagnostic> {
+        let fitted = self.unification().expect(expectation, found, span);
+        match fitted {
+            Err(_) if self.reports().recovery.passes_over_errors() => Ok(()),
+            judged => judged,
+        }
     }
 }
 

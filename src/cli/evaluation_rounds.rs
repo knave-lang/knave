@@ -15,7 +15,7 @@ use super::terminal::Terminal;
 use crate::diagnostic::Diagnostics;
 use crate::expand::{EvaluationSurvey, Program, ReachNode};
 use crate::ownership::EnforcedOwnership;
-use crate::types::TypedProgram;
+use crate::types::{PatternTypes, TypedProgram};
 
 pub struct EvaluationRounds<'a> {
     inputs: EvaluationInputs<'a>,
@@ -66,17 +66,20 @@ impl<'a> EvaluationRounds<'a> {
         };
         let typed = match Self::typed(&program, terminal) {
             Ok(typed) => typed,
-            Err(diagnostics) => return self.set_aside_mistyped(round, &diagnostics, terminal),
+            Err(diagnostics) => {
+                let errors = self.located(terminal, round, &diagnostics);
+                return self.set_aside_mistyped(round, errors, &program);
+            }
         };
-        let misread = self.misread(&typed, round);
+        let warnings = typed.warnings.clone();
+        let misread = self.misread(typed, round);
         if !misread.is_empty() {
             return self.set_aside_misread(round, misread);
         }
-        if let Err(diagnostics) = self.leveled(terminal, &typed.warnings) {
+        if let Err(diagnostics) = self.leveled(terminal, &warnings) {
             return self.set_aside_errors(round, &diagnostics, terminal);
         }
         self.check_entry(&mut program, round, terminal)?;
-        let warnings = typed.warnings;
         Ok(Some(CheckedModule { program, warnings }))
     }
 
@@ -102,9 +105,9 @@ impl<'a> EvaluationRounds<'a> {
         leveled.into_result(())
     }
 
-    fn misread(&self, typed: &TypedProgram, round: &Round) -> FxHashSet<ReachNode> {
+    fn misread(&self, typed: TypedProgram, round: &Round) -> FxHashSet<ReachNode> {
         if self.notes.hold_an_import() {
-            MisreadPatterns::new(typed).users(round.survey.open_names())
+            MisreadPatterns::new(PatternTypes::of(typed)).users(round.survey.open_names())
         } else {
             FxHashSet::default()
         }
@@ -113,31 +116,30 @@ impl<'a> EvaluationRounds<'a> {
     fn set_aside_mistyped(
         &mut self,
         round: &Round,
-        diagnostics: &Diagnostics,
-        terminal: &Terminal,
+        errors: RoundErrors,
+        program: &Program,
     ) -> Result<Option<CheckedModule>, Diagnostics> {
         if !self.notes.hold_an_import() {
-            return self.set_aside_errors(round, diagnostics, terminal);
+            return self.set_aside_round(round, errors).map(|()| None);
         }
-        let errors = self.located(terminal, round, diagnostics);
         if !errors.entered.is_empty() {
-            return Err(self.entered_refusal(round, errors.entered));
+            let mut refusal = errors.entered;
+            refusal.extend(self.notes_beside_errors(round, program));
+            return Err(refusal);
         }
         let mistyped = errors.broken.iter();
         let mistyped = mistyped.map(|broken| ReachNode::Form(broken.form()));
         self.set_aside_misread(round, mistyped.collect())
     }
 
-    fn entered_refusal(&self, round: &Round, entered: Diagnostics) -> Diagnostics {
-        let names = round.survey.open_names();
-        let evaluated = self.request.evaluated.iter().copied();
-        let mut evaluated = evaluated.map(ReachNode::Form);
-        if evaluated.any(|form| names.are_matched_by(form)) {
-            return self.notes.refusal_by_imports();
+    fn notes_beside_errors(&self, round: &Round, program: &Program) -> Diagnostics {
+        let patterns = MisreadPatterns::past_errors(program);
+        let misread = patterns.users(round.survey.open_names());
+        if misread.is_disjoint(&self.reached(round)) {
+            self.notes.all()
+        } else {
+            self.notes.refusal_by_imports()
         }
-        let mut refusal = entered;
-        refusal.extend(self.notes.all());
-        refusal
     }
 
     fn set_aside_misread(
@@ -174,12 +176,19 @@ impl<'a> EvaluationRounds<'a> {
             return Ok(());
         };
         program.enter(&entry);
-        let names = round.survey.open_names();
-        let is_misread = match Self::typed(program, terminal) {
-            Ok(typed) => self.misread(&typed, round).contains(&ReachNode::Evaluation),
-            Err(_) => names.are_matched_by(ReachNode::Evaluation),
-        };
-        if is_misread {
+        match Self::typed(program, terminal) {
+            Ok(typed) => self.check_entry_patterns(typed, round),
+            Err(mut refusal) => {
+                refusal.retain(|diagnostic| diagnostic.severity().is_error());
+                refusal.extend(self.notes_beside_errors(round, program));
+                Err(refusal)
+            }
+        }
+    }
+
+    fn check_entry_patterns(&self, typed: TypedProgram, round: &Round) -> Result<(), Diagnostics> {
+        let misread = self.misread(typed, round);
+        if misread.contains(&ReachNode::Evaluation) {
             return Err(self.notes.refusal_by_imports());
         }
         Ok(())
@@ -236,7 +245,7 @@ impl<'a> EvaluationRounds<'a> {
         let mut refusal = errors.warnings;
         refusal.extend(refusing);
         refusal.extend(self.notes.all());
-        refusal.extend(Self::notes(&unreached, survey));
+        refusal.extend(BrokenForm::notes(&unreached, survey));
         Err(refusal)
     }
 
@@ -272,9 +281,5 @@ impl<'a> EvaluationRounds<'a> {
         set_aside.extend(broken.iter().map(BrokenForm::form));
         let nodes = broken.iter().map(|broken| broken.reach_node(survey));
         set_aside.extend(survey.reach().forms_reaching(nodes.collect()));
-    }
-
-    fn notes(broken: &[BrokenForm], survey: &EvaluationSurvey) -> Diagnostics {
-        broken.iter().map(|broken| broken.note(survey)).collect()
     }
 }

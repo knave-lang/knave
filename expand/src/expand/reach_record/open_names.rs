@@ -26,8 +26,4 @@ impl OpenNames {
     pub fn patterns(&self) -> &[PatternName] {
         &self.patterns
     }
-
-    pub fn are_matched_by(&self, user: ReachNode) -> bool {
-        self.patterns.iter().any(|pattern| pattern.user == user)
-    }
 }

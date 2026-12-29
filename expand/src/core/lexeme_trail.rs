@@ -15,6 +15,7 @@ impl<'t> LexemeTrail<'t> {
     const ARM_ARROW_END: Lexeme<'static> = Lexeme::Symbol('>');
     const MACRO_MARK: Lexeme<'static> = Lexeme::Symbol('!');
     const PATTERN_MACROS: [&'static str; 3] = ["matches", "assert_matches", "debug_assert_matches"];
+    const WORDS_BEFORE_AN_ASYNC_BLOCK: [&'static str; 2] = ["async", "move"];
     const WORDS_BEFORE_A_POINTER: [&'static str; 3] = ["as", "const", "mut"];
 
     pub fn follow(&mut self, lexeme: Lexeme<'t>) {
@@ -57,6 +58,10 @@ impl<'t> LexemeTrail<'t> {
     pub fn calls_a_pattern_macro(&self) -> bool {
         self.follows(Self::MACRO_MARK)
             && matches!(self.before_previous, Some(Lexeme::Word(word)) if Self::PATTERN_MACROS.contains(&word))
+    }
+
+    pub fn starts_an_async_block(&self) -> bool {
+        matches!(self.previous, Some(Lexeme::Word(word)) if Self::WORDS_BEFORE_AN_ASYNC_BLOCK.contains(&word))
     }
 
     pub fn ends_operand(&self) -> bool {

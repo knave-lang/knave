@@ -533,4 +533,32 @@ mod tests {
             "loop {{ let owner; call!(n, 0 | 1, if {0} {{ 1 }} else {{ 2 }}) }}"
         );
     }
+
+    #[test]
+    fn an_async_block_declares_the_owner() {
+        for block in ["async", "async move"] {
+            assert_eq!(
+                OwnersFixture::with_owner(&format!(
+                    "loop {{{{ keep({block} {{{{ {{0}} }}}}); }}}}"
+                )),
+                format!("loop {{{{ keep({block} {{{{ let owner; {{0}} }}}}); }}}}")
+            );
+        }
+    }
+
+    #[test]
+    fn an_async_block_in_a_guard_assigns_its_owner_once() {
+        assert_eq!(
+            OwnersFixture::with_owner("loop {{ matches!(n, 0 | 1 if run(async {{ {0} }})) }}"),
+            "loop {{ matches!(n, 0 | 1 if run(async {{ let owner; {0} }})) }}"
+        );
+    }
+
+    #[test]
+    fn an_async_closure_gets_a_block() {
+        assert_eq!(
+            OwnersFixture::with_owner("loop {{ keep(async || {0}); }}"),
+            "loop {{ keep(async || {{ let owner; {0} }}); }}"
+        );
+    }
 }

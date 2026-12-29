@@ -1,0 +1,34 @@
+(def longer
+  (rust "if {1}.len() > {0}.len() {{ {1} }} else {{ {0} }}"
+    (where ('a)
+      (fn ((ref 'a str) (ref 'a str))
+        (ref 'a str)))))
+
+(def verdict
+  (rust "if {0}.len() > 0 {{ \"yes\" }} else if {0}.is_empty() {{ \"no\" }} else {{ \"x\" }}"
+    (where ('a)
+      (fn ((ref 'a str)) (ref 'a str)))))
+
+(def count-of-futures
+  (rust "{{ let mut v = Vec::new(); for i in 0..2 {{ v.push(async move {{ i + {0}.len() }}); }} v.len() }}"
+    (fn ((ref str)) usize)))
+
+(def polled-closure-length
+  (rust "{{ let mut t = 0; for _ in 0..2 {{ let mut future = std::pin::pin!((async || {0}.len())()); let mut context = std::task::Context::from_waker(std::task::Waker::noop()); if let std::task::Poll::Ready(n) = std::future::Future::poll(future.as_mut(), &mut context) {{ t += n; }} }} t }}"
+    (fn ((ref str)) usize)))
+
+(type announced (fn ((ref str)) string))
+
+(defn announced (text) (str text))
+
+(defn in-an-async-block ()
+  (println (count-of-futures (verdict (as-str (announced "k")))))
+  (println (count-of-futures (longer (as-str (announced "k")) "l"))))
+
+(defn in-an-async-closure ()
+  (println (polled-closure-length (verdict (as-str (announced "k")))))
+  (println (polled-closure-length (longer (as-str (announced "k")) "l"))))
+
+(defn main ()
+  (in-an-async-block)
+  (in-an-async-closure))

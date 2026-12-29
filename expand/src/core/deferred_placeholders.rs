@@ -177,4 +177,17 @@ mod tests {
     fn a_guard_after_one_pattern_that_starts_with_a_bar_is_not_deferred() {
         assert!(DeferralFixture::deferred("match {0} {{ | 0 if {1} => 2, _ => 3 }}").is_empty());
     }
+
+    #[test]
+    fn an_async_block_defers_only_with_a_body_around_it() {
+        assert_eq!(
+            DeferralFixture::deferred("{{ async {{ {0} }}; loop {{ async {{ {1} }}; }} }}"),
+            [1]
+        );
+    }
+
+    #[test]
+    fn an_async_closure_defers_its_body() {
+        assert_eq!(DeferralFixture::deferred("keep(async || {0})"), [0]);
+    }
 }

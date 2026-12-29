@@ -140,7 +140,7 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   No `owner` is lifted out of an argument that a template runs inside a closure or a loop.
 
-  When such an argument holds a template that binds its own arguments and whose result borrows a lent temporary, the outer template declares that inner template's `owner` first in the closure or loop body that runs the argument.
+  When such an argument holds a template that binds its own arguments and whose result borrows a lent temporary, the outer template declares that inner template's `owner` first in the closure or loop body that runs the argument, or in the `async` block that holds the argument inside such a body.
 
   So `(length-thrice (longer (as-str (announced "k")) "l"))`, with `"{{ let mut total = 0; for _ in 0..3 {{ total += {0}.len(); }} total }}"` as `length-thrice`, emits `for _ in 0..3 { let owner; total += ...; }`, and the value is built and dropped once per iteration.
 
@@ -152,9 +152,9 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   An argument in the guard of a pattern that holds a `|`, as in `0 | 1 if {0}.len() > 0` in a `match` or in `matches!`, gets `let mut owner;` in the same body, because Rust can test the guard once for each alternative.
 
-  A closure starts at a `|` that begins an expression, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
+  A closure starts at a `|` that begins an expression, such as after `async` or `move`, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
 
-  Outside a closure or a loop, a guard counts as a loop body only if its pattern starts with a `|` and holds another, as in `| 0 | 1 if {0}.len() > 0`.
+  Outside a closure or a loop, a guard counts as a loop body only if its pattern starts with a `|` and holds another, as in `| 0 | 1 if {0}.len() > 0`, and an `async` block never does.
 
   A `{` in the head of a loop opens the loop's body where Rust reads it so: after a whole operand, an open range such as `0..`, or a placeholder such as `{!name}`.
 

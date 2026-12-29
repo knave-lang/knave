@@ -8,6 +8,7 @@ use super::template_point::TemplatePoint;
 pub(super) enum TemplateRegion {
     Bracket { closer: char },
     DeferredBlock { closer: char, start: TemplatePoint },
+    AsyncBlock { closer: char, start: TemplatePoint },
     ClosureHead { start: TemplatePoint },
     ClosureHeadThenMinus { start: TemplatePoint },
     ClosureResultType,
@@ -72,7 +73,8 @@ impl TemplateRegion {
         matches!(
             self,
             Self::Bracket { closer }
-                | Self::DeferredBlock { closer, .. } if closer == symbol
+                | Self::DeferredBlock { closer, .. }
+                | Self::AsyncBlock { closer, .. } if closer == symbol
         )
     }
 
@@ -107,7 +109,7 @@ impl TemplateRegion {
 
     pub fn body_start(self) -> Option<TemplatePoint> {
         match self {
-            Self::DeferredBlock { start, .. } => Some(start),
+            Self::DeferredBlock { start, .. } | Self::AsyncBlock { start, .. } => Some(start),
             _ => self.unbraced_start(),
         }
     }

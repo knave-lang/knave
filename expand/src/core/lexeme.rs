@@ -11,7 +11,7 @@ pub enum Lexeme<'t> {
 
 impl Lexeme<'_> {
     const EXPRESSION_STARTS: &'static str = "([{,;=:>&";
-    const EXPRESSION_START_WORDS: [&'static str; 3] = ["move", "return", "in"];
+    const EXPRESSION_START_WORDS: [&'static str; 4] = ["async", "move", "return", "in"];
     const OPERAND_END_SYMBOLS: &'static str = ")]}?.";
     const WORDS_BEFORE_AN_OPERAND: [&'static str; 11] = [
         "while", "in", "if", "match", "else", "unsafe", "const", "async", "move", "mut", "return",

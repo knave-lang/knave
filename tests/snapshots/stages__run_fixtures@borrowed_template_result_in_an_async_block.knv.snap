@@ -1,0 +1,25 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/borrowed_template_result_in_an_async_block.knv
+---
+2
+2
+k
+k
+6
+k
+k
+2
+k
+k
+6
+k
+k
+2
+k
+k
+6
+k
+k
+2

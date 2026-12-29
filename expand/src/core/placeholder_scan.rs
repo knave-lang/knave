@@ -205,6 +205,10 @@ impl<'t> PlaceholderScan<'t> {
                 self.regions.push(TemplateRegion::Bracket { closer });
                 self.regions.push(TemplateRegion::Arm(MatchArm::START));
             }
+            None if self.trail.starts_an_async_block() => {
+                self.regions
+                    .push(TemplateRegion::AsyncBlock { closer, start });
+            }
             None | Some(TemplateRegion::BranchHead) => {
                 self.regions.push(TemplateRegion::Bracket { closer });
             }

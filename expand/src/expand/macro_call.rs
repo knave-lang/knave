@@ -402,7 +402,7 @@ impl Expander<'_> {
     }
 
     fn decode_saved_macro(&mut self, binding: BindingId) -> Option<Rc<Closure>> {
-        let closure = Rc::new(self.saved_macros.value_of(binding)?);
+        let closure = Rc::new(self.saved_values.macro_closure(binding)?);
         let ready = MacroState::Ready(Rc::clone(&closure));
         self.tables.macros.states.insert(binding, ready);
         Some(closure)

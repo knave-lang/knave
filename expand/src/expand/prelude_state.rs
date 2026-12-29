@@ -5,7 +5,7 @@ use super::origin_tables::OriginTables;
 use super::saved_definitions::{SavedDefinitions, SavedTables};
 use super::saved_notes::{NoteTables, SavedNotes};
 use super::saved_origins::SavedOrigins;
-use super::saved_values::{SavedValues, ValueTables};
+use super::saved_values::{SavedCompileTimeValues, SavedValues, ValueTables};
 use super::{Expander, ExpansionTables};
 use crate::core::{BindingTables, SavedBindings};
 use crate::core::{ModuleId, ModulePath};
@@ -155,8 +155,7 @@ impl PreludeState {
         expander.add_prelude_sources(self.first_source, tables.modules.source_files());
         tables.modules.install_into(&mut expander.modules);
         expander.saved_definitions = tables.definitions;
-        expander.saved_macros = tables.macros;
-        expander.saved_globals = tables.globals;
+        expander.saved_values = SavedCompileTimeValues::new(tables.macros, tables.globals);
         expander.tables = self.tables;
         expander.tables.module_notes.adopt(tables.notes);
         expander.tables.bindings.adopt_saved(tables.bindings);

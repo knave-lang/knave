@@ -141,7 +141,7 @@ use crate::core::{
     BindingArena, BindingId, BindingKind, CoreModule, ModuleId, ModulePath, ModulePaths, Namespace,
 };
 use crate::diagnostic::{DefinitionErrors, Diagnostics};
-use crate::interpret::{Closure, Interpreter, Value};
+use crate::interpret::{Interpreter, Value};
 use crate::modules::{ModuleOrigin, ModuleRegistry, ModuleSources};
 use crate::reader::Form;
 use crate::scope::{BindingTable, Phase, ScopeSupply, Scopes};
@@ -180,7 +180,7 @@ pub use result_printer::{GeneratedFunction, ResultPrinter};
 use saved_definitions::{DefinitionSaver, SavedDefinitions, SavedTables};
 pub use saved_definitions::{DefinitionValues, ExportedDefinitions, PendingDefinitions};
 pub use saved_prelude::{RuleEntries, RuleEntry, RuleGlobal, SavedPrelude, SavedRules};
-use saved_values::SavedValues;
+use saved_values::SavedCompileTimeValues;
 pub use session::ExpansionSession;
 pub use set_aside_input::SetAsideInput;
 pub use set_aside_problems::SetAsideProblems;
@@ -271,8 +271,7 @@ pub struct Expander<'s> {
     name_context: NameContext,
     uninstalled_prelude: UninstalledPrelude,
     saved_definitions: SavedDefinitions,
-    saved_macros: SavedValues<Closure>,
-    saved_globals: SavedValues<Value>,
+    saved_values: SavedCompileTimeValues,
     expansion: ExpansionWork,
     evaluated_forms: EvaluatedForms,
     recorded_inputs: RecordedInputs,
@@ -346,8 +345,7 @@ impl<'s> Expander<'s> {
             name_context: NameContext::default(),
             uninstalled_prelude: UninstalledPrelude::default(),
             saved_definitions: SavedDefinitions::default(),
-            saved_macros: SavedValues::default(),
-            saved_globals: SavedValues::default(),
+            saved_values: SavedCompileTimeValues::default(),
             expansion: ExpansionWork::default(),
             evaluated_forms: EvaluatedForms::default(),
             recorded_inputs: RecordedInputs::default(),

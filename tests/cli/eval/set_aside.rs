@@ -1,4 +1,4 @@
-use crate::support::sandbox::Sandbox;
+use crate::eval::evaluation::Evaluation;
 use crate::support::snapshots::assert_snapshot;
 
 const BROKEN_CALLEE: &str =
@@ -13,8 +13,6 @@ const BROKEN_IMPL: &str = "(deftrait sized\n  (area (fn ((ref self)) int)))\n(de
 const BROKEN_SIGNATURE: &str =
     "(type f (fn (missing) int))\n(defn f (x)\n  1)\n(defn g (x)\n  (* x 2))\n";
 const DEFINED_TWICE: &str = "(defn f (x)\n  x)\n(defn f (x)\n  (* x 3))\n(defn g (x)\n  (* x 2))\n";
-const BROKEN_LIBRARY: &str =
-    "(export thing side)\n(def side 3)\n(defn thing (x)\n  (+ x \"one\"))\n";
 const LIBRARY_USER: &str =
     "(use library thing side)\n(defn h (x)\n  (thing x))\n(defn g (x)\n  (* x 2))\n";
 const BROKEN_AFTER_ITS_FIRST_FORM: &str =
@@ -31,45 +29,6 @@ const SOUND_LIBRARY: &str = "(export twice helper)\n(defn helper (x)\n  (* x 2))
 const USER_OF_THE_SOUND_LIBRARY: &str =
     "(use sound helper)\n(export thing)\n(defn thing (x)\n  (+ (helper x) \"one\"))\n";
 const LIBRARY_IMPORTER: &str = "(use library thing)\n(export other)\n(defn other (x)\n  x)\n";
-const MODULE: &str = "session.knv";
-
-struct Evaluation {
-    sandbox: Sandbox,
-}
-
-impl Evaluation {
-    fn of(name: &str, module: &str) -> Self {
-        Self {
-            sandbox: Sandbox::admitted(name).with_file(MODULE, module),
-        }
-    }
-
-    fn with_file(self, file: &str, text: &str) -> Self {
-        Self {
-            sandbox: self.sandbox.with_file(file, text),
-        }
-    }
-
-    fn beside_library(name: &str, module: &str) -> Self {
-        Self::of(name, module).with_file("library.knv", BROKEN_LIBRARY)
-    }
-
-    fn transcript(&self, forms: &str) -> String {
-        self.sandbox.compiler(&["eval", MODULE, forms]).transcript()
-    }
-
-    fn transcript_at(&self, line: &str, column: &str, forms: &str) -> String {
-        self.sandbox
-            .compiler(&["eval", "--line", line, "--column", column, MODULE, forms])
-            .transcript()
-    }
-
-    fn json(&self, forms: &str) -> String {
-        self.sandbox
-            .compiler(&["eval", "--json", MODULE, forms])
-            .transcript()
-    }
-}
 
 #[test]
 fn eval_runs_a_form_that_does_not_reach_the_broken_definition() {
@@ -97,7 +56,7 @@ fn eval_exits_with_the_code_of_a_program_that_runs_beside_a_broken_definition() 
     let module =
         format!("{BROKEN_CALLEE}(def exit (rust \"std::process::exit({{0}})\" (fn (i32) unit)))\n");
     let evaluation = Evaluation::of("eval_exit_beside_broken", &module);
-    let eval = evaluation.sandbox.compiler(&["eval", MODULE, "(exit 7)"]);
+    let eval = evaluation.outcome("(exit 7)");
     assert!(eval.assert_exit_code(7).stderr().contains("set aside `f`"));
 }
 

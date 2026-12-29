@@ -1,6 +1,7 @@
 use super::rust_clauses::ClausedTemplate;
-use crate::core::{BindingArena, RustClause, TypeExpr};
+use crate::core::{RustClause, TypeExpr};
 use crate::diagnostic::Diagnostic;
+use crate::expand::Expander;
 use crate::expand::shape::Shape;
 use crate::reader::Form;
 
@@ -18,12 +19,12 @@ impl LentRendering {
 
     pub(super) fn lower(
         self,
+        expander: &mut Expander<'_>,
         shape: &Shape<'_>,
         template: &ClausedTemplate<'_>,
-        bindings: &BindingArena,
     ) -> Result<RustClause, Diagnostic> {
         let text = shape.string(&self.text)?;
-        let passing = template.passing(bindings, Self::lent_value(text), self.text.span())?;
+        let passing = template.passing(expander, Self::lent_value(text), self.text.span())?;
         Ok(RustClause {
             target: self.view,
             template: text.into(),

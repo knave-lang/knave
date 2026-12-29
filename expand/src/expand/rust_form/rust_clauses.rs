@@ -1,8 +1,8 @@
+use super::known_templates::KnownTemplate;
 use super::type_placeholders::TypePlaceholders;
 use crate::core::{
-    ArgumentPositions, BindingArena, ClauseComparison, ClausePassing, ParsedTemplate,
-    PassingAllowance, Piece, ReferenceKind, RustClause, TypeBinder, TypeExpr, TypeExprKind,
-    WhereBinders,
+    ArgumentPositions, ClausePassing, PassingAllowance, Piece, ReferenceKind, RustClause,
+    TypeBinder, TypeExpr, TypeExprKind, WhereBinders,
 };
 use crate::diagnostic::Diagnostic;
 use crate::expand::Expander;
@@ -15,7 +15,7 @@ use crate::reader::Form;
 use crate::source::Span;
 
 pub(super) struct ClausedTemplate<'t> {
-    parsed: &'t ParsedTemplate,
+    known: &'t KnownTemplate,
     span: Span,
     type_expr: &'t TypeExpr,
     type_span: Span,
@@ -24,9 +24,9 @@ pub(super) struct ClausedTemplate<'t> {
 }
 
 impl<'t> ClausedTemplate<'t> {
-    pub(super) fn of(parsed: &'t ParsedTemplate, type_expr: &'t TypeExpr, items: &[Form]) -> Self {
+    pub(super) fn of(known: &'t KnownTemplate, type_expr: &'t TypeExpr, items: &[Form]) -> Self {
         Self {
-            parsed,
+            known,
             span: items[1].span(),
             type_expr,
             type_span: items[2].span(),
@@ -61,17 +61,21 @@ impl<'t> ClausedTemplate<'t> {
 
     pub(super) fn passing(
         &self,
-        bindings: &BindingArena,
+        expander: &mut Expander<'_>,
         text: &str,
         span: Span,
     ) -> Result<ClausePassing, Diagnostic> {
-        let clause = Expander::parse_rust_template(text, span)?;
-        if Piece::conversions_in(clause.pieces()).next().is_some() {
+        let clause = expander.parse_rust_template(text, span)?;
+        if Piece::conversions_in(clause.parsed().pieces())
+            .next()
+            .is_some()
+        {
             return Err(ConversionProblems::in_clause_template(span));
         }
-        TypePlaceholders::new(bindings, self.type_expr).check(&clause, span)?;
-        ClauseComparison::new(self.parsed, &clause, &self.passing_allowance())
-            .passing()
+        TypePlaceholders::new(&expander.tables.bindings, self.type_expr)
+            .check(clause.parsed(), span)?;
+        (expander.known_templates)
+            .passing(self.known, &clause, self.passing_allowance())
             .map_err(|difference| {
                 ClausePassingProblems::arguments_unlike_template(difference, span, self.span)
             })
@@ -151,7 +155,7 @@ impl Expander<'_> {
         [target, text]: [&Form; 2],
     ) -> Result<RustClause, Diagnostic> {
         let template_text = shape.string(text)?;
-        let passing = template.passing(&self.tables.bindings, template_text, text.span())?;
+        let passing = template.passing(self, template_text, text.span())?;
         Ok(RustClause {
             target: self.lower_type(target)?,
             template: template_text.into(),
@@ -160,9 +164,10 @@ impl Expander<'_> {
     }
 
     pub(super) fn parse_rust_template(
+        &mut self,
         text: &str,
         span: Span,
-    ) -> Result<ParsedTemplate, Diagnostic> {
-        ParsedTemplate::parse(text).map_err(|_| ExpandProblems::malformed_template(span))
+    ) -> Result<KnownTemplate, Diagnostic> {
+        (self.known_templates.parse(text)).map_err(|_| ExpandProblems::malformed_template(span))
     }
 }

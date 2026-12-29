@@ -1,6 +1,7 @@
 use super::ArgumentPositions;
 use super::passing_relaxation::PassingRelaxation;
 
+#[derive(PartialEq, Eq, Hash)]
 pub struct PassingAllowance {
     shared_references: ArgumentPositions,
     operands: ArgumentPositions,

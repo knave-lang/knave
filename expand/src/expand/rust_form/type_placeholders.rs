@@ -17,17 +17,20 @@ impl<'t> TypePlaceholders<'t> {
     }
 
     pub(super) fn check(&self, template: &ParsedTemplate, span: Span) -> Result<(), Diagnostic> {
-        let parameters: Vec<String> = (WhereBinders::of(self.type_expr).iter())
-            .map(|binder| self.bindings.get(binder.variable).name().to_string())
-            .collect();
-        for placeholder in template.pieces() {
-            if let Some(name) = placeholder.type_parameter()
-                && !parameters.iter().any(|parameter| parameter == name)
-            {
-                let problems = TypeParameterProblems::new(&parameters, span);
-                return Err(problems.unknown(name, placeholder));
+        let unknown = (template.pieces().iter())
+            .filter_map(|placeholder| Some((placeholder.type_parameter()?, placeholder)))
+            .find(|(name, _)| !self.parameters().any(|parameter| parameter == *name));
+        match unknown {
+            Some((name, placeholder)) => {
+                let parameters: Vec<String> = self.parameters().map(str::to_string).collect();
+                Err(TypeParameterProblems::new(&parameters, span).unknown(name, placeholder))
             }
+            None => Ok(()),
         }
-        Ok(())
+    }
+
+    fn parameters(&self) -> impl Iterator<Item = &str> {
+        (WhereBinders::of(self.type_expr).iter())
+            .map(|binder| self.bindings.get(binder.variable).name())
     }
 }

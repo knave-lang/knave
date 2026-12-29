@@ -36,6 +36,17 @@
   (collect (map names
              (fn (x) (call-back (fn () (as-str x)))))))
 
+(type kept-beside
+  (fn ((fn (int) (ref str)) (ref str))
+    (ref str)))
+
+(defn kept-beside (read kept)
+  (if (> (len (read 1)) 0) kept "none"))
+
+(defn borrowed-beside-a-callback ((kept (ref str)) (n int))
+  (let (created (tidy (as-str (str " a" n))))
+    (kept-beside (fn (_) created) kept)))
+
 (defn the-larger-text (c)
   (larger (as-str (:make c)) "Kite"))
 
@@ -57,4 +68,5 @@
                       (borrowed-in-a-callback-in-a-callback names))
                  "-"))
   (println (the-larger-text c))
-  (println (the-larger-owned-text c)))
+  (println (the-larger-owned-text c))
+  (println (borrowed-beside-a-callback "kept" 1)))

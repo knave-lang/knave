@@ -32,10 +32,16 @@ impl RegisteredTemplate {
     }
 
     pub fn synthetic(text: &Rc<str>) -> Self {
-        Self::declared(
-            text,
-            SyntheticTemplate::named(text).map(SyntheticTemplate::ties),
-        )
+        let ties = SyntheticTemplate::named(text).map(SyntheticTemplate::ties);
+        Self::declared(text, ties).written_by(Self::synthetic_author(text))
+    }
+
+    fn synthetic_author(text: &str) -> TemplateAuthor {
+        if SyntheticTemplate::MAP_UPDATE.is_written_as(text) {
+            TemplateAuthor::Prelude
+        } else {
+            TemplateAuthor::User
+        }
     }
 
     pub fn widen(&mut self, ties: Option<TemplateTies>) {
@@ -134,6 +140,15 @@ mod tests {
         assert_eq!(
             uses(template().written_by(TemplateAuthor::Prelude)),
             [OperandUse::Taken, OperandUse::Borrowed]
+        );
+    }
+
+    #[test]
+    fn a_map_update_takes_the_operands_that_its_text_does_not_show() {
+        let update = RegisteredTemplate::synthetic(&Rc::from(SyntheticTemplate::MAP_UPDATE.text()));
+        assert_eq!(
+            [0, 1, 2, 3].map(|at| update.operand_use(at)),
+            [OperandUse::Taken; 4]
         );
     }
 

@@ -20,7 +20,11 @@ impl<'t> CalledOperands<'t> {
     }
 
     pub fn leaves_out(&self, callee: &TypedExpr, position: usize) -> bool {
-        self.use_of(callee, position) == OperandUse::Unevaluated
+        (self.templates).read_registered(callee, false, |template| {
+            template.read(false, |parsed, _| {
+                OperandUse::may_be_unevaluated_in(parsed, position)
+            }) && template.operand_use(position) == OperandUse::Unevaluated
+        })
     }
 
     pub fn use_of(&self, callee: &TypedExpr, position: usize) -> OperandUse {

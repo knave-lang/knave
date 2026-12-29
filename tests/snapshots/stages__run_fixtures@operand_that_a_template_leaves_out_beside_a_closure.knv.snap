@@ -1,0 +1,27 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/operand_that_a_template_leaves_out_beside_a_closure.knv
+---
+1
+6
+1
+6
+1
+6
+1
+6
+1
+6
+1
+6
+1
+6
+0
+6
+1
+1
+1
+1
+1
+1

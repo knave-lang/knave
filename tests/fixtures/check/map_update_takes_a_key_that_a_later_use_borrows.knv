@@ -1,0 +1,15 @@
+(use kernel map-at)
+
+(defn same (f) f)
+
+(defn main ()
+  (local name (str "ada"))
+  (local size (same (fn () (len name))))
+  (local counts
+    (map-at update
+            (hash-map (str "x") 1)
+            (do name)
+            (fn (n) (+ n 1))
+            0))
+  (println (len counts))
+  (println (size)))

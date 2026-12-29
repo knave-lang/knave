@@ -25,6 +25,11 @@ impl OperandUse {
             })
             .collect()
     }
+
+    pub fn may_be_unevaluated_in(template: &ParsedTemplate, argument: usize) -> bool {
+        template.text().contains(OperandSearch::QUOTING_MACRO)
+            || template.placeholders().all(|index| index != argument)
+    }
 }
 
 struct OperandSearch {

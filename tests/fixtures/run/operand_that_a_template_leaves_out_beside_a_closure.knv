@@ -1,0 +1,111 @@
+(def skipped
+  (rust "1" (where (a) (fn (a) int))))
+
+(def skipped-ref
+  (rust "1"
+    (where (a) (fn ((ref a)) int))))
+
+(def skipped-mut
+  (rust "1"
+    (where (a) (fn ((mut a)) int))))
+
+(def quoted
+  (rust "stringify!({0}).len() as i64 * 0"
+    (where (a) (fn (a) int))))
+
+(defn same (f) f)
+
+(defn eat (s)
+  (let (taken s) (len taken)))
+
+(defn a-do ()
+  (local name (str "ada"))
+  (local written (fn () (len name)))
+  (local returned
+    (same (fn () (len name))))
+  (println (skipped (do name)))
+  (println (+ (written) (returned))))
+
+(defn an-if (choice)
+  (local name (str "ada"))
+  (local written (fn () (len name)))
+  (local returned
+    (same (fn () (len name))))
+  (println (skipped (if (> choice 0) name name)))
+  (println (+ (written) (returned))))
+
+(defn a-let ()
+  (local name (str "ada"))
+  (local written (fn () (len name)))
+  (local returned
+    (same (fn () (len name))))
+  (println (skipped (let (extra 1) name)))
+  (println (+ (written) (returned))))
+
+(defn a-match (choice)
+  (local name (str "ada"))
+  (local written (fn () (len name)))
+  (local returned
+    (same (fn () (len name))))
+  (println (skipped (match choice (1 name) (_ name))))
+  (println (+ (written) (returned))))
+
+(defn a-loop ()
+  (local name (str "ada"))
+  (local written (fn () (len name)))
+  (local returned
+    (same (fn () (len name))))
+  (println (skipped (loop (i 0)
+                      (if (< i 1) (recur (+ i 1)) name))))
+  (println (+ (written) (returned))))
+
+(defn a-pair ()
+  (local name (str "ada"))
+  (local written (fn () (len name)))
+  (local returned
+    (same (fn () (len name))))
+  (println (skipped (pair name 1)))
+  (println (+ (written) (returned))))
+
+(defn a-call ()
+  (local name (str "ada"))
+  (local written (fn () (len name)))
+  (local returned
+    (same (fn () (len name))))
+  (println (skipped (eat name)))
+  (println (+ (written) (returned))))
+
+(defn a-quoted-do ()
+  (local name (str "ada"))
+  (local written (fn () (len name)))
+  (local returned
+    (same (fn () (len name))))
+  (println (quoted (do name)))
+  (println (+ (written) (returned))))
+
+(defn beside-a-closure-that-changes-it ()
+  (local items (vec 1))
+  (local grow
+    (same (fn () (push! items 1) 1)))
+  (println (grow))
+  (println (skipped-ref items))
+  (println (skipped (len items))))
+
+(defn beside-a-closure-that-reads-it ()
+  (local items (vec 1))
+  (local size (same (fn () (len items))))
+  (println (size))
+  (println (skipped-mut items))
+  (println (skipped (do (set! items (vec 2 3)) 1))))
+
+(defn main ()
+  (a-do)
+  (an-if 1)
+  (a-let)
+  (a-match 1)
+  (a-loop)
+  (a-pair)
+  (a-call)
+  (a-quoted-do)
+  (beside-a-closure-that-changes-it)
+  (beside-a-closure-that-reads-it))

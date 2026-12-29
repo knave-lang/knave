@@ -12,7 +12,7 @@ use super::passed_holdings::PassedHoldings;
 use super::point_id::PointId;
 use super::value_target::ValueTarget;
 use super::walked::Walked;
-use crate::types::{Borrow, TypedArgument, TypedExprKind};
+use crate::types::TypedArgument;
 
 pub struct CallWalk<'c, 'w> {
     walk: &'c mut dyn ExpressionWalk<'w>,
@@ -84,7 +84,7 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         if (self.next_pass.as_ref()).is_some_and(|pass| pass.keeps(position)) {
             return <dyn Passing>::kept(argument, self.walk.rules());
         }
-        if self.leaves_out_a_closure(position, argument) {
+        if self.leaves_out(position) {
             return &LeftOut;
         }
         let receiver = Receiver {
@@ -94,12 +94,9 @@ impl<'c, 'w> CallWalk<'c, 'w> {
         <dyn Passing>::of(argument, &receiver, self.walk.rules())
     }
 
-    fn leaves_out_a_closure(&self, position: usize, argument: &TypedArgument) -> bool {
-        let rules = self.walk.rules();
-        argument.borrow == Borrow::None
-            && !matches!(argument.value.kind, TypedExprKind::Leaf(_))
-            && (rules.borrow_holding_types()).can_keep_a_closure(&argument.value.ty)
-            && (rules.value_uses().operands()).leaves_out(self.site.callee(), position)
+    fn leaves_out(&self, position: usize) -> bool {
+        let operands = self.walk.rules().value_uses().operands();
+        operands.leaves_out(self.site.callee(), position)
     }
 
     fn move_a_closure_called_once(&mut self, point: PointId) {

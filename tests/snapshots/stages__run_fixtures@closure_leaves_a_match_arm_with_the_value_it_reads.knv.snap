@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_leaves_a_match_arm_with_the_value_it_reads.knv
+---
+3
+1

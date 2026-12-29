@@ -1,0 +1,10 @@
+(defn ignored (f) 1)
+
+(defn kept-from-an-arm (a)
+  (let (read (match (pair 1 a)
+               ((pair x y) (fn () y))))
+    (println (read))
+    (ignored read)))
+
+(defn main ()
+  (println (kept-from-an-arm 3)))

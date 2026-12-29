@@ -16,7 +16,7 @@ impl<'p> ReturnedValues<'p> {
     pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
         Self {
             program,
-            computed: ComputedValues::new(program, definitions),
+            computed: ComputedValues::by_every_function(program, definitions),
             path: BorrowPath::new(program),
             flows: GenericFlows::new(program, definitions),
         }

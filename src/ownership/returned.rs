@@ -2,6 +2,8 @@ mod argument_parts;
 mod borrow_path;
 mod call_flow;
 mod computed_values;
+mod direct_loans;
+mod direct_walk;
 mod emitted_value;
 mod generic_flow;
 mod generic_flows;

@@ -35,15 +35,32 @@ impl<'p> GenericFlow<'p> {
             .is_some_and(|generic| self.takes_a_borrow_out(generic, callee))
     }
 
+    pub fn shares_a_borrower_at(&self, position: usize, callee: &Type) -> bool {
+        self.borrowers_in(&self.parameters[position], callee)
+            .any(|borrower| self.returns(borrower))
+    }
+
     pub fn gives_back_what_is_returned_by(&self, callback: usize, callee: &Type) -> bool {
         matches!(self.parameters.get(callback), Some(Type::Function(_, _, returned))
-            if Self::sole_generic_of(returned)
-                .is_some_and(|generic| self.takes_a_borrow_out(generic, callee)))
+            if self.gives_back_every_borrow_of(returned, callee))
+    }
+
+    fn gives_back_every_borrow_of(&self, returned: &Type, callee: &Type) -> bool {
+        !self.path.may_hold_a_borrow(returned)
+            && (self.borrowers_in(returned, callee)).all(|borrower| self.returns(borrower))
+    }
+
+    fn borrowers_in(&self, ty: &Type, callee: &Type) -> impl Iterator<Item = GenericId> {
+        (MentionedGenerics::of(ty).into_ids().into_iter())
+            .filter(|generic| self.stands_for_a_borrower(*generic, callee))
+    }
+
+    fn returns(&self, generic: GenericId) -> bool {
+        MentionedGenerics::of(self.result).ids().contains(&generic)
     }
 
     fn takes_a_borrow_out(&self, generic: GenericId, callee: &Type) -> bool {
-        MentionedGenerics::of(self.result).ids().contains(&generic)
-            && self.stands_for_a_borrower(generic, callee)
+        self.returns(generic) && self.stands_for_a_borrower(generic, callee)
     }
 
     fn stands_for_a_borrower(&self, generic: GenericId, callee: &Type) -> bool {
@@ -70,12 +87,22 @@ impl<'p> GenericFlow<'p> {
         let Some(read) = Self::sole_generic_of(input) else {
             return Vec::new();
         };
-        if !self.path.may_hold_a_borrow(input) && !self.stands_for_a_borrower(read, callee) {
+        let is_a_borrower = self.stands_for_a_borrower(read, callee);
+        if !self.path.may_hold_a_borrow(input) && !is_a_borrower {
             return Vec::new();
         }
         (0..self.parameters.len())
-            .filter(|position| self.sole_generic_at(*position) == Some(read))
+            .filter(|position| {
+                self.sole_generic_at(*position) == Some(read)
+                    || is_a_borrower && self.mentions_at(*position, read)
+            })
             .collect()
+    }
+
+    fn mentions_at(&self, position: usize, generic: GenericId) -> bool {
+        MentionedGenerics::of(&self.parameters[position])
+            .ids()
+            .contains(&generic)
     }
 
     fn sole_generic_at(&self, position: usize) -> Option<GenericId> {

@@ -72,6 +72,8 @@ The check follows a value into a call only when the value's type holds one borro
 
 A type parameter carries a borrow out of a call only when the type that it stands for holds one. So `(clone (at (vec (str n)) 0))` runs, because `clone` takes a `(ref a)` and returns an `a`, which is a `string` here.
 
+A call can consume one type parameter of an argument and return another. `map-ok` takes a `(result a e)` and returns a `(result b e)`, so `(map-ok (ok-or (some (as-str (str n))) 1) (fn (_) s))` runs when `s` is a borrowed parameter: the created text sits in `a`, and only `e` returns. With the callback `(fn (v) v)`, the text returns through `b` and is the error.
+
 An iterator borrows its items and can also borrow the text that only finds them. So `(collect (split s (as-str (str ","))))` runs, because its items borrow `s`.
 
 A function with type parameters that returns one of two texts, one borrowed and one created, is the error at the created text. `(max (:make c) (str "Bolt"))` is such a call when `c` is a borrowed parameter.
@@ -98,6 +100,8 @@ rustc still reports these returned borrows of a temporary:
 - one that an iterator holds (rm-b87d)
 - one that a `recur` passes to a loop name that the function returns (rm-3d6a)
 - one of a field of a generic struct that a function builds at two types (rm-47ef)
+
+A `ref` that a function with no type parameters passes to a template that only clones it, as in `(both (ref (str n)) s)` with the text `({0}.clone(), {1})`, is a false `L0510` when the function returns the pair directly.
 
 A `ref` or an `as-str` written directly on a template that names a place, as in `(ref (head-of v))`, is a false `L0510` (rm-63e4).
 

@@ -6,15 +6,38 @@ use crate::types::{
     TypedProgram, TypedStructExpr,
 };
 
+#[derive(PartialEq)]
+enum RunningCallees {
+    Definitions,
+    EveryFunction,
+}
+
 pub struct ComputedValues<'p> {
+    running: RunningCallees,
     program: &'p TypedProgram,
     definitions: &'p DefinitionTable<'p>,
     clauses: ClauseChoice<'p>,
 }
 
 impl<'p> ComputedValues<'p> {
-    pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
+    pub fn by_every_function(
+        program: &'p TypedProgram,
+        definitions: &'p DefinitionTable<'p>,
+    ) -> Self {
+        Self::by(RunningCallees::EveryFunction, program, definitions)
+    }
+
+    pub fn by_definitions(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
+        Self::by(RunningCallees::Definitions, program, definitions)
+    }
+
+    fn by(
+        running: RunningCallees,
+        program: &'p TypedProgram,
+        definitions: &'p DefinitionTable<'p>,
+    ) -> Self {
         Self {
+            running,
             program,
             definitions,
             clauses: ClauseChoice::new(program),
@@ -91,9 +114,14 @@ impl<'p> ComputedValues<'p> {
     }
 
     fn runs_a_function(&self, callee: &TypedExpr) -> bool {
+        (self.definitions.called_definition(callee))
+            .is_some_and(|definition| definition.with_lambda().is_some())
+            || self.running == RunningCallees::EveryFunction
+                && self.runs_a_closure_or_a_method(callee)
+    }
+
+    fn runs_a_closure_or_a_method(&self, callee: &TypedExpr) -> bool {
         matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Local(_)))
             || TraitMethodCallee::method(self.program, callee).is_some()
-            || (self.definitions.called_definition(callee))
-                .is_some_and(|definition| definition.with_lambda().is_some())
     }
 }

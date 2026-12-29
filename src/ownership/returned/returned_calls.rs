@@ -5,7 +5,9 @@ use super::returned_arguments::ReturnedArguments;
 use super::returned_callback::ReturnedCallback;
 use crate::ownership::call_ties::CallTies;
 use crate::ownership::result_ties::ResultTies;
-use crate::types::{DefinitionTable, LifetimeTies, PassedCall, TemplateTies, Type, TypedProgram};
+use crate::types::{
+    DefinitionTable, LifetimeTies, PassedCall, TemplateTies, Type, TypedArgument, TypedProgram,
+};
 
 pub struct ReturnedCalls<'p> {
     definitions: &'p DefinitionTable<'p>,
@@ -32,6 +34,16 @@ impl<'p> ReturnedCalls<'p> {
 
     pub fn returned_in_items_of(&self, call: PassedCall<'p>) -> ReturnedArguments<'p> {
         self.flow_of(call, self.item_ties(call)).returned()
+    }
+
+    pub fn tied_arguments_of(&self, call: PassedCall<'p>) -> Vec<&'p TypedArgument> {
+        let Some(ties) = self.ties.of(call) else {
+            return Vec::new();
+        };
+        (call.arguments.iter().enumerate())
+            .filter(|(position, _)| ties.tie_at(*position).is_some())
+            .map(|(_, argument)| argument)
+            .collect()
     }
 
     fn flow_of(&self, call: PassedCall<'p>, ties: Option<TemplateTies>) -> CallFlow<'p> {

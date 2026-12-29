@@ -1,0 +1,107 @@
+(def map-both-ways
+  (rust "{0}.map({1}).map_err(|_| {2})"
+    (where (a b e)
+      (fn ((result a e) (fn-once (a) b) e)
+        (result b e)))))
+
+(def beside-a-copy
+  (rust "({0}.clone(), {1})"
+    (where ((a clone) b)
+      (fn ((ref a) b) (pair a b)))))
+
+(type mapped-again
+  (where (a b e)
+    (fn ((result a e) (fn (a) b))
+      (result b e))))
+
+(defn mapped-again (value function) (map-ok value function))
+
+(defn mapped (n)
+  (unwrap-ok (map-ok (ok-or (some (as-str (str "a" n))) 1)
+               (fn (v) v))))
+
+(defn mapped-result (n)
+  (map-ok (ok-or (some (as-str (str "b" n))) 1)
+    (fn (v) v)))
+
+(defn chained (n)
+  (unwrap-ok (then-ok (ok-or (some (as-str (str "c" n))) 1)
+               (fn (v) (ok-or (some v) 2)))))
+
+(defn chained-to-a-captured-name (n)
+  (let (label (as-str (str "d" n)))
+    (unwrap-ok (then-ok (ok-or (some 1) 2)
+                 (fn (_) (ok-or (some label) 2))))))
+
+(defn mapped-error (n)
+  (unwrap-err (map-err (ok-or (the (option int) none)
+                              (as-str (str "e" n)))
+                       (fn (v) v))))
+
+(defn mapped-by-a-template (n)
+  (unwrap-ok (map-both-ways (ok-or (some (as-str (str "h" n))) 1)
+                            (fn (v) v)
+                            2)))
+
+(defn mapped-by-a-function (n)
+  (unwrap-ok (mapped-again (ok-or (some (as-str (str "i" n))) 1)
+               (fn (v) v))))
+
+(defn in-closures ((n int))
+  (let (mapped (fn (m)
+                 (unwrap-ok (map-ok (ok-or (some (as-str (str "j" m))) 1)
+                              (fn (v) v))))
+        chained (fn (m)
+                  (unwrap-ok (then-ok (ok-or (some (as-str (str "k" m))) 1)
+                               (fn (v) (ok-or (some v) 2)))))
+        mapped-error (fn (m)
+                       (unwrap-err (map-err (ok-or (the (option int) none)
+                                                   (as-str (str "l" m)))
+                                            (fn (v) v))))
+        mapped-by-a-template (fn (m)
+                               (unwrap-ok (map-both-ways
+                                            (ok-or (some (as-str (str "m" m)))
+                                                   1)
+                                            (fn (v) v)
+                                            2))))
+    (len (vec (mapped n)
+              (chained n)
+              (mapped-error n)
+              (mapped-by-a-template n)))))
+
+(defn beside-a-lent-copy ((s (ref str)) (n int))
+  (beside-a-copy (do (println n) (ref (str "n" n)))
+                 s))
+
+(defn beside-a-named-copy ((s (ref str)) (n int))
+  (let (lent (ref (str "o" n)))
+    (beside-a-copy lent s)))
+
+(defn beside-a-passed-copy ((s (ref str)) (n int))
+  (beside-a-copy (str "p" n) s))
+
+(defstruct copied
+  :text (pair string (ref str)))
+
+(defenum copy
+  (kept (pair string (ref str)))
+  (lost))
+
+(defn in-a-case ((s (ref str)) (n int))
+  (copy/kept (beside-a-copy (ref (str "r" n)) s)))
+
+(defn main ()
+  (println (mapped 1))
+  (println (unwrap-ok (mapped-result 1)))
+  (println (chained 1))
+  (println (chained-to-a-captured-name 1))
+  (println (mapped-error 1))
+  (println (mapped-by-a-template 1))
+  (println (mapped-by-a-function 1))
+  (println (in-closures 1))
+  (println (second (beside-a-lent-copy "z" 1)))
+  (println (second (beside-a-named-copy "z" 1)))
+  (println (second (beside-a-passed-copy "z" 1)))
+  (match (in-a-case "z" 1)
+    ((copy/kept both) (println (second both)))
+    (copy/lost (println "lost"))))

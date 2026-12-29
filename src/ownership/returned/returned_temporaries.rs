@@ -1,10 +1,12 @@
 use rustc_hash::FxHashSet;
 
+use super::direct_loans::DirectLoans;
+use super::direct_walk::DirectWalk;
 use super::nested_lambdas::NestedLambdas;
 use super::returned_calls::ReturnedCalls;
 use super::returned_values::ReturnedValues;
 use super::returned_walk::ReturnedWalk;
-use super::returning_function::ReturningFunction;
+use super::returning_function::{FunctionForm, ReturningFunction};
 use crate::diagnostic::Diagnostics;
 use crate::ownership::dropped_value::DroppedValue;
 use crate::ownership::parameter_owner::ParameterOwner;
@@ -16,6 +18,7 @@ pub struct ReturnedTemporaries<'p> {
     program: &'p TypedProgram,
     calls: ReturnedCalls<'p>,
     values: ReturnedValues<'p>,
+    direct: DirectLoans<'p>,
 }
 
 impl<'p> ReturnedTemporaries<'p> {
@@ -34,6 +37,7 @@ impl<'p> ReturnedTemporaries<'p> {
             program,
             calls: ReturnedCalls::new(program, definitions),
             values: ReturnedValues::new(program, definitions),
+            direct: DirectLoans::new(program, definitions),
         }
     }
 
@@ -43,7 +47,13 @@ impl<'p> ReturnedTemporaries<'p> {
             .judged_of_user()
             .filter(|definition| self.is_emitted(definition))
             .flat_map(|definition| self.functions_in(definition))
-            .flat_map(|function| self.temporaries_returned_by(function))
+            .flat_map(|function| {
+                [
+                    self.temporaries_returned_by(function),
+                    self.temporaries_lent_directly_by(function),
+                ]
+                .concat()
+            })
             .filter(|temporary| reported.insert(*temporary))
             .map(DroppedValue::Temporary)
             .map(|dropped| OwnershipProblems::local_borrow(dropped.span(), &dropped))
@@ -62,6 +72,19 @@ impl<'p> ReturnedTemporaries<'p> {
         .map(|(closure, _)| ReturningFunction::closure(closure));
         (ReturningFunction::of_definition(definition).into_iter())
             .chain(closures)
+            .collect()
+    }
+
+    fn temporaries_lent_directly_by(&self, function: ReturningFunction<'p>) -> Vec<Span> {
+        if function.form != FunctionForm::OneTypeDefinition {
+            return Vec::new();
+        }
+        (function.lambda.body.tail().into_iter())
+            .flat_map(|result| {
+                DirectWalk::within(function.lambda, &self.calls, &self.direct)
+                    .temporaries_of(result)
+            })
+            .map(|temporary| temporary.span)
             .collect()
     }
 

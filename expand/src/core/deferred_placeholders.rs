@@ -190,4 +190,13 @@ mod tests {
     fn an_async_closure_defers_its_body() {
         assert_eq!(DeferralFixture::deferred("keep(async || {0})"), [0]);
     }
+
+    #[test]
+    fn a_guard_with_a_let_is_deferred_as_the_same_guard_without_one() {
+        for (pattern, deferred) in [("| 0 | 1", vec![0]), ("0 | 1", Vec::new())] {
+            let text =
+                format!("match 1 {{{{ {pattern} if let Some(x) = f({{0}}) => x, _ => 1 }}}}");
+            assert_eq!(DeferralFixture::deferred(&text), deferred, "{text}");
+        }
+    }
 }

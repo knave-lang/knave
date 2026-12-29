@@ -478,7 +478,7 @@ mod tests {
 
     #[test]
     fn an_owner_of_a_closure_whose_body_is_one_block_goes_in_that_block() {
-        for end in [")", ", 1)", "; 1)"] {
+        for end in ["", ")", ", 1)", "; 1)"] {
             assert_eq!(
                 OwnersFixture::with_owner(&format!("keep(|n| {{{{ n + {{0}} }}}}{end}")),
                 format!("keep(|n| {{{{ let owner; n + {{0}} }}}}{end}")

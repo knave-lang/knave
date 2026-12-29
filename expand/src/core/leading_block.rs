@@ -106,17 +106,19 @@ mod tests {
             "if a {{ 1 }} else {{ {0} }}",
             "unsafe {{ {0} }}",
             "{{ a }}.len() + {0}",
+            "{{ a }}.b.len() + {0}",
             "match a {{ _ => b }}? + {0}",
             "{{ a }}.or(Row {{ b }}) + {0}",
-            "r#match {{ a }} + {0}",
+            "r#match + {{ a }} + {0}",
             "f({{ a }}) + {0}",
             "-{{ a }} + {0}",
             "a + {{ b }} + {0}",
         ] {
             for (opening, closing) in ContinuedFixture::BODIES {
-                let owned = OwnersFixture::with_owner(&format!("{opening} {body}{closing}"));
-                assert!(!owned.contains("let owner; ("), "{owned}");
-                assert!(owned.contains("let owner;"), "{owned}");
+                assert_eq!(
+                    OwnersFixture::with_owner(&format!("{opening} {body}{closing}")),
+                    format!("{opening} {{{{ let owner; {body} }}}}{closing}")
+                );
             }
         }
     }

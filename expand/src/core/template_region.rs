@@ -73,7 +73,9 @@ impl TemplateRegion {
                 inside,
             },
             Self::ClosureExpression(body) => Self::ClosureExpression(advance(body)),
-            _ => self.head_before(lexeme, advance),
+            Self::WhileCondition(body) => Self::while_condition_before(lexeme, advance(body)),
+            Self::Guard { bars, body } => Self::guard_before(lexeme, bars, advance(body)),
+            _ => self.head_before(lexeme),
         }
     }
 
@@ -92,29 +94,32 @@ impl TemplateRegion {
         }
     }
 
-    fn head_before(
-        self,
-        lexeme: Lexeme<'_>,
-        advance: impl FnOnce(UnbracedBody) -> UnbracedBody,
-    ) -> Self {
-        match (self, lexeme) {
-            (Self::ForPattern, Self::IN) => Self::ForIterator,
-            (Self::WhileCondition(body), Self::LET) => Self::WhileLetPattern {
+    fn while_condition_before(lexeme: Lexeme<'_>, body: UnbracedBody) -> Self {
+        match lexeme {
+            Self::LET => Self::WhileLetPattern {
                 start: body.start(),
             },
-            (Self::WhileCondition(body), _) => Self::WhileCondition(advance(body)),
+            _ => Self::WhileCondition(body),
+        }
+    }
+
+    fn guard_before(lexeme: Lexeme<'_>, bars: PatternBars, body: UnbracedBody) -> Self {
+        match lexeme {
+            Self::LET => Self::LetGuard {
+                bars,
+                start: body.start(),
+            },
+            _ => Self::Guard { bars, body },
+        }
+    }
+
+    fn head_before(self, lexeme: Lexeme<'_>) -> Self {
+        match (self, lexeme) {
+            (Self::ForPattern, Self::IN) => Self::ForIterator,
             (Self::WhileLetValue { start }, Self::LET) => Self::WhileLetPattern { start },
             (Self::WhileLetPattern { start }, Self::EQUALS) => Self::WhileLetValue { start },
             (Self::BranchHead, Self::LET) => Self::BranchLetPattern,
             (Self::BranchLetPattern, Self::EQUALS) => Self::BranchHead,
-            (Self::Guard { bars, body }, Self::LET) => Self::LetGuard {
-                bars,
-                start: body.start(),
-            },
-            (Self::Guard { bars, body }, _) => Self::Guard {
-                bars,
-                body: advance(body),
-            },
             _ => self,
         }
     }

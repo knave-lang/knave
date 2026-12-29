@@ -193,7 +193,7 @@ mod tests {
         );
         assert!(
             refusals.starts_with(
-                "  docs/language/loans.md has 3501 words, over the limit of 3500, and did not exist at the base."
+                "  docs/language/loans.md has 3501 words, over the limit of 3500, and none at the base."
             ),
             "{refusals}"
         );

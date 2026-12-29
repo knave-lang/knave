@@ -270,7 +270,18 @@ mod tests {
     fn a_new_folder_may_not_hold_16_rust_files() {
         let branch = FolderBranch::forked_with("folder-new-past-limit", 0);
         branch.add_files(0..16);
-        assert!(branch.refusals().contains("did not exist at the base"));
+        assert!(branch.refusals().contains("and none at the base"));
+    }
+
+    #[test]
+    fn a_folder_that_held_only_a_subfolder_is_refused_with_none_at_the_base() {
+        let branch = FolderBranch::forked_with("folder-only-subfolder", 0);
+        branch.repository.write("tests/support/shapes/area.rs", "");
+        branch.repository.commit_all();
+        branch.add_files(0..16);
+        assert!(branch.refusals().contains(
+            "tests/support has 16 Rust files directly inside, over the limit of 15, and none at the base."
+        ));
     }
 
     #[test]

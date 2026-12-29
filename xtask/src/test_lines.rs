@@ -149,7 +149,7 @@ mod tests {
         package.write_test_lines(501);
         assert_eq!(
             package.refusals(),
-            "  tests/area.rs has 501 test lines, over the limit of 500, and did not exist at the base. Split the tests by what they test. If the project owner approves the rise, add this trailer to a commit of the branch:\n    Rise-Accepted: test_lines tests/area.rs\n"
+            "  tests/area.rs has 501 test lines, over the limit of 500, and none at the base. Split the tests by what they test. If the project owner approves the rise, add this trailer to a commit of the branch:\n    Rise-Accepted: test_lines tests/area.rs\n"
         );
     }
 

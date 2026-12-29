@@ -1,65 +1,24 @@
-use super::emitted_value::EmittedValue;
+use super::running_callees::RunningCallees;
 use crate::core::{PromotedCalls, TemplateExpression, TemplateValue};
-use crate::ownership::block_calls::TraitMethodCallee;
-use crate::ownership::regions::UserRust;
 use crate::types::{
-    ClauseChoice, DefinitionTable, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf,
-    TypedProgram, TypedStructExpr,
+    ClauseChoice, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
+    TypedStructExpr,
 };
 
-#[derive(PartialEq)]
-enum RunningCallees {
-    Definitions,
-    EveryFunction,
-}
-
-pub struct ComputedValues<'p> {
-    running: RunningCallees,
-    program: &'p TypedProgram,
-    definitions: &'p DefinitionTable<'p>,
+pub struct ComputedValues<'p, R> {
     clauses: ClauseChoice<'p>,
-    user_rust: UserRust<'p>,
+    running: R,
 }
 
-impl<'p> ComputedValues<'p> {
-    pub fn by_every_function(
-        program: &'p TypedProgram,
-        definitions: &'p DefinitionTable<'p>,
-    ) -> Self {
-        Self::by(RunningCallees::EveryFunction, program, definitions)
-    }
-
-    pub fn by_definitions(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
-        Self::by(RunningCallees::Definitions, program, definitions)
-    }
-
-    fn by(
-        running: RunningCallees,
-        program: &'p TypedProgram,
-        definitions: &'p DefinitionTable<'p>,
-    ) -> Self {
+impl<'p, R: RunningCallees> ComputedValues<'p, R> {
+    pub fn new(program: &'p TypedProgram, running: R) -> Self {
         Self {
-            running,
-            program,
-            definitions,
             clauses: ClauseChoice::new(program),
-            user_rust: UserRust::of(program),
+            running,
         }
     }
 
-    pub fn include(&self, emitted: &EmittedValue<'p>) -> bool {
-        match &emitted.value().kind {
-            TypedExprKind::Control(_) => {
-                emitted.choices().iter().any(|result| self.include(result))
-            }
-            TypedExprKind::Call(..) if emitted.is_a_reference() => false,
-            TypedExprKind::Call(callee, _) if self.user_rust.implements(callee) => false,
-            TypedExprKind::Call(callee, _) if self.runs_a_function(callee) => true,
-            _ => self.include_by_type(emitted.value()),
-        }
-    }
-
-    pub fn include_by_type(&self, value: &TypedExpr) -> bool {
+    pub fn include(&self, value: &TypedExpr) -> bool {
         self.is_built(value) && self.is_computed(value)
     }
 
@@ -74,7 +33,7 @@ impl<'p> ComputedValues<'p> {
 
     fn is_computed(&self, value: &TypedExpr) -> bool {
         match &value.kind {
-            TypedExprKind::Call(callee, _) if self.runs_a_function(callee) => true,
+            TypedExprKind::Call(callee, _) if self.running.include(callee) => true,
             TypedExprKind::Call(callee, arguments)
                 if matches!(callee.kind, TypedExprKind::Leaf(_)) =>
             {
@@ -115,17 +74,5 @@ impl<'p> ComputedValues<'p> {
                 value.any_part(&|part| *part == placeholder)
                     && self.is_part_computed(&argument.value)
             })
-    }
-
-    fn runs_a_function(&self, callee: &TypedExpr) -> bool {
-        (self.definitions.called_definition(callee))
-            .is_some_and(|definition| definition.with_lambda().is_some())
-            || self.running == RunningCallees::EveryFunction
-                && self.runs_a_closure_or_a_method(callee)
-    }
-
-    fn runs_a_closure_or_a_method(&self, callee: &TypedExpr) -> bool {
-        matches!(callee.kind, TypedExprKind::Leaf(TypedLeaf::Local(_)))
-            || TraitMethodCallee::method(self.program, callee).is_some()
     }
 }

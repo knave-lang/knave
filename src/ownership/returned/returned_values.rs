@@ -1,12 +1,12 @@
 use super::borrow_path::BorrowPath;
-use super::computed_values::ComputedValues;
+use super::computed_results::ComputedResults;
 use super::emitted_value::EmittedValue;
 use super::generic_flows::GenericFlows;
 use crate::types::{DefinitionTable, Pipelines, TypedExpr, TypedProgram};
 
 pub struct ReturnedValues<'p> {
     program: &'p TypedProgram,
-    computed: ComputedValues<'p>,
+    computed: ComputedResults<'p>,
     path: BorrowPath<'p>,
     flows: GenericFlows<'p>,
 }
@@ -15,7 +15,7 @@ impl<'p> ReturnedValues<'p> {
     pub fn new(program: &'p TypedProgram, definitions: &'p DefinitionTable<'p>) -> Self {
         Self {
             program,
-            computed: ComputedValues::by_every_function(program, definitions),
+            computed: ComputedResults::new(program, definitions),
             path: BorrowPath::new(program),
             flows: GenericFlows::new(program, definitions),
         }

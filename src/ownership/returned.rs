@@ -2,6 +2,7 @@ mod argument_parts;
 mod borrow_path;
 mod bound_values;
 mod call_flow;
+mod computed_results;
 mod computed_values;
 mod direct_loans;
 mod direct_walk;
@@ -21,6 +22,9 @@ mod returned_temporaries;
 mod returned_values;
 mod returned_walk;
 mod returning_function;
+mod running_callees;
+mod running_definitions;
+mod running_functions;
 mod unread_arguments;
 
 pub use local_borrow_in_run::{DroppedStorage, LocalBorrowInRun};

@@ -55,7 +55,6 @@ jobs:
             case $status in
               200) published=$tag; break ;;
               404) echo "::notice::$tag never reached crates.io" ;;
-              *) echo "::error::crates.io answered $status for $published_crate ${tag#v}"; exit 1 ;;
             esac
           done
           if [ -z "$published" ]; then

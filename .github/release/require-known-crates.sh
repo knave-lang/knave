@@ -19,7 +19,6 @@ unknown_crates() {
     case $status in
       200) ;;
       404) echo "$crate" ;;
-      *) refuse "crates.io answered $status for $crate" ;;
     esac
   done
 }

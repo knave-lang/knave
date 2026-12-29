@@ -1,6 +1,7 @@
 use super::argument_list::ArgumentList;
 use super::argument_role::ArgumentRole;
 use super::atomic_code::AtomicCode;
+use super::declared_parameters::DeclaredParameters;
 use super::fragment::{Code, Precedence};
 use super::indexed_element::IndexedElement;
 use super::prefixed_code::PrefixedCode;
@@ -11,7 +12,7 @@ use super::type_context::TypeContext;
 use crate::core::BindingId;
 use crate::types::{ReceiverKind, Type, TypedArgument, TypedExpr, TypedProgram};
 
-pub(super) trait TraitCallWriter {
+pub(super) trait TraitCallWriter<'a> {
     fn indexes_in_place(&self, value: &TypedExpr) -> bool;
 
     fn indexed_place(&mut self, index: &TypedExpr) -> Code;
@@ -23,27 +24,29 @@ pub(super) trait TraitCallWriter {
         role: ArgumentRole,
     ) -> Code;
 
-    fn lent_argument(&mut self, parameter: &Type, argument: &TypedArgument) -> Option<Code>;
+    fn lent_argument<'t>(
+        &mut self,
+        argument: &TypedArgument,
+        parameter: &dyn Fn(DeclaredParameters<'a>) -> Option<&'t Type>,
+    ) -> Option<Code>;
 }
 
 pub(super) struct TraitCall<'w, 'a> {
-    writer: &'w mut dyn TraitCallWriter,
+    writer: &'w mut dyn TraitCallWriter<'a>,
     paths: TraitPaths<'a>,
     method: BindingId,
-    parameters: &'a [Type],
 }
 
 impl<'w, 'a> TraitCall<'w, 'a> {
     pub(super) fn new(
-        writer: &'w mut dyn TraitCallWriter,
+        writer: &'w mut dyn TraitCallWriter<'a>,
         paths: TraitPaths<'a>,
-        (method, parameters): (BindingId, &'a [Type]),
+        method: BindingId,
     ) -> Self {
         Self {
             writer,
             paths,
             method,
-            parameters,
         }
     }
 
@@ -98,17 +101,20 @@ impl<'w, 'a> TraitCall<'w, 'a> {
         mut arguments: Vec<Code>,
         coerced: &[TypedArgument],
     ) -> Code {
-        let receivers = self.parameters.len().saturating_sub(coerced.len());
+        let following = (0..coerced.len()).rev();
         arguments.extend(
-            (coerced.iter().enumerate())
-                .map(|(position, argument)| self.coerced(receivers + position, argument)),
+            (coerced.iter().zip(following))
+                .map(|(argument, following)| self.coerced(argument, following)),
         );
         ArgumentList::of(arguments).after(Code::atom(callee))
     }
 
-    fn coerced(&mut self, position: usize, argument: &TypedArgument) -> Code {
-        (self.parameters.get(position))
-            .and_then(|parameter| self.writer.lent_argument(parameter, argument))
+    fn coerced(&mut self, argument: &TypedArgument, following: usize) -> Code {
+        let method = self.method;
+        self.writer
+            .lent_argument(argument, &|declared| {
+                declared.of_trait_method(method).iter().nth_back(following)
+            })
             .unwrap_or_else(|| {
                 self.writer
                     .trait_call_argument(argument, TypeContext::Known, ArgumentRole::Coerced)

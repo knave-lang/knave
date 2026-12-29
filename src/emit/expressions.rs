@@ -135,7 +135,7 @@ impl LiftedStatementWriter for ExpressionEmitter<'_> {
     }
 }
 
-impl TraitCallWriter for ExpressionEmitter<'_> {
+impl<'a> TraitCallWriter<'a> for ExpressionEmitter<'a> {
     fn indexes_in_place(&self, value: &TypedExpr) -> bool {
         self.is_borrowed_index_call(value)
     }
@@ -153,19 +153,19 @@ impl TraitCallWriter for ExpressionEmitter<'_> {
         self.argument(argument, context, role)
     }
 
-    fn lent_argument(&mut self, parameter: &Type, argument: &TypedArgument) -> Option<Code> {
+    fn lent_argument<'t>(
+        &mut self,
+        argument: &TypedArgument,
+        parameter: &dyn Fn(DeclaredParameters<'a>) -> Option<&'t Type>,
+    ) -> Option<Code> {
         let (template, form) =
-            LentRenderings::new(self.program, self.plan).at(parameter, argument)?;
+            LentRenderings::new(self.program, self.plan).at(argument, parameter)?;
+        let span = form.span;
         let code = match PassedCall::of(form) {
-            Some(call) => self.rust_call(call.callee, &template, call.arguments, form.span),
-            None => self.rust_value(
-                &template,
-                &form.ty,
-                self.callee_type_arguments(form),
-                form.span,
-            ),
+            Some(call) => self.rust_call(call.callee, &template, call.arguments, span),
+            None => self.rust_value(&template, &form.ty, self.callee_type_arguments(form), span),
         };
-        Some(code.spanned(form.span))
+        Some(code.spanned(span))
     }
 }
 
@@ -1433,9 +1433,7 @@ impl<'a> ExpressionEmitter<'a> {
             CallForm::InlinedLiteral(lambda) => self.inline_call(lambda, arguments),
             CallForm::TraitMethod(method) => {
                 let (program, paths) = (self.program, self.trait_paths());
-                let parameters =
-                    DeclaredParameters::new(program, self.plan).of_trait_method(method);
-                TraitCall::new(self, paths, (method, parameters)).code(program, arguments)
+                TraitCall::new(self, paths, method).code(program, arguments)
             }
             CallForm::Template(template) => self.rust_call(callee, &template, arguments, span),
             CallForm::BlockOfArguments { last } => self.call_with_temporaries(call, last),
@@ -1474,12 +1472,11 @@ impl<'a> ExpressionEmitter<'a> {
         position: usize,
         argument: &TypedArgument,
     ) -> Code {
-        let declared = DeclaredParameters::new(self.program, self.plan);
-        let parameter = declared.of_borrowed(callee, position, argument);
-        if let Some(lent) = parameter.and_then(|ty| self.lent_argument(ty, argument)) {
+        if let Some(lent) = self.lent_argument(argument, &|declared| declared.at(callee, position))
+        {
             return lent;
         }
-        let role = CoercedParameters::new(declared).role(callee, position, argument);
+        let role = CoercedParameters::new(self.program, self.plan).role(callee, position, argument);
         let value = self.argument(argument, TypeContext::Known, role);
         match self.definition_locals.borrowed_functions().argument_borrow(
             callee,
@@ -2143,7 +2140,7 @@ impl<'a> ExpressionEmitter<'a> {
     }
 
     fn annotated_binding_value(&mut self, annotation: &Type, argument: &TypedArgument) -> Code {
-        if let Some(lent) = self.lent_argument(annotation, argument) {
+        if let Some(lent) = self.lent_argument(argument, &|_| Some(annotation)) {
             return lent;
         }
         let Some(value) = self.bound_value().emitted_alone(&argument.value) else {

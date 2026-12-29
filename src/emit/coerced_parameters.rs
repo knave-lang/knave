@@ -1,14 +1,17 @@
 use super::argument_role::ArgumentRole;
 use super::declared_parameters::DeclaredParameters;
-use crate::types::{Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+use super::plan::EmitPlan;
+use crate::types::{Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
 pub(super) struct CoercedParameters<'a> {
     declared: DeclaredParameters<'a>,
 }
 
 impl<'a> CoercedParameters<'a> {
-    pub(super) fn new(declared: DeclaredParameters<'a>) -> Self {
-        Self { declared }
+    pub(super) fn new(program: &'a TypedProgram, plan: &'a EmitPlan<'a>) -> Self {
+        Self {
+            declared: DeclaredParameters::new(program, plan),
+        }
     }
 
     pub(super) fn role(

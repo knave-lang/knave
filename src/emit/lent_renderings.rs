@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use super::called_templates::CalledTemplates;
+use super::declared_parameters::DeclaredParameters;
 use super::plan::EmitPlan;
 use super::standalone_text::StandaloneText;
 use super::template::judged_templates::JudgedTemplates;
@@ -11,6 +12,7 @@ use crate::types::{
 
 pub(super) struct LentRenderings<'p> {
     called: CalledTemplates<'p>,
+    declared: DeclaredParameters<'p>,
     judged: &'p JudgedTemplates,
 }
 
@@ -18,19 +20,20 @@ impl<'p> LentRenderings<'p> {
     pub(super) fn new(program: &'p TypedProgram, plan: &'p EmitPlan<'p>) -> Self {
         Self {
             called: CalledTemplates::new(program, plan),
+            declared: DeclaredParameters::new(program, plan),
             judged: plan.templates().judged(),
         }
     }
 
-    pub(super) fn at<'e>(
+    pub(super) fn at<'e, 't>(
         &self,
-        parameter: &Type,
         argument: &'e TypedArgument,
+        parameter: &dyn Fn(DeclaredParameters<'p>) -> Option<&'t Type>,
     ) -> Option<(Rc<RustTemplate>, &'e TypedExpr)> {
         let form = Self::lent_value(argument)?;
         let template = self.template_of(form)?;
         let lent = template.lent.as_deref()?;
-        let written = Self::borrows(parameter, &lent.target)
+        let written = Self::borrows(parameter(self.declared)?, &lent.target)
             && StandaloneText::new(&self.judged.parsed(&lent.template)).lends_no_argument();
         written.then(|| {
             let rendering = RustTemplate {
@@ -39,10 +42,6 @@ impl<'p> LentRenderings<'p> {
             };
             (Rc::new(rendering), form)
         })
-    }
-
-    pub(super) fn may_replace(argument: &TypedArgument) -> bool {
-        Self::lent_value(argument).is_some()
     }
 
     fn lent_value(argument: &TypedArgument) -> Option<&TypedExpr> {

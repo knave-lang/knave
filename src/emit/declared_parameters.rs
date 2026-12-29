@@ -1,11 +1,9 @@
-use super::lent_renderings::LentRenderings;
 use super::plan::EmitPlan;
 use super::trait_method::TraitMethod;
 use crate::core::BindingId;
-use crate::types::{
-    ClosureAnnotations, Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram,
-};
+use crate::types::{ClosureAnnotations, Type, TypedExpr, TypedExprKind, TypedLeaf, TypedProgram};
 
+#[derive(Clone, Copy)]
 pub(super) struct DeclaredParameters<'a> {
     program: &'a TypedProgram,
     plan: &'a EmitPlan<'a>,
@@ -16,21 +14,14 @@ impl<'a> DeclaredParameters<'a> {
         Self { program, plan }
     }
 
-    pub(super) fn of_borrowed<'c>(
-        &self,
-        callee: &'c TypedExpr,
-        position: usize,
-        argument: &TypedArgument,
-    ) -> Option<&'c Type>
+    pub(super) fn at<'c>(&self, callee: &'c TypedExpr, position: usize) -> Option<&'c Type>
     where
         'a: 'c,
     {
-        LentRenderings::may_replace(argument)
-            .then(|| self.of_callee(callee).get(position))
-            .flatten()
+        self.of_callee(callee).get(position)
     }
 
-    pub(super) fn of_callee<'c>(&self, callee: &'c TypedExpr) -> &'c [Type]
+    fn of_callee<'c>(&self, callee: &'c TypedExpr) -> &'c [Type]
     where
         'a: 'c,
     {

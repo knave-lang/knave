@@ -1,7 +1,7 @@
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
 use super::loop_scope::LoopScope;
-use crate::types::{TypedExpr, TypedExprKind};
+use crate::types::{TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr};
 
 pub struct ValuePlaces<'w> {
     rules: &'w LoanRules<'w>,
@@ -15,7 +15,9 @@ impl<'w> ValuePlaces<'w> {
     pub fn copied_by(&self, read: &TypedExpr, loops: &LoopScope<'_, '_>) -> Option<LoanPlace> {
         let place = match &read.kind {
             TypedExprKind::Deref(reference) => LoanPlace::of(reference),
-            _ => LoanPlace::of(read),
+            TypedExprKind::Leaf(TypedLeaf::Local(_))
+            | TypedExprKind::Struct(TypedStructExpr::Field(..)) => LoanPlace::of(read),
+            _ => None,
         }?;
         let is_copied = loops.may_have_lent_as_mut(&place)
             && !read.ty.is_reference()

@@ -24,10 +24,10 @@ impl<'a> WrittenTypes<'a> {
     }
 
     pub(super) fn of_closure_parameters(&self, closure: &TypedLambda) -> Vec<Place> {
-        if ClosureAnnotations::new(self.program).are_left_out(closure) {
-            return vec![Place::Open; closure.params.len()];
-        }
-        self.of_declared_parameters(closure)
+        let written = ClosureAnnotations::new(self.program).written_parameter_types(closure);
+        (written.into_iter())
+            .map(|written| written.map_or(Place::Open, |_| Place::Stated))
+            .collect()
     }
 
     pub(super) fn of_declared_parameters(&self, function: &TypedLambda) -> Vec<Place> {

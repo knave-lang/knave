@@ -64,7 +64,9 @@ impl<'s> SlotShapes<'s> {
         call: &PassedCall,
         result: &Type,
     ) -> SlotSignature {
+        let declared = &call.callee.ty;
         self.known_signature(called)
+            .or_else(|| self.signature(declared, declared, &HiddenParts::read_by_rust()))
             .unwrap_or_else(|| self.open_signature(call, result))
     }
 
@@ -194,12 +196,11 @@ mod tests {
     }
 
     #[test]
-    fn a_callee_that_no_definition_declares_takes_open_slots() {
+    fn a_callee_behind_two_borrows_keeps_its_signature() {
         let mut fixture = CallFixture::new();
         let signature = fixture.signature_through(|ty| Type::shared(Type::mutable(ty)));
         assert_eq!(signature.parameters().len(), 1);
-        assert!(!fixture.is_filled(&signature.parameters()[0]));
-        assert!(!fixture.is_filled(signature.result()));
+        assert!(fixture.is_filled(signature.result()));
     }
 
     #[test]

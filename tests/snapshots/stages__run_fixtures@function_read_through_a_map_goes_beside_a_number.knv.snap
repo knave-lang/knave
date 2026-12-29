@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/function_read_through_a_map_goes_beside_a_number.knv
+---
+7

@@ -8,6 +8,15 @@ pub(super) struct HiddenParts {
     pub(super) written_generics: Vec<GenericId>,
 }
 
+impl HiddenParts {
+    pub(super) fn read_by_rust() -> Self {
+        Self {
+            held_in_parameters: SlotType::ReadByRust,
+            ..Self::default()
+        }
+    }
+}
+
 impl Default for HiddenParts {
     fn default() -> Self {
         Self {

@@ -68,7 +68,7 @@ impl<'a> CalleeSlots<'a> {
 
     fn held_in_parameters(&self, callee: &TypedExpr) -> SlotType {
         if self.program.template_borrows.is_template(callee) {
-            SlotType::ReadByTemplate
+            SlotType::ReadByRust
         } else {
             SlotType::Pointer
         }

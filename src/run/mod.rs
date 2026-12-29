@@ -29,5 +29,4 @@ pub use linked_program::LinkedProgram;
 pub use linking::ProgramLinker;
 pub use machine::Machine;
 pub use panic::Panic;
-pub use problems::RunProblems;
 pub use program_output::ProgramOutput;

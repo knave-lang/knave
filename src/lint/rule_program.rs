@@ -133,7 +133,7 @@ mod tests {
             let facts = ProgramFacts {
                 names: &self.names,
                 bindings: &program.bindings,
-                origins: program.call_origins.as_ref(),
+                origins: program.macro_calls.origins.as_ref(),
                 sources: self.source.sources(),
             };
             RuleHost::new(&self.rules, facts)
@@ -197,7 +197,7 @@ mod tests {
             let facts = ProgramFacts {
                 names: &names,
                 bindings: &self.arena,
-                origins: self.source.program().call_origins.as_ref(),
+                origins: self.source.program().macro_calls.origins.as_ref(),
                 sources: self.source.sources(),
             };
             RuleHost::new(&self.rules, facts)

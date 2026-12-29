@@ -1,0 +1,13 @@
+(use private_struct_fields/pair left)
+
+(export both-lefts)
+
+(defstruct first-local
+  :left int)
+
+(defstruct second-local
+  :left int)
+
+(defmacro both-lefts (value)
+  (template (+ (left (unquote value))
+               (:left (unquote value)))))

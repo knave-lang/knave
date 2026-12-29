@@ -37,6 +37,6 @@ impl SpannedForms {
     }
 
     pub fn list(parts: Vec<Form>, span: Span) -> Form {
-        Form::new(FormKind::List(parts), span)
+        Form::new(FormKind::List(parts.into()), span)
     }
 }

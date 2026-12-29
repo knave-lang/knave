@@ -1,0 +1,13 @@
+(type dup (where (a) (fn (a) (vec a))))
+
+(defn dup (x) (let (y x) (vec y y)))
+
+(type dup-made
+  (where (a) (fn ((fn () a)) (vec a))))
+
+(defn dup-made (make)
+  (let (y (make)) (vec y y)))
+
+(defn main ()
+  (println (len (dup 7)))
+  (println (len (dup-made (fn () 7)))))

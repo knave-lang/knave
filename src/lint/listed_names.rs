@@ -40,7 +40,7 @@ mod tests {
         }
 
         fn names(items: Vec<Form>) -> Value {
-            Value::Form(Self::form(FormKind::List(items)))
+            Value::Form(Self::form(FormKind::List(items.into())))
         }
 
         fn symbol(name: &str) -> Form {

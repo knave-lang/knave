@@ -47,7 +47,7 @@ impl<'p> EndlessInstantiationCheck<'p> {
         let entry = ProgramDefinitions::new(self.program)
             .find(entry_function)
             .expect("the entry function is a definition of the program");
-        let mut search = InstantiationSearch::from(entry, self.program, &self.implementations);
+        let mut search = InstantiationSearch::from([entry], self.program, &self.implementations);
         let path = search.run()?;
         if !RepeatedGrowth::of(&path).is_shown() {
             return None;

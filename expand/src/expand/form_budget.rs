@@ -48,15 +48,15 @@ impl FormBudget {
         value.to_form_within(&mut allowance, Self::NO_ENCLOSING_LISTS)
     }
 
-    pub fn flip_scope(&mut self, form: &mut Form, scope: Scope, counted_forms: usize) -> bool {
+    pub fn introduce(&mut self, form: &mut Form, expansion: Scope, counted_forms: usize) -> bool {
         let mut allowance = self.remaining.saturating_add(counted_forms);
-        let flipped = form.flip_scope_within(scope, &mut allowance);
-        self.remaining = if flipped {
+        let introduced = form.introduce_within(expansion, &mut allowance);
+        self.remaining = if introduced {
             allowance.min(self.remaining)
         } else {
             0
         };
-        flipped
+        introduced
     }
 }
 
@@ -87,13 +87,13 @@ mod tests {
             let mut list = Self::list_of(forms);
             let scope = self.scopes.fresh(ScopeKind::Introduction);
             self.budget
-                .flip_scope(&mut list, scope, Self::NOTHING_COUNTED)
+                .introduce(&mut list, scope, Self::NOTHING_COUNTED)
         }
 
         fn admits_list_counting(&mut self, forms: usize, counted_forms: usize) -> bool {
             let mut list = Self::list_of(forms);
             let scope = self.scopes.fresh(ScopeKind::Introduction);
-            self.budget.flip_scope(&mut list, scope, counted_forms)
+            self.budget.introduce(&mut list, scope, counted_forms)
         }
 
         fn admits_value(&self, value: &Value) -> bool {
@@ -102,7 +102,7 @@ mod tests {
 
         fn list_of(forms: usize) -> Form {
             let items = vec![Self::leaf(); forms - 1];
-            Form::new(FormKind::List(items), Self::span())
+            Form::new(FormKind::List(items.into()), Self::span())
         }
 
         fn code_list(items: Vec<Value>) -> Value {

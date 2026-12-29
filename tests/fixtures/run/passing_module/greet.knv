@@ -1,0 +1,14 @@
+(export hello label-of name-of relay)
+
+(defn hello (x) (str "hi " (:name x)))
+
+(defn relay (x) (hello x))
+
+(type label-of
+  (where ((a (has :name string)))
+    (fn ((ref a)) string)))
+
+(defn label-of (x)
+  (str "<" (:name x) ">"))
+
+(defn name-of (x) (str (:name x)))

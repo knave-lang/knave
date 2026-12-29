@@ -13,7 +13,7 @@ use crate::core::{
     ExpressionForm, KernelForm, Namespace,
 };
 use crate::diagnostic::Diagnostic;
-use crate::reader::Form;
+use crate::reader::{Form, FormWriter};
 use crate::source::Span;
 use module_level_problems::ModuleLevelProblems;
 
@@ -77,9 +77,7 @@ impl Expander<'_> {
         context: &mut DefinitionContext,
     ) -> Result<BodyItem, Diagnostic> {
         let item = match self.kernel_head(form) {
-            Some(kernel @ KernelForm::Local) => {
-                self.lower_let(&Shape::new(kernel, form), rest_of_body, context)
-            }
+            Some(KernelForm::Local) => self.lower_let(form, rest_of_body, context),
             Some(Self::DEF_FORM) => self.lower_misplaced_def(form, rest_of_body, context),
             Some(Self::STRUCT_FORM) => self.lower_misplaced_struct(form, rest_of_body, context),
             Some(Self::DO_FORM) if self.holds_definition(form) => {
@@ -118,12 +116,12 @@ impl Expander<'_> {
 
     fn lower_let(
         &mut self,
-        shape: &Shape,
+        form: &Form,
         rest_of_body: &mut RestOfBody,
         context: &DefinitionContext,
     ) -> Result<BodyItem, Diagnostic> {
-        let items = shape.exactly(3)?;
-        let value = self.lower_recovered(&items[2])?;
+        let items = Shape::new(KernelForm::Local, form).exactly(3)?;
+        let value = (self.lower_recovered(&items[2])?).passed_by(FormWriter::of(form));
         let scope = self.tables.scopes.fresh_local();
         rest_of_body.add_scope(scope);
         let binder = self.lower_binder(&Self::scoped(&items[1], scope.into()), Some(context))?;

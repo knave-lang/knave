@@ -1,7 +1,10 @@
+pub(super) mod form_writer;
+
 use std::fmt;
 use std::rc::Rc;
 
 use super::form_shape::FormShape;
+use super::list_form::ListForm;
 use crate::core::ModulePath;
 use crate::scope::{ChainPrefix, Scope, ScopeSet};
 use crate::source::Span;
@@ -41,7 +44,7 @@ pub enum FormKind {
     Symbol(Symbol),
     String(#[serde(deserialize_with = "crate::shared_text::SharedText::decode")] Rc<str>),
     Number(Number),
-    List(Vec<Form>),
+    List(ListForm<Form>),
 }
 
 impl Form {
@@ -115,10 +118,6 @@ impl Form {
         self.update_scopes(&|scopes| scopes.flip(scope));
     }
 
-    pub fn flip_scope_within(&mut self, scope: Scope, allowance: &mut usize) -> bool {
-        self.update_scopes_within(&|scopes| scopes.flip(scope), allowance)
-    }
-
     pub fn remove_scope(&mut self, scope: Scope) {
         self.update_scopes(&|scopes| scopes.remove(scope));
     }
@@ -140,6 +139,25 @@ impl Form {
         }
     }
 
+    pub fn introduce_within(&mut self, expansion: Scope, allowance: &mut usize) -> bool {
+        let Some(remaining) = allowance.checked_sub(1) else {
+            return false;
+        };
+        *allowance = remaining;
+        match self.scoped_kind_mut() {
+            Some(FormKind::Symbol(symbol)) => {
+                symbol.scopes_mut().flip(expansion);
+                true
+            }
+            Some(FormKind::List(list)) => {
+                list.claim(expansion);
+                list.iter_mut()
+                    .all(|item| item.introduce_within(expansion, allowance))
+            }
+            _ => true,
+        }
+    }
+
     fn update_scopes(&mut self, update: &dyn Fn(&mut ScopeSet)) {
         match self.scoped_kind_mut() {
             Some(FormKind::Symbol(symbol)) => update(symbol.scopes_mut()),
@@ -147,27 +165,6 @@ impl Form {
                 items.iter_mut().for_each(|item| item.update_scopes(update))
             }
             _ => {}
-        }
-    }
-
-    fn update_scopes_within(
-        &mut self,
-        update: &dyn Fn(&mut ScopeSet),
-        allowance: &mut usize,
-    ) -> bool {
-        let Some(remaining) = allowance.checked_sub(1) else {
-            return false;
-        };
-        *allowance = remaining;
-        match self.scoped_kind_mut() {
-            Some(FormKind::Symbol(symbol)) => {
-                update(symbol.scopes_mut());
-                true
-            }
-            Some(FormKind::List(items)) => items
-                .iter_mut()
-                .all(|item| item.update_scopes_within(update, allowance)),
-            _ => true,
         }
     }
 
@@ -296,7 +293,7 @@ mod tests {
         }
 
         fn list(items: Vec<Form>) -> Form {
-            Form::new(FormKind::List(items), Self::span())
+            Form::new(FormKind::List(items.into()), Self::span())
         }
     }
 

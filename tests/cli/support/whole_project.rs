@@ -26,7 +26,7 @@ impl WholeProject {
             )
             .with_file(
                 "tests/moves-test.knv",
-                "(use moves ->applied)\n\n(defstruct attempt :move string :after string)\n\n(deftest builds-a-move\n  (let (unused 1)\n    (assert (= (:move (->applied :move (str \"a\") :after (str \"b\"))) \"a\"))))\n",
+                "(use moves ->applied)\n\n(export attempt)\n\n(defstruct attempt :move string :after string)\n\n(deftest builds-a-move\n  (let (unused 1)\n    (assert (= (:move (->applied :move (str \"a\") :after (str \"b\"))) \"a\"))))\n",
             )
             .with_file(
                 "tasks/hello.knv",

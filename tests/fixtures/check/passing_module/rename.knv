@@ -1,0 +1,4 @@
+(export rename!)
+
+(defn rename! (x)
+  (set! (:name x) (str "new")))

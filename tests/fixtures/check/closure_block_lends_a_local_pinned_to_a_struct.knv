@@ -1,0 +1,11 @@
+(defstruct (cell t)
+  :c t)
+
+(defn size (value) (len (vec value)))
+
+(defn show (x)
+  (let (call (fn (get) (size (get))))
+    (call (fn () (let (y x) (ref y)))))
+  (println "shown"))
+
+(defn main () (show (->cell 1)))

@@ -1,0 +1,5 @@
+(use passing_module/hidden_point bind-and-call)
+(use passing_module/next_x next-x)
+
+(defn main ()
+  (println (bind-and-call next-x)))

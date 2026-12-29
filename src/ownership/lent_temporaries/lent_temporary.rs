@@ -247,16 +247,17 @@ mod tests {
     use super::super::drop_point::DropPoint;
     use super::super::memory::Memory;
     use super::super::question::Question;
+    use super::super::unwritten_references::UnwrittenReferences;
     use super::super::walk_memory::WalkMemory;
-    use super::{KeptArgument, LentTemporary, LocalOwners};
+    use super::{ArgumentScope, KeptArgument, LentTemporary, LocalOwners};
     use crate::ownership::OwnershipChecker;
     use crate::ownership::call_result_sources::CallResultSources;
     use crate::ownership::kept_call::KeptCall;
     use crate::ownership::result_scope::ResultScope;
     use crate::types::owners::BuiltParts;
     use crate::types::{
-        DefinitionTable, InstantiationReport, TypedBodyItem, TypedDefinition, TypedExpr,
-        TypedProgram, TypedSource,
+        DefinitionTable, InstantiationReport, TypedBinder, TypedBodyItem, TypedDefinition,
+        TypedExpr, TypedProgram, TypedSource,
     };
 
     #[derive(Default)]
@@ -301,14 +302,54 @@ mod tests {
         }
     }
 
+    type FollowedBy = for<'w, 'b, 'p, 'e> fn(
+        (&LentTemporary<'p>, LocalOwners<'w, 'b, 'p, 'e>),
+        (&'w ArgumentScope<'b, 'p, 'e>, &'w TypedBinder),
+        &'w CountingMemory,
+    );
+
     struct NestedArgument {
         argument: fn(usize) -> String,
+        closure: &'static str,
+        followed_by: FollowedBy,
     }
 
     impl NestedArgument {
         const DEPTH: usize = 6;
         const LINEAR_GROWTH: usize = 2;
         const QUADRATIC_GROWTH: usize = 4;
+
+        fn of(argument: fn(usize) -> String) -> Self {
+            Self {
+                argument,
+                closure: "hello",
+                followed_by: |(lent, owners), (scope, parameter), memory| {
+                    let reached = KeptArgument::new(owners, scope, parameter)
+                        .temporary(&lent.emitted_parameters, memory);
+                    assert!(reached.is_none());
+                },
+            }
+        }
+
+        fn of_a_closure_that_returns_it(argument: fn(usize) -> String) -> Self {
+            Self {
+                closure: "teller",
+                ..Self::of(argument)
+            }
+        }
+
+        fn searched_for_unwritten_references(argument: fn(usize) -> String) -> Self {
+            Self {
+                argument,
+                closure: "hello",
+                followed_by: |(_, owners), (scope, parameter), memory| {
+                    let reads = owners.reads_in(scope.drops());
+                    let source = scope.kept_by(parameter, 0);
+                    let count = UnwrittenReferences::new(reads, memory).count_from(source);
+                    assert_eq!(count, 0);
+                },
+            }
+        }
 
         fn assert_growth_at_twice_the_depth(&self, growth: usize) {
             let [shallow, deep] = [Self::DEPTH, 2 * Self::DEPTH].map(|depth| self.visits(depth));
@@ -320,10 +361,10 @@ mod tests {
             let mut program = TypedSource::expand(&self.source(depth)).typed();
             let verdict = OwnershipChecker::check(&mut program, &InstantiationReport::default());
             assert!(!verdict.is_refused());
-            Self::visits_in(&program)
+            self.visits_in(&program)
         }
 
-        fn visits_in(program: &TypedProgram) -> usize {
+        fn visits_in(&self, program: &TypedProgram) -> usize {
             let definitions = DefinitionTable::of(program);
             let parts = BuiltParts::new(program, &definitions);
             let lent = LentTemporary::new(program, CallResultSources::new(program), &parts);
@@ -338,9 +379,8 @@ mod tests {
             let locals = (scope.walked_locals(), scope.argument_locals());
             let owners = LocalOwners::of_a_call(&lent.lenders, locals);
             let memory = CountingMemory::default();
-            let reached = KeptArgument::new(owners, &scope, &called.lambda.params[0])
-                .temporary(&lent.emitted_parameters, &memory);
-            assert!(reached.is_none());
+            let kept_by = (&scope, &called.lambda.params[0]);
+            (self.followed_by)((&lent, owners), kept_by, &memory);
             memory.visits.get()
         }
 
@@ -370,16 +410,26 @@ mod tests {
                 (defn pick (a b) a)
                 (defstruct (boxed a) :inner a)
                 (defn hello ((name (ref str))) (fn () (println \"hi\" name)))
+                (type teller (where ('a) (fn ((ref 'a str)) (fn () (ref 'a str)))))
+                (defn teller (name) (fn () name))
                 (defn main ()
                   (local y (str \"b\"))
-                  (local f (hello {argument}))
-                  (f))"
+                  (local f ({closure} {argument}))
+                  (f)
+                  (do))",
+                closure = self.closure,
             )
         }
 
         fn nested(level: &str, depth: usize) -> String {
             let innermost = "(as-str y)".to_string();
             (0..depth).fold(innermost, |nested, _| level.replace('_', &nested))
+        }
+
+        fn deep_value_read_often(depth: usize) -> String {
+            let value = Self::nested("(same _)", depth);
+            let reads = (0..depth).fold("v".to_string(), |read, _| format!("(pick v {read})"));
+            format!("(let (v {value}) {reads})")
         }
 
         fn locals_read_twice(first: &str, read: &str, depth: usize) -> String {
@@ -396,40 +446,45 @@ mod tests {
     #[test]
     fn a_call_with_a_written_tie_follows_its_argument_once() {
         let argument = |depth| NestedArgument::nested("(same _)", depth);
-        NestedArgument { argument }.assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+        NestedArgument::of(argument)
+            .assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
     }
 
     #[test]
     fn a_template_follows_its_argument_once() {
         let argument = |depth| NestedArgument::nested("(trim _)", depth);
-        NestedArgument { argument }.assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+        NestedArgument::of(argument)
+            .assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
     }
 
     #[test]
     fn an_if_between_calls_follows_each_choice_once() {
         let argument = |depth| NestedArgument::nested("(same (if (= 1 1) _ \"k\"))", depth);
-        NestedArgument { argument }.assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+        NestedArgument::of(argument)
+            .assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
     }
 
     #[test]
     fn a_template_that_drops_its_argument_early_is_searched_once() {
         let argument =
             |depth| NestedArgument::nested("(same (unwrap (get (hash-map 1 _) 1)))", depth);
-        NestedArgument { argument }
+        NestedArgument::of(argument)
             .assert_growth_at_twice_the_depth(NestedArgument::QUADRATIC_GROWTH);
     }
 
     #[test]
     fn a_local_that_a_call_reads_twice_is_followed_once() {
         let argument = |depth| NestedArgument::locals_read_twice("(as-str y)", "(pick _ _)", depth);
-        NestedArgument { argument }.assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+        NestedArgument::of(argument)
+            .assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
     }
 
     #[test]
     fn a_local_that_an_if_reads_twice_is_followed_once() {
         let argument =
             |depth| NestedArgument::locals_read_twice("(as-str y)", "(if (= 1 1) _ _)", depth);
-        NestedArgument { argument }.assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+        NestedArgument::of(argument)
+            .assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
     }
 
     #[test]
@@ -441,6 +496,31 @@ mod tests {
                 depth,
             )
         };
-        NestedArgument { argument }.assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+        NestedArgument::of(argument)
+            .assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+    }
+
+    #[test]
+    fn a_pair_that_an_if_reads_twice_is_followed_once() {
+        let argument = |depth| {
+            let pair = "(pair (as-str y) (as-str y))";
+            let read_twice = NestedArgument::locals_read_twice(pair, "(if (= 1 1) _ _)", depth);
+            format!("(first {read_twice})")
+        };
+        NestedArgument::of(argument)
+            .assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+    }
+
+    #[test]
+    fn a_deep_value_is_followed_once_for_all_reads_of_its_local() {
+        NestedArgument::of_a_closure_that_returns_it(NestedArgument::deep_value_read_often)
+            .assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
+    }
+
+    #[test]
+    fn a_local_read_twice_is_searched_once_for_an_unwritten_reference() {
+        let argument = |depth| NestedArgument::locals_read_twice("(as-str y)", "(pick _ _)", depth);
+        NestedArgument::searched_for_unwritten_references(argument)
+            .assert_growth_at_twice_the_depth(NestedArgument::LINEAR_GROWTH);
     }
 }

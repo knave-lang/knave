@@ -319,11 +319,8 @@ impl Expander<'_> {
     }
 
     fn first_enum_variant(items: &[Form]) -> usize {
-        if items.get(2).is_some_and(Self::starts_rust_clause) {
-            3
-        } else {
-            2
-        }
+        let has_rust_clause = items.get(2).is_some_and(Self::starts_rust_clause);
+        if has_rust_clause { 3 } else { 2 }
     }
 
     fn define_variant(
@@ -961,7 +958,7 @@ impl Expander<'_> {
         let supertraits = self.lower_supertraits(&shape, &items[1])?;
         let rust_name: Rc<str> = Rc::from(NameMangler::type_name(name.to_string().as_str()));
         let scope = self.tables.scopes.fresh(ScopeKind::Local);
-        let associated = self.define_associated_types(&shape, &items[1], &items[2..], scope)?;
+        let associated = self.define_associated_types(&shape, &items[2..], scope)?;
         let mut self_symbol = Symbol::new("self");
         self_symbol.scopes_mut().add(scope);
         let self_form = Form::new(FormKind::Symbol(self_symbol), items[1].span());
@@ -1021,11 +1018,9 @@ impl Expander<'_> {
     fn define_associated_types(
         &mut self,
         shape: &Shape<'_>,
-        head: &Form,
         entries: &[Form],
         scope: crate::scope::Scope,
     ) -> Result<Vec<(BindingId, Rc<str>)>, Diagnostic> {
-        let _ = head;
         entries
             .iter()
             .filter(|entry| Self::is_associated_entry(entry))

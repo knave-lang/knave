@@ -24,6 +24,8 @@ mod declared_places;
 mod declared_traits;
 mod destructured_wrapper;
 mod double_negation;
+mod emission_work;
+mod emitted_crate;
 mod emitted_types;
 mod emitted_value;
 mod expected_types;
@@ -123,6 +125,7 @@ mod runtime_function;
 mod runtime_signature;
 mod runtime_source;
 mod runtime_supertraits;
+mod rust_emitter;
 mod rust_fallback;
 mod rust_positions;
 mod rust_prelude_methods;
@@ -175,91 +178,9 @@ mod written_generics;
 mod written_type_call;
 mod written_types;
 
+pub use emission_work::EmissionWork;
+pub use emitted_crate::EmittedCrate;
 pub use runtime::RuntimeModule;
+pub use rust_emitter::RustEmitter;
 pub use rust_prelude_methods::RustPreludeMethods;
 pub use writer::SpanMap;
-
-use crate::diagnostic::Diagnostics;
-use crate::ownership::ReachSearch;
-use crate::source::{SourceMap, Span};
-use crate::types::{DefinitionTable, Destructors, TypedProgram};
-use emitted_types::EmittedTypes;
-use items::ItemEmitter;
-use panic_hook::PanicHook;
-use panic_span_table::PanicSpanTable;
-use plan::EmitPlan;
-use unsized_parameters::UnsizedParameters;
-use writer::RustWriter;
-
-pub struct EmittedCrate {
-    pub code: String,
-    pub span_map: SpanMap,
-    pub names: Vec<(String, String)>,
-    pub emission: EmissionWork,
-}
-
-impl EmittedCrate {
-    #[inline(never)]
-    pub fn with_panic_report(mut self, sources: &SourceMap) -> Self {
-        let table = PanicSpanTable::new(&self.code, sources).line_of(&self.span_map);
-        PanicHook::write_at_the_end_of_the_runtime(&mut self.code);
-        self.code.push_str(&table);
-        self
-    }
-}
-
-#[derive(Clone, Copy, Default)]
-pub struct EmissionWork {
-    pub emitted_expressions: usize,
-}
-
-pub struct RustEmitter;
-
-impl RustEmitter {
-    #[inline(never)]
-    pub fn emit(program: &TypedProgram, entry: Span) -> Result<EmittedCrate, Diagnostics> {
-        program.ownership.reach.required_main(entry)?;
-        let definitions = DefinitionTable::of(program);
-        let plan = EmitPlan::build(program, &program.ownership.reach, definitions)?;
-        Self::emit_planned(program, &plan)
-    }
-
-    #[inline(never)]
-    pub fn emit_library(program: &TypedProgram) -> Result<EmittedCrate, Diagnostics> {
-        let definitions = DefinitionTable::of(program);
-        let reach = ReachSearch::of_project_definitions(program, &definitions);
-        Self::emit_planned(program, &EmitPlan::build(program, &reach, definitions)?)
-    }
-
-    fn emit_planned(program: &TypedProgram, plan: &EmitPlan) -> Result<EmittedCrate, Diagnostics> {
-        let unsized_parameters = UnsizedParameters::of(program, plan);
-        let destroyed = Destructors::new(program.declarations.traits()).types();
-        let types = EmittedTypes::new(
-            program.declarations.types(),
-            &unsized_parameters,
-            &destroyed,
-        );
-        let mut items = ItemEmitter::new(program, plan, types);
-        let fragments = items.crate_fragments();
-        let emission = items.emission();
-        let mut problems = Diagnostics::default();
-        items
-            .problems
-            .into_iter()
-            .for_each(|problem| problems.push(problem));
-        let mut writer = RustWriter::default();
-        writer.write(&fragments);
-        let (code, span_map) = writer.finish();
-        let mut names = items.names;
-        names.extend(
-            plan.rust_names()
-                .map(|(rust, user)| (rust.to_string(), user.to_string())),
-        );
-        problems.into_result(EmittedCrate {
-            code,
-            span_map,
-            names,
-            emission,
-        })
-    }
-}

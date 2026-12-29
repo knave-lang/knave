@@ -1,0 +1,19 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/opaque_value_beside_a_borrow_through_a_mut_parameter.knv
+---
+mk
+3
+mk
+5
+8
+mk
+7
+mk
+drop tag
+8
+1998
+9
+mk
+10

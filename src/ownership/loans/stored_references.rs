@@ -5,6 +5,7 @@ use super::holdings::Holdings;
 use super::lent_owner::LentOwner;
 use super::shared_layers::SharedLayers;
 use super::stored_parts::StoredParts;
+use super::walk_caution::WalkCaution;
 use crate::ownership::kept_borrows::KeptBorrows;
 use crate::ownership::one_lifetime_structs::OneLifetimeStructs;
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedProgram, TypedStructExpr};
@@ -30,7 +31,12 @@ impl<'r> StoredReferences<'r> {
         }
     }
 
-    pub fn are_read_through(&self, read: &TypedExpr) -> bool {
+    pub fn are_copied_by(&self, read: &TypedExpr, caution: &dyn WalkCaution) -> bool {
+        let is_lent = caution.lends_by_default() && self.are_borrowed_by(read);
+        self.are_read_through(read) && !is_lent
+    }
+
+    fn are_read_through(&self, read: &TypedExpr) -> bool {
         match &read.kind {
             TypedExprKind::Struct(TypedStructExpr::Field(owner, label)) => {
                 self.parts.are_references_in(&owner.ty, label) || self.are_read_through(owner)

@@ -15,4 +15,8 @@ impl WalkCaution for LoanCheckCaution {
     fn may_leave_temporaries(&self, _callee: &TypedExpr) -> bool {
         false
     }
+
+    fn lends_by_default(&self) -> bool {
+        false
+    }
 }

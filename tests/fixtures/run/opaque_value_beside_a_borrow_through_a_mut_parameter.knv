@@ -1,0 +1,82 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defstruct car
+  :make string
+  :years (vec int)
+  :price int)
+
+(defstruct tag
+  :view (ref str))
+
+(impl destructor tag
+  (drop (self) (println "drop tag")))
+
+(defn text-of ((text (ref string)))
+  (as-str text))
+
+(defn view-read-later! (c)
+  (set! (:price c) 5)
+  (let (view (text-of (:make c))
+        price (run-once (fn () (:price c))))
+    (println view)
+    price))
+
+(defn view-captured! (c)
+  (set! (:price c) 6)
+  (let (view (text-of (:make c)))
+    (run-once (fn () (+ (:price c) (len view))))))
+
+(defn view-from-the-prelude! (c)
+  (set! (:price c) 7)
+  (let (view (as-str (:make c))
+        price (run-once (fn () (:price c))))
+    (println view)
+    price))
+
+(defn view-dropped-late! (c)
+  (set! (:price c) 8)
+  (let (tag (->tag :view (text-of (:make c))))
+    (println (:view tag))
+    (run-once (fn () (:price c)))))
+
+(defn item-read-later! (c)
+  (set! (:price c) 9)
+  (let (year (at (:years c) 0)
+        price (run-once (fn () (:price c))))
+    (println year)
+    price))
+
+(defn view-of-a-lent-car! ((c (mut car)))
+  (let (view (text-of (:make c))
+        price (run-once (fn () (:price c))))
+    (println view)
+    price))
+
+(defn kept-beside-a-view! (c)
+  (set! (:price c) 10)
+  (let (view (text-of (:make c))
+        price (keep (fn () (:price c))))
+    (println view)
+    price))
+
+(defn main ()
+  (let (c (->car :make (str "mk") :years (vec 1998 2004) :price 3))
+    (println (force (view-of-a-lent-car! (mut c))))
+    (println (force (view-read-later! c)))
+    (println (force (view-captured! c)))
+    (println (force (view-from-the-prelude! c)))
+    (println (force (view-dropped-late! c)))
+    (println (force (item-read-later! c)))
+    (println (force (kept-beside-a-view! c)))))

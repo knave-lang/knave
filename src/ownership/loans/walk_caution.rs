@@ -6,4 +6,6 @@ pub trait WalkCaution {
     fn may_hide_a_borrow(&self, ty: &Type) -> bool;
 
     fn may_leave_temporaries(&self, callee: &TypedExpr) -> bool;
+
+    fn lends_by_default(&self) -> bool;
 }

@@ -172,7 +172,9 @@ impl<'w> BodyWalk<'w> {
         let stored = self.rules().stored_references();
         let read = Walked::holding(root.end, stored.held_by(expr, root.held));
         match LoanPlace::of(expr).filter(|_| expr.ty.is_reference()) {
-            Some(place) if stored.are_read_through(expr) => self.read_after(read, place, expr.span),
+            Some(place) if stored.are_copied_by(expr, self.rules.caution()) => {
+                self.read_after(read, place, expr.span)
+            }
             Some(place) => {
                 let shared = <dyn LoanKind>::of(ReferenceKind::Shared);
                 let within = Walked::holding(read.end, read.held.within());

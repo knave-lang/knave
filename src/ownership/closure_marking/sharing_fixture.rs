@@ -28,6 +28,7 @@ impl SharingFixture {
         (def stash (rust "{0}.borrow_mut().push({1})" (fn ((ref (cell (vec (ref str)))) (ref str)) unit)))
         (def both-sizes (rust "({0}.len() + {1}.len()) as i64" (fn ((ref (vec (ref str))) (ref str)) int)))
         (defstruct glimpse :view (ref str))
+        (defstruct plot :count (cell int) :year int)
         (defstruct holding-a-guard :guard (guard int))
         (defenum maybe-guard (held (guard int)) not-held)
         (defenum chain (link int (box chain)) done)

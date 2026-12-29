@@ -33,4 +33,8 @@ impl WalkCaution for SharingSearchCaution<'_> {
     fn may_leave_temporaries(&self, callee: &TypedExpr) -> bool {
         self.templates.is_template(callee)
     }
+
+    fn lends_by_default(&self) -> bool {
+        true
+    }
 }

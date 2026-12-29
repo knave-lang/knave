@@ -2,6 +2,7 @@ use super::crossed_layers::CrossedLayers;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::lending::Lending;
+use super::lent_extent::LentExtent;
 use super::loan_kind::{LoanKind, MutableLoan, SharedLoan};
 use super::loan_place::LoanPlace;
 use super::loan_rules::LoanRules;
@@ -25,6 +26,7 @@ pub struct PassedArgument<'a> {
 
 pub struct Lends {
     kind: &'static dyn LoanKind,
+    extent: LentExtent,
 }
 
 pub struct Moves;
@@ -36,8 +38,26 @@ pub struct Holds;
 pub struct Collapses;
 
 impl Lends {
-    const SHARED: Self = Self { kind: &SharedLoan };
-    const MUTABLE: Self = Self { kind: &MutableLoan };
+    const SHARED: Self = Self {
+        kind: &SharedLoan,
+        extent: LentExtent::Place,
+    };
+    const MUTABLE: Self = Self {
+        kind: &MutableLoan,
+        extent: LentExtent::Place,
+    };
+    const SHARED_REFERENT: Self = Self {
+        kind: &SharedLoan,
+        extent: LentExtent::Referent,
+    };
+    const MUTABLE_REFERENT: Self = Self {
+        kind: &MutableLoan,
+        extent: LentExtent::Referent,
+    };
+
+    fn lending(&self, place: LoanPlace, span: Span) -> Lending {
+        Lending::new(place, self.kind, span).reaching(self.extent)
+    }
 }
 
 impl dyn Passing {
@@ -46,53 +66,73 @@ impl dyn Passing {
         parameter: Option<&Type>,
         rules: &LoanRules<'_>,
     ) -> &'static dyn Passing {
+        <dyn Passing>::known(argument, parameter, rules)
+            .unwrap_or_else(|| <dyn Passing>::unknown(parameter, rules))
+    }
+
+    fn unknown(parameter: Option<&Type>, rules: &LoanRules<'_>) -> &'static dyn Passing {
+        if rules.caution().lends_by_default() {
+            <dyn Passing>::lending_the_place(parameter)
+        } else {
+            &Holds
+        }
+    }
+
+    fn lending_the_place(parameter: Option<&Type>) -> &'static dyn Passing {
+        match parameter {
+            Some(Type::Mut(..)) => &Lends::MUTABLE,
+            _ => &Lends::SHARED,
+        }
+    }
+
+    fn known(
+        argument: &TypedArgument,
+        parameter: Option<&Type>,
+        rules: &LoanRules<'_>,
+    ) -> Option<&'static dyn Passing> {
         match argument.borrow {
-            Borrow::Shared => &Lends::SHARED,
-            Borrow::Mutable => &Lends::MUTABLE,
-            Borrow::Reborrow => <dyn Passing>::reborrowed(parameter),
-            Borrow::Deref(_) => &Copies,
+            Borrow::None => Some(<dyn Passing>::unadjusted(argument, rules)),
+            Borrow::Shared => Some(&Lends::SHARED),
+            Borrow::Mutable => Some(&Lends::MUTABLE),
+            Borrow::Reborrow => Some(<dyn Passing>::reborrowed(parameter)),
+            Borrow::Deref(_) => Some(&Copies),
             Borrow::Collapse(_) => <dyn Passing>::collapsed(argument),
             Borrow::Passthrough => <dyn Passing>::through_reference(argument, parameter),
-            _ => <dyn Passing>::unadjusted(argument, rules),
+            Borrow::Pending(_) => None,
         }
     }
 
     fn unadjusted(argument: &TypedArgument, rules: &LoanRules<'_>) -> &'static dyn Passing {
-        if argument.borrow == Borrow::None && rules.moves(&argument.value.ty) {
+        if rules.moves(&argument.value.ty) {
             &Moves
         } else {
             &Holds
         }
     }
 
-    fn collapsed(argument: &TypedArgument) -> &'static dyn Passing {
-        if argument
+    fn collapsed(argument: &TypedArgument) -> Option<&'static dyn Passing> {
+        argument
             .layers_collapsed_onto_a_shared_reference()
-            .is_some()
-        {
-            &Collapses
-        } else {
-            &Holds
-        }
+            .map(|_| &Collapses as &'static dyn Passing)
     }
 
     fn reborrowed(parameter: Option<&Type>) -> &'static dyn Passing {
         match ChangedRoot::reborrow_kind(parameter) {
-            ReferenceKind::Shared => &Lends::SHARED,
-            ReferenceKind::Mutable => &Lends::MUTABLE,
+            ReferenceKind::Shared => &Lends::SHARED_REFERENT,
+            ReferenceKind::Mutable => &Lends::MUTABLE_REFERENT,
         }
     }
 
     fn through_reference(
         argument: &TypedArgument,
         parameter: Option<&Type>,
-    ) -> &'static dyn Passing {
+    ) -> Option<&'static dyn Passing> {
         match parameter {
-            _ if !argument.value.ty.is_reference() => &Holds,
-            Some(Type::Mut(..)) => &Lends::MUTABLE,
-            Some(Type::Ref(..)) => &Lends::SHARED,
-            _ if Self::coerces_to_shared(argument) => &Lends::SHARED,
-            _ => &Holds,
+            _ if !argument.value.ty.is_reference() => None,
+            Some(Type::Mut(..)) => Some(&Lends::MUTABLE_REFERENT),
+            Some(Type::Ref(..)) => Some(&Lends::SHARED_REFERENT),
+            _ if Self::coerces_to_shared(argument) => Some(&Lends::SHARED_REFERENT),
+            _ => Some(&Holds),
         }
     }
 
@@ -120,14 +160,6 @@ impl<'a> PassedArgument<'a> {
 
     fn span(&self) -> Span {
         self.argument.value.span
-    }
-
-    fn lending(&self, place: LoanPlace, kind: &'static dyn LoanKind) -> Lending {
-        let lending = Lending::new(place, kind, self.span());
-        match self.argument.borrow {
-            Borrow::Passthrough | Borrow::Reborrow => lending.of_referent(),
-            _ => lending,
-        }
     }
 
     fn lend_as_a_temporary(&self, lender: &mut Lender<'_>) {
@@ -162,7 +194,7 @@ impl Passing for Lends {
     fn pass(&self, argument: PassedArgument<'_>, lender: &mut Lender<'_>) -> PassedHoldings {
         match argument.place() {
             Some(place) => {
-                let lent = lender.lend(argument.lending(place, self.kind));
+                let lent = lender.lend(self.lending(place, argument.span()));
                 argument.borrowed().lending(lent)
             }
             None => {
@@ -305,7 +337,11 @@ mod tests {
         fn outcome(&self, local: &str, borrow: Borrow, parameter: Option<&Type>) -> Outcome {
             let argument = self.argument(local, borrow);
             let rules = LoanRules::from(LoanPremises::from(self.source.program()));
-            let passing = <dyn Passing>::of(&argument, parameter, &rules);
+            self.outcome_of(<dyn Passing>::of(&argument, parameter, &rules), &argument)
+        }
+
+        fn outcome_of(&self, passing: &dyn Passing, argument: &TypedArgument) -> Outcome {
+            let rules = LoanRules::from(LoanPremises::from(self.source.program()));
             let mut graph = ControlFlowGraph::default();
             let mut loans = LoanTable::default();
             let mut receipts = Receipts::default();
@@ -316,9 +352,9 @@ mod tests {
                     receipts: &mut receipts,
                 };
                 let mut lender = Lender::new(records, PointId::ENTRY);
-                let held = Holdings::from(HeldValue::of(Self::binding_of(&argument)));
+                let held = Holdings::from(HeldValue::of(Self::binding_of(argument)));
                 passing.pass(
-                    PassedArgument::new(&argument, held, &rules.stored_references()),
+                    PassedArgument::new(argument, held, &rules.stored_references()),
                     &mut lender,
                 )
             };
@@ -400,6 +436,27 @@ mod tests {
                 .accesses
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn a_place_lent_by_default_lends_as_its_parameter_takes_it() {
+        let fixture = PassingFixture::new();
+        let argument = fixture.argument("v", Borrow::Pending(0));
+        let changing = Type::mutable(Type::unit());
+        let changed = <dyn Passing>::lending_the_place(Some(&changing));
+        let read = <dyn Passing>::lending_the_place(None);
+        assert_eq!(
+            fixture.outcome_of(changed, &argument).accesses,
+            ["change `v`"]
+        );
+        assert_eq!(fixture.outcome_of(read, &argument).accesses, ["borrow `v`"]);
+    }
+
+    #[test]
+    fn the_loan_check_records_no_loan_for_an_unknown_passing() {
+        let fixture = PassingFixture::new();
+        let unknown = fixture.outcome("v", Borrow::Pending(0), None);
+        assert!(unknown.accesses.is_empty() && unknown.passes_its_own_holdings);
     }
 
     #[test]

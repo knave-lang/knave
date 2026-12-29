@@ -24,11 +24,8 @@ impl Lending {
         }
     }
 
-    pub fn of_referent(self) -> Self {
-        Self {
-            extent: LentExtent::Referent,
-            ..self
-        }
+    pub fn reaching(self, extent: LentExtent) -> Self {
+        Self { extent, ..self }
     }
 
     pub fn lent(&self) -> LentPlace<'_> {

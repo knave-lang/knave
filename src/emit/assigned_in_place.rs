@@ -1,7 +1,9 @@
 use super::lift_placement::LiftPlacement;
+use super::lifted_declaration::LiftedDeclaration;
 use super::lifted_temporaries::LiftedTemporaries;
 use super::lifted_temporary::LiftedTemporary;
 use super::tree_position::TreePosition;
+use crate::core::ReferenceKind;
 #[cfg(test)]
 use crate::types::TypedLeaf;
 use crate::types::owners::TemporaryScope;
@@ -10,7 +12,7 @@ use crate::types::{Lifetime, RustLeaf, Type, TypedExpr, TypedExprKind};
 pub struct AssignedInPlace {
     site: TreePosition,
     lend: LendSite,
-    block: &'static str,
+    drops: InnerDrops,
 }
 
 #[derive(Clone, Copy)]
@@ -19,17 +21,22 @@ enum LendSite {
     WrittenBorrow,
 }
 
+#[derive(Clone, Copy)]
+enum InnerDrops {
+    AfterAssignment,
+    AfterStatement,
+}
+
 impl AssignedInPlace {
     const BLOCK: &'static str = "{{ OWNER = {0}; &OWNER }}";
-    const BLOCK_KEEPING_DROPS: &'static str =
-        "match ({0}) {{ value => {{ OWNER = value; &OWNER }} }}";
+    const INSERTION: &'static str = "OWNER.insert({0})";
     const OWNER_SLOT: &'static str = "OWNER";
 
     pub fn of_argument(owner: TreePosition) -> Self {
         Self {
             site: owner,
             lend: LendSite::Argument,
-            block: Self::BLOCK,
+            drops: InnerDrops::AfterAssignment,
         }
     }
 
@@ -37,13 +44,13 @@ impl AssignedInPlace {
         Self {
             site: borrow,
             lend: LendSite::WrittenBorrow,
-            block: Self::BLOCK,
+            drops: InnerDrops::AfterAssignment,
         }
     }
 
     pub fn keeping_statement_drops(self) -> Self {
         Self {
-            block: Self::BLOCK_KEEPING_DROPS,
+            drops: InnerDrops::AfterStatement,
             ..self
         }
     }
@@ -58,8 +65,32 @@ impl AssignedInPlace {
 
     fn assigned(&self, name: &str, site: TypedExpr) -> TypedExpr {
         let (owned, reference) = self.owned_and_reference(site);
-        let block = self.block.replace(Self::OWNER_SLOT, name);
-        RustLeaf::new(block).called_with(owned, reference)
+        match self.drops {
+            InnerDrops::AfterAssignment => {
+                Self::naming_owner(Self::BLOCK, name).called_with(owned, reference)
+            }
+            InnerDrops::AfterStatement => Self::inserted(name, owned, reference),
+        }
+    }
+
+    fn inserted(name: &str, owned: TypedExpr, reference: Type) -> TypedExpr {
+        let (ty, span) = (owned.ty.clone(), owned.span);
+        let slot = Type::Mut(Lifetime::Elided, Box::new(ty.clone()));
+        let insertion = Self::naming_owner(Self::INSERTION, name).called_with(owned, slot);
+        let kept = TypedExpr {
+            kind: TypedExprKind::Deref(Box::new(insertion)),
+            ty,
+            span,
+        };
+        TypedExpr {
+            kind: TypedExprKind::Borrow(ReferenceKind::Shared, Box::new(kept)),
+            ty: reference,
+            span,
+        }
+    }
+
+    fn naming_owner(text: &str, name: &str) -> RustLeaf {
+        RustLeaf::new(text.replace(Self::OWNER_SLOT, name))
     }
 
     fn owned_and_reference(&self, site: TypedExpr) -> (TypedExpr, Type) {
@@ -88,7 +119,10 @@ impl LiftPlacement for AssignedInPlace {
         let placeholder = RustLeaf::new(name.as_str()).typed(node.ty.clone(), node.span);
         let site = std::mem::replace(node, placeholder);
         *node = self.assigned(&name, site);
-        LiftedTemporary::declared(name)
+        LiftedTemporary::declared(match self.drops {
+            InnerDrops::AfterAssignment => LiftedDeclaration::Temporary(name),
+            InnerDrops::AfterStatement => LiftedDeclaration::EmptySlot(name),
+        })
     }
 
     fn place(&self, temporary: LiftedTemporary, temporaries: &mut LiftedTemporaries) {
@@ -99,6 +133,7 @@ impl LiftPlacement for AssignedInPlace {
 #[cfg(test)]
 mod tests {
     use super::AssignedInPlace;
+    use crate::core::ReferenceKind;
     use crate::emit::fragment::Code;
     use crate::emit::lift_placement::LiftPlacement;
     use crate::emit::lifted_statement_writer::LiftedStatementWriter;
@@ -199,5 +234,32 @@ mod tests {
         let assigned = position.node_mut(&mut rewritten);
         assert_eq!(assigned.ty, borrow_type);
         assert_eq!(fixture.assignment(assigned).1, "(->page :title (str name))");
+    }
+
+    #[test]
+    fn inserts_a_value_whose_parts_drop_after_the_statement() {
+        let fixture = AssignedFixture::new();
+        let value = fixture.program.last_let_value("lent");
+        let position = AssignedFixture::lent_owner(value);
+        let mut rewritten = value.clone();
+        let temporary = AssignedInPlace::of_argument(position.clone())
+            .keeping_statement_drops()
+            .take(&mut rewritten, "owner".to_string());
+        assert_eq!(
+            Code::text_of(&temporary.statement(&mut AssignedFixture::new())),
+            "let mut owner = None;"
+        );
+        let TypedExprKind::Borrow(ReferenceKind::Shared, kept) =
+            &position.node_mut(&mut rewritten).kind
+        else {
+            panic!("the owned value is borrowed");
+        };
+        let TypedExprKind::Deref(insertion) = &kept.kind else {
+            panic!("the borrow reads through the insertion");
+        };
+        assert_eq!(
+            fixture.assignment(insertion),
+            ("owner.insert({0})".to_string(), "(str name \"-x\")")
+        );
     }
 }

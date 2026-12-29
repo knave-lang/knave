@@ -155,4 +155,4 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   Any other temporary stays in place and drops at the end of the `let`, so `(let-match ((pair _ k) (pair (peek (lock-it c)) 1)) ...)` releases the lock before the body runs.
 
-  When a part of the owned value may do something when it drops, or runs a `rust` template of the program, the value is assigned as `match (value) { value => { owner = value; &owner } }`, so each part still drops at the end of the `let`.
+  When a part of the owned value may do something when it drops, or runs a `rust` template of the program, the `let` first declares `let mut owner = None;` and the value goes in where it is written, as `&*owner.insert(value)`, so each part still drops at the end of the `let`.

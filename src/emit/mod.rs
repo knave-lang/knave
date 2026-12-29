@@ -75,6 +75,7 @@ mod let_binder;
 mod let_statement;
 mod lift_placement;
 mod lift_plan;
+mod lifted_declaration;
 mod lifted_statement_writer;
 mod lifted_statements;
 mod lifted_temporaries;

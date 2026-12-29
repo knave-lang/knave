@@ -14,8 +14,10 @@ set_version() {
   fi
   set_version_after '\[workspace\.package\]' "$2" "$1/Cargo.toml"
   set_version_after '\[workspace\.dependencies\.knave-expand\]' "=$2" "$1/Cargo.toml"
+  set_version_after '\[workspace\.dependencies\.knave-semantics\]' "=$2" "$1/Cargo.toml"
   set_version_after 'name = "knave"' "$2" "$1/Cargo.lock"
   set_version_after 'name = "knave-expand"' "$2" "$1/Cargo.lock"
+  set_version_after 'name = "knave-semantics"' "$2" "$1/Cargo.lock"
   if [[ -n ${AFTER_SET_VERSION:-} ]]; then
     bash -c "$AFTER_SET_VERSION"
   fi

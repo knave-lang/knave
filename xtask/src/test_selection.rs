@@ -69,7 +69,7 @@ impl TestSelection {
     const MODULE_FILE: &str = "/mod";
     const CRATE_ROOTS: [&str; 2] = ["lib", "main"];
     const MANIFEST: &str = "Cargo.toml";
-    const STAGES: [StageTests; 9] = [
+    const STAGES: [StageTests; 11] = [
         StageTests {
             prefix: "expand/src/reader/",
             fixtures: "reader_fixtures",
@@ -89,6 +89,16 @@ impl TestSelection {
             prefix: "expand/src/",
             fixtures: "expand_fixtures",
             broader: Some(&["--test", "stages", "check_fixtures"]),
+        },
+        StageTests {
+            prefix: "semantics/src/run/",
+            fixtures: "interpret_fixtures",
+            broader: Some(&["--test", "stages", "interpreted_run_fixtures"]),
+        },
+        StageTests {
+            prefix: "semantics/src/",
+            fixtures: "check_fixtures",
+            broader: Some(&["--test", "stages", "emit_fixtures"]),
         },
         StageTests {
             prefix: "src/lint/",
@@ -197,9 +207,9 @@ mod tests {
     #[test]
     fn a_stage_file_runs_its_stage_fixtures_and_its_unit_tests() {
         assert_eq!(
-            SelectionCase::runs(&["src/types/checker.rs"]),
+            SelectionCase::runs(&["semantics/src/types/checker.rs"]),
             [
-                "--manifest-path Cargo.toml --lib types::checker",
+                "--manifest-path semantics/Cargo.toml --lib types::checker",
                 "--test stages check_fixtures"
             ]
         );
@@ -213,6 +223,22 @@ mod tests {
                 "--manifest-path expand/Cargo.toml --lib reader",
                 "--test stages reader_fixtures"
             ]
+        );
+    }
+
+    #[test]
+    fn an_interpreter_file_runs_the_interpreter_fixtures() {
+        let file = "semantics/src/run/machine.rs";
+        assert_eq!(
+            SelectionCase::runs(&[file]),
+            [
+                "--manifest-path semantics/Cargo.toml --lib run::machine",
+                "--test stages interpret_fixtures"
+            ]
+        );
+        assert_eq!(
+            TestSelection::broader_run(file),
+            Some(TestRun::parse("--test stages interpreted_run_fixtures"))
         );
     }
 

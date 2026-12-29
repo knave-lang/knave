@@ -1,0 +1,21 @@
+(defn push-one! (items) (push! items 1))
+
+(defn show-count (items)
+  (println (len items)))
+
+(defn change-later! (f x) (fn () (f x)))
+
+(defn read-later (f x)
+  (fn () (f (clone x)) (f x)))
+
+(defn reader-of-a-local ()
+  (local counted (vec 1 2))
+  (read-later show-count counted))
+
+(defn main ()
+  (local changed (vec 1))
+  (local change (change-later! push-one! (clone changed)))
+  (change)
+  (println (len changed))
+  (local read (reader-of-a-local))
+  (read))

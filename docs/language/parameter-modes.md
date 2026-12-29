@@ -20,6 +20,8 @@ The `(mut _)` help appears only when that edit alone type-checks. Otherwise the 
 
 A closure bound to a name, as in `(local add (fn (v) (push! v 1)))`, takes `v` by value in its type, so `(twice add xs)` also gets the `clone` help. A closure written in the call, or one whose parameter is written `(v (mut _))`, keeps the `(mut _)` help.
 
+Neither the `(ref _)` nor the `(mut _)` help appears when a function returns a closure that captures `x`, as `(defn later (f x) (fn () (f x) (f x)))` does, because the closure can outlive the borrow. The help is then the usual `clone`. The same holds when a caller returns a closure that captures the parameter it passes as `x`.
+
 The moves of a caller's value into such an `x` report nothing beside that error. If `x` itself has no second use, the first of them reports it, with the same help.
 
 A `(mut xs)` passed to a parameter that is owned only because the body passes it on to such an `x` is an `L0506` with the same help, and only when no `L0501` gives that help.

@@ -3,8 +3,9 @@ use rustc_hash::FxHashSet;
 use super::lent_parameter::Lender;
 use super::lent_parameters::LentParameters;
 use super::parameter_place::ParameterPlace;
-use crate::core::{BindingId, ReferenceKind};
-use crate::types::{Type, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf};
+use super::passed_root::PassedRoot;
+use crate::core::BindingId;
+use crate::types::{Type, TypedArgument, TypedExpr};
 
 pub struct MutablePlaces<'s> {
     parameters: &'s LentParameters<'s>,
@@ -52,20 +53,12 @@ impl<'s> MutablePlaces<'s> {
         let root = Self::changeable(&arguments.get(position)?.value)?;
         let is_passed_twice = (arguments.iter().enumerate())
             .filter(|(other, _)| *other != position)
-            .any(|(_, argument)| Self::root(&argument.value) == Some(root));
+            .any(|(_, argument)| PassedRoot::of(&argument.value) == Some(root));
         (!is_passed_twice).then_some(root)
     }
 
     fn changeable(value: &TypedExpr) -> Option<BindingId> {
         let is_shared = matches!(value.ty, Type::Ref(..));
-        Self::root(value).filter(|_| !is_shared)
-    }
-
-    fn root(value: &TypedExpr) -> Option<BindingId> {
-        match &value.kind {
-            TypedExprKind::Borrow(ReferenceKind::Mutable, place) => Self::root(place),
-            TypedExprKind::Leaf(TypedLeaf::Local(local)) => Some(*local),
-            _ => value.field_place().map(|place| place.root),
-        }
+        PassedRoot::of(value).filter(|_| !is_shared)
     }
 }

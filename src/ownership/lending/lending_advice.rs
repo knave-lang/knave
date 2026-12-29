@@ -1,8 +1,10 @@
 use super::advised_reports::AdvisedReports;
 use super::function_modes::FunctionModes;
 use super::lending_help::LendingHelp;
+use super::lent_borrows::LentBorrows;
 use super::lent_parameters::LentParameters;
 use super::mode_mismatch::ModeMismatch;
+use super::returned_captures::ReturnedCaptures;
 use crate::diagnostic::Diagnostics;
 use crate::ownership::move_reconciliation::FoundMove;
 use crate::types::{DefinitionTable, TypedProgram};
@@ -32,6 +34,8 @@ impl<'p> LendingAdvice<'p> {
         }
         let parameters = LentParameters::new(self.program, self.modes);
         let help = LendingHelp::new(self.program, self.definitions);
-        AdvisedReports::new(parameters, help, self.definitions).of(moves, modes)
+        let returned = ReturnedCaptures::of(self.program);
+        let borrows = LentBorrows::new(parameters, self.definitions, returned);
+        AdvisedReports::new(borrows, help).of(moves, modes)
     }
 }

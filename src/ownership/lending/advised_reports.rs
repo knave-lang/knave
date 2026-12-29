@@ -3,30 +3,22 @@ use rustc_hash::FxHashSet;
 use super::lending_help::LendingHelp;
 use super::lent_borrows::LentBorrows;
 use super::lent_parameter_search::LentParameterSearch;
-use super::lent_parameters::LentParameters;
 use super::mode_mismatch::ModeMismatch;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics, Help, HelpReplacement};
 use crate::ownership::move_reconciliation::{FoundMove, MovedParameter};
-use crate::types::DefinitionTable;
 
 pub struct AdvisedReports<'p> {
-    parameters: LentParameters<'p>,
+    borrows: LentBorrows<'p>,
     help: LendingHelp<'p>,
-    definitions: &'p DefinitionTable<'p>,
     advised: FxHashSet<BindingId>,
 }
 
 impl<'p> AdvisedReports<'p> {
-    pub fn new(
-        parameters: LentParameters<'p>,
-        help: LendingHelp<'p>,
-        definitions: &'p DefinitionTable<'p>,
-    ) -> Self {
+    pub fn new(borrows: LentBorrows<'p>, help: LendingHelp<'p>) -> Self {
         Self {
-            parameters,
+            borrows,
             help,
-            definitions,
             advised: FxHashSet::default(),
         }
     }
@@ -50,14 +42,10 @@ impl<'p> AdvisedReports<'p> {
 
     fn accepting_once_lent(&self, mismatch: &ModeMismatch) -> Option<BindingId> {
         let parameter = mismatch.parameter;
-        let lent = LentParameterSearch::new(&self.parameters).of(parameter)?;
+        let lent = LentParameterSearch::new(self.borrows.parameters()).of(parameter)?;
         let is_lender = (lent.lenders.iter()).any(|lender| lender.parameter == parameter);
-        let accepts = self.borrows().once_lent(parameter, &lent) == mismatch.passed;
+        let accepts = self.borrows.once_lent(parameter, &lent) == mismatch.passed;
         (!is_lender && accepts).then_some(parameter)
-    }
-
-    fn borrows(&self) -> LentBorrows<'_> {
-        LentBorrows::new(&self.parameters, self.definitions)
     }
 
     fn advised(
@@ -75,11 +63,11 @@ impl<'p> AdvisedReports<'p> {
     }
 
     fn helps_to_lend(&self, parameter: BindingId) -> Option<Vec<(BindingId, Help)>> {
-        let lent = LentParameterSearch::new(&self.parameters).of(parameter)?;
+        let lent = LentParameterSearch::new(self.borrows.parameters()).of(parameter)?;
         (lent.lenders.iter())
             .map(|lender| {
-                let place = self.parameters.place(lender.parameter)?;
-                let borrow = self.borrows().of_lender(lender, &lent)?;
+                let place = self.borrows.parameters().place(lender.parameter)?;
+                let borrow = self.borrows.of_lender(lender, &lent)?;
                 Some((lender.parameter, self.help.of(lender, place, borrow)?))
             })
             .collect()

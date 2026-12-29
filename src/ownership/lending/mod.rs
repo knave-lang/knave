@@ -10,6 +10,9 @@ mod lent_parameters;
 mod mode_mismatch;
 mod mutable_places;
 mod parameter_place;
+mod passed_root;
+mod passing_parameters;
+mod returned_captures;
 mod taken_mode;
 mod written_modes;
 

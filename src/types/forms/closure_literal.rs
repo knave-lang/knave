@@ -9,7 +9,6 @@ use crate::core::{Binder, Lambda};
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::access::FormContext;
-use crate::types::bounds::{BoundOrigin, BoundOrigins};
 use crate::types::expectation::Expectation;
 use crate::types::function_frame::FunctionFrame;
 use crate::types::function_shape::FunctionShape;
@@ -192,9 +191,7 @@ where
             (None, None) => self.context.fresh(),
         };
         self.context.bind_local(param.binding, ty.clone());
-        if let Some(copying) = self.context.copying_use(param.binding) {
-            (self.context).require_copy(&ty, BoundOrigins::of(BoundOrigin::Copied(copying)));
-        }
+        (self.context).require_copy_when_copied(param.binding, &ty);
         let written_by_signature = matches!(
             expected,
             Some(ExpectedParameter::Written(expected))

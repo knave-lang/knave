@@ -91,8 +91,8 @@ mod tests {
         fn calling(main: &str) -> Self {
             let source = format!("{}\n{main}", Self::MEASURE);
             let mut program = TypedSource::expand(&source).typed();
-            OwnershipChecker::check(&mut program, &InstantiationReport::default())
-                .expect("the fixture checks");
+            let verdict = OwnershipChecker::check(&mut program, &InstantiationReport::default());
+            assert!(!verdict.is_refused(), "the fixture checks");
             Self { program }
         }
 

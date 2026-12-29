@@ -489,13 +489,13 @@ impl OwnershipProblems {
     }
 
     pub fn inferred_mut_of_copy(argument: Span) -> Diagnostic {
-        Self::mut_of_copy(argument).with_quoting_help(
+        Self::mut_of_copy(argument).with_help(Help::quoting(
             format!(
                 "bind it and pass the binding: `(let (value {}) ...)`",
                 Help::QUOTED_FORM
             ),
             argument,
-        )
+        ))
     }
 
     pub fn inferred_mut_of_shared_borrow(argument: Span) -> Diagnostic {

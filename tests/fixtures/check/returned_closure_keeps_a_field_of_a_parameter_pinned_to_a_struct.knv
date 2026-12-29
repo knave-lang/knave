@@ -1,0 +1,11 @@
+(defstruct (cell t)
+  :c t)
+
+(defn keep (x) (fn () x))
+
+(defn kept-field (x)
+  (keep (first (pair (:c x) x))))
+
+(defn main ()
+  (println ((keep true)))
+  (println ((kept-field (->cell 1)))))

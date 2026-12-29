@@ -2,7 +2,6 @@ use rustc_hash::FxHashSet;
 
 use super::kept_values::KeptValueReports;
 use super::part_move_reports::PartMoveReports;
-use super::refused_ownership::RefusedOwnership;
 use super::verdict::OwnershipVerdict;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostics;
@@ -61,32 +60,19 @@ impl OwnershipFindings {
         Self { warnings, ..self }
     }
 
-    pub(super) fn enforced(
-        mut self,
-        program: &mut TypedProgram,
-    ) -> Result<OwnershipVerdict, RefusedOwnership> {
+    pub(super) fn enforced(mut self, program: &mut TypedProgram) -> OwnershipVerdict {
         let unreached = Self::refusals_in_unreached_functions(&mut self.refusals, program);
-        if self.refusals.has_errors() {
-            self.refusals.extend(unreached);
-            self.refusals.extend(self.postponed);
-            self.refusals.extend(self.part_moves.into_decided());
-            self.refusals.extend(self.warnings);
-            return Err(RefusedOwnership {
-                diagnostics: self.refusals,
-                kept_values: self.kept_values,
-                inferred_copies: self.inferred_copies,
-            });
-        }
         program.warnings.extend(self.warnings);
         program.ownership.lasting_lenders.arm_binders = self.kept_arm_binders;
-        Ok(OwnershipVerdict {
+        OwnershipVerdict {
             inferred_copies: self.inferred_copies,
             missing_copies: self.missing_copies,
+            refusals: self.refusals,
             kept_values: self.kept_values,
             postponed: self.postponed,
             part_moves: self.part_moves,
             in_unreached_functions: unreached,
-        })
+        }
     }
 
     fn refusals_in_unreached_functions(

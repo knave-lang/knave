@@ -174,6 +174,8 @@ The parameter is also Copy when one of its traits requires `copy`, as `number` d
 
 When a body copies a generic parameter that no written signature declares, the compiler infers the parameter's `copy` bound.
 
+So does a `let` or `local` whose type is such a parameter, as `y` in `(defn dup (x) (let (y x) (vec y y)))` or in `(defn dup (f x) (let (y (f x)) (vec y y)))`.
+
 It infers the bound too when a body both changes the parameter and moves it, as [Modes](#modes) says.
 
 So does a closure's parameter without a written type whose type is such a parameter, as `year` in `(for-each years (fn (year) (record year) (record year)))`.

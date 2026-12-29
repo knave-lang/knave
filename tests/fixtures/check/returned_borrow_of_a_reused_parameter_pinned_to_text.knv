@@ -1,0 +1,5 @@
+(defn lent (x)
+  (vec x x)
+  (ref x))
+
+(defn main () (println (lent "a")))

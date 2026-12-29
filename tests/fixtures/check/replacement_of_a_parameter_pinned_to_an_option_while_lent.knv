@@ -1,0 +1,9 @@
+(defn put! (x v)
+  (let (before (ref x))
+    (set! x v)
+    (prn before)))
+
+(defn main ()
+  (local count (some 1))
+  (put! count (some 2))
+  (prn count))

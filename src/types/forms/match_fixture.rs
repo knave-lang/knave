@@ -8,12 +8,15 @@ use crate::core::{
 use crate::diagnostic::Diagnostic;
 use crate::source::Span;
 use crate::types::arm_coverage::ArmCoverage;
+use crate::types::bounds::BoundOrigins;
+use crate::types::copy::copying_use::CopyingUse;
 use crate::types::expectation::Expectation;
 use crate::types::forms::form_fixtures::FormFixtures;
 use crate::types::forms::{
-    AnnotationLowering, Bindings, ChildTyping, ExpectedChildTyping, ExpressionForm, LiteralChecks,
-    LocalScope, MatchJudging, PatternLowering, ReferenceLayers, ShallowResolution, SmallCopies,
-    TextViewing, TypeArguments, TypeFitting, TypeUnification, UnknownResolution, VariantOwners,
+    AnnotationLowering, Bindings, ChildTyping, CopyDemands, ExpectedChildTyping, ExpressionForm,
+    LiteralChecks, LocalScope, MatchJudging, Obligations, PatternLowering, ReferenceLayers,
+    ShallowResolution, SmallCopies, TextViewing, TypeArguments, TypeFitting, TypeUnification,
+    UnknownResolution, VariantOwners,
 };
 use crate::types::problems::OwnerName;
 use crate::types::ty::Type;
@@ -183,6 +186,18 @@ impl AnnotationLowering for MatchFixture {
 
 impl LocalScope for MatchFixture {
     fn bind_local(&mut self, _binding: BindingId, _ty: Type) {
+        panic!("the fixture's arms bind no local")
+    }
+}
+
+impl Obligations for MatchFixture {
+    fn require_copy(&mut self, _value: &Type, _origins: BoundOrigins) {
+        panic!("the fixture's arms copy no local")
+    }
+}
+
+impl CopyDemands for MatchFixture {
+    fn copying_use(&self, _binding: BindingId) -> Option<CopyingUse> {
         panic!("the fixture's arms bind no local")
     }
 }

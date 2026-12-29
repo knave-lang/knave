@@ -1,8 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use super::refused_check::RefusedCheck;
 use crate::core::BindingId;
 use crate::ownership::{InPlaceChanges, OwnershipVerdict};
-use crate::types::{InferredCopies, InheritedRules, RefusedRun, RunRules, Type, TypedProgram};
+use crate::types::{InferredCopies, InheritedRules, RunRules, Type, TypedProgram};
 
 #[derive(Default)]
 pub(super) struct CopyDecisions {
@@ -36,18 +37,17 @@ impl CopyDecisions {
         self.copied_again.is_empty()
     }
 
-    pub(super) fn unlearned_in<'r>(&self, refused: &'r RefusedRun) -> Option<&'r InferredCopies> {
-        let copied = &refused.inferred_copies;
-        (self.copy_nothing_again() && !copied.is_empty()).then_some(copied)
+    pub(super) fn unlearned_in<'r>(&self, refused: &'r RefusedCheck) -> Option<&'r InferredCopies> {
+        (refused.inferred_copies()).filter(|copied| self.copy_nothing_again() && !copied.is_empty())
     }
 
     pub(super) fn rules_of_run(
         &self,
-        pins: FxHashMap<BindingId, Type>,
+        pins: &FxHashMap<BindingId, Type>,
         inherited: InheritedRules,
     ) -> RunRules {
         RunRules {
-            pins,
+            pins: pins.clone(),
             inherited,
             ..self.rules()
         }

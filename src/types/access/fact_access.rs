@@ -83,7 +83,7 @@ impl<C: FactAccess> CollectionAssumptions for C {
     }
 }
 
-impl<C: FactAccess> CopyDemands for C {
+impl<C: FactAccess + SubstitutionAccess> CopyDemands for C {
     fn copying_use(&self, binding: BindingId) -> Option<CopyingUse> {
         self.collected().literals.copying_use(binding)
     }

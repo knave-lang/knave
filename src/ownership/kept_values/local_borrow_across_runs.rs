@@ -16,6 +16,10 @@ impl LocalBorrowAcrossRuns {
         self.place
     }
 
+    pub(super) fn diagnostic(&self) -> &Diagnostic {
+        &self.diagnostic
+    }
+
     pub(super) fn prints_as(&self, diagnostic: &Diagnostic) -> bool {
         self.diagnostic.title() == diagnostic.title()
             && self.diagnostic.labels().eq(diagnostic.labels())

@@ -13,6 +13,7 @@ use super::template_arguments::TemplateArguments;
 use super::template_error::TemplateError;
 use super::type_arguments::TypeArguments;
 use crate::core::{Access, Conversion, ParsedTemplate, Piece, PieceLiterals, PlaceholderOrder};
+use crate::types::{OwnedPlace, TypedArgument};
 
 pub(super) mod call_layout;
 pub(super) mod inlining;
@@ -43,37 +44,8 @@ impl Template {
         self.parsed.is_path()
     }
 
-    pub fn borrows(&self, argument: usize) -> bool {
-        self.parsed.borrows(argument)
-    }
-
-    pub fn dereferences(&self, argument: usize) -> bool {
-        self.parsed.dereferences(argument)
-    }
-
-    pub(super) fn written_role(&self, argument: usize) -> Option<ArgumentRole> {
-        let formatted = self.formatted.get_or_init(|| {
-            FormatArguments::new(self.parsed.pieces())
-                .formatted()
-                .into()
-        });
-        if formatted.contains(&argument) {
-            let role = if self.parsed.borrows(argument) {
-                ArgumentRole::Formatted
-            } else {
-                ArgumentRole::Coerced
-            };
-            return Some(role);
-        }
-        ReceiverRole::of(&self.parsed).at(argument)
-    }
-
     pub fn is_binary_operation(&self) -> bool {
         self.binary_operator().is_some()
-    }
-
-    pub fn indexes(&self, argument: usize) -> bool {
-        self.parsed.indexes(argument)
     }
 
     #[cfg(test)]
@@ -311,6 +283,39 @@ impl Template {
     pub fn binds_arguments(&self, places: &[bool]) -> bool {
         PlaceholderOrder::of(&self.parsed).repeats_or_reorders_arguments()
             && !places.iter().any(|place| *place)
+    }
+
+    pub(super) fn role_of(&self, position: usize, argument: &TypedArgument) -> ArgumentRole {
+        if let Some(role) = self.written_role(position) {
+            role
+        } else if self.parsed.indexes(position) {
+            ArgumentRole::IndexReceiver
+        } else if self.parsed.dereferences(position) && OwnedPlace::of(argument).is_some() {
+            ArgumentRole::MutPlace
+        } else if self.parsed.borrows(position) {
+            ArgumentRole::Borrowed
+        } else {
+            ArgumentRole::Ordinary
+        }
+    }
+
+    fn written_role(&self, argument: usize) -> Option<ArgumentRole> {
+        if !self.formatted().contains(&argument) {
+            return ReceiverRole::of(&self.parsed).at(argument);
+        }
+        Some(if self.parsed.borrows(argument) {
+            ArgumentRole::Formatted
+        } else {
+            ArgumentRole::Coerced
+        })
+    }
+
+    fn formatted(&self) -> &[usize] {
+        self.formatted.get_or_init(|| {
+            FormatArguments::new(self.parsed.pieces())
+                .formatted()
+                .into()
+        })
     }
 
     fn inline_with_temporaries(

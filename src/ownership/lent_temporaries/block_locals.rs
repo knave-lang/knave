@@ -13,10 +13,6 @@ impl<'b, 'p, 'e> BlockLocals<'b, 'p, 'e> {
         Self { region, lifted }
     }
 
-    pub(super) fn lift_no_let(&self) -> bool {
-        self.lifted.is_empty()
-    }
-
     pub(super) fn bound(&self) -> &BoundLocals<'b, 'p, 'e> {
         self.region.bound()
     }

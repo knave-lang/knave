@@ -1,4 +1,5 @@
 use super::lenders::Lenders;
+use super::question::Question;
 use super::reached_value::ReachedValue;
 use super::read::Read;
 use super::stored_views::StoredViews;
@@ -35,14 +36,14 @@ impl<'w, 'b, 'p, 'e> BuiltTemporaries<'w, 'b, 'p, 'e> {
         }
     }
 
-    pub(super) fn end_at_a_drop_point(&self) -> bool {
-        self.place.is_a_drop_point()
+    pub(super) fn question_of(&self, read: &Read<'e>) -> Option<Question> {
+        (self.place.is_a_drop_point())
+            .then(|| Question::asked_by(read, (self.views, self.text)))
+            .flatten()
     }
 
     pub(super) fn settle_what_they_enclose(&self) -> bool {
-        matches!(self.views, StoredViews::Lent)
-            && matches!(self.text, TextReferences::Lent)
-            && self.place.drops_all_that_it_encloses()
+        self.place.drops_all_that_it_encloses()
     }
 
     pub(super) fn dropped(&self, value: &'e TypedExpr) -> Option<ReachedValue<'e>> {

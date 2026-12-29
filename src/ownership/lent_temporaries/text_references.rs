@@ -1,6 +1,6 @@
 use crate::types::Type;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) enum TextReferences {
     Lent,
     ReadOutOfAHolder,

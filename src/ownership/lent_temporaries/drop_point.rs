@@ -31,7 +31,7 @@ impl<'b, 'p, 'e> DropPoint<'b, 'p, 'e> {
     }
 
     pub(super) fn drops_all_that_it_encloses(&self) -> bool {
-        self.temporaries.are_all() && self.locals.lift_no_let()
+        self.temporaries.are_all()
     }
 
     pub(super) fn drops(&self, temporary: &TypedExpr) -> bool {

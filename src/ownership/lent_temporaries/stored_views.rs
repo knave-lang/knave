@@ -1,6 +1,6 @@
 use crate::types::{Type, TypedExpr, TypedExprKind, TypedStructExpr};
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) enum StoredViews {
     Lent,
     CopiedOut,

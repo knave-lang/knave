@@ -47,11 +47,9 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
     }
 
     fn follow(&self, read: Read<'e>) -> Option<ReachedValue<'e>> {
-        match Question::asked_by(&read) {
-            Some(question) if self.temporaries.end_at_a_drop_point() => {
-                self.answer_once(question, read)
-            }
-            _ => self.reached_by(read),
+        match self.temporaries.question_of(&read) {
+            Some(question) => self.answer_once(question, read),
+            None => self.reached_by(read),
         }
     }
 
@@ -60,7 +58,7 @@ impl<'w, 'b, 'p, 'e> ArgumentWalk<'w, 'b, 'p, 'e> {
             return None;
         }
         let reached = self.reached_by(read);
-        if reached.is_none() && self.temporaries.settle_what_they_enclose() {
+        if self.temporaries.settle_what_they_enclose() {
             self.memory.settle(question);
         }
         reached
@@ -213,11 +211,20 @@ mod tests {
     impl NestedCalls {
         const DEPTH: usize = 6;
 
-        fn assert_that_visits_grow_with_depth(&self) {
-            let shallow = self.visits(Self::DEPTH);
-            assert!(shallow > 0);
-            let deep = self.visits(2 * Self::DEPTH);
-            assert!(deep <= 2 * shallow, "{shallow} visits grew to {deep}");
+        fn assert_that_depth_adds_no_visit(&self) {
+            let [shallow, deep] = self.visits_at_two_depths();
+            assert_eq!(shallow, deep);
+        }
+
+        fn assert_that_each_level_adds_one_search(&self) {
+            let [shallow, deep] = self.visits_at_two_depths();
+            assert_eq!(deep - shallow, Self::DEPTH);
+        }
+
+        fn visits_at_two_depths(&self) -> [usize; 2] {
+            let visits = [Self::DEPTH, 2 * Self::DEPTH].map(|depth| self.visits(depth));
+            assert!(visits[0] > 0);
+            visits
         }
 
         fn visits(&self, depth: usize) -> usize {
@@ -245,17 +252,23 @@ mod tests {
 
     #[test]
     fn a_call_with_a_written_tie_follows_its_argument_once() {
-        NestedCalls { level: "(same _)" }.assert_that_visits_grow_with_depth();
+        NestedCalls { level: "(same _)" }.assert_that_depth_adds_no_visit();
     }
 
     #[test]
-    fn a_template_that_drops_its_argument_early_follows_it_once() {
-        NestedCalls { level: "(trim _)" }.assert_that_visits_grow_with_depth();
+    fn a_template_follows_its_argument_once() {
+        NestedCalls { level: "(trim _)" }.assert_that_depth_adds_no_visit();
     }
 
     #[test]
     fn an_if_between_calls_follows_each_choice_once() {
         let level = "(same (if (= 1 1) _ \"k\"))";
-        NestedCalls { level }.assert_that_visits_grow_with_depth();
+        NestedCalls { level }.assert_that_depth_adds_no_visit();
+    }
+
+    #[test]
+    fn a_template_that_drops_its_argument_early_is_searched_once() {
+        let level = "(same (unwrap (get (hash-map 1 _) 1)))";
+        NestedCalls { level }.assert_that_each_level_adds_one_search();
     }
 }

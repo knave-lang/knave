@@ -1,0 +1,18 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn behind-a-half (text)
+  (hello (deref (let-match ((pair kept _) (unwrap (first (vec (pair (ref text)
+                                                                    1)))))
+                  kept))))
+
+(defn behind-two-references (text)
+  (hello (let (kept (unwrap (first (deref (ref (ref (vec text)))))))
+           kept)))
+
+(defn main ()
+  (local text (str "leaf"))
+  (let (g (behind-a-half (as-str text))
+        h (behind-two-references (as-str text)))
+    (g)
+    (h)))

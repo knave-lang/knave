@@ -196,7 +196,8 @@ impl<'a> SlicePlaceSearch<'a> {
     }
 
     fn parameter_place(&self, callee: &TypedExpr, position: usize) -> SlicePlace {
-        if CoercedParameters::new(self.plan).declares_concrete_parameter(callee, position) {
+        let parameters = CoercedParameters::new(self.program, self.plan);
+        if parameters.declares_concrete_parameter(callee, position) {
             SlicePlace::Expected
         } else {
             SlicePlace::Inferred

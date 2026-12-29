@@ -1,6 +1,7 @@
-use super::crossed_layers::CrossedLayers;
+use super::body_builder::BodyBuilder;
 use super::holdings::Holdings;
 use super::point_id::PointId;
+use crate::ownership::loan_slots::SlotMove;
 
 pub struct Walked {
     pub end: PointId,
@@ -19,9 +20,22 @@ impl Walked {
         Self { end, held }
     }
 
+    pub fn joined(branches: impl IntoIterator<Item = Self>, builder: &mut BodyBuilder<'_>) -> Self {
+        let (ends, held): (Vec<PointId>, Vec<Holdings>) = branches
+            .into_iter()
+            .map(|branch| (branch.end, branch.held))
+            .unzip();
+        Self {
+            end: builder.join(&ends),
+            held: held.into_iter().fold(Holdings::default(), Holdings::merged),
+        }
+    }
+
     pub fn beneath(self, layers: usize) -> Self {
         Self {
-            held: CrossedLayers::from(layers).dropped_from(self.held),
+            held: (0..layers).fold(self.held, |held, _| {
+                held.moved(&SlotMove::TO_THE_REFERENT.into())
+            }),
             ..self
         }
     }

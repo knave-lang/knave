@@ -1,0 +1,7 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/kept_closure_takes_text_of_a_replaced_local_from_an_arm.knv
+---
+start
+hib

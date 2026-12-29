@@ -1,13 +1,13 @@
-use super::arm_exit::ArmExit;
-use super::body_exits::BodyExits;
-use super::body_facts::BodyFacts;
-use super::closure::Closure;
+use super::arm_exits::ArmExits;
+use super::body_record::BodyRecord;
 use super::control_flow_graph::ControlFlowGraph;
+use super::finished_body::FinishedBody;
 use super::holdings::Holdings;
 use super::lender::Lender;
 use super::loan_table::LoanTable;
 use super::loop_heads::LoopHeads;
 use super::loop_scope::LoopScope;
+use super::losses::Losses;
 use super::point_id::PointId;
 use super::value_regions::ValueRegions;
 use crate::core::BindingId;
@@ -20,7 +20,8 @@ pub struct BodyBuilder<'w> {
     loans: LoanTable,
     regions: ValueRegions,
     loops: LoopHeads<'w>,
-    arms: Vec<ArmExit<'w>>,
+    losses: Losses<'w>,
+    arms: ArmExits<'w>,
 }
 
 impl<'w> BodyBuilder<'w> {
@@ -37,11 +38,9 @@ impl<'w> BodyBuilder<'w> {
     pub fn define(&mut self, point: PointId, binder: &TypedBinder, held: &Holdings) {
         self.graph.define(point, binder.binding);
         self.regions.flow_into(binder.binding, held);
-    }
-
-    pub fn leave_arm(&mut self, exit: ArmExit<'w>) {
-        if !exit.holds_nothing() {
-            self.arms.push(exit);
+        let lost = held.lost();
+        if !lost.is_empty() {
+            (self.losses.defined.entry(binder.binding).or_default()).extend(lost);
         }
     }
 
@@ -53,13 +52,25 @@ impl<'w> BodyBuilder<'w> {
         LoopScope::new(&mut self.graph, &mut self.loops)
     }
 
-    pub fn into_facts(self, returned: Holdings, closures: Vec<Closure<'w>>) -> BodyFacts<'w> {
-        BodyFacts::new(self.graph.finished(), self.loans, self.regions)
-            .leaving_by(BodyExits {
-                returned,
-                arms: self.arms,
-            })
-            .with_closures(closures)
+    pub fn losses(&mut self) -> &mut Losses<'w> {
+        &mut self.losses
+    }
+
+    pub fn arms(&mut self) -> &mut ArmExits<'w> {
+        &mut self.arms
+    }
+}
+
+impl<'w> From<BodyBuilder<'w>> for FinishedBody<'w> {
+    fn from(built: BodyBuilder<'w>) -> Self {
+        let regions = built.regions.resolved();
+        let record = BodyRecord {
+            outlived: built.arms.outlived_binders(&regions, &built.loans),
+            loans: built.loans,
+            regions,
+            ..BodyRecord::default()
+        };
+        Self::new(built.graph, record, built.losses)
     }
 }
 

@@ -18,7 +18,7 @@ impl StringPush {
     }
 
     pub(in crate::types) fn targets<C: UnknownResolution>(context: &C, target: &Type) -> bool {
-        context.resolve(target).without_reference() == Self::string()
+        *context.resolve(target).referent() == Self::string()
     }
 
     pub(in crate::types) fn type_with<C: StringPushTyping>(

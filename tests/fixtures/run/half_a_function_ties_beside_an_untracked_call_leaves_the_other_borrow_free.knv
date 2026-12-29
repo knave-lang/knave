@@ -1,0 +1,87 @@
+(type sec
+  (where ('a 'b)
+    (fn ((pair (ref 'a str) (ref 'b str)))
+      (ref 'b str))))
+
+(defn sec (p)
+  (let-match ((pair _ b) p) b))
+
+(type snd
+  (where (a b) (fn ((pair a b)) b)))
+
+(defn snd (p)
+  (let-match ((pair _ b) p) b))
+
+(defn either-branch ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local z (str "c"))
+  (local p (pair (as-str x) (as-str y)))
+  (local r
+    (if (= (len z) 1) (sec p) (snd p)))
+  (set! x (str "d"))
+  (println r x y z))
+
+(defn either-arm ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local z (str "c"))
+  (local p (pair (as-str x) (as-str y)))
+  (local r
+    (match (some 1)
+      ((some 2) (sec p))
+      (_ (snd p))))
+  (set! x (str "d"))
+  (println r x y z))
+
+(defn either-argument ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local z (str "c"))
+  (local p (pair (as-str x) (as-str y)))
+  (local r
+    (unwrap-or (some (sec p)) (snd p)))
+  (set! x (str "d"))
+  (println r x y z))
+
+(defn either-turn ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local z (str "c"))
+  (local p (pair (as-str x) (as-str y)))
+  (local r
+    (loop (q (sec p)
+           i 0)
+      (if (< i 2) (recur (snd p) (+ i 1)) q)))
+  (set! x (str "d"))
+  (println r x y z))
+
+(defn through-a-mapped-option ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local z (str "c"))
+  (local p (pair (as-str x) (as-str y)))
+  (local r
+    (if (= (len z) 1)
+      (sec p)
+      (unwrap (map-some (some p) (fn (q) (second q))))))
+  (set! x (str "d"))
+  (println r x y z))
+
+(defn through-a-called-closure ()
+  (local x (str "a"))
+  (local y (str "b"))
+  (local z (str "c"))
+  (local p (pair (as-str x) (as-str y)))
+  (local f (fn () (sec p)))
+  (local r (unwrap-or (some (f)) (sec p)))
+  (set! x (str "d"))
+  (println r x y z))
+
+(defn main ()
+  (either-branch)
+  (either-arm)
+  (either-argument)
+  (either-turn)
+  (through-a-mapped-option)
+  (through-a-called-closure))

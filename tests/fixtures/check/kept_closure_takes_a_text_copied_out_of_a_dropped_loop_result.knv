@@ -1,0 +1,10 @@
+(defn hello (name)
+  (fn () (println (str "hi " name))))
+
+(defn main ()
+  (local text (str "leaf"))
+  (let (g (hello (first (deref (deref (loop (n 0)
+                                        (if (= n 1)
+                                          (ref (ref (pair (as-str text) 1)))
+                                          (recur (+ n 1)))))))))
+    (g)))

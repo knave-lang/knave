@@ -1,0 +1,42 @@
+(type both
+  (fn ((ref (slice int)) (ref (slice int)))
+    int))
+
+(defn both (left right)
+  (+ (at left 0) (at right 1)))
+
+(type mixed
+  (fn (int (ref (slice int))) int))
+
+(defn mixed (first values)
+  (+ first (len values)))
+
+(defn noted (value)
+  (println "made" value)
+  value)
+
+(type bump! (fn ((mut int)) int))
+
+(defn bump! (count)
+  (set! count (+ (deref count) 1))
+  (deref count))
+
+(def backwards
+  (rust "vec![{0}, {1}]"
+    (fn (int int) (vec int))
+    (lent (ref (slice int)) "&[{1}, {0}]")))
+
+(def bracketed
+  (rust "vec![{0}, 0, {0}]"
+    (fn (int) (vec int))
+    (lent (ref (slice int)) "&[{0}, 0, {0}]")))
+
+(defn main ()
+  (println (both (vec (noted 1) (noted 2))
+                 (vec (noted 3) (noted 4))))
+  (local total 0)
+  (println (mixed total (vec total (bump! total))))
+  (println total)
+  (println (mixed (noted 5)
+                  (backwards (noted 6) (noted 7))))
+  (println (mixed (noted 8) (bracketed (noted 9)))))

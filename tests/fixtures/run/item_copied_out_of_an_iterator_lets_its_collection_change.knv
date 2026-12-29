@@ -1,0 +1,9 @@
+(defn main ()
+  (local x (str "a"))
+  (local names (vec (as-str x)))
+  (local found
+    (deref (unwrap (find (iter names) (fn (n) true)))))
+  (local largest
+    (deref (unwrap (max (iter names)))))
+  (push! names "z")
+  (println found largest (len names)))

@@ -225,7 +225,7 @@ impl Expander<'_> {
         if let Some(value) = self.tables.globals.values.get(&binding) {
             return Ok(value.clone());
         }
-        if let Some(value) = self.saved_globals.value_of(binding) {
+        if let Some(value) = self.saved_values.global(binding) {
             self.tables.globals.values.insert(binding, value.clone());
             return Ok(value);
         }

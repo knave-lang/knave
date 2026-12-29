@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/half_beside_an_unknown_lender_keeps_only_its_own_borrow.knv
+---
+abz

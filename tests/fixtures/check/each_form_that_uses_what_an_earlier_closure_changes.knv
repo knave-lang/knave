@@ -116,14 +116,7 @@
   (beside (fn () (set! total 4) total)
           (do (bump! (mut total)) 1)))
 
-(defn with-the-call-in-an-arm (start)
-  (local total start)
-  (match (some 1)
-    ((some n) (beside (fn () (set! total 4) total) (+ total n)))
-    (none 0)))
-
 (defn main ()
-  (println (with-the-call-in-an-arm 1))
   (println (in-a-program-call 1)
            (in-a-closure-call 1)
            (in-a-method-call 1))

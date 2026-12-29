@@ -1,106 +1,90 @@
-use super::clash_search::ClashSearch;
-use super::problems::{ClosureClashProblems, LentUse};
+use super::searched_function::SearchedFunction;
 use crate::core::BindingId;
 use crate::diagnostic::Diagnostic;
+use crate::ownership::loans::access::Change;
+use crate::ownership::loans::loan_conflict::LoanConflict;
+use crate::ownership::loans::loan_holder::LoanHolder;
 use crate::ownership::loans::loan_place::LoanPlace;
+use crate::ownership::loans::place_access::PlaceAccess;
 use crate::types::{
-    TailCalls, TypedArgument, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr,
+    PassedCall, TailCalls, Type, TypedArgument, TypedBodyItem, TypedControl, TypedExpr,
     TypedExprKind, TypedLambda,
 };
 
-pub struct TailCallClashes<'s, 'p> {
-    search: &'s ClashSearch<'p>,
-    function: BindingId,
-    parameters: &'p [TypedBinder],
-}
+pub struct TailCallClashes<'s, 'p>(pub &'s SearchedFunction<'s, 'p>);
 
-impl<'s, 'p> TailCallClashes<'s, 'p> {
-    pub fn new(search: &'s ClashSearch<'p>, function: BindingId, lambda: &'p TypedLambda) -> Self {
-        Self {
-            search,
-            function,
-            parameters: &lambda.params,
-        }
-    }
-
-    pub fn in_body(&self, body: &'p TypedBlock) -> Vec<Diagnostic> {
-        (body.items.iter().enumerate())
+impl<'p> TailCallClashes<'_, 'p> {
+    pub fn found(&self) -> Vec<Diagnostic> {
+        let Some((TypedBodyItem::Expr(tail), before)) = self.0.lambda.body.items.split_last()
+        else {
+            return Vec::new();
+        };
+        (before.iter().enumerate())
             .filter_map(|(position, item)| match item {
-                TypedBodyItem::Let(binder, value) => {
-                    let closure = self.search.held().returned_by(value)?;
-                    let calls = self.calls_after(binder.binding, &body.items[position + 1..]);
-                    self.clash(binder.binding, closure, &calls)
+                TypedBodyItem::Let(holder, value) => {
+                    let closure = self.kept_closure(value)?;
+                    let holder = holder.binding;
+                    let is_used = (before[position + 1..].iter())
+                        .any(|item| item.expr().mentions_local(holder));
+                    let turns = (!is_used).then(|| self.turns_without(holder, tail))?;
+                    (turns.into_iter()).find_map(|next| self.clash(closure, (holder, next)))
                 }
                 TypedBodyItem::Expr(_) => None,
             })
             .collect()
     }
 
-    fn clash(
-        &self,
-        holder: BindingId,
-        closure: &'p TypedLambda,
-        calls: &[&'p [TypedArgument]],
-    ) -> Option<Diagnostic> {
-        let lent = self.search.owned_places_lent_to(closure);
-        lent.iter().find_map(|lent| {
-            let position =
-                (self.parameters.iter()).position(|parameter| lent.place.is_part_of(parameter))?;
-            let changed = calls.iter().find_map(|arguments| {
-                let next = &arguments.get(position)?.value;
-                (!self.keeps(position, next)).then_some(next)
-            })?;
-            let clash = LentUse {
-                place: self.search.names().local(lent.place.root()).to_string(),
-                used: changed.span,
-                lent: lent.value.span,
-            };
-            Some(ClosureClashProblems::changed_by_the_next_turn(
-                &clash,
-                self.search.names().local(holder),
-            ))
-        })
-    }
-
-    fn keeps(&self, position: usize, next: &TypedExpr) -> bool {
-        LoanPlace::of(next).is_some_and(|place| place.root() == self.parameters[position].binding)
-    }
-
-    fn calls_after(
-        &self,
-        holder: BindingId,
-        items: &'p [TypedBodyItem],
-    ) -> Vec<&'p [TypedArgument]> {
-        let Some((TypedBodyItem::Expr(tail), before)) = items.split_last() else {
-            return Vec::new();
-        };
-        if before.iter().any(|item| item.expr().mentions_local(holder)) {
-            return Vec::new();
+    fn kept_closure(&self, value: &'p TypedExpr) -> Option<&'p TypedLambda> {
+        let rust_types = self.0.program.declarations.types().rust_types();
+        match (&value.ty, PassedCall::of(value)?.arguments) {
+            (Type::Named(vector, items), [item])
+                if rust_types.is_vector(*vector) && *items == [item.value.ty.clone()] =>
+            {
+                self.0.places.returned_closure(&item.value)
+            }
+            _ => self.0.places.returned_closure(value),
         }
-        self.calls_in(holder, tail)
     }
 
-    fn calls_in(&self, holder: BindingId, value: &'p TypedExpr) -> Vec<&'p [TypedArgument]> {
-        if let Some(arguments) = TailCalls::recurrence(Some(self.function), value) {
-            let takes_the_holder =
-                (arguments.iter()).any(|argument| argument.value.mentions_local(holder));
-            return (!takes_the_holder)
-                .then_some(arguments)
+    fn turns_without(&self, holder: BindingId, value: &'p TypedExpr) -> Vec<&'p [TypedArgument]> {
+        if let Some(next) = TailCalls::recurrence(Some(self.0.binding), value) {
+            return (!value.mentions_local(holder))
+                .then_some(next)
                 .into_iter()
                 .collect();
         }
         match &value.kind {
-            TypedExprKind::Control(TypedControl::Block(block)) => {
-                self.calls_after(holder, &block.items)
-            }
             TypedExprKind::Control(TypedControl::If(condition, then, otherwise))
                 if !condition.mentions_local(holder) =>
             {
-                let mut calls = self.calls_in(holder, then);
-                calls.extend(self.calls_in(holder, otherwise));
-                calls
+                [then, otherwise]
+                    .map(|branch| self.turns_without(holder, branch))
+                    .concat()
             }
             _ => Vec::new(),
         }
+    }
+
+    fn clash(
+        &self,
+        closure: &'p TypedLambda,
+        (holder, next): (BindingId, &[TypedArgument]),
+    ) -> Option<Diagnostic> {
+        let parameters: Vec<_> = self.0.lambda.params.iter().collect();
+        let lent = self.0.places.owned_by(&parameters, closure);
+        parameters
+            .iter()
+            .zip(next)
+            .find_map(|(parameter, argument)| {
+                let next = &argument.value;
+                if next.place_root() == Some(parameter.binding) {
+                    return None;
+                }
+                let changed =
+                    PlaceAccess::new(LoanPlace::whole(parameter.binding), &Change, next.span);
+                (lent.iter())
+                    .find_map(|lent| LoanConflict::found(&changed, lent, LoanHolder::Value(holder)))
+                    .map(|conflict| conflict.diagnostic(&self.0.program.bindings))
+            })
     }
 }

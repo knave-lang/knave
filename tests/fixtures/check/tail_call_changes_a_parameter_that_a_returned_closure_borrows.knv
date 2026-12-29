@@ -9,12 +9,10 @@
 (defn kept-by-name (n a)
   (local kept (same (fn () a)))
   (if (< n 1)
-    (do
-      (println a)
-      (kept-by-name 4 (+ a 1)))
+    (kept)
     (if (< n 2)
-      (kept)
-      (kept-by-name (- n 1) a))))
+      (kept-by-name (- n 1) a)
+      (kept-by-name (- n 1) (+ a 1)))))
 
 (defn main ()
   (println (kept-in-a-vector 2 3))

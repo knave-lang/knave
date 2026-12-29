@@ -1,108 +1,70 @@
-use super::clash_search::ClashSearch;
-use super::problems::{ClosureClashProblems, LentUse};
-use super::sure_uses::SureUse;
-use crate::core::{BindingId, ReferenceKind};
+use super::lent_places::LentPlaces;
+use super::searched_function::SearchedFunction;
 use crate::diagnostic::Diagnostic;
-use crate::types::{
-    PassedCall, TypedBinder, TypedBlock, TypedBodyItem, TypedControl, TypedExpr, TypedExprKind,
-    TypedLambda,
-};
+use crate::ownership::dropped_value::DroppedValue;
+use crate::ownership::loans::lending::Lending;
+use crate::ownership::loans::loan_conflict::LoanConflict;
+use crate::ownership::loans::loan_holder::LoanHolder;
+use crate::ownership::problems::OwnershipProblems;
+use crate::types::{PassedCall, TypedBlock, TypedControl, TypedExpr, TypedExprKind};
 
-pub struct OperandClashes<'s, 'p> {
-    search: &'s ClashSearch<'p>,
-}
+pub struct OperandClashes<'s, 'p>(pub &'s SearchedFunction<'s, 'p>);
 
-impl<'s, 'p> OperandClashes<'s, 'p> {
-    pub fn new(search: &'s ClashSearch<'p>) -> Self {
-        Self { search }
-    }
-
+impl<'p> OperandClashes<'_, 'p> {
     pub fn at(&self, value: &'p TypedExpr) -> Vec<Diagnostic> {
         let Some(call) = PassedCall::of(value) else {
             return Vec::new();
         };
-        if !self.search.operands().holds_each_operand(&call) {
+        let holds_each_operand = self.0.places.called_function(call.callee).is_some()
+            || self.0.forms.holds_each_operand(&call);
+        if !holds_each_operand {
             return Vec::new();
         }
-        let mut found = self.uses_beside_a_changing_closure(&call);
-        found.extend(self.locals_dropped_beneath_an_operand(&call));
+        let mut found = self.dropped_locals(&call);
+        if !self.0.forms.reads_a_part(value) {
+            found.extend(self.uses_of_changed_places(&call));
+        }
         found
     }
 
-    fn uses_beside_a_changing_closure(&self, call: &PassedCall<'p>) -> Vec<Diagnostic> {
+    fn uses_of_changed_places(&self, call: &PassedCall<'p>) -> Vec<Diagnostic> {
         (call.arguments.iter().enumerate())
             .filter_map(|(position, argument)| {
-                let closure = self.search.held().held_by(&argument.value)?;
-                Some((position, self.changed_by(closure)))
+                let closure = argument.value.lambda_value()?;
+                Some((position + 1, self.0.places.changed_by(closure)))
             })
-            .flat_map(|(position, changed)| {
-                (call.arguments[position + 1..].iter())
-                    .filter_map(move |later| self.clash(&changed, &later.value))
+            .flat_map(|(later, changed)| {
+                (call.arguments[later..].iter())
+                    .filter_map(move |argument| self.clash(&changed, &argument.value))
             })
             .collect()
     }
 
-    fn changed_by(&self, closure: &'p TypedLambda) -> Vec<SureUse<'p>> {
-        let mut lent = self.search.uses().lent_to(closure);
-        lent.retain(|lent| lent.kind == ReferenceKind::Mutable);
-        lent
-    }
-
-    fn clash(&self, changed: &[SureUse<'p>], later: &'p TypedExpr) -> Option<Diagnostic> {
-        if changed.is_empty() {
-            return None;
-        }
-        let (lent, used) = (self.search.uses().of(later).into_iter()).find_map(|used| {
-            let lent = changed
-                .iter()
-                .find(|lent| lent.place.overlaps(&used.place))?;
-            Some((lent, used))
-        })?;
-        let clash = LentUse {
-            place: self.search.names().place(&used.place),
-            used: used.value.span,
-            lent: lent.value.span,
-        };
-        Some(match used.kind {
-            ReferenceKind::Mutable => ClosureClashProblems::changed_beside_a_closure(&clash),
-            ReferenceKind::Shared => ClosureClashProblems::borrowed_beside_a_closure(&clash),
+    fn clash(&self, changed: &[Lending], later: &TypedExpr) -> Option<Diagnostic> {
+        LentPlaces::uses_in(later).iter().find_map(|used| {
+            changed.iter().find_map(|lent| {
+                let access = used.access();
+                let conflict = LoanConflict::found(&access, lent, LoanHolder::Call)?;
+                Some(conflict.diagnostic(&self.0.program.bindings))
+            })
         })
     }
 
-    fn locals_dropped_beneath_an_operand(&self, call: &PassedCall<'p>) -> Vec<Diagnostic> {
+    fn dropped_locals(&self, call: &PassedCall<'p>) -> Vec<Diagnostic> {
         (call.arguments.iter())
             .filter_map(|argument| match &argument.value.kind {
-                TypedExprKind::Control(TypedControl::Block(block)) => self.dropped_beneath(block),
+                TypedExprKind::Control(TypedControl::Block(block)) => self.dropped_by(block),
                 _ => None,
             })
             .collect()
     }
 
-    fn dropped_beneath(&self, block: &'p TypedBlock) -> Option<Diagnostic> {
-        let TypedExprKind::Fn(closure) = &block.tail()?.kind else {
-            return None;
-        };
-        let lent = self.search.owned_places_lent_to(closure);
-        lent.iter().find_map(|lent| {
-            let dropped = Self::binder_in(block, lent.place.root())?;
-            let clash = LentUse {
-                place: self.search.names().place(&lent.place),
-                used: lent.value.span,
-                lent: lent.value.span,
-            };
-            Some(ClosureClashProblems::dropped_beneath_a_closure(
-                &clash,
-                dropped.span,
-            ))
-        })
-    }
-
-    fn binder_in(block: &TypedBlock, binding: BindingId) -> Option<&TypedBinder> {
-        block.items.iter().find_map(|item| match item {
-            TypedBodyItem::Let(binder, _) => {
-                Some(binder).filter(|binder| binder.binding == binding)
-            }
-            TypedBodyItem::Expr(_) => None,
-        })
+    fn dropped_by(&self, block: &'p TypedBlock) -> Option<Diagnostic> {
+        let closure = block.tail()?.lambda_value()?;
+        let binders: Vec<_> = block.let_bindings().map(|(binder, _)| binder).collect();
+        let owned = self.0.places.owned_by(&binders, closure);
+        let lent = owned.first()?;
+        let dropped = DroppedValue::BlockLocal(lent.lent().span());
+        Some(OwnershipProblems::local_borrow(dropped.span(), &dropped))
     }
 }

@@ -9,10 +9,10 @@ error[L0519]: `a` moves while `size` still borrows it
 5 |   (local size (fn () (len a)))
   |                           - `size` borrows `a` here
 6 |   (local taken (same (fn () a)))
-  |                             ^ `a` moves into this closure
+  |                             ^ `a` moves here
 7 |   (println (len (taken)))
 8 |   (println (size)))
   |             ---- `size` is used here, after the move
   |
-  = help: finish using `size` before you make this closure, or bind a `clone` of `a` to a local and return the local from this closure
+  = help: finish using `size` before moving `a`, or copy what you need out of `a` first
   = note: run `knave doc L0519` for an explanation

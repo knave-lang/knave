@@ -1,0 +1,6 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/run/closure_moves_a_local_of_its_block_where_nothing_calls_it.knv
+---
+1

@@ -1,30 +1,34 @@
-mod clash_search;
-mod held_closures;
-mod moved_loans;
+mod lent_places;
+mod moved_captures;
 mod operand_clashes;
-mod place_names;
-mod problems;
-mod run_forms;
-mod spent_functions;
-mod sure_operands;
-mod sure_uses;
+mod passed_functions;
+mod plain_forms;
+mod searched_function;
+mod straight_path;
 mod tail_call_clashes;
 
 use rustc_hash::FxHashSet;
 
-use self::clash_search::ClashSearch;
-use self::moved_loans::MovedLoans;
+use self::lent_places::LentPlaces;
+use self::moved_captures::MovedCaptures;
 use self::operand_clashes::OperandClashes;
-use self::spent_functions::SpentFunctions;
+use self::passed_functions::PassedFunctions;
+use self::plain_forms::PlainForms;
+use self::searched_function::SearchedFunction;
+use self::straight_path::StraightPath;
 use self::tail_call_clashes::TailCallClashes;
 use crate::core::BindingId;
 use crate::diagnostic::{Diagnostic, Diagnostics};
 use crate::types::{ProgramDefinitions, TypedDefinition, TypedProgram};
 
-pub struct ClosureClashes;
+pub struct ClosureClashes<'p> {
+    program: &'p TypedProgram,
+    places: LentPlaces<'p>,
+    forms: PlainForms<'p>,
+}
 
-impl ClosureClashes {
-    pub fn in_program(program: &TypedProgram) -> Diagnostics {
+impl<'p> ClosureClashes<'p> {
+    pub fn in_program(program: &'p TypedProgram) -> Diagnostics {
         let makers: FxHashSet<BindingId> = (program.closure_types.iter())
             .map(|closure| closure.definition)
             .collect();
@@ -32,36 +36,46 @@ impl ClosureClashes {
             return Diagnostics::default();
         }
         let unreached = &program.ownership.reach.unreached;
-        let search = ClashSearch::new(program);
+        let clashes = Self {
+            program,
+            places: LentPlaces::new(program),
+            forms: PlainForms::new(program),
+        };
         ProgramDefinitions::new(program)
             .judged_of_user()
             .filter(|definition| makers.contains(&definition.binding))
             .filter(|definition| !unreached.include(definition.binding))
-            .flat_map(|definition| Self::in_definition(&search, definition))
+            .flat_map(|definition| clashes.in_definition(definition))
             .collect()
     }
 
-    fn in_definition<'p>(
-        search: &ClashSearch<'p>,
-        definition: &'p TypedDefinition,
-    ) -> Vec<Diagnostic> {
-        let Some((_, function)) = definition.with_lambda() else {
+    fn in_definition(&self, definition: &'p TypedDefinition) -> Vec<Diagnostic> {
+        let Some((_, lambda)) = definition.with_lambda() else {
             return Vec::new();
         };
-        if (function.body.expressions()).any(|value| search.operands().may_end_a_path_in(value)) {
+        if !self.forms.include_block(&lambda.body) {
             return Vec::new();
         }
-        let forms = search.forms().in_block(&function.body);
-        let operands = OperandClashes::new(search);
-        let moved = MovedLoans::new(search, &forms);
-        let mut found: Vec<Diagnostic> = (forms.values.iter())
-            .flat_map(|value| operands.at(value))
-            .collect();
-        found.extend(forms.blocks.iter().flat_map(|block| moved.in_block(block)));
-        found.extend(
-            TailCallClashes::new(search, definition.binding, function).in_body(&function.body),
-        );
-        found.extend(SpentFunctions::new(search, function).among(&forms));
+        let locals: Vec<_> = lambda.body.let_bindings().collect();
+        let searched = SearchedFunction {
+            program: self.program,
+            places: &self.places,
+            forms: &self.forms,
+            binding: definition.binding,
+            lambda,
+            path: StraightPath::through_block(&lambda.body),
+            binders: (locals.iter().map(|(binder, _)| *binder))
+                .chain(&lambda.params)
+                .collect(),
+            named: (locals.iter())
+                .filter_map(|(binder, value)| Some((binder.binding, value.lambda_value()?)))
+                .collect(),
+        };
+        let (operands, moved) = (OperandClashes(&searched), MovedCaptures(&searched));
+        let mut found = PassedFunctions::new(&searched).found();
+        found.extend(TailCallClashes(&searched).found());
+        found.extend((searched.path.values.iter()).flat_map(|value| operands.at(value)));
+        found.extend((searched.path.blocks.iter()).flat_map(|block| moved.in_block(block)));
         found
     }
 }

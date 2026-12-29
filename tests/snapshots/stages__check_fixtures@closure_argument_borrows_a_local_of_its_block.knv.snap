@@ -3,25 +3,20 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/closure_argument_borrows_a_local_of_its_block.knv
 ---
-error[L0510]: `v` is dropped while a closure still borrows it
+error[L0510]: cannot return a borrow of a local value
  --> check/closure_argument_borrows_a_local_of_its_block.knv:6:41
   |
 6 |   (println (call-once (let (v 2) (fn () v))))
-  |                             -           ^ the closure borrows `v` here
-  |                             |
-  |                             `v` is dropped at the end of its block
+  |                                         ^ this local is dropped at the end of its block
   |
-  = help: bind `v` before the block, or use the closure inside the block
+  = help: return an owned value with `(clone ...)`, or borrow from a parameter
   = note: run `knave doc L0510` for an explanation
 
-error[L0510]: `names` is dropped while a closure still borrows it
+error[L0510]: cannot return a borrow of a local value
   --> check/closure_argument_borrows_a_local_of_its_block.knv:10:37
    |
- 8 |                      (local names (vec 1))
-   |                             ----- `names` is dropped at the end of its block
- 9 |                      (local size 2)
 10 |                      (fn () (+ (len names) 1)))
-   |                                     ^^^^^ the closure borrows `names` here
+   |                                     ^^^^^ this local is dropped at the end of its block
    |
-   = help: bind `names` before the block, or use the closure inside the block
+   = help: return an owned value with `(clone ...)`, or borrow from a parameter
    = note: run `knave doc L0510` for an explanation

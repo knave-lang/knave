@@ -3,13 +3,13 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/two_closures_of_a_call_change_one_parameter.knv
 ---
-error[L0518]: `m` changes while a closure in the call still borrows it
+error[L0518]: `m` changes while the call still borrows it
  --> check/two_closures_of_a_call_change_one_parameter.knv:8:26
   |
 7 |   (call2 (pick (fn () (push! m 1) (len m))
-  |                              - a closure in the call borrows `m` here
+  |                              - the call borrows `m` here
 8 |            (fn () (push! m 1) (len m)))))
   |                          ^ `m` changes here
   |
-  = help: change `m` before or after the call, or in only one argument of the call
+  = help: bind a `clone` of `m` to a local before the call, and pass the local
   = note: run `knave doc L0518` for an explanation

@@ -1,0 +1,13 @@
+(defn call1 (f) (f))
+
+(defn wrap (f) (pair f 1))
+
+(defn nested-whole (g)
+  (local n 1)
+  (println (call1 (let (held (wrap g))
+                    (fn ()
+                      (set! n 9)
+                      (let (taken held) (+ n (second taken)))))))
+  n)
+
+(defn main () (println 1))

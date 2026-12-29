@@ -3,84 +3,84 @@ source: tests/stages.rs
 expression: report
 input_file: tests/fixtures/check/each_template_that_reads_what_an_earlier_closure_changes.knv
 ---
-error[L0518]: `total` is borrowed while a closure in the call still borrows it as `mut`
+error[L0518]: `total` is borrowed while the call still borrows it as `mut`
  --> check/each_template_that_reads_what_an_earlier_closure_changes.knv:6:41
   |
 5 |   (beside (fn () (set! total 4) total)
-  |                        ----- a closure in the call borrows `total` here
+  |                        ----- the call borrows `total` here
 6 |           ((rust "-{0}" (fn (int) int)) total)))
   |                                         ^^^^^ `total` is borrowed here
   |
-  = help: bind what you need from `total` to a local before the call, and pass the local
+  = help: bind a `clone` of `total` to a local before the call, and pass the local
   = note: run `knave doc L0518` for an explanation
 
-error[L0518]: `total` is borrowed while a closure in the call still borrows it as `mut`
+error[L0518]: `total` is borrowed while the call still borrows it as `mut`
   --> check/each_template_that_reads_what_an_earlier_closure_changes.knv:12:12
    |
 10 |   (beside (fn () (set! total 4) total)
-   |                        ----- a closure in the call borrows `total` here
+   |                        ----- the call borrows `total` here
 11 |           ((rust "{0} as i64" (fn (int) int))
 12 |            total)))
    |            ^^^^^ `total` is borrowed here
    |
-   = help: bind what you need from `total` to a local before the call, and pass the local
+   = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
-error[L0518]: `total` is borrowed while a closure in the call still borrows it as `mut`
+error[L0518]: `total` is borrowed while the call still borrows it as `mut`
   --> check/each_template_that_reads_what_an_earlier_closure_changes.knv:17:44
    |
 16 |   (beside (fn () (set! total 4) total)
-   |                        ----- a closure in the call borrows `total` here
+   |                        ----- the call borrows `total` here
 17 |           ((rust "1 + {0}" (fn (int) int)) total)))
    |                                            ^^^^^ `total` is borrowed here
    |
-   = help: bind what you need from `total` to a local before the call, and pass the local
+   = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
-error[L0518]: `total` is borrowed while a closure in the call still borrows it as `mut`
+error[L0518]: `total` is borrowed while the call still borrows it as `mut`
   --> check/each_template_that_reads_what_an_earlier_closure_changes.knv:23:12
    |
 21 |   (beside (fn () (set! total 4) total)
-   |                        ----- a closure in the call borrows `total` here
+   |                        ----- the call borrows `total` here
 22 |           ((rust "{0}.abs()" (fn (int) int))
 23 |            total)))
    |            ^^^^^ `total` is borrowed here
    |
-   = help: bind what you need from `total` to a local before the call, and pass the local
+   = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
-error[L0518]: `total` is borrowed while a closure in the call still borrows it as `mut`
+error[L0518]: `total` is borrowed while the call still borrows it as `mut`
   --> check/each_template_that_reads_what_an_earlier_closure_changes.knv:29:12
    |
 27 |   (beside (fn () (set! total 4) total)
-   |                        ----- a closure in the call borrows `total` here
+   |                        ----- the call borrows `total` here
 28 |           ((rust "i64::abs({0})" (fn (int) int))
 29 |            total)))
    |            ^^^^^ `total` is borrowed here
    |
-   = help: bind what you need from `total` to a local before the call, and pass the local
+   = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
-error[L0518]: `total` is borrowed while a closure in the call still borrows it as `mut`
+error[L0518]: `total` is borrowed while the call still borrows it as `mut`
   --> check/each_template_that_reads_what_an_earlier_closure_changes.knv:35:12
    |
 33 |   (beside (fn () (set! total 4) total)
-   |                        ----- a closure in the call borrows `total` here
+   |                        ----- the call borrows `total` here
 34 |           ((rust "format!(\"{{}}\", {0})" (fn (int) str))
 35 |            total)))
    |            ^^^^^ `total` is borrowed here
    |
-   = help: bind what you need from `total` to a local before the call, and pass the local
+   = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation
 
-error[L0518]: `total` is borrowed while a closure in the call still borrows it as `mut`
+error[L0518]: `total` is borrowed while the call still borrows it as `mut`
   --> check/each_template_that_reads_what_an_earlier_closure_changes.knv:41:12
    |
 39 |   (beside (fn () (set! total 4) total)
-   |                        ----- a closure in the call borrows `total` here
+   |                        ----- the call borrows `total` here
 40 |           ((rust "[{0}].len() as i64" (fn (int) int))
 41 |            total)))
    |            ^^^^^ `total` is borrowed here
    |
-   = help: bind what you need from `total` to a local before the call, and pass the local
+   = help: bind a `clone` of `total` to a local before the call, and pass the local
    = note: run `knave doc L0518` for an explanation

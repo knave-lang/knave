@@ -10,21 +10,19 @@ error[L0518]: `a` changes while `kept` still borrows it
   |                                 - `kept` borrows `a` here
 ...
 7 |     (kept-in-a-vector (- n 1) 3)))
-  |                               ^ this tail call changes `a`
+  |                               ^ `a` changes here
   |
-  = note: `kept` holds a closure that a function returned, so it borrows `a` until its block ends
-  = help: bind `kept` in a block that ends before this call
+  = help: finish using `kept` before changing `a`, or copy what you need out of `a` first
   = note: run `knave doc L0518` for an explanation
 
 error[L0518]: `a` changes while `kept` still borrows it
-  --> check/tail_call_changes_a_parameter_that_a_returned_closure_borrows.knv:14:23
+  --> check/tail_call_changes_a_parameter_that_a_returned_closure_borrows.knv:15:29
    |
 10 |   (local kept (same (fn () a)))
    |                            - `kept` borrows `a` here
 ...
-14 |       (kept-by-name 4 (+ a 1)))
-   |                       ^^^^^^^ this tail call changes `a`
+15 |       (kept-by-name (- n 1) (+ a 1)))))
+   |                             ^^^^^^^ `a` changes here
    |
-   = note: `kept` holds a closure that a function returned, so it borrows `a` until its block ends
-   = help: bind `kept` in a block that ends before this call
+   = help: finish using `kept` before changing `a`, or copy what you need out of `a` first
    = note: run `knave doc L0518` for an explanation

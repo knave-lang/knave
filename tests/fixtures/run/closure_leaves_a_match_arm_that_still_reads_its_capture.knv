@@ -1,0 +1,5 @@
+(defn main ()
+  (local out
+    (match (vec 1 2)
+      (v (do (local size (fn () (len v))) (println (len v)) size))))
+  (println (out)))

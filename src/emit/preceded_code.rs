@@ -1,5 +1,6 @@
 use super::fragment::{Code, Fragment};
 use super::let_statement::LetStatement;
+use super::statement_start::StatementStart;
 
 pub struct PrecededCode {
     statements: Vec<Fragment>,
@@ -38,7 +39,7 @@ impl PrecededCode {
         let mut contents = vec![Fragment::Newline];
         contents.extend(self.statements);
         contents.push(Fragment::Newline);
-        contents.extend(self.code.fragments);
+        contents.extend(StatementStart::new(self.code).into_code().fragments);
         Code::block(Fragment::braced(contents))
     }
 
@@ -84,6 +85,18 @@ mod tests {
             Code::text_of(&fragments),
             "let owner = make();let value = owner.get();"
         );
+    }
+
+    #[test]
+    fn a_body_puts_an_indexed_block_after_its_statements_in_parentheses() {
+        let body = PrecededFixture::with_statement("{ &v }[0]").into_body();
+        assert_eq!(body.text(), "{\nlet owner = make();\n({ &v })[0]\n}");
+    }
+
+    #[test]
+    fn a_body_without_statements_stays_as_it_is() {
+        let body = PrecededCode::plain(Code::atom("{ &v }[0]")).into_body();
+        assert_eq!(body.text(), "{ &v }[0]");
     }
 
     #[test]

@@ -1,6 +1,7 @@
 use crate::core::Piece;
 use crate::emit::fragment::{Code, Precedence};
 use crate::emit::operator::RustText;
+use crate::emit::statement_start::StatementStart;
 
 pub struct ArgumentSurroundings<'t> {
     before: &'t str,
@@ -10,8 +11,6 @@ pub struct ArgumentSurroundings<'t> {
 impl<'t> ArgumentSurroundings<'t> {
     const POSTFIX_OPERATORS: [char; 4] = ['.', '[', '(', '?'];
     const SEPARATORS_BEFORE: [char; 3] = ['(', ',', '['];
-    const INDEX_START: char = '[';
-    const BLOCK_START: char = '{';
 
     pub fn at(pieces: &'t [Piece], position: usize) -> Self {
         let previous = position.checked_sub(1).and_then(|index| pieces.get(index));
@@ -29,20 +28,22 @@ impl<'t> ArgumentSurroundings<'t> {
     }
 
     pub fn keep_whole(&self, argument: &Code) -> bool {
-        self.isolate() || self.keep_atom(argument) || self.keep_prefix(argument)
+        self.isolate() || argument.is_atomic() || self.keep_prefix(argument)
+    }
+
+    pub fn place(&self, argument: Code) -> Code {
+        if StatementStart::follows(self.before) {
+            StatementStart::new(argument)
+                .continued_by(self.after)
+                .into_code()
+        } else {
+            argument
+        }
     }
 
     fn isolate(&self) -> bool {
         self.before.ends_with(Self::SEPARATORS_BEFORE)
             && self.after.starts_with(RustText::ARGUMENT_ENDS)
-    }
-
-    fn keep_atom(&self, argument: &Code) -> bool {
-        argument.is_atomic() && !self.index_a_block(argument)
-    }
-
-    fn index_a_block(&self, argument: &Code) -> bool {
-        self.after.starts_with(Self::INDEX_START) && argument.text().starts_with(Self::BLOCK_START)
     }
 
     fn keep_prefix(&self, argument: &Code) -> bool {
@@ -61,35 +62,47 @@ mod tests {
 
     impl SurroundingsFixture {
         fn keep_whole(template: &str, argument: &Code) -> bool {
+            Self::of(template, |surroundings| surroundings.keep_whole(argument))
+        }
+
+        fn placed(template: &str, argument: &str) -> String {
+            Self::of(template, |surroundings| {
+                surroundings.place(Code::atom(argument)).text()
+            })
+        }
+
+        fn of<T>(template: &str, answer: impl Fn(ArgumentSurroundings<'_>) -> T) -> T {
             let parsed = ParsedTemplate::parse(template).expect("a valid template");
             let position = (parsed.pieces().iter())
                 .position(|piece| matches!(piece, Piece::Placeholder { .. }))
                 .expect("the template has an argument");
-            ArgumentSurroundings::at(parsed.pieces(), position).keep_whole(argument)
+            answer(ArgumentSurroundings::at(parsed.pieces(), position))
         }
     }
 
     #[test]
-    fn a_block_keeps_whole_unless_an_index_follows_it() {
-        let block = Code::atom("{ owner = v; &owner }");
-        for (template, keeps) in [
-            ("{0}[0]", false),
-            ("&{0} [0]", false),
-            ("{0}.len()", true),
-            ("{0}", true),
-            ("f({0})[0]", true),
-        ] {
-            assert_eq!(
-                SurroundingsFixture::keep_whole(template, &block),
-                keeps,
-                "{template}"
-            );
+    fn an_atom_keeps_whole_before_an_index() {
+        for atom in ["xs", "{ owner = v; &owner }"] {
+            assert!(SurroundingsFixture::keep_whole("{0}[0]", &Code::atom(atom)));
         }
     }
 
     #[test]
-    fn a_name_keeps_whole_before_an_index() {
-        assert!(SurroundingsFixture::keep_whole("{0}[0]", &Code::atom("xs")));
+    fn a_block_that_starts_a_statement_before_an_index_gets_parentheses() {
+        for template in ["{{ {0}[0] }}", "{{ f(); &{0} [0] }}"] {
+            assert_eq!(SurroundingsFixture::placed(template, "{ &v }"), "({ &v })");
+        }
+        assert_eq!(
+            SurroundingsFixture::placed("{{ {0}.len() }}", "{ &v }[0]"),
+            "({ &v })[0]"
+        );
+    }
+
+    #[test]
+    fn a_block_elsewhere_gets_no_parentheses() {
+        for template in ["{0}[0]", "&{0}[0]", "f({0}[0])", "{{ {0}.len() }}"] {
+            assert_eq!(SurroundingsFixture::placed(template, "{ &v }"), "{ &v }");
+        }
     }
 
     #[test]

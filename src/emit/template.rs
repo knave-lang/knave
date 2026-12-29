@@ -389,9 +389,9 @@ impl PieceFilling<'_> {
 
     fn argument_in_place(&self, argument: Code, position: usize) -> Code {
         let template = self.template;
-        if template.keeps_whole(&argument, position) || template.keeps_operator(&argument, position)
-        {
-            argument
+        let surroundings = ArgumentSurroundings::at(template.parsed.pieces(), position);
+        if surroundings.keep_whole(&argument) || template.keeps_operator(&argument, position) {
+            surroundings.place(argument)
         } else {
             argument.parenthesized()
         }

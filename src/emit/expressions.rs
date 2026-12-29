@@ -716,7 +716,7 @@ impl<'a> ExpressionEmitter<'a> {
                 vec![Fragment::Text("{}".to_string())]
             }
             [only @ TypedBodyItem::Expr(_)] => {
-                self.statement(only, ExpressionStatement::body).fragments
+                self.statement(only, ExpressionStatement::arm).fragments
             }
             _ => self.block(body).fragments,
         }
@@ -2241,9 +2241,8 @@ impl<'a> ExpressionEmitter<'a> {
         if let Some(contents) = self.tail_block_contents(branch) {
             return contents;
         }
-        let mut fragments = vec![Fragment::Newline];
-        fragments.extend(self.expr(branch).fragments);
-        fragments
+        let code = self.expr(branch);
+        ExpressionStatement::tail(branch).on_new_line(code)
     }
 
     fn is_empty_block(expr: &TypedExpr) -> bool {

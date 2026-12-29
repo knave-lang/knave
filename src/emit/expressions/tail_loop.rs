@@ -5,6 +5,7 @@ use crate::emit::fragment::{Code, Fragment, Precedence};
 use crate::emit::kept_binders::KeptBinders;
 use crate::emit::kept_declarations::KeptDeclarations;
 use crate::emit::prologue::Prologue;
+use crate::emit::statement_start::StatementStart;
 use crate::emit::type_context::TypeContext;
 use crate::emit::written_generics::WrittenGenerics;
 use crate::types::{
@@ -254,7 +255,7 @@ impl ExpressionEmitter<'_> {
         let value = self.expr(tail);
         let mut fragments = vec![Fragment::Newline];
         if tail.ty == Type::unit() {
-            fragments.extend(value.fragments);
+            fragments.extend(StatementStart::new(value).into_code().fragments);
             fragments.push(Fragment::Text(";".to_string()));
             fragments.push(Fragment::Newline);
             fragments.push(Fragment::Text(format!("{};", self.loop_exit.keyword())));

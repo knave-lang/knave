@@ -1,5 +1,6 @@
 use crate::core::{
-    Access, ParsedTemplate, Piece, PlaceholderOrder, TemplateExpression, TemplateValue,
+    Access, ParsedTemplate, Piece, PlaceholderOrder, SharedBorrow, TemplateExpression,
+    TemplateValue,
 };
 
 pub(super) struct StandaloneText<'t> {
@@ -32,13 +33,33 @@ impl<'t> StandaloneText<'t> {
 
     fn is_a_literal_or_borrows_a_new_value(&self) -> bool {
         let operation = self.parsed.operation();
-        (operation.expression()).is_ok_and(|expression| match expression.unwrapped() {
-            TemplateExpression::Reference { value, .. } => {
-                self.lists_every_argument(value) && Self::is_new(value)
-            }
-            TemplateExpression::Literal(_) => self.lists_every_argument(expression),
-            _ => false,
+        operation.expression().is_ok_and(|expression| {
+            self.is_a_literal(expression)
+                || SharedBorrow::value(expression).is_some_and(|value| self.is_new_and_whole(value))
         })
+    }
+
+    fn is_a_literal(&self, expression: &TemplateExpression) -> bool {
+        matches!(expression.unwrapped(), TemplateExpression::Literal(_))
+            && self.lists_every_argument(expression)
+    }
+
+    fn is_new_and_whole(&self, value: &TemplateExpression) -> bool {
+        self.lists_every_argument(value)
+            && Self::is_new(value)
+            && !Self::lists_a_mutable_borrow(value)
+    }
+
+    fn lists_a_mutable_borrow(value: &TemplateExpression) -> bool {
+        match value.unwrapped() {
+            TemplateExpression::Array(parts) | TemplateExpression::Tuple(parts) => {
+                parts.iter().any(Self::lists_a_mutable_borrow)
+            }
+            _ => {
+                SharedBorrow::is_mutable(value)
+                    || SharedBorrow::value(value).is_some_and(Self::lists_a_mutable_borrow)
+            }
+        }
     }
 
     fn lists_every_argument(&self, value: &TemplateExpression) -> bool {
@@ -69,8 +90,7 @@ impl<'t> StandaloneText<'t> {
     fn is_new_part(part: &TemplateExpression) -> bool {
         match part.unwrapped() {
             TemplateExpression::Placeholder(_) | TemplateExpression::Literal(_) => true,
-            TemplateExpression::Reference { value, .. } => Self::is_new(value),
-            _ => Self::is_new(part),
+            _ => Self::is_new(SharedBorrow::value(part).unwrap_or(part)),
         }
     }
 }
@@ -169,6 +189,21 @@ mod tests {
                 "&[&[{0}]]",
                 "&({0}, {1}.trim())",
                 "&[\"{0}\"]",
+            ],
+            false,
+        );
+    }
+
+    #[test]
+    fn a_text_that_borrows_mutably_is_no_shared_borrow() {
+        TextFixture::assert_each_lends_no_argument(
+            &[
+                "&mut [{0}]",
+                "(&mut String::new())",
+                "&[{0}, &mut String::new()]",
+                "&({0}, [&mut String::new()])",
+                "&[&mut 1]",
+                "&[(&[&mut 1], 2)]",
             ],
             false,
         );

@@ -137,7 +137,7 @@ The view is a shared borrow of the type of the form's result, or the borrow that
 
 The names of the `where` are in scope in both parts.
 
-The template gives a value of the view's type, so it writes its own `&`. The text after that `&` passes each argument as the form's template does, as clauses do, or is `L0247`.
+The template gives a value of the view's type, so it writes its own `&`, never `&mut`. The text after it passes each argument as the form's template does, as clauses do, or is `L0247`.
 
 The emitter writes the rendering when all of these hold:
 

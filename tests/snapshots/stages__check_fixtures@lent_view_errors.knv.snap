@@ -15,7 +15,7 @@ error[L0482]: this `lent` rendering can never be used
 error[L0482]: this `lent` rendering can never be used
   --> check/lent_view_errors.knv:12:11
    |
-12 |     (lent (mut (slice a)) "&mut [{0}]")))
+12 |     (lent (mut (slice a)) "&[{0}]")))
    |           ^^^^^^^^^^^^^^^ this is not a shared borrow
    |
    = help: write a shared borrow of the form's result, or of the slice or `str` that a borrow of it meets

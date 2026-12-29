@@ -9,7 +9,7 @@
 (def mut-view
   (rust "vec![{0}]"
     (where (a) (fn (a) (vec a)))
-    (lent (mut (slice a)) "&mut [{0}]")))
+    (lent (mut (slice a)) "&[{0}]")))
 
 (def view-of-a-parameter
   (rust "std::convert::identity({0})"

@@ -86,7 +86,7 @@ Take the `lent` clause with a view type.
 - **Shape.** `(lent view "template")`, at most once, anywhere after the type, as `(native name)` is. It has three parts, so it never reads as a `(target "template")` clause, even in a program with a type named `lent`. Any program may write it, unlike `native`.
 - **View.** A shared borrow, `(ref ...)`. It is a type that the compiler's adjustment gives to a shared borrow of the form's result: `(ref (slice a))` for a `(vec a)`, `(ref str)` for an `(own str)`. Any other view would never take effect, and is an error.
 - **Names.** The names that the `where` binds are in scope in the view and in the template. The target of a `(target "template")` clause does not see them, so the build must lower the view inside the `where`. The compiler lowers the clause to the template with the form's own type and `view` in place of the result, here `(where (item) (fn (item item) (ref (slice item))))`. This is how `text-view` gets its scheme.
-- **Arguments.** The text after its leading `&` passes each argument as the template does, under the rule that clauses follow, or is `L0247`. The two renderings then have the same moves, borrows and evaluation order.
+- **Arguments.** The text after its leading `&` passes each argument as the template does, under the rule that clauses follow, or is `L0247`. A text that starts with `&mut` is `L0247` too, because the view is a shared borrow. The two renderings then have the same moves, borrows and evaluation order.
 
 ### Where the emitter uses it
 

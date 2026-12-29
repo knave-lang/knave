@@ -62,10 +62,9 @@ impl<'t> ClausedTemplate<'t> {
     pub(super) fn passing(
         &self,
         expander: &mut Expander<'_>,
-        text: &str,
+        clause: &KnownTemplate,
         span: Span,
     ) -> Result<ClausePassing, Diagnostic> {
-        let clause = expander.parse_rust_template(text, span)?;
         if Piece::conversions_in(clause.parsed().pieces())
             .next()
             .is_some()
@@ -75,7 +74,7 @@ impl<'t> ClausedTemplate<'t> {
         TypePlaceholders::new(&expander.tables.bindings, self.type_expr)
             .check(clause.parsed(), span)?;
         (expander.known_templates)
-            .passing(self.known, &clause, self.passing_allowance())
+            .passing(self.known, clause, self.passing_allowance())
             .map_err(|difference| {
                 ClausePassingProblems::arguments_unlike_template(difference, span, self.span)
             })
@@ -155,7 +154,8 @@ impl Expander<'_> {
         [target, text]: [&Form; 2],
     ) -> Result<RustClause, Diagnostic> {
         let template_text = shape.string(text)?;
-        let passing = template.passing(self, template_text, text.span())?;
+        let clause = self.parse_rust_template(template_text, text.span())?;
+        let passing = template.passing(self, &clause, text.span())?;
         Ok(RustClause {
             target: self.lower_type(target)?,
             template: template_text.into(),

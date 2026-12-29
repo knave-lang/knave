@@ -56,6 +56,9 @@ impl<'p> FunctionModes<'p> {
 
     pub fn closure_mode(&self, lambda: &TypedLambda, position: usize) -> Option<ParamMode> {
         let parameter = lambda.params.get(position)?;
+        if parameter.has_annotation && ParamMode::of_reference(&parameter.ty).is_none() {
+            return Some(ParamMode::Own);
+        }
         Some((self.inference).closure_parameter_mode(lambda, parameter, self.inferred.modes()))
     }
 

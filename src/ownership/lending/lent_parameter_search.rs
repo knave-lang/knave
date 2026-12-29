@@ -29,14 +29,7 @@ impl<'s> LentParameterSearch<'s> {
 
     pub fn of(mut self, parameter: BindingId) -> Option<LentParameter> {
         self.follow(parameter)?;
-        let taking_functions = (self.followed_functions.iter())
-            .map(|taker| taker.function)
-            .collect();
-        Some(LentParameter::new(
-            self.modes,
-            self.lenders,
-            taking_functions,
-        ))
+        Some(LentParameter::new(self.modes, self.lenders))
     }
 
     fn follow(&mut self, parameter: BindingId) -> Option<()> {

@@ -1,5 +1,5 @@
 use super::advised_reports::AdvisedReports;
-use super::borrow_obstacles::BorrowObstacles;
+use super::borrow_conditions::BorrowConditions;
 use super::function_modes::FunctionModes;
 use super::lending_help::LendingHelp;
 use super::lent_borrows::LentBorrows;
@@ -34,8 +34,8 @@ impl<'p> LendingAdvice<'p> {
         }
         let parameters = LentParameters::new(self.program, self.modes);
         let help = LendingHelp::new(self.program, self.definitions);
-        let obstacles = BorrowObstacles::of(self.program);
-        let borrows = LentBorrows::new(parameters, self.definitions, obstacles);
+        let conditions = BorrowConditions::of(self.program);
+        let borrows = LentBorrows::new(parameters, self.definitions, conditions);
         AdvisedReports::new(borrows, help).of(moves, modes)
     }
 }

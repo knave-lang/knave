@@ -1,0 +1,70 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_lent_through_a_written_function_type.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/value_lent_through_a_written_function_type.knv:8:6
+  |
+7 |   (f x)
+  |      - value moved here
+8 |   (f x))
+  |      ^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+7 -   (f x)
+7 +   (f (clone x))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `x`
+  --> check/value_lent_through_a_written_function_type.knv:15:6
+   |
+14 |   (f x)
+   |      - value moved here
+15 |   (f x))
+   |      ^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+14 -   (f x)
+14 +   (f (clone x))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `read`
+  --> check/value_lent_through_a_written_function_type.knv:23:17
+   |
+11 |   (read-twice h y))
+   |                 - `pass-a-reader` owns `y` because of this use
+...
+22 |   (pass-a-reader show-count read)
+   |                             ---- value moved here
+23 |   (println (len read))
+   |                 ^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+22 -   (pass-a-reader show-count read)
+22 +   (pass-a-reader show-count (clone read))
+   |
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `changed`
+  --> check/value_lent_through_a_written_function_type.knv:26:17
+   |
+18 |   (change-twice! h y))
+   |                    - `pass-a-changer!` owns `y` because of this use
+...
+25 |   (pass-a-changer! push-one! changed)
+   |                              ------- value moved here
+26 |   (println (len changed)))
+   |                 ^^^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+25 -   (pass-a-changer! push-one! changed)
+25 +   (pass-a-changer! push-one! (clone changed))
+   |
+   = note: run `knave doc L0501` for an explanation

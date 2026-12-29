@@ -4,17 +4,26 @@
 
 A parameter passed to a function value is owned, as [Parameter modes](parameter-modes.md#modes) says. The examples below use `(defn twice (f x) (f x) (f x))`.
 
-When every function given for `f` takes only a borrow, a second use of `x` is one `L0501`, whose help writes the type, as `(x (ref _))`, or as `(f (fn-mut ((mut _)) _))` and `(x (mut _))` when `twice` or a function given for `f` changes the value. The function keyword is `fn-once` when the body calls `f` once.
+A second use of `x` is one `L0501`. Its help writes the type of `x` as a borrow when each of these holds:
 
-The `(mut _)` help appears only when that edit alone type-checks. Otherwise the help is the usual `clone`, as when a caller passes `x` a new value such as `(vec 1)`, one call passes the value twice, or `twice` also passes `x` to a definition whose parameter has no written type.
+- Each function given for `f` is a `defn`, or a closure written in the call or bound to a local. Its parameter takes only a borrow, and any type written on a closure's parameter is that borrow.
+- Each parameter that holds the function, in `twice`, in a function that passes `f` on to `twice` and in a function that `twice` passes `f` to, has no written type, or has one that takes that borrow.
+- `f` is only called or passed to a `defn`, and each such call gives it `x` itself. A call with another value, such as `(f (vec 1))`, `(f (clone x))` or `(f y)`, keeps the `clone` help, also in a function that `twice` passes `f` to.
+- No function returns a closure that captures `x`, as `(defn later (f x) (fn () (f x) (f x)))` does, because the closure can outlive the borrow. The same holds for a caller that captures the parameter it passes as `x`.
+- `twice` is used only as the callee of a direct call. In a `local`, a `def`, an argument, a field or a branch, a written borrow changes the type of `twice` there. The same holds for a function that passes its own parameter on as `x` or as `f`.
 
-A closure bound to a name, as in `(local add (fn (v) (push! v 1)))`, takes `v` by value in its type, so `(twice add xs)` also gets the `clone` help. A closure written in the call, or one whose parameter is written `(v (mut _))`, keeps the `(mut _)` help.
+In every other case the help is the usual `clone`.
 
-Neither the `(ref _)` nor the `(mut _)` help appears when a function returns a closure that captures `x`, as `(defn later (f x) (fn () (f x) (f x)))` does, because the closure can outlive the borrow. The help is then the usual `clone`. The same holds when a caller returns a closure that captures the parameter it passes as `x`.
+The help writes `(x (ref _))`, or `(f (fn-mut ((mut _)) _))` and `(x (mut _))` when `twice` or a function given for `f` changes the value.
 
-The `clone` help also stays when `twice` is used other than as the callee of a direct call, such as in a `local`, a `def`, an argument, a field or a branch, because a written borrow changes the type of `twice` there.
+The function keyword is `fn-once` when the body calls `f` once.
 
-The same holds for a function that passes its own parameter on as `x` or as `f`.
+The `(mut _)` help has more conditions. The help stays `clone` in each of these cases:
+
+- A caller passes `x` a new value such as `(vec 1)`.
+- One call passes the value twice.
+- `twice` also passes `x` to a definition whose parameter has no written type.
+- A function given for `f` is a closure bound to a name, as in `(local add (fn (v) (push! v 1)))`, because it takes `v` by value in its type. A parameter written `(v (mut _))` lifts this case.
 
 The moves of a caller's value into such an `x` report nothing beside that error. If `x` itself has no second use, the first of them reports it, with the same help.
 

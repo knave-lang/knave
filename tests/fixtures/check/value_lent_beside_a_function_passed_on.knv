@@ -1,0 +1,64 @@
+(defn show-count (items)
+  (println (len items)))
+
+(defn push-one! (items) (push! items 1))
+
+(defn give-a-new-value (g)
+  (g (vec 1 2 3)))
+
+(defn give-as-written ((g (fn ((vec int)) unit)))
+  (g (vec 1 2 3)))
+
+(defn give-a-new-value! (g)
+  (g (vec 1 2 3)))
+
+(defn give-its-argument (g z) (g z))
+
+(defn read-and-pass (f x)
+  (f x)
+  (f x)
+  (give-a-new-value f))
+
+(defn read-and-pass-as-written (f x)
+  (f x)
+  (f x)
+  (give-as-written f))
+
+(defn change-and-pass! (f x)
+  (f x)
+  (f x)
+  (give-a-new-value! f))
+
+(defn read-and-keep (f x)
+  (f x)
+  (f x)
+  (local kept (vec f))
+  (println (len kept)))
+
+(defn read-and-pass-to-a-local (f x)
+  (f x)
+  (f x)
+  (local give (fn (g) (g (vec 1))))
+  (give f))
+
+(defn pass-both (f x) (give-its-argument f x))
+
+(defn main ()
+  (local passed (vec 1))
+  (read-and-pass show-count passed)
+  (println (len passed))
+  (local written (vec 1))
+  (read-and-pass-as-written show-count written)
+  (println (len written))
+  (local changed (vec 1))
+  (change-and-pass! push-one! changed)
+  (println (len changed))
+  (local kept (vec 1))
+  (read-and-keep show-count kept)
+  (println (len kept))
+  (local handed (vec 1))
+  (read-and-pass-to-a-local show-count handed)
+  (println (len handed))
+  (local lent (vec 1))
+  (pass-both show-count lent)
+  (println (len lent)))

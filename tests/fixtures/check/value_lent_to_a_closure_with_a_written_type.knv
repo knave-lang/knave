@@ -1,0 +1,28 @@
+(defn read-in-the-call (f x)
+  (f x)
+  (f x))
+
+(defn read-by-a-local (f x)
+  (f x)
+  (f x))
+
+(defn change-in-the-call! (f x)
+  (f x)
+  (f x))
+
+(defn main ()
+  (local read (vec 1))
+  (read-in-the-call (fn ((items (vec int)))
+                      (println (len items)))
+                    read)
+  (println (len read))
+  (local shown (vec 1))
+  (local show
+    (fn ((items (vec int)))
+      (println (len items))))
+  (read-by-a-local show shown)
+  (println (len shown))
+  (local changed (vec 1))
+  (change-in-the-call! (fn ((items (vec int))) (push! items 1))
+                       changed)
+  (println (len changed)))

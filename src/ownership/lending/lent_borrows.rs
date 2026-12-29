@@ -1,7 +1,7 @@
-use super::borrow_obstacles::BorrowObstacles;
+use super::borrow_conditions::BorrowConditions;
+use super::borrow_edit::BorrowEdit;
 use super::lent_parameter::{Lender, LentParameter};
 use super::lent_parameters::LentParameters;
-use super::mutable_places::MutablePlaces;
 use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::mutation::ChangedValues;
 use crate::types::DefinitionTable;
@@ -9,19 +9,19 @@ use crate::types::DefinitionTable;
 pub struct LentBorrows<'p> {
     parameters: LentParameters<'p>,
     definitions: &'p DefinitionTable<'p>,
-    obstacles: BorrowObstacles,
+    conditions: BorrowConditions<'p>,
 }
 
 impl<'p> LentBorrows<'p> {
     pub fn new(
         parameters: LentParameters<'p>,
         definitions: &'p DefinitionTable<'p>,
-        obstacles: BorrowObstacles,
+        conditions: BorrowConditions<'p>,
     ) -> Self {
         Self {
             parameters,
             definitions,
-            obstacles,
+            conditions,
         }
     }
 
@@ -30,17 +30,17 @@ impl<'p> LentBorrows<'p> {
     }
 
     pub fn of_lender(&self, lender: &Lender, lent: &LentParameter) -> Option<ReferenceKind> {
-        if self.obstacles.block(lender, lent, &self.parameters) {
-            return None;
-        }
         let borrow = if self.is_changed(lender.parameter) {
             lent.mutable_borrow()?
         } else {
             lent.borrow()?
         };
-        let is_accepted =
-            borrow == ReferenceKind::Shared || MutablePlaces::new(&self.parameters).reach(lender);
-        is_accepted.then_some(borrow)
+        let edit = BorrowEdit {
+            parameter: lender.parameter,
+            borrow,
+            parameters: &self.parameters,
+        };
+        (self.conditions.hold(lender, &edit)).then_some(borrow)
     }
 
     pub fn once_lent(&self, parameter: BindingId, lent: &LentParameter) -> ReferenceKind {

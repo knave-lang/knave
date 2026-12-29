@@ -24,14 +24,14 @@ impl<'s> MutablePlaces<'s> {
         let Some(place) = self.parameters.place(lender.parameter) else {
             return false;
         };
-        (lender.takers.iter()).all(|taker| self.takes_only(*taker, lender.parameter))
+        (lender.takers.iter()).all(|taker| self.takes_it_once(*taker))
             && !self.parameters.reaches_an_inferred_parameter(place)
             && self.are_given_to(place)
     }
 
-    fn takes_only(&self, taker: ParameterPlace, parameter: BindingId) -> bool {
+    fn takes_it_once(&self, taker: ParameterPlace) -> bool {
         (self.parameters.calls_of(taker.function).iter())
-            .all(|arguments| Self::changeable_root(arguments, taker.position) == Some(parameter))
+            .all(|arguments| Self::changeable_root(arguments, taker.position).is_some())
     }
 
     fn are_given_to(&mut self, parameter: ParameterPlace) -> bool {

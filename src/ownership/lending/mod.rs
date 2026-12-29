@@ -1,8 +1,12 @@
 mod advised_reports;
 mod argument_passes;
-mod borrow_obstacles;
+mod borrow_conditions;
+mod borrow_edit;
+mod borrowed_calls;
 mod function_modes;
+mod function_uses;
 mod function_value_names;
+mod held_function;
 mod lending_advice;
 mod lending_help;
 mod lent_borrows;
@@ -16,6 +20,7 @@ mod passed_root;
 mod passing_parameters;
 mod returned_captures;
 mod taken_mode;
+mod written_function_types;
 mod written_modes;
 
 pub use function_modes::FunctionModes;

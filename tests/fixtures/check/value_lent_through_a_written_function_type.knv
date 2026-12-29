@@ -1,0 +1,26 @@
+(defn show-count (items)
+  (println (len items)))
+
+(defn push-one! (items) (push! items 1))
+
+(defn read-twice (f x)
+  (f x)
+  (f x))
+
+(defn pass-a-reader ((h (fn ((vec int)) unit)) y)
+  (read-twice h y))
+
+(defn change-twice! (f x)
+  (f x)
+  (f x))
+
+(defn pass-a-changer! ((h (fn ((vec int)) unit)) y)
+  (change-twice! h y))
+
+(defn main ()
+  (local read (vec 1))
+  (pass-a-reader show-count read)
+  (println (len read))
+  (local changed (vec 1))
+  (pass-a-changer! push-one! changed)
+  (println (len changed)))

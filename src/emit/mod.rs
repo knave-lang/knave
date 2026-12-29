@@ -208,7 +208,6 @@ pub struct EmittedCrate {
     pub span_map: SpanMap,
     pub names: Vec<(String, String)>,
     pub emission: EmissionWork,
-    pub formatting: Option<FormattingWork>,
 }
 
 impl EmittedCrate {
@@ -224,11 +223,6 @@ impl EmittedCrate {
 #[derive(Clone, Copy, Default)]
 pub struct EmissionWork {
     pub emitted_expressions: usize,
-}
-
-#[derive(Clone, Copy)]
-pub struct FormattingWork {
-    pub scanned_tokens: usize,
 }
 
 pub struct RustEmitter;
@@ -280,7 +274,6 @@ impl RustEmitter {
             span_map,
             names,
             emission,
-            formatting: None,
         })
     }
 }

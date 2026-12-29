@@ -5,10 +5,11 @@ use std::sync::mpsc::{self, Receiver};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
+use super::formatted_crate::FormattedCrate;
 use super::interrupt_signal::InterruptSignal;
 use super::stack_limit::StackLimit;
 use super::token_alignment::TokenAlignment;
-use crate::emit::{EmittedCrate, FormattingWork};
+use crate::emit::EmittedCrate;
 use crate::language::Language;
 
 pub struct EmittedFormatting {
@@ -25,20 +26,21 @@ impl EmittedFormatting {
     }
 
     #[inline(never)]
-    pub fn apply(&self, emitted: &EmittedCrate) -> Result<EmittedCrate, FormattingError> {
+    pub fn apply(&self, emitted: &EmittedCrate) -> Result<FormattedCrate, FormattingError> {
         let code = self.rustfmt.format(&emitted.code)?;
         let alignment = TokenAlignment::new(&emitted.code, &code);
         let span_map = alignment
             .remap(&emitted.span_map)
             .ok_or(FormattingError::Misaligned)?;
-        Ok(EmittedCrate {
-            code,
-            span_map,
-            names: emitted.names.clone(),
-            emission: emitted.emission,
-            formatting: Some(FormattingWork {
-                scanned_tokens: alignment.scanned_tokens(),
-            }),
+        let scanned_tokens = alignment.scanned_tokens();
+        Ok(FormattedCrate {
+            emitted: EmittedCrate {
+                code,
+                span_map,
+                names: emitted.names.clone(),
+                emission: emitted.emission,
+            },
+            scanned_tokens,
         })
     }
 

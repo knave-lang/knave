@@ -206,6 +206,8 @@ A computed `mut` argument also stays in the call if its result may borrow what t
 
 In a `let`, a temporary that the result does not borrow ends with the argument. `(fill! (mut xs) (hold! (mut ys) (ref (->lease :of (ref zs)))) (grow! (mut zs)))` drops the lease before `grow!` runs if the type of `hold!` ties its result to `ys` alone. A temporary that the result borrows lasts until the call ends.
 
+If a branch of the argument gives back a `mut` parameter, the `let` has the type `&mut _`, so rustc borrows the parameter again and the function can still use it after the call.
+
 Every other borrow that a parameter's type takes, including one that a computed argument returns, begins where its argument stands and lasts until the call, so a later argument that changes its place, or reads the place of a `mut` one, is `L0518`: `(str s (bump! s))`.
 
 This rule reads the written type of a Rust template and not its text. A template `{0}.len() as i64 + {1}` of type `(fn ((ref (vec int)) int) int)` finishes with its `ref` argument before its second one runs, and a later argument that changes the vector is still `L0518`.

@@ -1,5 +1,7 @@
 use super::fragment::{Code, Fragment};
+use super::loan_annotation::LoanAnnotation;
 use super::preceded_code::PrecededCode;
+use crate::types::TypedExpr;
 
 #[derive(Default)]
 pub struct PlacedArguments {
@@ -12,9 +14,11 @@ impl PlacedArguments {
         self.codes.push(code);
     }
 
-    pub fn bind(&mut self, name: String, value: PrecededCode) {
+    pub fn bind(&mut self, argument: &TypedExpr, name: String, value: PrecededCode) {
+        let annotation = LoanAnnotation::of(argument);
         self.statements.push(Fragment::Newline);
-        self.statements.extend(value.bind(&name));
+        self.statements
+            .extend(value.bind(&format!("{name}{annotation}")));
         self.codes.push(Code::atom(name));
     }
 

@@ -1523,7 +1523,7 @@ impl<'a> ExpressionEmitter<'a> {
                 ArgumentPlacement::AfterItsTemporaries => self.preceded(argument, code),
                 _ => PrecededCode::plain(code(self, argument)),
             };
-            placed.bind(temporary, value);
+            placed.bind(&argument.value, temporary, value);
         }
         let block = placed.block(|codes| self.call_code(call.callee, codes));
         self.locals.leave();

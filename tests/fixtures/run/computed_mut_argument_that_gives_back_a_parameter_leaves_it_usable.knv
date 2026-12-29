@@ -1,0 +1,43 @@
+(type grown!
+  (fn ((mut (vec int)) int)
+    (mut (vec int))))
+
+(defn grown! (xs n)
+  (println "grown" n)
+  (push! xs n)
+  xs)
+
+(type said (fn (int) int))
+
+(defn said (n)
+  (println "said" n)
+  n)
+
+(type fill-both!
+  (fn ((mut (vec int)) (mut (vec int)) int)
+    int))
+
+(defn fill-both! (xs ys n)
+  (push! xs n)
+  (push! ys n)
+  n)
+
+(type fill-through!
+  (fn ((mut (vec int)) int) int))
+
+(defn fill-through! (xs n)
+  (local ys (vec 1))
+  (println (fill-both! (mut ys)
+                       (if (> n 0) (grown! xs n) xs)
+                       (said (len ys))))
+  (println (fill-both! (match (some n)
+                         ((some 3) (println "three") xs)
+                         (_ (if (> n 5) (grown! xs 0) xs)))
+                       (mut ys)
+                       (said (len ys))))
+  (len xs))
+
+(defn main ()
+  (local xs (vec 1))
+  (println (fill-through! (mut xs) 1))
+  (println (fill-through! (mut xs) 3)))

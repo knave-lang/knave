@@ -81,6 +81,7 @@ mod lifted_temporary;
 mod lifted_value;
 mod literal;
 mod literal_generics;
+mod loan_annotation;
 mod local_holds;
 mod locals;
 mod macro_call;

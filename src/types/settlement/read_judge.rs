@@ -76,7 +76,7 @@ impl<'p> ReadJudge<'p> {
     }
 
     fn hidden_passed_to(&self, parameter: GenericId, label: &FieldLabel) -> Vec<PassedStruct> {
-        let passed = self.passages.to(parameter);
+        let passed = self.passages.to(parameter).iter();
         let mut hidden: Vec<_> = (passed.filter(|passed| self.code.hides(passed.owner, label)))
             .cloned()
             .collect();

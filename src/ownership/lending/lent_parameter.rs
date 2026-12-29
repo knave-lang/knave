@@ -7,6 +7,7 @@ use crate::core::{BindingId, ReferenceKind};
 pub struct LentParameter {
     modes: Vec<TakenMode>,
     pub lenders: Vec<Lender>,
+    pub taking_functions: FxHashSet<BindingId>,
 }
 
 pub struct Lender {
@@ -21,8 +22,16 @@ impl Lender {
 }
 
 impl LentParameter {
-    pub fn new(modes: Vec<TakenMode>, lenders: Vec<Lender>) -> Self {
-        Self { modes, lenders }
+    pub fn new(
+        modes: Vec<TakenMode>,
+        lenders: Vec<Lender>,
+        taking_functions: FxHashSet<BindingId>,
+    ) -> Self {
+        Self {
+            modes,
+            lenders,
+            taking_functions,
+        }
     }
 
     pub fn borrow(&self) -> Option<ReferenceKind> {
@@ -41,6 +50,8 @@ impl LentParameter {
 
 #[cfg(test)]
 mod tests {
+    use rustc_hash::FxHashSet;
+
     use super::{LentParameter, TakenMode};
     use crate::core::ReferenceKind;
     use crate::ownership::functions::ParamMode;
@@ -49,8 +60,11 @@ mod tests {
 
     impl LentFixture {
         fn given(modes: &[ParamMode]) -> LentParameter {
-            let modes = modes.iter().copied().map(TakenMode::AsLent).collect();
-            LentParameter::new(modes, Vec::new())
+            Self::taken(modes.iter().copied().map(TakenMode::AsLent).collect())
+        }
+
+        fn taken(modes: Vec<TakenMode>) -> LentParameter {
+            LentParameter::new(modes, Vec::new(), FxHashSet::default())
         }
     }
 
@@ -103,7 +117,7 @@ mod tests {
 
     #[test]
     fn a_function_typed_by_value_shares_only_a_shared_borrow() {
-        let lent = LentParameter::new(vec![TakenMode::TypedByValue(ParamMode::Ref)], Vec::new());
+        let lent = LentFixture::taken(vec![TakenMode::TypedByValue(ParamMode::Ref)]);
         assert_eq!(lent.borrow(), Some(ReferenceKind::Shared));
         assert_eq!(lent.mutable_borrow(), None);
     }

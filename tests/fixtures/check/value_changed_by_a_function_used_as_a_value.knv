@@ -1,0 +1,17 @@
+(defn show-count (items)
+  (println (len items)))
+
+(defn push-one! (items) (push! items 1))
+
+(defn change-twice! (f x)
+  (f x)
+  (f x))
+
+(defn call-with-one (run)
+  (run show-count (vec 1)))
+
+(defn main ()
+  (local changed (vec 1))
+  (change-twice! push-one! changed)
+  (call-with-one change-twice!)
+  (println (len changed)))

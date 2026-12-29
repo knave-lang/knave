@@ -1,8 +1,7 @@
+use super::borrow_obstacles::BorrowObstacles;
 use super::lent_parameter::{Lender, LentParameter};
 use super::lent_parameters::LentParameters;
 use super::mutable_places::MutablePlaces;
-use super::passing_parameters::PassingParameters;
-use super::returned_captures::ReturnedCaptures;
 use crate::core::{BindingId, ReferenceKind};
 use crate::ownership::mutation::ChangedValues;
 use crate::types::DefinitionTable;
@@ -10,19 +9,19 @@ use crate::types::DefinitionTable;
 pub struct LentBorrows<'p> {
     parameters: LentParameters<'p>,
     definitions: &'p DefinitionTable<'p>,
-    returned: ReturnedCaptures,
+    obstacles: BorrowObstacles,
 }
 
 impl<'p> LentBorrows<'p> {
     pub fn new(
         parameters: LentParameters<'p>,
         definitions: &'p DefinitionTable<'p>,
-        returned: ReturnedCaptures,
+        obstacles: BorrowObstacles,
     ) -> Self {
         Self {
             parameters,
             definitions,
-            returned,
+            obstacles,
         }
     }
 
@@ -31,7 +30,7 @@ impl<'p> LentBorrows<'p> {
     }
 
     pub fn of_lender(&self, lender: &Lender, lent: &LentParameter) -> Option<ReferenceKind> {
-        if self.is_kept_by_a_returned_closure(lender.parameter) {
+        if self.obstacles.block(lender, lent, &self.parameters) {
             return None;
         }
         let borrow = if self.is_changed(lender.parameter) {
@@ -52,10 +51,6 @@ impl<'p> LentBorrows<'p> {
         } else {
             ReferenceKind::Shared
         }
-    }
-
-    fn is_kept_by_a_returned_closure(&self, parameter: BindingId) -> bool {
-        (self.returned).hold_any_of(&PassingParameters::up_to(&self.parameters, parameter))
     }
 
     fn is_changed(&self, parameter: BindingId) -> bool {

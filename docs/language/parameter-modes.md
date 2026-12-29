@@ -22,6 +22,10 @@ A closure bound to a name, as in `(local add (fn (v) (push! v 1)))`, takes `v` b
 
 Neither the `(ref _)` nor the `(mut _)` help appears when a function returns a closure that captures `x`, as `(defn later (f x) (fn () (f x) (f x)))` does, because the closure can outlive the borrow. The help is then the usual `clone`. The same holds when a caller returns a closure that captures the parameter it passes as `x`.
 
+The `clone` help also stays when `twice` is used other than as the callee of a direct call, such as in a `local`, a `def`, an argument, a field or a branch, because a written borrow changes the type of `twice` there.
+
+The same holds for a function that passes its own parameter on as `x` or as `f`.
+
 The moves of a caller's value into such an `x` report nothing beside that error. If `x` itself has no second use, the first of them reports it, with the same help.
 
 A `(mut xs)` passed to a parameter that is owned only because the body passes it on to such an `x` is an `L0506` with the same help, and only when no `L0501` gives that help.

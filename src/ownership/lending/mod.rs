@@ -1,6 +1,8 @@
 mod advised_reports;
 mod argument_passes;
+mod borrow_obstacles;
 mod function_modes;
+mod function_value_names;
 mod lending_advice;
 mod lending_help;
 mod lent_borrows;

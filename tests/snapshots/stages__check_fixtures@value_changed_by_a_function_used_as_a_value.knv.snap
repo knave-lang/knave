@@ -1,0 +1,38 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/value_changed_by_a_function_used_as_a_value.knv
+---
+error[L0501]: use of moved value `x`
+ --> check/value_changed_by_a_function_used_as_a_value.knv:8:6
+  |
+7 |   (f x)
+  |      - value moved here
+8 |   (f x))
+  |      ^ value used here after it moved
+  |
+help: clone the value if both places need it
+  |
+7 -   (f x)
+7 +   (f (clone x))
+  |
+  = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `changed`
+  --> check/value_changed_by_a_function_used_as_a_value.knv:17:17
+   |
+ 7 |   (f x)
+   |      - `change-twice!` owns `x` because of this use
+...
+15 |   (change-twice! push-one! changed)
+   |                            ------- value moved here
+16 |   (call-with-one change-twice!)
+17 |   (println (len changed)))
+   |                 ^^^^^^^ value used here after it moved
+   |
+help: clone the value if both places need it
+   |
+15 -   (change-twice! push-one! changed)
+15 +   (change-twice! push-one! (clone changed))
+   |
+   = note: run `knave doc L0501` for an explanation

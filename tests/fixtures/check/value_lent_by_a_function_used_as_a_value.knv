@@ -1,0 +1,63 @@
+(use kernel if)
+
+(defn show-count (items)
+  (println (len items)))
+
+(defn take-all (items)
+  (println (len (vec items))))
+
+(defn call-with-one (run)
+  (run show-count (vec 1)))
+
+(defn call-with-an-owner (run)
+  (run take-all (vec 1)))
+
+(defn twice-in-a-local (f x)
+  (f x)
+  (f x))
+
+(defn twice-in-a-def (f x)
+  (f x)
+  (f x))
+
+(def shared-twice twice-in-a-def)
+
+(defn twice-as-an-argument (f x)
+  (f x)
+  (f x))
+
+(defn twice-for-a-reader (f x)
+  (f x)
+  (f x))
+
+(defn once (f x) (f x))
+
+(defn twice-in-a-branch (f x)
+  (f x)
+  (f x))
+
+(defn main ()
+  (local named (vec 1))
+  (twice-in-a-local show-count named)
+  (local renamed twice-in-a-local)
+  (renamed take-all (vec 2))
+  (println (len named))
+  (local shared (vec 1))
+  (twice-in-a-def show-count shared)
+  (shared-twice take-all (vec 2))
+  (println (len shared))
+  (local given (vec 1))
+  (twice-as-an-argument show-count given)
+  (call-with-an-owner twice-as-an-argument)
+  (println (len given))
+  (local read (vec 1))
+  (twice-for-a-reader show-count read)
+  (call-with-one twice-for-a-reader)
+  (println (len read))
+  (local chosen (vec 1))
+  (twice-in-a-branch show-count chosen)
+  ((if (= (len (vec 1)) 1)
+     twice-in-a-branch once)
+   take-all
+   (vec 2))
+  (println (len chosen)))

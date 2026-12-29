@@ -1,0 +1,101 @@
+---
+source: tests/stages.rs
+expression: report
+input_file: tests/fixtures/check/closure_in_a_local_used_after_a_template_takes_it.knv
+---
+error[L0501]: use of moved value `size`
+  --> check/closure_in_a_local_used_after_a_template_takes_it.knv:33:15
+   |
+32 |         held (run-bound size))
+   |                         ---- value moved here
+33 |     (println (size))
+   |               ^^^^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `size`
+  --> check/closure_in_a_local_used_after_a_template_takes_it.knv:40:15
+   |
+39 |         held (keep size))
+   |                    ---- value moved here
+40 |     (println (size))
+   |               ^^^^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `size`
+  --> check/closure_in_a_local_used_after_a_template_takes_it.knv:47:15
+   |
+46 |         held (run-bound-marked size))
+   |                                ---- value moved here
+47 |     (println (size))
+   |               ^^^^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `size`
+  --> check/closure_in_a_local_used_after_a_template_takes_it.knv:54:26
+   |
+53 |         held (run-bound size)
+   |                         ---- value moved here
+54 |         other (run-bound size))
+   |                          ^^^^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `size`
+  --> check/closure_in_a_local_used_after_a_template_takes_it.knv:62:23
+   |
+61 |         held (run-bound size)
+   |                         ---- value moved here
+62 |         again (fn () (size)))
+   |                       ^^^^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `size`
+  --> check/closure_in_a_local_used_after_a_template_takes_it.knv:70:20
+   |
+69 |         held (run-bound size))
+   |                         ---- value moved here
+70 |     (println (call size))
+   |                    ^^^^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `size`
+  --> check/closure_in_a_local_used_after_a_template_takes_it.knv:77:29
+   |
+77 |       (let (held (run-bound size))
+   |                             ^^^^ value used here after an earlier pass of the loop moved it
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `size`
+  --> check/closure_in_a_local_used_after_a_template_takes_it.knv:83:30
+   |
+83 |     (after (run-bound size) (size))))
+   |                       ----   ^^^^ value used here after it moved
+   |                       |
+   |                       value moved here
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation
+
+error[L0501]: use of moved value `size`
+  --> check/closure_in_a_local_used_after_a_template_takes_it.knv:89:15
+   |
+88 |         held (run-bound size)
+   |                         ---- value moved here
+89 |         again size)
+   |               ^^^^ value used here after it moved
+   |
+   = help: this closure owns a captured value, so it cannot be copied
+   = note: run `knave doc L0501` for an explanation

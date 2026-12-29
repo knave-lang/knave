@@ -101,7 +101,7 @@ impl<'a> BoundClosureKinds<'a> {
     }
 
     fn kind_of_alias(&self, aliased: BindingId) -> Option<ClosureKind> {
-        if self.is_copied(aliased) {
+        if self.copied.contains(&aliased) {
             Some(ClosureKind::Fn)
         } else if self.is_once(aliased) {
             Some(ClosureKind::FnOnce)

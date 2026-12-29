@@ -65,9 +65,16 @@ The parts of a pair, a struct or an enum with one variant count one by one, so a
 
 A `set!` of a field that a closure took gives the field a new value, so a later use can read it.
 
-A pass of a closure to a closure that a `let` or a `local` binds lends it, and so does a pass to a `rust` template that calls the closure or borrows it.
+A pass of a closure to a closure that a `let` or a `local` binds lends it. Whether a `rust` template lends or takes a closure depends on its text, and not on its type:
 
-A template that passes the closure on to another function or method takes it.
+| The text | What the call does to the closure |
+| --- | --- |
+| calls it, as `{0}()`, borrows it, as `&{0}`, or calls its `clone` | lends it |
+| binds it, as `let work = {0};`, gives it back, as `{0}`, or passes it on to a function or a method | takes it |
+| uses it in a `move` closure, as `move || {0}()` | takes it |
+| uses it in a way that the compiler cannot tell, as `match {0} { work => work }` | counts as lending it |
+
+An alias, a `pair` and every other value that a closure goes into takes the closure too. A closure that owns a capture is not Copy, so a use of its local after something took it is `L0501`. The way out is to write a second closure over a clone of the captured value.
 
 A helper is a closure that a `let` or a `local` binds and that a returned closure calls.
 

@@ -1,0 +1,101 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(deftype (marked-thunk (result yielded))
+  (rust "impl Fn() -> {0}"))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-bound
+  (rust "{{ let work = {0}; let value = work(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-bound-marked
+  (rust "{{ let work = {0}; let value = work(); move || value }}"
+    (where (a)
+      (fn ((fn () a)) (marked-thunk a)))))
+
+(def after
+  (rust "{{ let kept = {0}; let _ = {1}; kept }}"
+    (where (a) (fn ((thunk a) a) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn call (work) (work))
+
+(defn called-later (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (run-bound size))
+    (println (size))
+    held))
+
+(defn kept-and-called-later (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (keep size))
+    (println (size))
+    held))
+
+(defn marked-and-called-later (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (run-bound-marked size))
+    (println (size))
+    held))
+
+(defn given-to-two-templates (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (run-bound size)
+        other (run-bound size))
+    (println (force other))
+    held))
+
+(defn captured-later (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (run-bound size)
+        again (fn () (size)))
+    (println (again))
+    held))
+
+(defn passed-later (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (run-bound size))
+    (println (call size))
+    held))
+
+(defn given-in-each-pass (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (loop (i 0)
+      (let (held (run-bound size))
+        (if (< i 2) (recur (+ i 1)) held)))))
+
+(defn called-in-the-same-call (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (after (run-bound size) (size))))
+
+(defn called-through-a-later-alias (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (run-bound size)
+        again size)
+    (println (again))
+    held))
+
+(defn main ()
+  (println (force (called-later "abc")))
+  (println (force (kept-and-called-later "abc")))
+  (println (force (given-to-two-templates "abc")))
+  (println (force (captured-later "abc")))
+  (println (force (passed-later "abc")))
+  (println (force (given-in-each-pass "abc")))
+  (println (force (called-in-the-same-call "abc")))
+  (println (force (called-through-a-later-alias "abc"))))

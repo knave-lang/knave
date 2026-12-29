@@ -1,6 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::core::{BindingId, PassedArguments};
+use crate::core::{ArgumentUse, ArgumentUses, BindingId};
 use crate::types::{
     ClosureKind, TemplateBorrows, TypedExpr, TypedExprKind, TypedLeaf, TypedModule, TypedProgram,
 };
@@ -50,12 +50,20 @@ impl<'a> ClosurePasses<'a> {
     }
 
     pub(super) fn may_lend(&self, callee: &TypedExpr, position: usize) -> bool {
-        match &callee.kind {
-            TypedExprKind::Leaf(TypedLeaf::Local(_)) => {
-                self.borrowing_parameter(callee, position).is_some()
-            }
-            _ => self.may_only_be_used(callee, position),
+        matches!(
+            self.use_of(callee, position),
+            ArgumentUse::Lent | ArgumentUse::Cloned | ArgumentUse::Unknown
+        )
+    }
+
+    pub(super) fn use_of(&self, callee: &TypedExpr, position: usize) -> ArgumentUse {
+        if self.borrowing_parameter(callee, position).is_some() {
+            return ArgumentUse::Lent;
         }
+        self.templates
+            .read_template(callee, ArgumentUse::Taken, |parsed, _| {
+                ArgumentUses::of(parsed).strongest(position)
+            })
     }
 
     pub(super) fn borrowing_parameter(
@@ -69,13 +77,5 @@ impl<'a> ClosurePasses<'a> {
         let parameter = self.parameters.get(closure)?.get(position)?;
         let borrowed = self.borrowed_parameters.get(closure)?;
         borrowed.get(parameter).copied()
-    }
-
-    fn may_only_be_used(&self, callee: &TypedExpr, position: usize) -> bool {
-        self.templates.read_template(callee, false, |parsed, _| {
-            let operation = parsed.operation();
-            !(operation.expression())
-                .is_ok_and(|expression| PassedArguments::of(expression).contains(position))
-        })
     }
 }

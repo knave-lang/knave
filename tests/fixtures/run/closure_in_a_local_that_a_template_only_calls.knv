@@ -1,0 +1,72 @@
+(deftype (thunk result) (rust "impl Fn() -> {0}"))
+
+(def keep
+  (rust "{0}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def run-once
+  (rust "{{ let value = {0}(); move || value }}"
+    (where (a) (fn ((fn () a)) (thunk a)))))
+
+(def force
+  (rust "{0}()"
+    (where (a) (fn ((thunk a)) a))))
+
+(defn called-after-it-ran (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (run-once size))
+    (println (size))
+    held))
+
+(defn given-again-after-it-ran (word)
+  (let (name (str word)
+        size (fn () (len name))
+        held (run-once size)
+        other (run-once size))
+    (println (force other))
+    held))
+
+(defn alias-called-after-it-ran (word)
+  (let (name (str word)
+        size (fn () (len name))
+        alias size
+        held (run-once alias))
+    (println (alias))
+    held))
+
+(defn copied-and-kept ((year int))
+  (let (next (fn () (+ year 1)))
+    (keep next)))
+
+(defn copied-and-kept-twice ((year int))
+  (let (next (fn () (+ year 1))
+        held (keep next)
+        other (keep next))
+    (println (next))
+    (println (force other))
+    held))
+
+(defn called-before-it-is-kept (word)
+  (let (name (str word)
+        size (fn () (len name)))
+    (println (size))
+    (keep size)))
+
+(defn called-in-one-branch-before-it-is-kept ((word str) (is-shown bool))
+  (let (name (str word)
+        size (fn () (len name)))
+    (if is-shown
+      (println (size))
+      (println "hidden"))
+    (keep size)))
+
+(defn main ()
+  (println (force (called-after-it-ran "abc")))
+  (println (force (given-again-after-it-ran "abc")))
+  (println (force (alias-called-after-it-ran "abc")))
+  (println (force (copied-and-kept 2024)))
+  (println (force (copied-and-kept-twice 2024)))
+  (println (force (called-before-it-is-kept "abc")))
+  (println (force (called-in-one-branch-before-it-is-kept "abc" true)))
+  (println (force (called-in-one-branch-before-it-is-kept "abc" false))))

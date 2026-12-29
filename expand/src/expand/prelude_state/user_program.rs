@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use super::{PreludeDefinitions, PreludeState};
 use crate::core::ModulePath;
-use crate::expand::Expander;
+use crate::expand::{Expander, FixtureRuntime};
 use crate::modules::{ModuleRecord, ModuleSources};
 use crate::scope::ImportedCounts;
 use crate::source::{SourceId, SourceMap};
@@ -30,7 +30,10 @@ impl UserProgram {
 
     pub(super) fn built_entry(&self) -> String {
         let (mut sources, entry) = self.sources();
-        self.entry_module(Expander::new(&mut sources, Self::module_sources()), entry)
+        self.entry_module(
+            Expander::new(&mut sources, Self::module_sources(), &FixtureRuntime),
+            entry,
+        )
     }
 
     pub(super) fn loaded_entry(&self) -> String {
@@ -98,13 +101,14 @@ impl UserProgram {
         text: &str,
     ) -> (Expander<'s>, SourceId) {
         let entry = sources.add(name, text);
-        let expander =
-            Expander::with_prelude(sources, Self::module_sources(), Self::loaded_state());
+        let expander = Expander::new(sources, Self::module_sources(), &FixtureRuntime)
+            .with_prelude(Self::loaded_state());
         (expander, entry)
     }
 
     pub(super) fn loaded_state() -> PreludeState {
-        PreludeState::load(PreludeState::build().save().leak()).expect("the saved prelude loads")
+        PreludeState::load(PreludeState::build(&FixtureRuntime).save().leak())
+            .expect("the saved prelude loads")
     }
 
     pub(super) fn records(state: &PreludeState) -> impl Iterator<Item = &ModuleRecord> {

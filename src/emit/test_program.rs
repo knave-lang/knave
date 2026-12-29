@@ -2,9 +2,10 @@ use super::callee_definitions::CalleeDefinitions;
 use super::plan::EmitPlan;
 use super::short_form::ShortForm;
 use crate::ownership::OwnershipChecker;
+use crate::typed_fixtures::TypedProgramFixture;
 use crate::types::{
     DefinitionTable, InstantiationReport, TypedArgument, TypedDefinition, TypedExpr, TypedExprKind,
-    TypedProgram, TypedProgramFixture,
+    TypedProgram,
 };
 
 pub struct TestProgram {

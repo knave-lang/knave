@@ -73,7 +73,7 @@ mod tests {
     use crate::cli::terminal::Terminal;
     use crate::cli::terminal_settings::TerminalSettings;
     use crate::lint::ProgramRun;
-    use crate::types::TypedSource;
+    use crate::typed_fixtures::TypedSource;
 
     struct ProbedRuns;
 

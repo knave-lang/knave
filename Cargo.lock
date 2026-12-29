@@ -392,6 +392,7 @@ dependencies = [
  "insta",
  "knave-agree",
  "knave-expand",
+ "knave-semantics",
  "libc",
  "rustc-hash",
  "rustyline",
@@ -418,6 +419,14 @@ dependencies = [
  "serde",
  "stacker",
  "unicode-ident",
+]
+
+[[package]]
+name = "knave-semantics"
+version = "0.25.0"
+dependencies = [
+ "knave-expand",
+ "rustc-hash",
 ]
 
 [[package]]

@@ -104,7 +104,7 @@ mod tests {
 
     use super::StateBeforeTrial;
     use crate::core::{BindingId, BindingInfo, BindingKind, Namespace};
-    use crate::expand::Expander;
+    use crate::expand::{Expander, FixtureRuntime};
     use crate::modules::ModuleSources;
     use crate::reader::Symbol;
     use crate::scope::{Phase, RecordedUses, ScopeSet};
@@ -119,7 +119,7 @@ mod tests {
     impl<'s> TrialFixture<'s> {
         fn new(sources: &'s mut SourceMap) -> Self {
             let module_sources = ModuleSources::new(PathBuf::new(), PathBuf::new());
-            let mut expander = Expander::new(sources, module_sources);
+            let mut expander = Expander::new(sources, module_sources, &FixtureRuntime);
             let symbol = Symbol::with_scopes("helper", ScopeSet::default());
             let info = BindingInfo::new("helper".into(), BindingKind::Local, None);
             let binding = expander.tables.bindings.add(info);

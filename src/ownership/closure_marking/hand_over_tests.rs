@@ -217,3 +217,37 @@ fn a_closure_that_a_local_closure_only_calls_moves() {
     );
     assert_eq!(moves[0], true);
 }
+
+#[test]
+fn a_closure_beside_another_one_that_is_used_again_moves() {
+    let moves = SharingFixture::moves(
+        "(q (labeled (mut (vec int)) int)) (r (labeled (mut (vec int)) int))",
+        "(let (size (fn () (len (:label q))) other (fn () (len (:label r))) kept (delay other)) (println (other)) (println (force kept)) (delay size))",
+    );
+    assert_eq!(moves[0], true);
+}
+
+#[test]
+fn a_closure_that_each_pass_of_a_loop_makes_anew_moves() {
+    let moves = SharingFixture::moves(
+        "(word str)",
+        "(loop (i 0) (let (name (str word) size (fn () (len name)) kept (matched size)) (if (< i 2) (recur (+ i 1)) kept)))",
+    );
+    assert_eq!(moves[1], true);
+}
+
+#[test]
+fn a_closure_that_another_one_captures_after_it_was_taken_borrows() {
+    let moves = HandOverFixture::over_a_mut_borrow(
+        "(let (kept (delay size) again (fn () (size))) (println (again)) kept)",
+    );
+    assert_eq!(moves[0], false);
+}
+
+#[test]
+fn a_closure_over_an_opaque_value_that_is_used_again_borrows() {
+    let moves = HandOverFixture::over_a_number(
+        "(let (value (delay next) twice (fn () (* 2 (peek value))) kept (delay twice)) (println (twice)) kept)",
+    );
+    assert_eq!(moves[1], false);
+}

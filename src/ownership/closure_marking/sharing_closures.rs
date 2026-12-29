@@ -154,15 +154,13 @@ impl SharingSearch<'_> {
         (facts.closures().iter())
             .map(|closure| {
                 let owned = self.captures.when_made(closure.lambda(), &locals.owned);
-                let owns_a_capture = !owned.is_empty();
                 TakingClosure {
                     closure: *closure,
                     taken: self.taking.of(closure.lambda()),
-                    owns_a_capture,
-                    hand_overs: if owns_a_capture {
-                        locals.hand_overs.of_an_owning(closure.lambda())
-                    } else {
+                    hand_overs: if owned.is_empty() {
                         locals.hand_overs.of_a_borrowing(closure.lambda())
+                    } else {
+                        locals.hand_overs.of_an_owning(closure.lambda())
                     },
                 }
             })

@@ -48,14 +48,9 @@ impl<'t> ArgumentUses<'t> {
         if self.template.borrows(argument) {
             return ArgumentUse::Lent;
         }
-        let uses: Vec<SingleUse> = (0..self.lexemes.len())
-            .filter(|position| self.lexemes[*position] == Lexeme::Argument(argument))
-            .map(|position| self.use_at(position))
-            .collect();
+        let uses = self.uses_of(argument);
         match Self::takers(&uses) {
-            0 if uses.contains(&SingleUse::Unknown) => ArgumentUse::Unknown,
-            0 if uses.contains(&SingleUse::Cloned) => ArgumentUse::Cloned,
-            0 => ArgumentUse::Lent,
+            0 => Self::strongest_without_a_taker(&uses),
             1 if uses.contains(&SingleUse::Cloned) => ArgumentUse::TakenTwice,
             1 if self.is_written_inside_a_moving_closure(argument) => ArgumentUse::TakenInside,
             1 => ArgumentUse::Taken,
@@ -63,10 +58,30 @@ impl<'t> ArgumentUses<'t> {
         }
     }
 
+    fn uses_of(&self, argument: usize) -> Vec<SingleUse> {
+        (self.positions_of(argument))
+            .map(|position| self.use_at(position))
+            .collect()
+    }
+
+    fn positions_of(&self, argument: usize) -> impl Iterator<Item = usize> {
+        (0..self.lexemes.len())
+            .filter(move |position| self.lexemes[*position] == Lexeme::Argument(argument))
+    }
+
+    fn strongest_without_a_taker(uses: &[SingleUse]) -> ArgumentUse {
+        if uses.contains(&SingleUse::Unknown) {
+            ArgumentUse::Unknown
+        } else if uses.contains(&SingleUse::Cloned) {
+            ArgumentUse::Cloned
+        } else {
+            ArgumentUse::Lent
+        }
+    }
+
     fn is_written_inside_a_moving_closure(&self, argument: usize) -> bool {
         !PlaceholderOrder::of(self.template).repeats_or_reorders_arguments()
-            && (0..self.lexemes.len())
-                .filter(|position| self.lexemes[*position] == Lexeme::Argument(argument))
+            && (self.positions_of(argument))
                 .any(|position| self.moving_closure_around(position).is_some())
     }
 

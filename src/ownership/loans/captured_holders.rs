@@ -32,8 +32,7 @@ impl<'c, 'w> CapturedHolders<'c, 'w> {
     pub fn may_be_copied(&self, taking: &TakingClosure<'_>) -> bool {
         let behind = (taking.taken.captured_locals().iter())
             .flat_map(|captured| self.closures_behind(*captured));
-        !taking.owns_a_capture
-            && self.takes_only_closures(taking)
+        self.takes_only_closures(taking)
             && (behind.into_iter()).all(|held| self.takes_only_closures(held))
     }
 

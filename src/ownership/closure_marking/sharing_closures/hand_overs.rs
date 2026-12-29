@@ -71,17 +71,22 @@ impl<'p> HandOvers<'p> {
     fn call(&mut self, call: &PassedCall<'_>) {
         self.lend(call.callee);
         for (position, argument) in call.arguments.iter().enumerate() {
-            match self.passes.use_of(call.callee, position) {
-                _ if ReadUsage::of_argument(argument) == ReadUsage::Borrow => {
-                    self.lend(&argument.value)
-                }
-                ArgumentUse::Lent => self.lend(&argument.value),
-                ArgumentUse::Unknown => self.possibly_take(&argument.value),
-                ArgumentUse::Taken => self.take(&argument.value),
-                ArgumentUse::Cloned => self.clone_each(&argument.value),
-                ArgumentUse::TakenInside => self.take_inside(&argument.value),
-                ArgumentUse::TakenTwice => self.take_twice(&argument.value),
+            if ReadUsage::of_argument(argument) == ReadUsage::Borrow {
+                self.lend(&argument.value);
+            } else {
+                self.pass(&argument.value, self.passes.use_of(call.callee, position));
             }
+        }
+    }
+
+    fn pass(&mut self, value: &TypedExpr, used: ArgumentUse) {
+        match used {
+            ArgumentUse::Lent => self.lend(value),
+            ArgumentUse::Unknown => self.possibly_take(value),
+            ArgumentUse::Taken => self.take(value),
+            ArgumentUse::Cloned => self.clone_each(value),
+            ArgumentUse::TakenInside => self.take_inside(value),
+            ArgumentUse::TakenTwice => self.take_twice(value),
         }
     }
 

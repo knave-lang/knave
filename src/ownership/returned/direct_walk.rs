@@ -3,13 +3,14 @@ use rustc_hash::FxHashSet;
 use super::bound_values::BoundValues;
 use super::direct_loans::DirectLoans;
 use super::returned_calls::ReturnedCalls;
+use super::returning_function::ReturningFunction;
 use crate::core::BindingId;
 use crate::types::{
-    Borrow, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf,
-    TypedStructExpr,
+    Borrow, PassedCall, TypedArgument, TypedExpr, TypedExprKind, TypedLeaf, TypedStructExpr,
 };
 
 pub struct DirectWalk<'w, 'p> {
+    function: ReturningFunction<'p>,
     calls: &'w ReturnedCalls<'p>,
     loans: &'w DirectLoans<'p>,
     bound: BoundValues<'p>,
@@ -18,22 +19,25 @@ pub struct DirectWalk<'w, 'p> {
 }
 
 impl<'w, 'p> DirectWalk<'w, 'p> {
-    pub fn within(
-        lambda: &'p TypedLambda,
+    pub fn of(
+        function: ReturningFunction<'p>,
         calls: &'w ReturnedCalls<'p>,
         loans: &'w DirectLoans<'p>,
     ) -> Self {
         Self {
+            function,
             calls,
             loans,
-            bound: BoundValues::within(lambda),
+            bound: BoundValues::within(function.lambda()),
             followed: FxHashSet::default(),
             temporaries: Vec::new(),
         }
     }
 
-    pub fn temporaries_of(mut self, result: &'p TypedExpr) -> Vec<&'p TypedExpr> {
-        self.follow(result);
+    pub fn temporaries(mut self) -> Vec<&'p TypedExpr> {
+        if self.function.is_a_definition_of_one_type() {
+            self.follow_each(self.function.result());
+        }
         self.temporaries
     }
 

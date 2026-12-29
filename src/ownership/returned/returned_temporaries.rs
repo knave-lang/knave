@@ -11,8 +11,7 @@ use crate::diagnostic::Diagnostics;
 use crate::ownership::dropped_value::DroppedValue;
 use crate::ownership::parameter_owner::ParameterOwner;
 use crate::ownership::problems::OwnershipProblems;
-use crate::source::Span;
-use crate::types::{DefinitionTable, ProgramDefinitions, TypedDefinition, TypedProgram};
+use crate::types::{DefinitionTable, ProgramDefinitions, TypedDefinition, TypedExpr, TypedProgram};
 
 pub struct ReturnedTemporaries<'p> {
     program: &'p TypedProgram,
@@ -47,13 +46,8 @@ impl<'p> ReturnedTemporaries<'p> {
             .judged_of_user()
             .filter(|definition| self.is_emitted(definition))
             .flat_map(|definition| self.functions_in(definition))
-            .flat_map(|function| {
-                [
-                    self.temporaries_returned_by(function),
-                    self.temporaries_lent_directly_by(function),
-                ]
-                .concat()
-            })
+            .flat_map(|function| self.temporaries_of(function))
+            .map(|temporary| temporary.span)
             .filter(|temporary| reported.insert(*temporary))
             .map(DroppedValue::Temporary)
             .map(|dropped| OwnershipProblems::local_borrow(dropped.span(), &dropped))
@@ -75,27 +69,16 @@ impl<'p> ReturnedTemporaries<'p> {
             .collect()
     }
 
-    fn temporaries_lent_directly_by(&self, function: ReturningFunction<'p>) -> Vec<Span> {
-        if !function.is_a_definition_of_one_type() {
-            return Vec::new();
-        }
-        (function.lambda().body.tail().into_iter())
-            .flat_map(|result| {
-                DirectWalk::within(function.lambda(), &self.calls, &self.direct)
-                    .temporaries_of(result)
-            })
-            .map(|temporary| temporary.span)
-            .collect()
+    fn temporaries_of(&self, function: ReturningFunction<'p>) -> Vec<&'p TypedExpr> {
+        [
+            self.walk_of(function).temporaries(),
+            DirectWalk::of(function, &self.calls, &self.direct).temporaries(),
+        ]
+        .concat()
     }
 
-    fn temporaries_returned_by(&self, function: ReturningFunction<'p>) -> Vec<Span> {
-        (function.lambda().body.tail().into_iter())
-            .flat_map(|result| {
-                ReturnedWalk::within(function.lambda(), &self.calls, &self.values)
-                    .temporaries_of(result)
-            })
-            .map(|temporary| temporary.span)
-            .collect()
+    fn walk_of(&self, function: ReturningFunction<'p>) -> ReturnedWalk<'_, 'p> {
+        ReturnedWalk::of(function, &self.calls, &self.values)
     }
 }
 
@@ -182,7 +165,7 @@ mod tests {
             ProgramDefinitions::new(&program)
                 .judged_of_user()
                 .filter_map(ReturningFunction::of_definition)
-                .map(|function| returned.temporaries_returned_by(function).len())
+                .map(|function| returned.walk_of(function).temporaries().len())
                 .sum()
         }
 

@@ -7,11 +7,13 @@ use super::returned_arguments::ReturnedArguments;
 use super::returned_callback::ReturnedCallback;
 use super::returned_calls::ReturnedCalls;
 use super::returned_values::ReturnedValues;
+use super::returning_function::ReturningFunction;
 use super::unread_arguments::UnreadArguments;
 use crate::core::BindingId;
 use crate::types::{PassedCall, TypedExpr, TypedExprKind, TypedLambda, TypedLeaf, TypedStructExpr};
 
 pub struct ReturnedWalk<'w, 'p> {
+    function: ReturningFunction<'p>,
     calls: &'w ReturnedCalls<'p>,
     values: &'w ReturnedValues<'p>,
     bound: BoundValues<'p>,
@@ -23,15 +25,16 @@ pub struct ReturnedWalk<'w, 'p> {
 }
 
 impl<'w, 'p> ReturnedWalk<'w, 'p> {
-    pub fn within(
-        function: &'p TypedLambda,
+    pub fn of(
+        function: ReturningFunction<'p>,
         calls: &'w ReturnedCalls<'p>,
         values: &'w ReturnedValues<'p>,
     ) -> Self {
         Self {
+            function,
             calls,
             values,
-            bound: BoundValues::within(function),
+            bound: BoundValues::within(function.lambda()),
             unread: UnreadArguments::default(),
             names_followed_as_values: FxHashSet::default(),
             names_followed_for_items: FxHashSet::default(),
@@ -40,8 +43,8 @@ impl<'w, 'p> ReturnedWalk<'w, 'p> {
         }
     }
 
-    pub fn temporaries_of(mut self, result: &'p TypedExpr) -> Vec<&'p TypedExpr> {
-        self.follow(result);
+    pub fn temporaries(mut self) -> Vec<&'p TypedExpr> {
+        self.follow_each(self.function.result());
         self.temporaries
     }
 

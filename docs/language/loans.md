@@ -164,7 +164,7 @@ Any lifetime or aliasing error that slips past these checks, such as one through
 
   A closure starts at a `|` that begins an expression, such as after `async` or `move`, its body goes on after a leading block, as in `|i| {{ i }} + {0}.len()`, and a loop body is the block after `loop`, `while` or `for`, with a `while` condition counted as part of its loop.
 
-  Outside a closure or a loop, a guard counts as a loop body only if its pattern starts with a `|` and holds another, as in `| 0 | 1 if {0}.len() > 0`, and an `async` block never does.
+  Outside a closure or a loop, a guard counts as a loop body only if its pattern starts with a `|` and the next `|` stands outside brackets, as in `| 0 | 1 if {0}.len() > 0` but not in `| Some(0 | 1) if {0}.len() > 0`, and an `async` block never does.
 
   A `{` in the head of a loop opens the loop's body where Rust reads it so: after a whole operand, an open range such as `0..`, or a placeholder such as `{!name}`.
 

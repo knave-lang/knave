@@ -30,17 +30,16 @@ impl<'r> OpenArm<'r> {
     }
 
     pub fn read_bar(&mut self, trail: &LexemeTrail<'_>) {
-        if trail.ends_operand() {
-            self.add_alternative();
-        } else {
-            self.move_to(MatchArm::Pattern(PatternBars {
-                starts_the_pattern: true,
-                separates_alternatives: false,
-            }));
+        match self.regions.last_mut() {
+            Some(TemplateRegion::Arm(MatchArm::Pattern(bars))) if trail.ends_operand() => {
+                *bars = bars.after_an_alternative();
+            }
+            Some(TemplateRegion::Arm(MatchArm::Pattern(bars))) => *bars = PatternBars::Leading,
+            _ => self.read_bar_in_brackets(),
         }
     }
 
-    fn add_alternative(&mut self) {
+    fn read_bar_in_brackets(&mut self) {
         let bars = self
             .regions
             .iter_mut()
@@ -50,7 +49,7 @@ impl<'r> OpenArm<'r> {
                 _ => None,
             });
         if let Some(bars) = bars {
-            bars.separates_alternatives = true;
+            *bars = bars.after_a_bar_in_brackets();
         }
     }
 

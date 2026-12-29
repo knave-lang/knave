@@ -199,4 +199,25 @@ mod tests {
             assert_eq!(DeferralFixture::deferred(&text), deferred, "{text}");
         }
     }
+
+    #[test]
+    fn a_bar_in_brackets_after_the_leading_bar_defers_no_guard() {
+        for pattern in [
+            "| Some(0 | 1)",
+            "| Some(| 0)",
+            "| Some(0 | 1) | None",
+            "| Some(| 0) | None",
+        ] {
+            let text = format!("match 1 {{{{ {pattern} if {{0}} => 2, _ => 3 }}}}");
+            assert!(DeferralFixture::deferred(&text).is_empty(), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_bar_in_brackets_after_an_alternative_keeps_the_guard_deferred() {
+        assert_eq!(
+            DeferralFixture::deferred("match 1 {{ | None | Some(0 | 1) if {0} => 2, _ => 3 }}"),
+            [0]
+        );
+    }
 }

@@ -13,10 +13,7 @@ pub(super) enum MatchArm {
 }
 
 impl MatchArm {
-    pub const START: Self = Self::Pattern(PatternBars {
-        starts_the_pattern: false,
-        separates_alternatives: false,
-    });
+    pub const START: Self = Self::Pattern(PatternBars::Ordinary);
     const COMMA: Lexeme<'static> = Lexeme::Symbol(',');
 
     pub fn before(self, lexeme: Lexeme<'_>, trail: &LexemeTrail<'_>, end: TemplatePoint) -> Self {

@@ -25,10 +25,6 @@ impl PlaceholderBody {
     }
 
     fn defers(region: TemplateRegion) -> bool {
-        const BARS_THAT_DEFER: PatternBars = PatternBars {
-            starts_the_pattern: true,
-            separates_alternatives: true,
-        };
         matches!(
             region,
             TemplateRegion::DeferredBlock { .. }
@@ -37,11 +33,11 @@ impl PlaceholderBody {
                 | TemplateRegion::WhileCondition(_)
                 | TemplateRegion::WhileLetValue { .. }
                 | TemplateRegion::Guard {
-                    bars: BARS_THAT_DEFER,
+                    bars: PatternBars::LeadingThenAlternative,
                     ..
                 }
                 | TemplateRegion::LetGuard {
-                    bars: BARS_THAT_DEFER,
+                    bars: PatternBars::LeadingThenAlternative,
                     ..
                 }
         )
